@@ -19,6 +19,7 @@ begin
     update ssp_import.risk_free_rates set entered_by = test_admin;
     update ssp_import.market_events set entered_by = test_admin;
     update ssp_import.market_event_spans set entered_by = test_admin;
+    update ssp_import.full_weekend_sessions set entered_by = test_admin;
     update ssp_import.settings set updated_by = test_admin where updated_by is not null;
     delete from ssp_import.settings where key in (
         'max_jobs_per_user', 'max_builder_jobs', 'max_analysis_jobs', 'max_replays_per_user',
@@ -89,6 +90,17 @@ begin
 end
 $$;
 
+do $$
+begin
+    if exists (select 1 from ssp_import.held where name = 'full_weekend_sessions') then
+        delete from public.full_weekend_sessions;
+        insert into public.full_weekend_sessions select * from ssp_import.full_weekend_sessions;
+        perform pg_catalog.setval(pg_catalog.pg_get_serial_sequence('public.full_weekend_sessions', 'id'),
+            coalesce((select max(id) from public.full_weekend_sessions), 0) + 1, false);
+    end if;
+end
+$$;
+
 drop schema ssp_import cascade;
 
 select 'copied', t.name, t.rows from (
@@ -100,5 +112,6 @@ select 'copied', t.name, t.rows from (
     union all select 'risk_free_rates', count(*) from public.risk_free_rates
     union all select 'market_events', count(*) from public.market_events
     union all select 'market_event_spans', count(*) from public.market_event_spans
+    union all select 'full_weekend_sessions', count(*) from public.full_weekend_sessions
     union all select 'settings', count(*) from public.settings
 ) as t;

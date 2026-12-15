@@ -6,6 +6,7 @@ use crate::http::AppState;
 use crate::http::analyses::{AnalysisBody, refused};
 use crate::http::error::ApiError;
 use crate::http::positions::keep_positions;
+use crate::http::run_days::keep_session_dte;
 use crate::http::view_metrics::{Stored, keep_metrics};
 use crate::jobs::builder::run_folder;
 use crate::jobs::market_read::{folder_name, reads_market};
@@ -71,6 +72,7 @@ async fn run_subject(
     if let Some(data) = state.app_data.as_ref() {
         let folder = run_folder(data, found.owner_id, run);
         keep_positions(&folder, &view);
+        keep_session_dte(&folder, &view);
         let stored = match body.adjustment_id {
             None => Stored::Run,
             Some(adjustment) => {

@@ -312,3 +312,31 @@ fn a_window_reaching_a_year_without_holiday_rows_is_unknown_and_names_the_year()
         Ok(260.0)
     );
 }
+
+#[test]
+fn a_full_weekend_session_entered_counts_wherever_sessions_are_counted() {
+    let budget = date!(2025 - 02 - 01);
+    let full = HolidayRow {
+        date: budget,
+        exchange: Exchange::Nse,
+        kind: DayKind::FullSession,
+    };
+    let listed = [
+        holiday(date!(2024 - 12 - 25), Exchange::Nse),
+        holiday(date!(2025 - 02 - 26), Exchange::Nse),
+    ];
+    let with = [listed.to_vec(), vec![full]].concat();
+    assert!(is_trading_day(&with, Exchange::Nse, budget));
+    assert!(!is_trading_day(&with, Exchange::Bse, budget));
+    assert!(!is_trading_day(&listed, Exchange::Nse, budget));
+    let hours = market_at(datetime!(2025-02-01 11:00 +05:30), &seeded(), &with);
+    assert!(hours.trading_day);
+    assert!(hours.holds_work());
+    let (friday, monday) = (date!(2025 - 01 - 31), date!(2025 - 02 - 03));
+    use crate::margin::sessions::sessions_to;
+    assert_eq!(sessions_to(monday, friday, Exchange::Nse, &with), 2);
+    assert_eq!(sessions_to(monday, friday, Exchange::Nse, &listed), 1);
+    let later = date!(2025 - 06 - 02);
+    let counted = |rows: &[HolidayRow]| sessions_before(later, Exchange::Nse, rows).unwrap();
+    assert_eq!(counted(&with), counted(&listed) + 1.0);
+}

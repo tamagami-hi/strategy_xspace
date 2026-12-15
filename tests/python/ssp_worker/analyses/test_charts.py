@@ -292,3 +292,17 @@ def test_the_dte_weekday_grid_gives_an_unknown_dte_its_own_row():
     assert trace["z"][-1] == [0.5, -0.3]
     assert trace["text"][-1] == ["1 trades", "1 trades"]
     assert trace["z"][2] == [1.0, None]
+
+
+def test_a_session_run_s_dte_weekday_chart_says_session_days():
+    from dataclasses import replace
+
+    plain = trades_view()
+    ids = [str(trade_id) for trade_id in plain.trades.column("trade_id").to_pylist()]
+    session = {"days": {}, "trades": {trade_id: 3 for trade_id in ids}}
+    view = replace(plain, session_dte=session)
+    layout = figure_spec(compute(view, NONE, {}).figures["charts_dte_weekday"])["layout"]
+    assert layout["yaxis"]["title"]["text"] == "session days to expiry"
+    assert "session days to expiry" in layout["title"]["text"]
+    calendar = figure_spec(compute(plain, NONE, {}).figures["charts_dte_weekday"])["layout"]
+    assert calendar["yaxis"]["title"]["text"] == "days to expiry"

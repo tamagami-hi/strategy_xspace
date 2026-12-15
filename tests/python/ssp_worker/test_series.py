@@ -247,3 +247,25 @@ def test_a_special_session_on_a_weekend_keeps_its_own_row():
 
 def when_of(place):
     return session_dates(5)[place]
+
+
+def test_a_session_run_s_days_and_trades_read_their_session_dte():
+    when = session_dates(2)
+    rows = [day_row(when[0], 100), day_row(when[1], 200)]
+    trades = [
+        trade_row(when[0], 100, trade_id=1),
+        trade_row(when[1], 200, trade_id=2),
+    ]
+    session = {
+        "days": {when[0].isoformat(): 4, when[1].isoformat(): None},
+        "trades": {"1": 4, "2": None},
+    }
+    view = replace(view_of(rows, trades), session_dte=session)
+    assert days_of(view).dte[0] == 4
+    assert np.isnan(days_of(view).dte[1])
+    legs = trades_of(view)
+    assert legs.dte[0] == 4
+    assert np.isnan(legs.dte[1])
+    calendar = view_of(rows, trades)
+    assert days_of(calendar).dte.tolist() == [1, 1]
+    assert trades_of(calendar).dte.tolist() == [1, 1]

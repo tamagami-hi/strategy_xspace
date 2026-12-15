@@ -109,12 +109,17 @@ sql -d new_live -c "insert into market_events (date, kind, description, source, 
 sql -d new_live -c "insert into market_event_spans (first_day, last_day, source, entered_by, entered_at)
     values ('2025-01-01', '2026-11-30', 'the live spans', '$LIVE_ADMIN', now()),
            ('2026-12-01', '2026-12-31', 'December', '$LIVE_ADMIN', now())" >/dev/null
+sql -d new_live -c "insert into full_weekend_sessions (date, exchange, description, source, entered_by, entered_at)
+    values ('2025-02-01', 'NSE', 'Union budget, a full session', 'NSE circular', '$LIVE_ADMIN', now())" >/dev/null
 dumped new_live ssp-20261212-before-2.dump
 
 copied
 check "a dump that holds the spans replaces the test's with the live ones" \
     "$(psql_target -c "select string_agg(source || '|' || (entered_by = '$TEST_ADMIN'), ',' order by first_day) from market_event_spans")" \
     "the live spans|true,December|true"
+check "a full weekend session comes across, entered by the test admin" \
+    "$(psql_target -c "select date || '|' || exchange || '|' || (entered_by = '$TEST_ADMIN') from full_weekend_sessions")" \
+    "2025-02-01|NSE|true"
 check "and an event keeps its underlying" \
     "$(psql_target -c "select coalesce(underlying, 'every') from market_events")" "NIFTY"
 psql_target -c "insert into market_event_spans (first_day, last_day, source, entered_by, entered_at)

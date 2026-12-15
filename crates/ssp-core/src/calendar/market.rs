@@ -27,7 +27,8 @@ impl MarketHours {
 
 pub fn is_trading_day(holidays: &[HolidayRow], exchange: Exchange, date: Date) -> bool {
     let weekend = matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday);
-    !weekend && holiday_on(holidays, exchange, date).is_none()
+    let weekday_session = !weekend && holiday_on(holidays, exchange, date).is_none();
+    weekday_session || full_session_on(holidays, exchange, date)
 }
 
 pub fn full_session_on(holidays: &[HolidayRow], exchange: Exchange, date: Date) -> bool {

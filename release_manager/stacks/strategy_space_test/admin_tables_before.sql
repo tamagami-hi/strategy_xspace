@@ -13,4 +13,5 @@ create table ssp_import.settings (like public.settings including defaults);
 -- The spans arrive only from a dump that holds them (migration 0015 on); the
 -- copy names each table the dump held in ssp_import.held.
 create table ssp_import.market_event_spans (like public.market_event_spans including defaults);
+create table ssp_import.full_weekend_sessions (like public.full_weekend_sessions including defaults);
 create table ssp_import.held (name text primary key);

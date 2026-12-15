@@ -95,10 +95,16 @@ def net_series(view: View) -> list[int | None]:
 
 
 def days_of(view: View) -> Days:
-    return days_from(view.daily)
+    return days_from(view.daily, view.session_dte)
 
 
-def days_from(daily) -> Days:
+def session_days(rows: list[dict], session: dict | None) -> np.ndarray:
+    if session is None:
+        return floats(row["dte_nearest"] for row in rows)
+    return floats(session["days"].get(row["date"].isoformat()) for row in rows)
+
+
+def days_from(daily, session: dict | None = None) -> Days:
     rows = sorted(daily.to_pylist(), key=lambda row: row["date"])
     rows = [row for row in rows if row["status"] not in GAPS]
 
@@ -112,9 +118,20 @@ def days_from(daily) -> Days:
         traded=np.array(
             [row["kept"] and row["status"] == "traded" for row in rows], dtype=bool
         ),
-        dte=floats(row["dte_nearest"] for row in rows),
+        dte=session_days(rows, session),
         labels=tuple(dict(row["regime_labels"] or ()) for row in rows),
     )
+
+
+def session_trades(view: View) -> dict | None:
+    if view.session_dte is None:
+        return None
+    found = view.session_dte["trades"]
+    rows = sorted(view.trades.to_pylist(), key=lambda row: row["trade_id"])
+    by_entry: dict = {}
+    for row in rows:
+        by_entry.setdefault(row["entry_ts"], found.get(str(row["trade_id"])))
+    return {"trades": found, "entries": by_entry}
 
 
 def trades_of(view: View) -> Trades:
@@ -127,13 +144,19 @@ def trades_of(view: View) -> Trades:
     def column(name: str) -> np.ndarray:
         return floats(row[name] for row in rows)
 
+    session = session_trades(view)
+    dte = (
+        column("dte")
+        if session is None
+        else floats(session["entries"].get(row["entry_ts"]) for row in rows)
+    )
     return Trades(
         dates=tuple(row["entry_date"] for row in rows),
         net=floats((row["net_pnl"] for row in rows), NANO_PER_PAISA),
         mae=column("mae"),
         mfe=column("mfe"),
         holding_seconds=column("holding_seconds"),
-        dte=column("dte"),
+        dte=dte,
         entry_ts=column("entry_ts"),
         leg=floats(None for _ in rows),
         counted=POSITIONS,
@@ -148,13 +171,19 @@ def legs_of(view: View) -> Trades:
     def column(name: str) -> np.ndarray:
         return floats(row[name] for row in rows)
 
+    session = session_trades(view)
+    dte = (
+        column("dte")
+        if session is None
+        else floats(session["trades"].get(str(row["trade_id"])) for row in rows)
+    )
     return Trades(
         dates=tuple(row["entry_date"] for row in rows),
         net=floats((row["net_pnl"] for row in rows), NANO_PER_PAISA),
         mae=column("mae"),
         mfe=column("mfe"),
         holding_seconds=column("holding_seconds"),
-        dte=column("dte"),
+        dte=dte,
         entry_ts=column("entry_ts"),
         leg=column("leg"),
     )

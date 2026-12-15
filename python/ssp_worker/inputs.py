@@ -182,6 +182,7 @@ class View:
     entry_iv: pa.Table | None = None
     fills: pa.Table | None = None
     event_log: pa.Table | None = None
+    session_dte: dict | None = None
 
 
 @dataclass(frozen=True)

@@ -56,7 +56,7 @@ CANDLES_ROOT=/srv/data/DATA_DOWNLOADER/OHLC
 LIMIT_KEYS=(SSP_WORKER_CPU_SECONDS SSP_WORKER_WALL_SECONDS)
 ADMIN_TABLES=(brokerage_plans charge_rates market_sessions lot_sizes
               exchange_holidays risk_free_rates market_events settings)
-HELD_TABLES=(market_event_spans)
+HELD_TABLES=(market_event_spans full_weekend_sessions)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 die() { printf 'ssp_test: %s\n' "$*" >&2; exit 1; }

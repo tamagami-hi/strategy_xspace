@@ -67,7 +67,7 @@ def weekday_of(day) -> str:
     return WEEKDAYS[day.weekday()]
 
 
-def dte_weekday(trades: Trades) -> go.Figure:
+def dte_weekday(trades: Trades, session: bool = False) -> go.Figure:
     unknown = [UNKNOWN_DTE] if np.isnan(trades.dte).any() else []
     labels = [*DTE_LABELS, *unknown]
     used = [day for day in WEEKDAYS if day in {weekday_of(d) for d in trades.dates}]
@@ -81,9 +81,9 @@ def dte_weekday(trades: Trades) -> go.Figure:
         used,
         labels,
         cells,
-        "Net P&L by days to expiry and weekday",
+        f"Net P&L by {'session ' if session else ''}days to expiry and weekday",
         "weekday",
-        "days to expiry",
+        "session days to expiry" if session else "days to expiry",
         [[f"{count} trades" for count in row] for row in counts],
     )
 
@@ -212,7 +212,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         )
         figures |= breakdown_figures(rows)
     if len(trades.net) and trades.known:
-        figures[DTE_WEEKDAY] = dte_weekday(trades)
+        figures[DTE_WEEKDAY] = dte_weekday(trades, view.session_dte is not None)
     items, found_tables, found_figures = excursions(view)
     return Output(
         items={DAYS: item(size, size, "days", METHOD)} | items,

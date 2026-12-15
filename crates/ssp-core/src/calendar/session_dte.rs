@@ -1,5 +1,6 @@
-use crate::calendar::market::{full_session_on, holidays_listed, is_trading_day};
+use crate::calendar::market::{holidays_listed, is_trading_day};
 use crate::exchange::Exchange;
+use crate::margin::sessions::sessions_to;
 use crate::tables::HolidayRow;
 use serde_json::{Value, json};
 use time::Date;
@@ -35,15 +36,7 @@ pub fn session_dte(
     if !years.is_empty() && date < expiry {
         return Err(HolidaysMissing { exchange, years });
     }
-    let sessions = std::iter::successors(date.next_day(), |day| day.next_day())
-        .take_while(|day| *day <= expiry)
-        .filter(|day| holds_a_full_session(holidays, exchange, *day))
-        .count();
-    Ok(sessions as i64)
-}
-
-pub fn holds_a_full_session(holidays: &[HolidayRow], exchange: Exchange, date: Date) -> bool {
-    is_trading_day(holidays, exchange, date) || full_session_on(holidays, exchange, date)
+    Ok(sessions_to(expiry, date, exchange, holidays) as i64)
 }
 
 pub fn session_day(
@@ -59,7 +52,7 @@ pub fn session_day(
         if day.year() < expiry.year() && session_dte(expiry, day, exchange, holidays).is_err() {
             return None;
         }
-        if holds_a_full_session(holidays, exchange, day) {
+        if is_trading_day(holidays, exchange, day) {
             left -= 1;
         }
     }
