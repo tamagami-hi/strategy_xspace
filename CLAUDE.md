@@ -48,7 +48,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 - **D76 is built** (2026-12-08, `675ef42` to `74240b0` and `b027031`, the `rateimport` and `ratestack` tracks, [build log record](docs/records/buildlog.json) D76; the plan is now [rate-import-plan](docs/engine/completed/rate-import/rate-import-plan.md)): the repo rate from RBI's figures (ENG-8 as replaced). After each close, and on Admin → Rates' Import now, `rate_import` reads `tools/repo-rate`'s folder at `/data/rates` and enters each dated change after the latest row as an unverified `rbi_import` row, rewriting the market table from its date; it never changes a row, and disagreements and undated changes show on Admin → Rates. Migration 0014; `ssp-app check rates`. Open: the tool's first files on `beonedge` and one import of them ([report](docs/engine/reports/2026-12-08/d76-rate-import.md)).
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **42%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 80%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **43%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 89%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -130,16 +130,16 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D74 the registry's rebuild check passes withdrawn source-days | rebuildfix | 2 of 2 tasks landed |
 | D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
 | D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
-| E | E1 C1's later tasks: every run kind on candles | main | 17 of 18 tasks landed; - next: 6 close |
-| E | E2 one strategy on both data types, and the latest engine live | main | 5 of 11 tasks landed; main next: 3 the three strategies written once |
-| E | E3 the option simulator page | main | 11 of 12 tasks landed; main next: 6 close |
-| E | E4 candle data on a par with seconds | main | 8 of 10 tasks landed; main next: 10; 9 landed in part: the measured registration (row 169) and Q184's key form, both local |
-| E | E5 the Fibonacci ladder on every chart | main | 1 of 2 tasks landed; main next: 2 close |
-| E | E6 the analytics and CI review of 2026-12-11 | main | 9 of 10 tasks landed; main next: 6 close |
-| E | E7 the second analytics review of 2026-12-14 | main | 4 of 6 tasks landed; main next: 5; 4 landed in part: ANA-42's holding-on counterfactual: the stopped leg's prices after its stop from a market read |
-| E | E8 the Rust audit of 2026-12-14 | main | 13 of 15 tasks landed; main next: 6 round 11's local fixes |
+| E | E1 C1's later tasks: every run kind on candles | main+closes | 18 of 18 tasks landed; 6 close landed in part: the stage E report, a real-data run of each kind on the test stack (e1-candle-runs.md T6, Local) |
+| E | E2 one strategy on both data types, and the latest engine live | main+vwapgap+oneform | 5 of 11 tasks landed; main next: 5 the 2022 rows on live; vwapgap next: 11 the VWAP gap report; oneform next: 3 the three strategies written once |
+| E | E3 the option simulator page | main+closes | 12 of 12 tasks landed |
+| E | E4 candle data on a par with seconds | main | 9 of 10 tasks landed; main next: 4 close; 10 landed in part: the measured registration on the test stack (row 169, check register --candles); 10: 1 parked |
+| E | E5 the Fibonacci ladder on every chart | main+closes | 2 of 2 tasks landed |
+| E | E6 the analytics and CI review of 2026-12-11 | main+closes | 10 of 10 tasks landed |
+| E | E7 the second analytics review of 2026-12-14 | main+holdon | 4 of 6 tasks landed; main next: 5; holdon next: 6 the holding-on counterfactual; 4 landed in part: ANA-42's holding-on counterfactual: the stopped leg's prices after its stop from a market read |
+| E | E8 the Rust audit of 2026-12-14 | main | 14 of 15 tasks landed; main next: 3 close |
 
-Tracks: none, work lands on main. Open questions: none; the next row is 121.
+Tracks: holdon (`.temp/worktrees/holdon`, `track/holdon`); vwapgap (`.temp/worktrees/vwapgap`, `track/vwapgap`); oneform (`.temp/worktrees/oneform`, `track/oneform`). Open questions: 121 (engine), 122 (plans); the next row is 123.
 <!-- /tally:standing -->
 
 ## Task map
