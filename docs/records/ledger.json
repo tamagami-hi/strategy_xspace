@@ -10556,17 +10556,23 @@
         {
           "id": "11 the VWAP gap report",
           "track": "vwapgap",
-          "status": "planned",
+          "status": "landed",
+          "commit": "5d96207",
           "also": [],
           "brief": "SPEC-25's measurement, local on the server's data: on the days both the per-second archive and the FYERS candles hold, the candle VWAP against the per-second VWAP (median and worst gap, in rupees and as a percent of the straddle), and straddle-jump run both ways over those days, trade by trade. A report in docs/engine/reports/. Board row 27.",
           "cites": [
             "SPEC-25"
           ],
+          "checked": "tip",
+          "under": [
+            "Q-129"
+          ],
           "accept": [
             "median and worst VWAP gap per day, in rupees and as a percent of the straddle, over every day both sources hold",
             "straddle-jump on seconds and on candles over those days, trade by trade, its differences explained",
             "every number with the command that measured it"
-          ]
+          ],
+          "landedAt": "2026-12-15T13:37:14.192Z"
         },
         {
           "id": "3 the three strategies written once",
@@ -10593,7 +10599,8 @@
           "status": "landed",
           "commit": "90d4af8",
           "also": [
-            "4a065e1"
+            "4a065e1",
+            "4c9ff90"
           ],
           "brief": "SPEC-36 (Q121, the operator: 'yes 1st min no weight'): a candle run's vwap() and straddle_vwap() give the session's first minute (the 09:15 candle) no weight, as the per-second VWAP does (UI-9), through the shared VWAP code (ssp-core view/vwap.rs, view/straddle_vwap.rs); per-second runs unchanged. Then the E2 T11 gap measurement run again with the change (the vwapgap track's scripts), its figures added to docs/engine/reports/2026-12-15/e2-t11-vwap-gap.md or a report beside it.",
           "cites": [
@@ -10608,6 +10615,75 @@
             "the gap re-measured with its command"
           ],
           "landedAt": "2026-12-15T10:53:01.382Z"
+        },
+        {
+          "id": "13 the test stack's after-hours jobs at six",
+          "track": "main",
+          "status": "landed",
+          "commit": "2400818",
+          "also": [],
+          "brief": "The operator, 2026-12-15 after the close: 'the vps is free right now ... we can use 80% ... we can get the most out of it' and 'i think we can still run it with more jobs'; DEP-16 holds their words of 2026-12-08, '80% of my vps resources ... with 6 parallel jobs'. The test stack's after-hours profile (DEP-17, profile.sql) gave 4 builder and 4 per-user jobs; it gives 6 and 6, the app's 6-core cap, analysis staying 1. The profile writes the setting row the claim reads; the app's own maximum of 4 (config::resources) is the live app's 3 GiB figure and binds only Admin -> Settings and the start. Applied on beonedge by restarting ssp-test-profile alone.",
+          "cites": [
+            "DEP-16",
+            "DEP-17"
+          ],
+          "accept": [
+            "test_stack_profile.sh: after hours, weekends and holidays give 6/6/1; market hours 2/2/2 (control: fails on the old profile)",
+            "the compose comment and the test-stack manual say 6, 6 and 1",
+            "on beonedge the settings read 6, 6 and 1 after hours"
+          ],
+          "landedAt": "2026-12-15T11:38:07.736Z"
+        },
+        {
+          "id": "14 the test stack's jobs start by free room",
+          "track": "freeroom",
+          "status": "landed",
+          "commit": "2e62482",
+          "also": [
+            "642b53c",
+            "e35239b"
+          ],
+          "brief": "DEP-18 (the operator, 2026-12-15): the test stack has no per-user limit and no fixed builder count after hours; a builder job is claimed while the app container's own free memory (cgroup memory.max less memory.current) holds its budget, beonedge's MemAvailable less the budget stays at or above 20% of MemTotal (DEP-16's floor, never built till now), and fewer builder jobs run than the container's CPU cores (cgroup cpu.max). Switched on by the test stack's compose only; the live stack's limits, claim and config::resources figures stay its own. Market hours on a trading day keep 2/2/2 (DEP-17).",
+          "cites": [
+            "DEP-18",
+            "DEP-16",
+            "DEP-17"
+          ],
+          "accept": [
+            "a builder job is held when any of the three gates fails and claimed when all pass (tests, each with a failing control)",
+            "the live configuration claims exactly as before",
+            "test_stack_profile.sh: market hours 2/2/2; after hours the dynamic mode",
+            "the test-stack manual and architecture say so"
+          ],
+          "deferred": [
+            {
+              "what": "the measured per-run budget written into profile/profile.sql once E8 T17 lands, and the test stack brought up on an image with 2e62482 (ssp_test.sh up recreates ssp-test-profile with the folder mount)",
+              "to": "E2:7 the live deploy"
+            }
+          ],
+          "landedAt": "2026-12-15T13:34:49.175Z"
+        },
+        {
+          "id": "15 a candle minute moves the legs together",
+          "track": "together",
+          "status": "landed",
+          "commit": "7303d66",
+          "also": [
+            "2242d04"
+          ],
+          "brief": "SIM-38 (Q129, the operator: 'yes move together'): inside a candle minute every leg on one underlying moves with the spot: at the spot's high a call leg is at its high and a put leg at its low, the reverse at the spot's low; a future or stock leg with the spot. Replaces SIM-33's per-leg adverse path, and SIM-37's entry walk, for positions of more than one leg on an underlying; a lone leg unchanged. The spot's order inside the minute is unknown: take the order worse for the position's net (builder's reading, adverse first as SIM-33 meant). E2 T11 found the per-leg path stopped straddle-jump on 10 days the per-second run held (docs/engine/reports/2026-12-15/e2-t11-vwap-gap.md section 5).",
+          "cites": [
+            "SIM-38",
+            "SIM-33",
+            "SIM-37"
+          ],
+          "accept": [
+            "a put spread on a candle minute is marked with both legs at the same spot side (test, control: fails on the per-leg path)",
+            "of the spot's two orders the path takes the one worse for the position's net",
+            "a lone leg's results are unchanged; per-second runs unchanged",
+            "the simulator doc and the manual say so"
+          ],
+          "landedAt": "2026-12-15T14:32:50.808Z"
         },
         {
           "id": "8 save the strategies and close",
@@ -12082,6 +12158,37 @@
             }
           ],
           "landedAt": "2026-12-15T09:58:06.877Z"
+        },
+        {
+          "id": "17 runs share one registry",
+          "track": "registryshare",
+          "status": "landed",
+          "commit": "d45edd1",
+          "also": [],
+          "brief": "The test app (0.1.1-dev.1766) was OOM-killed at its 6 GiB cap on 2026-12-15 17:41 IST when 6 runs started after the first candle registration (1,175,489 new keys; registry.v1.log 336 MB). Each run deep-clones the catalogue's whole Registry (catalogue.rs registry(): read.registry.clone()), called by builder_tables.rs:147 for every run's registration wait and by builder_work.rs on_candles for ohlc runs: about 1.1 GiB per run; the app idles at 1.2 GiB and holds about 2.8 GiB after a registry_check. Hand out a shared reference (Arc) so a run costs no registry copy, and measure the app's memory and a run's with the 1.18M-key registry.",
+          "accept": [
+            "no run or replay clones the registry; the catalogue hands out a shared handle (a test proves a second reader allocates no copy, control: fails with the clone back)",
+            "every existing test passes; runs, replays and the registry_check behave as before",
+            "the app's idle memory, its memory after a registry_check, and a run's added memory measured with a registry of the test stack's size, with the command"
+          ],
+          "landedAt": "2026-12-15T13:52:25.665Z"
+        },
+        {
+          "id": "18 the registration's memory peaks",
+          "track": "regpeaks",
+          "status": "planned",
+          "also": [],
+          "brief": "The operator's go of 2026-12-15 ('Yes, start them'), after E8 T17: with a 1.2M-key registry the registry_check is the app's memory limit. Cut its peaks: (1) no full Registry clone per append (RegistryWriter::append) nor per archive date (register_archive); (2) read the log streaming, never the whole log's bytes and all its decoded batches at once; (3) the check hands the registry it built to the catalogue instead of the catalogue reading the log again; (4) MALLOC_ARENA_MAX=1 for ssp-app on both stacks, as the worker and the feed have. Measured before and after with E8 T17's harness on a registry of the test stack's size; the live app's 3 GiB estimate given.",
+          "cites": [
+            "SID-3"
+          ],
+          "accept": [
+            "no Registry deep clone in registration (a test proves the append path allocates no copy; control: fails with the clone back)",
+            "the log is never held whole with its decoded batches; the catalogue takes the check's registry without a second read",
+            "the registry, the log and the rebuild check give byte-identical results to before (golden registries pass)",
+            "ssp-app runs with MALLOC_ARENA_MAX=1 in both stacks' compose",
+            "peak and after-check memory measured before and after, with the command; the live 3 GiB estimate"
+          ]
         },
         {
           "id": "3 close",

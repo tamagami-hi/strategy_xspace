@@ -4225,10 +4225,10 @@
       "section": "The expression language on candles",
       "text": "A strategy run on candles (ohlc) accepts vwap() and straddle_vwap(), worked from the minute bars with the formula ANA-38 gave the replay (UI-9's one-minute VWAP: the minute's close weighed by its traded volume; a straddle's CE plus PE at the close, weighed by the smaller of their volumes), through the shared VWAP code. A minute's VWAP is seen only from that minute's closing frame (s+60); the s+15, s+30 and s+45 frames see the previous minute's value (rule 6). Each candle run's basis says its VWAP was worked from minute candles. The gap to the per-second VWAP is measured on the days both sources hold, in rupees and as a percent of the straddle, and a VWAP strategy (straddle-jump) is run both ways over those days, trade by trade, before a candle result is trusted.",
       "since": "2026-12-11",
-      "status": "partly built in E2 T10 (f66dfcb), E1 T8 and E4 T8; the gap report is E2 T11 (track vwapgap), and Q121 asks whether the candle VWAP should give the 09:15 minute no weight",
-      "state": "partly built",
+      "status": "built in E2 T10 (f66dfcb), E1 T8, E4 T8 and E2 T12 (SPEC-36); the gap and straddle-jump both ways reported in E2 T11 (5d96207, on the pre-SPEC-36 release); Q129 asks about the candle path behind most of the trade difference",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T09:32:22.961Z",
+      "on": "2026-12-15T13:37:45.130Z",
       "said": "Q-120, after the recommendation to turn it on with three safeguards (no look-ahead, measure the gap on the overlap days, label each run): \"Yes\"",
       "via": {
         "session": "57f8b649-10cd-42be-b524-d1640aa7197c",
@@ -4254,7 +4254,7 @@
         "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
         "track": "main",
         "agent": "claude-opus",
-        "at": "2026-12-15T09:32:22.961Z"
+        "at": "2026-12-15T13:37:45.130Z"
       }
     },
     {
@@ -5474,6 +5474,9 @@
         "track": "main",
         "agent": "claude-opus"
       },
+      "confirmed": {
+        "at": "2026-12-15T11:37:39.326Z"
+      },
       "accept": [
         "a lone stopped leg is held to the strategy's time exit and scored, not unknown with no_other_leg",
         "a held leg settled at expiry takes its settlement value, not unknown with settled",
@@ -5489,6 +5492,120 @@
         "track": "main",
         "agent": "claude-opus",
         "at": "2026-12-15T11:19:15.997Z"
+      }
+    },
+    {
+      "id": "DEP-18",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "The test stack is the operator's own and has no fixed job caps: no per-user limit and no fixed count of builder jobs. Outside market hours a builder job (run, sweep, walk-forward, market read) starts whenever the test stack has room for it, judged at each claim from what it is running: the app container's own free memory (its cgroup limit less what it uses) holds the job's budget, beonedge keeps 20% of its memory free after it (DEP-16's floor), and fewer builder jobs run than the app container's CPU cores. The live stack's limits and figures (DEP-6, DEP-17, config::resources' 3 GiB) never apply to the test stack; live keeps its own fixed limits. In market hours on a trading day the test stack keeps its 2/2/2 profile (DEP-17).",
+      "since": "2026-12-15",
+      "status": "withdrawn: recorded on 2026-12-15 under an id the plans group already held (DEP-18, a heavy job finishing at 09:00); the same decision is platform DEP-20",
+      "state": "other",
+      "by": "operator",
+      "on": "2026-12-15T13:37:15.548Z",
+      "said": "remove the caps for the test stack, its something only used by me so capping it at 4 jobs per user is under using it. there should be no cap and it should be dynamic according to the jobs the vps test stack is running. you should update the test stack rules. the limits of the live stack should not be applied to the test stack. they both are separate things.",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-12-15T11:38:39.726Z"
+      },
+      "accept": [
+        "test stack after hours: no per-user limit, no fixed builder count",
+        "a builder job is claimed only while the app container's free memory holds its budget, MemAvailable less the budget stays at or above 20% of MemTotal, and running builder jobs are fewer than the container's CPU cores",
+        "each gate holds a job when it fails (tests, each with a failing control)",
+        "the live stack's settings and claim are unchanged",
+        "in market hours on a trading day the test stack still runs 2/2/2",
+        "the test-stack manual says so"
+      ],
+      "paths": [
+        "crates/ssp-app/src/jobs/**",
+        "crates/ssp-app/src/config/**",
+        "release_manager/stacks/strategy_space_test/**",
+        "tests/release/**",
+        "docs/manual/test-stack.md"
+      ],
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T13:37:15.548Z"
+      }
+    },
+    {
+      "id": "DEP-20",
+      "group": "platform",
+      "section": "4. Deployment and the edge",
+      "text": "The test stack is the operator's own and has no fixed job caps: no per-user limit and no fixed count of builder jobs. Outside market hours a builder job (run, sweep, walk-forward, market read) starts whenever the test stack has room for it, judged at each claim from what it is running: the app container's own free memory (its cgroup limit less what it uses) holds the job's budget, beonedge keeps 20% of its memory free after it (DEP-16's floor), and fewer builder jobs run than the app container's CPU cores. The live stack's limits and figures (DEP-6, DEP-17, config::resources' 3 GiB) never apply to the test stack; live keeps its own fixed limits. In market hours on a trading day the test stack keeps its 2/2/2 profile (DEP-17). (First recorded as platform DEP-18, an id the plans group already held.)",
+      "since": "2026-12-15",
+      "status": "partly built in E2 T14 (2e62482, e35239b, whose messages call it DEP-18): after hours the test stack claims builder jobs by three gates, no per-user or builder count; live unchanged. Waits for the per-run budget measured after E8 T17 and an up on the new image",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-15T13:37:15.147Z",
+      "said": "remove the caps for the test stack, its something only used by me so capping it at 4 jobs per user is under using it. there should be no cap and it should be dynamic according to the jobs the vps test stack is running. you should update the test stack rules. the limits of the live stack should not be applied to the test stack. they both are separate things.",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-12-15T14:32:58.925Z"
+      },
+      "accept": [
+        "test stack after hours: no per-user limit, no fixed builder count",
+        "a builder job is claimed only while the app container's free memory holds its budget, MemAvailable less the budget stays at or above 20% of MemTotal, and running builder jobs are fewer than the container's CPU cores",
+        "each gate holds a job when it fails (tests, each with a failing control)",
+        "the live stack's settings and claim are unchanged",
+        "in market hours on a trading day the test stack still runs 2/2/2",
+        "the test-stack manual says so"
+      ],
+      "paths": [
+        "crates/ssp-app/src/jobs/**",
+        "crates/ssp-app/src/config/**",
+        "release_manager/stacks/strategy_space_test/**",
+        "tests/release/**",
+        "docs/manual/test-stack.md"
+      ]
+    },
+    {
+      "id": "SIM-38",
+      "group": "engine",
+      "section": "Fills on candles",
+      "text": "A candle minute moves every leg on one underlying together, in the spot's order (Q129): when the spot is at its high a call leg is at its high and a put leg at its low, and the reverse at the spot's low; a future or stock leg moves with the spot. So a position of several legs is never marked at a combination the minute did not hold. This replaces SIM-33's per-leg adverse path (and SIM-37's entry walk) for positions with more than one leg on an underlying; a lone leg walks as before.",
+      "since": "2026-12-15",
+      "status": "built: E2 T15 (7303d668, 2242d046). The spot's order inside a minute is the builder's reading, the order worse for the book, open with the operator (conditions' spot still low first; .temp/agents/sim38/sim38-discussion-context.md)",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T14:39:05.826Z",
+      "said": "Q129 yes move together.",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "confirmed": {
+        "at": "2026-12-15T14:32:57.655Z"
+      },
+      "accept": [
+        "a put spread on a candle minute is marked with both legs at the same spot side, never the sold leg at its high with the bought leg at its low",
+        "of the spot's two orders the path takes the one worse for the position's net",
+        "a lone leg's results are unchanged; per-second runs unchanged",
+        "straddle-jump's candle run re-run on the test stack and compared with its per-second run, as E2 T11 did"
+      ],
+      "paths": [
+        "crates/ssp-core/src/candles/**",
+        "crates/ssp-core/src/sim/**",
+        "crates/ssp-core/src/backtest/**",
+        "docs/engine/next/simulator.md"
+      ],
+      "statusVia": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T14:39:05.826Z"
       }
     }
   ],

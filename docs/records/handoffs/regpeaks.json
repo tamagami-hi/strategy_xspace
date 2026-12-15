@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "track": "regpeaks",
+  "history": [],
+  "current": {
+    "task": "18 the registration's memory peaks",
+    "from": "claude-opus",
+    "track": "regpeaks",
+    "at": "2026-12-15T14:38:37.544Z",
+    "lines": [
+      "PAUSED 2026-12-15: nothing committed or landed; all work is uncommitted in .temp/worktrees/regpeaks. Full note: .temp/regpeaks/pause.md in the worktree.",
+      "Source done: ssp-core registry/frames.rs (new, streaming Frames); log.rs (one loop: read_log keeps batches, read_registry streams without them, read_registry_in(folder)); Registry and LogRead derive PartialEq; CRC_LEN pub(crate).",
+      "writer.rs: stage/commit; append = stage each + commit, same bytes and grouping, no clone. A refused batch restores by re-reading the committed log prefix; a failed write marks broken and restores. open streams the log. New into_registry().",
+      "register_archive: no per-date clone; stages each source and commits once per date.",
+      "ssp-app: Catalogues::publish(pool, sources, now, registry) reads no log; jobs/registry.rs register() returns (Value, Registry); the handler publishes it, or rebuilds on failure. check_run, check_store and ssp-feed lib/check use the streaming read.",
+      "Compose: MALLOC_ARENA_MAX \"1\" on the app in live and test, the only live change; release tests live_candles.sh (pinned key list + check) and test_stack_profile.sh (check).",
+      "Tests, each seen failing on its assertion: frames.rs (old reader kept as oracle; goldens, cuts, damage; 1/5/4096-byte reads); writer.rs in-place pointer test and refused-append restore test; release checks. Logs in .temp/regpeaks/control-*.txt.",
+      "Not yet shown: controls for the 2 new registry_shared.rs app tests (publish ignoring the given registry; register returning default).",
+      "Runs so far: ssp-core registry:: 190 passed; app registry_shared/market_days/register_candles/register_market 20 passed; both release scripts 0 FAIL. cargo check not re-run after removing 2 unused ErrorKind imports.",
+      "Left: those 2 controls; fmt, clippy -D warnings, full workspace cargo test, every tests/release and tests/ci script, bash -n, shellcheck; docs/manual check.",
+      "Left: measurements with .temp/closed/registryshare/harness. Regenerate the synthetic: generate <root> tests/fixtures/archive 135 10 140 2227. Old = git archive d45edd1. The harness check() must call the real handler with a JobRow, since register() now returns a tuple. Measure with and without MALLOC_ARENA_MAX=1.",
+      "Left: the live 3 GiB estimate; one commit; symlink ui/node_modules; land_start/land_wait.",
+      "Note: ssp-feed still holds the whole registry (about 432 MiB at 1.2M keys) under its 256 MiB cap; open for the operator."
+    ]
+  }
+}

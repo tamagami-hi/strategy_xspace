@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 129,
+  "nextRow": 130,
   "open": [],
   "answered": [
     {
@@ -1737,6 +1737,23 @@
       "answeredAt": "2026-12-15T10:55:13.767Z",
       "decision": "ANA-43",
       "said": "As you have answered (base view only)",
+      "via": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 129,
+      "group": "engine",
+      "question": "The adverse path on a spread (E2 T11). SIM-33 walks each leg of a candle minute to its own worse extreme first: a sold leg to its high and a bought leg to its low, both at the s+30 frame. In a spread of two puts (or two calls) on one underlying, both legs move the same way with the spot. So the sold leg's high and the bought leg's low come at opposite ends of the spot's minute, and the path marks the position at a combination the minute did not hold.\n\nIn straddle-jump's candle run, 1 Sep to 2 Dec 2026 on the test stack, every one of the 35 overall-stop exits fired at that frame, the sold leg at its high and the bought leg at its low. On 12 days the per-second run held the same position to its trail or to 15:10, while the candle run was stopped at −₹1,000, 4 of them 30 s after entry. Those 12 days are −₹24,461.60 of the −₹24,483.52 between the runs: candles −₹26,774.44, seconds −₹2,290.92 ([report](../engine/reports/2026-12-15/e2-t11-vwap-gap.md) §5).\n\nShould a candle minute move every option leg of one underlying together, in the spot's order, so each leg meets the extreme the spot's move gives it? Or should it keep SIM-33's per-leg worst case?",
+      "meanwhile": "SIM-33 as built: each leg at its own worse extreme first.",
+      "asked": "2026-12-15T13:34:23.295Z",
+      "by": "claude-opus",
+      "track": "vwapgap",
+      "answeredAt": "2026-12-15T13:47:04.174Z",
+      "decision": "SIM-38",
+      "said": "Q129 yes move together.",
       "via": {
         "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
         "track": "main",

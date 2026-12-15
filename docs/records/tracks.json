@@ -3155,7 +3155,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-15T08:58:07.550Z"
+      "openedAt": "2026-12-15T08:58:07.550Z",
+      "closedAt": "2026-12-15T13:37:44.416Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/vwapgap"
+      ]
     },
     {
       "name": "closes",
@@ -3275,6 +3283,103 @@
       "keptFolders": [
         ".temp/closed/holdon2"
       ]
+    },
+    {
+      "name": "freeroom",
+      "branch": "track/freeroom",
+      "worktree": ".temp/worktrees/freeroom",
+      "purpose": "E2 T14, DEP-18: the test stack claims builder jobs by its own free room after hours, no fixed caps; live unchanged",
+      "paths": [
+        "crates",
+        "tests",
+        "release_manager",
+        "docs/manual",
+        "docs/plans/next"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-15T11:38:21.457Z",
+      "closedAt": "2026-12-15T13:36:20.518Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/freeroom"
+      ]
+    },
+    {
+      "name": "registryshare",
+      "branch": "track/registryshare",
+      "worktree": ".temp/worktrees/registryshare",
+      "purpose": "E8 T17: runs share the catalogue's one registry instead of a ~1 GB clone each (the test app's OOM of 2026-12-15)",
+      "paths": [
+        "crates",
+        "tests",
+        "docs/engine",
+        "docs/market_data",
+        "docs/plans/next"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-15T12:57:43.328Z",
+      "closedAt": "2026-12-15T13:53:28.421Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/registryshare"
+      ]
+    },
+    {
+      "name": "together",
+      "branch": "track/together",
+      "worktree": ".temp/worktrees/together",
+      "purpose": "E2 T15, SIM-38 (Q129): a candle minute moves a position's legs on one underlying together in the spot's order",
+      "paths": [
+        "crates",
+        "tests",
+        "docs/engine",
+        "docs/manual"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-15T13:47:04.750Z",
+      "closedAt": "2026-12-15T14:34:12.046Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/together"
+      ]
+    },
+    {
+      "name": "regpeaks",
+      "branch": "track/regpeaks",
+      "worktree": ".temp/worktrees/regpeaks",
+      "purpose": "E8 T18: the registry_check's memory peaks cut (no clone per append, streaming read, one read handed to the catalogue) and MALLOC_ARENA_MAX=1 for ssp-app, so live fits its 3 GiB with 1.2M keys",
+      "paths": [
+        "crates",
+        "tests",
+        "release_manager",
+        "docs/engine",
+        "docs/market_data",
+        "docs/manual",
+        "docs/plans/next"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "openedAt": "2026-12-15T14:07:03.385Z"
     }
   ]
 }
