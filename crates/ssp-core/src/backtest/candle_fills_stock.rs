@@ -73,7 +73,7 @@ fn candle_of_stock(
     let (minute_start, point) = frame_of(grid, fill.ts)?;
     let start = u64::try_from(minute_start).ok()?;
     let cell = candles.get(&start)?;
-    let held = held_by(fill.side, fill.opens);
+    let held = held_by(fill.side);
     let used = source.order().read_point(point, held, Side::Call)?;
     named(grid, fill, (minute_start, point), (cell, used), marks)
 }

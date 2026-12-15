@@ -74,10 +74,11 @@ fn an_extreme_is_read_from_its_own_column_and_an_end_from_the_last_price() {
 }
 
 #[test]
-fn an_exit_is_held_by_the_other_side_and_an_entry_by_its_own() {
-    assert_eq!(held_by(Held::Buy, false), Held::Sell);
-    assert_eq!(held_by(Held::Sell, true), Held::Sell);
-    assert_eq!(held_by(Held::Buy, true), Held::Buy);
+fn every_fill_is_walked_against_its_own_order() {
+    assert_eq!(held_by(Held::Buy), Held::Sell);
+    assert_eq!(held_by(Held::Sell), Held::Buy);
+    assert_eq!(held_point(1, held_by(Held::Sell)), Some(Point::Low));
+    assert_eq!(held_point(1, held_by(Held::Buy)), Some(Point::High));
 }
 
 #[test]

@@ -245,6 +245,20 @@ fn held_price(
         .flatten()
 }
 
+pub fn walked_side<D: Holds>(view: &View<'_, D>, held: Side, entered: u64, second: u64) -> Side {
+    let walked = view.walked().filter(|walked| walked.path.is_adverse());
+    let rest_of_entry_bar = walked.is_some_and(|walked| {
+        let grid = walked.grid;
+        grid.point_of(entered) == Some(1)
+            && grid.point_of(second) == Some(2)
+            && grid.start_of(entered) == grid.start_of(second)
+    });
+    match rest_of_entry_bar {
+        true => held.opposite(),
+        false => held,
+    }
+}
+
 fn held_field<D: Holds>(view: &View<'_, D>, second: u64, held: Option<Side>) -> PriceField {
     let adverse = view.walked().filter(|walked| walked.path.is_adverse());
     let point = adverse.and_then(|walked| walked.grid.point_of(second));

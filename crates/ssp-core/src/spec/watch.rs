@@ -8,7 +8,7 @@ use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg as MatrixLeg;
 use crate::results::trades::OptionType;
 use crate::sim::book::Sim;
-use crate::sim::quote::{Contract, Instrument, Quotes};
+use crate::sim::quote::{Contract, Instrument, Quotes, walked_side};
 use crate::sim::record::Position;
 use crate::view::series::PriceSeries;
 use crate::view::{Holds, View};
@@ -153,7 +153,8 @@ impl Strategy<'_> {
             action,
         } = watch;
         let CheckOn::CandleClose { timeframe } = leg.risk.check_on else {
-            return Quotes::held_at(view, instrument, second, side_of(action))
+            let held = walked_side(view, side_of(action), after, second);
+            return Quotes::held_at(view, instrument, second, held)
                 .and_then(|quote| watched(&quote, leg.risk.check_on, action))
                 .into_iter()
                 .collect();

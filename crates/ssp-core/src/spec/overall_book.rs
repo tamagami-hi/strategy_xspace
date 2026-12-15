@@ -2,8 +2,9 @@ use super::document::{CheckOn, OverallRisk};
 use super::levels::{action_of, watched};
 use super::overall::{Marked, OverallGuard};
 use super::strategy::{Moment, Strategy};
+use super::watch::fill_second;
 use crate::sim::book::Sim;
-use crate::sim::quote::Quotes;
+use crate::sim::quote::{Quotes, walked_side};
 use crate::view::{Holds, View};
 use serde_json::json;
 
@@ -114,7 +115,8 @@ impl Strategy<'_> {
         sim.positions()
             .iter()
             .filter(|position| {
-                Quotes::held_at(view, &position.instrument, second, position.side)
+                let held = walked_side(view, position.side, fill_second(position), second);
+                Quotes::held_at(view, &position.instrument, second, held)
                     .and_then(|quote| watched(&quote, check_on, action_of(position.side)))
                     .is_none()
             })
@@ -149,7 +151,8 @@ impl Strategy<'_> {
             let Some(position) = sim.position(index as u16) else {
                 continue;
             };
-            let quote = Quotes::held_at(view, &position.instrument, now.second, position.side)?;
+            let held = walked_side(view, position.side, fill_second(position), now.second);
+            let quote = Quotes::held_at(view, &position.instrument, now.second, held)?;
             let price = watched(&quote, check_on, action_of(position.side))?;
             marked = marked.add(position, price, self.in_book(position))?;
         }

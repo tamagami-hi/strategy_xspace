@@ -84,7 +84,7 @@ impl Pending {
     }
 
     pub fn held(&self) -> Side {
-        held_by(self.order.side, self.opens)
+        held_by(self.order.side)
     }
 
     pub fn ready(&self) -> u64 {

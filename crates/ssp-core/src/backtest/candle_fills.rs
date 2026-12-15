@@ -126,7 +126,7 @@ pub(super) fn candle_of(
         .ok()?;
     let frame = &frames[at];
     let cell = cell_of(frame, strike_paise, side)?;
-    let held = held_by(fill.side, fill.opens);
+    let held = held_by(fill.side);
     let used = source.order().read_point(point, held, side)?;
     named(
         grid,

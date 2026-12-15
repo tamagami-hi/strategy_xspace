@@ -36,8 +36,8 @@ fn a_stock_s_five_minute_run_fills_on_bars_built_from_its_minutes_and_says_so() 
     assert_eq!(
         fills_of(&folder),
         [
-            (0, Side::Buy, entry, 320_900 + 50, 200),
-            (1, Side::Buy, entry, 319_900 + 50, 1),
+            (0, Side::Buy, entry, 321_350 + 50, 200),
+            (1, Side::Buy, entry, 320_350 + 50, 1),
             (0, Side::Sell, exit, 321_240 - 50, 200),
             (1, Side::Sell, exit, 320_240 - 50, 1),
         ]

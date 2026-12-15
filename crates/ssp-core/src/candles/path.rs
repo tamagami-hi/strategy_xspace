@@ -94,11 +94,8 @@ impl PathOrder {
     }
 }
 
-pub fn held_by(side: Held, opens: bool) -> Held {
-    match opens {
-        true => side,
-        false => side.opposite(),
-    }
+pub fn held_by(order: Held) -> Held {
+    order.opposite()
 }
 
 pub fn held_point(point: usize, held: Held) -> Option<Point> {

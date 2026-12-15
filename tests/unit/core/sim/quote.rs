@@ -84,3 +84,41 @@ fn a_quote_with_the_wrong_security_id_is_unknown_even_when_expiry_strike_and_sid
     assert_eq!(Quotes::at(&view, &instrument, second), None);
     assert_eq!(Quotes::latest(&view, &instrument), None);
 }
+
+#[test]
+fn a_leg_entered_at_a_bar_s_first_extreme_walks_the_rest_of_that_bar_against_it() {
+    use crate::archive::support::{ltp_frame, named, write_day_file};
+    use crate::candles::path::PathOrder;
+    use crate::candles::path_day::FrameGrid;
+    use crate::candles::path_source::Walked;
+    use crate::clock::sources::SourceDays;
+    use crate::registry::table::Registry;
+    use crate::results::fills::Side as Held;
+    use crate::view::View;
+    use time::macros::date;
+    let start: u64 = 1_793_245_500;
+    let root = tempfile::tempdir().unwrap();
+    let frame = ltp_frame((start + 15) * 1_000, 2_420_000, &[(2_420_000, 100, 100)]);
+    write_day_file(root.path(), "NIFTY", "2026-10-29", "2026-11-03", &[&frame]);
+    let date = date!(2026 - 10 - 29);
+    let walked = |path| {
+        let day = DayColumns::open(root.path(), named("NIFTY"), date, &WIRE_ORDER).unwrap();
+        let grid = FrameGrid::MINUTE;
+        let walk = Walked {
+            iv: None,
+            grid,
+            path,
+        };
+        Arc::new(SourceDays::new(date, Some(day), Vec::new()).with_walked(walk))
+    };
+    let ids = Registry::default();
+    let adverse = View::new(walked(PathOrder::Adverse), &ids);
+    let (first, second) = (start + 30, start + 45);
+    assert_eq!(walked_side(&adverse, Held::Sell, first, second), Held::Buy);
+    assert_eq!(walked_side(&adverse, Held::Buy, first, second), Held::Sell);
+    assert_eq!(walked_side(&adverse, Held::Sell, first, start + 60), Held::Sell);
+    assert_eq!(walked_side(&adverse, Held::Sell, first, start + 105), Held::Sell);
+    assert_eq!(walked_side(&adverse, Held::Sell, start + 15, second), Held::Sell);
+    let fixed = View::new(walked(PathOrder::LowFirst), &ids);
+    assert_eq!(walked_side(&fixed, Held::Sell, first, second), Held::Sell);
+}

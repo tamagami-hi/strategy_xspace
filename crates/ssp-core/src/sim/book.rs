@@ -190,16 +190,21 @@ impl<'a> Sim<'a> {
             }
             Some(_) => false,
         };
-        let held = held_by(order.side, opens);
+        let held = held_by(order.side);
         let quote = quotes.held_at(&order.instrument, now, held);
         let ticked = self.floor_of(quotes, now, &order);
         let on_candles = matches!(self.context.model, Model::Candle { .. });
         let tick_paise = ticked
             .filter(|_| on_candles)
             .map(|ticked| ticked.tick_paise);
-        let moved = self
-            .between
-            .and_then(|at| Some((at, at.quote(quotes, (&order.instrument, held), quote)?)));
+        let crossing = match opens {
+            true => order.side,
+            false => held,
+        };
+        let moved = self.between.and_then(|at| {
+            let to = quotes.held_at(&order.instrument, now, crossing);
+            Some((at, at.quote(quotes, (&order.instrument, crossing), to)?))
+        });
         let mut waiting = Pending {
             order: order.clone(),
             decided: now,
