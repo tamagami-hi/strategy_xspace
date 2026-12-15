@@ -156,7 +156,7 @@ describe('a candle day on the charts', () => {
     expect(reads(sent, '/market/series')).toEqual([])
   })
 
-  it("draws a CE's VWAP from its own minute volumes, worked by hand, titled as worked from minutes and reading no market series", async () => {
+  it("draws a CE's VWAP from its own minute volumes, the first minute weighing nothing, worked by hand, titled as worked from minutes and reading no market series", async () => {
     const { sent, send } = await watchCandles(true, { [`GET ${seriesPath('ce', ATM)}`]: json(candleAnswer(375, 10_000)) })
     send(['state', state(3 * MINUTE)])
     await drawn('NIFTY spot')
@@ -164,10 +164,11 @@ describe('a candle day on the charts', () => {
     await drawn('NIFTY 25,000 CE')
     await userEvent.click(pane('1').getByRole('button', { name: 'Indicators' }))
     await userEvent.click(within(pane('1').getByRole('group', { name: 'Indicators shown' })).getByRole('checkbox', { name: 'VWAP' }))
-    const worked = [100, (100 * 1_000 + 101 * 1_001) / 2_001, (100 * 1_000 + 101 * 1_001 + 102 * 1_002) / 3_003]
     await waitFor(() => expect(chartOf('NIFTY 25,000 CE').line('VWAP')?.data()).toHaveLength(3))
     const found = (chartOf('NIFTY 25,000 CE').line('VWAP')?.data() ?? []).map((datum) => datum.value)
-    worked.forEach((value, at) => expect(found[at]).toBeCloseTo(value, 9))
+    expect(found[0]).toBeUndefined()
+    expect(found[1]).toBeCloseTo(101, 9)
+    expect(found[2]).toBeCloseTo((101 * 1_001 + 102 * 1_002) / 2_003, 9)
     const legend = pane('1').getByText('NIFTY 25,000 CE', { selector: 'strong' }).parentElement
     expect(legend?.querySelector('[data-vwap]')).toHaveAttribute('title', expect.stringMatching(/worked from minute bars/))
     expect(reads(sent, '/market/series')).toEqual([])
@@ -236,7 +237,7 @@ describe("a candle day's futures on the charts", () => {
     expect(reads(sent, '/market/series')).toEqual([])
   })
 
-  it("draws a future's VWAP from its own minute volumes, worked by hand", async () => {
+  it("draws a future's VWAP from its own minute volumes, the first minute weighing nothing, worked by hand", async () => {
     const { send } = await watchCandles(true, withFutures([{ expiry: NEAR, symbol: 'NSE:NIFTY26NOVFUT' }], null))
     send(['state', state(3 * MINUTE)])
     await drawn('NIFTY spot')
@@ -244,10 +245,11 @@ describe("a candle day's futures on the charts", () => {
     await drawn(`NIFTY future ${NEAR}`)
     await userEvent.click(pane('1').getByRole('button', { name: 'Indicators' }))
     await userEvent.click(within(pane('1').getByRole('group', { name: 'Indicators shown' })).getByRole('checkbox', { name: 'VWAP' }))
-    const worked = [25_100, (25_100 * 1_000 + 25_101 * 1_001) / 2_001, (25_100 * 1_000 + 25_101 * 1_001 + 25_102 * 1_002) / 3_003]
     await waitFor(() => expect(chartOf(`NIFTY future ${NEAR}`).line('VWAP')?.data()).toHaveLength(3))
     const found = (chartOf(`NIFTY future ${NEAR}`).line('VWAP')?.data() ?? []).map((datum) => datum.value)
-    worked.forEach((value, at) => expect(found[at]).toBeCloseTo(value, 9))
+    expect(found[0]).toBeUndefined()
+    expect(found[1]).toBeCloseTo(25_101, 9)
+    expect(found[2]).toBeCloseTo((25_101 * 1_001 + 25_102 * 1_002) / 2_003, 9)
   })
 
   it('names why a day without a futures file has no future, offering none', async () => {
