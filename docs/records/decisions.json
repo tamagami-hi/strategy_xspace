@@ -526,8 +526,16 @@
       "section": "Decided",
       "text": "**The ids are dense `u32` numbers from a durable, append-only registry,** assigned in archive order, never reused or reassigned (was row 13).",
       "since": "the operator, 2026-10-29",
-      "status": "built for the archive: the registry for index chains (A2, `175569c`–`0a75743`) and the matrices (B3, `544f73b`, `19925b2`, the third golden `434e450`): [security-id-plan](next/security-id-plan.md) §3",
-      "state": "built"
+      "status": "built; to be replaced by SID-8 (decided 2026-12-15, not built). In force until SID-8's release ships.",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T16:58:07.716Z",
+      "statusVia": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T16:58:07.716Z"
+      }
     },
     {
       "id": "SID-3",
@@ -535,8 +543,16 @@
       "section": "Decided",
       "text": "**Every key is spelled as [security-id-plan](next/security-id-plan.md) §2's literal keys are, as A2 built it** (was row 29): the exchange for a spot, India VIX or a stock (`NSE`, `BSE`), the derivatives segment for an option or a future (`NFO`, `BFO`), the header's `underlying` and `expiry_date` verbatim, the strike in paise as a plain integer, `CE` or `PE`: `IDX:NSE:NIFTY`, `IDX:NSE:INDIAVIX`, `OPT:NFO:NIFTY:2026-11-03:2420000:CE` and `OPT:BFO:SENSEX:2026-10-29:8200000:PE`.",
       "since": "the operator, 2026-10-30 (\"Confirm both\": row 29's reading, as built)",
-      "status": "in force: `ssp-core::registry::key` spells all six kinds (A2, `175569c`); registration writes the index chains' keys from A2 and the futures' and stocks' from B3 (`544f73b`): [security-id-plan](next/security-id-plan.md) §2",
-      "state": "in force"
+      "status": "built; amended by SID-9 from SID-8's release (stock options SOPT, stock futures SFUT; OPT and FUT index-only). In force as written until then.",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-15T17:10:12.598Z",
+      "statusVia": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T17:10:12.598Z"
+      }
     },
     {
       "id": "BAR-2",
@@ -5607,6 +5623,82 @@
         "agent": "claude-opus-5-5",
         "at": "2026-12-15T14:39:05.826Z"
       }
+    },
+    {
+      "id": "SID-8",
+      "group": "market_data",
+      "section": "The id",
+      "text": "The global security-id registry is retired (it replaces SID-2's dense u32 ids from a durable registry). An instrument's key, spelled as SID-3 says, is its identity everywhere: in memory as a packed fixed-width key, and as text in stored files, the API, the feed and the dashboard. Each day numbers its own contracts for the run's inner loop. No process holds a global key table, and registration assigns no ids. The market data stays where it is on the VPS and is read in place.",
+      "since": "2026-12-15",
+      "status": "decided, not built: Phase 0 (measurements, the id map) under way; the plan follows for the cloud agent, reviewed before it is pushed. Notes: .temp/scratch/notes/registry-redesign/",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T16:57:59.037Z",
+      "said": "\"we can hold onto live and change the design, currently the startegyspace backtest engine is maturing, and i don't want to keep anything that is going to be a problem in future with this kind of design. i would go with the redesign\" (2026-12-15); \"and i would not change the storage space for where its currently located with the market data, on my vps.\"",
+      "via": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T16:58:17.209Z"
+      },
+      "accept": [
+        "no process holds a global key table; idle memory does not grow with the archive's contract count",
+        "registration assigns no ids; the candle header pass is gone",
+        "every fill, trade, charge, slippage and P&L figure is identical to the release before on the same runs",
+        "a position held overnight keeps its identity across days",
+        "ssp-feed runs within its 256 MiB cap",
+        "the archive and candle folders are read where they are; nothing moves"
+      ]
+    },
+    {
+      "id": "REL-5",
+      "group": "platform",
+      "section": "Releases",
+      "text": "The release that retires the registry (SID-8) is a fresh start. Every run and its details are removed, and the rest of the stack's data is kept. This release need not read what the release before wrote, nor be read by it: rule 9 does not apply to it, this time only.",
+      "since": "2026-12-15",
+      "status": "decided, not built. Removed, as the operator confirmed 2026-12-15 (\"yes that's right and everything related to backtest and analysis even replay as well goes\"): everything related to backtests and analysis. That means runs with their results, views and adjustments, analyses, sweeps, walk-forwards, hold-outs and replays, together with their shares, notifications and stored files. Kept: users, strategies and their versions, admin tables (lots, charges, rates, holidays, brokerage plans), settings, the market table and the market data. A database backup is taken before the upgrade, so a rollback is the backup plus the old image.",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T16:59:55.266Z",
+      "said": "\"no we can do a fresh start so no need for backward compatibility, at least for this time. and just remember that every run and other details can go and be removed. the other data for the current stack is what to keep.\" (2026-12-15)",
+      "via": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T16:58:18.090Z"
+      },
+      "statusVia": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T16:59:55.266Z"
+      }
+    },
+    {
+      "id": "SID-9",
+      "group": "market_data",
+      "section": "The key",
+      "text": "From SID-8's release, a key names its kind explicitly, so it reads the same without the exchange classifier: a stock option is `SOPT:<exchange>:<tradingsymbol>:<expiry>:<strike paise>:<CE|PE>` and a stock future `SFUT:<exchange>:<tradingsymbol>:<expiry>`. `OPT` and `FUT` are index options and index futures only; `IDX` (index spots and India VIX) and `EQ` (stocks) are as SID-3 spells them. Every other part of SID-3's spelling stands. It is permanent again once the release is deployed.",
+      "since": "2026-12-15",
+      "status": "decided, not built: with SID-8 and REL-5, in the registry redesign plan.",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T17:10:04.909Z",
+      "said": "\"Yes, explicit kind\" (2026-12-15), to: make the instrument kind explicit in the text key, stock options and futures getting their own prefix (for example SOPT: and SFUT:), with the fresh start (REL-5).",
+      "via": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "a stored text key parses to the same packed key whatever the classifier holds",
+        "stock options are SOPT and stock futures SFUT; OPT and FUT are index-only",
+        "a key with an unknown kind prefix is refused, naming it"
+      ]
     }
   ],
   "replaced": [
