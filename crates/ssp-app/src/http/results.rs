@@ -13,6 +13,7 @@ use crate::http::filters::{
 };
 use crate::http::positions::{by_position, positions_of, shown_figures, with_position};
 use crate::http::rows;
+use crate::http::run_days::{Sessions, basis, record_of};
 use crate::http::unknowns::{fills_of, left_out_of, marked, unknowns_of, with_left_out};
 use crate::jobs::builder::run_folder;
 use axum::Json;
@@ -165,10 +166,15 @@ pub async fn daily(
     };
     let filter = filters::day_filter(&asked, &mut problems);
     checked(problems)?;
-    let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
+    let mut days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
+    let record = record_of(&opened)?;
+    let sessions = Sessions::of(record.as_ref());
+    if let Some(sessions) = &sessions {
+        sessions.on_days(&mut days);
+    }
     let fills = fills_of(&opened)?;
     let parts = RowParts::new(&fills);
-    let left_out = left_out_of(&opened)?;
+    let left_out = left_out_of(record.as_ref());
     let kept: Vec<Value> = days
         .iter()
         .filter(|viewed| {
@@ -180,9 +186,19 @@ pub async fn daily(
             with_left_out(row, left_out.get(&viewed.day.date))
         })
         .collect();
+    let basis = basis(sessions.as_ref());
     match format {
-        Format::Json => Ok(Json(json!({ "view": opened.name(), "days": kept })).into_response()),
-        Format::Arrow => rows_reply(&DAY_COLUMNS, &kept, &[opened.view_tag()]),
+        Format::Json => Ok(Json(json!({
+            "view": opened.name(),
+            "dte_basis": basis,
+            "days": kept,
+        }))
+        .into_response()),
+        Format::Arrow => rows_reply(
+            &DAY_COLUMNS,
+            &kept,
+            &[opened.view_tag(), ("dte_basis", basis.to_string())],
+        ),
     }
 }
 
@@ -212,7 +228,11 @@ pub async fn trades(
         filters::sort_of(query.sort.as_deref(), query.order.as_deref(), &mut problems);
     let paged = filters::paged(query.limit, query.cursor.as_deref(), &mut problems);
     checked(problems)?;
-    let viewed: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
+    let mut viewed: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
+    let sessions = Sessions::read(&opened)?;
+    if let Some(sessions) = &sessions {
+        sessions.on_trades(&mut viewed);
+    }
     let positions = positions_of(&opened, &viewed);
     let mut kept: Vec<ViewTrade> = viewed
         .into_iter()
@@ -244,6 +264,7 @@ pub async fn trades(
         .collect();
     Ok(Json(json!({
         "view": opened.name(),
+        "dte_basis": basis(sessions.as_ref()),
         "items": items,
         "next_cursor": next_cursor,
         "total": total,

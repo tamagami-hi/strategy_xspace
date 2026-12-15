@@ -175,6 +175,8 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             risk_free_rates: setup.risk_free_rates,
             prior_range: setup.prior_range,
             sessions: setup.tables.sessions,
+            holidays: setup.tables.holidays,
+            exchange,
             session_end: window.end,
             session_close: window.close_time,
             registry: setup.registry,

@@ -1,5 +1,5 @@
 use super::decimal::whole;
-use super::document::{Document, EntryTime, Instrument, StrategyType};
+use super::document::{Document, DteBasis, EntryTime, Instrument, StrategyType};
 use super::issue::{Code, Issue, Pointer};
 use super::json::Json;
 use super::read::{Reader, UseKind};
@@ -240,7 +240,7 @@ pub fn dte_weekends(document: &Document, name: &str, expiries: &[Date]) -> Vec<I
     else {
         return Vec::new();
     };
-    if !options {
+    if !options || document.dte_basis() == DteBasis::Session {
         return Vec::new();
     }
     let path = Pointer::root().key("strategy_type");

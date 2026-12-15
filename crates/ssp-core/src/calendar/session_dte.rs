@@ -1,3 +1,4 @@
+use crate::calendar::market::is_trading_day;
 use crate::exchange::Exchange;
 use crate::margin::sessions::sessions_to;
 use crate::tables::HolidayRow;
@@ -41,6 +42,27 @@ pub fn session_dte(
         return Err(HolidaysMissing { exchange, years });
     }
     Ok(sessions_to(expiry, date, exchange, holidays) as i64)
+}
+
+pub fn session_day(
+    expiry: Date,
+    sessions: i16,
+    exchange: Exchange,
+    holidays: &[HolidayRow],
+) -> Option<Date> {
+    let mut day = expiry;
+    let mut left = sessions;
+    while left > 0 {
+        day = day.previous_day()?;
+        if day.year() < expiry.year() && session_dte(expiry, day, exchange, holidays).is_err() {
+            return None;
+        }
+        if is_trading_day(holidays, exchange, day) {
+            left -= 1;
+        }
+    }
+    let counted = session_dte(expiry, day, exchange, holidays).ok()?;
+    (counted == i64::from(sessions)).then_some(day)
 }
 
 #[cfg(test)]

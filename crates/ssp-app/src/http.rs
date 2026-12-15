@@ -30,6 +30,7 @@ mod removal;
 pub mod replays;
 pub mod results;
 pub mod rows;
+mod run_days;
 pub mod run_delete;
 pub mod run_ohlc;
 pub mod run_pair;

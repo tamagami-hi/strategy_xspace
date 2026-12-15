@@ -110,7 +110,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 | `exit_conditions` | a list of `{"expr":"…","exit":"all"}` | below |
 | `slippage` | `{"pct_of_premium": null}` or a percentage ≥ 0 | a sale books that much less, a purchase that much more. It is applied after the run to the stored fills and can be changed on the result without a rerun; `null` saves with `W_SLIPPAGE_UNSET` and is never read as 0 |
 | `ruin_level` | absent, `null`, or a fraction of the capital above 0 and at most 1 | the level the risk of ruin is measured against (`0.5` is half the capital). It changes no decision; with none, ruin means equity reaching zero |
-| `dte_basis` | absent, `"calendar"` or `"session"` | which DTE the `dte` filter and an expression's `dte` read: calendar days to the expiry (absent is the same), or the trading sessions after the day up to it, counted from the holiday table. A Tuesday expiry moved to Monday by a holiday is session DTE 0 on Monday and 1 on Friday. A day whose span reaches a year with no holiday rows reads it unknown (`session_dte_unknown` names the years), so a DTE filter leaves the day out |
+| `dte_basis` | absent, `"calendar"` or `"session"` | which DTE the `dte` filter, an expression's `dte` and a positional `entry_dte` and `exit_dte` read, and the result's days and trades show (labelled Session DTE): calendar days to the expiry (absent is the same), or the trading sessions after the day up to it, counted from the holiday table. A Tuesday expiry moved to Monday by a holiday is session DTE 0 on Monday and 1 on Friday. A day whose span reaches a year with no holiday rows reads it unknown (`session_dte_unknown` names the years), so a DTE filter leaves the day out |
 
 **`strategy_type`:**
 
@@ -120,7 +120,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 | `btst` | `exit_next_day_at` (a time) | holds overnight and exits at that time on the next trading day; `exit_time` must be `null` |
 | `positional` | `entry_dte`, `exit_dte` (whole numbers 0 to 40), `exit_at` (a time) | enters on the day whose DTE is `entry_dte` and exits at `exit_at` on the day whose DTE is `exit_dte`; `entry_dte` below `exit_dte` is `E_DTE` |
 
-DTE counts calendar days to the chain's expiry, 0 on expiry day, here and in the trade list whatever `dte_basis` says, so a DTE that falls on a weekend matches no session: `W_DTE_NO_SESSION` says in how many of the expiries the archive holds it does, each expiry counted from its own date. An option strategy whose hold could reach its expiry warns `W_ONE_EXPIRY`.
+DTE counts calendar days to the chain's expiry, 0 on expiry day, unless `dte_basis` is `session`. A calendar DTE that falls on a weekend matches no session: `W_DTE_NO_SESSION` says in how many of the expiries the archive holds it does, each expiry counted from its own date. Under `session`, `entry_dte` and `exit_dte` count trading sessions, so a holiday moves the exit to the session before it, and no warning is given. An option strategy whose hold could reach its expiry warns `W_ONE_EXPIRY`.
 
 ## Timing
 
@@ -358,4 +358,4 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `E_SLIPPAGE`, `W_SLIPPAGE_UNSET` | a negative slippage percentage; no percentage set |
 | `W_DTE_NO_EXPIRY` | a `dte` filter on an equity-only strategy |
 | `W_SKIP_LEG_HEDGE` | `on_unresolved_leg` is `skip_leg` on a strategy with a hedge, which could open its sold legs without their wing |
-| `W_FUTURES_FROM`, `W_ONE_EXPIRY`, `W_DTE_NO_SESSION` | any index future leg, at every save whatever the run's dates, since the archive's index futures start on 2026-08-10; an option hold that could reach its expiry; a positional DTE that falls on a weekend before some expiry the archive holds |
+| `W_FUTURES_FROM`, `W_ONE_EXPIRY`, `W_DTE_NO_SESSION` | any index future leg, at every save whatever the run's dates, since the archive's index futures start on 2026-08-10; an option hold that could reach its expiry; a positional calendar DTE that falls on a weekend before some expiry the archive holds |

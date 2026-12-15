@@ -15,6 +15,7 @@ import tileStyles from '../styles/tiles.module.css'
 import { Tile, valueText } from './Tiles'
 import { TradeFilterBar } from './TradeFilterBar'
 import { tipOf } from './tips'
+import { dteHeader } from './dteHeader'
 import { PINNED, isCandleTrade, tradeColumns } from './tradeColumns'
 import { type KeptDays, dayFilters } from './tradeFilters'
 
@@ -160,8 +161,8 @@ export function TradesTab({
   const pages = useTradePages(run, view, filters)
   const fetched = pages.data?.pages ?? []
   const rows: TradeRow[] = fetched.flatMap((page) => page.items)
-  const columns = tradeColumns(run, rows.some(isCandleTrade))
   const first = fetched.at(0)
+  const columns = tradeColumns(run, rows.some(isCandleTrade), first?.dte_basis)
   const total = first?.total ?? rows.length
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_TRADE_FILTERS)
   return (
@@ -199,6 +200,7 @@ export function TradesTab({
       {open === 'filter' && (
         <div id="trade-filters" className={styles.filterPanel}>
           <TradeFilterBar
+            dteLabel={dteHeader(first?.dte_basis)}
             filters={filters}
             from={from}
             to={to}

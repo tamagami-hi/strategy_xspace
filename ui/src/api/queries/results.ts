@@ -6,7 +6,7 @@ import type {
   Applied,
   BreakdownBy,
   BreakdownRow,
-  DayRow,
+  DaysPage,
   EquityCurve,
   EventRow,
   FillRow,
@@ -148,7 +148,7 @@ export function useMetrics(id: string, view: string, done: boolean) {
 export function useDaily(id: string, view: string, done: boolean) {
   return useQuery({
     queryKey: ['runs', id, 'daily', view],
-    queryFn: () => getJson<{ view: string; days: DayRow[] }>(`/api/v1/runs/${id}/daily?adjustment=${view}`),
+    queryFn: () => getJson<DaysPage>(`/api/v1/runs/${id}/daily?adjustment=${view}`),
     enabled: done,
     placeholderData: keptFor(id, view),
   })

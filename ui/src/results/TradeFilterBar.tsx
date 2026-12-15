@@ -15,11 +15,13 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
 }
 
 export function TradeFilterBar({
+  dteLabel = 'DTE',
   filters,
   from,
   to,
   onChange,
 }: {
+  dteLabel?: string
   filters: TradeFilters
   from: string
   to: string
@@ -29,7 +31,7 @@ export function TradeFilterBar({
   const reasons = EXIT_REASONS.map((reason) => [reason, reasonName(reason)] as const)
   return (
     <div className={styles.controls}>
-      <Chips label="DTE" all={DTES} chosen={filters.dte} onChange={(dte) => onChange({ dte })} />
+      <Chips label={dteLabel} all={DTES} chosen={filters.dte} onChange={(dte) => onChange({ dte })} />
       <Text label="Other DTE" value={filters.moreDte} onChange={(moreDte) => onChange({ moreDte })} />
       <Chips label="Weekday" all={WEEKDAYS} chosen={filters.weekdays as typeof WEEKDAYS} onChange={(weekdays) => onChange({ weekdays })} />
       <Choose label="Month" value={filters.month} options={[['', 'any'], ...months]} onChange={(month) => onChange({ month })} />

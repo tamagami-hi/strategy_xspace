@@ -320,8 +320,15 @@ export interface TradeRow {
   entry_candle?: TradeCandle | null
   exit_candle?: TradeCandle | null
 }
+export type DteBasis = 'calendar' | 'session'
+export interface DaysPage {
+  view: string
+  dte_basis?: DteBasis
+  days: DayRow[]
+}
 export interface TradesPage {
   view: string
+  dte_basis?: DteBasis
   items: TradeRow[]
   next_cursor: string | null
   total: number | null

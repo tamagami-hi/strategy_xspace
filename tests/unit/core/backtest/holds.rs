@@ -8,6 +8,8 @@ mod first_trade;
 mod gaps;
 #[path = "holds/risk.rs"]
 mod risk;
+#[path = "holds/sessions.rs"]
+mod sessions;
 #[path = "holds/settlement.rs"]
 mod settlement;
 #[path = "holds/support.rs"]

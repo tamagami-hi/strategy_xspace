@@ -5,7 +5,7 @@ use crate::sim::book::Sim;
 use std::collections::BTreeSet;
 use std::ops::Bound::{Excluded, Unbounded};
 use std::sync::Arc;
-use time::{Date, Duration};
+use time::Date;
 
 #[derive(Debug)]
 pub(super) struct Holding {
@@ -59,7 +59,9 @@ impl<'a> Strategy<'a> {
 
     pub(super) fn entry_day(&self) -> bool {
         match &self.rules.document.strategy_type {
-            StrategyType::Positional { entry_dte, .. } => self.rules.dte == entry_dte.literal(),
+            StrategyType::Positional { entry_dte, .. } => {
+                self.rules.chosen_dte() == entry_dte.literal()
+            }
             _ => true,
         }
     }
@@ -93,14 +95,13 @@ impl<'a> Strategy<'a> {
                 exit_dte, exit_at, ..
             } => exit_dte.literal().and_then(|dte| {
                 let counted = self.rules.nearest.or(expiry)?;
-                let target = counted.checked_sub(Duration::days(i64::from(dte)))?;
+                let target = self.rules.dte_day(counted, dte)?;
                 holding.dates.range(target..).next()?;
-                holding
-                    .dates
-                    .range(date..=target)
-                    .next_back()
-                    .copied()
-                    .zip(exit_at.literal())
+                let exit_date = match target < date {
+                    true => target,
+                    false => *holding.dates.range(date..=target).next_back()?,
+                };
+                exit_at.literal().map(|clock| (exit_date, clock))
             }),
             StrategyType::Intraday => None,
         };

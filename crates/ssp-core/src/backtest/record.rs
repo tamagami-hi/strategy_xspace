@@ -1,13 +1,16 @@
 use super::days::Simulated;
 use super::input::{LeftOut, RowsUsed};
+use crate::calendar::session_dte::session_dte;
 use crate::exchange::{Exchange, UnderlyingKind};
 use crate::registry::key::Key;
 use crate::registry::table::Registry;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
 use crate::results::settings::{SpecialSessions, iso_date, optional_date_map, optional_dates};
+use crate::results::trades::Trade;
 use crate::results::view::StrategyVersion;
 use crate::spec::cross_events::CROSS_FIRED;
+use crate::tables::HolidayRow;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -62,8 +65,26 @@ pub struct RunRecord {
     )]
     pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trade_session_dte: Option<BTreeMap<u32, Option<i16>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crosses_after_gaps: Option<Vec<GapDay>>,
     pub ssp_core_version: String,
+}
+
+pub fn trade_session_dte(
+    trades: &[Trade],
+    exchange: Exchange,
+    holidays: &[HolidayRow],
+) -> BTreeMap<u32, Option<i16>> {
+    let counted = |trade: &Trade| {
+        let expiry = trade.expiry?;
+        let sessions = session_dte(expiry, trade.entry_date, exchange, holidays).ok()?;
+        i16::try_from(sessions).ok()
+    };
+    trades
+        .iter()
+        .map(|trade| (trade.trade_id, counted(trade)))
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

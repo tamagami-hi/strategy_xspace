@@ -34,14 +34,13 @@ pub(crate) fn marked(mut row: Value, parts: Vec<&'static str>) -> Value {
     row
 }
 
-pub(crate) fn left_out_of(opened: &Opened) -> Result<BTreeMap<Date, LeftOut>, ApiError> {
-    let path = opened.folder.join(RUN_FILE);
-    if !path.exists() {
-        return Ok(BTreeMap::new());
-    }
-    let record: RunRecord = read_json(&path).map_err(ApiError::internal)?;
-    let named = record.left_out.into_iter().map(|out| (out.date, out));
-    Ok(named.collect())
+pub(crate) fn left_out_of(record: Option<&RunRecord>) -> BTreeMap<Date, LeftOut> {
+    record
+        .map(|record| {
+            let named = record.left_out.iter().map(|out| (out.date, out.clone()));
+            named.collect()
+        })
+        .unwrap_or_default()
 }
 
 pub(crate) fn with_left_out(mut row: Value, out: Option<&LeftOut>) -> Value {

@@ -1,6 +1,6 @@
 use super::days::{Simulated, simulate};
 use super::input::{Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary};
-use super::record::{RunRecord, crosses_after_gaps, fills_elsewhere};
+use super::record::{RunRecord, crosses_after_gaps, fills_elsewhere, trade_session_dte};
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
@@ -16,7 +16,7 @@ use crate::results::events::Event;
 use crate::results::floors::SaleFloors;
 use crate::results::settings::{Settings, SpecialSessions};
 use crate::results::view::RateUsed;
-use crate::spec::document::{Document, StrategyType};
+use crate::spec::document::{Document, DteBasis, StrategyType};
 use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::read_params::defaults;
 use crate::spec::resolve::resolve;
@@ -290,6 +290,8 @@ pub(super) fn record(
         candles: None,
         chain_expiries: None,
         session_dte: simulated.session_dte.clone(),
+        trade_session_dte: (document.dte_basis() == DteBasis::Session)
+            .then(|| trade_session_dte(&simulated.trades, exchange, input.tables.holidays)),
         crosses_after_gaps: Some(crosses_after_gaps(&simulated.events)),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })

@@ -352,7 +352,11 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               rows.special_sessions only when a special session was used (SIM-15);
                                               candles and chain_expiries (each day's chain expiry) only for an ohlc run (C1);
                                               session_dte (each traded day's trading sessions to its expiry, null when unknown)
-                                              only when the document's dte_basis is session (SPEC-27); the view's DTE filter reads it;
+                                              only when the document's dte_basis is session (SPEC-27); the view's DTE filter reads it,
+                                              and the days route shows it in place of dte_nearest (SPEC-31);
+                                              trade_session_dte (SPEC-31): per trade_id, its trading sessions from its entry date
+                                              to its own expiry, null when unknown, beside session_dte; the trades and breakdown
+                                              routes show it in place of dte; absent in a session run written before it;
                                               crosses_after_gaps (SPEC-28): the days on which a crossing fired across an unknown
                                               sample, each {date, longest_gap_seconds}, longest first, from the cross_fired events;
                                               absent in a run written before it

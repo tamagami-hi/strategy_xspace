@@ -1,4 +1,4 @@
-use super::{HolidaysMissing, session_dte};
+use super::{HolidaysMissing, session_day, session_dte};
 use crate::exchange::Exchange;
 use crate::tables::HolidayRow;
 use time::Date;
@@ -62,4 +62,28 @@ fn another_exchange_s_holidays_cover_nothing() {
 #[test]
 fn the_expiry_day_itself_needs_no_holiday_row() {
     assert_eq!(session_dte(MONDAY_EXPIRY, MONDAY_EXPIRY, NSE, &[]), Ok(0));
+}
+
+#[test]
+fn the_day_a_session_dte_names_steps_back_over_holidays_and_weekends() {
+    let holidays = tuesday_off();
+    let day = |sessions| session_day(MONDAY_EXPIRY, sessions, NSE, &holidays);
+    assert_eq!(day(0), Some(MONDAY_EXPIRY));
+    assert_eq!(day(1), Some(date!(2026 - 12 - 11)));
+    assert_eq!(day(2), Some(date!(2026 - 12 - 10)));
+    let friday_off = [holiday(date!(2026 - 12 - 11), NSE)];
+    let over = session_day(MONDAY_EXPIRY, 1, NSE, &friday_off);
+    assert_eq!(over, Some(date!(2026 - 12 - 10)));
+}
+
+#[test]
+fn the_day_a_session_dte_names_is_unknown_past_a_year_with_no_holiday_rows() {
+    let holidays = [holiday(date!(2027 - 01 - 26), NSE)];
+    let expiry = date!(2027 - 01 - 05);
+    assert_eq!(
+        session_day(expiry, 2, NSE, &holidays),
+        Some(date!(2027 - 01 - 01))
+    );
+    assert_eq!(session_day(expiry, 4, NSE, &holidays), None);
+    assert_eq!(session_day(MONDAY_EXPIRY, 1, NSE, &[]), None);
 }

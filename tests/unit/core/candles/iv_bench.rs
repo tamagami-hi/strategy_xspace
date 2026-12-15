@@ -173,6 +173,8 @@ impl Bench {
             risk_free_rates: &self.rates,
             prior_range: None,
             sessions: &self.sessions,
+            holidays: &[],
+            exchange: crate::exchange::Exchange::Nse,
             session_end: close,
             session_close: time!(15:50),
             registry: &self.registry,

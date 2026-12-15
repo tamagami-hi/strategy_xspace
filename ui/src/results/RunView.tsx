@@ -243,7 +243,7 @@ export function RunView({ state }: { state: RunViewState }) {
             onKeep={owner && strategyType === 'intraday' ? state.keep : null}
           />
         )}
-        {tab === 'days' && <DaysTab run={detail.id} view={view} days={days} />}
+        {tab === 'days' && <DaysTab run={detail.id} view={view} days={days} dteBasis={daily.data?.dte_basis} />}
         {tab === 'breakdowns' && <BreakdownsTab run={detail.id} view={view} charts={charts} />}
         {tab === 'statistics' && (
           <StatisticsTab

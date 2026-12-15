@@ -85,6 +85,8 @@ pub(super) fn walk_with<T>(
         risk_free_rates: &rates,
         prior_range: None,
         sessions: &sessions,
+        holidays: &[],
+        exchange: crate::exchange::Exchange::Nse,
         session_end: 0,
         session_close: time!(15:30),
         registry: &registry,

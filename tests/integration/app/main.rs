@@ -140,6 +140,7 @@ mod secrets;
 mod seed;
 mod seeds;
 mod server;
+mod session_days;
 mod sessions;
 mod sharing;
 mod special_runs;

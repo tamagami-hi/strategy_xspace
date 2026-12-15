@@ -4,6 +4,7 @@ use crate::backtest::support::{Bench, edited, example};
 use crate::calendar::days::index_days;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::costs::support::seeded_charges;
+use crate::spec::document::DteBasis;
 use serde_json::{Value, json};
 use time::macros::date;
 
@@ -169,4 +170,17 @@ fn a_positional_dte_on_a_weekend_is_counted_against_each_expiry_the_archive_hold
         []
     );
     assert!(tuesdays.iter().all(Issue::is_warning));
+}
+
+#[test]
+fn a_session_positional_dte_never_falls_on_a_weekend() {
+    let bench = Bench::archive();
+    write_day_file(&bench.archive, "NIFTY", "2026-10-30", "2026-11-05", &[]);
+    let listed_names = catalogue(&bench);
+    let mut sessions = held_from(3, 0);
+    sessions.dte_basis = Some(DteBasis::Session);
+    assert_eq!(
+        weekend_warnings(&check_underlying(&sessions, &listed_names)),
+        []
+    );
 }

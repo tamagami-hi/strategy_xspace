@@ -1,5 +1,5 @@
 import { useDayEvents } from '../api/queries/results'
-import type { TradeRow } from '../api/types'
+import type { DteBasis, TradeRow } from '../api/types'
 import { failedFirst } from '../components/ReadFailure'
 import type { Column } from '../components/VirtualTable'
 import { reasonName } from '../format/reasons'
@@ -8,6 +8,7 @@ import { strikeText } from '../format/strike'
 import { istDateTime } from '../format/time'
 import { UNKNOWN, known } from '../format/unknown'
 import { CandleCell } from './TradeCandle'
+import { dteHeader, dteRem } from './dteHeader'
 import { whyOf } from './tradeFilters'
 import { shownOr } from './Unknown'
 
@@ -45,7 +46,7 @@ export function isCandleTrade(trade: TradeRow) {
   return trade.entry_candle !== undefined
 }
 
-export function tradeColumns(run: string, candles = false): Column<TradeRow>[] {
+export function tradeColumns(run: string, candles = false, basis?: DteBasis): Column<TradeRow>[] {
   return [
     { key: 'entry', header: 'Entry', rem: 10.5, cell: (trade) => istDateTime(trade.entry_ts), pinned: true },
     { key: 'leg', header: 'Leg', rem: 3, cell: (trade) => trade.leg + 1, pinned: true },
@@ -62,7 +63,7 @@ export function tradeColumns(run: string, candles = false): Column<TradeRow>[] {
     { key: 'position', header: 'Position', rem: 6.5, cell: (trade) => known(trade.position ?? null, String) },
     { key: 'exit', header: 'Exit', rem: 10, cell: (trade) => shownOr(trade.exit_ts, istDateTime, trade.unknown, 'exit') },
     { key: 'instrument', header: 'Instrument', rem: 15.5, text: 'line', cell: instrument },
-    { key: 'dte', header: 'DTE', rem: 4, cell: (trade) => known(trade.dte, String) },
+    { key: 'dte', header: dteHeader(basis), rem: dteRem(basis), cell: (trade) => known(trade.dte, String) },
     { key: 'weekday', header: 'Day', rem: 4, text: 'line', cell: (trade) => trade.weekday },
     { key: 'quantity', header: 'Qty', rem: 4.5, cell: (trade) => trade.quantity },
     { key: 'entry_price', header: 'Entry price', rem: 8, cell: (trade) => formatRupees(trade.entry_price_paise) },

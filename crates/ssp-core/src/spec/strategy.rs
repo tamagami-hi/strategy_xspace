@@ -11,10 +11,12 @@ use super::reentry::Armed;
 use super::values::Clock;
 use super::watch::BarWatch;
 use crate::adjust::filters::{DayKeys, filtered_by};
+use crate::calendar::session_dte::session_day;
 use crate::candles::iv::IvForm;
 use crate::candles::path_day::FrameGrid;
 use crate::clock::unix_second;
 use crate::costs::lots::Lot;
+use crate::exchange::Exchange;
 use crate::greeks::{FramePricing, Unknown};
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
@@ -24,12 +26,12 @@ use crate::results::fills::FillReason;
 use crate::results::settings::{DayOfWeek, Settings};
 use crate::sim::book::Sim;
 use crate::sim::quote::Instrument as Contract;
-use crate::tables::{LotSizeRow, RiskFreeRateRow, SessionRow};
+use crate::tables::{HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use crate::view::{Holds, View};
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use time::{Date, Time};
+use time::{Date, Duration, Time};
 
 pub const ENTRY_AT_MAX_DELAY: u64 = 60;
 
@@ -45,6 +47,8 @@ pub struct DayRules<'a> {
     pub risk_free_rates: &'a [RiskFreeRateRow],
     pub prior_range: DayRange,
     pub sessions: &'a [SessionRow],
+    pub holidays: &'a [HolidayRow],
+    pub exchange: Exchange,
     pub session_end: u64,
     pub session_close: Time,
     pub registry: &'a Registry,
@@ -62,6 +66,13 @@ impl DayRules<'_> {
         match self.document.dte_basis() {
             DteBasis::Calendar => self.dte,
             DteBasis::Session => self.session_dte,
+        }
+    }
+
+    pub fn dte_day(&self, expiry: Date, dte: i16) -> Option<Date> {
+        match self.document.dte_basis() {
+            DteBasis::Calendar => expiry.checked_sub(Duration::days(i64::from(dte))),
+            DteBasis::Session => session_day(expiry, dte, self.exchange, self.holidays),
         }
     }
 }

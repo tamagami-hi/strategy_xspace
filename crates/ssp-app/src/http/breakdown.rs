@@ -5,6 +5,7 @@ use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::filters::{self, DayAsked, TradeAsked, TradesQuery};
 use crate::http::results::{checked, opened, table};
+use crate::http::run_days::{Sessions, basis};
 use crate::http::unknowns::{fills_of, marked};
 use axum::Json;
 use axum::extract::State;
@@ -155,7 +156,11 @@ pub async fn breakdown(
     );
     checked(problems)?;
     let by = by.ok_or_else(|| ApiError::internal("by was checked"))?;
-    let viewed: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
+    let mut viewed: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
+    let sessions = Sessions::read(&opened)?;
+    if let Some(sessions) = &sessions {
+        sessions.on_trades(&mut viewed);
+    }
     let mut groups: BTreeMap<(i64, String), Vec<ViewTrade>> = BTreeMap::new();
     for trade in viewed.into_iter().filter(|trade| filter.holds(trade)) {
         groups.entry(key_of(by, &trade)).or_default().push(trade);
@@ -166,7 +171,10 @@ pub async fn breakdown(
         .iter()
         .map(|((_, key), trades)| marked(row_of(key, trades), parts.trades(trades)))
         .collect();
-    Ok(Json(
-        json!({ "view": opened.name(), "by": query.by, "rows": rows }),
-    ))
+    Ok(Json(json!({
+        "view": opened.name(),
+        "by": query.by,
+        "dte_basis": basis(sessions.as_ref()),
+        "rows": rows,
+    })))
 }

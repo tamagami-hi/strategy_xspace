@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results'
 import { useMarketStatus } from '../api/queries/session'
-import type { DayRow } from '../api/types'
+import type { DayRow, DteBasis } from '../api/types'
 import { type Column, VirtualTable } from '../components/VirtualTable'
 import { dayStatusText, isGap, isLost } from '../format/dayStatus'
 import { vixText } from '../format/numbers'
@@ -11,6 +11,7 @@ import { ReadFailure } from '../components/ReadFailure'
 import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
 import styles from '../styles/results.module.css'
+import { dteHeader, dteRem } from './dteHeader'
 import { money } from './tradeColumns'
 import { shownOr } from './Unknown'
 
@@ -44,10 +45,10 @@ function vix(value: number | null) {
 const UNDERLYING_FROM_TRADES = 20
 const NOT_RUN = '–'
 
-export const DAY_COLUMNS: Column<DayRow>[] = [
+export const dayColumns = (basis?: DteBasis): Column<DayRow>[] => [
   { key: 'date', header: 'Date', rem: 7, cell: (day) => day.date },
   { key: 'weekday', header: 'Day', rem: 4, text: 'line', cell: (day) => day.weekday },
-  { key: 'dte', header: 'DTE', rem: 4, cell: dteText },
+  { key: 'dte', header: dteHeader(basis), rem: dteRem(basis), cell: dteText },
   { key: 'status', header: 'Status', rem: 12, text: 'line', cell: dayStatusText },
   { key: 'view', header: 'View', rem: 9, text: 'line', cell: viewText },
   { key: 'trades', header: 'Legs', rem: 5, cell: ofRun((day) => day.trades) },
@@ -63,7 +64,19 @@ export const DAY_COLUMNS: Column<DayRow>[] = [
   { key: 'gaps', header: 'Gaps', rem: 4.5, cell: gapsText },
 ]
 
-export function DaysTab({ run, view, days }: { run: string; view: string; days: DayRow[] | undefined }) {
+export const DAY_COLUMNS = dayColumns()
+
+export function DaysTab({
+  run,
+  view,
+  days,
+  dteBasis,
+}: {
+  run: string
+  view: string
+  days: DayRow[] | undefined
+  dteBasis?: DteBasis
+}) {
   const navigate = useNavigate()
   const market = useMarketStatus(true)
   const trades = useTrades(run, tradesQuery(view, NO_TRADE_FILTERS, null, UNDERLYING_FROM_TRADES), true)
@@ -88,7 +101,7 @@ export function DaysTab({ run, view, days }: { run: string; view: string; days: 
       <ReadFailure what="The underlying" query={trades} />
       <VirtualTable
         label="Days"
-        columns={DAY_COLUMNS}
+        columns={dayColumns(dteBasis)}
         rows={days ?? []}
         rowKey={(day) => day.date}
         onRow={setAsked}
