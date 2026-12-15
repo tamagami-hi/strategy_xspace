@@ -107,3 +107,51 @@ fn a_warm_up_s_crosses_are_not_counted_as_fired() {
     run.warm_up(0, &[bar(10, 90), bar(20, 110)]);
     assert_eq!(run.take_fired(), []);
 }
+
+#[test]
+fn a_known_pair_from_yesterday_never_fires_a_cross_at_today_s_first_known_pair() {
+    let mut run = evaluator("spot crosses_above 1");
+    run.step(&spot_at(DAY_ONE + 300, 80), DAY_ONE + 300);
+    assert_eq!(
+        run.step(&spot_at(DAY_ONE + 600, 90), DAY_ONE + 600),
+        Value::Bool(false)
+    );
+    run.start_day();
+    assert_eq!(
+        run.step(&spot_at(DAY_TWO + 300, 110), DAY_TWO + 300),
+        Value::Unknown
+    );
+    assert_eq!(
+        run.step(&spot_at(DAY_TWO + 301, 120), DAY_TWO + 301),
+        Value::Bool(false)
+    );
+    assert_eq!(run.take_fired(), []);
+}
+
+#[test]
+fn a_bar_cross_never_fires_from_yesterday_s_last_bar_to_today_s_first() {
+    let mut run = evaluator(r#"bar(spot,"5m").close crosses_above 1"#);
+    let first = vec![bar(DAY_ONE + 300, 80), bar(DAY_ONE + 600, 90)];
+    run.step(
+        &Tape::at(DAY_ONE + 300).with_feed(first.clone()),
+        DAY_ONE + 300,
+    );
+    assert_eq!(
+        run.step(&Tape::at(DAY_ONE + 600).with_feed(first), DAY_ONE + 600),
+        Value::Bool(false)
+    );
+    run.start_day();
+    let next = vec![bar(DAY_TWO + 300, 110), bar(DAY_TWO + 600, 120)];
+    assert_eq!(
+        run.step(
+            &Tape::at(DAY_TWO + 300).with_feed(next.clone()),
+            DAY_TWO + 300
+        ),
+        Value::Unknown
+    );
+    assert_eq!(
+        run.step(&Tape::at(DAY_TWO + 600).with_feed(next), DAY_TWO + 600),
+        Value::Bool(false)
+    );
+    assert_eq!(run.take_fired(), []);
+}
