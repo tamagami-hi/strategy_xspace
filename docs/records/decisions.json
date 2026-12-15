@@ -5464,10 +5464,10 @@
       "group": "engine",
       "text": "The holding-on score's choices (ANA-42; Q123 to Q128): (1) a stopped leg that was its position's only leg is held to the strategy's time exit; (2) the other legs' exits are taken as the run made them, even where the stop moved them; (3) a position settled at expiry gives the held leg its settlement value, as the run's own expiry settlement does (SIM-6); (4) the held exit keeps the run's charges and is priced at the touch shown, labelled \"charges as run\"; (5) an adjustment a target set off is scored as a stop's is, held with no target; (6) only the base view is scored.",
       "since": "2026-12-15",
-      "status": "partly built in E7 T6 (060855a): (2), (4), (5) and (6) as built; (1) and (3) are E7 T7",
-      "state": "partly built",
+      "status": "built in E7 T6 (060855a) and T7 (a5b6320): a lone leg held to the time exit plus the run's fill delay (BTST and positional: unknown, no_time_exit); a settled leg valued by the run's own settlement at the logged spot; the method text names all six choices",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T10:55:00.155Z",
+      "on": "2026-12-15T11:19:15.997Z",
       "said": "As you have answered (the local session's picks: Q123 hold to the time exit, Q124 keep as run, Q125 work out the settlement value, Q126 keep as run, Q127 keep, Q128 base view only)",
       "via": {
         "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
@@ -5483,7 +5483,13 @@
         "crates/ssp-core/src/exposure/held_on/**",
         "python/ssp_worker/analyses/decisions/holding.py",
         "docs/engine/next/analytics-plan.md"
-      ]
+      ],
+      "statusVia": {
+        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "track": "main",
+        "agent": "claude-opus",
+        "at": "2026-12-15T11:19:15.997Z"
+      }
     }
   ],
   "replaced": [

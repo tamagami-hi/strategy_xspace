@@ -3266,7 +3266,15 @@
         "track": "main",
         "agent": "claude-opus"
       },
-      "openedAt": "2026-12-15T10:55:32.417Z"
+      "openedAt": "2026-12-15T10:55:32.417Z",
+      "closedAt": "2026-12-15T11:19:14.823Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/holdon2"
+      ]
     }
   ]
 }

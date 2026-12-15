@@ -11732,7 +11732,8 @@
         {
           "id": "7 a lone leg and a settled leg held on",
           "track": "holdon2",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a5b6320",
           "also": [],
           "brief": "ANA-43 (the operator's answers to Q123 to Q128, 'as you have answered'): (1) a stopped leg that was its position's only leg is held to the strategy's time exit, in place of unknown with no_other_leg; (3) a held leg whose position was settled at expiry takes its settlement value, as the run's own expiry settlement does (SIM-6), in place of unknown with settled. (2), (4), (5) and (6) stay as built in E7 T6. The method text and the docs name each choice.",
           "cites": [
@@ -11745,7 +11746,8 @@
             "a held leg settled at expiry takes the settlement value the run's own settlement uses",
             "tests first, each proven by a failing control",
             "the method text, analytics-plan and the worker manual name all six choices"
-          ]
+          ],
+          "landedAt": "2026-12-15T11:18:37.683Z"
         }
       ]
     },
@@ -12743,6 +12745,10 @@
     {
       "commit": "9399fa7",
       "note": "CLAUDE.md's standing block written by tally views claude after the ledger was put right"
+    },
+    {
+      "commit": "967b6d3",
+      "note": "CLAUDE.md: phase D closed, and the standing block after E7 T6, E5 T3 and E2 T12"
     }
   ]
 }
