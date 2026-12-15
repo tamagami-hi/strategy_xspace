@@ -1,6 +1,6 @@
 use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
 use super::lost::lost_dates;
-use super::slippage::{Booked, Percentage, book, sale_floor, trade_kind};
+use super::slippage::{Booked, Percentage, book, fill_tick, trade_kind};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -141,9 +141,9 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .iter()
         .map(|fill| {
             let kind = kinds.get(&fill.fill_id).copied().unwrap_or(run.kind);
-            let floor = sale_floor(fill, kind, &run.floors);
+            let tick = fill_tick(fill, kind, &run.floors);
             let exchange = run.charged_on(fill);
-            let booked = book(fill, percentage, &run.tables, exchange, kind, floor);
+            let booked = book(fill, percentage, &run.tables, exchange, kind, tick);
             (fill.fill_id, booked)
         })
         .collect();

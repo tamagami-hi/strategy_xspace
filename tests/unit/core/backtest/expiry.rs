@@ -112,9 +112,9 @@ fn the_stepper_settles_only_at_the_expiry_close_and_adjustments_leave_that_exit_
         ..exit_only
     };
     let view = adjust(&stored, &every, &run(false));
-    assert_eq!(view.days[0].pct_slippage, Some(31_818));
+    assert_eq!(view.days[0].pct_slippage, Some((9_790 - 9_300) * 65));
     assert_eq!(view.days[0].day.charges, Some(1_161));
-    assert_eq!(view.days[0].day.net_pnl, Some(596_871));
+    assert_eq!(view.days[0].day.net_pnl, Some(596_839));
     assert_eq!(view.trades[0].trade.exit_price, Some(100));
     assert_eq!(view.trades[0].trade.entry_price, 9_790);
     assert_eq!(view.trades[0].trade.exit_reason, FillReason::Expiry);

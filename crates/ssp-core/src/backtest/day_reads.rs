@@ -88,7 +88,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             ppb: settings.slippage_pct_ppb?,
             scope: settings.slippage_scope,
         };
-        pct_cost_paise(self.sim.fills(), percentage)
+        pct_cost_paise(self.sim.fills(), percentage, self.sim.ticks())
     }
 
     pub fn note_refused(&mut self, refused: &[(Date, Vec<Reason>)]) {

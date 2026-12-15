@@ -200,9 +200,9 @@ fn the_measured_slippage_is_its_spread_plus_its_delay_worked_out_by_hand() {
 #[test]
 fn what_the_percentage_takes_is_beside_it_under_the_same_view() {
     let analysis = analysed(&fills(), every_fill());
-    assert_eq!(whole(&analysis.percentage), (Some(13_663), 5));
-    assert_eq!(whole(&analysis.percentage_entries), (Some(7_147), 3));
-    assert_eq!(whole(&analysis.percentage_exits), (Some(6_517), 2));
+    assert_eq!(whole(&analysis.percentage), (Some(15_275), 5));
+    assert_eq!(whole(&analysis.percentage_entries), (Some(7_800), 3));
+    assert_eq!(whole(&analysis.percentage_exits), (Some(7_475), 2));
     let entries_only = analysed(
         &fills(),
         Some(Percentage {
@@ -210,7 +210,7 @@ fn what_the_percentage_takes_is_beside_it_under_the_same_view() {
             scope: SlippageScope::EntryOnly,
         }),
     );
-    assert_eq!(whole(&entries_only.percentage), (Some(7_147), 3));
+    assert_eq!(whole(&entries_only.percentage), (Some(7_800), 3));
     assert_eq!(whole(&entries_only.percentage_exits), (Some(0), 0));
 }
 
@@ -255,7 +255,7 @@ fn by_leg_and_side_each_fill_counts_under_the_side_its_order_traded() {
                 1,
                 Some(1_950),
                 521_950,
-                Some(2_610),
+                Some(2_925),
                 (Some(1_300), Some(650))
             ),
             (
@@ -264,7 +264,7 @@ fn by_leg_and_side_each_fill_counts_under_the_side_its_order_traded() {
                 1,
                 Some(1_300),
                 648_700,
-                Some(3_244),
+                Some(3_250),
                 (Some(650), Some(650))
             ),
             (
@@ -273,7 +273,7 @@ fn by_leg_and_side_each_fill_counts_under_the_side_its_order_traded() {
                 1,
                 Some(1_300),
                 651_300,
-                Some(3_257),
+                Some(3_900),
                 (Some(650), Some(650))
             ),
             (
@@ -282,7 +282,7 @@ fn by_leg_and_side_each_fill_counts_under_the_side_its_order_traded() {
                 1,
                 Some(-1_300),
                 781_300,
-                Some(3_907),
+                Some(4_550),
                 (Some(-1_300), Some(0))
             ),
             (
@@ -291,7 +291,7 @@ fn by_leg_and_side_each_fill_counts_under_the_side_its_order_traded() {
                 1,
                 Some(650),
                 129_350,
-                Some(647),
+                Some(650),
                 (Some(650), Some(0))
             ),
         ]

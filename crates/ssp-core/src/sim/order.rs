@@ -73,12 +73,16 @@ pub struct Pending {
     pub last_touch: Option<Filled>,
     pub due: Option<u64>,
     pub crossed: bool,
-    pub floor: Option<SaleFloor>,
+    pub tick: Option<SaleFloor>,
     pub tick_paise: Option<i64>,
     pub met_crossed_touch: bool,
 }
 
 impl Pending {
+    pub fn sale_tick(&self) -> Option<SaleFloor> {
+        self.tick.filter(|_| self.order.side == Side::Sell)
+    }
+
     pub fn held(&self) -> Side {
         held_by(self.order.side, self.opens)
     }

@@ -81,7 +81,9 @@ fn an_nse_stock_option_under_an_underlying_below_250_rupees_floors_at_1_paisa_by
         source: TickSource::NseRule,
     };
     assert_eq!(day.floors.get(&fill_id), Some(&floor));
-    assert_eq!(day.floors.len(), 1);
+    let bought = day.fills[1].fill_id;
+    assert_eq!(day.floors.get(&bought), Some(&floor));
+    assert_eq!(day.floors.len(), 2);
 }
 
 #[test]

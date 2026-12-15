@@ -33,6 +33,17 @@ const COUNTED_KEYS: [&str; 23] = [
     "net_pnl_per_lot",
 ];
 
+const PERCENTAGE_BORNE: [&str; 8] = [
+    "avg_loss",
+    "expectancy_trade",
+    "largest_loss_trade",
+    "sqn",
+    "mc_max_drawdown_p50",
+    "mc_max_drawdown_p95",
+    "cost_per_trade",
+    "net_pnl_per_lot",
+];
+
 fn example_run() -> tempfile::TempDir {
     let bench = Bench::examples();
     let range = fields(date!(2026 - 10 - 26), date!(2026 - 10 - 28));
@@ -87,8 +98,20 @@ fn a_run_the_release_before_positions_kept_reads_by_position_as_a_run_made_now_w
     let fresh = example_run();
     let written = metrics_of(fresh.path());
     for key in COUNTED_KEYS {
-        assert_eq!(read[key], written[key], "{key}");
+        if PERCENTAGE_BORNE.contains(&key) {
+            assert_eq!(read[key]["n"], written[key]["n"], "{key}");
+        } else {
+            assert_eq!(read[key], written[key], "{key}");
+        }
     }
+    let cost = |metrics: &serde_json::Map<String, Value>| {
+        metrics["cost_per_trade"]["value"].as_f64().unwrap()
+    };
+    let rounded_onto_ticks = f64::from((22_100 - 20_735) + (54_275 - 54_113) - 1) / 2.0;
+    assert_eq!(
+        cost(&written) - cost(read.as_object().unwrap()),
+        rounded_onto_ticks
+    );
     for (key, value) in kept.as_object().unwrap() {
         if !COUNTED_KEYS.contains(&key.as_str()) {
             assert_eq!(&read[key], value, "{key}");

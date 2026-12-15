@@ -63,14 +63,14 @@ impl Sim<'_> {
         self.totals
             .brokerage_orders
             .extend(slicing.map(|slicing| (fill.fill_id, slicing)));
-        if let Some(floor) = waiting.floor {
+        if let Some(floor) = waiting.tick {
             let recorded = FillFloor {
                 tick_paise: floor.tick_paise,
                 source: floor.source,
             };
             self.floors.insert(fill.fill_id, recorded);
         }
-        if let (Some(moved), Some(floor)) = (filled.floored_from, waiting.floor) {
+        if let (Some(moved), Some(floor)) = (filled.floored_from, waiting.sale_tick()) {
             let mut detail = json!({
                 "fill_id": fill.fill_id,
                 "unfloored_paise": moved,

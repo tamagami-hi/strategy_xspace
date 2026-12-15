@@ -27,9 +27,9 @@ fn bought_back_on(kind: crate::exchange::UnderlyingKind) -> SlippageAnalysis {
 #[test]
 fn an_option_sale_s_percentage_stops_at_5_paise_and_a_purchase_s_does_not() {
     let analysis = bought_back_at_6_paise();
-    assert_eq!(whole(&analysis.percentage), (Some(65 + 195), 2));
+    assert_eq!(whole(&analysis.percentage), (Some(65 + 260), 2));
     assert_eq!(whole(&analysis.percentage_entries), (Some(65), 1));
-    assert_eq!(whole(&analysis.percentage_exits), (Some(195), 1));
+    assert_eq!(whole(&analysis.percentage_exits), (Some((10 - 6) * 65), 1));
 }
 
 #[test]

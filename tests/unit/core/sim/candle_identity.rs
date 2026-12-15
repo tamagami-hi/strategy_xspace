@@ -46,10 +46,16 @@ fn the_decomposition_identity_holds_on_candle_fills_at_any_slippage_with_or_with
         for settings in [Settings::default(), percent(HALF_PERCENT)] {
             let view = adjust(&stored, &settings, &run(true));
             assert_eq!((view.days.len(), view.trades.len()), (1, 1));
-            let booked = [10_150 - i64::from(x), 10_600 + i64::from(x)];
+            let (sold, bought) = (
+                i128::from(10_150 - i64::from(x)),
+                i128::from(10_600 + i64::from(x)),
+            );
+            let tick = 5 * NANO;
             let pct = settings.slippage_pct_ppb.map(|ppb| {
-                let premium: i128 = booked.iter().map(|price| i128::from(*price)).sum();
-                premium * i128::from(ppb) * 65
+                let ppb = i128::from(ppb);
+                let sold_at = (sold * (NANO - ppb)).div_euclid(tick) * tick;
+                let bought_at = -(-(bought * (NANO + ppb))).div_euclid(tick) * tick;
+                (sold * NANO - sold_at + bought_at - bought * NANO) * 65
             });
             assert_eq!(view.trades[0].pct_slippage, pct, "x {x}");
             let kept = &view.days[0];

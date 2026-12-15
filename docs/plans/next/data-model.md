@@ -381,12 +381,16 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               its brokerage counted and the freeze row that sliced it ({qty, row, verified}),
                                               or null where none was in force (one order, its brokerage a floor); an equity (cash) fill has no entry, being one order with no freeze quantity (SIM-30); a run
                                               written before has none, and the previous release ignores it (rule 9)
-      sale_floors.json                        an ohlc or hybrid run's floor for each option sale (SIM-27, G13): per fill_id,
-                                              {tick_paise, source}: dhan (Dhan's TICK_SIZE for the contract that day),
-                                              nse_rule (NSE's rule, its start date not known) or unknown (no price of
-                                              the stock known at all: 1 paisa, Q213); a view's slippage % stops
-                                              there (SIM-26); a sale it does not name, of a per-second run or one written
-                                              before, floors at 5 paise for an index option and 1 paisa for a stock option
+      sale_floors.json                        an ohlc or hybrid run's tick for each option fill, a sale's and a purchase's
+                                              (SIM-27, G13, SIM-33): per fill_id, {tick_paise, source}: dhan (Dhan's
+                                              TICK_SIZE for the contract that day), nse_rule (NSE's rule, its start date
+                                              not known) or unknown (no price of the stock known at all: 1 paisa, Q213);
+                                              a view's slippage % lands each option price it moves on that tick, a
+                                              purchase rounded up and a sale down, never a sale below it (SIM-26,
+                                              SIM-33); a fill it does not name, of a per-second run or one written
+                                              before (which named sales alone), takes 5 paise for an index option and
+                                              1 paisa for a stock option; the previous release reads a sale's entry and
+                                              passes over a purchase's (rule 9)
       candle_fills.json                       an ohlc run's fills on their candles (C1 task 18): per fill_id, the leg's 1-minute
                                               candle (minute_start in Unix ms; open, high, low, close in paise), the frame it
                                               filled at (open, next_open, extreme_1, extreme_2, close) and the point it read

@@ -5,7 +5,7 @@ use super::slippage_split::{
     Split, decision_touch, fill_parts, mean, split, summed, touchless_label,
 };
 use super::value::{Metric, Unit};
-use crate::adjust::slippage::{Percentage, floored_cost_nano, in_scope, sale_floor};
+use crate::adjust::slippage::{Percentage, fill_tick, floored_cost_nano, in_scope};
 use crate::archive::chain::header::IST;
 use crate::costs::units::{NANO, ceil_div};
 use crate::exchange::UnderlyingKind;
@@ -38,7 +38,7 @@ pub struct SlippageInput<'a> {
 #[derive(Debug, Clone, Copy)]
 struct Applied<'a> {
     percentage: Percentage,
-    floors: &'a BTreeMap<u32, i64>,
+    ticks: &'a BTreeMap<u32, i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -156,10 +156,10 @@ fn total_of(fills: &[&Fill]) -> Option<i64> {
 }
 
 fn pct_paise(fills: &[&Fill], applied: Option<Applied<'_>>) -> Option<i64> {
-    let Applied { percentage, floors } = applied?;
+    let Applied { percentage, ticks } = applied?;
     let nano: i128 = fills
         .iter()
-        .map(|fill| floored_cost_nano(fill, percentage, floors.get(&fill.fill_id).copied()))
+        .map(|fill| floored_cost_nano(fill, percentage, ticks.get(&fill.fill_id).copied()))
         .sum();
     i64::try_from(ceil_div(nano, NANO)).ok()
 }
@@ -292,7 +292,7 @@ fn labels(
     labels
 }
 
-fn option_floors(input: &SlippageInput<'_>) -> BTreeMap<u32, i64> {
+fn option_ticks(input: &SlippageInput<'_>) -> BTreeMap<u32, i64> {
     let options: BTreeSet<u32> = input
         .trades
         .iter()
@@ -306,8 +306,8 @@ fn option_floors(input: &SlippageInput<'_>) -> BTreeMap<u32, i64> {
         .iter()
         .filter(|fill| options.contains(&fill.fill_id))
         .filter_map(|fill| {
-            let floor = sale_floor(fill, InstrumentKind::option_on(input.kind), input.floors)?;
-            Some((fill.fill_id, floor))
+            let tick = fill_tick(fill, InstrumentKind::option_on(input.kind), input.floors)?;
+            Some((fill.fill_id, tick))
         })
         .collect()
 }
@@ -318,10 +318,10 @@ pub fn slippage_analysis(input: &SlippageInput<'_>) -> SlippageAnalysis {
         .iter()
         .filter(|fill| input.kept.contains(&fill.date) && !fill.is_settlement())
         .collect();
-    let floors = option_floors(input);
+    let ticks = option_ticks(input);
     let percentage = input.percentage.map(|percentage| Applied {
         percentage,
-        floors: &floors,
+        ticks: &ticks,
     });
     let (entries, exits): (Vec<&Fill>, Vec<&Fill>) = fills.iter().partition(|fill| fill.opens);
     let known: Vec<i64> = fills

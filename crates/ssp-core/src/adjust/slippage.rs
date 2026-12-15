@@ -3,9 +3,10 @@ use crate::costs::charges::{Charged, Tables, Trade, charge};
 use crate::costs::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
 use crate::results::fills::{Fill, Side};
-use crate::results::floors::SaleFloors;
+use crate::results::floors::{FillFloor, SaleFloors};
 use crate::results::settings::SlippageScope;
 use crate::tables::InstrumentKind;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Percentage {
@@ -24,20 +25,20 @@ pub fn in_scope(scope: SlippageScope, fill: &Fill) -> bool {
     }
 }
 
-pub fn pct_cost_nano(fill: &Fill, percentage: Percentage) -> i128 {
-    floored_cost_nano(fill, percentage, None)
-}
-
 pub fn sale_floor(fill: &Fill, kind: InstrumentKind, floors: &SaleFloors) -> Option<i64> {
     floors.floor(fill, kind)
 }
 
-pub fn floored_cost_nano(fill: &Fill, percentage: Percentage, floor: Option<i64>) -> i128 {
+pub fn fill_tick(fill: &Fill, kind: InstrumentKind, floors: &SaleFloors) -> Option<i64> {
+    floors.tick_of(fill, kind)
+}
+
+pub fn floored_cost_nano(fill: &Fill, percentage: Percentage, tick: Option<i64>) -> i128 {
     if !in_scope(percentage.scope, fill) {
         return 0;
     }
     let price = i128::from(fill.fill_price) * NANO;
-    let moved = floored_price_nano(fill, percentage.ppb, floor);
+    let moved = floored_price_nano(fill, percentage.ppb, tick);
     let per_unit = match fill.side {
         Side::Sell => price - moved,
         Side::Buy => moved - price,
@@ -45,8 +46,15 @@ pub fn floored_cost_nano(fill: &Fill, percentage: Percentage, floor: Option<i64>
     per_unit * i128::from(fill.quantity)
 }
 
-pub fn pct_cost_paise(fills: &[Fill], percentage: Percentage) -> Option<i64> {
-    let nano = fills.iter().map(|fill| pct_cost_nano(fill, percentage));
+pub fn pct_cost_paise(
+    fills: &[Fill],
+    percentage: Percentage,
+    ticks: &BTreeMap<u32, FillFloor>,
+) -> Option<i64> {
+    let nano = fills.iter().map(|fill| {
+        let tick = ticks.get(&fill.fill_id).map(|recorded| recorded.tick_paise);
+        floored_cost_nano(fill, percentage, tick)
+    });
     i64::try_from(ceil_div(nano.sum(), NANO)).ok()
 }
 
@@ -54,17 +62,23 @@ pub fn moved_price_nano(fill: &Fill, ppb: i64) -> i128 {
     floored_price_nano(fill, ppb, None)
 }
 
-pub fn floored_price_nano(fill: &Fill, ppb: i64, floor: Option<i64>) -> i128 {
+pub fn floored_price_nano(fill: &Fill, ppb: i64, tick: Option<i64>) -> i128 {
     let price = i128::from(fill.fill_price);
-    if fill.is_settlement() {
+    if fill.is_settlement() || ppb == 0 {
         return price * NANO;
     }
+    let step = tick.map(|tick| i128::from(tick) * NANO);
     match fill.side {
         Side::Sell => {
             let moved = price * (NANO - i128::from(ppb));
-            floor.map_or(moved, |floor| moved.max(i128::from(floor) * NANO))
+            let ticked = step.map_or(moved, |step| moved.div_euclid(step) * step);
+            let floor = tick.map(|tick| i128::from(tick).min(price) * NANO);
+            floor.map_or(ticked, |floor| ticked.max(floor))
         }
-        Side::Buy => price * (NANO + i128::from(ppb)),
+        Side::Buy => {
+            let moved = price * (NANO + i128::from(ppb));
+            step.map_or(moved, |step| -(-moved).div_euclid(step) * step)
+        }
     }
 }
 
@@ -119,7 +133,7 @@ pub fn book(
     tables: &Tables<'_>,
     exchange: Exchange,
     kind: InstrumentKind,
-    floor: Option<i64>,
+    tick: Option<i64>,
 ) -> Booked {
     if fill.is_settlement() {
         return Booked {
@@ -130,10 +144,10 @@ pub fn book(
     }
     let moved = percentage.filter(|percentage| in_scope(percentage.scope, fill));
     let price_nano = match moved {
-        Some(percentage) => floored_price_nano(fill, percentage.ppb, floor),
+        Some(percentage) => floored_price_nano(fill, percentage.ppb, tick),
         None => i128::from(fill.fill_price) * NANO,
     };
-    let pct_nano = percentage.map(|percentage| floored_cost_nano(fill, percentage, floor));
+    let pct_nano = percentage.map(|percentage| floored_cost_nano(fill, percentage, tick));
     let charged = (!fill.unfilled_at_close).then(|| {
         charge(
             tables,

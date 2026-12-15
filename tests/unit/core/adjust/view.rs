@@ -78,14 +78,14 @@ fn the_percentage_moves_no_decision_only_the_booked_prices_charges_and_net() {
     );
     assert_eq!(zero.trades[0].pct_slippage, Some(0));
     assert_eq!(zero.trades[0].trade.net_pnl, day.trades[0].net_pnl);
-    assert_eq!(five.trades[0].pct_slippage, Some(74_262_500_000_000));
-    assert_eq!(five.days[0].pct_slippage, Some(74_263));
-    let charges =
-        moved_charges(Side::Sell, 9_633 * NANO) + moved_charges(Side::Buy, 13_345_500_000_000);
+    let pct = ((10_140 - 9_630) + (13_350 - 12_710)) * 65;
+    assert_eq!(five.trades[0].pct_slippage, Some(pct * NANO));
+    assert_eq!(five.days[0].pct_slippage, Some(pct as i64));
+    let charges = moved_charges(Side::Sell, 9_630 * NANO) + moved_charges(Side::Buy, 13_350 * NANO);
     assert_eq!(five.trades[0].trade.charges, Some(charges));
     assert_eq!(
         five.trades[0].trade.net_pnl,
-        Some(-167_050 * NANO - 74_262_500_000_000 - charges)
+        Some(-167_050 * NANO - pct * NANO - charges)
     );
     assert_ne!(five.days[0].day.charges, zero.days[0].day.charges);
     assert_eq!(zero.days[0].day.charges, days[0].charges);
@@ -137,7 +137,7 @@ fn every_kept_day_and_trade_satisfies_the_decomposition_identity() {
     );
     assert_eq!(
         entries.trades[0].pct_slippage,
-        Some(10_140 * 5_000_000 * 65)
+        Some((10_140 - 10_085) * 65 * NANO)
     );
 }
 

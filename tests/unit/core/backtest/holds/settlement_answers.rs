@@ -105,7 +105,7 @@ fn sim6_a_saved_held_exercise_and_adjustments_keep_the_expiry_rate_and_intrinsic
             Some(if scope == SlippageScope::ExitOnly {
                 0
             } else {
-                32_565
+                (10_525 - 10_020) * 65
             })
         );
     }

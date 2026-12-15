@@ -12,7 +12,7 @@ use crate::costs::freeze::Slicing;
 use crate::costs::ticks::{SaleFloor, SaleTicks};
 use crate::results::entry_iv::EntryIv;
 use crate::results::events::Event;
-use crate::results::fills::{Fill, FillReason, Side};
+use crate::results::fills::{Fill, FillReason};
 use crate::results::floors::FillFloor;
 use crate::results::trades::Trade;
 use serde_json::json;
@@ -116,6 +116,10 @@ impl<'a> Sim<'a> {
         &self.open
     }
 
+    pub fn ticks(&self) -> &BTreeMap<u32, FillFloor> {
+        &self.floors
+    }
+
     pub fn fills(&self) -> &[Fill] {
         &self.fills
     }
@@ -189,7 +193,6 @@ impl<'a> Sim<'a> {
         let held = held_by(order.side, opens);
         let quote = quotes.held_at(&order.instrument, now, held);
         let ticked = self.floor_of(quotes, now, &order);
-        let floor = ticked.filter(|_| order.side == Side::Sell);
         let on_candles = matches!(self.context.model, Model::Candle { .. });
         let tick_paise = ticked
             .filter(|_| on_candles)
@@ -209,7 +212,7 @@ impl<'a> Sim<'a> {
             last_touch: None,
             due: None,
             crossed: moved.is_some(),
-            floor,
+            tick: ticked,
             tick_paise,
             met_crossed_touch: false,
         };

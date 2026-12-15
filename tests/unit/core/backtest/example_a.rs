@@ -317,12 +317,12 @@ fn example_a_s_base_view_keeps_both_days_and_books_half_a_percent_against_it() {
         .map(|d| (d.kept, d.pct_slippage, d.day.charges, d.day.net_pnl))
         .collect();
     let want: [Booked; 2] = [
-        (true, Some(20_735), Some(18_876), Some(-293_111)),
-        (true, Some(54_113), Some(21_723), Some(-771_336)),
+        (true, Some(22_100), Some(18_875), Some(-294_475)),
+        (true, Some(54_275), Some(21_723), Some(-771_498)),
     ];
     assert_eq!(booked, want);
     let metrics = &summary.metrics;
-    assert_eq!(metrics.net_pnl, Metric::paise(Some(-1_064_447), 2));
+    assert_eq!(metrics.net_pnl, Metric::paise(Some(-1_065_973), 2));
     assert_eq!(metrics.gross_pnl, Metric::paise(Some(-949_000), 2));
     assert_eq!(metrics.trades, Metric::count(2, 2));
     assert_eq!(metrics.legs, Metric::count(5, 5));

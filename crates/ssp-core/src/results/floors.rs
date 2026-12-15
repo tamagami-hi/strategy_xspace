@@ -32,7 +32,7 @@ impl SaleFloors {
     }
 
     pub fn tick_of(&self, fill: &Fill, kind: InstrumentKind) -> Option<i64> {
-        if fill.side != Side::Sell || !kind.is_option() {
+        if !kind.is_option() {
             return None;
         }
         match self.floors.get(&fill.fill_id) {
@@ -43,7 +43,12 @@ impl SaleFloors {
     }
 
     pub fn floor(&self, fill: &Fill, kind: InstrumentKind) -> Option<i64> {
-        Some(self.tick_of(fill, kind)?.min(fill.fill_price))
+        let sold = fill.side == Side::Sell;
+        Some(
+            self.tick_of(fill, kind)
+                .filter(|_| sold)?
+                .min(fill.fill_price),
+        )
     }
 }
 
