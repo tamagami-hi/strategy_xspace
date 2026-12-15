@@ -137,7 +137,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | E | E5 the Fibonacci ladder on every chart | main | 1 of 2 tasks landed; main next: 2 close |
 | E | E6 the analytics and CI review of 2026-12-11 | main | 9 of 10 tasks landed; main next: 6 close |
 | E | E7 the second analytics review of 2026-12-14 | main | 4 of 6 tasks landed; main next: 5; 4 landed in part: ANA-42's holding-on counterfactual: the stopped leg's prices after its stop from a market read |
-| E | E8 the Rust audit of 2026-12-14 | main | 2 of 4 tasks landed; main next: 4 round 10's review findings; 1 the audit's fix round landed in part: round 10's review findings N1 to N6 (board row 49); 1 the audit's fix round: 1 parked |
+| E | E8 the Rust audit of 2026-12-14 | main | 2 of 5 tasks landed; main next: 4 round 10's review findings; 1 the audit's fix round landed in part: the audit's item 5: no ATM, or ATM within a tolerance, when the spot sits far from every listed strike (Q249), round 10's review findings N1 to N6 (board row 49) |
 
 Tracks: none, work lands on main. Open questions: none; the next row is 121.
 <!-- /tally:standing -->
