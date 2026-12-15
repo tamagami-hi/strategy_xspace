@@ -15,6 +15,16 @@ const UNRESOLVED = [
   ['skip_leg', 'skips the leg'],
 ] as const
 
+const WAITS = 'Left empty, an entry waits for OI and a touch with no time limit, up to the close.'
+const CLOSED = "after the entry's decision, the entry is cancelled and its filled legs are closed, with the exit reason entry cancelled."
+
+function unfilledWords(seconds: string): string {
+  const typed = seconds.trim()
+  if (typed === '') return `${WAITS} With a number, it is a strict time limit: if any leg has not filled that many seconds ${CLOSED}`
+  const unit = typed === '1' ? 'second' : 'seconds'
+  return `A strict time limit: if any leg has not filled ${typed} ${unit} ${CLOSED} ${WAITS}`
+}
+
 export function ExecutionSection({ draft, update, issues }: FormProps) {
   const moreSet = draft.selectionPrice !== 'ltp' || draft.onUnresolved !== 'skip_day' || draft.unfilledCancel.trim() !== ''
   return (
@@ -67,7 +77,7 @@ export function ExecutionSection({ draft, update, issues }: FormProps) {
             onChange={(unfilledCancel) => update({ unfilledCancel })}
             path="/unfilled_entry_cancel_seconds"
           />
-          <p className={styles.note}>Empty never cancels. Counted from the entry's decision; the legs that filled are closed.</p>
+          <p className={styles.note}>{unfilledWords(draft.unfilledCancel)}</p>
         </div>
       </MoreOptions>
     </SectionFor>

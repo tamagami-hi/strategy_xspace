@@ -27,4 +27,24 @@ describe('the seconds after which an entry with an unfilled leg is cancelled', (
     const preview = () => JSON.parse(screen.getByLabelText('The document as JSON').textContent ?? '{}')
     await waitFor(() => expect(preview().unfilled_entry_cancel_seconds).toBe(30))
   })
+
+  it('says in plain words what an empty field and a number each do (UI-21)', async () => {
+    renderAt('/strategies/new', { 'GET /api/v1/market/underlyings': json(CATALOGUE) })
+    const execution = within(await screen.findByRole('group', { name: 'Execution' }))
+    await userEvent.click(execution.getByRole('button', { name: /^More options/ }))
+    expect(
+      execution.getByText(
+        "Left empty, an entry waits for OI and a touch with no time limit, up to the close. With a number, it is a strict time limit: if any leg has not filled that many seconds after the entry's decision, the entry is cancelled and its filled legs are closed, with the exit reason entry cancelled.",
+      ),
+    ).toBeInTheDocument()
+    const field = execution.getByLabelText('Cancel the entry when a leg has not filled after, seconds (optional)')
+    fireEvent.change(field, { target: { value: '30' } })
+    expect(
+      await execution.findByText(
+        "A strict time limit: if any leg has not filled 30 seconds after the entry's decision, the entry is cancelled and its filled legs are closed, with the exit reason entry cancelled. Left empty, an entry waits for OI and a touch with no time limit, up to the close.",
+      ),
+    ).toBeInTheDocument()
+    fireEvent.change(field, { target: { value: '1' } })
+    expect(await execution.findByText(/has not filled 1 second after/)).toBeInTheDocument()
+  })
 })
