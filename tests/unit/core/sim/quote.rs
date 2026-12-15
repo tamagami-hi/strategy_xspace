@@ -116,9 +116,18 @@ fn a_leg_entered_at_a_bar_s_first_extreme_walks_the_rest_of_that_bar_against_it(
     let (first, second) = (start + 30, start + 45);
     assert_eq!(walked_side(&adverse, Held::Sell, first, second), Held::Buy);
     assert_eq!(walked_side(&adverse, Held::Buy, first, second), Held::Sell);
-    assert_eq!(walked_side(&adverse, Held::Sell, first, start + 60), Held::Sell);
-    assert_eq!(walked_side(&adverse, Held::Sell, first, start + 105), Held::Sell);
-    assert_eq!(walked_side(&adverse, Held::Sell, start + 15, second), Held::Sell);
+    assert_eq!(
+        walked_side(&adverse, Held::Sell, first, start + 60),
+        Held::Sell
+    );
+    assert_eq!(
+        walked_side(&adverse, Held::Sell, first, start + 105),
+        Held::Sell
+    );
+    assert_eq!(
+        walked_side(&adverse, Held::Sell, start + 15, second),
+        Held::Sell
+    );
     let fixed = View::new(walked(PathOrder::LowFirst), &ids);
     assert_eq!(walked_side(&fixed, Held::Sell, first, second), Held::Sell);
 }
