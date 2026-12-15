@@ -1,4 +1,5 @@
 pub use crate::jobs::kind::Kind;
+use crate::jobs::room::{self, Gauge, Readings};
 use serde_json::Value;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
@@ -103,12 +104,13 @@ select j.id from jobs j, limit_of l
 where j.status = 'queued' and j.kind = any($1)
   and case
     when j.kind in ('builder_run', 'sweep', 'walk_forward', 'market_read') then
-        (select count(*) from busy
-         where kind in ('builder_run', 'sweep', 'walk_forward', 'market_read'))
-            < l.builder_jobs
-        and (select count(*) from busy
-             where kind in ('builder_run', 'sweep', 'walk_forward', 'market_read')
-             and owner_id = j.owner_id) < l.jobs_per_user
+        coalesce($2::boolean,
+            (select count(*) from busy
+             where kind in ('builder_run', 'sweep', 'walk_forward', 'market_read'))
+                < l.builder_jobs
+            and (select count(*) from busy
+                 where kind in ('builder_run', 'sweep', 'walk_forward', 'market_read')
+                 and owner_id = j.owner_id) < l.jobs_per_user)
         and not exists (select 1 from jobs r where r.kind = 'registry_check'
                         and r.status in ('queued', 'claimed', 'running'))
     when j.kind = 'analysis' then
@@ -129,8 +131,18 @@ pub async fn claim(
     worker: &str,
     now: OffsetDateTime,
 ) -> sqlx::Result<Option<JobRow>> {
+    claim_measured(pool, kinds, worker, now, &Readings::default()).await
+}
+
+pub async fn claim_measured(
+    pool: &PgPool,
+    kinds: &[Kind],
+    worker: &str,
+    now: OffsetDateTime,
+    gauge: &dyn Gauge,
+) -> sqlx::Result<Option<JobRow>> {
     let mut transaction = pool.begin().await?;
-    let job = claim_in(&mut transaction, kinds, worker, now).await?;
+    let job = claim_in(&mut transaction, kinds, worker, now, gauge).await?;
     transaction.commit().await?;
     Ok(job)
 }
@@ -140,6 +152,7 @@ pub async fn claim_in(
     kinds: &[Kind],
     worker: &str,
     now: OffsetDateTime,
+    gauge: &dyn Gauge,
 ) -> sqlx::Result<Option<JobRow>> {
     let names: Vec<&str> = kinds.iter().map(|kind| kind.name()).collect();
     if names.is_empty() {
@@ -149,8 +162,10 @@ pub async fn claim_in(
         .bind(CLAIM_LOCK)
         .execute(&mut *transaction)
         .await?;
+    let room = room::decide(&mut *transaction, gauge).await?;
     let Some(id): Option<Uuid> = sqlx::query_scalar(CLAIM)
         .bind(&names)
+        .bind(room)
         .fetch_optional(&mut *transaction)
         .await?
     else {

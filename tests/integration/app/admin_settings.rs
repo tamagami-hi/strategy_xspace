@@ -310,5 +310,67 @@ async fn the_market_hours_hold_takes_only_true_or_false_and_each_change_is_audit
     app.stop().await;
 }
 
+#[tokio::test]
+async fn the_test_stacks_profile_rows_show_read_only_and_free_its_counts_of_the_live_figure() {
+    let app = TestApp::start().await;
+    let admin = app.admin().await;
+    let live = put(&app, &admin, "max_builder_jobs", json!(5)).await;
+    assert_eq!(
+        code(&live),
+        (400, Some("validation_failed")),
+        "{}",
+        live.text
+    );
+    sqlx::query(
+        "insert into settings (key, value) values ('job_room', 'true'), \
+         ('builder_job_memory_mib', 'null')",
+    )
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    let listed = app.call(Method::GET, SETTINGS, &admin, None).await;
+    assert_eq!(listed.status, 200, "{}", listed.text);
+    let values: Vec<_> = listed.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| (item["key"].as_str().unwrap(), item["value"].clone()))
+        .filter(|(key, _)| !key.starts_with("max_") && !key.contains("quota"))
+        .collect();
+    assert_eq!(
+        values,
+        [
+            ("builder_job_memory_mib", Value::Null),
+            ("cache_budget_gib", Value::Null),
+            ("job_room", json!(true)),
+            ("market_hours_hold", Value::Null),
+        ]
+    );
+    assert_eq!(listed.body["total"], 11);
+    let paged = app
+        .call(Method::GET, &format!("{SETTINGS}?limit=1"), &admin, None)
+        .await;
+    let cursor = paged.body["next_cursor"].as_str().unwrap();
+    let rest = app
+        .call(
+            Method::GET,
+            &format!("{SETTINGS}?cursor={cursor}"),
+            &admin,
+            None,
+        )
+        .await;
+    assert_eq!(rest.status, 200, "{}", rest.text);
+    assert_eq!(rest.body["items"].as_array().unwrap().len(), 10);
+    for key in ["job_room", "builder_job_memory_mib"] {
+        let refused = put(&app, &admin, key, json!(false)).await;
+        assert_eq!(code(&refused), (404, Some("not_found")), "{key}");
+    }
+    for key in ["max_builder_jobs", "max_jobs_per_user"] {
+        let freed = put(&app, &admin, key, json!(8)).await;
+        assert_eq!(freed.status, 200, "{key}: {}", freed.text);
+    }
+    app.stop().await;
+}
+
 #[path = "admin_settings_guards.rs"]
 mod guards;

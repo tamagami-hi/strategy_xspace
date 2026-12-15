@@ -31,6 +31,7 @@ fn late_runner(harness: &Harness) -> (Runner, Arc<FirstReadASecondEarly>) {
         span_configured: false,
         rates: None,
         candles: None,
+        gauge: Arc::new(Readings::default()),
     };
     (runner, clock)
 }

@@ -21,6 +21,7 @@ pub mod nse_freeze;
 pub mod queue;
 pub mod rate_import;
 pub mod registry;
+pub mod room;
 pub mod runner;
 mod settle;
 pub mod storage;

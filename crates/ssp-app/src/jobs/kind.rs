@@ -24,6 +24,13 @@ impl Kind {
         Self::RateImport,
     ];
 
+    pub const BUILDERS: [Self; 4] = [
+        Self::BuilderRun,
+        Self::Sweep,
+        Self::WalkForward,
+        Self::MarketRead,
+    ];
+
     pub fn name(self) -> &'static str {
         match self {
             Self::BuilderRun => "builder_run",

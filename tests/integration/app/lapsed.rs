@@ -7,9 +7,11 @@ use ssp_app::config::DEFAULT_LIMITS;
 use ssp_app::db::runs::{self, NewRun};
 use ssp_app::jobs::analysis;
 use ssp_app::jobs::queue::{self, Kind};
+use ssp_app::jobs::room::Readings;
 use ssp_app::jobs::runner::Runner;
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration as Wait;
 use time::Duration;
 use time::macros::date;
@@ -134,6 +136,7 @@ async fn an_analysis_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
         span_configured: false,
         rates: None,
         candles: None,
+        gauge: Arc::new(Readings::default()),
     };
     let ticking = tokio::spawn(runner.run());
     for attempt in 1..=3 {
@@ -187,6 +190,7 @@ async fn a_run_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
         span_configured: false,
         rates: None,
         candles: None,
+        gauge: Arc::new(Readings::default()),
     };
     let ticking = tokio::spawn(runner.run());
     for attempt in 1..=3 {
@@ -243,6 +247,7 @@ async fn a_run_asked_to_stop_whose_job_lapses_ends_cancelled_with_its_job() {
         span_configured: false,
         rates: None,
         candles: None,
+        gauge: Arc::new(Readings::default()),
     };
     let ticking = tokio::spawn(runner.run());
     let now = clock.now();
@@ -309,6 +314,7 @@ async fn bytes_after_lapsing(data: Option<&Path>, folder: &Path) -> (String, Opt
         span_configured: false,
         rates: None,
         candles: None,
+        gauge: Arc::new(Readings::default()),
     };
     let ticking = tokio::spawn(runner.run());
     let claimed = queue::claim(&pool, &[Kind::Analysis], "ssp-worker:lost", clock.now())

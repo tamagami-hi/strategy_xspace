@@ -116,6 +116,7 @@ mod register_withdrawn;
 mod removal_files;
 mod replays;
 mod results;
+mod room;
 mod route_table;
 mod run_delete;
 mod run_slippage;

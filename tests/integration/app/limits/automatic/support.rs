@@ -108,6 +108,7 @@ pub async fn ticking(app: &TestApp) -> tokio::task::JoinHandle<()> {
             span_configured: false,
             rates: None,
             candles: None,
+            gauge: Arc::new(Readings::default()),
         }
         .run(),
     )

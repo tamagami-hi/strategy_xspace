@@ -21,6 +21,7 @@ fn checked(
     value: Value,
     builder_jobs: Option<i64>,
     jobs_per_user: Option<i64>,
+    profiled: bool,
 ) -> Result<Value, ApiError> {
     if !settings::KEYS.contains(&key) {
         return Err(ApiError::not_found());
@@ -51,7 +52,8 @@ fn checked(
         .as_i64()
         .filter(|count| (1..=i64::from(i32::MAX)).contains(count))
         .ok_or_else(|| invalid("a positive whole JSON number fitting int32"))?;
-    if let Some(maximum) = resources::maximum(key)
+    if !profiled
+        && let Some(maximum) = resources::maximum(key)
         && count > maximum
     {
         return Err(invalid(&format!(
@@ -93,7 +95,7 @@ pub async fn list(
     _: Admin,
     Params(query): Params<PageQuery>,
 ) -> Result<Json<Page<Value>>, ApiError> {
-    let page = KeyPage::parse(&query, "settings", |key| settings::KEYS.contains(&key))
+    let page = KeyPage::parse(&query, "settings", settings::is_listed)
         .map_err(|error| ApiError::bad_request(error.to_string()))?;
     Ok(Json(settings::list(state.pool()?, &page).await?.map(view)))
 }
@@ -119,11 +121,13 @@ pub async fn change(
             .find(|row| row.key == key)
             .and_then(|row| row.value.0.as_i64())
     };
+    let profiled = rows.iter().any(|row| row.key == settings::JOB_ROOM);
     let value = checked(
         &key,
         value,
         limit(settings::MAX_BUILDER_JOBS),
         limit(settings::MAX_JOBS_PER_USER),
+        profiled,
     )?;
     let was = rows
         .into_iter()

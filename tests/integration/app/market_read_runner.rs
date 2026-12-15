@@ -5,6 +5,7 @@ use sqlx::PgPool;
 use ssp_app::config::DEFAULT_LIMITS;
 use ssp_app::db::settings::seed_limits;
 use ssp_app::jobs::queue::{self, Kind};
+use ssp_app::jobs::room::Readings;
 use ssp_app::jobs::runner::{Handler, Outcome, Runner, StopOnDrop};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -127,6 +128,7 @@ async fn read_runner(
         span_configured: false,
         rates: None,
         candles: None,
+        gauge: Arc::new(Readings::default()),
     };
     let handle = tokio::spawn(runner.run());
     (database, pool, clock, running, handle)

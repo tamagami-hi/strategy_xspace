@@ -76,13 +76,18 @@ on_server() {
     ssh -o BatchMode=yes "$HOST" "$(printf '%q ' "$ROOT/ssp_test.sh" --on-server "$@")"
 }
 
+# The profile goes in a folder of its own, which ssp-test-profile mounts: tar
+# replaces a file with a new inode, so a mounted file would keep the old one.
+# The old top-level copy, mounted by name before DEP-18, is removed.
 sync_files() {
     tar -c --transform 's,^paths\.json$,live-paths.json,' \
         -C "$HERE" ssp_test.sh _ssp_test_up.sh _ssp_test_ops.sh "$COMPOSE_NAME" gate.jq pg_hba.conf \
-        profile.sql admin_tables_before.sql admin_tables_after.sql \
+        profile/profile.sql admin_tables_before.sql admin_tables_after.sql \
         -C "$HERE/../strategy_space" paths.json \
         -C "$HERE/../_shared" _ssp_data_home.sh \
-        | ssh -o BatchMode=yes "$HOST" "mkdir -p -m 750 $ROOT && tar -x -C $ROOT && chmod 644 $ROOT/pg_hba.conf $ROOT/profile.sql"
+        | ssh -o BatchMode=yes "$HOST" "mkdir -p -m 750 $ROOT && tar -x -C $ROOT \
+            && chmod 755 $ROOT/profile && chmod 644 $ROOT/pg_hba.conf $ROOT/profile/profile.sql \
+            && rm -f $ROOT/profile.sql"
 }
 
 # A bundle's tag may already name an image on the box, and the live stack may

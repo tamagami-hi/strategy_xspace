@@ -3,6 +3,7 @@ use crate::db::{runs, sweeps};
 use crate::jobs::builder::{self, RunEnd};
 use crate::jobs::market_read;
 use crate::jobs::queue::{self, CHANNEL, JobRow, Kind, RENEW_EVERY};
+use crate::jobs::room::Gauge;
 use crate::jobs::settle::{Ended, Stop};
 use crate::jobs::sweep::sweep_of;
 use crate::jobs::sweep_end::{self, SweepEnd};
@@ -49,6 +50,7 @@ pub struct Runner {
     pub span_configured: bool,
     pub rates: Option<PathBuf>,
     pub candles: Option<PathBuf>,
+    pub gauge: Arc<dyn Gauge>,
 }
 
 struct AbortOnDrop(JoinHandle<Outcome>);
@@ -179,7 +181,9 @@ impl Runner {
 
     async fn claim_unheld(&self, kinds: &[Kind]) -> anyhow::Result<Option<JobRow>> {
         let mut transaction = self.pool.begin().await?;
-        let claimed = queue::claim_in(&mut transaction, kinds, &self.worker, self.clock.now());
+        let now = self.clock.now();
+        let gauge = self.gauge.as_ref();
+        let claimed = queue::claim_in(&mut transaction, kinds, &self.worker, now, gauge);
         let Some(row) = claimed.await? else {
             return Ok(None);
         };

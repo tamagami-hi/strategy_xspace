@@ -23,6 +23,9 @@ pub const STOCK_OPTION_ROWS: &str = "stock_option_rows_seeded";
 pub const NSE_LOTS_REREAD: &str = "nse_lots_reread";
 pub const NSE_FREEZES_READ: &str = "nse_freezes_read";
 pub const NSE_TICKS_READ: &str = "nse_ticks_read";
+pub const JOB_ROOM: &str = "job_room";
+pub const BUILDER_MEMORY: &str = "builder_job_memory_mib";
+pub const PROFILE_KEYS: [&str; 2] = [BUILDER_MEMORY, JOB_ROOM];
 pub const DEFAULT_QUEUED: i64 = 50;
 pub const KEYS: [&str; 9] = [
     CACHE_BUDGET,
@@ -158,26 +161,38 @@ pub async fn seed_admin_settings(pool: &PgPool, replays: i64, trials: i64) -> sq
 }
 
 const ROWS: &str = "select known.key, coalesce(s.value, 'null'::jsonb) as value, s.updated_by, \
-    u.username as updated_by_username, s.updated_at from unnest($1::text[]) as known(key) \
+    u.username as updated_by_username, s.updated_at from (select unnest($1::text[]) \
+    union select key from settings where key = any($2)) as known(key) \
     left join settings s on s.key = known.key left join users u on u.id = s.updated_by";
+
+pub fn is_listed(key: &str) -> bool {
+    KEYS.contains(&key) || PROFILE_KEYS.contains(&key)
+}
 
 pub async fn snapshot<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<Vec<SettingRow>> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!("{ROWS} order by known.key")))
         .bind(KEYS.as_slice())
+        .bind(PROFILE_KEYS.as_slice())
         .fetch_all(executor)
         .await
 }
 
 pub async fn list(pool: &PgPool, page: &KeyPage) -> sqlx::Result<Page<SettingRow>> {
     let rows = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{ROWS} where ($2::text is null or known.key > $2) order by known.key limit $3"
+        "{ROWS} where ($3::text is null or known.key > $3) order by known.key limit $4"
     )))
     .bind(KEYS.as_slice())
+    .bind(PROFILE_KEYS.as_slice())
     .bind(page.after.as_deref())
     .bind(page.fetch_limit())
     .fetch_all(pool)
     .await?;
-    Ok(page.finish(rows, KEYS.len() as i64, |row: &SettingRow| row.key.clone()))
+    let profiled: i64 = sqlx::query_scalar("select count(*) from settings where key = any($1)")
+        .bind(PROFILE_KEYS.as_slice())
+        .fetch_one(pool)
+        .await?;
+    let total = KEYS.len() as i64 + profiled;
+    Ok(page.finish(rows, total, |row: &SettingRow| row.key.clone()))
 }
 
 pub async fn lock(connection: &mut PgConnection) -> sqlx::Result<()> {
@@ -206,8 +221,9 @@ pub async fn set(
     .bind(now)
     .execute(&mut *connection)
     .await?;
-    sqlx::query_as(sqlx::AssertSqlSafe(format!("{ROWS} where known.key = $2")))
+    sqlx::query_as(sqlx::AssertSqlSafe(format!("{ROWS} where known.key = $3")))
         .bind(KEYS.as_slice())
+        .bind(PROFILE_KEYS.as_slice())
         .bind(key)
         .fetch_one(connection)
         .await

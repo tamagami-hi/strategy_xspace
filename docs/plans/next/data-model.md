@@ -304,7 +304,11 @@ settings         key text primary key, value jsonb, updated_by uuid, updated_at
                  -- 'stock_option_rows_seeded' (true once `ssp-app admin seed-stock-options` has entered the `stock_option`
                  -- charge rows; absent before; set by that step alone, not listed or changed by Admin → Settings, ENG-13),
                  -- 'nse_lots_reread' (true from that step until the lot job's next look has read every stored NSE file
-                 -- once more, adding only the lot_days rows it lacks; then deleted, Q227)
+                 -- once more, adding only the lot_days rows it lacks; then deleted, Q227),
+                 -- 'job_room' and 'builder_job_memory_mib' (the test stack's alone, written each minute by its profile,
+                 -- DEP-18: true after hours, when a builder job starts by the app's free room and the count rows are
+                 -- not read, with that budget in MiB, null until measured; listed read-only by Admin → Settings where
+                 -- present, never changed there; the live stack has neither, so its claim counts as before)
 ```
 
 Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and NSE's IPFT of ₹0.01 a crore is `1`, which parts per million could not hold; no float touches a charge. A rate, session or brokerage row applies from its `effective_from` until the next row of the same key: a charge by the fill's IST date, a session by the trading date, a lot size by the **contract's expiry**, a risk-free rate by the trading date. Brokerage is a plan a run chooses (`runs.brokerage_plan_id`), or none, in which case net P&L is labelled **"excl. brokerage"** everywhere it is shown (rule 7).

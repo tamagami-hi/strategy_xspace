@@ -2,7 +2,7 @@ use super::*;
 use serde_json::json;
 
 fn check(key: &str, value: Value) -> Result<Value, ApiError> {
-    checked(key, value, Some(2), Some(1))
+    checked(key, value, Some(2), Some(1), false)
 }
 
 #[test]
@@ -71,7 +71,7 @@ fn concurrency_reaches_the_measured_resource_allocation() {
         assert_eq!(check(key, json!(value)).unwrap(), json!(value), "{key}");
     }
     assert_eq!(
-        checked("max_jobs_per_user", json!(4), Some(4), Some(1)).unwrap(),
+        checked("max_jobs_per_user", json!(4), Some(4), Some(1), false).unwrap(),
         json!(4)
     );
 }
@@ -92,14 +92,14 @@ fn concurrency_never_exceeds_the_measured_resource_allocation() {
 
 #[test]
 fn a_per_user_limit_cannot_exceed_the_current_global_builder_limit_in_either_update_order() {
-    assert!(checked("max_jobs_per_user", json!(2), Some(1), Some(1)).is_err());
-    assert!(checked("max_builder_jobs", json!(1), Some(2), Some(2)).is_err());
+    assert!(checked("max_jobs_per_user", json!(2), Some(1), Some(1), false).is_err());
+    assert!(checked("max_builder_jobs", json!(1), Some(2), Some(2), false).is_err());
     assert_eq!(
-        checked("max_jobs_per_user", json!(2), Some(2), Some(1)).unwrap(),
+        checked("max_jobs_per_user", json!(2), Some(2), Some(1), false).unwrap(),
         json!(2)
     );
     assert_eq!(
-        checked("max_jobs_per_user", json!(1), Some(2), Some(2)).unwrap(),
+        checked("max_jobs_per_user", json!(1), Some(2), Some(2), false).unwrap(),
         json!(1)
     );
 }
@@ -114,4 +114,32 @@ fn arbitrary_keys_are_not_settings_and_cache_budget_uses_only_the_storage_route(
     let error = cache.unwrap_err();
     assert_eq!(error.code, "validation_failed");
     assert!(error.message.contains("/api/v1/admin/storage/budget"));
+}
+
+#[test]
+fn the_test_stacks_profile_frees_its_counts_of_the_live_stacks_figures() {
+    for (key, value) in [
+        ("max_builder_jobs", 8),
+        ("max_analysis_jobs", 3),
+        ("max_replays_per_user", 3),
+    ] {
+        assert!(
+            checked(key, json!(value), Some(2), Some(1), false).is_err(),
+            "live accepted {key}={value}"
+        );
+        assert_eq!(
+            checked(key, json!(value), Some(2), Some(1), true).unwrap(),
+            json!(value),
+            "{key}"
+        );
+    }
+    assert_eq!(
+        checked("max_jobs_per_user", json!(8), Some(8), Some(1), true).unwrap(),
+        json!(8)
+    );
+    assert!(checked("max_jobs_per_user", json!(8), Some(2), Some(1), true).is_err());
+    for key in ["job_room", "builder_job_memory_mib"] {
+        let refused = checked(key, json!(1), Some(2), Some(1), true);
+        assert_eq!(refused.unwrap_err().code, "not_found", "{key}");
+    }
 }

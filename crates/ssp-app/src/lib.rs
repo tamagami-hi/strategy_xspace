@@ -46,6 +46,7 @@ use jobs::market_read::{self, MarketRead};
 use jobs::queue::{self, Kind};
 use jobs::rate_import::{self, RateImport};
 use jobs::registry::{self, Registration};
+use jobs::room::Machine;
 use jobs::runner::Runner;
 use jobs::sweep::{self, Sweeper};
 use jobs::transcode::{self, Transcoder};
@@ -328,6 +329,7 @@ async fn start_jobs(
         span_configured: span.is_some(),
         rates,
         candles,
+        gauge: Arc::new(Machine::this_container()),
     };
     if span.is_none() {
         tracing::warn!("jobs: NSE's day lots are not read, since SSP_SPAN_DIR is unset");

@@ -30,10 +30,14 @@
 # The caps keep within 80% of beonedge (DEP-16): no container above 0.8 x its
 # cores, the memory caps within 0.8 x its memory, and the app and the worker at
 # CPU weight 256 and first for the OOM killer, so the capture and the live
-# stack win any contention. ssp-test-profile sets the job limits by the clock
-# (DEP-17, profile.sql): 2 builder, 2 per-user and 2 analysis jobs in market
-# hours on a trading day, 6, 6 and 1 at every other time, weekends and the
-# admin's holidays included. The market-hours hold is off.
+# stack win any contention. ssp-test-profile sets the job settings by the clock
+# (DEP-17, DEP-18, profile/profile.sql): 2 builder, 2 per-user and 2 analysis
+# jobs in market hours on a trading day; at every other time, weekends and the
+# admin's holidays included, no fixed count of builder jobs and no per-user
+# limit: a builder job starts when the app has room for it, judged at each
+# claim from its own cgroup's memory and cores and the box's memory, and two
+# analyses at most. The live stack's limits and figures (DEP-6, DEP-17,
+# config::resources) never apply here. The market-hours hold is off.
 #
 # No env_file on purpose, as live: a key listed with no value takes its value
 # from env/ssp_test.env on the server (secrets made there by ssp_test.sh).
@@ -112,10 +116,9 @@ services:
       SSP_REQUIRE_ACCESS: "false"
       TZ: Asia/Kolkata
       SSP_LOG: info
-      # The seeds of the job limits, the after-hours profile's; ssp-test-profile
-      # writes the limits in force every minute (DEP-17). One replay at a time.
-      SSP_MAX_JOBS_PER_USER: "4"
-      SSP_MAX_BUILDER_JOBS: "4"
+      # No builder or per-user count: ssp-test-profile writes the settings in
+      # force every minute (DEP-17, DEP-18), so the start has nothing of the
+      # test's to hold to the live figure. Two analyses; one replay at a time.
       SSP_MAX_ANALYSIS_JOBS: "2"
       SSP_MAX_REPLAYS_PER_USER: "1"
       # Dhan's public scrip master, as .env.example holds it for live (no
@@ -223,8 +226,11 @@ services:
     memswap_limit: 5g
     pids_limit: 512
 
-  # The job limits by the clock (DEP-17): profile.sql every minute, through the
-  # app's own database login, in the pinned Postgres image for its psql.
+  # The job settings by the clock (DEP-17, DEP-18): profile/profile.sql every
+  # minute, through the app's own database login, in the pinned Postgres image
+  # for its psql. Its folder is mounted, not the file: ssp_test.sh ships the
+  # file anew on every command, as a new inode, which a bound file would never
+  # show, so a shipped profile reaches the running container within a minute.
   profile:
     <<: *service
     image: postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
@@ -241,14 +247,14 @@ services:
       - -c
       - >-
         while :; do
-        psql "$$SSP_DATABASE_URL" -X -q -t -A -w -v ON_ERROR_STOP=1 -v now='now()' -f /etc/ssp-test/profile.sql
+        psql "$$SSP_DATABASE_URL" -X -q -t -A -w -v ON_ERROR_STOP=1 -v now='now()' -f /etc/ssp-test/profile/profile.sql
         || echo "profile: not applied at $$(date -Iseconds)";
         sleep 60;
         done
     volumes:
       - type: bind
-        source: ./profile.sql
-        target: /etc/ssp-test/profile.sql
+        source: ./profile
+        target: /etc/ssp-test/profile
         read_only: true
         bind:
           create_host_path: false
