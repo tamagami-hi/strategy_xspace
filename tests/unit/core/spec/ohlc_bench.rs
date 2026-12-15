@@ -43,7 +43,7 @@ pub(crate) fn spot_only(minutes: &[Minute]) -> Vec<Priced> {
         .collect()
 }
 
-fn frame(second: u64, spot: i64, premium: i64) -> Vec<u8> {
+fn frame(second: u64, spot: i64, premium: i64, spread: i64) -> Vec<u8> {
     let mut frame = 1u32.to_le_bytes().to_vec();
     frame.extend((second * 1_000).to_le_bytes());
     frame.extend(0u64.to_le_bytes());
@@ -57,6 +57,8 @@ fn frame(second: u64, spot: i64, premium: i64) -> Vec<u8> {
                 0 => premium,
                 1 => 4_000,
                 2 => 900,
+                5 if spread > 0 => premium - spread,
+                7 if spread > 0 => premium + spread,
                 _ => 0,
             };
             for _ in AXIS {
@@ -73,14 +75,14 @@ fn frame(second: u64, spot: i64, premium: i64) -> Vec<u8> {
     frame
 }
 
-fn candle_day(minutes: &[Priced]) -> (tempfile::TempDir, Arc<DayColumns>, Vec<u64>) {
+fn candle_day(minutes: &[Priced], spread: i64) -> (tempfile::TempDir, Arc<DayColumns>, Vec<u64>) {
     let mut seconds = vec![OPEN];
-    let mut frames = vec![frame(OPEN, BELOW, PREMIUM)];
+    let mut frames = vec![frame(OPEN, BELOW, PREMIUM, spread)];
     for (minute, points) in minutes.iter().enumerate() {
         for (point, (spot, premium)) in points.iter().enumerate() {
             let second = OPEN + 60 * minute as u64 + 15 * (point as u64 + 1);
             seconds.push(second);
-            frames.push(frame(second, *spot, *premium));
+            frames.push(frame(second, *spot, *premium, spread));
         }
     }
     let root = tempfile::tempdir().unwrap();
@@ -138,7 +140,11 @@ pub(crate) struct Bench {
 
 impl Bench {
     pub(crate) fn new(document: Document, minutes: &[Priced]) -> Self {
-        let (_root, day, seconds) = candle_day(minutes);
+        Self::quoted(document, minutes, 0)
+    }
+
+    pub(crate) fn quoted(document: Document, minutes: &[Priced], spread: i64) -> Self {
+        let (_root, day, seconds) = candle_day(minutes, spread);
         let sessions = [SessionRow {
             id: 1,
             exchange: Exchange::Nse,
@@ -247,5 +253,21 @@ pub(crate) fn moment(second: u64, realised: Option<i64>) -> Moment {
         realised,
         vix: None,
         vix_open: None,
+    }
+}
+
+impl Bench {
+    pub(crate) fn touch_sim(&self, delay_seconds: u64) -> Sim<'_> {
+        let context = Context {
+            date: self.day.date(),
+            exchange: Exchange::Nse,
+            close_second: self.close(),
+            tables: Tables {
+                charges: &[],
+                plan: None,
+            },
+            model: Model::Touch { delay_seconds },
+        };
+        Sim::new(context, "NIFTY", 1, 1)
     }
 }

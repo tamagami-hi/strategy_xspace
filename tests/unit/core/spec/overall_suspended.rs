@@ -57,3 +57,6 @@ fn a_price_known_throughout_suspends_nothing() {
     let priced = [(ABOVE, PREMIUM); 4];
     assert_eq!(walked(guarded("ltp"), &[priced, priced]), []);
 }
+
+#[path = "overall_pending.rs"]
+mod pending;
