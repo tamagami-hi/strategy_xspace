@@ -47,6 +47,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             realised: None,
             vix: None,
             vix_open,
+            vix_second: None,
         };
         let (outcome, result, held, exposed) =
             if strategy.rules_document().strategy_type == StrategyType::Intraday {

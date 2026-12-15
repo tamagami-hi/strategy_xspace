@@ -83,6 +83,7 @@ pub struct Moment {
     pub realised: Option<i64>,
     pub vix: Option<i64>,
     pub vix_open: Option<i64>,
+    pub vix_second: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -213,7 +214,7 @@ impl<'a> Strategy<'a> {
 
     pub fn step<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
         self.track_range(view, now.second);
-        if !self.decides(view, now.second) {
+        if !self.decides(view, now.second, now.vix_second) {
             return;
         }
         self.bars.stepped = now.second;

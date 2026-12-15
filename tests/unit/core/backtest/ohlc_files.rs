@@ -150,6 +150,7 @@ fn an_ohlc_run_json_names_its_candles_and_each_days_chain_expiry() {
         run["chain_expiries"],
         json!({ "2026-07-29": "2026-08-04", "2026-07-30": "2026-08-04" })
     );
+    assert_eq!(run.get("held_decisions"), None);
     let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
     let sources: Vec<_> = days.iter().map(|day| day.data_source).collect();
     assert_eq!(sources, [Some(DataSource::Candles); 2]);

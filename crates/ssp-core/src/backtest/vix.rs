@@ -121,6 +121,13 @@ impl VixDay {
         }
     }
 
+    pub fn frame_at_or_before(&self, second: u64) -> Option<u64> {
+        match self.read()? {
+            Read::Columns(day) => Some(day.second(day.at_or_before(second)?)),
+            Read::Candles(_) => None,
+        }
+    }
+
     pub fn first_from(&self, second: u64) -> Option<(u64, Option<i64>)> {
         match self.read()? {
             Read::Columns(day) => {

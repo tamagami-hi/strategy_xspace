@@ -253,6 +253,7 @@ pub(crate) fn moment(second: u64, realised: Option<i64>) -> Moment {
         realised,
         vix: None,
         vix_open: None,
+        vix_second: None,
     }
 }
 

@@ -255,6 +255,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 realised: self.sim.realised(),
                 vix,
                 vix_open,
+                vix_second: self.vix.frame_at_or_before(t),
             };
             self.strategy.recheck(&self.view, &mut self.sim, before);
             let fills_before = self.sim.fill_count();

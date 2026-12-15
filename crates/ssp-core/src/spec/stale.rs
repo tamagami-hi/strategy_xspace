@@ -1,5 +1,6 @@
 use super::strategy::Strategy;
 use crate::backtest::matrix::{reads_chain, source_kind};
+use crate::backtest::vix::reads_vix;
 use crate::view::{Holds, View};
 use serde_json::{Value, json};
 
@@ -18,6 +19,7 @@ pub(super) fn stale_sources<D: Holds>(
     view: &View<'_, D>,
     document: &super::document::Document,
     second: u64,
+    vix_second: Option<u64>,
 ) -> Vec<Value> {
     let mut stale = Vec::new();
     let mut note = |source: &str, frame: Option<u64>| {
@@ -35,18 +37,26 @@ pub(super) fn stale_sources<D: Holds>(
             view.matrix_latest(kind).map(|frame| frame.second()),
         );
     }
+    if reads_vix(document) {
+        note("india_vix", vix_second);
+    }
     stale
 }
 
 impl Strategy<'_> {
-    pub(super) fn decides<D: Holds>(&mut self, view: &View<'_, D>, second: u64) -> bool {
+    pub(super) fn decides<D: Holds>(
+        &mut self,
+        view: &View<'_, D>,
+        second: u64,
+        vix_second: Option<u64>,
+    ) -> bool {
         if !super::contracts::fresh(view, self.rules.document, second) {
             return false;
         }
         if self.candle_frames.is_some() {
             return true;
         }
-        let stale = stale_sources(view, self.rules.document, second);
+        let stale = stale_sources(view, self.rules.document, second, vix_second);
         if stale.is_empty() {
             self.resume_decisions(second);
             return true;
@@ -76,3 +86,7 @@ impl Strategy<'_> {
         self.note(second, kind, json!({ "held": held, "seconds": seconds }));
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/stale.rs"]
+mod tests;

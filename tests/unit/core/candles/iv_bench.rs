@@ -287,5 +287,6 @@ fn moment(second: u64) -> Moment {
         realised: None,
         vix: None,
         vix_open: None,
+        vix_second: None,
     }
 }

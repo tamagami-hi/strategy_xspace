@@ -372,8 +372,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               tab marks each day with its gap (UI-21);
                                               held_decisions (SIM-31): per day, the decisions held because a frame the
                                               strategy reads was over 5 s old, each {date, held}, from the decisions_resumed
-                                              and decisions_held_to_close events; absent in a run written before it; the
-                                              daily route returns it
+                                              and decisions_held_to_close events; absent in a run written before it and
+                                              in an OHLC run, which does not check (SIM-34); the daily route returns it
       instruments.json                        an ohlc run's instruments: each security id its fills carry, with its key as
                                               security-id-plan §2 spells it; no other run has one. Since SID-7 the ids are the
                                               stored registry's; a run written before numbers its own, dense from 1, and keeps them

@@ -126,6 +126,7 @@ pub(super) fn walk_with<T>(
                     realised: None,
                     vix: None,
                     vix_open: None,
+                    vix_second: None,
                 },
                 tracks: &tracks,
                 previous: &previous,

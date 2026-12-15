@@ -133,6 +133,7 @@ pub(super) fn finished(
             .push(hybrid_label(&simulated.days, prefer));
     }
     base.metrics.trades_dropped = dropped;
+    let shared = record(input, &document, &simulated)?;
     let record = RunRecord {
         candles: Some(CandlesRecord {
             path: candles.path.name().to_string(),
@@ -146,7 +147,8 @@ pub(super) fn finished(
                 .map(|(date, expiry)| (date.to_string(), expiry.to_string()))
                 .collect()
         }),
-        ..record(input, &document, &simulated)?
+        held_decisions: shared.held_decisions.clone().filter(|_| hybrid.is_some()),
+        ..shared
     };
     write_run(input.folder, &simulated, &record, &base)?;
     let carried = instruments(&simulated, input.registry);
