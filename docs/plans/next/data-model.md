@@ -410,7 +410,9 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
       candle_fills.json                       an ohlc run's fills on their candles (C1 task 18): per fill_id, the leg's 1-minute
                                               candle (minute_start in Unix ms; open, high, low, close in paise), the frame it
                                               filled at (open, next_open, extreme_1, extreme_2, close) and the point it read
-                                              (open, high, low, close); a fill made where it crossed (task 20, task 22) adds
+                                              (open, high, low, close), a fill read with its book's legs together
+                                              (SIM-38) its side's point at the spot's extreme, named from its event
+                                              legs_together {spot: high or low}; a fill made where it crossed (task 20, task 22) adds
                                               between {from, fraction}, the frame before and how far along; a sale
                                               floored at its contract's tick (SIM-23, SIM-27) adds floored: true, absent
                                               otherwise, read from its event sale_floored {fill_id, unfloored_paise,

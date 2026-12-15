@@ -25,7 +25,7 @@ export const EMPTY_CANDLES: CandleForm = {
 export const ONE_MINUTE = '1m'
 export const TIMEFRAMES = [ONE_MINUTE, '3m', '5m', '10m', '15m', '30m', '60m']
 export const CANDLE_PATHS: [Exclude<CandlePath, ''>, string][] = [
-  ['adverse', 'adverse first: a sold leg meets its high before its low, a bought leg its low first'],
+  ['adverse', 'adverse first: a lone sold leg meets its high before its low, a bought leg its low first; legs held together move with the spot, in the order worse for them'],
   ['low_first', 'low first, every minute'],
   ['high_first', 'high first, every minute'],
 ]
