@@ -14,10 +14,18 @@ const SETTINGS = '/api/v1/admin/settings'
 const BUDGET = 'cache_budget_gib'
 const QUOTA = 'default_user_quota_bytes'
 const HOLD = 'market_hours_hold'
+const ROOM = 'job_room'
+const BUILDER_MEMORY = 'builder_job_memory_mib'
+const PROFILE = new Set([ROOM, BUILDER_MEMORY])
+const COUNTED_BY_ROOM = new Set(['max_builder_jobs', 'max_jobs_per_user'])
 const WHOLE = '[0-9]{1,15}'
 const MEANINGS: Record<string, string> = {
   [BUDGET]: "The replay store's budget, in GiB",
   [QUOTA]: 'Storage of a user with no quota of their own, in bytes; empty means no quota',
+  [ROOM]:
+    "Builder jobs start by free room, judged at each claim from the test app's memory and cores and the box's memory (the test stack's profile, DEP-18); on, the builder and per-user counts are not used",
+  [BUILDER_MEMORY]:
+    "A builder job's memory budget in MiB, kept free for each builder job that runs (the test stack's profile); unset, no builder job starts while jobs start by free room",
   [HOLD]:
     "The market-hours hold: on, runs, sweeps, analyses, replays with a strategy and store builds wait for the close while either exchange's F&O session is open; off, they run through it",
   max_analysis_jobs: 'Analysis jobs at once, all users',
@@ -30,9 +38,15 @@ const MEANINGS: Record<string, string> = {
 
 type Value = SettingRow['value']
 
-function valueText(key: string, value: Value) {
-  if (key === HOLD) {
+function valueText(key: string, value: Value, byRoom = false) {
+  if (key === HOLD || key === ROOM) {
     return value === true ? 'on' : 'off'
+  }
+  if (key === BUILDER_MEMORY && typeof value === 'number') {
+    return `${value} MiB`
+  }
+  if (byRoom && COUNTED_BY_ROOM.has(key) && value !== null) {
+    return `${value}, not used: builder jobs start by free room`
   }
   if (key === QUOTA) {
     return typeof value === 'number' ? bytesText(value) : 'no quota'
@@ -96,6 +110,8 @@ export function AdminSettingsPage() {
       change.mutate({ key: row.key, value }),
     )
   }
+  const rows = rowsOf(pages.data)
+  const byRoom = rows.some((row) => row.key === ROOM && row.value === true)
   return (
     <section className={styles.page} aria-label="Settings">
       <Problems error={pages.error ?? change.error} />
@@ -110,14 +126,15 @@ export function AdminSettingsPage() {
             </tr>
           </thead>
           <tbody>
-            {rowsOf(pages.data).map((row) => (
+            {rows.map((row) => (
               <tr key={row.key}>
                 <td className={styles.prose}>{MEANINGS[row.key] ?? row.key}</td>
-                <td>{valueText(row.key, row.value)}</td>
+                <td>{valueText(row.key, row.value, byRoom)}</td>
                 <td>
                   {row.key === BUDGET && <Link to="/admin/storage">Change it on the storage page</Link>}
                   {row.key === HOLD && <HoldSwitch row={row} onChange={(value) => asked(row, value)} />}
-                  {row.key !== BUDGET && row.key !== HOLD && (
+                  {PROFILE.has(row.key) && "Written by the test stack's profile"}
+                  {row.key !== BUDGET && row.key !== HOLD && !PROFILE.has(row.key) && (
                     <ChangeForm key={String(row.value)} row={row} onChange={(value) => asked(row, value)} />
                   )}
                 </td>

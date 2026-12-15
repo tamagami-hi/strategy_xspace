@@ -129,6 +129,40 @@ describe('AdminSettingsPage', () => {
     expect(await screen.findByText('no quota')).toBeInTheDocument()
   })
 
+  it("shows the test stack profile's rows read-only, and its counts unused while jobs start by free room", async () => {
+    open({}, [
+      setting('builder_job_memory_mib', 1536),
+      setting('job_room', true),
+      setting('max_analysis_jobs', 2),
+      setting('max_builder_jobs', 2),
+      setting('max_jobs_per_user', 2),
+    ])
+    const room = (await screen.findByText(/^Builder jobs start by free room/)).closest('tr') as HTMLElement
+    expect(within(room).getByText('on')).toBeInTheDocument()
+    expect(within(room).getByText("Written by the test stack's profile")).toBeInTheDocument()
+    expect(within(room).queryByRole('button')).not.toBeInTheDocument()
+    const budget = screen.getByText(/^A builder job's memory budget/).closest('tr') as HTMLElement
+    expect(within(budget).getByText('1536 MiB')).toBeInTheDocument()
+    expect(within(budget).queryByRole('button')).not.toBeInTheDocument()
+    for (const key of ['max_builder_jobs', 'max_jobs_per_user']) {
+      const row = screen.getByLabelText(key).closest('tr') as HTMLElement
+      expect(within(row).getByText('2, not used: builder jobs start by free room')).toBeInTheDocument()
+    }
+    const analyses = screen.getByLabelText('max_analysis_jobs').closest('tr') as HTMLElement
+    expect(within(analyses).getByText('2')).toBeInTheDocument()
+  })
+
+  it('counts builder jobs again while the profile has room mode off, and says an unset budget holds them', async () => {
+    open({}, [setting('builder_job_memory_mib', null), setting('job_room', false), setting('max_builder_jobs', 2)])
+    const room = (await screen.findByText(/^Builder jobs start by free room/)).closest('tr') as HTMLElement
+    expect(within(room).getByText('off')).toBeInTheDocument()
+    const budget = screen.getByText(/^A builder job's memory budget/).closest('tr') as HTMLElement
+    expect(within(budget).getByText('unset')).toBeInTheDocument()
+    expect(screen.getByText(/^A builder job's memory budget/)).toHaveTextContent('unset, no builder job starts')
+    const builders = screen.getByLabelText('max_builder_jobs').closest('tr') as HTMLElement
+    expect(within(builders).getByText('2')).toBeInTheDocument()
+  })
+
   it('sends the budget to the storage page, which owns it, and says it is unset', async () => {
     open()
     const link = await screen.findByRole('link', { name: 'Change it on the storage page' })
