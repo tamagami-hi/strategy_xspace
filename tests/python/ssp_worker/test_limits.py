@@ -120,7 +120,7 @@ def test_a_child_past_its_memory_limit_fails_the_job_naming_it_and_the_next_runs
     assert row["status"] == "failed"
     assert row["error"] in (
         "the analysis exceeded its memory limit, SSP_WORKER_MEMORY_MIB=64",
-        SEGV_UNDER_64_MIB,
+        f"{SEGV_UNDER_64_MIB}; its last line: analysis entry exceeded its memory limit",
     )
     worker.limits = Limits()
     second = queue_analysis(database, tmp_path)

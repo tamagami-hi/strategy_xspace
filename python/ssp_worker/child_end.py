@@ -37,13 +37,14 @@ def ended_with(code: int, line: str, limits: Limits) -> str:
         )
     if code == -signal.SIGXFSZ:
         return "the analysis exceeded its file size limit, 2 GiB"
+    last = f"; its last line: {line}" if line else ""
     if -code in FAILED_TO_MAP:
         name = signal.Signals(-code).name
         return (
             f"the analysis most likely {over_memory(limits)}: the child was killed "
-            f"by signal {-code} ({name}) under that address-space limit"
+            f"by signal {-code} ({name}) under that address-space limit{last}"
         )
     if code < 0:
-        return f"the child was killed by signal {-code}"
+        return f"the child was killed by signal {-code}{last}"
     said = f": {line}" if line else ""
     return f"the child exited with code {code}{said}"
