@@ -142,6 +142,17 @@ pub fn minute_stamps(open: u64, samples: &[Sample]) -> Vec<Stamp> {
     stamps
 }
 
+pub fn closing_minute_stamps(open: u64, samples: &[Sample]) -> Vec<Stamp> {
+    let closing: Vec<Sample> = samples
+        .iter()
+        .map(|sample| Sample {
+            second: sample.second.saturating_sub(1),
+            ..*sample
+        })
+        .collect();
+    minute_stamps(open, &closing)
+}
+
 pub fn bar_stamps(bars: impl IntoIterator<Item = Bar>) -> Vec<Stamp> {
     let mut running = Running::default();
     bars.into_iter()

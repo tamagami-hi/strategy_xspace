@@ -243,3 +243,27 @@ fn a_bar_vwap_is_unknown_until_weighed_and_a_weightless_bar_leaves_it() {
     assert_eq!(stamp_by(&stamps, 179), None);
     assert_eq!(stamp_by(&stamps, 180), Some(90.0));
 }
+
+#[test]
+fn a_candle_minute_s_price_in_the_vwap_is_its_close_not_its_last_extreme() {
+    let open = 1_793_245_500;
+    let at = |offset: u64, ltp: i64, volume: u64| Sample {
+        second: open + offset,
+        ltp: Some(ltp),
+        volume: Some(volume),
+    };
+    let walked = [
+        at(15, 100, 10),
+        at(30, 90, 10),
+        at(45, 120, 10),
+        at(60, 105, 10),
+        at(75, 100, 20),
+        at(90, 80, 20),
+        at(105, 130, 20),
+        at(120, 110, 30),
+        at(135, 100, 30),
+    ];
+    let stamps = closing_minute_stamps(open, &walked);
+    assert_eq!(stamp_by(&stamps, open + 120), Some(110.0));
+    assert_eq!(stamp_by(&stamps, open + 119), None);
+}

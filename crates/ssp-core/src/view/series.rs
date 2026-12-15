@@ -7,7 +7,7 @@ use crate::clock::unix_second;
 use crate::view::bars::{BAR_ORIGIN, Bar, Sample, Timeframe, closed_by, day_bars};
 use crate::view::candle_bars::{candle_bars, target_grid};
 use crate::view::straddle::{StraddlePick, straddle_by};
-use crate::view::vwap::{Stamp, minute_stamps, stamp_by};
+use crate::view::vwap::{Stamp, closing_minute_stamps, minute_stamps, stamp_by};
 use crate::view::{Holds, View};
 use time::{Date, Time};
 
@@ -207,8 +207,11 @@ impl<'r, D: Holds> View<'r, D> {
             }
             None => day_bars(date, timeframe, close, samples.iter().copied()),
         };
-        let stamps = candle_stamps(&series, &self.days)
-            .unwrap_or_else(|| minute_stamps(unix_second(date, BAR_ORIGIN), &samples));
+        let origin = unix_second(date, BAR_ORIGIN);
+        let stamps = candle_stamps(&series, &self.days).unwrap_or_else(|| match on_candles {
+            Some(_) => closing_minute_stamps(origin, &samples),
+            None => minute_stamps(origin, &samples),
+        });
         self.tracked.push(TrackedBars {
             series,
             timeframe,
