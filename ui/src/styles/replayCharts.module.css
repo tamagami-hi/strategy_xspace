@@ -120,6 +120,10 @@
   box-shadow: var(--shadow);
   font-size: 0.8125rem;
 }
+.indicators[data-end] > .indicatorMenu {
+  right: 0;
+  left: auto;
+}
 .indicatorMenu label {
   display: flex;
   align-items: center;

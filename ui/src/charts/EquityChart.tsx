@@ -2,11 +2,14 @@ import { useMemo } from 'react'
 import type { DayRow, EquityCurve, EquityPoint, FillRow } from '../api/types'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
+import { type IndicatorKey, type IndicatorLine, createIndicatorBook } from '../replay/charts/indicatorLines'
+import type { Stream } from '../replay/charts/indicatorRun'
 import { curveStop, drawnPart } from './curve'
 import type { Mark } from './fillMarks'
 import { type LinePoint, PriceChart } from './PriceChart'
 
 const NO_MARKS: Mark[] = []
+const NONE: readonly IndicatorKey[] = []
 
 function dayStart(date: string) {
   return Date.parse(`${date}T00:00:00+05:30`)
@@ -50,19 +53,30 @@ export function fillMarks(
     .filter((mark) => mark.ts < end)
 }
 
+function curveStream(points: readonly LinePoint[]): Stream<number | null> {
+  return { basis: [points], count: points.length, tsAt: (at) => points[at].ts, sampleAt: (at) => points[at].value }
+}
+
+function curveIndicators(points: readonly LinePoint[], chosen: readonly IndicatorKey[]): readonly IndicatorLine[] {
+  return createIndicatorBook().read(chosen, { closes: curveStream(points), vwap: null }).lines
+}
+
 export function EquityChart({
   curve,
   fills,
   days,
+  indicators = NONE,
 }: {
   curve: EquityCurve | undefined
   fills: FillRow[] | undefined
   days: DayRow[] | undefined
+  indicators?: readonly IndicatorKey[]
 }) {
   const points = useMemo(() => drawnPart(curve?.points ?? []).map(pointOf), [curve])
+  const lines = useMemo(() => curveIndicators(points, indicators), [points, indicators])
   const marks = useMemo(
     () => (fills === undefined || curve === undefined ? NO_MARKS : fillMarks(fills, curve, days)),
     [fills, curve, days],
   )
-  return <PriceChart label="Equity" points={points} marks={marks} price={formatRupees} />
+  return <PriceChart label="Equity" points={points} marks={marks} price={formatRupees} indicators={lines} />
 }

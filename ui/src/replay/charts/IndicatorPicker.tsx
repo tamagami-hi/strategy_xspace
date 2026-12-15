@@ -8,11 +8,14 @@ import { useOpenMenu } from './useOpenMenu'
 
 const NO_LINES: readonly LineChoice[] = []
 const NONE_ON: readonly string[] = []
+const EVERY_INDICATOR: readonly IndicatorKey[] = INDICATORS.map(([key]) => key)
 
 interface PickerProps {
   chosen: readonly IndicatorKey[]
   unavailable: Partial<Record<IndicatorKey, string>>
   onChosen: (chosen: IndicatorKey[]) => void
+  offered?: readonly IndicatorKey[]
+  atEnd?: boolean
   lines?: readonly LineChoice[]
   linesOn?: readonly string[]
   minutes?: string | null
@@ -50,19 +53,31 @@ function toggled(chosen: readonly IndicatorKey[], key: IndicatorKey, on: boolean
   return on ? [...chosen.filter((each) => each !== key), key] : chosen.filter((each) => each !== key)
 }
 
-export function IndicatorPicker({ chosen, unavailable, onChosen, lines = NO_LINES, linesOn = NONE_ON, onLines = () => {}, minutes = null, ladderFactor = LADDER_FACTOR, onLadderFactor = () => {} }: PickerProps) {
+export function IndicatorPicker({
+  chosen,
+  unavailable,
+  onChosen,
+  offered = EVERY_INDICATOR,
+  atEnd = false,
+  lines = NO_LINES,
+  linesOn = NONE_ON,
+  onLines = () => {},
+  minutes = null,
+  ladderFactor = LADDER_FACTOR,
+  onLadderFactor,
+}: PickerProps) {
   const { open, setOpen, held } = useOpenMenu()
   const theme = useChartTheme()
   const shown = chosen.filter((key) => unavailable[key] === undefined).length + linesTicked(lines, linesOn)
 
   return (
-    <div ref={held} className={styles.indicators}>
+    <div ref={held} className={styles.indicators} data-end={atEnd || undefined}>
       <button type="button" aria-expanded={open} aria-pressed={shown > 0} onClick={() => setOpen(!open)}>
         {shown > 0 ? `Indicators ${shown}` : 'Indicators'}
       </button>
       {open && (
         <div role="group" aria-label="Indicators shown" className={styles.indicatorMenu}>
-          {INDICATORS.map(([key, label]) => {
+          {INDICATORS.filter(([key]) => offered.includes(key)).map(([key, label]) => {
             const reason = unavailable[key]
             return (
               <label key={key} title={reason ?? (key === 'ladder' ? LADDER_NOTE : undefined)}>
@@ -78,7 +93,7 @@ export function IndicatorPicker({ chosen, unavailable, onChosen, lines = NO_LINE
             )
           })}
           {unavailable.vwap && <p className={styles.indicatorNote}>{unavailable.vwap}</p>}
-          <LadderFactor factor={ladderFactor} onFactor={onLadderFactor} />
+          {onLadderFactor && <LadderFactor factor={ladderFactor} onFactor={onLadderFactor} />}
           <LineChoices choices={lines} on={linesOn} onChange={onLines} minutes={minutes} />
         </div>
       )}

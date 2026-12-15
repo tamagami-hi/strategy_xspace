@@ -10,6 +10,8 @@ import {
   createSeriesMarkers,
 } from 'lightweight-charts'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createIndicatorLayer } from '../replay/charts/indicatorLayer'
+import type { IndicatorLine } from '../replay/charts/indicatorLines'
 import styles from '../styles/components.module.css'
 import { type ChartTheme, chartTheme, useChartTheme } from './chartTheme'
 import { chartTime } from './chartTime'
@@ -18,6 +20,7 @@ import { type Mark, fillsAt, markersOf, placed, tipLines } from './fillMarks'
 import { rootFontPixels } from './figures'
 
 const NO_MARKS: Mark[] = []
+const NO_LINES: readonly IndicatorLine[] = []
 const NO_FILLS: ReadonlyMap<number, readonly string[]> = new Map()
 const TRANSPARENT = 'transparent'
 const TICK_REM = 0.75
@@ -101,16 +104,19 @@ export function PriceChart({
   points,
   marks = NO_MARKS,
   price,
+  indicators = NO_LINES,
 }: {
   label: string
   points: LinePoint[]
   marks?: Mark[]
   price?: (value: number) => string
+  indicators?: readonly IndicatorLine[]
 }) {
   const node = useRef<HTMLDivElement>(null)
   const made = useRef<IChartApi | null>(null)
   const series = useRef<ISeriesApi<'Line'> | null>(null)
   const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+  const layer = useRef<ReturnType<typeof createIndicatorLayer> | null>(null)
   const fills = useRef(NO_FILLS)
   const [tip, setTip] = useState<FillTipAt | null>(null)
   const theme = useChartTheme()
@@ -125,6 +131,7 @@ export function PriceChart({
     const format = price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: 1 } } : {}
     series.current = chart.addSeries(LineSeries, format)
     markers.current = createSeriesMarkers(series.current, [])
+    layer.current = createIndicatorLayer(chart, box, chartTheme())
     chart.subscribeCrosshairMove((param) => setTip(tipAt(param, fills.current, chart, box)))
     made.current = chart
     return () => {
@@ -132,6 +139,7 @@ export function PriceChart({
       made.current = null
       series.current = null
       markers.current = null
+      layer.current = null
       setTip(null)
     }
   }, [price])
@@ -140,12 +148,16 @@ export function PriceChart({
     made.current?.timeScale().fitContent()
   }, [points])
   useEffect(() => {
+    layer.current?.draw(indicators, true)
+  }, [indicators, price])
+  useEffect(() => {
     fills.current = fillsAt(shown)
   }, [shown])
   useEffect(() => {
     made.current?.applyOptions(chartOptions(theme))
     series.current?.applyOptions(seriesOptions(theme))
     markers.current?.setMarkers(markersOf(shown, theme))
+    layer.current?.setTheme(theme)
   }, [shown, price, theme])
   return (
     <div className={styles.priceFrame}>

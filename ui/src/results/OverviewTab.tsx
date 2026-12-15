@@ -6,6 +6,9 @@ import { Card } from '../components/Card'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import { counted, partOf } from '../format/counts'
 import { reasonName } from '../format/reasons'
+import { useKept } from '../pages/shell/kept'
+import { IndicatorPicker } from '../replay/charts/IndicatorPicker'
+import type { IndicatorKey } from '../replay/charts/indicatorLines'
 import styles from '../styles/results.module.css'
 import { HEADLINE } from './categories'
 import { DailyChart } from './Charts'
@@ -16,6 +19,9 @@ import { type TileBasis, metricTiles } from './tileViews'
 import { type ViewCharts, WorkerChart } from './WorkerChart'
 
 export type Jump = 'risk' | 'breakdowns'
+
+const EQUITY_INDICATORS: readonly IndicatorKey[] = ['ladder']
+const ALWAYS_AVAILABLE = {}
 
 function FillsNote({ shown, total }: { shown: number; total: number | null }) {
   return total !== null && total > shown ? (
@@ -77,15 +83,19 @@ export function OverviewTab({
 }) {
   const equity = useEquity(run, view, true)
   const fills = useFills(run)
+  const [indicators, setIndicators] = useKept<IndicatorKey[]>(`run:${run}:equity:indicators`, [])
+  const picker = (
+    <IndicatorPicker offered={EQUITY_INDICATORS} chosen={indicators} unavailable={ALWAYS_AVAILABLE} onChosen={setIndicators} atEnd />
+  )
   return (
     <>
       {metrics && <TileGrid label="Headline metrics" views={metricTiles(HEADLINE, metrics, basis)} />}
       {metrics && <LookNext run={run} view={view} metrics={metrics} onJump={onJump} />}
       <MarginGroup {...margin} />
-      <Card title="Equity" description={`The view's equity through the range. ${MARKS_CAPTION}.`}>
+      <Card title="Equity" description={`The view's equity through the range. ${MARKS_CAPTION}.`} actions={picker}>
         <ReadFailure what="The equity curve" query={equity} />
         <ReadFailure what="The fills" query={fills} />
-        {!failedFirst(equity) && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} />}
+        {!failedFirst(equity) && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} indicators={indicators} />}
         {!failedFirst(fills) && <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />}
         <CurveStops curve={equity.data} unknown={basis.unknown} />
       </Card>
