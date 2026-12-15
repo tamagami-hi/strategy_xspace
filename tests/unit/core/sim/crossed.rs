@@ -61,3 +61,26 @@ fn an_exit_at_the_close_never_takes_a_crossed_decision_touch() {
     assert!(!day.fills[1].filled_at_decision_touch);
     assert!(day.fills[1].unfilled_at_close);
 }
+
+#[test]
+fn under_the_ltp_model_a_crossed_touch_refuses_no_fill_and_is_not_counted() {
+    let mut script = Script::default();
+    let mut sim = Sim::new(
+        crate::sim::order::Context {
+            model: Model::Ltp,
+            ..context()
+        },
+        "NIFTY",
+        1,
+        1,
+    );
+    script.quote(CE, OPEN, 520, 600, 450);
+    script.at_now(OPEN);
+    sim.decide(&script, OPEN, order(CE, 0, Side::Buy, FillReason::Entry))
+        .unwrap();
+    sim.fill_pending(&script, OPEN);
+    let day = sim.close_day();
+    assert_eq!(day.fills.len(), 1);
+    assert_eq!(day.fills[0].fill_price, 520);
+    assert_eq!(crossed_events(&day.events), Vec::<String>::new());
+}

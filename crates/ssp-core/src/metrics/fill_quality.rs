@@ -25,7 +25,7 @@ pub fn crossed_touches(events: &[Event], kept: &BTreeSet<Date>) -> u64 {
 }
 
 pub fn crossed_label(orders: u64) -> Option<String> {
-    let said = "met a crossed touch (ask under bid) and waited for a sound one";
+    let said = "met a crossed touch (ask under bid) and could not fill at it";
     match orders {
         0 => None,
         1 => Some(format!("1 order {said}")),

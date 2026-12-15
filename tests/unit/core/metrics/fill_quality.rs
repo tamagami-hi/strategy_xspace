@@ -78,6 +78,6 @@ fn the_orders_that_met_a_crossed_touch_on_kept_days_are_counted_and_named() {
     let analysis = analysed_with(&[wing(1, 65, Some(1_800))], &events);
     assert_eq!(analysis.crossed_touches, 2);
     assert!(analysis.labels.contains(
-        &"2 orders met a crossed touch (ask under bid) and waited for a sound one".to_string()
+        &"2 orders met a crossed touch (ask under bid) and could not fill at it".to_string()
     ));
 }
