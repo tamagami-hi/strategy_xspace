@@ -26,7 +26,7 @@ StrategySpace replays a full trading session of the Indian market one second at 
 | **Replay** | Watch one day replayed at 1x to 60x with its chain, positions and P&L; long runs work in the background |
 | **Analytics that test the result** | Sharpe, Sortino, Calmar, drawdown depth and length, win rate, per-day extremes, DTE 0–6 and weekday breakdowns; Monte Carlo, bootstrap, Kelly, regime and volatility-clustering analysis; walk-forward, out-of-sample validation, the deflated Sharpe ratio and the probability of backtest overfitting. The analyses and their charts are prepared in Python automatically after every run |
 | **Adjust without rerunning** | Change a finished run's VIX threshold, DTE set, weekdays or slippage percentage and see the results at once, without running the test again; each setting tried is counted, so overfitting stays visible |
-| **Our own security ids** | Every option, future, stock and index gets a stable id; strategies subscribe the way they would to a broker's feed |
+| **Instrument keys** | Every option, future, stock and index is named by its key, such as `OPT:NFO:NIFTY:2026-11-03:2420000:CE`, the same in every file, the API and the dashboard; strategies subscribe the way they would to a broker's feed |
 | **A market data API** | A separate service hands the same data, up to a requested time, to other applications holding a Cloudflare service token, for every day the archive holds; today's data comes from the broker's API in those applications |
 | **Accounts and sharing** | Each user's strategies and results are their own; a result can be shared read-only and a strategy handed over as an editable copy. An admin manages users, storage, lot sizes, charges and the risk-free rate (the RBI repo rate, with a weekly reminder to update it), and can see everyone's work |
 | **Safe by construction** | Read-only access to the market data, no look-ahead, no invented defaults, no broker credentials or order placement anywhere, and every job inside the containers' caps, so the server's capture is never disturbed; backtests run through the market session, and the admin can hold them to the close (PRJ-6, D8) |
@@ -37,7 +37,7 @@ StrategySpace replays a full trading session of the Indian market one second at 
 tickvault archive (*.bin.zst, read-only)        broker candles (from tickvault, when ready)
         │ decoded once per day, after the close           │
         ▼                                                 ▼
-replay store (columnar by security id) ── registry ── candle reader
+replay store (columnar by key) ── scan records ── candle reader
         │
         ▼
 ssp-core (Rust): clock · view · Greeks · builder · simulator · charges · metrics
@@ -54,6 +54,8 @@ ssp-core (Rust): clock · view · Greeks · builder · simulator · charges · m
                                    all behind Cloudflare Access → nginx → loopback
 ```
 
+At the start and after each close, the `market_scan` job scans each new archived source-day and each new candle day's EQUITY file into a scan record in Postgres, and writes the per-day market table; the catalogue and the waits on a run read those records. An instrument is named by its key everywhere, and no process keeps a table of instruments ([instrument keys plan](docs/market_data/next/instrument-keys-plan.md)).
+
 ### The data
 
 The market data is captured by **tickvault**, a separate application on the same server, which records the Indian market once a second and archives each day as zstd-compressed binary files:
@@ -68,7 +70,7 @@ Prices are stored as integer paise, so nothing is rounded. The archive held 502 
 
 ### Why a replay store
 
-Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames are large, and the server's data disks read at 100–190 MB/s, so caching raw days would make replays slower than decompressing from the archive. StrategySpace instead decodes each day once into a column store keyed by its own security ids: a strategy that needs NIFTY's spot and ten strikes reads only those columns. The reasoning and measurements are in the [replay store plan](docs/market_data/completed/replay-store/replay-store-plan.md) and the [archive survey](docs/market_data/reports/2026-10-28/archive-survey.md).
+Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames are large, and the server's data disks read at 100–190 MB/s, so caching raw days would make replays slower than decompressing from the archive. StrategySpace instead decodes each day once into a column store keyed by each instrument's key: a strategy that needs NIFTY's spot and ten strikes reads only those columns. The reasoning and measurements are in the [replay store plan](docs/market_data/completed/replay-store/replay-store-plan.md) and the [archive survey](docs/market_data/reports/2026-10-28/archive-survey.md).
 
 ## Tech stack
 
@@ -87,8 +89,8 @@ Decompressing is fast (about 2 GB/s on one core), but a whole day's raw frames a
 ```
 Cargo.toml             the Rust workspace (edition 2024); rust-toolchain.toml pins Rust 1.98
 crates/
-  ssp-core/            the engine, a library, so far: archive (tickvault's index chain and matrix files), registry (the
-                       security ids), calendar (days, expiries, DTE, market hours), exchange (the exchange classifier),
+  ssp-core/            the engine, a library, so far: archive (tickvault's index chain and matrix files), instrument (the
+                       instrument keys), scan (the archive and candle scans), calendar (days, expiries, DTE, market hours), exchange (the exchange classifier),
                        tables (the admin tables' rows), catalogue (what can be backtested), clock, view and greeks (a
                        run's multi-source days, guarded matrix views, derived bars, warm-up and replay clock controls,
                        IV and Greeks), spec (the strategy document),
@@ -103,12 +105,11 @@ migrations/            the Postgres schema and its seeds, embedded in ssp-app
 docker/                app.Dockerfile, feed.Dockerfile, worker.Dockerfile, each running as uid 10001
 tests/                 unit/<crate>/ (included by #[path]), integration/<crate>/, python/, and fixtures/ (archive days written
                        by tickvault's own codec, tests/fixtures/generate.py, SENSEX's in sensex/, the stock and index F&O
-                       matrices in matrix/, matrix_broken/ and matrix_names/; the golden registries
-                       registry/registry.v1.log, registry.v1.sensex.log and registry.v1.matrix.log, written by ssp-app
-                       check register; greeks/, a Black-76 reference); the dashboard's are in ui/tests/
+                       matrices in matrix/, matrix_broken/ and matrix_names/; the fixtures' keys and scan records
+                       in keys/; greeks/, a Black-76 reference); the dashboard's are in ui/tests/
 docs/                  decisions, questions, plans, references, manuals and reports (indexed in docs/README.md)
   plans/               the platform: architecture, build order, accounts, data model, API, dashboard
-  market_data/         the archive format, the replay store, security ids, candles, the market data API
+  market_data/         the archive format, the replay store, instrument keys, candles, the market data API
   engine/              the strategy builder, the simulator, the analytics and their worker, and their research
   strategies/          one folder per strategy
   manual/              deployment and operations
@@ -166,11 +167,11 @@ cargo run -q -p ssp-app -- admin reset-password
 # decode every index chain file of an archive and report each day as JSON (exit 0: nothing refused whole)
 cargo run -q -p ssp-app -- check decode --archive tests/fixtures/archive
 
-# register every day of an archive, chains and matrices, into a registry folder, then check that a rebuild reproduces the log
-cargo run -q -p ssp-app -- check register --archive tests/fixtures/archive --registry "$(mktemp -d)"
+# scan every source-day of an archive, chains and matrices, as the market_scan job does, and report it as one JSON line
+cargo run -q -p ssp-app -- check scan --archive tests/fixtures/archive
 
-# run a builder document headless over a registry check register made, with the admin rows from a file (the manual's psql dump)
-cargo run -q -p ssp-app -- check run --archive tests/fixtures/examples --registry <registry dir> --admin admin-rows.json \
+# run a builder document headless over an archive, with the admin rows from a file (the manual's psql dump)
+cargo run -q -p ssp-app -- check run --archive tests/fixtures/examples --admin admin-rows.json \
   --strategy example-a.json --from 2026-10-19 --to 2026-10-28 --out "$(mktemp -d)" [--adjustment settings.json]
 
 # rewrite the archive fixtures with tickvault's own codec (needs tickvault's repository); its output must not change

@@ -18,7 +18,7 @@ From another application, with its Cloudflare Access service token ([the market 
 curl -s "${AUTH[@]}" "$FEED/underlyings?from=2026-09-01&to=2026-10-29"
 ```
 
-The dashboard's route answers from memory: `ssp-app` reads the archive's listing, the registry and the admin rows at its start and again after each registration, so a request opens no file. Until that first read succeeds, or with no archive configured, it answers `422 unconfigured`; a `from` after `to` is `400`.
+The dashboard's route answers from memory: `ssp-app` reads the archive's listing, the scan records (`source_days`) and the admin rows at its start and again after each `market_scan` and each change to the admin rows it reads, so a request opens no file. Until that first read succeeds, or with no archive configured, it answers `422 unconfigured`; a `from` after `to` is `400`.
 
 Both ranges are optional; without them each instrument is checked over every day the archive holds. `include_untrusted_days=true` (the feed's `allow_untrusted=1`) counts the schema-1 index days of row 28 as usable, as a run that asks for them does.
 
@@ -28,7 +28,7 @@ For each underlying, indices first and then stocks, by name:
 
 - **its name, its kind** (`index` or `stock`) **and its exchange** from the classifier (`NSE` or `BSE`, with the derivatives segment `NFO` or `BFO`), or `null` when the classifier has no row for it;
 - **which instruments exist** (`spot`, `options`, `futures`, `equity`), each with the archive folder it comes from, its first and last day and its day count; options also give how many of those days have a trusted strike axis;
-- **its untrusted days** (row 28: the schema-1 index days, 2026-07-23 to 2026-08-31) and the days the registry does not hold yet;
+- **its untrusted days** (row 28: the schema-1 index days, 2026-07-23 to 2026-08-31) and the days not scanned yet (`unscanned_days`: listed chain days without an accepted scan record);
 - **whether it can be backtested**, per tradable instrument and for the underlying as a whole, with the reasons when it cannot.
 
 The dashboard's underlying picker, the builder's validation and a run's refusal (`422 not_backtestable`) read this same answer.

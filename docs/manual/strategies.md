@@ -84,7 +84,7 @@ For each captured second *t* of the strategy's session, in this order (a second 
 - Every order queued at steps 3 to 7 is decided at *t* and priced at the touch `fill_delay_seconds` later. Even with a delay of 0 it is applied at the next captured second's step 1, so no later step of second *t* sees it filled. Nothing at *t* reads data after *t*.
 - The expressions are read once at each second, before step 3, so every step of one second sees the same values.
 - A leg has at most one pending order: once its exit is queued it is no longer open, so no leg is exited twice.
-- A leg that cannot be resolved (no strike fits its rule, its price is unknown, no lot size) is not entered. The event `unresolved_leg` names why: `no_spot`, `atm_off_axis`, `no_strike`, `strike_not_listed`, `price_unknown`, `no_security_id`, `lot_size_unknown`, `too_many_lots`, `no_risk_free_rate`, `delta_unknown` or `level_unknown`. `on_unresolved_leg` decides the rest.
+- A leg that cannot be resolved (no strike fits its rule, its price is unknown, no lot size) is not entered. The event `unresolved_leg` names why: `no_spot`, `atm_off_axis`, `no_strike`, `strike_not_listed`, `price_unknown`, `lot_size_unknown`, `too_many_lots`, `no_risk_free_rate`, `delta_unknown`, `level_unknown`, or a key code such as `key_out_of_range` when the contract has no key. `on_unresolved_leg` decides the rest.
 - Stops and targets compare the leg's `check_on` price with its entry fill exactly; a price at the level breaches it. The exit then fills after the run's fill delay, so it can fill worse than its level.
 
 ## The top level

@@ -20,7 +20,7 @@ A multi-user backtesting platform for strategies on the Indian market (PRJ-1, PR
 | the dashboard's pages | [dashboard.md](next/dashboard.md) | platform |
 | reading tickvault's archive | [tickvault-archive.md](../market_data/reference/tickvault-archive.md) | market data |
 | the columnar replay store | [replay-store-plan.md](../market_data/completed/replay-store/replay-store-plan.md) | market data |
-| security ids | [security-id-plan.md](../market_data/next/security-id-plan.md) | market data |
+| instrument keys (security ids until E9) | [instrument-keys-plan.md](../market_data/next/instrument-keys-plan.md); the old ids in [security-id-plan.md](../market_data/completed/security-id/security-id-plan.md) | market data |
 | broker candles | [candles-plan.md](../market_data/next/candles-plan.md) | market data |
 | the market data API | [feed-api-plan.md](../market_data/next/feed-api-plan.md) | market data |
 | the strategy builder | [strategy-spec.md](../engine/next/strategy-spec.md) | engine |
@@ -39,7 +39,7 @@ The references they rest on: [validation and overfitting](../engine/reference/va
 **The build,** in [build-order.md](next/build-order.md):
 
 - **Stage A, the thin slice:** a NIFTY short straddle, built in the builder, run from the dashboard over every archived NIFTY day, its trades and headline metrics on screen.
-- **Stage B, widen every part:** the whole archive, the registry and then the replay store, the full simulator and builder, the analytics worker, the full analytics, the full dashboard, admin and sharing, the market data API over finished archived days only.
+- **Stage B, widen every part:** the whole archive, the registry (retired in E9) and then the replay store, the full simulator and builder, the analytics worker, the full analytics, the full dashboard, admin and sharing, the market data API over finished archived days only.
 - **Stage C, what waits on the operator:** candles and OHLC mode (once tickvault writes them, BAR-4), return on margin (ANA-7, later), and the deploy, which only the operator runs (rule 2).
 
 ## Gates
