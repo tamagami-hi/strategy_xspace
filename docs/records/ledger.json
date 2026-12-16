@@ -13127,6 +13127,10 @@
     {
       "commit": "c777c81",
       "note": "Board README: E9 landed, its test stack results, the bug-fix round for the cloud, Q308 to Q312"
+    },
+    {
+      "commit": "0d91011",
+      "note": "CLAUDE.md's standing block rewritten by tally views claude after E9 T1 to T11 landed"
     }
   ]
 }
