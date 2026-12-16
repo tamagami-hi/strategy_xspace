@@ -2,7 +2,6 @@
 mod golden_seconds;
 use crate::archive::support::fixtures;
 use crate::backtest::support::{Bench, fields, opening_second};
-use crate::registry::log::read_log;
 use crate::results::daily::{DAILY_FILE, DailyRow, DataSource};
 use crate::results::table::read_table;
 use crate::store::codec::Codec;
@@ -93,8 +92,6 @@ fn a_store_backed_day_writes_the_bytes_of_an_archive_backed_day_but_its_source()
     stored_day(cache.path(), archive.path());
     let mut bench = Bench::archive();
     bench.archive = archive.path().to_path_buf();
-    bench.registry =
-        read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry;
     let (plain_folder, mut plain) = written(&bench);
     bench.store = Some(StoreAccess {
         cache: cache.path().to_path_buf(),

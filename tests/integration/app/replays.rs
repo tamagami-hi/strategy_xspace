@@ -1,6 +1,6 @@
 use crate::app::{Auth, Reply, START, TestApp};
 use crate::archive::fixtures;
-use crate::builder::registry_checks_done;
+use crate::builder::scans_done;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::WIRE_ORDER;
@@ -68,7 +68,7 @@ const FRIDAY_MORNING: OffsetDateTime = datetime!(2026-10-30 11:00:00 +05:30);
 pub async fn app_at(at: OffsetDateTime) -> TestApp {
     let archive = fixtures();
     let app = TestApp::start_at(at, &[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     app
 }
 
@@ -99,14 +99,14 @@ async fn state_of(app: &TestApp, auth: &Auth, id: &str) -> Reply {
     app.call(Method::GET, &path, auth, None).await
 }
 
-pub async fn registered(app: &TestApp) {
+pub async fn scans_seen(app: &TestApp) {
     tokio::time::timeout(Wait::from_secs(30), async {
-        while registry_checks_done(app).await == 0 {
+        while scans_done(app).await == 0 {
             tokio::time::sleep(Wait::from_millis(20)).await;
         }
     })
     .await
-    .expect("the archive was never registered");
+    .expect("the archive was never scanned");
 }
 
 pub async fn run_clock(app: &TestApp, steps: usize, step: Duration) {

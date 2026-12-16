@@ -8,7 +8,7 @@ use time::macros::datetime;
 
 const CHANGED: &str = "candles.changed.json";
 
-async fn registry_checks(app: &TestApp) -> Vec<(Value, String)> {
+async fn market_scans(app: &TestApp) -> Vec<(Value, String)> {
     sqlx::query_as(
         "select target, status from jobs where kind = 'market_scan' order by created_at, id",
     )
@@ -20,7 +20,7 @@ async fn registry_checks(app: &TestApp) -> Vec<(Value, String)> {
 async fn settled(app: &TestApp, count: usize) -> Vec<(Value, String)> {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     loop {
-        let checks = registry_checks(app).await;
+        let checks = market_scans(app).await;
         if checks.len() == count && checks.iter().all(|(_, status)| status == "done") {
             return checks;
         }
@@ -37,7 +37,7 @@ fn mark(root: &Path, at: SystemTime) {
 }
 
 #[tokio::test]
-async fn a_marked_change_queues_registry_check_at_most_once_a_date() {
+async fn a_marked_change_queues_a_market_scan_at_most_once_a_date() {
     let archive = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(archive.path().join("INDICES/NIFTY")).unwrap();
     let candles = tempfile::tempdir().unwrap();
@@ -52,19 +52,19 @@ async fn a_marked_change_queues_registry_check_at_most_once_a_date() {
     let checks = settled(&app, 1).await;
     assert_eq!(checks[0].0, json!({}));
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(registry_checks(&app).await.len(), 1);
+    assert_eq!(market_scans(&app).await.len(), 1);
     mark(candles.path(), first + Duration::from_secs(60));
     let checks = settled(&app, 2).await;
     let date = checks[1].0["after_candles"].as_str().unwrap();
     assert_eq!(date.len(), "2026-12-13".len(), "{checks:?}");
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(registry_checks(&app).await.len(), 2);
+    assert_eq!(market_scans(&app).await.len(), 2);
     std::fs::remove_file(candles.path().join(CHANGED)).unwrap();
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(registry_checks(&app).await.len(), 2);
+    assert_eq!(market_scans(&app).await.len(), 2);
     mark(candles.path(), first + Duration::from_secs(120));
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(registry_checks(&app).await.len(), 2);
+    assert_eq!(market_scans(&app).await.len(), 2);
     app.clock.advance(time::Duration::days(1));
     let checks = settled(&app, 3).await;
     assert_eq!(checks[2].0, json!({ "after_candles": "2026-11-01" }));
@@ -83,7 +83,7 @@ fn day_file(root: &Path, relative: &str, at: OffsetDateTime) {
 }
 
 #[tokio::test]
-async fn after_the_close_a_day_file_newer_than_the_last_registration_queues_one_check() {
+async fn after_the_close_a_day_file_newer_than_the_last_scan_queues_one_check() {
     let archive = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(archive.path().join("INDICES/NIFTY")).unwrap();
     let candles = tempfile::tempdir().unwrap();
@@ -108,7 +108,7 @@ async fn after_the_close_a_day_file_newer_than_the_last_registration_queues_one_
     );
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(
-        registry_checks(&app).await.len(),
+        market_scans(&app).await.len(),
         1,
         "no scan while the session is open"
     );
@@ -124,7 +124,7 @@ async fn after_the_close_a_day_file_newer_than_the_last_registration_queues_one_
     app.clock.advance(time::Duration::hours(1));
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(
-        registry_checks(&app).await.len(),
+        market_scans(&app).await.len(),
         2,
         "the root is scanned once a date"
     );
@@ -132,7 +132,7 @@ async fn after_the_close_a_day_file_newer_than_the_last_registration_queues_one_
 }
 
 #[tokio::test]
-async fn after_the_close_nothing_newer_than_the_last_registration_queues_nothing() {
+async fn after_the_close_nothing_newer_than_the_last_scan_queues_nothing() {
     let archive = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(archive.path().join("INDICES/NIFTY")).unwrap();
     let candles = tempfile::tempdir().unwrap();
@@ -156,6 +156,6 @@ async fn after_the_close_nothing_newer_than_the_last_registration_queues_nothing
     settled(&app, 1).await;
     app.clock.advance(time::Duration::hours(7));
     tokio::time::sleep(Duration::from_millis(500)).await;
-    assert_eq!(registry_checks(&app).await.len(), 1);
+    assert_eq!(market_scans(&app).await.len(), 1);
     app.stop().await;
 }

@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::archive::chain::header::IST;
 use ssp_core::archive::layout::{INDICES, MatrixKind, list_chain_days, list_matrix_days};
-use ssp_core::registry::register::source_of;
+use ssp_core::scan::source_of;
 use ssp_core::scan::{ScanKind, ScanState};
 use std::collections::BTreeMap;
 use std::io;

@@ -1,6 +1,6 @@
 use serde::Serialize;
 use serde_json::{Value, json};
-use ssp_core::registry::register::SourceDay;
+use ssp_core::scan::SourceDay;
 use ssp_core::scan::archive::ArchiveSource;
 use ssp_core::scan::candles::{CandleDecisions, CandleListing};
 use ssp_core::scan::{ScanRecord, ScanState};

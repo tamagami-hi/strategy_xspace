@@ -2,7 +2,7 @@ use crate::db::source_days;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use ssp_core::archive::layout::{Underlying, chain_day_files};
-use ssp_core::registry::register::source_of;
+use ssp_core::scan::source_of;
 use ssp_core::scan::{ScanIndex, ScanState};
 use std::sync::Arc;
 use time::Date;

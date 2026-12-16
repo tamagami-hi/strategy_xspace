@@ -109,16 +109,13 @@ pub async fn app_with_span(
     TestApp::start_at(at, &changes).await
 }
 
-pub async fn registered(app: &TestApp) {
+pub async fn scans_seen(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(20);
     while queue::has_pending(&app.pool, Kind::MarketScan)
         .await
         .unwrap()
     {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "registry_check ran on"
-        );
+        assert!(tokio::time::Instant::now() < deadline, "market_scan ran on");
         tokio::time::sleep(Wait::from_millis(20)).await;
     }
     tokio::time::sleep(Wait::from_millis(100)).await;
@@ -201,7 +198,7 @@ async fn every_stored_day_is_read_once_keeping_every_underlying_s_contracts() {
     store_day(span.path(), "2026-10-30.partial", Some(&file));
     store_day(span.path(), "2026-11-02", None);
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 2).await;
     let (november_3, november_24) = (date!(2026 - 11 - 03), date!(2026 - 11 - 24));
@@ -250,7 +247,7 @@ async fn a_malformed_day_is_refused_once_naming_why_and_changes_nothing() {
     }];
     store_day(span.path(), "2026-10-29", Some(&gzipped(&nse_text(&rows))));
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let before: i64 = sqlx::query_scalar("select count(*) from lot_sizes")
         .fetch_one(&app.pool)
         .await
@@ -302,7 +299,7 @@ async fn a_lot_nse_revises_is_kept_current_in_lot_sizes_by_first_expiry() {
     rows.push(reliance_option());
     store_day(span.path(), "2026-10-29", Some(&gzipped(&nse_text(&rows))));
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     let revised = InForce {
@@ -338,7 +335,6 @@ async fn the_lot_days_keep_every_scanned_underlying() {
     crate::market_scan::scan(&pool, archive.path(), Some(&candles), data.path()).await;
     let sources = Sources {
         archive: archive.path().to_path_buf(),
-        registry: data.path().join("registry"),
         candles: Some(candles),
     };
     let catalogues = Catalogues::default();

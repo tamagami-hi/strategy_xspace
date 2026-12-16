@@ -46,7 +46,6 @@ fn unread_state() -> AppState {
         catalogues: Arc::new(Catalogues::default()),
         sources: Some(Sources {
             archive: PathBuf::from("archive"),
-            registry: PathBuf::from("registry"),
             candles: None,
         }),
         app_data: None,
@@ -62,7 +61,7 @@ fn unread_state() -> AppState {
 }
 
 #[tokio::test]
-async fn an_iv_series_on_a_registry_not_read_is_refused_before_anything_is_read() {
+async fn an_iv_series_before_any_scan_is_read_is_refused_before_anything_is_read() {
     let nifty = Underlying::from_name("NIFTY").unwrap();
     let refused = iv_series(&unread_state(), nifty, date!(2026 - 10 - 29), IvOf::Atm).await;
     let error = refused.unwrap_err();

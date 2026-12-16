@@ -1,5 +1,5 @@
 use super::*;
-use crate::registry::support::three_roots;
+use crate::archive::support::three_roots;
 use crate::scan::candles::scan_candle_root;
 use crate::scan::support::scan_index;
 use std::collections::BTreeMap;

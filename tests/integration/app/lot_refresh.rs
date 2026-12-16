@@ -340,10 +340,7 @@ async fn a_refresh_rebuilds_the_catalogue_from_the_rows_as_they_stand() {
         .await
         .unwrap()
     {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "registry_check ran on"
-        );
+        assert!(tokio::time::Instant::now() < deadline, "market_scan ran on");
         tokio::time::sleep(Wait::from_millis(20)).await;
     }
     sqlx::query("delete from lot_sizes where underlying = 'NIFTY'")

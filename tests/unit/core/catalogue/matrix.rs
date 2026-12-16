@@ -1,12 +1,10 @@
 use super::*;
+use crate::archive::support::{MATRIX_FILES, archive_copy, matrix_rows, three_roots};
 use crate::calendar::days::{IndexDay, index_days};
 use crate::catalogue::build::build_catalogue;
-use crate::registry::key::Key;
-use crate::registry::log::{LOG_FILE, read_log};
-use crate::registry::support::{MATRIX_FILES, archive_copy, matrix_rows, registered, three_roots};
-use crate::registry::table::Registry;
+use crate::instrument::InstrumentKey;
 use crate::scan::ScanIndex;
-use crate::scan::support::scanned;
+use crate::scan::support::{frozen_keys, scanned};
 use crate::tables::{ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, LotSizeRow, SessionRow};
 use serde_json::{Value, json};
 use time::macros::{date, time};
@@ -368,39 +366,32 @@ fn an_index_only_the_index_fno_matrix_holds_is_listed_without_a_chain() {
     );
 }
 
-fn registry_holdings(registry: &Registry, query: &Query) -> Holdings {
+fn kept_holdings(query: &Query) -> Holdings {
     let mut holdings = Holdings::default();
-    for source in [INDICES_FNO, STOCKS] {
-        for (date, ids) in registry.source_days(source) {
-            for key in ids.iter().filter_map(|id| registry.key(*id)) {
-                let held = match key {
-                    Key::IndexSpot(index) => {
-                        holdings.index_spots.entry(index.underlying).or_default()
-                    }
-                    Key::IndexFuture { index, .. } => {
-                        holdings.index_futures.entry(index.underlying).or_default()
-                    }
-                    Key::Stock { symbol } => holdings.equities.entry(symbol.clone()).or_default(),
-                    Key::StockFuture { symbol, .. } => {
-                        holdings.stock_futures.entry(symbol.clone()).or_default()
-                    }
-                    Key::IndiaVix | Key::IndexOption { .. } | Key::StockOption { .. } => continue,
-                };
-                if query.holds(date) {
-                    held.days.insert(date);
-                    held.expiries.extend(key.expiry());
-                }
-            }
+    let kept = frozen_keys().into_iter();
+    for held in kept.filter(|held| [INDICES_FNO, STOCKS].contains(&held.source.as_str())) {
+        let key = InstrumentKey::parse(&held.key).unwrap();
+        let name = key.name().to_string();
+        let index = || Underlying::from_name(&name).unwrap();
+        let entry = match key.kind() {
+            Kind::Idx if name == INDIA_VIX => continue,
+            Kind::Idx => holdings.index_spots.entry(index()).or_default(),
+            Kind::Fut => holdings.index_futures.entry(index()).or_default(),
+            Kind::Eq => holdings.equities.entry(name).or_default(),
+            Kind::Sfut => holdings.stock_futures.entry(name).or_default(),
+            Kind::Opt | Kind::Sopt => continue,
+        };
+        if query.holds(held.date) {
+            entry.days.insert(held.date);
+            entry.expiries.extend(key.expiry());
         }
     }
     holdings
 }
 
 #[test]
-fn the_matrix_days_hold_what_the_registry_held_over_each_range() {
+fn the_matrix_days_hold_the_kept_holdings_over_each_range() {
     let archive = three_roots();
-    let (folder, _) = registered(archive.path());
-    let registry = read_log(&std::fs::read(folder.path().join(LOG_FILE)).unwrap()).registry;
     let (_, matrix) = scanned(archive.path());
     let october = Query {
         from: Some(date!(2026 - 10 - 29)),
@@ -414,7 +405,7 @@ fn the_matrix_days_hold_what_the_registry_held_over_each_range() {
     };
     for query in [Query::default(), october, september] {
         let held = holdings(&matrix, &query);
-        assert_eq!(held, registry_holdings(&registry, &query), "{query:?}");
+        assert_eq!(held, kept_holdings(&query), "{query:?}");
     }
     let held = holdings(&matrix, &september);
     assert!(!held.stocks().is_empty());

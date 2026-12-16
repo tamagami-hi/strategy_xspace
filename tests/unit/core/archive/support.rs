@@ -266,3 +266,60 @@ impl Read for Fails {
         ))
     }
 }
+
+pub const ARCHIVE_FILES: [&str; 6] = [
+    "archive/INDICES/BANKNIFTY/2026-09-01.bin.zst",
+    "archive/INDICES/NIFTY/2026-08-27.bin.zst",
+    "archive/INDICES/NIFTY/2026-08-31.bin.zst",
+    "archive/INDICES/NIFTY/2026-08-31.p2.bin.zst",
+    "archive/INDICES/NIFTY/2026-09-01.bin.zst",
+    "archive/INDICES/NIFTY/2026-10-29.bin.zst",
+];
+
+pub const SENSEX_FILE: &str = "sensex/INDICES/SENSEX/2026-10-29.bin.zst";
+
+pub const MATRIX_FILES: [&str; 3] = [
+    "matrix/INDICES_FnO/2026-10-29.bin.zst",
+    "matrix/STOCKS/2026-10-29.bin.zst",
+    "matrix/STOCKS/2026-10-29.p2.bin.zst",
+];
+
+pub fn fixture_archive() -> PathBuf {
+    fixtures().join("archive")
+}
+
+fn inside_archive(relative: &str) -> &str {
+    let at = ["INDICES/", "INDICES_FnO/", "STOCKS/"]
+        .iter()
+        .filter_map(|folder| relative.find(folder))
+        .min()
+        .unwrap_or_else(|| panic!("{relative} is in no archive folder"));
+    &relative[at..]
+}
+
+pub fn copy_into(root: &Path, relatives: &[&str]) {
+    for relative in relatives {
+        let target = root.join(inside_archive(relative));
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::copy(fixtures().join(relative), target).unwrap();
+    }
+}
+
+pub fn archive_copy(relatives: &[&str]) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    copy_into(root.path(), relatives);
+    root
+}
+
+pub fn three_roots() -> tempfile::TempDir {
+    let mut files = ARCHIVE_FILES.to_vec();
+    files.push(SENSEX_FILE);
+    files.extend(MATRIX_FILES);
+    archive_copy(&files)
+}
+
+pub fn matrix_rows(path: &str) -> &'static [Value] {
+    crate::archive::matrix::support::matrix_file(path)["tickvault_reader"]["refs"]
+        .as_array()
+        .unwrap()
+}

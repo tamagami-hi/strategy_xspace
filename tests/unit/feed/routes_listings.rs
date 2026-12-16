@@ -6,7 +6,7 @@ use crate::refresh::listing_of;
 use crate::routes::resolved;
 use axum::extract::Query;
 use axum::http::{StatusCode, Uri};
-use ssp_core::registry::register::source_of;
+use ssp_core::scan::source_of;
 use ssp_core::scan::{ScanKind, ScanRecord, ScanState, Scanned};
 use std::path::{Path, PathBuf};
 

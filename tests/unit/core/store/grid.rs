@@ -4,9 +4,8 @@ use crate::archive::layout::{MatrixKind, parse_date};
 use crate::archive::matrix::scan::{MatrixDayScan, scan_matrix_day};
 use crate::archive::matrix::support::{matrix_day, matrix_file};
 use crate::archive::support::{day, day_files, fixtures, manifest_kept_axes};
-use crate::backtest::support::golden::key_text;
 use crate::instrument::InstrumentKey;
-use crate::registry::log::{Tail, read_log};
+use crate::scan::support::frozen_day_keys;
 use crate::store::codec::Codec;
 use crate::store::layout::{Layout, Orientation, SYSTEM_JOB_BYTES};
 use serde_json::Value;
@@ -52,24 +51,6 @@ fn slot(grid: &SourceGrid, text: &str) -> u32 {
 
 fn spelled(grid: &SourceGrid) -> Vec<String> {
     grid.keys().keys().iter().map(ToString::to_string).collect()
-}
-
-fn golden_keys(golden: &str, source: &str, date: time::Date) -> Vec<String> {
-    let bytes = std::fs::read(fixtures().join("registry").join(golden)).unwrap();
-    let read = read_log(&bytes);
-    assert_eq!(read.tail, Tail::Clean);
-    let registry = read.registry;
-    let (_, ids) = registry
-        .source_days(source)
-        .find(|(held, _)| *held == date)
-        .unwrap_or_else(|| panic!("{golden} has no {source} {date}"));
-    let keys: std::collections::BTreeMap<u32, String> = registry
-        .keys()
-        .map(|(id, key)| (id, key_text(key)))
-        .collect();
-    let mut texts: Vec<String> = ids.iter().map(|id| keys[id].clone()).collect();
-    texts.sort();
-    texts
 }
 
 fn second(timestamp: u64) -> u32 {
@@ -331,7 +312,7 @@ fn chain_slots_follow_the_axis_order() {
         let mut sorted = spelled(&grid);
         sorted.sort();
         let date = crate::archive::layout::parse_date(date).unwrap();
-        assert_eq!(sorted, golden_keys("registry.v1.log", grid.source(), date));
+        assert_eq!(sorted, frozen_day_keys(grid.source(), date));
     }
     assert!(
         later > 0,
@@ -373,11 +354,7 @@ fn matrix_slots_follow_the_header_rows() {
         sorted.sort();
         assert_eq!(
             sorted,
-            golden_keys(
-                "registry.v1.matrix.log",
-                kind.folder(),
-                date!(2026 - 10 - 29)
-            ),
+            frozen_day_keys(kind.folder(), date!(2026 - 10 - 29)),
             "{kind:?}"
         );
     }

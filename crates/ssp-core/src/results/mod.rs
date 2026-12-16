@@ -11,6 +11,7 @@ pub mod orders;
 pub mod path;
 pub mod plain;
 pub mod positions;
+pub mod restamp;
 pub mod settings;
 pub mod summary;
 #[cfg(test)]

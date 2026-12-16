@@ -18,7 +18,7 @@ use crate::candles::path_source::PathSource;
 use crate::clock::Clock;
 use crate::expr::{ExtraColumn, Program};
 
-use crate::registry::minutes::Pricing;
+use crate::market_table::minutes::Pricing;
 use crate::results::candles::CANDLE_FILLS_FILE;
 use crate::results::json::write_json;
 use crate::spec::document::{Document, Underlying};

@@ -315,7 +315,7 @@ async fn an_exit_realises_its_lots_and_realised_plus_unrealised_is_the_total() {
 #[tokio::test]
 async fn a_replay_with_a_strategy_attached_refuses_an_order_and_has_no_book() {
     let work = archived().await;
-    super::registered(&work.app).await;
+    super::scans_seen(&work.app).await;
     let body = super::attached::attached_on(work.strategy, "2026-10-26");
     let reply = super::attached::post(&work.app, &work.owner, body).await;
     assert_eq!(reply.status, 201, "{}", reply.text);

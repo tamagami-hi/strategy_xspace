@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { dayStatusText, isGap } from '../../src/format/dayStatus'
 
 describe("a day's status", () => {
-  it('names a day the run left out as unregistered by the reason the run kept, not as no data', () => {
+  it('names a day the run left out by the reason the run kept, not as no data', () => {
     const day = {
       status: 'no_data',
       first_entry_ts: null,
-      left_out: { status: 'unregistered', detail: 'the registry has no id for FUT:BFO:INFY:2026-11-26' },
+      left_out: { status: 'refused_candle_file', detail: 'OHLC/1MIN/FUTURES/BSE/INFY/2026-10-29.csv could not be read' },
     }
-    expect(dayStatusText(day)).toBe('unregistered')
+    expect(dayStatusText(day)).toBe('refused candle file')
     expect(isGap(day)).toBe(true)
   })
 

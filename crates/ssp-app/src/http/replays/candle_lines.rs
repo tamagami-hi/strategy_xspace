@@ -5,7 +5,7 @@ use crate::http::error::ApiError;
 use crate::replay::candle_lines::{CandleLine, candle_iv_view, candle_vwap_view};
 use serde_json::Value;
 use ssp_core::candles::replay_day::CandleReplayDay;
-use ssp_core::registry::minutes::Pricing;
+use ssp_core::market_table::minutes::Pricing;
 use std::sync::Arc;
 
 pub(super) async fn candle_line_series(

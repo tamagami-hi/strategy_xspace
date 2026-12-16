@@ -346,9 +346,14 @@ impl TestApp {
     }
 
     pub async fn stop(self) {
+        let (database, pool) = self.stop_serving().await;
+        database.drop(Some(pool)).await;
+    }
+
+    pub async fn stop_serving(self) -> (TestDatabase, PgPool) {
         self.stop.send(()).unwrap();
         self.server.await.unwrap().unwrap();
-        self.database.drop(Some(self.pool)).await;
+        (self.database, self.pool)
     }
 }
 

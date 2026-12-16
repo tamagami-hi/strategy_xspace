@@ -66,7 +66,7 @@ async fn each_day_s_file_enters_a_tick_where_it_changes_and_disagreeing_contract
     let (span, first) = (TempDir::new().unwrap(), date!(2026 - 12 - 14));
     store_day(span.path(), "2026-12-14", Some(&gzipped(DECEMBER_14)));
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     assert_eq!(ticks_until(&app, 8).await, december_14(first));
@@ -117,7 +117,7 @@ async fn days_read_before_ticks_were_imported_are_read_once_more_for_them() {
     let (span, first) = (TempDir::new().unwrap(), date!(2026 - 12 - 14));
     store_day(span.path(), "2026-12-14", Some(&gzipped(DECEMBER_14)));
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     ticks_until(&app, 8).await;

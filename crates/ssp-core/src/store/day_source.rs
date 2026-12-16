@@ -13,7 +13,7 @@ use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::plan::{MatrixPlan, matrix_files_of_day, plan_matrix_day};
 use crate::clock::sources::{MatrixSource, SourceDays, Sources};
 use crate::clock::{ClockError, DaySource, Opens, within_budget};
-use crate::registry::register::source_of;
+use crate::scan::source_of;
 use std::path::{Path, PathBuf};
 use time::Date;
 

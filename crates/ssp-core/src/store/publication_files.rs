@@ -4,7 +4,7 @@ use super::manifest::{
 };
 use super::manifest_fs::{joined, regular, source_directory, sync};
 use crate::archive::layout::{MatrixKind, chain_day_files, matrix_day_files};
-use crate::registry::register::underlying_of;
+use crate::scan::underlying_of;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};

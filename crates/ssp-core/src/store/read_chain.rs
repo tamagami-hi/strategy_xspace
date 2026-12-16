@@ -5,7 +5,7 @@ use super::read::{ReadError, StoredSource, Strip, kind_of, known, sorted};
 use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::{Column, PriceField, Side};
 use crate::archive::chain::day::DayColumns;
-use crate::registry::register::underlying_of;
+use crate::scan::underlying_of;
 use std::fs::File;
 use std::ops::{ControlFlow, Range};
 

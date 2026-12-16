@@ -18,7 +18,7 @@ use time::Date;
 pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underlying <NAME>] \
                          [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
                          | check scan --archive <dir> [--candles <dir>] \
-                         | check run --archive <dir> --registry <dir> --admin <file> \
+                         | check run --archive <dir> --admin <file> \
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
                          [--adjustment <file>] [--data <dir>] [--cache <dir>] [--attribution] \
                          [--candles <dir> --path <adverse|low_first|high_first> \
@@ -36,7 +36,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:<strike>:<CE|PE>:<units>]... \
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:FUT:<units>]... \
                          | check rates --rates <dir> --admin <file> \
-                         | admin reset-password | admin seed-stock-options]";
+                         | admin reset-password | admin seed-stock-options | admin fresh-start]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -51,6 +51,7 @@ pub enum Command {
     CheckRates(RatesArgs),
     AdminResetPassword,
     AdminSeedStockOptions,
+    AdminFreshStart,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,7 +126,7 @@ pub enum UsageError {
     BadDate { flag: &'static str, value: String },
     #[error("--from {from} is after --to {to}")]
     FromAfterTo { from: Date, to: Date },
-    #[error("admin needs what to do: reset-password or seed-stock-options")]
+    #[error("admin needs what to do: reset-password, seed-stock-options or fresh-start")]
     MissingAdminAction,
     #[error("unknown admin action: {0}")]
     UnknownAdminAction(String),
@@ -133,6 +134,8 @@ pub enum UsageError {
     PasswordArgument,
     #[error("admin seed-stock-options takes no argument")]
     SeedArgument,
+    #[error("admin fresh-start takes no argument")]
+    FreshStartArgument,
 }
 
 pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, UsageError> {
@@ -169,6 +172,8 @@ fn parse_admin(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
         Some("reset-password") => Ok(Command::AdminResetPassword),
         Some("seed-stock-options") if args.next().is_some() => Err(UsageError::SeedArgument),
         Some("seed-stock-options") => Ok(Command::AdminSeedStockOptions),
+        Some("fresh-start") if args.next().is_some() => Err(UsageError::FreshStartArgument),
+        Some("fresh-start") => Ok(Command::AdminFreshStart),
         Some(other) => Err(UsageError::UnknownAdminAction(other.to_string())),
     }
 }

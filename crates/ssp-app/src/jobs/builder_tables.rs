@@ -13,10 +13,10 @@ use ssp_core::backtest::matrix;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::freeze::{FreezeRow, Freezes};
 use ssp_core::costs::ticks::TickRow;
+use ssp_core::market_table::minutes::MinuteRow;
+use ssp_core::market_table::rows::MarketRow;
 use ssp_core::metrics::report::UNVERIFIED_RATES;
-use ssp_core::registry::market::MarketRow;
-use ssp_core::registry::minutes::MinuteRow;
-use ssp_core::registry::register::source_of;
+use ssp_core::scan::source_of;
 use ssp_core::spec::document::{Document, Underlying as Named};
 use ssp_core::store::day_source::StoreAccess;
 use ssp_core::tables::{

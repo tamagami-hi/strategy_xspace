@@ -1,6 +1,7 @@
 pub mod archive;
 pub mod candles;
 pub mod index;
+pub mod source;
 
 use crate::catalogue::matrix::MatrixDays;
 use crate::instrument::InstrumentKey;
@@ -8,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use time::Date;
 
 pub use index::ScanIndex;
+pub use source::{SourceDay, source_of, underlying_of};
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/scan/support.rs"]

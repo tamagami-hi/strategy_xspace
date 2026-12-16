@@ -15,6 +15,8 @@ pub const REFUSED: u8 = 1;
 pub enum ConsoleError {
     #[error("SSP_DATABASE_URL is unset")]
     NoDatabase,
+    #[error("SSP_APP_DATA_DIR is unset")]
+    NoDataDir,
     #[error("no admin account exists")]
     NoAdmin,
     #[error("no password was entered")]

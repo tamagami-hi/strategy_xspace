@@ -1,6 +1,6 @@
 use super::*;
 use crate::archive::chain::columns::Side;
-use crate::registry::market::market_row;
+use crate::market_table::rows::market_row;
 use crate::smile::chain::{
     Frame, case_named, frames_of, open_day, rate_id, rates, reference, sessions,
 };

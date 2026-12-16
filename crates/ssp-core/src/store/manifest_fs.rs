@@ -1,6 +1,6 @@
 use super::manifest::{ManifestError, invalid};
 use crate::archive::layout::MatrixKind;
-use crate::registry::register::underlying_of;
+use crate::scan::underlying_of;
 use std::fs::{self, File, OpenOptions};
 use std::path::{Component, Path, PathBuf};
 

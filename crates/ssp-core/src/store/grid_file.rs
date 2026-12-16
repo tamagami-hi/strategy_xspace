@@ -5,7 +5,7 @@ use super::layout::check_buffers;
 use super::manifest::SourceManifest;
 use super::source_grid::second_of;
 use crate::archive::wire::{Wire, WireError};
-use crate::registry::register::underlying_of;
+use crate::scan::underlying_of;
 use time::{Date, Month};
 
 const GRID_MAGIC: &[u8; 8] = b"SSPGRID\0";

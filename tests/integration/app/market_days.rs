@@ -8,10 +8,10 @@ use ssp_app::db::tables;
 use ssp_app::jobs::queue::{self, Kind};
 use ssp_app::jobs::{market as job_market, market_scan};
 use ssp_core::archive::layout::Underlying;
-use ssp_core::registry::market::{MarketRow, market_file, merge_into, write_market_days};
-use ssp_core::registry::minutes::{dates_held, minutes_file};
-use ssp_core::registry::register::{SourceDay, source_of};
+use ssp_core::market_table::minutes::{dates_held, minutes_file};
+use ssp_core::market_table::rows::{MarketRow, market_file, merge_into, write_market_days};
 use ssp_core::results::table::read_table;
+use ssp_core::scan::{SourceDay, source_of};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -74,7 +74,7 @@ pub async fn expected(app: &TestApp, archive: &Path) -> tempfile::TempDir {
     folder
 }
 
-pub async fn registry_checks(app: &TestApp) -> Vec<Check> {
+pub async fn market_scans(app: &TestApp) -> Vec<Check> {
     sqlx::query_as(
         "select target, status, progress from jobs where kind = 'market_scan' \
          order by created_at, id",
@@ -87,13 +87,13 @@ pub async fn registry_checks(app: &TestApp) -> Vec<Check> {
 pub async fn settled(app: &TestApp, count: usize) -> Vec<Check> {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
     loop {
-        let checks = registry_checks(app).await;
+        let checks = market_scans(app).await;
         if checks.len() == count && checks.iter().all(|(_, status, _)| status == "done") {
             return checks;
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "{count} registry checks did not settle: {checks:?}"
+            "{count} market scans did not settle: {checks:?}"
         );
         tokio::time::sleep(Wait::from_millis(20)).await;
     }
@@ -136,7 +136,7 @@ fn near_twelve(iv: Option<f64>) -> bool {
 }
 
 #[tokio::test]
-async fn registry_check_writes_the_market_row_of_each_day_it_registers() {
+async fn market_scan_writes_the_market_row_of_each_day_it_accepts() {
     let archive = archive_copy();
     write_priced_day(archive.path());
     let app = start(archive.path()).await;
@@ -212,7 +212,7 @@ async fn a_check_stopped_before_its_market_rows_leaves_them_to_the_next_check() 
 }
 
 #[tokio::test]
-async fn days_registered_before_the_minute_table_get_their_minutes_once() {
+async fn days_scanned_before_the_minute_table_get_their_minutes_once() {
     let archive = archive_copy();
     write_priced_day(archive.path());
     let (database, pool) = TestDatabase::migrated().await;
@@ -311,7 +311,7 @@ async fn a_rate_entered_or_corrected_writes_the_rows_of_the_days_it_covers_again
     let both = near_twelve(priced.atm_iv_open) && near_twelve(priced.atm_iv_close);
     assert!(both, "{priced:?}");
     assert_eq!(enter(&app, &admin, "2026-10-01", "7").await.0, 409);
-    assert_eq!(registry_checks(&app).await.len(), 2);
+    assert_eq!(market_scans(&app).await.len(), 2);
     let want = expected(&app, archive.path()).await;
     assert_eq!(rows(data, "NIFTY"), rows(want.path(), "NIFTY"));
     tampered(data, "NIFTY", &[SEPTEMBER_1, OCTOBER_29]);
@@ -340,7 +340,7 @@ async fn a_rate_entered_or_corrected_writes_the_rows_of_the_days_it_covers_again
     let corrected = row(data, "NIFTY", PRICED_DAY).atm_iv_open;
     assert!(corrected.is_some() && corrected != priced.atm_iv_open);
     let unclassified = market_file(data, named("NIFTYNXT50"));
-    assert!(!unclassified.exists(), "an unregistered day got a row");
+    assert!(!unclassified.exists(), "an unscanned day got a row");
     app.stop().await;
 }
 

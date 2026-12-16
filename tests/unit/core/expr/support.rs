@@ -3,7 +3,7 @@ use crate::expr::{
     MinuteSeries, OptionRef, Param, ParamValue, PriceField, Program, QuantityField, Side, Since,
     Source, StraddleRef, Strike, Underlying, Value, compile,
 };
-use crate::registry::minutes::{MinuteRow, earlier_days};
+use crate::market_table::minutes::{MinuteRow, earlier_days};
 use crate::view::vwap::{Stamp, stamp_by};
 use std::cell::RefCell;
 use time::Date;

@@ -14,7 +14,7 @@ use super::vix::VixSource;
 use super::walk::{CandleDays, Feed, walk_wave};
 use crate::catalogue::object::Catalogue;
 use crate::clock::Clock;
-use crate::registry::minutes::Pricing;
+use crate::market_table::minutes::Pricing;
 use crate::results::daily::{DailyRow, DataSource};
 use crate::spec::document::{Document, Underlying};
 use crate::spec::series::DataMode;

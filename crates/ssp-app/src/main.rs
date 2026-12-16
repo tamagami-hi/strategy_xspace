@@ -1,4 +1,4 @@
-use ssp_app::admin::{console, stock_seed};
+use ssp_app::admin::{console, fresh_start, stock_seed};
 use ssp_app::check;
 use ssp_app::check_candles;
 use ssp_app::check_rates;
@@ -59,6 +59,7 @@ fn main() -> ExitCode {
             ExitCode::from(console::run_reset_password(&mut std::io::stdin().lock()))
         }
         Ok(Command::AdminSeedStockOptions) => ExitCode::from(stock_seed::run_seed_stock_options()),
+        Ok(Command::AdminFreshStart) => ExitCode::from(fresh_start::run_fresh_start()),
         Err(error) => {
             eprintln!("ssp-app: {error}\n{USAGE}");
             ExitCode::from(check::USAGE_ERROR)

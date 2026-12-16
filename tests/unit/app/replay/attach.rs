@@ -26,7 +26,6 @@ fn named(expressions: &[&str]) -> Vec<(String, Option<i64>)> {
     let archive = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/archive");
     let sources = Sources {
         archive,
-        registry: PathBuf::new(),
         candles: None,
     };
     let opening = Opening {

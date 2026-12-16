@@ -50,7 +50,6 @@ pub fn run_check(args: &RunArgs, out: &mut impl Write) -> u8 {
     };
     let mut report = Report {
         archive: args.archive.display().to_string(),
-        registry: args.registry.display().to_string(),
         candles: args.candles.as_ref().map(|on| {
             let mut stored = on.candles.stored();
             stored["root"] = on.root.display().to_string().into();
@@ -94,13 +93,11 @@ pub fn run_check(args: &RunArgs, out: &mut impl Write) -> u8 {
 }
 
 fn given(args: &RunArgs) -> Result<Given, String> {
-    for (flag, folder) in [("--registry", &args.registry), ("--out", &args.out)] {
-        if !folder.is_dir() {
-            return Err(format!(
-                "the {flag} folder {} does not exist",
-                folder.display()
-            ));
-        }
+    if !args.out.is_dir() {
+        return Err(format!(
+            "the --out folder {} does not exist",
+            args.out.display()
+        ));
     }
     let run = args.out.join(RUN_FOLDER);
     if run.exists() {

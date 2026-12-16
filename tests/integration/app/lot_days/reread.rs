@@ -59,7 +59,7 @@ async fn the_seed_step_reads_every_stored_nse_day_once_more_adding_only_what_is_
     let file = gzipped(&nse_text(&rows));
     store_day(span.path(), "2026-10-29", Some(&file));
     let app = app_with_span(FRIDAY_NINE, archive.path(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     as_the_release_before_read_it(&app).await;

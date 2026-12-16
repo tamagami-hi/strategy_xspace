@@ -3,7 +3,7 @@ use crate::candles::frame::Cell;
 use crate::candles::read::ChainDay;
 use crate::expr::MinuteSeries;
 use crate::greeks::{PriceBasis, Unknown, frame_pricing_by};
-use crate::registry::minutes::{Pricing, series_value};
+use crate::market_table::minutes::{Pricing, series_value};
 use crate::view::Snapshot;
 use std::mem::size_of;
 

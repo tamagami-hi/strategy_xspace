@@ -128,7 +128,6 @@ async fn check_scan_counts_the_catalogue_the_app_builds_from_its_records() {
         .unwrap();
     let sources = Sources {
         archive: archive.path().to_path_buf(),
-        registry: data.path().join("registry"),
         candles: None,
     };
     let catalogues = Catalogues::default();

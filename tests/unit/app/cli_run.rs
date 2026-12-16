@@ -5,11 +5,9 @@ use ssp_core::candles::iv::IvForm;
 use ssp_core::candles::path::PathOrder;
 use time::macros::date;
 
-const ALL: [&str; 20] = [
+const ALL: [&str; 18] = [
     "--archive",
     "a",
-    "--registry",
-    "r",
     "--admin",
     "rows.json",
     "--strategy",
@@ -45,7 +43,6 @@ fn without(flag: &str) -> Vec<&'static str> {
 fn check_run_takes_every_flag_and_the_adjustment_is_optional() {
     let every = RunArgs {
         archive: PathBuf::from("a"),
-        registry: PathBuf::from("r"),
         admin: PathBuf::from("rows.json"),
         strategy: PathBuf::from("a.json"),
         from: date!(2026 - 10 - 19),
@@ -78,7 +75,6 @@ fn check_run_takes_every_flag_and_the_adjustment_is_optional() {
 fn check_run_names_each_flag_it_misses() {
     for flag in [
         "--archive",
-        "--registry",
         "--admin",
         "--strategy",
         "--from",
@@ -91,6 +87,16 @@ fn check_run_names_each_flag_it_misses() {
     assert_eq!(
         UsageError::MissingRunFlag("--strategy").to_string(),
         "check run needs --strategy"
+    );
+}
+
+#[test]
+fn check_run_refuses_the_retired_registry_flag() {
+    let mut flags = ALL.to_vec();
+    flags.extend(["--registry", "r"]);
+    assert_eq!(
+        run_with(&flags),
+        Err(UsageError::UnknownFlag("--registry".to_string()))
     );
 }
 

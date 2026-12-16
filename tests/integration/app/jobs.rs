@@ -276,8 +276,7 @@ async fn market_scan_is_queued_at_start_and_scans_the_archive() {
     assert_eq!(progress["indices_found"], true);
     assert_eq!(progress["scanned"], 5);
     assert_eq!(progress["accepted"], 5);
-    let log = app.data_path().join("registry/registry.v1.log");
-    assert_eq!(std::fs::metadata(log).unwrap().len(), 28_516);
+    assert!(!app.data_path().join("registry").exists());
     app.stop().await;
 }
 

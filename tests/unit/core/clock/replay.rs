@@ -1,9 +1,9 @@
 use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
+use crate::archive::support::three_roots;
 use crate::archive::support::{fixtures, named};
 use crate::clock::Opens;
 use crate::clock::sources::{MatrixSource, Sources};
-use crate::registry::support::three_roots;
 use time::macros::date;
 
 const FIRST: u64 = 1_787_802_300;

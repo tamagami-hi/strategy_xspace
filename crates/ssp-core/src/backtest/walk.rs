@@ -13,7 +13,7 @@ use crate::adjust::view::run_settings;
 use crate::calendar::market::Unannualised;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, Opens, unix_second};
-use crate::registry::minutes::MinuteRow;
+use crate::market_table::minutes::MinuteRow;
 use crate::results::events::Event;
 use crate::results::settings::Settings;
 use crate::spec::document::{Document, StrategyType};

@@ -7,7 +7,7 @@ use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{MatrixKind, Underlying, list_chain_days, matrix_day_files};
 use ssp_core::clock::{Clock, DaySource, Opens};
 use ssp_core::exchange::{UnderlyingKind, exchange_of};
-use ssp_core::registry::register::source_of;
+use ssp_core::scan::source_of;
 use ssp_core::store::codec::Codec;
 use ssp_core::store::column::ColumnFile;
 use ssp_core::store::day_source::{StoreAccess, StoredDaySource};

@@ -1,8 +1,8 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::archive::{archive_copy, fixtures};
-use crate::builder::registry_checks_done;
+use crate::builder::scans_done;
 use crate::hold::switch_hold;
-use crate::replays::{REPLAYS, registered};
+use crate::replays::{REPLAYS, scans_seen};
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -21,7 +21,7 @@ async fn held_from_the_start(archive: &Path) -> (TestApp, Auth) {
     let app = TestApp::start_held(IN_THE_SESSION, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
-    assert_eq!(registry_checks_done(&app).await, 0, "scanned already");
+    assert_eq!(scans_done(&app).await, 0, "scanned already");
     (app, ann)
 }
 
@@ -60,7 +60,7 @@ async fn before_the_first_scan_an_index_day_is_refused_as_unread_and_opens_after
     let path = format!("/api/v1/market/chain?underlying=NIFTY&date={DAY}&time=10:00:00");
     unread(&app.call(Method::GET, &path, &ann, None).await);
     switch_hold(&app.pool, false).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let opened = open(&app, &ann, &body).await;
     assert_eq!(opened.status, 201, "{}", opened.text);
     app.stop().await;
@@ -72,7 +72,7 @@ async fn before_the_first_scan_a_stocks_day_is_refused_as_unread_and_opens_after
     let body = json!({"date": DAY, "underlying": "M&M"});
     unread(&open(&app, &ann, &body).await);
     switch_hold(&app.pool, false).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let opened = open(&app, &ann, &body).await;
     assert_eq!(opened.status, 201, "{}", opened.text);
     app.stop().await;
@@ -88,7 +88,7 @@ async fn a_day_that_lands_after_the_scan_is_refused_until_one_scans_it() {
     std::fs::remove_file(&landed).unwrap();
     let root = archive.path().to_str().unwrap();
     let app = TestApp::start_at(IN_THE_SESSION, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     switch_hold(&app.pool, true).await;
@@ -119,7 +119,7 @@ async fn a_day_the_scan_refused_is_refused_by_the_replay_and_the_chain_naming_th
     std::fs::write(&cut, &bytes[..bytes.len() / 2]).unwrap();
     let root = archive.path().to_str().unwrap();
     let app = TestApp::start_at(IN_THE_SESSION, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let state: (String, Option<String>) = sqlx::query_as(

@@ -1,6 +1,6 @@
 use crate::archive::layout::{MatrixKind, Underlying, list_chain_days, matrix_day_files};
-use crate::registry::register::source_of;
 use crate::scan::ScanIndex;
+use crate::scan::source_of;
 use std::io;
 use std::path::Path;
 use time::Date;

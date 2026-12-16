@@ -1,4 +1,4 @@
-use crate::registry::market::MarketRow;
+use crate::market_table::rows::MarketRow;
 use std::collections::BTreeMap;
 
 pub const MIN_SESSIONS: usize = 20;

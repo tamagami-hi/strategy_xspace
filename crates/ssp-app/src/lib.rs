@@ -52,7 +52,7 @@ use jobs::runner::Runner;
 use jobs::sweep::{self, Sweeper};
 use jobs::transcode::{self, Transcoder};
 use serde_json::json;
-use sqlx::PgPool;
+use sqlx::{Connection, PgPool};
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
@@ -102,9 +102,10 @@ pub async fn run_with(
     log_access(&config);
     let clock = runtime.clock.clone();
     let mut audit_tasks = JoinSet::new();
-    let pool = match &config.database_url {
+    let (pool, serving) = match &config.database_url {
         Some(url) => {
             let pool = db::connect_and_migrate(url).await?;
+            let serving = db::serving::serve(&pool).await?;
             let version = db::migrated_version(&pool).await?;
             tracing::info!("database migrated to version {version}");
             match seed_admin(&pool, &config.admin, clock.now()).await? {
@@ -142,15 +143,14 @@ pub async fn run_with(
                 now,
                 runtime.job_tick,
             ));
-            Some(pool)
+            (Some(pool), Some(serving))
         }
-        None => None,
+        None => (None, None),
     };
     let catalogues = Arc::new(Catalogues::default());
     let sources = match (&config.archive_dir, &config.app_data_dir) {
-        (Some(archive), Some(app_data)) => Some(Sources {
+        (Some(archive), Some(_)) => Some(Sources {
             archive: archive.clone(),
-            registry: market_scan::registry_folder(app_data),
             candles: config.candles_dir.clone(),
         }),
         _ => None,
@@ -210,6 +210,9 @@ pub async fn run_with(
         jobs.abort();
     }
     audit_tasks.shutdown().await;
+    if let Some(serving) = serving {
+        serving.close().await?;
+    }
     Ok(served?)
 }
 

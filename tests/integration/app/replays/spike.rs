@@ -1,5 +1,5 @@
 use super::as_a_run::{Setup, ended_as_its_run};
-use super::registered;
+use super::scans_seen;
 use crate::app::TestApp;
 use crate::archive::write_day;
 use crate::limits::support::{Work, finished, work};
@@ -175,7 +175,7 @@ async fn spike_starts_afresh_after_a_left_out_day_as_a_run_starting_there_does()
     write_session(archive.path(), DAY, true);
     let root = archive.path().to_str().unwrap();
     let work = work(TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await).await;
-    registered(&work.app).await;
+    scans_seen(&work.app).await;
     let strategy = on_a_spike(&work, r#"spike("spot", 10m, 1, 15m).up > 8"#).await;
     let across = fills_on(&work, strategy, THURSDAY).await;
     let alone = fills_on(&work, strategy, DAY).await;

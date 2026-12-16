@@ -1,16 +1,13 @@
 use super::{REPLAYS, control, listen, until};
 use crate::app::{Auth, Reply, TestApp};
-use crate::builder::registry_checks_done;
+use crate::builder::scans_done;
 use crate::market_candle_days::{CandleApp, candle_app, candle_archive, candle_root, fixtures};
 use reqwest::Method;
 use serde_json::{Value, json};
-use ssp_app::jobs::market_scan;
 use ssp_core::archive::chain::columns::{Column, PriceField, WIRE_ORDER};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::candles::replay_day::CandleReplayDay;
-use ssp_core::registry::log::LOG_FILE;
-use std::path::Path;
 use time::macros::{date, datetime};
 use time::{Date, OffsetDateTime};
 
@@ -301,7 +298,7 @@ async fn refused_frames_are_counted_by_kind_and_a_refused_file_fails_as_a_bad_ar
 }
 
 #[tokio::test]
-async fn a_candle_day_opens_before_the_first_registry_check_and_writes_no_registry() {
+async fn a_candle_day_opens_before_the_first_scan() {
     let archive = candle_archive();
     let root = candle_root();
     let changes = [
@@ -311,7 +308,7 @@ async fn a_candle_day_opens_before_the_first_registry_check_and_writes_no_regist
     let app = TestApp::start_held(IN_THE_SESSION, &changes).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
-    assert_eq!(registry_checks_done(&app).await, 0, "registered already");
+    assert_eq!(scans_done(&app).await, 0, "scanned already");
     let body = json!({"date": "2026-10-29", "underlying": "NIFTY"});
     let archived = app
         .call(Method::POST, REPLAYS, &ann, Some(body.clone()))
@@ -321,7 +318,5 @@ async fn a_candle_day_opens_before_the_first_registry_check_and_writes_no_regist
     candles["source"] = json!("candles");
     let reply = app.call(Method::POST, REPLAYS, &ann, Some(candles)).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
-    let log = market_scan::registry_folder(app.data_path()).join(LOG_FILE);
-    assert!(!Path::new(&log).exists(), "{} was written", log.display());
     app.stop().await;
 }

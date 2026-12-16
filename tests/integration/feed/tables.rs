@@ -68,10 +68,8 @@ async fn with_the_feeds_grants_alone_it_reads_its_tables_and_answers_the_apps_ca
     assert!(!tables.scanned.matrix.names().is_empty());
     let Listing { days, .. } = listing_of(&archive, 0).unwrap();
     let catalogues = Catalogues::default();
-    let registry_folder = tempfile::tempdir().unwrap();
     let sources = Sources {
         archive: archive.clone(),
-        registry: registry_folder.path().to_path_buf(),
         candles: None,
     };
     let now = OffsetDateTime::from_unix_timestamp(1_793_245_500).unwrap();

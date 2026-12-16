@@ -12,7 +12,7 @@ use crate::candles::stock_price::StockPrices;
 use crate::clock::ClockError;
 use crate::costs::ticks::{SaleTicks, TickRow};
 use crate::expr::MinuteSeries;
-use crate::registry::minutes::{
+use crate::market_table::minutes::{
     MinuteRow, Pricing, earlier_days, path_minute_rows, session_minutes,
 };
 use crate::results::daily::DayStatus;

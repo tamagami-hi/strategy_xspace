@@ -5,7 +5,6 @@ use crate::runs::{RUNS, post_run, run_body};
 use crate::strategy::{create, example_a};
 use reqwest::Method;
 use serde_json::{Value, json};
-use ssp_app::jobs::market_scan;
 use std::fs;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
@@ -46,32 +45,29 @@ fn text(path: &Path) -> String {
 }
 
 fn check_run(
-    registry: &Path,
     admin: &Path,
     strategy: &Path,
     range: (&str, &str),
     out: &Path,
     adjustment: Option<&Path>,
 ) -> (Option<i32>, Value, String) {
-    let files = [registry, admin, strategy, out];
+    let files = [admin, strategy, out];
     check_run_with(files, range, adjustment, &[])
 }
 
 pub fn check_run_with(
-    [registry, admin, strategy, out]: [&Path; 4],
+    [admin, strategy, out]: [&Path; 3],
     range: (&str, &str),
     adjustment: Option<&Path>,
     flags: &[&str],
 ) -> (Option<i32>, Value, String) {
     let examples = text(&examples());
-    let (registry, admin, strategy, out) = (text(registry), text(admin), text(strategy), text(out));
+    let (admin, strategy, out) = (text(admin), text(strategy), text(out));
     let mut args = vec![
         "check",
         "run",
         "--archive",
         &examples,
-        "--registry",
-        &registry,
         "--admin",
         &admin,
         "--strategy",
@@ -146,9 +142,7 @@ async fn check_run_reports_what_the_builder_job_and_an_adjustment_computed_over_
     let admin = files.write("admin-rows.json", &rows);
     let strategy = files.write("example-a.json", &example_a());
     let adjustment = files.write("vix.json", &settings);
-    let registry = market_scan::registry_folder(app.data_path());
     let (code, report, stderr) = check_run(
-        &registry,
         &admin,
         &strategy,
         (FROM, TO),
@@ -200,12 +194,11 @@ async fn a_range_the_catalogue_cannot_back_exits_1_with_its_reasons_and_writes_n
     let app = start(START, &examples()).await;
     let (run, _) = done_run(&app).await;
     let rows: Value = sqlx::query_scalar(DUMP).fetch_one(&app.pool).await.unwrap();
-    let registry = market_scan::registry_folder(app.data_path());
     let files = Files::new();
     let admin = files.write("admin-rows.json", &rows);
     let strategy = files.write("example-a.json", &example_a());
     let range = ("2025-01-01", "2025-01-31");
-    let (code, report, stderr) = check_run(&registry, &admin, &strategy, range, &files.out(), None);
+    let (code, report, stderr) = check_run(&admin, &strategy, range, &files.out(), None);
     assert_eq!(code, Some(1), "{stderr} {run}");
     assert_eq!(report["refused"]["code"], "not_backtestable");
     assert_eq!(
@@ -220,14 +213,7 @@ async fn a_range_the_catalogue_cannot_back_exits_1_with_its_reasons_and_writes_n
         &json!({"market_sessions": rows["market_sessions"],
         "charge_rates": rows["charge_rates"]}),
     );
-    let (code, report, _) = check_run(
-        &registry,
-        &no_lots,
-        &strategy,
-        (FROM, TO),
-        &files.out(),
-        None,
-    );
+    let (code, report, _) = check_run(&no_lots, &strategy, (FROM, TO), &files.out(), None);
     app.stop().await;
     assert_eq!(code, Some(1));
     assert_eq!(report["refused"]["reasons"][0]["code"], "no_lot_size");
@@ -238,45 +224,26 @@ fn a_missing_folder_an_existing_run_and_a_file_that_is_no_document_are_usage_err
     let files = Files::new();
     let strategy = files.write("example-a.json", &example_a());
     let admin = files.write("admin-rows.json", &json!({}));
-    let registry = files.out().join("registry");
-    fs::create_dir(&registry).unwrap();
     let range = (FROM, TO);
     let missing = files.out().join("absent");
-    let (code, _, stderr) = check_run(&missing, &admin, &strategy, range, &files.out(), None);
-    assert_eq!(code, Some(2));
-    assert!(stderr.contains("does not exist"), "{stderr}");
-    let (code, _, stderr) = check_run(&registry, &admin, &strategy, range, &missing, None);
+    let (code, _, stderr) = check_run(&admin, &strategy, range, &missing, None);
     assert_eq!(code, Some(2));
     assert!(stderr.contains("does not exist"), "{stderr}");
     fs::create_dir(files.out().join("run")).unwrap();
-    let (code, _, stderr) = check_run(&registry, &admin, &strategy, range, &files.out(), None);
+    let (code, _, stderr) = check_run(&admin, &strategy, range, &files.out(), None);
     assert_eq!(code, Some(2));
     assert!(stderr.contains("already exists"), "{stderr}");
     fs::remove_dir(files.out().join("run")).unwrap();
     let not_a_document = files.write("broken.json", &json!({"schema_version": 1}));
-    let (code, _, stderr) = check_run(
-        &registry,
-        &admin,
-        &not_a_document,
-        range,
-        &files.out(),
-        None,
-    );
+    let (code, _, stderr) = check_run(&admin, &not_a_document, range, &files.out(), None);
     assert_eq!(code, Some(2));
     assert!(stderr.contains("is no valid strategy document"), "{stderr}");
     let rows_list = files.write("list.json", &json!([]));
-    let (code, _, stderr) = check_run(&registry, &rows_list, &strategy, range, &files.out(), None);
+    let (code, _, stderr) = check_run(&rows_list, &strategy, range, &files.out(), None);
     assert_eq!(code, Some(2));
     assert!(stderr.contains("is not an admin rows file"), "{stderr}");
     let settings = files.write("settings.json", &json!({"slippage_pct": "1.5"}));
-    let (code, _, stderr) = check_run(
-        &registry,
-        &admin,
-        &strategy,
-        range,
-        &files.out(),
-        Some(&settings),
-    );
+    let (code, _, stderr) = check_run(&admin, &strategy, range, &files.out(), Some(&settings));
     assert_eq!(code, Some(2));
     assert!(stderr.contains("is no adjustment's settings"), "{stderr}");
     assert!(!files.out().join("run").exists());

@@ -1,8 +1,7 @@
 """Fixture days added after A1, each in a root of its own; generate.py imports this.
 
-archive/ never gains a file, so A2's golden registry and its tests keep their
-meaning (security-id-plan section 3, "The golden registries"). Each day here is
-written as archive_days.single_generation writes BANKNIFTY's: one
+archive/ never gains a file, so every test over it keeps its meaning. Each day
+here is written as archive_days.single_generation writes BANKNIFTY's: one
 IndexBinWriter cycle of three frames.
 """
 

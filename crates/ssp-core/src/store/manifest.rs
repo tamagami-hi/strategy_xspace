@@ -2,7 +2,7 @@ use super::Error;
 use super::grid::SourceGrid;
 use crate::archive::chain::header::ist_date;
 use crate::archive::layout::{parse_date, parse_day_file_name};
-use crate::registry::register::underlying_of;
+use crate::scan::underlying_of;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;

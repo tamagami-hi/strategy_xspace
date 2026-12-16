@@ -25,7 +25,7 @@ fn each_primitive_reads_little_endian() {
 }
 
 #[test]
-fn the_registry_s_small_integers_and_id_lists_read_little_endian() {
+fn small_integers_and_id_lists_read_little_endian() {
     let mut bytes = vec![0xFE];
     bytes.extend_from_slice(&0x0102u16.to_le_bytes());
     let mut ids = 3u64.to_le_bytes().to_vec();

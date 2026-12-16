@@ -1,5 +1,5 @@
 use crate::app::{Auth, TestApp};
-use crate::builder::{ended, examples};
+use crate::builder::ended;
 use crate::check_run::{DUMP, Files, check_run_with};
 use crate::db::TestDatabase;
 use crate::isolation::caller_of;
@@ -11,9 +11,6 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
 use ssp_core::backtest::WARM_UP_RESTARTED;
-use ssp_core::registry::candles::register_candles;
-use ssp_core::registry::register::register_archive;
-use ssp_core::registry::writer::RegistryWriter;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow, DataSource};
 use ssp_core::results::events::{EVENTS_FILE, Event};
 use ssp_core::results::table::read_table;
@@ -183,12 +180,6 @@ async fn check_run_walks_a_hybrid_range_over_the_archive_and_the_candles() {
     let files = Files::new();
     let admin = files.write("admin-rows.json", &rows);
     let strategy = files.write("put-credit.json", &put_credit());
-    let registry = files.out().join("registry");
-    std::fs::create_dir_all(&registry).unwrap();
-    let mut writer = RegistryWriter::open(&registry).unwrap();
-    register_archive(&examples(), &mut writer).unwrap();
-    register_candles(&candle_week(), &mut writer).unwrap();
-    drop(writer);
     let root = candle_week().display().to_string();
     let flags = [
         "--candles",
@@ -201,12 +192,8 @@ async fn check_run_walks_a_hybrid_range_over_the_archive_and_the_candles() {
         "--minutes-first",
     ];
     let out = files.out();
-    let (code, report, stderr) = check_run_with(
-        [&registry, &admin, &strategy, &out],
-        (FROM, TO),
-        None,
-        &flags,
-    );
+    let (code, report, stderr) =
+        check_run_with([&admin, &strategy, &out], (FROM, TO), None, &flags);
     assert_eq!(code, Some(0), "{stderr} {report}");
     assert_eq!(report["days_total"], json!(5), "{report}");
     assert_eq!(sources(&out.join("run")), walked());

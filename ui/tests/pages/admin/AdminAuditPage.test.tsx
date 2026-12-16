@@ -43,7 +43,7 @@ describe('AdminAuditPage', () => {
     expect(targetText({ ...row(1, 'x'), target_kind: 'setting', target_id: 'max_builder_jobs', target_name: null })).toBe(
       'setting max_builder_jobs',
     )
-    expect(readableDetail({ owner: 'ann', job_id: uuid, security_id: 72, nested: { at: [1, 2] } })).toBe(
+    expect(readableDetail({ owner: 'ann', job_id: uuid, sweep_id: 72, nested: { at: [1, 2] } })).toBe(
       'owner ann; nested (at 1, 2)',
     )
   })

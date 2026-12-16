@@ -14,7 +14,7 @@ use ssp_core::archive::layout::{MatrixKind, Underlying};
 use ssp_core::exchange::{UnderlyingKind, exchange_of};
 use ssp_core::instrument::InstrumentKey;
 use ssp_core::instrument::of_day::{option_key as key_of_option, spot_key};
-use ssp_core::registry::register::source_of;
+use ssp_core::scan::source_of;
 use std::sync::{Arc, LazyLock};
 use time::Date;
 use tokio::sync::Semaphore;

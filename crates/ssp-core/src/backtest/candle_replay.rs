@@ -8,7 +8,7 @@ use super::session::RunDays;
 use crate::clock::Opens;
 use crate::clock::sources::SourceDays;
 use crate::costs::ticks::{SaleTicks, TickRow};
-use crate::registry::minutes::{MinuteRow, Pricing};
+use crate::market_table::minutes::{MinuteRow, Pricing};
 use crate::results::events::Event;
 use crate::sim::fill::Model;
 use crate::spec::document::{Document, Underlying};

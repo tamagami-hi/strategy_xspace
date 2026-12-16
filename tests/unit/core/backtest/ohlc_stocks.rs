@@ -10,7 +10,6 @@ use crate::candles::path::PathOrder;
 use crate::catalogue::build::Query;
 use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
 use crate::exchange::Exchange;
-use crate::registry::table::Registry;
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
@@ -80,9 +79,8 @@ fn a_stock_s_future_on_bse_fills_under_its_bse_key_and_pays_bse_s_charges() {
 }
 
 #[test]
-fn a_stock_future_trades_on_a_day_no_registry_has_seen() {
-    let mut bench = stock_bench();
-    bench.registry = Registry::default();
+fn a_stock_future_trades_on_a_day_with_no_key_table() {
+    let bench = stock_bench();
     let (folder, result) = run(&bench, "INFY", json!([future()]), ohlc_fields(DAY, DAY));
     let summary = result.unwrap();
     assert_eq!(summary.days_traded, 1);

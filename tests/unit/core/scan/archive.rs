@@ -1,36 +1,15 @@
 use super::{list_archive, scan_chain};
 use crate::archive::layout::Underlying;
 use crate::archive::layout::chain_day_files;
-use crate::archive::support::fixtures;
-use crate::registry::attributes::{KITE_TOKEN, LOT_SIZE};
-use crate::registry::key::Key;
-use crate::registry::log::read_log;
-use crate::registry::record::DayRecord;
-use crate::registry::security_kind::SecurityKind;
-use crate::registry::support::{ARCHIVE_FILES, archive_copy, fixture_archive, three_roots};
-use crate::registry::table::Registry;
-use crate::scan::support::records;
+use crate::archive::support::{
+    ARCHIVE_FILES, archive_copy, fixture_archive, fixtures, three_roots,
+};
+use crate::scan::support::{FrozenRecord, frozen_keys, frozen_records, records};
 use crate::scan::{ScanKind, ScanRecord, ScanState};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use time::macros::date;
-
-fn golden(name: &str) -> (Vec<DayRecord>, Registry) {
-    let read = read_log(&fs::read(fixtures().join("registry").join(name)).unwrap());
-    let days = read.batches.into_iter().map(|batch| batch.day).collect();
-    (days, read.registry)
-}
-
-fn key_text(key: &Key) -> String {
-    let spelled = key.spelling();
-    let kind = match key.kind() {
-        SecurityKind::StockOption => "SOPT",
-        SecurityKind::StockFuture => "SFUT",
-        _ => return spelled,
-    };
-    format!("{kind}:{}", spelled.split_once(':').unwrap().1)
-}
 
 type Fields = (
     Option<u32>,
@@ -50,17 +29,12 @@ fn fields_of(record: &ScanRecord) -> Fields {
     )
 }
 
-fn golden_fields(day: &DayRecord) -> Fields {
-    let lowest = day
-        .segments
-        .iter()
-        .map(|segment| segment.schema_version)
-        .min();
+fn frozen_fields(day: &FrozenRecord) -> Fields {
     (
-        lowest,
+        Some(day.schema_version),
         Some(day.frames),
         Some(day.duplicates),
-        Some(day.refused),
+        Some(day.refused_frames),
         Some(day.axis_untrusted),
     )
 }
@@ -73,8 +47,8 @@ fn by_source_day(found: Vec<ScanRecord>) -> BTreeMap<(String, String), ScanRecor
     keyed.collect()
 }
 
-fn assert_records_equal_the_golden(archive: &Path, name: &str) {
-    let (days, _) = golden(name);
+fn assert_records_equal_the_frozen(archive: &Path, name: &str) {
+    let days = frozen_records(name);
     let found = by_source_day(records(archive));
     assert_eq!(found.len(), days.len(), "{name}");
     for day in days {
@@ -83,7 +57,7 @@ fn assert_records_equal_the_golden(archive: &Path, name: &str) {
         assert_eq!(record.reason, None);
         assert_eq!(
             fields_of(record),
-            golden_fields(&day),
+            frozen_fields(&day),
             "{} {}",
             day.source,
             day.date
@@ -92,25 +66,25 @@ fn assert_records_equal_the_golden(archive: &Path, name: &str) {
 }
 
 #[test]
-fn each_source_day_s_record_equals_the_golden_registry_s_day_record() {
-    assert_records_equal_the_golden(&fixture_archive(), "registry.v1.log");
+fn each_source_day_s_record_equals_its_kept_day_record() {
+    assert_records_equal_the_frozen(&fixture_archive(), "archive");
     let sensex = fixtures().join("sensex");
-    let (days, _) = golden("registry.v1.sensex.log");
+    let days = frozen_records("sensex");
     let found = by_source_day(records(&sensex));
     let day = days
         .iter()
         .find(|day| day.source == "INDICES/SENSEX")
         .unwrap();
     let record = &found[&(day.date.to_string(), day.source.clone())];
-    assert_eq!(fields_of(record), golden_fields(day));
+    assert_eq!(fields_of(record), frozen_fields(day));
     let roots = three_roots();
-    assert_records_equal_the_golden(roots.path(), "registry.v1.matrix.log");
+    assert_records_equal_the_frozen(roots.path(), "three_roots");
 }
 
 #[test]
-fn a_matrix_day_holds_the_golden_keys_with_their_tokens_and_lots() {
+fn a_matrix_day_holds_the_kept_keys_with_their_tokens_and_lots() {
     let roots = three_roots();
-    let (days, registry) = golden("registry.v1.matrix.log");
+    let days = frozen_records("three_roots");
     let found = by_source_day(records(roots.path()));
     let mut matrices = 0;
     for day in days
@@ -120,18 +94,10 @@ fn a_matrix_day_holds_the_golden_keys_with_their_tokens_and_lots() {
         matrices += 1;
         let record = &found[&(day.date.to_string(), day.source.clone())];
         assert_eq!(record.kind, ScanKind::ArchiveMatrix);
-        let want: BTreeMap<String, (Option<u64>, Option<u32>)> = day
-            .ids
-            .iter()
-            .map(|id| {
-                let token = registry
-                    .attribute(*id, KITE_TOKEN)
-                    .map(|t| t.parse().unwrap());
-                let lot = registry
-                    .attribute(*id, LOT_SIZE)
-                    .map(|l| l.parse().unwrap());
-                (key_text(registry.key(*id).unwrap()), (token, lot))
-            })
+        let want: BTreeMap<String, (Option<u64>, Option<u32>)> = frozen_keys()
+            .into_iter()
+            .filter(|held| held.source == day.source && held.date == day.date)
+            .map(|held| (held.key, (held.kite_token, held.lot)))
             .collect();
         let held: BTreeMap<String, (Option<u64>, Option<u32>)> = record
             .holdings

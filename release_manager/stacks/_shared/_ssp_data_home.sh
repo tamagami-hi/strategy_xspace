@@ -190,7 +190,7 @@ ssp_data_home_newer() {
     head -n 20 <<<"$files" | sed "s#^#       ${P[data_app]}/$name/#" >&2
     (( count <= 20 )) || warn "and $(( count - 20 )) more"
     warn "to keep them, set $root aside as $(id -un) and deploy again, which moves the old copy anew: mv -T $root $root.aside-$(date +%Y%m%dT%H%M%S)"
-    warn "to let them go (registry_check makes the ids and market rows again from the archive), mark the old copy again and deploy again: $(docker_bin) run --rm --pull never --name $container --network none --user ${P[data_uid]}:${P[data_uid]} --read-only --cap-drop ALL --security-opt no-new-privileges:true --entrypoint touch --mount type=bind,src=${P[data_app]},dst=/old $image /old/$name/.ssp-moved"
+    warn "to let them go (market_scan makes the scan records and market rows again from the archive), mark the old copy again and deploy again: $(docker_bin) run --rm --pull never --name $container --network none --user ${P[data_uid]}:${P[data_uid]} --read-only --cap-drop ALL --security-opt no-new-privileges:true --entrypoint touch --mount type=bind,src=${P[data_app]},dst=/old $image /old/$name/.ssp-moved"
 }
 
 # ssp_prepare_data_home <image> <container prefix> <stop function> — asks each

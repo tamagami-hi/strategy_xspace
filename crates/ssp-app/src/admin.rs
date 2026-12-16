@@ -6,6 +6,8 @@ pub mod days;
 pub mod event_spans;
 pub mod events;
 pub mod freezes;
+pub mod fresh_start;
+pub mod fresh_start_files;
 pub mod jobs;
 pub mod lot_coverage;
 pub mod lot_days;

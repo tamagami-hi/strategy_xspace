@@ -4,7 +4,7 @@ use crate::backtest::input::Extras;
 use crate::backtest::record::{RUN_FILE, RunRecord};
 use crate::backtest::support::{Bench, fields};
 use crate::clock::unix_second;
-use crate::registry::market::MarketRow;
+use crate::market_table::rows::MarketRow;
 use crate::results::fills::FillReason;
 use crate::results::json::read_json;
 use crate::spec::document::Document;

@@ -79,12 +79,12 @@ fn the_newest_day_file_is_read_from_the_timeframe_folders_only() {
 }
 
 #[test]
-fn a_day_file_counts_only_when_it_is_newer_than_the_last_registration() {
-    let registered = OffsetDateTime::from_unix_timestamp(1_500).unwrap();
-    assert!(!newer_than(None, Some(registered)));
-    assert!(!newer_than(Some(at(1_000)), Some(registered)));
-    assert!(!newer_than(Some(at(1_500)), Some(registered)));
-    assert!(newer_than(Some(at(1_501)), Some(registered)));
+fn a_day_file_counts_only_when_it_is_newer_than_the_last_scan() {
+    let scanned = OffsetDateTime::from_unix_timestamp(1_500).unwrap();
+    assert!(!newer_than(None, Some(scanned)));
+    assert!(!newer_than(Some(at(1_000)), Some(scanned)));
+    assert!(!newer_than(Some(at(1_500)), Some(scanned)));
+    assert!(newer_than(Some(at(1_501)), Some(scanned)));
     assert!(newer_than(Some(at(1_000)), None));
 }
 

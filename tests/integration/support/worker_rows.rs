@@ -1,5 +1,5 @@
 use ssp_core::instrument::InstrumentKey;
-use ssp_core::registry::market::MarketRow;
+use ssp_core::market_table::rows::MarketRow;
 use ssp_core::results::daily::{DailyRow, DataSource, DayStatus};
 use ssp_core::results::entry_iv::EntryIv;
 use ssp_core::results::equity::EquityPoint;

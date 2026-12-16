@@ -1,13 +1,13 @@
 use crate::app::{Auth, TestApp};
 use crate::archive::{PRICED_DAY, archive_copy, write_priced_day};
 use crate::market_days::{
-    OCTOBER_29, SESSION_MINUTES, expected, market, registry_checks, row, settled, start,
+    OCTOBER_29, SESSION_MINUTES, expected, market, market_scans, row, settled, start,
 };
 use crate::special_sessions::{SPECIAL, entered};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_core::archive::layout::Underlying;
-use ssp_core::registry::minutes::{minutes_file, read_minutes};
+use ssp_core::market_table::minutes::{minutes_file, read_minutes};
 use std::path::Path;
 use tempfile::TempDir;
 use time::Date;
@@ -26,7 +26,7 @@ fn written(minute_rows: u64, rows: u64) -> Value {
     json!({"rows": rows, "minute_rows": minute_rows, "refused": []})
 }
 
-async fn registered() -> (TempDir, TestApp, Auth) {
+async fn scanned_app() -> (TempDir, TestApp, Auth) {
     let archive = archive_copy();
     write_priced_day(archive.path());
     let app = start(archive.path()).await;
@@ -46,8 +46,8 @@ async fn row_as_written(app: &TestApp, archive: &Path) {
 }
 
 #[tokio::test]
-async fn a_special_session_entered_or_removed_writes_its_registered_day_again() {
-    let (archive, app, admin) = registered().await;
+async fn a_special_session_entered_or_removed_writes_its_scanned_day_again() {
+    let (archive, app, admin) = scanned_app().await;
     let data = app.data_path();
     let noon = json!({
         "date": "2026-10-28", "exchange": "NSE", "segment": "fo", "open": "09:15",
@@ -75,7 +75,7 @@ async fn a_special_session_entered_or_removed_writes_its_registered_day_again() 
 
 #[tokio::test]
 async fn a_session_row_entered_or_moved_writes_the_days_it_governs_again() {
-    let (archive, app, admin) = registered().await;
+    let (archive, app, admin) = scanned_app().await;
     let data = app.data_path();
     let entry = json!({"exchange": "NSE", "segment": "fo", "open": "09:15", "close": "15:00",
                        "effective_from": "2026-10-28"});
@@ -95,7 +95,7 @@ async fn a_session_row_entered_or_moved_writes_the_days_it_governs_again() {
     noted["note"] = json!("the circular read again");
     let changed = app.call(Method::PATCH, &path, &admin, Some(noted)).await;
     assert_eq!(changed.status, 200, "{}", changed.text);
-    assert_eq!(registry_checks(&app).await.len(), 2);
+    assert_eq!(market_scans(&app).await.len(), 2);
     let mut later = entry;
     later["effective_from"] = json!("2026-10-29");
     let moved = app.call(Method::PATCH, &path, &admin, Some(later)).await;

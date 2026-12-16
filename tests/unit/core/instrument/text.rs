@@ -1,36 +1,11 @@
 use crate::archive::support::fixtures;
-use crate::backtest::support::golden::key_text;
 use crate::instrument::{Exchange, InstrumentKey, KeyError, Kind, OptionSide};
-use crate::registry::log::read_log;
 use std::fs;
 use std::path::PathBuf;
 use time::macros::date;
 
-const SWITCH: &str = "SSP_WRITE_FIXTURE_KEYS";
-
 fn keys_file() -> PathBuf {
     fixtures().join("keys").join("fixture_keys.txt")
-}
-
-fn golden_registry_keys() -> Vec<String> {
-    let folder = fixtures().join("registry");
-    let mut names: Vec<String> = fs::read_dir(&folder)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .filter(|name| name.starts_with("registry.v1") && name.ends_with(".log"))
-        .collect();
-    names.sort();
-    assert_eq!(names.len(), 5, "{names:?}");
-    names
-        .iter()
-        .flat_map(|name| {
-            let registry = read_log(&fs::read(folder.join(name)).unwrap()).registry;
-            registry
-                .keys()
-                .map(|(_, key)| key_text(key))
-                .collect::<Vec<_>>()
-        })
-        .collect()
 }
 
 fn listed_keys() -> Vec<String> {
@@ -39,27 +14,6 @@ fn listed_keys() -> Vec<String> {
         .lines()
         .map(str::to_string)
         .collect()
-}
-
-#[test]
-fn the_fixture_keys_file_lists_every_key_of_the_golden_registries() {
-    let expected = golden_registry_keys();
-    if std::env::var_os(SWITCH).is_some() {
-        fs::write(keys_file(), expected.join("\n") + "\n").unwrap();
-    }
-    let listed = listed_keys();
-    let first = expected
-        .iter()
-        .zip(&listed)
-        .position(|(wanted, line)| wanted != line)
-        .unwrap_or(expected.len().min(listed.len()));
-    assert_eq!(
-        listed.get(first),
-        expected.get(first),
-        "fixture_keys.txt differs from the golden registries at line {}; set {SWITCH} to rewrite it",
-        first + 1
-    );
-    assert_eq!(listed.len(), expected.len());
 }
 
 #[test]

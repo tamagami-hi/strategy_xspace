@@ -27,6 +27,7 @@ pub mod page;
 pub mod rate_rows;
 pub mod run_delete;
 pub mod runs;
+pub mod serving;
 pub mod sessions;
 pub mod settings;
 pub mod share_events;

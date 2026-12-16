@@ -3,7 +3,6 @@ use crate::builder::{examples, start};
 use crate::check_run::{DUMP, Files, check_run_with, done_run};
 use crate::strategy::example_a;
 use serde_json::Value;
-use ssp_app::jobs::market_scan;
 
 const RANGE: (&str, &str) = ("2026-10-26", "2026-10-28");
 
@@ -22,14 +21,8 @@ async fn check_run_reports_each_step_s_residual_by_dte_from_the_rows_it_is_given
     let files = Files::new();
     let admin = files.write("admin-rows.json", &rows);
     let strategy = files.write("example-a.json", &example_a());
-    let registry = market_scan::registry_folder(app.data_path());
     let out = files.out();
-    let paths = [
-        registry.as_path(),
-        admin.as_path(),
-        strategy.as_path(),
-        &out,
-    ];
+    let paths = [admin.as_path(), strategy.as_path(), &out];
     let (code, report, stderr) = check_run_with(paths, RANGE, None, &["--attribution"]);
     app.stop().await;
     assert_eq!(code, Some(0), "{stderr}");
@@ -62,14 +55,8 @@ async fn check_run_with_no_rate_row_says_each_day_is_unknown_and_why() {
     let files = Files::new();
     let admin = files.write("admin-rows.json", &rows);
     let strategy = files.write("example-a.json", &example_a());
-    let registry = market_scan::registry_folder(app.data_path());
     let out = files.out();
-    let paths = [
-        registry.as_path(),
-        admin.as_path(),
-        strategy.as_path(),
-        &out,
-    ];
+    let paths = [admin.as_path(), strategy.as_path(), &out];
     let (code, report, stderr) = check_run_with(paths, RANGE, None, &["--attribution"]);
     app.stop().await;
     assert_eq!(code, Some(0), "{stderr}");

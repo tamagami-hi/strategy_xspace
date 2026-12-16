@@ -3,8 +3,8 @@ use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::support::fixtures;
+use crate::archive::support::three_roots;
 use crate::clock::{ClockError, DaySource};
-use crate::registry::support::three_roots;
 use crate::view::bars::Timeframe;
 use std::num::NonZeroU16;
 use std::sync::{

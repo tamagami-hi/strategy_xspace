@@ -11,7 +11,6 @@ use std::collections::BTreeSet;
 #[derive(Debug, Serialize)]
 pub struct Report {
     pub archive: String,
-    pub registry: String,
     pub candles: Option<Value>,
     pub strategy: String,
     pub version: &'static str,

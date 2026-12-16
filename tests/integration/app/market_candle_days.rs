@@ -1,6 +1,6 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::archive::write_day;
-use crate::replays::registered;
+use crate::replays::scans_seen;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::fs::Permissions;
@@ -58,7 +58,7 @@ pub async fn candle_app(candles: Option<&Path>) -> CandleApp {
         ("SSP_CANDLES_DIR", candles.and_then(Path::to_str)),
     ];
     let app = TestApp::start_with(&changes).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     CandleApp {

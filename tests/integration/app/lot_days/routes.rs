@@ -15,7 +15,7 @@ async fn read_days(folders: &[&str]) -> (TestApp, TempDir) {
         store_day(span.path(), folder, Some(&gzipped(NSE_FIXTURE)));
     }
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", folders.len() as i64).await;
     (app, span)
@@ -76,7 +76,7 @@ async fn a_day_s_lots_are_paged_in_contract_order_and_narrowed_by_underlying() {
     let (app, _span) = read_days(&["2026-10-29"]).await;
     let admin = app.admin().await;
     let whole = get(&app, &admin, DAY).await;
-    assert_eq!(whole["total"], 5, "only the underlyings the registry holds");
+    assert_eq!(whole["total"], 5, "only the underlyings the scans hold");
     let mut walked = Vec::new();
     let mut path = format!("{DAY}?limit=2");
     loop {

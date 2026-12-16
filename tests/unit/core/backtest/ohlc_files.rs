@@ -29,9 +29,6 @@ const INSTRUMENTS: &str = "instruments.json";
 fn fills_carry_their_keys() {
     let root = run_week();
     let bench = OhlcBench::new();
-    let stored = bench.archive.join("registry.v1.log");
-    fs::write(&stored, b"a stored registry the run must not touch").unwrap();
-    let before = fs::read(&stored).unwrap();
     let document = read_only(&put_credit());
     let fields = ohlc_fields(WEDNESDAY, THURSDAY);
     let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Adverse));
@@ -49,7 +46,6 @@ fn fills_carry_their_keys() {
     let expected: Vec<(u16, String)> = pair.iter().cycle().take(8).cloned().collect();
     assert_eq!(keys, expected);
     assert!(!folder.path().join(INSTRUMENTS).exists());
-    assert_eq!(fs::read(&stored).unwrap(), before);
 }
 
 #[test]

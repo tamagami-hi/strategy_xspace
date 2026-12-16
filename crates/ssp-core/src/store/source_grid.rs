@@ -11,7 +11,7 @@ use crate::archive::order::FrameRef;
 use crate::exchange::{INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::instrument::of_day::{future_key, spot_key};
 use crate::instrument::{DayKeys, DayKeysBuilder, Exchange, InstrumentKey, Kind, OptionSide};
-use crate::registry::register::source_of;
+use crate::scan::source_of;
 use std::mem::size_of;
 use time::Date;
 

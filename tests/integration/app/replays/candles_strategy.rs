@@ -1,5 +1,5 @@
 use super::attached::{post, wait_for};
-use super::{control, listen, registered};
+use super::{control, listen, scans_seen};
 use crate::app::{Auth, TestApp};
 use crate::builder::ended;
 use crate::isolation::caller_of;
@@ -90,7 +90,7 @@ async fn day_run(app: &TestApp, auth: &Auth, strategy: Uuid) -> DayRun {
 
 async fn ready() -> (TestApp, Auth, Uuid) {
     let app = candle_app(Some(&candle_week())).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     let strategy = strategy_of(&app, &ann, put_credit()).await;

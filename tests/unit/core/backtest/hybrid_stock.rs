@@ -13,9 +13,6 @@ use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
 use crate::catalogue::object::Catalogue;
 use crate::instrument::InstrumentKey;
-use crate::registry::candles::register_candles;
-use crate::registry::register::register_archive;
-use crate::registry::writer::RegistryWriter;
 use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills};
 use crate::results::daily::{DailyRow, DataSource};
 use crate::results::events::{EVENTS_FILE, Event};
@@ -41,7 +38,6 @@ fn stock_archive() -> PathBuf {
 pub(super) struct StockBench {
     bench: OhlcBench,
     archive: TempDir,
-    _registry: TempDir,
 }
 
 impl StockBench {
@@ -58,17 +54,8 @@ impl StockBench {
             )
             .unwrap();
         }
-        let folder = tempfile::tempdir().unwrap();
-        let mut writer = RegistryWriter::open(folder.path()).unwrap();
-        register_archive(archive.path(), &mut writer).unwrap();
-        register_candles(&sids(), &mut writer).unwrap();
-        let mut bench = stock_bench();
-        bench.registry = writer.registry().clone();
-        Self {
-            bench,
-            archive,
-            _registry: folder,
-        }
+        let bench = stock_bench();
+        Self { bench, archive }
     }
 
     pub(super) fn both_days() -> Self {

@@ -5,7 +5,7 @@ use crate::archive::layout::{Underlying, chain_day_files, parse_date};
 use crate::calendar::days::IndexDay;
 use crate::exchange::{INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::instrument::{DayKeys, InstrumentKey, Kind, OptionSide};
-use crate::registry::register::source_of;
+use crate::scan::source_of;
 use crate::scan::{Holding, ScanIndex};
 use crate::store::source_grid::chain_day_keys;
 use std::collections::BTreeMap;

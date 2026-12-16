@@ -4,8 +4,7 @@ use sqlx::PgPool;
 use ssp_app::catalogue::{Catalogues, Sources};
 use ssp_app::jobs::{market as job_market, market_scan};
 use ssp_core::catalogue::build::Query;
-use ssp_core::registry::bridge::still_register;
-use ssp_core::registry::market::MarketRow;
+use ssp_core::market_table::rows::MarketRow;
 use ssp_core::results::table::read_table;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -211,24 +210,18 @@ async fn the_candle_root_is_listed_after_the_archive_and_keeps_its_dates_out_of_
 }
 
 #[tokio::test]
-async fn after_a_scan_the_registry_still_holds_the_fixture_days_and_the_catalogue_every_stock() {
+async fn after_a_scan_the_catalogue_lists_every_stock() {
     let (database, pool) = TestDatabase::migrated().await;
     let (archive, data) = (three_roots(), tempfile::tempdir().unwrap());
     let candles = fixtures().join("candles/OHLC");
     scan(&pool, archive.path(), Some(&candles), data.path()).await;
-    let registry = market_scan::registry_folder(data.path());
-    still_register(archive.path(), Some(&candles), &registry).unwrap();
     let sources = Sources {
         archive: archive.path().to_path_buf(),
-        registry,
         candles: None,
     };
     let catalogues = Catalogues::default();
     let now = OffsetDateTime::now_utc();
     catalogues.rebuild(&pool, &sources, now).await.unwrap();
-    let held = catalogues.registry().unwrap();
-    assert!(held.is_registered(date!(2026 - 10 - 29), "INDICES/NIFTY"));
-    assert!(held.is_registered(date!(2018 - 03 - 01), "OHLC/1MIN/INDEX/NSE/NIFTY"));
     let scans = catalogues.scans().unwrap();
     assert!(scans.accepted(date!(2026 - 10 - 29), "STOCKS"));
     let catalogue = catalogues.answer(&Query::default()).unwrap();

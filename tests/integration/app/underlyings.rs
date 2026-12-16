@@ -47,7 +47,7 @@ fn option_codes<'a>(reply: &'a Reply, name: &str) -> Vec<&'a str> {
     codes(&options(entry(reply, name))["reasons"])
 }
 
-async fn registered(app: &TestApp) {
+async fn scans_seen(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
     loop {
         let open: i64 = sqlx::query_scalar(
@@ -68,19 +68,19 @@ async fn registered(app: &TestApp) {
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "registry_check did not finish"
+            "market_scan did not finish"
         );
         tokio::time::sleep(Wait::from_millis(20)).await;
     }
 }
 
 #[tokio::test]
-async fn the_route_answers_the_catalogue_of_the_archive_the_registry_and_the_admin_rows() {
+async fn the_route_answers_the_catalogue_of_the_archive_the_scans_and_the_admin_rows() {
     let archive = fixtures();
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await;
     let admin = app.admin().await;
     let user = app.user(&admin, "teammate").await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let reply = ask(&app, &user, "").await;
     assert_eq!(reply.status, 200, "{}", reply.text);
     let names: Vec<&str> = reply.body["underlyings"]
@@ -133,7 +133,7 @@ async fn with_the_hold_on_the_catalogue_is_built_at_start_and_again_after_a_mark
     assert_eq!(unscanned.as_array().unwrap().len(), 4, "{unscanned}");
     assert_eq!(before.body["as_of_ts"], FRIDAY_10.unix_timestamp() * 1000);
     app.clock.advance(Duration::hours(6));
-    registered(&app).await;
+    scans_seen(&app).await;
     let session = app.admin().await;
     let after = ask(&app, &session, "").await;
     assert_eq!(entry(&after, "NIFTY")["unscanned_days"], json!([]));
@@ -149,7 +149,7 @@ async fn a_range_narrows_the_catalogue_and_a_bad_range_is_refused() {
     let archive = fixtures();
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await;
     let admin = app.admin().await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let one_day = ask(&app, &admin, "?from=2026-09-01&to=2026-09-01").await;
     assert_eq!(
         one_day.body["range"],
@@ -178,7 +178,7 @@ async fn the_route_answers_each_reason_of_the_catalogue() {
     let root = archive.path().to_str().unwrap();
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await;
     let admin = app.admin().await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let all = ask(&app, &admin, "").await;
     assert_eq!(
         codes(&entry(&all, "NIFTYNXT50")["reasons"]),
@@ -207,7 +207,7 @@ async fn the_route_answers_each_reason_of_the_catalogue() {
         .await
         .unwrap();
     drop(connection);
-    registered(&app).await;
+    scans_seen(&app).await;
     let rows = ask(&app, &admin, "?from=2026-09-01&to=2026-10-29").await;
     let nifty = option_codes(&rows, "NIFTY");
     assert_eq!(nifty, ["no_lot_size", "no_charge_rate", "no_session"]);

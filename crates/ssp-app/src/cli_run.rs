@@ -8,9 +8,8 @@ const ATTRIBUTION: &str = "--attribution";
 const HYBRID: &str = "--hybrid";
 const MINUTES_FIRST: &str = "--minutes-first";
 const CANDLES: &str = "--candles";
-const RUN_PATHS: [&str; 9] = [
+const RUN_PATHS: [&str; 8] = [
     "--archive",
-    "--registry",
     "--admin",
     "--strategy",
     "--out",
@@ -30,7 +29,6 @@ pub struct CandleArgs {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunArgs {
     pub archive: PathBuf,
-    pub registry: PathBuf,
     pub admin: PathBuf,
     pub strategy: PathBuf,
     pub from: Date,
@@ -82,7 +80,7 @@ fn candles_of(
 }
 
 pub(crate) fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageError> {
-    let mut paths: [Option<PathBuf>; 9] = Default::default();
+    let mut paths: [Option<PathBuf>; 8] = Default::default();
     let mut values: [Option<String>; 3] = Default::default();
     let (mut from, mut to, mut attribution, mut hybrid) = (None, None, None, None);
     let mut minutes_first = None;
@@ -124,7 +122,6 @@ pub(crate) fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArg
     }
     let [
         archive,
-        registry,
         admin,
         strategy,
         out,
@@ -135,15 +132,10 @@ pub(crate) fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArg
     ] = paths;
     let needed =
         |path: Option<PathBuf>, at: usize| path.ok_or(UsageError::MissingRunFlag(RUN_PATHS[at]));
-    let (archive, registry, admin, strategy) = (
-        needed(archive, 0)?,
-        needed(registry, 1)?,
-        needed(admin, 2)?,
-        needed(strategy, 3)?,
-    );
+    let (archive, admin, strategy) = (needed(archive, 0)?, needed(admin, 1)?, needed(strategy, 2)?);
     let from = from.ok_or(UsageError::MissingRunFlag("--from"))?;
     let to = to.ok_or(UsageError::MissingRunFlag("--to"))?;
-    let out = needed(out, 4)?;
+    let out = needed(out, 3)?;
     if from > to {
         return Err(UsageError::FromAfterTo { from, to });
     }
@@ -167,7 +159,6 @@ pub(crate) fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArg
     }
     Ok(RunArgs {
         archive,
-        registry,
         admin,
         strategy,
         from,

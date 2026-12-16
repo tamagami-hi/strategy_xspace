@@ -56,7 +56,7 @@ async fn a_partial_day_cut_off_mid_copy_is_never_refused_and_is_read_once_whole(
         Some(&whole[..whole.len() / 2]),
     );
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     looked_again(&app).await;
     assert_eq!(files(&app).await, 0);
@@ -73,7 +73,7 @@ async fn a_file_that_changes_is_read_again_and_replaces_its_day() {
     let span = TempDir::new().unwrap();
     store_day(span.path(), "2026-10-29", Some(&a_day_of(65)));
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     looked_again(&app).await;
@@ -98,11 +98,11 @@ async fn a_file_that_changes_is_read_again_and_replaces_its_day() {
 }
 
 #[tokio::test]
-async fn an_underlying_registered_later_gets_its_lots_for_days_already_read() {
+async fn an_underlying_scanned_later_gets_its_lots_for_days_already_read() {
     let (archive, span) = (archive_copy(), TempDir::new().unwrap());
     store_day(span.path(), "2026-10-29", Some(&gzipped(NSE_FIXTURE)));
     let app = app_with_span(START, archive.path(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     let reliance = "select lot_size, first_expiry, source from lot_sizes \
@@ -122,7 +122,7 @@ async fn an_underlying_registered_later_gets_its_lots_for_days_already_read() {
         )
         .await;
     assert_eq!(asked.status, 202, "{}", asked.text);
-    registered(&app).await;
+    scans_seen(&app).await;
     let source = "nse NSE_FO_contract_29102026.csv.gz 2026-10-29".to_string();
     let expected = vec![
         (500, NOVEMBER_24, source.clone()),

@@ -1,7 +1,7 @@
 #[path = "golden.rs"]
 pub(crate) mod golden;
 
-use crate::archive::support::fixtures;
+use crate::archive::support::{ARCHIVE_FILES, archive_copy, fixtures};
 use crate::backtest::days::{Simulated, simulate};
 use crate::backtest::input::{
     AdminRows, Extras, FillModel, Progress, RunError, RunFields, RunInput, RunSummary,
@@ -13,9 +13,6 @@ use crate::catalogue::object::Catalogue;
 use crate::costs::brokerage::Plan;
 use crate::costs::support::{plans, seeded_charges};
 use crate::exchange::Exchange;
-use crate::registry::log::{LOG_FILE, read_log};
-use crate::registry::support::{ARCHIVE_FILES, archive_copy, registered};
-use crate::registry::table::Registry;
 use crate::results::settings::{Settings, SpecialSessions};
 use crate::results::view::StrategyVersion;
 use crate::scan::support::scanned;
@@ -40,8 +37,6 @@ pub const SENSEX_DAY: &str = "sensex/INDICES/SENSEX/2026-10-29.bin.zst";
 pub struct Bench {
     pub archive: PathBuf,
     _archive: Option<TempDir>,
-    pub registry: Registry,
-    _registry: Option<TempDir>,
     pub sessions: Vec<SessionRow>,
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
@@ -94,22 +89,14 @@ pub fn lot_sizes() -> Vec<LotSizeRow> {
     .collect()
 }
 
-fn read_registry(folder: &Path) -> Registry {
-    read_log(&fs::read(folder.join(LOG_FILE)).unwrap()).registry
-}
-
 impl Bench {
     pub fn archive() -> Self {
         let mut files = ARCHIVE_FILES.to_vec();
         files.push(SENSEX_DAY);
         let archive = archive_copy(&files);
-        let golden = fixtures().join("registry");
-        let registry = read_log(&fs::read(golden.join("registry.v1.sensex.log")).unwrap()).registry;
         Self {
             archive: archive.path().to_path_buf(),
             _archive: Some(archive),
-            registry,
-            _registry: None,
             sessions: sessions(),
             lot_sizes: lot_sizes(),
             charges: seeded_charges().to_vec(),
@@ -160,12 +147,9 @@ impl Bench {
     }
 
     fn fixture(archive: PathBuf) -> Self {
-        let (folder, _) = registered(&archive);
         Self {
-            registry: read_registry(folder.path()),
             archive,
             _archive: None,
-            _registry: Some(folder),
             sessions: sessions(),
             lot_sizes: lot_sizes(),
             charges: seeded_charges().to_vec(),

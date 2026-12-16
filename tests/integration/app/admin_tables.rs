@@ -257,7 +257,7 @@ async fn sessions_are_entered_verified_and_changed_and_a_close_before_the_open_i
     app.stop().await;
 }
 
-async fn registered(app: &TestApp) {
+async fn scans_seen(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
     loop {
         let open: i64 = sqlx::query_scalar(
@@ -272,7 +272,7 @@ async fn registered(app: &TestApp) {
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "registry_check did not finish"
+            "market_scan did not finish"
         );
         tokio::time::sleep(Wait::from_millis(20)).await;
     }
@@ -304,7 +304,7 @@ async fn each_change_to_the_lot_sizes_the_charges_or_the_sessions_rebuilds_the_c
     let archive = fixtures();
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await;
     let admin = app.admin().await;
-    registered(&app).await;
+    scans_seen(&app).await;
     sqlx::query(
         "delete from lot_sizes where underlying = 'NIFTY' and instrument_kind = 'index_option'",
     )
@@ -322,7 +322,7 @@ async fn each_change_to_the_lot_sizes_the_charges_or_the_sessions_rebuilds_the_c
     .await
     .unwrap();
     drop(connection);
-    registered(&app).await;
+    scans_seen(&app).await;
     let underlyings = "/api/v1/market/underlyings";
     let without = call(&app, &admin, Method::GET, underlyings, None).await;
     assert_eq!(nifty_option_codes(&without), ["no_lot_size"]);

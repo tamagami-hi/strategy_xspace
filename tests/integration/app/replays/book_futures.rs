@@ -1,5 +1,5 @@
 use super::book::{NIFTY_LOT, book_of, order, refusal};
-use super::{REPLAYS, control, registered};
+use super::{REPLAYS, control, scans_seen};
 use crate::app::{Auth, TestApp};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -68,7 +68,7 @@ async fn app_on(case: &str) -> (TestApp, Auth) {
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root.to_str().unwrap()))]).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
-    registered(&app).await;
+    scans_seen(&app).await;
     (app, ann)
 }
 

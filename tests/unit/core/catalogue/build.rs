@@ -1,7 +1,7 @@
 use super::*;
 use crate::archive::support::write_day_file;
+use crate::archive::support::{ARCHIVE_FILES, archive_copy};
 use crate::calendar::days::index_days;
-use crate::registry::support::{ARCHIVE_FILES, archive_copy};
 use crate::scan::support::scanned;
 use crate::scan::{ScanKind, ScanRecord, ScanState};
 use crate::tables::{ChargeBasis, ChargeComponent, ChargeSide};

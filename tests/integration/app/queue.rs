@@ -261,7 +261,7 @@ async fn system_jobs_run_one_at_a_time_and_count_against_no_users_limit() {
 }
 
 #[tokio::test]
-async fn a_builder_job_waits_while_a_registry_check_is_queued_or_running() {
+async fn a_builder_job_waits_while_a_market_scan_is_queued_or_running() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
     let owner = user(&pool, "ann").await;
     enqueue(&pool, Some(owner), Kind::BuilderRun).await;

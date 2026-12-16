@@ -8,7 +8,7 @@ use ssp_core::archive::chain::columns::Side;
 use ssp_core::candles::iv::close_iv;
 use ssp_core::candles::minutes::{Traded, straddle_bar};
 use ssp_core::candles::replay_day::CandleReplayDay;
-use ssp_core::registry::minutes::Pricing;
+use ssp_core::market_table::minutes::Pricing;
 use ssp_core::view::atm::NoAtm;
 use ssp_core::view::vwap::{Bar, bar_stamps, stamp_by};
 use ssp_core::view::{Snapshot, View};

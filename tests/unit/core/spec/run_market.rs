@@ -9,7 +9,7 @@ use crate::exchange::Exchange;
 use crate::expr::{DataMode, Env, Market, MinuteSeries, Underlying, Value, compile};
 use crate::greeks::frame_pricing;
 use crate::greeks::priced::{SIX_DAYS_MS, TWELVE, reference, six_day_cases, unquoted_then_priced};
-use crate::registry::minutes::{MinuteRow, Pricing, minute_rows};
+use crate::market_table::minutes::{MinuteRow, Pricing, minute_rows};
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;

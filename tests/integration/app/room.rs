@@ -250,7 +250,7 @@ async fn the_live_claim_keeps_its_counts_and_never_reads_the_container() {
 }
 
 #[tokio::test]
-async fn room_mode_still_waits_for_a_registry_check_and_counts_analyses() {
+async fn room_mode_still_waits_for_a_market_scan_and_counts_analyses() {
     let (database, pool) = room_db(Some(true), Some(BUDGET_MIB)).await;
     let ann = user(&pool, "ann").await;
     enqueue(&pool, Some(ann), Kind::BuilderRun).await;

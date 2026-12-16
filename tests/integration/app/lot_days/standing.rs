@@ -6,8 +6,7 @@ use serde_json::json;
 use ssp_app::db::tables;
 use ssp_app::jobs::lot_master::read_master;
 use ssp_app::jobs::lot_plan::{Change, planned};
-use ssp_core::registry::key::SecurityKind;
-use ssp_core::registry::log::{LOG_FILE, read_log};
+use ssp_core::instrument::{InstrumentKey, Kind};
 use ssp_core::tables::{InstrumentKind, LotSizeRow, lot_size_in_force};
 use std::collections::BTreeMap;
 
@@ -61,24 +60,27 @@ fn applied(mut rows: Vec<LotSizeRow>, changes: &[Change]) -> Vec<LotSizeRow> {
 
 type Contracts = Vec<(InstrumentKind, String, Date)>;
 
-fn registered_contracts(app: &TestApp) -> Contracts {
-    let folder = ssp_app::jobs::market_scan::registry_folder(app.data_path());
-    let bytes = std::fs::read(folder.join(LOG_FILE)).unwrap();
-    let registry = read_log(&bytes).registry;
-    let kind_of = |kind: SecurityKind| match kind {
-        SecurityKind::IndexOption => Some(InstrumentKind::IndexOption),
-        SecurityKind::IndexFuture => Some(InstrumentKind::IndexFuture),
-        SecurityKind::StockFuture => Some(InstrumentKind::StockFuture),
-        SecurityKind::Stock => Some(InstrumentKind::Equity),
-        SecurityKind::IndexSpot | SecurityKind::IndiaVix | SecurityKind::StockOption => None,
+fn fixture_contracts() -> Contracts {
+    let listed = crate::market_scan::fixtures().join("keys/day_keys.txt");
+    let text = std::fs::read_to_string(listed).unwrap();
+    let keys: std::collections::BTreeSet<&str> = text
+        .lines()
+        .map(|line| line.split('\t').nth(2).unwrap())
+        .collect();
+    let kind_of = |kind: Kind| match kind {
+        Kind::Opt => Some(InstrumentKind::IndexOption),
+        Kind::Fut => Some(InstrumentKind::IndexFuture),
+        Kind::Sfut => Some(InstrumentKind::StockFuture),
+        Kind::Eq => Some(InstrumentKind::Equity),
+        Kind::Idx | Kind::Sopt => None,
     };
-    registry
-        .keys()
-        .filter_map(|(_, key)| {
+    keys.into_iter()
+        .filter_map(|text| {
+            let key = InstrumentKey::parse(text).unwrap();
             let kind = kind_of(key.kind())?;
             Some((
                 kind,
-                key.symbol().to_string(),
+                key.name().to_string(),
                 key.expiry().unwrap_or(OTHER_DAY),
             ))
         })
@@ -101,7 +103,7 @@ async fn a_run_reads_the_lot_it_read_before_for_every_fixture_contract() {
     let (archive, span) = (lot_archive(), TempDir::new().unwrap());
     store_day(span.path(), "2026-10-29", Some(&gzipped(NSE_FIXTURE)));
     let app = app_with_span(START, archive.path(), span.path(), Some(&url)).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let seeded = tables::lot_sizes(&app.pool).await.unwrap();
     let monday = date!(2026 - 11 - 02);
     let master = read_master(FILE.as_bytes()).unwrap();
@@ -110,7 +112,7 @@ async fn a_run_reads_the_lot_it_read_before_for_every_fixture_contract() {
     files_read(&app, "nse", 1).await;
     once_ended(&app, 1).await;
     let after = tables::lot_sizes(&app.pool).await.unwrap();
-    let contracts = registered_contracts(&app);
+    let contracts = fixture_contracts();
     assert!(contracts.len() > 200, "{} contracts", contracts.len());
     let (was, is) = (
         lots_read(&before, &contracts),
@@ -140,7 +142,7 @@ async fn dhan_stands_over_nse_on_its_day_and_a_difference_is_a_listed_audited_di
     ];
     store_day(span.path(), "2026-10-30", Some(&gzipped(&nse_text(&rows))));
     let app = app_with_span(FRIDAY_NINE, archive.path(), span.path(), Some(&url)).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     once_ended(&app, 1).await;
@@ -233,7 +235,7 @@ async fn dhan_stands_over_an_older_nse_day_and_the_difference_is_listed_and_audi
     ];
     store_day(span.path(), "2026-10-29", Some(&gzipped(&nse_text(&rows))));
     let app = app_with_span(FRIDAY_NINE, archive.path(), span.path(), Some(&url)).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     once_ended(&app, 1).await;

@@ -17,7 +17,7 @@ RUN_5M/ is E1 T2's 5-minute day beside a 1-minute one, bar_days.py its days;
 RUN_HOLD/ is E1 T4's Monday and its Tuesday expiry, hold_days.py its days;
 HYBRID/ is Q204's candle day before the archive's 2026-10-19, hybrid_days.py
 its day;
-SIDS/ is E4 T3's day of instruments the registry's tests name, sid_days.py its
+SIDS/ is E4 T3's day of instruments the key tests name, sid_days.py its
 days; broken/<case>/ is one hand-broken file each, broken_cases.py its cases. The
 manifest holds what the writers' own Python decoders read back from each file
 (header, stamps, flag tallies and sums; OHLC/'s under "files", PATH/'s, RUN/'s,

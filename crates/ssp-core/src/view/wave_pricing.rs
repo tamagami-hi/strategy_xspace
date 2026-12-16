@@ -2,7 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::archive::chain::day::DayColumns;
 use crate::clock::sources::SourceDays;
 use crate::greeks::{FramePricing, Greeks, Unknown, frame_pricing};
-use crate::registry::minutes::Pricing;
+use crate::market_table::minutes::Pricing;
 use crate::view::Snapshot;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 

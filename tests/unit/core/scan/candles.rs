@@ -1,42 +1,38 @@
 use super::{CandleDecisions, LeftOutSource, decide, list_candle_sources, scan_candle_root};
 use crate::archive::support::fixtures;
 use crate::candles::names::{Place, Segment};
-use crate::registry::candle_keys::{
-    BSE_STOCK_FUTURE, NOT_A_TRADINGSYMBOL, OTHER_KIND, OTHER_VIX, STOCK_OPTION,
-};
-use crate::registry::candles::register_candles;
-use crate::registry::writer::RegistryWriter;
 use crate::scan::{ScanKind, ScanState};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use time::macros::date;
 
-const CONTENT_OR_RETIRED: [&str; 5] = [
-    STOCK_OPTION,
-    BSE_STOCK_FUTURE,
-    OTHER_KIND,
-    OTHER_VIX,
-    NOT_A_TRADINGSYMBOL,
-];
-
-fn registered_left_out(root: &Path) -> BTreeMap<String, LeftOutSource> {
-    let folder = tempfile::tempdir().unwrap();
-    let mut writer = RegistryWriter::open(folder.path()).unwrap();
-    let registered = register_candles(root, &mut writer).unwrap();
-    let mut left = registered.left_out;
-    left.retain(|_, source| !CONTENT_OR_RETIRED.contains(&source.reason.as_str()));
-    left
+fn kept_left_out(root: &str) -> BTreeMap<String, LeftOutSource> {
+    let (source, name) = match root {
+        "OHLC" => ("OHLC/1MIN/INDEX/NSE/NIFTY100", "NIFTY100"),
+        _ => ("OHLC/1MIN/FUTURES/NSE/NIFTYNXT50", "NIFTYNXT50"),
+    };
+    let day = match root {
+        "OHLC" => date!(2024 - 03 - 28),
+        _ => date!(2026 - 10 - 29),
+    };
+    let left = LeftOutSource {
+        reason: format!("the classifier has no index row for {name}"),
+        days: 1,
+        first: day,
+        last: day,
+    };
+    BTreeMap::from([(source.to_string(), left)])
 }
 
 #[test]
-fn the_decisions_equal_registration_s_without_reading_a_day_but_the_equity_headers() {
-    for root in ["OHLC", "SIDS"] {
-        let root = fixtures().join("candles").join(root);
+fn the_decisions_equal_the_kept_ones_without_reading_a_day_but_the_equity_headers() {
+    for name in ["OHLC", "SIDS"] {
+        let root = fixtures().join("candles").join(name);
         let mut records = Vec::new();
         let (listing, decisions) = scan_candle_root(&root, |record| records.push(record));
         assert!(listing.listed() > 0);
         assert_eq!(
             decisions.left_out,
-            registered_left_out(&root),
+            kept_left_out(name),
             "{}",
             root.display()
         );

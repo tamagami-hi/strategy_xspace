@@ -5,7 +5,7 @@ import { readableDetail } from '../../src/format/detail'
 const NONE = { underlying: 'NIFTY', expiry: null, strike_paise: null, option_type: null }
 
 describe('instrumentName', () => {
-  it('names an option, a future, a stock and a spot as a person reads them, never by registry number', () => {
+  it('names an option, a future, a stock and a spot as a person reads them, never by a number', () => {
     expect(instrumentName({ kind: 'OPT', underlying: 'NIFTY', expiry: '2026-11-03', strike_paise: 2_420_000, option_type: 'CE' })).toBe(
       'NIFTY 24,200 CE 2026-11-03',
     )

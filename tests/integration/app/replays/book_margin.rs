@@ -1,5 +1,5 @@
 use super::book::{NIFTY_LOT, option, order};
-use super::{REPLAYS, registered};
+use super::{REPLAYS, scans_seen};
 use crate::app::TestApp;
 use crate::market_read_margin::indian;
 use crate::span_days::{SpanDays, elm_of, nifty_of};
@@ -34,7 +34,7 @@ async fn a_manual_short_straddle_s_margin_is_worked_out_by_the_span_files() {
         ("SSP_SPAN_DIR", span.path().to_str()),
     ];
     let app = TestApp::start_with(&changes).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let admin = app.admin().await;
     let nifty = Underlying::from_name("NIFTY").unwrap();
     let day = DayColumns::open(&archive, nifty, date!(2026 - 10 - 26), &WIRE_ORDER).unwrap();

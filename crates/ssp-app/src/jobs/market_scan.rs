@@ -7,7 +7,6 @@ use crate::jobs::transcode;
 use crate::scan_summary::{ArchiveTally, candle_summary, refused_candle};
 use serde_json::Value;
 use sqlx::PgPool;
-use ssp_core::registry::bridge::still_register;
 use ssp_core::scan::ScanRecord;
 use ssp_core::scan::archive::{ArchiveListing, ArchiveSource, list_archive};
 use ssp_core::scan::candles::{
@@ -21,12 +20,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use time::{Date, OffsetDateTime};
 
-pub const FOLDER: &str = "registry";
 pub const STOPPED: &str = "market_scan stopped before it scanned every source-day";
-
-pub fn registry_folder(app_data: &Path) -> PathBuf {
-    app_data.join(FOLDER)
-}
 
 pub struct MarketScan {
     pub sources: Sources,
@@ -58,17 +52,7 @@ impl MarketScan {
         let _stop_on_drop = StopOnDrop(stop.clone());
         let archive = self.sources.archive.clone();
         let candles = self.sources.candles.as_deref();
-        let summary = match scan(pool, &archive, candles, &inputs, &stop).await {
-            Ok(summary) => {
-                let (registry, candles) =
-                    (self.sources.registry.clone(), self.sources.candles.clone());
-                blocking(move || still_register(&archive, candles.as_deref(), &registry))
-                    .await
-                    .and_then(|written| written)
-                    .map(|()| summary)
-            }
-            Err(error) => Err(error),
-        };
+        let summary = scan(pool, &archive, candles, &inputs, &stop).await;
         let now = self.clock.now();
         let catalogues = &self.catalogues;
         if let Err(error) = catalogues.rebuild(pool, &self.sources, now).await {

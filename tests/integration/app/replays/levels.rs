@@ -1,5 +1,5 @@
 use super::attached::{attached_on, post, seek};
-use super::{Heard, control, listen, registered, run_clock, until, until_at};
+use super::{Heard, control, listen, run_clock, scans_seen, until, until_at};
 use crate::limits::support::{Work, archived};
 use crate::strategy::{create, edited};
 use serde_json::{Value, json};
@@ -47,7 +47,7 @@ pub(super) async fn trailed(work: &Work) -> Uuid {
 }
 
 pub(super) async fn opened(work: &Work, strategy: Uuid) -> (String, Value) {
-    registered(&work.app).await;
+    scans_seen(&work.app).await;
     let reply = post(&work.app, &work.owner, attached_on(strategy, DAY)).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
     let id = reply.body["replay_id"].as_str().unwrap().to_string();

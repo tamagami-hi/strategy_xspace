@@ -7,7 +7,7 @@ use crate::expr::{
     E_EXPR_TYPE, E_INDICATOR_INPUT, Env, MinuteSeries, OptionRef, Side, Source, StraddleRef,
     Strike, Underlying, Value, compile,
 };
-use crate::registry::minutes::{MinuteRow, earlier_days};
+use crate::market_table::minutes::{MinuteRow, earlier_days};
 use serde_json::Value as Json;
 use time::Date;
 

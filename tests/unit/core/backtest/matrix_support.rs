@@ -1,4 +1,5 @@
 use crate::archive::support::fixtures;
+use crate::archive::support::three_roots;
 use crate::backtest::input::{
     Accepted, AdminRows, Extras, RunError, RunFields, RunInput, RunSummary,
 };
@@ -8,7 +9,6 @@ use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::matrix::MatrixDays;
 use crate::catalogue::object::Catalogue;
 use crate::exchange::Exchange;
-use crate::registry::support::three_roots;
 use crate::results::daily::DailyRow;
 use crate::results::fills::Fill;
 use crate::results::table::read_table;

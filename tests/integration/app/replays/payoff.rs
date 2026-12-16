@@ -343,7 +343,7 @@ async fn an_empty_book_answers_no_curve_and_names_why() {
 #[tokio::test]
 async fn a_replay_with_a_strategy_attached_has_no_payoff() {
     let work = archived().await;
-    super::registered(&work.app).await;
+    super::scans_seen(&work.app).await;
     let body = super::attached::attached_on(work.strategy, "2026-10-26");
     let reply = super::attached::post(&work.app, &work.owner, body).await;
     assert_eq!(reply.status, 201, "{}", reply.text);

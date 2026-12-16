@@ -1,6 +1,5 @@
 use crate::archive::support::fixtures;
 use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
-use crate::registry::key::{Key, SecurityKind};
 use crate::results::candles::CANDLE_FILLS_FILE;
 use crate::results::daily::{DAILY_FILE, DailyRow};
 use crate::results::events::{EVENTS_FILE, Event};
@@ -39,17 +38,6 @@ pub(crate) struct Rows<'a> {
     pub(crate) trades: &'a [Trade],
     pub(crate) events: &'a [Event],
     pub(crate) days: &'a [DailyRow],
-}
-
-pub(crate) fn key_text(key: &Key) -> String {
-    let spelled = key.spelling();
-    let kind = match key.kind() {
-        SecurityKind::StockOption => "SOPT",
-        SecurityKind::StockFuture => "SFUT",
-        _ => return spelled,
-    };
-    let (_, rest) = spelled.split_once(':').unwrap();
-    format!("{kind}:{rest}")
 }
 
 fn cell(column: &dyn Array, row: usize) -> Value {

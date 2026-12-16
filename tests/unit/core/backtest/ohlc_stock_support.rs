@@ -7,8 +7,6 @@ use crate::candles::support::candle_fixtures;
 use crate::catalogue::build::Query;
 use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
 use crate::exchange::Exchange;
-use crate::registry::candles::register_candles;
-use crate::registry::writer::RegistryWriter;
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
 use crate::tables::{
@@ -28,10 +26,6 @@ pub fn sids() -> PathBuf {
 
 pub fn stock_bench() -> OhlcBench {
     let mut bench = OhlcBench::new();
-    let folder = tempfile::tempdir().unwrap();
-    let mut writer = RegistryWriter::open(folder.path()).unwrap();
-    register_candles(&sids(), &mut writer).unwrap();
-    bench.registry = writer.registry().clone();
     bench.sessions.push(SessionRow {
         id: 801,
         exchange: Exchange::Nse,

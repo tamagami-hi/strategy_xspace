@@ -60,7 +60,7 @@ async fn on_a_day_with_no_dhan_file_nse_stands_where_its_two_lots_agree_and_nowh
     let text = with_board_lot(&nse_text(&rows), rows.len(), 65);
     store_day(span.path(), "2026-11-02", Some(&gzipped(&text)));
     let app = app_with_span(FRIDAY_NINE, archive.path(), span.path(), Some(&url)).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     once_ended(&app, 1).await;
@@ -126,7 +126,7 @@ async fn nse_s_stock_option_lot_reaches_lot_sizes_only_after_the_seed_step() {
     ];
     store_day(span.path(), "2026-10-29", Some(&gzipped(&nse_text(&rows))));
     let app = app_with_span(FRIDAY_NINE, archive.path(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     let future = InForce {

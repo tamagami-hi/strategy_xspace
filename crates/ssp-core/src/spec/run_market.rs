@@ -8,7 +8,7 @@ use crate::expr::{
     QuantityField, Side, Since, Source, StraddleRef, Strike,
 };
 use crate::greeks::{FramePricing, Unknown, frame_pricing};
-use crate::registry::minutes::{Pricing, earlier_days, minute_value, session_minutes};
+use crate::market_table::minutes::{Pricing, earlier_days, minute_value, session_minutes};
 use crate::results::settings::DayOfWeek;
 use crate::sim::book::Sim;
 use crate::spec::document::Action;

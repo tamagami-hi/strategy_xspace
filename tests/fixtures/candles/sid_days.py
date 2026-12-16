@@ -1,4 +1,4 @@
-"""E4 T3's days: candle files whose instruments the registry's tests name.
+"""E4 T3's days: candle files whose instruments the key tests name.
 
 generate.py imports this module and passes it days.py, whose writers, groups
 and price model it uses, so every file is written by tools/fyers' own writers

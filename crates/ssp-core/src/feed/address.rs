@@ -2,7 +2,7 @@ use super::FeedError;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::exchange::INDIA_VIX;
 use crate::instrument::{InstrumentKey, Kind};
-use crate::registry::register::source_of;
+use crate::scan::source_of;
 
 const INDIA_VIX_CANONICAL: &str = "NIFTY";
 

@@ -11,13 +11,10 @@ use ssp_core::catalogue::matrix::MatrixDays;
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::exchange::INDIA_VIX;
 use ssp_core::feed::instruments::Listed;
-use ssp_core::registry::log::{LOG_FILE, read_log};
-use ssp_core::registry::table::Registry;
 use ssp_core::scan::{ScanIndex, Scanned};
 use ssp_core::spec::document::Underlying as Traded;
 use ssp_core::tables::{ChargeRow, LotSizeRow, SessionRow};
 use std::collections::BTreeSet;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
 use time::OffsetDateTime;
@@ -25,13 +22,11 @@ use time::OffsetDateTime;
 #[derive(Debug, Clone)]
 pub struct Sources {
     pub archive: PathBuf,
-    pub registry: PathBuf,
     pub candles: Option<PathBuf>,
 }
 
 struct Read {
     days: Vec<IndexDay>,
-    registry: Arc<Registry>,
     scans: Arc<ScanIndex>,
     matrix: MatrixDays,
     held: BTreeSet<String>,
@@ -62,22 +57,17 @@ pub struct Catalogues {
     rebuilding: tokio::sync::Mutex<()>,
 }
 
-type Found = (Vec<IndexDay>, Registry, Vec<String>);
+type Found = (Vec<IndexDay>, Vec<String>);
 
 fn read_sources(sources: &Sources) -> anyhow::Result<Found> {
-    let (archive, registry) = (&sources.archive, &sources.registry);
+    let archive = &sources.archive;
     let days = if archive.join(INDICES).is_dir() {
         index_days(archive)?
     } else {
         Vec::new()
     };
-    let registry = match std::fs::read(registry.join(LOG_FILE)) {
-        Ok(bytes) => read_log(&bytes).registry,
-        Err(error) if error.kind() == ErrorKind::NotFound => Registry::default(),
-        Err(error) => return Err(error.into()),
-    };
     let chains = sources.candles.as_deref().map(chain_underlyings);
-    Ok((days, registry, chains.unwrap_or_default()))
+    Ok((days, chains.unwrap_or_default()))
 }
 
 fn held_by(scanned: &Scanned, equities: BTreeSet<String>, chains: Vec<String>) -> BTreeSet<String> {
@@ -118,14 +108,12 @@ impl Catalogues {
     ) -> anyhow::Result<()> {
         let _turn = self.rebuilding.lock().await;
         let listed = sources.clone();
-        let (days, registry, chains) =
-            tokio::task::spawn_blocking(move || read_sources(&listed)).await??;
+        let (days, chains) = tokio::task::spawn_blocking(move || read_sources(&listed)).await??;
         let scanned = source_days::scanned(pool).await?;
         let equities = source_days::every_equity_stock(pool).await?;
         let held = held_by(&scanned, equities, chains);
         let read = Read {
             days,
-            registry: Arc::new(registry),
             scans: Arc::new(scanned.index),
             matrix: scanned.matrix,
             held,
@@ -148,11 +136,6 @@ impl Catalogues {
     pub fn archive_days(&self) -> Option<usize> {
         let read = self.read()?;
         Some(trading_dates(&read.days).len())
-    }
-
-    pub fn registry(&self) -> Option<Arc<Registry>> {
-        let read = self.read()?;
-        Some(Arc::clone(&read.registry))
     }
 
     pub fn listing(&self) -> Option<Listing> {

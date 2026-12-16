@@ -8,7 +8,7 @@ use crate::archive::matrix::scan::{MatrixDayScan, scan_matrix_day};
 use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::instrument::KeyError;
 use crate::instrument::of_day::{future_key, spot_key};
-use crate::registry::register::source_of;
+use crate::scan::source_of;
 use crate::scan::{Holding, ScanKind, ScanRecord, ScanState, Scanned};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

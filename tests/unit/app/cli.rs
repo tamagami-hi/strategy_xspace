@@ -281,10 +281,11 @@ fn admin_alone_or_with_another_word_names_its_actions() {
     );
     assert_eq!(
         UsageError::MissingAdminAction.to_string(),
-        "admin needs what to do: reset-password or seed-stock-options"
+        "admin needs what to do: reset-password, seed-stock-options or fresh-start"
     );
     assert!(USAGE.contains("admin reset-password"));
     assert!(USAGE.contains("admin seed-stock-options"));
+    assert!(USAGE.contains("admin fresh-start"));
 }
 
 #[test]
@@ -297,4 +298,15 @@ fn admin_seed_stock_options_takes_no_argument() {
         parsed(&["admin", "seed-stock-options", "now"]),
         Err(UsageError::SeedArgument)
     );
+}
+
+#[test]
+fn admin_fresh_start_takes_no_argument() {
+    assert_eq!(
+        parsed(&["admin", "fresh-start"]),
+        Ok(Command::AdminFreshStart)
+    );
+    let refused = parsed(&["admin", "fresh-start", "x"]).unwrap_err();
+    assert_eq!(refused, UsageError::FreshStartArgument);
+    assert_eq!(refused.to_string(), "admin fresh-start takes no argument");
 }

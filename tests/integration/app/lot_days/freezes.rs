@@ -75,7 +75,7 @@ async fn each_day_s_file_enters_a_freeze_quantity_where_it_changes_and_a_hand_ro
     let (span, first) = (TempDir::new().unwrap(), date!(2026 - 12 - 14));
     store_day(span.path(), "2026-12-14", Some(&gzipped(DECEMBER_14)));
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     assert_eq!(freezes_until(&app, 8).await, december_14(first));
@@ -131,7 +131,7 @@ async fn days_read_before_freezes_were_imported_are_read_once_more_for_them() {
     let (span, first) = (TempDir::new().unwrap(), date!(2026 - 12 - 14));
     store_day(span.path(), "2026-12-14", Some(&gzipped(DECEMBER_14)));
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     files_read(&app, "nse", 1).await;
     freezes_until(&app, 8).await;
@@ -158,7 +158,7 @@ async fn days_read_before_freezes_were_imported_are_read_once_more_for_them() {
 async fn the_one_time_pass_waits_while_no_stored_nse_file_is_listed() {
     let span = TempDir::new().unwrap();
     let app = app_with_span(START, &fixtures(), span.path(), None).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     looked_again(&app).await;
     looked_again(&app).await;
     let flagged: i64 =

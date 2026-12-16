@@ -1,6 +1,6 @@
 use super::*;
-use crate::registry::market::MarketRow;
-use crate::registry::minutes::MinuteRow;
+use crate::market_table::minutes::MinuteRow;
+use crate::market_table::rows::MarketRow;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
 use crate::results::json::read_json;

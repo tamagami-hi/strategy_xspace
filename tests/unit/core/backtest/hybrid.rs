@@ -17,10 +17,6 @@ use crate::candles::path::PathOrder;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::object::Catalogue;
 use crate::instrument::InstrumentKey;
-use crate::registry::candles::register_candles;
-use crate::registry::register::register_archive;
-use crate::registry::table::Registry;
-use crate::registry::writer::RegistryWriter;
 use crate::results::daily::{DAILY_FILE, DailyRow, DataSource};
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
@@ -43,8 +39,6 @@ pub(super) struct HybridBench {
     candles: OhlcBench,
     archive: PathBuf,
     root: PathBuf,
-    registry: Registry,
-    _registry: TempDir,
 }
 
 impl HybridBench {
@@ -54,20 +48,12 @@ impl HybridBench {
 
     pub(super) fn over(root: PathBuf) -> Self {
         let archive = fixtures().join("examples");
-        let folder = tempfile::tempdir().unwrap();
-        let mut writer = RegistryWriter::open(folder.path()).unwrap();
-        register_archive(&archive, &mut writer).unwrap();
-        register_candles(&root, &mut writer).unwrap();
-        let registry = writer.registry().clone();
         let mut candles = OhlcBench::new();
         candles.archive = archive.clone();
-        candles.registry = registry.clone();
         Self {
             candles,
             archive,
             root,
-            registry,
-            _registry: folder,
         }
     }
 
@@ -193,7 +179,6 @@ impl HybridBench {
     ) -> (TempDir, Result<RunSummary, RunError>) {
         let mut bench = Bench::examples();
         bench.plan = false;
-        bench.registry = self.registry.clone();
         bench.run(document, fields(FIRST_SECOND_DAY, LAST_SECOND_DAY))
     }
 

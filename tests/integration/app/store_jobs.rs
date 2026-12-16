@@ -37,9 +37,9 @@ pub async fn stored_with(budget: Option<&str>) -> Stored {
 pub async fn settled(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(30);
     loop {
-        let registry = queue::has_pending(&app.pool, Kind::MarketScan).await;
+        let scanning = queue::has_pending(&app.pool, Kind::MarketScan).await;
         let transcode = queue::has_pending(&app.pool, Kind::Transcode).await;
-        if !registry.unwrap() && !transcode.unwrap() {
+        if !scanning.unwrap() && !transcode.unwrap() {
             break;
         }
         assert!(tokio::time::Instant::now() < deadline, "the jobs ran on");
@@ -84,7 +84,7 @@ pub async fn ask(app: &TestApp, admin: &Auth, from: &str, to: &str) -> Reply {
 }
 
 #[tokio::test]
-async fn days_newly_registered_are_transcoded_after_the_check_when_a_budget_is_set() {
+async fn days_newly_scanned_are_transcoded_after_the_check_when_a_budget_is_set() {
     let work = stored_with(Some("1")).await;
     settled(&work.app).await;
     let found = transcodes(&work.app).await;
@@ -268,7 +268,7 @@ async fn a_source_that_arrives_after_its_day_was_stored_joins_it_at_the_next_che
 }
 
 #[tokio::test]
-async fn a_day_already_stored_without_a_registered_source_is_queued_by_the_next_check() {
+async fn a_day_already_stored_without_a_scanned_source_is_queued_by_the_next_check() {
     let (cache, archive) = (tempfile::tempdir().unwrap(), archive_copy());
     let changes = [
         ("SSP_ARCHIVE_DIR", Some(archive.path().to_str().unwrap())),

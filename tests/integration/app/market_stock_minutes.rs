@@ -1,7 +1,7 @@
 use crate::app::{Reply, TestApp};
 use crate::market_candle_days::{CandleApp, candle_app, candle_archive, candle_root};
 use crate::replays::candles::{id_of, open_candles};
-use crate::replays::registered;
+use crate::replays::scans_seen;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::db::source_days;
@@ -43,7 +43,7 @@ async fn app_over(candles: &Path) -> CandleApp {
         ("SSP_CANDLES_DIR", candles.to_str()),
     ];
     let app = TestApp::start_with(&changes).await;
-    registered(&app).await;
+    scans_seen(&app).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
     CandleApp::holding(app, ann, archive)

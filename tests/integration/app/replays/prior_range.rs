@@ -1,5 +1,5 @@
 use super::attached::{attached_on, post, seek, wait_for};
-use super::{listen, registered};
+use super::{listen, scans_seen};
 use crate::app::TestApp;
 use crate::limits::support::{Work, work};
 use crate::runs::{post_run, run_body};
@@ -71,7 +71,7 @@ async fn unknown_in_run_and_replay(untrusted: bool) -> (bool, bool) {
     let archive = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/archive");
     let root = archive.to_str().unwrap();
     let work = work(TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await).await;
-    registered(&work.app).await;
+    scans_seen(&work.app).await;
     let made = create(
         &work.app,
         &work.owner,
@@ -92,7 +92,7 @@ async fn range_unknown_on_tuesday(case: &str) -> bool {
     let archive = holds.join(case);
     let root = archive.to_str().unwrap();
     let work = work(TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(root))]).await).await;
-    registered(&work.app).await;
+    scans_seen(&work.app).await;
     let made = create(&work.app, &work.owner, "drawn", drawn_the_day_before()).await;
     assert_eq!(made.status, 201, "{}", made.text);
     let strategy: Uuid = made.body["id"].as_str().unwrap().parse().unwrap();

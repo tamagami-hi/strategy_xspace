@@ -4,13 +4,13 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use ssp_core::archive::layout::{Underlying, list_chain_days, parse_date};
-use ssp_core::registry::market::{MarketRow, market_file, write_market_days};
-use ssp_core::registry::minutes::{
+use ssp_core::market_table::minutes::{
     MinuteRow, dates_held, minutes_file, read_minutes, session_minutes,
 };
-use ssp_core::registry::register::{SourceDay, source_of};
+use ssp_core::market_table::rows::{MarketRow, market_file, write_market_days};
 use ssp_core::results::table::read_table;
 use ssp_core::scan::ScanIndex;
+use ssp_core::scan::{SourceDay, source_of};
 use ssp_core::tables::{RiskFreeRateRow, SessionRow};
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
