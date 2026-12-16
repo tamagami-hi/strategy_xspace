@@ -1,6 +1,7 @@
 import type { MemoryFigures, MemoryUnknown } from '../../api/types/admin'
 import styles from '../../styles/admin.module.css'
 import { bytesText } from './format'
+import { WideTable } from './WideTable'
 
 const UNKNOWN: Record<MemoryUnknown, string> = {
   cgroup_v1: 'unknown: the host runs cgroup v1',
@@ -11,18 +12,20 @@ const UNKNOWN: Record<MemoryUnknown, string> = {
   jemalloc_unread: 'unknown: jemalloc did not answer',
 }
 
-function figure(bytes: number | null, why: MemoryUnknown | null) {
+type Value = { text: string; measured: boolean }
+
+function figure(bytes: number | null, why: MemoryUnknown | null): Value {
   if (bytes !== null) {
-    return bytesText(bytes)
+    return { text: bytesText(bytes), measured: true }
   }
-  return why === null ? 'unknown' : UNKNOWN[why]
+  return { text: why === null ? 'unknown' : UNKNOWN[why], measured: false }
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: Value }) {
   return (
     <tr>
       <th scope="row">{label}</th>
-      <td className={styles.figure}>{value}</td>
+      <td className={value.measured ? styles.figure : undefined}>{value.text}</td>
     </tr>
   )
 }
@@ -32,14 +35,17 @@ export function MemoryPanel({ memory }: { memory: MemoryFigures }) {
   return (
     <fieldset className={styles.panel}>
       <legend>Memory</legend>
-      <table className={styles.table}>
+      <WideTable>
         <tbody>
           <Row label="In use now" value={figure(memory.current_bytes, memory.current_unknown)} />
           <Row
             label="Peak since the container started"
             value={figure(memory.peak_bytes, memory.peak_unknown)}
           />
-          <Row label="Allocator" value={jemalloc ? 'jemalloc' : "the system's (glibc)"} />
+          <Row
+            label="Allocator"
+            value={{ text: jemalloc ? 'jemalloc' : "the system's (glibc)", measured: false }}
+          />
           {jemalloc && (
             <>
               <Row label="Allocated" value={figure(memory.allocated_bytes, memory.allocator_unknown)} />
@@ -47,7 +53,7 @@ export function MemoryPanel({ memory }: { memory: MemoryFigures }) {
             </>
           )}
         </tbody>
-      </table>
+      </WideTable>
     </fieldset>
   )
 }
