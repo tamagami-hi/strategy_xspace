@@ -67,6 +67,8 @@ Q-97 is answered by ANA-38, so both refusals that cite it go.
 
 ## T3: security ids for candle instruments
 
+**Replaced by E9** (SID-8, 2026-12-15): the global registry, and with it this task's candle ids, is retired; candle files are never opened to build the catalogue. Kept here as the record of what landed (`93dc745`, `e98b159`). Build nothing from it.
+
 **What:** registering a candle day appends ids for instruments only the candle files hold, under `docs/market_data/next/security-id-plan.md` §2's keys. One contract then has one id whatever its timeframe.
 
 The rules that bind it:
