@@ -21,19 +21,19 @@ const WHOLE_DAY: &str = "from=2026-09-01T00:00:00%2B05:30&to=2026-09-01T23:59:59
 const ONE_MINUTE: &str = "from=2026-09-01T09:15:00%2B05:30&to=2026-09-01T09:16:00%2B05:30";
 
 fn ids(count: usize) -> String {
-    vec!["1"; count].join(",")
+    vec!["IDX:NSE:NIFTY"; count].join("&key=")
 }
 
 fn maximal() -> String {
     format!(
-        "/api/feed/v1/seconds?security_id={}&fields=spot_price&{WHOLE_DAY}",
+        "/api/feed/v1/seconds?key={}&fields=spot_price&{WHOLE_DAY}",
         ids(50)
     )
 }
 
 fn small() -> String {
     format!(
-        "/api/feed/v1/seconds?security_id={}&fields=spot_price&{ONE_MINUTE}",
+        "/api/feed/v1/seconds?key={}&fields=spot_price&{ONE_MINUTE}",
         ids(1)
     )
 }
@@ -67,7 +67,7 @@ fn watched(served: FeedState, seen: Arc<Seen>, open: Arc<Semaphore>) -> Router {
     let page = get(move |RawQuery(query): RawQuery| {
         let (seen, open) = (Arc::clone(&seen), Arc::clone(&open));
         async move {
-            if query.unwrap_or_default().matches(',').count() < 40 {
+            if query.unwrap_or_default().matches("key=").count() < 40 {
                 return StatusCode::OK;
             }
             seen.enter();
@@ -211,8 +211,25 @@ fn candles_weigh_by_their_security_days_and_a_chain_or_a_listing_by_what_it_read
     assert!(weight(&of(1, "1m")) <= most);
     assert!(weight(&of(1, "1d")) <= most);
     assert!(weight("/chain?underlying=NIFTY") <= most);
-    assert!(weight("/snapshot?key=1&fields=ltp") <= most);
+    assert!(weight("/snapshot?key=IDX:NSE:NIFTY&fields=ltp") <= most);
     assert_eq!(weight("/days?source=stocks"), 0);
+}
+
+#[test]
+fn only_the_key_parameter_is_weighed() {
+    let weight = |path: &str| weight_of(&path.parse().unwrap());
+    let many = vec!["1"; 50].join(",");
+    let retired = weight(&format!(
+        "/seconds?security_id={many}&fields=ltp&{WHOLE_DAY}"
+    ));
+    let keyed = weight(&format!("/seconds?key={}&fields=ltp&{WHOLE_DAY}", ids(50)));
+    let comma = weight(&format!(
+        "/seconds?key={}&fields=ltp&{WHOLE_DAY}",
+        vec!["IDX:NSE:NIFTY"; 50].join(",")
+    ));
+    assert!(keyed > TARGETS.shared_most);
+    assert!(retired <= TARGETS.shared_most);
+    assert!(comma <= TARGETS.shared_most);
 }
 
 #[test]

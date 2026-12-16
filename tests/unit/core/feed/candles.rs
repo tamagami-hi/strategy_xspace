@@ -3,18 +3,13 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::archive::support::fixtures;
 use crate::exchange::Exchange;
-use crate::registry::log::read_log;
 use std::cell::Cell;
-use std::fs;
-use std::sync::Arc;
 use time::macros::{date, time};
 
 fn feed() -> Feed {
-    let log = fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
     Feed {
         archive: fixtures().join("archive"),
         store: None,
-        registry: Arc::new(read_log(&log).registry),
     }
 }
 
@@ -32,10 +27,15 @@ fn session() -> SessionRow {
     }
 }
 
-fn spot(feed: &Feed) -> Vec<(Instrument, Origin)> {
-    let instrument = Instrument::resolve(&feed.registry, "1").unwrap();
-    let origin = Origin::of(&instrument.key, None).unwrap();
-    vec![(instrument, origin)]
+fn nifty_spot() -> InstrumentKey {
+    crate::feed::address::parse_address("IDX:NSE:NIFTY").unwrap()
+}
+
+fn spot(feed: &Feed) -> Vec<(InstrumentKey, Origin)> {
+    let _ = feed;
+    let key = nifty_spot();
+    let origin = Origin::of(&key, None).unwrap();
+    vec![(key, origin)]
 }
 
 fn query(frame: &str, from_ms: u64, to_ms: u64) -> CandleQuery {
@@ -131,21 +131,19 @@ fn no_session_in_force_is_refused_and_nothing_is_guessed() {
 #[test]
 fn an_option_reads_its_ltp_and_volume_and_the_untrusted_day_is_refused() {
     let feed = feed();
-    let spot = Key::IndexSpot(
-        crate::registry::key::Index::classified(Underlying::from_name("NIFTY").unwrap()).unwrap(),
-    );
+    let spot = nifty_spot();
+    let vix = crate::feed::address::parse_address("IDX:NSE:INDIAVIX").unwrap();
     let origin = Origin::of(&spot, None).unwrap();
     assert_eq!(fields_of(&spot, origin), [Field::SpotPrice]);
-    assert_eq!(fields_of(&Key::IndiaVix, origin), [Field::Vix]);
+    assert_eq!(fields_of(&vix, origin), [Field::Vix]);
     let start = (date!(2026 - 08 - 27)
         .midnight()
         .assume_offset(IST)
         .unix_timestamp()
         * 1000) as u64;
-    let instrument = Instrument::resolve(&feed.registry, "1").unwrap();
     let asked = query("1m", start, start + DAY_MS - 1);
     assert_eq!(
-        feed.candles(&[(instrument, origin)], asked, &[session()])
+        feed.candles(&[(spot, origin)], asked, &[session()])
             .unwrap_err()
             .code(),
         "axis_untrusted"

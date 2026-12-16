@@ -1,32 +1,29 @@
 use super::FeedError;
 use crate::archive::layout::{MatrixKind, Underlying};
-use crate::registry::key::Key;
+use crate::exchange::INDIA_VIX;
+use crate::instrument::{InstrumentKey, Kind};
 use crate::registry::register::source_of;
-use crate::registry::table::Registry;
 
 const INDIA_VIX_CANONICAL: &str = "NIFTY";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Instrument {
-    pub key: Key,
-    pub security_id: Option<u32>,
+pub fn parse_address(text: &str) -> Result<InstrumentKey, FeedError> {
+    let key = InstrumentKey::parse(text)?;
+    key.check_kind()?;
+    Ok(key)
 }
 
-impl Instrument {
-    pub fn resolve(registry: &Registry, address: &str) -> Result<Self, FeedError> {
-        let unknown = || FeedError::UnknownSecurity(format!("{address} is not a security"));
-        if address.bytes().all(|byte| byte.is_ascii_digit()) {
-            let id: u32 = address.parse().map_err(|_| unknown())?;
-            let key = registry.key(id).ok_or_else(unknown)?;
-            return Ok(Self {
-                key: key.clone(),
-                security_id: Some(id),
-            });
-        }
-        let key = Key::parse(address).ok_or_else(unknown)?;
-        let security_id = registry.id(&key);
-        Ok(Self { key, security_id })
-    }
+pub fn is_india_vix(key: &InstrumentKey) -> bool {
+    key.kind() == Kind::Idx && key.name() == INDIA_VIX
+}
+
+pub fn chain_of(key: &InstrumentKey) -> Result<Underlying, FeedError> {
+    let name = if is_india_vix(key) {
+        INDIA_VIX_CANONICAL
+    } else {
+        key.name()
+    };
+    Underlying::from_name(name)
+        .ok_or_else(|| FeedError::UnknownSecurity(format!("{key} is held by no chain")))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,37 +61,33 @@ impl Origin {
         }
     }
 
-    pub fn of(key: &Key, asked: Option<Self>) -> Result<Self, FeedError> {
-        let canonical = match key {
-            Key::IndexSpot(index) | Key::IndexOption { index, .. } => Self::Chain(index.underlying),
-            Key::IndiaVix => Underlying::from_name(INDIA_VIX_CANONICAL)
-                .map(Self::Chain)
-                .ok_or_else(|| FeedError::Internal("India VIX has no chain".to_string()))?,
-            Key::IndexFuture { .. } => Self::Matrix(MatrixKind::IndexFno),
-            Key::Stock { .. } | Key::StockFuture { .. } => Self::Matrix(MatrixKind::Stocks),
-            Key::StockOption { .. } => {
+    pub fn of(key: &InstrumentKey, asked: Option<Self>) -> Result<Self, FeedError> {
+        let canonical = match key.kind() {
+            Kind::Idx | Kind::Opt => Self::Chain(chain_of(key)?),
+            Kind::Fut => Self::Matrix(MatrixKind::IndexFno),
+            Kind::Eq | Kind::Sfut => Self::Matrix(MatrixKind::Stocks),
+            Kind::Sopt => {
                 return Err(FeedError::NoData(format!(
-                    "{} is a stock option, which only the candle files hold",
-                    key.spelling()
+                    "{key} is a stock option, which only the candle files hold"
                 )));
             }
         };
         let Some(asked) = asked else {
             return Ok(canonical);
         };
+        let spot = key.kind() == Kind::Idx;
         let allowed = asked == canonical
-            || matches!(
-                (key, asked),
-                (Key::IndexSpot(_), Self::Matrix(MatrixKind::IndexFno))
-                    | (Key::IndiaVix, Self::Chain(_))
-            );
+            || match asked {
+                Self::Matrix(MatrixKind::IndexFno) => spot && !is_india_vix(key),
+                Self::Chain(_) => is_india_vix(key),
+                Self::Matrix(MatrixKind::Stocks) => false,
+            };
         if allowed {
             Ok(asked)
         } else {
             Err(FeedError::BadRequest(format!(
-                "{} does not hold {}",
-                asked.name(),
-                key.spelling()
+                "{} does not hold {key}",
+                asked.name()
             )))
         }
     }

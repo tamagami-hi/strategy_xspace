@@ -3,15 +3,12 @@ use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::PriceField;
 use crate::archive::support::fixtures;
 use crate::exchange::Exchange;
-use crate::registry::log::read_log;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::day_source::StoreAccess;
 use crate::store::layout::Orientation;
 use crate::store::transcode::tests::publish;
 use crate::tables::Segment;
-use std::fs;
-use std::sync::Arc;
 use time::macros::{date, time};
 
 const BIG: usize = 64 * 1024 * 1024;
@@ -21,11 +18,9 @@ fn nifty() -> Underlying {
 }
 
 fn feed(store: Option<StoreAccess>) -> Feed {
-    let log = fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
     Feed {
         archive: fixtures().join("archive"),
         store,
-        registry: Arc::new(read_log(&log).registry),
     }
 }
 

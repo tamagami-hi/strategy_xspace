@@ -71,13 +71,13 @@ async fn a_stocks_day_is_watched_from_its_row_of_the_stocks_file() {
     assert_eq!(series.body["from_ts"], first * MILLIS);
     assert_eq!(series.body["after"], json!(after));
     assert_eq!(series.body["value"], json!(prices));
-    let security = series.body["security_id"]
-        .as_u64()
-        .expect("the stock's own id");
+    let security = series.body["key"].as_str().expect("the stock's own key");
+    assert_eq!(security, format!("EQ:NSE:{STOCK}"));
+    let encoded = security.replace(':', "%3A").replace('&', "%26");
     let named = get(
         &app,
         &ann,
-        &format!("/api/v1/market/instruments/{security}"),
+        &format!("/api/v1/market/instruments?key={encoded}"),
     )
     .await;
     assert_eq!(named.status, 200, "{}", named.text);

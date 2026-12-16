@@ -11,6 +11,7 @@ pub mod cost_rows;
 pub mod feed_role;
 pub mod freeze_import;
 pub mod freeze_rows;
+pub mod holdings;
 pub mod holdouts;
 pub mod job_list;
 pub mod jobs;

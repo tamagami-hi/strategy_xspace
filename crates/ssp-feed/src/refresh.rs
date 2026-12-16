@@ -79,16 +79,19 @@ async fn reload(
     Ok(())
 }
 
-pub async fn keep_fresh(state: FeedState, config: FeedConfig) {
-    let pool = config.database_url.as_deref().and_then(|url| {
+pub fn pool_of(config: &FeedConfig) -> Option<PgPool> {
+    config.database_url.as_deref().and_then(|url| {
         PgPoolOptions::new()
             .max_connections(CONNECTIONS)
             .connect_lazy(url)
             .inspect_err(|error| tracing::warn!(%error, "the feed's database URL is refused"))
             .ok()
-    });
+    })
+}
+
+pub async fn keep_fresh(state: FeedState, config: FeedConfig) {
     loop {
-        if let Err(error) = reload(&state, &config, pool.as_ref()).await {
+        if let Err(error) = reload(&state, &config, state.pool.as_ref()).await {
             tracing::warn!(%error, "the feed's sources were not reloaded");
         }
         tokio::time::sleep(REFRESH).await;

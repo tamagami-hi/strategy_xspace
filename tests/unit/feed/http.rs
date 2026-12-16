@@ -3,7 +3,6 @@ use crate::limits::{LimitSettings, TARGETS};
 use axum::body::{Body, to_bytes};
 use axum::http::{self, StatusCode};
 use ssp_core::exchange::Exchange;
-use ssp_core::registry::log::read_log;
 use ssp_core::tables::Segment;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -15,15 +14,9 @@ fn fixtures() -> PathBuf {
 }
 
 pub(crate) fn state(gate: Gate, limits: LimitSettings) -> FeedState {
-    state_on(gate, limits, "registry.v1.matrix.log")
-}
-
-pub(crate) fn state_on(gate: Gate, limits: LimitSettings, golden: &str) -> FeedState {
-    let log = std::fs::read(fixtures().join("registry").join(golden)).unwrap();
     let feed = Feed {
         archive: fixtures().join("archive"),
         store: None,
-        registry: Arc::new(read_log(&log).registry),
     };
     FeedState {
         configured: true,
@@ -33,6 +26,7 @@ pub(crate) fn state_on(gate: Gate, limits: LimitSettings, golden: &str) -> FeedS
         tables: Arc::default(),
         listing: Arc::default(),
         streams: crate::stream_channel::Streams::new(crate::stream_channel::STREAM_TARGETS),
+        pool: None,
     }
 }
 

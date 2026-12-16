@@ -1,177 +1,331 @@
 use super::*;
 use crate::archive::support::fixtures;
-use crate::registry::log::read_log;
-use std::fs;
-use std::sync::Arc;
+use crate::calendar::days::index_days;
+use crate::feed::series::tests::{combined, feed, stored};
+use crate::scan::support::{records, scan_index};
+use crate::scan::{ScanKind, ScanState};
+use std::collections::BTreeSet;
+use std::path::Path;
 use time::macros::date;
 
-fn feed() -> Feed {
-    let log = fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
-    Feed {
-        archive: fixtures().join("archive"),
-        store: None,
-        registry: Arc::new(read_log(&log).registry),
-    }
+fn key(text: &str) -> InstrumentKey {
+    InstrumentKey::parse(text).unwrap()
 }
 
-fn query() -> InstrumentQuery {
+fn query(underlying: &str, date: Option<Date>) -> InstrumentQuery {
     InstrumentQuery {
-        limit: 100,
-        ..InstrumentQuery::default()
+        underlying: underlying.to_string(),
+        date,
+        expiry: None,
+        kind: None,
+        q: None,
+        limit: 100_000,
+        after: None,
     }
 }
 
+fn held_on(archive: &Path, date: Date, name: &str) -> Vec<Holding> {
+    let matrix = records(archive).into_iter().filter(|record| {
+        (record.date, record.kind, record.state)
+            == (date, ScanKind::ArchiveMatrix, ScanState::Accepted)
+    });
+    let holdings = matrix.flat_map(|record| record.holdings.unwrap_or_default());
+    holdings.filter(|held| held.key.name() == name).collect()
+}
+
+fn keys_of(page: &InstrumentPage) -> Vec<InstrumentKey> {
+    page.rows.iter().map(|row| row.key).collect()
+}
+
 #[test]
-fn free_text_matches_each_word_against_the_key() {
-    let feed = feed();
-    let asked = InstrumentQuery {
-        q: Some("nifty 24200 ce 2026-11-03".to_string()),
-        ..query()
+fn a_day_lists_its_own_contracts() {
+    let date = date!(2026 - 10 - 29);
+    let archive = combined("2026-10-29", &["", ".p2"]);
+    let cache = tempfile::tempdir().unwrap();
+    stored(archive.path(), cache.path(), date);
+    let (days, scans) = (
+        index_days(archive.path()).unwrap(),
+        scan_index(archive.path()),
+    );
+    let listed = Listed {
+        days: &days,
+        scans: &scans,
     };
-    let page = feed.instruments(&asked);
-    assert_eq!(page.rows.len(), 1);
-    let row = &page.rows[0];
-    assert_eq!(row.instrument.security_id, Some(72));
-    assert_eq!(
-        row.instrument.key.spelling(),
-        "OPT:NFO:NIFTY:2026-11-03:2420000:CE"
+    let plain = feed(archive.path().to_path_buf(), None);
+    let wrapped = feed(archive.path().to_path_buf(), Some(cache.path()));
+    assert!(
+        wrapped
+            .stored_source(Origin::Chain(Underlying::from_name("NIFTY").unwrap()), date)
+            .is_some()
     );
-    assert!(row.first_date.is_some() && row.first_date <= row.last_date);
+    let asked = query("NIFTY", Some(date));
+    let from_archive = plain.instruments(&asked, listed, &[]).unwrap();
+    let from_store = wrapped.instruments(&asked, listed, &[]).unwrap();
+    assert_eq!(keys_of(&from_store), keys_of(&from_archive));
+    let found = keys_of(&from_archive);
+    assert!(found.len() > 100, "{}", found.len());
+    assert!(found.contains(&key("IDX:NSE:NIFTY")));
+    assert!(found.iter().all(|key| key.name() == "NIFTY"));
+    assert!(found.iter().any(|key| key.kind() == Kind::Opt));
+    let held = held_on(archive.path(), date, "NIFTY");
+    assert!(held.iter().any(|held| held.key.kind() == Kind::Fut));
+    let whole = plain.instruments(&asked, listed, &held).unwrap();
+    for holding in &held {
+        let row = whole
+            .rows
+            .iter()
+            .find(|row| row.key == holding.key)
+            .unwrap();
+        assert_eq!(row.broker_token, holding.kite_token);
+    }
+    let vix = plain
+        .instruments(&query("INDIAVIX", Some(date)), listed, &[])
+        .unwrap();
+    assert_eq!(keys_of(&vix), [key("IDX:NSE:INDIAVIX")]);
 }
 
 #[test]
-fn a_number_past_any_strike_matches_nothing() {
-    let feed = feed();
-    let asked = InstrumentQuery {
-        q: Some(i64::MAX.to_string()),
-        ..query()
+fn the_listing_runs_in_key_order() {
+    let wide = key("OPT:NFO:NIFTY:2026-11-03:2420000:CE");
+    let narrow = key("OPT:NFO:NIFTY:2026-11-03:990000:CE");
+    let held = [wide, narrow].map(|key| Holding {
+        key,
+        kite_token: None,
+        lot: None,
+    });
+    let (days, scans) = (Vec::new(), ScanIndex::default());
+    let listed = Listed {
+        days: &days,
+        scans: &scans,
     };
-    assert!(feed.instruments(&asked).rows.is_empty());
+    let plain = feed(fixtures().join("archive"), None);
+    let page = plain
+        .instruments(&query("NIFTY", Some(date!(2020 - 01 - 01))), listed, &held)
+        .unwrap();
+    assert_eq!(keys_of(&page), [narrow, wide]);
 }
 
 #[test]
-fn each_filter_narrows_the_list_to_what_it_names() {
-    let feed = feed();
-    let of = |asked: InstrumentQuery| feed.instruments(&asked).rows;
-    let indices = of(InstrumentQuery {
-        kind: Some(KindFilter::Index),
-        ..query()
-    });
-    assert!(!indices.is_empty());
-    assert!(indices.iter().all(|row| matches!(
-        row.instrument.key.kind(),
-        SecurityKind::IndexSpot | SecurityKind::IndiaVix
-    )));
-    let named = of(InstrumentQuery {
-        underlying: Some("BANKNIFTY".to_string()),
-        ..query()
-    });
-    assert!(
-        named
-            .iter()
-            .all(|row| row.instrument.key.symbol() == "BANKNIFTY")
+fn the_cursor_resumes_after_its_key() {
+    let date = date!(2026 - 10 - 29);
+    let archive = combined("2026-10-29", &["", ".p2"]);
+    let (days, scans) = (
+        index_days(archive.path()).unwrap(),
+        scan_index(archive.path()),
     );
-    let expiring = of(InstrumentQuery {
-        expiry: Some(date!(2026 - 11 - 03)),
-        ..query()
-    });
-    assert!(
-        expiring
-            .iter()
-            .all(|row| { row.instrument.key.expiry() == Some(date!(2026 - 11 - 03)) })
-    );
-    let alive = of(InstrumentQuery {
-        date: Some(date!(2020 - 01 - 01)),
-        ..query()
-    });
-    assert!(alive.is_empty());
-}
-
-#[test]
-fn the_cursor_returns_every_row_exactly_once() {
-    let feed = feed();
-    let whole = feed
-        .instruments(&InstrumentQuery {
-            limit: usize::MAX,
-            kind: Some(KindFilter::Option),
-            ..InstrumentQuery::default()
-        })
-        .rows;
-    assert!(whole.len() > 10);
+    let listed = Listed {
+        days: &days,
+        scans: &scans,
+    };
+    let plain = feed(archive.path().to_path_buf(), None);
+    let held = held_on(archive.path(), date, "NIFTY");
+    let whole = plain
+        .instruments(&query("NIFTY", Some(date)), listed, &held)
+        .unwrap();
+    assert_eq!(whole.next_after, None);
     let (mut seen, mut after) = (Vec::new(), None);
     loop {
-        let page = feed.instruments(&InstrumentQuery {
-            limit: 7,
-            kind: Some(KindFilter::Option),
+        let asked = InstrumentQuery {
+            limit: 37,
             after,
-            ..InstrumentQuery::default()
-        });
+            ..query("NIFTY", Some(date))
+        };
+        let page = plain.instruments(&asked, listed, &held).unwrap();
+        if let (Some(cursor), Some(first)) = (after, page.rows.first()) {
+            assert!(first.key > cursor);
+        }
         seen.extend(page.rows);
         after = page.next_after;
         if after.is_none() {
             break;
         }
+        assert_eq!(after, seen.last().map(|row| row.key));
     }
-    assert_eq!(seen, whole);
+    assert_eq!(seen, whole.rows);
 }
 
 #[test]
-fn one_instrument_answers_by_id_or_key_with_its_token_and_a_new_key_has_none() {
-    let feed = feed();
-    let stock = feed
-        .instruments(&InstrumentQuery {
-            kind: Some(KindFilter::Equity),
-            ..query()
-        })
-        .rows
-        .remove(0);
-    let id = stock.instrument.security_id.unwrap().to_string();
-    let (row, token) = feed.instrument(&id).unwrap();
-    assert_eq!(row, stock);
-    assert!(token.is_some());
-    let (row, token) = feed
-        .instrument("OPT:NFO:NIFTY:2031-01-01:2420000:CE")
-        .unwrap();
-    assert_eq!(row.instrument.security_id, None);
-    assert_eq!(row.first_date, None);
-    assert_eq!(token, None);
-    assert_eq!(
-        feed.instrument("nothing").unwrap_err().code(),
-        "unknown_security"
-    );
-    assert_eq!(KindFilter::parse("XX").unwrap_err().code(), "bad_request");
-}
-
-#[test]
-fn a_candle_only_instrument_is_listed_without_seconds_and_candle_days_are_not_archived_days() {
-    let log = fs::read(fixtures().join("registry/registry.v1.candles.log")).unwrap();
-    let feed = Feed {
-        registry: Arc::new(read_log(&log).registry),
-        ..feed()
+fn an_expiry_lists_each_of_its_days() {
+    let archive = fixtures().join("archive");
+    let (days, scans) = (index_days(&archive).unwrap(), scan_index(&archive));
+    let listed = Listed {
+        days: &days,
+        scans: &scans,
     };
+    let plain = feed(archive.clone(), None);
+    let nifty = |day: &&IndexDay| day.files.underlying.name() == "NIFTY";
+    let expiries: BTreeSet<Date> = days
+        .iter()
+        .filter(nifty)
+        .filter_map(IndexDay::expiry_date)
+        .collect();
+    let mut compared = 0;
+    for expiry in expiries {
+        let dates = listed.chain_days("NIFTY", Some(expiry));
+        let mut united = BTreeSet::new();
+        for date in &dates {
+            let asked = InstrumentQuery {
+                expiry: Some(expiry),
+                ..query("NIFTY", Some(*date))
+            };
+            united.extend(keys_of(&plain.instruments(&asked, listed, &[]).unwrap()));
+        }
+        let asked = InstrumentQuery {
+            expiry: Some(expiry),
+            ..query("NIFTY", None)
+        };
+        let listed_keys = keys_of(&plain.instruments(&asked, listed, &[]).unwrap());
+        assert_eq!(
+            listed_keys,
+            united.into_iter().collect::<Vec<_>>(),
+            "{expiry}"
+        );
+        assert!(listed_keys.iter().all(|key| key.expiry() == Some(expiry)));
+        compared += usize::from(dates.len() > 1 && !listed_keys.is_empty());
+    }
+    assert!(compared > 0);
+}
+
+#[test]
+fn a_listing_needs_an_underlying_and_a_date_or_an_expiry() {
+    let day = Some(date!(2026 - 10 - 29));
+    assert_eq!(missing(None, None, None), [UNDERLYING_NEEDED, DAY_NEEDED]);
+    assert_eq!(missing(Some(""), day, None), [UNDERLYING_NEEDED]);
+    assert_eq!(missing(Some("NIFTY"), None, None), [DAY_NEEDED]);
+    assert!(missing(Some("NIFTY"), None, day).is_empty());
+    assert!(missing(Some("NIFTY"), day, day).is_empty());
+}
+
+#[test]
+fn a_kind_matches_its_own_kind_only() {
+    let date = date!(2026 - 10 - 29);
+    let archive = combined("2026-10-29", &["", ".p2"]);
+    let (days, scans) = (
+        index_days(archive.path()).unwrap(),
+        scan_index(archive.path()),
+    );
+    let listed = Listed {
+        days: &days,
+        scans: &scans,
+    };
+    let plain = feed(archive.path().to_path_buf(), None);
+    let of = |name: &str, kind: Kind| {
+        let asked = InstrumentQuery {
+            kind: Some(kind),
+            ..query(name, Some(date))
+        };
+        keys_of(
+            &plain
+                .instruments(&asked, listed, &held_on(archive.path(), date, name))
+                .unwrap(),
+        )
+    };
+    let stock_futures = of("M&M", Kind::Sfut);
+    assert!(!stock_futures.is_empty());
+    assert!(stock_futures.iter().all(|key| key.kind() == Kind::Sfut));
+    assert!(of("M&M", Kind::Fut).is_empty());
+    let index_futures = of("NIFTY", Kind::Fut);
+    assert!(!index_futures.is_empty());
+    assert!(index_futures.iter().all(|key| key.kind() == Kind::Fut));
+    assert!(of("NIFTY", Kind::Sfut).is_empty());
+    assert_eq!(of("M&M", Kind::Eq), [key("EQ:NSE:M&M")]);
+    assert_eq!(kind_named("XX").unwrap_err().code(), "bad_request");
+    assert_eq!(kind_named("SOPT"), Ok(Kind::Sopt));
+}
+
+#[test]
+fn free_text_matches_each_word_against_the_key() {
+    let date = date!(2026 - 10 - 29);
+    let archive = combined("2026-10-29", &["", ".p2"]);
+    let (days, scans) = (
+        index_days(archive.path()).unwrap(),
+        scan_index(archive.path()),
+    );
+    let listed = Listed {
+        days: &days,
+        scans: &scans,
+    };
+    let plain = feed(archive.path().to_path_buf(), None);
+    let worded = |q: &str| {
+        let asked = InstrumentQuery {
+            q: Some(q.to_string()),
+            ..query("NIFTY", Some(date))
+        };
+        keys_of(&plain.instruments(&asked, listed, &[]).unwrap())
+    };
+    let ce = worded("nifty 24200 ce 2026-11-03");
+    assert_eq!(ce, [key("OPT:NFO:NIFTY:2026-11-03:2420000:CE")]);
+    assert!(worded(&i64::MAX.to_string()).is_empty());
+}
+
+#[test]
+fn a_row_is_dated_by_its_accepted_chain_days_and_its_matrix_span() {
+    let archive = fixtures().join("archive");
+    let (days, scans) = (index_days(&archive).unwrap(), scan_index(&archive));
+    let listed = Listed {
+        days: &days,
+        scans: &scans,
+    };
+    let row = |text: &str| InstrumentRow {
+        key: key(text),
+        first_date: None,
+        last_date: None,
+        broker_token: None,
+    };
+    let nifty_days = listed.chain_days("NIFTY", None);
+    assert!(nifty_days.len() > 1);
+    let first = *nifty_days.iter().min().unwrap();
+    let last = *nifty_days.iter().max().unwrap();
+    let future = key("FUT:NFO:NIFTY:2026-11-24");
+    let spans = Spans::from([(future, (date!(2026 - 10 - 29), date!(2026 - 11 - 20)))]);
+    let mut rows = [
+        row("IDX:NSE:NIFTY"),
+        row("IDX:NSE:INDIAVIX"),
+        row("FUT:NFO:NIFTY:2026-11-24"),
+        row("EQ:NSE:ABB"),
+    ];
+    listed.dated(&mut rows, &spans);
+    assert_eq!(
+        (rows[0].first_date, rows[0].last_date),
+        (Some(first), Some(last))
+    );
+    assert_eq!(
+        (rows[1].first_date, rows[1].last_date),
+        (Some(first), Some(last))
+    );
+    assert_eq!(rows[2].first_date, Some(date!(2026 - 10 - 29)));
+    assert_eq!(rows[2].last_date, Some(date!(2026 - 11 - 20)));
+    assert_eq!((rows[3].first_date, rows[3].last_date), (None, None));
+    let unread = ScanIndex::default();
+    let blind = Listed {
+        days: &days,
+        scans: &unread,
+    };
+    let mut spot = [row("IDX:NSE:NIFTY")];
+    blind.dated(&mut spot, &Spans::new());
+    assert_eq!(spot[0].first_date, None);
+}
+
+#[test]
+fn a_chain_held_key_is_found_and_an_absent_strike_is_not() {
+    let archive = fixtures().join("archive");
+    let (days, scans) = (index_days(&archive).unwrap(), scan_index(&archive));
+    let listed = Listed {
+        days: &days,
+        scans: &scans,
+    };
+    let plain = feed(archive.clone(), None);
+    let date = date!(2026 - 10 - 29);
     let asked = InstrumentQuery {
-        q: Some("TCS".to_string()),
-        ..query()
+        kind: Some(Kind::Opt),
+        ..query("NIFTY", Some(date))
     };
-    let page = feed.instruments(&asked);
-    assert_eq!(page.rows.len(), 1);
-    let row = &page.rows[0];
-    assert_eq!(row.instrument.security_id, Some(282));
+    let option = plain.instruments(&asked, listed, &[]).unwrap().rows[0].key;
+    assert_eq!(plain.holds(&option, listed), Ok(true));
+    assert_eq!(plain.holds(&key("IDX:NSE:NIFTY"), listed), Ok(true));
     assert_eq!(
-        (row.first_date, row.last_date, row.has_seconds),
-        (None, None, false)
+        plain.holds(&key("OPT:NFO:NIFTY:2026-11-03:100:CE"), listed),
+        Ok(false)
     );
-    let (found, _) = feed.instrument("EQ:NSE:TCS").unwrap();
-    assert_eq!(found, *row);
-    let (nifty, _) = feed.instrument("IDX:NSE:NIFTY").unwrap();
-    assert!(nifty.has_seconds);
-    assert_eq!(nifty.first_date, Some(date!(2026 - 08 - 27)));
-    let (unregistered, _) = feed.instrument("FUT:NFO:NIFTY:2031-01-30").unwrap();
-    assert_eq!(unregistered.instrument.security_id, None);
-    assert!(unregistered.has_seconds);
-    let on_a_candle_day = InstrumentQuery {
-        date: Some(date!(2018 - 03 - 01)),
-        ..query()
-    };
-    assert!(feed.instruments(&on_a_candle_day).rows.is_empty());
+    assert_eq!(plain.holds(&key("EQ:NSE:ABB"), listed), Ok(false));
 }

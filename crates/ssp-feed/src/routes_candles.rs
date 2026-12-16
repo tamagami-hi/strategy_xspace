@@ -1,25 +1,24 @@
-use crate::envelope::{Meta, Params, RequestId};
+use crate::envelope::{Keys, Meta, Params, RequestId};
 use crate::format::{Cell, ColumnKind, Format, Table, TableRow};
 use crate::held::Reading;
 use crate::http::{FeedState, blocking};
-use crate::routes::{addresses, page, resolved, respond, untrusted_allowed};
+use crate::routes::{page, resolved, respond, untrusted_allowed};
 use axum::Extension;
 use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::response::Response;
 use serde::Deserialize;
 use ssp_core::feed::FeedError;
-use ssp_core::feed::address::{Instrument, Origin};
+use ssp_core::feed::address::Origin;
 use ssp_core::feed::candles::{Candle, CandleFrame, CandleQuery};
 use ssp_core::feed::time::parse_instant;
+use ssp_core::instrument::InstrumentKey;
 
 const CANDLE_SECURITIES: usize = 20;
 const CANDLE_HELD_BYTES: usize = 160;
 
 #[derive(Debug, Deserialize)]
 pub struct CandlesParams {
-    security_id: Option<String>,
-    key: Option<String>,
     timeframe: String,
     from: String,
     to: String,
@@ -30,7 +29,7 @@ pub struct CandlesParams {
     cursor: Option<String>,
 }
 
-fn candle_table(candles: &[Candle], instruments: &[(Instrument, Origin)]) -> Table {
+fn candle_table(candles: &[Candle], instruments: &[(InstrumentKey, Origin)]) -> Table {
     let columns = [
         ("ts_close", ColumnKind::Unsigned),
         ("open_paise", ColumnKind::Signed),
@@ -46,12 +45,11 @@ fn candle_table(candles: &[Candle], instruments: &[(Instrument, Origin)]) -> Tab
     let rows = candles
         .iter()
         .map(|candle| {
-            let (instrument, _) = &instruments[candle.instrument];
+            let (key, _) = &instruments[candle.instrument];
             let bar = candle.bar;
             TableRow {
                 ts_ms: bar.start * 1000,
-                security_id: instrument.security_id,
-                key: instrument.key.spelling(),
+                key: key.to_string(),
                 cells: vec![
                     Cell::Unsigned(bar.end * 1000),
                     Cell::Signed(bar.open),
@@ -77,6 +75,7 @@ pub async fn candles(
     Extension(id): Extension<RequestId>,
     Extension(reading): Extension<Reading>,
     headers: HeaderMap,
+    Keys(given): Keys,
     Params(query): Params<CandlesParams>,
 ) -> Response {
     let answered = async {
@@ -92,8 +91,7 @@ pub async fn candles(
             }
         }
         let format = Format::of(query.format.as_deref(), &headers)?;
-        let given = addresses(query.security_id.as_deref(), query.key.as_deref());
-        let instruments = resolved(&state, &given, query.origin.as_deref(), CANDLE_SECURITIES)?;
+        let instruments = resolved(&given, query.origin.as_deref(), CANDLE_SECURITIES)?;
         let asked = CandleQuery {
             frame: CandleFrame::parse(&query.timeframe)?,
             from_ms: parse_instant(&query.from)?,

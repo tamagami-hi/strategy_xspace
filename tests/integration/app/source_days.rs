@@ -54,3 +54,83 @@ async fn a_market_scan_job_row_is_accepted() {
     assert_eq!(code_of(&pool, job).await, None);
     database.drop(Some(pool)).await;
 }
+
+fn holding(key: &str, kite_token: Option<u64>) -> ssp_core::scan::Holding {
+    ssp_core::scan::Holding {
+        key: ssp_core::instrument::InstrumentKey::parse(key).unwrap(),
+        kite_token,
+        lot: Some(500),
+    }
+}
+
+async fn seed_stocks(pool: &PgPool, records: &[(time::Date, Vec<ssp_core::scan::Holding>)]) {
+    use ssp_core::scan::{ScanKind, ScanRecord, ScanState};
+    for (date, holdings) in records {
+        let (kind, state) = (ScanKind::ArchiveMatrix, ScanState::Accepted);
+        let record = ScanRecord {
+            holdings: Some(holdings.clone()),
+            ..ScanRecord::unread(*date, "STOCKS".to_string(), kind, state)
+        };
+        ssp_app::db::source_days::put(pool, &record, time::OffsetDateTime::UNIX_EPOCH)
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn spans_give_each_held_key_its_first_and_last_day_and_holding_the_asked_or_latest_record() {
+    use ssp_app::db::holdings::{held_on, holding as held, spans};
+    use time::macros::date;
+    let (database, pool) = TestDatabase::migrated().await;
+    let (stock, future) = ("EQ:NSE:RELIANCE", "SFUT:NFO:RELIANCE:2026-11-27");
+    seed_stocks(
+        &pool,
+        &[
+            (date!(2026 - 10 - 28), vec![holding(stock, Some(1))]),
+            (
+                date!(2026 - 10 - 29),
+                vec![holding(stock, Some(2)), holding(future, Some(9))],
+            ),
+            (date!(2026 - 10 - 30), vec![holding(stock, Some(3))]),
+        ],
+    )
+    .await;
+    let parse = |text| ssp_core::instrument::InstrumentKey::parse(text).unwrap();
+    let absent = parse("EQ:NSE:TCS");
+    let found = spans(&pool, &[parse(stock), parse(future), absent])
+        .await
+        .unwrap();
+    assert_eq!(found.len(), 2);
+    assert_eq!(
+        found[&parse(stock)],
+        (date!(2026 - 10 - 28), date!(2026 - 10 - 30))
+    );
+    assert_eq!(
+        found[&parse(future)],
+        (date!(2026 - 10 - 29), date!(2026 - 10 - 29))
+    );
+    let on = held(&pool, &parse(stock), Some(date!(2026 - 10 - 29)))
+        .await
+        .unwrap();
+    assert_eq!(
+        on.map(|(day, one)| (day, one.kite_token)),
+        Some((date!(2026 - 10 - 29), Some(2)))
+    );
+    let latest = held(&pool, &parse(stock), None).await.unwrap();
+    assert_eq!(
+        latest.map(|(day, one)| (day, one.kite_token)),
+        Some((date!(2026 - 10 - 30), Some(3)))
+    );
+    assert_eq!(held(&pool, &absent, None).await.unwrap(), None);
+    let named = held_on(&pool, date!(2026 - 10 - 29), "RELIANCE")
+        .await
+        .unwrap();
+    assert_eq!(named.len(), 2);
+    assert!(
+        held_on(&pool, date!(2026 - 10 - 29), "RELIANC")
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    database.drop(Some(pool)).await;
+}

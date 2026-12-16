@@ -83,6 +83,13 @@ impl MatrixDays {
         }
     }
 
+    pub fn latest_future(&self, name: &str, expiry: Date) -> Option<Date> {
+        let index = Underlying::from_name(name).and_then(|index| self.index_futures.get(&index));
+        let pairs = index.into_iter().chain(self.stock_futures.get(name));
+        let held = pairs.flatten().filter(|(_, held)| *held == Some(expiry));
+        held.map(|(date, _)| *date).max()
+    }
+
     pub fn names(&self) -> BTreeSet<String> {
         let indices = self.index_spots.keys().chain(self.index_futures.keys());
         let stocks = self.equities.keys().chain(self.stock_futures.keys());

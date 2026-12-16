@@ -34,8 +34,8 @@ fn two_origins(feed: &Feed, option: &str) -> Vec<Asked> {
     let index_fno = Some(Origin::Matrix(MatrixKind::IndexFno));
     vec![
         asked(feed, option, None, &["ltp", "oi"]),
-        asked(feed, "1", index_fno, &["ltp", "depth"]),
-        asked(feed, "1", None, &["spot_price"]),
+        asked(feed, "IDX:NSE:NIFTY", index_fno, &["ltp", "depth"]),
+        asked(feed, "IDX:NSE:NIFTY", None, &["spot_price"]),
     ]
 }
 
@@ -70,7 +70,7 @@ fn assert_each_row_comes_once(feed: &Feed, query: &[Asked]) {
 fn what_an_asked_row_is_said_to_hold_is_what_its_row_holds() {
     let feed = feed(combined("2026-10-29", &[""]).path().to_path_buf(), None);
     let index_fno = Some(Origin::Matrix(MatrixKind::IndexFno));
-    let one = asked(&feed, "1", index_fno, &["ltp", "depth"]);
+    let one = asked(&feed, "IDX:NSE:NIFTY", index_fno, &["ltp", "depth"]);
     let row = Row {
         timestamp_ms: 0,
         instrument: 0,
@@ -149,7 +149,7 @@ fn delivered(feed: &Feed, query: &[Asked], most: usize) -> usize {
 fn a_reader_stops_walking_the_day_when_its_page_is_full() {
     let fixture = fixture();
     for feed in [&fixture.plain, &fixture.wrapped] {
-        let query = [asked(feed, "1", None, &["spot_price"])];
+        let query = [asked(feed, "IDX:NSE:NIFTY", None, &["spot_price"])];
         assert!(feed.read(&query, whole_day(DAY)).unwrap().rows.len() > 2);
         assert_eq!(delivered(feed, &query, 2), 2);
     }

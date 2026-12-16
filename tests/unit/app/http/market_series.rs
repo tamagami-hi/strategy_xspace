@@ -33,7 +33,9 @@ fn a_side_names_why_its_greeks_are_unknown_and_only_then() {
         quantities: Vec::new(),
         greeks,
     };
-    let unknown = side_view(&cell(Some(Err(Unknown::UnderIntrinsic))), Some(7));
+    let key = InstrumentKey::parse("OPT:NFO:NIFTY:2026-11-03:2420000:CE").expect("a key");
+    let unknown = side_view(&cell(Some(Err(Unknown::UnderIntrinsic))), Some(&key));
+    assert_eq!(unknown["key"], "OPT:NFO:NIFTY:2026-11-03:2420000:CE");
     assert_eq!(unknown["greeks_unknown"], "under_intrinsic");
     assert_eq!(unknown["delta"], Value::Null);
     assert_eq!(unknown["iv"], Value::Null);
@@ -45,9 +47,10 @@ fn a_side_names_why_its_greeks_are_unknown_and_only_then() {
         vega: 0.0,
         rho: 0.0,
     };
-    let known = side_view(&cell(Some(Ok(greeks))), Some(7));
+    let known = side_view(&cell(Some(Ok(greeks))), Some(&key));
     assert_eq!(known["delta"], 0.5);
     assert_eq!(known["greeks_unknown"], Value::Null);
     let unasked = side_view(&cell(None), None);
     assert_eq!(unasked["greeks_unknown"], Value::Null);
+    assert_eq!(unasked["key"], Value::Null);
 }

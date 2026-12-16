@@ -3,7 +3,7 @@ use crate::gate::Gate;
 use crate::http::tests::{fetch, open, state, with_session};
 use crate::http::{FeedState, router};
 use crate::limits::{LimitSettings, TARGETS};
-use arrow::array::{Array, Int64Array, StringArray, UInt32Array, UInt64Array};
+use arrow::array::{Array, Int64Array, StringArray, UInt64Array};
 use arrow::ipc::reader::StreamReader;
 use arrow::record_batch::RecordBatch;
 use axum::body::{Body, to_bytes};
@@ -13,8 +13,8 @@ use std::io::Cursor;
 use std::time::Duration;
 use tower::ServiceExt;
 
-const BLANKS: &str = "/api/feed/v1/seconds?security_id=1&fields=spot_price&from=2026-09-01&to=2026-09-01T23:59:59%2B05:30&allow_untrusted=1";
-const CANDLES: &str = "/api/feed/v1/candles?security_id=1&timeframe=1m&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T15:30:00%2B05:30&source=derived";
+const BLANKS: &str = "/api/feed/v1/seconds?key=IDX:NSE:NIFTY&fields=spot_price&from=2026-09-01&to=2026-09-01T23:59:59%2B05:30&allow_untrusted=1";
+const CANDLES: &str = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1m&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T15:30:00%2B05:30&source=derived";
 
 async fn bytes_of(state: FeedState, path: &str, accept: Option<&str>) -> (String, Vec<u8>) {
     let mut request = Request::get(path);
@@ -52,9 +52,8 @@ fn unsigned(batch: &RecordBatch, name: &str, row: usize) -> Option<u64> {
 }
 
 fn assert_identity(batch: &RecordBatch, row: usize, json: &Value) {
-    let ids = batch.column_by_name("security_id").unwrap();
-    let ids = ids.as_any().downcast_ref::<UInt32Array>().unwrap();
-    assert_eq!(json!(ids.value(row)), json["security_id"]);
+    assert!(batch.column_by_name("security_id").is_none());
+    assert!(json.get("security_id").is_none());
     let keys = batch.column_by_name("key").unwrap();
     let keys = keys.as_any().downcast_ref::<StringArray>().unwrap();
     assert_eq!(json!(keys.value(row)), json["key"]);
@@ -62,7 +61,7 @@ fn assert_identity(batch: &RecordBatch, row: usize, json: &Value) {
 
 #[tokio::test]
 async fn a_candle_page_ends_at_the_pages_bytes_and_its_cursor_goes_on() {
-    let days = "/api/feed/v1/candles?security_id=1&timeframe=1d&from=2026-08-27T09:15:00%2B05:30&to=2026-10-30T15:30:00%2B05:30&source=derived&allow_untrusted=1";
+    let days = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1d&from=2026-08-27T09:15:00%2B05:30&to=2026-10-30T15:30:00%2B05:30&source=derived&allow_untrusted=1";
     let (_, whole) = fetch(with_session(open()), days).await;
     let expected = whole["data"].as_array().unwrap();
     assert!(expected.len() > 1);
@@ -111,7 +110,7 @@ async fn seconds_carry_the_same_values_in_json_arrow_and_csv_absent_as_absent() 
         let cells: Vec<&str> = line.split(',').collect();
         assert_eq!(cells[0], row["ts"].to_string());
         let written = spot.map_or(String::new(), |spot| spot.to_string());
-        assert_eq!(cells[4], written);
+        assert_eq!(cells[3], written);
     }
 }
 

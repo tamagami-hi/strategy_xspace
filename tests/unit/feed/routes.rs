@@ -2,7 +2,7 @@ use super::*;
 use crate::format::{ARROW_TYPE, NEXT_CURSOR};
 use crate::gate::Gate;
 use crate::http::router;
-use crate::http::tests::{fetch, open, state, state_on, with_session};
+use crate::http::tests::{fetch, open, state, with_session};
 use crate::limits::{LimitSettings, TARGETS};
 use axum::body::{Body, to_bytes};
 use axum::http::{self, StatusCode, header};
@@ -19,13 +19,13 @@ fn v1(path: &str) -> String {
 #[tokio::test]
 async fn seconds_answer_rows_gaps_and_the_source_up_to_to() {
     let path = v1(&format!(
-        "seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}"
+        "seconds?key=IDX:NSE:NIFTY&fields=spot_price&from={OPEN}&to={LATE}"
     ));
     let (status, body) = fetch(open(), &path).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let rows = body["data"]["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0]["security_id"], 1);
+    assert!(rows[0].get("security_id").is_none());
     assert_eq!(rows[0]["key"], "IDX:NSE:NIFTY");
     assert!(rows[0]["spot_price"].as_i64().unwrap() > 0);
     assert_eq!(body["meta"]["source"], "archive");
@@ -38,12 +38,12 @@ async fn seconds_answer_rows_gaps_and_the_source_up_to_to() {
 async fn each_seconds_refusal_is_the_plans() {
     for (path, status, code) in [
         (
-            format!("seconds?security_id=1&from={OPEN}&to={LATE}"),
+            format!("seconds?key=IDX:NSE:NIFTY&from={OPEN}&to={LATE}"),
             StatusCode::BAD_REQUEST,
             "bad_request",
         ),
         (
-            format!("seconds?security_id=1&fields=ltp&from={OPEN}&to={LATE}"),
+            format!("seconds?key=IDX:NSE:NIFTY&fields=ltp&from={OPEN}&to={LATE}"),
             StatusCode::BAD_REQUEST,
             "unknown_field",
         ),
@@ -53,25 +53,25 @@ async fn each_seconds_refusal_is_the_plans() {
             "bad_request",
         ),
         (
-            format!("seconds?security_id=999999&fields=ltp&from={OPEN}&to={LATE}"),
-            StatusCode::NOT_FOUND,
-            "unknown_security",
+            format!("seconds?key=999999&fields=ltp&from={OPEN}&to={LATE}"),
+            StatusCode::BAD_REQUEST,
+            "key_malformed",
         ),
         (
             format!(
-                "seconds?security_id={}&fields=ltp&from={OPEN}&to={LATE}",
-                vec!["1"; 51].join(",")
+                "seconds?key={}&fields=ltp&from={OPEN}&to={LATE}",
+                vec!["IDX:NSE:NIFTY"; 51].join("&key=")
             ),
             StatusCode::PAYLOAD_TOO_LARGE,
             "span_too_large",
         ),
         (
-            "seconds?security_id=1&fields=spot_price&from=2026-10-29&to=2026-10-31".to_string(),
+            "seconds?key=IDX:NSE:NIFTY&fields=spot_price&from=2026-10-29&to=2026-10-31".to_string(),
             StatusCode::PAYLOAD_TOO_LARGE,
             "span_too_large",
         ),
         (
-            "seconds?security_id=1&fields=spot_price&from=2026-08-27&to=2026-08-27T23:00:00%2B05:30"
+            "seconds?key=IDX:NSE:NIFTY&fields=spot_price&from=2026-08-27&to=2026-08-27T23:00:00%2B05:30"
                 .to_string(),
             StatusCode::CONFLICT,
             "axis_untrusted",
@@ -104,15 +104,15 @@ async fn raw(
 #[tokio::test]
 async fn a_refused_parameter_answers_in_the_envelope_on_every_route() {
     for path in [
-        "seconds?security_id=1&fields=spot_price",
-        "snapshot?security_id=1&fields=spot_price",
-        "candles?security_id=1&source=derived",
+        "seconds?key=IDX:NSE:NIFTY&fields=spot_price",
+        "snapshot?key=IDX:NSE:NIFTY&fields=spot_price",
+        "candles?key=IDX:NSE:NIFTY&source=derived",
         "chain?ts=2026-10-29T09:15:00%2B05:30",
         "days?source=stocks",
-        "stream?security_id=1&fields=spot_price",
+        "stream?key=IDX:NSE:NIFTY&fields=spot_price",
         "instruments?limit=many",
         "underlyings?from=2026-10-29&from=2026-10-30",
-        "instruments/%FF",
+        "instruments?underlying=NIFTY",
     ] {
         let (status, body) = fetch(open(), &v1(path)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
@@ -125,9 +125,9 @@ async fn a_refused_parameter_answers_in_the_envelope_on_every_route() {
 #[tokio::test]
 async fn a_field_named_twice_is_refused_wherever_fields_are_asked_for() {
     for path in [
-        format!("seconds?security_id=1&fields=spot_price,spot_price&from={OPEN}&to={LATE}"),
-        format!("snapshot?security_id=1&fields=spot_price,spot_price&ts={LATE}"),
-        format!("stream?security_id=1&fields=spot_price,spot_price&from={OPEN}&to={LATE}"),
+        format!("seconds?key=IDX:NSE:NIFTY&fields=spot_price,spot_price&from={OPEN}&to={LATE}"),
+        format!("snapshot?key=IDX:NSE:NIFTY&fields=spot_price,spot_price&ts={LATE}"),
+        format!("stream?key=IDX:NSE:NIFTY&fields=spot_price,spot_price&from={OPEN}&to={LATE}"),
     ] {
         let (status, body) = fetch(open(), &v1(&path)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
@@ -137,7 +137,7 @@ async fn a_field_named_twice_is_refused_wherever_fields_are_asked_for() {
 
 #[tokio::test]
 async fn csv_carries_the_same_values_as_json() {
-    let query = format!("seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}");
+    let query = format!("seconds?key=IDX:NSE:NIFTY&fields=spot_price&from={OPEN}&to={LATE}");
     let (_, json_body) = fetch(open(), &v1(&query)).await;
     let (status, headers, bytes) = raw(open(), &v1(&format!("{query}&format=csv")), None).await;
     assert_eq!(status, StatusCode::OK);
@@ -162,7 +162,7 @@ fn in_small_pages() -> FeedState {
 
 #[tokio::test]
 async fn seconds_page_by_cursor_and_each_row_comes_once() {
-    let query = format!("seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}");
+    let query = format!("seconds?key=IDX:NSE:NIFTY&fields=spot_price&from={OPEN}&to={LATE}");
     let (_, whole) = fetch(open(), &v1(&query)).await;
     let expected = whole["data"]["rows"].as_array().unwrap();
     assert!(expected.len() > 1);
@@ -190,7 +190,7 @@ async fn seconds_page_by_cursor_and_each_row_comes_once() {
 
 #[tokio::test]
 async fn csv_and_arrow_carry_their_cursor_in_a_header() {
-    let query = format!("seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}");
+    let query = format!("seconds?key=IDX:NSE:NIFTY&fields=spot_price&from={OPEN}&to={LATE}");
     for format in ["csv", "arrow"] {
         let path = v1(&format!("{query}&format={format}"));
         let (status, headers, _) = raw(in_small_pages(), &path, None).await;
@@ -208,7 +208,7 @@ async fn csv_and_arrow_carry_their_cursor_in_a_header() {
 #[tokio::test]
 async fn a_finished_day_is_tagged_and_the_tag_answers_304_without_a_body() {
     let path = v1(&format!(
-        "seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}"
+        "seconds?key=IDX:NSE:NIFTY&fields=spot_price&from={OPEN}&to={LATE}"
     ));
     let (status, headers, _) = raw(open(), &path, None).await;
     assert_eq!(status, StatusCode::OK);
@@ -220,10 +220,11 @@ async fn a_finished_day_is_tagged_and_the_tag_answers_304_without_a_body() {
     assert!(bytes.is_empty());
     let (status, _, _) = raw(open(), &path, Some("\"other\"")).await;
     assert_eq!(status, StatusCode::OK);
-    let refused = v1(&format!("seconds?security_id=1&from={OPEN}&to={LATE}"));
+    let refused = v1(&format!("seconds?key=IDX:NSE:NIFTY&from={OPEN}&to={LATE}"));
     let (_, headers, _) = raw(open(), &refused, None).await;
     assert!(headers.get(header::ETAG).is_none());
-    let (_, headers, _) = raw(open(), &v1("instruments?limit=1"), None).await;
+    let days = v1("days?source=index:NIFTY&from=2026-10-29&to=2026-10-29");
+    let (_, headers, _) = raw(open(), &days, None).await;
     assert_eq!(headers[header::CACHE_CONTROL], "private, max-age=60");
 }
 
@@ -240,7 +241,7 @@ async fn asking_arrow(path: &str, tag: &str) -> (StatusCode, http::HeaderMap) {
 #[tokio::test]
 async fn the_tag_and_vary_keep_the_json_and_the_arrow_of_one_url_apart() {
     let path = v1(&format!(
-        "seconds?security_id=1&fields=spot_price&from={OPEN}&to={LATE}"
+        "seconds?key=IDX:NSE:NIFTY&fields=spot_price&from={OPEN}&to={LATE}"
     ));
     let (_, headers, _) = raw(open(), &path, None).await;
     assert_eq!(headers[header::VARY], "accept");
@@ -258,7 +259,7 @@ async fn the_tag_and_vary_keep_the_json_and_the_arrow_of_one_url_apart() {
 #[tokio::test]
 async fn a_snapshot_answers_each_field_with_its_own_time() {
     let path = v1(&format!(
-        "snapshot?security_id=1&fields=spot_price&ts={LATE}"
+        "snapshot?key=IDX:NSE:NIFTY&fields=spot_price&ts={LATE}"
     ));
     let (status, body) = fetch(open(), &path).await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -296,7 +297,7 @@ async fn the_chain_answers_its_strikes_with_both_sides() {
 #[tokio::test]
 async fn candles_are_unconfigured_until_tickvault_writes_them_and_derived_says_so() {
     let path = v1(&format!(
-        "candles?security_id=1&timeframe=1m&from={OPEN}&to={END}"
+        "candles?key=IDX:NSE:NIFTY&timeframe=1m&from={OPEN}&to={END}"
     ));
     let (status, body) = fetch(with_session(open()), &path).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -318,47 +319,9 @@ async fn candles_are_unconfigured_until_tickvault_writes_them_and_derived_says_s
 }
 
 #[tokio::test]
-async fn instruments_page_by_cursor_and_one_answers_by_id_or_key() {
-    let (status, body) = fetch(open(), &v1("instruments?kind=OPT&limit=2")).await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    let rows = body["data"].as_array().unwrap();
-    assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0]["kind"], "OPT");
-    assert!(rows[0]["strike_paise"].as_i64().is_some());
-    assert!(rows[0]["option_type"].as_str().is_some());
-    let cursor = body["meta"]["next_cursor"].as_str().unwrap().to_string();
-    assert_eq!(body["meta"]["truncated_at"], "limit");
-    let next = v1(&format!("instruments?kind=OPT&limit=2&cursor={cursor}"));
-    let (_, body) = fetch(open(), &next).await;
-    assert_ne!(body["data"][0]["key"], rows[0]["key"]);
-    let (status, body) = fetch(open(), &v1("instruments/1")).await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["data"]["key"], "IDX:NSE:NIFTY");
-    let (status, body) = fetch(
-        open(),
-        &v1("instruments/OPT:NFO:NIFTY:2031-01-01:2420000:CE"),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
-    assert!(body["data"].get("security_id").is_none());
-    let (status, _) = fetch(open(), &v1("instruments/nothing")).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
-    let (_, body) = fetch(open(), &v1("instruments?kind=EQ&limit=1")).await;
-    let row = &body["data"][0];
-    assert_eq!(row["tradingsymbol"], row["underlying"]);
-}
-
-#[tokio::test]
 async fn every_data_route_refuses_a_request_without_a_token() {
     let closed = crate::http::tests::state(Gate::Closed, crate::limits::TARGETS);
-    for path in [
-        "seconds",
-        "candles",
-        "chain",
-        "snapshot",
-        "instruments",
-        "instruments/1",
-    ] {
+    for path in ["seconds", "candles", "chain", "snapshot", "instruments"] {
         let (status, body) = fetch(closed.clone(), &v1(path)).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
         assert_eq!(body["error"]["code"], "access_required");
@@ -375,21 +338,4 @@ fn paging_returns_every_row_once_and_a_cursor_that_is_no_number_is_refused() {
     let (last, next) = page(rows.clone(), Some("4"), 2).unwrap();
     assert_eq!((last, next), (vec![4], None));
     assert_eq!(page(rows, Some("x"), 2).unwrap_err().code(), "bad_request");
-}
-
-#[tokio::test]
-async fn an_instrument_only_the_candle_files_hold_has_no_seconds() {
-    let state = state_on(
-        Gate::Development("consumer".into()),
-        TARGETS,
-        "registry.v1.candles.log",
-    );
-    let (_, body) = fetch(state.clone(), &v1("instruments/EQ:NSE:TCS")).await;
-    let row = &body["data"];
-    assert_eq!(
-        (&row["security_id"], &row["has_seconds"]),
-        (&json!(282), &json!(false))
-    );
-    let (_, body) = fetch(state, &v1("instruments/1")).await;
-    assert_eq!(body["data"]["has_seconds"], true);
 }

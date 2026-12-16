@@ -366,10 +366,6 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/market/series", get(market_series::series))
         .route("/api/v1/market/bars", get(market_series::bars))
         .route("/api/v1/market/instruments", get(market_data::instruments))
-        .route(
-            "/api/v1/market/instruments/{security_id}",
-            get(market_data::instrument),
-        )
         .route("/api/v1/jobs", get(jobs::list))
         .route("/api/v1/jobs/stream", get(jobs::stream))
         .route("/api/{*rest}", any(|| async { ApiError::not_found() }))

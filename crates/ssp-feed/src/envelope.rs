@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::extract::{FromRequestParts, Path, Query};
+use axum::extract::{FromRequestParts, Query};
 use axum::http::request::Parts;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -115,16 +115,35 @@ impl<T: DeserializeOwned, S: Send + Sync> FromRequestParts<S> for Params<T> {
     }
 }
 
-pub struct Segment(pub String);
+const KEY: &str = "key";
+const RETIRED: &str = "security_id";
 
-impl<S: Send + Sync> FromRequestParts<S> for Segment {
+pub type Pairs = Vec<(String, String)>;
+
+pub fn keys_of(pairs: &[(String, String)]) -> Result<Vec<String>, FeedError> {
+    if pairs.iter().any(|(name, _)| name == RETIRED) {
+        return Err(FeedError::BadRequest(
+            "security_id is retired: address instruments with key=…".to_string(),
+        ));
+    }
+    let named = pairs.iter().filter(|(name, _)| name == KEY);
+    Ok(named.map(|(_, value)| value.clone()).collect())
+}
+
+pub struct Keys(pub Vec<String>);
+
+impl<S: Send + Sync> FromRequestParts<S> for Keys {
     type Rejection = Failure;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Failure> {
-        match Path::<String>::from_request_parts(parts, state).await {
-            Ok(Path(segment)) => Ok(Self(segment)),
-            Err(rejection) => Err(refused(parts, rejection.body_text())),
-        }
+        let pairs = match Query::<Pairs>::from_request_parts(parts, state).await {
+            Ok(Query(pairs)) => pairs,
+            Err(rejection) => return Err(refused(parts, rejection.body_text())),
+        };
+        keys_of(&pairs).map(Self).map_err(|error| {
+            let id = parts.extensions.get::<RequestId>().cloned();
+            Failure::of(&error, &id.unwrap_or_else(RequestId::fresh))
+        })
     }
 }
 

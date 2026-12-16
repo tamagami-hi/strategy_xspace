@@ -1,5 +1,5 @@
 use crate::envelope::{Meta, answer};
-use arrow::array::{ArrayRef, Int64Array, StringArray, UInt32Array, UInt64Array};
+use arrow::array::{ArrayRef, Int64Array, StringArray, UInt64Array};
 use arrow::datatypes::{DataType, Field as ArrowField, Schema};
 use arrow::ipc::writer::StreamWriter;
 use arrow::record_batch::RecordBatch;
@@ -88,7 +88,6 @@ pub enum ColumnKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TableRow {
     pub ts_ms: u64,
-    pub security_id: Option<u32>,
     pub key: String,
     pub cells: Vec<Cell>,
 }
@@ -119,9 +118,6 @@ impl Serialize for JsonRow<'_> {
         let mut object = serializer.serialize_map(None)?;
         object.serialize_entry(self.table.time_column, &self.row.ts_ms)?;
         object.serialize_entry("key", &self.row.key)?;
-        if let Some(id) = self.row.security_id {
-            object.serialize_entry("security_id", &id)?;
-        }
         for ((name, _), cell) in self.table.columns.iter().zip(&self.row.cells) {
             if let Some(value) = cell.json() {
                 object.serialize_entry(name, &value)?;
@@ -146,16 +142,11 @@ impl Table {
 
     fn csv(&self) -> String {
         let names: Vec<&str> = self.columns.iter().map(|(name, _)| name.as_str()).collect();
-        let mut text = format!(
-            "{},ist,security_id,key,{}\n",
-            self.time_column,
-            names.join(",")
-        );
+        let mut text = format!("{},ist,key,{}\n", self.time_column, names.join(","));
         for row in &self.rows {
             let cells: Vec<String> = row.cells.iter().map(Cell::csv).collect();
-            let id = row.security_id.map(|id| id.to_string()).unwrap_or_default();
             text.push_str(&format!(
-                "{},{},{id},{},{}\n",
+                "{},{},{},{}\n",
                 row.ts_ms,
                 ist_text(row.ts_ms),
                 row.key,
@@ -189,15 +180,11 @@ impl Table {
         let failed = |error: arrow::error::ArrowError| FeedError::Internal(error.to_string());
         let mut fields = vec![
             ArrowField::new(self.time_column, DataType::UInt64, false),
-            ArrowField::new("security_id", DataType::UInt32, true),
             ArrowField::new("key", DataType::Utf8, false),
         ];
         let mut arrays: Vec<ArrayRef> = vec![
             Arc::new(UInt64Array::from_iter_values(
                 self.rows.iter().map(|row| row.ts_ms),
-            )),
-            Arc::new(UInt32Array::from_iter(
-                self.rows.iter().map(|row| row.security_id),
             )),
             Arc::new(StringArray::from_iter_values(
                 self.rows.iter().map(|row| row.key.as_str()),

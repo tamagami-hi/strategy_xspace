@@ -74,8 +74,8 @@ async fn a_client_of(served: &FeedState, app: Router) -> (TcpStream, JoinHandle<
     let serving = tokio::spawn(axum::serve(bounded, app).into_future());
     let mut client = TcpStream::connect(address).await.unwrap();
     let asked = format!(
-        "GET /api/feed/v1/seconds?security_id={}&fields=ltp&{WHOLE_DAY} HTTP/1.1\r\nHost: x\r\n\r\n",
-        vec!["1"; 50].join(",")
+        "GET /api/feed/v1/seconds?key={}&fields=ltp&{WHOLE_DAY} HTTP/1.1\r\nHost: x\r\n\r\n",
+        vec!["IDX:NSE:NIFTY"; 50].join("&key=")
     );
     client.write_all(asked.as_bytes()).await.unwrap();
     assert!(the_lane_is_held(served, true).await);

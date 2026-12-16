@@ -1,7 +1,7 @@
-use crate::envelope::{Failure, Params, RequestId};
+use crate::envelope::{Failure, Keys, Params, RequestId};
 use crate::format::Table;
 use crate::http::FeedState;
-use crate::routes::{addresses, asked_of, read_table, resolved};
+use crate::routes::{asked_of, read_table, resolved};
 use crate::routes_chain::chain_json;
 use crate::stream_channel::{Consumer, Stop, Writer, channel_of};
 use axum::Extension;
@@ -142,8 +142,6 @@ fn end_of(outcome: Result<(), Result<Stop, FeedError>>) -> Option<Event> {
 
 #[derive(Debug, Deserialize)]
 pub struct StreamParams {
-    security_id: Option<String>,
-    key: Option<String>,
     fields: Option<String>,
     underlying: Option<String>,
     strikes: Option<String>,
@@ -158,8 +156,7 @@ enum Plan {
     Chain(Underlying, Strikes),
 }
 
-fn plan_of(state: &FeedState, query: &StreamParams) -> Result<Plan, FeedError> {
-    let given = addresses(query.security_id.as_deref(), query.key.as_deref());
+fn plan_of(given: &[String], query: &StreamParams) -> Result<Plan, FeedError> {
     match (&query.underlying, given.is_empty()) {
         (Some(name), true) => {
             let underlying = Underlying::from_name(name)
@@ -168,12 +165,12 @@ fn plan_of(state: &FeedState, query: &StreamParams) -> Result<Plan, FeedError> {
             Ok(Plan::Chain(underlying, strikes))
         }
         (None, false) => {
-            let instruments = resolved(state, &given, query.origin.as_deref(), SECURITIES)?;
+            let instruments = resolved(given, query.origin.as_deref(), SECURITIES)?;
             let (asked, names) = asked_of(instruments, query.fields.as_deref())?;
             Ok(Plan::Keys(asked, names))
         }
         _ => Err(FeedError::BadRequest(
-            "a stream takes either securities with fields or an underlying".to_string(),
+            "a stream takes either keys with fields or an underlying".to_string(),
         )),
     }
 }
@@ -208,10 +205,11 @@ pub async fn stream(
     Extension(id): Extension<RequestId>,
     Extension(Consumer(name)): Extension<Consumer>,
     headers: HeaderMap,
+    Keys(given): Keys,
     Params(query): Params<StreamParams>,
 ) -> Response {
     let opened = async {
-        let plan = plan_of(&state, &query)?;
+        let plan = plan_of(&given, &query)?;
         let range = Range {
             from_ms: parse_instant(&query.from)?,
             to_ms: parse_instant(&query.to)?,

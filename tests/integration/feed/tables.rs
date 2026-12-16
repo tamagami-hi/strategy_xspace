@@ -94,3 +94,63 @@ async fn with_the_feeds_grants_alone_it_reads_its_tables_and_answers_the_apps_ca
     database.drop(Some(pool)).await;
     drop_role(&role).await;
 }
+
+#[tokio::test]
+async fn scan_records_reload_only_when_their_count_or_newest_scan_changes() {
+    use ssp_core::instrument::InstrumentKey;
+    use ssp_core::scan::{Holding, ScanKind, ScanState};
+    let role = format!("ssp_feed_{}", Uuid::now_v7().simple());
+    let (database, pool) = TestDatabase::migrated().await;
+    let login = FeedLogin {
+        role: role.clone(),
+        password: Secret(PASSWORD.to_string()),
+    };
+    ensure(&pool, &login).await.unwrap();
+    let options: PgConnectOptions = database.url.parse().unwrap();
+    let feed_pool = PgPool::connect_with(options.username(&role).password(PASSWORD))
+        .await
+        .unwrap();
+    let held = |key: &str| Holding {
+        key: InstrumentKey::parse(key).unwrap(),
+        kite_token: None,
+        lot: None,
+    };
+    let date = time::macros::date!(2026 - 10 - 29);
+    let (kind, state) = (ScanKind::ArchiveMatrix, ScanState::Accepted);
+    let record = ScanRecord {
+        holdings: Some(vec![held("EQ:NSE:RELIANCE")]),
+        ..ScanRecord::unread(date, "STOCKS".to_string(), kind, state)
+    };
+    source_days::put(&pool, &record, OffsetDateTime::UNIX_EPOCH)
+        .await
+        .unwrap();
+    let names = |tables: &Tables| {
+        tables
+            .scanned
+            .matrix
+            .names()
+            .into_iter()
+            .collect::<Vec<_>>()
+    };
+    let first = tables_of(&feed_pool, &Tables::default()).await.unwrap();
+    assert_eq!(names(&first), ["RELIANCE"]);
+    sqlx::query(
+        "update source_days set holdings = '[{\"key\":\"EQ:NSE:TCS\"}]'::jsonb \
+         where date = $1 and source = 'STOCKS'",
+    )
+    .bind(date)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let second = tables_of(&feed_pool, &first).await.unwrap();
+    assert_eq!(names(&second), ["RELIANCE"]);
+    sqlx::query("update source_days set scanned_at = scanned_at + interval '1 second'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let third = tables_of(&feed_pool, &second).await.unwrap();
+    assert_eq!(names(&third), ["TCS"]);
+    feed_pool.close().await;
+    database.drop(Some(pool)).await;
+    drop_role(&role).await;
+}

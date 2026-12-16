@@ -71,7 +71,7 @@ fn read_chain(
     }
     let selectors: Vec<Selector> = group
         .iter()
-        .map(|one| Selector::of(&one.instrument.key, origin))
+        .map(|one| Selector::of(&one.key, origin))
         .collect();
     let mut cursors: Vec<Cursor<'_, ChainFormat>> = files
         .segments
@@ -99,7 +99,7 @@ fn read_chain(
                     expiry: wanted,
                     strike_paise,
                     side,
-                } if Some(*wanted) == expiry => chain
+                } if wanted.is_some() && *wanted == expiry => chain
                     .strikes()
                     .position(|strike| strike == *strike_paise)
                     .map(|position| chain_cells(&chain, &one.fields, *side, position)),
@@ -224,7 +224,7 @@ fn read_matrix(walk: &Walk<'_>, kind: MatrixKind, sink: &mut Sink<'_>) -> Result
     }
     let selectors: Vec<Selector> = group
         .iter()
-        .map(|one| Selector::of(&one.instrument.key, origin))
+        .map(|one| Selector::of(&one.key, origin))
         .collect();
     let mut cursors: Vec<Cursor<'_, MatrixFormat>> = files
         .segments

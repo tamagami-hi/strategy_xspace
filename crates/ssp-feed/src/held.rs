@@ -1,6 +1,5 @@
-use crate::envelope::{Failure, RequestId};
+use crate::envelope::{Failure, Pairs, RequestId};
 use crate::http::FeedState;
-use crate::routes::addresses;
 use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::{Query, Request, State};
 use axum::http::Uri;
@@ -29,8 +28,8 @@ const FRAME_BYTES: usize = 64 << 10;
 
 #[derive(Debug, Deserialize)]
 struct Shape {
-    security_id: Option<String>,
-    key: Option<String>,
+    #[serde(skip)]
+    keys: usize,
     fields: Option<String>,
     timeframe: Option<String>,
     from: Option<String>,
@@ -39,7 +38,7 @@ struct Shape {
 
 impl Shape {
     fn securities(&self) -> usize {
-        addresses(self.security_id.as_deref(), self.key.as_deref()).len()
+        self.keys
     }
 
     fn span_ms(&self) -> usize {
@@ -76,7 +75,18 @@ impl Shape {
 }
 
 pub fn weight_of(uri: &Uri) -> usize {
-    let shape = Query::<Shape>::try_from_uri(uri).map(|query| query.0);
+    let keys = Query::<Pairs>::try_from_uri(uri).map(|query| {
+        let named = query.0.into_iter().filter(|(name, _)| name == "key");
+        named.count()
+    });
+    let shape = Query::<Shape>::try_from_uri(uri)
+        .map(|query| query.0)
+        .and_then(|shape| {
+            Ok(Shape {
+                keys: keys?,
+                ..shape
+            })
+        });
     match (uri.path(), shape) {
         ("/seconds" | "/candles" | "/chain" | "/snapshot", Err(_)) => usize::MAX,
         ("/seconds", Ok(shape)) => shape.seconds_bytes(),

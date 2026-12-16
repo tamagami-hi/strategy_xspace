@@ -21,7 +21,7 @@ fn on_the_axis() -> (Vec<u64>, usize) {
     (held.map(|frame| day.second(frame)).collect(), day.len())
 }
 
-async fn security(app: &TestApp, auth: &Auth) -> u64 {
+async fn security(app: &TestApp, auth: &Auth) -> String {
     let open = datetime!(2026-09-01 09:15:00.999 +05:30).unix_timestamp_nanos() / 1_000_000;
     let path = format!("/api/v1/market/chain?underlying=NIFTY&ts={open}");
     let chain = app.call(Method::GET, &path, auth, None).await;
@@ -31,13 +31,12 @@ async fn security(app: &TestApp, auth: &Auth) -> u64 {
         .iter()
         .find(|row| row["strike_paise"] == LEAVES)
         .unwrap();
-    row["ce"]["security_id"].as_u64().unwrap()
+    row["ce"]["key"].as_str().unwrap().to_string()
 }
 
 async fn seconds_served(app: &TestApp, auth: &Auth) -> Vec<u64> {
     let id = security(app, auth).await;
-    let path =
-        format!("/api/v1/market/series?security_id={id}&date={EXPIRY_DAY}&fields=ltp,volume");
+    let path = format!("/api/v1/market/series?key={id}&date={EXPIRY_DAY}&fields=ltp,volume");
     let reply = app.call(Method::GET, &path, auth, None).await;
     assert_eq!(reply.status, 200, "{}", reply.text);
     let rows = reply.body["rows"].as_array().unwrap();

@@ -35,5 +35,5 @@ fn a_check_without_its_flags_stops_with_what_it_needs() {
     let output = run_to_exit(BINARY, &["check", "--archive", "/a"], &[]);
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("check needs --registry"), "{stderr}");
+    assert!(stderr.contains("check needs --admin"), "{stderr}");
 }

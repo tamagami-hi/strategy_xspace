@@ -1,24 +1,19 @@
 use super::*;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::support::fixtures;
-use crate::registry::log::read_log;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::day_source::StoreAccess;
 use crate::store::layout::Orientation;
 use crate::store::transcode::tests::publish;
-use std::fs;
-use std::sync::Arc;
 use time::macros::date;
 
 const BIG: usize = 64 * 1024 * 1024;
 
 fn feed(store: Option<StoreAccess>) -> Feed {
-    let log = fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
     Feed {
         archive: fixtures().join("archive"),
         store,
-        registry: Arc::new(read_log(&log).registry),
     }
 }
 

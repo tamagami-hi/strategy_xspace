@@ -67,7 +67,7 @@ async fn events(
 }
 
 fn spot_path() -> String {
-    format!("/api/feed/v1/stream?security_id=1&fields=spot_price&from={FROM}&to={TO}")
+    format!("/api/feed/v1/stream?key=IDX:NSE:NIFTY&fields=spot_price&from={FROM}&to={TO}")
 }
 
 #[tokio::test]
@@ -183,7 +183,7 @@ async fn a_frame_with_no_spot_keeps_its_place_with_no_strikes_to_centre() {
 async fn what_cannot_stream_is_refused_before_the_stream_opens() {
     for (path, status, code) in [
         (
-            format!("/api/feed/v1/stream?security_id=1&from={FROM}&to={TO}"),
+            format!("/api/feed/v1/stream?key=IDX:NSE:NIFTY&from={FROM}&to={TO}"),
             StatusCode::BAD_REQUEST,
             "bad_request",
         ),
@@ -191,6 +191,16 @@ async fn what_cannot_stream_is_refused_before_the_stream_opens() {
             format!("/api/feed/v1/stream?from={FROM}&to={TO}"),
             StatusCode::BAD_REQUEST,
             "bad_request",
+        ),
+        (
+            format!("/api/feed/v1/stream?security_id=1&fields=spot_price&from={FROM}&to={TO}"),
+            StatusCode::BAD_REQUEST,
+            "bad_request",
+        ),
+        (
+            format!("/api/feed/v1/stream?key=1&fields=spot_price&from={FROM}&to={TO}"),
+            StatusCode::BAD_REQUEST,
+            "key_malformed",
         ),
         (
             "/api/feed/v1/stream?underlying=NIFTY&from=2026-10-30T09:15:00%2B05:30&to=2026-10-30T10:00:00%2B05:30"

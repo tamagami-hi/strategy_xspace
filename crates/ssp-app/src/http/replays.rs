@@ -213,13 +213,22 @@ pub async fn series(
         (&day, asked.of.as_str()),
         (ReplayDay::Chain(_), "ce" | "pe") | (ReplayDay::Stock(_), "spot")
     );
-    let registry = names.then(|| state.catalogues.registry()).flatten();
     let read = tokio::task::spawn_blocking(move || match &day {
-        ReplayDay::Chain(held) => asked_of(held, &asked.of, asked.strike_paise)
-            .map(|of| iv::named(series_view(held, &of), registry.as_deref(), &day, Some(&of))),
-        ReplayDay::Stock(held) => held
-            .series(&asked.of)
-            .map(|answer| iv::named(answer, registry.as_deref(), &day, None)),
+        ReplayDay::Chain(held) => asked_of(held, &asked.of, asked.strike_paise).map(|of| {
+            let answer = series_view(held, &of);
+            if names {
+                iv::named(answer, &day, Some(&of))
+            } else {
+                answer
+            }
+        }),
+        ReplayDay::Stock(held) => held.series(&asked.of).map(|answer| {
+            if names {
+                iv::named(answer, &day, None)
+            } else {
+                answer
+            }
+        }),
         ReplayDay::Candles(held) if asked.of == FUTURE => {
             candle_future_series(held, asked.expiry.as_deref())
         }

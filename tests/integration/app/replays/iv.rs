@@ -185,15 +185,11 @@ async fn a_strikes_price_names_the_security_whose_volume_a_chart_reads() {
     for of in ["ce", "pe"] {
         let reply = series(&app, &auth, &id, &format!("of={of}&strike_paise={strike}")).await;
         assert_eq!(reply.status, 200, "{}", reply.text);
-        assert_eq!(
-            reply.body["security_id"],
-            row(&chain, strike)[of]["security_id"],
-            "{of}"
-        );
+        assert_eq!(reply.body["key"], row(&chain, strike)[of]["key"], "{of}");
     }
     let spot = series(&app, &auth, &id, "of=spot").await;
     assert!(
-        spot.body.get("security_id").is_none(),
+        spot.body.get("key").is_none(),
         "an index's spot has no volume"
     );
     app.stop().await;

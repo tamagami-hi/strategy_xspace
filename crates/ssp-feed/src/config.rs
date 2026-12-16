@@ -24,7 +24,6 @@ pub struct FeedConfig {
     pub access: AccessMode,
     pub archive: Option<PathBuf>,
     pub cache: Option<PathBuf>,
-    pub data: Option<PathBuf>,
     pub database_url: Option<String>,
 }
 
@@ -82,7 +81,6 @@ impl FeedConfig {
             access,
             archive: get("SSP_ARCHIVE_DIR").map(PathBuf::from),
             cache: get("SSP_CACHE_DIR").map(PathBuf::from),
-            data: get("SSP_APP_DATA_DIR").map(PathBuf::from),
             database_url: get("SSP_FEED_DATABASE_URL"),
         })
     }

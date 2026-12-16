@@ -14,7 +14,6 @@ fn table() -> Table {
         rows: vec![
             TableRow {
                 ts_ms: 1_793_245_500_500,
-                security_id: Some(7),
                 key: "IDX:NSE:NIFTY".to_string(),
                 cells: vec![
                     Cell::Signed(100),
@@ -24,7 +23,6 @@ fn table() -> Table {
             },
             TableRow {
                 ts_ms: 1_793_245_501_500,
-                security_id: None,
                 key: "IDX:NSE:NIFTY".to_string(),
                 cells: vec![Cell::Absent, Cell::Unsigned(3), Cell::Absent],
             },
@@ -36,7 +34,8 @@ fn table() -> Table {
 fn json_omits_what_is_absent_and_keeps_a_zero_quantity() {
     let rows = serde_json::to_value(table().json_rows()).unwrap();
     assert_eq!(rows[0]["ts"], 1_793_245_500_500u64);
-    assert_eq!(rows[0]["security_id"], 7);
+    assert_eq!(rows[0]["key"], "IDX:NSE:NIFTY");
+    assert!(rows[0].get("security_id").is_none());
     assert_eq!(rows[0]["ltp"], 100);
     assert_eq!(rows[0]["volume"], 0);
     assert_eq!(rows[0]["depth"][0]["bid_qty"], 1);
@@ -49,14 +48,12 @@ fn json_omits_what_is_absent_and_keeps_a_zero_quantity() {
 fn csv_has_a_header_ist_beside_unix_ms_and_empty_for_absent() {
     let text = table().csv();
     let lines: Vec<&str> = text.lines().collect();
-    assert_eq!(lines[0], "ts,ist,security_id,key,ltp,volume,depth");
-    assert!(
-        lines[1].starts_with("1793245500500,2026-10-29T09:15:00.5+05:30,7,IDX:NSE:NIFTY,100,0,")
-    );
+    assert_eq!(lines[0], "ts,ist,key,ltp,volume,depth");
+    assert!(lines[1].starts_with("1793245500500,2026-10-29T09:15:00.5+05:30,IDX:NSE:NIFTY,100,0,"));
     assert!(lines[1].ends_with("\"[{\"\"bid_qty\"\":1}]\""));
     assert_eq!(
         lines[2],
-        "1793245501500,2026-10-29T09:15:01.5+05:30,,IDX:NSE:NIFTY,,3,"
+        "1793245501500,2026-10-29T09:15:01.5+05:30,IDX:NSE:NIFTY,,3,"
     );
 }
 
@@ -81,13 +78,13 @@ fn arrow_carries_the_same_values_with_null_for_absent() {
         .downcast_ref::<UInt64Array>()
         .unwrap();
     assert_eq!((volume.value(0), volume.value(1)), (0, 3));
-    let ids = batch
-        .column_by_name("security_id")
-        .unwrap()
-        .as_any()
-        .downcast_ref::<UInt32Array>()
-        .unwrap();
-    assert!(ids.is_null(1));
+    let names: Vec<String> = batch
+        .schema()
+        .fields()
+        .iter()
+        .map(|field| field.name().clone())
+        .collect();
+    assert_eq!(names, ["ts", "key", "ltp", "volume", "depth"]);
 }
 
 #[test]

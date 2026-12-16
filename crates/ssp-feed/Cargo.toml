@@ -13,6 +13,10 @@ path = "src/main.rs"
 name = "feed"
 path = "../../tests/integration/feed/main.rs"
 
+[[test]]
+name = "feed_memory"
+path = "../../tests/integration/feed_memory/main.rs"
+
 [dependencies]
 anyhow.workspace = true
 arrow = { workspace = true, features = ["ipc"] }

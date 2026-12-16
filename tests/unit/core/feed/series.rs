@@ -3,10 +3,7 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::support::fixtures;
-use crate::feed::address::Instrument;
-use crate::registry::key::Index;
-use crate::registry::log::read_log;
-use crate::registry::table::Registry;
+use crate::feed::address::parse_address;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::day_source::StoreAccess;
@@ -17,7 +14,6 @@ use crate::store::transcode::Job;
 use crate::store::transcode_day::transcode_day;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use time::macros::date;
 
 const BIG: usize = 64 * 1024 * 1024;
@@ -28,7 +24,6 @@ pub(crate) fn nifty() -> Underlying {
 }
 
 pub(crate) fn feed(archive: PathBuf, cache: Option<&Path>) -> Feed {
-    let log = fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
     Feed {
         archive,
         store: cache.map(|cache| StoreAccess {
@@ -36,7 +31,6 @@ pub(crate) fn feed(archive: PathBuf, cache: Option<&Path>) -> Feed {
             limit: BIG,
             allow_untrusted: true,
         }),
-        registry: Arc::new(read_log(&log).registry),
     }
 }
 
@@ -91,14 +85,15 @@ pub(crate) fn whole_day(date: Date) -> Range {
 }
 
 pub(crate) fn asked(feed: &Feed, address: &str, origin: Option<Origin>, fields: &[&str]) -> Asked {
-    let instrument = Instrument::resolve(&feed.registry, address).unwrap();
-    let origin = Origin::of(&instrument.key, origin).unwrap();
+    let _ = feed;
+    let key = parse_address(address).unwrap();
+    let origin = Origin::of(&key, origin).unwrap();
     let fields = fields
         .iter()
-        .map(|field| Field::parse(field, &instrument.key, origin).unwrap())
+        .map(|field| Field::parse(field, &key, origin).unwrap())
         .collect();
     Asked {
-        instrument,
+        key,
         origin,
         fields,
     }
@@ -170,8 +165,13 @@ fn nothing_after_to_is_answered_and_the_store_and_the_archive_agree_exactly() {
     let build = |feed: &Feed| {
         vec![
             asked(feed, &option, None, &["ltp", "oi"]),
-            asked(feed, "1", None, &["spot_price"]),
-            asked(feed, "1", index_fno, &["ltp", "bid_qty", "depth"]),
+            asked(feed, "IDX:NSE:NIFTY", None, &["spot_price"]),
+            asked(
+                feed,
+                "IDX:NSE:NIFTY",
+                index_fno,
+                &["ltp", "bid_qty", "depth"],
+            ),
             asked(feed, "IDX:NSE:INDIAVIX", None, &["vix"]),
         ]
     };
@@ -194,7 +194,7 @@ fn nothing_after_to_is_answered_and_the_store_and_the_archive_agree_exactly() {
 }
 
 #[test]
-fn a_key_with_no_security_id_is_answered_by_the_stored_day_that_holds_it() {
+fn a_key_is_answered_by_the_stored_day_that_holds_it_as_the_archive_answers_it() {
     let date = date!(2026 - 10 - 29);
     let archive = combined("2026-10-29", &["", ".p2"]);
     let cache = tempfile::tempdir().unwrap();
@@ -205,19 +205,15 @@ fn a_key_with_no_security_id_is_answered_by_the_stored_day_that_holds_it() {
     let known = asked(&wrapped, &option, None, &["ltp"]);
     let from_store = wrapped.read(&[known], whole_day(date)).unwrap();
     assert!(from_store.stored && !from_store.rows.is_empty());
-    let unregistered = Feed {
-        registry: Arc::new(Registry::default()),
-        ..wrapped.clone()
-    };
-    let one = asked(&unregistered, &option, None, &["ltp"]);
-    assert_eq!(one.instrument.security_id, None);
-    let read = unregistered.read(&[one], whole_day(date)).unwrap();
-    assert!(read.stored);
+    let plain = feed(archive.path().to_path_buf(), None);
+    let one = asked(&plain, &option, None, &["ltp"]);
+    let read = plain.read(&[one], whole_day(date)).unwrap();
+    assert!(!read.stored);
     assert_eq!(read.rows, from_store.rows);
 }
 
 #[test]
-fn a_key_registered_on_another_day_sends_its_whole_group_to_the_archive() {
+fn a_key_the_stored_day_does_not_hold_sends_its_whole_group_to_the_archive() {
     let date = date!(2026 - 10 - 29);
     let archive = combined("2026-10-29", &["", ".p2"]);
     let cache = tempfile::tempdir().unwrap();
@@ -233,7 +229,6 @@ fn a_key_registered_on_another_day_sends_its_whole_group_to_the_archive() {
     .unwrap();
     let listed = asked(&wrapped, &first_option(&today, 0), None, &["ltp"]);
     let absent = asked(&wrapped, &first_option(&elsewhere, 0), None, &["ltp"]);
-    assert!(absent.instrument.security_id.is_some());
     let alone = std::slice::from_ref(&listed);
     let from_store = wrapped.read(alone, whole_day(date)).unwrap();
     assert!(from_store.stored);
@@ -247,7 +242,7 @@ fn a_range_of_two_days_or_backwards_is_refused_and_an_unarchived_day_is_no_data(
     let plain = feed(fixtures().join("archive"), None);
     let date = date!(2026 - 10 - 29);
     let mut range = whole_day(date);
-    let one = asked(&plain, "1", None, &["spot_price"]);
+    let one = asked(&plain, "IDX:NSE:NIFTY", None, &["spot_price"]);
     range.to_ms += DAY;
     assert_eq!(
         plain
@@ -273,7 +268,7 @@ fn a_range_of_two_days_or_backwards_is_refused_and_an_unarchived_day_is_no_data(
 fn an_untrusted_day_answers_409_unless_asked_and_then_says_so() {
     let date = date!(2026 - 08 - 27);
     let plain = feed(fixtures().join("archive"), None);
-    let one = asked(&plain, "1", None, &["spot_price"]);
+    let one = asked(&plain, "IDX:NSE:NIFTY", None, &["spot_price"]);
     let mut range = whole_day(date);
     let read = plain.read(std::slice::from_ref(&one), range).unwrap();
     assert!(read.axis_untrusted);
@@ -293,7 +288,7 @@ fn a_snapshot_is_the_latest_known_value_at_or_before_ts_with_its_own_time() {
     let blank = (0..day.len())
         .find(|frame| day.spot(*frame).is_none())
         .unwrap();
-    let one = asked(&plain, "1", None, &["spot_price"]);
+    let one = asked(&plain, "IDX:NSE:NIFTY", None, &["spot_price"]);
     let snapshot = plain
         .snapshot(&[one], day.timestamp_ms(blank), true)
         .unwrap();
@@ -322,21 +317,40 @@ fn gaps_list_the_seconds_between_captured_ones() {
 
 #[test]
 fn a_selector_takes_each_key_to_its_place_in_its_source() {
-    let index = Index::classified(nifty()).unwrap();
+    let key = |text: &str| parse_address(text).unwrap();
     let fno = Origin::Matrix(MatrixKind::IndexFno);
+    let spot = key("IDX:NSE:NIFTY");
+    assert_eq!(Selector::of(&spot, Origin::Chain(nifty())), Selector::Spot);
     assert_eq!(
-        Selector::of(&Key::IndexSpot(index), Origin::Chain(nifty())),
-        Selector::Spot
-    );
-    assert_eq!(
-        Selector::of(&Key::IndexSpot(index), fno),
+        Selector::of(&spot, fno),
         Selector::Leg {
             symbol: "NIFTY".to_string(),
             expiry: None
         }
     );
     assert_eq!(
-        Selector::of(&Key::IndiaVix, Origin::Chain(nifty())),
+        Selector::of(&key("IDX:NSE:INDIAVIX"), Origin::Chain(nifty())),
         Selector::Vix
+    );
+    assert_eq!(
+        Selector::of(
+            &key("OPT:NFO:NIFTY:2026-11-03:2420000:PE"),
+            Origin::Chain(nifty())
+        ),
+        Selector::Option {
+            expiry: Some(date!(2026 - 11 - 03)),
+            strike_paise: 2_420_000,
+            side: Side::Put
+        }
+    );
+    assert_eq!(
+        Selector::of(
+            &key("SFUT:NFO:M&M:2026-11-24"),
+            Origin::Matrix(MatrixKind::Stocks)
+        ),
+        Selector::Leg {
+            symbol: "M&M".to_string(),
+            expiry: Some(date!(2026 - 11 - 24))
+        }
     );
 }

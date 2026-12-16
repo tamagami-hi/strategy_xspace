@@ -56,7 +56,7 @@ fn a_pass_of_wide_rows_stays_within_its_bytes_and_a_narrow_one_keeps_its_most() 
 fn a_snapshot_stops_at_the_newest_capture_that_knows_what_was_asked() {
     let (archive, cache) = stored_day();
     let wrapped = feed(archive.path().to_path_buf(), Some(cache.path()));
-    let spot = [asked(&wrapped, "1", None, &["spot_price"])];
+    let spot = [asked(&wrapped, "IDX:NSE:NIFTY", None, &["spot_price"])];
     let every_second = walked(&wrapped, &spot, PASS_BYTES, false);
     assert!(every_second.len() > 1);
     let latest = walked(&wrapped, &spot, ONE_CAPTURE, true);
@@ -72,7 +72,7 @@ fn a_store_read_a_capture_at_a_time_gives_the_rows_of_one_pass() {
     let day = DayColumns::open(archive.path(), nifty(), DATE, &[]).unwrap();
     let group = [
         asked(&wrapped, &first_option(&day, 0), None, &["ltp", "oi"]),
-        asked(&wrapped, "1", None, &["spot_price"]),
+        asked(&wrapped, "IDX:NSE:NIFTY", None, &["spot_price"]),
         asked(&wrapped, "IDX:NSE:INDIAVIX", None, &["vix"]),
     ];
     let whole = walked(&wrapped, &group, PASS_BYTES, false);
@@ -92,7 +92,7 @@ fn a_snapshot_read_a_capture_at_a_time_agrees_with_the_archive_at_every_second()
     let group = |feed: &Feed| {
         vec![
             asked(feed, &first_option(&day, 0), None, &["ltp", "oi"]),
-            asked(feed, "1", None, &["spot_price"]),
+            asked(feed, "IDX:NSE:NIFTY", None, &["spot_price"]),
             asked(feed, "IDX:NSE:INDIAVIX", None, &["vix"]),
         ]
     };
@@ -115,7 +115,7 @@ fn a_snapshot_of_a_matrix_depth_from_the_store_agrees_with_the_archive() {
     let index_fno = Some(Origin::Matrix(MatrixKind::IndexFno));
     let fields = ["ltp", "bid_qty", "depth"];
     let (start, end) = (whole_day(DATE).from_ms, whole_day(DATE).to_ms);
-    let group = |feed: &Feed| vec![asked(feed, "1", index_fno, &fields)];
+    let group = |feed: &Feed| vec![asked(feed, "IDX:NSE:NIFTY", index_fno, &fields)];
     for ts_ms in [start + 34_000_000, end] {
         let told = plain.latest_at(&group(&plain), ts_ms, true, PASS_BYTES);
         let found = wrapped.latest_at(&group(&wrapped), ts_ms, true, ONE_CAPTURE);

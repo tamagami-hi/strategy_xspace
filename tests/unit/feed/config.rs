@@ -77,14 +77,22 @@ fn the_folders_are_read_when_set_and_nothing_stands_in_for_them() {
     let config = FeedConfig::from_lookup(lookup(&[
         ("SSP_ARCHIVE_DIR", "/data/archive"),
         ("SSP_CACHE_DIR", "/data/store"),
-        ("SSP_APP_DATA_DIR", "/app/data"),
     ]))
     .unwrap();
     assert_eq!(config.archive.as_deref(), Some(Path::new("/data/archive")));
     assert_eq!(config.cache.as_deref(), Some(Path::new("/data/store")));
-    assert_eq!(config.data.as_deref(), Some(Path::new("/app/data")));
     let bare = FeedConfig::from_lookup(lookup(&[])).unwrap();
-    assert_eq!((bare.archive, bare.cache, bare.data), (None, None, None));
+    assert_eq!((bare.archive, bare.cache), (None, None));
+}
+
+#[test]
+fn the_app_s_data_folder_is_not_read() {
+    let without = FeedConfig::from_lookup(lookup(&[("SSP_ARCHIVE_DIR", "/data/archive")]));
+    let with = FeedConfig::from_lookup(lookup(&[
+        ("SSP_ARCHIVE_DIR", "/data/archive"),
+        ("SSP_APP_DATA_DIR", "/app/data"),
+    ]));
+    assert_eq!(with.unwrap(), without.unwrap());
 }
 
 #[test]

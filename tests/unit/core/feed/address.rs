@@ -1,73 +1,90 @@
 use super::*;
 use crate::archive::support::fixtures;
-use crate::registry::log::read_log;
 use std::fs;
-
-fn registry() -> Registry {
-    read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry
-}
 
 fn underlying(name: &str) -> Underlying {
     Underlying::from_name(name).unwrap()
 }
 
-#[test]
-fn every_spelling_of_the_golden_registry_parses_back_to_its_key() {
-    let registry = registry();
-    for (id, key) in registry.keys() {
-        assert_eq!(Key::parse(&key.spelling()).as_ref(), Some(key), "{id}");
-    }
+fn key(text: &str) -> InstrumentKey {
+    parse_address(text).unwrap()
 }
 
 #[test]
-fn a_spelling_with_anything_out_of_place_is_no_key() {
+fn every_fixture_key_parses_as_an_address_and_prints_back() {
+    let text = fs::read_to_string(fixtures().join("keys").join("fixture_keys.txt")).unwrap();
+    let mut read = 0;
+    for line in text.lines().filter(|line| !line.is_empty()) {
+        assert_eq!(
+            parse_address(line).map(|key| key.to_string()),
+            Ok(line.to_string())
+        );
+        read += 1;
+    }
+    assert!(read > 1_000, "{read}");
+}
+
+#[test]
+fn a_number_is_refused_as_a_malformed_key_that_says_a_key_is_wanted() {
+    let error = parse_address("1042").unwrap_err();
+    assert_eq!(error.code(), "key_malformed");
+    assert_eq!(error.status(), 400);
+    assert!(
+        error.to_string().contains("a number is not a key"),
+        "{error}"
+    );
+}
+
+#[test]
+fn an_index_kind_given_to_a_stock_is_refused_as_a_kind_mismatch() {
+    let error = parse_address("OPT:NFO:RELIANCE:2026-11-27:250000:CE").unwrap_err();
+    assert_eq!(error.code(), "key_kind_mismatch");
+    assert_eq!(error.status(), 400);
     for text in [
+        "BOND:NSE:X",
+        "EQ:NSE:ABCDEFGHIJKLMNOP",
         "",
-        "OPT:NFO:NIFTY",
-        "OPT:NFO:NIFTY:2026-11-03:2420000:XX",
-        "OPT:NFO:NIFTY:2026-11-03:2420000:CE:more",
-        "OPT:BFO:NIFTY:2026-11-03:2420000:CE",
-        "OPT:NFO:NIFTY:2026-11-03:02420000:CE",
+        "IDX:NSE:NIFTY,IDX:NSE:INDIAVIX",
     ] {
-        assert_eq!(Key::parse(text), None, "{text}");
+        assert_eq!(parse_address(text).unwrap_err().status(), 400, "{text}");
     }
 }
 
 #[test]
-fn an_address_is_an_id_or_a_key_and_a_key_not_registered_invents_no_id() {
-    let registry = registry();
-    let by_id = Instrument::resolve(&registry, "72").unwrap();
-    assert_eq!(by_id.security_id, Some(72));
-    let by_key = Instrument::resolve(&registry, &by_id.key.spelling()).unwrap();
-    assert_eq!(by_key, by_id);
-    let unseen = "OPT:NFO:NIFTY:2031-01-01:2420000:CE";
-    let fresh = Instrument::resolve(&registry, unseen).unwrap();
-    assert_eq!(fresh.security_id, None);
-    assert_eq!(fresh.key.spelling(), unseen);
-    for text in ["999999", "nothing", "99999999999999"] {
-        let error = Instrument::resolve(&registry, text).unwrap_err();
-        assert_eq!(error.code(), "unknown_security", "{text}");
-    }
+fn a_stock_option_parses_and_has_no_source_but_the_candle_files() {
+    let option = key("SOPT:NFO:M&M:2026-12-29:350000:CE");
+    assert_eq!(option.to_string(), "SOPT:NFO:M&M:2026-12-29:350000:CE");
+    let error = Origin::of(&option, None).unwrap_err();
+    assert_eq!(error.code(), "no_data");
+    assert!(
+        error.to_string().contains("only the candle files hold"),
+        "{error}"
+    );
 }
 
 #[test]
-fn each_id_has_one_canonical_source_and_another_only_by_asking() {
-    let registry = registry();
-    let spot = registry.key(1).unwrap();
+fn each_key_has_one_canonical_source_and_another_only_by_asking() {
+    let spot = key("IDX:NSE:NIFTY");
+    let vix = key("IDX:NSE:INDIAVIX");
     let nifty = Origin::Chain(underlying("NIFTY"));
     let fno = Origin::Matrix(MatrixKind::IndexFno);
-    assert_eq!(Origin::of(spot, None), Ok(nifty));
-    assert_eq!(Origin::of(spot, Some(fno)), Ok(fno));
-    assert_eq!(Origin::of(&Key::IndiaVix, None), Ok(nifty));
+    let stocks = Origin::Matrix(MatrixKind::Stocks);
+    assert_eq!(Origin::of(&spot, None), Ok(nifty));
+    assert_eq!(Origin::of(&spot, Some(fno)), Ok(fno));
+    assert_eq!(Origin::of(&vix, None), Ok(nifty));
     let bank = Origin::Chain(underlying("BANKNIFTY"));
-    assert_eq!(Origin::of(&Key::IndiaVix, Some(bank)), Ok(bank));
-    let stock = Key::Stock {
-        symbol: "ABB".to_string(),
-    };
+    assert_eq!(Origin::of(&vix, Some(bank)), Ok(bank));
     assert_eq!(
-        Origin::of(&stock, None),
-        Ok(Origin::Matrix(MatrixKind::Stocks))
+        Origin::of(&vix, Some(fno)).unwrap_err().code(),
+        "bad_request"
     );
+    let option = key("OPT:NFO:NIFTY:2026-11-03:2420000:CE");
+    assert_eq!(Origin::of(&option, None), Ok(nifty));
+    assert_eq!(Origin::of(&key("FUT:NFO:NIFTY:2026-11-24"), None), Ok(fno));
+    for text in ["EQ:NSE:ABB", "SFUT:NFO:M&M:2026-11-24"] {
+        assert_eq!(Origin::of(&key(text), None), Ok(stocks), "{text}");
+    }
+    let stock = key("EQ:NSE:ABB");
     assert_eq!(
         Origin::of(&stock, Some(nifty)).unwrap_err().code(),
         "bad_request"

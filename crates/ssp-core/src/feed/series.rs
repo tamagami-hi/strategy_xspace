@@ -1,4 +1,4 @@
-use super::address::{Instrument, Origin};
+use super::address::{Origin, is_india_vix};
 use super::field::Field;
 use super::page::{Filling, Page, Position};
 use super::read_archive::read_archive;
@@ -6,7 +6,7 @@ use super::read_store::{PASS_BYTES, members_of, read_store};
 use super::{Feed, FeedError};
 use crate::archive::chain::columns::Side;
 use crate::archive::chain::header::{IST, ist_date};
-use crate::registry::key::Key;
+use crate::instrument::{InstrumentKey, Kind, OptionSide};
 use crate::store::publication::Catalog;
 use crate::store::read::StoredSource;
 use std::collections::BTreeMap;
@@ -39,7 +39,7 @@ pub struct Row {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asked {
-    pub instrument: Instrument,
+    pub key: InstrumentKey,
     pub origin: Origin,
     pub fields: Vec<Field>,
 }
@@ -90,7 +90,7 @@ pub(super) enum Selector {
     Spot,
     Vix,
     Option {
-        expiry: Date,
+        expiry: Option<Date>,
         strike_paise: i64,
         side: Side,
     },
@@ -101,44 +101,26 @@ pub(super) enum Selector {
 }
 
 impl Selector {
-    pub(super) fn of(key: &Key, origin: Origin) -> Self {
-        match (key, origin) {
-            (Key::IndexSpot(_), Origin::Chain(_)) => Self::Spot,
-            (Key::IndiaVix, _) => Self::Vix,
-            (
-                Key::IndexOption {
-                    expiry,
-                    strike_paise,
-                    side,
-                    ..
-                }
-                | Key::StockOption {
-                    expiry,
-                    strike_paise,
-                    side,
-                    ..
+    pub(super) fn of(key: &InstrumentKey, origin: Origin) -> Self {
+        let symbol = key.name().to_string();
+        match (key.kind(), origin) {
+            _ if is_india_vix(key) => Self::Vix,
+            (Kind::Idx, Origin::Chain(_)) => Self::Spot,
+            (Kind::Opt | Kind::Sopt, _) => Self::Option {
+                expiry: key.expiry(),
+                strike_paise: i64::from(key.strike_paise()),
+                side: match key.side() {
+                    OptionSide::Pe => Side::Put,
+                    OptionSide::Ce | OptionSide::None => Side::Call,
                 },
-                _,
-            ) => Self::Option {
-                expiry: *expiry,
-                strike_paise: *strike_paise,
-                side: *side,
             },
-            (Key::IndexSpot(index), _) => Self::Leg {
-                symbol: index.underlying.name().to_string(),
+            (Kind::Idx | Kind::Eq, _) => Self::Leg {
+                symbol,
                 expiry: None,
             },
-            (Key::IndexFuture { index, expiry }, _) => Self::Leg {
-                symbol: index.underlying.name().to_string(),
-                expiry: Some(*expiry),
-            },
-            (Key::Stock { symbol }, _) => Self::Leg {
-                symbol: symbol.clone(),
-                expiry: None,
-            },
-            (Key::StockFuture { symbol, expiry, .. }, _) => Self::Leg {
-                symbol: symbol.clone(),
-                expiry: Some(*expiry),
+            (Kind::Fut | Kind::Sfut, _) => Self::Leg {
+                symbol,
+                expiry: key.expiry(),
             },
         }
     }

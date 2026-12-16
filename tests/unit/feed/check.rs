@@ -11,23 +11,21 @@ fn words(text: &str) -> Vec<String> {
 
 #[test]
 fn every_flag_is_named_and_only_the_store_may_be_left_out() {
-    let whole = parse(&words(
-        "--archive /a --registry /r --admin /m --requests /q --cache /c",
-    ))
-    .unwrap();
+    let whole = parse(&words("--archive /a --admin /m --requests /q --cache /c")).unwrap();
     assert_eq!(whole.cache, Some(PathBuf::from("/c")));
-    let bare = parse(&words(
-        "--archive /a --registry /r --admin /m --requests /q",
-    ))
-    .unwrap();
+    let bare = parse(&words("--archive /a --admin /m --requests /q")).unwrap();
     assert_eq!(bare.cache, None);
     assert_eq!(
-        parse(&words("--archive /a --registry /r --admin /m")).unwrap_err(),
+        parse(&words("--archive /a --admin /m")).unwrap_err(),
         "check needs --requests"
     );
     assert_eq!(
         parse(&words("--other /a")).unwrap_err(),
         "unknown flag: --other"
+    );
+    assert_eq!(
+        parse(&words("--archive /a --registry x --admin /m --requests /q")).unwrap_err(),
+        "unknown flag: --registry"
     );
     assert_eq!(
         parse(&words("--archive")).unwrap_err(),
@@ -42,13 +40,6 @@ fn every_flag_is_named_and_only_the_store_may_be_left_out() {
 #[tokio::test]
 async fn each_request_is_answered_through_the_router_with_its_status_and_source() {
     let folder = tempfile::tempdir().unwrap();
-    let registry = folder.path().join("registry");
-    fs::create_dir(&registry).unwrap();
-    fs::copy(
-        fixtures().join("registry/registry.v1.matrix.log"),
-        registry.join(LOG_FILE),
-    )
-    .unwrap();
     let admin = folder.path().join("admin.json");
     fs::write(
         &admin,
@@ -59,14 +50,13 @@ async fn each_request_is_answered_through_the_router_with_its_status_and_source(
     fs::write(
         &requests,
         "/api/feed/v1/days?source=index:NIFTY&from=2026-10-29&to=2026-10-29\n\n\
-         /api/feed/v1/candles?security_id=1&timeframe=1m&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T15:30:00%2B05:30&source=derived\n\
+         /api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1m&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T15:30:00%2B05:30&source=derived\n\
          /api/feed/v1/underlyings\n\
          /api/feed/v1/days?source=nothing&from=2026-10-29&to=2026-10-29\n",
     )
     .unwrap();
     let args = CheckArgs {
         archive: fixtures().join("archive"),
-        registry,
         admin,
         requests,
         cache: None,

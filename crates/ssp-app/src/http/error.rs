@@ -4,6 +4,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use ssp_core::feed::FeedError;
+use ssp_core::instrument::KeyError;
 use time::Date;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -127,6 +128,13 @@ impl ApiError {
         let mut error = Self::new(StatusCode::BAD_REQUEST, "validation_failed", message);
         error.details = details;
         error
+    }
+
+    pub fn key_refused(field: &str, text: &str, error: &KeyError) -> Self {
+        let message = format!("{field} {text:?} is refused: {error}");
+        let mut refused = Self::new(StatusCode::BAD_REQUEST, error.code(), message);
+        refused.details = vec![json!({ "path": field })];
+        refused
     }
 
     pub fn unconfigured(message: impl Into<String>) -> Self {

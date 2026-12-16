@@ -1,4 +1,5 @@
-use crate::envelope::{Meta, Params, RequestId, Segment, answer};
+use crate::db::holdings;
+use crate::envelope::{Keys, Meta, Params, RequestId, answer};
 use crate::http::{FeedState, blocking, date_of};
 use crate::refresh::catalogue;
 use crate::routes::{respond, untrusted_allowed};
@@ -8,9 +9,12 @@ use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::catalogue::build::Query as CatalogueQuery;
+use ssp_core::feed::Feed;
 use ssp_core::feed::FeedError;
-use ssp_core::feed::instruments::{InstrumentQuery, InstrumentRow, KindFilter};
-use ssp_core::registry::key::Key;
+use ssp_core::feed::address::parse_address;
+use ssp_core::feed::instruments::{InstrumentQuery, InstrumentRow, Listed, kind_named, missing};
+use ssp_core::instrument::{InstrumentKey, Kind, OptionSide};
+use std::sync::Arc;
 
 const LIST_LIMIT: usize = 1_000;
 
@@ -54,31 +58,41 @@ pub struct InstrumentsParams {
     cursor: Option<String>,
 }
 
+impl InstrumentsParams {
+    fn named(&self) -> Vec<&'static str> {
+        let given = [
+            ("q", self.q.is_some()),
+            ("kind", self.kind.is_some()),
+            ("underlying", self.underlying.is_some()),
+            ("expiry", self.expiry.is_some()),
+            ("date", self.date.is_some()),
+            ("limit", self.limit.is_some()),
+            ("cursor", self.cursor.is_some()),
+        ];
+        let named = given.into_iter().filter(|(_, present)| *present);
+        named.map(|(name, _)| name).collect()
+    }
+}
+
 fn instrument_json(row: &InstrumentRow) -> Value {
-    let key = &row.instrument.key;
+    let key = &row.key;
     let mut object = json!({
-        "key": key.spelling(),
+        "key": key.to_string(),
         "kind": key.kind().prefix(),
-        "exchange": key.exchange_code(),
-        "underlying": key.symbol(),
-        "has_seconds": row.has_seconds,
+        "exchange": key.exchange().name(),
+        "underlying": key.name(),
+        "has_seconds": true,
         "candle_timeframes": [],
     });
-    if let Some(id) = row.instrument.security_id {
-        object["security_id"] = json!(id);
-    }
-    if matches!(key, Key::Stock { .. } | Key::StockFuture { .. }) {
-        object["tradingsymbol"] = json!(key.symbol());
+    if matches!(key.kind(), Kind::Eq | Kind::Sfut) {
+        object["tradingsymbol"] = json!(key.name());
     }
     if let Some(expiry) = key.expiry() {
         object["expiry"] = json!(expiry.to_string());
     }
-    if let Some(side) = key.side() {
+    if key.side() != OptionSide::None {
         object["strike_paise"] = json!(key.strike_paise());
-        object["option_type"] = json!(match side {
-            ssp_core::archive::chain::columns::Side::Call => "CE",
-            ssp_core::archive::chain::columns::Side::Put => "PE",
-        });
+        object["option_type"] = json!(key.side().name());
     }
     if let Some(first) = row.first_date {
         object["first_date"] = json!(first.to_string());
@@ -86,54 +100,162 @@ fn instrument_json(row: &InstrumentRow) -> Value {
     if let Some(last) = row.last_date {
         object["last_date"] = json!(last.to_string());
     }
+    if let Some(token) = row.broker_token {
+        object["broker_token"] = json!(token.to_string());
+    }
     object
+}
+
+fn database(error: sqlx::Error) -> FeedError {
+    FeedError::Internal(error.to_string())
+}
+
+fn query_of(query: &InstrumentsParams) -> Result<InstrumentQuery, FeedError> {
+    let date = query.date.as_deref().map(date_of).transpose()?;
+    let expiry = query.expiry.as_deref().map(date_of).transpose()?;
+    let needed = missing(query.underlying.as_deref(), date, expiry);
+    if !needed.is_empty() {
+        return Err(FeedError::BadRequest(format!(
+            "a listing needs {}",
+            needed.join(" and ")
+        )));
+    }
+    Ok(InstrumentQuery {
+        underlying: query.underlying.clone().unwrap_or_default(),
+        date,
+        expiry,
+        kind: query.kind.as_deref().map(kind_named).transpose()?,
+        q: query.q.clone(),
+        limit: query.limit.unwrap_or(LIST_LIMIT).min(LIST_LIMIT),
+        after: query.cursor.as_deref().map(parse_address).transpose()?,
+    })
+}
+
+async fn listing(
+    state: &FeedState,
+    query: &InstrumentsParams,
+    id: &RequestId,
+) -> Result<Response, FeedError> {
+    let asked = query_of(query)?;
+    let (feed, listing, tables) = (state.feed()?, state.listing()?, state.tables());
+    let matrix_date =
+        asked.matrix_date(|name, expiry| tables.scanned.matrix.latest_future(name, expiry));
+    let held = match (state.pool.as_ref(), matrix_date) {
+        (Some(pool), Some(date)) => holdings::held_on(pool, date, &asked.underlying)
+            .await
+            .map_err(database)?,
+        _ => Vec::new(),
+    };
+    let (shared, scanned) = (Arc::clone(&listing), Arc::clone(&tables.scanned));
+    let mut page = blocking(move || {
+        let listed = Listed {
+            days: &shared.days,
+            scans: &scanned.index,
+        };
+        feed.instruments(&asked, listed, &held)
+    })
+    .await?;
+    let keys: Vec<InstrumentKey> = page.rows.iter().map(|row| row.key).collect();
+    let spans = match state.pool.as_ref() {
+        Some(pool) => holdings::spans(pool, &keys).await.map_err(database)?,
+        None => Default::default(),
+    };
+    let listed = Listed {
+        days: &listing.days,
+        scans: &tables.scanned.index,
+    };
+    listed.dated(&mut page.rows, &spans);
+    let mut meta = Meta::new("archive", id);
+    meta.next_cursor = page.next_after.map(|after| after.to_string());
+    meta.truncated_at = meta.next_cursor.is_some().then_some("limit");
+    let rows = page.rows.iter().map(instrument_json).collect();
+    Ok(answer(Value::Array(rows), &meta))
+}
+
+async fn found(
+    state: &FeedState,
+    feed: Arc<Feed>,
+    key: InstrumentKey,
+) -> Result<Option<InstrumentRow>, FeedError> {
+    let (listing, tables) = (state.listing()?, state.tables());
+    let (held, spans) = match state.pool.as_ref() {
+        Some(pool) => (
+            holdings::holding(pool, &key, None)
+                .await
+                .map_err(database)?,
+            holdings::spans(pool, &[key]).await.map_err(database)?,
+        ),
+        None => (None, Default::default()),
+    };
+    let (shared, scanned) = (Arc::clone(&listing), Arc::clone(&tables.scanned));
+    let chained = blocking(move || {
+        feed.holds(
+            &key,
+            Listed {
+                days: &shared.days,
+                scans: &scanned.index,
+            },
+        )
+    })
+    .await?;
+    if held.is_none() && !chained {
+        return Ok(None);
+    }
+    let mut rows = [InstrumentRow {
+        key,
+        first_date: None,
+        last_date: None,
+        broker_token: held.and_then(|(_, holding)| holding.kite_token),
+    }];
+    Listed {
+        days: &listing.days,
+        scans: &tables.scanned.index,
+    }
+    .dated(&mut rows, &spans);
+    let [row] = rows;
+    Ok(Some(row))
+}
+
+async fn lookup(
+    state: &FeedState,
+    given: &[String],
+    query: &InstrumentsParams,
+    id: &RequestId,
+) -> Result<Response, FeedError> {
+    let beside = query.named();
+    if !beside.is_empty() {
+        return Err(FeedError::BadRequest(format!(
+            "key is asked alone: drop {}",
+            beside.join(", ")
+        )));
+    }
+    let [text] = given else {
+        return Err(FeedError::BadRequest(
+            "one key is asked at a time".to_string(),
+        ));
+    };
+    let key = parse_address(text)?;
+    let feed = state.feed()?;
+    let row = found(state, feed, key)
+        .await?
+        .ok_or_else(|| FeedError::UnknownSecurity(format!("no scanned day holds {key}")))?;
+    Ok(answer(instrument_json(&row), &Meta::new("archive", id)))
 }
 
 pub async fn instruments(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
+    Keys(given): Keys,
     Params(query): Params<InstrumentsParams>,
 ) -> Response {
-    let answered = async {
-        let after = query
-            .cursor
-            .as_deref()
-            .map(|text| {
-                text.parse()
-                    .map_err(|_| FeedError::BadRequest(format!("{text} is not a cursor")))
-            })
-            .transpose()?;
-        let asked = InstrumentQuery {
-            q: query.q.clone(),
-            kind: query.kind.as_deref().map(KindFilter::parse).transpose()?,
-            underlying: query.underlying.clone(),
-            expiry: query.expiry.as_deref().map(date_of).transpose()?,
-            date: query.date.as_deref().map(date_of).transpose()?,
-            limit: query.limit.unwrap_or(LIST_LIMIT).min(LIST_LIMIT),
-            after,
-        };
-        let found = state.feed()?.instruments(&asked);
-        let mut meta = Meta::new("archive", &id);
-        meta.next_cursor = found.next_after.map(|after| after.to_string());
-        meta.truncated_at = meta.next_cursor.is_some().then_some("limit");
-        let rows = found.rows.iter().map(instrument_json).collect();
-        Ok(answer(Value::Array(rows), &meta))
+    let answered = if given.is_empty() {
+        listing(&state, &query, &id).await
+    } else {
+        lookup(&state, &given, &query, &id).await
     };
-    respond(&id, answered.await)
+    respond(&id, answered)
 }
 
-pub async fn instrument(
-    State(state): State<FeedState>,
-    Extension(id): Extension<RequestId>,
-    Segment(address): Segment,
-) -> Response {
-    let answered = async {
-        let (row, token) = state.feed()?.instrument(&address)?;
-        let mut object = instrument_json(&row);
-        if let Some(token) = token {
-            object["broker_token"] = json!(token);
-        }
-        Ok(answer(object, &Meta::new("archive", &id)))
-    };
-    respond(&id, answered.await)
-}
+#[cfg(test)]
+#[path = "../../../tests/unit/feed/routes_listings.rs"]
+mod tests;

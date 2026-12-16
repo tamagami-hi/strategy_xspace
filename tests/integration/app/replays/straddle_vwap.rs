@@ -194,10 +194,9 @@ impl<'a> Replay<'a> {
             .series(&format!("of={side}&strike_paise={strike}"))
             .await;
         assert_eq!(named.status, 200, "{}", named.text);
-        let security = named.body["security_id"].as_u64().unwrap();
+        let security = named.body["key"].as_str().unwrap();
         let date = self.date;
-        let path =
-            format!("/api/v1/market/series?security_id={security}&date={date}&fields=ltp,volume");
+        let path = format!("/api/v1/market/series?key={security}&date={date}&fields=ltp,volume");
         let market = self.app.call(Method::GET, &path, self.auth, None).await;
         assert_eq!(market.status, 200, "{}", market.text);
         let rows = market.body["rows"].as_array().unwrap();

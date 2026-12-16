@@ -1,36 +1,32 @@
 use super::*;
 use crate::archive::chain::columns::PriceField;
-use crate::archive::chain::columns::Side;
 use crate::archive::layout::{MatrixKind, Underlying};
-use crate::registry::key::Index;
-use time::macros::date;
+use crate::feed::address::parse_address;
 
-fn nifty() -> Index {
-    Index::classified(Underlying::from_name("NIFTY").unwrap()).unwrap()
+fn key(text: &str) -> InstrumentKey {
+    parse_address(text).unwrap()
 }
 
 fn chain() -> Origin {
-    Origin::Chain(nifty().underlying)
+    Origin::Chain(Underlying::from_name("NIFTY").unwrap())
 }
 
 #[test]
 fn each_kind_of_instrument_answers_the_fields_of_the_plans_table() {
-    let option = Key::IndexOption {
-        index: nifty(),
-        expiry: date!(2026 - 11 - 03),
-        strike_paise: 2_420_000,
-        side: Side::Call,
-    };
+    let option = key("OPT:NFO:NIFTY:2026-11-03:2420000:CE");
     assert_eq!(
         Field::parse("ltp", &option, chain()),
         Ok(Field::Column(Column::Price(PriceField::Ltp)))
     );
-    let spot = Key::IndexSpot(nifty());
+    let spot = key("IDX:NSE:NIFTY");
     assert_eq!(
         Field::parse("spot_price", &spot, chain()),
         Ok(Field::SpotPrice)
     );
-    assert_eq!(Field::parse("vix", &Key::IndiaVix, chain()), Ok(Field::Vix));
+    assert_eq!(
+        Field::parse("vix", &key("IDX:NSE:INDIAVIX"), chain()),
+        Ok(Field::Vix)
+    );
     let matrix = Origin::Matrix(MatrixKind::IndexFno);
     assert_eq!(
         Field::parse("ltp", &spot, matrix),
@@ -42,18 +38,13 @@ fn each_kind_of_instrument_answers_the_fields_of_the_plans_table() {
 
 #[test]
 fn a_field_the_instrument_does_not_have_is_refused_not_answered_empty() {
-    let option = Key::IndexOption {
-        index: nifty(),
-        expiry: date!(2026 - 11 - 03),
-        strike_paise: 2_420_000,
-        side: Side::Call,
-    };
-    let spot = Key::IndexSpot(nifty());
+    let option = key("OPT:NFO:NIFTY:2026-11-03:2420000:CE");
+    let spot = key("IDX:NSE:NIFTY");
     for (text, key, origin) in [
         ("depth", &option, chain()),
         ("spot_price", &option, chain()),
         ("ltp", &spot, chain()),
-        ("oi", &Key::IndiaVix, chain()),
+        ("oi", &key("IDX:NSE:INDIAVIX"), chain()),
         ("nothing", &option, chain()),
     ] {
         let error = Field::parse(text, key, origin).unwrap_err();

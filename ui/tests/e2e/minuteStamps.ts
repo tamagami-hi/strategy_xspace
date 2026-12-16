@@ -1,5 +1,4 @@
 import type { APIRequestContext } from '@playwright/test'
-import { type ReplaySeriesReply, daySeries } from '../../src/replay/charts/daySeries'
 import { read } from './fixtureApp'
 
 const MINUTE_MS = 60_000
@@ -24,8 +23,8 @@ interface MarketRows {
 }
 
 export async function legOf(request: APIRequestContext, id: string, date: string, side: 'ce' | 'pe', strike: number): Promise<LegReading[]> {
-  const named = daySeries(await read<ReplaySeriesReply>(request, `/api/v1/replays/${id}/series?of=${side}&strike_paise=${strike}`))
-  const market = await read<MarketRows>(request, `/api/v1/market/series?security_id=${named.security}&date=${date}&fields=ltp,volume`)
+  const named = await read<{ key: string }>(request, `/api/v1/replays/${id}/series?of=${side}&strike_paise=${strike}`)
+  const market = await read<MarketRows>(request, `/api/v1/market/series?key=${encodeURIComponent(named.key)}&date=${date}&fields=ltp,volume`)
   return market.rows.map((row) => ({ ts: Math.floor(row.ts / 1000) * 1000, ltp: row.ltp || null, volume: row.volume ?? null }))
 }
 

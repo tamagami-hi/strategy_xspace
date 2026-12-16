@@ -3,8 +3,6 @@ use super::field::Field;
 use super::series::{Asked, Facts, Level, Row, Sink, Value, Walk, gaps_of};
 use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::matrix::columns::DEPTH_LEVELS;
-use crate::instrument::{Exchange, InstrumentKey, Kind, OptionSide};
-use crate::registry::key::Key;
 use crate::store::block::Block;
 use crate::store::column::ColumnFile;
 use crate::store::read::StoredSource;
@@ -82,35 +80,10 @@ pub(super) fn members_of(walk: &Walk<'_>, stored: &StoredSource) -> Option<Vec<M
     walk.group
         .iter()
         .map(|one| {
-            let slot = keys.slot(&instrument_key(&one.instrument.key)?)?;
+            let slot = keys.slot(&one.key)?;
             Some(Member { slot })
         })
         .collect()
-}
-
-fn instrument_key(key: &Key) -> Option<InstrumentKey> {
-    let kind = match key {
-        Key::IndexSpot(_) | Key::IndiaVix => Kind::Idx,
-        Key::IndexOption { .. } => Kind::Opt,
-        Key::IndexFuture { .. } => Kind::Fut,
-        Key::Stock { .. } => Kind::Eq,
-        Key::StockFuture { .. } => Kind::Sfut,
-        Key::StockOption { .. } => Kind::Sopt,
-    };
-    let exchange = match kind.is_derivative() {
-        true => Exchange::derivatives(key.exchange()),
-        false => Exchange::cash(key.exchange()),
-    };
-    let side = key.side().map_or(OptionSide::None, OptionSide::from);
-    InstrumentKey::new(
-        kind,
-        exchange,
-        key.symbol(),
-        key.expiry(),
-        key.strike_paise(),
-        side,
-    )
-    .ok()
 }
 
 pub(super) fn read_store(

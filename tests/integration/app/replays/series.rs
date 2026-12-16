@@ -38,9 +38,9 @@ async fn a_strikes_series_is_the_market_routes_for_the_same_security() {
     for (of, side) in [("ce", "ce"), ("pe", "pe")] {
         let reply = series(&app, &auth, id, &format!("of={of}&strike_paise={strike}")).await;
         assert_eq!(reply.status, 200, "{}", reply.text);
-        let security = row[side]["security_id"].as_u64().unwrap();
-        let market =
-            format!("/api/v1/market/series?security_id={security}&date={TRUSTED_DAY}&fields=ltp");
+        let security = row[side]["key"].as_str().unwrap();
+        assert_eq!(reply.body["key"], security, "{of}");
+        let market = format!("/api/v1/market/series?key={security}&date={TRUSTED_DAY}&fields=ltp");
         let market = app.call(Method::GET, &market, &auth, None).await;
         assert_eq!(market.status, 200, "{}", market.text);
         let rows = market.body["rows"].as_array().unwrap();

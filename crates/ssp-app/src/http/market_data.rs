@@ -1,9 +1,10 @@
 use crate::admin::rates::date_of;
 use crate::auth::login::detail;
 use crate::auth::session::SignedIn;
+use crate::db::holdings;
 use crate::http::AppState;
 use crate::http::error::ApiError;
-use crate::http::extract::{Ids, Params};
+use crate::http::extract::Params;
 use crate::http::minutes::{MinuteDays, minute_days};
 use crate::http::replays::scanned::scan_read;
 use crate::jobs::transcode::LIMIT_BYTES;
@@ -11,10 +12,12 @@ use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use ssp_core::archive::chain::columns::Side;
 use ssp_core::feed::address::Origin;
-use ssp_core::feed::instruments::{InstrumentQuery, InstrumentRow, KindFilter};
+use ssp_core::feed::instruments::{
+    DAY_NEEDED, InstrumentQuery, InstrumentRow, UNDERLYING_NEEDED, kind_named, missing,
+};
 use ssp_core::feed::{Feed, FeedError};
+use ssp_core::instrument::{InstrumentKey, OptionSide};
 use ssp_core::store::day_source::StoreAccess;
 use std::collections::BTreeSet;
 use time::Date;
@@ -33,12 +36,35 @@ pub struct DaysQuery {
 
 #[derive(Debug, Default, Deserialize)]
 pub struct InstrumentsQuery {
+    pub key: Option<String>,
     pub q: Option<String>,
     pub date: Option<String>,
+    pub expiry: Option<String>,
     pub kind: Option<String>,
     pub underlying: Option<String>,
     pub limit: Option<usize>,
     pub cursor: Option<String>,
+}
+
+impl InstrumentsQuery {
+    fn beside_key(&self) -> Vec<&'static str> {
+        let given = [
+            ("q", self.q.is_some()),
+            ("date", self.date.is_some()),
+            ("expiry", self.expiry.is_some()),
+            ("kind", self.kind.is_some()),
+            ("underlying", self.underlying.is_some()),
+            ("limit", self.limit.is_some()),
+            ("cursor", self.cursor.is_some()),
+        ];
+        let named = given.into_iter().filter(|(_, present)| *present);
+        named.map(|(name, _)| name).collect()
+    }
+}
+
+pub(crate) fn key_named(field: &str, text: &str) -> Result<InstrumentKey, ApiError> {
+    let parsed = InstrumentKey::parse(text).and_then(|key| key.check_kind().map(|()| key));
+    parsed.map_err(|error| ApiError::key_refused(field, text, &error))
 }
 
 pub(crate) fn feed_of(state: &AppState) -> Result<Feed, ApiError> {
@@ -54,12 +80,8 @@ pub(crate) fn feed_of(state: &AppState) -> Result<Feed, ApiError> {
     Ok(Feed {
         archive: sources.archive.clone(),
         store,
-        registry: {
-            scan_read(state)?;
-            let registry = state.catalogues.registry();
-            registry.ok_or_else(ApiError::scan_unread)?
-        },
     })
+    .and_then(|feed| scan_read(state).map(|_| feed))
 }
 
 fn origin_of(source: &str) -> Result<Origin, FeedError> {
@@ -128,19 +150,15 @@ pub async fn days(
 }
 
 fn instrument_view(row: &InstrumentRow) -> Value {
-    let key = &row.instrument.key;
-    let option_type = key.side().map(|side| match side {
-        Side::Call => "CE",
-        Side::Put => "PE",
-    });
+    let key = &row.key;
+    let option = key.side() != OptionSide::None;
     json!({
-        "security_id": row.instrument.security_id,
-        "key": key.spelling(),
+        "key": key.to_string(),
         "kind": key.kind().prefix(),
-        "underlying": key.symbol(),
+        "underlying": key.name(),
         "expiry": key.expiry().map(|expiry| expiry.to_string()),
-        "strike_paise": key.side().map(|_| key.strike_paise()),
-        "option_type": option_type,
+        "strike_paise": option.then(|| key.strike_paise()),
+        "option_type": option.then(|| key.side().name()),
         "first_date": row.first_date.map(|date| date.to_string()),
         "last_date": row.last_date.map(|date| date.to_string()),
     })
@@ -152,23 +170,114 @@ fn instrument_query(asked: &InstrumentsQuery) -> Result<InstrumentQuery, ApiErro
         .date
         .as_deref()
         .and_then(|text| date_of("date", text, &mut problems));
-    let after = asked.cursor.as_deref().map(str::parse);
-    if matches!(after, Some(Err(_))) {
-        problems.push(detail("cursor", "not a cursor"));
+    let expiry = asked
+        .expiry
+        .as_deref()
+        .and_then(|text| date_of("expiry", text, &mut problems));
+    let asked_day = asked.date.is_some() || asked.expiry.is_some();
+    for needed in missing(asked.underlying.as_deref(), date, expiry) {
+        match needed {
+            UNDERLYING_NEEDED => problems.push(detail(UNDERLYING_NEEDED, "required")),
+            DAY_NEEDED if !asked_day => {
+                problems.push(detail(DAY_NEEDED, "a date or an expiry is required"));
+            }
+            _ => {}
+        }
     }
     if !problems.is_empty() {
         return Err(ApiError::validation("the request is refused", problems));
     }
-    let kind = asked.kind.as_deref().map(KindFilter::parse).transpose();
+    let after = asked
+        .cursor
+        .as_deref()
+        .map(|text| key_named("cursor", text));
+    let kind = asked.kind.as_deref().map(kind_named).transpose();
     Ok(InstrumentQuery {
-        q: asked.q.clone(),
-        kind: kind.map_err(ApiError::from_feed)?,
-        underlying: asked.underlying.clone(),
-        expiry: None,
+        underlying: asked.underlying.clone().unwrap_or_default(),
         date,
+        expiry,
+        kind: kind.map_err(ApiError::from_feed)?,
+        q: asked.q.clone(),
         limit: asked.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MOST_LIMIT),
-        after: after.and_then(Result::ok),
+        after: after.transpose()?,
     })
+}
+
+async fn listing(state: &AppState, asked: &InstrumentsQuery) -> Result<Value, ApiError> {
+    let feed = feed_of(state)?;
+    let query = instrument_query(asked)?;
+    let listing = state
+        .catalogues
+        .listing()
+        .ok_or_else(ApiError::scan_unread)?;
+    let matrix = listing.matrix();
+    let matrix_date = query.matrix_date(|name, expiry| matrix.latest_future(name, expiry));
+    let pool = state.pool()?;
+    let held = match matrix_date {
+        Some(date) => holdings::held_on(pool, date, &query.underlying).await?,
+        None => Vec::new(),
+    };
+    let read = move || {
+        let mut page = feed.instruments(&query, listing.listed(), &held)?;
+        let keys: Vec<InstrumentKey> = page.rows.iter().map(|row| row.key).collect();
+        Ok::<_, FeedError>((
+            std::mem::take(&mut page.rows),
+            page.next_after,
+            keys,
+            listing,
+        ))
+    };
+    let (mut rows, next_after, keys, listing) = tokio::task::spawn_blocking(read)
+        .await
+        .map_err(ApiError::internal)?
+        .map_err(ApiError::from_feed)?;
+    let spans = holdings::spans(pool, &keys).await?;
+    listing.listed().dated(&mut rows, &spans);
+    let items: Vec<Value> = rows.iter().map(instrument_view).collect();
+    let next_cursor = next_after.map(|after| after.to_string());
+    Ok(json!({ "items": items, "next_cursor": next_cursor, "total": null }))
+}
+
+async fn lookup(state: &AppState, asked: &InstrumentsQuery, text: &str) -> Result<Value, ApiError> {
+    let beside = asked.beside_key();
+    if !beside.is_empty() {
+        let problems = beside
+            .iter()
+            .map(|name| detail(name, "not asked beside key"))
+            .collect();
+        return Err(ApiError::validation("key is asked alone", problems));
+    }
+    let feed = feed_of(state)?;
+    let key = key_named("key", text)?;
+    let listing = state
+        .catalogues
+        .listing()
+        .ok_or_else(ApiError::scan_unread)?;
+    let pool = state.pool()?;
+    let held = holdings::holding(pool, &key, None).await?;
+    let spans = holdings::spans(pool, &[key]).await?;
+    let read = move || {
+        let chained = feed.holds(&key, listing.listed())?;
+        Ok::<_, FeedError>((chained, listing))
+    };
+    let (chained, listing) = tokio::task::spawn_blocking(read)
+        .await
+        .map_err(ApiError::internal)?
+        .map_err(ApiError::from_feed)?;
+    if held.is_none() && !chained {
+        return Err(ApiError::not_found());
+    }
+    let token = held.and_then(|(_, holding)| holding.kite_token);
+    let mut rows = [InstrumentRow {
+        key,
+        first_date: None,
+        last_date: None,
+        broker_token: token,
+    }];
+    listing.listed().dated(&mut rows, &spans);
+    let mut answer = instrument_view(&rows[0]);
+    answer["attributes"] = json!({ "kite_token": token.map(|token| token.to_string()) });
+    Ok(answer)
 }
 
 pub async fn instruments(
@@ -176,24 +285,9 @@ pub async fn instruments(
     _: SignedIn,
     Params(asked): Params<InstrumentsQuery>,
 ) -> Result<Json<Value>, ApiError> {
-    let query = instrument_query(&asked)?;
-    let page = feed_of(&state)?.instruments(&query);
-    let items: Vec<Value> = page.rows.iter().map(instrument_view).collect();
-    let next_cursor = page.next_after.map(|after| after.to_string());
-    Ok(Json(
-        json!({ "items": items, "next_cursor": next_cursor, "total": null }),
-    ))
-}
-
-pub async fn instrument(
-    State(state): State<AppState>,
-    _: SignedIn,
-    Ids(id): Ids<u32>,
-) -> Result<Json<Value>, ApiError> {
-    let feed = feed_of(&state)?;
-    let found = feed.instrument(&id.to_string());
-    let (row, token) = found.map_err(ApiError::from_feed)?;
-    let mut answer = instrument_view(&row);
-    answer["attributes"] = json!({ "kite_token": token });
+    let answer = match asked.key.as_deref() {
+        Some(text) => lookup(&state, &asked, text).await?,
+        None => listing(&state, &asked).await?,
+    };
     Ok(Json(answer))
 }

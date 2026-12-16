@@ -4,7 +4,7 @@ use crate::db::tables;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
-use crate::http::market_data::feed_of;
+use crate::http::market_data::{feed_of, key_named};
 use crate::http::replays::scanned::chain_scanned;
 use crate::jobs::transcode::parse_date;
 use axum::Json;
@@ -14,13 +14,14 @@ use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::clock::unix_second;
-use ssp_core::feed::Feed;
-use ssp_core::feed::address::{Instrument, Origin};
+use ssp_core::exchange::{UnderlyingKind, exchange_of};
+use ssp_core::feed::address::Origin;
 use ssp_core::feed::candles::{CandleFrame, CandleQuery};
 use ssp_core::feed::chain::{Cell, ChainAnswer, ChainQuery, Strikes};
 use ssp_core::feed::field::Field;
 use ssp_core::feed::series::{Asked, Level, Range, Value as FeedValue};
-use ssp_core::registry::key::{Index, Key};
+use ssp_core::instrument::InstrumentKey;
+use ssp_core::instrument::of_day::option_key;
 use ssp_core::tables::{RiskFreeRateRow, rate_in_force};
 use time::macros::format_description;
 use time::{Date, OffsetDateTime, Time};
@@ -39,7 +40,7 @@ pub struct ChainParams {
 
 #[derive(Debug, Deserialize)]
 pub struct SeriesParams {
-    pub security_id: u32,
+    pub key: String,
     pub date: String,
     pub fields: String,
     pub from_ts: Option<u64>,
@@ -49,7 +50,7 @@ pub struct SeriesParams {
 
 #[derive(Debug, Deserialize)]
 pub struct BarsParams {
-    pub security_id: u32,
+    pub key: String,
     pub date: String,
     pub timeframe: String,
     pub source: Option<String>,
@@ -67,9 +68,9 @@ fn start_ms(date: Date) -> u64 {
     unix_second(date, Time::MIDNIGHT) * MILLIS
 }
 
-fn side_view(cell: &Cell, security_id: Option<u32>) -> Value {
+fn side_view(cell: &Cell, key: Option<&InstrumentKey>) -> Value {
     let mut side = Map::new();
-    side.insert("security_id".to_string(), json!(security_id));
+    side.insert("key".to_string(), json!(key.map(ToString::to_string)));
     for (column, price) in &cell.prices {
         side.insert(format!("{}_paise", column.name()), json!(price));
     }
@@ -89,21 +90,16 @@ fn side_view(cell: &Cell, security_id: Option<u32>) -> Value {
 }
 
 pub(crate) fn chain_view(
-    feed: &Feed,
     underlying: Underlying,
     chain: &ChainAnswer,
     rates: &[RiskFreeRateRow],
     date: Date,
 ) -> Value {
-    let index = Index::classified(underlying);
-    let id = |strike_paise: i64, side: Side| {
-        let index = index?;
-        feed.registry.id(&Key::IndexOption {
-            index,
-            expiry: chain.expiry,
-            strike_paise,
-            side,
-        })
+    let name = underlying.name();
+    let classified = exchange_of(UnderlyingKind::Index, name).is_some();
+    let key = |strike_paise: i64, side: Side| {
+        let key = option_key(name, chain.expiry, strike_paise, side).ok();
+        key.filter(|_| classified)
     };
     let strikes: Vec<Value> = chain
         .strikes
@@ -111,8 +107,8 @@ pub(crate) fn chain_view(
         .map(|row| {
             json!({
                 "strike_paise": row.strike_paise,
-                "ce": side_view(&row.call, id(row.strike_paise, Side::Call)),
-                "pe": side_view(&row.put, id(row.strike_paise, Side::Put)),
+                "ce": side_view(&row.call, key(row.strike_paise, Side::Call).as_ref()),
+                "pe": side_view(&row.put, key(row.strike_paise, Side::Put).as_ref()),
             })
         })
         .collect();
@@ -160,7 +156,7 @@ pub(crate) async fn chain_at(
             .chain(&query, &rates, &sessions)
             .map_err(ApiError::from_feed)?;
         let date = date_of_ms(ts_ms)?;
-        Ok(chain_view(&feed, underlying, &chain, &rates, date))
+        Ok(chain_view(underlying, &chain, &rates, date))
     })
     .await
     .map_err(ApiError::internal)?
@@ -208,12 +204,11 @@ fn depth_level(level: &Level) -> Value {
     })
 }
 
-fn resolved(feed: &Feed, id: u32, origin: Option<&str>) -> Result<(Instrument, Origin), ApiError> {
-    let instrument =
-        Instrument::resolve(&feed.registry, &id.to_string()).map_err(ApiError::from_feed)?;
+fn resolved(text: &str, origin: Option<&str>) -> Result<(InstrumentKey, Origin), ApiError> {
+    let key = key_named("key", text)?;
     let asked = origin.map(Origin::parse).transpose();
-    let origin = Origin::of(&instrument.key, asked.map_err(ApiError::from_feed)?);
-    Ok((instrument, origin.map_err(ApiError::from_feed)?))
+    let origin = Origin::of(&key, asked.map_err(ApiError::from_feed)?);
+    Ok((key, origin.map_err(ApiError::from_feed)?))
 }
 
 pub async fn series(
@@ -223,14 +218,14 @@ pub async fn series(
 ) -> Result<Json<Value>, ApiError> {
     let start = start_ms(day_of(&asked.date)?);
     let feed = feed_of(&state)?;
-    let (instrument, origin) = resolved(&feed, asked.security_id, asked.origin.as_deref())?;
+    let (key, origin) = resolved(&asked.key, asked.origin.as_deref())?;
     let names: Vec<String> = asked.fields.split(',').map(str::to_string).collect();
     let fields: Result<Vec<Field>, _> = names
         .iter()
-        .map(|name| Field::parse(name, &instrument.key, origin))
+        .map(|name| Field::parse(name, &key, origin))
         .collect();
     let one = Asked {
-        instrument,
+        key,
         origin,
         fields: fields.map_err(ApiError::from_feed)?,
     };
@@ -277,7 +272,7 @@ pub async fn bars(
     let start = start_ms(day_of(&asked.date)?);
     let frame = CandleFrame::parse(&asked.timeframe).map_err(ApiError::from_feed)?;
     let feed = feed_of(&state)?;
-    let picked = resolved(&feed, asked.security_id, None)?;
+    let picked = resolved(&asked.key, None)?;
     let sessions = tables::sessions(state.pool()?)
         .await
         .map_err(ApiError::internal)?;

@@ -17,6 +17,7 @@ use axum::routing::get;
 use axum::{Extension, Json, Router};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::PgPool;
 use ssp_core::archive::chain::header::ist_date;
 use ssp_core::archive::layout::{MatrixKind, Underlying};
 use ssp_core::calendar::days::trading_dates;
@@ -52,6 +53,7 @@ pub struct FeedState {
     pub tables: Arc<RwLock<Arc<Tables>>>,
     pub listing: Arc<RwLock<Option<Arc<Listing>>>>,
     pub streams: Arc<Streams>,
+    pub pool: Option<PgPool>,
 }
 
 impl FeedState {
@@ -92,7 +94,6 @@ pub fn router(state: FeedState) -> Router {
         .route("/days", get(days))
         .route("/underlyings", get(routes_listings::underlyings))
         .route("/instruments", get(routes_listings::instruments))
-        .route("/instruments/{address}", get(routes_listings::instrument))
         .layer(middleware::from_fn(listed))
         .layer(holding);
     let api = finished

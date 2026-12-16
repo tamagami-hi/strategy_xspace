@@ -1,11 +1,11 @@
-use super::address::{Instrument, Origin};
+use super::address::{Origin, is_india_vix};
 use super::field::Field;
 use super::series::{Asked, Range, Row, Value};
 use super::{Feed, FeedError};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::chain::header::{IST, ist_date};
 use crate::clock::unix_second;
-use crate::registry::key::Key;
+use crate::instrument::{InstrumentKey, Kind};
 use crate::tables::{Segment, SessionRow, session_in_force};
 use crate::view::bars::{Bar, Sample, Timeframe, closed_by, day_bars};
 use std::num::NonZeroU16;
@@ -70,10 +70,10 @@ pub struct CandleQuery {
     pub allow_untrusted: bool,
 }
 
-fn fields_of(key: &Key, origin: Origin) -> Vec<Field> {
-    match (key, origin) {
-        (Key::IndexSpot(_), Origin::Chain(_)) => vec![Field::SpotPrice],
-        (Key::IndiaVix, _) => vec![Field::Vix],
+fn fields_of(key: &InstrumentKey, origin: Origin) -> Vec<Field> {
+    match (key.kind(), origin) {
+        _ if is_india_vix(key) => vec![Field::Vix],
+        (Kind::Idx, Origin::Chain(_)) => vec![Field::SpotPrice],
         _ => vec![
             Field::Column(Column::Price(PriceField::Ltp)),
             Field::Column(Column::Quantity(QuantityField::Volume)),
@@ -105,8 +105,8 @@ fn dates_of(from_ms: u64, to_ms: u64) -> Result<(Date, Date), FeedError> {
     Ok((date(from_ms)?, date(to_ms)?))
 }
 
-fn close_of(key: &Key, date: Date, sessions: &[SessionRow]) -> Result<u64, FeedError> {
-    let row = session_in_force(sessions, key.exchange(), Segment::Fo, date)
+fn close_of(key: &InstrumentKey, date: Date, sessions: &[SessionRow]) -> Result<u64, FeedError> {
+    let row = session_in_force(sessions, key.venue(), Segment::Fo, date)
         .ok_or_else(|| FeedError::Unconfigured(format!("no session in force on {date}")))?;
     Ok(unix_second(date, row.close))
 }
@@ -114,7 +114,7 @@ fn close_of(key: &Key, date: Date, sessions: &[SessionRow]) -> Result<u64, FeedE
 impl Feed {
     pub fn candles(
         &self,
-        instruments: &[(Instrument, Origin)],
+        instruments: &[(InstrumentKey, Origin)],
         query: CandleQuery,
         sessions: &[SessionRow],
     ) -> Result<Candles, FeedError> {
@@ -123,7 +123,7 @@ impl Feed {
 
     pub fn candles_until(
         &self,
-        instruments: &[(Instrument, Origin)],
+        instruments: &[(InstrumentKey, Origin)],
         query: CandleQuery,
         sessions: &[SessionRow],
         is_over: &dyn Fn() -> bool,
@@ -136,11 +136,11 @@ impl Feed {
             )));
         }
         let mut candles = Candles::default();
-        for (at, (instrument, origin)) in instruments.iter().enumerate() {
+        for (at, (key, origin)) in instruments.iter().enumerate() {
             let asked = Asked {
-                instrument: instrument.clone(),
+                key: *key,
                 origin: *origin,
-                fields: fields_of(&instrument.key, *origin),
+                fields: fields_of(key, *origin),
             };
             for day in self.days(*origin, from, to)? {
                 if is_over() {
@@ -157,7 +157,7 @@ impl Feed {
                 };
                 let read = self.read(std::slice::from_ref(&asked), range)?;
                 candles.axis_untrusted |= read.axis_untrusted;
-                let close = close_of(&instrument.key, day.date, sessions)?;
+                let close = close_of(key, day.date, sessions)?;
                 let bars = day_bars(
                     day.date,
                     query.frame.timeframe,

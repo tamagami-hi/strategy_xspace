@@ -15,6 +15,69 @@ use crate::registry::register::source_of;
 use std::mem::size_of;
 use time::Date;
 
+type ChainSlots<'a> = (DayKeys, Vec<(&'a [i64], Vec<u32>)>, usize);
+
+pub fn chain_day_keys(day: &DayAxes) -> Result<DayKeys, GridError> {
+    if let Some(error) = &day.scan().error {
+        return Err(error.clone().into());
+    }
+    Ok(chain_slots(day)?.0)
+}
+
+fn chain_slots(day: &DayAxes) -> Result<ChainSlots<'_>, GridError> {
+    let scan = day.scan();
+    let header = scan.header().ok_or(GridError::Grid)?;
+    let name = scan.underlying.name();
+    let venue = exchange_of(UnderlyingKind::Index, name)
+        .ok_or_else(|| GridError::Unclassified(name.to_string()))?;
+    let leading = [
+        InstrumentKey::new(
+            Kind::Idx,
+            Exchange::cash(venue),
+            name,
+            None,
+            0,
+            OptionSide::None,
+        )?,
+        InstrumentKey::new(
+            Kind::Idx,
+            Exchange::Nse,
+            INDIA_VIX,
+            None,
+            0,
+            OptionSide::None,
+        )?,
+    ];
+    let mut builder = DayKeysBuilder::default();
+    let mut axes: Vec<(&[i64], Vec<u32>)> = Vec::new();
+    let mut payload_bytes = 0usize;
+    for strikes in day.kept_axes() {
+        payload_bytes = add(payload_bytes, add(mul(strikes.len(), 16)?, 8)?)?;
+        if axes.last().map(|(last, _)| *last) == Some(strikes) {
+            continue;
+        }
+        let mut slots = Vec::with_capacity(leading.len() + strikes.len() * 2);
+        for key in leading {
+            slots.push(builder.slot(key)?);
+        }
+        for &strike_paise in strikes {
+            for side in [Side::Call, Side::Put] {
+                let key = InstrumentKey::new(
+                    Kind::Opt,
+                    Exchange::derivatives(venue),
+                    name,
+                    Some(header.expiry_date),
+                    strike_paise,
+                    OptionSide::from(side),
+                )?;
+                slots.push(builder.slot(key)?);
+            }
+        }
+        axes.push((strikes, slots));
+    }
+    Ok((builder.finish(), axes, payload_bytes))
+}
+
 impl SourceGrid {
     pub fn chain(day: &DayAxes, limit: usize) -> Result<Self, GridError> {
         let scan = day.scan();
@@ -29,55 +92,7 @@ impl SourceGrid {
             refused_frames: scan.refused_frames(),
         };
         let header = scan.header().ok_or(GridError::Grid)?;
-        let name = scan.underlying.name();
-        let venue = exchange_of(UnderlyingKind::Index, name)
-            .ok_or_else(|| GridError::Unclassified(name.to_string()))?;
-        let leading = [
-            InstrumentKey::new(
-                Kind::Idx,
-                Exchange::cash(venue),
-                name,
-                None,
-                0,
-                OptionSide::None,
-            )?,
-            InstrumentKey::new(
-                Kind::Idx,
-                Exchange::Nse,
-                INDIA_VIX,
-                None,
-                0,
-                OptionSide::None,
-            )?,
-        ];
-        let mut builder = DayKeysBuilder::default();
-        let mut axes: Vec<(&[i64], Vec<u32>)> = Vec::new();
-        let mut payload_bytes = 0usize;
-        for strikes in day.kept_axes() {
-            payload_bytes = add(payload_bytes, add(mul(strikes.len(), 16)?, 8)?)?;
-            if axes.last().map(|(last, _)| *last) == Some(strikes) {
-                continue;
-            }
-            let mut slots = Vec::with_capacity(leading.len() + strikes.len() * 2);
-            for key in leading {
-                slots.push(builder.slot(key)?);
-            }
-            for &strike_paise in strikes {
-                for side in [Side::Call, Side::Put] {
-                    let key = InstrumentKey::new(
-                        Kind::Opt,
-                        Exchange::derivatives(venue),
-                        name,
-                        Some(header.expiry_date),
-                        strike_paise,
-                        OptionSide::from(side),
-                    )?;
-                    slots.push(builder.slot(key)?);
-                }
-            }
-            axes.push((strikes, slots));
-        }
-        let keys = builder.finish();
+        let (keys, axes, payload_bytes) = chain_slots(day)?;
         preflight(
             &identity,
             &scan.kept,

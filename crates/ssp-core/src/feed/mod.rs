@@ -10,10 +10,9 @@ mod read_store;
 pub mod series;
 pub mod time;
 
-use crate::registry::table::Registry;
+use crate::instrument::KeyError;
 use crate::store::day_source::StoreAccess;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum FeedError {
@@ -25,6 +24,8 @@ pub enum FeedError {
     BadTimeframe(String),
     #[error("{0}")]
     UnknownField(String),
+    #[error("{0}")]
+    Key(#[from] KeyError),
     #[error("{0}")]
     UnknownSecurity(String),
     #[error("{0}")]
@@ -46,6 +47,7 @@ impl FeedError {
             Self::BadTime(_) => "bad_time",
             Self::BadTimeframe(_) => "bad_timeframe",
             Self::UnknownField(_) => "unknown_field",
+            Self::Key(error) => error.code(),
             Self::UnknownSecurity(_) => "unknown_security",
             Self::NoData(_) => "no_data",
             Self::AxisUntrusted(_) => "axis_untrusted",
@@ -60,7 +62,8 @@ impl FeedError {
             Self::BadRequest(_)
             | Self::BadTime(_)
             | Self::BadTimeframe(_)
-            | Self::UnknownField(_) => 400,
+            | Self::UnknownField(_)
+            | Self::Key(_) => 400,
             Self::UnknownSecurity(_) | Self::NoData(_) => 404,
             Self::AxisUntrusted(_) => 409,
             Self::SpanTooLarge(_) => 413,
@@ -74,7 +77,6 @@ impl FeedError {
 pub struct Feed {
     pub archive: PathBuf,
     pub store: Option<StoreAccess>,
-    pub registry: Arc<Registry>,
 }
 
 #[cfg(test)]

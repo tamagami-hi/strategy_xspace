@@ -10,6 +10,7 @@ use ssp_core::catalogue::candles::{CandleInputs, candle_catalogue, stock_candle_
 use ssp_core::catalogue::matrix::MatrixDays;
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::exchange::INDIA_VIX;
+use ssp_core::feed::instruments::Listed;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
 use ssp_core::scan::{ScanIndex, Scanned};
@@ -38,6 +39,21 @@ struct Read {
     charges: Vec<ChargeRow>,
     sessions: Vec<SessionRow>,
     built_ts: u64,
+}
+
+pub struct Listing(Arc<Read>);
+
+impl Listing {
+    pub fn listed(&self) -> Listed<'_> {
+        Listed {
+            days: &self.0.days,
+            scans: &self.0.scans,
+        }
+    }
+
+    pub fn matrix(&self) -> &MatrixDays {
+        &self.0.matrix
+    }
 }
 
 #[derive(Default)]
@@ -137,6 +153,10 @@ impl Catalogues {
     pub fn registry(&self) -> Option<Arc<Registry>> {
         let read = self.read()?;
         Some(Arc::clone(&read.registry))
+    }
+
+    pub fn listing(&self) -> Option<Listing> {
+        self.read().map(Listing)
     }
 
     pub fn scans(&self) -> Option<Arc<ScanIndex>> {

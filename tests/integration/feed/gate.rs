@@ -45,6 +45,7 @@ fn state_of(config: &FeedConfig) -> FeedState {
         tables: Arc::default(),
         listing: Arc::default(),
         streams: Streams::new(STREAM_TARGETS),
+        pool: None,
     }
 }
 

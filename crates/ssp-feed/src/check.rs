@@ -9,7 +9,6 @@ use axum::http::Request;
 use serde::Serialize;
 use serde_json::Value;
 use ssp_core::feed::Feed;
-use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::store::day_source::StoreAccess;
 use std::fs;
 use std::io::Write;
@@ -19,13 +18,7 @@ use std::time::{Duration, Instant};
 use tower::ServiceExt;
 
 const STORE_READ_BYTES: usize = 64 << 20;
-const FLAGS: [&str; 5] = [
-    "--archive",
-    "--registry",
-    "--admin",
-    "--requests",
-    "--cache",
-];
+const FLAGS: [&str; 4] = ["--archive", "--admin", "--requests", "--cache"];
 const NO_LIMIT: LimitSettings = LimitSettings {
     rate_per_second: 1e9,
     burst: 1e9,
@@ -37,7 +30,6 @@ const NO_LIMIT: LimitSettings = LimitSettings {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckArgs {
     pub archive: PathBuf,
-    pub registry: PathBuf,
     pub admin: PathBuf,
     pub requests: PathBuf,
     pub cache: Option<PathBuf>,
@@ -68,21 +60,19 @@ pub fn parse(args: &[String]) -> Result<CheckArgs, String> {
             return Err(format!("{flag} is given twice"));
         }
     }
-    let [archive, registry, admin, requests, cache] = given;
+    let [archive, admin, requests, cache] = given;
     let needed =
         |path: Option<PathBuf>, at: usize| path.ok_or_else(|| format!("check needs {}", FLAGS[at]));
     Ok(CheckArgs {
         archive: needed(archive, 0)?,
-        registry: needed(registry, 1)?,
-        admin: needed(admin, 2)?,
-        requests: needed(requests, 3)?,
+        admin: needed(admin, 1)?,
+        requests: needed(requests, 2)?,
         cache,
     })
 }
 
 fn state_of(args: &CheckArgs) -> Result<FeedState, String> {
     let failed = |error: &dyn std::fmt::Display| error.to_string();
-    let log = fs::read(args.registry.join(LOG_FILE)).map_err(|error| failed(&error))?;
     let rows = read_admin_rows(&args.admin).map_err(|error| failed(&error))?;
     let feed = Feed {
         archive: args.archive.clone(),
@@ -91,7 +81,6 @@ fn state_of(args: &CheckArgs) -> Result<FeedState, String> {
             limit: STORE_READ_BYTES,
             allow_untrusted: true,
         }),
-        registry: Arc::new(read_log(&log).registry),
     };
     let tables = Tables {
         rates: rows.rates,
@@ -109,6 +98,7 @@ fn state_of(args: &CheckArgs) -> Result<FeedState, String> {
         tables: Arc::new(RwLock::new(Arc::new(tables))),
         listing: Arc::new(RwLock::new(Some(Arc::new(listing)))),
         streams: Streams::new(STREAM_TARGETS),
+        pool: None,
     })
 }
 

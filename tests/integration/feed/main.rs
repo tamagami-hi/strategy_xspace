@@ -9,5 +9,6 @@ mod process;
 
 mod binary;
 mod gate;
+mod instruments;
 mod server;
 mod tables;

@@ -10,10 +10,11 @@ use crate::replay::series::Of;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
-use ssp_core::archive::layout::Underlying;
-use ssp_core::registry::key::{Index, Key};
+use ssp_core::archive::layout::{MatrixKind, Underlying};
+use ssp_core::exchange::{UnderlyingKind, exchange_of};
+use ssp_core::instrument::InstrumentKey;
+use ssp_core::instrument::of_day::{option_key as key_of_option, spot_key};
 use ssp_core::registry::register::source_of;
-use ssp_core::registry::table::Registry;
 use std::sync::{Arc, LazyLock};
 use time::Date;
 use tokio::sync::Semaphore;
@@ -72,33 +73,23 @@ pub(super) async fn read_alone<T: Send + 'static>(
     .map_err(ApiError::internal)
 }
 
-fn option_id(registry: &Registry, day: &DayColumns, of: &Of) -> Option<u32> {
+fn option_key(day: &DayColumns, of: &Of) -> Option<InstrumentKey> {
     let Of::Option { side, strike } = *of else {
         return None;
     };
-    registry.id(&Key::IndexOption {
-        index: Index::classified(day.underlying())?,
-        expiry: day.expiry_date(),
-        strike_paise: strike,
-        side,
-    })
+    let underlying = day.underlying();
+    exchange_of(UnderlyingKind::Index, underlying.name())?;
+    key_of_option(underlying.name(), day.expiry_date(), strike, side).ok()
 }
 
-pub(super) fn named(
-    mut answer: Value,
-    registry: Option<&Registry>,
-    day: &ReplayDay,
-    of: Option<&Of>,
-) -> Value {
-    let id = registry.and_then(|registry| match (day, of) {
-        (ReplayDay::Chain(day), Some(of)) => option_id(registry, day, of),
-        (ReplayDay::Stock(day), None) => registry.id(&Key::Stock {
-            symbol: day.symbol().to_string(),
-        }),
+pub(super) fn named(mut answer: Value, day: &ReplayDay, of: Option<&Of>) -> Value {
+    let key = match (day, of) {
+        (ReplayDay::Chain(day), Some(of)) => option_key(day, of),
+        (ReplayDay::Stock(day), None) => spot_key(day.symbol(), MatrixKind::Stocks).ok(),
         _ => None,
-    });
-    if let Some(id) = id {
-        answer["security_id"] = json!(id);
+    };
+    if let Some(key) = key {
+        answer["key"] = json!(key.to_string());
     }
     answer
 }

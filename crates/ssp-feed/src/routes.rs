@@ -1,4 +1,4 @@
-use crate::envelope::{Failure, Meta, Params, RequestId, answer};
+use crate::envelope::{Failure, Keys, Meta, Params, RequestId, answer};
 use crate::format::{Cell, ColumnKind, Format, JsonRows, Table, TableRow};
 use crate::http::{FeedState, blocking};
 use axum::Extension;
@@ -9,11 +9,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Column;
 use ssp_core::feed::FeedError;
-use ssp_core::feed::address::{Instrument, Origin};
+use ssp_core::feed::address::{Origin, parse_address};
 use ssp_core::feed::field::Field;
 use ssp_core::feed::page::{Page, Position};
 use ssp_core::feed::series::{Asked, Level, Range, Read, Value as FeedValue};
 use ssp_core::feed::time::parse_instant;
+use ssp_core::instrument::InstrumentKey;
 
 const SECONDS_SECURITIES: usize = 50;
 const SNAPSHOT_SECURITIES: usize = 200;
@@ -26,26 +27,13 @@ pub(crate) fn untrusted_allowed(text: Option<&str>) -> bool {
     text == Some("1")
 }
 
-pub(crate) fn addresses(security_id: Option<&str>, key: Option<&str>) -> Vec<String> {
-    [security_id, key]
-        .into_iter()
-        .flatten()
-        .flat_map(|list| list.split(','))
-        .filter(|one| !one.is_empty())
-        .map(str::to_string)
-        .collect()
-}
-
 pub(crate) fn resolved(
-    state: &FeedState,
     given: &[String],
     origin: Option<&str>,
     most: usize,
-) -> Result<Vec<(Instrument, Origin)>, FeedError> {
+) -> Result<Vec<(InstrumentKey, Origin)>, FeedError> {
     if given.is_empty() {
-        return Err(FeedError::BadRequest(
-            "security_id or key is required".to_string(),
-        ));
+        return Err(FeedError::BadRequest("key is required".to_string()));
     }
     if given.len() > most {
         return Err(FeedError::SpanTooLarge(format!(
@@ -53,19 +41,18 @@ pub(crate) fn resolved(
         )));
     }
     let asked = origin.map(Origin::parse).transpose()?;
-    let feed = state.feed()?;
     given
         .iter()
         .map(|address| {
-            let instrument = Instrument::resolve(&feed.registry, address)?;
-            let origin = Origin::of(&instrument.key, asked)?;
-            Ok((instrument, origin))
+            let key = parse_address(address)?;
+            let origin = Origin::of(&key, asked)?;
+            Ok((key, origin))
         })
         .collect()
 }
 
 pub(crate) fn asked_of(
-    instruments: Vec<(Instrument, Origin)>,
+    instruments: Vec<(InstrumentKey, Origin)>,
     fields: Option<&str>,
 ) -> Result<(Vec<Asked>, Vec<String>), FeedError> {
     let names: Vec<String> = fields
@@ -81,13 +68,13 @@ pub(crate) fn asked_of(
     }
     let asked = instruments
         .into_iter()
-        .map(|(instrument, origin)| {
+        .map(|(key, origin)| {
             let fields = names
                 .iter()
-                .map(|name| Field::parse(name, &instrument.key, origin))
+                .map(|name| Field::parse(name, &key, origin))
                 .collect::<Result<_, _>>()?;
             Ok(Asked {
-                instrument,
+                key,
                 origin,
                 fields,
             })
@@ -163,18 +150,14 @@ pub(crate) fn read_table(read: Read, asked: &[Asked], names: &[String]) -> Table
     let rows = read
         .rows
         .into_iter()
-        .map(|row| {
-            let instrument = &asked[row.instrument].instrument;
-            TableRow {
-                ts_ms: row.timestamp_ms,
-                security_id: instrument.security_id,
-                key: instrument.key.spelling(),
-                cells: row
-                    .values
-                    .iter()
-                    .map(|value| cell_of(value.as_ref()))
-                    .collect(),
-            }
+        .map(|row| TableRow {
+            ts_ms: row.timestamp_ms,
+            key: asked[row.instrument].key.to_string(),
+            cells: row
+                .values
+                .iter()
+                .map(|value| cell_of(value.as_ref()))
+                .collect(),
         })
         .collect();
     Table {
@@ -186,8 +169,6 @@ pub(crate) fn read_table(read: Read, asked: &[Asked], names: &[String]) -> Table
 
 #[derive(Debug, Deserialize)]
 pub struct SecondsQuery {
-    security_id: Option<String>,
-    key: Option<String>,
     fields: Option<String>,
     from: String,
     to: String,
@@ -209,12 +190,12 @@ pub async fn seconds(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
     headers: HeaderMap,
+    Keys(given): Keys,
     Params(query): Params<SecondsQuery>,
 ) -> Response {
     let answered = async {
         let format = Format::of(query.format.as_deref(), &headers)?;
-        let given = addresses(query.security_id.as_deref(), query.key.as_deref());
-        let instruments = resolved(&state, &given, query.origin.as_deref(), SECONDS_SECURITIES)?;
+        let instruments = resolved(&given, query.origin.as_deref(), SECONDS_SECURITIES)?;
         let (asked, names) = asked_of(instruments, query.fields.as_deref())?;
         let range = Range {
             from_ms: parse_instant(&query.from)?,
@@ -258,8 +239,6 @@ struct Seconds<'a> {
 
 #[derive(Debug, Deserialize)]
 pub struct SnapshotQuery {
-    security_id: Option<String>,
-    key: Option<String>,
     fields: Option<String>,
     ts: String,
     origin: Option<String>,
@@ -277,11 +256,11 @@ fn value_json(value: &FeedValue) -> Value {
 pub async fn snapshot(
     State(state): State<FeedState>,
     Extension(id): Extension<RequestId>,
+    Keys(given): Keys,
     Params(query): Params<SnapshotQuery>,
 ) -> Response {
     let answered = async {
-        let given = addresses(query.security_id.as_deref(), query.key.as_deref());
-        let instruments = resolved(&state, &given, query.origin.as_deref(), SNAPSHOT_SECURITIES)?;
+        let instruments = resolved(&given, query.origin.as_deref(), SNAPSHOT_SECURITIES)?;
         let (asked, names) = asked_of(instruments, query.fields.as_deref())?;
         let ts_ms = parse_instant(&query.ts)?;
         let allow = untrusted_allowed(query.allow_untrusted.as_deref());
@@ -299,11 +278,7 @@ pub async fn snapshot(
                         fields.insert(name.clone(), cell);
                     }
                 }
-                let mut row = json!({"key": one.instrument.key.spelling(), "fields": fields});
-                if let Some(security_id) = one.instrument.security_id {
-                    row["security_id"] = json!(security_id);
-                }
-                row
+                json!({"key": one.key.to_string(), "fields": fields})
             })
             .collect();
         let source = if answer_rows.stored {
