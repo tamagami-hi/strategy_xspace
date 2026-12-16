@@ -17,6 +17,8 @@ STOP = 3_600
 CLOSE = 21_600
 ENTRY = 10_000
 STOPPED_AT = 10_200
+FIRST = "OPT:NFO:NIFTY:2026-10-13:2450000:CE"
+SECOND = "OPT:NFO:NIFTY:2026-10-13:2450000:PE"
 
 
 def at(day, seconds):
@@ -44,25 +46,25 @@ def other(day=DAY):
     )
 
 
-def added(net, trade_id, seconds, leg=2, security_id=7, day=DAY):
+def added(net, trade_id, seconds, leg=2, key=FIRST, day=DAY):
     return trade_row(
         day,
         net,
         trade_id=trade_id,
         leg=leg,
-        security_id=security_id,
+        key=key,
         entry_ts=at(day, seconds),
         exit_ts=at(day, CLOSE),
     )
 
 
-def logged(kind, day, seconds, leg, security_id, detail):
+def logged(kind, day, seconds, leg, key, detail):
     return {
         "ts": at(day, seconds),
         "date": day,
         "kind": kind,
         "leg": leg,
-        "security_id": security_id,
+        "key": key,
         "detail": detail,
     }
 
@@ -71,8 +73,8 @@ def armed(on="stop_loss", leg=2, by="ce_short", day=DAY, seconds=STOP):
     return logged("lazy_armed", day, seconds, leg, None, {"by": by, "on": on})
 
 
-def adjustment(seconds, leg=2, security_id=7, on="stop_loss", by="ce_short", day=DAY):
-    return logged("adjustment", day, seconds, leg, security_id, {"by": by, "on": on})
+def adjustment(seconds, leg=2, key=FIRST, on="stop_loss", by="ce_short", day=DAY):
+    return logged("adjustment", day, seconds, leg, key, {"by": by, "on": on})
 
 
 def read_of(price=ENTRY, unknown=None, on="stop_loss", day=DAY, trade_id=1):
@@ -180,19 +182,33 @@ def test_one_stop_whose_legs_entered_apart_is_one_adjustment_summing_them():
         stopped(),
         other(),
         added(R // 2, 3, STOP + 2),
-        added(R, 4, STOP + 90, leg=3, security_id=8),
+        added(R, 4, STOP + 90, leg=3, key=SECOND),
     ]
     events = [
         armed(),
         armed(leg=3),
         adjustment(STOP + 2),
-        adjustment(STOP + 90, leg=3, security_id=8),
+        adjustment(STOP + 90, leg=3, key=SECOND),
     ]
     output = scored(adjusted_view(trades, events, [read_of()]))
     found = output.items[holding.OVER]
     assert found["n"] == 1
     assert found["value"] == pytest.approx(1.5 * R - 2 * R)
     assert output.tables[holding.NAME].to_pylist()[0]["legs_added"] == 2
+
+
+def test_a_reentry_joins_its_event_by_leg_key_and_date():
+    trades = [
+        stopped(),
+        other(),
+        added(R, 4, STOP + 2, key=SECOND),
+        added(R // 2, 3, STOP + 5),
+    ]
+    events = [armed(), adjustment(STOP + 2)]
+    output = scored(adjusted_view(trades, events, [read_of()]))
+    assert output.items[holding.OVER]["value"] == pytest.approx(0.5 * R - 2 * R)
+    row = output.tables[holding.NAME].to_pylist()[0]
+    assert (row["legs_added"], row["added_net_pnl"]) == (1, pytest.approx(0.5 * R))
 
 
 def test_adjustments_on_two_days_give_a_mean_with_its_interval():

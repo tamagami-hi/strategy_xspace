@@ -8,7 +8,8 @@ use ssp_core::backtest::input::DAY_BUDGET_BYTES;
 use ssp_core::candles::replay_day::{CandleFutures, CandleReplayDay, NoCandleFutures};
 use ssp_core::clock::Opens;
 use ssp_core::clock::sources::{MatrixSource, SourceDays, Sources};
-use ssp_core::registry::key::Key;
+use ssp_core::instrument::of_day;
+use ssp_core::instrument::{InstrumentKey, KeyError};
 use ssp_core::store::day_source::{StoreAccess, StoredSources};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -135,21 +136,14 @@ impl FutureTape {
         self.kind
     }
 
-    pub fn stock_future(&self, symbol: String, expiry: Date) -> Key {
+    pub fn future_key(&self, underlying: &str, expiry: Date) -> Result<InstrumentKey, KeyError> {
         let on = match &self.source {
             Source::Matrix { days, .. } => {
                 days.matrix(self.kind).and_then(MatrixDay::futures_exchange)
             }
             Source::Candles(_) => None,
         };
-        match on {
-            Some(exchange) => Key::StockFuture {
-                symbol,
-                expiry,
-                exchange,
-            },
-            None => Key::stock_future(symbol, expiry),
-        }
+        of_day::future_key(underlying, expiry, self.kind, on)
     }
 
     pub fn held(&self, expiry: Date, second: u64) -> Result<(), Refusal> {

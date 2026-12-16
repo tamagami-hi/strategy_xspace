@@ -8,7 +8,8 @@ use crate::greeks::frame_pricing;
 use crate::registry::market::{MarketError, folder_of};
 use crate::results::ResultsError;
 use crate::results::table::{
-    Columns, Table, at, dates, days_date, field, optional, read_table, values, write_table,
+    Columns, MARKET_SCHEMA, Table, at, dates, days_date, field, optional, read_table, values,
+    write_table,
 };
 use crate::tables::{RiskFreeRateRow, Segment, SessionRow, session_in_force};
 use crate::view::bars::BAR_ORIGIN;
@@ -53,6 +54,8 @@ impl MinuteRow {
 }
 
 impl Table for MinuteRow {
+    const SCHEMA: u32 = MARKET_SCHEMA;
+
     fn fields() -> Vec<arrow::datatypes::Field> {
         vec![
             field("date", DataType::Date32, false),

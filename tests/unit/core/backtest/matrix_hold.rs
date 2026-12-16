@@ -10,6 +10,7 @@ use time::Date;
 use time::macros::date;
 
 const EXPIRY: Date = date!(2026 - 11 - 24);
+const FUTURE: &str = "FUT:NFO:NIFTY:2026-11-24";
 
 pub(super) fn held(stock: bool, exit_at: &str) -> crate::spec::document::Document {
     let mut json = serde_json::to_value(document(stock, "current")).unwrap();
@@ -78,11 +79,16 @@ fn a_future_held_overnight_keeps_its_contract_and_exits_at_the_next_session() {
     assert_eq!(
         fills
             .iter()
-            .map(|fill| (fill.security_id, fill.side, fill.fill_price, fill.reason))
+            .map(|fill| (
+                fill.key.to_string(),
+                fill.side,
+                fill.fill_price,
+                fill.reason
+            ))
             .collect::<Vec<_>>()[..2],
         [
-            (261, Side::Sell, 10_010, FillReason::Entry),
-            (261, Side::Buy, 10_032, FillReason::TimeExit),
+            (FUTURE.to_string(), Side::Sell, 10_010, FillReason::Entry),
+            (FUTURE.to_string(), Side::Buy, 10_032, FillReason::TimeExit),
         ]
     );
     assert_eq!(trades[0].entry_date, FIRST);
@@ -166,7 +172,6 @@ fn an_option_and_a_future_trade_together_each_on_its_own_source_and_charges() {
     assert_eq!(out.trades[1].option_type, None);
     let run = Run {
         exchange: Exchange::Nse,
-        charged_elsewhere: Default::default(),
         kind: InstrumentKind::IndexFuture,
         tables: Tables {
             charges: &bench.charges,

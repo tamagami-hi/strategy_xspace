@@ -1,5 +1,6 @@
 use ssp_core::archive::chain::columns::Side as ChainSide;
 use ssp_core::costs::lots::Lot;
+use ssp_core::instrument::InstrumentKey;
 use ssp_core::results::fills::Side;
 use time::Date;
 
@@ -64,7 +65,7 @@ pub struct Exit {
 pub struct Leg {
     pub id: u16,
     pub instrument: Instrument,
-    pub security_id: Option<u32>,
+    pub key: InstrumentKey,
     pub side: Side,
     pub lots: i64,
     pub lot: Lot,
@@ -105,7 +106,7 @@ impl Leg {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Order {
     pub instrument: Instrument,
-    pub security_id: Option<u32>,
+    pub key: InstrumentKey,
     pub side: Side,
     pub lots: i64,
     pub lot: Lot,
@@ -240,7 +241,7 @@ impl ManualBook {
             self.legs.push(Leg {
                 id,
                 instrument: order.instrument,
-                security_id: order.security_id,
+                key: order.key,
                 side: order.side,
                 lots: left,
                 lot: order.lot,

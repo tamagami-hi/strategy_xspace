@@ -42,7 +42,7 @@
     "ad hoc margin"
   ],
   "ssp_core_version": "0.1.0",
-  "ssp_schema": 1,
+  "ssp_schema": 2,
   "underlying": "NIFTY",
   "view": "base"
 }

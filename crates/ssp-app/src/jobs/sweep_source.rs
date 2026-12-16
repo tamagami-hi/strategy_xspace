@@ -9,12 +9,10 @@ use ssp_core::backtest::input::RunFields;
 use ssp_core::backtest::trials::{Trial, TrialProgress, run_trials};
 use ssp_core::backtest::{Extras, RunError, RunInput, RunSummary};
 use ssp_core::catalogue::object::Catalogue;
-use ssp_core::registry::table::Registry;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::series::DataMode;
 use ssp_core::store::day_source::StoreAccess;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 enum Walked {
@@ -25,7 +23,6 @@ enum Walked {
 
 pub(crate) struct TrialSource {
     pub(crate) catalogue: Catalogue,
-    pub(crate) registry: Arc<Registry>,
     pub(crate) store: Option<StoreAccess>,
     walked: Walked,
     dhan: PathBuf,
@@ -52,7 +49,6 @@ impl Builder {
             root,
             candles,
             as_of_ts,
-            registry,
         }) = self.on_candles(run, fields)?
         {
             let on = OnCandles {
@@ -61,17 +57,12 @@ impl Builder {
             };
             return Ok(TrialSource {
                 catalogue: candle_catalogue_of(tables, fields, document, on)?,
-                registry,
                 store: None,
                 walked: Walked::Candles(root, candles),
                 dhan,
             });
         }
-        let OnArchive {
-            catalogue,
-            registry,
-            store,
-        } = self.on_archive(fields)?;
+        let OnArchive { catalogue, store } = self.on_archive(fields)?;
         let walked = match fields.data_mode {
             DataMode::Hybrid => {
                 let (root, candles, as_of_ts) = self.candle_files(run)?;
@@ -86,7 +77,6 @@ impl Builder {
         };
         Ok(TrialSource {
             catalogue,
-            registry,
             store,
             walked,
             dhan,

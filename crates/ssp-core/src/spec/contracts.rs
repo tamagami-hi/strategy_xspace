@@ -9,7 +9,6 @@ use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg as MatrixLeg;
 use crate::costs::lots::{Lot, lot_size};
 use crate::instrument::{InstrumentKey, KeyError};
-use crate::registry::bridge::stored_id;
 use crate::sim::quote::{Instrument as Resolved, Quotes};
 use crate::tables::{InstrumentKind, rate_in_force};
 use crate::view::{Holds, View};
@@ -45,8 +44,7 @@ impl Strategy<'_> {
         intraday: bool,
     ) -> Result<Resolved, Unresolved> {
         let key = key.map_err(Unresolved::Key)?;
-        let id = stored_id(self.rules.registry, &key).ok_or(Unresolved::NoSecurityId)?;
-        Resolved::new(id, key, intraday).ok_or(Unresolved::NotListed)
+        Resolved::new(key, intraday).ok_or(Unresolved::NotListed)
     }
 
     pub(super) fn future_at<D: Holds>(

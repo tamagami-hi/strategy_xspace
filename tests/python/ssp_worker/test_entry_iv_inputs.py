@@ -29,7 +29,7 @@ def test_no_entry_iv_listed_leaves_the_view_without_one(folder):
 def test_an_entry_iv_file_of_other_columns_is_refused(folder, tmp_path):
     other = tmp_path / "entry_iv.parquet"
     changed = pq.read_table(FIXTURE).drop_columns(["fill_id"])
-    pq.write_table(changed.replace_schema_metadata({"ssp_schema": "1"}), other)
+    pq.write_table(changed.replace_schema_metadata({"ssp_schema": "2"}), other)
     with pytest.raises(InputRefused, match="columns"):
         read_entry_iv(str(other), read_view(folder))
 

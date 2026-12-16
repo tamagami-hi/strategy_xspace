@@ -169,9 +169,8 @@ fn non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata()
             other => panic!("{other:?} is not one of this test's contracts"),
         };
         let intraday = matches!(contract, Contract::EquityIntraday { .. });
-        let instrument = crate::sim::support::instrument(300 + i as u32, &key);
-        pending.order.instrument =
-            Instrument::new(instrument.security_id, instrument.key, intraday).unwrap();
+        let instrument = crate::sim::support::instrument(&key);
+        pending.order.instrument = Instrument::new(instrument.key, intraday).unwrap();
         assert_eq!(pending.order.instrument.contract, contract);
         pending.order.lot.size = 2;
         let (fill, charged) = fill_row(

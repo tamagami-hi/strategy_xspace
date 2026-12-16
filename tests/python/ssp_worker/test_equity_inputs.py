@@ -31,7 +31,7 @@ def test_an_equity_file_of_other_columns_is_refused(folder, tmp_path):
     table = pq.read_table(FIXTURE)
     other = tmp_path / "equity.parquet"
     changed = table.drop_columns(["open_positions"]).replace_schema_metadata(
-        {"ssp_schema": "1"}
+        {"ssp_schema": "2"}
     )
     pq.write_table(changed, other)
     with pytest.raises(InputRefused, match="columns"):

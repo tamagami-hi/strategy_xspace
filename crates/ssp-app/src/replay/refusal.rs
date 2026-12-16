@@ -2,6 +2,7 @@ use crate::replay::book::Instrument;
 use crate::replay::futures::NoFutures;
 use ssp_core::archive::chain::header::IST;
 use ssp_core::candles::replay_day::NoCandleFutures;
+use ssp_core::instrument::KeyError;
 use ssp_core::tables::InstrumentKind;
 use time::{Date, OffsetDateTime};
 
@@ -99,6 +100,7 @@ pub enum Refusal {
         book_paise: i64,
         day_paise: i64,
     },
+    Key(KeyError),
 }
 
 pub fn rupees(paise: i64) -> String {
@@ -201,6 +203,7 @@ impl Refusal {
             Self::AfterReplay { .. } => "after_replay",
             Self::ClosedLater { .. } => "closed_later",
             Self::OtherPrice { .. } => "other_price",
+            Self::Key(error) => error.code(),
         }
     }
 
@@ -293,6 +296,7 @@ impl Refusal {
                 rupees(*book_paise),
                 rupees(*day_paise)
             ),
+            Self::Key(error) => format!("the order's instrument has no key: {error}"),
         }
     }
 }

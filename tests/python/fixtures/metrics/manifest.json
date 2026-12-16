@@ -14,7 +14,7 @@
     "crates/ssp-core/src/metrics/on_capital.rs": "c664b51fc406e8fe8d3b616751639d8330c77b44ac55dbeb43f081cf42a39d20",
     "crates/ssp-core/src/metrics/positions.rs": "2af68f2016b2b0d2401af838051be6f83e624b5627bba57bc8b0f0fb33c07a22",
     "crates/ssp-core/src/metrics/report.rs": "987b011066f8022cf8204541aee8007c4780d9e8cc6ded089996d6cd079b34bb",
-    "crates/ssp-core/src/metrics/slippage.rs": "7c00a2fac0df1af85fb2e7fe38ff54872ead8d5ffa723961c96b86cc4a858051",
+    "crates/ssp-core/src/metrics/slippage.rs": "27d569c8bb1e075afc1c70b39545b2056d82d6ec08c474eb0a2ebfd2a00df104",
     "crates/ssp-core/src/metrics/slippage_rows.rs": "93520b0f799152659f2fe92563242224f3ac99a74e9452e6bddd710eb6710419",
     "crates/ssp-core/src/metrics/slippage_split.rs": "2e07938604dd4b4d01edb05ac9335a505d480ee93b4afe7914e07cd7b137089b",
     "crates/ssp-core/src/metrics/stats/annual.rs": "36431828c3f8cb450f104ee4cee6accd61a579a29a0d2db10807eda95afd0ec8",
@@ -36,7 +36,7 @@
     "crates/ssp-core/src/metrics/trades.rs": "0fc976e7e123038dd118aac9460d6ad6f330f2d884104610498d16b78e531c44",
     "crates/ssp-core/src/metrics/unknowns/basis.rs": "1eb1f9d5ce275db00f880193808aaead8cfece1e82e385080732fdd14ad4313f",
     "crates/ssp-core/src/metrics/unknowns/charged.rs": "bd641daffd6f8a8b11f51e15138c5914cf3d782f8e1c00d3753c4c023c0fcce2",
-    "crates/ssp-core/src/metrics/unknowns/engine.rs": "c1c9ac5eea8f9244a5356e9f09b4f688d70010966e6460fe5aca2c5eed244da0",
+    "crates/ssp-core/src/metrics/unknowns/engine.rs": "ce8f9758c8214a7894a6da28dde331bfd711a6ecf33330d364abe4b7aa7e01ea",
     "crates/ssp-core/src/metrics/unknowns/mod.rs": "457910e5a1c2fb7e9d67bca40731d39353211060eafe4c83f28232a2706001a9",
     "crates/ssp-core/src/metrics/unknowns/parts.rs": "22e705e2649607ef22e67deb588c91326fd23d0d0d5af1d18f25462ce60a95b1",
     "crates/ssp-core/src/metrics/value.rs": "7acea7c1c42802b6f9d239762c0ea864bc290efcca5e2ae58f77497fb2f2203c",
@@ -44,9 +44,9 @@
     "crates/ssp-core/src/spec/values.rs": "8ea80a887d846ebc2e590b78db3cf5a68f7eabaa701d9f28b2fb6b41a649c4b2",
     "tests/fixtures/examples/positions/run-01a239b9-document.json": "5b4e4adeaf39e6b17afabfbee19d342f7bea7dc678c8ce44833e7a3d7077d83d",
     "tests/fixtures/examples/positions/run-01a239b9-trades.json": "e8429a4d7632c2bcde29d303bb4983ca4d072daf6876a2122bc6b8a953a9aa73",
-    "tests/python/fixtures/metrics/generate/src/main.rs": "8e3f435708a486a0a36beab86e16639b36cae7742b8b2c9ab27ce7733ba0528d",
-    "tests/python/fixtures/results/run/analysis/base/view/daily.parquet": "1083e229c6e94638ac6532066c500edea4ca3bb624531bd2e58267e7816b59a4",
-    "tests/python/fixtures/results/run/analysis/base/view/trades.parquet": "f1a85d6adcc4268d18e075e7b7b574299bc95731534fafd80577c6726e80ed32",
-    "tests/python/fixtures/results/run/analysis/base/view/view.json": "3ef31e85f5c92f1b820f650bb2c20364b5ce13a99a0466f0670d89bc553af3a5"
+    "tests/python/fixtures/metrics/generate/src/main.rs": "915d7f6db3e17ed6cf59c340cd66d2ff6623092527250c3f7171f5d28eea6adf",
+    "tests/python/fixtures/results/run/analysis/base/view/daily.parquet": "9240a60b4fa085215afc2b2952a79610a0ca6d4b41e8e608202e43079757124e",
+    "tests/python/fixtures/results/run/analysis/base/view/trades.parquet": "86a361dc355becba86efff0f8f2d0ef37e8ea47ecd26dad0a1725f4b51d7bd70",
+    "tests/python/fixtures/results/run/analysis/base/view/view.json": "994af80d22e9b55378176db4a6fef542a0ca5aa7a43f3d2e3cdfc937df84860c"
   }
 }

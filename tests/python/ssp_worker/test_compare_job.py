@@ -17,7 +17,7 @@ DAYS = 40
 def write_view(folder, nets):
     folder.mkdir(parents=True)
     pq.write_table(marked(trial_daily(nets)), folder / "daily.parquet")
-    record = record_of(capital=CAPITAL) | {"ssp_schema": 1}
+    record = record_of(capital=CAPITAL) | {"ssp_schema": 2}
     (folder / "view.json").write_text(json.dumps(record))
 
 

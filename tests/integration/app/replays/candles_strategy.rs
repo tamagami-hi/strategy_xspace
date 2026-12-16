@@ -19,7 +19,7 @@ fn fill_of(fill: &Value) -> Value {
     json!([
         fill["ts"],
         fill["leg"],
-        fill["security_id"],
+        fill["key"],
         fill["side"],
         fill["quantity"].as_i64().or(fill["qty"].as_i64()),
         fill["fill_price_paise"]
@@ -51,7 +51,7 @@ fn event_of(event: &Event) -> Value {
         event.ts,
         event.kind,
         event.leg,
-        event.security_id,
+        event.key.map(|key| key.to_string()),
         event.detail
     ])
 }
@@ -61,7 +61,7 @@ fn heard_event(event: &Value) -> Value {
         event["ts"],
         event["kind"],
         event["leg"],
-        event["security_id"],
+        event["key"],
         event["detail"]
     ])
 }

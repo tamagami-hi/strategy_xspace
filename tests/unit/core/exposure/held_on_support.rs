@@ -11,6 +11,7 @@ use crate::metrics::positions::Books;
 use crate::results::daily::DataSource;
 use crate::results::events::Event;
 use crate::results::fills::{FillReason, Side};
+use crate::results::support::key;
 use crate::results::trades::{OptionType, Trade};
 use serde_json::json;
 use std::path::Path;
@@ -69,7 +70,7 @@ pub fn armed(date: Date, at: Time, lazy: u16, by: &str, on: &str) -> Event {
         date,
         kind: "lazy_armed".to_string(),
         leg: Some(lazy),
-        security_id: None,
+        key: None,
         detail: json!({ "by": by, "on": on }).to_string(),
     }
 }
@@ -95,7 +96,7 @@ pub fn settlement(date: Date, spot_paise: Option<i64>) -> Event {
         date,
         kind: "settlement".to_string(),
         leg: Some(1),
-        security_id: Some(73),
+        key: Some(key("OPT:NFO:NIFTY:2026-11-03:2500000:PE")),
         detail: json!({ "spot_paise": spot_paise, "cash_paise": null }).to_string(),
     }
 }

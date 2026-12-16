@@ -16,7 +16,6 @@ pub const TOUCH_CROSSED: &str = "touch_crossed";
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Instrument {
-    pub security_id: u32,
     pub key: InstrumentKey,
     pub contract: Contract,
 }
@@ -51,7 +50,7 @@ pub enum Contract {
 }
 
 impl Instrument {
-    pub fn new(security_id: u32, key: InstrumentKey, intraday: bool) -> Option<Self> {
+    pub fn new(key: InstrumentKey, intraday: bool) -> Option<Self> {
         let symbol = key.name().to_string();
         let option_type = match key.side() {
             OptionSide::Ce => Some(OptionType::Ce),
@@ -83,11 +82,7 @@ impl Instrument {
             Kind::Eq if intraday => Contract::EquityIntraday { symbol },
             Kind::Eq => Contract::EquityDelivery { symbol },
         };
-        Some(Self {
-            security_id,
-            key,
-            contract,
-        })
+        Some(Self { key, contract })
     }
 
     pub fn expiry(&self) -> Option<Date> {

@@ -1,19 +1,19 @@
 {
- "command": "example A over 2026-10-26 to 2026-10-28, Bench::examples, at 27592aa, hashed with Python's hashlib; metrics.json and analysis/base/view/positions.parquet re-hashed at D63 (ANA-33: its trade figures count 2 positions, not 5 legs); analysis/base/view/metrics.json added at Q143, the run's metrics.json copied into the base view's folder; brokerage_orders.json added and both metrics.json re-hashed at SIM-29 (the plan's brokerage a floor: no freeze quantity in force); run.json re-hashed at SPEC-28 (crosses_after_gaps, empty: no cross fired across a gap); analysis/base/view/daily.parquet, trades.parquet, positions.parquet and both metrics.json re-hashed at SIM-33 (a fill moved by the percentage lands on its tick)",
+ "command": "example A over 2026-10-26 to 2026-10-28, Bench::examples, at 27592aa, hashed with Python's hashlib; metrics.json and analysis/base/view/positions.parquet re-hashed at D63 (ANA-33: its trade figures count 2 positions, not 5 legs); analysis/base/view/metrics.json added at Q143, the run's metrics.json copied into the base view's folder; brokerage_orders.json added and both metrics.json re-hashed at SIM-29 (the plan's brokerage a floor: no freeze quantity in force); run.json re-hashed at SPEC-28 (crosses_after_gaps, empty: no cross fired across a gap); analysis/base/view/daily.parquet, trades.parquet, positions.parquet and both metrics.json re-hashed at SIM-33 (a fill moved by the percentage lands on its tick); every file re-hashed at E9 T4 (REL-5: run files at ssp_schema 2, fills, trades and events naming each instrument by its key)",
  "files": {
-  "analysis/base/view/daily.parquet": "34b8c5b4c32c3af1767b2dfe4bb6c9110fb44d26c1567830b7bd446f6c5a0a49",
-  "analysis/base/view/metrics.json": "0c6adfdcec32db9ae52f8e7ad7242cc5fe9773ff12616910ee2962f08e7c6ff2",
-  "analysis/base/view/positions.parquet": "370baa4395e56334bfc46cb7456afcb8c585231eb83332deb181d81fe9af591f",
-  "analysis/base/view/trades.parquet": "061b4074a0a2bc6b525241c0af357b8b1ab33c618c7199cad62ec5b5e5244d1d",
-  "analysis/base/view/view.json": "b70149c740c0d1d3fb1390034f4a1c0239de769f0566013aacf40d3c4d641ac0",
-  "brokerage_orders.json": "ec412d00098b90a670ef65dfc28479c8fcbc66ddfe43f2ece110a1cab6da82c0",
-  "daily.parquet": "09bc15cd87febeca5c8aae6daff0d46cde71863ef061fb3ae64235d1fac7f5e3",
-  "equity.parquet": "7be7943241536c17a7a9a2eb21b4a373c46f93217b58a9c023a788ad60f0b1ee",
-  "events.parquet": "e0da58ac5e151e8aed72dc1ec2dba15aa7fb5cd295037d851b3092bdffd56da0",
-  "fills.parquet": "ac1922754aefa3740c95cd4d4b2696b289b0f5e287f4bcd6585800c6e7063ffd",
-  "metrics.json": "0c6adfdcec32db9ae52f8e7ad7242cc5fe9773ff12616910ee2962f08e7c6ff2",
-  "path.parquet": "2a760b10ca78df6bb4f5039187360b427fa33048e81403959ec562aa5369b73f",
-  "run.json": "300a9c9472aab6723d27905ef25f2a8968f616134851e73644a2c9a69b1dca10",
-  "trades.parquet": "57e2d2d429017f59dab45e07eb290b4527e4f1685a417d1ac4ae1f8c84d28c27"
+  "analysis/base/view/daily.parquet": "f629ab95f20b1cb807efb8724689851ac0f644f122077bcc04194a8e99c81fc9",
+  "analysis/base/view/metrics.json": "c0be6ca98088e9810be683aaf95569b105da153aef44c538d87f9d51cf48b70c",
+  "analysis/base/view/positions.parquet": "966e474cc0c60618d395f435453f8639cd983339fe65f8ae5ee5162b69713eec",
+  "analysis/base/view/trades.parquet": "2f9c35a77fec3d5083c93a5b1e958d3491cd682d8dafa85a7f2b38b5f4e6581b",
+  "analysis/base/view/view.json": "733f88b3dff91e2a4a04c076ad1ac0a12254011a1afedfd24812228888ebba88",
+  "brokerage_orders.json": "d62bef7b52f99f919a9206266c9fabdf10539c3ff81a20dc814050b6499bfdc3",
+  "daily.parquet": "3bfea0bc88252b8078a07ba694a47172abcf7a3d9f32e8ebc768ad7a29d6cc2c",
+  "equity.parquet": "498bb111f0b4d1bf6c5f6fc66d2b82493f86d8a34e2ad4a2c90a8c9b83e67bfd",
+  "events.parquet": "5aa24d06906191392709c50a36924d21296e166cfe88f98883ae41296b214df7",
+  "fills.parquet": "7a8778d82b0a9bd155a380f125a05d5262bb067181dde26f5fcfaa7a9c7700db",
+  "metrics.json": "c0be6ca98088e9810be683aaf95569b105da153aef44c538d87f9d51cf48b70c",
+  "path.parquet": "e4d49e817262e609fd66e80f7b9e8cf137656fdaa90714a5b3a7ce3ec0a79278",
+  "run.json": "96ed567eccc8a78e690fb22d04c2da158c6fac9528f8e107cbbe0d2e0c4e022d",
+  "trades.parquet": "e1f6a1fa4bd9bfdc0b5c320aae8c80473b26191e2d994c77c7c9af9010dcc42d"
  }
 }

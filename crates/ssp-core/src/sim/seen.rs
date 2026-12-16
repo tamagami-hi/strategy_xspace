@@ -81,7 +81,7 @@ impl Sim<'_> {
                 date: self.context.date,
                 kind: "seen_price_unknown".to_string(),
                 leg: Some(waiting.leg),
-                security_id: Some(waiting.instrument.security_id),
+                key: Some(waiting.instrument.key),
                 detail: json!({ "fill_id": waiting.fill_id }).to_string(),
             });
         }

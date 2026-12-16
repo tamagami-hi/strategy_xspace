@@ -1,4 +1,5 @@
 use super::*;
+use ssp_core::instrument::of_day::option_key;
 use time::macros::date;
 
 const LOT: Lot = Lot {
@@ -18,9 +19,16 @@ fn call(strike_paise: i64) -> Instrument {
 }
 
 fn order(instrument: Instrument, side: Side, lots: i64) -> Order {
+    let Contract::Option {
+        side: chain,
+        strike_paise,
+    } = instrument.contract
+    else {
+        panic!("this file orders options");
+    };
     Order {
         instrument,
-        security_id: None,
+        key: option_key("NIFTY", instrument.expiry, strike_paise, chain).unwrap(),
         side,
         lots,
         lot: LOT,

@@ -2,21 +2,14 @@ use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::support::fixtures;
-use crate::backtest::support::golden::key_text;
 use crate::clock::Opens;
 use crate::clock::sources::{ChainSource, MatrixSource, SourceDays, Sources};
-use crate::registry::log::read_log;
 use crate::registry::support::three_roots;
-use crate::registry::table::Registry;
 use std::path::Path;
 use std::sync::Arc;
 use time::macros::date;
 
 const FIRST: u64 = 1_793_245_500;
-
-fn golden() -> Registry {
-    read_log(&std::fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry
-}
 
 fn opened(root: &Path, chain: bool) -> Arc<SourceDays> {
     let matrix = |kind, symbols: &[&str]| MatrixSource {
@@ -42,22 +35,18 @@ fn opened(root: &Path, chain: bool) -> Arc<SourceDays> {
     )
 }
 
-fn instrument(ids: &Registry, spelling: &str, contract: Contract) -> Instrument {
-    let (id, key) = ids
-        .keys()
-        .find(|(_, key)| key.spelling() == spelling)
-        .unwrap();
-    let key = InstrumentKey::parse(&key_text(key)).unwrap();
+fn instrument(spelling: &str, contract: Contract) -> Instrument {
+    let key = InstrumentKey::parse(spelling).unwrap();
     let intraday = matches!(contract, Contract::EquityIntraday { .. });
-    let built = Instrument::new(id, key, intraday).unwrap();
+    let built = Instrument::new(key, intraday).unwrap();
     assert_eq!(built.contract, contract, "{spelling}");
     built
 }
 
-fn future(ids: &Registry, symbol: &str, expiry: Date, stock: bool) -> Instrument {
+fn future(symbol: &str, expiry: Date, stock: bool) -> Instrument {
+    let kind = if stock { "SFUT" } else { "FUT" };
     instrument(
-        ids,
-        &format!("FUT:NFO:{symbol}:{expiry}"),
+        &format!("{kind}:NFO:{symbol}:{expiry}"),
         if stock {
             Contract::StockFuture {
                 symbol: symbol.into(),
@@ -73,9 +62,8 @@ fn future(ids: &Registry, symbol: &str, expiry: Date, stock: bool) -> Instrument
     )
 }
 
-fn equity(ids: &Registry, symbol: &str) -> Instrument {
+fn equity(symbol: &str) -> Instrument {
     instrument(
-        ids,
         &format!("EQ:NSE:{symbol}"),
         Contract::EquityIntraday {
             symbol: symbol.into(),
@@ -97,18 +85,19 @@ fn written(second: u64, ltp: i64, bid: i64, qty: u64) -> Quote {
 }
 
 #[test]
-fn matrix_equity_and_each_future_month_use_the_codec_written_cells_and_golden_ids() {
+fn matrix_equity_and_each_future_month_use_the_codec_written_cells_and_their_keys() {
     let root = three_roots();
-    let ids = golden();
     let mut view = View::new(opened(root.path(), true));
     view.advance(FIRST);
-    assert_eq!(equity(&ids, "M&M").security_id, 269);
+    assert_eq!(equity("M&M").key.to_string(), "EQ:NSE:M&M");
     assert_eq!(
-        future(&ids, "NIFTY", date!(2026 - 11 - 24), false).security_id,
-        261
+        future("NIFTY", date!(2026 - 11 - 24), false)
+            .key
+            .to_string(),
+        "FUT:NFO:NIFTY:2026-11-24"
     );
     assert_eq!(
-        Quotes::at(&view, &equity(&ids, "M&M"), FIRST),
+        Quotes::at(&view, &equity("M&M"), FIRST),
         Some(written(FIRST, 100_101_000, 500_101_000, 8_000_101_000))
     );
     for (expiry, ltp, bid, qty) in [
@@ -132,7 +121,7 @@ fn matrix_equity_and_each_future_month_use_the_codec_written_cells_and_golden_id
         ),
     ] {
         for (symbol, stock) in [("NIFTY", false), ("M&M", true)] {
-            let contract = future(&ids, symbol, expiry, stock);
+            let contract = future(symbol, expiry, stock);
             assert_eq!(
                 Quotes::at(&view, &contract, FIRST),
                 Some(written(FIRST, ltp, bid, qty)),
@@ -141,7 +130,6 @@ fn matrix_equity_and_each_future_month_use_the_codec_written_cells_and_golden_id
         }
     }
     let sensex = instrument(
-        &ids,
         "FUT:BFO:SENSEX:2026-11-26",
         Contract::IndexFuture {
             symbol: "SENSEX".into(),
@@ -157,10 +145,9 @@ fn matrix_equity_and_each_future_month_use_the_codec_written_cells_and_golden_id
 #[test]
 fn matrix_contracts_never_borrow_another_key_symbol_expiry_or_source() {
     let root = three_roots();
-    let ids = golden();
     let mut view = View::new(opened(root.path(), false));
     view.advance(FIRST + 2);
-    let good = future(&ids, "NIFTY", date!(2026 - 11 - 24), false);
+    let good = future("NIFTY", date!(2026 - 11 - 24), false);
     assert!(Quotes::at(&view, &good, FIRST).is_some());
     let wrong = [
         Instrument {
@@ -199,9 +186,8 @@ fn matrix_contracts_never_borrow_another_key_symbol_expiry_or_source() {
 #[test]
 fn matrix_quotes_keep_their_own_source_second_through_gaps_rewinds_and_day_boundaries() {
     let root = three_roots();
-    let ids = golden();
     let mut view = View::new(opened(root.path(), true));
-    let contract = future(&ids, "NIFTY", date!(2026 - 12 - 29), false);
+    let contract = future("NIFTY", date!(2026 - 12 - 29), false);
     view.advance(FIRST + 6);
     assert_eq!(
         Quotes::latest(&view, &contract),
@@ -222,10 +208,9 @@ fn matrix_quotes_keep_their_own_source_second_through_gaps_rewinds_and_day_bound
 #[test]
 fn matrix_rows_move_without_retargeting_a_fixed_contract_and_unknown_prices_stay_null() {
     let root = three_roots();
-    let ids = golden();
     let mut view = View::new(opened(root.path(), false));
-    let mm = future(&ids, "M&M", date!(2026 - 11 - 24), true);
-    let abb = equity(&ids, "ABB");
+    let mm = future("M&M", date!(2026 - 11 - 24), true);
+    let abb = equity("ABB");
     view.advance(FIRST + 6);
     for (offset, mark) in [(0, 1), (1, 2), (2, 4), (3, 5), (4, 6), (5, 7), (6, 8)] {
         let mut expected = written(
@@ -243,7 +228,7 @@ fn matrix_rows_move_without_retargeting_a_fixed_contract_and_unknown_prices_stay
             (2..=4).contains(&offset)
         );
     }
-    let reliance = Quotes::at(&view, &equity(&ids, "RELIANCE"), FIRST + 1);
+    let reliance = Quotes::at(&view, &equity("RELIANCE"), FIRST + 1);
     assert!(reliance.is_some());
     assert_eq!(reliance.unwrap().ltp, None);
     assert_eq!(Quotes::latest(&view, &abb), None);
@@ -257,7 +242,6 @@ fn a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_so
     use crate::sim::book::Sim;
     use crate::sim::fill::Model;
     use crate::sim::order::{Context, Order};
-    let ids = golden();
     let source = Sources {
         archive: fixtures().join("matrix_bridge"),
         chain: None,
@@ -269,8 +253,8 @@ fn a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_so
         day_budget_bytes: 160 * 1024 * 1024,
     };
     let mut view = View::new(Arc::new(source.open(date!(2026 - 10 - 29)).unwrap()));
-    let contract = future(&ids, "M&M", date!(2026 - 12 - 29), true);
-    let expired_slot = future(&ids, "M&M", date!(2026 - 11 - 24), true);
+    let contract = future("M&M", date!(2026 - 12 - 29), true);
+    let expired_slot = future("M&M", date!(2026 - 11 - 24), true);
     view.advance(FIRST + 4);
     assert_eq!(
         Quotes::at(&view, &contract, FIRST),
@@ -357,13 +341,12 @@ fn a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_so
 #[test]
 fn a_stock_future_keyed_on_the_other_exchange_is_not_quoted() {
     let root = three_roots();
-    let ids = golden();
     let mut view = View::new(opened(root.path(), false));
     view.advance(FIRST);
-    let nse = future(&ids, "M&M", date!(2026 - 11 - 24), true);
+    let nse = future("M&M", date!(2026 - 11 - 24), true);
     assert!(Quotes::at(&view, &nse, FIRST).is_some());
     let key = InstrumentKey::parse("SFUT:BFO:M&M:2026-11-24").unwrap();
-    let bse = Instrument::new(nse.security_id, key, false).unwrap();
+    let bse = Instrument::new(key, false).unwrap();
     assert_eq!(
         bse.contract,
         Contract::StockFuture {

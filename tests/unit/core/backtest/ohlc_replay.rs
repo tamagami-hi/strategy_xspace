@@ -41,7 +41,6 @@ fn ask<'a>(
         fill: (FillModel::NextBarOpen, None),
         sessions: &bench.sessions,
         risk_free_rates: &bench.rates,
-        registry: &bench.registry,
         date,
         ticks: &[],
     }
@@ -94,7 +93,6 @@ pub(super) fn stepped(
     });
     let setup = DaySetup {
         document,
-        registry: &bench.registry,
         tables: AdminRows {
             sessions: &bench.sessions,
             lot_sizes: &bench.lot_sizes,

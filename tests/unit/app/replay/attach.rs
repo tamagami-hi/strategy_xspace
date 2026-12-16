@@ -28,13 +28,11 @@ fn named(expressions: &[&str]) -> Vec<(String, Option<i64>)> {
         archive,
         registry: PathBuf::new(),
     };
-    let registry = Registry::default();
     let opening = Opening {
         sources: &sources,
         cache: None,
         underlying: Underlying::from_name("NIFTY").unwrap(),
         date: SHARED_DAY,
-        registry: &registry,
     };
     let days = named_vix_of(&opening, &reading(expressions)).unwrap();
     let read = |(name, day): (String, VixDay)| {

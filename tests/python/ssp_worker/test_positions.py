@@ -111,7 +111,7 @@ def test_a_view_folder_keeps_its_positions_file_beside_its_trades(tmp_path):
 
 def test_a_positions_file_with_other_columns_is_refused(tmp_path):
     folder = copy_view(tmp_path / "base")
-    fewer = table_of([], POSITIONS[:-1]).replace_schema_metadata({"ssp_schema": "1"})
+    fewer = table_of([], POSITIONS[:-1]).replace_schema_metadata({"ssp_schema": "2"})
     pq.write_table(fewer, folder / POSITIONS_FILE)
     with pytest.raises(InputRefused, match="columns"):
         read_positions(folder, read_view(folder))

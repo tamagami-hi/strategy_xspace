@@ -1,14 +1,19 @@
+use crate::backtest::days::Simulated;
 use crate::backtest::holds::support::{FIRST, LAST, NEXT, document, positional};
 use crate::backtest::input::{Extras, RunError, RunSummary};
 use crate::backtest::support::{Bench, fields};
 use crate::backtest::trials::{Trial, run_trials};
 use crate::metrics::value::Value as Figure;
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
+use crate::results::events::Event;
+use crate::results::support::{key, open_trade};
 use crate::results::table::read_table;
 use crate::results::trades::{TRADES_FILE, Trade};
+use crate::sim::carry::HOLDING_UNCLOSED;
 use crate::spec::document::Document;
 use crate::spec::values::ParamValues;
 use serde_json::json;
+use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 use tempfile::{TempDir, tempdir};
 use time::Date;
@@ -223,4 +228,32 @@ fn a_purges_reruns_never_take_the_waves_days_back() {
     .unwrap();
     assert!(days.windows(2).all(|pair| pair[0] <= pair[1]), "{days:?}");
     assert_eq!(days.last(), Some(&(1, 2)));
+}
+
+#[test]
+fn a_btst_exit_purges_by_leg_and_key() {
+    let on = |trade_id: u32, held: &str| Trade {
+        leg: 0,
+        key: key(held),
+        exit_fill_id: None,
+        ..open_trade(trade_id)
+    };
+    let (first, second) = (
+        "OPT:NFO:NIFTY:2026-08-04:2500000:CE",
+        "OPT:NFO:NIFTY:2026-08-04:2500000:PE",
+    );
+    let unclosed = Event {
+        ts: 0,
+        date: FIRST,
+        kind: HOLDING_UNCLOSED.to_string(),
+        leg: Some(0),
+        key: Some(key(first)),
+        detail: "{}".to_string(),
+    };
+    let simulated = Simulated {
+        trades: vec![on(1, first), on(2, second)],
+        events: vec![unclosed],
+        ..Default::default()
+    };
+    assert_eq!(super::open_at_the_end(&simulated), BTreeSet::from([1]));
 }

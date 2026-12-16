@@ -7,7 +7,8 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-SSP_SCHEMA = 1
+SSP_SCHEMA = 2
+MARKET_SCHEMA = 1
 SCHEMA_KEY = "ssp_schema"
 MEMORY_EXCEEDED = 3
 INPUT_REFUSED = 4
@@ -46,7 +47,7 @@ VIEW_DAILY = DAILY + (
 TRADES = (
     ("trade_id", pa.uint32()),
     ("leg", pa.uint16()),
-    ("security_id", pa.uint32()),
+    ("key", pa.string()),
     ("underlying", pa.string()),
     ("option_type", pa.string()),
     ("strike", pa.int64()),
@@ -250,12 +251,10 @@ def read_bytes(path: Path) -> bytes:
         raise InputRefused(f"{path} is missing") from None
 
 
-def refuse_version(path: Path, found: str | None) -> None:
+def refuse_version(path: Path, found: str | None, schema: int = SSP_SCHEMA) -> None:
     if found is None:
         raise InputRefused(f"{path} carries no {SCHEMA_KEY}")
-    raise InputRefused(
-        f"{path} is {SCHEMA_KEY} {found}; this worker reads {SSP_SCHEMA}"
-    )
+    raise InputRefused(f"{path} is {SCHEMA_KEY} {found}; this worker reads {schema}")
 
 
 def read_json(path: Path) -> dict:
@@ -279,20 +278,20 @@ def read_table(path: Path, columns) -> pa.Table:
     return parse_table(path, read_bytes(path), columns)
 
 
-def parse_table(path: Path, data: bytes, columns) -> pa.Table:
+def parse_table(path: Path, data: bytes, columns, schema: int = SSP_SCHEMA) -> pa.Table:
     try:
         file = pq.ParquetFile(pa.BufferReader(data))
     except pa.ArrowException as error:
         raise InputRefused(f"{path} is not Parquet: {error}") from None
     found = (file.metadata.metadata or {}).get(SCHEMA_KEY.encode())
-    if found != str(SSP_SCHEMA).encode():
-        refuse_version(path, None if found is None else found.decode(errors="replace"))
-    schema = file.schema_arrow
-    if [(field.name, field.type) for field in schema] != list(columns):
-        names = ", ".join(field.name for field in schema)
-        raise InputRefused(
-            f"{path}'s columns are not {SCHEMA_KEY} {SSP_SCHEMA}'s: {names}"
+    if found != str(schema).encode():
+        refuse_version(
+            path, None if found is None else found.decode(errors="replace"), schema
         )
+    fields = file.schema_arrow
+    if [(field.name, field.type) for field in fields] != list(columns):
+        names = ", ".join(field.name for field in fields)
+        raise InputRefused(f"{path}'s columns are not {SCHEMA_KEY} {schema}'s: {names}")
     return file.read(use_threads=False)
 
 
@@ -313,7 +312,7 @@ def checked_record(path: Path, data: bytes) -> dict:
     record = parse_json(path, data)
     if sorted(record) != sorted(VIEW_RECORD):
         names = ", ".join(sorted(set(record) ^ set(VIEW_RECORD)))
-        raise InputRefused(f"{path} differs from {SCHEMA_KEY} 1 in: {names}")
+        raise InputRefused(f"{path} differs from {SCHEMA_KEY} {SSP_SCHEMA} in: {names}")
     return record
 
 
@@ -332,4 +331,11 @@ def read_view(folder: Path, market: dict | None = None) -> View:
         raise InputRefused(f"job.json's market names no table: {market}")
     name, path = read_market(market)
     data = read_hashed(path, hashes, f"market/daily/{name}.parquet")
-    return View(record, daily, trades, hashes, parse_table(path, data, MARKET), name)
+    return View(
+        record,
+        daily,
+        trades,
+        hashes,
+        parse_table(path, data, MARKET, MARKET_SCHEMA),
+        name,
+    )

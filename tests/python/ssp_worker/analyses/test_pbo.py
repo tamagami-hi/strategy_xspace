@@ -201,7 +201,7 @@ def rewritten(path, metadata):
 
 @pytest.mark.parametrize(
     ("metadata", "said"),
-    [({"ssp_schema": "2"}, "ssp_schema 2"), (None, "carries no ssp_schema")],
+    [({"ssp_schema": "1"}, "ssp_schema 1"), (None, "carries no ssp_schema")],
 )
 def test_a_table_of_another_schema_is_refused(tmp_path, metadata, said):
     folder, listed = one_scope(tmp_path)
@@ -214,8 +214,8 @@ def test_a_table_with_other_columns_is_refused_naming_them(tmp_path):
     folder, listed = one_scope(tmp_path)
     path = folder / "view" / "cscv.parquet"
     table = pq.read_table(path).rename_columns(["inside", "outside", "logit"])
-    pq.write_table(table.replace_schema_metadata({"ssp_schema": "1"}), path)
-    with pytest.raises(InputRefused, match="columns are not ssp_schema 1's: inside"):
+    pq.write_table(table.replace_schema_metadata({"ssp_schema": "2"}), path)
+    with pytest.raises(InputRefused, match="columns are not ssp_schema 2's: inside"):
         analysed(folder, listed)
 
 
@@ -226,16 +226,16 @@ def test_a_table_of_another_type_is_refused(tmp_path):
     narrow = table.cast(
         pa.schema([(name, pa.float32()) for name in table.column_names])
     )
-    pq.write_table(narrow.replace_schema_metadata({"ssp_schema": "1"}), path)
-    with pytest.raises(InputRefused, match="columns are not ssp_schema 1's"):
+    pq.write_table(narrow.replace_schema_metadata({"ssp_schema": "2"}), path)
+    with pytest.raises(InputRefused, match="columns are not ssp_schema 2's"):
         analysed(folder, listed)
 
 
 def test_validation_json_of_another_schema_is_refused(tmp_path):
     folder, listed = one_scope(tmp_path)
     path = folder / "view" / "validation.json"
-    path.write_text(json.dumps(json.loads(path.read_text()) | {"ssp_schema": 2}))
-    with pytest.raises(InputRefused, match="ssp_schema 2"):
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"ssp_schema": 1}))
+    with pytest.raises(InputRefused, match="ssp_schema 1"):
         analysed(folder, listed)
 
 
@@ -290,7 +290,7 @@ def job_in(folder, listed):
         "seed": "1",
         "sweep": listed,
     }
-    (folder / "job.json").write_text(json.dumps(job | {"ssp_schema": 1}))
+    (folder / "job.json").write_text(json.dumps(job | {"ssp_schema": 2}))
     return job
 
 

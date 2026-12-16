@@ -23,7 +23,7 @@ pub(super) fn stock_hybrid_days(
     let candles = stock_run_days(root, (document, symbol), range)?;
     let per_second: BTreeSet<Date> = seconds.run_dates().into_iter().collect();
     let mut walked = candidates(prefer, &per_second, &candles);
-    let survey = stock_survey(source, (&mut walked, input.registry), stop)?;
+    let survey = stock_survey(source, &mut walked, stop)?;
     let sides = Sides {
         seconds,
         held,

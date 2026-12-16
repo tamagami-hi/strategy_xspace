@@ -10,7 +10,6 @@ use crate::run_candles::{PREFER, RunCandles};
 use ssp_core::backtest::RunError;
 use ssp_core::backtest::candle_replay::{MinuteAsk, minute_day};
 use ssp_core::backtest::input::FillModel;
-use ssp_core::registry::table::Registry;
 use ssp_core::sim::fill::Model;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::expressions::Expressions;
@@ -129,7 +128,6 @@ pub(crate) async fn minute_attached(
     attached: Attached,
     walked: Walked,
     date: Date,
-    registry: Arc<Registry>,
 ) -> Result<Attached, ApiError> {
     let Walked::Minutes(bar, candles) = walked else {
         return Ok(attached);
@@ -144,7 +142,6 @@ pub(crate) async fn minute_attached(
             fill: (FillModel::NextBarOpen, None),
             sessions: &attached.sessions,
             risk_free_rates: &attached.risk_free_rates,
-            registry: &registry,
             date,
             ticks: &attached.ticks,
         };

@@ -12,7 +12,6 @@ use ssp_core::backtest::matrix::{archived_dates, day_sources};
 use ssp_core::backtest::prior::{Past, WindowDay};
 use ssp_core::backtest::vix::CANONICAL_SOURCE;
 use ssp_core::clock::sources::Sources as DaySources;
-use ssp_core::registry::table::Registry;
 use ssp_core::spec::breakout::prior_dates;
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
@@ -22,7 +21,6 @@ pub(crate) struct StockOpening<'a> {
     pub(crate) sources: &'a Sources,
     pub(crate) store: Option<(PathBuf, usize)>,
     pub(crate) cache: Option<PathBuf>,
-    pub(crate) registry: &'a Registry,
     pub(crate) symbol: &'a str,
     pub(crate) date: Date,
 }
@@ -58,9 +56,7 @@ fn prior_of(
     for date in prior_dates(document, &attached.archived_dates, opening.date) {
         let read = match opened(opening, sources.clone(), date)? {
             None => WindowDay::Read(None),
-            Some(day) => {
-                range_of(attached, opening.registry, &day.days()).map_err(ApiError::internal)?
-            }
+            Some(day) => range_of(attached, &day.days()).map_err(ApiError::internal)?,
         };
         past.read(date, read);
     }
@@ -89,7 +85,6 @@ fn chain_opening<'a>(opening: &StockOpening<'a>) -> Option<Opening<'a>> {
         cache: opening.cache.clone(),
         underlying: Underlying::from_name(CANONICAL_SOURCE)?,
         date: opening.date,
-        registry: opening.registry,
     })
 }
 

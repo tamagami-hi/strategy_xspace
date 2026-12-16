@@ -45,24 +45,6 @@ pub fn without_psr_benchmark(text: &str) -> String {
     [&text[..start], &text[end..]].concat()
 }
 
-pub fn without_key(text: &str, key: &str) -> String {
-    let start = text.find(&format!("\n  \"{key}\": ")).expect("the key");
-    let rest = &text[start + 1..];
-    let next = match rest.find("\n  \"") {
-        Some(at) => start + 1 + at,
-        None => text.rfind("\n}").expect("the object's end"),
-    };
-    if text[next..].starts_with("\n}") {
-        [&text[..start - 1], &text[next..]].concat()
-    } else {
-        [&text[..start], &text[next..]].concat()
-    }
-}
-
-pub fn without_position_keys(text: &str) -> String {
-    without_key(&without_key(text, "legs"), "trades_counted")
-}
-
 pub struct Booked {
     pub gross: i64,
     pub spread: i64,

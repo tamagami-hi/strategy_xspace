@@ -1,11 +1,7 @@
-use super::days::Simulated;
 use super::input::{LeftOut, RowsUsed};
 use crate::calendar::session_dte::session_dte;
 use crate::exchange::{Exchange, UnderlyingKind};
-use crate::registry::key::Key;
-use crate::registry::table::Registry;
 use crate::results::events::Event;
-use crate::results::fills::Fill;
 use crate::results::settings::{SpecialSessions, iso_date, optional_date_map, optional_dates};
 use crate::results::trades::Trade;
 use crate::results::view::StrategyVersion;
@@ -14,11 +10,9 @@ use crate::spec::stale::{DECISIONS_HELD_TO_CLOSE, DECISIONS_RESUMED};
 use crate::tables::HolidayRow;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use time::Date;
 
 pub const RUN_FILE: &str = "run.json";
-pub const INSTRUMENTS_FILE: &str = "instruments.json";
 pub const ANALYSIS_DIR: &str = "analysis";
 pub const BASE_VIEW: &str = "base";
 
@@ -151,17 +145,6 @@ pub struct CandlesRecord {
     pub iv: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct InstrumentRecord {
-    pub id: u32,
-    pub key: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Instruments {
-    pub instruments: Vec<InstrumentRecord>,
-}
-
 impl RunRecord {
     pub fn underlying_kind(&self) -> Option<UnderlyingKind> {
         match self.document.get("underlying")?.get("type")?.as_str()? {
@@ -169,71 +152,6 @@ impl RunRecord {
             "stock" => Some(UnderlyingKind::Stock),
             _ => None,
         }
-    }
-}
-
-impl Instruments {
-    pub fn read(folder: &Path) -> Result<Option<Self>, String> {
-        let path = folder.join(INSTRUMENTS_FILE);
-        if !path.exists() {
-            return Ok(None);
-        }
-        let text = std::fs::read(&path).map_err(|error| error.to_string())?;
-        serde_json::from_slice(&text).map_err(|error| error.to_string())
-    }
-
-    pub fn charged_elsewhere(&self, run: Exchange) -> BTreeMap<u32, Exchange> {
-        let keys = self.instruments.iter();
-        elsewhere(
-            keys.filter_map(|item| Some((item.id, Key::parse(&item.key)?))),
-            run,
-        )
-    }
-}
-
-pub fn fills_elsewhere(
-    fills: &[Fill],
-    registry: &Registry,
-    run: Exchange,
-) -> BTreeMap<u32, Exchange> {
-    let keys = fills.iter().map(|fill| fill.security_id);
-    elsewhere(
-        keys.filter_map(|id| Some((id, registry.key(id)?.clone()))),
-        run,
-    )
-}
-
-fn elsewhere(keys: impl Iterator<Item = (u32, Key)>, run: Exchange) -> BTreeMap<u32, Exchange> {
-    keys.filter_map(|(id, key)| match key {
-        Key::StockFuture { exchange, .. } if exchange != run => Some((id, exchange)),
-        _ => None,
-    })
-    .collect()
-}
-
-pub(super) fn instruments(simulated: &Simulated, registry: &Registry) -> Instruments {
-    let carried: BTreeSet<u32> = simulated
-        .fills
-        .iter()
-        .map(|fill| fill.security_id)
-        .chain(
-            simulated
-                .events
-                .iter()
-                .filter_map(|event| event.security_id),
-        )
-        .collect();
-    Instruments {
-        instruments: carried
-            .into_iter()
-            .filter_map(|id| {
-                let key = registry.key(id)?;
-                Some(InstrumentRecord {
-                    id,
-                    key: key.spelling(),
-                })
-            })
-            .collect(),
     }
 }
 

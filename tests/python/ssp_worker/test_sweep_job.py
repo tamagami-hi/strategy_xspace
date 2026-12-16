@@ -116,7 +116,7 @@ def rewrite_summary_ids(folder, runs):
     column = table.schema.get_field_index("run_id")
     ids = [runs[value] for value in table.column("run_id").to_pylist()]
     swapped = table.set_column(column, "run_id", pa.array(ids, pa.string()))
-    pq.write_table(swapped.replace_schema_metadata({"ssp_schema": "1"}), path)
+    pq.write_table(swapped.replace_schema_metadata({"ssp_schema": "2"}), path)
 
 
 def finished(url, data, trials=None, kind="grid"):

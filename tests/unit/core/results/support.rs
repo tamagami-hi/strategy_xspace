@@ -1,3 +1,4 @@
+use crate::instrument::InstrumentKey;
 use crate::results::daily::{DailyRow, DataSource, DayStatus};
 use crate::results::fills::{ChargeComponents, DecisionPrices, Fill, FillReason, Side};
 use crate::results::settings::DayOfWeek;
@@ -6,6 +7,31 @@ use std::collections::BTreeMap;
 use time::macros::date;
 
 pub const NANO: i128 = 1_000_000_000;
+
+pub const MM_CALL: &str = "SOPT:NFO:M&M:2026-12-29:350000:CE";
+
+pub fn key(text: &str) -> InstrumentKey {
+    InstrumentKey::parse(text).unwrap()
+}
+
+pub fn key_column(path: &std::path::Path) -> Vec<Option<String>> {
+    use arrow::array::{Array, AsArray};
+    let file = std::fs::File::open(path).unwrap();
+    let reader = parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder::try_new(file)
+        .unwrap()
+        .build()
+        .unwrap();
+    let mut texts = Vec::new();
+    for batch in reader {
+        let batch = batch.unwrap();
+        let column = batch.column_by_name("key").unwrap().as_string::<i32>();
+        texts.extend(
+            (0..column.len())
+                .map(|row| column.is_valid(row).then(|| column.value(row).to_string())),
+        );
+    }
+    texts
+}
 
 pub fn charges() -> ChargeComponents {
     ChargeComponents {
@@ -27,7 +53,7 @@ pub fn fill(fill_id: u32) -> Fill {
         ts: 1_793_158_201_000,
         date: date!(2026 - 10 - 29),
         decision_ts: 1_793_158_200_000,
-        security_id: 72,
+        key: key("OPT:NFO:NIFTY:2026-11-03:2420000:CE"),
         leg: 0,
         side: Side::Sell,
         opens: true,
@@ -82,7 +108,7 @@ pub fn trade(trade_id: u32) -> Trade {
     Trade {
         trade_id,
         leg: 1,
-        security_id: 73,
+        key: key("OPT:NFO:NIFTY:2026-11-03:2500000:PE"),
         underlying: "NIFTY".to_string(),
         option_type: Some(OptionType::Pe),
         strike: Some(2_500_000),

@@ -1,5 +1,5 @@
 use super::*;
-use crate::results::support::{NANO, charges, fill, unknown_fill};
+use crate::results::support::{MM_CALL, NANO, charges, fill, key, key_column, unknown_fill};
 use crate::results::table::{read_table, write_table};
 use arrow::array::{Array, AsArray};
 use arrow::datatypes::Decimal128Type;
@@ -16,6 +16,19 @@ fn every_column_of_a_fill_round_trips() {
 }
 
 #[test]
+fn a_fill_trade_and_event_key_is_written_as_text_and_read_back() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join(FILLS_FILE);
+    let rows = vec![Fill {
+        key: key(MM_CALL),
+        ..fill(1)
+    }];
+    write_table(&path, &rows).unwrap();
+    assert_eq!(key_column(&path), [Some(MM_CALL.to_string())]);
+    assert_eq!(read_table::<Fill>(&path).unwrap(), rows);
+}
+
+#[test]
 fn the_columns_are_data_model_s_in_order_and_hold_no_slippage_percentage() {
     let names: Vec<String> = Fill::fields().iter().map(|f| f.name().clone()).collect();
     assert_eq!(
@@ -25,7 +38,7 @@ fn the_columns_are_data_model_s_in_order_and_hold_no_slippage_percentage() {
             "ts",
             "date",
             "decision_ts",
-            "security_id",
+            "key",
             "leg",
             "side",
             "opens",

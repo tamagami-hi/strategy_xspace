@@ -52,7 +52,6 @@ fn dte_filtered(basis: Option<&str>, list: &[i16]) -> Document {
 fn view(simulated: &Simulated, settings: &Settings) -> Adjusted {
     let run = Run {
         exchange: Exchange::Nse,
-        charged_elsewhere: Default::default(),
         kind: InstrumentKind::IndexOption,
         tables: Tables {
             charges: seeded_charges(),

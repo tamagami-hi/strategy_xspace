@@ -1,4 +1,7 @@
-use super::trade_kind;
+use super::{Run, trade_kind};
+use crate::adjust::support::run;
+use crate::exchange::Exchange;
+use crate::instrument::InstrumentKey;
 use crate::results::fills::{ChargeComponents, DecisionPrices, Fill, FillReason, Side};
 use crate::results::settings::DayOfWeek;
 use crate::results::trades::Trade;
@@ -7,6 +10,10 @@ use crate::tables::InstrumentKind::{
 };
 use time::Date;
 use time::macros::date;
+
+fn key() -> InstrumentKey {
+    InstrumentKey::parse("EQ:NSE:M&M").unwrap()
+}
 
 const ENTRY: Date = date!(2026 - 10 - 29);
 const LATER: Date = date!(2026 - 10 - 30);
@@ -17,7 +24,7 @@ fn exit(date: Date, unfilled_at_close: bool) -> Fill {
         ts: 0,
         date,
         decision_ts: 0,
-        security_id: 500,
+        key: key(),
         leg: 0,
         side: Side::Sell,
         opens: false,
@@ -47,7 +54,7 @@ fn trade(expiry: Option<Date>) -> Trade {
     Trade {
         trade_id: 1,
         leg: 0,
-        security_id: 500,
+        key: key(),
         underlying: "M&M".into(),
         option_type: None,
         strike: None,
@@ -126,4 +133,26 @@ fn an_option_trade_is_a_stock_option_in_a_stock_s_run_and_an_index_option_otherw
     for run in [IndexOption, IndexFuture] {
         assert_eq!(trade_kind(&option, Some(&closed), run), IndexOption);
     }
+}
+
+#[test]
+fn a_stock_future_on_bfo_is_charged_on_bse_from_its_key() {
+    let keyed = |text: &str| Fill {
+        key: InstrumentKey::parse(text).unwrap(),
+        ..exit(ENTRY, false)
+    };
+    let on_nse = run(false);
+    assert_eq!(
+        on_nse.charged_on(&keyed("SFUT:BFO:INFY:2026-11-26")),
+        Exchange::Bse
+    );
+    for text in ["SFUT:NFO:INFY:2026-11-24", "EQ:NSE:INFY"] {
+        assert_eq!(on_nse.charged_on(&keyed(text)), Exchange::Nse, "{text}");
+    }
+    let on_bse = Run {
+        exchange: Exchange::Bse,
+        ..run(false)
+    };
+    let sensex = keyed("OPT:BFO:SENSEX:2026-10-29:8200000:PE");
+    assert_eq!(on_bse.charged_on(&sensex), Exchange::Bse);
 }

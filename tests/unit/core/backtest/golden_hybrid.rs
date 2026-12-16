@@ -16,5 +16,5 @@ fn hybrid_carry_equals_its_golden() {
     let range = hybrid_fields(FRIDAY, FIRST_SECOND_DAY);
     let (folder, result) = bench.run(&read_only(&document), range);
     result.unwrap();
-    check("hybrid_carry", &of_folder(folder.path(), &bench.registry));
+    check("hybrid_carry", &of_folder(folder.path()));
 }

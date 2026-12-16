@@ -8,7 +8,7 @@ use std::io::Write;
 use time::macros::date;
 
 fn idea_ce() -> Instrument {
-    crate::sim::support::option(91, "IDEA", OptionType::Ce, 800, date!(2026 - 11 - 24))
+    crate::sim::support::option("IDEA", OptionType::Ce, 800, date!(2026 - 11 - 24))
 }
 
 fn kept_idea(tick: &str) -> tempfile::TempDir {

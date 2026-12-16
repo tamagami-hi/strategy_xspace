@@ -33,7 +33,7 @@ def test_no_decision_log_listed_leaves_the_view_without_one(folder):
 def test_a_decision_log_of_other_columns_is_refused(folder, tmp_path):
     other = tmp_path / "events.parquet"
     changed = pq.read_table(FIXTURE).drop_columns(["detail"])
-    pq.write_table(changed.replace_schema_metadata({"ssp_schema": "1"}), other)
+    pq.write_table(changed.replace_schema_metadata({"ssp_schema": "2"}), other)
     with pytest.raises(InputRefused, match="columns"):
         read_event_log(str(other), read_view(folder))
 

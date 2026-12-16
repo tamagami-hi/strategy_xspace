@@ -11,7 +11,7 @@ EVENT_LOG = (
     ("date", pa.date32()),
     ("kind", pa.string()),
     ("leg", pa.uint16()),
-    ("security_id", pa.uint32()),
+    ("key", pa.string()),
     ("detail", pa.string()),
 )
 

@@ -29,7 +29,7 @@
     "weekdays": null
   },
   "ssp_core_version": "0.1.0",
-  "ssp_schema": 1,
+  "ssp_schema": 2,
   "strategy": {
     "strategy_id": "0192f5a0-0000-7000-8000-000000000001",
     "version": 3

@@ -2,9 +2,10 @@ use super::ResultsError;
 use super::fills::{FillReason, Side};
 use super::settings::DayOfWeek;
 use super::table::{
-    Columns, Table, at, dates, days_date, field, nano_type, nanos, optional, optional_dates,
-    optional_strings, strings, text_at, values,
+    Columns, Table, at, dates, days_date, field, key_at, keys, nano_type, nanos, optional,
+    optional_dates, optional_strings, strings, text_at, values,
 };
+use crate::instrument::InstrumentKey;
 use arrow::array::ArrayRef;
 use arrow::datatypes::{
     DataType, Field, Int8Type, Int16Type, Int32Type, Int64Type, UInt16Type, UInt32Type,
@@ -40,7 +41,7 @@ impl OptionType {
 pub struct Trade {
     pub trade_id: u32,
     pub leg: u16,
-    pub security_id: u32,
+    pub key: InstrumentKey,
     pub underlying: String,
     pub option_type: Option<OptionType>,
     pub strike: Option<i64>,
@@ -73,7 +74,7 @@ impl Trade {
         vec![
             field("trade_id", DataType::UInt32, false),
             field("leg", DataType::UInt16, false),
-            field("security_id", DataType::UInt32, false),
+            field("key", DataType::Utf8, false),
             field("underlying", DataType::Utf8, false),
             field("option_type", DataType::Utf8, true),
             field("strike", DataType::Int64, true),
@@ -109,7 +110,7 @@ impl Trade {
         Ok(vec![
             values::<UInt32Type, _>(rows.clone().map(|r| r.trade_id)),
             values::<UInt16Type, _>(rows.clone().map(|r| r.leg)),
-            values::<UInt32Type, _>(rows.clone().map(|r| r.security_id)),
+            keys(rows.clone().map(|r| &r.key)),
             strings(rows.clone().map(|r| r.underlying.as_str())),
             optional_strings(rows.clone().map(|r| r.option_type.map(OptionType::name))),
             optional::<Int64Type, _>(rows.clone().map(|r| r.strike)),
@@ -139,10 +140,10 @@ impl Trade {
     }
 
     pub fn read_trades(columns: &mut Columns<'_>) -> Result<Vec<Self>, ResultsError> {
-        let (trade_id, leg, security_id, underlying) = (
+        let (trade_id, leg, key, underlying) = (
             columns.u32(),
             columns.u16(),
-            columns.u32(),
+            columns.strings(),
             columns.strings(),
         );
         let (option_type, strike, expiry, dte) = (
@@ -196,7 +197,7 @@ impl Trade {
                 Ok(Trade {
                     trade_id: trade_id.value(row),
                     leg: leg.value(row),
-                    security_id: security_id.value(row),
+                    key: key_at(key, row)?,
                     underlying: underlying.value(row).to_string(),
                     option_type,
                     strike: at(strike, row),

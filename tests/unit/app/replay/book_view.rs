@@ -2,6 +2,7 @@ use super::*;
 use crate::replay::book::{Contract, Order, Placed};
 use ssp_core::archive::chain::columns::Side as ChainSide;
 use ssp_core::costs::lots::Lot;
+use ssp_core::instrument::InstrumentKey;
 use ssp_core::results::fills::Side;
 use time::macros::date;
 
@@ -16,7 +17,7 @@ fn ordered() -> Order {
                 strike_paise: 2_450_000,
             },
         },
-        security_id: None,
+        key: InstrumentKey::parse("OPT:NFO:NIFTY:2026-09-01:2450000:CE").unwrap(),
         side: Side::Buy,
         lots: 1,
         lot: Lot {

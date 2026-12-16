@@ -32,7 +32,7 @@ def test_no_fills_listed_leave_the_view_without_them(folder):
 def test_a_fills_file_without_the_lots_is_refused(folder, tmp_path):
     other = tmp_path / "fills.parquet"
     table = pq.read_table(FIXTURE).drop_columns(["lots"])
-    pq.write_table(table.replace_schema_metadata({"ssp_schema": "1"}), other)
+    pq.write_table(table.replace_schema_metadata({"ssp_schema": "2"}), other)
     with pytest.raises(InputRefused, match="lots"):
         read_fills(str(other), read_view(folder))
 

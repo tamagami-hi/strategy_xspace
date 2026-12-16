@@ -115,7 +115,7 @@ fn on_a_day_of_last_prices_alone_a_quote_reads_the_price_and_no_wait_reads_oi_or
     let (first, next) = (full.second(0), full.second(1));
     view.advance(first);
     let snapshot = view.latest().unwrap();
-    let ce = Instrument::new(1, snapshot.key(ChainSide::Call, 2).unwrap(), false).unwrap();
+    let ce = Instrument::new(snapshot.key(ChainSide::Call, 2).unwrap(), false).unwrap();
     let ltp = |frame| full.price(frame, ChainSide::Call, PriceField::Ltp, 2);
     let only_the_price = Quote {
         second: first,

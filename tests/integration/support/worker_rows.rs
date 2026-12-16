@@ -1,3 +1,4 @@
+use ssp_core::instrument::InstrumentKey;
 use ssp_core::registry::market::MarketRow;
 use ssp_core::results::daily::{DailyRow, DataSource, DayStatus};
 use ssp_core::results::entry_iv::EntryIv;
@@ -18,6 +19,13 @@ const NANO: i128 = 1_000_000_000;
 const BIG_NANO: i128 = 12_345_678_901_234_567_890_123;
 const CHARGES_PAISE: i64 = 7_800;
 const PCT_PAISE: i64 = 1_250;
+const FILLED: &str = "OPT:NFO:NIFTY:2026-10-13:2455000:CE";
+const OTHER: &str = "SOPT:NFO:M&M:2026-12-29:350000:CE";
+const TRADED: &str = "OPT:NFO:NIFTY:2026-10-13:2455000:PE";
+
+fn key(text: &str) -> InstrumentKey {
+    InstrumentKey::parse(text).unwrap()
+}
 
 fn labels(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
     pairs
@@ -33,7 +41,7 @@ fn fill(fill_id: u32, reason: FillReason, side: Side, known: bool) -> Fill {
         ts: OPEN_MS + i64::from(fill_id) * 1_000,
         date: FIRST_DAY,
         decision_ts: OPEN_MS + i64::from(fill_id) * 1_000 - 1_000,
-        security_id: if known { 4_000_000_000 } else { 409 },
+        key: key(if known { FILLED } else { OTHER }),
         leg: if known { u16::MAX } else { 0 },
         side,
         opens: reason == FillReason::Entry,
@@ -96,7 +104,7 @@ fn trade(trade_id: u32, closed: bool) -> Trade {
     Trade {
         trade_id,
         leg: 1,
-        security_id: 4_000_000_001,
+        key: key(TRADED),
         underlying: "NIFTY".to_string(),
         option_type: closed.then_some(OptionType::Pe),
         strike: closed.then_some(2_455_000),
@@ -309,7 +317,7 @@ pub fn events() -> Vec<Event> {
             date: FIRST_DAY,
             kind: "order".to_string(),
             leg: Some(1),
-            security_id: Some(4_000_000_001),
+            key: Some(key(TRADED)),
             detail: r#"{"side":"sell","note":"₹ entry"}"#.to_string(),
         },
         Event {
@@ -317,7 +325,7 @@ pub fn events() -> Vec<Event> {
             date: FIRST_DAY,
             kind: "gap".to_string(),
             leg: None,
-            security_id: None,
+            key: None,
             detail: "{}".to_string(),
         },
     ]

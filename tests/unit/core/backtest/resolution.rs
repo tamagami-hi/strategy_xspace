@@ -121,10 +121,7 @@ fn one_document_over_each_underlying_reads_its_own_chain_keys_lot_charges_and_se
         );
         let summary = summary.unwrap();
         let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
-        let keys: Vec<String> = fills
-            .iter()
-            .map(|fill| bench.registry.key(fill.security_id).unwrap().spelling())
-            .collect();
+        let keys: Vec<String> = fills.iter().map(|fill| fill.key.to_string()).collect();
         assert_eq!(keys, want.keys, "{}", want.underlying);
         let sides: Vec<Side> = fills.iter().map(|fill| fill.side).collect();
         assert_eq!(sides, [Side::Sell, Side::Sell, Side::Buy, Side::Buy]);
@@ -179,15 +176,19 @@ fn one_document_over_each_underlying_reads_its_own_chain_keys_lot_charges_and_se
 }
 
 #[test]
-fn sensex_s_atm_call_and_put_are_ids_253_and_254() {
+fn sensex_s_atm_call_and_put_are_their_bfo_keys() {
     let bench = Bench::archive();
     let (folder, _) = bench.run(
         &opening_second("SENSEX"),
         fields(date!(2026 - 10 - 29), date!(2026 - 10 - 29)),
     );
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
-    let ids: Vec<u32> = fills.iter().map(|fill| fill.security_id).collect();
-    assert_eq!(ids, [253, 254, 253, 254]);
+    let keys: Vec<String> = fills.iter().map(|fill| fill.key.to_string()).collect();
+    let (call, put) = (
+        "OPT:BFO:SENSEX:2026-10-29:8200000:CE",
+        "OPT:BFO:SENSEX:2026-10-29:8200000:PE",
+    );
+    assert_eq!(keys, [call, put, call, put]);
 }
 
 #[test]

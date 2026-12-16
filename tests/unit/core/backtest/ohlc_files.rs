@@ -1,18 +1,12 @@
-use crate::archive::chain::columns::Side as ChainSide;
-use crate::archive::layout::Underlying;
 use crate::backtest::ohlc_support::{
     OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
 };
-use crate::backtest::record::{INSTRUMENTS_FILE, Instruments, RUN_FILE};
+use crate::backtest::record::RUN_FILE;
 use crate::backtest::support::{Bench, example, fields, files_in, read_only};
 use crate::candles::path::PathOrder;
 use crate::candles::support::path_week;
-use crate::registry::key::{Index, Key};
-use crate::registry::record::{KeyRecord, Record};
-use crate::registry::table::Registry;
-use crate::results::daily::{DAILY_FILE, DailyRow, DataSource, DayStatus};
+use crate::results::daily::{DAILY_FILE, DailyRow, DataSource};
 use crate::results::fills::{FILLS_FILE, Fill};
-use crate::results::json::read_json;
 use crate::results::table::read_table;
 use serde_json::{Value, json};
 use std::fs;
@@ -29,26 +23,10 @@ fn bytes_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
         .collect()
 }
 
-fn put(strike_paise: i64) -> Key {
-    Key::IndexOption {
-        index: Index::classified(Underlying::from_name("NIFTY").unwrap()).unwrap(),
-        expiry: date!(2026 - 08 - 04),
-        strike_paise,
-        side: ChainSide::Put,
-    }
-}
-
-fn other_ids() -> Registry {
-    let mut registry = Registry::default();
-    for (id, strike_paise) in [(1, 2_500_000), (2, 2_480_000)] {
-        let key = put(strike_paise);
-        registry.apply(&Record::Key(KeyRecord { id, key })).unwrap();
-    }
-    registry
-}
+const INSTRUMENTS: &str = "instruments.json";
 
 #[test]
-fn fills_carry_the_registrys_ids_and_instruments_json_spells_each() {
+fn fills_carry_their_keys() {
     let root = run_week();
     let bench = OhlcBench::new();
     let stored = bench.archive.join("registry.v1.log");
@@ -59,73 +37,19 @@ fn fills_carry_the_registrys_ids_and_instruments_json_spells_each() {
     let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Adverse));
     result.unwrap();
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+    let keys: Vec<(u16, String)> = fills
+        .iter()
+        .map(|fill| (fill.leg, fill.key.to_string()))
+        .collect();
     let (short, long) = (
-        bench.registry.id(&put(2_500_000)).unwrap(),
-        bench.registry.id(&put(2_480_000)).unwrap(),
+        "OPT:NFO:NIFTY:2026-08-04:2500000:PE".to_string(),
+        "OPT:NFO:NIFTY:2026-08-04:2480000:PE".to_string(),
     );
-    let ids: Vec<(u16, u32)> = fills
-        .iter()
-        .map(|fill| (fill.leg, fill.security_id))
-        .collect();
-    assert_eq!(ids, [(0, short), (1, long)].repeat(4));
-    let spelled: Instruments = read_json(&folder.path().join(INSTRUMENTS_FILE)).unwrap();
-    let spelled: Vec<(u32, String)> = spelled
-        .instruments
-        .into_iter()
-        .map(|instrument| (instrument.id, instrument.key))
-        .collect();
-    let mut expected = vec![
-        (long, "OPT:NFO:NIFTY:2026-08-04:2480000:PE".to_string()),
-        (short, "OPT:NFO:NIFTY:2026-08-04:2500000:PE".to_string()),
-    ];
-    expected.sort();
-    assert_eq!(spelled, expected);
+    let pair = [(0, short), (1, long)];
+    let expected: Vec<(u16, String)> = pair.iter().cycle().take(8).cloned().collect();
+    assert_eq!(keys, expected);
+    assert!(!folder.path().join(INSTRUMENTS).exists());
     assert_eq!(fs::read(&stored).unwrap(), before);
-}
-
-#[test]
-fn a_candle_day_whose_contracts_have_no_registry_id_is_left_out_naming_why() {
-    let root = run_week();
-    let mut bench = OhlcBench::new();
-    bench.registry = other_ids();
-    let document = read_only(&put_credit());
-    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
-    let (folder, result) = bench.run(&document, fields, &candles(&root, PathOrder::Adverse));
-    let summary = result.unwrap();
-    assert_eq!(summary.days_traded, 0);
-    let details: Vec<(time::Date, String)> = summary
-        .left_out
-        .iter()
-        .map(|left| (left.date, left.detail.clone()))
-        .collect();
-    let dates: Vec<time::Date> = details.iter().map(|(date, _)| *date).collect();
-    assert_eq!(dates, [WEDNESDAY, THURSDAY]);
-    for left in &summary.left_out {
-        assert_eq!(left.status, "unregistered", "{}", left.date);
-    }
-    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
-    let stored: Vec<_> = days.iter().map(|day| day.status).collect();
-    assert_eq!(stored, [DayStatus::NoData, DayStatus::NoData]);
-    for (_, detail) in &details {
-        assert!(
-            detail.starts_with("the registry has no id for "),
-            "{detail}"
-        );
-        assert!(detail.contains("(SID-7)"), "{detail}");
-    }
-    let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
-    assert!(fills.is_empty());
-}
-
-#[test]
-fn an_old_ohlc_runs_instruments_json_with_its_own_ids_still_reads() {
-    let old = r#"{"ssp_schema":1,"instruments":[{"id":4,"key":"OPT:NFO:NIFTY:2026-08-04:2480000:PE"},{"id":12,"key":"OPT:NFO:NIFTY:2026-08-04:2500000:PE"}]}"#;
-    let folder = tempfile::tempdir().unwrap();
-    let file = folder.path().join(INSTRUMENTS_FILE);
-    fs::write(&file, old).unwrap();
-    let read: Instruments = read_json(&file).unwrap();
-    let ids: Vec<u32> = read.instruments.iter().map(|i| i.id).collect();
-    assert_eq!(ids, [4, 12]);
 }
 
 #[test]
@@ -184,12 +108,19 @@ fn a_per_second_run_writes_no_candle_keys_and_no_instruments() {
     let run: Value =
         serde_json::from_slice(&fs::read(folder.path().join(RUN_FILE)).unwrap()).unwrap();
     assert!(run.get("candles").is_none() && run.get("chain_expiries").is_none());
-    assert!(!folder.path().join(INSTRUMENTS_FILE).exists());
+    assert!(!folder.path().join(INSTRUMENTS).exists());
     let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
     assert!(
         days.iter()
             .all(|day| day.data_source.is_none() || day.data_source == Some(DataSource::Archive))
     );
+    let root = run_week();
+    let document = read_only(&put_credit());
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let (candled, result) =
+        OhlcBench::new().run(&document, fields, &candles(&root, PathOrder::Adverse));
+    result.unwrap();
+    assert!(!candled.path().join(INSTRUMENTS).exists());
 }
 
 #[test]

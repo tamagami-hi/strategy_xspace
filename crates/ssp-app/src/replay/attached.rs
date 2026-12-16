@@ -18,7 +18,6 @@ use ssp_core::costs::freeze::{FreezeRow, Freezes};
 use ssp_core::costs::ticks::TickRow;
 use ssp_core::registry::market::MarketRow;
 use ssp_core::registry::minutes::MinuteRow;
-use ssp_core::registry::table::Registry;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::Fill;
 use ssp_core::results::settings::Settings;
@@ -68,7 +67,6 @@ pub struct Attached {
 
 pub struct Stepper<'a, D = Arc<DayColumns>> {
     attached: &'a Attached,
-    registry: &'a Registry,
     day: D,
     run: Option<DayRun<'a, D>>,
     ended: Option<Ended>,
@@ -119,7 +117,7 @@ fn text(error: &RunError) -> String {
 fn position(held: &Held) -> Value {
     json!({
         "leg": held.leg,
-        "security_id": held.security_id,
+        "key": held.key.to_string(),
         "qty": i64::from(held.side.sign()) * held.quantity,
         "avg_paise": held.entry_paise,
         "ltp_paise": held.ltp_paise,
@@ -131,7 +129,7 @@ fn fill(fill: &Fill) -> Value {
     json!({
         "ts": fill.ts,
         "leg": fill.leg,
-        "security_id": fill.security_id,
+        "key": fill.key.to_string(),
         "side": if fill.side.sign() > 0 { "buy" } else { "sell" },
         "qty": fill.quantity,
         "price_paise": fill.fill_price,
@@ -145,7 +143,7 @@ fn event(event: &Event) -> Value {
         "ts": event.ts,
         "kind": event.kind,
         "leg": event.leg,
-        "security_id": event.security_id,
+        "key": event.key.map(|key| key.to_string()),
         "detail": event.detail,
     })
 }
@@ -162,7 +160,7 @@ fn seeded(attached: &Attached) -> Vec<Value> {
 fn closed(trade: &Trade) -> Value {
     json!({
         "leg": trade.leg,
-        "security_id": trade.security_id,
+        "key": trade.key.to_string(),
         "qty": i64::from(trade.side.sign()) * trade.quantity,
         "entry_ts": trade.entry_ts,
         "entry_paise": trade.entry_price,
@@ -178,12 +176,8 @@ pub(crate) fn plan_of(attached: &Attached) -> Option<Plan<'_>> {
     Plan::of(attached.plan.as_ref(), freezes)
 }
 
-pub fn range_of<D: StepDay>(
-    attached: &Attached,
-    registry: &Registry,
-    day: &D,
-) -> Result<WindowDay, String> {
-    let setup = setup_of(attached, registry, None);
+pub fn range_of<D: StepDay>(attached: &Attached, day: &D) -> Result<WindowDay, String> {
+    let setup = setup_of(attached, None);
     let dates = Arc::clone(&attached.archived_dates);
     let vix = vix_for(attached, day);
     day_range(&setup, day.clone(), vix, dates).map_err(|error| text(&error))
@@ -199,15 +193,10 @@ fn vix_for<D: StepDay>(attached: &Attached, day: &D) -> VixDay {
     }
 }
 
-fn setup_of<'a>(
-    attached: &'a Attached,
-    registry: &'a Registry,
-    expressions: Option<ExpressionDay<'a>>,
-) -> DaySetup<'a> {
+fn setup_of<'a>(attached: &'a Attached, expressions: Option<ExpressionDay<'a>>) -> DaySetup<'a> {
     let held = attached.document.strategy_type != StrategyType::Intraday;
     DaySetup {
         document: &attached.document,
-        registry,
         tables: AdminRows {
             sessions: &attached.sessions,
             lot_sizes: &attached.lot_sizes,
@@ -260,12 +249,8 @@ fn fresh_expressions(attached: &Attached) -> Result<Option<ExpressionDay<'_>>, S
 }
 
 impl<'a, D: StepDay> Stepper<'a, D> {
-    fn opened(
-        attached: &'a Attached,
-        registry: &'a Registry,
-        day: &D,
-    ) -> Result<DayRun<'a, D>, String> {
-        let setup = setup_of(attached, registry, fresh_expressions(attached)?);
+    fn opened(attached: &'a Attached, day: &D) -> Result<DayRun<'a, D>, String> {
+        let setup = setup_of(attached, fresh_expressions(attached)?);
         let mut run = run_of(&setup, attached, day)?;
         run.note_refused(&attached.prior_refused);
         if let Some(warm) = &attached.warm {
@@ -275,11 +260,10 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         Ok(run)
     }
 
-    pub fn open(attached: &'a Attached, registry: &'a Registry, day: D) -> Result<Self, String> {
-        let run = Self::opened(attached, registry, &day)?;
+    pub fn open(attached: &'a Attached, day: D) -> Result<Self, String> {
+        let run = Self::opened(attached, &day)?;
         Ok(Self {
             attached,
-            registry,
             day,
             run: Some(run),
             ended: None,
@@ -293,7 +277,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
     }
 
     pub fn restart(&mut self, second: u64) -> Result<(), String> {
-        self.run = Some(Self::opened(self.attached, self.registry, &self.day)?);
+        self.run = Some(Self::opened(self.attached, &self.day)?);
         self.sent = Sent::default();
         self.ended = None;
         self.traded.clear();
@@ -393,7 +377,7 @@ impl<'a, D: StepDay> Stepper<'a, D> {
         self.fills.extend(fills);
         self.events.extend(events);
         self.traded = outcome.trades.clone();
-        let ended = ended_of(self.attached, self.registry, &outcome)?;
+        let ended = ended_of(self.attached, &outcome)?;
         let end = ended.end.clone();
         self.ended = Some(ended);
         Ok(end)

@@ -4,6 +4,7 @@ import pyarrow as pa
 
 from ssp_worker.inputs import (
     SCHEMA_KEY,
+    SSP_SCHEMA,
     InputRefused,
     View,
     parse_json,
@@ -24,6 +25,8 @@ def read_part(
     found = parse_json(*read(name))
     if sorted(found) != sorted(keys):
         names = ", ".join(sorted(set(found) ^ set(keys)))
-        raise InputRefused(f"{folder / name} differs from {SCHEMA_KEY} 1 in: {names}")
+        raise InputRefused(
+            f"{folder / name} differs from {SCHEMA_KEY} {SSP_SCHEMA} in: {names}"
+        )
     rows = [parse_table(*read(name), columns) for name, columns in tables.items()]
     return found, rows, hashes

@@ -39,7 +39,6 @@ pub struct Stored<'a> {
 #[derive(Debug, Clone)]
 pub struct Run<'a> {
     pub exchange: Exchange,
-    pub charged_elsewhere: BTreeMap<u32, Exchange>,
     pub kind: InstrumentKind,
     pub tables: Tables<'a>,
     pub unverified_rates: bool,

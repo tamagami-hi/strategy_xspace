@@ -49,7 +49,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 let ltp = position.last_ltp.map(|(_, ltp)| ltp);
                 Held {
                     leg: position.leg,
-                    security_id: position.instrument.security_id,
+                    key: position.instrument.key,
                     side: position.side,
                     quantity: position.quantity,
                     entry_paise: position.entry.fill_price,

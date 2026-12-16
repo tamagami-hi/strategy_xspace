@@ -53,7 +53,6 @@ use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{Underlying, chain_day_files};
 use ssp_core::backtest::input::DAY_BUDGET_BYTES;
 use ssp_core::clock::{ClockError, DaySource, Opens};
-use ssp_core::registry::table::Registry;
 use ssp_core::store::day_source::{StoreAccess, StoredDaySource};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -209,7 +208,6 @@ pub struct NewSession {
     pub most: usize,
     pub watched: Watched,
     pub day: ReplayDay,
-    pub registry: Arc<Registry>,
     pub clock: Arc<dyn Clock>,
     pub attached: Option<Attached>,
     pub manual: Option<ManualRows>,
@@ -308,7 +306,6 @@ impl Replays {
             most,
             watched,
             day,
-            registry,
             clock,
             attached,
             manual,
@@ -338,7 +335,6 @@ impl Replays {
             id,
             day,
             seconds,
-            registry,
             clock,
             attached,
             manual,

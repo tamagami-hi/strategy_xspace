@@ -6,7 +6,7 @@ use crate::backtest::support::{Bench, fields, files_in, opening_second};
 use crate::metrics::report::{METRICS_FILE, Metrics};
 use crate::metrics::value::{Needs, Value as Figure};
 use crate::results::fills::Fill;
-use crate::results::json::{read_json, write_json};
+use crate::results::json::read_json;
 use crate::results::settings::Settings;
 use crate::results::trades::Trade;
 use serde_json::{Map, Value, json};
@@ -15,7 +15,6 @@ use time::macros::date;
 
 const DAY: u64 = 86_400;
 const VIEW_METRICS: &str = "analysis/base/view/metrics.json";
-const KEPT_RUN: &str = include_str!("../../../fixtures/examples/metrics/kept-run.json");
 
 fn object(folder: &Path, name: &str) -> Map<String, Value> {
     serde_json::from_slice(&std::fs::read(folder.join(name)).unwrap()).unwrap()
@@ -75,14 +74,16 @@ fn run_json_keeps_the_benchmark_and_a_run_with_none_has_no_key() {
 }
 
 #[test]
-fn a_kept_run_json_reads_with_no_benchmark_and_writes_back_byte_for_byte() {
-    let folder = tempfile::tempdir().unwrap();
-    let path = folder.path().join(RUN_FILE);
-    std::fs::write(&path, KEPT_RUN).unwrap();
-    let read: RunRecord = read_json(&path).unwrap();
-    assert_eq!(read.benchmark_sharpe, None);
-    write_json(&path, &read).unwrap();
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), KEPT_RUN);
+fn the_kept_run_json_at_ssp_schema_1_is_refused_naming_its_version() {
+    let kept = crate::archive::support::fixtures().join("examples/metrics/kept-run.json");
+    let refused = read_json::<serde_json::Value>(&kept).unwrap_err();
+    assert!(
+        matches!(
+            &refused,
+            crate::results::ResultsError::UnknownSchema { found, expected: 2 } if found == "1"
+        ),
+        "{refused}"
+    );
 }
 
 #[test]

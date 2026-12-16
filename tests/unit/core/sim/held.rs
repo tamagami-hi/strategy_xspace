@@ -48,7 +48,7 @@ fn on(date: Date, rows: &[ChargeRow]) -> Context<'_> {
 }
 
 fn stock() -> Instrument {
-    crate::sim::support::instrument(500, "EQ:NSE:M&M")
+    crate::sim::support::instrument("EQ:NSE:M&M")
 }
 
 fn buy(script: &mut Script, sim: &mut Sim<'_>, at: u64) {

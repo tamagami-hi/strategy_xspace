@@ -164,7 +164,7 @@ fn example_a_over_its_two_fixture_days_makes_the_fills_worked_out_by_hand() {
             .iter()
             .all(|f| (f.quantity, f.lots, f.lot_size) == (65, 1, 65))
     );
-    let key = |f: &Fill| bench.registry.key(f.security_id).unwrap().spelling();
+    let key = |f: &Fill| f.key.to_string();
     assert_eq!(key(&fills[0]), "OPT:NFO:NIFTY:2026-10-27:2500000:CE");
     assert_eq!(key(&fills[4]), "OPT:NFO:NIFTY:2026-10-27:2500000:PE");
     assert_eq!(key(&fills[9]), "OPT:NFO:NIFTY:2026-11-03:2500000:PE");

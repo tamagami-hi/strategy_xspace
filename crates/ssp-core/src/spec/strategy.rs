@@ -20,7 +20,6 @@ use crate::exchange::Exchange;
 use crate::greeks::{FramePricing, Unknown};
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
-use crate::registry::table::Registry;
 use crate::results::events::Event;
 use crate::results::fills::FillReason;
 use crate::results::settings::{DayOfWeek, Settings};
@@ -51,7 +50,6 @@ pub struct DayRules<'a> {
     pub exchange: Exchange,
     pub session_end: u64,
     pub session_close: Time,
-    pub registry: &'a Registry,
     pub in_run: Option<&'a Settings>,
     pub session_open: u64,
     pub special_session: bool,
@@ -364,9 +362,9 @@ impl<'a> Strategy<'a> {
             date: self.rules.date,
             kind: kind.to_string(),
             leg: leg.map(|leg| leg as u16),
-            security_id: leg
+            key: leg
                 .and_then(|leg| self.legs[leg].contract.as_ref())
-                .map(|contract| contract.security_id),
+                .map(|contract| contract.key),
             detail: detail.to_string(),
         });
     }

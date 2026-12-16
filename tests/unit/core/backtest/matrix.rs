@@ -24,12 +24,12 @@ use support::*;
 use time::macros::{date, time};
 
 #[test]
-fn whole_run_index_future_slots_use_golden_ids_expiry_lots_and_kind_charges() {
+fn whole_run_index_future_slots_use_their_keys_expiry_lots_and_kind_charges() {
     let bench = Bench::new("regular");
-    for (slot, id, entry, exit, lot_row, expiry, charges) in [
+    for (at, (slot, key, entry, exit, lot_row, expiry, charges)) in [
         (
             "current",
-            261,
+            "FUT:NFO:NIFTY:2026-11-24",
             10_010,
             10_032,
             101,
@@ -38,7 +38,7 @@ fn whole_run_index_future_slots_use_golden_ids_expiry_lots_and_kind_charges() {
         ),
         (
             "mid",
-            262,
+            "FUT:NFO:NIFTY:2026-12-29",
             11_010,
             11_032,
             102,
@@ -47,14 +47,17 @@ fn whole_run_index_future_slots_use_golden_ids_expiry_lots_and_kind_charges() {
         ),
         (
             "far",
-            263,
+            "FUT:NFO:NIFTY:2027-01-26",
             12_010,
             12_032,
             103,
             date!(2027 - 01 - 26),
             1_563,
         ),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let (folder, result) = bench.run(&document(false, slot), FIRST);
         assert!(result.is_ok(), "{slot}: {result:?}");
         let summary = result.unwrap();
@@ -62,9 +65,9 @@ fn whole_run_index_future_slots_use_golden_ids_expiry_lots_and_kind_charges() {
         assert_eq!(
             fills
                 .iter()
-                .map(|f| (f.security_id, f.fill_price, f.lot_size))
+                .map(|f| (f.key.to_string(), f.fill_price, f.lot_size))
                 .collect::<Vec<_>>(),
-            [(id, entry, 65), (id, exit, 65)]
+            [(key.to_string(), entry, 65), (key.to_string(), exit, 65)]
         );
         assert_eq!(fills[0].lot_size_verified, lot_row != 102);
         assert_eq!(
@@ -86,10 +89,7 @@ fn whole_run_index_future_slots_use_golden_ids_expiry_lots_and_kind_charges() {
         let view: Vec<ViewDay> =
             read_table(&folder.path().join("analysis/base/view/daily.parquet")).unwrap();
         assert_eq!(view[0].day.charges, Some(charges));
-        assert_eq!(
-            view[0].pct_slippage,
-            Some([13_028, 14_328, 15_628][(id - 261) as usize])
-        );
+        assert_eq!(view[0].pct_slippage, Some([13_028, 14_328, 15_628][at]));
     }
 }
 
@@ -104,9 +104,12 @@ fn a_stock_future_runs_without_a_chain_and_never_uses_an_index_lot_or_charge() {
     assert_eq!(
         fills
             .iter()
-            .map(|f| (f.security_id, f.fill_price, f.quantity))
+            .map(|f| (f.key.to_string(), f.fill_price, f.quantity))
             .collect::<Vec<_>>(),
-        [(270, 30_010, 200), (270, 30_032, 200)]
+        [
+            ("SFUT:NFO:M&M:2026-11-24".to_string(), 30_010, 200),
+            ("SFUT:NFO:M&M:2026-11-24".to_string(), 30_032, 200)
+        ]
     );
     assert_eq!(trades[0].underlying, "M&M");
     assert_eq!(
@@ -202,7 +205,6 @@ fn the_source_union_clock_never_decides_a_future_entry_in_a_chain_only_second() 
     };
     let setup = DaySetup {
         document: &document,
-        registry: &bench.registry,
         tables: bench.tables(),
         brokerage: None,
         model: Model::NEXT_TOUCH,

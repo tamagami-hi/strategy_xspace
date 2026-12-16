@@ -2,7 +2,7 @@ use crate::check_run::Given;
 use crate::check_run_report::Refused;
 use ssp_core::adjust::view::{Run, Stored, adjust};
 use ssp_core::backtest::matrix;
-use ssp_core::backtest::record::{Instruments, RUN_FILE, RunRecord};
+use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::backtest::session::traded_underlying;
 use ssp_core::costs::charges::Tables;
 use ssp_core::metrics::positions::Books;
@@ -26,7 +26,6 @@ pub(crate) struct Files {
     pub(crate) trades: Vec<Trade>,
     pub(crate) days: Vec<DailyRow>,
     pub(crate) path: Vec<Stretch>,
-    pub(crate) instruments: Option<Instruments>,
     pub(crate) floors: SaleFloors,
     pub(crate) session_dte: Option<BTreeMap<Date, Option<i16>>>,
 }
@@ -40,8 +39,6 @@ impl Files {
             trades: read_table(&folder.join(TRADES_FILE)).map_err(refused)?,
             days: read_table(&folder.join(DAILY_FILE)).map_err(refused)?,
             path: read_table(&folder.join(PATH_FILE)).map_err(refused)?,
-            instruments: Instruments::read(folder)
-                .map_err(|error| Refused::other("results", error))?,
             floors: SaleFloors::read(folder).map_err(refused)?,
             session_dte: read_json::<RunRecord>(&folder.join(RUN_FILE))
                 .map_err(refused)?
@@ -61,11 +58,6 @@ pub(crate) fn adjusted(
     let kind = matrix::kind(&given.document).map_err(|error| Refused::of(&error))?;
     let run = Run {
         exchange,
-        charged_elsewhere: stored
-            .instruments
-            .as_ref()
-            .map(|carried| carried.charged_elsewhere(exchange))
-            .unwrap_or_default(),
         kind,
         tables: Tables {
             charges: &given.rows.charges,

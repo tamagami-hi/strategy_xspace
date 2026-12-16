@@ -132,7 +132,7 @@ pub(super) fn hybrid_days(
     )?;
     let per_second: BTreeSet<Date> = seconds.run_dates().into_iter().collect();
     let mut walked = candidates(prefer, &per_second, &candles);
-    let mut surveyed = survey(source, (&mut walked, input.registry), profile, stop)?;
+    let mut surveyed = survey(source, &mut walked, profile, stop)?;
     if let Some(profile) = profile {
         let on_candles: BTreeSet<Date> = walked.run_dates().into_iter().collect();
         let starts = restarts(&per_second, &on_candles);

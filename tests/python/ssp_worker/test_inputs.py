@@ -8,6 +8,7 @@ import pytest
 from conftest import RESULTS
 
 from ssp_worker.inputs import (
+    MARKET_SCHEMA,
     SSP_SCHEMA,
     VIEW_DAILY,
     VIEW_TRADES,
@@ -63,13 +64,15 @@ def test_every_file_rust_writes_reads_in_pyarrow_with_the_values_it_wrote(
     written, name
 ):
     file = pq.ParquetFile(RESULTS / name)
-    assert file.metadata.metadata[b"ssp_schema"] == b"1"
+    version = MARKET_SCHEMA if name.startswith("market/") else SSP_SCHEMA
+    assert file.metadata.metadata[b"ssp_schema"] == str(version).encode()
     assert rows(file.read()) == written[name]
 
 
 def test_the_values_cover_what_ssp_core_writes_beyond_32_and_64_bits(written):
     fills = written["run/fills.parquet"]
-    assert fills[0]["security_id"] == 4_000_000_000 and fills[0]["leg"] == 65_535
+    assert fills[0]["key"] == "OPT:NFO:NIFTY:2026-10-13:2455000:CE"
+    assert fills[0]["leg"] == 65_535
     assert int(fills[0]["stt"]) > 2**63
     trades = written["run/trades.parquet"]
     assert trades[0]["exit_fill_id"] == 2**32 - 1
@@ -77,7 +80,7 @@ def test_the_values_cover_what_ssp_core_writes_beyond_32_and_64_bits(written):
     assert [fill["reason"] for fill in fills] == ["entry", "stop_loss", "expiry"]
 
 
-@pytest.mark.parametrize("version", ["2", None])
+@pytest.mark.parametrize("version", ["1", None])
 def test_a_table_of_another_or_no_ssp_schema_is_refused_naming_it(folder, version):
     path = folder / "view" / "daily.parquet"
     table = pq.read_table(path)
@@ -92,7 +95,7 @@ def test_a_table_of_another_or_no_ssp_schema_is_refused_naming_it(folder, versio
     if version is None:
         assert "carries no ssp_schema" in message
     else:
-        assert "is ssp_schema 2; this worker reads 1" in message
+        assert "is ssp_schema 1; this worker reads 2" in message
 
 
 def test_a_table_whose_columns_differ_is_refused(folder):
@@ -104,19 +107,19 @@ def test_a_table_whose_columns_differ_is_refused(folder):
         table.column("net_pnl").cast(pa.float64()),
     )
     with pq.ParquetWriter(path, changed.schema) as writer:
-        writer.add_key_value_metadata({"ssp_schema": "1"})
+        writer.add_key_value_metadata({"ssp_schema": "2"})
         writer.write_table(changed)
-    with pytest.raises(InputRefused, match="columns are not ssp_schema 1's"):
+    with pytest.raises(InputRefused, match="columns are not ssp_schema 2's"):
         read_table(path, VIEW_TRADES)
     dropped = table.drop_columns(["pct_slippage"])
     with pq.ParquetWriter(path, dropped.schema) as writer:
-        writer.add_key_value_metadata({"ssp_schema": "1"})
+        writer.add_key_value_metadata({"ssp_schema": "2"})
         writer.write_table(dropped)
-    with pytest.raises(InputRefused, match="columns are not ssp_schema 1's"):
+    with pytest.raises(InputRefused, match="columns are not ssp_schema 2's"):
         read_table(path, VIEW_TRADES)
 
 
-@pytest.mark.parametrize("version", [2, "1", None])
+@pytest.mark.parametrize("version", [1, "2", None])
 def test_a_json_file_of_another_or_no_ssp_schema_is_refused(folder, version):
     path = folder / "view" / "view.json"
     record = json.loads(path.read_text())
@@ -127,6 +130,31 @@ def test_a_json_file_of_another_or_no_ssp_schema_is_refused(folder, version):
     with pytest.raises(InputRefused) as refused:
         read_json(path)
     assert str(path) in str(refused.value)
+
+
+def test_a_view_at_ssp_schema_1_is_refused_naming_its_version(folder):
+    for name in ("daily", "trades"):
+        path = folder / "view" / f"{name}.parquet"
+        table = pq.read_table(path)
+        pq.write_table(table.replace_schema_metadata({"ssp_schema": "1"}), path)
+    path = folder / "view" / "view.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"ssp_schema": 1}))
+    with pytest.raises(InputRefused) as refused:
+        read_view(folder)
+    assert str(refused.value) == f"{path} is ssp_schema 1; this worker reads 2"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"ssp_schema": 2}))
+    with pytest.raises(InputRefused) as refused:
+        read_view(folder)
+    daily = folder / "view" / "daily.parquet"
+    assert str(refused.value) == f"{daily} is ssp_schema 1; this worker reads 2"
+
+
+def test_a_market_table_at_ssp_schema_1_is_read(written, folder):
+    path = RESULTS / "market" / "daily" / "NIFTY.parquet"
+    assert pq.ParquetFile(path).metadata.metadata[b"ssp_schema"] == b"1"
+    view = read_view(folder, {"name": "NIFTY", "path": str(path)})
+    assert view.underlying == "NIFTY"
+    assert rows(view.market) == written["market/daily/NIFTY.parquet"]
 
 
 def test_a_view_record_with_other_keys_is_refused(folder):

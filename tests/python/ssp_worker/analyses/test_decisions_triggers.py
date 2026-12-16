@@ -10,6 +10,9 @@ from ssp_worker.report import figure_spec
 
 NONE = Seeded("1", np.random.default_rng(1))
 DAYS = [date(2026, 10, 12), date(2026, 10, 13)]
+FIRST = "OPT:NFO:NIFTY:2026-10-13:2450000:CE"
+SECOND = "OPT:NFO:NIFTY:2026-10-13:2450000:PE"
+THIRD = "OPT:NFO:NIFTY:2026-10-13:2460000:CE"
 
 
 def legs_view(rows):
@@ -24,22 +27,22 @@ def at(day, seconds):
     return int(day.strftime("%s")) * 1000 + seconds * 1000
 
 
-def lazy(day, seconds, leg, security_id):
+def lazy(day, seconds, leg, key):
     return {
         "leg": leg,
-        "security_id": security_id,
+        "key": key,
         "entry_ts": at(day, seconds),
         "entry_date": day,
     }
 
 
-def logged(kind, day, seconds, leg, security_id, detail):
+def logged(kind, day, seconds, leg, key, detail):
     return {
         "ts": at(day, seconds),
         "date": day,
         "kind": kind,
         "leg": leg,
-        "security_id": security_id,
+        "key": key,
         "detail": detail,
     }
 
@@ -48,8 +51,8 @@ def armed(day, seconds, on, leg=2, by="ce_short"):
     return logged("lazy_armed", day, seconds, leg, None, {"by": by, "on": on})
 
 
-def adjustment(day, seconds, leg, security_id, on, by="ce_short"):
-    return logged("adjustment", day, seconds, leg, security_id, {"by": by, "on": on})
+def adjustment(day, seconds, leg, key, on, by="ce_short"):
+    return logged("adjustment", day, seconds, leg, key, {"by": by, "on": on})
 
 
 def adjusted_view(rows, events):
@@ -116,9 +119,9 @@ def test_the_figures_draw_every_breakdown():
     view = adjusted_view(
         [
             (100, {"exit_reason": "target", "re_entry_count": 1}),
-            (-40, lazy(DAYS[1], 5, 2, 7)),
+            (-40, lazy(DAYS[1], 5, 2, FIRST)),
         ],
-        [armed(DAYS[1], 4, "stop_loss"), adjustment(DAYS[1], 4, 2, 7, "stop_loss")],
+        [armed(DAYS[1], 4, "stop_loss"), adjustment(DAYS[1], 4, 2, FIRST, "stop_loss")],
     )
     figures = triggers.compute(view, NONE, {}).figures
     assert sorted(figures) == sorted(triggers.ANALYSIS.figures)
@@ -133,20 +136,20 @@ def two_adjustments(third=None):
     return adjusted_view(
         [
             (100, {}),
-            (-300, lazy(DAYS[1], 61, 2, 7)),
-            (500, lazy(DAYS[0], 31, 2, 8)),
+            (-300, lazy(DAYS[1], 61, 2, FIRST)),
+            (500, lazy(DAYS[0], 31, 2, SECOND)),
             (
                 -100,
-                lazy(DAYS[0], 32, 3, 9) | (third or {}),
+                lazy(DAYS[0], 32, 3, THIRD) | (third or {}),
             ),
         ],
         [
             armed(DAYS[1], 59, "stop_loss"),
-            adjustment(DAYS[1], 60, 2, 7, "stop_loss"),
+            adjustment(DAYS[1], 60, 2, FIRST, "stop_loss"),
             armed(DAYS[0], 29, "target", by="pe_short"),
             armed(DAYS[0], 29, "target", leg=3, by="pe_short"),
-            adjustment(DAYS[0], 30, 2, 8, "target", by="pe_short"),
-            adjustment(DAYS[0], 30, 3, 9, "target", by="pe_short"),
+            adjustment(DAYS[0], 30, 2, SECOND, "target", by="pe_short"),
+            adjustment(DAYS[0], 30, 3, THIRD, "target", by="pe_short"),
         ],
     )
 
@@ -175,11 +178,14 @@ def test_each_adjusted_leg_is_counted_under_the_rule_that_opened_it():
 def test_an_adjustment_matches_its_own_leg_entered_at_or_after_its_decision():
     view = adjusted_view(
         [
-            (-50, lazy(DAYS[0], 10, 2, 7)),
-            (70, lazy(DAYS[0], 21, 2, 7)),
-            (90, lazy(DAYS[0], 40, 2, 7)),
+            (-50, lazy(DAYS[0], 10, 2, FIRST)),
+            (70, lazy(DAYS[0], 21, 2, FIRST)),
+            (90, lazy(DAYS[0], 40, 2, FIRST)),
         ],
-        [armed(DAYS[0], 19, "stop_loss"), adjustment(DAYS[0], 20, 2, 7, "stop_loss")],
+        [
+            armed(DAYS[0], 19, "stop_loss"),
+            adjustment(DAYS[0], 20, 2, FIRST, "stop_loss"),
+        ],
     )
     output = triggers.compute(view, NONE, {})
     assert output.items[triggers.ADJUSTMENT_NET]["value"] == 70.0
@@ -188,12 +194,12 @@ def test_an_adjustment_matches_its_own_leg_entered_at_or_after_its_decision():
 
 def test_one_stop_whose_lazy_legs_entered_at_different_seconds_is_one_adjustment():
     view = adjusted_view(
-        [(-50, lazy(DAYS[0], 21, 2, 7)), (90, lazy(DAYS[0], 80, 3, 8))],
+        [(-50, lazy(DAYS[0], 21, 2, FIRST)), (90, lazy(DAYS[0], 80, 3, SECOND))],
         [
             armed(DAYS[0], 19, "stop_loss"),
             armed(DAYS[0], 19, "stop_loss", leg=3),
-            adjustment(DAYS[0], 20, 2, 7, "stop_loss"),
-            adjustment(DAYS[0], 79, 3, 8, "stop_loss"),
+            adjustment(DAYS[0], 20, 2, FIRST, "stop_loss"),
+            adjustment(DAYS[0], 79, 3, SECOND, "stop_loss"),
         ],
     )
     output = triggers.compute(view, NONE, {})

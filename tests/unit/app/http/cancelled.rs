@@ -1,4 +1,5 @@
 use super::*;
+use ssp_core::instrument::InstrumentKey;
 use ssp_core::results::fills::{ChargeComponents, DecisionPrices, Side};
 use ssp_core::results::settings::DayOfWeek;
 use ssp_core::results::trades::Trade;
@@ -12,7 +13,7 @@ fn event(kind: &str, ts: i64, detail: &str) -> Event {
         date: date!(2026 - 10 - 29),
         kind: kind.to_string(),
         leg: None,
-        security_id: None,
+        key: None,
         detail: detail.to_string(),
     }
 }
@@ -23,7 +24,7 @@ fn exit(fill_id: u32, leg: u16, decision_ts: i64, reason: FillReason) -> Fill {
         ts: decision_ts + 1_000,
         date: date!(2026 - 10 - 29),
         decision_ts,
-        security_id: 72,
+        key: InstrumentKey::parse("OPT:NFO:NIFTY:2026-11-03:2420000:CE").unwrap(),
         leg,
         side: Side::Buy,
         opens: false,
@@ -54,7 +55,7 @@ fn closed_by(trade_id: u32, leg: u16, exit_fill_id: u32) -> ViewTrade {
         trade: Trade {
             trade_id,
             leg,
-            security_id: 72,
+            key: InstrumentKey::parse("OPT:NFO:NIFTY:2026-11-03:2420000:CE").unwrap(),
             underlying: "NIFTY".to_string(),
             option_type: None,
             strike: None,

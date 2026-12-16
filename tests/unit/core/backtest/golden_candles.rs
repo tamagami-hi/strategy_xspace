@@ -16,13 +16,13 @@ fn recorded(name: &str, document: &Document, to: time::Date, run: &CandleRun<'_>
     let bench = OhlcBench::new();
     let (folder, result) = bench.run(document, ohlc_fields(MONDAY, to), run);
     result.unwrap();
-    check(name, &of_folder(folder.path(), &bench.registry));
+    check(name, &of_folder(folder.path()));
 }
 
 fn on_the_stock(name: &str, bench: &OhlcBench, symbol: &str, legs: Value) {
     let (folder, result) = run(bench, symbol, legs, ohlc_fields(DAY, DAY));
     result.unwrap();
-    check(name, &of_folder(folder.path(), &bench.registry));
+    check(name, &of_folder(folder.path()));
 }
 
 #[test]

@@ -25,6 +25,7 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, ResultsError> {
         None => Err(ResultsError::NoSchema),
         Some(version) if version != SSP_SCHEMA => Err(ResultsError::UnknownSchema {
             found: version.to_string(),
+            expected: SSP_SCHEMA,
         }),
         Some(_) => Ok(serde_json::from_value(Value::Object(object))?),
     }

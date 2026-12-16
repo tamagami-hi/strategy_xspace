@@ -161,7 +161,7 @@ async fn the_day_played_through_ends_at_the_days_net_of_the_same_strategys_run()
     assert!(!fills.is_empty());
     let fill = &fills[0];
     assert!(
-        fill["security_id"].is_u64() && fill["price_paise"].is_i64(),
+        fill["key"].is_string() && fill["price_paise"].is_i64(),
         "{fill}"
     );
     assert!(

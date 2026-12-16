@@ -55,7 +55,6 @@ pub fn run(thread: Thread) {
         id,
         day,
         seconds,
-        registry,
         clock,
         attached,
         manual,
@@ -78,7 +77,7 @@ pub fn run(thread: Thread) {
         history,
     };
     let now = clock.now();
-    let manual = manual.map(|rows| Manual::new(rows, &registry));
+    let manual = manual.map(Manual::new);
     let driver = Driver {
         id,
         clock: clock.as_ref(),
@@ -95,7 +94,7 @@ pub fn run(thread: Thread) {
             let hand = manual.map(|manual| (manual, View::new(Arc::clone(&day))));
             let stepped = attached
                 .as_ref()
-                .map(|attached| Stepper::open(attached, &registry, day))
+                .map(|attached| Stepper::open(attached, day))
                 .transpose();
             drive(
                 Session::started(replay, Priced::Chain, stepped, hand, outlets, now),
@@ -110,7 +109,7 @@ pub fn run(thread: Thread) {
             let hand = manual.map(|manual| (manual, View::new(stock.days())));
             let stepped = attached
                 .as_ref()
-                .map(|attached| Stepper::open(attached, &registry, stock.days()))
+                .map(|attached| Stepper::open(attached, stock.days()))
                 .transpose();
             drive(
                 Session::started(replay, priced, stepped, hand, outlets, now),
@@ -126,7 +125,7 @@ pub fn run(thread: Thread) {
             let stepped = attached
                 .as_ref()
                 .map(|attached| match &attached.candle {
-                    Some(candle) => Stepper::open(attached, &registry, Arc::clone(&candle.day)),
+                    Some(candle) => Stepper::open(attached, Arc::clone(&candle.day)),
                     None => Err(NO_MINUTES.to_string()),
                 })
                 .transpose();

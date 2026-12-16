@@ -7,6 +7,7 @@ use arrow::datatypes::{
 use serde_json::{Map, Value};
 use ssp_core::metrics::joint::RunFiles;
 use ssp_core::metrics::positions::{Books, positions};
+use ssp_core::results::SSP_SCHEMA;
 use ssp_core::results::json::write_json;
 use ssp_core::results::positions::Position;
 use ssp_core::results::table::{Table, days_date, write_table};
@@ -214,7 +215,7 @@ fn write_fixtures(root: &Path) {
     let record = worker_rows::view_record();
     write_json(&root.join(VIEW).join("view.json"), &record).unwrap();
     let mut written = serde_json::to_value(&record).unwrap();
-    written["ssp_schema"] = Value::from(1);
+    written["ssp_schema"] = Value::from(SSP_SCHEMA);
     values.insert(format!("{VIEW}/view.json"), written);
     write_attribution_view(root, &mut values);
     write_margin_view(root, &mut values);

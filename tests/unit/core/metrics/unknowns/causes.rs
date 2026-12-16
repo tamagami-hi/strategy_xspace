@@ -1,6 +1,6 @@
 use super::support::{
-    EARLY, Late, PLAN, PLAN_STARTS, closed, day_of, event, filled, gap, late_plan_run, plan_rows,
-    unexited, unpriced,
+    EARLY, HELD, Late, OTHER, PLAN, PLAN_STARTS, closed, day_of, event, filled, gap, late_plan_run,
+    plan_rows, unexited, unpriced,
 };
 use super::*;
 use crate::costs::brokerage::Plan;
@@ -134,17 +134,17 @@ fn a_trade_with_no_exit_names_its_exit_price_and_the_engines_reason() {
     let day = EARLY[0];
     let late = Late {
         days: vec![day_of(day, None, Some(0))],
-        trades: vec![unexited(1, day, 91)],
+        trades: vec![unexited(1, day, HELD)],
         fills: vec![filled(1, day, true, charges())],
     };
     let events = [
         event(
             day,
             "holding_unclosed",
-            Some(91),
+            Some(HELD),
             r#"{"unknown":"run_ended_without_exit","expiry":null}"#,
         ),
-        event(day, "unfilled_at_close", Some(92), r#"{"valued":false}"#),
+        event(day, "unfilled_at_close", Some(OTHER), r#"{"valued":false}"#),
     ];
     let found = causes(
         &Sources {
@@ -161,6 +161,33 @@ fn a_trade_with_no_exit_names_its_exit_price_and_the_engines_reason() {
     assert_eq!(exit.engine, vec!["run_ended_without_exit".to_string()]);
     let gross = part(&found, GROSS_PNL);
     assert_eq!((gross.trades, gross.days, gross.last_day), (1, 1, day));
+}
+
+#[test]
+fn an_open_trade_s_engine_cause_reads_events_of_its_own_key() {
+    let day = EARLY[0];
+    let late = Late {
+        days: vec![day_of(day, None, Some(0))],
+        trades: vec![unexited(1, day, HELD)],
+        fills: vec![filled(1, day, true, charges())],
+    };
+    let unclosed = |on: &str, reason: &str| {
+        let detail = format!(r#"{{"unknown":"{reason}","expiry":null}}"#);
+        event(day, "holding_unclosed", Some(on), &detail)
+    };
+    let events = [
+        unclosed(OTHER, "expiry_session_missing"),
+        unclosed(HELD, "run_ended_without_exit"),
+    ];
+    let found = causes(
+        &Sources {
+            events: &events,
+            ..sources(&late)
+        },
+        None,
+    );
+    let exit = part(&found, EXIT_PRICE);
+    assert_eq!(exit.engine, vec!["run_ended_without_exit".to_string()]);
 }
 
 #[test]
@@ -185,13 +212,13 @@ fn a_day_with_no_price_for_a_held_position_names_the_mark_and_the_gap_before_it(
         event(
             held,
             "holding_mark",
-            Some(73),
+            Some(HELD),
             r#"{"ltp_paise":null,"unknown":"no_session_price"}"#,
         ),
         event(
             held,
             "holding_mark",
-            Some(74),
+            Some(OTHER),
             r#"{"ltp_paise":900,"unknown":null}"#,
         ),
     ];

@@ -38,7 +38,7 @@ pub(super) fn restarted(date: Date, from: bool, to: bool) -> Event {
         date,
         kind: WARM_UP_RESTARTED.to_string(),
         leg: None,
-        security_id: None,
+        key: None,
         detail: json!({ "from": name(from), "to": name(to), "why": why }).to_string(),
     }
 }

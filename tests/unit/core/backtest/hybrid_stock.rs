@@ -12,6 +12,7 @@ use crate::candles::path::PathOrder;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
 use crate::catalogue::object::Catalogue;
+use crate::instrument::InstrumentKey;
 use crate::registry::candles::register_candles;
 use crate::registry::register::register_archive;
 use crate::registry::writer::RegistryWriter;
@@ -114,7 +115,6 @@ impl StockBench {
             fields,
             brokerage: None,
             archive: self.archive.path(),
-            registry: &bench.registry,
             tables: AdminRows {
                 sessions: &bench.sessions,
                 lot_sizes: &bench.lot_sizes,
@@ -293,8 +293,8 @@ fn a_stock_position_opened_on_candles_exits_at_the_archive_s_price_the_next_day(
     assert!(exits.iter().all(|fill| !fill.opens));
     let carried: Vec<Fill> = entries.into_iter().chain(exits).collect();
     assert_eq!(fills, carried);
-    let held: Vec<u32> = fills.iter().take(2).map(|fill| fill.security_id).collect();
-    let closed: Vec<u32> = fills.iter().skip(2).map(|fill| fill.security_id).collect();
+    let held: Vec<InstrumentKey> = fills.iter().take(2).map(|fill| fill.key).collect();
+    let closed: Vec<InstrumentKey> = fills.iter().skip(2).map(|fill| fill.key).collect();
     assert_eq!(held, closed);
     let stored: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
     let opened: Vec<u32> = on_day(&stored, CANDLE_DAY)

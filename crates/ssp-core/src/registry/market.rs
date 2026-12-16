@@ -9,7 +9,7 @@ use crate::registry::minutes::{MinuteRow, Pricing, merge_minutes, minute_rows, m
 use crate::registry::register::SourceDay;
 use crate::results::ResultsError;
 use crate::results::table::{
-    Columns, Table, at, dates, days_date, field, optional, read_table, write_table,
+    Columns, MARKET_SCHEMA, Table, at, dates, days_date, field, optional, read_table, write_table,
 };
 use crate::tables::{RiskFreeRateRow, Segment, SessionRow, session_in_force};
 use crate::view::View;
@@ -63,6 +63,8 @@ pub struct MarketWritten {
 }
 
 impl Table for MarketRow {
+    const SCHEMA: u32 = MARKET_SCHEMA;
+
     fn fields() -> Vec<Field> {
         vec![
             field("date", DataType::Date32, false),

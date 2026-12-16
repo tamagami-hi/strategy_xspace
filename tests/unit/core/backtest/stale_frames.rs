@@ -83,7 +83,6 @@ fn ran(chain_at: &[Time]) -> Ran {
         fields,
         brokerage: None,
         archive: &bench.archive,
-        registry: &bench.registry,
         tables: bench.tables(),
         catalogue: &catalogue,
         folder: folder.path(),

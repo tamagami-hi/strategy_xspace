@@ -55,7 +55,7 @@ async fn a_trade_stays_in_the_state_once_closed_and_leaves_it_on_a_seek_before_i
     assert_eq!(sum(rows(&ended)), gross, "{ended}");
     let event = heard.rows("event", "events").into_iter().next().unwrap();
     assert!(
-        event.get("leg").is_some() && event.get("security_id").is_some(),
+        event.get("leg").is_some() && event.get("key").is_some(),
         "{event}"
     );
     heard.hang_up();

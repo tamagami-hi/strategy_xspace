@@ -9,7 +9,6 @@ use crate::clock::Opens;
 use crate::clock::sources::SourceDays;
 use crate::costs::ticks::{SaleTicks, TickRow};
 use crate::registry::minutes::{MinuteRow, Pricing};
-use crate::registry::table::Registry;
 use crate::results::events::Event;
 use crate::sim::fill::Model;
 use crate::spec::document::{Document, Underlying};
@@ -28,7 +27,6 @@ pub struct MinuteAsk<'a> {
     pub fill: (FillModel, Option<u64>),
     pub sessions: &'a [SessionRow],
     pub risk_free_rates: &'a [RiskFreeRateRow],
-    pub registry: &'a Registry,
     pub date: Date,
     pub ticks: &'a [TickRow],
 }
@@ -107,7 +105,7 @@ fn stock_walked(ask: &MinuteAsk<'_>, symbol: &str, stop: &AtomicBool) -> Result<
     let source = stock_walker_on((document, symbol), candles, (ask.bar, ask.sessions))?;
     let range = (ask.date, ask.date);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
-    let surveyed = stock_survey(&source, (&mut days, ask.registry), stop)?;
+    let surveyed = stock_survey(&source, &mut days, stop)?;
     Ok(Walked {
         source: Walker::Stock(source),
         days,
@@ -128,7 +126,7 @@ fn index_walked(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<Walked, RunErr
             sessions: ask.sessions,
         },
     });
-    let surveyed = survey(&source, (&mut days, ask.registry), profile, stop)?;
+    let surveyed = survey(&source, &mut days, profile, stop)?;
     Ok(Walked {
         source: Walker::Index(source),
         days,

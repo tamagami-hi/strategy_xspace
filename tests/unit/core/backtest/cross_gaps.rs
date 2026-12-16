@@ -1,6 +1,5 @@
-use super::{GapDay, RunRecord, crosses_after_gaps};
+use super::{GapDay, crosses_after_gaps};
 use crate::results::events::Event;
-use crate::results::json::read_json;
 use crate::spec::cross_events::CROSS_FIRED;
 use serde_json::json;
 use time::Date;
@@ -18,7 +17,7 @@ fn fired(date: Date, gap: u64, across_unknown: bool) -> Event {
         date,
         kind: CROSS_FIRED.to_string(),
         leg: None,
-        security_id: None,
+        key: None,
         detail: detail.to_string(),
     }
 }
@@ -60,10 +59,7 @@ fn a_cross_between_known_seconds_and_other_events_list_no_day() {
 }
 
 #[test]
-fn a_run_record_written_before_the_list_reads_with_none() {
-    let path = "../../tests/fixtures/examples/before-positions/run.json";
-    let record: RunRecord = read_json(std::path::Path::new(path)).unwrap();
-    assert_eq!(record.crosses_after_gaps, None);
+fn a_listed_gap_day_reads_from_its_json() {
     let listed = json!([{ "date": "2026-10-29", "longest_gap_seconds": 1800 }]);
     let read: Vec<GapDay> = serde_json::from_value(listed).unwrap();
     assert_eq!(read, [day(date!(2026 - 10 - 29), 1_800)]);

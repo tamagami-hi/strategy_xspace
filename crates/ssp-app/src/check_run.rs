@@ -236,7 +236,6 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         fields,
         brokerage: None,
         archive: &args.archive,
-        registry: &given.registry,
         tables: RunTables {
             sessions: &rows.sessions,
             lot_sizes: &rows.lot_sizes,

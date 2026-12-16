@@ -311,7 +311,7 @@ fn only_the_fills_of_a_day_run_on_candles_are_given_a_candle() {
     .unwrap()
     .at(Timeframe::MINUTE)
     .with_sessions(bench.sessions.clone().into());
-    let given = fill_candles(&source, &bench.registry, (&fills, &days), &events);
+    let given = fill_candles(&source, (&fills, &days), &events);
     let on_candles: Vec<u32> = fills
         .iter()
         .filter(|fill| fill.date == WEDNESDAY)

@@ -41,7 +41,7 @@ fn a_rolled_chain_never_quotes_an_old_expiry_or_another_security_at_the_same_str
     let call = crate::archive::chain::columns::Side::Call;
     let held_key = option_key("NIFTY", LAST, 2_500_000, call).unwrap();
     assert_eq!(snapshot.key(call, 1), Ok(held_key));
-    let held = Instrument::new(1, held_key, false).unwrap();
+    let held = Instrument::new(held_key, false).unwrap();
     let next = Arc::new(DayColumns::open(&bench.archive, underlying, NEXT, &wanted).unwrap());
     let mut view = View::new(next);
     let now = ms(NEXT, time!(09:16)) as u64 / 1000;
@@ -50,7 +50,7 @@ fn a_rolled_chain_never_quotes_an_old_expiry_or_another_security_at_the_same_str
     assert_eq!(Quotes::latest(&view, &held), None);
     let expiry = view.latest().unwrap().expiry_date();
     let other = option_key("BANKNIFTY", expiry, 2_500_000, call).unwrap();
-    let wrong = Instrument::new(held.security_id, other, false).unwrap();
+    let wrong = Instrument::new(other, false).unwrap();
     assert_eq!(Quotes::at(&view, &wrong, now), None);
 }
 

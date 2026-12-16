@@ -19,7 +19,7 @@ def test_a_view_without_the_file_keeps_calendar_dte(tmp_path):
 
 def test_the_file_is_read_and_hashed_with_the_view(tmp_path):
     (tmp_path / "view").mkdir()
-    found = {"days": {"2025-01-31": 2}, "trades": {"1": 2}, "ssp_schema": 1}
+    found = {"days": {"2025-01-31": 2}, "trades": {"1": 2}, "ssp_schema": 2}
     (tmp_path / SESSION_DTE_FILE).write_text(json.dumps(found))
     read = read_session_dte(tmp_path, view_of([]))
     assert read.session_dte == {"days": {"2025-01-31": 2}, "trades": {"1": 2}}
@@ -28,7 +28,7 @@ def test_the_file_is_read_and_hashed_with_the_view(tmp_path):
 
 def test_a_file_without_days_and_trades_is_refused(tmp_path):
     (tmp_path / "view").mkdir()
-    (tmp_path / SESSION_DTE_FILE).write_text(json.dumps({"days": {}, "ssp_schema": 1}))
+    (tmp_path / SESSION_DTE_FILE).write_text(json.dumps({"days": {}, "ssp_schema": 2}))
     with pytest.raises(InputRefused, match="names no days and trades"):
         read_session_dte(tmp_path, view_of([]))
 
@@ -40,7 +40,7 @@ def test_a_view_without_fill_ticks_reads_none(tmp_path):
 
 def test_fill_ticks_are_read_by_fill_id_and_hashed_with_the_view(tmp_path):
     (tmp_path / "view").mkdir()
-    found = {"ticks": {"1": 5, "2": 10}, "ssp_schema": 1}
+    found = {"ticks": {"1": 5, "2": 10}, "ssp_schema": 2}
     (tmp_path / FILL_TICKS_FILE).write_text(json.dumps(found))
     read = read_fill_ticks(tmp_path, view_of([]))
     assert read.fill_ticks == {1: 5, 2: 10}
@@ -53,7 +53,7 @@ def test_fill_ticks_are_read_by_fill_id_and_hashed_with_the_view(tmp_path):
 def test_fill_ticks_that_are_not_whole_paise_by_fill_id_are_refused(tmp_path, ticks):
     (tmp_path / "view").mkdir()
     (tmp_path / FILL_TICKS_FILE).write_text(
-        json.dumps({"ticks": ticks, "ssp_schema": 1})
+        json.dumps({"ticks": ticks, "ssp_schema": 2})
     )
     with pytest.raises(InputRefused, match="names no tick by fill"):
         read_fill_ticks(tmp_path, view_of([]))

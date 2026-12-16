@@ -80,7 +80,7 @@ fn fallback(date: Date, why: &str) -> Event {
         date,
         kind: SOURCE_FALLBACK.to_string(),
         leg: None,
-        security_id: None,
+        key: None,
         detail: json!({ "why": why }).to_string(),
     }
 }

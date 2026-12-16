@@ -21,7 +21,7 @@ fn a_session_run_s_view_gets_each_day_s_and_trade_s_session_dte_for_the_worker()
         json!({
             "days": { "2025-01-31": 2, "2025-02-03": null },
             "trades": { "1": 2, "2": null },
-            "ssp_schema": 1
+            "ssp_schema": 2
         })
     );
     assert!(!folder.path().join(".session_dte.json.partial").exists());

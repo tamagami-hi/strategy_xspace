@@ -29,7 +29,7 @@ impl OptionPricing {
     }
 }
 
-pub(in crate::replay) fn options_held(manual: &Manual<'_>, second: u64) -> Vec<(Side, i64)> {
+pub(in crate::replay) fn options_held(manual: &Manual, second: u64) -> Vec<(Side, i64)> {
     let book = manual.book_at(second);
     let options = book
         .legs()
@@ -41,7 +41,7 @@ pub(in crate::replay) fn options_held(manual: &Manual<'_>, second: u64) -> Vec<(
     options.collect()
 }
 
-fn market_at(manual: &Manual<'_>, chain: Option<Snapshot<'_>>, second: u64) -> Market {
+fn market_at(manual: &Manual, chain: Option<Snapshot<'_>>, second: u64) -> Market {
     let rows = manual.rows();
     let tables = Tables {
         rates: &rows.rates,
@@ -60,7 +60,7 @@ fn market_at(manual: &Manual<'_>, chain: Option<Snapshot<'_>>, second: u64) -> M
     }
 }
 
-pub fn book_delta(manual: &Manual<'_>, chain: Option<Snapshot<'_>>, second: u64) -> Option<f64> {
+pub fn book_delta(manual: &Manual, chain: Option<Snapshot<'_>>, second: u64) -> Option<f64> {
     let market = market_at(manual, chain, second);
     let held = manual.held_legs(second, second);
     let greeks = held

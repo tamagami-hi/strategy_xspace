@@ -151,7 +151,6 @@ impl Sweeper {
                 fields,
                 brokerage,
                 archive: &archive,
-                registry: &source.registry,
                 tables: AdminRows {
                     sessions: &tables.sessions,
                     lot_sizes: &tables.lot_sizes,

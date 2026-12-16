@@ -69,7 +69,7 @@ def trade_row(when, net, trade_id=1, **changed):
     row = {
         "trade_id": trade_id,
         "leg": 1,
-        "security_id": 1,
+        "key": f"OPT:NFO:NIFTY:{when:%Y-%m-%d}:2400000:CE",
         "underlying": "NIFTY",
         "option_type": "CE",
         "strike": 2_400_000,
@@ -151,9 +151,7 @@ def with_fills(view, lots=1):
 
 def with_event_log(view, events):
     rows = [
-        {"leg": None, "security_id": None}
-        | event
-        | {"detail": json.dumps(event["detail"])}
+        {"leg": None, "key": None} | event | {"detail": json.dumps(event["detail"])}
         for event in events
     ]
     return replace(view, event_log=table_of(rows, EVENT_LOG))
@@ -241,7 +239,7 @@ def sweep_of(trials, kind="grid", objective="net_pnl", total=None):
 
 
 def marked(table):
-    return table.replace_schema_metadata({"ssp_schema": "1"})
+    return table.replace_schema_metadata({"ssp_schema": "2"})
 
 
 def write_sweep(folder, trials, root, kind="grid", objective="net_pnl"):
@@ -252,7 +250,7 @@ def write_sweep(folder, trials, root, kind="grid", objective="net_pnl"):
         path.parent.mkdir(parents=True)
         pq.write_table(marked(trial.daily), path)
         view = path.with_name("view.json")
-        view.write_text(json.dumps(trial.record | {"ssp_schema": 1}))
+        view.write_text(json.dumps(trial.record | {"ssp_schema": 2}))
         listed.append({"run_id": trial.run_id, "daily": str(path), "view": str(view)})
         rows.append(
             {
@@ -314,7 +312,7 @@ def write_validation(folder, scopes, paths=None, carries=None):
         "sharpe_basis": "pnl_no_risk_free_deduction",
         "objective": "net_pnl",
         "scopes": written,
-        "ssp_schema": 1,
+        "ssp_schema": 2,
     }
     (folder / "view" / "validation.json").write_text(json.dumps(record))
 
@@ -352,12 +350,12 @@ def typed_values(array):
 
 def write_view(folder, view):
     (folder / "view").mkdir(parents=True)
-    marked = {"ssp_schema": "1"}
+    marked = {"ssp_schema": "2"}
     for name, table in (("daily", view.daily), ("trades", view.trades)):
         pq.write_table(
             table.replace_schema_metadata(marked), folder / "view" / f"{name}.parquet"
         )
-    record = view.record | {"ssp_schema": 1}
+    record = view.record | {"ssp_schema": 2}
     (folder / "view" / "view.json").write_text(json.dumps(record))
 
 

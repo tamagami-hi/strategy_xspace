@@ -39,7 +39,7 @@ fn trade(part: &Part<'_>, underlying: &str, date: Date, trade_id: u32) -> Trade 
     Trade {
         trade_id,
         leg: leg.id,
-        security_id: leg.security_id.unwrap_or_default(),
+        key: leg.key,
         underlying: underlying.to_string(),
         option_type: option_type(leg),
         strike: leg.instrument.strike_paise(),

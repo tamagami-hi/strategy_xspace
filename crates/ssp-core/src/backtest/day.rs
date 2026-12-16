@@ -13,9 +13,9 @@ use crate::costs::charges::Tables;
 use crate::costs::freeze::Slicing;
 use crate::costs::lots::{Lot, lot_size};
 use crate::costs::ticks::SaleTicks;
+use crate::instrument::InstrumentKey;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
-use crate::registry::table::Registry;
 use crate::results::daily::DailyRow;
 use crate::results::entry_iv::EntryIv;
 use crate::results::equity::{EquityCurve, EquityPoint};
@@ -45,7 +45,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[derive(Debug, Clone, Copy)]
 pub struct DaySetup<'a> {
     pub document: &'a Document,
-    pub registry: &'a Registry,
     pub tables: AdminRows<'a>,
     pub brokerage: Option<Plan<'a>>,
     pub model: Model,
@@ -78,7 +77,7 @@ impl Start {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Held {
     pub leg: u16,
-    pub security_id: u32,
+    pub key: InstrumentKey,
     pub side: Side,
     pub quantity: i64,
     pub entry_paise: i64,
@@ -180,7 +179,6 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             exchange,
             session_end: window.end,
             session_close: window.close_time,
-            registry: setup.registry,
             in_run: setup.in_run,
             session_open: window.open,
             special_session: window.special,

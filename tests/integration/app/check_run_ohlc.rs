@@ -82,21 +82,13 @@ async fn check_run_on_candles_refuses_a_range_with_no_chain_day() {
 }
 
 #[tokio::test]
-async fn check_run_on_candles_leaves_out_days_the_registry_has_no_ids_for() {
+async fn check_run_on_candles_trades_days_no_registry_has_seen() {
     let rows = seeded_rows().await;
     let files = Files::new();
     let (code, report, stderr) = on_candles_with(&files, &rows, (WEDNESDAY, THURSDAY), false);
     assert_eq!(code, Some(0), "{stderr} {report}");
-    assert_eq!(report["days_traded"], json!(0), "{report}");
-    let details: Vec<&str> = report["left_out"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|left| left["detail"].as_str().unwrap())
-        .collect();
-    assert_eq!(details.len(), 2, "{report}");
-    assert!(
-        details.iter().all(|detail| detail.contains("(SID-7)")),
-        "{report}"
-    );
+    assert_eq!(report["days_traded"], json!(2), "{report}");
+    assert_eq!(report["left_out"], json!([]), "{report}");
+    let fills: Vec<Fill> = read_table(&files.out().join("run").join(FILLS_FILE)).unwrap();
+    assert_eq!(fills.len(), 8);
 }

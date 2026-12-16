@@ -21,7 +21,7 @@ use ssp_core::results::path::{PATH_FILE, Stretch};
 use ssp_core::results::settings::{DayOfWeek, Settings};
 use ssp_core::results::table::read_table;
 use ssp_core::results::trades::{TRADES_FILE, Trade};
-use ssp_core::tables::InstrumentKind;
+use ssp_core::tables::{ChargeRow, InstrumentKind};
 use std::path::{Path, PathBuf};
 use std::time::Duration as Wait;
 use uuid::Uuid;
@@ -94,23 +94,33 @@ async fn count(app: &TestApp, sql: &'static str) -> i64 {
 
 async fn expected(done: &Finished, settings: &Settings) -> Value {
     let record: RunRecord = read_json(&done.folder.join(RUN_FILE)).unwrap();
-    let base: Metrics = read_json(&done.folder.join(METRICS_FILE)).unwrap();
-    let fills: Vec<Fill> = read_table(&done.folder.join(FILLS_FILE)).unwrap();
-    let trades: Vec<Trade> = read_table(&done.folder.join(TRADES_FILE)).unwrap();
-    let days: Vec<DailyRow> = read_table(&done.folder.join(DAILY_FILE)).unwrap();
-    let path: Vec<Stretch> = read_table(&done.folder.join(PATH_FILE)).unwrap();
     let charges: Vec<_> = tables::charges(&done.app.pool)
         .await
         .unwrap()
         .into_iter()
         .filter(|row| record.rows.charges.contains(&row.id))
         .collect();
+    let exchange = Exchange::from_name(&record.exchange).unwrap();
+    expected_on(done, settings, exchange, &charges)
+}
+
+pub fn expected_on(
+    done: &Finished,
+    settings: &Settings,
+    exchange: Exchange,
+    charges: &[ChargeRow],
+) -> Value {
+    let record: RunRecord = read_json(&done.folder.join(RUN_FILE)).unwrap();
+    let base: Metrics = read_json(&done.folder.join(METRICS_FILE)).unwrap();
+    let fills: Vec<Fill> = read_table(&done.folder.join(FILLS_FILE)).unwrap();
+    let trades: Vec<Trade> = read_table(&done.folder.join(TRADES_FILE)).unwrap();
+    let days: Vec<DailyRow> = read_table(&done.folder.join(DAILY_FILE)).unwrap();
+    let path: Vec<Stretch> = read_table(&done.folder.join(PATH_FILE)).unwrap();
     let run = Run {
-        exchange: Exchange::from_name(&record.exchange).unwrap(),
-        charged_elsewhere: Default::default(),
+        exchange,
         kind: InstrumentKind::IndexOption,
         tables: Tables {
-            charges: &charges,
+            charges,
             plan: None,
         },
         unverified_rates: base.labels.iter().any(|label| label == UNVERIFIED_RATES),

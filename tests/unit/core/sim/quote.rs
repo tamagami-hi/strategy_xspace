@@ -1,11 +1,8 @@
 use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
-use crate::archive::support::{day, day_identity, fixtures, price_value, quantity_value};
+use crate::archive::support::{day, day_identity, price_value, quantity_value};
 use crate::instrument::of_day::option_key;
-use crate::registry::bridge::stored_id;
-use crate::registry::log::read_log;
-use std::fs;
 use std::sync::Arc;
 
 #[test]
@@ -23,7 +20,7 @@ fn a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now()
     let strike = snapshot.strikes()[position];
     for (option_type, side) in [(OptionType::Ce, 0), (OptionType::Pe, 1)] {
         let key = snapshot.key(chain_side(option_type), position).unwrap();
-        let instrument = Instrument::new(72, key, false).unwrap();
+        let instrument = Instrument::new(key, false).unwrap();
         let quote = Quotes::at(&view, &instrument, second).unwrap();
         assert_eq!(quote.second, second);
         assert_eq!(quote.ltp, Some(price_value(strike, mark, 0, side)));
@@ -40,7 +37,7 @@ fn a_quote_through_the_view_reads_the_strike_s_own_cells_and_nothing_after_now()
     }
     let expiry = snapshot.expiry_date();
     let unlisted = option_key("NIFTY", expiry, strike + 1, ChainSide::Call).unwrap();
-    let unlisted = Instrument::new(0, unlisted, false).unwrap();
+    let unlisted = Instrument::new(unlisted, false).unwrap();
     assert_eq!(Quotes::at(&view, &unlisted, second), None);
 }
 
@@ -61,127 +58,99 @@ fn a_touch_is_the_ask_for_a_buy_and_the_bid_for_a_sell_and_unknown_when_zero() {
 }
 
 #[test]
-fn a_quote_whose_key_names_another_index_is_unknown_even_when_its_id_expiry_strike_and_side_match()
-{
+fn a_quote_whose_key_names_another_index_is_unknown_even_when_its_expiry_strike_and_side_match() {
     let written = day("archive", "NIFTY", "2026-09-01");
     let (root, underlying, on) = day_identity(written);
     let columns = Arc::new(DayColumns::open(&root, underlying, on, &WIRE_ORDER).unwrap());
-    let bytes = fs::read(fixtures().join("registry/registry.v1.log")).unwrap();
-    let ids = read_log(&bytes).registry;
     let mut view = View::new(columns);
     let second = written["kept"][0]["timestamp_ms"].as_u64().unwrap() / 1000;
     view.advance(second);
     let snapshot = view.latest().unwrap();
     let nifty = snapshot.key(ChainSide::Call, 2).unwrap();
-    let id = stored_id(&ids, &nifty).unwrap();
     let (expiry, strike) = (snapshot.expiry_date(), snapshot.strikes()[2]);
     let banknifty = option_key("BANKNIFTY", expiry, strike, ChainSide::Call).unwrap();
     assert_eq!(
         banknifty.to_string(),
         format!("OPT:NFO:BANKNIFTY:{expiry}:{strike}:CE")
     );
-    let instrument = Instrument::new(id, banknifty, false).unwrap();
+    let instrument = Instrument::new(banknifty, false).unwrap();
     assert_eq!(Quotes::at(&view, &instrument, second), None);
     assert_eq!(Quotes::latest(&view, &instrument), None);
-    let own = Instrument::new(id, nifty, false).unwrap();
+    let own = Instrument::new(nifty, false).unwrap();
     assert!(Quotes::at(&view, &own, second).is_some());
 }
 
 #[test]
 fn an_instrument_s_contract_is_built_from_its_key() {
     let built = |text: &str, intraday| {
-        Instrument::new(7, InstrumentKey::parse(text).unwrap(), intraday)
-            .map(|instrument| (instrument.security_id, instrument.contract))
+        Instrument::new(InstrumentKey::parse(text).unwrap(), intraday)
+            .map(|instrument| instrument.contract)
     };
     let expiry = time::macros::date!(2026 - 12 - 29);
     let symbol = |name: &str| name.to_string();
     assert_eq!(
         built("OPT:NFO:NIFTY:2026-12-29:2420000:CE", false),
-        Some((
-            7,
-            Contract::IndexOption {
-                option_type: OptionType::Ce,
-                strike_paise: 2_420_000,
-                expiry
-            }
-        ))
+        Some(Contract::IndexOption {
+            option_type: OptionType::Ce,
+            strike_paise: 2_420_000,
+            expiry
+        })
     );
     assert_eq!(
         built("OPT:BFO:SENSEX:2026-12-29:8200000:PE", false),
-        Some((
-            7,
-            Contract::IndexOption {
-                option_type: OptionType::Pe,
-                strike_paise: 8_200_000,
-                expiry
-            }
-        ))
+        Some(Contract::IndexOption {
+            option_type: OptionType::Pe,
+            strike_paise: 8_200_000,
+            expiry
+        })
     );
     assert_eq!(
         built("SOPT:NFO:M&M:2026-12-29:350000:PE", false),
-        Some((
-            7,
-            Contract::StockOption {
-                option_type: OptionType::Pe,
-                strike_paise: 350_000,
-                expiry
-            }
-        ))
+        Some(Contract::StockOption {
+            option_type: OptionType::Pe,
+            strike_paise: 350_000,
+            expiry
+        })
     );
     assert_eq!(
         built("FUT:NFO:NIFTY:2026-12-29", false),
-        Some((
-            7,
-            Contract::IndexFuture {
-                symbol: symbol("NIFTY"),
-                expiry
-            }
-        ))
+        Some(Contract::IndexFuture {
+            symbol: symbol("NIFTY"),
+            expiry
+        })
     );
     assert_eq!(
         built("SFUT:BFO:M&M:2026-12-29", false),
-        Some((
-            7,
-            Contract::StockFuture {
-                symbol: symbol("M&M"),
-                expiry,
-                exchange: Exchange::Bse
-            }
-        ))
+        Some(Contract::StockFuture {
+            symbol: symbol("M&M"),
+            expiry,
+            exchange: Exchange::Bse
+        })
     );
     assert_eq!(
         built("SFUT:NFO:ABB:2026-12-29", false),
-        Some((
-            7,
-            Contract::StockFuture {
-                symbol: symbol("ABB"),
-                expiry,
-                exchange: Exchange::Nse
-            }
-        ))
+        Some(Contract::StockFuture {
+            symbol: symbol("ABB"),
+            expiry,
+            exchange: Exchange::Nse
+        })
     );
     assert_eq!(
         built("EQ:NSE:M&M", true),
-        Some((
-            7,
-            Contract::EquityIntraday {
-                symbol: symbol("M&M")
-            }
-        ))
+        Some(Contract::EquityIntraday {
+            symbol: symbol("M&M")
+        })
     );
     assert_eq!(
         built("EQ:NSE:M&M", false),
-        Some((
-            7,
-            Contract::EquityDelivery {
-                symbol: symbol("M&M")
-            }
-        ))
+        Some(Contract::EquityDelivery {
+            symbol: symbol("M&M")
+        })
     );
     assert_eq!(built("IDX:NSE:NIFTY", false), None);
     assert_eq!(built("IDX:NSE:INDIAVIX", true), None);
     let key = InstrumentKey::parse("SOPT:NFO:M&M:2026-12-29:350000:PE").unwrap();
-    assert_eq!(Instrument::new(7, key, false).unwrap().key, key);
+    assert_eq!(Instrument::new(key, false).unwrap().key, key);
 }
 
 #[test]

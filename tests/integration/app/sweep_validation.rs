@@ -5,6 +5,7 @@ use crate::sweeps::{SWEEPS, grid_body, post};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::sweep::sweep_folder;
+use ssp_core::results::SSP_SCHEMA;
 use ssp_core::results::table::read_table;
 use ssp_core::validation::cpcv::PathSharpe;
 use ssp_core::validation::cscv::Selection;
@@ -255,7 +256,7 @@ async fn the_worker_s_view_holds_the_report_the_route_reads() {
     let answer = read(&ready, id).await;
     let written: Value =
         serde_json::from_slice(&fs::read(view.join("validation.json")).unwrap()).unwrap();
-    assert_eq!(written["ssp_schema"], 1);
+    assert_eq!(written["ssp_schema"], SSP_SCHEMA);
     assert_eq!(written["scopes"], answer["validation"]["scopes"]);
     assert_eq!(answer["validation"]["objective"], "net_pnl");
     assert_eq!(

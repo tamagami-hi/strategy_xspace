@@ -37,7 +37,7 @@ pub fn fill(fill: &Fill) -> Value {
         "ts": fill.ts,
         "date": fill.date.to_string(),
         "decision_ts": fill.decision_ts,
-        "security_id": fill.security_id,
+        "key": fill.key.to_string(),
         "leg": fill.leg,
         "side": side(fill.side),
         "opens": fill.opens,
@@ -75,7 +75,7 @@ pub fn trade(viewed: &ViewTrade) -> Value {
     json!({
         "trade_id": trade.trade_id,
         "leg": trade.leg,
-        "security_id": trade.security_id,
+        "key": trade.key.to_string(),
         "underlying": trade.underlying,
         "option_type": trade.option_type.map(|option| option.name()),
         "strike_paise": trade.strike,
@@ -163,7 +163,7 @@ pub fn event(event: &Event) -> Value {
         "date": event.date.to_string(),
         "kind": event.kind,
         "leg": event.leg,
-        "security_id": event.security_id,
+        "key": event.key.map(|key| key.to_string()),
         "detail": detail,
     })
 }

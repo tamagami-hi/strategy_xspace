@@ -12,7 +12,6 @@ use crate::costs::charges::Tables;
 use crate::exchange::Exchange;
 use crate::expr::{DataMode, Env, Underlying, Value, compile};
 use crate::greeks::priced::{number, reference};
-use crate::registry::table::Registry;
 use crate::results::events::Event;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
@@ -94,7 +93,6 @@ pub(super) struct Bench {
     _root: tempfile::TempDir,
     days: Arc<SourceDays>,
     seconds: Vec<u64>,
-    registry: Registry,
     sessions: Vec<SessionRow>,
     rates: Vec<RiskFreeRateRow>,
     state: Mutex<Expressions>,
@@ -122,7 +120,6 @@ impl Bench {
             _root: root,
             days: Arc::new(days),
             seconds: frames.iter().map(|frame| frame.second).collect(),
-            registry: Registry::default(),
             sessions: vec![SessionRow {
                 id: 1,
                 exchange: Exchange::Nse,
@@ -177,7 +174,6 @@ impl Bench {
             exchange: crate::exchange::Exchange::Nse,
             session_end: close,
             session_close: time!(15:50),
-            registry: &self.registry,
             in_run: None,
             special_session: false,
             session_open: unix_second(self.days.date(), time!(09:15)),

@@ -145,7 +145,7 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
     assert_eq!(
         trades.body["items"][0],
         json!({
-            "trade_id": 1, "leg": 0, "security_id": 409, "underlying": "NIFTY",
+            "trade_id": 1, "leg": 0, "key": "OPT:NFO:NIFTY:2026-11-03:2455000:CE", "underlying": "NIFTY",
             "option_type": "CE", "strike_paise": 2_455_000, "expiry": "2026-09-02", "dte": 1,
             "entry_ts": trade.entry_ts, "exit_ts": trade.exit_ts, "entry_date": "2026-09-01",
             "weekday": "tue", "side": "sell", "quantity": 65, "entry_price_paise": 10_000,
@@ -176,7 +176,7 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
         fills.body["items"][0],
         json!({
             "fill_id": 3, "ts": fill.ts, "date": "2026-10-29", "decision_ts": fill.decision_ts,
-            "security_id": 409, "leg": 0, "side": "sell", "opens": true, "quantity": 65,
+            "key": "OPT:NFO:NIFTY:2026-11-03:2455000:CE", "leg": 0, "side": "sell", "opens": true, "quantity": 65,
             "lots": 1, "lot_size": 65, "lot_size_verified": false, "fill_price_paise": 10_000,
             "decision_ltp_paise": 10_000, "decision_bid_paise": 9_990,
             "decision_ask_paise": 10_010, "spread_slippage_paise": 0, "charges_nano_paise": null,
@@ -194,7 +194,7 @@ async fn the_base_view_serves_the_metrics_days_trades_fills_events_and_curve() {
     assert_eq!(
         events.body["items"][1],
         json!({"ts": done.finished.fills[2].decision_ts, "date": "2026-10-29", "kind": "order",
-               "leg": 0, "security_id": 409, "detail": {"side": "sell"}})
+               "leg": 0, "key": "OPT:NFO:NIFTY:2026-11-03:2455000:CE", "detail": {"side": "sell"}})
     );
     let curve = get(&done, owner, "equity").await;
     assert_eq!(

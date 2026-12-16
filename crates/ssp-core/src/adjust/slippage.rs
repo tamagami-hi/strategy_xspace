@@ -2,6 +2,7 @@ use super::view::Run;
 use crate::costs::charges::{Charged, Tables, Trade, charge};
 use crate::costs::units::{E18, NANO, ceil_div};
 use crate::exchange::Exchange;
+use crate::instrument::Kind;
 use crate::results::fills::{Fill, Side};
 use crate::results::floors::{FillFloor, SaleFloors};
 use crate::results::settings::SlippageScope;
@@ -97,8 +98,10 @@ impl Booked {
 
 impl Run<'_> {
     pub(crate) fn charged_on(&self, fill: &Fill) -> Exchange {
-        let elsewhere = self.charged_elsewhere.get(&fill.security_id);
-        elsewhere.copied().unwrap_or(self.exchange)
+        match fill.key.kind() {
+            Kind::Sfut => fill.key.venue(),
+            _ => self.exchange,
+        }
     }
 }
 

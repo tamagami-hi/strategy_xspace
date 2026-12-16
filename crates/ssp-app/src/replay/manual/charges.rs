@@ -2,7 +2,7 @@ use super::Manual;
 use crate::replay::book_charges::{BookCharges, ChargeMarket, charges_of, charges_view};
 use serde_json::Value;
 
-impl Manual<'_> {
+impl Manual {
     pub fn charges_at(&self, second: u64) -> Option<BookCharges> {
         let charging = self.charging.as_ref()?;
         let rows = &self.rows;

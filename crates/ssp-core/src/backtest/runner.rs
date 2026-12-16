@@ -224,7 +224,6 @@ impl<'a> Runner<'a> {
         let input = self.input;
         Ok(DaySetup {
             document: self.document,
-            registry: input.registry,
             tables: input.tables,
             brokerage: input.brokerage,
             model: self.model,

@@ -32,7 +32,7 @@ fn leg_view(leg: &Leg, price: Option<i64>) -> Value {
     json!({
         "id": leg.id,
         "instrument": instrument_view(&leg.instrument),
-        "security_id": leg.security_id,
+        "key": leg.key.to_string(),
         "side": side_name(leg.side),
         "lots": open,
         "entered_lots": leg.lots,
@@ -146,7 +146,7 @@ pub fn fill_view(filled: &Filled<'_>, book: Value) -> Value {
         "price_age_seconds": age,
         "price_warning": price_warning(age, priced),
         "instrument": instrument_view(&order.instrument),
-        "security_id": order.security_id,
+        "key": order.key.to_string(),
         "side": side_name(order.side),
         "lots": order.lots,
         "quantity": order.lots * i64::from(order.lot.size),
@@ -168,7 +168,7 @@ pub fn positions_view(book: &ManualBook, price_of: impl Fn(&Instrument) -> Optio
             let price = price_of(&leg.instrument);
             json!({
                 "leg": leg.id,
-                "security_id": leg.security_id,
+                "key": leg.key.to_string(),
                 "qty": signed(leg, leg.open_lots()),
                 "avg_paise": leg.entry_paise,
                 "ltp_paise": price,
@@ -184,7 +184,7 @@ pub fn closed_view(book: &ManualBook) -> Value {
         leg.exits.iter().map(move |exit| {
             json!({
                 "leg": leg.id,
-                "security_id": leg.security_id,
+                "key": leg.key.to_string(),
                 "qty": signed(leg, exit.lots),
                 "entry_ts": leg.entry_second * MILLIS,
                 "entry_paise": leg.entry_paise,

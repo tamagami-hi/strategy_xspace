@@ -43,7 +43,7 @@ impl Booked {
     }
 }
 
-pub fn manual_book(manual: &Manual<'_>, second: u64) -> Result<MarginBook, String> {
+pub fn manual_book(manual: &Manual, second: u64) -> Result<MarginBook, String> {
     let rows = manual.rows();
     let exchange = rows
         .exchange

@@ -3,6 +3,7 @@ use crate::market_read::{analysis, job_ended};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
+use ssp_core::results::SSP_SCHEMA;
 use std::fs;
 use std::path::PathBuf;
 use uuid::Uuid;
@@ -44,17 +45,20 @@ fn report_written(folder: &std::path::Path, id: Uuid) {
     fs::remove_dir_all(folder.join("view")).unwrap();
     fs::create_dir_all(folder.join("figures")).unwrap();
     for (name, body) in [
-        ("manifest.json", json!({"analysis_id": id, "ssp_schema": 1})),
+        (
+            "manifest.json",
+            json!({"analysis_id": id, "ssp_schema": SSP_SCHEMA}),
+        ),
         (
             "report.json",
             json!({
                 "status": "complete", "items": {}, "failed": [], "missing": {},
-                "figures": ["margin_stack"], "tables": [], "ssp_schema": 1,
+                "figures": ["margin_stack"], "tables": [], "ssp_schema": SSP_SCHEMA,
             }),
         ),
         (
             "figures/margin_stack.json",
-            json!({"data": [{"type": "bar"}], "ssp_schema": 1}),
+            json!({"data": [{"type": "bar"}], "ssp_schema": SSP_SCHEMA}),
         ),
     ] {
         fs::write(folder.join(name), body.to_string()).unwrap();

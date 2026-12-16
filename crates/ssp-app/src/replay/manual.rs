@@ -11,11 +11,11 @@ use crate::replay::series::held_strike;
 use serde_json::Value;
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
 use ssp_core::archive::chain::day::DayColumns;
-use ssp_core::archive::layout::{MatrixKind, Underlying};
+use ssp_core::archive::layout::MatrixKind;
 use ssp_core::costs::lots::{Lot, lot_size};
 use ssp_core::exchange::{Exchange, UnderlyingKind};
-use ssp_core::registry::key::{Index, Key};
-use ssp_core::registry::table::Registry;
+use ssp_core::instrument::of_day::{future_key, option_key};
+use ssp_core::instrument::{InstrumentKey, KeyError};
 use ssp_core::results::fills::Side;
 use ssp_core::tables::{
     ChargeRow, HolidayRow, InstrumentKind, LotSizeRow, RiskFreeRateRow, SessionRow,
@@ -83,9 +83,8 @@ impl BookAsked {
     }
 }
 
-pub struct Manual<'r> {
+pub struct Manual {
     rows: ManualRows,
-    registry: &'r Registry,
     book: ManualBook,
     refused: RefusedOrders,
     keyed: KeyedOrders,
@@ -152,11 +151,10 @@ fn option_quote<D: Holds>(
     })
 }
 
-impl<'r> Manual<'r> {
-    pub fn new(rows: ManualRows, registry: &'r Registry) -> Self {
+impl Manual {
+    pub fn new(rows: ManualRows) -> Self {
         Self {
             rows,
-            registry,
             book: ManualBook::default(),
             refused: RefusedOrders::default(),
             keyed: KeyedOrders::default(),
@@ -210,30 +208,21 @@ impl<'r> Manual<'r> {
         units.map(|_| lot).ok_or(Refusal::TooMany { lots })
     }
 
-    fn index(&self) -> Option<Index> {
-        Index::classified(Underlying::from_name(&self.rows.underlying)?)
-    }
-
-    fn security_of(&self, instrument: &Instrument) -> Option<u32> {
-        let expiry = instrument.expiry;
-        let key = match instrument.contract {
-            Contract::Option { side, strike_paise } => Key::IndexOption {
-                index: self.index()?,
-                expiry,
-                strike_paise,
-                side,
-            },
-            Contract::Future => match self.tape().ok()? {
-                tape if tape.kind() == MatrixKind::Stocks => {
-                    tape.stock_future(self.rows.underlying.clone(), expiry)
-                }
-                _ => Key::IndexFuture {
-                    index: self.index()?,
-                    expiry,
-                },
-            },
-        };
-        self.registry.id(&key)
+    pub fn key_of(&self, instrument: &Instrument) -> Result<InstrumentKey, KeyError> {
+        let (underlying, expiry) = (self.rows.underlying.as_str(), instrument.expiry);
+        match (instrument.contract, &self.rows.futures) {
+            (Contract::Option { side, strike_paise }, _) => {
+                option_key(underlying, expiry, strike_paise, side)
+            }
+            (Contract::Future, Futures::Held(tape)) => tape.future_key(underlying, expiry),
+            (Contract::Future, Futures::Missing(_)) => {
+                let kind = match self.rows.kind {
+                    UnderlyingKind::Index => MatrixKind::IndexFno,
+                    UnderlyingKind::Stock => MatrixKind::Stocks,
+                };
+                future_key(underlying, expiry, kind, None)
+            }
+        }
     }
 
     fn tape(&self) -> Result<&FutureTape, Refusal> {

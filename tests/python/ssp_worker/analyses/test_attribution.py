@@ -311,9 +311,9 @@ def test_a_table_of_other_columns_is_refused(tmp_path):
     folder = tmp_path / "base-attribution"
     shutil.copytree(RESULTS / "run" / "analysis" / "base-attribution", folder)
     table = pa.table({"date": [date(2026, 10, 26)]})
-    marked = table.replace_schema_metadata({"ssp_schema": "1"})
+    marked = table.replace_schema_metadata({"ssp_schema": "2"})
     pq.write_table(marked, folder / "view" / "attribution.parquet")
-    with pytest.raises(InputRefused, match="columns are not ssp_schema 1"):
+    with pytest.raises(InputRefused, match="columns are not ssp_schema 2"):
         read_attributed(folder)
 
 

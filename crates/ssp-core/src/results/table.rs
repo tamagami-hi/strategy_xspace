@@ -1,4 +1,5 @@
 use super::{ResultsError, SSP_SCHEMA};
+use crate::instrument::InstrumentKey;
 use arrow::array::{
     Array, ArrayRef, AsArray, BooleanArray, Decimal128Array, MapArray, PrimitiveArray, StringArray,
 };
@@ -18,10 +19,12 @@ use std::sync::Arc;
 use time::Date;
 
 pub const SCHEMA_KEY: &str = "ssp_schema";
+pub const MARKET_SCHEMA: u32 = 1;
 pub const NANO_PRECISION: u8 = 38;
 const UNIX_EPOCH_JULIAN_DAY: i32 = 2_440_588;
 
 pub trait Table: Sized {
+    const SCHEMA: u32 = SSP_SCHEMA;
     fn fields() -> Vec<Field>;
     fn columns(rows: &[Self]) -> Result<Vec<ArrayRef>, ResultsError>;
     fn rows(columns: &mut Columns<'_>) -> Result<Vec<Self>, ResultsError>;
@@ -34,7 +37,7 @@ pub fn write_table<T: Table>(path: &Path, rows: &[T]) -> Result<(), ResultsError
         .set_compression(Compression::ZSTD(ZstdLevel::default()))
         .set_key_value_metadata(Some(vec![KeyValue::new(
             SCHEMA_KEY.to_string(),
-            SSP_SCHEMA.to_string(),
+            T::SCHEMA.to_string(),
         )]))
         .build();
     let mut writer = ArrowWriter::try_new(File::create(path)?, schema, Some(properties))?;
@@ -53,8 +56,11 @@ pub fn read_table<T: Table>(path: &Path) -> Result<Vec<T>, ResultsError> {
         .map(|entry| entry.value.clone().unwrap_or_default());
     match found {
         None => return Err(ResultsError::NoSchema),
-        Some(version) if version != SSP_SCHEMA.to_string() => {
-            return Err(ResultsError::UnknownSchema { found: version });
+        Some(version) if version != T::SCHEMA.to_string() => {
+            return Err(ResultsError::UnknownSchema {
+                found: version,
+                expected: T::SCHEMA,
+            });
         }
         Some(_) => {}
     }
@@ -67,7 +73,10 @@ pub fn read_table<T: Table>(path: &Path) -> Result<Vec<T>, ResultsError> {
         .collect();
     if actual.len() != expected.len() || actual.iter().zip(&expected).any(|(a, e)| *a != e) {
         let names: Vec<&str> = actual.iter().map(|field| field.name().as_str()).collect();
-        return Err(ResultsError::Columns(names.join(", ")));
+        return Err(ResultsError::Columns {
+            names: names.join(", "),
+            expected: T::SCHEMA,
+        });
     }
     let mut rows = Vec::new();
     for batch in builder.build()? {
@@ -146,6 +155,24 @@ pub fn strings<'a, I: IntoIterator<Item = &'a str>>(values: I) -> ArrayRef {
 
 pub fn optional_strings<'a, I: IntoIterator<Item = Option<&'a str>>>(values: I) -> ArrayRef {
     Arc::new(values.into_iter().collect::<StringArray>())
+}
+
+pub fn keys<'a, I: IntoIterator<Item = &'a InstrumentKey>>(values: I) -> ArrayRef {
+    Arc::new(
+        values
+            .into_iter()
+            .map(|key| Some(key.to_string()))
+            .collect::<StringArray>(),
+    )
+}
+
+pub fn optional_keys<'a, I: IntoIterator<Item = Option<&'a InstrumentKey>>>(values: I) -> ArrayRef {
+    Arc::new(
+        values
+            .into_iter()
+            .map(|key| key.map(ToString::to_string))
+            .collect::<StringArray>(),
+    )
 }
 
 pub fn bools<I: IntoIterator<Item = bool>>(values: I) -> ArrayRef {
@@ -248,6 +275,24 @@ pub fn at<T: ArrowPrimitiveType>(column: &PrimitiveArray<T>, row: usize) -> Opti
 
 pub fn text_at(column: &StringArray, row: usize) -> Option<&str> {
     column.is_valid(row).then(|| column.value(row))
+}
+
+fn parsed_key(text: &str) -> Result<InstrumentKey, ResultsError> {
+    InstrumentKey::parse(text).map_err(|_| ResultsError::Value {
+        column: "key",
+        value: text.to_string(),
+    })
+}
+
+pub fn key_at(column: &StringArray, row: usize) -> Result<InstrumentKey, ResultsError> {
+    parsed_key(text_at(column, row).unwrap_or_default())
+}
+
+pub fn optional_key_at(
+    column: &StringArray,
+    row: usize,
+) -> Result<Option<InstrumentKey>, ResultsError> {
+    text_at(column, row).map(parsed_key).transpose()
 }
 
 #[cfg(test)]

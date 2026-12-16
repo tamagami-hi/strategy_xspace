@@ -36,7 +36,7 @@ fn kept(rows: &[String]) -> tempfile::TempDir {
 }
 
 fn stock_option(strike_paise: i64, option_type: OptionType) -> Instrument {
-    crate::sim::support::option(9, "IDEA", option_type, strike_paise, EXPIRY)
+    crate::sim::support::option("IDEA", option_type, strike_paise, EXPIRY)
 }
 
 #[test]
@@ -95,7 +95,7 @@ fn before_dhan_files_nse_rule_takes_the_underlyings_last_known_price() {
     });
     assert_eq!(floor(&stock, Exchange::Nse, None), unknown);
     assert_eq!(floor(&stock, Exchange::Bse, Some(24_999)), ruled(5));
-    let index = crate::sim::support::option(72, "NIFTY", OptionType::Pe, 2_500_000, EXPIRY);
+    let index = crate::sim::support::option("NIFTY", OptionType::Pe, 2_500_000, EXPIRY);
     assert_eq!(floor(&index, Exchange::Nse, None), ruled(5));
     assert_eq!(floor(&index, Exchange::Bse, None), ruled(5));
     assert_eq!(
@@ -185,7 +185,7 @@ fn future(symbol: &str, exchange: Option<Exchange>) -> Instrument {
         None => format!("FUT:NFO:{symbol}:{EXPIRY}"),
         Some(exchange) => format!("SFUT:{}:{symbol}:{EXPIRY}", exchange.derivatives_segment()),
     };
-    Instrument::new(40, InstrumentKey::parse(&key).unwrap(), false).unwrap()
+    Instrument::new(InstrumentKey::parse(&key).unwrap(), false).unwrap()
 }
 
 #[test]
@@ -249,7 +249,7 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
         index.floor(date!(2026 - 11 - 30), &banknifty, Exchange::Nse, None),
         None
     );
-    let put = crate::sim::support::option(72, "NIFTY", OptionType::Pe, 5_000_000, EXPIRY);
+    let put = crate::sim::support::option("NIFTY", OptionType::Pe, 5_000_000, EXPIRY);
     assert_eq!(index.floor(LISTED, &put, Exchange::Nse, None), nse(5));
     assert_eq!(
         index
@@ -301,7 +301,7 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
         ),
         None
     );
-    let equity = Instrument::new(9, InstrumentKey::parse("EQ:NSE:IDEA").unwrap(), true).unwrap();
+    let equity = Instrument::new(InstrumentKey::parse("EQ:NSE:IDEA").unwrap(), true).unwrap();
     assert_eq!(stock.floor(LISTED, &equity, Exchange::Nse, None), None);
     assert_eq!(TickSource::Nse.name(), "nse");
     assert_eq!(TickSource::Nse.note(), None);

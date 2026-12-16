@@ -10,7 +10,7 @@ use time::Date;
 fn recorded(name: &str, bench: &Bench, document: &Document, to: Date) {
     let (folder, result) = bench.run(document, to);
     result.unwrap();
-    check(name, &of_folder(folder.path(), &bench.registry));
+    check(name, &of_folder(folder.path()));
 }
 
 #[test]

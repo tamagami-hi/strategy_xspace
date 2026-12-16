@@ -36,7 +36,6 @@ fn the_same(symbol: &str, legs: Value) -> Ran {
         fill: (FillModel::NextBarOpen, None),
         sessions: &bench.sessions,
         risk_free_rates: &bench.rates,
-        registry: &bench.registry,
         date: DAY,
         ticks: &[],
     };

@@ -1,5 +1,6 @@
 use super::days::{Simulated, Wave, simulate_wave};
 use super::input::{Progress, RunError, RunInput};
+use crate::instrument::InstrumentKey;
 use crate::results::fills::Fill;
 use crate::results::trades::Trade;
 use crate::sim::carry::HOLDING_UNCLOSED;
@@ -22,14 +23,14 @@ fn open_at_the_end(simulated: &Simulated) -> BTreeSet<u32> {
         .events
         .iter()
         .filter(|event| event.kind == HOLDING_UNCLOSED);
-    let last_of = |leg: Option<u16>, security: Option<u32>| {
+    let last_of = |leg: Option<u16>, key: Option<InstrumentKey>| {
         let trades = simulated.trades.iter().rev();
         trades
             .filter(|trade| trade.exit_fill_id.is_none())
-            .find(|trade| Some(trade.leg) == leg && Some(trade.security_id) == security)
+            .find(|trade| Some(trade.leg) == leg && Some(trade.key) == key)
     };
     unclosed
-        .filter_map(|event| last_of(event.leg, event.security_id))
+        .filter_map(|event| last_of(event.leg, event.key))
         .map(|trade| trade.trade_id)
         .collect()
 }

@@ -137,7 +137,7 @@ def test_the_child_writes_marked_figures_the_supervisor_passes(tmp_path):
         "seed": "1",
         "sweep": listed,
     }
-    (folder / "job.json").write_text(json.dumps(job | {"ssp_schema": 1}))
+    (folder / "job.json").write_text(json.dumps(job | {"ssp_schema": 2}))
     run(folder, job)
     found = checked(folder)
     assert (found["status"], found["figures"]) == ("complete", [HISTOGRAM, SCATTER])

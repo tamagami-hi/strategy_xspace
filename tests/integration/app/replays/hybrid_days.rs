@@ -18,7 +18,7 @@ fn fill_of(fill: &Value) -> Value {
     json!([
         fill["ts"],
         fill["leg"],
-        fill["security_id"],
+        fill["key"],
         fill["side"],
         fill["quantity"].as_i64().or(fill["qty"].as_i64()),
         fill["fill_price_paise"]

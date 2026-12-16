@@ -5,7 +5,6 @@ use crate::costs::ticks::TickRow;
 use crate::metrics::report::Metrics;
 use crate::registry::market::MarketRow;
 use crate::registry::minutes::MinuteRow;
-use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
 use crate::results::settings::{SpecialSessions, iso_date};
@@ -145,7 +144,6 @@ pub struct RunInput<'a> {
     pub fields: RunFields,
     pub brokerage: Option<Plan<'a>>,
     pub archive: &'a Path,
-    pub registry: &'a Registry,
     pub tables: AdminRows<'a>,
     pub catalogue: &'a Catalogue,
     pub folder: &'a Path,
@@ -167,22 +165,12 @@ pub struct LeftOut {
     pub detail: String,
 }
 
-pub const UNREGISTERED: &str = "unregistered";
-
 impl LeftOut {
     pub fn new(date: Date, status: DayStatus, detail: impl Into<String>) -> Self {
         Self {
             date,
             status: status.name().to_string(),
             detail: detail.into(),
-        }
-    }
-
-    pub fn unregistered(date: Date, detail: String) -> Self {
-        Self {
-            date,
-            status: UNREGISTERED.to_string(),
-            detail,
         }
     }
 

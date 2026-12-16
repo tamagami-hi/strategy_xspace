@@ -4,7 +4,6 @@ use crate::auth::session::SignedIn;
 use crate::http::AppState;
 use crate::http::candle_days::{INDEX, STOCK, candle_root, listed_kinds};
 use crate::http::error::ApiError;
-use crate::http::replays::registered::registry_read;
 use crate::replay::attach::{AttachBody, attached_of};
 use crate::replay::attach_candles::{Walked, minute_attached, minutes_asked};
 use crate::replay::candle_future::futures_listed;
@@ -84,21 +83,19 @@ async fn candle_day(
     let spot_only = matches!(watched, Watched::Index(_)) && !day.has_chain();
     let candles = candles_view(&day, spot_only);
     let day = ReplayDay::Candles(Arc::new(day));
-    Ok(((watched, day, None, Arc::default()), candles))
+    Ok(((watched, day, None), candles))
 }
 
 async fn minutes_followed(
     state: &AppState,
     signed: &SignedIn,
     (asked, walked): (&AttachBody, Walked),
-    (watched, day, _, _): Watching,
+    (watched, day, _): Watching,
     date: Date,
 ) -> Result<Watching, ApiError> {
     let attached = attached_of(state, signed, asked, (&watched, &walked), date).await?;
-    let registry = registry_read(state)?;
-    let held = Arc::clone(&registry);
-    let attached = minute_attached(state, attached, walked, date, held).await?;
-    Ok((watched, day, Some(attached), registry))
+    let attached = minute_attached(state, attached, walked, date).await?;
+    Ok((watched, day, Some(attached)))
 }
 
 pub(super) async fn open_candles(

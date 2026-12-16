@@ -46,7 +46,7 @@ def test_a_view_gives_a_complete_report_with_its_items_table_and_figure(folder):
     write_job(folder)
     run(folder, json.loads((folder / "job.json").read_text()))
     report = report_of(folder)
-    assert report["ssp_schema"] == 1
+    assert report["ssp_schema"] == 2
     assert report["status"] == "complete"
     assert report["scope"] == {
         "subject_kind": "run",
@@ -70,7 +70,7 @@ def test_a_view_gives_a_complete_report_with_its_items_table_and_figure(folder):
     assert (report["tables"], report["figures"]) == ([FOLLOWS], [FOLLOWS])
     assert report["failed"] == [] and report["missing"] == {"figures": [], "tables": []}
     table = pq.ParquetFile(folder / "tables" / f"{FOLLOWS}.parquet")
-    assert table.metadata.metadata[b"ssp_schema"] == b"1"
+    assert table.metadata.metadata[b"ssp_schema"] == b"2"
     assert table.read().column_names == [
         "after",
         "days",
@@ -80,7 +80,7 @@ def test_a_view_gives_a_complete_report_with_its_items_table_and_figure(folder):
         "high",
     ]
     figure = json.loads((folder / "figures" / f"{FOLLOWS}.json").read_text())
-    assert figure.pop("ssp_schema") == 1
+    assert figure.pop("ssp_schema") == 2
     go.Figure(figure)
     manifest = json.loads((folder / "manifest.json").read_text())
     for name in INPUTS:
@@ -224,7 +224,7 @@ def test_a_missing_input_exits_4_naming_it_and_writes_no_report(folder):
     [
         ({"analyses": ["regimes"]}, "regimes"),
         ({"scope": {"subject_kind": "sweep", "sweep_id": "s"}}, "sweep"),
-        ({"ssp_schema": 2}, "ssp_schema 2"),
+        ({"ssp_schema": 1}, "ssp_schema 1"),
     ],
 )
 def test_a_job_the_child_cannot_do_exits_4_naming_why(folder, changed, named):

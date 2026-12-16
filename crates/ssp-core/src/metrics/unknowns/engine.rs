@@ -1,4 +1,5 @@
 use super::{Cause, EXIT_PRICE, GROSS_PNL, Scope};
+use crate::instrument::InstrumentKey;
 use crate::results::events::Event;
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
@@ -29,10 +30,10 @@ pub(super) fn exit_cause(scope: &Scope<'_>, events: &[Event]) -> Option<Cause> {
         .map(|viewed| &viewed.trade)
         .filter(|trade| trade.exit_price.is_none())
         .collect();
-    let held: BTreeSet<u32> = open.iter().map(|trade| trade.security_id).collect();
+    let held: BTreeSet<InstrumentKey> = open.iter().map(|trade| trade.key).collect();
     let dates = open.iter().map(|trade| trade.entry_date);
     let mut cause = Cause::over(EXIT_PRICE, dates, None, open.len())?;
-    let on_held = |event: &&Event| event.security_id.is_some_and(|id| held.contains(&id));
+    let on_held = |event: &&Event| event.key.is_some_and(|key| held.contains(&key));
     cause.engine = codes(events.iter().filter(on_held));
     Some(cause)
 }

@@ -10,7 +10,6 @@ use crate::expr::{DataMode, Env, Market, MinuteSeries, Underlying, Value, compil
 use crate::greeks::frame_pricing;
 use crate::greeks::priced::{SIX_DAYS_MS, TWELVE, reference, six_day_cases, unquoted_then_priced};
 use crate::registry::minutes::{MinuteRow, Pricing, minute_rows};
-use crate::registry::table::Registry;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
@@ -72,7 +71,6 @@ pub(super) fn walk_with<T>(
     mut read: impl FnMut(&dyn Market, u64) -> T,
 ) -> Vec<T> {
     let document = example();
-    let registry = Registry::default();
     let (rates, sessions) = (rates(), sessions());
     let rules = DayRules {
         document: &document,
@@ -89,7 +87,6 @@ pub(super) fn walk_with<T>(
         exchange: crate::exchange::Exchange::Nse,
         session_end: 0,
         session_close: time!(15:30),
-        registry: &registry,
         in_run: None,
         special_session: false,
         session_open: 0,

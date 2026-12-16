@@ -2,13 +2,10 @@ use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::matrix::support::matrix_day;
-use crate::archive::support::{day, fixtures, named};
+use crate::archive::support::{day, named};
 use crate::clock::sources::{ChainSource, MatrixSource, SourceDays, Sources};
 use crate::clock::{Clock, Opens};
-use crate::registry::bridge::stored_id;
-use crate::registry::log::read_log;
 use crate::registry::support::three_roots;
-use crate::registry::table::Registry;
 use crate::view::Holds;
 use crate::view::View;
 use serde_json::Value;
@@ -43,18 +40,6 @@ fn sources(root: &Path, with_chain: bool) -> Sources {
 
 fn opened(root: &Path, with_chain: bool) -> Arc<SourceDays> {
     Arc::new(sources(root, with_chain).open(DATE).unwrap())
-}
-
-fn golden() -> Registry {
-    let log = std::fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
-    read_log(&log).registry
-}
-
-fn id_of(ids: &Registry, spelling: &str) -> u32 {
-    ids.keys()
-        .find(|(_, key)| key.spelling() == spelling)
-        .map(|(id, _)| id)
-        .unwrap_or_else(|| panic!("{spelling} is not in the golden registry"))
 }
 
 fn seconds(kept: &Value) -> Vec<u64> {
@@ -138,7 +123,6 @@ fn spelled(snapshot: &MatrixSnapshot<'_>, row: usize, leg: Leg) -> Option<String
 fn futures_by_slot_and_by_expiry_and_each_spot_by_their_keys() {
     let root = three_roots();
     let days = opened(root.path(), true);
-    let ids = golden();
     let mut view = View::new(Arc::clone(&days));
     let fno_kept = seconds(&matrix_day("matrix", "INDICES_FnO")["kept"]);
     view.advance(fno_kept[2]);
@@ -164,7 +148,7 @@ fn futures_by_slot_and_by_expiry_and_each_spot_by_their_keys() {
     ] {
         assert_eq!(spelled(&fno, nifty, leg).unwrap(), spelling);
         let key = fno.key(nifty, leg).unwrap().unwrap();
-        assert_eq!(stored_id(&ids, &key), Some(id_of(&ids, spelling)));
+        assert_eq!(key.to_string(), spelling);
         assert_eq!(fno.expiry(nifty, leg), Some(expiry));
         assert_eq!(fno.leg_of(nifty, expiry), Some(leg));
     }

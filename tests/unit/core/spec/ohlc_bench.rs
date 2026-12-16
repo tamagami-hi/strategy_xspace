@@ -1,4 +1,4 @@
-use crate::archive::chain::columns::{Side, WIRE_ORDER};
+use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::parse_date;
 use crate::archive::support::{named, write_day_file};
@@ -10,9 +10,6 @@ use crate::clock::unix_second;
 use crate::costs::charges::Tables;
 use crate::costs::lots::Lot;
 use crate::exchange::Exchange;
-use crate::registry::key::{Index, Key};
-use crate::registry::record::{KeyRecord, Record};
-use crate::registry::table::Registry;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
@@ -107,20 +104,6 @@ pub(crate) fn document(from: &str, entry: &str, exit: &str) -> Document {
     })
 }
 
-fn registered() -> Registry {
-    let mut registry = Registry::default();
-    for (id, side) in [(1, Side::Call), (2, Side::Put)] {
-        let key = Key::IndexOption {
-            index: Index::classified(named("NIFTY")).unwrap(),
-            expiry: date!(2026 - 11 - 03),
-            strike_paise: STRIKE,
-            side,
-        };
-        registry.apply(&Record::Key(KeyRecord { id, key })).unwrap();
-    }
-    registry
-}
-
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Judged {
     Seconds,
@@ -132,7 +115,6 @@ pub(crate) struct Bench {
     _root: tempfile::TempDir,
     day: Arc<DayColumns>,
     pub(crate) seconds: Vec<u64>,
-    registry: Registry,
     sessions: [SessionRow; 1],
     state: Mutex<Expressions>,
     document: Document,
@@ -161,7 +143,6 @@ impl Bench {
             _root,
             day,
             seconds,
-            registry: registered(),
             sessions,
             state,
             document,
@@ -192,7 +173,6 @@ impl Bench {
             exchange: crate::exchange::Exchange::Nse,
             session_end: self.close(),
             session_close: time!(15:30),
-            registry: &self.registry,
             in_run: None,
             special_session: false,
             session_open: OPEN,

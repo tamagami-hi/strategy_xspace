@@ -1,5 +1,5 @@
 use super::the_same;
-use crate::backtest::ohlc_support::{WEDNESDAY, candle_ids, put_credit};
+use crate::backtest::ohlc_support::{WEDNESDAY, put_credit};
 use crate::backtest::support::golden::{Rows, check, of_rows};
 use crate::backtest::support::read_only;
 
@@ -12,5 +12,5 @@ fn a_candle_day_replayed_equals_its_golden() {
         events: &events,
         days: &days,
     };
-    check("replay_candle", &of_rows(rows, &candle_ids()));
+    check("replay_candle", &of_rows(rows));
 }

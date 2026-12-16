@@ -9,6 +9,7 @@ use crate::sweep_job::swept;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::sweep::sweep_folder;
+use ssp_core::results::SSP_SCHEMA;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -273,7 +274,7 @@ async fn a_failed_analysis_takes_what_it_wrote_before_it_stopped() {
     ended(&ready, id).await;
     let before = run_files(&ready);
     let folder = base_folder(&ready);
-    let started = json!({"analysis_id": id, "ssp_schema": 1});
+    let started = json!({"analysis_id": id, "ssp_schema": SSP_SCHEMA});
     fs::write(folder.join("job.json"), started.to_string()).unwrap();
     fs::create_dir_all(folder.join("tables")).unwrap();
     fs::write(folder.join("tables/days.parquet"), "half").unwrap();
@@ -330,7 +331,7 @@ async fn with_the_hold_on_a_market_read_s_folder_two_analyses_share_keeps_its_vi
     let (newer, _) = asked(&ask_for(work, ready.run, "attribution").await);
     let folder = base_folder(&ready).with_file_name("base-attribution");
     fs::create_dir_all(folder.join("view")).unwrap();
-    let written = json!({"analysis_id": older, "ssp_schema": 1});
+    let written = json!({"analysis_id": older, "ssp_schema": SSP_SCHEMA});
     fs::write(folder.join("manifest.json"), written.to_string()).unwrap();
     gone(&ready, older).await;
     assert_eq!(names_in(&folder), ["view"]);
@@ -369,7 +370,7 @@ async fn a_sweep_s_analysis_goes_and_the_sweep_keeps_its_view() {
     let folder = sweep_folder(work.app.data_path(), work.owner_id, sweep).join("analysis/base");
     let kept = names_in(&folder.join("view"));
     assert!(!kept.is_empty());
-    let written = json!({"analysis_id": id, "ssp_schema": 1});
+    let written = json!({"analysis_id": id, "ssp_schema": SSP_SCHEMA});
     fs::write(folder.join("manifest.json"), written.to_string()).unwrap();
     gone(&ready, id).await;
     assert_eq!(names_in(&folder), ["view"]);

@@ -30,7 +30,7 @@ impl Holding<'_> {
             date,
             kind: "holding_gap".to_string(),
             leg: None,
-            security_id: None,
+            key: None,
             detail:
                 json!({ "positions_held": self.book.has_positions(), "unknown": "missing_session" })
                     .to_string(),

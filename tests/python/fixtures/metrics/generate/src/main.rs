@@ -1,4 +1,5 @@
 use serde_json::Value;
+use ssp_core::instrument::InstrumentKey;
 use ssp_core::metrics::counted::counted;
 use ssp_core::metrics::joint::RunFiles;
 use ssp_core::metrics::positions::{Books, Positions, positions};
@@ -52,7 +53,7 @@ fn kept_trade(row: &Value) -> ViewTrade {
     let trade = Trade {
         trade_id: whole("trade_id") as u32,
         leg: whole("leg") as u16,
-        security_id: 0,
+        key: InstrumentKey::parse("FUT:NFO:NIFTY:2026-11-24").unwrap(),
         underlying: "NIFTY".to_string(),
         option_type: None,
         strike: None,

@@ -39,7 +39,7 @@ impl Carried {
                 date,
                 kind: HOLDING_UNCLOSED.to_string(),
                 leg: Some(position.leg),
-                security_id: Some(position.instrument.security_id),
+                key: Some(position.instrument.key),
                 detail: json!({ "unknown": "run_ended_without_exit", "expiry": position.instrument.expiry().map(|expiry| expiry.to_string()) }).to_string(),
             });
         }
@@ -112,7 +112,7 @@ impl<'a> Sim<'a> {
                 date: context.date,
                 kind: "expiry_session_missing".to_string(),
                 leg: Some(leg),
-                security_id: Some(position.instrument.security_id),
+                key: Some(position.instrument.key),
                 detail: json!({ "expiry": position.instrument.expiry().map(|expiry| expiry.to_string()), "unknown": "no_expiry_session" }).to_string(),
             });
         }
@@ -147,7 +147,7 @@ impl<'a> Sim<'a> {
                 date: self.context.date,
                 kind: "holding_mark".to_string(),
                 leg: Some(position.leg),
-                security_id: Some(position.instrument.security_id),
+                key: Some(position.instrument.key),
                 detail: json!({
                     "ltp_paise": price.map(|(_, price)| price),
                     "captured_second": position.last_ltp.map(|(captured, _)| captured),

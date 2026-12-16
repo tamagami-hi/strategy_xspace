@@ -1,5 +1,12 @@
 use super::*;
-use crate::replay::futures::NoFutures;
+use crate::replay::book_trades::trades_of;
+use crate::replay::futures::{Asked as FuturesAsked, NoFutures, futures_of};
+use crate::replay::margin::manual_book;
+use ssp_core::archive::chain::columns::Column;
+use ssp_core::archive::layout::Underlying;
+use ssp_core::view::atm::atm_of;
+use std::path::Path;
+use std::sync::Arc;
 use time::macros::date;
 
 const DAY: Date = date!(2026 - 10 - 29);
@@ -51,13 +58,12 @@ fn call() -> Instrument {
 
 #[test]
 fn an_option_s_lot_is_its_underlying_s_kind_as_the_replay_knows_it_not_as_its_name_reads() {
-    let registry = Registry::default();
     for (underlying, kind, size) in [
         ("M&M", UnderlyingKind::Stock, 200),
         ("NIFTY", UnderlyingKind::Index, 65),
         ("SENSEX50", UnderlyingKind::Index, 20),
     ] {
-        let manual = Manual::new(rows_of(underlying, kind), &registry);
+        let manual = Manual::new(rows_of(underlying, kind));
         let lot = manual.lot_of(&call(), 1);
         assert_eq!(lot.map(|lot| lot.size), Ok(size), "{underlying}");
     }
@@ -74,9 +80,12 @@ fn put() -> Instrument {
 }
 
 fn sold(instrument: Instrument) -> crate::replay::book::Order {
+    let Contract::Option { side, strike_paise } = instrument.contract else {
+        panic!("this file sells options");
+    };
     crate::replay::book::Order {
         instrument,
-        security_id: None,
+        key: option_key("NIFTY", instrument.expiry, strike_paise, side).unwrap(),
         side: Side::Sell,
         lots: 1,
         lot: Lot {
@@ -89,8 +98,7 @@ fn sold(instrument: Instrument) -> crate::replay::book::Order {
 
 #[test]
 fn a_strike_entered_after_the_second_is_neither_held_nor_priced_for_the_chain_at_it() {
-    let registry = Registry::default();
-    let mut manual = Manual::new(rows_of("NIFTY", UnderlyingKind::Index), &registry);
+    let mut manual = Manual::new(rows_of("NIFTY", UnderlyingKind::Index));
     manual.book.place(&sold(call()), 10, 10_000).unwrap();
     manual.book.place(&sold(put()), 20, 9_000).unwrap();
     let held = manual.held_legs(15, 15);
@@ -100,4 +108,152 @@ fn a_strike_entered_after_the_second_is_neither_held_nor_priced_for_the_chain_at
     assert_eq!(options, [(ChainSide::Call, 360_000)]);
     let both = manual.held_legs(20, 15);
     assert_eq!(both.len(), 2);
+}
+
+const CHAIN_EXPIRY: Date = date!(2026 - 11 - 03);
+const TEN_FIFTEEN: u64 = 1_793_249_100;
+
+fn chain() -> View {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/archive");
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    let ltp = [Column::Price(PriceField::Ltp)];
+    let day = DayColumns::open(&root, nifty, DAY, &ltp).unwrap();
+    let mut view = View::new(Arc::new(day));
+    view.advance(TEN_FIFTEEN);
+    view
+}
+
+fn atm_call(view: &View) -> Instrument {
+    let snapshot = view.latest().unwrap();
+    let (day, frame) = (snapshot.columns(), snapshot.frame());
+    let strikes = day.strikes(frame);
+    let atm = atm_of(strikes, day.spot(frame).unwrap()).unwrap();
+    Instrument {
+        expiry: CHAIN_EXPIRY,
+        contract: Contract::Option {
+            side: ChainSide::Call,
+            strike_paise: strikes[atm],
+        },
+    }
+}
+
+fn index_rows(underlying: &str) -> ManualRows {
+    let mut rows = rows_of(underlying, UnderlyingKind::Index);
+    rows.lot_sizes = vec![
+        lot_row(4, underlying, InstrumentKind::IndexOption, 65),
+        lot_row(5, underlying, InstrumentKind::IndexFuture, 65),
+        lot_row(6, underlying, InstrumentKind::StockFuture, 200),
+    ];
+    rows
+}
+
+fn place(manual: &mut Manual, view: &View, instrument: Instrument) -> Result<Value, Refusal> {
+    let asked = Asked {
+        instrument,
+        side: Side::Sell,
+        lots: 1,
+        second: None,
+        key: None,
+    };
+    manual.serve(view, TEN_FIFTEEN, BookAsked::Place(asked))
+}
+
+fn on_futures(underlying: &str, kind: UnderlyingKind) -> Manual {
+    let archive = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/examples/matrix-runs/regular");
+    let mut rows = index_rows(underlying);
+    rows.kind = kind;
+    rows.futures = futures_of(FuturesAsked {
+        archive: &archive,
+        store: None,
+        kind: match kind {
+            UnderlyingKind::Index => MatrixKind::IndexFno,
+            UnderlyingKind::Stock => MatrixKind::Stocks,
+        },
+        symbol: underlying,
+        date: DAY,
+    });
+    Manual::new(rows)
+}
+
+fn future(expiry: Date) -> Instrument {
+    Instrument {
+        expiry,
+        contract: Contract::Future,
+    }
+}
+
+fn leg_keys(manual: &Manual) -> Vec<String> {
+    let book = manual.book_at(TEN_FIFTEEN);
+    book.legs().iter().map(|leg| leg.key.to_string()).collect()
+}
+
+#[test]
+fn a_manual_leg_carries_its_key_into_the_book_s_trades() {
+    let view = chain();
+    let mut manual = Manual::new(index_rows("NIFTY"));
+    let call = atm_call(&view);
+    place(&mut manual, &view, call).unwrap();
+    let Contract::Option { strike_paise, .. } = call.contract else {
+        unreachable!();
+    };
+    let expected = format!("OPT:NFO:NIFTY:2026-11-03:{strike_paise}:CE");
+    assert_eq!(leg_keys(&manual), std::slice::from_ref(&expected));
+    let book = manual.book_at(TEN_FIFTEEN);
+    let traded: Vec<String> = trades_of(&book, "NIFTY", DAY)
+        .iter()
+        .map(|trade| trade.key.to_string())
+        .collect();
+    assert_eq!(traded, std::slice::from_ref(&expected));
+    let margined = manual_book(&manual, TEN_FIFTEEN).unwrap();
+    let rows: Vec<String> = margined.trades.iter().map(|t| t.key.to_string()).collect();
+    assert_eq!(rows, [expected]);
+    let off_the_axis = Instrument {
+        expiry: CHAIN_EXPIRY,
+        contract: Contract::Option {
+            side: ChainSide::Call,
+            strike_paise: strike_paise + 1,
+        },
+    };
+    let refused = place(&mut manual, &view, off_the_axis).unwrap_err();
+    assert_eq!(refused.code(), "not_in_day");
+}
+
+#[test]
+fn every_placed_leg_carries_its_key() {
+    let view = chain();
+    let mut option = Manual::new(index_rows("NIFTY"));
+    let call = atm_call(&view);
+    place(&mut option, &view, call).unwrap();
+    let Contract::Option { strike_paise, .. } = call.contract else {
+        unreachable!();
+    };
+    assert_eq!(
+        leg_keys(&option),
+        [format!("OPT:NFO:NIFTY:2026-11-03:{strike_paise}:CE")]
+    );
+    let mut index = on_futures("NIFTY", UnderlyingKind::Index);
+    place(&mut index, &view, future(EXPIRY)).unwrap();
+    assert_eq!(leg_keys(&index), ["FUT:NFO:NIFTY:2026-11-24"]);
+    let mut stock = on_futures("M&M", UnderlyingKind::Stock);
+    place(&mut stock, &view, future(EXPIRY)).unwrap();
+    assert_eq!(leg_keys(&stock), ["SFUT:NFO:M&M:2026-11-24"]);
+}
+
+#[test]
+fn an_order_whose_key_cannot_be_made_is_order_refused_naming_the_key_error() {
+    let view = chain();
+    let sixteen_bytes = "ABCDEFGHIJKLMNOP";
+    let mut manual = Manual::new(index_rows(sixteen_bytes));
+    let call = atm_call(&view);
+    let refused = place(&mut manual, &view, call).unwrap_err();
+    assert_eq!(refused.code(), "key_out_of_range");
+    assert!(
+        refused
+            .words()
+            .starts_with("the order's instrument has no key: "),
+        "{}",
+        refused.words()
+    );
+    assert!(manual.book_at(TEN_FIFTEEN).legs().is_empty());
 }

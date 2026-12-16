@@ -16,6 +16,7 @@ use crate::calendar::days::index_days;
 use crate::candles::path::PathOrder;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::object::Catalogue;
+use crate::instrument::InstrumentKey;
 use crate::registry::candles::register_candles;
 use crate::registry::register::register_archive;
 use crate::registry::table::Registry;
@@ -151,7 +152,6 @@ impl HybridBench {
             fields,
             brokerage: None,
             archive: &self.archive,
-            registry: &self.registry,
             tables: AdminRows {
                 sessions: &bench.sessions,
                 lot_sizes: &bench.lot_sizes,
@@ -315,12 +315,12 @@ fn a_position_open_on_the_last_candle_day_carries_into_the_first_per_second_day(
         ]
     );
     let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
-    let missed: Vec<(Date, Option<u32>, String)> = events
+    let missed: Vec<(Date, Option<InstrumentKey>, String)> = events
         .iter()
         .filter(|event| event.kind == "expiry_session_missing")
-        .map(|event| (event.date, event.security_id, event.detail.clone()))
+        .map(|event| (event.date, event.key, event.detail.clone()))
         .collect();
-    let held: Vec<Option<u32>> = fills.iter().map(|fill| Some(fill.security_id)).collect();
+    let held: Vec<Option<InstrumentKey>> = fills.iter().map(|fill| Some(fill.key)).collect();
     assert_eq!(missed.len(), 2);
     for (date, security, detail) in &missed {
         assert_eq!(*date, FIRST_SECOND_DAY);

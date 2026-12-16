@@ -7,7 +7,7 @@ use crate::replay::refused::RefusedOrder;
 use serde_json::{Value, json};
 use ssp_core::view::{Holds, View};
 
-impl Manual<'_> {
+impl Manual {
     pub(super) fn order<D: Holds>(
         &mut self,
         view: &View<D>,
@@ -82,9 +82,10 @@ impl Manual<'_> {
         self.in_day(view, second, &asked.instrument)?;
         let lot = self.lot_of(&asked.instrument, asked.lots)?;
         let quote = self.quote(view, second, &asked.instrument)?;
+        let key = self.key_of(&asked.instrument).map_err(Refusal::Key)?;
         let order = Order {
             instrument: asked.instrument,
-            security_id: self.security_of(&asked.instrument),
+            key,
             side: asked.side,
             lots: asked.lots,
             lot,

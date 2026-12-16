@@ -30,7 +30,7 @@ def compared(folder: Path) -> dict:
         view = folder / run_id
         view.mkdir(parents=True)
         pq.write_table(marked(trial_daily([100, -40, 25])), view / "daily.parquet")
-        record = record_of(capital=1_000_000) | {"ssp_schema": 1}
+        record = record_of(capital=1_000_000) | {"ssp_schema": 2}
         (view / "view.json").write_text(json.dumps(record))
         runs.append(
             {

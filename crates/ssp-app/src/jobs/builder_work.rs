@@ -10,13 +10,11 @@ use ssp_core::backtest::{self, Accepted, Extras, HybridRun, RunError, RunInput, 
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::candles::CandleInputs;
 use ssp_core::catalogue::object::Catalogue;
-use ssp_core::registry::table::Registry;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::series::DataMode;
 use ssp_core::store::day_source::StoreAccess;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 pub const NO_CANDLE_ROOT: &str =
@@ -24,7 +22,6 @@ pub const NO_CANDLE_ROOT: &str =
 
 pub(crate) struct OnArchive {
     pub(crate) catalogue: Catalogue,
-    pub(crate) registry: Arc<Registry>,
     pub(crate) store: Option<StoreAccess>,
 }
 
@@ -34,7 +31,6 @@ pub(crate) enum Source {
         root: PathBuf,
         candles: RunCandles,
         as_of_ts: u64,
-        registry: Arc<Registry>,
     },
     Hybrid {
         archive: Box<OnArchive>,
@@ -66,15 +62,10 @@ impl Builder {
             return Ok(None);
         }
         let (root, candles, as_of_ts) = self.candle_files(run)?;
-        let registry = self
-            .catalogues
-            .registry()
-            .ok_or("the registry is not read")?;
         Ok(Some(Source::Candles {
             root,
             candles,
             as_of_ts,
-            registry,
         }))
     }
 
@@ -114,18 +105,13 @@ impl Work {
             ..Extras::default()
         };
         let candle_catalogue;
-        let (catalogue, registry, store) = match &self.source {
+        let (catalogue, store) = match &self.source {
             Source::Archive(on) | Source::Hybrid { archive: on, .. } => {
-                (&on.catalogue, &*on.registry, on.store.as_ref())
+                (&on.catalogue, on.store.as_ref())
             }
-            Source::Candles {
-                root,
-                as_of_ts,
-                registry,
-                ..
-            } => {
+            Source::Candles { root, as_of_ts, .. } => {
                 candle_catalogue = self.candle_catalogue(root, *as_of_ts)?;
-                (&candle_catalogue, &**registry, None)
+                (&candle_catalogue, None)
             }
         };
         let input = RunInput {
@@ -134,7 +120,6 @@ impl Work {
             fields: self.fields,
             brokerage: tables.plan(name(&self.document)),
             archive: &self.archive,
-            registry,
             tables: AdminRows {
                 sessions: &tables.sessions,
                 lot_sizes: &tables.lot_sizes,

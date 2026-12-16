@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use ssp_app::http::arrow::ARROW_TYPE;
 use ssp_app::jobs::analysis::seed;
 use ssp_app::jobs::builder::run_folder;
+use ssp_core::results::SSP_SCHEMA;
 use std::fs;
 use std::io::Cursor;
 use std::path::PathBuf;
@@ -41,12 +42,12 @@ pub(crate) fn finished(ready: &Ready, id: Uuid) {
     let report = json!({
         "status": "complete", "items": {"permutation.p_value": {"value": 0.5, "n": 3}},
         "failed": [], "figures": ["permutation"], "tables": ["days"], "missing": {},
-        "ssp_schema": 1,
+        "ssp_schema": SSP_SCHEMA,
     });
     fs::write(folder.join("report.json"), report.to_string()).unwrap();
-    let manifest = json!({"analysis_id": id, "ssp_schema": 1});
+    let manifest = json!({"analysis_id": id, "ssp_schema": SSP_SCHEMA});
     fs::write(folder.join("manifest.json"), manifest.to_string()).unwrap();
-    let figure = json!({"data": [], "ssp_schema": 1});
+    let figure = json!({"data": [], "ssp_schema": SSP_SCHEMA});
     fs::write(folder.join("figures/permutation.json"), figure.to_string()).unwrap();
     fs::copy(
         folder.join("view/daily.parquet"),

@@ -125,7 +125,6 @@ impl Opened {
         let bench = &self.bench;
         let setup = DaySetup {
             document: &self.document,
-            registry: &bench.registry,
             tables: AdminRows {
                 sessions: &bench.sessions,
                 lot_sizes: &bench.lot_sizes,

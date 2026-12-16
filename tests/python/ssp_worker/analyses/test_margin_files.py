@@ -70,9 +70,9 @@ def test_a_folder_with_no_margin_leaves_the_view_as_it_is():
 
 def test_a_table_of_other_columns_is_refused(folder):
     table = pa.table({"date": [date(2026, 10, 12)]})
-    marked = table.replace_schema_metadata({"ssp_schema": "1"})
+    marked = table.replace_schema_metadata({"ssp_schema": "2"})
     pq.write_table(marked, folder / ROWS_FILE)
-    with pytest.raises(InputRefused, match="columns are not ssp_schema 1"):
+    with pytest.raises(InputRefused, match="columns are not ssp_schema 2"):
         read(folder)
 
 

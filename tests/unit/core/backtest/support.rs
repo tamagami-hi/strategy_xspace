@@ -208,7 +208,6 @@ impl Bench {
                 freezes: crate::costs::freeze::Freezes::NONE,
             }),
             archive: &self.archive,
-            registry: &self.registry,
             tables: AdminRows {
                 sessions: &self.sessions,
                 lot_sizes: &self.lot_sizes,

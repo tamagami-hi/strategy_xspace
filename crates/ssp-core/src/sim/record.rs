@@ -77,7 +77,7 @@ pub fn fill_row(
         ts: (filled.second * 1000) as i64,
         date: context.date,
         decision_ts: (pending.decided * 1000) as i64,
-        security_id: order.instrument.security_id,
+        key: order.instrument.key,
         leg: order.leg,
         side: order.side,
         opens: pending.opens,
@@ -123,7 +123,7 @@ pub fn trade_row(
     Trade {
         trade_id,
         leg: position.leg,
-        security_id: position.instrument.security_id,
+        key: position.instrument.key,
         underlying: position
             .instrument
             .source()
@@ -169,7 +169,7 @@ pub(super) fn settlement_fill(
         ts: (second * 1000) as i64,
         date: context.date,
         decision_ts: (second * 1000) as i64,
-        security_id: position.instrument.security_id,
+        key: position.instrument.key,
         leg: position.leg,
         side: position.side.opposite(),
         opens: false,

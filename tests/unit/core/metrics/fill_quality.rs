@@ -63,7 +63,7 @@ fn crossed(date: time::Date) -> Event {
         date,
         kind: "touch_crossed".to_string(),
         leg: Some(0),
-        security_id: Some(72),
+        key: Some(fill(0).key),
         detail: r#"{"ask_paise":450,"bid_paise":600,"second":1793158201}"#.to_string(),
     }
 }

@@ -1,7 +1,6 @@
 use crate::archive::support::fixtures;
-use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW, INSTRUMENTS_FILE};
+use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use crate::registry::key::{Key, SecurityKind};
-use crate::registry::table::Registry;
 use crate::results::candles::CANDLE_FILLS_FILE;
 use crate::results::daily::{DAILY_FILE, DailyRow};
 use crate::results::events::{EVENTS_FILE, Event};
@@ -97,34 +96,16 @@ fn cell(column: &dyn Array, row: usize) -> Value {
     }
 }
 
-fn key_cell((table, at): (&str, usize), column: &dyn Array, row: usize, ids: &Registry) -> Value {
-    if column.is_null(row) {
-        return Value::Null;
-    }
-    let id = column.as_primitive::<UInt32Type>().value(row);
-    let key = ids
-        .key(id)
-        .unwrap_or_else(|| panic!("{table} row {at} names security id {id}, unregistered"));
-    Value::from(key_text(key))
-}
-
-fn rows_of(table: &str, batches: &[RecordBatch], ids: &Registry) -> Vec<Value> {
+fn rows_of(batches: &[RecordBatch]) -> Vec<Value> {
     let mut rows = Vec::new();
     for batch in batches {
         let schema = batch.schema();
         for row in 0..batch.num_rows() {
-            let at = rows.len();
             let object: Map<String, Value> = schema
                 .fields()
                 .iter()
                 .zip(batch.columns())
-                .map(|(field, column)| match field.name().as_str() {
-                    "security_id" => {
-                        let key = key_cell((table, at), column.as_ref(), row, ids);
-                        ("key".to_string(), key)
-                    }
-                    name => (name.to_string(), cell(column.as_ref(), row)),
-                })
+                .map(|(field, column)| (field.name().clone(), cell(column.as_ref(), row)))
                 .collect();
             rows.push(Value::Object(object));
         }
@@ -173,62 +154,40 @@ fn golden(
     found
 }
 
-fn carried(folder: &Path, ids: &Registry) -> Option<BTreeSet<String>> {
-    let text = fs::read_to_string(folder.join(INSTRUMENTS_FILE)).ok()?;
-    let read: Value = serde_json::from_str(&text).unwrap();
-    let records = read["instruments"].as_array().unwrap();
-    let keys = records.iter().map(|record| {
-        let id = record["id"].as_u64().unwrap() as u32;
-        let key = ids
-            .key(id)
-            .unwrap_or_else(|| panic!("{INSTRUMENTS_FILE} names security id {id}, unregistered"));
-        key_text(key)
-    });
-    Some(keys.collect())
-}
-
-pub(crate) fn of_folder(folder: &Path, ids: &Registry) -> Value {
-    let read = |table: &str, path: PathBuf| rows_of(table, &batches_in(&path), ids);
+pub(crate) fn of_folder(folder: &Path) -> Value {
+    let read = |path: PathBuf| rows_of(&batches_in(&path));
     let view = folder.join(ANALYSIS_DIR).join(BASE_VIEW).join(VIEW_DIR);
     let mut found = golden(
         (
-            read("fills", folder.join(FILLS_FILE)),
-            read("trades", folder.join(TRADES_FILE)),
-            read("days", folder.join(DAILY_FILE)),
+            read(folder.join(FILLS_FILE)),
+            read(folder.join(TRADES_FILE)),
+            read(folder.join(DAILY_FILE)),
         ),
-        read("events", folder.join(EVENTS_FILE)),
+        read(folder.join(EVENTS_FILE)),
     );
     found.insert(
         "view_days".into(),
-        Value::Array(read("view_days", view.join(DAILY_FILE))),
+        Value::Array(read(view.join(DAILY_FILE))),
     );
-    let view_trades = read("view_trades", view.join(TRADES_FILE));
+    let view_trades = read(view.join(TRADES_FILE));
     found.insert("view_trades".into(), Value::Array(view_trades));
     if let Ok(text) = fs::read_to_string(folder.join(CANDLE_FILLS_FILE)) {
         let mut candle_fills: Map<String, Value> = serde_json::from_str(&text).unwrap();
         candle_fills.remove(SCHEMA_KEY);
         found.insert("candle_fills".into(), Value::Object(candle_fills));
     }
-    if let Some(carried) = carried(folder, ids) {
-        let listed = found["instruments"].as_array().unwrap().iter();
-        let mut named_here: BTreeSet<String> = listed
-            .map(|key| key.as_str().unwrap().to_string())
-            .collect();
-        named_here.extend(named(found["lot_disagreements"].as_array().unwrap()));
-        assert_eq!(carried, named_here, "{INSTRUMENTS_FILE}");
-    }
     Value::Object(found)
 }
 
-pub(crate) fn of_rows(rows: Rows<'_>, ids: &Registry) -> Value {
-    let read = |table: &str, batch: RecordBatch| rows_of(table, &[batch], ids);
+pub(crate) fn of_rows(rows: Rows<'_>) -> Value {
+    let read = |batch: RecordBatch| rows_of(&[batch]);
     Value::Object(golden(
         (
-            read("fills", batch_of(rows.fills)),
-            read("trades", batch_of(rows.trades)),
-            read("days", batch_of(rows.days)),
+            read(batch_of(rows.fills)),
+            read(batch_of(rows.trades)),
+            read(batch_of(rows.days)),
         ),
-        read("events", batch_of(rows.events)),
+        read(batch_of(rows.events)),
     ))
 }
 

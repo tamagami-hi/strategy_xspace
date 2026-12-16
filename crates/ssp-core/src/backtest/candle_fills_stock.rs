@@ -7,8 +7,7 @@ use crate::candles::path_day::FrameGrid;
 use crate::candles::read::ChainDay;
 use crate::candles::stock_matrix::{Minutes, StockMinutes};
 use crate::candles::stock_source::StockSource;
-use crate::registry::key::Key;
-use crate::registry::table::Registry;
+use crate::instrument::Kind;
 use crate::results::candles::{CandleFills, FillCandle};
 use crate::results::daily::DailyRow;
 use crate::results::events::Event;
@@ -22,7 +21,6 @@ struct Day {
 
 pub(super) fn stock_fill_candles(
     source: &StockSource,
-    registry: &Registry,
     (fills, days): (&[Fill], &[DailyRow]),
     events: &[Event],
 ) -> CandleFills {
@@ -48,7 +46,7 @@ pub(super) fn stock_fill_candles(
         found.extend(
             day_fills
                 .into_iter()
-                .filter_map(|fill| candle_of_stock(source, registry, &day, fill, marks)),
+                .filter_map(|fill| candle_of_stock(source, &day, fill, marks)),
         );
     }
     CandleFills { fills: found }
@@ -56,18 +54,17 @@ pub(super) fn stock_fill_candles(
 
 fn candle_of_stock(
     source: &StockSource,
-    registry: &Registry,
     day: &Day,
     fill: &Fill,
     marks: Marks<'_>,
 ) -> Option<FillCandle> {
     let minutes = day.minutes.as_ref();
-    let candles = match registry.key(fill.security_id)? {
-        Key::StockOption { .. } => {
-            return candle_of(source.chain()?, registry, day.chain.as_ref()?, fill, marks);
+    let candles = match fill.key.kind() {
+        Kind::Sopt => {
+            return candle_of(source.chain()?, day.chain.as_ref()?, fill, marks);
         }
-        Key::Stock { .. } => minutes?.equity.as_ref()?,
-        Key::StockFuture { expiry, .. } => held_future(minutes?, *expiry)?,
+        Kind::Eq => minutes?.equity.as_ref()?,
+        Kind::Sfut => held_future(minutes?, fill.key.expiry()?)?,
         _ => return None,
     };
     let grid = day.grid;

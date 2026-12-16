@@ -1,8 +1,6 @@
 use super::days::{Simulated, simulate};
 use super::input::{Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary};
-use super::record::{
-    RunRecord, crosses_after_gaps, fills_elsewhere, held_decisions, trade_session_dte,
-};
+use super::record::{RunRecord, crosses_after_gaps, held_decisions, trade_session_dte};
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
@@ -135,7 +133,7 @@ fn dte_event(date: Date) -> Event {
         date,
         kind: "filter_not_applied".to_string(),
         leg: None,
-        security_id: None,
+        key: None,
         detail: json!({ "filter": "dte", "reason": "an equity has no expiry" }).to_string(),
     }
 }
@@ -208,7 +206,6 @@ fn base_view(
     let exchange = exchange(document)?;
     let run = Run {
         exchange,
-        charged_elsewhere: fills_elsewhere(&simulated.fills, input.registry, exchange),
         kind: super::matrix::kind(document)?,
         tables: Tables {
             charges: input.tables.charges,

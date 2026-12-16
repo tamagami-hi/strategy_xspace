@@ -8,7 +8,7 @@ fn recorded(name: &str, document: &Document, (from, to): (Date, Date)) {
     let bench = Bench::holds("steady");
     let (folder, result) = bench.run(document, fields(from, to));
     result.unwrap();
-    check(name, &of_folder(folder.path(), &bench.registry));
+    check(name, &of_folder(folder.path()));
 }
 
 #[test]

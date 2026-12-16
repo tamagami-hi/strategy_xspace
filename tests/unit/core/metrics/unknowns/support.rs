@@ -2,11 +2,14 @@ use crate::metrics::support::{Booked, view_day};
 use crate::results::daily::DayStatus;
 use crate::results::events::Event;
 use crate::results::fills::{ChargeComponents, Fill, Side};
-use crate::results::support::{charges, fill, open_trade, trade};
+use crate::results::support::{charges, fill, key, open_trade, trade};
 use crate::results::view::{ViewDay, ViewTrade};
 use crate::tables::{BrokeragePlanRow, InstrumentKind};
 use time::Date;
 use time::macros::date;
+
+pub const HELD: &str = "OPT:NFO:NIFTY:2026-11-03:2500000:CE";
+pub const OTHER: &str = "OPT:NFO:NIFTY:2026-11-03:2500000:PE";
 
 pub const PLAN: &str = "Basic Brokerage";
 pub const PLAN_STARTS: Date = date!(2026 - 11 - 02);
@@ -58,12 +61,12 @@ pub fn closed(trade_id: u32, date: Date, net: Option<i128>) -> ViewTrade {
     }
 }
 
-pub fn unexited(trade_id: u32, date: Date, security_id: u32) -> ViewTrade {
+pub fn unexited(trade_id: u32, date: Date, held: &str) -> ViewTrade {
     ViewTrade {
         trade: crate::results::trades::Trade {
             entry_date: date,
             entry_fill_id: trade_id * 2 - 1,
-            security_id,
+            key: key(held),
             ..open_trade(trade_id)
         },
         pct_slippage: None,
@@ -91,13 +94,13 @@ pub fn gap(date: Date) -> ViewDay {
     view_day(date, DayStatus::NoData, None)
 }
 
-pub fn event(date: Date, kind: &str, security_id: Option<u32>, detail: &str) -> Event {
+pub fn event(date: Date, kind: &str, on: Option<&str>, detail: &str) -> Event {
     Event {
         ts: 0,
         date,
         kind: kind.to_string(),
         leg: Some(0),
-        security_id,
+        key: on.map(key),
         detail: detail.to_string(),
     }
 }

@@ -37,7 +37,7 @@ def opened(event: dict, legs: list, taken: set) -> int | None:
         for place, leg in enumerate(legs)
         if place not in taken
         and leg["leg"] == event["leg"]
-        and leg["security_id"] == event["security_id"]
+        and leg["key"] == event["key"]
         and leg["entry_date"] == event["date"]
         and leg["entry_ts"] >= event["ts"]
     ]

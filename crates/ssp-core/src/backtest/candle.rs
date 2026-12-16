@@ -1,7 +1,6 @@
 use super::candle_bars::DayBars;
 use super::input::{LeftOut, RunError};
 use super::session::{DayWindow, RunDays};
-use crate::archive::chain::columns::Side;
 use crate::archive::layout::Underlying;
 use crate::candles::calendar::{chain_days_at, index_days_at};
 use crate::candles::iv::IvForm;
@@ -12,12 +11,9 @@ use crate::candles::read::ChainDay;
 use crate::candles::stock_price::StockPrices;
 use crate::costs::ticks::{SaleTicks, TickRow};
 use crate::expr::MinuteSeries;
-use crate::registry::candle_keys::left_out_by_registration;
-use crate::registry::key::{Index, Key};
 use crate::registry::minutes::{
     MinuteRow, Pricing, earlier_days, path_minute_rows, session_minutes,
 };
-use crate::registry::table::Registry;
 use crate::results::daily::DayStatus;
 use crate::spec::document::{self, Document};
 use crate::view::Holds;
@@ -145,7 +141,7 @@ pub(super) fn candle_days(
 
 pub(super) fn survey(
     source: &PathSource,
-    (days, registry): (&mut RunDays, &Registry),
+    days: &mut RunDays,
     profile: Option<Profile<'_>>,
     stop: &AtomicBool,
 ) -> Result<Survey, RunError> {
@@ -158,11 +154,6 @@ pub(super) fn survey(
         let Ok(day) = source.read(date) else {
             continue;
         };
-        if let Some(detail) = unregistered(registry, source.underlying(), &day)? {
-            days.left_out
-                .insert(date, LeftOut::unregistered(date, detail));
-            continue;
-        }
         survey.expiries.insert(date, day.header.expiry_date);
         if let Some(bars) = DayBars::of(source, &day) {
             survey.bars.insert(date, bars);
@@ -241,55 +232,3 @@ fn earlier_rows(
     }
     Ok(found.into_iter().rev().flatten().collect())
 }
-
-fn unregistered(
-    registry: &Registry,
-    underlying: Underlying,
-    day: &ChainDay,
-) -> Result<Option<String>, RunError> {
-    let index = Index::classified(underlying)
-        .ok_or_else(|| RunError::Unsupported(format!("{} is unclassified", underlying.name())))?;
-    let strikes = day
-        .reading
-        .frames
-        .first()
-        .map(|frame| frame.strikes.as_slice())
-        .unwrap_or_default();
-    let keys: Vec<Key> = strikes
-        .iter()
-        .flat_map(|strike_paise| {
-            [Side::Call, Side::Put].map(|side| Key::IndexOption {
-                index,
-                expiry: day.header.expiry_date,
-                strike_paise: *strike_paise,
-                side,
-            })
-        })
-        .collect();
-    Ok(missing_ids(registry, &keys))
-}
-
-pub(super) fn missing_ids(registry: &Registry, keys: &[Key]) -> Option<String> {
-    let missing: Vec<&Key> = keys
-        .iter()
-        .filter(|key| registry.id(key).is_none())
-        .collect();
-    let first = missing.first()?;
-    let unregistrable = missing
-        .iter()
-        .find_map(|key| left_out_by_registration(key).map(|why| (key, why)));
-    let then = match unregistrable {
-        Some((key, why)) => format!("registry_check leaves {} out: {why}", key.spelling()),
-        None => "registry_check registers the candle files".to_string(),
-    };
-    Some(format!(
-        "the registry has no id for {} of the day's {} contracts, {} first, and a run names its fills by the registry's ids (SID-7); {then}",
-        missing.len(),
-        keys.len(),
-        first.spelling()
-    ))
-}
-
-#[cfg(test)]
-#[path = "../../../../tests/unit/core/backtest/candle_ids.rs"]
-mod tests;

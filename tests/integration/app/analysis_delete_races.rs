@@ -9,6 +9,7 @@ use serde_json::json;
 use sqlx::{Connection, PgConnection};
 use ssp_app::clock::Clock;
 use ssp_app::jobs::queue::CLAIM_LOCK;
+use ssp_core::results::SSP_SCHEMA;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
@@ -33,7 +34,7 @@ enum Claim {
 }
 
 fn record(id: Uuid) -> String {
-    json!({"analysis_id": id, "ssp_schema": 1}).to_string()
+    json!({"analysis_id": id, "ssp_schema": SSP_SCHEMA}).to_string()
 }
 
 fn opened_by_a_reader(fifo: &Path) -> File {

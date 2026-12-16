@@ -41,7 +41,7 @@ def test_a_view_with_no_held_on_prices_reads_as_before(attributed):
 def test_held_on_prices_of_other_columns_are_refused(attributed):
     path = attributed / HELD_ON_FILE
     changed = pq.read_table(path).drop_columns(["price_basis"])
-    pq.write_table(changed.replace_schema_metadata({"ssp_schema": "1"}), path)
+    pq.write_table(changed.replace_schema_metadata({"ssp_schema": "2"}), path)
     with pytest.raises(InputRefused, match="columns"):
         read_held_on(attributed, read_view(attributed))
 

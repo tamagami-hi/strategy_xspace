@@ -3,19 +3,11 @@ use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::support::{day, day_identity, fixtures, named, zero_cell};
 use crate::clock::{Clock, DaySource};
-use crate::registry::bridge::stored_id;
-use crate::registry::log::read_log;
-use crate::registry::table::Registry;
 use serde_json::Value;
-use std::fs;
 use time::macros::date;
 
 const FIRST_09_01: u64 = 1_788_234_300;
 const LAST_09_01: u64 = FIRST_09_01 + 17;
-
-fn registry(file: &str) -> Registry {
-    read_log(&fs::read(fixtures().join("registry").join(file)).unwrap()).registry
-}
 
 fn opened(day: &Value) -> Arc<DayColumns> {
     let (root, underlying, date) = day_identity(day);
@@ -176,7 +168,6 @@ fn a_snapshot_s_atm_is_the_listed_strike_nearest_its_spot() {
 
 #[test]
 fn sensex_s_chain_is_served_under_its_own_keys_with_atm_82000() {
-    let ids = registry("registry.v1.sensex.log");
     let mut view = View::new(opened(day("sensex", "SENSEX", "2026-10-29")));
     let first = 1_793_245_500;
     for (k, now) in (first..first + 3).enumerate() {
@@ -196,11 +187,10 @@ fn sensex_s_chain_is_served_under_its_own_keys_with_atm_82000() {
                 "OPT:BFO:SENSEX:2026-10-29:8200000:PE".to_string()
             )
         );
-        let stored: Vec<Option<u32>> = (0..7)
-            .flat_map(|p| [Side::Call, Side::Put].map(|side| chain.key(side, p)))
-            .map(|key| stored_id(&ids, &key.unwrap()))
+        let keys: std::collections::BTreeSet<_> = (0..7)
+            .flat_map(|p| [Side::Call, Side::Put].map(|side| chain.key(side, p).unwrap()))
             .collect();
-        assert_eq!(stored, (247..=260).map(Some).collect::<Vec<_>>());
+        assert_eq!(keys.len(), 14);
     }
 }
 
@@ -226,7 +216,6 @@ fn a_snapshot_names_each_strike_by_its_days_key() {
     let position = chain.position_of(2_420_000).unwrap();
     let key = chain.key(Side::Call, position).unwrap();
     assert_eq!(key.to_string(), "OPT:NFO:NIFTY:2026-11-03:2420000:CE");
-    assert_eq!(stored_id(&registry("registry.v1.log"), &key), Some(72));
     let mut sensex = View::new(opened(day("sensex", "SENSEX", "2026-10-29")));
     sensex.advance(1_793_245_500);
     spelled_chain(&sensex.latest().unwrap(), "OPT:BFO:SENSEX");

@@ -20,7 +20,7 @@ pub mod table;
 pub mod trades;
 pub mod view;
 
-pub const SSP_SCHEMA: u32 = 1;
+pub const SSP_SCHEMA: u32 = 2;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ResultsError {
@@ -34,10 +34,10 @@ pub enum ResultsError {
     Json(#[from] serde_json::Error),
     #[error("the file carries no ssp_schema")]
     NoSchema,
-    #[error("the file is ssp_schema {found}; this release reads {SSP_SCHEMA}")]
-    UnknownSchema { found: String },
-    #[error("the file's columns are not ssp_schema {SSP_SCHEMA}'s: {0}")]
-    Columns(String),
+    #[error("the file is ssp_schema {found}; this release reads {expected}")]
+    UnknownSchema { found: String, expected: u32 },
+    #[error("the file's columns are not ssp_schema {expected}'s: {names}")]
+    Columns { names: String, expected: u32 },
     #[error("{column} holds {value}, which no row can")]
     Value { column: &'static str, value: String },
     #[error("a JSON file of results must be an object")]

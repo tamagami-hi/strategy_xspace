@@ -2,12 +2,10 @@ use crate::backtest::candle::CandleRun;
 use crate::backtest::ohlc_support::{
     FRIDAY, LOT, OhlcBench, SLIPPAGE, candles, entering_on, ohlc_fields, run_week, with_fyers_iv,
 };
-use crate::backtest::record::{INSTRUMENTS_FILE, Instruments};
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
 use crate::clock::unix_second;
 use crate::results::fills::{FILLS_FILE, Fill, FillReason, Side};
-use crate::results::json::read_json;
 use crate::results::table::read_table;
 use time::Time;
 use time::macros::time;
@@ -28,16 +26,11 @@ fn tried(condition: &str, run: &CandleRun<'_>) -> Result<Vec<Entered>, String> {
     let (folder, result) = OhlcBench::new().run(&document, fields, run);
     result.map_err(|error| format!("{error:?}"))?;
     let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
-    let carried: Instruments = read_json(&folder.path().join(INSTRUMENTS_FILE)).unwrap();
-    let key = |id: u32| {
-        let found = carried.instruments.iter().find(|one| one.id == id);
-        found.map_or_else(String::new, |one| one.key.clone())
-    };
     let entries = fills
         .iter()
         .filter(|fill| fill.reason == FillReason::Entry)
         .map(|fill| {
-            let spelled = key(fill.security_id);
+            let spelled = fill.key.to_string();
             (fill.ts, fill.side, fill.fill_price, fill.quantity, spelled)
         });
     Ok(entries.collect())

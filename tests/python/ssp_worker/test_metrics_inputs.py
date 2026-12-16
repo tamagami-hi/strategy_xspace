@@ -16,7 +16,7 @@ WRITTEN = RESULTS.parent / "metrics" / "base_view.json"
 
 
 def written(**changed):
-    figures = json.loads(WRITTEN.read_text()) | {"ssp_schema": 1}
+    figures = json.loads(WRITTEN.read_text()) | {"ssp_schema": 2}
     for name, value in changed.items():
         figures[name] = figures[name] | {"value": value}
     return figures
@@ -61,7 +61,7 @@ def test_a_figure_rust_left_unknown_stays_unknown(folder):
 @pytest.mark.parametrize(
     "change",
     [
-        lambda figures: figures | {"ssp_schema": 2},
+        lambda figures: figures | {"ssp_schema": 1},
         lambda figures: {k: v for k, v in figures.items() if k != "ssp_schema"},
         lambda figures: {k: v for k, v in figures.items() if k != "es_95"},
         lambda figures: figures | {"sharpe": 1.5},

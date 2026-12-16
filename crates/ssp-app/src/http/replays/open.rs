@@ -31,7 +31,6 @@ use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{INDICES, MatrixKind, Underlying, matrix_day_files};
 use ssp_core::exchange::{UnderlyingKind, exchange_of};
-use ssp_core::registry::table::Registry;
 use std::sync::Arc;
 use time::Date;
 use uuid::Uuid;
@@ -82,7 +81,7 @@ pub(super) async fn most_replays(state: &AppState) -> Result<usize, ApiError> {
     Ok(most as usize)
 }
 
-pub(super) type Watching = (Watched, ReplayDay, Option<Attached>, Arc<Registry>);
+pub(super) type Watching = (Watched, ReplayDay, Option<Attached>);
 
 async fn index_day(
     state: &AppState,
@@ -99,15 +98,14 @@ async fn index_day(
         }
         None => None,
     };
-    let registry = chain_registered(state, underlying, date)?.ok_or_else(ApiError::not_found)?;
-    let (cache, held) = (state.cache_dir.clone(), Arc::clone(&registry));
+    chain_registered(state, underlying, date)?.ok_or_else(ApiError::not_found)?;
+    let cache = state.cache_dir.clone();
     let opened = tokio::task::spawn_blocking(move || {
         let opening = Opening {
             sources: &sources,
             cache,
             underlying,
             date,
-            registry: &held,
         };
         day_with(&opening, attached)
     });
@@ -117,7 +115,6 @@ async fn index_day(
         Watched::Index(underlying),
         ReplayDay::Chain(Arc::new(day)),
         attached,
-        registry,
     ))
 }
 
@@ -141,16 +138,15 @@ async fn stock_day(
         return Err(ApiError::not_found());
     }
     let stocks = MatrixKind::Stocks.folder();
-    let registry = registry_holding(state, &body.underlying, date, stocks)?;
+    registry_holding(state, &body.underlying, date, stocks)?;
     let store = state.cache_dir.clone().map(|cache| (cache, LIMIT_BYTES));
-    let (cache, held) = (state.cache_dir.clone(), Arc::clone(&registry));
+    let cache = state.cache_dir.clone();
     let symbol = body.underlying.clone();
     let opened = tokio::task::spawn_blocking(move || {
         let opening = StockOpening {
             sources: &sources,
             store,
             cache,
-            registry: &held,
             symbol: &symbol,
             date,
         };
@@ -159,7 +155,7 @@ async fn stock_day(
     let (day, attached) = opened.await.map_err(ApiError::internal)??;
     let day = day.ok_or_else(ApiError::not_found)?;
     let watched = Watched::Stock(day.symbol().to_string());
-    Ok((watched, ReplayDay::Stock(Arc::new(day)), attached, registry))
+    Ok((watched, ReplayDay::Stock(Arc::new(day)), attached))
 }
 
 fn unconfigured() -> ApiError {
@@ -274,7 +270,7 @@ pub(super) async fn session_opened(
     most: usize,
     watching: Watching,
 ) -> Result<Value, ApiError> {
-    let (watched, day, attached, registry) = watching;
+    let (watched, day, attached) = watching;
     let manual = match attached {
         Some(_) => None,
         None => Some(manual_rows(state, &watched, &day).await?),
@@ -284,7 +280,6 @@ pub(super) async fn session_opened(
         most,
         watched,
         day,
-        registry,
         clock: state.clock.clone(),
         attached,
         manual,

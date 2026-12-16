@@ -30,12 +30,12 @@ fn walked(path: PathOrder) -> Arc<SourceDays> {
 
 fn option_at(view: &View<Arc<SourceDays>>, position: usize, side: ChainSide) -> Instrument {
     let snapshot = view.latest().unwrap();
-    Instrument::new(1, snapshot.key(side, position).unwrap(), false).unwrap()
+    Instrument::new(snapshot.key(side, position).unwrap(), false).unwrap()
 }
 
 fn unlisted_put(listed: &Instrument) -> Instrument {
     let key = option_key("NIFTY", listed.expiry().unwrap(), 1, ChainSide::Put).unwrap();
-    Instrument::new(0, key, false).unwrap()
+    Instrument::new(key, false).unwrap()
 }
 
 fn put_at(view: &View<Arc<SourceDays>>, position: usize) -> Instrument {

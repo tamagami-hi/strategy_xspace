@@ -222,7 +222,6 @@ impl Bench {
             fields,
             brokerage: None,
             archive: &self.archive,
-            registry: &self.registry,
             tables: self.tables(),
             catalogue: &catalogue,
             folder: folder.path(),

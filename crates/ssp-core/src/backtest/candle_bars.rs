@@ -96,7 +96,7 @@ pub(super) fn with_bar_events(
         date: *date,
         kind: KIND.to_string(),
         leg: None,
-        security_id: None,
+        key: None,
         detail: day.detail(minutes).to_string(),
     }));
     events.sort_by_key(|event| (event.date, event.kind != KIND));

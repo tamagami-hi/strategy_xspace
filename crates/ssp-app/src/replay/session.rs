@@ -12,7 +12,6 @@ use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::clock::replay::{Moved, Replay, ReplayError, Speed};
-use ssp_core::registry::table::Registry;
 use ssp_core::view::View;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Weak};
@@ -62,7 +61,6 @@ pub struct Thread {
     pub id: Uuid,
     pub day: ReplayDay,
     pub seconds: Vec<u64>,
-    pub registry: Arc<Registry>,
     pub clock: Arc<dyn Clock>,
     pub attached: Option<Attached>,
     pub manual: Option<ManualRows>,
@@ -78,7 +76,7 @@ pub(super) struct Session<'r, D: StepDay> {
     pub(super) replay: Replay<D>,
     priced: Priced,
     stepper: Option<Stepper<'r, D>>,
-    manual: Option<Manual<'r>>,
+    manual: Option<Manual>,
     watch: Option<View<D>>,
     quotes: Option<View<Arc<DayColumns>>>,
     alerts: Alerts,
@@ -300,7 +298,7 @@ pub(super) struct Outlets {
 
 pub(super) type Stepped<'r, D> = Result<Option<Stepper<'r, D>>, String>;
 
-pub(super) type Hand<'r, D> = (Manual<'r>, View<D>);
+pub(super) type Hand<'r, D> = (Manual, View<D>);
 
 impl<'r, D: StepDay> Session<'r, D> {
     pub(super) fn started(

@@ -17,12 +17,11 @@ use time::macros::date;
 pub const OPEN: u64 = 1_793_158_200;
 pub const CLOSE: u64 = OPEN + 1_000;
 
-pub fn instrument(security_id: u32, key: &str) -> Instrument {
-    Instrument::new(security_id, InstrumentKey::parse(key).unwrap(), false).unwrap()
+pub fn instrument(key: &str) -> Instrument {
+    Instrument::new(InstrumentKey::parse(key).unwrap(), false).unwrap()
 }
 
 pub fn option(
-    security_id: u32,
     underlying: &str,
     option_type: OptionType,
     strike_paise: i64,
@@ -33,20 +32,20 @@ pub fn option(
         OptionType::Pe => ChainSide::Put,
     };
     let key = option_key(underlying, expiry, strike_paise, side).unwrap();
-    Instrument::new(security_id, key, false).unwrap()
+    Instrument::new(key, false).unwrap()
 }
 
 pub fn ce() -> Instrument {
-    instrument(72, "OPT:NFO:NIFTY:2026-11-03:2500000:CE")
+    instrument("OPT:NFO:NIFTY:2026-11-03:2500000:CE")
 }
 
 pub fn pe() -> Instrument {
-    instrument(73, "OPT:NFO:NIFTY:2026-11-03:2500000:PE")
+    instrument("OPT:NFO:NIFTY:2026-11-03:2500000:PE")
 }
 
 #[derive(Debug, Default)]
 pub struct Script {
-    quotes: BTreeMap<(u32, u64), Quote>,
+    quotes: BTreeMap<(InstrumentKey, u64), Quote>,
     spots: BTreeMap<u64, i64>,
     now: Cell<u64>,
 }
@@ -55,7 +54,7 @@ impl Script {
     pub fn quote(&mut self, instrument: Instrument, second: u64, ltp: i64, bid: i64, ask: i64) {
         let known = |price: i64| (price != 0).then_some(price);
         self.quotes.insert(
-            (instrument.security_id, second),
+            (instrument.key, second),
             Quote {
                 second,
                 ltp: known(ltp),
@@ -70,7 +69,7 @@ impl Script {
     }
 
     pub fn trading(&mut self, instrument: Instrument, second: u64, oi: u64, volume: u64) {
-        if let Some(quote) = self.quotes.get_mut(&(instrument.security_id, second)) {
+        if let Some(quote) = self.quotes.get_mut(&(instrument.key, second)) {
             quote.oi = Some(oi);
             quote.volume = Some(volume);
         }
@@ -88,13 +87,13 @@ impl Script {
 impl Quotes for Script {
     fn at(&self, instrument: &Instrument, second: u64) -> Option<Quote> {
         (second <= self.now.get())
-            .then(|| self.quotes.get(&(instrument.security_id, second)).copied())
+            .then(|| self.quotes.get(&(instrument.key, second)).copied())
             .flatten()
     }
 
     fn latest(&self, instrument: &Instrument) -> Option<Quote> {
         self.quotes
-            .range((instrument.security_id, 0)..=(instrument.security_id, self.now.get()))
+            .range((instrument.key, 0)..=(instrument.key, self.now.get()))
             .next_back()
             .map(|(_, quote)| *quote)
     }

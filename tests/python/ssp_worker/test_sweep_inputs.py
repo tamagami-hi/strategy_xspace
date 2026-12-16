@@ -101,7 +101,7 @@ def test_a_null_parameter_text_is_no_parameters(tmp_path):
     table = pq.read_table(path)
     column = table.schema.get_field_index("parameters")
     swapped = table.set_column(column, "parameters", pa.array(["null"], pa.string()))
-    pq.write_table(swapped.replace_schema_metadata({"ssp_schema": "1"}), path)
+    pq.write_table(swapped.replace_schema_metadata({"ssp_schema": "2"}), path)
     assert read_sweep(folder, sweep).trials[0].parameters == {}
 
 
@@ -155,7 +155,7 @@ def test_a_summary_of_other_columns_is_refused(tmp_path):
     sweep = write_sweep(folder, trials(), tmp_path / "runs")
     path = folder / "view" / "summary.parquet"
     table = pq.read_table(path).drop_columns(["metrics"])
-    pq.write_table(table.replace_schema_metadata({"ssp_schema": "1"}), path)
+    pq.write_table(table.replace_schema_metadata({"ssp_schema": "2"}), path)
     with pytest.raises(InputRefused, match="columns are not"):
         read_sweep(folder, sweep)
 
@@ -167,7 +167,7 @@ def test_metrics_that_are_not_json_are_refused_naming_the_trial(tmp_path):
     table = pq.read_table(path)
     column = table.schema.get_field_index("metrics")
     broken = table.set_column(column, "metrics", pa.array(["{"], pa.string()))
-    pq.write_table(broken.replace_schema_metadata({"ssp_schema": "1"}), path)
+    pq.write_table(broken.replace_schema_metadata({"ssp_schema": "2"}), path)
     with pytest.raises(InputRefused, match="run-0's metrics"):
         read_sweep(folder, sweep)
 

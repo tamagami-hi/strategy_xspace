@@ -1,5 +1,4 @@
 pub mod attributes;
-pub mod bridge;
 pub mod bytes;
 pub mod candle_instruments;
 pub mod candle_keys;

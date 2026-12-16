@@ -98,7 +98,7 @@ fn view_json_round_trips_with_its_settings() {
     };
     write_json(&path, &record).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
-    assert!(text.contains(r#""ssp_schema": 1"#), "{text}");
+    assert!(text.contains(r#""ssp_schema": 2"#), "{text}");
     assert!(text.contains(r#""effective_from": "2026-06-06""#), "{text}");
     assert!(
         text.contains(

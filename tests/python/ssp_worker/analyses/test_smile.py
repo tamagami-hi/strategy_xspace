@@ -199,14 +199,14 @@ def test_it_is_asked_for_and_no_part_of_full():
 
 
 def marked(table):
-    return table.replace_schema_metadata({"ssp_schema": "1"})
+    return table.replace_schema_metadata({"ssp_schema": "2"})
 
 
 def smile_folder(tmp_path, rows=ROWS, record=RECORD):
     folder = tmp_path / "base-smile"
     copy_view(folder)
     pq.write_table(marked(table_of(rows)), folder / ROWS_FILE)
-    (folder / RECORD_FILE).write_text(json.dumps(record | {"ssp_schema": 1}))
+    (folder / RECORD_FILE).write_text(json.dumps(record | {"ssp_schema": 2}))
     return folder
 
 

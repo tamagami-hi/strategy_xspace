@@ -2,14 +2,10 @@ use crate::analyses::{ask, base_folder, base_of, ended};
 use crate::limits::support::{Ready, ready};
 use crate::sweeps::{SWEEPS, grid_body, post};
 use reqwest::Method;
-use serde_json::{Map, Value, json};
-use ssp_app::jobs::builder::run_folder;
-use ssp_core::metrics::report::METRICS_FILE;
-use ssp_core::metrics::stored::{counted_view, stored_view};
+use serde_json::{Value, json};
 use ssp_core::results::positions::{POSITIONS_FILE, Position};
 use ssp_core::results::table::read_table;
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 async fn read(ready: &Ready, path: &str) -> crate::app::Reply {
@@ -28,11 +24,6 @@ async fn base_trades(ready: &Ready) -> crate::app::Reply {
 async fn base_metrics(ready: &Ready) -> Value {
     let path = format!("/api/v1/runs/{}/metrics?adjustment=base", ready.run);
     read(ready, &path).await.body["metrics"].clone()
-}
-
-fn metrics_path(ready: &Ready) -> PathBuf {
-    let work = &ready.work;
-    run_folder(work.app.data_path(), work.owner_id, ready.run).join(METRICS_FILE)
 }
 
 #[tokio::test]
@@ -58,74 +49,6 @@ async fn a_run_s_trade_list_names_each_leg_s_position_and_its_figures_count_posi
     assert_eq!(metrics["trades"]["value"], positions.len());
     assert_eq!(metrics["legs"]["value"], items.len());
     assert_eq!(metrics["win_rate"], shown["win_rate"]);
-    ready.work.app.stop().await;
-}
-
-fn kept_before_positions() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples/before-positions")
-}
-
-fn files_under(root: &Path, folder: &Path, found: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(folder).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            files_under(root, &path, found);
-        } else {
-            found.push(path.strip_prefix(root).unwrap().to_path_buf());
-        }
-    }
-}
-
-fn run_kept_before_positions(ready: &Ready) -> PathBuf {
-    let work = &ready.work;
-    let folder = run_folder(work.app.data_path(), work.owner_id, ready.run);
-    std::fs::remove_dir_all(&folder).unwrap();
-    let source = kept_before_positions();
-    let mut names = Vec::new();
-    files_under(&source, &source, &mut names);
-    for name in names {
-        let target = folder.join(&name);
-        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
-        std::fs::copy(source.join(&name), target).unwrap();
-    }
-    folder
-}
-
-#[tokio::test]
-async fn a_run_the_release_before_positions_kept_is_read_by_position_without_a_rerun() {
-    let ready = ready().await;
-    let folder = run_kept_before_positions(&ready);
-    let view = folder.join("analysis/base/view");
-    assert!(!view.join(POSITIONS_FILE).exists());
-    let kept: Map<String, Value> =
-        serde_json::from_slice(&std::fs::read(metrics_path(&ready)).unwrap()).unwrap();
-    assert!(kept.get("trades_counted").is_none());
-    let counted = counted_view(&stored_view(&folder, &view).unwrap());
-    let wanted = serde_json::to_value(&counted).unwrap();
-    let read = base_metrics(&ready).await;
-    assert_eq!(read["trades_counted"], "positions");
-    assert_eq!(
-        (&read["trades"]["value"], &read["legs"]["value"]),
-        (&json!(2), &json!(5))
-    );
-    for key in [
-        "win_rate",
-        "profit_factor",
-        "expectancy_trade",
-        "edge_ratio",
-        "net_pnl_per_lot",
-    ] {
-        assert_eq!(read[key], wanted[key], "{key}");
-    }
-    assert_eq!(read["net_pnl"], kept["net_pnl"]);
-    let trades = base_trades(&ready).await;
-    let positions: BTreeSet<u64> = trades.body["items"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|item| item["position"].as_u64().unwrap())
-        .collect();
-    assert_eq!(positions, BTreeSet::from([1, 2]));
     ready.work.app.stop().await;
 }
 

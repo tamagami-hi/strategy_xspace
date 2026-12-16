@@ -2,10 +2,9 @@ use super::books::spike_pair;
 use super::condition_sides::PUT_DAY;
 use crate::backtest::support::{Bench, edited, example, fields};
 use crate::metrics::joint::{Joined, RunFiles, joint};
-use crate::metrics::report::METRICS_FILE;
-use crate::metrics::support::without_position_keys;
 use crate::metrics::value::Metric;
 use crate::results::fills::{FILLS_FILE, Fill};
+use crate::results::json::read_json;
 use crate::results::path::{PATH_FILE, Stretch};
 use crate::results::positions::{POSITIONS_FILE, Position};
 use crate::results::table::{Table, read_table};
@@ -15,8 +14,6 @@ use std::path::Path;
 use time::Date;
 use time::macros::date;
 
-const SINGLE_LEG_METRICS: &str =
-    include_str!("../../../fixtures/examples/metrics/single-leg-run-metrics.json");
 const FROM: Date = date!(2026 - 10 - 19);
 const TO: Date = date!(2026 - 10 - 28);
 
@@ -36,9 +33,9 @@ fn single_leg() -> crate::spec::document::Document {
 }
 
 #[test]
-fn a_single_leg_run_writes_the_previous_release_s_metrics_but_for_the_two_new_keys() {
+fn a_single_leg_run_counts_each_leg_as_its_own_position() {
     let bench = Bench::examples();
-    let (folder, summary) = bench.run(&single_leg(), fields(FROM, TO));
+    let (_folder, summary) = bench.run(&single_leg(), fields(FROM, TO));
     let metrics = summary.unwrap().metrics;
     assert!(
         metrics
@@ -46,8 +43,20 @@ fn a_single_leg_run_writes_the_previous_release_s_metrics_but_for_the_two_new_ke
             .value
             .is_some_and(|legs| legs == metrics.trades.value.unwrap())
     );
-    let written = std::fs::read_to_string(folder.path().join(METRICS_FILE)).unwrap();
-    assert_eq!(without_position_keys(&written), SINGLE_LEG_METRICS);
+}
+
+#[test]
+fn the_kept_single_leg_metrics_at_ssp_schema_1_is_refused_naming_its_version() {
+    let kept =
+        crate::archive::support::fixtures().join("examples/metrics/single-leg-run-metrics.json");
+    let refused = read_json::<serde_json::Value>(&kept).unwrap_err();
+    assert!(
+        matches!(
+            &refused,
+            crate::results::ResultsError::UnknownSchema { found, expected: 2 } if found == "1"
+        ),
+        "{refused}"
+    );
 }
 
 #[test]

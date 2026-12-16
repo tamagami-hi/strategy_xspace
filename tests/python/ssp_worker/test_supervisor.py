@@ -58,7 +58,7 @@ def test_a_queued_analysis_is_run_checked_and_done_with_its_summary(database, tm
     assert (analysis["status"], analysis["summary"]) == ("done", COMPLETE)
     job = json.loads((queued.folder / "job.json").read_text())
     assert job == {
-        "ssp_schema": 1,
+        "ssp_schema": 2,
         "analysis_id": str(queued.analysis),
         "job_id": str(queued.job),
         "kind": "full",
@@ -143,7 +143,7 @@ mkdir -p figures tables
 printf '%s' '{report}' > report.json
 {more}
 """
-REPORT = {"ssp_schema": 1, "status": "complete", "items": {}, "failed": []}
+REPORT = {"ssp_schema": 2, "status": "complete", "items": {}, "failed": []}
 
 
 @pytest.mark.parametrize(
@@ -162,7 +162,7 @@ REPORT = {"ssp_schema": 1, "status": "complete", "items": {}, "failed": []}
         ),
         (
             json.dumps(REPORT | {"figures": ["bad"], "tables": []}),
-            """printf '%s' '{"ssp_schema": 1, "data": [{"type": "bar", "xx": 1}]}' """
+            """printf '%s' '{"ssp_schema": 2, "data": [{"type": "bar", "xx": 1}]}' """
             "> figures/bad.json",
             "figure bad fails Plotly's validation",
         ),

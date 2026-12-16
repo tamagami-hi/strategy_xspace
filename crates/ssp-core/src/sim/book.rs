@@ -364,7 +364,7 @@ impl<'a> Sim<'a> {
             date: self.context.date,
             kind: kind.to_string(),
             leg: order.map(|order| order.leg),
-            security_id: order.map(|order| order.instrument.security_id),
+            key: order.map(|order| order.instrument.key),
             detail: detail.to_string(),
         });
     }

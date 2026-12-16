@@ -157,7 +157,6 @@ impl OhlcBench {
             fields,
             brokerage: None,
             archive: &self.archive,
-            registry: &self.registry,
             tables: AdminRows {
                 sessions: &self.sessions,
                 lot_sizes: &self.lot_sizes,

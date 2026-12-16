@@ -5,7 +5,7 @@ use crate::candles::path::{POINTS, PathOrder, Point, held_by};
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
-use crate::registry::table::Registry;
+use crate::instrument::{InstrumentKey, OptionSide};
 use crate::results::candles::{CandleFills, CandlePoint, FillBetween, FillCandle, FillFrame};
 use crate::results::daily::{DailyRow, DataSource};
 use crate::results::events::Event;
@@ -22,7 +22,7 @@ const FRAMES: [FillFrame; POINTS] = [
     FillFrame::Close,
 ];
 
-pub(super) type Decided = (u16, u32, i64);
+pub(super) type Decided = (u16, InstrumentKey, i64);
 pub(super) type Marks<'a> = (
     &'a BTreeMap<Decided, (i64, f64)>,
     &'a BTreeSet<u32>,
@@ -31,7 +31,6 @@ pub(super) type Marks<'a> = (
 
 pub(super) fn fill_candles(
     source: &PathSource,
-    registry: &Registry,
     (fills, days): (&[Fill], &[DailyRow]),
     events: &[Event],
 ) -> CandleFills {
@@ -51,7 +50,7 @@ pub(super) fn fill_candles(
         found.extend(
             day_fills
                 .into_iter()
-                .filter_map(|fill| candle_of(source, registry, &day, fill, marks)),
+                .filter_map(|fill| candle_of(source, &day, fill, marks)),
         );
     }
     CandleFills { fills: found }
@@ -92,7 +91,7 @@ pub(super) fn togethers(events: &[Event]) -> BTreeMap<Decided, Point> {
         .filter_map(|event| {
             let detail: serde_json::Value = serde_json::from_str(&event.detail).ok()?;
             let spot = Point::named(detail.get("spot")?.as_str()?)?;
-            Some(((event.leg?, event.security_id?, event.ts), spot))
+            Some(((event.leg?, event.key?, event.ts), spot))
         })
         .collect()
 }
@@ -103,7 +102,7 @@ pub(super) fn used_point(
     fill: &Fill,
     together: &BTreeMap<Decided, Point>,
 ) -> Option<Point> {
-    match together.get(&(fill.leg, fill.security_id, fill.ts)) {
+    match together.get(&(fill.leg, fill.key, fill.ts)) {
         Some(spot) => Some(spot.for_side(side)),
         None => order.read_point(point, held_by(fill.side), side),
     }
@@ -118,7 +117,7 @@ pub(super) fn crossings(events: &[Event]) -> BTreeMap<Decided, (i64, f64)> {
             let between = detail.get("between")?;
             let from = between.get("from_ms")?.as_i64()?;
             let fraction = between.get("fraction")?.as_f64()?;
-            let order = (event.leg?, event.security_id?, event.ts);
+            let order = (event.leg?, event.key?, event.ts);
             Some((order, (from, fraction)))
         })
         .collect()
@@ -129,7 +128,7 @@ fn between_of(
     fill: &Fill,
     crossed: &BTreeMap<Decided, (i64, f64)>,
 ) -> Option<FillBetween> {
-    let (from, fraction) = crossed.get(&(fill.leg, fill.security_id, fill.decision_ts))?;
+    let (from, fraction) = crossed.get(&(fill.leg, fill.key, fill.decision_ts))?;
     let (_, point) = frame_of(grid, *from)?;
     Some(FillBetween {
         from: FRAMES[point],
@@ -139,15 +138,18 @@ fn between_of(
 
 pub(super) fn candle_of(
     source: &PathSource,
-    registry: &Registry,
     day: &ChainDay,
     fill: &Fill,
     marks: Marks<'_>,
 ) -> Option<FillCandle> {
     let grid = source.grid_of(day);
     let (minute_start, point) = frame_of(grid, fill.ts)?;
-    let key = registry.key(fill.security_id)?;
-    let (strike_paise, side) = (key.strike_paise(), key.side()?);
+    let side = match fill.key.side() {
+        OptionSide::Ce => Side::Call,
+        OptionSide::Pe => Side::Put,
+        OptionSide::None => return None,
+    };
+    let strike_paise = i64::from(fill.key.strike_paise());
     let frames = &day.reading.frames;
     let at = frames
         .binary_search_by_key(&u64::try_from(minute_start).ok()?, |frame| {

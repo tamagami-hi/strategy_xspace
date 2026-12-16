@@ -11,7 +11,7 @@ struct Booked {
     paise: i64,
 }
 
-impl Manual<'_> {
+impl Manual {
     fn checked<D: Holds>(
         &self,
         view: &View<D>,
@@ -60,10 +60,11 @@ impl Manual<'_> {
             };
             self.checked(view, second, &leg.instrument, booked)?;
         }
+        let key = self.key_of(&leg.instrument).map_err(Refusal::Key)?;
         Ok(Leg {
             id: 0,
             instrument: leg.instrument,
-            security_id: self.security_of(&leg.instrument),
+            key,
             side: leg.side,
             lots: leg.lots,
             lot,

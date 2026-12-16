@@ -1,8 +1,9 @@
 use super::ResultsError;
 use super::table::{
-    Columns, Table, at, bools, dates, days_date, field, nano_type, nanos, optional, reason_type,
-    values,
+    Columns, Table, at, bools, dates, days_date, field, key_at, keys, nano_type, nanos, optional,
+    reason_type, values,
 };
+use crate::instrument::InstrumentKey;
 use arrow::array::{ArrayRef, DictionaryArray};
 use arrow::datatypes::{DataType, Field, Int8Type, Int32Type, Int64Type, UInt16Type, UInt32Type};
 use std::sync::Arc;
@@ -136,7 +137,7 @@ pub struct Fill {
     pub ts: i64,
     pub date: Date,
     pub decision_ts: i64,
-    pub security_id: u32,
+    pub key: InstrumentKey,
     pub leg: u16,
     pub side: Side,
     pub opens: bool,
@@ -182,7 +183,7 @@ impl Table for Fill {
             field("ts", DataType::Int64, false),
             field("date", DataType::Date32, false),
             field("decision_ts", DataType::Int64, false),
-            field("security_id", DataType::UInt32, false),
+            field("key", DataType::Utf8, false),
             field("leg", DataType::UInt16, false),
             field("side", DataType::Int8, false),
             field("opens", DataType::Boolean, false),
@@ -216,7 +217,7 @@ impl Table for Fill {
             values::<Int64Type, _>(rows.iter().map(|r| r.ts)),
             dates(rows.iter().map(|r| r.date)),
             values::<Int64Type, _>(rows.iter().map(|r| r.decision_ts)),
-            values::<UInt32Type, _>(rows.iter().map(|r| r.security_id)),
+            keys(rows.iter().map(|r| &r.key)),
             values::<UInt16Type, _>(rows.iter().map(|r| r.leg)),
             values::<Int8Type, _>(rows.iter().map(|r| r.side.sign())),
             bools(rows.iter().map(|r| r.opens)),
@@ -253,8 +254,12 @@ impl Table for Fill {
     fn rows(columns: &mut Columns<'_>) -> Result<Vec<Self>, ResultsError> {
         let (fill_id, ts, date, decision_ts) =
             (columns.u32(), columns.i64(), columns.dates(), columns.i64());
-        let (security_id, leg, side, opens) =
-            (columns.u32(), columns.u16(), columns.i8(), columns.bools());
+        let (key, leg, side, opens) = (
+            columns.strings(),
+            columns.u16(),
+            columns.i8(),
+            columns.bools(),
+        );
         let (quantity, lots, lot_size, verified) =
             (columns.i64(), columns.i32(), columns.i32(), columns.bools());
         let (fill_price, ltp, bid, ask, slippage) = (
@@ -282,7 +287,7 @@ impl Table for Fill {
                     ts: ts.value(row),
                     date: days_date("date", date.value(row))?,
                     decision_ts: decision_ts.value(row),
-                    security_id: security_id.value(row),
+                    key: key_at(key, row)?,
                     leg: leg.value(row),
                     side: Side::from_sign(side.value(row)).ok_or(ResultsError::Value {
                         column: "side",

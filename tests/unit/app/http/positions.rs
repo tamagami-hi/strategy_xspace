@@ -1,4 +1,5 @@
 use super::*;
+use ssp_core::instrument::InstrumentKey;
 use ssp_core::results::fills::{FillReason, Side};
 use ssp_core::results::settings::DayOfWeek;
 use ssp_core::results::trades::Trade;
@@ -11,7 +12,7 @@ fn leg(trade_id: u32, net: Option<i128>) -> ViewTrade {
         trade: Trade {
             trade_id,
             leg: 0,
-            security_id: 72,
+            key: InstrumentKey::parse("OPT:NFO:NIFTY:2026-11-03:2420000:CE").unwrap(),
             underlying: "NIFTY".to_string(),
             option_type: None,
             strike: None,

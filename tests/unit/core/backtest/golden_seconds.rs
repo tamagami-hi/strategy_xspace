@@ -8,7 +8,7 @@ fn example_a_equals_its_golden() {
     let range = fields(date!(2026 - 10 - 26), date!(2026 - 10 - 28));
     let (folder, result) = bench.run(&example(), range);
     result.unwrap();
-    check("example_a", &of_folder(folder.path(), &bench.registry));
+    check("example_a", &of_folder(folder.path()));
 }
 
 #[test]
@@ -17,5 +17,5 @@ fn sensex_open_equals_its_golden() {
     let day = date!(2026 - 10 - 29);
     let (folder, result) = bench.run(&opening_second("SENSEX"), fields(day, day));
     result.unwrap();
-    check("sensex_open", &of_folder(folder.path(), &bench.registry));
+    check("sensex_open", &of_folder(folder.path()));
 }

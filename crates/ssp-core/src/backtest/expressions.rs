@@ -241,7 +241,7 @@ fn shortfall(report: &WarmUp, date: Date) -> Event {
         date,
         kind: "warm_up_short".to_string(),
         leg: None,
-        security_id: None,
+        key: None,
         detail: json!({
             "days_read": report.read_days().len(),
             "short": short.collect::<Vec<_>>(),

@@ -60,7 +60,7 @@ async fn heard_events(app: &TestApp, auth: &Auth, body: Value) -> Vec<Value> {
 
 fn said(event: &Event, ts: i64) -> Value {
     json!({
-        "ts": ts, "kind": KIND, "leg": null, "security_id": null, "detail": event.detail,
+        "ts": ts, "kind": KIND, "leg": null, "key": null, "detail": event.detail,
     })
 }
 

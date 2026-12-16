@@ -2,6 +2,7 @@ use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::costs::charges::Tables;
 use ssp_core::exchange::Exchange;
+use ssp_core::instrument::InstrumentKey;
 use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::report::METRICS_FILE;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow, DataSource, DayStatus};
@@ -27,6 +28,11 @@ pub const DAY_1: Date = date!(2026 - 09 - 01);
 pub const DAY_2: Date = date!(2026 - 10 - 29);
 const ENTRY_1: OffsetDateTime = datetime!(2026-09-01 09:20 +05:30);
 const ENTRY_2: OffsetDateTime = datetime!(2026-10-29 09:20 +05:30);
+const KEY: &str = "OPT:NFO:NIFTY:2026-11-03:2455000:CE";
+
+fn key() -> InstrumentKey {
+    InstrumentKey::parse(KEY).unwrap()
+}
 
 pub struct Finished {
     pub fills: Vec<Fill>,
@@ -48,7 +54,7 @@ fn fill(fill_id: u32, at: OffsetDateTime, side: Side, price: i64, reason: FillRe
         ts: ms,
         date: at.date(),
         decision_ts: ms - 1000,
-        security_id: 409,
+        key: key(),
         leg: 0,
         side,
         opens: reason == FillReason::Entry,
@@ -79,7 +85,7 @@ fn trade(trade_id: u32, dte: i16, entry: &Fill, exit: &Fill) -> Trade {
     Trade {
         trade_id,
         leg: 0,
-        security_id: 409,
+        key: key(),
         underlying: "NIFTY".to_string(),
         option_type: Some(OptionType::Ce),
         strike: Some(2_455_000),
@@ -163,7 +169,7 @@ fn event(at: i64, date: Date, kind: &str, detail: &str) -> Event {
         date,
         kind: kind.to_string(),
         leg: Some(0),
-        security_id: Some(409),
+        key: Some(key()),
         detail: detail.to_string(),
     }
 }
@@ -177,7 +183,6 @@ fn adjusted(
 ) -> Adjusted {
     let run = Run {
         exchange: Exchange::Nse,
-        charged_elsewhere: Default::default(),
         kind: InstrumentKind::IndexOption,
         tables: Tables {
             charges,

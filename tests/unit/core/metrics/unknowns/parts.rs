@@ -1,6 +1,6 @@
 use super::*;
 use crate::metrics::unknowns::support::{
-    EARLY, PLAN_STARTS, day_of, filled, late_plan_run, unexited,
+    EARLY, HELD, PLAN_STARTS, day_of, filled, late_plan_run, unexited,
 };
 use crate::metrics::unknowns::{EXIT_PRICE, GROSS_PNL, MEASURED_SLIPPAGE};
 use crate::results::support::charges;
@@ -21,7 +21,7 @@ fn a_trade_and_a_day_before_the_plan_name_brokerage_and_gst_and_one_after_names_
 fn a_trade_with_no_exit_names_its_exit_price_and_a_day_its_gross() {
     let fills = [filled(1, EARLY[0], true, charges())];
     let parts = RowParts::new(&fills);
-    let open = unexited(1, EARLY[0], 91);
+    let open = unexited(1, EARLY[0], HELD);
     assert_eq!(parts.trade(&open.trade), vec![EXIT_PRICE]);
     assert_eq!(
         parts.day(&day_of(EARLY[0], None, Some(0)).day),

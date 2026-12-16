@@ -3,7 +3,7 @@ use super::candles::{day_of, id_of, open_candles};
 use super::control;
 use crate::app::{Auth, Reply, TestApp};
 use crate::market_candle_days::{candle_app, candle_root};
-use serde_json::{Value, json};
+use serde_json::json;
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::view::atm::atm_of;
@@ -46,7 +46,10 @@ async fn on_a_candle_day_an_order_fills_at_the_minute_s_close() {
     );
     assert_eq!(bought.body["price_warning"], json!(warned));
     assert_eq!(bought.body["quantity"], NIFTY_LOT);
-    assert_eq!(bought.body["security_id"], Value::Null);
+    assert_eq!(
+        bought.body["key"],
+        json!(format!("OPT:NFO:NIFTY:{expiry}:{strike}:CE"))
+    );
     let step = json!({"action": "step", "seconds": MINUTE});
     let moved = control(app, &held.ann, &id, step).await;
     assert_eq!(moved.status, 200, "{}", moved.text);

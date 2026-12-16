@@ -7,7 +7,7 @@ use super::candle_stock::{Walker, simulate_stock};
 use super::days::{Simulated, Wave};
 use super::hybrid::{Prefer, hybrid_label};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
-use super::record::{CandlesRecord, INSTRUMENTS_FILE, RunRecord, instruments};
+use super::record::{CandlesRecord, RunRecord};
 use super::run::{applied, backtestable, checked, labelled_view, record};
 use super::session::traded_underlying;
 use super::vix::{VixSource, reads_india_vix_file};
@@ -150,18 +150,14 @@ pub(super) fn finished(
         ..shared
     };
     write_run(input.folder, &simulated, &record, &base)?;
-    let carried = instruments(&simulated, input.registry);
-    write_json(&input.folder.join(INSTRUMENTS_FILE), &carried)?;
     let filled = match &source {
         Walker::Index(source) => fill_candles(
             source,
-            input.registry,
             (&simulated.fills, &simulated.days),
             &simulated.events,
         ),
         Walker::Stock(source) => stock_fill_candles(
             source,
-            input.registry,
             (&simulated.fills, &simulated.days),
             &simulated.events,
         ),
@@ -289,7 +285,7 @@ fn simulate_on_candles(
             sessions: input.tables.sessions,
         },
     });
-    let surveyed = survey(source, (&mut days, input.registry), profile, stop)?;
+    let surveyed = survey(source, &mut days, profile, stop)?;
     let ticks = sale_ticks(candles, document, &days.run_dates(), input.tables.ticks)?;
     let wave = Wave {
         documents: std::slice::from_ref(document),

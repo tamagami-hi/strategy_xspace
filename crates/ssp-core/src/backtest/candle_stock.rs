@@ -1,25 +1,19 @@
-use super::candle::{CandleRun, Survey, missing_ids, sale_ticks};
+use super::candle::{CandleRun, Survey, sale_ticks};
 use super::candle_bars::DayBars;
 use super::candle_run::{candle_timeframe, reads_volume};
 use super::days::{Simulated, Wave};
-use super::input::{Extras, LeftOut, Progress, RunError, RunInput};
+use super::input::{Extras, Progress, RunError, RunInput};
 use super::session::RunDays;
 use super::vix::{VixSource, reads_india_vix_file};
 use super::walk::{Feed, walk_wave};
-use crate::archive::chain::columns::Side;
 use crate::archive::layout::Underlying;
-use crate::archive::matrix::header::MAX_FUTURES;
 use crate::candles::calendar::stock_days;
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
-use crate::candles::read::ChainDay;
-use crate::candles::stock_matrix::StockMinutes;
 use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, ClockError, Opens};
-use crate::registry::key::Key;
-use crate::registry::table::Registry;
 use crate::spec::document::{Document, Instrument};
 use crate::spec::series::BarTimeframe;
 use crate::tables::SessionRow;
@@ -71,7 +65,7 @@ pub(super) fn simulate_stock(
     let source = stock_walker(input, (document, symbol), candles)?;
     let range = (input.fields.date_from, input.fields.date_to);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
-    let survey = stock_survey(&source, (&mut days, input.registry), stop)?;
+    let survey = stock_survey(&source, &mut days, stop)?;
     let ticks = sale_ticks(candles, document, &days.run_dates(), input.tables.ticks)?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
@@ -191,7 +185,7 @@ pub(super) fn stock_run_days(
 
 pub(super) fn stock_survey(
     source: &StockSource,
-    (days, registry): (&mut RunDays, &Registry),
+    days: &mut RunDays,
     stop: &AtomicBool,
 ) -> Result<Survey, RunError> {
     let mut survey = Survey::default();
@@ -208,12 +202,6 @@ pub(super) fn stock_survey(
         if let Some(day) = &chain {
             survey.expiries.insert(date, day.header.expiry_date);
         }
-        let options = chain.as_ref().map(option_keys(source.symbol()));
-        if let Some(detail) = unregistered(registry, source.symbol(), &bars, options) {
-            days.left_out
-                .insert(date, LeftOut::unregistered(date, detail));
-            continue;
-        }
         let day_bars = match (source.chain(), &chain) {
             (Some(path), Some(day)) => DayBars::of(path, day),
             _ => {
@@ -226,55 +214,6 @@ pub(super) fn stock_survey(
         }
     }
     Ok(survey)
-}
-
-fn option_keys(symbol: &str) -> impl Fn(&ChainDay) -> Vec<Key> + '_ {
-    move |day| {
-        let expiry = day.header.expiry_date;
-        let strikes = day.reading.frames.first();
-        let strikes = strikes
-            .map(|frame| frame.strikes.as_slice())
-            .unwrap_or_default();
-        strikes
-            .iter()
-            .flat_map(|strike_paise| {
-                [Side::Call, Side::Put].map(|side| Key::StockOption {
-                    symbol: symbol.to_string(),
-                    expiry,
-                    strike_paise: *strike_paise,
-                    side,
-                })
-            })
-            .collect()
-    }
-}
-
-fn unregistered(
-    registry: &Registry,
-    symbol: &str,
-    minutes: &StockMinutes,
-    options: Option<Vec<Key>>,
-) -> Option<String> {
-    let symbol = symbol.to_string();
-    let equity = minutes.equity.as_ref().map(|_| Key::Stock {
-        symbol: symbol.clone(),
-    });
-    let futures = minutes.futures.iter().take(MAX_FUTURES).map(|(expiry, _)| {
-        match minutes.futures_exchange {
-            Some(exchange) => Key::StockFuture {
-                symbol: symbol.clone(),
-                expiry: *expiry,
-                exchange,
-            },
-            None => Key::stock_future(symbol.clone(), *expiry),
-        }
-    });
-    let keys: Vec<Key> = equity
-        .into_iter()
-        .chain(futures)
-        .chain(options.into_iter().flatten())
-        .collect();
-    missing_ids(registry, &keys)
 }
 
 #[cfg(test)]

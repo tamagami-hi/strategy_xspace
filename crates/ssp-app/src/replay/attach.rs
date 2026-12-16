@@ -31,7 +31,6 @@ use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use ssp_core::calendar::days::{IndexDay, UNTRUSTED_AXIS};
 use ssp_core::calendar::market::{Unannualised, sessions_before};
 use ssp_core::clock::ClockError;
-use ssp_core::registry::table::Registry;
 use ssp_core::results::settings::SpecialSessions;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::breakout::{prior_dates, prior_range};
@@ -260,7 +259,6 @@ pub(crate) struct Opening<'a> {
     pub(crate) cache: Option<PathBuf>,
     pub(crate) underlying: Underlying,
     pub(crate) date: Date,
-    pub(crate) registry: &'a Registry,
 }
 
 fn absent_or_failed<T>(opened: Result<Option<T>, ClockError>) -> Result<Option<T>, ApiError> {
@@ -301,7 +299,7 @@ pub(crate) fn prior_of(opening: &Opening<'_>, attached: &Attached) -> Result<Pas
             None => WindowDay::Read(None),
             Some(day) => {
                 let day = Arc::new(day);
-                range_of(attached, opening.registry, &day).map_err(ApiError::internal)?
+                range_of(attached, &day).map_err(ApiError::internal)?
             }
         };
         past.read(date, read);

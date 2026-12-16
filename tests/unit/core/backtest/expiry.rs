@@ -40,7 +40,6 @@ fn the_stepper_settles_only_at_the_expiry_close_and_adjustments_leave_that_exit_
     );
     let setup = DaySetup {
         document: &document,
-        registry: &bench.registry,
         tables: AdminRows {
             sessions: &bench.sessions,
             lot_sizes: &bench.lot_sizes,
@@ -147,7 +146,6 @@ fn the_run_path_charges_a_long_itm_put_on_the_operator_s_intrinsic_basis() {
     );
     let setup = DaySetup {
         document: &document,
-        registry: &bench.registry,
         tables: AdminRows {
             sessions: &bench.sessions,
             lot_sizes: &bench.lot_sizes,
@@ -213,7 +211,6 @@ fn a_sensex_expiry_uses_bse_s_close_when_nse_s_close_differs() {
     );
     let setup = DaySetup {
         document: &document,
-        registry: &bench.registry,
         tables: AdminRows {
             sessions: &bench.sessions,
             lot_sizes: &bench.lot_sizes,

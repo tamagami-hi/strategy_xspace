@@ -61,7 +61,6 @@ impl Replayed {
         let state = Expressions::of(&document).unwrap().map(Mutex::new);
         let setup = DaySetup {
             document: &document,
-            registry: &bench.registry,
             tables: AdminRows {
                 sessions: &bench.sessions,
                 lot_sizes: &bench.lot_sizes,

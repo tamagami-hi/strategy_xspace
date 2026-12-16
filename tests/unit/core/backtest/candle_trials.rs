@@ -76,7 +76,6 @@ fn run(
         fields,
         brokerage: None,
         archive: &bench.archive,
-        registry: &bench.registry,
         tables: AdminRows {
             sessions: &bench.sessions,
             lot_sizes: &bench.lot_sizes,

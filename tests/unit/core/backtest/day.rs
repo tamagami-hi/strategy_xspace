@@ -39,7 +39,6 @@ impl Fixture {
     fn open(&self) -> DayRun<'_> {
         let setup = DaySetup {
             document: &self.document,
-            registry: &self.bench.registry,
             tables: AdminRows {
                 sessions: &self.bench.sessions,
                 lot_sizes: &self.bench.lot_sizes,
@@ -279,7 +278,7 @@ fn the_trades_so_far_are_those_closed_then_each_open_position_with_no_exit() {
         let named = |trade: &Trade| {
             let contract = (trade.option_type, trade.strike, trade.expiry);
             (
-                trade.security_id,
+                trade.key,
                 trade.underlying.clone(),
                 contract,
                 trade.entry_ts,

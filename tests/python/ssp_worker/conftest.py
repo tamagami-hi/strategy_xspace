@@ -167,7 +167,7 @@ def write_job(
     target: Path, analyses=("dependence",), seed=SEED, limits=LIMITS, **changed
 ) -> dict:
     job = {
-        "ssp_schema": 1,
+        "ssp_schema": 2,
         "analysis_id": "0192f5a0-0000-7000-8000-0000000000b1",
         "job_id": "0192f5a0-0000-7000-8000-0000000000c1",
         "kind": "full",

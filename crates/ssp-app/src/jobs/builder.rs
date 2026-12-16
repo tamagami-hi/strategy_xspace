@@ -178,10 +178,6 @@ impl Builder {
                 .catalogues
                 .answer(&query)
                 .ok_or("the catalogue is not built")?,
-            registry: self
-                .catalogues
-                .registry()
-                .ok_or("the registry is not read")?,
             store: self.store_of(fields),
         })
     }

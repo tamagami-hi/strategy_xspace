@@ -106,7 +106,7 @@ fn a_position_opened_on_the_candle_day_exits_at_the_archive_s_price_the_next_day
     );
     let exits: Vec<i64> = fills.iter().skip(2).map(|fill| fill.ts).collect();
     assert_eq!(exits, [at(FIRST_SECOND_DAY, time!(09:20:01)); 2]);
-    assert_eq!(fills[0].security_id, fills[2].security_id);
+    assert_eq!(fills[0].key, fills[2].key);
     let stored: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
     let entries: Vec<u32> = stored
         .iter()

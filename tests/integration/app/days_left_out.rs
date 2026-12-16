@@ -9,10 +9,10 @@ use ssp_core::results::json::{read_json, write_json};
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::view::{VIEW_DIR, ViewDay};
 
-const DETAIL: &str = "the registry has no id for OPT:NFO:NIFTY:2026-10-28:2420000:CE";
+const DETAIL: &str = "the day's chain file could not be opened";
 
 #[tokio::test]
-async fn an_unregistered_day_reads_as_unregistered_and_its_stored_row_stays_no_data() {
+async fn a_left_out_day_reads_its_reason_and_its_stored_row_stays_no_data() {
     let done = finished().await;
     let base = done
         .folder
@@ -46,7 +46,7 @@ async fn an_unregistered_day_reads_as_unregistered_and_its_stored_row_stays_no_d
     let mut record: RunRecord = read_json(&done.folder.join(RUN_FILE)).unwrap();
     record
         .left_out
-        .push(LeftOut::unregistered(last.date, DETAIL.to_string()));
+        .push(LeftOut::new(last.date, DayStatus::NoData, DETAIL));
     write_json(&done.folder.join(RUN_FILE), &record).unwrap();
     let path = format!("{RUNS}/{}/daily", done.run);
     let read = done.app.call(Method::GET, &path, &done.ann, None).await;
@@ -56,7 +56,7 @@ async fn an_unregistered_day_reads_as_unregistered_and_its_stored_row_stays_no_d
     assert_eq!(named["status"], json!("no_data"));
     assert_eq!(
         named["left_out"],
-        json!({ "status": "unregistered", "detail": DETAIL })
+        json!({ "status": "no_data", "detail": DETAIL })
     );
     assert!(
         served[..served.len() - 1]
