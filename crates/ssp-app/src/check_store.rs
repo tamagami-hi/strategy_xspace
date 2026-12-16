@@ -6,10 +6,8 @@ use ssp_core::archive::chain::columns::{Column, PriceField, Side};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{MatrixKind, Underlying, list_chain_days, matrix_day_files};
 use ssp_core::clock::{Clock, DaySource, Opens};
-use ssp_core::registry::key::Index;
-use ssp_core::registry::log::{LOG_FILE, read_log};
+use ssp_core::exchange::{UnderlyingKind, exchange_of};
 use ssp_core::registry::register::source_of;
-use ssp_core::registry::table::Registry;
 use ssp_core::store::codec::Codec;
 use ssp_core::store::column::ColumnFile;
 use ssp_core::store::day_source::{StoreAccess, StoredDaySource};
@@ -41,7 +39,7 @@ struct SourceReport {
     source: String,
     seconds: f64,
     frames: u64,
-    securities: usize,
+    slots: u32,
     files: usize,
     bytes: u64,
     peak_rss_kib: Option<u64>,
@@ -95,14 +93,11 @@ pub fn run_store(args: &StoreArgs, out: &mut impl Write) -> u8 {
 }
 
 fn measured(args: &StoreArgs) -> Result<Report, String> {
-    let log = args.registry.join(LOG_FILE);
-    let bytes = fs::read(&log).map_err(|error| format!("{}: {error}", log.display()))?;
-    let registry = read_log(&bytes).registry;
     let limit = args.limit_mib << 20;
     let dates = days_of(args)?;
     let mut days = Vec::with_capacity(dates.len());
     for date in &dates {
-        days.push(day_report(args, &registry, *date, limit).map_err(|error| error.to_string())?);
+        days.push(day_report(args, *date, limit).map_err(|error| error.to_string())?);
     }
     let reads = match dates.first() {
         Some(date) => Some(read_report(args, *date, &dates, limit)?),
@@ -148,19 +143,14 @@ fn source_report((source, manifest): &(String, SourceManifest), started: Instant
         source: source.clone(),
         seconds: seconds_since(started),
         frames: manifest.frames,
-        securities: manifest.ids.len(),
+        slots: manifest.slots,
         files: manifest.files.len(),
         bytes: manifest.files.values().map(|file| file.bytes).sum(),
         peak_rss_kib: peak_rss_kib(),
     }
 }
 
-fn day_report(
-    args: &StoreArgs,
-    registry: &Registry,
-    date: Date,
-    limit: usize,
-) -> Result<DayReport, TranscodeError> {
+fn day_report(args: &StoreArgs, date: Date, limit: usize) -> Result<DayReport, TranscodeError> {
     let build = Build::begin(&args.cache, &args.archive, date, "check", limit)?;
     let job = Job {
         build: &build,
@@ -172,9 +162,9 @@ fn day_report(
     let mut reports = Vec::new();
     let listing = list_chain_days(&args.archive, None).map_err(ManifestError::from)?;
     for day in listing.days.iter().filter(|day| day.date == date) {
-        if Index::classified(day.underlying).is_some() {
+        if exchange_of(UnderlyingKind::Index, day.underlying.name()).is_some() {
             let started = Instant::now();
-            let built = transcode_chain(&job, day.underlying, registry)?;
+            let built = transcode_chain(&job, day.underlying)?;
             reports.push(source_report(&built, started));
             sources.insert(built.0, built.1);
         }
@@ -183,7 +173,7 @@ fn day_report(
         let found = matrix_day_files(&args.archive, kind, date).map_err(ManifestError::from)?;
         if found.is_some() {
             let started = Instant::now();
-            let built = transcode_matrix(&job, kind, registry)?;
+            let built = transcode_matrix(&job, kind)?;
             reports.push(source_report(&built, started));
             sources.insert(built.0, built.1);
         }

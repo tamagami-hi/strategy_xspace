@@ -99,7 +99,64 @@ fn a_future_held_overnight_keeps_its_contract_and_exits_at_the_next_session() {
 
 #[test]
 fn an_archive_lot_that_differs_from_the_table_is_reported_and_never_preferred() {
+    let folder = lot_disagreement_is_reported(Bench::new("regular"));
+    let (_, _, days) = rows(&folder);
+    assert_eq!(
+        days[0].data_source,
+        Some(crate::results::daily::DataSource::Archive)
+    );
+}
+
+#[test]
+fn a_store_backed_day_reports_the_archive_lot_as_its_archive_day_does() {
     let mut bench = Bench::new("regular");
+    let cache = tempfile::tempdir().unwrap();
+    stored(cache.path(), &bench.archive, FIRST);
+    bench.store = Some(crate::store::day_source::StoreAccess {
+        cache: cache.path().to_path_buf(),
+        limit: 64 * 1024 * 1024,
+        allow_untrusted: false,
+    });
+    let folder = lot_disagreement_is_reported(bench);
+    let (_, _, days) = rows(&folder);
+    assert_eq!(
+        days[0].data_source,
+        Some(crate::results::daily::DataSource::Store)
+    );
+}
+
+fn stored(cache: &std::path::Path, archive: &std::path::Path, date: Date) {
+    use crate::store::column::Encoding;
+    use crate::store::publication::{Build, Expected};
+    let build = Build::begin(
+        cache,
+        archive,
+        date,
+        "lots",
+        crate::store::manifest::tests::LIMIT,
+    )
+    .unwrap();
+    let job = crate::store::transcode::Job {
+        build: &build,
+        encoding: Encoding {
+            capacity: 1024,
+            orientation: crate::store::layout::Orientation::SecurityMajor,
+            codec: crate::store::codec::Codec::Lz4,
+        },
+        limit: 64 * 1024 * 1024,
+        stop: &|| false,
+    };
+    let registry = Bench::new("regular").registry;
+    crate::store::transcode_day::transcode_day(
+        &job,
+        &registry,
+        1_793_245_600_000,
+        Expected::Absent,
+    )
+    .unwrap();
+}
+
+fn lot_disagreement_is_reported(mut bench: Bench) -> TempDir {
     let (folder, result) = bench.run(&document(false, "current"), FIRST);
     result.unwrap();
     assert!(!events(&folder).iter().any(|e| e.kind == "lot_disagreement"));
@@ -120,6 +177,7 @@ fn an_archive_lot_that_differs_from_the_table_is_reported_and_never_preferred() 
         (Some(75), Some(65))
     );
     assert_eq!(detail["row"].as_i64(), Some(101));
+    folder
 }
 
 #[test]

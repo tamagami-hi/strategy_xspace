@@ -3,7 +3,6 @@ use crate::archive::chain::axes::scan_day_axes;
 use crate::archive::layout::{MatrixKind, Underlying, chain_day_files, matrix_day_files};
 use crate::archive::matrix::scan::scan_matrix_day;
 use crate::archive::support::fixtures;
-use crate::registry::log::read_log;
 use crate::store::grid::SourceGrid;
 use crate::store::manifest::{Provenance, SourceManifest};
 
@@ -22,8 +21,6 @@ fn multiple(cache: &Path) -> (Build, DayManifest, tempfile::TempDir) {
         };
         fs::copy(fixtures().join(root).join(relative), path).unwrap();
     }
-    let registry =
-        read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry;
     let date = date!(2026 - 10 - 29);
     let chain = chain_day_files(
         archive.path(),
@@ -38,8 +35,8 @@ fn multiple(cache: &Path) -> (Build, DayManifest, tempfile::TempDir) {
         .unwrap();
     let scan = scan_matrix_day(&matrix);
     let grids = [
-        SourceGrid::chain(&axes, &registry, LIMIT).unwrap(),
-        SourceGrid::matrix(&scan, &registry, LIMIT).unwrap(),
+        SourceGrid::chain(&axes, LIMIT).unwrap(),
+        SourceGrid::matrix(&scan, LIMIT).unwrap(),
     ];
     let provenance = [
         chain
@@ -59,7 +56,7 @@ fn multiple(cache: &Path) -> (Build, DayManifest, tempfile::TempDir) {
     let mut sources = BTreeMap::new();
     for (grid, provenance) in grids.iter().zip(provenance) {
         let mut files = BTreeMap::new();
-        for name in ["grid.bin", "ts_ms.col", "securities.bin", "ltp.col"] {
+        for name in ["grid.bin", "ts_ms.col", "keys.bin", "ltp.col"] {
             files.insert(
                 name.to_string(),
                 ok(build.write_file(grid.source(), name, PAYLOAD)),
@@ -88,8 +85,8 @@ fn a_multi_source_day_keeps_distinct_times_and_refuses_a_bad_secondary_source() 
     let matrix = ok(catalog.lookup(date, "INDICES_FnO", archive.path(), false)).unwrap();
     assert_eq!(chain.manifest.first_timestamp_ms, Some(1_793_245_500_500));
     assert_eq!(matrix.manifest.first_timestamp_ms, Some(1_793_245_500_700));
-    assert!(chain.manifest.ids.contains(&1));
-    assert!(matrix.manifest.ids.contains(&1));
+    assert!(chain.manifest.slots > 0);
+    assert!(matrix.manifest.slots > 0);
     assert_ne!(chain.directory, matrix.directory);
     let mut corrupt = PAYLOAD.to_vec();
     corrupt[0] ^= 1;

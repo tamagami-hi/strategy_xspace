@@ -1,12 +1,10 @@
 use super::*;
 
-const WHOLE: [&str; 21] = [
+const WHOLE: [&str; 19] = [
     "check",
     "store",
     "--archive",
     "/a",
-    "--registry",
-    "/r",
     "--cache",
     "/c",
     "--underlying",
@@ -40,7 +38,6 @@ fn every_flag_is_read_into_its_field() {
         panic!("the command did not parse");
     };
     assert_eq!(args.archive, PathBuf::from("/a"));
-    assert_eq!(args.registry, PathBuf::from("/r"));
     assert_eq!(args.cache, PathBuf::from("/c"));
     assert_eq!(args.underlying.name(), "NIFTY");
     assert_eq!(args.from.to_string(), "2026-10-29");
@@ -86,7 +83,7 @@ fn a_value_outside_the_candidates_or_the_ceiling_is_refused() {
             ..
         })
     ));
-    for (at, flag) in [(15, "--capacity"), (17, "--codec"), (19, "--orientation")] {
+    for (at, flag) in [(13, "--capacity"), (15, "--codec"), (17, "--orientation")] {
         let mut words: Vec<String> = WHOLE.iter().map(|word| word.to_string()).collect();
         words.push("64".to_string());
         words[at] = "nothing".to_string();
@@ -100,6 +97,14 @@ fn a_value_outside_the_candidates_or_the_ceiling_is_refused() {
 fn a_range_the_wrong_way_round_is_refused() {
     let mut words: Vec<String> = WHOLE.iter().map(|word| word.to_string()).collect();
     words.push("64".to_string());
-    words[11] = "2026-11-01".to_string();
+    words[9] = "2026-11-01".to_string();
     assert!(matches!(parse(words), Err(UsageError::FromAfterTo { .. })));
+}
+
+#[test]
+fn the_store_needs_no_registry_and_refuses_the_flag() {
+    assert!(matches!(
+        parsed(&["64", "--registry", "/r"]),
+        Err(UsageError::UnknownFlag(flag)) if flag == "--registry"
+    ));
 }

@@ -15,6 +15,7 @@ use crate::results::table::read_table;
 use crate::results::trades::Trade;
 use crate::spec::document::Document;
 use crate::spec::support::example_a;
+use crate::store::day_source::StoreAccess;
 use crate::tables::{
     ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment,
     SessionRow,
@@ -34,6 +35,7 @@ pub struct Bench {
     pub sessions: Vec<SessionRow>,
     pub lots: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
+    pub store: Option<StoreAccess>,
 }
 
 impl Bench {
@@ -124,6 +126,7 @@ impl Bench {
             sessions,
             lots,
             charges,
+            store: None,
         }
     }
 
@@ -225,7 +228,7 @@ impl Bench {
             tables: self.tables(),
             catalogue: &catalogue,
             folder: folder.path(),
-            store: None,
+            store: self.store.as_ref(),
         };
         let extras = Extras {
             accepted,

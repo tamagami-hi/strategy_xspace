@@ -9,11 +9,17 @@ use time::macros::date;
 const OLD: Date = date!(2026 - 08 - 27);
 const NEW: Date = date!(2026 - 10 - 29);
 
-fn publish(cache: &Path, date: Date, id: &str, built_at_ms: u64, expected: Expected) -> String {
+pub(crate) fn publish(
+    cache: &Path,
+    date: Date,
+    id: &str,
+    built_at_ms: u64,
+    expected: Expected,
+) -> String {
     let (_, _, archive) = facts(&date.to_string());
     let build = ok(Build::begin(cache, &archive, date, id, LIMIT));
     let mut metadata = source(&date.to_string());
-    for name in ["grid.bin", "ts_ms.col", "securities.bin", "ltp.col"] {
+    for name in ["grid.bin", "ts_ms.col", "keys.bin", "ltp.col"] {
         let file = ok(build.write_file("INDICES/NIFTY", name, PAYLOAD));
         metadata.files.insert(name.to_string(), file);
     }
@@ -24,7 +30,7 @@ fn publish(cache: &Path, date: Date, id: &str, built_at_ms: u64, expected: Expec
 
 fn replayed(cache: &Path, date: Date, generation: &str, seconds_ago: u64) {
     let path = cache
-        .join("v1")
+        .join("v2")
         .join(date.to_string())
         .join(generation)
         .join(DAY_FILE);
@@ -58,7 +64,7 @@ fn days_list_their_bytes_and_when_each_was_last_replayed() {
     let (old, _) = two_days(cache.path());
     let days = ok(catalog(cache.path()).days());
     assert_eq!(days.len(), 2);
-    let path = cache.path().join("v1/2026-08-27").join(&old);
+    let path = cache.path().join("v2/2026-08-27").join(&old);
     let json = fs::metadata(path.join(DAY_FILE)).unwrap();
     assert_eq!(days[0].date, OLD);
     assert_eq!(days[0].generation, old);
@@ -91,11 +97,11 @@ fn lowering_the_budget_evicts_whole_days_least_recently_replayed_first() {
     let enforced = ok(catalog(cache.path()).enforce(days[1].bytes));
     assert_eq!(enforced.evicted, [OLD]);
     assert_eq!(enforced.used_bytes, days[1].bytes);
-    assert!(!cache.path().join("v1/2026-08-27").exists());
+    assert!(!cache.path().join("v2/2026-08-27").exists());
     assert!(!indexed(cache.path(), OLD) && indexed(cache.path(), NEW));
-    assert!(cache.path().join("v1/2026-10-29").join(&new).exists());
+    assert!(cache.path().join("v2/2026-10-29").join(&new).exists());
     assert_ne!(old, new);
-    let read = fs::read(cache.path().join("v1/manifest.json")).unwrap();
+    let read = fs::read(cache.path().join("v2/manifest.json")).unwrap();
     assert!(ok(Manifest::decode(&read, LIMIT)).days.len() == 1);
 }
 
@@ -107,12 +113,12 @@ fn a_replay_moves_a_day_behind_the_others_in_the_order() {
     let days = ok(catalog(cache.path()).days());
     let enforced = ok(catalog(cache.path()).enforce(days[0].bytes));
     assert_eq!(enforced.evicted, [NEW]);
-    assert!(!cache.path().join("v1/2026-10-29").join(new).exists());
+    assert!(!cache.path().join("v2/2026-10-29").join(new).exists());
 }
 
 fn pin_of(cache: &Path, date: Date, generation: &str) -> Pin {
     ok(Pin::take(
-        &cache.join("v1").join(date.to_string()).join(generation),
+        &cache.join("v2").join(date.to_string()).join(generation),
     ))
 }
 
@@ -126,7 +132,7 @@ fn a_day_in_use_is_never_evicted_and_goes_once_released() {
     assert_eq!(enforced.pinned, [OLD]);
     assert!(enforced.used_bytes > 0);
     assert!(indexed(cache.path(), OLD));
-    assert!(cache.path().join("v1/2026-08-27").join(&old).exists());
+    assert!(cache.path().join("v2/2026-08-27").join(&old).exists());
     let named = ok(catalog(cache.path()).evict(&[OLD]));
     assert_eq!(named.pinned, [OLD]);
     drop(pin);
@@ -139,7 +145,7 @@ fn a_day_in_use_is_never_evicted_and_goes_once_released() {
 fn an_eviction_in_progress_refuses_a_new_reader() {
     let cache = tempfile::tempdir().unwrap();
     let (old, _) = two_days(cache.path());
-    let root = cache.path().join("v1/2026-08-27").join(&old);
+    let root = cache.path().join("v2/2026-08-27").join(&old);
     let held = exclusive(&root).unwrap().unwrap();
     assert_eq!(Pin::take(&root).unwrap_err().kind(), "changed");
     drop(held);
@@ -179,7 +185,7 @@ fn a_replaced_generation_counts_and_goes_first_unless_a_reader_holds_it() {
         2,
         Expected::Current(old.clone()),
     );
-    let root = cache.path().join("v1/2026-10-29");
+    let root = cache.path().join("v2/2026-10-29");
     let pin = pin_of(cache.path(), NEW, &old);
     let bytes = ok(catalog(cache.path()).days())[0].bytes;
     let enforced = ok(catalog(cache.path()).enforce(2 * bytes));
@@ -197,7 +203,7 @@ fn a_replaced_generation_counts_and_goes_first_unless_a_reader_holds_it() {
 fn unfamiliar_trees_stay_where_they_are() {
     let cache = tempfile::tempdir().unwrap();
     let generation = publish(cache.path(), NEW, "kept", 1, Expected::Absent);
-    let root = cache.path().join("v1/2026-10-29");
+    let root = cache.path().join("v2/2026-10-29");
     let stranger = root.join("not-a-generation");
     fs::create_dir(&stranger).unwrap();
     fs::write(stranger.join("note"), b"keep").unwrap();
@@ -233,7 +239,7 @@ fn eviction_of_named_days_leaves_the_others_and_a_missing_store_is_empty() {
 
 fn staged_by_a_dead_process(cache: &Path, tag: &str) -> PathBuf {
     let index = ok(read_index(cache, LIMIT));
-    stage_index(&cache.join("v1"), &index, tag, LIMIT).unwrap()
+    stage_index(&cache.join("v2"), &index, tag, LIMIT).unwrap()
 }
 
 #[test]
@@ -242,7 +248,7 @@ fn an_index_a_dead_process_staged_blocks_no_later_eviction_and_is_removed() {
     two_days(cache.path());
     let eviction = staged_by_a_dead_process(cache.path(), "evict");
     let publication = staged_by_a_dead_process(cache.path(), "2026-10-29-gone");
-    let stranger = cache.path().join("v1/notes.tmp");
+    let stranger = cache.path().join("v2/notes.tmp");
     fs::write(&stranger, b"keep").unwrap();
     let enforced = ok(catalog(cache.path()).evict(&[OLD]));
     assert_eq!(enforced.evicted, [OLD]);
@@ -270,4 +276,34 @@ fn an_abandoned_build_is_discarded_and_a_live_or_unfamiliar_one_is_not() {
     );
     assert!(live.directory().exists());
     assert!(stranger.join("note").exists());
+}
+
+fn tree(at: &Path, root: &Path, found: &mut BTreeMap<PathBuf, Vec<u8>>) {
+    for entry in fs::read_dir(at).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            tree(&path, root, found);
+        } else {
+            let name = path.strip_prefix(root).unwrap().to_path_buf();
+            found.insert(name, fs::read(&path).unwrap());
+        }
+    }
+}
+
+#[test]
+fn eviction_leaves_v1_alone() {
+    let (cache, scratch) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    publish(scratch.path(), OLD, "kept", 1, Expected::Absent);
+    fs::rename(scratch.path().join(VERSION_FOLDER), cache.path().join("v1")).unwrap();
+    let old = cache.path().join("v1");
+    let mut before = BTreeMap::new();
+    tree(&old, &old, &mut before);
+    assert!(before.len() > 4);
+    two_days(cache.path());
+    let enforced = ok(catalog(cache.path()).enforce(0));
+    assert_eq!(enforced.evicted, [OLD, NEW]);
+    assert_eq!(enforced.used_bytes, 0);
+    let mut after = BTreeMap::new();
+    tree(&old, &old, &mut after);
+    assert_eq!(after, before);
 }

@@ -122,3 +122,69 @@ fn a_snapshot_of_a_matrix_depth_from_the_store_agrees_with_the_archive() {
         assert_eq!(found.unwrap().latest, told.unwrap().latest);
     }
 }
+
+fn atm_call(day: &DayColumns, frame: usize) -> String {
+    let spot = day.spot(frame).unwrap();
+    let strike = *day
+        .strikes(frame)
+        .iter()
+        .min_by_key(|strike| (**strike - spot).unsigned_abs())
+        .unwrap();
+    format!("OPT:NFO:NIFTY:{}:{strike}:CE", day.expiry_date())
+}
+
+#[test]
+fn a_stored_v2_day_answers_as_the_archive() {
+    let (archive, cache) = stored_day();
+    let plain = feed(archive.path().to_path_buf(), None);
+    let wrapped = feed(archive.path().to_path_buf(), Some(cache.path()));
+    let day = DayColumns::open(archive.path(), nifty(), DATE, &[]).unwrap();
+    let frame = (0..day.len()).find(|at| day.spot(*at).is_some()).unwrap();
+    let call = atm_call(&day, frame);
+    let group = |feed: &Feed| {
+        vec![
+            asked(feed, "IDX:NSE:NIFTY", None, &["spot_price"]),
+            asked(feed, &call, None, &["ltp", "oi"]),
+        ]
+    };
+    let told = plain.read(&group(&plain), whole_day(DATE)).unwrap();
+    let found = wrapped.read(&group(&wrapped), whole_day(DATE)).unwrap();
+    assert!(found.stored && !told.stored);
+    for instrument in 0..2 {
+        assert!(
+            told.rows.iter().any(|row| {
+                row.instrument == instrument && row.values.iter().any(Option::is_some)
+            })
+        );
+    }
+    assert_eq!(found.rows, told.rows);
+    assert_eq!(found.gaps, told.gaps);
+}
+
+#[test]
+fn a_key_the_stored_day_lacks_reads_the_archive() {
+    let (archive, cache) = stored_day();
+    let plain = feed(archive.path().to_path_buf(), None);
+    let wrapped = feed(archive.path().to_path_buf(), Some(cache.path()));
+    let other = DayColumns::open(
+        &crate::archive::support::fixtures().join("archive"),
+        nifty(),
+        date!(2026 - 09 - 01),
+        &[],
+    )
+    .unwrap();
+    let call = first_option(&other, 0);
+    let held = wrapped
+        .stored_source(asked(&wrapped, &call, None, &["ltp"]).origin, DATE)
+        .unwrap();
+    let key = crate::instrument::InstrumentKey::parse(&call).unwrap();
+    assert!(held.grid().keys().slot(&key).is_none());
+    let found = wrapped
+        .read(&[asked(&wrapped, &call, None, &["ltp"])], whole_day(DATE))
+        .unwrap();
+    let told = plain
+        .read(&[asked(&plain, &call, None, &["ltp"])], whole_day(DATE))
+        .unwrap();
+    assert!(!found.stored);
+    assert_eq!(found, told);
+}

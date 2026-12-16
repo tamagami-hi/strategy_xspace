@@ -1,5 +1,6 @@
 use super::Error;
-use super::grid::{Axis, Capture, GridError, Identity, MatrixRowIds, SourceGrid};
+use super::grid::{Axis, Capture, GridError, Identity, MatrixRowSlots, SourceGrid};
+use super::keys_file::read_keys;
 use super::layout::check_buffers;
 use super::manifest::SourceManifest;
 use super::source_grid::second_of;
@@ -9,8 +10,7 @@ use time::{Date, Month};
 
 const GRID_MAGIC: &[u8; 8] = b"SSPGRID\0";
 const TIME_MAGIC: &[u8; 8] = b"SSPTIME\0";
-const SECURITY_MAGIC: &[u8; 8] = b"SSPSECS\0";
-const VERSION: u16 = 1;
+pub(super) const VERSION: u16 = 2;
 const TAG_CHAIN: u8 = 1;
 const TAG_MATRIX: u8 = 2;
 
@@ -47,18 +47,6 @@ impl SourceGrid {
         Ok(bytes)
     }
 
-    pub(super) fn security_bytes(&self) -> Result<Vec<u8>, GridError> {
-        let mut bytes = prefix(SECURITY_MAGIC);
-        bytes.extend([0, 0]);
-        put_count(&mut bytes, self.ids.len())?;
-        put_count(&mut bytes, self.stride())?;
-        for id in &self.ids {
-            bytes.extend(id.to_le_bytes());
-        }
-        bytes.extend(&self.presence);
-        Ok(bytes)
-    }
-
     pub fn read(
         source: &str,
         date: Date,
@@ -66,7 +54,7 @@ impl SourceGrid {
         files: [&[u8]; 3],
         limit: usize,
     ) -> Result<Self, GridError> {
-        let [grid, times, securities] = files;
+        let [grid, times, keys] = files;
         let (seconds, axes) = read_grid(grid, underlying_of(source).is_some())?;
         let stamps = read_times(times, seconds.len())?;
         let captures = seconds
@@ -78,7 +66,7 @@ impl SourceGrid {
                 axis,
             })
             .collect();
-        let (ids, presence) = read_securities(securities)?;
+        let (keys, lots, presence) = read_keys(keys)?;
         let read = Self {
             identity: Identity {
                 qualifier: source.to_string(),
@@ -89,14 +77,15 @@ impl SourceGrid {
             },
             captures,
             axes,
-            ids,
+            keys,
+            lots,
             presence,
         };
         read.check_shape()?;
         check_buffers(read.heap_bytes(), limit)?;
         manifest
             .validate_grid(&read)
-            .map_err(|error| GridError::Identity(error.to_string()))?;
+            .map_err(|error| GridError::Manifest(error.to_string()))?;
         Ok(read)
     }
 
@@ -109,23 +98,30 @@ impl SourceGrid {
             capture.second == second_of(capture.timestamp_ms)
                 && (capture.axis as usize) < self.axes.len()
         });
-        if !ordered || !placed {
+        let slotted = self
+            .axes
+            .iter()
+            .flat_map(Axis::slots)
+            .all(|slot| (slot as usize) < self.keys.len());
+        if !ordered || !placed || !slotted {
             return Err(GridError::Grid);
         }
-        if self.presence.len() != self.ids.len() * self.stride() {
+        if self.presence.len() != self.keys.len() * self.stride()
+            || self.lots.len() != self.keys.len()
+        {
             return Err(Error::Length.into());
         }
         Ok(())
     }
 }
 
-fn prefix(magic: &[u8; 8]) -> Vec<u8> {
+pub(super) fn prefix(magic: &[u8; 8]) -> Vec<u8> {
     let mut bytes = magic.to_vec();
     bytes.extend(VERSION.to_le_bytes());
     bytes
 }
 
-fn put_count(bytes: &mut Vec<u8>, count: usize) -> Result<(), GridError> {
+pub(super) fn put_count(bytes: &mut Vec<u8>, count: usize) -> Result<(), GridError> {
     let count = u32::try_from(count).map_err(|_| Error::Length)?;
     bytes.extend(count.to_le_bytes());
     Ok(())
@@ -143,16 +139,16 @@ fn put_axis(bytes: &mut Vec<u8>, axis: &Axis) -> Result<(), GridError> {
         Axis::Chain {
             expiry,
             strikes,
-            ids,
+            slots,
         } => {
             put_date(bytes, *expiry)?;
             put_count(bytes, strikes.len())?;
             for strike in strikes {
                 bytes.extend(strike.to_le_bytes());
             }
-            put_count(bytes, ids.len())?;
-            for id in ids {
-                bytes.extend(id.to_le_bytes());
+            put_count(bytes, slots.len())?;
+            for slot in slots {
+                bytes.extend(slot.to_le_bytes());
             }
         }
         Axis::Matrix(rows) => {
@@ -163,9 +159,9 @@ fn put_axis(bytes: &mut Vec<u8>, axis: &Axis) -> Result<(), GridError> {
                 bytes.extend(row.symbol.as_bytes());
                 bytes.extend(row.spot.to_le_bytes());
                 bytes.push(u8::try_from(row.futures.len()).map_err(|_| Error::Length)?);
-                for (expiry, id) in &row.futures {
+                for (expiry, slot) in &row.futures {
                     put_date(bytes, *expiry)?;
-                    bytes.extend(id.to_le_bytes());
+                    bytes.extend(slot.to_le_bytes());
                 }
             }
         }
@@ -173,11 +169,11 @@ fn put_axis(bytes: &mut Vec<u8>, axis: &Axis) -> Result<(), GridError> {
     Ok(())
 }
 
-fn short(_: WireError) -> GridError {
+pub(super) fn short(_: WireError) -> GridError {
     Error::Length.into()
 }
 
-fn opening<'a>(bytes: &'a [u8], magic: &[u8; 8]) -> Result<Wire<'a>, GridError> {
+pub(super) fn opening<'a>(bytes: &'a [u8], magic: &[u8; 8]) -> Result<Wire<'a>, GridError> {
     let mut wire = Wire::new(bytes);
     if wire.take(8).map_err(short)? != magic || wire.u16().map_err(short)? != VERSION {
         return Err(Error::Header.into());
@@ -185,7 +181,7 @@ fn opening<'a>(bytes: &'a [u8], magic: &[u8; 8]) -> Result<Wire<'a>, GridError> 
     Ok(wire)
 }
 
-fn closing(wire: &Wire<'_>) -> Result<(), GridError> {
+pub(super) fn closing(wire: &Wire<'_>) -> Result<(), GridError> {
     if wire.remaining() != 0 {
         return Err(Error::Length.into());
     }
@@ -231,14 +227,14 @@ fn read_chain_axis(wire: &mut Wire<'_>) -> Result<Axis, GridError> {
         strikes.push(wire.i64().map_err(short)?);
     }
     let count = wire.u32().map_err(short)?;
-    let mut ids = Vec::new();
+    let mut slots = Vec::new();
     for _ in 0..count {
-        ids.push(wire.u32().map_err(short)?);
+        slots.push(wire.u32().map_err(short)?);
     }
     Ok(Axis::Chain {
         expiry,
         strikes,
-        ids,
+        slots,
     })
 }
 
@@ -255,7 +251,7 @@ fn read_matrix_axis(wire: &mut Wire<'_>) -> Result<Axis, GridError> {
             let expiry = read_date(wire)?;
             futures.push((expiry, wire.u32().map_err(short)?));
         }
-        rows.push(MatrixRowIds {
+        rows.push(MatrixRowSlots {
             symbol: symbol.to_string(),
             spot,
             futures,
@@ -278,23 +274,6 @@ fn read_times(bytes: &[u8], expected: usize) -> Result<Vec<u64>, GridError> {
     }
     closing(&wire)?;
     Ok(stamps)
-}
-
-fn read_securities(bytes: &[u8]) -> Result<(Vec<u32>, Vec<u8>), GridError> {
-    let mut wire = opening(bytes, SECURITY_MAGIC)?;
-    if wire.take(2).map_err(short)? != [0, 0] {
-        return Err(Error::Header.into());
-    }
-    let count = wire.u32().map_err(short)? as usize;
-    let stride = wire.u32().map_err(short)? as usize;
-    let mut ids = Vec::with_capacity(count.min(wire.remaining() / 4));
-    for _ in 0..count {
-        ids.push(wire.u32().map_err(short)?);
-    }
-    let bytes = count.checked_mul(stride).ok_or(Error::Length)?;
-    let presence = wire.take(bytes).map_err(short)?.to_vec();
-    closing(&wire)?;
-    Ok((ids, presence))
 }
 
 #[cfg(test)]

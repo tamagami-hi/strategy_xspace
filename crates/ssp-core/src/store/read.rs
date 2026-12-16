@@ -9,7 +9,7 @@ use super::publication_files::metadata_bytes;
 use super::transcode_matrix::{RowSecurities, rows_of};
 use crate::archive::chain::columns::Column;
 use crate::archive::layout::MatrixKind;
-use crate::archive::matrix::assembly::{ListedLegs, MatrixAssembly, MatrixIdentity};
+use crate::archive::matrix::assembly::{ListedLegs, ListedLots, MatrixAssembly, MatrixIdentity};
 use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::header::MAX_FUTURES;
@@ -67,18 +67,8 @@ impl StoredSource {
     ) -> Result<Self, ReadError> {
         let pin = Pin::take(&place.root)?;
         let read = |name: &str| metadata_bytes(&place.file(name)?, limit);
-        let (grid, times, securities) = (
-            read("grid.bin")?,
-            read("ts_ms.col")?,
-            read("securities.bin")?,
-        );
-        let grid = SourceGrid::read(
-            source,
-            date,
-            &place.manifest,
-            [&grid, &times, &securities],
-            limit,
-        )?;
+        let (grid, times, keys) = (read("grid.bin")?, read("ts_ms.col")?, read("keys.bin")?);
+        let grid = SourceGrid::read(source, date, &place.manifest, [&grid, &times, &keys], limit)?;
         pin.touch();
         Ok(Self {
             place,
@@ -125,22 +115,28 @@ impl StoredSource {
             refused_frames: self.grid.refused_frames(),
         };
         let mut legs: Vec<ListedLegs> = Vec::new();
+        let mut lots: Vec<ListedLots> = Vec::new();
         let mut places: Vec<Option<usize>> = Vec::new();
         for axis in &self.grid.axes {
             let rows = axis.rows().ok_or(GridError::Grid)?;
             for symbol in symbols {
                 let at = rows.iter().position(|row| row.symbol == *symbol);
                 places.push(at);
-                legs.push(at.map(|at| {
-                    let mut futures = [None; MAX_FUTURES];
-                    for (slot, (expiry, _)) in rows[at].futures.iter().enumerate() {
-                        futures[slot] = Some(*expiry);
-                    }
-                    futures
-                }));
+                let mut futures = [None; MAX_FUTURES];
+                let mut future_lots = [None; MAX_FUTURES];
+                let spot_lot = at.and_then(|at| self.grid.lot(rows[at].spot));
+                for (position, (expiry, slot)) in
+                    at.iter().flat_map(|at| &rows[*at].futures).enumerate()
+                {
+                    futures[position] = Some(*expiry);
+                    future_lots[position] = self.grid.lot(*slot);
+                }
+                legs.push(at.map(|_| futures));
+                lots.push((spot_lot, future_lots));
             }
         }
-        let assembly = MatrixAssembly::new(identity, symbols, columns, self.frames(), &legs);
+        let mut assembly = MatrixAssembly::new(identity, symbols, columns, self.frames(), &legs);
+        assembly.set_lots(&lots);
         let mut asked: Vec<Column> = Vec::with_capacity(columns.len());
         for column in columns {
             if !asked.contains(column) {
@@ -260,11 +256,8 @@ impl StoredMatrixPlan<'_> {
             mut assembly,
         } = self;
         let grid = &stored.grid;
-        let rows: Vec<Vec<RowSecurities>> = grid
-            .axes
-            .iter()
-            .map(|axis| rows_of(grid, axis))
-            .collect::<Result<_, _>>()?;
+        let rows: Vec<Vec<RowSecurities>> =
+            grid.axes.iter().map(rows_of).collect::<Result<_, _>>()?;
         let lanes: Vec<Vec<(u32, (usize, Leg))>> = rows
             .iter()
             .enumerate()

@@ -4,7 +4,6 @@ use crate::archive::layout::matrix_day_files;
 use crate::archive::matrix::scan::{MatrixSegmentScan, scan_matrix_stream};
 use crate::archive::source;
 use crate::archive::support::fixtures;
-use crate::registry::log::read_log;
 use crate::store::codec::Codec;
 use crate::store::column::{ColumnFile, Encoding};
 use crate::store::layout::Orientation;
@@ -18,10 +17,6 @@ use time::macros::date;
 
 const BIG: usize = 64 * 1024 * 1024;
 
-fn registry() -> Registry {
-    read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry
-}
-
 fn published(cache: &Path, kind: MatrixKind, encoding: Encoding) -> LocatedSource {
     let (archive, date) = (fixtures().join("matrix"), date!(2026 - 10 - 29));
     let build = Build::begin(cache, &archive, date, "matrix", LIMIT).unwrap();
@@ -31,7 +26,7 @@ fn published(cache: &Path, kind: MatrixKind, encoding: Encoding) -> LocatedSourc
         limit: BIG,
         stop: &|| false,
     };
-    let (source, manifest) = transcode_matrix(&job, kind, &registry()).unwrap();
+    let (source, manifest) = transcode_matrix(&job, kind).unwrap();
     let sources = BTreeMap::from([(source, manifest)]);
     let day = DayManifest::new(date, 1_793_245_600_000, sources).unwrap();
     build.publish(&day, Expected::Absent).unwrap();
@@ -44,12 +39,12 @@ fn published(cache: &Path, kind: MatrixKind, encoding: Encoding) -> LocatedSourc
 
 fn read_grid(place: &LocatedSource, kind: MatrixKind) -> SourceGrid {
     let file = |name: &str| fs::read(place.file(name).unwrap()).unwrap();
-    let (grid, times, securities) = (file("grid.bin"), file("ts_ms.col"), file("securities.bin"));
+    let (grid, times, keys) = (file("grid.bin"), file("ts_ms.col"), file("keys.bin"));
     SourceGrid::read(
         kind.folder(),
         date!(2026 - 10 - 29),
         &place.manifest,
-        [&grid, &times, &securities],
+        [&grid, &times, &keys],
         LIMIT,
     )
     .unwrap()
@@ -111,7 +106,7 @@ fn assert_source_matches(place: &LocatedSource, kind: MatrixKind) {
                 let frame = MatrixFrame::validated(payload, header);
                 let second = grid.captures[at].second;
                 let rows = grid.axis(second).unwrap().rows().unwrap();
-                let listed: BTreeSet<u32> = grid.axis(second).unwrap().ids().collect();
+                let listed: BTreeSet<u32> = grid.axis(second).unwrap().slots().collect();
                 for (field, bytes) in &columns {
                     let column = ColumnFile::parse(&bytes[..]).unwrap();
                     let block = column.block(0, BIG).unwrap();
@@ -127,7 +122,7 @@ fn assert_source_matches(place: &LocatedSource, kind: MatrixKind) {
                                 assert_eq!(expected(&frame, *field, leg, row), None);
                                 continue;
                             };
-                            let security = grid.ids().binary_search(&id).unwrap() as u32;
+                            let security = id;
                             assert_eq!(
                                 stored(&block, *field, security, row_in_block),
                                 expected(&frame, *field, leg, row),
@@ -139,9 +134,9 @@ fn assert_source_matches(place: &LocatedSource, kind: MatrixKind) {
                             compared += 1;
                         }
                     }
-                    for (security, id) in grid.ids().iter().enumerate() {
-                        if !listed.contains(id) {
-                            assert_eq!(stored(&block, *field, security as u32, row_in_block), None);
+                    for security in 0..grid.keys().len() as u32 {
+                        if !listed.contains(&security) {
+                            assert_eq!(stored(&block, *field, security, row_in_block), None);
                         }
                     }
                 }

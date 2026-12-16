@@ -1,3 +1,4 @@
+use super::layout::VERSION_FOLDER;
 use super::manifest::{
     DayManifest, Manifest, ManifestError, SourceManifest, canonical_date, invalid,
 };
@@ -18,7 +19,7 @@ pub(super) fn metadata_bytes(path: &Path, limit: usize) -> Result<Vec<u8>, Manif
     Ok(bytes)
 }
 pub(super) fn read_index(cache: &Path, limit: usize) -> Result<Manifest, ManifestError> {
-    let path = joined(cache, Path::new("v1/manifest.json"))?;
+    let path = joined(cache, &Path::new(VERSION_FOLDER).join("manifest.json"))?;
     match fs::symlink_metadata(&path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Manifest::default()),
         Err(error) => Err(error.into()),

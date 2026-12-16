@@ -8,7 +8,7 @@ fn prepared(cache: &Path, date: Date, id: &str) -> (Build, DayManifest) {
     let (_, _, archive) = facts(&date.to_string());
     let build = ok(Build::begin(cache, &archive, date, id, LIMIT));
     let mut source = source(&date.to_string());
-    for name in ["grid.bin", "ts_ms.col", "securities.bin", "ltp.col"] {
+    for name in ["grid.bin", "ts_ms.col", "keys.bin", "ltp.col"] {
         let file = ok(build.write_file("INDICES/NIFTY", name, PAYLOAD));
         source.files.insert(name.to_string(), file);
     }
@@ -39,7 +39,7 @@ fn only_a_complete_published_day_is_visible_with_deterministic_paths_and_metadat
         located.directory,
         cache
             .path()
-            .join("v1/2026-10-29")
+            .join("v2/2026-10-29")
             .join(&published.generation)
             .join("index/NIFTY")
     );
@@ -97,7 +97,7 @@ fn an_incomplete_or_changed_published_source_hides_the_whole_indexed_day() {
     fs::write(
         cache
             .path()
-            .join("v1")
+            .join("v2")
             .join(date.to_string())
             .join(published.generation)
             .join("index/NIFTY/ltp.col"),
@@ -113,7 +113,7 @@ fn conflicting_publications_leave_the_previous_index_and_generation_untouched() 
     let date = date!(2026 - 10 - 29);
     let (first, day) = prepared(cache.path(), date, "first");
     let old = ok(first.publish(&day, Expected::Absent));
-    let old_index = fs::read(cache.path().join("v1/manifest.json")).unwrap();
+    let old_index = fs::read(cache.path().join("v2/manifest.json")).unwrap();
     let (other, mut new_day) = prepared(cache.path(), date, "other");
     new_day.built_at_ms += 1;
     assert_eq!(
@@ -131,7 +131,7 @@ fn conflicting_publications_leave_the_previous_index_and_generation_untouched() 
         "conflict"
     );
     assert_eq!(
-        fs::read(cache.path().join("v1/manifest.json")).unwrap(),
+        fs::read(cache.path().join("v2/manifest.json")).unwrap(),
         old_index
     );
     assert_eq!(
@@ -176,7 +176,7 @@ fn concurrent_updates_preserve_both_days_and_unknown_index_fields() {
     });
     assert!(ok(lookup(cache.path(), a, false)).is_some());
     assert!(ok(lookup(cache.path(), b, true)).is_some());
-    let path = cache.path().join("v1/manifest.json");
+    let path = cache.path().join("v2/manifest.json");
     let mut index = ok(Manifest::decode(&fs::read(&path).unwrap(), LIMIT));
     index
         .extra

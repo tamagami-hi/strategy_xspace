@@ -184,7 +184,7 @@ fn a_changed_source_or_a_refused_block_falls_back_and_the_values_stay_the_archiv
         .to_string();
     let path = cache
         .path()
-        .join("v1/2026-10-29")
+        .join("v2/2026-10-29")
         .join(generation)
         .join("index/NIFTY/ltp.col");
     let mut bytes = fs::read(&path).unwrap();
@@ -215,7 +215,6 @@ fn an_untrusted_day_not_named_reads_the_archive_with_its_flag() {
     let cache = tempfile::tempdir().unwrap();
     let date = date!(2026 - 08 - 27);
     let build = Build::begin(cache.path(), archive.path(), date, "flag", LIMIT).unwrap();
-    let registry = read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap());
     let job = Job {
         build: &build,
         encoding: Encoding {
@@ -226,7 +225,7 @@ fn an_untrusted_day_not_named_reads_the_archive_with_its_flag() {
         limit: BIG,
         stop: &|| false,
     };
-    let result = crate::store::transcode::transcode_chain(&job, nifty(), &registry.registry);
+    let result = crate::store::transcode::transcode_chain(&job, nifty());
     let (source, manifest) = result.unwrap();
     let sources = std::collections::BTreeMap::from([(source, manifest)]);
     let day = crate::store::manifest::DayManifest::new(date, 1, sources).unwrap();

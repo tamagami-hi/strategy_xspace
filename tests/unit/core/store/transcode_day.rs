@@ -70,7 +70,7 @@ fn a_day_publishes_every_classified_source_and_leaves_out_an_unclassified_index(
     assert!(found("STOCKS").is_some());
     assert!(found("INDICES/MYSTERY").is_none());
     assert_ne!(chain.directory, matrix.directory);
-    assert!(chain.manifest.ids.contains(&1) && matrix.manifest.ids.contains(&1));
+    assert!(chain.manifest.slots > 0 && matrix.manifest.slots > 0);
     assert_ne!(
         chain.manifest.first_timestamp_ms,
         matrix.manifest.first_timestamp_ms
@@ -98,7 +98,7 @@ fn a_refused_source_fails_the_day_and_publishes_nothing() {
     .unwrap();
     let result = transcode(cache.path(), archive.path(), "refused", Expected::Absent);
     assert!(result.is_err());
-    assert!(!cache.path().join("v1/manifest.json").exists());
+    assert!(!cache.path().join("v2/manifest.json").exists());
 }
 
 fn registry() -> Registry {
@@ -164,7 +164,7 @@ fn a_replaced_file_or_a_new_segment_makes_the_day_due_against_its_generation() {
 fn a_stored_file_of_the_wrong_length_makes_the_day_due() {
     let (archive, cache) = (combined_archive(), tempfile::tempdir().unwrap());
     let first = transcode(cache.path(), archive.path(), "first", Expected::Absent).unwrap();
-    let tree = cache.path().join("v1/2026-10-29").join(&first.generation);
+    let tree = cache.path().join("v2/2026-10-29").join(&first.generation);
     fs::write(tree.join("index/NIFTY/ltp.col"), b"short").unwrap();
     assert!(is_current(
         due(cache.path(), archive.path()),
@@ -201,7 +201,7 @@ fn a_rebuild_against_the_expected_generation_replaces_a_changed_day() {
     assert_eq!(found.unwrap().generation, second.generation);
     let enforced = catalog.enforce(u64::MAX).unwrap();
     assert!(enforced.evicted.is_empty());
-    let tree = cache.path().join("v1/2026-10-29");
+    let tree = cache.path().join("v2/2026-10-29");
     assert!(!tree.join(&first.generation).exists());
     assert!(tree.join(&second.generation).exists());
 }
@@ -281,7 +281,7 @@ fn a_stored_day_that_cannot_be_read_is_left_out_of_the_incomplete_ones() {
     fs::rename(&stocks, &aside).unwrap();
     let first = transcode(cache.path(), archive.path(), "first", Expected::Absent).unwrap();
     fs::rename(&aside, &stocks).unwrap();
-    let day = cache.path().join("v1/2026-10-29").join(&first.generation);
+    let day = cache.path().join("v2/2026-10-29").join(&first.generation);
     fs::write(day.join("day.json"), b"{}").unwrap();
     assert!(incomplete(cache.path(), archive.path()).is_empty());
 }

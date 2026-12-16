@@ -2,7 +2,6 @@ use super::block::{Block, Kind};
 use super::column::ColumnFile;
 use super::grid::GridError;
 use super::read::{ReadError, StoredSource, Strip, kind_of, known, sorted};
-use super::transcode::securities_of;
 use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::{Column, PriceField, Side};
 use crate::archive::chain::day::DayColumns;
@@ -10,7 +9,7 @@ use crate::registry::register::underlying_of;
 use std::fs::File;
 use std::ops::{ControlFlow, Range};
 
-const CHAIN_LEADING_IDS: usize = 2;
+const CHAIN_LEADING_SLOTS: usize = 2;
 const SIDES: [Side; 2] = [Side::Call, Side::Put];
 
 impl StoredSource {
@@ -87,7 +86,7 @@ impl StoredSource {
             let frames = std::iter::once((at.timestamp_ms, 0));
             let mut assembly = DayAssembly::new(identity, columns, frames, &[strikes]);
             assembly.allocate();
-            let securities = securities_of(&self.grid, axis.ids())?;
+            let securities: Vec<u32> = axis.slots().collect();
             let (block, row) = spots.at(at.second, self.limit)?;
             assembly.set_spot(0, block.price(securities[0], row)?);
             assembly.set_vix(0, block.price(securities[1], row)?);
@@ -153,8 +152,8 @@ impl StoredChainPlan<'_> {
         let securities: Vec<Vec<u32>> = grid
             .axes
             .iter()
-            .map(|axis| securities_of(grid, axis.ids()))
-            .collect::<Result<_, _>>()?;
+            .map(|axis| axis.slots().collect())
+            .collect();
         assembly.allocate();
         let spot = Column::Price(PriceField::Ltp);
         let index = lanes_of(&securities, true, columns.contains(&spot));
@@ -195,9 +194,9 @@ fn lanes_of(securities: &[Vec<u32>], index: bool, legs: bool) -> Vec<Vec<(u32, S
 }
 
 fn leg_lanes(held: &[u32]) -> impl Iterator<Item = (u32, Slot)> + '_ {
-    (0..(held.len() - CHAIN_LEADING_IDS) / 2).flat_map(move |position| {
+    (0..(held.len() - CHAIN_LEADING_SLOTS) / 2).flat_map(move |position| {
         SIDES.into_iter().enumerate().map(move |(slot, side)| {
-            let security = held[CHAIN_LEADING_IDS + 2 * position + slot];
+            let security = held[CHAIN_LEADING_SLOTS + 2 * position + slot];
             (security, Slot::Leg(position, side))
         })
     })
@@ -245,9 +244,9 @@ fn fill_chain_frame(
     block: &Block,
     column: Column,
 ) -> Result<(), ReadError> {
-    for position in 0..(held.len() - CHAIN_LEADING_IDS) / 2 {
+    for position in 0..(held.len() - CHAIN_LEADING_SLOTS) / 2 {
         for (slot, side) in SIDES.into_iter().enumerate() {
-            let security = held[CHAIN_LEADING_IDS + 2 * position + slot];
+            let security = held[CHAIN_LEADING_SLOTS + 2 * position + slot];
             match column {
                 Column::Price(field) => {
                     let price = block.price(security, row)?;

@@ -27,7 +27,7 @@ fn failures_before_the_atomic_index_commit_keep_old_usable_state_intact() {
         let date = date!(2026 - 10 - 29);
         let (first, day) = prepared(cache.path(), date, "first");
         let old = ok(first.publish(&day, Expected::Absent));
-        let old_index = fs::read(cache.path().join("v1/manifest.json")).unwrap();
+        let old_index = fs::read(cache.path().join("v2/manifest.json")).unwrap();
         let (build, mut day) = prepared(cache.path(), date, "failed");
         day.built_at_ms += 1;
         let failure =
@@ -40,7 +40,7 @@ fn failures_before_the_atomic_index_commit_keep_old_usable_state_intact() {
             });
         assert!(failure.is_err());
         assert_eq!(
-            fs::read(cache.path().join("v1/manifest.json")).unwrap(),
+            fs::read(cache.path().join("v2/manifest.json")).unwrap(),
             old_index
         );
         assert_eq!(
@@ -68,7 +68,7 @@ fn abandoned_builds_and_complete_but_unindexed_generations_are_never_adopted() {
     assert!(
         cache
             .path()
-            .join("v1/2026-10-29")
+            .join("v2/2026-10-29")
             .join(generation(&ok(day.encode(LIMIT))))
             .exists()
     );
@@ -81,16 +81,16 @@ fn unfamiliar_generation_paths_indexes_and_undeclared_files_are_not_overwritten(
     let (build, day) = prepared(cache.path(), date, "foreign");
     let destination = cache
         .path()
-        .join("v1/2026-10-29")
+        .join("v2/2026-10-29")
         .join(generation(&ok(day.encode(LIMIT))));
     fs::create_dir_all(&destination).unwrap();
     fs::write(destination.join("unfamiliar"), b"keep").unwrap();
     assert!(build.publish(&day, Expected::Absent).is_err());
     assert_eq!(fs::read(destination.join("unfamiliar")).unwrap(), b"keep");
-    fs::write(cache.path().join("v1/manifest.json"), b"foreign format").unwrap();
+    fs::write(cache.path().join("v2/manifest.json"), b"foreign format").unwrap();
     assert!(build.publish(&day, Expected::Absent).is_err());
     assert_eq!(
-        fs::read(cache.path().join("v1/manifest.json")).unwrap(),
+        fs::read(cache.path().join("v2/manifest.json")).unwrap(),
         b"foreign format"
     );
     let other = tempfile::tempdir().unwrap();
@@ -166,7 +166,7 @@ fn symlinks_cannot_escape_the_owned_cache_or_replace_a_declared_artifact() {
     use std::os::unix::fs::symlink;
     let cache = tempfile::tempdir().unwrap();
     let foreign = tempfile::tempdir().unwrap();
-    symlink(foreign.path(), cache.path().join("v1")).unwrap();
+    symlink(foreign.path(), cache.path().join("v2")).unwrap();
     let (build, day) = prepared(cache.path(), date!(2026 - 10 - 29), "linked");
     assert!(build.publish(&day, Expected::Absent).is_err());
     assert_eq!(fs::read_dir(foreign.path()).unwrap().count(), 0);

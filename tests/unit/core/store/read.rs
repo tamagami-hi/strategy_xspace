@@ -387,3 +387,6 @@ fn a_block_is_found_by_its_second_without_reading_another() {
     assert_eq!(column.place(first - 1), None);
     assert_eq!(column.place(last + 1), None);
 }
+
+#[path = "read_lots.rs"]
+mod lots;

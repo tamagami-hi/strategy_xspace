@@ -1,7 +1,6 @@
 use super::*;
 use crate::archive::chain::axes::scan_day_axes;
 use crate::archive::support::{day, day_files, fixtures};
-use crate::registry::log::read_log;
 use crate::store::provenance::modified_ns;
 use aws_lc_rs::digest::{SHA256, digest};
 use std::fs;
@@ -19,9 +18,7 @@ pub(crate) fn facts(date: &str) -> (SourceGrid, Vec<Provenance>, std::path::Path
     let written = day("archive", "NIFTY", date);
     let files = day_files(written);
     let axes = scan_day_axes(&files);
-    let log = fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap();
-    let registry = read_log(&log).registry;
-    let grid = SourceGrid::chain(&axes, &registry, LIMIT).unwrap();
+    let grid = SourceGrid::chain(&axes, LIMIT).unwrap();
     let archive = fixtures().join("archive");
     let provenance = files
         .segments
@@ -41,7 +38,7 @@ pub(crate) fn artifact() -> Artifact {
 }
 
 pub(crate) fn artifact_files() -> BTreeMap<String, Artifact> {
-    ["grid.bin", "ts_ms.col", "securities.bin", "ltp.col"]
+    ["grid.bin", "ts_ms.col", "keys.bin", "ltp.col"]
         .into_iter()
         .map(|name| (name.to_string(), artifact()))
         .collect()
@@ -67,7 +64,7 @@ fn manifest_metadata_binds_the_existing_grid_and_exact_archive_provenance() {
         3,
     ));
     assert_eq!(manifest.frames, 3);
-    assert_eq!(manifest.ids, grid.ids());
+    assert_eq!(manifest.slots as usize, grid.keys().len());
     assert_eq!(manifest.first_timestamp_ms, Some(1_793_245_500_500));
     assert_eq!(manifest.last_timestamp_ms, Some(1_793_245_502_500));
     assert_eq!(manifest.provenance, provenance);
@@ -119,7 +116,7 @@ fn source_metadata_requires_all_declared_identities_and_an_artifact_set() {
         "invalid"
     );
     let mut manifest = source("2026-10-29");
-    manifest.ids.swap(0, 1);
+    manifest.slots = 0;
     assert_eq!(
         manifest
             .validate("INDICES/NIFTY", date!(2026 - 10 - 29))
@@ -140,7 +137,7 @@ fn source_metadata_requires_all_declared_identities_and_an_artifact_set() {
 
 #[test]
 fn omitting_any_required_grid_time_or_security_artifact_refuses_completeness() {
-    for missing in ["grid.bin", "ts_ms.col", "securities.bin"] {
+    for missing in ["grid.bin", "ts_ms.col", "keys.bin"] {
         let mut manifest = source("2026-10-29");
         manifest.files.remove(missing);
         let result = manifest.validate("INDICES/NIFTY", date!(2026 - 10 - 29));
@@ -149,6 +146,44 @@ fn omitting_any_required_grid_time_or_security_artifact_refuses_completeness() {
             "missing {missing} was accepted: {result:?}"
         );
     }
+}
+
+#[test]
+fn slots_must_equal_the_key_table() {
+    let (grid, provenance, _) = facts("2026-10-29");
+    let manifest = ok(SourceManifest::new(
+        &grid,
+        provenance,
+        artifact_files(),
+        grid.len() as u64,
+    ));
+    assert!(manifest.slots > 0);
+    assert_eq!(ok(manifest.validate_grid(&grid)), ());
+    for slots in [manifest.slots - 1, manifest.slots + 1] {
+        let mut other = manifest.clone();
+        other.slots = slots;
+        assert_eq!(other.validate_grid(&grid).unwrap_err().kind(), "invalid");
+    }
+}
+
+#[test]
+fn a_schema_one_day_is_refused_by_name() {
+    let day = ok(DayManifest::new(
+        date!(2026 - 10 - 29),
+        1,
+        BTreeMap::from([("INDICES/NIFTY".to_string(), source("2026-10-29"))]),
+    ));
+    assert_eq!(day.ssp_schema, 2);
+    let mut old = day;
+    old.ssp_schema = 1;
+    let error = old.validate().unwrap_err();
+    assert!(matches!(error, ManifestError::Unsupported(1)), "{error:?}");
+    assert_eq!(error.kind(), "schema");
+    assert_eq!(error.to_string(), "unsupported manifest schema 1");
+    let mut bytes = serde_json::to_vec(&old).unwrap();
+    bytes.push(b'\n');
+    let read: Result<DayManifest, _> = crate::store::manifest_io::decode(&bytes, LIMIT);
+    assert_eq!(ok(read).validate().unwrap_err().kind(), "schema");
 }
 
 #[test]
@@ -185,11 +220,12 @@ fn metadata_paths_cannot_alias_another_source_date_or_parent() {
 }
 
 #[test]
-fn version_one_index_bytes_are_deterministic_and_additions_round_trip() {
-    let bytes = b"{\"ssp_schema\":1,\"days\":{}}\n";
+fn version_two_index_bytes_are_deterministic_and_additions_round_trip() {
+    let bytes = b"{\"ssp_schema\":2,\"days\":{}}\n";
     let manifest = ok(Manifest::decode(bytes, LIMIT));
     assert_eq!(ok(manifest.encode(LIMIT)), bytes);
-    let bytes = b"{\"ssp_schema\":1,\"days\":{},\"future\":{\"exact\":18446744073709551615}}\n";
+    assert_eq!(ok(Manifest::default().encode(LIMIT)), bytes);
+    let bytes = b"{\"ssp_schema\":2,\"days\":{},\"future\":{\"exact\":18446744073709551615}}\n";
     let manifest = ok(Manifest::decode(bytes, LIMIT));
     assert_eq!(ok(manifest.encode(LIMIT)), bytes);
 }
@@ -197,7 +233,7 @@ fn version_one_index_bytes_are_deterministic_and_additions_round_trip() {
 #[test]
 fn unsupported_duplicate_or_aliased_index_entries_are_refused() {
     assert_eq!(
-        Manifest::decode(b"{\"ssp_schema\":2,\"days\":{}}", LIMIT)
+        Manifest::decode(b"{\"ssp_schema\":1,\"days\":{}}", LIMIT)
             .unwrap_err()
             .kind(),
         "schema"
@@ -210,7 +246,7 @@ fn unsupported_duplicate_or_aliased_index_entries_are_refused() {
             "\"2026-10-29\":{{\"generation\":\"{generation}\"}},\"2026-10-29\":{{\"generation\":\"{generation}\"}}"
         ),
     ] {
-        let bytes = format!("{{\"ssp_schema\":1,\"days\":{{{days}}}}}");
+        let bytes = format!("{{\"ssp_schema\":2,\"days\":{{{days}}}}}");
         assert_eq!(
             Manifest::decode(bytes.as_bytes(), LIMIT)
                 .unwrap_err()
@@ -224,7 +260,7 @@ fn unsupported_duplicate_or_aliased_index_entries_are_refused() {
 fn explicit_metadata_byte_limits_do_not_become_a_cache_budget_default() {
     for limit in [0, crate::store::layout::SYSTEM_JOB_BYTES + 1] {
         assert_eq!(
-            Manifest::decode(b"{\"ssp_schema\":1,\"days\":{}}", limit)
+            Manifest::decode(b"{\"ssp_schema\":2,\"days\":{}}", limit)
                 .unwrap_err()
                 .kind(),
             "limit"

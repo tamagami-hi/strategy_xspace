@@ -1,4 +1,5 @@
 pub use super::catalog::{Catalog, LocatedSource};
+use super::layout::VERSION_FOLDER;
 use super::manifest::{
     Artifact, DayManifest, Manifest, ManifestError, Published, canonical_date, invalid,
 };
@@ -158,7 +159,7 @@ impl Build {
         }
         self.verify_owner()?;
         self.guard.sync_all()?;
-        let version = directories(&self.cache, Path::new("v1"))?;
+        let version = directories(&self.cache, Path::new(VERSION_FOLDER))?;
         let _manifest_guard = lock(&joined(&version, Path::new("manifest.lock"))?)?;
         let mut index = read_index(&self.cache, self.limit)?;
         let current = index.days.get(&self.date.to_string());

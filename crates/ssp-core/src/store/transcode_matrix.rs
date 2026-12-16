@@ -12,7 +12,6 @@ use crate::archive::matrix::columns::{
 use crate::archive::matrix::frame::MatrixFrame;
 use crate::archive::matrix::plan::matrix_files_of_day;
 use crate::archive::matrix::scan::{MatrixDayScan, MatrixFormat, scan_matrix_day};
-use crate::registry::table::Registry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum MatrixField {
@@ -89,11 +88,11 @@ fn depth_name(side: BookSide, depth: DepthField, level: usize) -> String {
 pub fn transcode_matrix(
     job: &Job<'_>,
     kind: MatrixKind,
-    registry: &Registry,
 ) -> Result<(String, SourceManifest), TranscodeError> {
     let files = matrix_files_of_day(job.build.archive(), kind, job.build.date())?;
     let scan = scan_matrix_day(&files);
-    let grid = SourceGrid::matrix(&scan, registry, job.limit)?;
+    let mut grid = SourceGrid::matrix(&scan, job.limit)?;
+    grid.lots = lots_of(&scan, &grid)?;
     let provenance = captured(job, &files.segments, &scan.segments)?;
     let mut frames = MatrixFrames::new(&files, &scan, &grid)?;
     let fields = MatrixField::all();
@@ -118,11 +117,7 @@ impl<'a> MatrixFrames<'a> {
         scan: &'a MatrixDayScan,
         grid: &'a SourceGrid,
     ) -> Result<Self, TranscodeError> {
-        let securities = grid
-            .axes
-            .iter()
-            .map(|axis| rows_of(grid, axis))
-            .collect::<Result<_, _>>()?;
+        let securities = grid.axes.iter().map(rows_of).collect::<Result<_, _>>()?;
         let mut frames = Self {
             files,
             scan,
@@ -135,24 +130,55 @@ impl<'a> MatrixFrames<'a> {
     }
 }
 
-pub(super) fn rows_of(grid: &SourceGrid, axis: &Axis) -> Result<Vec<RowSecurities>, GridError> {
-    let position = |id: u32| {
-        grid.ids()
-            .binary_search(&id)
-            .map(|at| at as u32)
-            .map_err(|_| GridError::Identity(format!("{} SID {id}", grid.source())))
-    };
+pub(super) fn rows_of(axis: &Axis) -> Result<Vec<RowSecurities>, GridError> {
     let rows = axis.rows().ok_or(GridError::Grid)?;
-    rows.iter()
+    Ok(rows
+        .iter()
         .map(|row| {
             let mut legs = [None; LEGS];
-            legs[Leg::Spot.wire_index()] = Some(position(row.spot)?);
-            for (slot, (_, id)) in row.futures.iter().enumerate() {
-                legs[slot + 1] = Some(position(*id)?);
+            legs[Leg::Spot.wire_index()] = Some(row.spot);
+            for (position, (_, slot)) in row.futures.iter().enumerate() {
+                legs[position + 1] = Some(*slot);
             }
-            Ok(legs)
+            legs
         })
-        .collect()
+        .collect())
+}
+
+pub(super) fn lots_of(
+    scan: &MatrixDayScan,
+    grid: &SourceGrid,
+) -> Result<Vec<Option<u32>>, TranscodeError> {
+    let mut lots: Vec<Option<Option<u32>>> = vec![None; grid.keys().len()];
+    let mut seen = vec![false; scan.segments.len()];
+    let mut axes = grid.axes.iter();
+    for frame in &scan.kept {
+        if std::mem::replace(&mut seen[frame.segment], true) {
+            continue;
+        }
+        let header = scan.segments[frame.segment]
+            .header
+            .as_ref()
+            .ok_or(GridError::Grid)?;
+        let rows = axes.next().and_then(Axis::rows).ok_or(GridError::Grid)?;
+        for (row, listed) in rows.iter().zip(&header.rows) {
+            let futures = row.futures.iter().zip(&listed.futures);
+            let given = std::iter::once((row.spot, listed.lot_size))
+                .chain(futures.map(|((_, slot), future)| (*slot, Some(future.lot_size))));
+            for (slot, lot) in given {
+                match lots[slot as usize] {
+                    Some(held) if held != lot => {
+                        return Err(TranscodeError::LotSegmentsDisagree {
+                            key: grid.keys().key(slot).ok_or(GridError::Grid)?,
+                            date: grid.date(),
+                        });
+                    }
+                    _ => lots[slot as usize] = Some(lot),
+                }
+            }
+        }
+    }
+    Ok(lots.into_iter().map(Option::flatten).collect())
 }
 
 impl Frames for MatrixFrames<'_> {

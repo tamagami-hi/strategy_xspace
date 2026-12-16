@@ -1,3 +1,4 @@
+use super::layout::VERSION_FOLDER;
 use super::manifest::{DayManifest, Manifest, ManifestError, canonical_date, invalid};
 use super::manifest_fs::{is_generation, joined, lock, sync};
 use super::provenance::modified_ns;
@@ -118,7 +119,7 @@ fn remove_tree(tree: &Tree) -> Result<(), ManifestError> {
 
 impl Catalog {
     fn version(&self) -> Result<PathBuf, ManifestError> {
-        joined(&self.cache, Path::new("v1"))
+        joined(&self.cache, Path::new(VERSION_FOLDER))
     }
 
     pub fn days(&self) -> Result<Vec<StoredDay>, ManifestError> {
@@ -264,4 +265,4 @@ impl Catalog {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/store/budget.rs"]
-mod tests;
+pub(crate) mod tests;

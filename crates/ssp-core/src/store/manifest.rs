@@ -10,7 +10,8 @@ use time::Date;
 
 pub(crate) use super::manifest_grid::grid_digest;
 
-const REQUIRED_ARTIFACTS: [&str; 3] = ["grid.bin", "ts_ms.col", "securities.bin"];
+const REQUIRED_ARTIFACTS: [&str; 3] = ["grid.bin", "ts_ms.col", "keys.bin"];
+pub const STORE_SCHEMA: u32 = 2;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ManifestError {
@@ -87,7 +88,7 @@ pub struct SourceManifest {
     pub axis_untrusted: bool,
     pub first_timestamp_ms: Option<u64>,
     pub last_timestamp_ms: Option<u64>,
-    pub ids: Vec<u32>,
+    pub slots: u32,
     pub grid_sha256: [u8; 32],
     pub provenance: Vec<Provenance>,
     #[serde(deserialize_with = "super::manifest_io::unique_map")]
@@ -147,7 +148,7 @@ impl Manifest {
 impl Default for Manifest {
     fn default() -> Self {
         Self {
-            ssp_schema: 1,
+            ssp_schema: STORE_SCHEMA,
             days: BTreeMap::new(),
             extra: BTreeMap::new(),
         }
@@ -172,7 +173,7 @@ impl SourceManifest {
                 .bounds()
                 .and_then(|(first, _)| grid.timestamp_ms(first)),
             last_timestamp_ms: grid.bounds().and_then(|(_, last)| grid.timestamp_ms(last)),
-            ids: grid.ids().to_vec(),
+            slots: u32::try_from(grid.keys().len()).map_err(|_| invalid("slot count"))?,
             grid_sha256: grid_digest(grid),
             provenance,
             files,
@@ -184,7 +185,7 @@ impl SourceManifest {
     pub fn validate_grid(&self, grid: &SourceGrid) -> Result<(), ManifestError> {
         self.validate(grid.source(), grid.date())?;
         if self.frames != grid.len() as u64
-            || self.ids != grid.ids()
+            || self.slots as usize != grid.keys().len()
             || self.grid_sha256 != grid_digest(grid)
             || self.duplicates != grid.duplicates()
             || self.refused != grid.refused_frames()
@@ -206,16 +207,14 @@ impl SourceManifest {
                 .iter()
                 .any(|name| !self.files.contains_key(*name))
             || self.frames > 86_400
-            || self.ids.first() == Some(&0)
-            || self.ids.windows(2).any(|ids| ids[0] >= ids[1])
         {
-            return Err(invalid("source counts, ids or artifact set"));
+            return Err(invalid("source counts or artifact set"));
         }
         match (self.frames, self.first_timestamp_ms, self.last_timestamp_ms) {
-            (0, None, None) if self.ids.is_empty() => {}
+            (0, None, None) if self.slots == 0 => {}
             (frames, Some(first), Some(last))
                 if frames > 0
-                    && !self.ids.is_empty()
+                    && self.slots > 0
                     && first <= last
                     && ist_date(first) == Some(date)
                     && ist_date(last) == Some(date)
@@ -268,7 +267,7 @@ impl DayManifest {
         sources: BTreeMap<String, SourceManifest>,
     ) -> Result<Self, ManifestError> {
         let day = Self {
-            ssp_schema: 1,
+            ssp_schema: STORE_SCHEMA,
             date: date.to_string(),
             built_at_ms,
             sources,
@@ -312,7 +311,7 @@ pub(super) fn canonical_date(text: &str) -> Result<Date, ManifestError> {
         .ok_or_else(|| invalid("canonical date"))
 }
 fn schema(version: u32) -> Result<(), ManifestError> {
-    if version == 1 {
+    if version == STORE_SCHEMA {
         Ok(())
     } else {
         Err(ManifestError::Unsupported(version))

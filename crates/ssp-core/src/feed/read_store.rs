@@ -3,6 +3,8 @@ use super::field::Field;
 use super::series::{Asked, Facts, Level, Row, Sink, Value, Walk, gaps_of};
 use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::matrix::columns::DEPTH_LEVELS;
+use crate::instrument::{Exchange, InstrumentKey, Kind, OptionSide};
+use crate::registry::key::Key;
 use crate::store::block::Block;
 use crate::store::column::ColumnFile;
 use crate::store::read::StoredSource;
@@ -72,20 +74,43 @@ struct Target {
 }
 
 pub(super) struct Member {
-    sid: u32,
-    security: u32,
+    slot: u32,
 }
 
 pub(super) fn members_of(walk: &Walk<'_>, stored: &StoredSource) -> Option<Vec<Member>> {
-    let ids = stored.grid().ids();
+    let keys = stored.grid().keys();
     walk.group
         .iter()
         .map(|one| {
-            let sid = walk.feed.registry.id(&one.instrument.key)?;
-            let security = ids.binary_search(&sid).ok()? as u32;
-            Some(Member { sid, security })
+            let slot = keys.slot(&instrument_key(&one.instrument.key)?)?;
+            Some(Member { slot })
         })
         .collect()
+}
+
+fn instrument_key(key: &Key) -> Option<InstrumentKey> {
+    let kind = match key {
+        Key::IndexSpot(_) | Key::IndiaVix => Kind::Idx,
+        Key::IndexOption { .. } => Kind::Opt,
+        Key::IndexFuture { .. } => Kind::Fut,
+        Key::Stock { .. } => Kind::Eq,
+        Key::StockFuture { .. } => Kind::Sfut,
+        Key::StockOption { .. } => Kind::Sopt,
+    };
+    let exchange = match kind.is_derivative() {
+        true => Exchange::derivatives(key.exchange()),
+        false => Exchange::cash(key.exchange()),
+    };
+    let side = key.side().map_or(OptionSide::None, OptionSide::from);
+    InstrumentKey::new(
+        kind,
+        exchange,
+        key.symbol(),
+        key.expiry(),
+        key.strike_paise(),
+        side,
+    )
+    .ok()
 }
 
 pub(super) fn read_store(
@@ -178,11 +203,11 @@ fn rows_of(
         .collect();
     for (capture, (second, timestamp_ms)) in captures.iter().enumerate() {
         for (at, (one, member)) in group.iter().zip(members).enumerate() {
-            if grid.present(member.sid, *second) {
+            if grid.present(member.slot, *second) {
                 runs[run_of[at]].1.push(Target {
                     capture,
                     row: rows.len(),
-                    security: member.security,
+                    security: member.slot,
                 });
                 rows.push(Row {
                     timestamp_ms: *timestamp_ms,

@@ -15,7 +15,7 @@ pub(super) fn source_directory(source: &str) -> Result<PathBuf, ManifestError> {
     }
 }
 pub(super) fn artifact_name(name: &str) -> Result<(), ManifestError> {
-    if matches!(name, "grid.bin" | "securities.bin") {
+    if matches!(name, "grid.bin" | "keys.bin") {
         return Ok(());
     }
     let stem = name

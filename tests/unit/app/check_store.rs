@@ -20,7 +20,6 @@ fn the_walk_reads_ten_strikes_on_each_side_of_every_frame() {
 fn only_the_requested_range_of_the_underlyings_days_is_listed() {
     let args = StoreArgs {
         archive: fixtures().join("archive"),
-        registry: fixtures().join("registry"),
         cache: fixtures().join("nothing"),
         underlying: Underlying::from_name("NIFTY").unwrap(),
         from: date!(2026 - 08 - 31),

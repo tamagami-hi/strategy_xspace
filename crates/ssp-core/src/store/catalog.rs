@@ -1,4 +1,5 @@
 use super::day_sources::DaySource;
+use super::layout::VERSION_FOLDER;
 use super::manifest::{
     DayManifest, Manifest, ManifestError, SourceManifest, canonical_date, invalid,
 };
@@ -121,7 +122,7 @@ impl Catalog {
         };
         let directory = joined(
             &self.cache,
-            &PathBuf::from("v1")
+            &PathBuf::from(VERSION_FOLDER)
                 .join(date.to_string())
                 .join(&published.generation),
         )?;

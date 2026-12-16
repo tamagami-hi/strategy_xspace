@@ -36,7 +36,7 @@ impl Shape {
     pub fn of(grid: &SourceGrid) -> Option<Self> {
         let (first, last) = grid.bounds()?;
         Some(Self {
-            securities: grid.ids().len() as u32,
+            securities: grid.keys().len() as u32,
             first,
             span: last - first + 1,
         })

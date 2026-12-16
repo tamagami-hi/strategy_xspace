@@ -17,8 +17,8 @@ pub fn transcode_day(
     let registered = DaySource::registered(archive, date, registry);
     for source in registered.map_err(ManifestError::from)? {
         let (source, manifest) = match source {
-            DaySource::Chain(underlying) => transcode_chain(job, underlying, registry)?,
-            DaySource::Matrix(kind) => transcode_matrix(job, kind, registry)?,
+            DaySource::Chain(underlying) => transcode_chain(job, underlying)?,
+            DaySource::Matrix(kind) => transcode_matrix(job, kind)?,
         };
         sources.insert(source, manifest);
     }

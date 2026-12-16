@@ -16,6 +16,7 @@ pub struct MatrixIdentity {
 }
 
 pub type ListedLegs = Option<[Option<Date>; MAX_FUTURES]>;
+pub type ListedLots = (Option<u32>, [Option<u32>; MAX_FUTURES]);
 
 #[derive(Debug)]
 pub struct MatrixAssembly {
@@ -61,6 +62,13 @@ impl MatrixAssembly {
                 quantity_cells: Vec::new(),
                 futures_exchange: None,
             },
+        }
+    }
+
+    pub fn set_lots(&mut self, lots: &[ListedLots]) {
+        for (row, (spot_lot, future_lots)) in self.day.rows.iter_mut().zip(lots) {
+            row.spot_lot = *spot_lot;
+            row.future_lots = *future_lots;
         }
     }
 

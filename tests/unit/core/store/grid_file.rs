@@ -1,17 +1,12 @@
 use super::*;
 use crate::archive::matrix::scan::scan_matrix_day;
 use crate::archive::support::fixtures;
-use crate::registry::log::read_log;
+use crate::instrument::{DayKeys, InstrumentKey};
 use crate::store::manifest::tests::{artifact_files, facts, ok};
 use crate::store::manifest::{Provenance, SourceManifest};
-use std::fs;
 use time::macros::date;
 
 const LIMIT: usize = 1024 * 1024;
-
-fn registry() -> crate::registry::table::Registry {
-    read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry
-}
 
 fn tiny_chain() -> SourceGrid {
     SourceGrid {
@@ -37,9 +32,21 @@ fn tiny_chain() -> SourceGrid {
         axes: vec![Axis::Chain {
             expiry: date!(2026 - 11 - 03),
             strikes: vec![2_420_000],
-            ids: vec![1, 2, 3, 4],
+            slots: vec![0, 1, 2, 3],
         }],
-        ids: vec![1, 2, 3, 4],
+        keys: DayKeys::from_keys(
+            [
+                "IDX:NSE:NIFTY",
+                "IDX:NSE:INDIAVIX",
+                "OPT:NFO:NIFTY:2026-11-03:2420000:CE",
+                "OPT:NFO:NIFTY:2026-11-03:2420000:PE",
+            ]
+            .iter()
+            .map(|text| InstrumentKey::parse(text).unwrap())
+            .collect(),
+        )
+        .unwrap(),
+        lots: vec![None; 4],
         presence: vec![0b101; 4],
     }
 }
@@ -47,7 +54,7 @@ fn tiny_chain() -> SourceGrid {
 #[test]
 fn the_three_files_are_exactly_the_bytes_the_plan_fixes() {
     let grid = tiny_chain();
-    let mut expected = b"SSPGRID\0\x01\0\x01\0".to_vec();
+    let mut expected = b"SSPGRID\0\x02\0\x01\0".to_vec();
     expected.extend([2, 0, 0, 0, 1, 0, 0, 0]);
     expected.extend(33_300u32.to_le_bytes());
     expected.extend([0, 0, 0, 0]);
@@ -57,33 +64,40 @@ fn the_three_files_are_exactly_the_bytes_the_plan_fixes() {
     expected.extend([1, 0, 0, 0]);
     expected.extend(2_420_000i64.to_le_bytes());
     expected.extend([4, 0, 0, 0]);
-    for id in 1u32..=4 {
-        expected.extend(id.to_le_bytes());
+    for slot in 0u32..4 {
+        expected.extend(slot.to_le_bytes());
     }
     assert_eq!(grid.grid_bytes().unwrap(), expected);
-    let mut expected = b"SSPTIME\0\x01\0\0\0\x02\0\0\0".to_vec();
+    let mut expected = b"SSPTIME\0\x02\0\0\0\x02\0\0\0".to_vec();
     expected.extend(1_793_245_500_500u64.to_le_bytes());
     expected.extend(1_793_245_502_700u64.to_le_bytes());
     assert_eq!(grid.time_bytes().unwrap(), expected);
-    let mut expected = b"SSPSECS\0\x01\0\0\0\x04\0\0\0\x01\0\0\0".to_vec();
-    for id in 1u32..=4 {
-        expected.extend(id.to_le_bytes());
+    let mut expected = b"SSPKEYS\0\x02\0\0\0\x04\0\0\0\x01\0\0\0".to_vec();
+    for text in [
+        "IDX:NSE:NIFTY",
+        "IDX:NSE:INDIAVIX",
+        "OPT:NFO:NIFTY:2026-11-03:2420000:CE",
+        "OPT:NFO:NIFTY:2026-11-03:2420000:PE",
+    ] {
+        expected.extend((text.len() as u16).to_le_bytes());
+        expected.extend(text.as_bytes());
+        expected.extend([0, 0, 0, 0, 0]);
     }
     expected.extend([0b101; 4]);
-    assert_eq!(grid.security_bytes().unwrap(), expected);
+    assert_eq!(grid.key_bytes().unwrap(), expected);
 }
 
 fn read_back(grid: &SourceGrid, manifest: &SourceManifest) -> Result<SourceGrid, GridError> {
-    let (bytes, times, securities) = (
+    let (bytes, times, keys) = (
         grid.grid_bytes().unwrap(),
         grid.time_bytes().unwrap(),
-        grid.security_bytes().unwrap(),
+        grid.key_bytes().unwrap(),
     );
     SourceGrid::read(
         grid.source(),
         grid.date(),
         manifest,
-        [&bytes, &times, &securities],
+        [&bytes, &times, &keys],
         LIMIT,
     )
 }
@@ -98,31 +112,31 @@ fn a_chain_grid_reads_back_with_every_second_axis_and_bit_and_a_digest_refusal()
         grid.len() as u64,
     ));
     let read = read_back(&grid, &manifest).unwrap();
-    assert_eq!(read.ids(), grid.ids());
+    assert_eq!(read.keys(), grid.keys());
     let (first, last) = grid.bounds().unwrap();
     for second in first..=last {
         assert_eq!(read.timestamp_ms(second), grid.timestamp_ms(second));
         assert_eq!(read.axis(second), grid.axis(second));
-        for sid in grid.ids() {
-            assert_eq!(read.present(*sid, second), grid.present(*sid, second));
+        for slot in 0..grid.keys().len() as u32 {
+            assert_eq!(read.present(slot, second), grid.present(slot, second));
         }
     }
     let mut other = manifest.clone();
     other.grid_sha256[0] ^= 1;
-    assert_eq!(read_back(&grid, &other).unwrap_err().kind(), "identity");
+    assert_eq!(read_back(&grid, &other).unwrap_err().kind(), "manifest");
     let times = {
         let mut bytes = grid.time_bytes().unwrap();
         let at = bytes.len() - 1;
         bytes[at] ^= 1;
         bytes
     };
-    let (bytes, securities) = (grid.grid_bytes().unwrap(), grid.security_bytes().unwrap());
+    let (bytes, keys) = (grid.grid_bytes().unwrap(), grid.key_bytes().unwrap());
     assert!(
         SourceGrid::read(
             grid.source(),
             grid.date(),
             &manifest,
-            [&bytes, &times, &securities],
+            [&bytes, &times, &keys],
             LIMIT
         )
         .is_err()
@@ -140,7 +154,7 @@ fn a_matrix_grid_keeps_each_segments_rows_slots_and_expiries() {
     .unwrap()
     .unwrap();
     let scan = scan_matrix_day(&files);
-    let grid = SourceGrid::matrix(&scan, &registry(), LIMIT).unwrap();
+    let grid = SourceGrid::matrix(&scan, LIMIT).unwrap();
     let provenance: Vec<Provenance> = files
         .segments
         .iter()
@@ -172,7 +186,7 @@ fn every_short_foreign_or_trailing_file_is_refused_without_a_panic() {
     let files = [
         grid.grid_bytes().unwrap(),
         grid.time_bytes().unwrap(),
-        grid.security_bytes().unwrap(),
+        grid.key_bytes().unwrap(),
     ];
     for (which, file) in files.iter().enumerate() {
         let mut variants = vec![file[..file.len() - 1].to_vec()];
@@ -181,7 +195,7 @@ fn every_short_foreign_or_trailing_file_is_refused_without_a_panic() {
         foreign[0] ^= 1;
         variants.push(foreign);
         let mut version = file.clone();
-        version[8] = 2;
+        version[8] = 1;
         variants.push(version);
         for variant in variants {
             let mut given: [&[u8]; 3] = [&files[0], &files[1], &files[2]];

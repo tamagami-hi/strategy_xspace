@@ -189,7 +189,7 @@ fn nothing_after_to_is_answered_and_the_store_and_the_archive_agree_exactly() {
 }
 
 #[test]
-fn a_key_a_stored_day_cannot_name_is_answered_from_the_archive() {
+fn a_key_with_no_security_id_is_answered_by_the_stored_day_that_holds_it() {
     let date = date!(2026 - 10 - 29);
     let archive = combined("2026-10-29", &["", ".p2"]);
     let cache = tempfile::tempdir().unwrap();
@@ -207,7 +207,7 @@ fn a_key_a_stored_day_cannot_name_is_answered_from_the_archive() {
     let one = asked(&unregistered, &option, None, &["ltp"]);
     assert_eq!(one.instrument.security_id, None);
     let read = unregistered.read(&[one], whole_day(date)).unwrap();
-    assert!(!read.stored);
+    assert!(read.stored);
     assert_eq!(read.rows, from_store.rows);
 }
 

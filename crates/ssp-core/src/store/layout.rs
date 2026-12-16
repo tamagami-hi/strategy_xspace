@@ -1,5 +1,7 @@
 use super::Error;
 
+pub const VERSION_FOLDER: &str = "v2";
+
 pub const SYSTEM_JOB_BYTES: usize = 96 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

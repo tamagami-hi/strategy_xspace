@@ -3,7 +3,6 @@ use crate::archive::chain::columns::Side;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::archive::support::{decompressed, fixtures};
-use crate::registry::log::read_log;
 use crate::store::codec::Codec;
 use crate::store::column::ColumnFile;
 use crate::store::layout::Orientation;
@@ -36,10 +35,6 @@ const ENCODINGS: [Encoding; 8] = {
     ]
 };
 
-fn registry() -> Registry {
-    read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry
-}
-
 fn nifty() -> Underlying {
     Underlying::from_name("NIFTY").unwrap()
 }
@@ -58,7 +53,7 @@ pub(crate) fn publish(
         limit,
         stop: &|| false,
     };
-    let (source, manifest) = transcode_chain(&job, nifty(), &registry())?;
+    let (source, manifest) = transcode_chain(&job, nifty())?;
     let sources = BTreeMap::from([(source.clone(), manifest.clone())]);
     let day = DayManifest::new(date, 1_793_245_600_000, sources)?;
     build.publish(&day, Expected::Absent)?;
@@ -75,12 +70,13 @@ fn located(cache: &Path, archive: &Path, date: Date) -> LocatedSource {
 
 fn read_grid(place: &LocatedSource, date: Date) -> SourceGrid {
     let file = |name: &str| fs::read(place.file(name).unwrap()).unwrap();
-    let (grid, times, securities) = (file("grid.bin"), file("ts_ms.col"), file("securities.bin"));
+    assert!(place.file("securities.bin").is_err());
+    let (grid, times, keys) = (file("grid.bin"), file("ts_ms.col"), file("keys.bin"));
     SourceGrid::read(
         "INDICES/NIFTY",
         date,
         &place.manifest,
-        [&grid, &times, &securities],
+        [&grid, &times, &keys],
         LIMIT,
     )
     .unwrap()
@@ -121,8 +117,12 @@ fn assert_day_matches(place: &LocatedSource, archive: &Path, date: Date) {
             let capture = &grid.captures[frame];
             assert_eq!(capture.timestamp_ms, day.timestamp_ms(frame));
             let (block, row) = stored.block_of(capture.second);
-            let ids = grid.axis(capture.second).unwrap().ids().collect::<Vec<_>>();
-            let security = |id: u32| grid.ids().binary_search(&id).unwrap() as u32;
+            let ids = grid
+                .axis(capture.second)
+                .unwrap()
+                .slots()
+                .collect::<Vec<_>>();
+            let security = |slot: u32| slot;
             assert_eq!(
                 day.strikes(frame),
                 grid.axis(capture.second).unwrap().strikes().unwrap()
@@ -146,14 +146,11 @@ fn assert_day_matches(place: &LocatedSource, archive: &Path, date: Date) {
                     }
                 }
             }
-            for (position, sid) in grid.ids().iter().enumerate() {
-                if !ids.contains(sid) {
+            for sid in 0..grid.keys().len() as u32 {
+                if !ids.contains(&sid) {
                     let cell = match field {
-                        Column::Price(_) => block.price(position as u32, row).unwrap(),
-                        Column::Quantity(_) => block
-                            .quantity(position as u32, row)
-                            .unwrap()
-                            .map(|q| q as i64),
+                        Column::Price(_) => block.price(sid, row).unwrap(),
+                        Column::Quantity(_) => block.quantity(sid, row).unwrap().map(|q| q as i64),
                     };
                     assert_eq!(cell, None, "unlisted SID {sid} holds a value");
                 }
@@ -162,9 +159,13 @@ fn assert_day_matches(place: &LocatedSource, archive: &Path, date: Date) {
     }
     for frame in 0..day.len() {
         let capture = &grid.captures[frame];
-        let ids = grid.axis(capture.second).unwrap().ids().collect::<Vec<_>>();
+        let ids = grid
+            .axis(capture.second)
+            .unwrap()
+            .slots()
+            .collect::<Vec<_>>();
         let (block, row) = ltp.block_of(capture.second);
-        let security = |id: u32| grid.ids().binary_search(&id).unwrap() as u32;
+        let security = |slot: u32| slot;
         assert_eq!(block.price(security(ids[0]), row).unwrap(), day.spot(frame));
         assert_eq!(block.price(security(ids[1]), row).unwrap(), day.vix(frame));
     }
@@ -172,7 +173,7 @@ fn assert_day_matches(place: &LocatedSource, archive: &Path, date: Date) {
 
 fn narrowest(archive: &Path, date: Date, encoding: Encoding) -> usize {
     let axes = scan_day_axes(&files_of_day(archive, nifty(), date).unwrap());
-    let grid = SourceGrid::chain(&axes, &registry(), LIMIT).unwrap();
+    let grid = SourceGrid::chain(&axes, LIMIT).unwrap();
     let shape = Shape::of(&grid).unwrap();
     let raw = shape.layout(encoding, 0, BIG).unwrap().raw_len();
     grid.heap_bytes() + 44 + encoding.codec.bound(raw) + raw
@@ -268,7 +269,7 @@ fn the_bytes_do_not_depend_on_the_limit_or_the_pass() {
     let build = Build::begin(cache.path(), archive.path(), date, "sized", LIMIT).unwrap();
     let files = files_of_day(archive.path(), nifty(), date).unwrap();
     let axes = scan_day_axes(&files);
-    let grid = SourceGrid::chain(&axes, &registry(), LIMIT).unwrap();
+    let grid = SourceGrid::chain(&axes, LIMIT).unwrap();
     let shape = Shape::of(&grid).unwrap();
     let job = |limit| Job {
         build: &build,
@@ -312,9 +313,9 @@ fn a_stop_request_ends_the_transcode_before_any_publication() {
         limit: BIG,
         stop: &|| true,
     };
-    let error = transcode_chain(&job, nifty(), &registry()).unwrap_err();
+    let error = transcode_chain(&job, nifty()).unwrap_err();
     assert_eq!(error.kind(), "stopped");
-    assert!(!cache.path().join("v1/manifest.json").exists());
+    assert!(!cache.path().join("v2/manifest.json").exists());
     assert!(build.directory().exists());
 }
 
@@ -331,9 +332,12 @@ fn a_captured_zero_quantity_stays_known_and_a_zero_price_stays_unknown() {
         let stored = Stored::open(&place, field);
         for capture in &grid.captures {
             let (block, row) = stored.block_of(capture.second);
-            let ids = grid.axis(capture.second).unwrap().ids().collect::<Vec<_>>();
-            for id in &ids[2..] {
-                let at = grid.ids().binary_search(id).unwrap() as u32;
+            let ids = grid
+                .axis(capture.second)
+                .unwrap()
+                .slots()
+                .collect::<Vec<_>>();
+            for at in ids[2..].iter().copied() {
                 match field {
                     Column::Price(_) => {
                         let price = block.price(at, row).unwrap();

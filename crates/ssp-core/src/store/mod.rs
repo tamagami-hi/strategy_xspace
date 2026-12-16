@@ -8,6 +8,7 @@ mod day_sources;
 pub mod error;
 pub mod grid;
 mod grid_file;
+mod keys_file;
 pub mod layout;
 pub mod manifest;
 mod manifest_fs;
@@ -23,5 +24,9 @@ pub mod transcode;
 pub mod transcode_day;
 pub mod transcode_matrix;
 mod wire;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/store/previous_release.rs"]
+mod previous_release;
 
 pub use error::Error;

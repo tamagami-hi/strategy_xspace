@@ -9,7 +9,7 @@ fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
 }
 
-fn copied(root: &Path) -> (PathBuf, PathBuf) {
+fn copied(root: &Path) -> PathBuf {
     let archive = root.join("archive");
     for (from, relative) in [
         ("archive", "INDICES/NIFTY/2026-08-31.bin.zst"),
@@ -23,22 +23,11 @@ fn copied(root: &Path) -> (PathBuf, PathBuf) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::copy(fixtures().join(from).join(relative), path).unwrap();
     }
-    let registry = root.join("registry");
-    fs::create_dir_all(&registry).unwrap();
-    fs::copy(
-        fixtures().join("registry/registry.v1.matrix.log"),
-        registry.join("registry.v1.log"),
-    )
-    .unwrap();
-    (archive, registry)
+    archive
 }
 
-fn check(archive: &Path, registry: &Path, cache: &Path, to: &str) -> (Option<i32>, Value, String) {
-    let (archive, registry, cache) = (
-        archive.display().to_string(),
-        registry.display().to_string(),
-        cache.display().to_string(),
-    );
+fn check(archive: &Path, cache: &Path, to: &str) -> (Option<i32>, Value, String) {
+    let (archive, cache) = (archive.display().to_string(), cache.display().to_string());
     let output = run_to_exit(
         BINARY,
         &[
@@ -46,8 +35,6 @@ fn check(archive: &Path, registry: &Path, cache: &Path, to: &str) -> (Option<i32
             "store",
             "--archive",
             &archive,
-            "--registry",
-            &registry,
             "--cache",
             &cache,
             "--underlying",
@@ -77,10 +64,10 @@ fn check(archive: &Path, registry: &Path, cache: &Path, to: &str) -> (Option<i32
 #[test]
 fn days_are_transcoded_published_and_read_with_every_measure_reported() {
     let root = tempfile::tempdir().unwrap();
-    let (archive, registry) = copied(root.path());
+    let archive = copied(root.path());
     let cache = root.path().join("cache");
     fs::create_dir(&cache).unwrap();
-    let (code, report, stderr) = check(&archive, &registry, &cache, "2026-10-29");
+    let (code, report, stderr) = check(&archive, &cache, "2026-10-29");
     assert_eq!(code, Some(0), "{stderr}");
     assert_eq!(report["capacity"], 1024);
     assert_eq!(report["codec"], "zstd1");
@@ -96,6 +83,10 @@ fn days_are_transcoded_published_and_read_with_every_measure_reported() {
     assert_eq!(sources, ["INDICES/NIFTY", "INDICES_FnO", "STOCKS"]);
     assert_eq!(days[1]["sources"][2]["files"], 44);
     assert!(days[1]["sources"][2]["bytes"].as_u64().unwrap() > 0);
+    for source in days[1]["sources"].as_array().unwrap() {
+        assert!(source["slots"].as_u64().unwrap() > 0, "{source}");
+        assert!(source.get("securities").is_none(), "{source}");
+    }
     let reads = &report["reads"];
     assert_eq!(reads["date"], "2026-08-31");
     for measure in [
@@ -111,18 +102,19 @@ fn days_are_transcoded_published_and_read_with_every_measure_reported() {
         assert!(reads[measure].as_f64().unwrap() >= 0.0, "{measure}");
     }
     assert!(reads["peak_rss_kib"].as_u64().is_some());
-    assert!(cache.join("v1/manifest.json").exists());
+    assert!(cache.join("v2/manifest.json").exists());
+    assert!(!cache.join("v1").exists());
 }
 
 #[test]
 fn a_stored_day_is_not_built_twice_and_a_range_with_no_days_reports_none() {
     let root = tempfile::tempdir().unwrap();
-    let (archive, registry) = copied(root.path());
+    let archive = copied(root.path());
     let cache = root.path().join("cache");
     fs::create_dir(&cache).unwrap();
-    let (code, _, stderr) = check(&archive, &registry, &cache, "2026-08-31");
+    let (code, _, stderr) = check(&archive, &cache, "2026-08-31");
     assert_eq!(code, Some(0), "{stderr}");
-    let (code, report, stderr) = check(&archive, &registry, &cache, "2026-08-31");
+    let (code, report, stderr) = check(&archive, &cache, "2026-08-31");
     assert_eq!(code, Some(1), "the same day was built twice: {report}");
     assert!(stderr.contains("check store"), "{stderr}");
 }

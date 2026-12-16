@@ -15,11 +15,12 @@ use crate::archive::error::DayError;
 use crate::archive::layout::{ChainDayFiles, SegmentFile, Underlying};
 use crate::archive::order::FrameRef;
 use crate::archive::segment::SegmentScan;
-use crate::registry::table::Registry;
+use crate::instrument::InstrumentKey;
 use std::collections::BTreeMap;
+use time::Date;
 
 const ENVELOPE_BYTES: usize = 44;
-const CHAIN_LEADING_IDS: usize = 2;
+const CHAIN_LEADING_SLOTS: usize = 2;
 
 #[derive(Debug, thiserror::Error)]
 pub enum TranscodeError {
@@ -35,6 +36,8 @@ pub enum TranscodeError {
     Axis,
     #[error("the transcode was stopped before it finished")]
     Stopped,
+    #[error("{key} has different lots in the segments of {date}, so the day is not transcoded")]
+    LotSegmentsDisagree { key: InstrumentKey, date: Date },
 }
 
 impl TranscodeError {
@@ -46,6 +49,7 @@ impl TranscodeError {
             Self::Block(_) => "block",
             Self::Axis => "axis",
             Self::Stopped => "stopped",
+            Self::LotSegmentsDisagree { .. } => "lot_segments_disagree",
         }
     }
 }
@@ -81,11 +85,10 @@ pub(super) trait Frames {
 pub fn transcode_chain(
     job: &Job<'_>,
     underlying: Underlying,
-    registry: &Registry,
 ) -> Result<(String, SourceManifest), TranscodeError> {
     let files = files_of_day(job.build.archive(), underlying, job.build.date())?;
     let axes = scan_day_axes(&files);
-    let grid = SourceGrid::chain(&axes, registry, job.limit)?;
+    let grid = SourceGrid::chain(&axes, job.limit)?;
     let provenance = captured(job, &files.segments, &axes.scan().segments)?;
     let mut frames = ChainFrames::new(&files, &axes, &grid)?;
     let (artifacts, emitted) =
@@ -117,7 +120,7 @@ pub(super) fn write_source<S: Frames>(
     for (name, bytes) in [
         ("grid.bin", grid.grid_bytes()?),
         ("ts_ms.col", grid.time_bytes()?),
-        ("securities.bin", grid.security_bytes()?),
+        ("keys.bin", grid.key_bytes()?),
     ] {
         let artifact = job.build.write_file(grid.source(), name, &bytes[..])?;
         artifacts.insert(name.to_string(), artifact);
@@ -206,19 +209,6 @@ fn places(grid: &SourceGrid, kept: &[FrameRef], start: u32, seconds: u32) -> Vec
     places
 }
 
-pub(super) fn securities_of(
-    grid: &SourceGrid,
-    ids: impl Iterator<Item = u32>,
-) -> Result<Vec<u32>, GridError> {
-    ids.map(|id| {
-        grid.ids()
-            .binary_search(&id)
-            .map(|position| position as u32)
-            .map_err(|_| GridError::Identity(format!("{} SID {id}", grid.source())))
-    })
-    .collect()
-}
-
 struct ChainFrames<'a> {
     files: &'a ChainDayFiles,
     axes: &'a DayAxes,
@@ -236,8 +226,8 @@ impl<'a> ChainFrames<'a> {
         let securities = grid
             .axes
             .iter()
-            .map(|axis| securities_of(grid, axis.ids()))
-            .collect::<Result<_, _>>()?;
+            .map(|axis| axis.slots().collect())
+            .collect();
         let mut frames = Self {
             files,
             axes,
@@ -283,7 +273,7 @@ impl Frames for ChainFrames<'_> {
         let frame = ChainFrame::validated(located.payload, located.header, located.entry.width);
         let axis = self.grid.captures[place.capture].axis as usize;
         let securities = &self.securities[axis];
-        if securities.len() != CHAIN_LEADING_IDS + 2 * frame.width() {
+        if securities.len() != CHAIN_LEADING_SLOTS + 2 * frame.width() {
             return Err(TranscodeError::Axis);
         }
         for (field, block) in fields.iter().zip(blocks.iter_mut()) {
@@ -306,7 +296,7 @@ fn project_chain(
     }
     for strike in 0..frame.width() {
         for (slot, side) in [Side::Call, Side::Put].into_iter().enumerate() {
-            let security = securities[CHAIN_LEADING_IDS + 2 * strike + slot];
+            let security = securities[CHAIN_LEADING_SLOTS + 2 * strike + slot];
             match field {
                 Column::Price(price) => {
                     block.set_price(security, second, frame.price(side, price, strike))?

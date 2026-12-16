@@ -24,7 +24,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--adjustment <file>] [--data <dir>] [--cache <dir>] [--attribution] \
                          [--candles <dir> --path <adverse|low_first|high_first> \
                          --slippage-paise <n> [--iv <fyers|black76|black76_frames>] [--hybrid [--minutes-first]]] \
-                         | check store --archive <dir> --registry <dir> --cache <dir> \
+                         | check store --archive <dir> --cache <dir> \
                          --underlying <NAME> --from YYYY-MM-DD --to YYYY-MM-DD \
                          --capacity <1024|3600> --codec <lz4|zstd1> \
                          --orientation <security|second> --limit-mib <n> \
@@ -74,7 +74,6 @@ pub struct RegisterArgs {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StoreArgs {
     pub archive: PathBuf,
-    pub registry: PathBuf,
     pub cache: PathBuf,
     pub underlying: Underlying,
     pub from: Date,
@@ -263,7 +262,7 @@ fn parse_store(mut args: impl Iterator<Item = String>) -> Result<StoreArgs, Usag
         .zip(STORE_FLAGS)
         .map(|(value, flag)| value.ok_or(UsageError::MissingStoreFlag(flag)));
     let mut next = || given.next().expect("one value per flag");
-    let (archive, registry, cache) = (next()?, next()?, next()?);
+    let (archive, cache) = (next()?, next()?);
     let underlying = underlying_named(next()?)?;
     let (from, to) = (date("--from", next()?)?, date("--to", next()?)?);
     if from > to {
@@ -296,7 +295,6 @@ fn parse_store(mut args: impl Iterator<Item = String>) -> Result<StoreArgs, Usag
         .ok_or_else(|| bad("--limit-mib", limit))?;
     Ok(StoreArgs {
         archive: PathBuf::from(archive),
-        registry: PathBuf::from(registry),
         cache: PathBuf::from(cache),
         underlying,
         from,
@@ -310,9 +308,8 @@ fn parse_store(mut args: impl Iterator<Item = String>) -> Result<StoreArgs, Usag
     })
 }
 
-const STORE_FLAGS: [&str; 10] = [
+const STORE_FLAGS: [&str; 9] = [
     "--archive",
-    "--registry",
     "--cache",
     "--underlying",
     "--from",
