@@ -290,3 +290,7 @@ pub(crate) fn tradable(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/catalogue/matrix.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/catalogue/matrix_days.rs"]
+mod days_tests;

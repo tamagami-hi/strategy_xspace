@@ -3,21 +3,20 @@ use crate::archive::support::write_day_file;
 use crate::archive::support::{ARCHIVE_FILES, archive_copy};
 use crate::calendar::days::index_days;
 use crate::scan::support::scanned;
-use crate::scan::{ScanKind, ScanRecord, ScanState};
 use crate::tables::{ChargeBasis, ChargeComponent, ChargeSide};
 use serde_json::{Value, json};
 use time::macros::{date, time};
 
 const AS_OF: u64 = 1_793_257_200_000;
 
-struct Fixture {
-    archive: tempfile::TempDir,
+pub(super) struct Fixture {
+    pub(super) archive: tempfile::TempDir,
     days: Vec<IndexDay>,
-    scans: ScanIndex,
+    pub(super) scans: ScanIndex,
     matrix: MatrixDays,
 }
 
-fn fixture() -> Fixture {
+pub(super) fn fixture() -> Fixture {
     let mut files = ARCHIVE_FILES.to_vec();
     files.push("sensex/INDICES/SENSEX/2026-10-29.bin.zst");
     let archive = archive_copy(&files);
@@ -34,7 +33,7 @@ fn fixture() -> Fixture {
     }
 }
 
-fn lot(underlying: &str, size: i32, first_expiry: Date) -> LotSizeRow {
+pub(super) fn lot(underlying: &str, size: i32, first_expiry: Date) -> LotSizeRow {
     LotSizeRow {
         id: 0,
         underlying: underlying.to_string(),
@@ -45,7 +44,7 @@ fn lot(underlying: &str, size: i32, first_expiry: Date) -> LotSizeRow {
     }
 }
 
-fn lots() -> Vec<LotSizeRow> {
+pub(super) fn lots() -> Vec<LotSizeRow> {
     vec![
         lot("NIFTY", 75, date!(2025 - 01 - 02)),
         lot("NIFTY", 65, date!(2026 - 01 - 06)),
@@ -54,7 +53,7 @@ fn lots() -> Vec<LotSizeRow> {
     ]
 }
 
-fn charge(
+pub(super) fn charge(
     exchange: Exchange,
     component: ChargeComponent,
     side: ChargeSide,
@@ -74,7 +73,7 @@ fn charge(
     }
 }
 
-fn charges() -> Vec<ChargeRow> {
+pub(super) fn charges() -> Vec<ChargeRow> {
     use ChargeComponent::{ExchangeTxn, Gst, Ipft, SebiFee, StampDuty, Stt};
     use ChargeSide::{Both, Buy, Sell};
     let since = date!(2024 - 10 - 01);
@@ -94,7 +93,7 @@ fn charges() -> Vec<ChargeRow> {
     rows
 }
 
-fn sessions() -> Vec<SessionRow> {
+pub(super) fn sessions() -> Vec<SessionRow> {
     Exchange::ALL
         .map(|exchange| SessionRow {
             id: 0,
@@ -110,7 +109,7 @@ fn sessions() -> Vec<SessionRow> {
         .to_vec()
 }
 
-fn built(
+pub(super) fn built(
     fixture: &Fixture,
     lot_sizes: &[LotSizeRow],
     charges: &[ChargeRow],
@@ -128,7 +127,7 @@ fn built(
     serde_json::to_value(build_catalogue(&inputs, &query, AS_OF)).unwrap()
 }
 
-fn entry<'a>(catalogue: &'a Value, name: &str) -> &'a Value {
+pub(super) fn entry<'a>(catalogue: &'a Value, name: &str) -> &'a Value {
     catalogue["underlyings"]
         .as_array()
         .unwrap()
@@ -137,7 +136,7 @@ fn entry<'a>(catalogue: &'a Value, name: &str) -> &'a Value {
         .unwrap()
 }
 
-fn option_codes(catalogue: &Value, name: &str) -> Vec<String> {
+pub(super) fn option_codes(catalogue: &Value, name: &str) -> Vec<String> {
     entry(catalogue, name)["instruments"][1]["reasons"]
         .as_array()
         .unwrap()
@@ -287,132 +286,4 @@ fn a_range_with_no_day_or_no_trusted_day_says_so_with_its_dates() {
         entry(&included, "NIFTY")["untrusted_days"],
         json!(["2026-08-27", "2026-08-31"])
     );
-}
-
-#[test]
-fn a_missing_lot_size_charge_or_session_is_named_in_the_table_s_order() {
-    let fixture = fixture();
-    let no_sensex_lot: Vec<LotSizeRow> = lots()
-        .into_iter()
-        .filter(|row| row.underlying != "SENSEX")
-        .collect();
-    let mut late_stt = charges();
-    late_stt
-        .retain(|row| !(row.exchange == Exchange::Bse && row.component == ChargeComponent::Stt));
-    late_stt.push(charge(
-        Exchange::Bse,
-        ChargeComponent::Stt,
-        ChargeSide::Sell,
-        date!(2026 - 11 - 01),
-    ));
-    let nse_only: Vec<SessionRow> = sessions()
-        .into_iter()
-        .filter(|row| row.exchange == Exchange::Nse)
-        .collect();
-    let all = built(
-        &fixture,
-        &no_sensex_lot,
-        &late_stt,
-        &nse_only,
-        Query::default(),
-    );
-    assert_eq!(
-        entry(&all, "SENSEX")["instruments"][1]["reasons"],
-        json!([
-            {"code": "no_lot_size", "instrument": "options", "kind": "index_option", "expiry": "2026-10-29",
-             "message": "no index_option lot size of SENSEX applies to the contract expiring on 2026-10-29"},
-            {"code": "no_charge_rate", "instrument": "options", "exchange": "BSE", "kind": "index_option",
-             "component": "stt", "side": "sell", "date": "2026-10-29",
-             "message": "no stt rate for sell on BSE index_option is in force on 2026-10-29"},
-            {"code": "no_session", "instrument": "options", "exchange": "BSE", "segment": "fo", "date": "2026-10-29",
-             "message": "no BSE fo session is in force on 2026-10-29"}
-        ])
-    );
-    assert_eq!(entry(&all, "SENSEX")["backtestable"], false);
-    assert_eq!(option_codes(&all, "NIFTY"), Vec::<String>::new());
-    let late_lot = vec![lot("NIFTY", 65, date!(2026 - 09 - 02))];
-    let unlotted = built(
-        &fixture,
-        &late_lot,
-        &charges(),
-        &sessions(),
-        Query::default(),
-    );
-    let nifty = &entry(&unlotted, "NIFTY")["instruments"][1]["reasons"][0];
-    assert_eq!(
-        (&nifty["code"], &nifty["expiry"]),
-        (&json!("no_lot_size"), &json!("2026-09-01"))
-    );
-    let october = Query {
-        from: Some(date!(2026 - 10 - 29)),
-        to: Some(date!(2026 - 10 - 29)),
-        include_untrusted_days: false,
-    };
-    let by_expiry = vec![lot("NIFTY", 65, date!(2026 - 11 - 01))];
-    let kept_lot = built(&fixture, &by_expiry, &charges(), &sessions(), october);
-    assert_eq!(option_codes(&kept_lot, "NIFTY"), Vec::<String>::new());
-    let mut late_nse_stt = charges();
-    late_nse_stt
-        .retain(|row| !(row.exchange == Exchange::Nse && row.component == ChargeComponent::Stt));
-    late_nse_stt.push(charge(
-        Exchange::Nse,
-        ChargeComponent::Stt,
-        ChargeSide::Sell,
-        date!(2026 - 09 - 01),
-    ));
-    let first_day = built(
-        &fixture,
-        &lots(),
-        &late_nse_stt,
-        &sessions(),
-        Query::default(),
-    );
-    let stt = &entry(&first_day, "NIFTY")["instruments"][1]["reasons"][0];
-    assert_eq!(
-        (&stt["code"], &stt["date"]),
-        (&json!("no_charge_rate"), &json!("2026-08-27"))
-    );
-}
-
-fn record(date: Date, source: &str, state: ScanState) -> ScanRecord {
-    let kind = ScanKind::ArchiveChain;
-    ScanRecord::unread(date, source.to_string(), kind, state)
-}
-
-#[test]
-fn the_days_without_an_accepted_record_are_listed() {
-    let mut fixture = fixture();
-    fixture.scans = ScanIndex::default();
-    let all = built(&fixture, &lots(), &charges(), &sessions(), Query::default());
-    assert_eq!(
-        entry(&all, "BANKNIFTY")["unscanned_days"],
-        json!(["2026-09-01"])
-    );
-    assert_eq!(
-        entry(&all, "NIFTY")["unscanned_days"],
-        json!(["2026-08-27", "2026-08-31", "2026-09-01", "2026-10-29"])
-    );
-    let nifty = "INDICES/NIFTY";
-    fixture
-        .scans
-        .insert(&record(date!(2026 - 08 - 27), nifty, ScanState::Accepted));
-    fixture
-        .scans
-        .insert(&record(date!(2026 - 08 - 31), nifty, ScanState::Refused));
-    fixture
-        .scans
-        .insert(&record(date!(2026 - 09 - 01), nifty, ScanState::LeftOut));
-    let bank = record(
-        date!(2026 - 09 - 01),
-        "INDICES/BANKNIFTY",
-        ScanState::Accepted,
-    );
-    fixture.scans.insert(&bank);
-    let all = built(&fixture, &lots(), &charges(), &sessions(), Query::default());
-    assert_eq!(entry(&all, "BANKNIFTY")["unscanned_days"], json!([]));
-    assert_eq!(
-        entry(&all, "NIFTY")["unscanned_days"],
-        json!(["2026-08-31", "2026-09-01", "2026-10-29"])
-    );
-    assert!(fixture.archive.path().join("INDICES/NIFTYNXT50").is_dir());
 }

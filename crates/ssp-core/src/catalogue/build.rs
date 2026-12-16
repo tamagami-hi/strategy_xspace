@@ -252,3 +252,7 @@ fn dates(days: &[&IndexDay], keep: impl Fn(&IndexDay) -> bool) -> Vec<String> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/catalogue/build.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/catalogue/build_rows.rs"]
+mod rows_tests;
