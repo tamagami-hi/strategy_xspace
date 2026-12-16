@@ -42,6 +42,7 @@ fn hidden(root: &Path, equity_too: bool) -> usize {
         .filter(|path| equity_too || !path.starts_with(&equity))
         .collect();
     for path in &hid {
+        fs::set_permissions(path, Permissions::from_mode(0o600)).unwrap();
         OpenOptions::new()
             .write(true)
             .truncate(true)
