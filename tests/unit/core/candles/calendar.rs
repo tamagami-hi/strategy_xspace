@@ -1,6 +1,6 @@
 use super::*;
 use crate::candles::support::ohlc;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::symlink;
 use time::macros::date;
 
 fn day(date: Date, spot: bool, chain: bool, vix: bool) -> CandleDate {
@@ -162,13 +162,11 @@ fn an_unreadable_folder_is_named_and_its_days_are_missing() {
     let root = tempfile::tempdir().unwrap();
     let chain = root.path().join("1MIN/CHAIN/NSE/NIFTY");
     let spot = root.path().join("1MIN/INDEX/NSE/NIFTY/2026");
-    fs::create_dir_all(chain.join("2026")).unwrap();
+    fs::create_dir_all(chain.parent().unwrap()).unwrap();
+    symlink(&chain, &chain).unwrap();
     fs::create_dir_all(&spot).unwrap();
     fs::write(spot.join("2026-10-29.bin.zst"), b"").unwrap();
-    fs::set_permissions(&chain, fs::Permissions::from_mode(0o000)).unwrap();
-    let found = index_days(root.path(), "NIFTY");
-    fs::set_permissions(&chain, fs::Permissions::from_mode(0o755)).unwrap();
-    let found = found.unwrap();
+    let found = index_days(root.path(), "NIFTY").unwrap();
     assert_eq!(
         found.unreadable,
         vec![PathBuf::from("1MIN/CHAIN/NSE/NIFTY")]

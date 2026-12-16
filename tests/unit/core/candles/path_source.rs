@@ -3,10 +3,10 @@ use crate::backtest::input::LeftOut;
 use crate::candles::calendar::index_days;
 use crate::candles::error::CandleFileError;
 use crate::candles::names::Timeframe;
-use crate::candles::support::{OVERLAP_CHAIN, candle_fixtures, path_week};
+use crate::candles::support::{candle_fixtures, path_week};
 use crate::clock::Clock;
 use crate::results::daily::DayStatus;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::symlink;
 use time::macros::date;
 
 const CHAIN_FILE: &str = "1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst";
@@ -94,14 +94,12 @@ fn a_file_refused_whole_is_a_clock_error_naming_the_file() {
 #[test]
 fn an_unreadable_file_fails_the_run_rather_than_leaving_its_day_out() {
     let root = tempfile::tempdir().unwrap();
-    let copy = root.path().join(CHAIN_FILE);
-    fs::create_dir_all(copy.parent().unwrap()).unwrap();
-    fs::copy(candle_fixtures().join("OHLC").join(OVERLAP_CHAIN), &copy).unwrap();
-    fs::set_permissions(&copy, fs::Permissions::from_mode(0o000)).unwrap();
+    let looped = root.path().join(CHAIN_FILE);
+    fs::create_dir_all(looped.parent().unwrap()).unwrap();
+    symlink(&looped, &looped).unwrap();
     let error = source(root.path().to_path_buf())
         .open(date!(2026 - 10 - 29))
         .unwrap_err();
-    fs::set_permissions(&copy, fs::Permissions::from_mode(0o644)).unwrap();
     assert!(matches!(
         &error,
         ClockError::Candles(PathDayError::Refused {

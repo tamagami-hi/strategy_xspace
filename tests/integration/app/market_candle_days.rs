@@ -3,8 +3,7 @@ use crate::archive::write_day;
 use crate::replays::scans_seen;
 use reqwest::Method;
 use serde_json::{Value, json};
-use std::fs::Permissions;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 const CANDLE_DAYS: &str = "/api/v1/market/candle-days";
@@ -216,16 +215,13 @@ async fn a_source_missing_without_a_prefix_or_naming_nothing_is_refused() {
 async fn an_unreadable_folder_is_named_and_its_days_are_missing() {
     let copy = tempfile::tempdir().unwrap();
     crate::archive::copy_tree(&candle_root(), copy.path());
-    let chain = copy.path().join("1MIN/CHAIN/NSE/NIFTY/2026");
-    std::fs::set_permissions(&chain, Permissions::from_mode(0o000)).unwrap();
+    let chain = copy.path().join("1MIN/CHAIN/NSE/NIFTY");
+    std::fs::remove_dir_all(&chain).unwrap();
+    symlink(&chain, &chain).unwrap();
     let held = candle_app(Some(copy.path())).await;
     let reply = days(&held, "index:NIFTY").await;
-    std::fs::set_permissions(&chain, Permissions::from_mode(0o755)).unwrap();
     assert_eq!(reply.status, 200, "{}", reply.text);
-    assert_eq!(
-        reply.body["unreadable"],
-        json!(["1MIN/CHAIN/NSE/NIFTY/2026"])
-    );
+    assert_eq!(reply.body["unreadable"], json!(["1MIN/CHAIN/NSE/NIFTY"]));
     let chains: Vec<&Value> = reply.body["days"].as_array().unwrap().iter().collect();
     assert!(
         chains.iter().all(|day| day["chain"] == false),
