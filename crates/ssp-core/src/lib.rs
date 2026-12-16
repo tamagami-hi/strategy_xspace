@@ -12,6 +12,7 @@ pub mod exposure;
 pub mod expr;
 pub mod feed;
 pub mod greeks;
+pub mod instrument;
 pub mod margin;
 pub mod metrics;
 pub mod payoff;
