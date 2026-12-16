@@ -12,7 +12,7 @@ import { CATALOGUE, DAY, OPTIONS, PATH, PICKING, changeTheDay, futuresPath, open
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
 const STOCK_DAY = { date: DAY, in_store: true, seconds: 22_460, expiry: null, schema_version: null, axis_trusted: true }
-const STOCK_FUTURE: Instrument = { ...FUTURE, security_id: 31, key: 'FUT:NFO:RELIANCE:2026-11-24', underlying: 'RELIANCE' }
+const STOCK_FUTURE: Instrument = { ...FUTURE, key: 'SFUT:NFO:RELIANCE:2026-11-24', kind: 'SFUT', underlying: 'RELIANCE' }
 const STOCK_STRATEGIES = {
   items: [{ id: 's9', name: 'the shares', latest_version: 1, updated_ts: 0, runs: 0, underlyings: ['RELIANCE'] }],
   next_cursor: null,
@@ -68,7 +68,7 @@ describe('choosing the day', () => {
       replayRoutes({
         'GET /api/v1/market/underlyings': json(WIDE),
         'GET /api/v1/market/days?source=stocks': json({ days: [STOCK_DAY] }),
-        [`GET ${futuresPath('RELIANCE')}`]: json({ items: [STOCK_FUTURE], next_cursor: null, total: 1 }),
+        [`GET ${futuresPath('RELIANCE', DAY, 'SFUT')}`]: json({ items: [STOCK_FUTURE], next_cursor: null, total: 1 }),
         'POST /api/v1/replays': json(opened, 201),
         'GET /api/v1/strategies?limit=500': json(STOCK_STRATEGIES),
       }),

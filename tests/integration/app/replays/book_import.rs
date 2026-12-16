@@ -72,6 +72,15 @@ async fn a_book_of_another_underlying_or_naming_what_the_day_lacks_is_refused() 
     let held = book_of(&app, &admin, &id, "").await.body;
     let mut other = file.clone();
     other["underlying"] = json!("BANKNIFTY");
+    for leg in other["legs"].as_array_mut().unwrap() {
+        let instrument = &mut leg["instrument"];
+        let key = instrument["key"]
+            .as_str()
+            .unwrap()
+            .replace(":NIFTY:", ":BANKNIFTY:");
+        instrument["key"] = json!(key);
+        instrument["underlying"] = json!("BANKNIFTY");
+    }
     let refused = import(&app, &admin, &id, other).await;
     let words = "the book is BANKNIFTY's and the replay is NIFTY's".to_string();
     assert_eq!(
@@ -79,7 +88,10 @@ async fn a_book_of_another_underlying_or_naming_what_the_day_lacks_is_refused() 
         ("another_underlying".to_string(), words)
     );
     let mut later = file.clone();
-    later["legs"][1]["instrument"]["expiry"] = json!("2026-09-08");
+    let moved = &mut later["legs"][1]["instrument"];
+    moved["expiry"] = json!("2026-09-08");
+    let key = moved["key"].as_str().unwrap().replace(EXPIRY, "2026-09-08");
+    moved["key"] = json!(key);
     let refused = import(&app, &admin, &id, later).await;
     let words = "leg 2: the day's chain expires on 2026-09-01, not on 2026-09-08".to_string();
     assert_eq!(
@@ -203,5 +215,60 @@ async fn an_import_clears_the_order_keys_so_a_key_used_before_books_again() {
     assert_eq!(again.body["opened_leg"], 2, "{}", again.text);
     let legs = again.body["book"]["legs"].as_array().map(Vec::len);
     assert_eq!(legs, Some(2), "{}", again.text);
+    app.stop().await;
+}
+
+fn detail_path(reply: &Reply) -> String {
+    assert_eq!(reply.status, 400, "{}", reply.text);
+    reply.body["error"]["details"][0]["path"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string()
+}
+
+#[tokio::test]
+async fn an_export_made_before_keys_imports_to_the_same_legs_and_a_named_key_must_agree() {
+    let app = app_at(START).await;
+    let admin = app.admin().await;
+    let first = opened(&app, &admin).await;
+    traded(&app, &admin, &first).await;
+    let file = exported(&app, &admin, &first).await;
+    let named = &file["legs"][0]["instrument"];
+    let strike = named["strike_paise"].as_i64().unwrap();
+    let kind = named["kind"].as_str().unwrap();
+    let key = format!("OPT:NFO:NIFTY:{EXPIRY}:{strike}:{kind}");
+    assert_eq!(named["key"], key, "{file}");
+    assert_eq!(named["underlying"], "NIFTY", "{file}");
+    let before = book_of(&app, &admin, &first, "").await.body;
+    let mut old = file.clone();
+    for leg in old["legs"].as_array_mut().unwrap() {
+        let instrument = leg["instrument"].as_object_mut().unwrap();
+        instrument.remove("key");
+        instrument.remove("underlying");
+    }
+    let second = opened(&app, &admin).await;
+    let step = json!({"action": "step", "seconds": 2});
+    assert_eq!(control(&app, &admin, &second, step).await.status, 200);
+    let mut other = file.clone();
+    other["legs"][0]["instrument"]["key"] =
+        json!(format!("OPT:NFO:NIFTY:{EXPIRY}:{}:{kind}", strike + 5_000));
+    let refused = import(&app, &admin, &second, other).await;
+    assert_eq!(detail_path(&refused), "legs[0].instrument.key");
+    let mut numeric = file.clone();
+    numeric["legs"][0]["instrument"]["key"] = json!("72");
+    let refused = import(&app, &admin, &second, numeric).await;
+    assert_eq!(
+        refused.body["error"]["code"], "key_malformed",
+        "{}",
+        refused.text
+    );
+    let mut elsewhere = file.clone();
+    elsewhere["legs"][1]["instrument"]["underlying"] = json!("BANKNIFTY");
+    let refused = import(&app, &admin, &second, elsewhere).await;
+    assert_eq!(detail_path(&refused), "legs[1].instrument.underlying");
+    let imported = import(&app, &admin, &second, old).await;
+    assert_eq!(imported.status, 200, "{}", imported.text);
+    assert_eq!(book_of(&app, &admin, &second, "").await.body, before);
+    assert_eq!(exported(&app, &admin, &second).await["legs"], file["legs"]);
     app.stop().await;
 }

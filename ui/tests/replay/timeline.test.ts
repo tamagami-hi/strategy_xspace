@@ -28,7 +28,7 @@ describe('what happened', () => {
 
   it('gives each thing that happened at one second a key of its own', () => {
     const rows = told({
-      fills: [fill(1), fill(1, { leg: 1, security_id: 73 }), fill(1, { side: 'buy' })],
+      fills: [fill(1), fill(1, { leg: 1, key: PE.key }), fill(1, { side: 'buy' })],
       events: [event(1), event(1)],
     })
     expect(new Set(rows.map((row) => row.key)).size).toBe(5)
@@ -48,7 +48,7 @@ describe('what happened', () => {
   it("gives an exit its trade's P&L, and an entry none", () => {
     const closed = [
       trade({ leg: 1, exit_ts: at(9), pnl_paise: 1 }),
-      trade({ security_id: 73, exit_ts: at(9), pnl_paise: 2 }),
+      trade({ key: PE.key, exit_ts: at(9), pnl_paise: 2 }),
       trade({ entry_ts: at(1), exit_ts: at(9), pnl_paise: -118_950 }),
     ]
     const [exit, entry] = told({ fills: [fill(1), fill(9, { side: 'buy', reason: 'stop_loss' })], closed })
@@ -64,7 +64,7 @@ describe('what happened', () => {
   })
 
   it('says an event in words, with its leg, its instrument and its detail', () => {
-    const row = one({ events: [event(5, { kind: 'trail_to_breakeven', leg: 1, security_id: 73, detail: '{"from":10170,"reason":"stop_loss"}' })] })
+    const row = one({ events: [event(5, { kind: 'trail_to_breakeven', leg: 1, key: PE.key, detail: '{"from":10170,"reason":"stop_loss"}' })] })
     expect(row).toMatchObject({
       title: 'The stop moved to the entry price',
       detail: 'Leg 2, NIFTY 25,000 PE, from 10170; reason stop loss',

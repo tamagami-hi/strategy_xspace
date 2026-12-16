@@ -5,7 +5,7 @@ import { changes, json } from '../pages/admin/serve'
 import { at, event, fill, position, state, stubFrames, trade } from './fixtures'
 import { LOST_GRACE_MS } from '../../src/replay/stream'
 import { resetCharts } from './lightweightCharts'
-import { PATH, controls, replayRoutes, sender, watch, watchWithTheStraddle } from './page'
+import { PATH, controls, futuresPath, replayRoutes, sender, watch, watchWithTheStraddle } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
@@ -100,14 +100,15 @@ describe('ReplayPage', () => {
     expect(screen.getByRole('list', { name: 'Events' })).toHaveTextContent('-₹1,189.50')
   })
 
-  it('reads the name of each instrument once, however often it trades', async () => {
+  it('names each instrument from its key, with no request to name it', async () => {
     const frames = stubFrames()
     const { stream, sent } = await watchWithTheStraddle()
     const send = sender(stream, frames)
     send(['fill', fill(300)], ['state', state(301, { positions: [position()] })])
     await screen.findAllByText(/NIFTY 25,000 CE/)
     send(['fill', fill(900, { side: 'buy', reason: 'target' })], ['state', state(901, { closed: [trade()] })])
-    expect(sent.filter((each) => each.path === '/api/v1/market/instruments/72')).toHaveLength(1)
+    expect(screen.getByRole('list', { name: 'Closed positions' })).toHaveTextContent('NIFTY 25,000 CE')
+    expect(sent.filter((each) => each.path.startsWith('/api/v1/market/instruments')).map((each) => each.path)).toEqual([futuresPath('NIFTY')])
   })
 
   it('shows the net, the charges and the slippage of the state', async () => {

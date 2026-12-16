@@ -1,7 +1,7 @@
 import type { Instrument, LevelChartRef, LevelDef, ReplayFill } from '../../api/types/replay'
 import type { LevelBook } from '../levelBook'
 import type { DaySeries } from './daySeries'
-import type { InstrumentsOf } from '../useInstrumentsOf'
+import type { InstrumentsOf } from '../instrumentsOf'
 import { type PositionBox, bookBoxes, legBoxes } from './boxes'
 import { conditionName, isBySide, isLine } from './conditionLines'
 import { isFree } from './freeLevels'
@@ -40,7 +40,7 @@ function legsOn(source: ChartSource, fills: readonly ReplayFill[], instruments: 
     return new Set()
   }
   const on = fills.filter((fill) => {
-    const instrument = instruments.get(fill.security_id)
+    const instrument = instruments.get(fill.key)
     return instrument !== undefined && instrument !== null && holds(source, instrument)
   })
   return new Set(on.map((fill) => fill.leg))
@@ -73,7 +73,7 @@ export function isOnChart(
       return strikeOn(source, chart.side === 'CE' ? 'ce_iv' : 'pe_iv', chart.strike_paise)
     case 'future': {
       const chosen = futures.toSorted((left, right) => (left.expiry ?? '').localeCompare(right.expiry ?? ''))[SLOTS.indexOf(chart.slot)]
-      return source.kind === 'future' && chosen !== undefined && source.security.security_id === chosen.security_id
+      return source.kind === 'future' && chosen !== undefined && source.security.key === chosen.key
     }
     case 'condition':
       return source.kind === 'condition' && source.key === chart.key

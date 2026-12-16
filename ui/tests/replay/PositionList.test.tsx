@@ -23,7 +23,7 @@ function pnl(row: HTMLElement) {
 
 describe('PositionList', () => {
   it('shows each open position in rupees, by its instrument, its leg counted from 1', () => {
-    list([position(), position({ leg: 1, security_id: 73, qty: 65, avg_paise: 9_050, ltp_paise: 9_100, pnl_paise: -3_250 })])
+    list([position(), position({ leg: 1, key: PE.key, qty: 65, avg_paise: 9_050, ltp_paise: 9_100, pnl_paise: -3_250 })])
     expect(screen.getByRole('heading', { name: 'Open (2)' })).toBeInTheDocument()
     const [sold, bought] = rows('Open positions')
     expect(within(sold).getByRole('button')).toHaveTextContent('Sell65 NIFTY 25,000 CE')
@@ -44,7 +44,7 @@ describe('PositionList', () => {
   })
 
   it('names a future by its name, as no strike is its', () => {
-    list([position({ security_id: 9 })])
+    list([position({ key: FUTURE.key })])
     expect(rows('Open positions')[0]).toHaveTextContent('NIFTY future 2026-11-24')
   })
 
@@ -62,7 +62,7 @@ describe('PositionList', () => {
   it('says an unknown exit price and P&L are unknown, and a trade left open is not closed', () => {
     list([], [
       trade({ exit_paise: null, pnl_paise: null }),
-      trade({ leg: 1, security_id: 73, exit_ts: null, exit_paise: null, pnl_paise: null, reason: 'expiry' }),
+      trade({ leg: 1, key: PE.key, exit_ts: null, exit_paise: null, pnl_paise: null, reason: 'expiry' }),
     ])
     const [left, gone] = rows('Closed positions')
     expect(left).toHaveTextContent('Leg 2: ₹101.70 at 09:20:00, not closed')
@@ -80,11 +80,18 @@ describe('PositionList', () => {
   })
 
   it('shows its chart when a position is pressed, open or closed', async () => {
-    list([position()], [trade({ leg: 1, security_id: 73 })])
+    list([position()], [trade({ leg: 1, key: PE.key })])
     await userEvent.click(screen.getByRole('button', { name: /NIFTY 25,000 CE/ }))
-    expect(onShow).toHaveBeenLastCalledWith(72)
+    expect(onShow).toHaveBeenLastCalledWith(CE.key)
     await userEvent.click(screen.getByRole('button', { name: /NIFTY 25,000 PE/ }))
-    expect(onShow).toHaveBeenLastCalledWith(73)
+    expect(onShow).toHaveBeenLastCalledWith(PE.key)
+  })
+
+  it('keeps two legs on one strike with different keys as two rows, each with its own name', () => {
+    list([position({ leg: 0, key: CE.key }), position({ leg: 0, key: PE.key, qty: 65 })])
+    const [call, put] = rows('Open positions')
+    expect(within(call).getByRole('button')).toHaveTextContent('Sell65 NIFTY 25,000 CE')
+    expect(within(put).getByRole('button')).toHaveTextContent('Buy65 NIFTY 25,000 PE')
   })
 
   it('says there is no position yet', () => {
@@ -97,7 +104,7 @@ describe('PositionList', () => {
 describe('PositionList with the strategy levels', () => {
   it("states each open position's stop, target and R:R in words", () => {
     const entered = at(5)
-    const fills = [{ ts: entered, leg: 0, security_id: 41, side: 'sell' as const, qty: 65, price_paise: 10_140, reason: 'entry' }]
+    const fills = [{ ts: entered, leg: 0, key: CE.key, side: 'sell' as const, qty: 65, price_paise: 10_140, reason: 'entry' }]
     const book = addLevels(EMPTY_BOOK, {
       from_start: true,
       defs: [],
@@ -113,7 +120,7 @@ describe('PositionList with the strategy levels', () => {
     })
     render(
       <PositionList
-        positions={[position({ security_id: 41 })]}
+        positions={[position({ key: CE.key })]}
         closed={[]}
         fills={fills}
         levels={{ ...book, defs: [{ key: 'leg:0:stop', role: 'stop', unit: 'paise', chart: { type: 'leg', leg: 0 }, label: 'stop', condition: null, part: null, clock: 'step' }] }}

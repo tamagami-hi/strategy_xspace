@@ -3,7 +3,7 @@ import type { Chain, ChainSide, ChainStrike } from '../../src/api/types/market'
 import { maxPain, payouts } from '../../src/chain/maxPain'
 
 function side(oi: number | null): ChainSide {
-  return { security_id: 1, ltp_paise: 100, bid_paise: 100, ask_paise: 110, oi, volume: 1, iv: 0.1, delta: 0.5 }
+  return { key: null, ltp_paise: 100, bid_paise: 100, ask_paise: 110, oi, volume: 1, iv: 0.1, delta: 0.5 }
 }
 
 function strike(rupees: number, callOi: number | null, putOi: number | null): ChainStrike {

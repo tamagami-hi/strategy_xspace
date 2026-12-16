@@ -3,6 +3,7 @@ import { getJson } from '../client'
 import type { Page } from '../types'
 import type { Chain } from '../types/market'
 import type { ReplaySeriesReply } from '../../replay/charts/daySeries'
+import type { ReplaySession } from '../../replay/useReplaySession'
 import type {
   Instrument,
   NewReplay,
@@ -22,7 +23,7 @@ const INSTRUMENT_LIMIT = 20
 const MIN_SEARCH_LETTERS = 2
 
 export interface SeriesAsked {
-  security: number
+  key: string
   date: string
   field: string
   fromTs: number
@@ -33,15 +34,16 @@ export function replayStreamPath(id: string) {
   return `${REPLAYS}/${id}/stream`
 }
 
-export function useInstruments(search: string, date: string) {
+export function useInstruments(underlying: string, search: string, date: string) {
   const text = search.trim()
+  const named = underlying.trim().toUpperCase()
   return useQuery({
-    queryKey: ['market', 'instruments', text, date],
+    queryKey: ['market', 'instruments', named, text, date],
     queryFn: () =>
       getJson<Page<Instrument>>(
-        `${MARKET}/instruments?q=${encodeURIComponent(text)}&date=${date}&limit=${INSTRUMENT_LIMIT}`,
+        `${MARKET}/instruments?underlying=${encodeURIComponent(named)}&date=${date}&q=${encodeURIComponent(text)}&limit=${INSTRUMENT_LIMIT}`,
       ),
-    enabled: text.length >= MIN_SEARCH_LETTERS,
+    enabled: text.length >= MIN_SEARCH_LETTERS && named !== '',
   })
 }
 
@@ -103,25 +105,31 @@ export function readStraddleVwap(id: string, strike: number | null) {
   return getJson<ReplaySeriesReply>(`${REPLAYS}/${id}/series?${of}`)
 }
 
-export function readSeries({ security, date, field, fromTs, toTs }: SeriesAsked) {
+export function readSeries({ key, date, field, fromTs, toTs }: SeriesAsked) {
   return getJson<SeriesReply>(
-    `${MARKET}/series?security_id=${security}&date=${date}&fields=${field}&from_ts=${fromTs}&to_ts=${toTs}`,
+    `${MARKET}/series?key=${encodeURIComponent(key)}&date=${date}&fields=${field}&from_ts=${fromTs}&to_ts=${toTs}`,
   )
 }
 
 const MOST_FUTURES = 12
 const INDIA_VIX = 'INDIAVIX'
 
-function securitiesOf(underlying: string, kind: 'FUT' | 'IDX', date: string) {
+export type FuturesKind = 'FUT' | 'SFUT'
+
+export function futuresKindOf({ chain }: Pick<ReplaySession, 'chain'>): FuturesKind {
+  return chain === null ? 'SFUT' : 'FUT'
+}
+
+function securitiesOf(underlying: string, kind: FuturesKind | 'IDX', date: string) {
   const asked = `underlying=${encodeURIComponent(underlying)}&kind=${kind}&date=${date}&limit=${MOST_FUTURES}`
   return getJson<Page<Instrument>>(`${MARKET}/instruments?${asked}`)
 }
 
-export function useFutures(underlying: string, date: string, enabled = true) {
+export function useFutures(underlying: string, date: string, kind: FuturesKind, enabled = true) {
   return useQuery({
-    queryKey: ['market', 'futures', underlying, date],
+    queryKey: ['market', 'futures', underlying, date, kind],
     queryFn: async () => {
-      const page = await securitiesOf(underlying, 'FUT', date)
+      const page = await securitiesOf(underlying, kind, date)
       return page.items.toSorted((left, right) => (left.expiry ?? '').localeCompare(right.expiry ?? ''))
     },
     enabled,
@@ -132,17 +140,4 @@ export function useFutures(underlying: string, date: string, enabled = true) {
 export async function readIndiaVix(date: string): Promise<Instrument | null> {
   const page = await securitiesOf(INDIA_VIX, 'IDX', date)
   return page.items.at(0) ?? null
-}
-
-export function instrumentQuery(id: number | null) {
-  return {
-    queryKey: ['market', 'instrument', id],
-    queryFn: () => getJson<Instrument>(`${MARKET}/instruments/${id}`),
-    enabled: id !== null,
-    staleTime: Number.POSITIVE_INFINITY,
-  }
-}
-
-export function useInstrument(id: number | null) {
-  return useQuery(instrumentQuery(id))
 }

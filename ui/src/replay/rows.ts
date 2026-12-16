@@ -7,12 +7,12 @@ export interface RowKind<Row> {
 
 export const FILL_ROWS: RowKind<ReplayFill> = {
   at: (fill) => fill.ts,
-  key: (fill) => [fill.ts, fill.leg, fill.security_id, fill.side, fill.qty, fill.price_paise, fill.reason].join('|'),
+  key: (fill) => JSON.stringify([fill.ts, fill.leg, fill.key, fill.side, fill.qty, fill.price_paise, fill.reason]),
 }
 
 export const EVENT_ROWS: RowKind<ReplayEvent> = {
   at: (event) => event.ts,
-  key: (event) => [event.ts, event.kind, event.leg, event.security_id, event.detail].join('|'),
+  key: (event) => JSON.stringify([event.ts, event.kind, event.leg, event.key, event.detail]),
 }
 
 export const GAP_ROWS: RowKind<ReplayGapEvent> = {

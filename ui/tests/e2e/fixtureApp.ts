@@ -19,7 +19,7 @@ const POLL_MS = 200
 const TAIL_LINES = 20
 const SECOND_MS = 1000
 const TOO_MANY = 429
-const REGISTERED = "select count(*) from jobs where kind = 'market_scan' and status = 'done'"
+const SCANNED = "select count(*) from jobs where kind = 'market_scan' and status = 'done'"
 
 export interface FixtureApp {
   app: ChildProcess
@@ -48,16 +48,16 @@ function tail(log: string) {
   }
 }
 
-function registeredNow(name: string) {
+function scannedNow(name: string) {
   try {
-    const counted = execFileSync('psql', [databaseOf(name), '-Atc', REGISTERED], { stdio: ['ignore', 'pipe', 'ignore'] })
+    const counted = execFileSync('psql', [databaseOf(name), '-Atc', SCANNED], { stdio: ['ignore', 'pipe', 'ignore'] })
     return counted.toString().trim() !== '0'
   } catch {
     return false
   }
 }
 
-async function untilRegistered(held: FixtureApp) {
+async function untilScanned(held: FixtureApp) {
   const deadline = Date.now() + STARTED_WITHIN_MS
   for (;;) {
     if (held.failed !== null) {
@@ -66,11 +66,11 @@ async function untilRegistered(held: FixtureApp) {
     if (held.app.exitCode !== null) {
       throw new Error(`it exited ${held.app.exitCode}: ${tail(held.log)}`)
     }
-    if (registeredNow(held.name)) {
+    if (scannedNow(held.name)) {
       return
     }
     if (Date.now() > deadline) {
-      throw new Error(`the fixture archive was not registered within ${STARTED_WITHIN_MS / SECOND_MS} s: ${tail(held.log)}`)
+      throw new Error(`the fixture archive was not scanned within ${STARTED_WITHIN_MS / SECOND_MS} s: ${tail(held.log)}`)
     }
     await new Promise((done) => setTimeout(done, POLL_MS))
   }
@@ -116,7 +116,7 @@ export async function startFixtureApp({ binary = BINARY, env = {} }: FixtureOpti
     held.failed = error
   })
   try {
-    await untilRegistered(held)
+    await untilScanned(held)
   } catch (error) {
     await stopFixtureApp(held, true)
     throw new Error(`the fixture app on ${name} did not start, its log kept at ${log}: ${error instanceof Error ? error.message : String(error)}`)

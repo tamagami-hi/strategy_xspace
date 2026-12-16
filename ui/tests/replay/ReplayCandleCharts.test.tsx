@@ -188,8 +188,8 @@ describe('a candle day on the charts', () => {
       strikes: [
         {
           strike_paise: ATM,
-          ce: { security_id: null, ltp_paise: 10_000, bid_paise: null, ask_paise: null, oi: null, volume: 12, iv: 0.12, delta: null, greeks_unknown: 'fyers_none' },
-          pe: { security_id: null, ltp_paise: 9_000, bid_paise: null, ask_paise: null, oi: 400, volume: 3, iv: 0.13, delta: -0.48, greeks_unknown: null },
+          ce: { key: null, ltp_paise: 10_000, bid_paise: null, ask_paise: null, oi: null, volume: 12, iv: 0.12, delta: null, greeks_unknown: 'fyers_none' },
+          pe: { key: null, ltp_paise: 9_000, bid_paise: null, ask_paise: null, oi: 400, volume: 3, iv: 0.13, delta: -0.48, greeks_unknown: null },
         },
       ],
     }

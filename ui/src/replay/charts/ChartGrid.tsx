@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useFutures } from '../../api/queries/replay'
+import { futuresKindOf, useFutures } from '../../api/queries/replay'
 import type { Instrument, ReplayFill, ReplayState } from '../../api/types/replay'
 import type { Mark } from '../../charts/fillMarks'
 import { formatRupees } from '../../format/rupees'
@@ -8,7 +8,7 @@ import { reasonName } from '../../format/reasons'
 import styles from '../../styles/replayCharts.module.css'
 import type { LevelBook } from '../levelBook'
 import { replayStore, useKeptReplay } from '../replayStore'
-import type { InstrumentsOf } from '../useInstrumentsOf'
+import type { InstrumentsOf } from '../instrumentsOf'
 import type { ReplaySession } from '../useReplaySession'
 import { ChartPane } from './ChartPane'
 import { PaneGuard } from './PaneGuard'
@@ -56,7 +56,7 @@ function firstSources(
 }
 
 function marksOf(source: ChartSource, fills: readonly ReplayFill[], instruments: InstrumentsOf): Mark[] {
-  return fills.flatMap(({ ts, side, leg, qty, price_paise: price, reason, security_id: id }) => {
+  return fills.flatMap(({ ts, side, leg, qty, price_paise: price, reason, key: id }) => {
     const instrument = instruments.get(id)
     const on = source.kind === 'spot' || source.kind === 'vix' || (instrument ? holds(source, instrument) : false)
     return on
@@ -69,7 +69,7 @@ function averagesOf(source: ChartSource, state: ReplayState | null, instruments:
   if (!isOneSecurity(source)) {
     return []
   }
-  return (state?.positions ?? []).flatMap(({ security_id: id, leg, qty, avg_paise: average }) => {
+  return (state?.positions ?? []).flatMap(({ key: id, leg, qty, avg_paise: average }) => {
     const instrument = instruments.get(id)
     return instrument && holds(source, instrument) && average !== null
       ? [{ price: average / PAISE_PER_RUPEE, title: `leg ${leg + 1} ${qty < 0 ? 'sold' : 'bought'}`, sold: qty < 0 }]
@@ -79,7 +79,7 @@ function averagesOf(source: ChartSource, state: ReplayState | null, instruments:
 
 function legsOf(state: ReplayState | null, instruments: InstrumentsOf): LegChoice[] {
   const rows = [...(state?.positions ?? []), ...(state?.closed ?? [])]
-  const seen = new Map(rows.toReversed().map(({ leg, security_id: id, qty }) => [`${leg} ${id}`, { leg, id, sold: qty < 0 }] as const))
+  const seen = new Map(rows.toReversed().map(({ leg, key: id, qty }) => [`${leg} ${id}`, { leg, id, sold: qty < 0 }] as const))
   return [...seen.values()]
     .flatMap(({ leg, id, sold }) => {
       const instrument = instruments.get(id)
@@ -130,18 +130,18 @@ export function ChartGrid({
   instruments: InstrumentsOf
   layout: LayoutName
   looks: Remembered['looks']
-  shown: { security: number; asked: number } | null
+  shown: { key: string; asked: number } | null
   onLooks: (looks: PaneLook[]) => void
 }) {
   const position = state?.ts ?? session.grid.first_ts
   const spot = state?.spot_paise ?? null
   const candles = session.source === 'candles'
-  const futuresRead = useFutures(session.underlying, session.date, !candles)
+  const futuresRead = useFutures(session.underlying, session.date, futuresKindOf(session), !candles)
   const futures = futuresRead.isError || candles ? NO_FUTURES : futuresRead.data
   const sources = useSources(session, spot, futures)
   const legs = useMemo(() => legsOf(state, instruments), [state?.positions, state?.closed, instruments])
   useEffect(() => {
-    const instrument = shown === null ? undefined : instruments.get(shown.security)
+    const instrument = shown === null ? undefined : instruments.get(shown.key)
     if (instrument) {
       sources.choose(panesOf(layout) - 1, legSource(instrument) ?? { kind: 'security', security: instrument })
     }

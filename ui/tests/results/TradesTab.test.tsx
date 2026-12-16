@@ -5,7 +5,7 @@ import { NO_TRADE_FILTERS, tradesQuery } from '../../src/api/queries/results'
 import { dayFilters, whyOf } from '../../src/results/tradeFilters'
 import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
-import { DAY, DETAIL, TRADE, metrics } from './fixtures'
+import { CALL_KEY, DAY, DETAIL, TRADE, metrics } from './fixtures'
 import { RUN, runRoutes, tradesPage } from './serveRun'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
@@ -247,7 +247,7 @@ describe('the trades tab', () => {
       date: '2026-10-19',
       kind: 'order',
       leg: 0,
-      security_id: 72,
+      key: CALL_KEY,
       detail: { reason: 'entry' },
     }
     const { region } = await openTrades({
@@ -260,7 +260,7 @@ describe('the trades tab', () => {
         { ...event, kind: 're_entry_armed', detail: { on: 'stop_loss' }, ts: TRADE.entry_ts + 1000 },
         { ...event, kind: 'skip_filter', leg: 1 },
         { ...event, kind: 'late', ts: (TRADE.exit_ts ?? 0) + 1000 },
-        { ...event, kind: 'other', security_id: 9 },
+        { ...event, kind: 'other', key: 'FUT:NFO:NIFTY:2026-10-27' },
         { ...event, kind: 'gap', detail: {} },
       ]),
     ).toBe('Order: entry; Re-entry armed: stop loss; Gap in the data')

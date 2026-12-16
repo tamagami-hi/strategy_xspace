@@ -14,9 +14,9 @@ const HIGHER_SERVED = rising(400, 0).map((second) => 50_000 + 11 * second)
 const HUGE = 9_999_999_999
 const STRADDLE = 'NIFTY 25,000 straddle'
 const HIGHER_STRADDLE = 'NIFTY 25,050 straddle'
-const CE_ID = 72
+const CE_KEY = 'OPT:NFO:NIFTY:2026-11-03:2500000:CE'
 const LAST_OF_A_SECOND = 999
-const VOLUME_PATH = `/api/v1/market/series?security_id=${CE_ID}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
+const VOLUME_PATH = `/api/v1/market/series?key=${encodeURIComponent(CE_KEY)}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
 const REFUSED = { error: { code: 'internal', message: 'the day could not be read' } }
 
 function vwapPath(strike: number) {
@@ -103,7 +103,7 @@ describe("a straddle's served VWAP", () => {
 
   it("names a refused read of a leg's volume where the VWAP would show", async () => {
     const watching = await watched({
-      [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(rising(400, 10_000)), security_id: CE_ID }),
+      [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(rising(400, 10_000)), key: CE_KEY }),
       [`GET ${VOLUME_PATH}`]: json(REFUSED, 500),
     })
     watching.send(['state', state(290)])

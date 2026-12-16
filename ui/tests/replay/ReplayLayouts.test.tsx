@@ -5,7 +5,7 @@ import { chartTime } from '../../src/charts/chartTime'
 import { json } from '../pages/admin/serve'
 import { FakeEventSource } from '../support/fakeEventSource'
 import { SPOT, drawn, lastClose, layout, pane, watched, watchedWithTheStraddle } from './chartPage'
-import { ATM, HIGHER, at, position, state } from './fixtures'
+import { ATM, HIGHER, HIGHER_CE, at, position, state } from './fixtures'
 import { chartOf, resetCharts, shownCharts } from './lightweightCharts'
 import { dayOf, rising, seriesPath, seriesRead } from './page'
 import { forgetKept } from '../../src/pages/shell/kept'
@@ -100,7 +100,7 @@ describe('charts beside each other', () => {
 
   it('show a pressed position in the last of them, leaving the others', async () => {
     const { send } = await watchedWithTheStraddle()
-    send(['state', state(130, { positions: [position({ leg: 1, security_id: 74 })] })])
+    send(['state', state(130, { positions: [position({ leg: 1, key: HIGHER_CE.key })] })])
     await layout('Two charts side by side')
     await userEvent.click(await screen.findByRole('button', { name: /65 NIFTY 25,050 CE/ }))
     await drawn('NIFTY 25,050 CE')

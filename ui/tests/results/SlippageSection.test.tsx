@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { delayText } from '../../src/results/slippage/slippageTiles'
 import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
-import { INSTRUMENT_72, SLIPPAGE } from './fixtures'
+import { SLIPPAGE } from './fixtures'
 import { drawn, resetCharts } from './plotting'
 import { RUN, runRoutes } from './serveRun'
 
@@ -23,7 +23,7 @@ const UNSET = {
 }
 
 async function slippage(extra = {}) {
-  renderAt('/runs/r1', runRoutes({ 'GET /api/v1/market/instruments/72': json(INSTRUMENT_72), ...extra }))
+  renderAt('/runs/r1', runRoutes({ ...extra }))
   await userEvent.click(await screen.findByRole('tab', { name: 'Performance' }))
   const costs = await screen.findByRole('region', { name: 'Costs' })
   return within(costs).getByRole('region', { name: 'Slippage' })

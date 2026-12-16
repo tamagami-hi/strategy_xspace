@@ -12,14 +12,14 @@ import { DAY, dayOf, rising, seriesPath } from '../page'
 
 vi.mock('lightweight-charts', async () => (await import('../lightweightCharts')).fakeCharts())
 
-const CE_ID = 72
+const CE_KEY = 'OPT:NFO:NIFTY:2026-11-03:2500000:CE'
 const CE_NAME = 'NIFTY 25,000 CE'
 const LAST_OF_A_SECOND = 999
 const LAST_SECOND = (GRID.last_ts - T0) / 1000
-const VOLUME_PATH = `/api/v1/market/series?security_id=${CE_ID}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
-const VOLUME_TO_THE_LAST_SECONDS_START = `/api/v1/market/series?security_id=${CE_ID}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts}`
+const VOLUME_PATH = `/api/v1/market/series?key=${encodeURIComponent(CE_KEY)}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
+const VOLUME_TO_THE_LAST_SECONDS_START = `/api/v1/market/series?key=${encodeURIComponent(CE_KEY)}&date=${DAY}&fields=volume&from_ts=${T0}&to_ts=${GRID.last_ts}`
 const TRADED = {
-  [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(rising(400, 10_000)), security_id: CE_ID }),
+  [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(rising(400, 10_000)), key: CE_KEY }),
   [`GET ${VOLUME_PATH}`]: json({ rows: rising(400, 0).map((cumulative, second) => ({ ts: at(second), volume: cumulative * 10 })), gaps: [] }),
   [`GET ${seriesPath('atm_iv')}`]: json({ ...dayOf(rising(400, 1_350)), strike: rising(400).map(() => ATM) }),
 }
@@ -131,7 +131,7 @@ describe("a chart's indicators", () => {
   it('at one second, leave an unknown second unknown and start again after it', async () => {
     const UNKNOWN = 100
     const prices = rising(400, 10_000).map((price, second) => (second === UNKNOWN ? null : price))
-    const watching = await watched({ ...TRADED, [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(prices), security_id: CE_ID }) })
+    const watching = await watched({ ...TRADED, [`GET ${seriesPath('ce', ATM)}`]: json({ ...dayOf(prices), key: CE_KEY }) })
     watching.send(['state', state(200)])
     await userEvent.selectOptions(pane('1').getByRole('combobox', { name: 'Chart of' }), 'ce')
     await userEvent.click(within(pane('1').getByRole('group', { name: 'Timeframe' })).getByRole('button', { name: '1s' }))
@@ -173,7 +173,7 @@ describe("a chart's indicators", () => {
 
   it("draw an option's VWAP to the day's last second, the minute still forming never in it", async () => {
     const volumes = rising(400, 0).map((cumulative, second) => ({ ts: at(second), volume: cumulative * 10 }))
-    const prices = { from_ts: T0, after: [...rising(400, 0), LAST_SECOND], value: [...rising(400, 10_000), 10_500], security_id: CE_ID }
+    const prices = { from_ts: T0, after: [...rising(400, 0), LAST_SECOND], value: [...rising(400, 10_000), 10_500], key: CE_KEY }
     const watching = await watched({
       ...TRADED,
       [`GET ${seriesPath('ce', ATM)}`]: json(prices),

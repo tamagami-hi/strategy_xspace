@@ -2,14 +2,21 @@ use crate::replay::book::{Exit, Instrument, Leg, ManualBook, Order, Placed, side
 use crate::replay::grid::MILLIS;
 use crate::replay::refusal::clock;
 use serde_json::{Value, json};
+use ssp_core::instrument::InstrumentKey;
 
 pub const MANUAL_EXIT: &str = "manual";
 pub const FORMAT: &str = "ssp-manual-book";
 pub const VERSION: u32 = 1;
 pub const STALE_AFTER_SECONDS: u64 = 5;
 
-pub fn instrument_view(instrument: &Instrument) -> Value {
+pub fn instrument_view(
+    instrument: &Instrument,
+    underlying: &str,
+    key: Option<&InstrumentKey>,
+) -> Value {
     json!({
+        "key": key.map(ToString::to_string),
+        "underlying": underlying,
         "kind": instrument.kind(),
         "expiry": instrument.expiry.to_string(),
         "strike_paise": instrument.strike_paise(),
@@ -31,7 +38,7 @@ fn leg_view(leg: &Leg, price: Option<i64>) -> Value {
     let exits: Vec<Value> = leg.exits.iter().map(|exit| exit_view(leg, exit)).collect();
     json!({
         "id": leg.id,
-        "instrument": instrument_view(&leg.instrument),
+        "instrument": instrument_view(&leg.instrument, leg.key.name(), Some(&leg.key)),
         "key": leg.key.to_string(),
         "side": side_name(leg.side),
         "lots": open,
@@ -80,7 +87,7 @@ fn exported_leg(leg: &Leg) -> Value {
         })
         .collect();
     json!({
-        "instrument": instrument_view(&leg.instrument),
+        "instrument": instrument_view(&leg.instrument, leg.key.name(), Some(&leg.key)),
         "side": side_name(leg.side),
         "lots": leg.lots,
         "entry_paise": leg.entry_paise,
@@ -145,7 +152,7 @@ pub fn fill_view(filled: &Filled<'_>, book: Value) -> Value {
         "price_ts": filled.price_ms,
         "price_age_seconds": age,
         "price_warning": price_warning(age, priced),
-        "instrument": instrument_view(&order.instrument),
+        "instrument": instrument_view(&order.instrument, order.key.name(), Some(&order.key)),
         "key": order.key.to_string(),
         "side": side_name(order.side),
         "lots": order.lots,

@@ -35,7 +35,7 @@ async fn a_candle_days_series_carry_each_candle_and_its_source() {
     assert_eq!(spot.body["from_ts"], json!(closes_ms(&oracle)[0]));
     assert_eq!(spot.body["source"], "candles");
     assert_eq!(spot.body["step_seconds"], 60);
-    assert!(spot.body.get("security_id").is_none(), "{}", spot.text);
+    assert!(spot.body.get("key").is_none(), "{}", spot.text);
     let leg = format!("{REPLAYS}/{id}/series?of=ce&strike_paise={STRIKE}");
     let leg = get(&held, &leg).await;
     assert_eq!(leg.status, 200, "{}", leg.text);
@@ -48,7 +48,7 @@ async fn a_candle_days_series_carry_each_candle_and_its_source() {
         .collect();
     assert_eq!(leg.body["volume"], json!(volumes));
     assert_eq!(leg.body["value"][2], Value::Null);
-    assert!(leg.body.get("security_id").is_none(), "{}", leg.text);
+    assert!(leg.body.get("key").is_none(), "{}", leg.text);
     held.app.stop().await;
 }
 
@@ -71,7 +71,9 @@ async fn the_chain_on_a_date_both_hold_is_the_candle_files() {
     let expected = oracle.leg(2, Side::Call, 1).unwrap();
     assert_eq!(call["ltp_paise"], json!(expected.close()));
     assert_eq!(call["volume"], json!(expected.volume()));
-    assert_eq!(call["security_id"], Value::Null);
+    let expiry = oracle.expiry().unwrap();
+    let key = format!("OPT:NFO:NIFTY:{expiry}:{}:CE", oracle.strikes()[1]);
+    assert_eq!(call["key"], key);
     assert_eq!(call["bid_paise"], Value::Null);
     held.app.stop().await;
 }

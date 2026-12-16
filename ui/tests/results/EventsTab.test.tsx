@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
-import { INSTRUMENT_72 } from './fixtures'
+import { CALL_KEY } from './fixtures'
 import { RUN, runRoutes } from './serveRun'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
@@ -14,7 +14,7 @@ const EVENT = {
   date: '2026-10-19',
   kind: 'order',
   leg: 0,
-  security_id: 72,
+  key: CALL_KEY,
   detail: { reason: 'entry' },
 }
 const MISSED = {
@@ -22,7 +22,7 @@ const MISSED = {
   date: '2026-10-20',
   kind: 'entry_missed',
   leg: null,
-  security_id: null,
+  key: null,
   detail: 'no second within 60 s',
 }
 
@@ -37,8 +37,8 @@ async function openEvents(extra = {}) {
 }
 
 describe('the events tab', () => {
-  it('lists the decision log, blank where an event has no leg', async () => {
-    await openEvents({ 'GET /api/v1/market/instruments/72': json(INSTRUMENT_72) })
+  it('lists the decision log, named from each key with no instrument read, blank where an event has no leg', async () => {
+    const { sent } = await openEvents()
     const table = await screen.findByRole('table', { name: 'Events' })
     await within(table).findByText('NIFTY 25,000 CE 2026-10-20')
     const rows = within(table).getAllByRole('row')
@@ -53,6 +53,13 @@ describe('the events tab', () => {
         .map((cell) => cell.textContent),
     ).toEqual(['2026-10-20', '09:21:00', 'Entry missed', '', '', 'no second within 60 s'])
     expect(screen.getByText('The decision log is the run as executed, whichever view is shown.')).toBeInTheDocument()
+    expect(sent.filter((each) => each.path.startsWith('/api/v1/market/instruments'))).toEqual([])
+  })
+
+  it('names an event whose key cannot be read as an unknown instrument', async () => {
+    await openEvents({ [`GET ${RUN}/events?limit=500`]: page([{ ...EVENT, key: '72' }]) })
+    const table = await screen.findByRole('table', { name: 'Events' })
+    expect(await within(table).findByText('an unknown instrument')).toBeInTheDocument()
   })
 
   it('filters by day and by kind through the query', async () => {

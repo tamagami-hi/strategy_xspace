@@ -8,7 +8,7 @@ import { legBoxes, levelWords } from './charts/boxes'
 import { shortName } from './instrumentLabel'
 import type { LevelBook } from './levelBook'
 import { toneOf } from './tone'
-import type { InstrumentsOf } from './useInstrumentsOf'
+import type { InstrumentsOf } from './instrumentsOf'
 
 function money(paise: number | null) {
   return known(paise, formatRupees)
@@ -79,7 +79,7 @@ export function PositionList({
   levels?: LevelBook
   position?: number
   instruments: InstrumentsOf
-  onShow: (security: number) => void
+  onShow: (key: string) => void
 }) {
   const boxes = levels === undefined || levels.defs.length === 0 ? [] : legBoxes(fills, levels, position)
   const wordsOf = (leg: number) => {
@@ -97,11 +97,11 @@ export function PositionList({
           <ul aria-label="Open positions">
             {positions.map((row) => (
               <Row
-                key={`${row.leg}-${row.security_id}`}
+                key={`${row.leg}-${row.key}`}
                 qty={row.qty}
-                name={shortName(instruments.get(row.security_id))}
+                name={shortName(instruments.get(row.key))}
                 pnl={row.pnl_paise}
-                onShow={() => onShow(row.security_id)}
+                onShow={() => onShow(row.key)}
               >
                 {openText(row, wordsOf(row.leg))}
               </Row>
@@ -115,12 +115,12 @@ export function PositionList({
           <ul aria-label="Closed positions">
             {closed.toSorted(byLatest).map((row) => (
               <Row
-                key={`${row.leg}-${row.security_id}-${row.entry_ts}`}
+                key={`${row.leg}-${row.key}-${row.entry_ts}`}
                 qty={row.qty}
-                name={shortName(instruments.get(row.security_id))}
+                name={shortName(instruments.get(row.key))}
                 pnl={row.pnl_paise}
                 closed
-                onShow={() => onShow(row.security_id)}
+                onShow={() => onShow(row.key)}
               >
                 {closedText(row)}
               </Row>

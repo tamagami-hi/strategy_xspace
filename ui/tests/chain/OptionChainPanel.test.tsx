@@ -10,8 +10,8 @@ const DAYS = '/api/v1/market/days?source=index:NIFTY'
 const AT_0920 = '/api/v1/market/chain?underlying=NIFTY&date=2026-10-30&time=09:20:00'
 const PICKED_ON = '2026-10-30T09:20:00'
 
-function side(id: number, ltp: number | null, delta: number | null): ChainSide {
-  return { security_id: id, ltp_paise: ltp, bid_paise: 10000, ask_paise: 10101, oi: 1500, volume: 20, iv: 0.12, delta }
+function side(ltp: number | null, delta: number | null): ChainSide {
+  return { key: null, ltp_paise: ltp, bid_paise: 10000, ask_paise: 10101, oi: 1500, volume: 20, iv: 0.12, delta }
 }
 
 const CHAIN: Chain = {
@@ -22,10 +22,10 @@ const CHAIN: Chain = {
   forward_paise: 2_501_000,
   risk_free_rate_ppb: 55_000_000,
   strikes: [
-    { strike_paise: 2_490_000, ce: side(1, 15000, 0.61), pe: side(2, 5000, -0.39) },
-    { strike_paise: 2_500_000, ce: side(3, 10250, 0.52), pe: side(4, 9875, -0.48) },
-    { strike_paise: 2_510_000, ce: side(5, 7000, 0.4), pe: side(6, 14000, -0.6) },
-    { strike_paise: 2_520_000, ce: side(7, 4000, 0.2534), pe: side(8, 20000, -0.75) },
+    { strike_paise: 2_490_000, ce: side(15000, 0.61), pe: side(5000, -0.39) },
+    { strike_paise: 2_500_000, ce: side(10250, 0.52), pe: side(9875, -0.48) },
+    { strike_paise: 2_510_000, ce: side(7000, 0.4), pe: side(14000, -0.6) },
+    { strike_paise: 2_520_000, ce: side(4000, 0.2534), pe: side(20000, -0.75) },
   ],
 }
 
@@ -179,7 +179,7 @@ describe('a leg from the chain', () => {
     const blind = {
       ...CHAIN,
       spot_paise: null,
-      strikes: [{ strike_paise: 2_500_000, ce: { ...side(3, null, null), bid_paise: null }, pe: null }],
+      strikes: [{ strike_paise: 2_500_000, ce: { ...side(null, null), bid_paise: null }, pe: null }],
     }
     await open({ [`GET ${AT_0920}`]: json(blind) })
     const choices = await pick('CE ₹25,000.00 LTP unknown')
@@ -201,7 +201,7 @@ describe('a leg from the chain', () => {
   })
 
   it('names the cause the server gives for an unknown delta', async () => {
-    const deep = { ...side(3, 10250, null), iv: null, greeks_unknown: 'under_intrinsic' as const }
+    const deep = { ...side(10250, null), iv: null, greeks_unknown: 'under_intrinsic' as const }
     await open({ [`GET ${AT_0920}`]: json({ ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: deep, pe: null }] }) })
     const choices = await pick('CE ₹25,000.00 LTP ₹102.50')
     expect(choices.getByRole('button', { name: 'Its delta' })).toBeDisabled()
@@ -211,7 +211,7 @@ describe('a leg from the chain', () => {
   })
 
   it('needs a bid and an ask for a mid premium', async () => {
-    const oneSided = { ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: { ...side(3, 10000, 0.5), bid_paise: 0 }, pe: null }] }
+    const oneSided = { ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: { ...side(10000, 0.5), bid_paise: 0 }, pe: null }] }
     await open({ [`GET ${AT_0920}`]: json(oneSided) })
     await userEvent.selectOptions(screen.getByLabelText('Strikes chosen by'), 'mid')
     const choices = await pick('CE ₹25,000.00 LTP ₹100.00')

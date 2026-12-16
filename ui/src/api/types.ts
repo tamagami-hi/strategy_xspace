@@ -292,7 +292,7 @@ export interface DayRow {
 export interface TradeRow {
   trade_id: number
   leg: number
-  security_id: number
+  key: string
   underlying: string
   option_type: string | null
   strike_paise: number | null
@@ -371,7 +371,7 @@ export interface EventRow {
   date: string
   kind: string
   leg: number | null
-  security_id: number | null
+  key: string | null
   detail: unknown
 }
 export type { BreakdownBy, BreakdownRow } from './types/breakdown'

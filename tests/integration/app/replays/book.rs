@@ -241,7 +241,7 @@ fn refused_kept(second: u64, strike: i64, held: i64) -> Value {
     let (ts, at) = (second * 1_000, clock(second));
     let rupees = strike / 100;
     let kept = |instrument: Value, code: &str, words: String| json!({"ts": ts, "instrument": instrument, "side": "buy", "lots": 1, "code": code, "words": words});
-    let option = |kind: &str, expiry: &str, strike: i64| json!({"kind": kind, "expiry": expiry, "strike_paise": strike});
+    let option = |kind: &str, expiry: &str, strike: i64| json!({"kind": kind, "expiry": expiry, "strike_paise": strike, "underlying": "NIFTY", "key": format!("OPT:NFO:NIFTY:{expiry}:{strike}:{kind}")});
     json!([
         kept(
             option("CE", EXPIRY, strike),
@@ -261,7 +261,7 @@ fn refused_kept(second: u64, strike: i64, held: i64) -> Value {
             "strike 1 is not on the day's chain".to_string(),
         ),
         kept(
-            json!({"kind": "FUT", "expiry": EXPIRY, "strike_paise": null}),
+            json!({"kind": "FUT", "expiry": EXPIRY, "strike_paise": null, "underlying": "NIFTY", "key": format!("FUT:NFO:NIFTY:{EXPIRY}")}),
             "no_future",
             "the replay's day holds no future: the archive has no INDICES_FnO file for 2026-08-31"
                 .to_string(),

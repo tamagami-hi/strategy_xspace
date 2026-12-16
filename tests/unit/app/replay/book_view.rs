@@ -64,3 +64,18 @@ fn a_fill_whose_price_is_five_seconds_old_or_newer_carries_no_warning() {
         assert_eq!(filled["price_warning"], Value::Null, "age {age}");
     }
 }
+
+#[test]
+fn the_book_s_instrument_names_its_key_and_underlying() {
+    let filled = filled_aged(0);
+    let instrument = &filled["instrument"];
+    assert_eq!(instrument["key"], "OPT:NFO:NIFTY:2026-09-01:2450000:CE");
+    assert_eq!(instrument["underlying"], "NIFTY");
+    assert_eq!(instrument["kind"], "CE");
+    assert_eq!(instrument["expiry"], "2026-09-01");
+    assert_eq!(instrument["strike_paise"], 2_450_000);
+    let order = ordered();
+    let refused = instrument_view(&order.instrument, "NIFTY", None);
+    assert_eq!(refused["key"], Value::Null);
+    assert_eq!(refused["underlying"], "NIFTY");
+}

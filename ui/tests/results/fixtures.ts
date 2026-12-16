@@ -61,11 +61,13 @@ export const DAY: DayRow = {
   removed_by: null,
 }
 
+export const CALL_KEY = 'OPT:NFO:NIFTY:2026-10-20:2500000:CE'
+
 export const TRADE: TradeRow = {
   position: 1,
   trade_id: 1,
   leg: 0,
-  security_id: 72,
+  key: CALL_KEY,
   underlying: 'NIFTY',
   option_type: 'CE',
   strike_paise: 2500000,
@@ -112,18 +114,6 @@ export const DETAIL: RunDetail = {
   error: null,
   analyses: [],
   job: null,
-}
-
-export const INSTRUMENT_72 = {
-  security_id: 72,
-  key: 'OPT:NFO:NIFTY:2026-10-20:2500000:CE',
-  kind: 'OPT',
-  underlying: 'NIFTY',
-  expiry: '2026-10-20',
-  strike_paise: 2500000,
-  option_type: 'CE',
-  first_date: '2026-10-19',
-  last_date: '2026-10-20',
 }
 
 const whole = (value: number | null, n: number) => ({ value, n, unit: 'paise' })
@@ -252,7 +242,7 @@ export const SLIPPAGE = {
       leg: 0,
       side: 'buy',
       opens: false,
-      security_id: 72,
+      key: CALL_KEY,
       quantity: 65,
       fill_price_paise: 8_030,
       decision_ltp_paise: 8_000,

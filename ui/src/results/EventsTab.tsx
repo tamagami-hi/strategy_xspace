@@ -16,7 +16,7 @@ const COLUMNS: Column<EventRow>[] = [
   { key: 'time', header: 'Time', rem: 6, cell: (event) => istSeconds(event.ts) },
   { key: 'kind', header: 'Kind', rem: 13, text: 'line', cell: (event) => eventName(event.kind) },
   { key: 'leg', header: 'Leg', rem: 4, cell: (event) => (event.leg === null ? '' : event.leg + 1) },
-  { key: 'instrument', header: 'Instrument', rem: 15, text: 'line', cell: (event) => <InstrumentName id={event.security_id} /> },
+  { key: 'instrument', header: 'Instrument', rem: 15, text: 'line', cell: (event) => <InstrumentName instrumentKey={event.key} /> },
   { key: 'detail', header: 'Detail', rem: 13, text: 'wrap', cell: (event) => readableDetail(event.detail) },
 ]
 
@@ -58,7 +58,7 @@ export function EventsTab({ run }: { run: string }) {
         label="Events"
         columns={COLUMNS}
         rows={rows}
-        rowKey={(event) => `${event.ts}-${event.kind}-${event.leg}-${event.security_id}`}
+        rowKey={(event) => `${event.ts}-${event.kind}-${event.leg}-${event.key}`}
         empty={pages.isPending ? 'Reading the events…' : 'No events match'}
       />
       <div className={styles.paging}>

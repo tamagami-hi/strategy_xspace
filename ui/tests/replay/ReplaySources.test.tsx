@@ -4,16 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chartTime } from '../../src/charts/chartTime'
 import { json } from '../pages/admin/serve'
 import { SPOT, drawn, pane, watched, watchedWithTheStraddle } from './chartPage'
-import { ATM, FUTURE, GRID, HIGHER, T0, at, fill, position, state, trade } from './fixtures'
+import { ATM, FUTURE, GRID, HIGHER, PE, T0, at, fill, position, state, trade } from './fixtures'
 import { chartOf, resetCharts, shownCharts } from './lightweightCharts'
-import { DAY, controls, seriesPath, seriesRead } from './page'
+import { CATALOGUE, DAY, OPTIONS, controls, futuresPath, replayRoutes, seriesPath, seriesRead, watch } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('./lightweightCharts')).fakeCharts())
 
-const SEARCHED = `/api/v1/market/instruments?q=NIFTY%20fut&date=${DAY}&limit=20`
+const SEARCHED = `/api/v1/market/instruments?underlying=NIFTY&date=${DAY}&q=NIFTY%20fut&limit=20`
 const LAST_OF_A_SECOND = 999
-const FUTURE_SERIES = `/api/v1/market/series?security_id=9&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
-const TO_THE_LAST_SECONDS_START = `/api/v1/market/series?security_id=9&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts}`
+const FUTURE_KEY = encodeURIComponent(FUTURE.key)
+const FUTURE_SERIES = `/api/v1/market/series?key=${FUTURE_KEY}&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts + LAST_OF_A_SECOND}`
+const TO_THE_LAST_SECONDS_START = `/api/v1/market/series?key=${FUTURE_KEY}&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts}`
 
 describe('what a chart is of', () => {
   beforeEach(() => {
@@ -58,9 +59,11 @@ describe('what a chart is of', () => {
     send(['state', state(1)])
     await userEvent.click(pane('1').getByRole('button', { name: '1s' }))
     await userEvent.selectOptions(screen.getByLabelText('Chart of'), 'security')
+    expect(screen.getByLabelText('Underlying to search')).toHaveValue('NIFTY')
     await userEvent.type(screen.getByLabelText('Find a security'), 'NIFTY fut')
     await screen.findByRole('option', { name: 'NIFTY future 2026-11-24' })
-    await userEvent.selectOptions(screen.getByLabelText('Security'), '9')
+    expect(screen.getByRole('option', { name: 'NIFTY future 2026-11-24' })).toHaveValue(FUTURE.key)
+    await userEvent.selectOptions(screen.getByLabelText('Security'), FUTURE.key)
     const chart = await drawn('NIFTY future 2026-11-24')
     expect(chart.data().map((each) => each.value)).toEqual([100, 101])
     send(['state', state(2)])
@@ -83,14 +86,14 @@ describe('what a chart is of', () => {
     await userEvent.selectOptions(screen.getByLabelText('Chart of'), 'security')
     await userEvent.type(screen.getByLabelText('Find a security'), 'NIFTY fut')
     await screen.findByRole('option', { name: 'NIFTY future 2026-11-24' })
-    await userEvent.selectOptions(screen.getByLabelText('Security'), '9')
+    await userEvent.selectOptions(screen.getByLabelText('Security'), FUTURE.key)
     const chart = await drawn('NIFTY future 2026-11-24')
     await waitFor(() => expect(chart.data().at(-1)?.close).toBe(109))
   })
 
   it('shows the chart of a position that is pressed, and of one closed', async () => {
     const { send } = await watchedWithTheStraddle()
-    send(['state', state(130, { positions: [position()], closed: [trade({ leg: 1, security_id: 73 })] })])
+    send(['state', state(130, { positions: [position()], closed: [trade({ leg: 1, key: PE.key })] })])
     await userEvent.click(await screen.findByRole('button', { name: /65 NIFTY 25,000 CE/ }))
     await drawn('NIFTY 25,000 CE')
     expect(screen.getByLabelText<HTMLSelectElement>('Chart of').selectedOptions[0]).toHaveTextContent('CE at a strike')
@@ -100,9 +103,29 @@ describe('what a chart is of', () => {
     expect(shownCharts()).toHaveLength(1)
   })
 
+  it('asks a stock day for its stock futures, as an index day asks for its index futures', async () => {
+    const stockFuture = { ...FUTURE, key: 'SFUT:NFO:RELIANCE:2026-11-24', kind: 'SFUT' as const, underlying: 'RELIANCE' }
+    const [nifty] = CATALOGUE.underlyings
+    const stocks = { ...CATALOGUE, underlyings: [{ ...nifty, name: 'RELIANCE', kind: 'stock' as const, instruments: [{ ...OPTIONS, instrument: 'equity' as const, source: 'STOCKS' }] }] }
+    const stockDay = { date: DAY, in_store: true, seconds: 22_460, expiry: null, schema_version: null, axis_trusted: true }
+    const { sent } = await watch(
+      `/replay?date=${DAY}&underlying=RELIANCE`,
+      replayRoutes({
+        'GET /api/v1/market/underlyings': json(stocks),
+        'GET /api/v1/market/days?source=stocks': json({ days: [stockDay] }),
+        [`GET ${futuresPath('RELIANCE', DAY, 'SFUT')}`]: json({ items: [stockFuture], next_cursor: null, total: 1 }),
+        'POST /api/v1/replays': json({ replay_id: 'r1', grid: GRID, chain: null }, 201),
+      }),
+    )
+    await screen.findByRole('option', { name: 'RELIANCE future 2026-11-24' })
+    const futures = sent.filter((each) => each.path.includes('&kind=')).map((each) => each.path)
+    expect(futures).toEqual([futuresPath('RELIANCE', DAY, 'SFUT')])
+    expect(screen.getByRole('option', { name: 'RELIANCE future 2026-11-24' })).toHaveValue(`future ${stockFuture.key}`)
+  })
+
   it("draws a strategy's leg from the list, whether it is open or closed", async () => {
     const { send } = await watchedWithTheStraddle()
-    send(['state', state(130, { positions: [position()], closed: [trade({ leg: 1, security_id: 73 })] })])
+    send(['state', state(130, { positions: [position()], closed: [trade({ leg: 1, key: PE.key })] })])
     await screen.findByRole('option', { name: '\u25bc Sell \u00b7 Leg 1: NIFTY 25,000 CE' })
     await userEvent.selectOptions(screen.getByLabelText('Chart of'), '\u25bc Sell \u00b7 Leg 2: NIFTY 25,000 PE')
     await drawn('NIFTY 25,000 PE')
@@ -124,7 +147,7 @@ describe('fills on the charts', () => {
     const { send } = await watchedWithTheStraddle()
     send(
       ['fill', fill(60)],
-      ['fill', fill(61, { leg: 1, security_id: 73, side: 'buy' })],
+      ['fill', fill(61, { leg: 1, key: PE.key, side: 'buy' })],
       ['state', state(130)],
     )
     const spot = await drawn(SPOT)
@@ -147,7 +170,7 @@ describe('fills on the charts', () => {
 
   it('are listed when the pointer is at their mark, and not away from it', async () => {
     const { send } = await watchedWithTheStraddle()
-    send(['fill', fill(90)], ['fill', fill(95, { leg: 1, security_id: 73, reason: 're_entry' })], ['state', state(190)])
+    send(['fill', fill(90)], ['fill', fill(95, { leg: 1, key: PE.key, reason: 're_entry' })], ['state', state(190)])
     const chart = await drawn(SPOT)
     const [, bar] = chart.data()
     const x = chart.scale.timeToCoordinate(bar.time) ?? 0
@@ -165,7 +188,7 @@ describe('fills on the charts', () => {
 
   it("draw an open position's average price on its own instrument's chart, until it closes", async () => {
     const { send } = await watchedWithTheStraddle()
-    send(['state', state(130, { positions: [position(), position({ leg: 1, security_id: 73, qty: 65, avg_paise: 11_050 })] })])
+    send(['state', state(130, { positions: [position(), position({ leg: 1, key: PE.key, qty: 65, avg_paise: 11_050 })] })])
     await drawn(SPOT)
     expect(chartOf(SPOT).lines()).toEqual([])
     await screen.findByRole('option', { name: '\u25b2 Buy \u00b7 Leg 2: NIFTY 25,000 PE' })

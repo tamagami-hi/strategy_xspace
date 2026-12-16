@@ -40,7 +40,7 @@ function reasonOf(detail: unknown) {
 
 function belongs(event: EventRow, trade: TradeRow) {
   const sameLeg = event.leg === trade.leg
-  const sameSecurity = event.security_id === null || event.security_id === trade.security_id
+  const sameSecurity = event.key === null || event.key === trade.key
   const last = trade.exit_ts ?? Number.POSITIVE_INFINITY
   return sameLeg && sameSecurity && event.ts >= trade.entry_ts - WHY_LEAD_MS && event.ts <= last
 }

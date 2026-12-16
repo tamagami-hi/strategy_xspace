@@ -233,9 +233,23 @@ def check_chain(replay: Replay, opened: dict, at_ts: int, found: Found) -> None:
         for side in sides
     )
     found.check("no side has a bid or an ask", quoteless, len(sides))
+    named = [
+        str((row.get(side) or {}).get("key") or "")
+        for row in chain.get("strikes") or []
+        for side in ("ce", "pe")
+    ]
+    ends = [
+        f":{row.get('strike_paise')}:{side.upper()}"
+        for row in chain.get("strikes") or []
+        for side in ("ce", "pe")
+    ]
     found.check(
-        "no side has a security id",
-        all(side.get("security_id") is None for side in sides),
+        "every side names its key",
+        all(
+            key.startswith("OPT:") and key.endswith(end)
+            for key, end in zip(named, ends)
+        ),
+        [key for key, end in zip(named, ends) if not key.endswith(end)][:3],
     )
     found.check(
         "the chain is no later than asked",

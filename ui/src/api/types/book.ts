@@ -1,6 +1,8 @@
 export type BookKind = 'CE' | 'PE' | 'FUT'
 export type BookSide = 'buy' | 'sell'
 export interface BookInstrument {
+  key: string | null
+  underlying: string
   kind: BookKind
   expiry: string
   strike_paise: number | null
@@ -15,7 +17,7 @@ export interface BookExit {
 export interface BookLeg {
   id: number
   instrument: BookInstrument
-  security_id: number | null
+  key: string
   side: BookSide
   lots: number
   entered_lots: number
@@ -72,7 +74,7 @@ export interface OrderFilled {
   price_age_seconds: number
   price_warning: string | null
   instrument: BookInstrument
-  security_id: number | null
+  key: string
   side: BookSide
   lots: number
   quantity: number

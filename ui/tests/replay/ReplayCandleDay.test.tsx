@@ -207,7 +207,7 @@ describe('candle days in the picker', () => {
           days: [{ date: DAY, in_store: true, seconds: 22_460, expiry: null, schema_version: null, axis_trusted: true }],
         }),
         'GET /api/v1/market/candle-days?source=stock:RELIANCE': json(candleDays('stock:RELIANCE', [{ date: OLD }])),
-        [`GET ${futuresPath('RELIANCE')}`]: json({ items: [], next_cursor: null, total: 0 }),
+        [`GET ${futuresPath('RELIANCE', DAY, 'SFUT')}`]: json({ items: [], next_cursor: null, total: 0 }),
       }),
     )
     await screen.findByRole('option', { name: new RegExp(`^${OLD}`) })

@@ -34,7 +34,7 @@ export interface SlippageWorst {
   leg: number
   side: 'buy' | 'sell'
   opens: boolean
-  security_id: number
+  key: string
   quantity: number
   fill_price_paise: number
   decision_ltp_paise: number | null

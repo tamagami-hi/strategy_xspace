@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ReplayFill, ReplayState } from '../../src/api/types/replay'
 import { Transport } from '../../src/replay/Transport'
-import { GAP_FROM, GAP_TO, GRID, SECOND, T0, at, fill, state } from './fixtures'
+import { GAP_FROM, GAP_TO, GRID, PE, SECOND, T0, at, fill, state } from './fixtures'
 
 function setup(shown: ReplayState | null = state(0, { playing: false, speed: 1 }), fills: ReplayFill[] = []) {
   const moves = { play: vi.fn(), pause: vi.fn(), step: vi.fn(), speed: vi.fn(), seek: vi.fn(), by: vi.fn() }
@@ -95,7 +95,7 @@ describe('Transport', () => {
   })
 
   it('ticks each second with fills once a side, at its place in the day', () => {
-    const { ticks } = setup(state(400), [fill(225), fill(225, { leg: 1, security_id: 73 }), fill(225, { side: 'buy' }), fill(300)])
+    const { ticks } = setup(state(400), [fill(225), fill(225, { leg: 1, key: PE.key }), fill(225, { side: 'buy' }), fill(300)])
     expect(ticks().map((tick) => [tick.dataset.side, placed(tick)])).toEqual([
       ['sell', 1],
       ['buy', 1],

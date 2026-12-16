@@ -8,7 +8,7 @@ import { bookOf, chainAt, chainPath, filled, leg, orders, simRoutes, simState, s
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
 
-const FUTURE_SERIES = `/api/v1/market/series?security_id=9&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts + 999}`
+const FUTURE_SERIES = `/api/v1/market/series?key=${encodeURIComponent(FUTURE.key)}&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts + 999}`
 const WITH_FUTURE = {
   [`GET ${futuresPath('NIFTY')}`]: json({ items: [FUTURE], next_cursor: null, total: 1 }),
   [`GET ${FUTURE_SERIES}`]: json({ rows: [0, 30, 90].map((seconds) => ({ ts: at(seconds), ltp: 2_512_000 + seconds * 100 })), gaps: [] }),
@@ -70,7 +70,11 @@ describe('the simulator option chain', () => {
   })
 
   it('buys the near future by its expiry', async () => {
-    const future = leg({ instrument: { kind: 'FUT', expiry: '2026-11-24', strike_paise: null }, side: 'buy' })
+    const future = leg({
+      instrument: { key: 'FUT:NFO:NIFTY:2026-11-24', underlying: 'NIFTY', kind: 'FUT', expiry: '2026-11-24', strike_paise: null },
+      key: 'FUT:NFO:NIFTY:2026-11-24',
+      side: 'buy',
+    })
     const routes = simRoutes({ ...WITH_FUTURE, 'POST /api/v1/replays/r1/orders': json(filled(bookOf(0, [future]))) })
     const { sent } = await simulate(routes)
     await userEvent.click(await within(underlying()).findByRole('button', { name: 'Buy the 2026-11-24 future' }))

@@ -5,7 +5,7 @@ import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
 import { reasonName } from '../format/reasons'
 import { shortName } from './instrumentLabel'
-import type { InstrumentsOf } from './useInstrumentsOf'
+import type { InstrumentsOf } from './instrumentsOf'
 
 export const KINDS = [
   ['trade', 'Trades'],
@@ -83,11 +83,11 @@ function joined(parts: readonly (string | null)[]) {
 }
 
 function closedBy(fill: ReplayFill, closed: readonly ClosedTrade[]) {
-  return closed.find((trade) => trade.leg === fill.leg && trade.security_id === fill.security_id && trade.exit_ts === fill.ts)
+  return closed.find((trade) => trade.leg === fill.leg && trade.key === fill.key && trade.exit_ts === fill.ts)
 }
 
 function ofFill(fill: ReplayFill, closed: readonly ClosedTrade[], instruments: InstrumentsOf): Happening {
-  const { ts, leg, side, qty, price_paise: price, reason, security_id: id } = fill
+  const { ts, leg, side, qty, price_paise: price, reason, key: id } = fill
   const entry = ENTRIES.includes(reason)
   const verb = side === 'buy' ? (entry ? 'Bought' : 'Bought back') : entry ? 'Sold' : 'Sold out'
   return {
@@ -101,7 +101,7 @@ function ofFill(fill: ReplayFill, closed: readonly ClosedTrade[], instruments: I
   }
 }
 
-function ofEvent({ ts, kind, leg, security_id: id, detail }: ReplayEvent, at: number, instruments: InstrumentsOf): Happening {
+function ofEvent({ ts, kind, leg, key: id, detail }: ReplayEvent, at: number, instruments: InstrumentsOf): Happening {
   const instrument = id === null ? null : shortName(instruments.get(id))
   return {
     key: `event ${ts} ${kind} ${leg} ${id} ${at}`,

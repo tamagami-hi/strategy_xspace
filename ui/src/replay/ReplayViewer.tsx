@@ -12,7 +12,7 @@ import { DayEnd } from './DayEnd'
 import { Clock, Either, LayoutPicker } from './Strip'
 import { Transport } from './Transport'
 import { SidePanel } from './SidePanel'
-import { useInstrumentsOf } from './useInstrumentsOf'
+import { instrumentsOf } from './instrumentsOf'
 import { useKeys } from './useKeys'
 import { useLasting } from './useLasting'
 import { useReplayMoves } from './useReplayMoves'
@@ -24,14 +24,14 @@ import { LOST_GRACE_MS, type ReplayView, reached } from './stream'
 
 const NO_ROWS: never[] = []
 
-function idsOf({ state, fills, events }: Pick<ReplayView, 'state' | 'fills' | 'events'>) {
-  const ids = [
-    ...(state?.positions ?? []).map((row) => row.security_id),
-    ...(state?.closed ?? []).map((row) => row.security_id),
-    ...fills.map((fill) => fill.security_id),
-    ...events.flatMap((event) => (event.security_id === null ? [] : [event.security_id])),
+function keysOf({ state, fills, events }: Pick<ReplayView, 'state' | 'fills' | 'events'>) {
+  const keys = [
+    ...(state?.positions ?? []).map((row) => row.key),
+    ...(state?.closed ?? []).map((row) => row.key),
+    ...fills.map((fill) => fill.key),
+    ...events.flatMap((event) => (event.key === null ? [] : [event.key])),
   ]
-  return [...new Set(ids)].toSorted((left, right) => left - right)
+  return [...new Set(keys)].toSorted()
 }
 
 function useStable<Value>(value: Value, key: string) {
@@ -85,7 +85,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   const { replay: held, note } = useKeptReplay()
   const panelShown = held?.session.id === id ? held.panel : attached !== null
   const setPanelShown = (shown: boolean) => replayStore.showPanel(id, shown)
-  const [shown, setShown] = useState<{ security: number; asked: number } | null>(null)
+  const [shown, setShown] = useState<{ key: string; asked: number } | null>(null)
   useKeys(moves, grid.step_seconds ?? 1)
   const dropped = useLasting(view.lost, LOST_GRACE_MS)
   const [refusals, setRefusals] = useState(0)
@@ -95,8 +95,9 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
   const { state } = view
   const position = state?.ts ?? grid.first_ts
   const { fills, events, crossed, levels } = reached(view, position)
-  const ids = idsOf({ state, fills, events })
-  const instruments = useInstrumentsOf(useStable(ids, ids.join(' ')))
+  const keys = keysOf({ state, fills, events })
+  const joined = keys.join(' ')
+  const instruments = useMemo(() => instrumentsOf(keys), [joined])
   const closed = useStable(state?.closed ?? NO_ROWS, JSON.stringify(state?.closed ?? NO_ROWS))
   return (
     <div className={styles.viewer} ref={root} data-panel={panelShown}>
@@ -166,7 +167,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
             minutes={minuteDataOf(session)}
             reached={{ state, position, fills, events, crossed, closed, levels }}
             instruments={instruments}
-            onShow={(security) => setShown((held) => ({ security, asked: (held?.asked ?? 0) + 1 }))}
+            onShow={(key) => setShown((held) => ({ key, asked: (held?.asked ?? 0) + 1 }))}
             onSeek={(ts) => void moves.seek(ts)}
           />
         )}

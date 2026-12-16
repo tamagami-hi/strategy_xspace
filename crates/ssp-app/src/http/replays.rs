@@ -166,7 +166,7 @@ pub async fn chain(
     if let Some(ReplayDay::Candles(day)) = handle.day.upgrade() {
         let chain = day
             .has_chain()
-            .then(|| candle_chain(&day, asked.ts / MILLIS));
+            .then(|| candle_chain(&day, underlying, asked.ts / MILLIS));
         let chain = chain.ok_or_else(|| refused("ts", NO_CHAIN_FILE))?;
         return chain.map(Json).ok_or_else(|| refused("ts", REACHED));
     }

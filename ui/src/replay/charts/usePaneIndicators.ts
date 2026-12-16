@@ -51,15 +51,15 @@ function straddleOf(source: ChartSource): StraddleAsked | null {
 
 function tradedOf(source: ChartSource, series: DaySeries | undefined) {
   if (source.kind === 'future') {
-    return source.security.security_id
+    return source.security.key
   }
   if (source.kind === 'security') {
-    return source.security.kind === 'IDX' ? null : source.security.security_id
+    return source.security.kind === 'IDX' ? null : source.security.key
   }
   if (straddleOf(source) !== null) {
     return null
   }
-  return series?.security ?? null
+  return series?.key ?? null
 }
 
 export type CandleDay = 'index' | 'stock'

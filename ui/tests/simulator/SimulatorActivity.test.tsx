@@ -38,7 +38,7 @@ describe('the simulator activity and charts', () => {
     const refused = [
       {
         ts: at(90),
-        instrument: { kind: 'CE' as const, expiry: '2026-11-03', strike_paise: 2_600_000 },
+        instrument: { key: 'OPT:NFO:NIFTY:2026-11-03:2600000:CE', underlying: 'NIFTY', kind: 'CE' as const, expiry: '2026-11-03', strike_paise: 2_600_000 },
         side: 'buy' as const,
         lots: 2,
         code: 'not_in_day',
@@ -46,7 +46,7 @@ describe('the simulator activity and charts', () => {
       },
       {
         ts: at(30),
-        instrument: { kind: 'FUT' as const, expiry: '2026-11-24', strike_paise: null },
+        instrument: { key: 'FUT:NFO:NIFTY:2026-11-24', underlying: 'NIFTY', kind: 'FUT' as const, expiry: '2026-11-24', strike_paise: null },
         side: 'sell' as const,
         lots: 1,
         code: 'no_future',

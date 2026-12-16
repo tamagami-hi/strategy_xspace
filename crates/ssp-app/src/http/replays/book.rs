@@ -19,6 +19,8 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::Value;
 use ssp_core::archive::chain::columns::Side as ChainSide;
+use ssp_core::instrument::InstrumentKey;
+use ssp_core::instrument::key::{Kind, OptionSide};
 use ssp_core::results::fills::Side;
 use uuid::Uuid;
 
@@ -71,8 +73,21 @@ pub struct ExitBody {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct LegInstrumentBody {
+    pub kind: String,
+    pub expiry: String,
+    #[serde(default)]
+    pub strike_paise: Option<i64>,
+    #[serde(default)]
+    pub key: Option<String>,
+    #[serde(default)]
+    pub underlying: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LegBody {
-    pub instrument: InstrumentBody,
+    pub instrument: LegInstrumentBody,
     pub side: String,
     pub lots: i64,
     pub entry_paise: i64,
@@ -91,20 +106,29 @@ pub struct BookBody {
 }
 
 fn instrument_of(body: &InstrumentBody, at: &str) -> Result<Instrument, ApiError> {
+    contract_of(&body.kind, &body.expiry, body.strike_paise, at)
+}
+
+fn contract_of(
+    kind: &str,
+    expiry: &str,
+    strike_paise: Option<i64>,
+    at: &str,
+) -> Result<Instrument, ApiError> {
     let path = |field: &str| format!("{at}.{field}");
-    let expiry = parse_date(&body.expiry);
+    let expiry = parse_date(expiry);
     let expiry = expiry.ok_or_else(|| refused(&path("expiry"), "a date, YYYY-MM-DD"))?;
-    let option = |side| match body.strike_paise {
+    let option = |side| match strike_paise {
         Some(strike_paise) if strike_paise > 0 => Ok(Contract::Option { side, strike_paise }),
         _ => Err(refused(
             &path("strike_paise"),
             "a strike in paise, needed for an option",
         )),
     };
-    let contract = match body.kind.as_str() {
+    let contract = match kind {
         "CE" => option(ChainSide::Call)?,
         "PE" => option(ChainSide::Put)?,
-        "FUT" if body.strike_paise.is_none() => Contract::Future,
+        "FUT" if strike_paise.is_none() => Contract::Future,
         "FUT" => return Err(refused(&path("strike_paise"), "a future has no strike")),
         _ => return Err(refused(&path("kind"), "CE, PE or FUT")),
     };
@@ -194,7 +218,49 @@ fn exit_of(body: &ExitBody, at: &str) -> Result<Exit, ApiError> {
     })
 }
 
-fn leg_of(body: &LegBody, at: &str) -> Result<ImportedLeg, ApiError> {
+fn names(key: &InstrumentKey, underlying: &str, instrument: &Instrument) -> bool {
+    let contract = match instrument.contract {
+        Contract::Option { side, strike_paise } => {
+            key.kind().is_option()
+                && i64::from(key.strike_paise()) == strike_paise
+                && key.side() == OptionSide::from(side)
+        }
+        Contract::Future => matches!(key.kind(), Kind::Fut | Kind::Sfut),
+    };
+    contract && key.name() == underlying && key.expiry() == Some(instrument.expiry)
+}
+
+fn leg_instrument_of(
+    body: &LegInstrumentBody,
+    underlying: &str,
+    at: &str,
+) -> Result<Instrument, ApiError> {
+    let instrument = contract_of(&body.kind, &body.expiry, body.strike_paise, at)?;
+    if body
+        .underlying
+        .as_deref()
+        .is_some_and(|named| named != underlying)
+    {
+        return Err(refused(
+            &format!("{at}.underlying"),
+            "the book's underlying",
+        ));
+    }
+    if let Some(text) = &body.key {
+        let path = format!("{at}.key");
+        let key = InstrumentKey::parse(text)
+            .map_err(|error| ApiError::key_refused(&path, text, &error))?;
+        if !names(&key, underlying, &instrument) {
+            return Err(refused(
+                &path,
+                "the key of the leg's underlying, kind, expiry and strike",
+            ));
+        }
+    }
+    Ok(instrument)
+}
+
+fn leg_of(body: &LegBody, underlying: &str, at: &str) -> Result<ImportedLeg, ApiError> {
     let lots = lots_of(body.lots, &format!("{at}.lots"))?;
     let exits = body.exits.iter().enumerate();
     let exits = exits.map(|(index, exit)| exit_of(exit, &format!("{at}.exits[{index}]")));
@@ -213,7 +279,7 @@ fn leg_of(body: &LegBody, at: &str) -> Result<ImportedLeg, ApiError> {
         ));
     }
     Ok(ImportedLeg {
-        instrument: instrument_of(&body.instrument, &format!("{at}.instrument"))?,
+        instrument: leg_instrument_of(&body.instrument, underlying, &format!("{at}.instrument"))?,
         side: side_of(&body.side, &format!("{at}.side"))?,
         lots,
         entry_paise: price_of(body.entry_paise, &format!("{at}.entry_paise"))?,
@@ -236,12 +302,13 @@ pub async fn import_book(
         return Err(refused("version", "1"));
     }
     let legs = body.legs.iter().enumerate();
-    let legs = legs.map(|(at, leg)| leg_of(leg, &format!("legs[{at}]")));
+    let legs = legs.map(|(at, leg)| leg_of(leg, &body.underlying, &format!("legs[{at}]")));
     let date = parse_date(&body.date).ok_or_else(|| refused("date", "a date, YYYY-MM-DD"))?;
+    let legs = legs.collect::<Result<Vec<ImportedLeg>, ApiError>>()?;
     let imported = Imported {
         underlying: body.underlying,
         date,
-        legs: legs.collect::<Result<Vec<ImportedLeg>, ApiError>>()?,
+        legs,
     };
     let answer = served(&handle, BookAsked::Import(imported), BOOK_REFUSED).await?;
     Ok(Json(answer))

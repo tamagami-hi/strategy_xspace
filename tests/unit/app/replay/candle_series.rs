@@ -11,6 +11,10 @@ const MINUTES: [u64; 10] = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10];
 const STRIKES: [i64; 5] = [2_410_000, 2_415_000, 2_420_000, 2_425_000, 2_430_000];
 const CLOSE_OVER_OPEN: i64 = 40;
 
+fn nifty() -> Underlying {
+    Underlying::from_name("NIFTY").unwrap()
+}
+
 fn opened(name: &str, date: Date) -> CandleReplayDay {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles/OHLC");
     let underlying = Underlying::from_name(name).unwrap();
@@ -152,7 +156,7 @@ fn a_spot_only_day_has_no_legs_and_no_iv_or_vwap_lines() {
 fn the_chain_is_the_frame_closed_by_the_second_with_fyers_greeks() {
     let day = opened("NIFTY", OVERLAP);
     let between = day.second(1) - 1;
-    let chain = candle_chain(&day, between).unwrap();
+    let chain = candle_chain(&day, nifty(), between).unwrap();
     assert_eq!(chain["ts"], json!(day.second(0) * 1_000));
     assert_eq!(chain["spot_paise"], json!(spot_open(0) + CLOSE_OVER_OPEN));
     assert_eq!(chain["source"], "candles");
@@ -168,7 +172,9 @@ fn the_chain_is_the_frame_closed_by_the_second_with_fyers_greeks() {
     assert_eq!(call["open_paise"], json!(call_open(0, 0)));
     assert_eq!(call["high_paise"], json!(call_open(0, 0) + 150));
     assert_eq!(call["low_paise"], json!(call_open(0, 0) - 100));
-    for unknown in ["security_id", "bid_paise", "ask_paise", "greeks_unknown"] {
+    assert_eq!(call["key"], "OPT:NFO:NIFTY:2026-11-03:2410000:CE");
+    assert_eq!(first["pe"]["key"], "OPT:NFO:NIFTY:2026-11-03:2410000:PE");
+    for unknown in ["bid_paise", "ask_paise", "greeks_unknown"] {
         assert_eq!(call[unknown], Value::Null, "{unknown}");
     }
     assert_eq!(call["iv"], json!(0.125));
@@ -176,18 +182,18 @@ fn the_chain_is_the_frame_closed_by_the_second_with_fyers_greeks() {
     let no_greeks = &chain["strikes"][4]["ce"];
     assert_eq!(no_greeks["iv"], Value::Null);
     assert_eq!(no_greeks["greeks_unknown"], "fyers_none");
-    let missing = candle_chain(&day, day.second(2)).unwrap();
+    let missing = candle_chain(&day, nifty(), day.second(2)).unwrap();
     let empty = &missing["strikes"][0]["ce"];
     for field in ["ltp_paise", "volume", "oi", "iv", "delta", "greeks_unknown"] {
         assert_eq!(empty[field], Value::Null, "{field}");
     }
-    let no_iv = &candle_chain(&day, day.second(4)).unwrap()["strikes"][1]["pe"];
+    let no_iv = &candle_chain(&day, nifty(), day.second(4)).unwrap()["strikes"][1]["pe"];
     assert_eq!(
         (no_iv["iv"].clone(), no_iv["greeks_unknown"].clone()),
         (Value::Null, json!("fyers_none"))
     );
     assert!(no_iv["delta"].is_f64());
-    assert!(candle_chain(&day, day.second(0) - 1).is_none());
+    assert!(candle_chain(&day, nifty(), day.second(0) - 1).is_none());
 }
 
 #[test]

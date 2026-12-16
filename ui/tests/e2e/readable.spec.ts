@@ -4,7 +4,7 @@ import { fromTheMenu, buildAndRun, closeTheSessionToday, declareParameter, signI
 test.describe.configure({ mode: 'serial' })
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
-const RAW = /security_id|[a-z]+_id\b|\{"|":\s?"|registry number/
+const RAW = /[a-z]+_id\b|\b(?:IDX|EQ|FUT|OPT|SFUT|SOPT):(?:NSE|BSE|NFO|BFO):|\{"|":\s?"|registry number/
 const BETWEEN_PAGES_MS = 1_500
 const THE_DOCUMENT = 'The document as JSON'
 const ANALYSED_WITHIN_MS = 90_000
@@ -41,7 +41,7 @@ async function readable(page: Page, where: string) {
   expect.soft(lines, `${where} shows an id where a name belongs`).toEqual([])
   for (const table of await page.getByRole('table').all()) {
     const headers = await table.getByRole('columnheader').allTextContents()
-    expect.soft(headers, `${where}: a column of registry numbers`).not.toContain('Security')
+    expect.soft(headers, `${where}: a column of raw identifiers`).not.toContain('Security')
   }
 }
 

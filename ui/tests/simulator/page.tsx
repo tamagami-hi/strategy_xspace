@@ -16,10 +16,11 @@ export function held(): Held & { later: Route } {
 export const SIM_PATH = `/simulator?date=${DAY}&underlying=NIFTY`
 export const EXPIRY = '2026-11-03'
 export const LOWER = 2_495_000
+export const ATM_CE = `OPT:NFO:NIFTY:${EXPIRY}:${ATM}:CE`
 
 export function chainAt(seconds: number, overrides: Partial<Chain> = {}): Chain {
-  const side = (id: number, ltp: number | null) => ({
-    security_id: id,
+  const side = (strike: number, kind: 'CE' | 'PE', ltp: number | null) => ({
+    key: `OPT:NFO:NIFTY:${EXPIRY}:${strike}:${kind}`,
     ltp_paise: ltp,
     bid_paise: ltp === null ? null : ltp - 5,
     ask_paise: ltp === null ? null : ltp + 5,
@@ -36,9 +37,9 @@ export function chainAt(seconds: number, overrides: Partial<Chain> = {}): Chain 
     forward_paise: ATM + 2_000,
     risk_free_rate_ppb: 65_000_000,
     strikes: [
-      { strike_paise: LOWER, ce: side(71, 13_000), pe: side(81, 7_000) },
-      { strike_paise: ATM, ce: side(72, 10_170), pe: side(73, 9_870) },
-      { strike_paise: HIGHER, ce: side(74, 8_000), pe: side(84, 12_500) },
+      { strike_paise: LOWER, ce: side(LOWER, 'CE', 13_000), pe: side(LOWER, 'PE', 7_000) },
+      { strike_paise: ATM, ce: side(ATM, 'CE', 10_170), pe: side(ATM, 'PE', 9_870) },
+      { strike_paise: HIGHER, ce: side(HIGHER, 'CE', 8_000), pe: side(HIGHER, 'PE', 12_500) },
     ],
     ...overrides,
   }
@@ -51,8 +52,8 @@ export function emptyBook(seconds: number): ManualBook {
 export function leg(overrides: Partial<BookLeg> = {}): BookLeg {
   return {
     id: 1,
-    instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM },
-    security_id: 72,
+    instrument: { key: ATM_CE, underlying: 'NIFTY', kind: 'CE', expiry: EXPIRY, strike_paise: ATM },
+    key: ATM_CE,
     side: 'sell',
     lots: 1,
     entered_lots: 1,
@@ -90,8 +91,8 @@ export function filled(book: ManualBook, overrides: Partial<OrderFilled> = {}): 
     price_ts: book.ts,
     price_age_seconds: 0,
     price_warning: null,
-    instrument: { kind: 'CE', expiry: EXPIRY, strike_paise: ATM },
-    security_id: 72,
+    instrument: { key: ATM_CE, underlying: 'NIFTY', kind: 'CE', expiry: EXPIRY, strike_paise: ATM },
+    key: ATM_CE,
     side: 'buy',
     lots: 1,
     quantity: 65,

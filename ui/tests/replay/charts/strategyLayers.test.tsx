@@ -49,7 +49,7 @@ describe('the free levels', () => {
   })
 
   it('go to the chart whose units they share: the leg, Strategy MTM or the spot', () => {
-    const fills = [{ ts: at(1), leg: 0, security_id: CE.security_id, side: 'sell' as const, qty: 65, price_paise: 10_140, reason: 'entry' }]
+    const fills = [{ ts: at(1), leg: 0, key: CE.key, side: 'sell' as const, qty: 65, price_paise: 10_140, reason: 'entry' }]
     const instruments = instrumentsOf(CE)
     const onCall = paneLevelsOf({ kind: 'ce', strike: CE.strike_paise ?? 0 }, fills, BOOK, at(9), instruments, [])
     expect(onCall.free.map((each) => each.key)).toEqual(['leg:0:reentry'])

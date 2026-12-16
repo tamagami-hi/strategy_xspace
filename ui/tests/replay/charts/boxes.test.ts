@@ -10,7 +10,7 @@ const at = (clock: string) => {
 }
 
 function fill(clock: string, side: 'buy' | 'sell', price: number, reason: string, decided?: string): ReplayFill {
-  const made: ReplayFill = { ts: at(clock), leg: 0, security_id: 41, side, qty: 65, price_paise: price, reason }
+  const made: ReplayFill = { ts: at(clock), leg: 0, key: 'OPT:NFO:NIFTY:2026-11-03:2500000:CE', side, qty: 65, price_paise: price, reason }
   return decided === undefined ? made : { ...made, decision_ts: at(decided) }
 }
 

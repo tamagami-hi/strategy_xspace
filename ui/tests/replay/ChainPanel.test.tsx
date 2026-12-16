@@ -15,7 +15,7 @@ const CHAIN: Chain = {
   strikes: [
     {
       strike_paise: 2_500_000,
-      ce: { security_id: 3, ltp_paise: 10_250, bid_paise: 10_200, ask_paise: 10_300, oi: 10, volume: 2, iv: 0.12, delta: 0.5 },
+      ce: { key: 'OPT:NFO:NIFTY:2026-11-03:2500000:CE', ltp_paise: 10_250, bid_paise: 10_200, ask_paise: 10_300, oi: 10, volume: 2, iv: 0.12, delta: 0.5 },
       pe: null,
     },
   ],

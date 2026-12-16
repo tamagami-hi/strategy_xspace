@@ -3,9 +3,13 @@ use crate::replay::series::{Of, Refused, asked_of, series_view};
 use crate::replay::stock::ONLY_ITS_SPOT;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
-use ssp_core::archive::layout::MatrixKind;
+use ssp_core::archive::layout::{MatrixKind, Underlying};
 use ssp_core::candles::frame::Cell;
 use ssp_core::candles::replay_day::CandleReplayDay;
+use ssp_core::exchange::{UnderlyingKind, exchange_of};
+use ssp_core::instrument::key::InstrumentKey;
+use ssp_core::instrument::of_day::option_key;
+use time::Date;
 
 const CANDLES: &str = "candles";
 const FYERS: &str = "fyers";
@@ -116,11 +120,11 @@ pub fn candle_series(
     }
 }
 
-fn side_view(cell: Cell) -> Value {
+fn side_view(cell: Cell, key: Option<InstrumentKey>) -> Value {
     let greeks_known = cell.iv().is_some() && cell.delta().is_some();
     let unknown = (cell.exists() && !greeks_known).then_some(FYERS_NONE);
     json!({
-        "security_id": null,
+        "key": key.map(|key| key.to_string()),
         "ltp_paise": cell.close(),
         "open_paise": cell.open(),
         "high_paise": cell.high(),
@@ -135,9 +139,23 @@ fn side_view(cell: Cell) -> Value {
     })
 }
 
-pub fn candle_chain(day: &CandleReplayDay, second: u64) -> Option<Value> {
+fn side_key(
+    underlying: Underlying,
+    expiry: Option<Date>,
+    strike_paise: i64,
+    side: Side,
+) -> Option<InstrumentKey> {
+    let name = underlying.name();
+    exchange_of(UnderlyingKind::Index, name)?;
+    option_key(name, expiry?, strike_paise, side).ok()
+}
+
+pub fn candle_chain(day: &CandleReplayDay, underlying: Underlying, second: u64) -> Option<Value> {
     let frame = day.closed_by(second)?;
-    let side = |side, position| side_view(day.leg(frame, side, position).unwrap_or_default());
+    let side = |side, position, strike| {
+        let cell = day.leg(frame, side, position).unwrap_or_default();
+        side_view(cell, side_key(underlying, day.expiry(), strike, side))
+    };
     let strikes: Vec<Value> = day
         .strikes()
         .iter()
@@ -145,8 +163,8 @@ pub fn candle_chain(day: &CandleReplayDay, second: u64) -> Option<Value> {
         .map(|(position, strike)| {
             json!({
                 "strike_paise": strike,
-                "ce": side(Side::Call, position),
-                "pe": side(Side::Put, position),
+                "ce": side(Side::Call, position, *strike),
+                "pe": side(Side::Put, position, *strike),
             })
         })
         .collect();

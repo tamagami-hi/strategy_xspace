@@ -4,14 +4,14 @@ import type { DaySeries } from '../../../src/replay/charts/daySeries'
 import { NOT_NAMED, NO_VOLUME, vwapUnavailable } from '../../../src/replay/charts/usePaneIndicators'
 
 function instrument(kind: Instrument['kind'], key: string): Instrument {
-  return { security_id: 13, key, kind, underlying: 'NIFTY', expiry: null, strike_paise: null, option_type: null, first_date: '2026-09-01', last_date: '2026-11-26' }
+  return { key, kind, exchange: 'NSE', underlying: 'NIFTY', expiry: null, strike_paise: null, option_type: null, first_date: '2026-09-01', last_date: '2026-11-26' }
 }
 
-const NAMED: DaySeries = { ts: [], value: [], strike: null, security: 72 }
+const NAMED: DaySeries = { ts: [], value: [], strike: null, key: 'OPT:NFO:NIFTY:2026-11-03:2500000:CE' }
 const UNNAMED: DaySeries = { ts: [], value: [], strike: null }
 
 describe("why a chart's VWAP cannot be drawn", () => {
-  it('names nothing for a traded security: an option with its id, a future, a stock picked as another security', () => {
+  it('names nothing for a traded security: an option with its key, a future, a stock picked as another security', () => {
     expect(vwapUnavailable({ kind: 'ce', strike: 2_500_000 }, NAMED)).toBeNull()
     expect(vwapUnavailable({ kind: 'future', security: instrument('FUT', 'FUT:NFO:NIFTY:2026-12-29') }, undefined)).toBeNull()
     expect(vwapUnavailable({ kind: 'security', security: instrument('EQ', 'EQ:NSE:INFY') }, undefined)).toBeNull()

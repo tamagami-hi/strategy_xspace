@@ -6,7 +6,7 @@ import { MarginLine } from './MarginLine'
 import { PnlCard, Slippage } from './PnlCard'
 import { PositionList } from './PositionList'
 import { Timeline } from './Timeline'
-import type { InstrumentsOf } from './useInstrumentsOf'
+import type { InstrumentsOf } from './instrumentsOf'
 import { useReplayMargin } from './useReplayMargin'
 
 const NO_ROWS: never[] = []
@@ -28,7 +28,7 @@ interface SidePanelProps {
   minutes: string | null
   reached: Reached
   instruments: InstrumentsOf
-  onShow: (security: number) => void
+  onShow: (key: string) => void
   onSeek: (ts: number) => void
 }
 

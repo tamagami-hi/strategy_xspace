@@ -121,11 +121,10 @@ describe('the edges of a replay', () => {
     send(['state', state(132, { spot_paise: 2_504_500 })])
     expect(shownCharts().map((chart) => chart.box.getAttribute('aria-label'))).toContain('NIFTY 25,000 CE')
   })
-  it('says an instrument that could not be read is unknown', async () => {
-    const { send } = await watchedWithTheStraddle({ 'GET /api/v1/market/instruments/72': json({ error: { code: 'not_found', message: 'no' } }, 404) })
-    send(['fill', fill(60)], ['state', state(130, { positions: [position()] })])
-    await act(async () => new Promise((done) => setTimeout(done, 50)))
-    expect(screen.getByRole('list', { name: 'Open positions' })).toHaveTextContent('unknown')
+  it('says an instrument whose key cannot be read is an unknown instrument', async () => {
+    const { send } = await watchedWithTheStraddle()
+    send(['fill', fill(60, { key: '72' })], ['state', state(130, { positions: [position({ key: '72' })] })])
+    expect(screen.getByRole('list', { name: 'Open positions' })).toHaveTextContent('an unknown instrument')
   })
   it('marks a fill on the point of a minute line that holds its second', async () => {
     const { send } = await watchedWithTheStraddle()
@@ -160,18 +159,18 @@ describe('the edges of a replay', () => {
     expect(pane('2').getByLabelText('Timeframe')).toHaveValue('300')
   })
   it('redraws when the spot is chosen as a security of the same name', async () => {
-    const idx = { ...CE, security_id: 1, key: 'IDX:NSE:NIFTY', kind: 'IDX', expiry: null, strike_paise: null, option_type: null }
+    const idx = { ...CE, key: 'IDX:NSE:NIFTY', kind: 'IDX', exchange: 'NSE', expiry: null, strike_paise: null, option_type: null }
     const { send } = await watched({
       ...FOUR,
-      'GET /api/v1/market/instruments?q=NIFTY&date=2026-10-29&limit=20': json({ items: [idx], next_cursor: null, total: 1 }),
-      'GET /api/v1/market/series?security_id=1&date=2026-10-29&fields=spot_price&from_ts=1793245500000&to_ts=1793268000999': json({ rows: [1, 2, 3, 4, 5].map((s) => ({ ts: at(s * 20), spot_price: 2_400_000 })), gaps: [] }),
+      'GET /api/v1/market/instruments?underlying=NIFTY&date=2026-10-29&q=NIFTY&limit=20': json({ items: [idx], next_cursor: null, total: 1 }),
+      'GET /api/v1/market/series?key=IDX%3ANSE%3ANIFTY&date=2026-10-29&fields=spot_price&from_ts=1793245500000&to_ts=1793268000999': json({ rows: [1, 2, 3, 4, 5].map((s) => ({ ts: at(s * 20), spot_price: 2_400_000 })), gaps: [] }),
     } as never)
     send(['state', state(130)])
     await drawn(SPOT)
     await userEvent.selectOptions(screen.getByLabelText('Chart of'), 'security')
     await userEvent.type(screen.getByLabelText('Find a security'), 'NIFTY')
     await waitFor(() => expect(within(screen.getByLabelText('Security')).getAllByRole('option')).toHaveLength(2))
-    await userEvent.selectOptions(screen.getByLabelText('Security'), '1')
+    await userEvent.selectOptions(screen.getByLabelText('Security'), 'IDX:NSE:NIFTY')
     await act(async () => new Promise((done) => setTimeout(done, 50)))
     expect(chartOf(SPOT).data().map((each) => each.close)).toEqual([24_000, 24_000])
   })

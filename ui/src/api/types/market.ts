@@ -13,7 +13,7 @@ export type GreeksUnknown =
   | 'solver'
   | 'fyers_none'
 export interface ChainSide {
-  security_id: number
+  key: string | null
   ltp_paise: number | null
   bid_paise: number | null
   ask_paise: number | null

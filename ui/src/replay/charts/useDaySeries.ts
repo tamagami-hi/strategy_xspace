@@ -10,7 +10,7 @@ const NO_VIX = 'India VIX is not in the archive for this day'
 
 async function securityRead({ date, grid }: ReplaySession, security: Instrument): Promise<DaySeries> {
   const field = fieldOf(security)
-  const asked = { security: security.security_id, date, field, ...dayReach(grid) }
+  const asked = { key: security.key, date, field, ...dayReach(grid) }
   return securitySeries(await readSeries(asked), field)
 }
 

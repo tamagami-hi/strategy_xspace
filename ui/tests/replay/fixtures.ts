@@ -24,11 +24,11 @@ export const ATM = 2_500_000
 export const HIGHER = 2_505_000
 export const CHAIN: ReplayChain = { expiry: '2026-11-03', strikes: [2_490_000, 2_495_000, ATM, HIGHER, 2_510_000] }
 
-export function option(id: number, strike: number, side: 'CE' | 'PE'): Instrument {
+export function option(strike: number, side: 'CE' | 'PE'): Instrument {
   return {
-    security_id: id,
     key: `OPT:NFO:NIFTY:2026-11-03:${strike}:${side}`,
     kind: 'OPT',
+    exchange: 'NFO',
     underlying: 'NIFTY',
     expiry: '2026-11-03',
     strike_paise: strike,
@@ -38,13 +38,13 @@ export function option(id: number, strike: number, side: 'CE' | 'PE'): Instrumen
   }
 }
 
-export const CE = option(72, ATM, 'CE')
-export const PE = option(73, ATM, 'PE')
-export const HIGHER_CE = option(74, HIGHER, 'CE')
+export const CE = option(ATM, 'CE')
+export const PE = option(ATM, 'PE')
+export const HIGHER_CE = option(HIGHER, 'CE')
 export const INDEX: Instrument = {
-  security_id: 1,
   key: 'IDX:NSE:NIFTY',
   kind: 'IDX',
+  exchange: 'NSE',
   underlying: 'NIFTY',
   expiry: null,
   strike_paise: null,
@@ -52,8 +52,8 @@ export const INDEX: Instrument = {
   first_date: '2026-01-01',
   last_date: '2026-10-30',
 }
-export const FUTURE: Instrument = { ...INDEX, security_id: 9, key: 'FUT:NFO:NIFTY:2026-11-24', kind: 'FUT', expiry: '2026-11-24' }
-export const VIX: Instrument = { ...INDEX, security_id: 2, key: 'IDX:NSE:INDIAVIX', underlying: 'INDIAVIX' }
+export const FUTURE: Instrument = { ...INDEX, key: 'FUT:NFO:NIFTY:2026-11-24', kind: 'FUT', exchange: 'NFO', expiry: '2026-11-24' }
+export const VIX: Instrument = { ...INDEX, key: 'IDX:NSE:INDIAVIX', underlying: 'INDIAVIX' }
 
 export function at(seconds: number) {
   return T0 + seconds * SECOND
@@ -78,7 +78,7 @@ export function fill(seconds: number, overrides: Partial<ReplayFill> = {}): Repl
   return {
     ts: at(seconds),
     leg: 0,
-    security_id: CE.security_id,
+    key: CE.key,
     side: 'sell',
     qty: 65,
     price_paise: 10_170,
@@ -88,17 +88,17 @@ export function fill(seconds: number, overrides: Partial<ReplayFill> = {}): Repl
 }
 
 export function event(seconds: number, overrides: Partial<ReplayEvent> = {}): ReplayEvent {
-  return { ts: at(seconds), kind: 're_entry_armed', leg: null, security_id: null, detail: '{"on":"stop_loss"}', ...overrides }
+  return { ts: at(seconds), kind: 're_entry_armed', leg: null, key: null, detail: '{"on":"stop_loss"}', ...overrides }
 }
 
 export function position(overrides: Partial<ReplayPosition> = {}): ReplayPosition {
-  return { leg: 0, security_id: CE.security_id, qty: -65, avg_paise: 10_170, ltp_paise: 9_000, pnl_paise: 76_050, ...overrides }
+  return { leg: 0, key: CE.key, qty: -65, avg_paise: 10_170, ltp_paise: 9_000, pnl_paise: 76_050, ...overrides }
 }
 
 export function trade(overrides: Partial<ClosedTrade> = {}): ClosedTrade {
   return {
     leg: 0,
-    security_id: CE.security_id,
+    key: CE.key,
     qty: -65,
     entry_ts: at(300),
     entry_paise: 10_170,
@@ -110,8 +110,8 @@ export function trade(overrides: Partial<ClosedTrade> = {}): ClosedTrade {
   }
 }
 
-export function instrumentsOf(...found: Instrument[]): ReadonlyMap<number, Instrument> {
-  return new Map(found.map((each) => [each.security_id, each] as const))
+export function instrumentsOf(...found: Instrument[]): ReadonlyMap<string, Instrument> {
+  return new Map(found.map((each) => [each.key, each] as const))
 }
 
 const FRAME_STEP_MS = 400

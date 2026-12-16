@@ -10,7 +10,8 @@ import { type Sent, json, renderWithClient, serve } from '../../pages/admin/serv
 import { ATM, CE, CHAIN, FUTURE, HIGHER, HIGHER_CE, PE } from '../fixtures'
 
 const DAY = '2026-10-29'
-const SEARCHED = `/api/v1/market/instruments?q=NIFTY%20fut&date=${DAY}&limit=20`
+const SEARCHED = `/api/v1/market/instruments?underlying=NIFTY&date=${DAY}&q=NIFTY%20fut&limit=20`
+const BANK_SEARCHED = `/api/v1/market/instruments?underlying=BANKNIFTY&date=${DAY}&q=NIFTY%20fut&limit=20`
 const onSource = vi.fn()
 let sent: Sent[]
 
@@ -75,7 +76,10 @@ async function choose(value: string) {
 describe('SourcePicker', () => {
   beforeEach(() => {
     onSource.mockReset()
-    sent = serve({ [`GET ${SEARCHED}`]: json({ items: [FUTURE], next_cursor: null, total: 1 }) })
+    sent = serve({
+      [`GET ${SEARCHED}`]: json({ items: [FUTURE], next_cursor: null, total: 1 }),
+      [`GET ${BANK_SEARCHED}`]: json({ items: [{ ...FUTURE, key: 'FUT:NFO:BANKNIFTY:2026-11-24', underlying: 'BANKNIFTY' }], next_cursor: null, total: 1 }),
+    })
   })
 
   it("offers the underlying, the straddles, a strike's options and another security, and no leg without a strategy", () => {
@@ -186,9 +190,9 @@ describe('SourcePicker', () => {
     picker({ futures: [FUTURE] })
     const future = within(chartOf()).getByRole('option', { name: 'NIFTY future 2026-11-24' })
     expect(future.closest('optgroup')).toHaveAttribute('label', 'Futures')
-    await choose(`future ${FUTURE.security_id}`)
+    await choose(`future ${FUTURE.key}`)
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'future', security: FUTURE })
-    expect(chartOf()).toHaveValue(`future ${FUTURE.security_id}`)
+    expect(chartOf()).toHaveValue(`future ${FUTURE.key}`)
     expect(screen.queryByLabelText('Find a security')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Strike')).not.toBeInTheDocument()
   })
@@ -213,13 +217,28 @@ describe('SourcePicker', () => {
     await choose('security')
     expect(onSource).not.toHaveBeenCalled()
     expect(optionsOf('Security')).toEqual(['type two letters'])
+    expect(screen.getByLabelText('Underlying to search')).toHaveValue('NIFTY')
     await userEvent.type(screen.getByLabelText('Find a security'), 'N')
     expect(sent).toEqual([])
     await userEvent.type(screen.getByLabelText('Find a security'), 'IFTY fut')
     await screen.findByRole('option', { name: 'NIFTY future 2026-11-24' })
-    await userEvent.selectOptions(screen.getByLabelText('Security'), '9')
+    expect(screen.getByRole('option', { name: 'NIFTY future 2026-11-24' })).toHaveValue(FUTURE.key)
+    await userEvent.selectOptions(screen.getByLabelText('Security'), FUTURE.key)
     expect(onSource).toHaveBeenCalledExactlyOnceWith({ kind: 'security', security: FUTURE })
     expect(chartOf()).toHaveValue('security')
+    expect(sent.at(-1)?.path).toBe(SEARCHED)
+  })
+
+  it('searches the underlying typed in, upper-cased and trimmed', async () => {
+    picker()
+    await choose('security')
+    const named = screen.getByLabelText('Underlying to search')
+    await userEvent.clear(named)
+    await userEvent.type(named, ' banknifty ')
+    await userEvent.type(screen.getByLabelText('Find a security'), 'NIFTY fut')
+    expect(await screen.findByRole('option', { name: 'BANKNIFTY future 2026-11-24' })).toBeInTheDocument()
+    expect(sent.at(-1)?.path).toBe(BANK_SEARCHED)
+    expect(sent.every((each) => each.path.includes('?underlying=BANKNIFTY&date='))).toBe(true)
   })
 
   it('says the securities could not be read', async () => {
@@ -232,7 +251,7 @@ describe('SourcePicker', () => {
   it('keeps the chosen security on offer, and leaves the search for the spot', async () => {
     picker({ source: { kind: 'security', security: CE } })
     expect(optionsOf('Security')).toEqual(['choose one', 'NIFTY 25,000 CE 2026-11-03'])
-    expect(screen.getByLabelText('Security')).toHaveValue('72')
+    expect(screen.getByLabelText('Security')).toHaveValue(CE.key)
     await choose('spot')
     expect(onSource).toHaveBeenLastCalledWith({ kind: 'spot' })
     expect(screen.queryByLabelText('Find a security')).not.toBeInTheDocument()

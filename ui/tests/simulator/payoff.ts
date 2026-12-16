@@ -6,8 +6,8 @@ import { EXPIRY, bookOf, leg } from './page'
 export const CALL = leg({ id: 1, entry_ts: at(60), ltp_paise: 9_000, mtm_paise: 76_050 })
 export const PUT = leg({
   id: 2,
-  instrument: { kind: 'PE', expiry: EXPIRY, strike_paise: ATM },
-  security_id: 73,
+  instrument: { key: `OPT:NFO:NIFTY:${EXPIRY}:${ATM}:PE`, underlying: 'NIFTY', kind: 'PE', expiry: EXPIRY, strike_paise: ATM },
+  key: `OPT:NFO:NIFTY:${EXPIRY}:${ATM}:PE`,
   entry_paise: 9_870,
   entry_ts: at(60),
   ltp_paise: 9_500,

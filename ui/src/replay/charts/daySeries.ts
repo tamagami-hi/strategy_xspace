@@ -10,7 +10,7 @@ export interface DaySeries {
   ts: readonly number[]
   value: Values
   strike: Values | null
-  security?: number
+  key?: string
   open?: Values
   high?: Values
   low?: Values
@@ -23,7 +23,7 @@ export interface ReplaySeriesReply {
   after: number[]
   value: (number | null)[]
   strike?: (number | null)[]
-  security_id?: number
+  key?: string
   open?: (number | null)[]
   high?: (number | null)[]
   low?: (number | null)[]
@@ -68,7 +68,7 @@ export function daySeries(reply: ReplaySeriesReply): DaySeries {
     value: reply.value.map(hundredth),
     strike: reply.strike ?? null,
   })
-  return reply.security_id === undefined ? series : { ...series, security: reply.security_id }
+  return reply.key === undefined ? series : { ...series, key: reply.key }
 }
 
 export function securitySeries(reply: SeriesReply, field: string): DaySeries {

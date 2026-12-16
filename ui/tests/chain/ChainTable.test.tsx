@@ -5,8 +5,8 @@ import type { Chain, ChainSide } from '../../src/api/types/market'
 import { atmStrike } from '../../src/chain/atm'
 import { ChainTable } from '../../src/chain/ChainTable'
 
-function side(id: number, ltp: number | null): ChainSide {
-  return { security_id: id, ltp_paise: ltp, bid_paise: 10000, ask_paise: 10100, oi: 1500, volume: 20, iv: 0.1234, delta: 0.5 }
+function side(ltp: number | null): ChainSide {
+  return { key: null, ltp_paise: ltp, bid_paise: 10000, ask_paise: 10100, oi: 1500, volume: 20, iv: 0.1234, delta: 0.5 }
 }
 
 const CHAIN: Chain = {
@@ -17,9 +17,9 @@ const CHAIN: Chain = {
   forward_paise: 2_501_000,
   risk_free_rate_ppb: 55_000_000,
   strikes: [
-    { strike_paise: 2_490_000, ce: side(1, 15000), pe: null },
-    { strike_paise: 2_500_000, ce: side(3, 10250), pe: side(4, 9875) },
-    { strike_paise: 2_510_000, ce: null, pe: side(6, 14000) },
+    { strike_paise: 2_490_000, ce: side(15000), pe: null },
+    { strike_paise: 2_500_000, ce: side(10250), pe: side(9875) },
+    { strike_paise: 2_510_000, ce: null, pe: side(14000) },
   ],
 }
 
@@ -80,7 +80,7 @@ describe('ChainTable', () => {
   })
 
   it('groups the open interest the Indian way', () => {
-    render(<ChainTable chain={{ ...CHAIN, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(3, 10250), oi: 2_327_780 } }] }} />)
+    render(<ChainTable chain={{ ...CHAIN, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(10250), oi: 2_327_780 } }] }} />)
     expect(row('₹25,000.00').getByText('23,27,780')).toBeInTheDocument()
     expect(row('₹25,000.00').getByText('1,500')).toBeInTheDocument()
   })
@@ -92,15 +92,15 @@ describe('ChainTable', () => {
   })
 
   it('says no rate entered where a day has no risk-free rate', () => {
-    const noRate = { ...CHAIN, risk_free_rate_ppb: null, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(3, 10250), iv: null, delta: null } }] }
+    const noRate = { ...CHAIN, risk_free_rate_ppb: null, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(10250), iv: null, delta: null } }] }
     render(<ChainTable chain={noRate} />)
     expect(row('₹25,000.00').getAllByText('no rate entered').length).toBeGreaterThan(0)
   })
 
   it('says once for both why an IV and a delta are unknown, in plain words, with no count above the table', () => {
-    const noBid = { ...side(3, 10250), bid_paise: null, iv: null, delta: null, greeks_unknown: 'no_bid' as const }
-    const deep = { ...side(4, 9875), iv: null, delta: null, greeks_unknown: 'under_intrinsic' as const }
-    const deeper = { ...side(6, 14000), iv: null, delta: null, greeks_unknown: 'under_intrinsic' as const }
+    const noBid = { ...side(10250), bid_paise: null, iv: null, delta: null, greeks_unknown: 'no_bid' as const }
+    const deep = { ...side(9875), iv: null, delta: null, greeks_unknown: 'under_intrinsic' as const }
+    const deeper = { ...side(14000), iv: null, delta: null, greeks_unknown: 'under_intrinsic' as const }
     const strikes = [
       { strike_paise: 2_500_000, ce: noBid, pe: deep },
       { strike_paise: 2_510_000, ce: null, pe: deeper },
@@ -146,8 +146,8 @@ describe('ChainTable', () => {
   it('marks ATM and max pain on their strikes in words', () => {
     const held = (strike: number, calls: number, puts: number) => ({
       strike_paise: strike,
-      ce: { ...side(1, 100), oi: calls },
-      pe: { ...side(2, 100), oi: puts },
+      ce: { ...side(100), oi: calls },
+      pe: { ...side(100), oi: puts },
     })
     const chain = { ...CHAIN, strikes: [held(2_490_000, 10, 10), held(2_500_000, 10, 10), held(2_510_000, 10, 1000)] }
     render(<ChainTable chain={chain} />)
@@ -161,7 +161,7 @@ describe('ChainTable', () => {
     expect(screen.getByRole('rowheader', { name: '₹25,000.00 ATM Max pain' })).toBeInTheDocument()
     expect(screen.queryByText(/strikes left out/)).not.toBeInTheDocument()
     unmount()
-    const closed = { ...CHAIN, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(3, 10250), oi: 0 }, pe: { ...side(4, 9875), oi: 0 } }] }
+    const closed = { ...CHAIN, strikes: [{ ...CHAIN.strikes[1], ce: { ...side(10250), oi: 0 }, pe: { ...side(9875), oi: 0 } }] }
     render(<ChainTable chain={closed} />)
     expect(screen.getByText('Max pain unknown: no open interest on the 1 strike read.')).toBeInTheDocument()
     expect(screen.queryByText('Max pain', { selector: 'span' })).not.toBeInTheDocument()
@@ -178,7 +178,7 @@ describe('ChainTable', () => {
   })
 
   it('says unknown for a value a present side does not have, and keeps an absent side blank', () => {
-    const unknown = { ...side(3, null), bid_paise: null, oi: null, iv: null, delta: null }
+    const unknown = { ...side(null), bid_paise: null, oi: null, iv: null, delta: null }
     render(<ChainTable chain={{ ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: unknown, pe: null }] }} />)
     const cells = row('₹25,000.00').getAllByRole('cell').map((cell) => cell.textContent)
     expect(cells.slice(0, 6)).toEqual(['unknown', 'unknown', 'unknown', 'unknown', '₹101.00', 'unknown'])

@@ -312,7 +312,7 @@ impl Manual {
         let mut book = book_view(&self.book_at(second), second, |instrument| {
             self.price(view, second, instrument)
         });
-        book["refused"] = self.refused.view();
+        book["refused"] = self.refused.view(&self.rows.underlying);
         book["charges"] = self.charges_view(second, book["total_paise"].as_i64());
         book
     }

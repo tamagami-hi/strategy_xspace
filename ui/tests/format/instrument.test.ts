@@ -15,6 +15,13 @@ describe('instrumentName', () => {
     expect(instrumentName({ ...NONE, kind: 'IDX' })).toBe('NIFTY spot')
     expect(instrumentName({ ...NONE, kind: 'IDX', underlying: null })).toBe('an instrument spot')
   })
+
+  it('names a stock option and a stock future as an option and a future', () => {
+    expect(instrumentName({ kind: 'SOPT', underlying: 'M&M', expiry: '2026-12-29', strike_paise: 350_000, option_type: 'CE' })).toBe(
+      'M&M 3,500 CE 2026-12-29',
+    )
+    expect(instrumentName({ ...NONE, kind: 'SFUT', underlying: 'RELIANCE', expiry: '2026-12-31' })).toBe('RELIANCE future 2026-12-31')
+  })
 })
 
 describe('readableDetail', () => {

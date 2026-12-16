@@ -101,7 +101,7 @@ export function WorstTable({ rows }: { rows: SlippageWorst[] }) {
             <tr key={row.fill_id}>
               <td>{row.date}</td>
               <td>{istSeconds(row.ts)}</td>
-              <td>{row.instrument ? instrumentName(row.instrument) : <InstrumentName id={row.security_id} />}</td>
+              <td>{row.instrument ? instrumentName(row.instrument) : <InstrumentName instrumentKey={row.key} />}</td>
               <td>{row.leg + 1}</td>
               <td>{`${row.side} to ${row.opens ? 'enter' : 'exit'}`}</td>
               <td>{row.quantity}</td>

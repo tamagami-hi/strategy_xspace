@@ -6,7 +6,7 @@ import { known } from '../format/unknown'
 import styles from '../styles/replayPanel.module.css'
 import { type Happening, KINDS, type Kind, byMinute, happenings } from './timeline'
 import { toneOf } from './tone'
-import type { InstrumentsOf } from './useInstrumentsOf'
+import type { InstrumentsOf } from './instrumentsOf'
 
 const FIRST_SHOWN: readonly Kind[] = ['trade', 'strategy', 'data']
 

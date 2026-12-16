@@ -6,16 +6,16 @@ import { dayReach } from './daySeries'
 
 const FIELD = 'volume'
 
-export function useVolume({ id, date, grid }: ReplaySession, security: number | null) {
+export function useVolume({ id, date, grid }: ReplaySession, key: string | null) {
   return useQuery({
-    queryKey: ['replay', id, 'volume', security],
+    queryKey: ['replay', id, 'volume', key],
     queryFn: async () => {
-      if (security === null) {
-        throw new Error('no security to read the volume of')
+      if (key === null) {
+        throw new Error('no instrument to read the volume of')
       }
-      return marketVolumes(await readSeries({ security, date, field: FIELD, ...dayReach(grid) }))
+      return marketVolumes(await readSeries({ key, date, field: FIELD, ...dayReach(grid) }))
     },
-    enabled: security !== null,
+    enabled: key !== null,
     staleTime: Number.POSITIVE_INFINITY,
   })
 }

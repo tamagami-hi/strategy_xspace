@@ -64,7 +64,7 @@ export function sourceName(source: ChartSource, underlying: string) {
 
 export function sourceKey(source: ChartSource) {
   if (source.kind === 'security' || source.kind === 'future') {
-    return `${source.kind} ${source.security.security_id}`
+    return `${source.kind} ${source.security.key}`
   }
   if (source.kind === 'condition') {
     return `condition ${source.key}`
@@ -103,7 +103,7 @@ export function nearestStrike(strikes: readonly number[], spot: number | null): 
 
 export function holds(source: ChartSource, instrument: Instrument) {
   if (source.kind === 'security' || source.kind === 'future') {
-    return source.security.security_id === instrument.security_id
+    return source.security.key === instrument.key
   }
   if (isIv(source) || source.kind === 'strategy_mtm' || source.kind === 'condition' || source.kind === 'candle_future') {
     return false

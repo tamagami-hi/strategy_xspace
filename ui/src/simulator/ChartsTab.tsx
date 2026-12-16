@@ -6,7 +6,7 @@ import { formatRupees } from '../format/rupees'
 import { ChartGrid } from '../replay/charts/ChartGrid'
 import { remembered } from '../replay/charts/layouts'
 import { EMPTY_BOOK } from '../replay/levelBook'
-import { useInstrumentsOf } from '../replay/useInstrumentsOf'
+import { instrumentsOf } from '../replay/instrumentsOf'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
 import { activityOf, marksOf } from './activity'
@@ -20,10 +20,9 @@ const CHOICES: readonly (readonly [Shown, string])[] = [
 const NO_FILLS: never[] = []
 
 function Underlying({ session, state }: { session: ReplaySession; state: ReplayState }) {
-  const ids = (state.positions ?? []).map((position) => position.security_id)
-  const key = ids.join(' ')
-  const stable = useMemo(() => ids, [key])
-  const instruments = useInstrumentsOf(stable)
+  const keys = (state.positions ?? []).map((position) => position.key)
+  const joined = keys.join(' ')
+  const instruments = useMemo(() => instrumentsOf(keys), [joined])
   const [looks, setLooks] = useState(() => remembered().looks)
   return (
     <div className={styles.underlyingChart}>

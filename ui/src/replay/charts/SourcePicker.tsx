@@ -46,13 +46,31 @@ function legOptions(legs: readonly LegChoice[]) {
   )
 }
 
-function SecuritySearch({ date, chosen, onChosen }: { date: string; chosen: Instrument | null; onChosen: (security: Instrument) => void }) {
+function SecuritySearch({
+  underlying,
+  date,
+  chosen,
+  onChosen,
+}: {
+  underlying: string
+  date: string
+  chosen: Instrument | null
+  onChosen: (security: Instrument) => void
+}) {
+  const [named, setNamed] = useState(underlying)
   const [search, setSearch] = useState('')
-  const found = useInstruments(search, date)
-  const others = (found.data?.items ?? []).filter((each) => each.security_id !== chosen?.security_id)
+  const found = useInstruments(named, search, date)
+  const others = (found.data?.items ?? []).filter((each) => each.key !== chosen?.key)
   const offered = chosen ? [chosen, ...others] : others
   return (
     <>
+      <input
+        type="text"
+        aria-label="Underlying to search"
+        placeholder="Underlying"
+        value={named}
+        onChange={(event) => setNamed(event.target.value.toUpperCase())}
+      />
       <input
         type="search"
         aria-label="Find a security"
@@ -62,9 +80,9 @@ function SecuritySearch({ date, chosen, onChosen }: { date: string; chosen: Inst
       />
       <select
         aria-label="Security"
-        value={chosen === null ? '' : String(chosen.security_id)}
+        value={chosen === null ? '' : chosen.key}
         onChange={(event) => {
-          const security = offered.find((each) => String(each.security_id) === event.target.value)
+          const security = offered.find((each) => each.key === event.target.value)
           if (security) {
             onChosen(security)
           }
@@ -74,7 +92,7 @@ function SecuritySearch({ date, chosen, onChosen }: { date: string; chosen: Inst
           {offered.length === 0 ? 'type two letters' : 'choose one'}
         </option>
         {offered.map((each) => (
-          <option key={each.security_id} value={each.security_id}>
+          <option key={each.key} value={each.key}>
             {instrumentName(each)}
           </option>
         ))}
@@ -94,7 +112,7 @@ function chosenOf(source: ChartSource, searching: boolean) {
   if (source.kind === 'candle_future') {
     return `${CANDLE_FUTURE}${source.expiry}`
   }
-  return source.kind === 'future' ? `${FUTURE}${source.security.security_id}` : source.kind
+  return source.kind === 'future' ? `${FUTURE}${source.security.key}` : source.kind
 }
 
 function ChainGroup({ label, chained, noChain, options }: { label: string; chained: boolean; noChain: string | null; options: [string, string][] }) {
@@ -135,7 +153,7 @@ function FutureGroup({ futures }: { futures: readonly Instrument[] }) {
         </option>
       )}
       {futures.map((each) => (
-        <option key={each.security_id} value={`${FUTURE}${each.security_id}`}>
+        <option key={each.key} value={`${FUTURE}${each.key}`}>
           {instrumentName(each)}
         </option>
       ))}
@@ -188,7 +206,7 @@ export function SourcePicker({
   const chosen = chosenOf(source, searching)
   const pick = (value: string) => {
     const picked = offered.find((each) => each.key === value)
-    const future = futures.find((each) => `${FUTURE}${each.security_id}` === value)
+    const future = futures.find((each) => `${FUTURE}${each.key}` === value)
     const condition = conditions.find((each) => `${CONDITION}${each.key}` === value)
     const dated = candleFutures.find((each) => `${CANDLE_FUTURE}${each.expiry}` === value)
     setAsking(value === SECURITY)
@@ -262,6 +280,7 @@ export function SourcePicker({
       <BookPicker source={source} books={books} onSource={onSource} />
       {searching && (
         <SecuritySearch
+          underlying={underlying}
           date={date}
           chosen={source.kind === SECURITY ? source.security : null}
           onChosen={(security) => onSource({ kind: SECURITY, security })}

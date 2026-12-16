@@ -65,7 +65,7 @@ export interface RunDay {
 }
 export interface ReplayPosition {
   leg: number
-  security_id: number
+  key: string
   qty: number
   avg_paise: number | null
   ltp_paise: number | null
@@ -73,7 +73,7 @@ export interface ReplayPosition {
 }
 export interface ClosedTrade {
   leg: number
-  security_id: number
+  key: string
   qty: number
   entry_ts: number
   entry_paise: number
@@ -123,7 +123,7 @@ export interface ReplayMargin {
 export interface ReplayFill {
   ts: number
   leg: number
-  security_id: number
+  key: string
   side: 'buy' | 'sell'
   qty: number
   price_paise: number
@@ -134,7 +134,7 @@ export interface ReplayEvent {
   ts: number
   kind: string
   leg: number | null
-  security_id: number | null
+  key: string | null
   detail: string
 }
 export interface ReplayGapEvent {
@@ -176,16 +176,18 @@ export type ReplayControl =
   | { action: 'step'; seconds: number }
 
 export type { CandleDay, CandleDays, MarketDay, MarketDays } from './market'
+export type InstrumentKind = 'IDX' | 'EQ' | 'FUT' | 'OPT' | 'SFUT' | 'SOPT'
+export type KeyExchange = 'NSE' | 'BSE' | 'NFO' | 'BFO'
 export interface Instrument {
-  security_id: number
   key: string
-  kind: 'IDX' | 'EQ' | 'FUT' | 'OPT'
+  kind: InstrumentKind
+  exchange: KeyExchange
   underlying: string | null
   expiry: string | null
   strike_paise: number | null
   option_type: string | null
-  first_date: string
-  last_date: string
+  first_date: string | null
+  last_date: string | null
 }
 export interface SeriesRow {
   ts: number

@@ -68,6 +68,7 @@ impl Manual {
                 side: asked.side,
                 lots: asked.lots,
                 refusal: refusal.clone(),
+                key: self.key_of(&asked.instrument).ok(),
             });
         }
         placed

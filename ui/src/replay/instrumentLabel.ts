@@ -9,5 +9,5 @@ export function shortName(instrument: Instrument | null | undefined) {
     return instrument === null ? UNKNOWN_INSTRUMENT : ''
   }
   const { kind, underlying, strike_paise: strike, option_type: side } = instrument
-  return kind === 'OPT' && strike !== null ? `${underlying ?? ''} ${strikeText(strike)} ${side ?? ''}`.trim() : instrumentName(instrument)
+  return (kind === 'OPT' || kind === 'SOPT') && strike !== null ? `${underlying ?? ''} ${strikeText(strike)} ${side ?? ''}`.trim() : instrumentName(instrument)
 }

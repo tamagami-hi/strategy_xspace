@@ -1,4 +1,4 @@
-import { useFutures } from '../api/queries/replay'
+import { futuresKindOf, useFutures } from '../api/queries/replay'
 import type { OrderAsked } from '../api/types/book'
 import type { ReplayState } from '../api/types/replay'
 import { TradeButtons } from '../chain/TradeButtons'
@@ -88,7 +88,7 @@ function CandleFuture({ session, ts, onOrder }: { session: ReplaySession; ts: nu
 }
 
 function ListedFuture({ session, ts, onOrder }: { session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
-  const futures = useFutures(session.underlying, session.date)
+  const futures = useFutures(session.underlying, session.date, futuresKindOf(session))
   const near = nearestOf(futures.data, session.date)
   if (futures.isPending) {
     return <Reserved until>{'Future'}</Reserved>
