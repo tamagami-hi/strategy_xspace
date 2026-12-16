@@ -3379,7 +3379,15 @@
         "track": "main",
         "agent": "claude-opus"
       },
-      "openedAt": "2026-12-15T14:07:03.385Z"
+      "openedAt": "2026-12-15T14:07:03.385Z",
+      "closedAt": "2026-12-16T02:44:38.064Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus"
+      },
+      "keptFolders": [
+        ".temp/closed/regpeaks"
+      ]
     }
   ]
 }
