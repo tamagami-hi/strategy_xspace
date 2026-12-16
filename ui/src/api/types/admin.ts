@@ -210,9 +210,27 @@ export interface Disk {
   free_bytes: number | null
   total_bytes: number | null
 }
+export type MemoryUnknown =
+  | 'cgroup_v1'
+  | 'no_cgroup'
+  | 'no_container_cgroup'
+  | 'no_memory_peak'
+  | 'unreadable'
+  | 'jemalloc_unread'
+export interface MemoryFigures {
+  current_bytes: number | null
+  current_unknown: MemoryUnknown | null
+  peak_bytes: number | null
+  peak_unknown: MemoryUnknown | null
+  allocator: 'system' | 'jemalloc'
+  allocated_bytes: number | null
+  resident_bytes: number | null
+  allocator_unknown: MemoryUnknown | null
+}
 export interface StorageOverview {
   store: StoreState
   disks: Disk[]
+  memory: MemoryFigures
 }
 export interface Enforced {
   used_bytes: number

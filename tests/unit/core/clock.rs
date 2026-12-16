@@ -281,3 +281,21 @@ fn a_halt_between_a_real_days_two_reads_stops_the_second() {
         Ok(_) => panic!("the second read went on past the halt"),
     }
 }
+
+#[test]
+fn a_day_not_prefetched_is_counted_cold() {
+    let mut held_clock = Clock::new(source("archive", "NIFTY", SHARE), NIFTY_DAYS);
+    let first = held_clock.next_day().unwrap().1.unwrap();
+    let second = held_clock.next_day().unwrap().1.unwrap();
+    let third = held_clock.next_day().unwrap().1.unwrap();
+    assert_eq!(
+        (first.date(), second.date(), third.date()),
+        (NIFTY_DAYS[0], NIFTY_DAYS[1], NIFTY_DAYS[2])
+    );
+    assert_eq!(held_clock.days_opened_cold(), 1);
+    let mut released_clock = Clock::new(source("archive", "NIFTY", SHARE), NIFTY_DAYS);
+    while let Some((_, opened)) = released_clock.next_day() {
+        drop(opened.unwrap());
+    }
+    assert_eq!(released_clock.days_opened_cold(), 0);
+}

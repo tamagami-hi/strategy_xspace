@@ -115,7 +115,10 @@ pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Va
         .map(|folder| disk_view(folder))
         .collect();
     let store = store_view(&state).await?;
-    Ok(Json(json!({ "store": store, "disks": disks })))
+    let memory = crate::memory::memory_view(Path::new(crate::memory::CGROUP_ROOT));
+    Ok(Json(
+        json!({ "store": store, "disks": disks, "memory": memory }),
+    ))
 }
 
 async fn record(

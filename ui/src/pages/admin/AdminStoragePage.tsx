@@ -4,6 +4,7 @@ import type { Disk } from '../../api/types/admin'
 import styles from '../../styles/admin.module.css'
 import shared from '../../styles/components.module.css'
 import { bytesText, storeText } from './format'
+import { MemoryPanel } from './MemoryPanel'
 import { StoreBudget } from './StoreBudget'
 import { StoreDays } from './StoreDays'
 import { StoreTranscode } from './StoreTranscode'
@@ -58,7 +59,10 @@ export function AdminStoragePage() {
             <StoreBudget store={data.store} />
             <StoreTranscode configured={data.store.configured} />
           </div>
-          <Disks disks={data.disks} />
+          <div className={styles.sections}>
+            <Disks disks={data.disks} />
+            <MemoryPanel memory={data.memory} />
+          </div>
           <StoreDays days={data.store.days} />
         </>
       )}

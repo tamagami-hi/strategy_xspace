@@ -1,5 +1,5 @@
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use ssp_core::scan::SourceDay;
 use ssp_core::scan::archive::ArchiveSource;
 use ssp_core::scan::candles::{CandleDecisions, CandleListing};
@@ -93,23 +93,10 @@ impl ArchiveTally {
 
 pub fn candle_summary(
     root: &Path,
-    listing: &CandleListing,
-    decisions: &CandleDecisions,
+    listing: CandleListing,
+    decisions: CandleDecisions,
     refused: Vec<Value>,
 ) -> Value {
-    let left_out: Vec<Value> = decisions
-        .left_out
-        .iter()
-        .map(|(source, left)| {
-            json!({
-                "source": source,
-                "reason": left.reason,
-                "days": left.days,
-                "first_date": left.first.to_string(),
-                "last_date": left.last.to_string(),
-            })
-        })
-        .collect();
     let skipped: BTreeMap<&str, u64> = listing
         .skipped
         .iter()
@@ -120,16 +107,31 @@ pub fn candle_summary(
         .iter()
         .map(|path| path.display().to_string())
         .collect();
-    json!({
+    let mut summary = json!({
         "root": root.display().to_string(),
         "root_found": root.is_dir(),
         "dates": listing.by_date.len(),
         "listed": listing.listed(),
-        "refused": refused,
-        "left_out": left_out,
         "skipped": skipped,
         "unreadable": unreadable,
-    })
+    });
+    drop(listing);
+    let left_out: Vec<Value> = decisions
+        .left_out
+        .into_iter()
+        .map(|(source, left)| {
+            let mut line = Map::new();
+            line.insert("source".into(), Value::String(source));
+            line.insert("reason".into(), Value::String(left.reason));
+            line.insert("days".into(), Value::from(left.days));
+            line.insert("first_date".into(), Value::String(left.first.to_string()));
+            line.insert("last_date".into(), Value::String(left.last.to_string()));
+            Value::Object(line)
+        })
+        .collect();
+    summary["refused"] = Value::Array(refused);
+    summary["left_out"] = Value::Array(left_out);
+    summary
 }
 
 pub fn refused_candle(source: &str, date: Date, reason: &str) -> Value {

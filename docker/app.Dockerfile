@@ -8,13 +8,14 @@ RUN npm run build
 
 FROM rust:1.98-trixie AS build
 ARG CARGO_BUILD_JOBS=8
+ARG SSP_APP_FEATURES=""
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY migrations migrations
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
-    cargo build --release --locked -p ssp-app \
+    cargo build --release --locked -p ssp-app ${SSP_APP_FEATURES:+--features "$SSP_APP_FEATURES"} \
     && install -m 0755 target/release/ssp-app /usr/local/bin/ssp-app
 
 FROM debian:trixie-slim

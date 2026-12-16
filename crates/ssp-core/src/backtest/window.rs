@@ -68,14 +68,14 @@ pub(super) fn warm_windows(
     runners: &mut [Runner<'_>],
     first: Option<Date>,
     stop: &AtomicBool,
-) -> Result<(), RunError> {
+) -> Result<u32, RunError> {
     let Some(first) = first else {
-        return Ok(());
+        return Ok(0);
     };
     let windows: Vec<Vec<Date>> = runners.iter().map(|runner| runner.window(first)).collect();
     let wanted: BTreeSet<Date> = windows.iter().flatten().copied().collect();
     let Some(document) = wave.documents.first().filter(|_| !wanted.is_empty()) else {
-        return Ok(());
+        return Ok(0);
     };
     let mut readable = Vec::new();
     for date in &wanted {
@@ -108,5 +108,5 @@ pub(super) fn warm_windows(
             runner.past.read(date, read);
         }
     }
-    Ok(())
+    Ok(clock.days_opened_cold())
 }

@@ -269,6 +269,7 @@ pub struct RunSummary {
     pub rows: RowsUsed,
     pub unknown_charges: BTreeSet<String>,
     pub largest_day: Option<HeldDay>,
+    pub days_opened_cold: u32,
     pub refused_candles: Vec<RefusedCandle>,
 }
 

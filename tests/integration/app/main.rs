@@ -137,6 +137,7 @@ mod runs_ohlc_trades;
 mod runs_pair;
 mod runs_reads;
 mod scan_gates;
+mod scan_memory;
 mod schema;
 mod secrets;
 mod seed;

@@ -37,6 +37,7 @@ pub struct Simulated {
     pub unverified_rates: bool,
     pub unknown_charges: BTreeSet<String>,
     pub largest_day: Option<HeldDay>,
+    pub days_opened_cold: u32,
     pub special_days: BTreeSet<Date>,
     pub floors: BTreeMap<u32, FillFloor>,
     pub entry_ivs: Vec<EntryIv>,

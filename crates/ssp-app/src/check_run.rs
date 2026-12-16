@@ -70,6 +70,7 @@ pub fn run_check(args: &RunArgs, out: &mut impl Write) -> u8 {
         rows: None,
         unknown_charges: Default::default(),
         largest_day: None,
+        days_opened_cold: None,
         day_budget_bytes: DAY_BUDGET_BYTES,
         timing: Timing::default(),
         peak_rss_kib: None,
@@ -173,6 +174,7 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
         });
     }
     report.largest_day = summary.largest_day;
+    report.days_opened_cold = Some(summary.days_opened_cold);
     report.base = Some(Viewed {
         metrics: summary.metrics,
     });
@@ -263,12 +265,15 @@ fn summarise(report: &Report) {
         || "none".to_string(),
         |day| format!("{} {} bytes", day.date, day.bytes),
     );
+    let cold = report
+        .days_opened_cold
+        .map_or_else(|| "unmeasured".to_string(), |days| days.to_string());
     let peak = report
         .peak_rss_kib
         .map_or_else(|| "unmeasured".to_string(), |kib| kib.to_string());
     tracing::info!(
         "check run: {underlying} {} to {}, {} days ({} traded, {} left out), net P&L {} paise \
-         base, {} adjusted; largest day {largest}; peak RSS {peak} KiB; {:.0} ms{}",
+         base, {} adjusted; largest day {largest}; days opened cold {cold}; peak RSS {peak} KiB; {:.0} ms{}",
         report.date_from,
         report.date_to,
         report.days_total.unwrap_or(0),

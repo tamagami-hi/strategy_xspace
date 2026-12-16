@@ -74,6 +74,8 @@ pub struct Clock<S: Opens = DaySource> {
     days: VecDeque<Date>,
     current: Weak<S::Day>,
     prefetch: Option<Opening<S::Day>>,
+    started: bool,
+    cold: u32,
 }
 
 impl<S: Opens> Clock<S> {
@@ -83,6 +85,8 @@ impl<S: Opens> Clock<S> {
             days: days.into_iter().collect(),
             current: Weak::new(),
             prefetch: None,
+            started: false,
+            cold: 0,
         }
     }
 
@@ -94,8 +98,12 @@ impl<S: Opens> Clock<S> {
         let date = self.days.pop_front()?;
         let opening = match self.prefetch.take() {
             Some(prefetch) if prefetch.date == date => prefetch,
-            _ => Opening::start(&self.source, date),
+            _ => {
+                self.cold += u32::from(self.started);
+                Opening::start(&self.source, date)
+            }
         };
+        self.started = true;
         let opened = opening.wait(stop).map(Arc::new);
         let stopped = matches!(opened, Err(ClockError::Stopped));
         let previous_released = self.current.strong_count() == 0;
@@ -107,6 +115,10 @@ impl<S: Opens> Clock<S> {
             self.prefetch = Some(Opening::start(&self.source, next));
         }
         Some((date, opened))
+    }
+
+    pub fn days_opened_cold(&self) -> u32 {
+        self.cold
     }
 
     pub fn open_days(&self) -> usize {

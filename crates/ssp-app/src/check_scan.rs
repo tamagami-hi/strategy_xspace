@@ -49,23 +49,25 @@ pub fn scan(args: &ScanArgs) -> Result<Value, String> {
             scanned.insert(&record);
         }
     }
-    let candles = match &args.candles {
-        Some(root) => {
-            let mut refused = Vec::new();
-            let (found, decisions) = scan_candle_root(root, |record| {
-                if record.state == ScanState::Refused {
-                    let reason = record.reason.as_deref().unwrap_or_default();
-                    refused.push(refused_candle(&record.source, record.date, reason));
-                }
-            });
-            candle_summary(root, &found, &decisions, refused)
-        }
-        None => Value::Null,
-    };
+    let candles = args.candles.as_ref().map(|root| {
+        let mut refused = Vec::new();
+        let (found, decisions) = scan_candle_root(root, |record| {
+            if record.state == ScanState::Refused {
+                let reason = record.reason.as_deref().unwrap_or_default();
+                refused.push(refused_candle(&record.source, record.date, reason));
+            }
+        });
+        (root, found, decisions, refused)
+    });
+    let catalogue = catalogue_counts(&args.archive, &scanned)?;
+    let peak = peak_rss_kib();
+    let candles = candles.map_or(Value::Null, |(root, found, decisions, refused)| {
+        candle_summary(root, found, decisions, refused)
+    });
     let mut summary = tally.summary(listing.indices_found, Value::Null, candles);
     summary["sources"] = json!(tally.sources);
-    summary["catalogue"] = catalogue_counts(&args.archive, &scanned)?;
-    summary["vm_hwm_kib"] = json!(peak_rss_kib());
+    summary["catalogue"] = catalogue;
+    summary["vm_hwm_kib"] = json!(peak);
     Ok(summary)
 }
 

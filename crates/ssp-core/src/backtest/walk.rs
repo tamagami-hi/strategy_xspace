@@ -176,7 +176,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             today: None,
         })
         .collect();
-    warm_windows(input, wave, &mut runners, dates.first().copied(), stop)?;
+    let windows_cold = warm_windows(input, wave, &mut runners, dates.first().copied(), stop)?;
     let total = dates.len() as u32;
     let mut largest = None;
     let mut reported: Option<Instant> = None;
@@ -273,8 +273,16 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             });
         }
     }
+    let days_opened_cold = named_vix
+        .iter()
+        .map(|(_, source)| source.days_opened_cold())
+        .sum::<u32>()
+        + windows_cold
+        + clock.days_opened_cold()
+        + vix.days_opened_cold();
     let simulated = runners.into_iter().map(|runner| Simulated {
         largest_day: largest,
+        days_opened_cold,
         ..runner.out
     });
     Ok(simulated.collect())

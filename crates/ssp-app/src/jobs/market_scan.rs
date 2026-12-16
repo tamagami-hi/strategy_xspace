@@ -202,12 +202,7 @@ async fn scan_candles(pool: &PgPool, root: &Path) -> Result<Value, String> {
     let refused = refused
         .iter()
         .map(|day| refused_candle(&day.source, day.date, &day.reason));
-    Ok(candle_summary(
-        root,
-        &listing,
-        &decisions,
-        refused.collect(),
-    ))
+    Ok(candle_summary(root, listing, decisions, refused.collect()))
 }
 
 async fn forget_changed(pool: &PgPool, root: &Path) -> Result<(), String> {

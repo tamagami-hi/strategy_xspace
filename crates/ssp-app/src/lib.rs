@@ -27,6 +27,7 @@ pub mod config;
 pub mod db;
 pub mod http;
 pub mod jobs;
+pub mod memory;
 pub mod peak;
 pub mod replay;
 pub mod run_candles;

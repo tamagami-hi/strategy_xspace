@@ -68,6 +68,13 @@ impl VixSource {
         }))
     }
 
+    pub fn days_opened_cold(&self) -> u32 {
+        match self {
+            Self::Other(Some(clock)) => clock.days_opened_cold(),
+            Self::Own | Self::Other(None) => 0,
+        }
+    }
+
     pub fn next_sources(
         &mut self,
         own: Option<&Arc<SourceDays>>,

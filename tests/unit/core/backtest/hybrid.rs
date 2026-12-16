@@ -1,5 +1,7 @@
 #[path = "golden_hybrid.rs"]
 mod golden_hybrid;
+#[path = "prefetch.rs"]
+mod prefetch;
 use crate::archive::support::fixtures;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_trials::run_trials_hybrid;

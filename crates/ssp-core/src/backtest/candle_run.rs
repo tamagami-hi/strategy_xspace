@@ -172,6 +172,7 @@ pub(super) fn finished(
         rows: simulated.rows,
         unknown_charges: simulated.unknown_charges,
         largest_day: simulated.largest_day,
+        days_opened_cold: simulated.days_opened_cold,
     })
 }
 

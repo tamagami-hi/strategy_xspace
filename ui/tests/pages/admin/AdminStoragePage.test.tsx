@@ -11,6 +11,16 @@ const EVICT = '/api/v1/admin/store/evict'
 const GIB = 1024 ** 3
 const AT = 1_793_449_800_000
 const day = (date: string, gib: number) => ({ date, bytes: gib * GIB, last_replayed_ts: AT })
+const memory = {
+  current_bytes: null,
+  current_unknown: 'no_container_cgroup',
+  peak_bytes: null,
+  peak_unknown: 'no_container_cgroup',
+  allocator: 'system',
+  allocated_bytes: null,
+  resident_bytes: null,
+  allocator_unknown: null,
+}
 const overview = {
   store: {
     configured: true,
@@ -23,10 +33,12 @@ const overview = {
     { path: '/app/data', free_bytes: 40 * GIB, total_bytes: 100 * GIB },
     { path: '/srv/backup', free_bytes: null, total_bytes: null },
   ],
+  memory,
 }
 const unconfigured = {
   store: { configured: false, budget_gib: null, used_bytes: 0, stored_days: 0, days: [] },
   disks: [],
+  memory,
 }
 
 function open(routes: Record<string, Route> = {}, body: unknown = overview) {

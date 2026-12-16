@@ -95,6 +95,9 @@ services:
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "true"
       TZ: Asia/Kolkata
+      # Freed memory otherwise stays in each thread's arena (D4, E9); jemalloc
+      # ignores it.
+      MALLOC_ARENA_MAX: "1"
       SSP_LOG:
       SSP_DATABASE_URL:
       SSP_FEED_DATABASE_URL:

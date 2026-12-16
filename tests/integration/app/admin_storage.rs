@@ -128,3 +128,60 @@ async fn the_page_reports_each_disk_s_free_space() {
     }
     work.app.stop().await;
 }
+
+#[tokio::test]
+async fn the_storage_overview_names_the_memory_figures() {
+    let app = TestApp::start().await;
+    let admin = app.admin().await;
+    let memory = storage(&app, &admin).await["memory"].clone();
+    let names = [
+        "current_bytes",
+        "current_unknown",
+        "peak_bytes",
+        "peak_unknown",
+        "allocator",
+        "allocated_bytes",
+        "resident_bytes",
+        "allocator_unknown",
+    ];
+    let mut held: Vec<&str> = memory
+        .as_object()
+        .unwrap_or_else(|| panic!("{memory}"))
+        .keys()
+        .map(String::as_str)
+        .collect();
+    held.sort_unstable();
+    let mut wanted = names.to_vec();
+    wanted.sort_unstable();
+    assert_eq!(held, wanted);
+    for figure in ["current", "peak"] {
+        let (bytes, unknown) = (
+            &memory[format!("{figure}_bytes")],
+            &memory[format!("{figure}_unknown")],
+        );
+        assert!(
+            bytes.is_u64() && unknown.is_null() || bytes.is_null() && unknown.is_string(),
+            "{memory}"
+        );
+    }
+    if cfg!(feature = "jemalloc") {
+        assert_eq!(memory["allocator"], "jemalloc");
+        let (allocated, resident) = (&memory["allocated_bytes"], &memory["resident_bytes"]);
+        let allocated = allocated.as_u64().unwrap_or_else(|| panic!("{memory}"));
+        assert!(
+            allocated > 0 && resident.as_u64().unwrap() >= allocated,
+            "{memory}"
+        );
+    } else {
+        assert_eq!(memory["allocator"], "system");
+        for none in ["allocated_bytes", "resident_bytes", "allocator_unknown"] {
+            assert!(memory[none].is_null(), "{memory}");
+        }
+    }
+    let plain = app.user(&admin, "plain").await;
+    let refused = app
+        .call(Method::GET, "/api/v1/admin/storage", &plain, None)
+        .await;
+    assert_eq!(refused.status, 403, "{}", refused.text);
+    app.stop().await;
+}
