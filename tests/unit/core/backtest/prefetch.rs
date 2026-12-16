@@ -1,5 +1,7 @@
 use super::{HybridBench, hybrid_fields};
-use crate::archive::support::fixtures;
+use crate::archive::chain::header::IST;
+use crate::archive::layout::parse_date;
+use crate::archive::support::{Cell, cell_frame, fixtures, write_day_file};
 use crate::backtest::input::{RunError, RunSummary};
 use crate::backtest::ohlc_stock_support::{equity, run_document_in, stock_bench};
 use crate::backtest::ohlc_support::{
@@ -21,7 +23,7 @@ use serde_json::{Value, json};
 use std::path::Path;
 use tempfile::TempDir;
 use time::Date;
-use time::macros::date;
+use time::macros::{date, time};
 
 const SECONDS_FROM: Date = date!(2026 - 10 - 19);
 const SECONDS_TO: Date = date!(2026 - 10 - 28);
@@ -84,6 +86,43 @@ fn on_another_index_vix() -> (TempDir, Result<RunSummary, RunError>) {
         &document,
         fields(date!(2026 - 08 - 27), date!(2026 - 10 - 29)),
     )
+}
+
+fn named_vix_days(archive: &Path) {
+    let nifty = fixtures().join("examples/INDICES/NIFTY");
+    let into = archive.join("INDICES/NIFTY");
+    std::fs::create_dir_all(&into).unwrap();
+    for entry in std::fs::read_dir(&nifty).unwrap() {
+        let path = entry.unwrap().path();
+        std::fs::copy(&path, into.join(path.file_name().unwrap())).unwrap();
+        let name = path.file_name().unwrap().to_str().unwrap();
+        let day = name.trim_end_matches(".bin.zst");
+        let from = parse_date(day)
+            .unwrap()
+            .with_time(time!(09:20))
+            .assume_offset(IST);
+        let first = from.unix_timestamp() as u64 * 1_000;
+        let row = [(5_400_000, Cell::default(), Cell::default())];
+        let frames: Vec<Vec<u8>> = (0..3)
+            .map(|k| cell_frame(first + k * 1_000, 5_400_000, &row))
+            .collect();
+        let records: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();
+        write_day_file(archive, "BANKNIFTY", day, "2026-10-28", &records);
+    }
+}
+
+fn on_a_condition(expr: &str) -> (TempDir, Result<RunSummary, RunError>) {
+    let archive = tempfile::tempdir().unwrap();
+    named_vix_days(archive.path());
+    let document = edited(|doc| {
+        doc["timing"]["entry"] = json!({ "between": ["09:20:00", "12:00:00"] });
+        doc["entry"] = json!({ "type": "condition", "expr": expr, "max_entries": 1 });
+    });
+    Bench::written(archive).run(&document, fields(SECONDS_FROM, SECONDS_TO))
+}
+
+fn on_a_named_vix() -> (TempDir, Result<RunSummary, RunError>) {
+    on_a_condition("vix(\"BANKNIFTY\") > 0")
 }
 
 fn over_an_earlier_window() -> (TempDir, Result<RunSummary, RunError>) {
@@ -149,7 +188,17 @@ fn every_run_path_opens_each_day_after_the_first_prefetched() {
         cold("hybrid", hybrid()),
         cold("vix_of_another_index", on_another_index_vix()),
         cold("earlier_window", over_an_earlier_window()),
+        cold("named_vix_of_another_index", on_a_named_vix()),
     ];
     let none_cold: Vec<(&str, u32)> = seen.iter().map(|(name, _)| (*name, 0)).collect();
     assert_eq!(seen.to_vec(), none_cold);
+}
+
+#[test]
+fn a_named_vix_released_at_each_close_is_still_read_through_every_day() {
+    let summary = |(_archive, result): (TempDir, Result<RunSummary, RunError>)| result.unwrap();
+    let named = summary(on_a_named_vix());
+    let timed = summary(on_a_condition("time >= 09:20:00"));
+    assert!(timed.days_traded > 0);
+    assert_eq!(named.metrics, timed.metrics);
 }

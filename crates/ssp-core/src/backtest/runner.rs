@@ -176,6 +176,7 @@ impl<'a> Runner<'a> {
             self.out.events.extend(warm_end(&mut run, warm));
         }
         let (outcome, held) = run.finish_session(stop, final_day)?;
+        self.note_named_vix(&[]);
         self.held = held;
         self.past.ranges.push(outcome.day_range);
         let rows = &mut self.out.rows;
