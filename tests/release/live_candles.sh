@@ -220,6 +220,16 @@ check "a reload of a release that mounts no candles asks for none" "$found" "sta
 calls() { grep -c "$2" "$SHARED/$1" || true; }
 check "the deploy and the reload assert the candles" "$(calls _ssp_deploy.sh ssp_assert_candles)" 2
 check "the rollback never checks them" "$(calls _ssp_rollback.sh candles)" 0
+first_of() {
+    awk -v main="$1" '
+        $0 ~ "^" main "\\(\\)" { inside = 1; next }
+        inside && /^}/ { print "neither"; exit }
+        inside && /ssp_use_version/ { print "version"; exit }
+        inside && /ssp_assert_candles/ { print "gate"; exit }
+    ' "$SHARED/_ssp_deploy.sh"
+}
+check "the deploy names its release before the candle gate reads compose" "$(first_of ssp_deploy_main)" version
+check "the reload names its release before the candle gate reads compose" "$(first_of ssp_reload_main)" version
 check "the deploy script loads the check" \
     "$(grep -c 'source "$HERE/_ssp_candles.sh"' "$STACK/strategy_space_deploy.sh")" 1
 check "every bundle ships it" \

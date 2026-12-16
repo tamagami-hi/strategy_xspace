@@ -78,6 +78,7 @@ ssp_deploy_main() {
     ssp_verify_checksums
 
     step "7/13 verify docker and environment"
+    ssp_use_version "$incoming"
     ssp_assert_docker
     ssp_assert_env
     ssp_assert_data_mounts
@@ -85,7 +86,6 @@ ssp_deploy_main() {
     ssp_assert_rates_folder
     ssp_assert_candles
     ssp_assert_data_home_parents
-    ssp_use_version "$incoming"
     ssp_validate_compose
 
     if [[ "${SSP_REQUIRE_CONFIRM:-false}" == true && "$ASSUME_YES" != true ]]; then
@@ -179,6 +179,9 @@ ssp_reload_main() {
     title "strategy space reload · ${P[stack]}"
     ssp_lock
     ssp_open_log deploy
+    current="$(ssp_current_version)"
+    [[ -n "$current" ]] || die "nothing is deployed yet; there is nothing to reload"
+    ssp_use_version "$current"
     ssp_assert_docker
     ssp_assert_env
     ssp_assert_data_mounts
@@ -186,9 +189,6 @@ ssp_reload_main() {
     ssp_assert_rates_folder
     ssp_assert_candles
     ssp_assert_data_home_for "${P[compose_file]}"
-    current="$(ssp_current_version)"
-    [[ -n "$current" ]] || die "nothing is deployed yet; there is nothing to reload"
-    ssp_use_version "$current"
     ssp_validate_compose
     if [[ "$assume_yes" != true ]]; then
         ssp_confirm "Recreate the $current containers with the current .env?" \
