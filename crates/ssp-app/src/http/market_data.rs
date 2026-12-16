@@ -5,7 +5,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::minutes::{MinuteDays, minute_days};
-use crate::http::replays::registered::registry_read;
+use crate::http::replays::scanned::scan_read;
 use crate::jobs::transcode::LIMIT_BYTES;
 use axum::Json;
 use axum::extract::State;
@@ -54,7 +54,11 @@ pub(crate) fn feed_of(state: &AppState) -> Result<Feed, ApiError> {
     Ok(Feed {
         archive: sources.archive.clone(),
         store,
-        registry: registry_read(state)?,
+        registry: {
+            scan_read(state)?;
+            let registry = state.catalogues.registry();
+            registry.ok_or_else(ApiError::scan_unread)?
+        },
     })
 }
 

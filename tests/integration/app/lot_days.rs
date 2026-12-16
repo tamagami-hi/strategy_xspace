@@ -109,7 +109,7 @@ pub async fn app_with_span(
 
 pub async fn registered(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(20);
-    while queue::has_pending(&app.pool, Kind::RegistryCheck)
+    while queue::has_pending(&app.pool, Kind::MarketScan)
         .await
         .unwrap()
     {

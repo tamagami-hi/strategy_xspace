@@ -336,7 +336,7 @@ async fn a_refresh_rebuilds_the_catalogue_from_the_rows_as_they_stand() {
     let app = app_at(START, &url).await;
     let admin = app.admin().await;
     let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
-    while queue::has_pending(&app.pool, Kind::RegistryCheck)
+    while queue::has_pending(&app.pool, Kind::MarketScan)
         .await
         .unwrap()
     {

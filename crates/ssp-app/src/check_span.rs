@@ -1,7 +1,7 @@
 use crate::check::{COMPLETE, REFUSED};
 use crate::check_span_book::{BookReport, book_reports};
 use crate::cli::SpanArgs;
-use crate::register::peak_rss_kib;
+use crate::peak::peak_rss_kib;
 use serde::Serialize;
 use ssp_core::span::elm::ElmDay;
 use ssp_core::span::elm::stored::{ElmFile, open};

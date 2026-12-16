@@ -6,7 +6,7 @@ pub enum Kind {
     Analysis,
     MarketRead,
     Transcode,
-    RegistryCheck,
+    MarketScan,
     LotRefresh,
     RateImport,
 }
@@ -19,7 +19,7 @@ impl Kind {
         Self::Analysis,
         Self::MarketRead,
         Self::Transcode,
-        Self::RegistryCheck,
+        Self::MarketScan,
         Self::LotRefresh,
         Self::RateImport,
     ];
@@ -39,7 +39,7 @@ impl Kind {
             Self::Analysis => "analysis",
             Self::MarketRead => "market_read",
             Self::Transcode => "transcode",
-            Self::RegistryCheck => "registry_check",
+            Self::MarketScan => "market_scan",
             Self::LotRefresh => "lot_refresh",
             Self::RateImport => "rate_import",
         }

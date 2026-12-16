@@ -8,7 +8,7 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::clock::Clock;
 use ssp_app::jobs::builder::run_folder;
-use ssp_app::jobs::registry;
+use ssp_app::jobs::market_scan;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::metrics::report::{METRICS_FILE, Metrics};
 use ssp_core::registry::writer::LOCK_FILE;
@@ -209,9 +209,9 @@ async fn a_run_over_a_day_not_yet_registered_waits_for_a_registry_check() {
     let (_, run) = queued(&app, &admin).await;
     assert_eq!(ended(&app, run).await, ("done".to_string(), None));
     let (_, reason, _) = job_of(&app, run).await;
-    assert_eq!(reason.as_deref(), Some("awaiting_registration"));
+    assert_eq!(reason.as_deref(), Some("awaiting_scan"));
     let awaited: (String, Value) = sqlx::query_as(
-        "select status, target from jobs where kind = 'registry_check' \
+        "select status, target from jobs where kind = 'market_scan' \
          and target ? 'for_run'",
     )
     .fetch_one(&app.pool)
@@ -233,16 +233,16 @@ async fn a_run_whose_registry_check_fails_goes_ahead_and_queues_no_other() {
         tokio::time::sleep(Wait::from_millis(20)).await;
     }
     write_day(archive.path(), "NIFTY", "2026-10-27", "2026-10-27", &[]);
-    let lock = registry::folder(app.data_path()).join(LOCK_FILE);
+    let lock = market_scan::registry_folder(app.data_path()).join(LOCK_FILE);
     let held = std::fs::OpenOptions::new().write(true).open(&lock).unwrap();
     held.lock().unwrap();
     app.clock.advance(Duration::seconds(1));
     let (_, run) = queued(&app, &admin).await;
     assert_eq!(ended(&app, run).await, ("done".to_string(), None));
     let (_, reason, _) = job_of(&app, run).await;
-    assert_eq!(reason.as_deref(), Some("awaiting_registration"));
+    assert_eq!(reason.as_deref(), Some("awaiting_scan"));
     let awaited: Vec<(String, Option<String>)> = sqlx::query_as(
-        "select status, error from jobs where kind = 'registry_check' and target ? 'for_run'",
+        "select status, error from jobs where kind = 'market_scan' and target ? 'for_run'",
     )
     .fetch_all(&app.pool)
     .await
@@ -256,12 +256,10 @@ async fn a_run_whose_registry_check_fails_goes_ahead_and_queues_no_other() {
 }
 
 pub async fn registry_checks_done(app: &TestApp) -> i64 {
-    sqlx::query_scalar(
-        "select count(*) from jobs where kind = 'registry_check' and status = 'done'",
-    )
-    .fetch_one(&app.pool)
-    .await
-    .unwrap()
+    sqlx::query_scalar("select count(*) from jobs where kind = 'market_scan' and status = 'done'")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap()
 }
 
 #[tokio::test]
@@ -288,7 +286,7 @@ async fn with_the_hold_on_a_leftover_partial_folder_is_removed_and_a_refused_run
         .unwrap();
     let mut connection = app.pool.acquire().await.unwrap();
     let now = app.clock.now();
-    let check = ssp_app::jobs::queue::Kind::RegistryCheck;
+    let check = ssp_app::jobs::queue::Kind::MarketScan;
     ssp_app::jobs::queue::enqueue(&mut connection, None, check, &json!({}), now)
         .await
         .unwrap();

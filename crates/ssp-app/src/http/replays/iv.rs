@@ -2,7 +2,7 @@ use super::day_refused;
 use crate::db::tables;
 use crate::http::AppState;
 use crate::http::error::ApiError;
-use crate::http::replays::registered::registry_holding;
+use crate::http::replays::scanned::scan_holding;
 use crate::replay::day::ReplayDay;
 use crate::replay::iv::{IvOf, Pricing, iv_view};
 use crate::replay::open_day;
@@ -27,7 +27,7 @@ pub(super) async fn iv_series(
     of: IvOf,
 ) -> Result<Value, ApiError> {
     let source = source_of(underlying);
-    registry_holding(state, underlying.name(), date, &source)?;
+    scan_holding(state, underlying.name(), date, &source).await?;
     let pool = state.pool()?;
     let rates = tables::risk_free_rates(pool)
         .await

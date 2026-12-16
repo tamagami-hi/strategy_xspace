@@ -6,7 +6,7 @@ use crate::db::{settings, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
-use crate::http::replays::registered::{chain_registered, registry_holding};
+use crate::http::replays::scanned::{chain_scanned, scan_holding};
 use crate::jobs::transcode::{LIMIT_BYTES, parse_date};
 use crate::replay::alert_market::OptionPricing;
 use crate::replay::attach::{
@@ -98,7 +98,9 @@ async fn index_day(
         }
         None => None,
     };
-    chain_registered(state, underlying, date)?.ok_or_else(ApiError::not_found)?;
+    if !chain_scanned(state, underlying, date).await? {
+        return Err(ApiError::not_found());
+    }
     let cache = state.cache_dir.clone();
     let opened = tokio::task::spawn_blocking(move || {
         let opening = Opening {
@@ -138,7 +140,7 @@ async fn stock_day(
         return Err(ApiError::not_found());
     }
     let stocks = MatrixKind::Stocks.folder();
-    registry_holding(state, &body.underlying, date, stocks)?;
+    scan_holding(state, &body.underlying, date, stocks).await?;
     let store = state.cache_dir.clone().map(|cache| (cache, LIMIT_BYTES));
     let cache = state.cache_dir.clone();
     let symbol = body.underlying.clone();

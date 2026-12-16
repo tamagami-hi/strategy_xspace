@@ -1,6 +1,6 @@
 use crate::db::TestDatabase;
 
-const DATA_MODEL: [(&str, &str); 31] = [
+const DATA_MODEL: [(&str, &str); 32] = [
     (
         "users",
         concat!(
@@ -234,6 +234,14 @@ const DATA_MODEL: [(&str, &str); 31] = [
     (
         "settings",
         "key text, value jsonb, updated_by uuid, updated_at timestamptz",
+    ),
+    (
+        "source_days",
+        concat!(
+            "date date, source text, kind text, state text, reason text, ",
+            "schema_version int4, frames int8, refused_frames int8, duplicates int8, ",
+            "axis_untrusted bool, scanned_at timestamptz, holdings jsonb",
+        ),
     ),
 ];
 

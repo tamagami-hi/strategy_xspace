@@ -1,5 +1,5 @@
 use super::days::{Wave, simulate_wave};
-use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
+use super::input::{Extras, Progress, RunError, RunInput, RunSummary, refused_candles};
 use super::purge::{Settled, label_of, settled};
 use super::run::{applied, labelled_view, record, refuse};
 use super::write::write_trial;
@@ -140,6 +140,7 @@ pub fn run_trials(
             let summary = RunSummary {
                 days_total,
                 days_traded: traded.count() as u32,
+                refused_candles: refused_candles(&simulated.left_out),
                 left_out: simulated.left_out,
                 metrics: base.metrics,
                 rows: simulated.rows,

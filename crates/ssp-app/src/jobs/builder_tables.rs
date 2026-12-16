@@ -144,30 +144,30 @@ impl Builder {
         let Some(underlying) = Underlying::from_name(name) else {
             return Ok(false);
         };
-        let registry = self.catalogues.registry().unwrap_or_default();
+        let scans = self.catalogues.scans().unwrap_or_default();
         let listing = list_chain_days(&self.archive, Some(underlying)).map_err(text)?;
         let source = source_of(underlying);
         let pending = listing.days.iter().any(|day| {
             (fields.date_from..=fields.date_to).contains(&day.date)
-                && !registry.is_registered(day.date, &source)
+                && scans.state(day.date, &source).is_none()
         });
         if !pending {
             return Ok(false);
         }
-        let last = queue::last_finished(&self.pool, Kind::RegistryCheck)
+        let last = queue::last_finished(&self.pool, Kind::MarketScan)
             .await
             .map_err(text)?;
         if last.is_some_and(|last| last >= job.created_at) {
             return Ok(false);
         }
-        if !queue::has_pending(&self.pool, Kind::RegistryCheck)
+        if !queue::has_pending(&self.pool, Kind::MarketScan)
             .await
             .map_err(text)?
         {
             let mut connection = self.pool.acquire().await.map_err(text)?;
             let target = json!({ "for_run": run_of(job) });
             let now = self.clock.now();
-            queue::enqueue(&mut connection, None, Kind::RegistryCheck, &target, now)
+            queue::enqueue(&mut connection, None, Kind::MarketScan, &target, now)
                 .await
                 .map_err(text)?;
         }

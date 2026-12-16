@@ -12,20 +12,18 @@ use crate::registry::key::{Index, Key, is_stock_option_symbol};
 use crate::registry::record::{Batch, DayRecord, SegmentRecord};
 use crate::registry::register::Assigner;
 use crate::registry::table::Registry;
+use crate::scan::candles::{OTHER_EXCHANGE, VIX_DERIVATIVE, candle_source};
 use std::collections::BTreeSet;
 use std::path::Path;
 use time::Date;
 
 const SIDES: [Side; 2] = [Side::Call, Side::Put];
 const VIX_SYMBOL: &str = "NSE:INDIAVIX-INDEX";
-pub const OHLC: &str = "OHLC";
-pub const OTHER_EXCHANGE: &str = "the file's exchange is not the one the classifier gives";
 pub const OTHER_KIND: &str = "an instrument's kind, expiry, strike or side does not fit its folder";
 pub const OTHER_VIX: &str = "the chain names a VIX other than NSE:INDIAVIX-INDEX";
 pub const NOT_A_TRADINGSYMBOL: &str = "a stock's symbol is not <exchange>:<tradingsymbol>-EQ";
 pub const STOCK_OPTION: &str = "a stock's option whose tradingsymbol is not capital letters and digits has no key the previous release reads (SID-5, rule 9)";
 pub const BSE_STOCK_FUTURE: &str = "a stock's future on BSE whose tradingsymbol is not capital letters and digits has no key the previous release reads (G2, rule 9)";
-pub const VIX_DERIVATIVE: &str = "India VIX has no option or future key";
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LeftOut {
@@ -104,31 +102,6 @@ pub fn left_out_by_registration(key: &Key) -> Option<&'static str> {
         Key::StockOption { symbol, .. } if !is_stock_option_symbol(symbol) => Some(STOCK_OPTION),
         _ => None,
     }
-}
-
-pub fn candle_source(place: &Place) -> String {
-    let mut parts = vec![
-        OHLC.to_string(),
-        place.timeframe.folder(),
-        place.segment.folder().to_string(),
-        place.exchange.name().to_string(),
-    ];
-    parts.extend(place.folder.clone());
-    parts.join("/")
-}
-
-pub fn is_candle_source(source: &str) -> bool {
-    source
-        .strip_prefix(OHLC)
-        .is_some_and(|rest| rest.starts_with('/'))
-}
-
-pub fn place_of(source: &str, date: Date) -> Option<Place> {
-    let rest = source.strip_prefix(OHLC)?.strip_prefix('/')?;
-    let file = format!("{date}{DAY_FILE_SUFFIX}");
-    let relative = Path::new(rest).join(date.year().to_string()).join(file);
-    let place = Place::of_relative(&relative).ok()?;
-    (candle_source(&place) == source).then_some(place)
 }
 
 pub fn derive_candle(

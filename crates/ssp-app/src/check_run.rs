@@ -7,7 +7,7 @@ use crate::check_run_source::{catalogues_of, fields_of, walked};
 use crate::cli::{RunArgs, USAGE};
 use crate::jobs::market::{market_rows, minute_rows};
 use crate::jobs::transcode::LIMIT_BYTES;
-use crate::register::peak_rss_kib;
+use crate::peak::peak_rss_kib;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::backtest::input::{AdminRows as RunTables, DAY_BUDGET_BYTES, Progress};
 use ssp_core::backtest::matrix;

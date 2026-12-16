@@ -49,16 +49,6 @@ pub async fn last_ended(pool: &PgPool, kind: Kind) -> sqlx::Result<Option<Ended>
     .await
 }
 
-pub async fn last_rebuild(pool: &PgPool) -> sqlx::Result<Option<Ended>> {
-    sqlx::query_as(
-        "select status, error, finished_at, progress as summary from jobs \
-         where kind = 'registry_check' and finished_at is not null and progress ? 'rebuild' \
-         order by finished_at desc, id desc limit 1",
-    )
-    .fetch_optional(pool)
-    .await
-}
-
 const FILTERED: &str =
     "($1::text is null or j.status = $1) and ($2::uuid is null or j.owner_id = $2)";
 

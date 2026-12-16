@@ -6,7 +6,6 @@ use crate::archive::support::fixtures;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::clock::Clock;
 use crate::clock::sources::ChainSource;
-use crate::registry::log::read_log;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::layout::Orientation;
@@ -45,7 +44,6 @@ fn archive_of_the_day() -> tempfile::TempDir {
 
 fn built(cache: &Path, archive: &Path) {
     let build = Build::begin(cache, archive, DATE, "source", LIMIT).unwrap();
-    let registry = read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap());
     let job = Job {
         build: &build,
         encoding: Encoding {
@@ -58,7 +56,7 @@ fn built(cache: &Path, archive: &Path) {
     };
     transcode_day(
         &job,
-        &registry.registry,
+        &crate::scan::support::scan_index(archive),
         1_793_245_600_000,
         Expected::Absent,
     )

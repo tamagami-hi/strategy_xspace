@@ -1,7 +1,7 @@
 use crate::catalogue::Catalogues;
 use crate::clock::Clock;
 use crate::db::runs;
-use crate::db::{strategies, trials};
+use crate::db::{source_days, strategies, trials};
 use crate::jobs::analysis;
 pub(crate) use crate::jobs::builder_tables::Tables;
 use crate::jobs::builder_tables::summary_of;
@@ -30,7 +30,7 @@ use time::OffsetDateTime;
 use tokio::sync::watch;
 use uuid::Uuid;
 
-pub const AWAITING_REGISTRATION: &str = "awaiting_registration";
+pub const AWAITING_SCAN: &str = "awaiting_scan";
 
 pub struct Builder {
     pub pool: PgPool,
@@ -108,7 +108,7 @@ impl Builder {
         let fields = fields_of(&run)?;
         let on_candles = self.on_candles(&run, &fields)?;
         if on_candles.is_none() && self.awaiting(&job, &document, &fields).await? {
-            return Ok(Outcome::Requeue(AWAITING_REGISTRATION.to_string()));
+            return Ok(Outcome::Requeue(AWAITING_SCAN.to_string()));
         }
         let source = match (on_candles, fields.data_mode) {
             (Some(source), _) => source,
@@ -163,6 +163,9 @@ impl Builder {
         let bytes = storage::bytes_under(&folder)
             .inspect_err(|error| tracing::warn!("builder_run: {id} not measured: {error}"))
             .ok();
+        source_days::put_refused_candles(&self.pool, &summary.refused_candles)
+            .await
+            .map_err(text)?;
         let done = summary_of(&summary, &relative, bytes, &charged)?;
         Ok(Outcome::Done(Some(done)))
     }

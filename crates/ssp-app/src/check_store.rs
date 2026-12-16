@@ -1,6 +1,6 @@
 use crate::check::{COMPLETE, REFUSED};
 use crate::cli::StoreArgs;
-use crate::register::peak_rss_kib;
+use crate::peak::peak_rss_kib;
 use serde::Serialize;
 use ssp_core::archive::chain::columns::{Column, PriceField, Side};
 use ssp_core::archive::chain::day::DayColumns;

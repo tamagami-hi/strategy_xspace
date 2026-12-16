@@ -1,7 +1,7 @@
 use crate::admin_rows::read_admin_rows;
 use crate::check::{COMPLETE, REFUSED, USAGE_ERROR};
 use crate::cli::{SignatureArgs, USAGE};
-use crate::register::peak_rss_kib;
+use crate::peak::peak_rss_kib;
 use crate::signature::{DayPoint, INTERVALS, Total, day_signature, unbroken_runs};
 use serde::Serialize;
 use ssp_core::archive::chain::day::DayColumns;

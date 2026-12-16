@@ -73,6 +73,8 @@ async fn as_the_feeds_role_the_four_tables_read_and_every_other_table_and_every_
         let read = format!("select count(*) from {table}");
         assert_eq!(refused(&mut feed, read).await, None, "reading {table}");
     }
+    let scans = "select count(*) from source_days".to_string();
+    assert_eq!(refused(&mut feed, scans).await, None, "reading source_days");
     let others = other_tables(&app.pool).await;
     assert!(others.len() >= 20, "{others:?}");
     for table in &others {
@@ -86,6 +88,8 @@ async fn as_the_feeds_role_the_four_tables_read_and_every_other_table_and_every_
     for write in [
         "insert into risk_free_rates (effective_from, rate_ppb, entered_by, entered_at) \
          values ('2026-01-01', 1, '00000000-0000-0000-0000-000000000000', now())",
+        "insert into source_days (date, source, kind, state, scanned_at) \
+         values ('2026-01-01', 'INDICES/NIFTY', 'archive_chain', 'accepted', now())",
         "update market_sessions set note = 'changed'",
         "delete from lot_sizes",
         "truncate charge_rates",

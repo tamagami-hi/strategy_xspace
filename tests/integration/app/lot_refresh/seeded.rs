@@ -75,7 +75,7 @@ async fn a_seed_after_the_refresh_plans_the_recorded_stock_option_lot_at_the_nex
     let url = served(StatusCode::OK, FILE).await;
     let (app, _archive) = held_reliance_at(FRIDAY_NINE, &url).await;
     once_ended(&app, 1).await;
-    while queue::has_pending(&app.pool, Kind::RegistryCheck)
+    while queue::has_pending(&app.pool, Kind::MarketScan)
         .await
         .unwrap()
     {

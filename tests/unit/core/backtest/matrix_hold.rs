@@ -146,10 +146,9 @@ fn stored(cache: &std::path::Path, archive: &std::path::Path, date: Date) {
         limit: 64 * 1024 * 1024,
         stop: &|| false,
     };
-    let registry = Bench::new("regular").registry;
     crate::store::transcode_day::transcode_day(
         &job,
-        &registry,
+        &crate::scan::support::scan_index(archive),
         1_793_245_600_000,
         Expected::Absent,
     )

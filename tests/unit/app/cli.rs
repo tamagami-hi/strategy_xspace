@@ -157,136 +157,95 @@ fn an_underlying_is_any_name_of_capital_letters_and_digits() {
 fn the_usage_line_names_both_checks_and_every_flag() {
     for flag in [
         "check decode",
-        "check register",
+        "check scan",
         "--archive",
         "--underlying",
         "--from",
         "--to",
-        "--registry",
-        "--admin",
-        "--data",
+        "--candles",
     ] {
         assert!(USAGE.contains(flag), "{flag}");
     }
+    assert!(!USAGE.contains("check register"));
 }
 
-fn register(args: &[&str]) -> RegisterArgs {
+fn scan(args: &[&str]) -> ScanArgs {
     match parsed(args).unwrap() {
-        Command::CheckRegister(register) => register,
+        Command::CheckScan(scan) => scan,
         other => panic!("{other:?}"),
     }
 }
 
 #[test]
-fn check_register_takes_the_archive_and_the_registry_in_either_order() {
-    let expected = RegisterArgs {
+fn check_scan_takes_the_archive_and_a_candle_root_in_either_order() {
+    let archive_only = ScanArgs {
         archive: PathBuf::from("a"),
-        registry: PathBuf::from("r"),
-        admin: None,
-        data: None,
         candles: None,
     };
+    assert_eq!(scan(&["check", "scan", "--archive", "a"]), archive_only);
+    let both = ScanArgs {
+        archive: PathBuf::from("a"),
+        candles: Some(PathBuf::from("c")),
+    };
     assert_eq!(
-        register(&["check", "register", "--archive", "a", "--registry", "r"]),
-        expected
+        scan(&["check", "scan", "--archive", "a", "--candles", "c"]),
+        both
     );
     assert_eq!(
-        register(&["check", "register", "--registry", "r", "--archive", "a"]),
-        expected
+        scan(&["check", "scan", "--candles", "c", "--archive", "a"]),
+        both
     );
+    assert!(USAGE.contains("check scan --archive <dir> [--candles <dir>]"));
 }
 
 #[test]
-fn check_register_needs_each_flag_once_with_a_value() {
+fn check_scan_needs_the_archive_and_each_flag_once_with_a_value() {
     let refused = |args: &[&str]| {
-        let mut all = vec!["check", "register"];
+        let mut all = vec!["check", "scan"];
         all.extend_from_slice(args);
         parsed(&all).unwrap_err()
     };
-    assert_eq!(refused(&["--archive", "a"]), UsageError::MissingRegistry);
+    assert_eq!(refused(&[]), UsageError::MissingArchive("scan"));
     assert_eq!(
-        refused(&["--registry", "r"]),
-        UsageError::MissingArchive("register")
-    );
-    assert_eq!(refused(&[]), UsageError::MissingArchive("register"));
-    assert_eq!(
-        refused(&["--archive", "a", "--registry", "r", "--registry", "s"]),
-        UsageError::Repeated("--registry")
+        refused(&["--candles", "c"]),
+        UsageError::MissingArchive("scan")
     );
     assert_eq!(
-        refused(&["--archive", "a", "--archive", "b", "--registry", "r"]),
+        refused(&["--archive", "a", "--archive", "b"]),
         UsageError::Repeated("--archive")
     );
     assert_eq!(
-        refused(&["--archive", "a", "--registry"]),
-        UsageError::MissingValue("--registry")
+        refused(&["--archive", "a", "--candles", "c", "--candles", "d"]),
+        UsageError::Repeated("--candles")
     );
     assert_eq!(
-        refused(&["--registry", "--archive", "a"]),
-        UsageError::MissingValue("--registry")
+        refused(&["--archive"]),
+        UsageError::MissingValue("--archive")
     );
     assert_eq!(
-        refused(&["--archive", "a", "--registry", "r", "--underlying", "NIFTY"]),
-        UsageError::UnknownFlag("--underlying".to_string())
+        refused(&["--archive", "a", "--registry", "r"]),
+        UsageError::UnknownFlag("--registry".to_string())
     );
     assert_eq!(
-        UsageError::MissingRegistry.to_string(),
-        "check register needs --registry"
-    );
-    assert_eq!(
-        UsageError::MissingArchive("register").to_string(),
-        "check register needs --archive"
+        UsageError::MissingArchive("scan").to_string(),
+        "check scan needs --archive"
     );
 }
 
 #[test]
-fn check_register_takes_the_admin_rows_and_a_data_folder_only_with_them() {
+fn check_register_is_no_check_now() {
     let args = ["check", "register", "--archive", "a", "--registry", "r"];
-    let with = |extra: &[&str]| {
-        let mut all = args.to_vec();
-        all.extend_from_slice(extra);
-        parsed(&all)
-    };
-    let both = with(&["--data", "d", "--admin", "rows.json"]);
     assert_eq!(
-        both,
-        Ok(Command::CheckRegister(RegisterArgs {
-            archive: PathBuf::from("a"),
-            registry: PathBuf::from("r"),
-            admin: Some(PathBuf::from("rows.json")),
-            data: Some(PathBuf::from("d")),
-            candles: None,
-        }))
+        parsed(&args),
+        Err(UsageError::UnknownCheck("register".to_string()))
     );
-    let admin = register(&[&args[..], &["--admin", "rows.json"]].concat());
-    assert_eq!((admin.admin.is_some(), admin.data), (true, None));
-    assert_eq!(with(&["--data", "d"]), Err(UsageError::DataWithoutAdmin));
-    assert_eq!(
-        with(&["--admin", "x", "--admin", "y"]),
-        Err(UsageError::Repeated("--admin"))
-    );
-    assert_eq!(
-        UsageError::DataWithoutAdmin.to_string(),
-        "check register --data needs --admin: a market row needs the sessions and the rates"
-    );
-}
-
-#[test]
-fn check_register_takes_a_candle_root_once() {
-    let args = ["check", "register", "--archive", "a", "--registry", "r"];
-    let candles = register(&[&args[..], &["--candles", "c"]].concat());
-    assert_eq!(candles.candles, Some(PathBuf::from("c")));
-    assert_eq!((candles.admin, candles.data), (None, None));
-    let twice = [&args[..], &["--candles", "c", "--candles", "d"]].concat();
-    assert_eq!(parsed(&twice), Err(UsageError::Repeated("--candles")));
-    assert!(USAGE.contains("[--admin <file>] [--data <dir>] [--candles <dir>]"));
 }
 
 #[test]
 fn check_alone_names_every_check() {
     assert_eq!(
         UsageError::MissingCheck.to_string(),
-        "check needs what to check: decode, register, run, store, signature, span, candles or rates"
+        "check needs what to check: decode, scan, run, store, signature, span, candles or rates"
     );
 }
 

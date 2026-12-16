@@ -3,19 +3,19 @@ use super::manifest::{DayManifest, ManifestError, Published};
 use super::publication::Expected;
 use super::transcode::{Job, TranscodeError, transcode_chain};
 use super::transcode_matrix::transcode_matrix;
-use crate::registry::table::Registry;
+use crate::scan::ScanIndex;
 use std::collections::BTreeMap;
 
 pub fn transcode_day(
     job: &Job<'_>,
-    registry: &Registry,
+    scans: &ScanIndex,
     built_at_ms: u64,
     expected: Expected,
 ) -> Result<Published, TranscodeError> {
     let (archive, date) = (job.build.archive(), job.build.date());
     let mut sources = BTreeMap::new();
-    let registered = DaySource::registered(archive, date, registry);
-    for source in registered.map_err(ManifestError::from)? {
+    let accepted = DaySource::accepted(archive, date, scans);
+    for source in accepted.map_err(ManifestError::from)? {
         let (source, manifest) = match source {
             DaySource::Chain(underlying) => transcode_chain(job, underlying)?,
             DaySource::Matrix(kind) => transcode_matrix(job, kind)?,

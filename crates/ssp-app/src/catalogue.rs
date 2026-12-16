@@ -1,5 +1,5 @@
 use crate::auth::login::unix_ms;
-use crate::db::tables;
+use crate::db::{source_days, tables};
 use sqlx::PgPool;
 use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
@@ -9,6 +9,7 @@ use ssp_core::catalogue::candles::{CandleInputs, candle_catalogue, stock_candle_
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
+use ssp_core::scan::ScanIndex;
 use ssp_core::spec::document::Underlying as Traded;
 use ssp_core::tables::{ChargeRow, LotSizeRow, SessionRow};
 use std::io::ErrorKind;
@@ -25,6 +26,7 @@ pub struct Sources {
 struct Read {
     days: Vec<IndexDay>,
     registry: Arc<Registry>,
+    scans: Arc<ScanIndex>,
     lot_sizes: Vec<LotSizeRow>,
     charges: Vec<ChargeRow>,
     sessions: Vec<SessionRow>,
@@ -81,6 +83,7 @@ impl Catalogues {
         let read = Read {
             days,
             registry: Arc::new(registry),
+            scans: Arc::new(source_days::index(pool).await?),
             lot_sizes: tables::lot_sizes(pool).await?,
             charges: tables::charges(pool).await?,
             sessions: tables::sessions(pool).await?,
@@ -106,6 +109,15 @@ impl Catalogues {
             .unwrap_or_else(PoisonError::into_inner)
             .clone()?;
         Some(Arc::clone(&read.registry))
+    }
+
+    pub fn scans(&self) -> Option<Arc<ScanIndex>> {
+        let read = self
+            .current
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()?;
+        Some(Arc::clone(&read.scans))
     }
 
     pub fn answer(&self, query: &Query) -> Option<Catalogue> {

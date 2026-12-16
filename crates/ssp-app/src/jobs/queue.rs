@@ -111,12 +111,12 @@ where j.status = 'queued' and j.kind = any($1)
             and (select count(*) from busy
                  where kind in ('builder_run', 'sweep', 'walk_forward', 'market_read')
                  and owner_id = j.owner_id) < l.jobs_per_user)
-        and not exists (select 1 from jobs r where r.kind = 'registry_check'
+        and not exists (select 1 from jobs r where r.kind = 'market_scan'
                         and r.status in ('queued', 'claimed', 'running'))
     when j.kind = 'analysis' then
         (select count(*) from busy where kind = 'analysis') < l.analysis_jobs
     else (select count(*) from busy
-          where kind in ('transcode', 'registry_check', 'lot_refresh', 'rate_import')) < 1
+          where kind in ('transcode', 'market_scan', 'lot_refresh', 'rate_import')) < 1
   end
 
 order by j.priority desc, j.created_at, j.id

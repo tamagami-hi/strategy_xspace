@@ -1,6 +1,7 @@
 use super::open::{NewReplay, Watching, most_replays, session_opened};
 use super::{day_refused, refused};
 use crate::auth::session::SignedIn;
+use crate::db::source_days;
 use crate::http::AppState;
 use crate::http::candle_days::{INDEX, STOCK, candle_root, listed_kinds};
 use crate::http::error::ApiError;
@@ -13,10 +14,12 @@ use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
+use ssp_core::backtest::RefusedCandle;
 use ssp_core::backtest::input::DAY_BUDGET_BYTES;
+use ssp_core::candles::error::CandleFileError;
 use ssp_core::candles::replay_day::{CandleDayError, CandleReplayDay};
 use ssp_core::clock::ClockError;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use time::Date;
 
 const ARCHIVE: &str = "archive";
@@ -65,6 +68,35 @@ fn candles_view(day: &CandleReplayDay, spot_only: bool) -> Value {
 
 type Read = Result<CandleReplayDay, CandleDayError>;
 
+type Noted = Arc<Mutex<Option<RefusedCandle>>>;
+
+fn noting(
+    date: Date,
+    noted: &Noted,
+    read: impl FnOnce() -> Read + Send + 'static,
+) -> impl FnOnce() -> Read + Send + 'static {
+    let noted = Arc::clone(noted);
+    move || {
+        let read = read();
+        if let Err(CandleDayError::Refused { file, error }) = &read
+            && !matches!(error, CandleFileError::Read(_))
+        {
+            *noted.lock().unwrap_or_else(PoisonError::into_inner) =
+                RefusedCandle::of(date, file, error);
+        }
+        read
+    }
+}
+
+async fn put_noted(state: &AppState, noted: &Noted) -> Result<(), ApiError> {
+    let refused = noted.lock().unwrap_or_else(PoisonError::into_inner).take();
+    let refused: Vec<RefusedCandle> = refused.into_iter().collect();
+    if !refused.is_empty() {
+        source_days::put_refused_candles(state.pool()?, &refused).await?;
+    }
+    Ok(())
+}
+
 async fn candle_day(
     watched: Watched,
     budget: usize,
@@ -109,19 +141,23 @@ pub(super) async fn open_candles(
     let most = most_replays(state).await?;
     let kinds = listed_kinds(state, &body.underlying)?;
     let index = Underlying::from_name(&body.underlying).filter(|_| kinds.contains(&INDEX));
-    let (watching, candles) = match index {
+    let noted = Noted::default();
+    let opened = match index {
         Some(underlying) => {
             let read = move || CandleReplayDay::open_index(&root, underlying, date, &LAST_PRICES);
-            candle_day(Watched::Index(underlying), DAY_BUDGET_BYTES, read).await?
+            let read = noting(date, &noted, read);
+            candle_day(Watched::Index(underlying), DAY_BUDGET_BYTES, read).await
         }
         None if kinds.contains(&STOCK) || !state.stock_lists.read().is_read(date) => {
             let symbol = body.underlying.clone();
             let watched = Watched::Stock(symbol.clone());
             let read = move || CandleReplayDay::open_stock(&root, &symbol, date, &LAST_PRICES);
-            candle_day(watched, DAY_BUDGET_BYTES, read).await?
+            candle_day(watched, DAY_BUDGET_BYTES, noting(date, &noted, read)).await
         }
         None => return Err(ApiError::not_found()),
     };
+    put_noted(state, &noted).await?;
+    let (watching, candles) = opened?;
     let watching = match (&body.strategy, walked) {
         (Some(asked), Some(walked)) => {
             minutes_followed(state, signed, (asked, walked), watching, date).await?

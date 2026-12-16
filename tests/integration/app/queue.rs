@@ -104,8 +104,8 @@ async fn claims_wait_for_each_other_so_the_limits_are_counted_once() {
 #[tokio::test]
 async fn a_job_left_by_a_crash_is_claimed_again_after_its_lease_and_counts_an_attempt() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
-    let job = enqueue(&pool, None, Kind::RegistryCheck).await;
-    let kinds = [Kind::RegistryCheck];
+    let job = enqueue(&pool, None, Kind::MarketScan).await;
+    let kinds = [Kind::MarketScan];
     queue::claim(&pool, &kinds, "crashed", START)
         .await
         .unwrap()
@@ -137,8 +137,8 @@ async fn a_job_left_by_a_crash_is_claimed_again_after_its_lease_and_counts_an_at
 #[tokio::test]
 async fn a_renewed_lease_does_not_lapse() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
-    let job = enqueue(&pool, None, Kind::RegistryCheck).await;
-    queue::claim(&pool, &[Kind::RegistryCheck], "alive", START)
+    let job = enqueue(&pool, None, Kind::MarketScan).await;
+    queue::claim(&pool, &[Kind::MarketScan], "alive", START)
         .await
         .unwrap();
     let later = START + Duration::seconds(50);
@@ -163,10 +163,10 @@ async fn a_renewed_lease_does_not_lapse() {
 #[tokio::test]
 async fn a_job_whose_lease_lapses_on_every_attempt_fails() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
-    let job = enqueue(&pool, None, Kind::RegistryCheck).await;
+    let job = enqueue(&pool, None, Kind::MarketScan).await;
     let mut now = START;
     for attempt in 1..=3 {
-        queue::claim(&pool, &[Kind::RegistryCheck], "flaky", now)
+        queue::claim(&pool, &[Kind::MarketScan], "flaky", now)
             .await
             .unwrap()
             .unwrap();
@@ -189,7 +189,7 @@ async fn a_job_whose_lease_lapses_on_every_attempt_fails() {
         Some("its lease lapsed on each of 3 attempts")
     );
     assert!(
-        queue::claim(&pool, &[Kind::RegistryCheck], "flaky", now)
+        queue::claim(&pool, &[Kind::MarketScan], "flaky", now)
             .await
             .unwrap()
             .is_none()
@@ -265,7 +265,7 @@ async fn a_builder_job_waits_while_a_registry_check_is_queued_or_running() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
     let owner = user(&pool, "ann").await;
     enqueue(&pool, Some(owner), Kind::BuilderRun).await;
-    enqueue(&pool, None, Kind::RegistryCheck).await;
+    enqueue(&pool, None, Kind::MarketScan).await;
     let builders = [Kind::BuilderRun];
     assert!(
         queue::claim(&pool, &builders, "w", START)
@@ -273,7 +273,7 @@ async fn a_builder_job_waits_while_a_registry_check_is_queued_or_running() {
             .unwrap()
             .is_none()
     );
-    let checks = [Kind::RegistryCheck];
+    let checks = [Kind::MarketScan];
     let check = queue::claim(&pool, &checks, "w", START)
         .await
         .unwrap()
@@ -313,11 +313,11 @@ async fn enqueueing_notifies_ssp_jobs_with_the_kind() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
     let mut listener = PgListener::connect_with(&pool).await.unwrap();
     listener.listen("ssp_jobs").await.unwrap();
-    enqueue(&pool, None, Kind::RegistryCheck).await;
+    enqueue(&pool, None, Kind::MarketScan).await;
     let waited = tokio::time::timeout(std::time::Duration::from_secs(5), listener.recv()).await;
     assert!(waited.is_ok(), "no notification on ssp_jobs within 5 s");
     let notified = waited.unwrap().unwrap();
-    assert_eq!(notified.payload(), "registry_check");
+    assert_eq!(notified.payload(), "market_scan");
     drop(listener);
     database.drop(Some(pool)).await;
 }
@@ -325,8 +325,8 @@ async fn enqueueing_notifies_ssp_jobs_with_the_kind() {
 #[tokio::test]
 async fn a_requeue_at_the_open_counts_a_requeue_and_no_attempt() {
     let (database, pool) = queue_db(DEFAULT_LIMITS).await;
-    let job = enqueue(&pool, None, Kind::RegistryCheck).await;
-    queue::claim(&pool, &[Kind::RegistryCheck], "w", START)
+    let job = enqueue(&pool, None, Kind::MarketScan).await;
+    queue::claim(&pool, &[Kind::MarketScan], "w", START)
         .await
         .unwrap();
     assert!(

@@ -5,9 +5,6 @@ export const overview = {
   registry: {
     ids: 12614,
     last_check: { status: 'done', finished_ts: AT, error: null },
-    last_rebuild: { reproduced: true, source_days: 516, keys: 12614, difference: null, finished_ts: AT },
-    withdrawn: [],
-    withdrawn_problem: null,
   },
   archive: {
     sources: [

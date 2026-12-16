@@ -11,6 +11,7 @@ pub mod check_run;
 mod check_run_files;
 pub mod check_run_report;
 mod check_run_source;
+pub mod check_scan;
 pub mod check_signature;
 pub mod check_span;
 mod check_span_book;
@@ -26,10 +27,10 @@ pub mod config;
 pub mod db;
 pub mod http;
 pub mod jobs;
-pub mod register;
-pub mod register_report;
+pub mod peak;
 pub mod replay;
 pub mod run_candles;
+pub mod scan_summary;
 mod signature;
 mod uncommitted;
 
@@ -43,9 +44,9 @@ use jobs::builder::{self, Builder};
 use jobs::lot_days::LotDays;
 use jobs::lot_refresh::{self, LotRefresh};
 use jobs::market_read::{self, MarketRead};
+use jobs::market_scan::{self, MarketScan};
 use jobs::queue::{self, Kind};
 use jobs::rate_import::{self, RateImport};
-use jobs::registry::{self, Registration};
 use jobs::room::Machine;
 use jobs::runner::Runner;
 use jobs::sweep::{self, Sweeper};
@@ -149,7 +150,7 @@ pub async fn run_with(
     let sources = match (&config.archive_dir, &config.app_data_dir) {
         (Some(archive), Some(app_data)) => Some(Sources {
             archive: archive.clone(),
-            registry: registry::folder(app_data),
+            registry: market_scan::registry_folder(app_data),
         }),
         _ => None,
     };
@@ -235,16 +236,16 @@ async fn start_jobs(
         candles,
     } = optional;
     let archive = &sources.archive;
-    if !queue::has_queued(pool, Kind::RegistryCheck).await? {
+    if !queue::has_queued(pool, Kind::MarketScan).await? {
         let mut connection = pool.acquire().await?;
         let now = runtime.clock.now();
-        queue::enqueue(&mut connection, None, Kind::RegistryCheck, &json!({}), now).await?;
-        tracing::info!("jobs: registry_check queued at start");
+        queue::enqueue(&mut connection, None, Kind::MarketScan, &json!({}), now).await?;
+        tracing::info!("jobs: market_scan queued at start");
     }
     if let Err(error) = catalogues.rebuild(pool, sources, runtime.clock.now()).await {
         tracing::warn!("the catalogue was not built at start: {error}");
     }
-    let registration = Registration {
+    let market_scan = MarketScan {
         sources: sources.clone(),
         app_data: app_data.to_path_buf(),
         catalogues: catalogues.clone(),
@@ -275,8 +276,8 @@ async fn start_jobs(
     });
     let mut handlers = HashMap::from([
         (
-            Kind::RegistryCheck,
-            registry::handler(Arc::new(registration)),
+            Kind::MarketScan,
+            market_scan::handler(Arc::new(market_scan)),
         ),
         (Kind::BuilderRun, builder::handler(builder.clone())),
         (Kind::Sweep, sweep::handler(sweeper.clone())),

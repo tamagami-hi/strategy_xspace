@@ -94,7 +94,7 @@ async fn with_the_hold_on_the_admin_lists_every_users_jobs_with_their_owner_and_
     let bob = caller_of(&app, "bob").await.id;
     let (run, first) = queued_run(&app, alice_id, "October", 30).await;
     let (_, second) = analysis(&app, bob, run, 20).await;
-    let third = job(&app, None, Kind::RegistryCheck, json!({}), 10).await;
+    let third = job(&app, None, Kind::MarketScan, json!({}), 10).await;
     set_job_status(&app, third, "done").await;
     let all = app
         .call(Method::GET, "/api/v1/admin/jobs", &admin, None)
@@ -112,7 +112,7 @@ async fn with_the_hold_on_the_admin_lists_every_users_jobs_with_their_owner_and_
         [
             json!("builder_run"),
             json!("analysis"),
-            json!("registry_check")
+            json!("market_scan")
         ]
     );
     assert_eq!(

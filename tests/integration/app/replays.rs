@@ -49,7 +49,6 @@ mod not_applied;
 mod payoff;
 mod plan;
 mod prior_range;
-mod registration;
 mod series;
 mod slippage;
 mod special;

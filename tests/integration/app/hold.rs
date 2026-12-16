@@ -100,7 +100,7 @@ fn requeued_when_told(started: Arc<AtomicUsize>) -> Handler {
                 "the test never told the handler to give its job back",
             )
             .await;
-            Outcome::Requeue("awaiting_registration".to_string())
+            Outcome::Requeue("awaiting_scan".to_string())
         })
     })
 }

@@ -3,7 +3,7 @@ use crate::jobs::queue::{self, Kind};
 use serde_json::json;
 use sqlx::PgPool;
 use ssp_core::archive::chain::header::IST;
-use ssp_core::registry::candles::list_candle_sources;
+use ssp_core::scan::candles::list_candle_sources;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use time::{Date, OffsetDateTime};
@@ -27,11 +27,11 @@ pub fn newest_day_file(root: &Path) -> Option<SystemTime> {
         .max()
 }
 
-pub fn newer_than(newest: Option<SystemTime>, registered: Option<OffsetDateTime>) -> bool {
-    match (newest, registered) {
+pub fn newer_than(newest: Option<SystemTime>, scanned: Option<OffsetDateTime>) -> bool {
+    match (newest, scanned) {
         (None, _) => false,
         (Some(_), None) => true,
-        (Some(newest), Some(registered)) => OffsetDateTime::from(newest) > registered,
+        (Some(newest), Some(scanned)) => OffsetDateTime::from(newest) > scanned,
     }
 }
 
@@ -63,12 +63,12 @@ impl CandleWatch {
     }
 }
 
-async fn last_registration(pool: &PgPool) -> sqlx::Result<Option<OffsetDateTime>> {
+async fn last_scan(pool: &PgPool) -> sqlx::Result<Option<OffsetDateTime>> {
     sqlx::query_scalar(
         "select max(started_at) from jobs where kind = $1 \
          and status in ('claimed', 'running', 'done')",
     )
-    .bind(Kind::RegistryCheck.name())
+    .bind(Kind::MarketScan.name())
     .fetch_one(pool)
     .await
 }
@@ -78,7 +78,7 @@ async fn scanned_newer(pool: &PgPool, root: &Path) -> sqlx::Result<bool> {
     let newest = tokio::task::spawn_blocking(move || newest_day_file(&root))
         .await
         .unwrap_or(None);
-    Ok(newer_than(newest, last_registration(pool).await?))
+    Ok(newer_than(newest, last_scan(pool).await?))
 }
 
 pub async fn after_change(
@@ -93,18 +93,18 @@ pub async fn after_change(
         && watch.scan_due(date)
         && scanned_newer(pool, root).await?
     {
-        tracing::info!("jobs: the candle root holds day files newer than the last registration");
+        tracing::info!("jobs: the candle root holds day files newer than the last market scan");
         watch.pending = true;
     }
     let today = now.to_offset(IST).date();
     if !watch.take(today) {
         return Ok(());
     }
-    if !queue::has_queued(pool, Kind::RegistryCheck).await? {
+    if !queue::has_queued(pool, Kind::MarketScan).await? {
         let mut connection = pool.acquire().await?;
         let target = json!({ "after_candles": today.to_string() });
-        queue::enqueue(&mut connection, None, Kind::RegistryCheck, &target, now).await?;
-        tracing::info!("jobs: registry_check queued after the candle root changed on {today}");
+        queue::enqueue(&mut connection, None, Kind::MarketScan, &target, now).await?;
+        tracing::info!("jobs: market_scan queued after the candle root changed on {today}");
     }
     Ok(())
 }

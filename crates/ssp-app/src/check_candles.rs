@@ -1,6 +1,6 @@
 use crate::check::{COMPLETE, REFUSED};
 use crate::cli_candles::CandlesArgs;
-use crate::register::peak_rss_kib;
+use crate::peak::peak_rss_kib;
 use serde::Serialize;
 use ssp_core::candles::error::{CandleFileError, CandleRefusal};
 use ssp_core::candles::header::Schema;

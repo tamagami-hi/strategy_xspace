@@ -6,6 +6,8 @@ use crate::registry::key::Key;
 use crate::registry::log::{LOG_FILE, read_log};
 use crate::registry::support::log_file;
 use crate::registry::table::Registry;
+use crate::scan::candles::list_candle_sources;
+use std::fs;
 use tempfile::TempDir;
 use time::macros::date;
 

@@ -95,7 +95,7 @@ pub async fn audited(app: &TestApp, action: &str) -> Vec<(Option<String>, Value)
 
 async fn rewrites(app: &TestApp) -> Vec<Value> {
     sqlx::query_scalar(
-        "select target from jobs where kind = 'registry_check' and target ? 'market_days' \
+        "select target from jobs where kind = 'market_scan' and target ? 'market_days' \
          order by created_at",
     )
     .fetch_all(&app.pool)
@@ -226,7 +226,7 @@ async fn a_rate_import_is_claimed_only_while_no_other_system_job_runs() {
     let at = datetime!(2026-12-08 18:00 +05:30);
     let mut connection = pool.acquire().await.unwrap();
     let rewrite = json!({});
-    let busy = queue::enqueue(&mut connection, None, Kind::RegistryCheck, &rewrite, at)
+    let busy = queue::enqueue(&mut connection, None, Kind::MarketScan, &rewrite, at)
         .await
         .unwrap();
     queue::enqueue(&mut connection, None, Kind::RateImport, &json!({}), at)
@@ -247,11 +247,11 @@ async fn a_rate_import_is_claimed_only_while_no_other_system_job_runs() {
         .unwrap();
     let claimed = queue::claim(&pool, &kinds, "w", at).await.unwrap().unwrap();
     assert_eq!(claimed.kind, "rate_import");
-    let other = [Kind::RegistryCheck];
+    let other = [Kind::MarketScan];
     queue::enqueue(
         &mut pool.acquire().await.unwrap(),
         None,
-        Kind::RegistryCheck,
+        Kind::MarketScan,
         &rewrite,
         at,
     )

@@ -5,7 +5,7 @@ use crate::runs::{RUNS, post_run, run_body};
 use crate::strategy::{create, example_a};
 use reqwest::Method;
 use serde_json::{Value, json};
-use ssp_app::jobs::registry;
+use ssp_app::jobs::market_scan;
 use std::fs;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
@@ -146,7 +146,7 @@ async fn check_run_reports_what_the_builder_job_and_an_adjustment_computed_over_
     let admin = files.write("admin-rows.json", &rows);
     let strategy = files.write("example-a.json", &example_a());
     let adjustment = files.write("vix.json", &settings);
-    let registry = registry::folder(app.data_path());
+    let registry = market_scan::registry_folder(app.data_path());
     let (code, report, stderr) = check_run(
         &registry,
         &admin,
@@ -200,7 +200,7 @@ async fn a_range_the_catalogue_cannot_back_exits_1_with_its_reasons_and_writes_n
     let app = start(START, &examples()).await;
     let (run, _) = done_run(&app).await;
     let rows: Value = sqlx::query_scalar(DUMP).fetch_one(&app.pool).await.unwrap();
-    let registry = registry::folder(app.data_path());
+    let registry = market_scan::registry_folder(app.data_path());
     let files = Files::new();
     let admin = files.write("admin-rows.json", &rows);
     let strategy = files.write("example-a.json", &example_a());

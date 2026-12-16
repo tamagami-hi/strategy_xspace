@@ -261,7 +261,7 @@ async fn registered(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
     loop {
         let open: i64 = sqlx::query_scalar(
-            "select count(*) from jobs where kind = 'registry_check' and status <> 'done'",
+            "select count(*) from jobs where kind = 'market_scan' and status <> 'done'",
         )
         .fetch_one(&app.pool)
         .await
@@ -315,7 +315,7 @@ async fn each_change_to_the_lot_sizes_the_charges_or_the_sessions_rebuilds_the_c
     queue::enqueue(
         &mut connection,
         None,
-        Kind::RegistryCheck,
+        Kind::MarketScan,
         &json!({}),
         app.clock.now(),
     )

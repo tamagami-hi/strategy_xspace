@@ -147,12 +147,12 @@ impl Runner {
         if let Some(date) = hold.closed_after_session(now)
             && watch.due(now)
             && watch.grew(date, self.day_files(date), now)
-            && !queue::has_queued(&self.pool, Kind::RegistryCheck).await?
+            && !queue::has_queued(&self.pool, Kind::MarketScan).await?
         {
             let mut connection = self.pool.acquire().await?;
             let target = json!({ "after_close": date.to_string() });
-            queue::enqueue(&mut connection, None, Kind::RegistryCheck, &target, now).await?;
-            tracing::info!("jobs: registry_check queued after the close of {date}");
+            queue::enqueue(&mut connection, None, Kind::MarketScan, &target, now).await?;
+            tracing::info!("jobs: market_scan queued after the close of {date}");
         }
         if self.handlers.contains_key(&Kind::LotRefresh)
             && let Some(date) = lot_refresh::download_day(&hold, now)

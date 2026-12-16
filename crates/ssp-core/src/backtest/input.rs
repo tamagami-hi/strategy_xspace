@@ -1,3 +1,6 @@
+use crate::candles::error::CandleFileError;
+use crate::candles::names::Place;
+use crate::candles::path_source::PathDayError;
 use crate::catalogue::object::{Catalogue, Reason};
 use crate::clock::ClockError;
 use crate::costs::brokerage::Plan;
@@ -9,6 +12,7 @@ use crate::results::ResultsError;
 use crate::results::daily::DayStatus;
 use crate::results::settings::{SpecialSessions, iso_date};
 use crate::results::view::StrategyVersion;
+use crate::scan::candles::candle_source;
 use crate::sim::fill::Model;
 use crate::spec::document::Document;
 use crate::spec::issue::Issue;
@@ -163,6 +167,28 @@ pub struct LeftOut {
     pub date: Date,
     pub status: String,
     pub detail: String,
+    #[serde(skip)]
+    pub refused_candle: Option<RefusedCandle>,
+}
+
+pub const REFUSED_CANDLE_FILE: &str = "refused_candle_file";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefusedCandle {
+    pub date: Date,
+    pub source: String,
+    pub error: String,
+}
+
+impl RefusedCandle {
+    pub fn of(date: Date, file: &str, error: &CandleFileError) -> Option<Self> {
+        let place = Place::of_relative(Path::new(file)).ok()?;
+        Some(Self {
+            date,
+            source: candle_source(&place),
+            error: error.to_string(),
+        })
+    }
 }
 
 impl LeftOut {
@@ -171,6 +197,16 @@ impl LeftOut {
             date,
             status: status.name().to_string(),
             detail: detail.into(),
+            refused_candle: None,
+        }
+    }
+
+    fn refused_candle(date: Date, file: &str, error: &CandleFileError) -> Self {
+        Self {
+            date,
+            status: REFUSED_CANDLE_FILE.to_string(),
+            detail: format!("{file} is refused: {error}"),
+            refused_candle: RefusedCandle::of(date, file, error),
         }
     }
 
@@ -186,6 +222,9 @@ impl LeftOut {
                 date,
                 cause: error.to_string(),
             }),
+            ClockError::Candles(PathDayError::Refused { file, error }) => {
+                Ok(Self::refused_candle(date, &file, &error))
+            }
             error => Ok(Self::new(date, DayStatus::NoData, error.to_string())),
         }
     }
@@ -230,6 +269,14 @@ pub struct RunSummary {
     pub rows: RowsUsed,
     pub unknown_charges: BTreeSet<String>,
     pub largest_day: Option<HeldDay>,
+    pub refused_candles: Vec<RefusedCandle>,
+}
+
+pub fn refused_candles(left_out: &[LeftOut]) -> Vec<RefusedCandle> {
+    left_out
+        .iter()
+        .filter_map(|out| out.refused_candle.clone())
+        .collect()
 }
 
 #[derive(Debug, thiserror::Error)]

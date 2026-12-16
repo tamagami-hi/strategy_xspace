@@ -1,6 +1,5 @@
 use crate::admin::rate_import;
 use crate::admin::storage::store_view;
-use crate::admin::withdrawn::{withdrawn_of, withdrawn_view};
 use crate::auth::login::{actor_event, unix_ms};
 use crate::auth::session::Admin;
 use crate::db::jobs::{self, Ended};
@@ -8,7 +7,6 @@ use crate::db::{audit, rate_rows};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::jobs::queue::{self, Kind};
-use crate::jobs::registry::REBUILD_CHECK;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -64,30 +62,11 @@ fn ended_view(ended: Ended) -> Value {
     })
 }
 
-fn rebuild_view(ended: Ended) -> Value {
-    let summary = ended.summary.map(|summary| summary.0).unwrap_or_default();
-    let mut rebuild = summary["rebuild"].clone();
-    rebuild["finished_ts"] = json!(unix_ms(ended.finished_at));
-    rebuild
-}
-
-async fn registry_view(
-    pool: &PgPool,
-    registry: &Registry,
-    folder: PathBuf,
-) -> Result<Value, ApiError> {
-    let last_check = jobs::last_ended(pool, Kind::RegistryCheck).await?;
-    let last_rebuild = jobs::last_rebuild(pool).await?;
-    let (withdrawn, withdrawn_problem) = match withdrawn_of(folder).await? {
-        Ok(withdrawn) => (withdrawn_view(&withdrawn), Value::Null),
-        Err(problem) => (Value::Null, json!(problem)),
-    };
+async fn registry_view(pool: &PgPool, registry: &Registry) -> Result<Value, ApiError> {
+    let last_check = jobs::last_ended(pool, Kind::MarketScan).await?;
     Ok(json!({
         "ids": registry.assigned(),
         "last_check": last_check.map(ended_view),
-        "last_rebuild": last_rebuild.map(rebuild_view),
-        "withdrawn": withdrawn,
-        "withdrawn_problem": withdrawn_problem,
     }))
 }
 
@@ -119,8 +98,7 @@ pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Va
         Some(sources) => {
             let held = state.catalogues.registry().unwrap_or_default();
             let archive = archive_view(sources.archive.clone(), &held).await?;
-            let folder = sources.registry.clone();
-            (registry_view(pool, &held, folder).await?, archive)
+            (registry_view(pool, &held).await?, archive)
         }
         None => (Value::Null, Value::Null),
     };
@@ -159,8 +137,8 @@ pub async fn registry_check(
     }
     let now = state.clock.now();
     let mut transaction = state.pool()?.begin().await?;
-    let target = json!({ REBUILD_CHECK: true });
-    let job = queue::enqueue(&mut transaction, None, Kind::RegistryCheck, &target, now).await?;
+    let target = json!({});
+    let job = queue::enqueue(&mut transaction, None, Kind::MarketScan, &target, now).await?;
     let mut event = actor_event(
         &admin.user,
         "registry_check_requested",

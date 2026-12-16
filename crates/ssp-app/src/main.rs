@@ -3,12 +3,12 @@ use ssp_app::check;
 use ssp_app::check_candles;
 use ssp_app::check_rates;
 use ssp_app::check_run;
+use ssp_app::check_scan;
 use ssp_app::check_signature;
 use ssp_app::check_span;
 use ssp_app::check_store;
 use ssp_app::cli::{self, Command, USAGE};
 use ssp_app::config::AppConfig;
-use ssp_app::register;
 use std::process::ExitCode;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -32,8 +32,8 @@ fn main() -> ExitCode {
         Ok(Command::CheckDecode(args)) => {
             ExitCode::from(check::run_decode(&args, &mut std::io::stdout().lock()))
         }
-        Ok(Command::CheckRegister(args)) => {
-            ExitCode::from(register::run_register(&args, &mut std::io::stdout().lock()))
+        Ok(Command::CheckScan(args)) => {
+            ExitCode::from(check_scan::run_scan(&args, &mut std::io::stdout().lock()))
         }
         Ok(Command::CheckRun(args)) => {
             ExitCode::from(check_run::run_check(&args, &mut std::io::stdout().lock()))

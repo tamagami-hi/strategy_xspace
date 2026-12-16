@@ -1,4 +1,4 @@
-use super::candle::{CandleRun, Survey, sale_ticks};
+use super::candle::{CandleRun, Survey, sale_ticks, surveyed};
 use super::candle_bars::DayBars;
 use super::candle_run::{candle_timeframe, reads_volume};
 use super::days::{Simulated, Wave};
@@ -193,10 +193,10 @@ pub(super) fn stock_survey(
         if stop.load(Ordering::Relaxed) {
             return Err(RunError::Stopped);
         }
-        let Ok((bars, built)) = source.bar_day(date) else {
+        let Some((bars, built)) = surveyed(days, date, source.bar_day(date))? else {
             continue;
         };
-        let Ok(chain) = source.read_chain(date) else {
+        let Some(chain) = surveyed(days, date, source.read_chain(date))? else {
             continue;
         };
         if let Some(day) = &chain {

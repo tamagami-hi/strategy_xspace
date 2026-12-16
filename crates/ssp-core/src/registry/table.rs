@@ -1,7 +1,7 @@
-use crate::registry::candle_keys::is_candle_source;
 use crate::registry::error::BadRecord;
 use crate::registry::key::Key;
 use crate::registry::record::{AttributeRecord, Batch, DayRecord, KeyRecord, Record};
+use crate::scan::candles::is_candle_source;
 use std::collections::{BTreeMap, HashMap};
 use time::Date;
 

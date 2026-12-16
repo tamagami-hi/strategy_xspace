@@ -166,18 +166,31 @@ impl ApiError {
         error
     }
 
-    pub fn registry_unread() -> Self {
-        let message = "the registry holds no instruments yet: it answers once a registry check \
-                       has registered the archive";
-        Self::new(StatusCode::CONFLICT, "registry_unread", message)
+    pub fn scan_unread() -> Self {
+        let message = "no source-day is scanned yet: it answers once a market scan has read the \
+                       archive";
+        Self::new(StatusCode::CONFLICT, "scan_unread", message)
     }
 
-    pub fn awaiting_registration(watched: &str, date: Date) -> Self {
+    pub fn awaiting_scan(watched: &str, date: Date) -> Self {
         let message = format!(
-            "{watched} on {date} is not registered yet, so its instruments have no ids: \
-             it opens once a registry check has registered the day"
+            "{watched} on {date} is not scanned yet: it opens once a market scan has read the day"
         );
-        Self::new(StatusCode::CONFLICT, "awaiting_registration", message)
+        Self::new(StatusCode::CONFLICT, "awaiting_scan", message)
+    }
+
+    pub fn source_refused(
+        watched: &str,
+        date: Date,
+        state: ssp_core::scan::ScanState,
+        reason: Option<String>,
+    ) -> Self {
+        let state = state.name().replace('_', " ");
+        let message = match reason {
+            Some(reason) => format!("{watched} on {date} is {state} by the market scan: {reason}"),
+            None => format!("{watched} on {date} is {state} by the market scan"),
+        };
+        Self::new(StatusCode::UNPROCESSABLE_ENTITY, "source_refused", message)
     }
 
     pub fn holdout_locked(from_date: Date, to_date: Date) -> Self {

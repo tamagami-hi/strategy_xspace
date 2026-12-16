@@ -1,7 +1,7 @@
 use super::*;
 use crate::archive::support::fixtures;
-use crate::registry::log::read_log;
-use crate::registry::table::Registry;
+use crate::scan::ScanIndex;
+use crate::scan::support::scan_index;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::layout::Orientation;
@@ -55,7 +55,7 @@ fn transcode(
         limit: 64 * 1024 * 1024,
         stop: &|| false,
     };
-    transcode_day(&job, &registry(), 1_793_245_600_000, expected)
+    transcode_day(&job, &scans(), 1_793_245_600_000, expected)
 }
 
 #[test]
@@ -101,18 +101,18 @@ fn a_refused_source_fails_the_day_and_publishes_nothing() {
     assert!(!cache.path().join("v2/manifest.json").exists());
 }
 
-fn registry() -> Registry {
-    read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap()).registry
+fn scans() -> ScanIndex {
+    scan_index(combined_archive().path())
 }
 
 fn due(cache: &Path, archive: &Path) -> Option<Expected> {
     let catalog = Catalog::open(cache, LIMIT).unwrap();
-    catalog.due(DAY, archive, &registry()).unwrap()
+    catalog.due(DAY, archive, &scans()).unwrap()
 }
 
 fn incomplete(cache: &Path, archive: &Path) -> Vec<Date> {
     let catalog = Catalog::open(cache, LIMIT).unwrap();
-    catalog.incomplete(&registry(), archive).unwrap()
+    catalog.incomplete(&scans(), archive).unwrap()
 }
 
 fn is_current(expected: Option<Expected>, generation: &str) -> bool {
@@ -228,7 +228,7 @@ fn a_source_that_arrives_after_the_day_was_stored_makes_it_due_and_joins_it() {
 }
 
 #[test]
-fn a_stored_day_is_incomplete_while_a_registered_source_the_archive_holds_is_missing() {
+fn a_stored_day_is_incomplete_while_an_accepted_source_the_archive_holds_is_missing() {
     let (archive, cache) = (combined_archive(), tempfile::tempdir().unwrap());
     assert!(incomplete(cache.path(), archive.path()).is_empty());
     let (stocks, aside) = (archive.path().join("STOCKS"), tempfile::tempdir().unwrap());
@@ -249,15 +249,15 @@ fn a_stored_day_is_incomplete_while_a_registered_source_the_archive_holds_is_mis
 }
 
 #[test]
-fn a_source_the_registry_does_not_hold_neither_makes_a_day_due_nor_stops_another_from_joining() {
+fn a_source_no_scan_accepted_neither_makes_a_day_due_nor_stops_another_from_joining() {
     let (archive, cache) = (combined_archive(), tempfile::tempdir().unwrap());
     let (stocks, aside) = (archive.path().join("STOCKS"), tempfile::tempdir().unwrap());
     let aside = aside.path().join("STOCKS");
     fs::rename(&stocks, &aside).unwrap();
     let first = transcode(cache.path(), archive.path(), "first", Expected::Absent).unwrap();
-    let unregistered = archive.path().join("INDICES/BANKNIFTY");
-    fs::create_dir_all(&unregistered).unwrap();
-    fs::write(unregistered.join("2026-10-29.bin.zst"), b"refused").unwrap();
+    let unscanned = archive.path().join("INDICES/BANKNIFTY");
+    fs::create_dir_all(&unscanned).unwrap();
+    fs::write(unscanned.join("2026-10-29.bin.zst"), b"refused").unwrap();
     assert!(due(cache.path(), archive.path()).is_none());
     assert!(incomplete(cache.path(), archive.path()).is_empty());
     fs::rename(&aside, &stocks).unwrap();

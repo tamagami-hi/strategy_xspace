@@ -1,5 +1,4 @@
 use crate::archive::support::fixtures;
-use crate::registry::log::read_log;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::layout::Orientation;
@@ -95,10 +94,9 @@ fn the_previous_release_refuses_a_v2_day_four_ways() {
         limit: 64 * 1024 * 1024,
         stop: &|| false,
     };
-    let registry = read_log(&fs::read(fixtures().join("registry/registry.v1.log")).unwrap());
     transcode_day(
         &job,
-        &registry.registry,
+        &crate::scan::support::scan_index(archive.path()),
         1_793_245_600_000,
         Expected::Absent,
     )

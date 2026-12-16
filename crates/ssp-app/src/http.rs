@@ -140,10 +140,6 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             "/api/v1/admin/market/lot-refresh",
             post(admin::market::lot_refresh),
         )
-        .route(
-            "/api/v1/admin/market/withdrawn",
-            post(admin::withdrawn::withdraw),
-        )
         .route("/api/v1/admin/lot-days", get(admin::lot_days::coverage))
         .route(
             "/api/v1/admin/lot-days/downloads",

@@ -6,9 +6,10 @@ use crate::candles::calendar::{chain_days_at, index_days_at};
 use crate::candles::iv::IvForm;
 use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
-use crate::candles::path_source::PathSource;
+use crate::candles::path_source::{PathDayError, PathSource};
 use crate::candles::read::ChainDay;
 use crate::candles::stock_price::StockPrices;
+use crate::clock::ClockError;
 use crate::costs::ticks::{SaleTicks, TickRow};
 use crate::expr::MinuteSeries;
 use crate::registry::minutes::{
@@ -151,7 +152,7 @@ pub(super) fn survey(
         if stop.load(Ordering::Relaxed) {
             return Err(RunError::Stopped);
         }
-        let Ok(day) = source.read(date) else {
+        let Some(day) = surveyed(days, date, source.read(date))? else {
             continue;
         };
         survey.expiries.insert(date, day.header.expiry_date);
@@ -167,6 +168,22 @@ pub(super) fn survey(
         survey.minute_rows = earlier.into_iter().chain(walked_rows).collect();
     }
     Ok(survey)
+}
+
+pub(super) fn surveyed<T>(
+    days: &mut RunDays,
+    date: Date,
+    read: Result<T, PathDayError>,
+) -> Result<Option<T>, RunError> {
+    match read {
+        Ok(read) => Ok(Some(read)),
+        Err(error @ PathDayError::Refused { .. }) => {
+            let out = LeftOut::of_failed_open(date, ClockError::Candles(error))?;
+            days.left_out.insert(date, out);
+            Ok(None)
+        }
+        Err(_) => Ok(None),
+    }
 }
 
 fn rows_of(source: &PathSource, day: &ChainDay, profile: Profile<'_>) -> Vec<MinuteRow> {

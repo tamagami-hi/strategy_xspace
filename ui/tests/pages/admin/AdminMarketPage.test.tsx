@@ -12,31 +12,20 @@ function section(name: string) {
 }
 
 describe('AdminMarketPage', () => {
-  it('shows the registry, its last check and its last rebuild check', async () => {
+  it('shows the registry and its last check, with no rebuild check', async () => {
     renderAt('/admin/market', { [MARKET]: json(overview) })
     const registry = await section('Registry')
     expect(registry).toHaveTextContent('12,614 ids')
     expect(registry).toHaveTextContent('Last check 2026-10-31 18:00: done')
-    expect(registry).toHaveTextContent('Last rebuild check 2026-10-31 18:00: reproduced 12,614 keys over 516 source-days')
+    expect(registry).not.toHaveTextContent('rebuild')
+    expect(screen.queryByRole('group', { name: 'Withdrawn source-days' })).not.toBeInTheDocument()
   })
 
-  it('says one id, one key and one source-day in the singular', async () => {
-    const { last_rebuild: rebuild } = overview.registry
-    const one = { ...overview.registry, ids: 1, last_rebuild: { ...rebuild, keys: 1, source_days: 1 } }
+  it('says one id in the singular', async () => {
+    const one = { ...overview.registry, ids: 1 }
     renderAt('/admin/market', { [MARKET]: json({ ...overview, registry: one }) })
     const registry = await section('Registry')
     expect(within(registry).getByText('1 id')).toBeInTheDocument()
-    expect(within(registry).getByText(/reproduced 1 key over 1 source-day$/)).toBeInTheDocument()
-  })
-
-  it('says plainly when a rebuild check did not reproduce the registry', async () => {
-    const differs = { reproduced: false, source_days: 516, keys: 12610, difference: 'id 72 differs', finished_ts: AT }
-    renderAt('/admin/market', {
-      [MARKET]: json({ ...overview, registry: { ...overview.registry, last_rebuild: differs } }),
-    })
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The last rebuild check did not reproduce the registry: id 72 differs',
-    )
   })
 
   it('says plainly when the last registry check failed', async () => {
@@ -51,11 +40,10 @@ describe('AdminMarketPage', () => {
 
   it('says when no check has run yet', async () => {
     renderAt('/admin/market', {
-      [MARKET]: json({ ...overview, registry: { ...overview.registry, ids: 0, last_check: null, last_rebuild: null } }),
+      [MARKET]: json({ ...overview, registry: { ...overview.registry, ids: 0, last_check: null } }),
     })
     const registry = await section('Registry')
     expect(registry).toHaveTextContent('No check has run yet')
-    expect(registry).toHaveTextContent('No rebuild check has run yet')
   })
 
   it("lists the archive's days per source with how many are registered", async () => {
@@ -188,7 +176,7 @@ describe('AdminMarketPage', () => {
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Queue a registry check' }))
     expect(changes(sent)).toEqual([])
-    await confirmChange(/registry check.*rebuild check.*held while the session is open/)
+    await confirmChange(/Queue a registry check\. It is held while the session is open\./)
     expect(await screen.findByRole('status')).toHaveTextContent('The registry check is queued')
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0]).toEqual({ method: 'POST', path: CHECK, csrf: 'the-csrf', body: undefined })

@@ -6,14 +6,14 @@ use serde_json::{Value, json};
 use ssp_app::clock::Clock;
 use ssp_app::db::tables;
 use ssp_app::jobs::queue::{self, Kind};
-use ssp_app::jobs::{market as job_market, registry};
+use ssp_app::jobs::{market as job_market, market_scan};
 use ssp_core::archive::layout::Underlying;
-use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::market::{MarketRow, market_file, merge_into, write_market_days};
 use ssp_core::registry::minutes::{dates_held, minutes_file};
 use ssp_core::registry::register::{SourceDay, source_of};
 use ssp_core::results::table::read_table;
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration as Wait;
 use time::Date;
@@ -76,7 +76,7 @@ pub async fn expected(app: &TestApp, archive: &Path) -> tempfile::TempDir {
 
 pub async fn registry_checks(app: &TestApp) -> Vec<Check> {
     sqlx::query_as(
-        "select target, status, progress from jobs where kind = 'registry_check' \
+        "select target, status, progress from jobs where kind = 'market_scan' \
          order by created_at, id",
     )
     .fetch_all(&app.pool)
@@ -159,7 +159,7 @@ async fn registry_check_writes_the_market_row_of_each_day_it_registers() {
     }
     let mut connection = app.pool.acquire().await.unwrap();
     let now = app.clock.now();
-    queue::enqueue(&mut connection, None, Kind::RegistryCheck, &json!({}), now)
+    queue::enqueue(&mut connection, None, Kind::MarketScan, &json!({}), now)
         .await
         .unwrap();
     drop(connection);
@@ -178,36 +178,30 @@ async fn a_check_stopped_before_its_market_rows_leaves_them_to_the_next_check() 
     write_priced_day(archive.path());
     let (database, pool) = TestDatabase::migrated().await;
     let data = tempfile::tempdir().unwrap();
-    let folder = registry::folder(data.path());
     let inputs = job_market::inputs(&pool, data.path(), &json!({}))
         .await
         .unwrap();
-    let stopped = registry::register(
-        archive.path(),
-        None,
-        &folder,
-        &inputs,
-        &AtomicBool::new(true),
-    );
-    assert_eq!(stopped, Err(registry::STOPPED.to_string()));
-    let log = read_log(&std::fs::read(folder.join(LOG_FILE)).unwrap()).registry;
+    let stop = Arc::new(AtomicBool::new(true));
+    let stopped = market_scan::scan(&pool, archive.path(), None, &inputs, &stop).await;
+    assert_eq!(stopped, Err(market_scan::STOPPED.to_string()));
+    let scans = ssp_app::db::source_days::index(&pool).await.unwrap();
     for day in every_day() {
         let source = source_of(day.underlying);
-        assert!(log.is_registered(day.date, &source), "{day:?}");
+        assert_eq!(scans.state(day.date, &source), None, "{day:?}");
     }
     for name in ["NIFTY", "BANKNIFTY"] {
         let file = market_file(data.path(), named(name));
         assert!(!file.exists(), "{name}'s rows were written after the stop");
     }
-    let next = registry::register(
-        archive.path(),
-        None,
-        &folder,
-        &inputs,
-        &AtomicBool::new(false),
-    );
+    let go = Arc::new(AtomicBool::new(false));
+    let next = market_scan::scan(&pool, archive.path(), None, &inputs, &go).await;
     let next = next.unwrap();
-    assert_eq!(next["source_days"], 0);
+    assert_eq!(next["accepted"], every_day().len());
+    let scans = ssp_app::db::source_days::index(&pool).await.unwrap();
+    for day in every_day() {
+        let source = source_of(day.underlying);
+        assert!(scans.accepted(day.date, &source), "{day:?}");
+    }
     assert_eq!(
         next["market"],
         json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []})
@@ -223,49 +217,51 @@ async fn days_registered_before_the_minute_table_get_their_minutes_once() {
     write_priced_day(archive.path());
     let (database, pool) = TestDatabase::migrated().await;
     let data = tempfile::tempdir().unwrap();
-    let folder = registry::folder(data.path());
     let inputs = job_market::inputs(&pool, data.path(), &json!({}))
         .await
         .unwrap();
-    let stop = AtomicBool::new(false);
-    registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
+    let stop = Arc::new(AtomicBool::new(false));
+    let scan = async || market_scan::scan(&pool, archive.path(), None, &inputs, &stop).await;
+    scan().await.unwrap();
     let daily = rows(data.path(), "NIFTY");
     std::fs::remove_dir_all(data.path().join("market/minutes")).unwrap();
-    let filled = registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
+    let filled = scan().await.unwrap();
     let every = json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []});
     assert_eq!(filled["market"], every);
     let held = dates_held(&minutes_file(data.path(), named("NIFTY"))).unwrap();
     assert_eq!(held.into_iter().collect::<Vec<_>>(), NIFTY_DAYS);
     assert_eq!(rows(data.path(), "NIFTY"), daily);
-    let again = registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
+    let again = scan().await.unwrap();
     let none = json!({"rows": 0, "minute_rows": 0, "refused": []});
     assert_eq!(again["market"], none);
     database.drop(Some(pool)).await;
 }
 
-#[test]
-fn a_day_without_a_session_in_force_is_not_reopened_for_minutes_it_cannot_have() {
+#[tokio::test]
+async fn a_day_without_a_session_in_force_is_not_reopened_for_minutes_it_cannot_have() {
     let archive = archive_copy();
+    let (database, pool) = TestDatabase::migrated().await;
     let data = tempfile::tempdir().unwrap();
-    let folder = registry::folder(data.path());
     let inputs = job_market::MarketInputs {
         data: data.path().to_path_buf(),
         sessions: Vec::new(),
         rates: Vec::new(),
         again: None,
     };
-    let stop = AtomicBool::new(false);
-    let first = registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
+    let stop = Arc::new(AtomicBool::new(false));
+    let scan = async || market_scan::scan(&pool, archive.path(), None, &inputs, &stop).await;
+    let first = scan().await.unwrap();
     assert_eq!(
         first["market"],
         json!({"rows": 5, "minute_rows": 0, "refused": []})
     );
     assert!(!minutes_file(data.path(), named("NIFTY")).exists());
-    let again = registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
+    let again = scan().await.unwrap();
     assert_eq!(
         again["market"],
         json!({"rows": 0, "minute_rows": 0, "refused": []})
     );
+    database.drop(Some(pool)).await;
 }
 
 #[tokio::test]
@@ -273,15 +269,15 @@ async fn a_minutes_file_that_cannot_be_read_fails_the_check() {
     let archive = archive_copy();
     let (database, pool) = TestDatabase::migrated().await;
     let data = tempfile::tempdir().unwrap();
-    let folder = registry::folder(data.path());
     let inputs = job_market::inputs(&pool, data.path(), &json!({}))
         .await
         .unwrap();
-    let stop = AtomicBool::new(false);
-    registry::register(archive.path(), None, &folder, &inputs, &stop).unwrap();
+    let stop = Arc::new(AtomicBool::new(false));
+    let scan = async || market_scan::scan(&pool, archive.path(), None, &inputs, &stop).await;
+    scan().await.unwrap();
     let file = minutes_file(data.path(), named("NIFTY"));
     std::fs::write(&file, b"not a parquet file").unwrap();
-    let failed = registry::register(archive.path(), None, &folder, &inputs, &stop);
+    let failed = scan().await;
     let named = |error: &String| error.contains(&file.display().to_string());
     assert!(failed.as_ref().is_err_and(named), "{failed:?}");
     database.drop(Some(pool)).await;

@@ -19,7 +19,7 @@ const POLL_MS = 200
 const TAIL_LINES = 20
 const SECOND_MS = 1000
 const TOO_MANY = 429
-const REGISTERED = "select count(*) from jobs where kind = 'registry_check' and status = 'done'"
+const REGISTERED = "select count(*) from jobs where kind = 'market_scan' and status = 'done'"
 
 export interface FixtureApp {
   app: ChildProcess

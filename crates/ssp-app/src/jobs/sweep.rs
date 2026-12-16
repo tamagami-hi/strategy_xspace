@@ -1,8 +1,8 @@
 use crate::db::runs::{self, RunRow};
 use crate::db::sweeps::{self, SweepRow};
-use crate::db::{strategies, trials};
+use crate::db::{source_days, strategies, trials};
 use crate::jobs::builder::{
-    AWAITING_REGISTRATION, Builder, Tables, accepted_of, fields_of, relative, runs_folder, text,
+    AWAITING_SCAN, Builder, Tables, accepted_of, fields_of, relative, runs_folder, text,
 };
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
@@ -16,7 +16,7 @@ use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::matrix::name;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::backtest::trials::{Trial, TrialProgress};
-use ssp_core::backtest::{Extras, RunInput, RunSummary};
+use ssp_core::backtest::{Extras, RefusedCandle, RunInput, RunSummary};
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR};
@@ -52,6 +52,7 @@ struct Finished {
     id: Uuid,
     folder: Result<Uncommitted, String>,
     report: Result<Value, String>,
+    refused: Vec<RefusedCandle>,
 }
 
 pub fn sweep_folder(data: &Path, owner: Uuid, sweep: Uuid) -> PathBuf {
@@ -84,8 +85,16 @@ fn cleared(parent: &Path, id: Uuid) -> Result<PartialFolder, String> {
 
 impl Sweeper {
     async fn record(&self, sweep: &SweepRow, finished: Finished) -> Result<(), String> {
-        let Finished { id, folder, report } = finished;
+        let Finished {
+            id,
+            folder,
+            report,
+            refused,
+        } = finished;
         let folder = folder?;
+        source_days::put_refused_candles(&self.builder.pool, &refused)
+            .await
+            .map_err(text)?;
         let bytes = storage::bytes_under(folder.path()).map_err(text)?;
         let report = counted(report, bytes)?;
         let trial = relative(sweep.owner_id, id);
@@ -195,10 +204,14 @@ impl Sweeper {
                 };
                 let report = report_of(summary);
                 let id = pending[index].id;
-                if finished
-                    .blocking_send(Finished { id, folder, report })
-                    .is_err()
-                {
+                let refused = summary.refused_candles.clone();
+                let one = Finished {
+                    id,
+                    folder,
+                    report,
+                    refused,
+                };
+                if finished.blocking_send(one).is_err() {
                     tracing::debug!("sweep: trial {id} ended after its job stopped");
                 }
             };
@@ -259,7 +272,7 @@ impl Sweeper {
         let fields = fields_of(&run)?;
         let on_archive = fields.data_mode != DataMode::Ohlc;
         if on_archive && builder.awaiting(&job, &document, &fields).await? {
-            return Ok(Outcome::Requeue(AWAITING_REGISTRATION.to_string()));
+            return Ok(Outcome::Requeue(AWAITING_SCAN.to_string()));
         }
         let tables = Arc::new(builder.tables(&run, &document).await?);
         let folder = sweep_folder(&builder.app_data, sweep.owner_id, id);

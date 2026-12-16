@@ -1,7 +1,7 @@
 use crate::archive::chain::axes::scan_day_axes;
 use crate::archive::layout::{MatrixKind, Underlying, chain_day_files, matrix_day_files};
 use crate::archive::matrix::scan::scan_matrix_day;
-use crate::registry::candle_keys::{StockEvidence, derive_candle, is_candle_source, place_of};
+use crate::registry::candle_keys::{StockEvidence, derive_candle};
 use crate::registry::key::Index;
 use crate::registry::log::{LOG_FILE, Tail, read_log};
 use crate::registry::matrix::{MatrixDerived, derive_matrix};
@@ -9,6 +9,7 @@ use crate::registry::record::{Batch, DayRecord};
 use crate::registry::register::{derive, underlying_of};
 use crate::registry::table::Registry;
 use crate::registry::withdrawn::read_withdrawn;
+use crate::scan::candles::{is_candle_source, place_of};
 use std::fmt::Debug;
 use std::fs;
 use std::path::Path;

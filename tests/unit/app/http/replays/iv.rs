@@ -65,6 +65,6 @@ async fn an_iv_series_on_a_registry_not_read_is_refused_before_anything_is_read(
     let nifty = Underlying::from_name("NIFTY").unwrap();
     let refused = iv_series(&unread_state(), nifty, date!(2026 - 10 - 29), IvOf::Atm).await;
     let error = refused.unwrap_err();
-    assert_eq!(error.code, "registry_unread", "{error:?}");
+    assert_eq!(error.code, "scan_unread", "{error:?}");
     assert_eq!(error.status.as_u16(), 409);
 }

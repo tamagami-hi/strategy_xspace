@@ -41,8 +41,8 @@ mod iv;
 mod margin;
 mod open;
 mod payoff;
-pub(crate) mod registered;
 mod run_day;
+pub(crate) mod scanned;
 mod vwap;
 
 pub use alerts::{add_alert, edit_alert, list_alerts, remove_alert};

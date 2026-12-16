@@ -12,7 +12,7 @@ fn each_kind_reads_back_from_the_name_the_table_checks() {
             "analysis",
             "market_read",
             "transcode",
-            "registry_check",
+            "market_scan",
             "lot_refresh",
             "rate_import"
         ]

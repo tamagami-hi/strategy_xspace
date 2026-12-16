@@ -5,7 +5,7 @@ use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use ssp_core::registry::table::Registry;
+use ssp_core::scan::ScanIndex;
 use ssp_core::store::budget::{Enforced, StoredDay};
 use ssp_core::store::codec::Codec;
 use ssp_core::store::column::Encoding;
@@ -43,7 +43,7 @@ struct Work {
     job: Uuid,
     cache: PathBuf,
     archive: PathBuf,
-    registry: Arc<Registry>,
+    scans: Arc<ScanIndex>,
     dates: Vec<Date>,
     budget_bytes: u64,
     built_at_ms: u64,
@@ -100,7 +100,7 @@ fn build_day(
         limit: LIMIT_BYTES,
         stop: &stopped,
     };
-    transcode_day(&job, &work.registry, work.built_at_ms, expected)?;
+    transcode_day(&job, &work.scans, work.built_at_ms, expected)?;
     Ok(())
 }
 
@@ -110,7 +110,7 @@ fn build_days(work: &Work, stop: &AtomicBool) -> Result<Value, String> {
     let (mut built, mut already, mut refused, mut evicted) = (vec![], vec![], vec![], vec![]);
     for date in &work.dates {
         let Some(expected) = catalog
-            .due(*date, &work.archive, &work.registry)
+            .due(*date, &work.archive, &work.scans)
             .map_err(text)?
         else {
             already.push(date.to_string());
@@ -149,15 +149,15 @@ impl Transcoder {
             .await
             .map_err(text)?
             .ok_or("cache_budget_gib is not set, so nothing is transcoded")?;
-        let registry = self
+        let scans = self
             .catalogues
-            .registry()
-            .ok_or("the registry is not read yet")?;
+            .scans()
+            .ok_or("the scan records are not read yet")?;
         let work = Work {
             job: job.id,
             cache: self.cache.clone(),
             archive: self.archive.clone(),
-            registry,
+            scans,
             dates: dates_of(&job.target.0)?,
             budget_bytes: bytes_of(budget),
             built_at_ms: (self.clock.now().unix_timestamp_nanos() / 1_000_000) as u64,
@@ -171,12 +171,12 @@ impl Transcoder {
 }
 
 async fn late_days(cache: &Path, archive: &Path, catalogues: &Catalogues) -> Vec<Date> {
-    let Some(registry) = catalogues.registry() else {
+    let Some(scans) = catalogues.scans() else {
         return Vec::new();
     };
     let (cache, archive) = (cache.to_path_buf(), archive.to_path_buf());
     let found = tokio::task::spawn_blocking(move || {
-        Catalog::open(&cache, LIMIT_BYTES)?.incomplete(&registry, &archive)
+        Catalog::open(&cache, LIMIT_BYTES)?.incomplete(&scans, &archive)
     });
     let problem = match found.await {
         Ok(Ok(dates)) => return dates,

@@ -37,7 +37,7 @@ pub async fn stored_with(budget: Option<&str>) -> Stored {
 pub async fn settled(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(30);
     loop {
-        let registry = queue::has_pending(&app.pool, Kind::RegistryCheck).await;
+        let registry = queue::has_pending(&app.pool, Kind::MarketScan).await;
         let transcode = queue::has_pending(&app.pool, Kind::Transcode).await;
         if !registry.unwrap() && !transcode.unwrap() {
             break;

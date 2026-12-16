@@ -3,8 +3,6 @@ use crate::archive::chain::columns::{QuantityField, WIRE_ORDER};
 use crate::archive::chain::plan::{files_of_day, plan_day};
 use crate::archive::layout::Underlying;
 use crate::archive::support::write_day_file;
-use crate::registry::register::register_archive;
-use crate::registry::writer::RegistryWriter;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::layout::Orientation;
@@ -86,12 +84,7 @@ fn archive_over_blocks() -> tempfile::TempDir {
     root
 }
 
-fn stored_in(
-    cache: &Path,
-    archive: &Path,
-    writer: &RegistryWriter,
-    orientation: Orientation,
-) -> StoredSource {
+fn stored_in(cache: &Path, archive: &Path, orientation: Orientation) -> StoredSource {
     let build = Build::begin(cache, archive, DAY, "order", LIMIT).unwrap();
     let job = Job {
         build: &build,
@@ -103,7 +96,13 @@ fn stored_in(
         limit: BIG,
         stop: &|| false,
     };
-    transcode_day(&job, writer.registry(), NOW_MS, Expected::Absent).unwrap();
+    transcode_day(
+        &job,
+        &crate::scan::support::scan_index(archive),
+        NOW_MS,
+        Expected::Absent,
+    )
+    .unwrap();
     let catalog = Catalog::open(cache, LIMIT).unwrap();
     let place = catalog
         .locate(DAY, "INDICES/NIFTY", archive, false)
@@ -115,9 +114,6 @@ fn stored_in(
 #[test]
 fn a_day_over_five_blocks_with_an_axis_that_changes_and_returns_reads_as_the_archive_does() {
     let archive = archive_over_blocks();
-    let registry = tempfile::tempdir().unwrap();
-    let mut writer = RegistryWriter::open(registry.path()).unwrap();
-    register_archive(archive.path(), &mut writer).unwrap();
     let nifty = Underlying::from_name("NIFTY").unwrap();
     let subset = [
         Column::Quantity(QuantityField::Oi),
@@ -125,7 +121,7 @@ fn a_day_over_five_blocks_with_an_axis_that_changes_and_returns_reads_as_the_arc
     ];
     for orientation in [Orientation::SecurityMajor, Orientation::SecondMajor] {
         let cache = tempfile::tempdir().unwrap();
-        let source = stored_in(cache.path(), archive.path(), &writer, orientation);
+        let source = stored_in(cache.path(), archive.path(), orientation);
         assert_eq!(source.grid().axes.len(), 10);
         for columns in [&WIRE_ORDER[..], &subset[..], &[][..]] {
             let day = source.plan_chain(columns).unwrap().build().unwrap();

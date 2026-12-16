@@ -41,7 +41,7 @@ for exchange in NSE BSE; do
   psql "$SSP_DATABASE_URL" -qc "insert into exchange_holidays (date, exchange, description, source, entered_by, entered_at)
     select '$today', '$exchange', 'the end-to-end run', 'e2e', id, now() from users where username = '$SSP_ADMIN_USERNAME'"
 done
-registered="select count(*) from jobs where kind = 'registry_check' and status = 'done'"
+registered="select count(*) from jobs where kind = 'market_scan' and status = 'done'"
 until [ "$(psql "$SSP_DATABASE_URL" -Atc "$registered")" != "0" ]; do
   kill -0 "$first" 2>/dev/null || exit 1
   sleep 0.2

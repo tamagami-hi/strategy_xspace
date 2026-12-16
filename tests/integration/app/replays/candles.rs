@@ -4,7 +4,7 @@ use crate::builder::registry_checks_done;
 use crate::market_candle_days::{CandleApp, candle_app, candle_archive, candle_root, fixtures};
 use reqwest::Method;
 use serde_json::{Value, json};
-use ssp_app::jobs::registry;
+use ssp_app::jobs::market_scan;
 use ssp_core::archive::chain::columns::{Column, PriceField, WIRE_ORDER};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::Underlying;
@@ -321,7 +321,7 @@ async fn a_candle_day_opens_before_the_first_registry_check_and_writes_no_regist
     candles["source"] = json!("candles");
     let reply = app.call(Method::POST, REPLAYS, &ann, Some(candles)).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
-    let log = registry::folder(app.data_path()).join(LOG_FILE);
+    let log = market_scan::registry_folder(app.data_path()).join(LOG_FILE);
     assert!(!Path::new(&log).exists(), "{} was written", log.display());
     app.stop().await;
 }

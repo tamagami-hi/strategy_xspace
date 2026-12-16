@@ -6,8 +6,7 @@ use super::manifest::{
 use super::manifest_fs::{artifact_name, joined, regular, root, source_directory};
 use super::publication::{Expected, generation};
 use super::publication_files::{read_day, read_index, verify_files, verify_sources, verify_stat};
-use crate::registry::candle_keys::is_candle_source;
-use crate::registry::table::Registry;
+use crate::scan::ScanIndex;
 use std::path::{Path, PathBuf};
 use time::Date;
 
@@ -67,7 +66,7 @@ impl Catalog {
         &self,
         date: Date,
         archive: &Path,
-        registry: &Registry,
+        scans: &ScanIndex,
     ) -> Result<Option<Expected>, ManifestError> {
         let Some((directory, day, generation)) = self.indexed(date)? else {
             return Ok(Some(Expected::Absent));
@@ -79,7 +78,7 @@ impl Catalog {
                 return Ok(Some(Expected::Current(generation)));
             }
         }
-        if let Some(source) = late_source(&day, date, archive, registry)? {
+        if let Some(source) = late_source(&day, date, archive, scans)? {
             tracing::info!(%source, %date, "the stored day is rebuilt with a source that came later");
             return Ok(Some(Expected::Current(generation)));
         }
@@ -87,7 +86,7 @@ impl Catalog {
     }
     pub fn incomplete(
         &self,
-        registry: &Registry,
+        scans: &ScanIndex,
         archive: &Path,
     ) -> Result<Vec<Date>, ManifestError> {
         let index = read_index(&self.cache, self.limit)?;
@@ -95,7 +94,7 @@ impl Catalog {
         for date in index.days.keys() {
             let date = canonical_date(date)?;
             let late = self.held(&index, date).and_then(|held| match held {
-                Some((_, day, _)) => late_source(&day, date, archive, registry),
+                Some((_, day, _)) => late_source(&day, date, archive, scans),
                 None => Ok(None),
             });
             match late {
@@ -159,15 +158,14 @@ fn late_source(
     day: &DayManifest,
     date: Date,
     archive: &Path,
-    registry: &Registry,
+    scans: &ScanIndex,
 ) -> Result<Option<String>, ManifestError> {
     let missing = |source: &str| !day.sources.contains_key(source);
-    let archived = |source: &&str| !is_candle_source(source);
-    if !registry.sources_on(date).filter(archived).any(missing) {
+    if !scans.accepted_sources_on(date).any(missing) {
         return Ok(None);
     }
-    let registered = DaySource::registered(archive, date, registry)?.into_iter();
-    Ok(registered.map(DaySource::name).find(|name| missing(name)))
+    let accepted = DaySource::accepted(archive, date, scans)?.into_iter();
+    Ok(accepted.map(DaySource::name).find(|name| missing(name)))
 }
 impl LocatedSource {
     pub fn file(&self, name: &str) -> Result<PathBuf, ManifestError> {

@@ -62,7 +62,7 @@ fn applied(mut rows: Vec<LotSizeRow>, changes: &[Change]) -> Vec<LotSizeRow> {
 type Contracts = Vec<(InstrumentKind, String, Date)>;
 
 fn registered_contracts(app: &TestApp) -> Contracts {
-    let folder = ssp_app::jobs::registry::folder(app.data_path());
+    let folder = ssp_app::jobs::market_scan::registry_folder(app.data_path());
     let bytes = std::fs::read(folder.join(LOG_FILE)).unwrap();
     let registry = read_log(&bytes).registry;
     let kind_of = |kind: SecurityKind| match kind {

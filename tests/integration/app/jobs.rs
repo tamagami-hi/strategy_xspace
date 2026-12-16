@@ -37,9 +37,9 @@ async fn user_id(app: &TestApp, username: &str) -> Uuid {
         .unwrap()
 }
 
-async fn registry_checks(app: &TestApp) -> Vec<(Value, String, Option<Value>)> {
+async fn market_scans(app: &TestApp) -> Vec<(Value, String, Option<Value>)> {
     sqlx::query_as(
-        "select target, status, progress from jobs where kind = 'registry_check' order by created_at, id",
+        "select target, status, progress from jobs where kind = 'market_scan' order by created_at, id",
     )
     .fetch_all(&app.pool)
     .await
@@ -64,7 +64,7 @@ async fn with_the_hold_on_market_status_reports_the_hold_and_when_queued_work_st
     let user = app.user(&admin, "ann").await;
     enqueue(&app, user_id(&app, "ann").await).await;
     let mut connection = app.pool.acquire().await.unwrap();
-    let system = Kind::RegistryCheck;
+    let system = Kind::MarketScan;
     let now = app.clock.now();
     queue::enqueue(&mut connection, None, system, &json!({}), now)
         .await
@@ -258,11 +258,11 @@ async fn with_the_hold_on_the_job_stream_sends_the_callers_job_changes_and_ends_
 }
 
 #[tokio::test]
-async fn registry_check_is_queued_at_start_and_registers_the_archive() {
+async fn market_scan_is_queued_at_start_and_scans_the_archive() {
     let fixtures = fixtures();
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(fixtures.to_str().unwrap()))]).await;
     let checks = until(async || {
-        let checks = registry_checks(&app).await;
+        let checks = market_scans(&app).await;
         checks
             .iter()
             .all(|(_, status, _)| status == "done")
@@ -274,8 +274,8 @@ async fn registry_check_is_queued_at_start_and_registers_the_archive() {
     assert_eq!(target, &json!({}));
     let progress = progress.as_ref().unwrap();
     assert_eq!(progress["indices_found"], true);
-    assert_eq!(progress["source_days"], 5);
-    assert_eq!(progress["new_keys"], 245);
+    assert_eq!(progress["scanned"], 5);
+    assert_eq!(progress["accepted"], 5);
     let log = app.data_path().join("registry/registry.v1.log");
     assert_eq!(std::fs::metadata(log).unwrap().len(), 28_516);
     app.stop().await;
@@ -283,7 +283,7 @@ async fn registry_check_is_queued_at_start_and_registers_the_archive() {
 
 async fn checks_settle(app: &TestApp, count: usize) -> Vec<(Value, String, Option<Value>)> {
     until(async || {
-        let checks = registry_checks(app).await;
+        let checks = market_scans(app).await;
         let settled = checks.len() == count && checks.iter().all(|(_, status, _)| status == "done");
         settled.then_some(checks)
     })
@@ -291,7 +291,7 @@ async fn checks_settle(app: &TestApp, count: usize) -> Vec<(Value, String, Optio
 }
 
 #[tokio::test]
-async fn with_the_hold_on_registry_check_is_queued_after_the_close_each_time_a_days_file_appears() {
+async fn with_the_hold_on_market_scan_is_queued_after_the_close_each_time_a_days_file_appears() {
     let archive = tempfile::tempdir().unwrap();
     for name in ["NIFTY", "SENSEX"] {
         std::fs::create_dir_all(archive.path().join("INDICES").join(name)).unwrap();
@@ -300,38 +300,35 @@ async fn with_the_hold_on_registry_check_is_queued_after_the_close_each_time_a_d
     let root = archive.path().to_str().unwrap();
     let app = TestApp::start_held(at, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
     tokio::time::sleep(Wait::from_millis(300)).await;
-    assert_eq!(registry_checks(&app).await[0].1, "queued");
+    assert_eq!(market_scans(&app).await[0].1, "queued");
     app.clock.advance(Duration::minutes(2));
     checks_settle(&app, 1).await;
     tokio::time::sleep(Wait::from_millis(300)).await;
-    assert_eq!(registry_checks(&app).await.len(), 1);
+    assert_eq!(market_scans(&app).await.len(), 1);
     let day = "2026-10-29.bin.zst";
     let nifty = fixtures().join("INDICES/NIFTY").join(day);
     std::fs::copy(nifty, archive.path().join("INDICES/NIFTY").join(day)).unwrap();
     app.clock.advance(Duration::minutes(1));
     let checks = checks_settle(&app, 2).await;
     assert_eq!(checks[1].0, json!({"after_close": "2026-10-29"}));
-    assert_eq!(checks[1].2.as_ref().unwrap()["source_days"], 1);
+    assert_eq!(checks[1].2.as_ref().unwrap()["scanned"], 1);
     let sensex = fixtures().join("../sensex/INDICES/SENSEX").join(day);
     std::fs::copy(sensex, archive.path().join("INDICES/SENSEX").join(day)).unwrap();
     app.clock.advance(Duration::minutes(1));
     let checks = checks_settle(&app, 3).await;
     let third = checks[2].2.as_ref().unwrap();
     assert_eq!(
-        (
-            third["source_days"].as_u64(),
-            third["already_registered"].as_u64()
-        ),
+        (third["scanned"].as_u64(), third["already"].as_u64()),
         (Some(1), Some(1))
     );
     app.clock.advance(Duration::minutes(1));
     tokio::time::sleep(Wait::from_millis(300)).await;
-    assert_eq!(registry_checks(&app).await.len(), 3);
+    assert_eq!(market_scans(&app).await.len(), 3);
     app.stop().await;
 }
 
 #[tokio::test]
-async fn with_the_hold_on_a_matrix_that_appears_after_the_chains_is_registered_the_same_day() {
+async fn with_the_hold_on_a_matrix_that_appears_after_the_chains_is_scanned_the_same_day() {
     let archive = tempfile::tempdir().unwrap();
     let day = "2026-10-29.bin.zst";
     std::fs::create_dir_all(archive.path().join("INDICES/NIFTY")).unwrap();
@@ -355,7 +352,7 @@ async fn with_the_hold_on_a_matrix_that_appears_after_the_chains_is_registered_t
         let checks = checks_settle(&app, count).await;
         let (target, _, progress) = &checks[count - 1];
         assert_eq!(target, &json!({"after_close": "2026-10-29"}));
-        assert_eq!(progress.as_ref().unwrap()["source_days"], 1, "{folder}");
+        assert_eq!(progress.as_ref().unwrap()["scanned"], 1, "{folder}");
         tokio::time::sleep(Wait::from_millis(300)).await;
     }
     app.stop().await;

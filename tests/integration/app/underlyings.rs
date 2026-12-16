@@ -52,13 +52,13 @@ async fn registered(app: &TestApp) {
     let deadline = tokio::time::Instant::now() + Wait::from_secs(10);
     loop {
         let open: i64 = sqlx::query_scalar(
-            "select count(*) from jobs where kind = 'registry_check' and status <> 'done'",
+            "select count(*) from jobs where kind = 'market_scan' and status <> 'done'",
         )
         .fetch_one(&app.pool)
         .await
         .unwrap();
         let done: i64 = sqlx::query_scalar(
-            "select count(*) from jobs where kind = 'registry_check' and status = 'done'",
+            "select count(*) from jobs where kind = 'market_scan' and status = 'done'",
         )
         .fetch_one(&app.pool)
         .await
@@ -204,7 +204,7 @@ async fn the_route_answers_each_reason_of_the_catalogue() {
     }
     let mut connection = app.pool.acquire().await.unwrap();
     let now = app.clock.now();
-    queue::enqueue(&mut connection, None, Kind::RegistryCheck, &json!({}), now)
+    queue::enqueue(&mut connection, None, Kind::MarketScan, &json!({}), now)
         .await
         .unwrap();
     drop(connection);

@@ -1,5 +1,5 @@
 use crate::db::TestDatabase;
-use crate::register::fixtures;
+use crate::market_scan::fixtures;
 use ssp_app::catalogue::{Catalogues, Sources};
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use std::fs;

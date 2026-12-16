@@ -9,8 +9,8 @@ use ssp_core::registry::minutes::{
     MinuteRow, dates_held, minutes_file, read_minutes, session_minutes,
 };
 use ssp_core::registry::register::{SourceDay, source_of};
-use ssp_core::registry::table::Registry;
 use ssp_core::results::table::read_table;
+use ssp_core::scan::ScanIndex;
 use ssp_core::tables::{RiskFreeRateRow, SessionRow};
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,7 +56,7 @@ pub async fn write_again(
     span: Span,
     now: OffsetDateTime,
 ) -> sqlx::Result<()> {
-    queue::enqueue(connection, None, Kind::RegistryCheck, &target(span), now).await?;
+    queue::enqueue(connection, None, Kind::MarketScan, &target(span), now).await?;
     Ok(())
 }
 
@@ -85,13 +85,13 @@ pub async fn inputs(pool: &PgPool, data: &Path, target: &Value) -> Result<Market
     })
 }
 
-fn registered_days(archive: &Path, registry: &Registry) -> Result<Vec<SourceDay>, String> {
+pub fn accepted_days(archive: &Path, scans: &ScanIndex) -> Result<Vec<SourceDay>, String> {
     let listing = list_chain_days(archive, None)
         .map_err(|error| format!("could not list {}: {error}", archive.display()))?;
     Ok(listing
         .days
         .iter()
-        .filter(|day| registry.is_registered(day.date, &source_of(day.underlying)))
+        .filter(|day| scans.accepted(day.date, &source_of(day.underlying)))
         .map(|day| SourceDay {
             underlying: day.underlying,
             date: day.date,
@@ -101,14 +101,14 @@ fn registered_days(archive: &Path, registry: &Registry) -> Result<Vec<SourceDay>
 
 pub fn days_again(
     archive: &Path,
-    registry: &Registry,
+    scans: &ScanIndex,
     span: Span,
-    registered: &[SourceDay],
+    accepted: &[SourceDay],
 ) -> Result<Vec<SourceDay>, String> {
-    Ok(registered_days(archive, registry)?
+    Ok(accepted_days(archive, scans)?
         .into_iter()
         .filter(|day| span.holds(day.date))
-        .filter(|day| !registered.contains(day))
+        .filter(|day| !accepted.contains(day))
         .collect())
 }
 
@@ -137,13 +137,13 @@ fn dates_written(data: &Path, underlying: Underlying) -> Result<Written, String>
 
 pub fn days_without_a_row(
     archive: &Path,
-    registry: &Registry,
+    scans: &ScanIndex,
     inputs: &MarketInputs,
     listed: &[SourceDay],
 ) -> Result<Vec<SourceDay>, String> {
     let mut written: BTreeMap<Underlying, Written> = BTreeMap::new();
     let mut lacking = Vec::new();
-    for day in registered_days(archive, registry)? {
+    for day in accepted_days(archive, scans)? {
         if listed.contains(&day) {
             continue;
         }
@@ -207,7 +207,7 @@ pub fn write(
                 minute_rows += written.minute_rows;
             }
             Err(error) => {
-                tracing::warn!("registry_check: no market row written: {error}");
+                tracing::warn!("market_scan: no market row written: {error}");
                 refused.push(json!({
                     "underlying": day.underlying.name(),
                     "date": day.date.to_string(),

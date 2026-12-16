@@ -5,6 +5,7 @@ use crate::exchange::Exchange;
 use crate::registry::candle_instruments::{Holder, derivative_keys};
 use crate::registry::key::SecurityKind;
 use crate::registry::log::read_log;
+use crate::scan::candles::{is_candle_source, place_of};
 use std::fs;
 use std::path::PathBuf;
 use time::macros::date;

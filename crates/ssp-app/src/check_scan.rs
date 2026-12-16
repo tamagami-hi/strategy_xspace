@@ -1,0 +1,63 @@
+use crate::check::{COMPLETE, REFUSED};
+use crate::cli::ScanArgs;
+use crate::peak::peak_rss_kib;
+use crate::scan_summary::{ArchiveTally, candle_summary, refused_candle};
+use serde_json::{Value, json};
+use ssp_core::scan::ScanState;
+use ssp_core::scan::archive::list_archive;
+use ssp_core::scan::candles::scan_candle_root;
+use std::io::Write;
+
+pub fn run_scan(args: &ScanArgs, out: &mut impl Write) -> u8 {
+    let summary = match scan(args) {
+        Ok(summary) => summary,
+        Err(error) => {
+            tracing::error!("check scan: {error}");
+            return REFUSED;
+        }
+    };
+    let written = serde_json::to_writer(&mut *out, &summary)
+        .map_err(std::io::Error::from)
+        .and_then(|()| writeln!(out))
+        .and_then(|()| out.flush());
+    if let Err(error) = written {
+        tracing::error!("check scan: the report could not be written: {error}");
+        return REFUSED;
+    }
+    tracing::info!(
+        "check scan: {} source-days scanned, {} accepted, {} refused, {} left out; peak RSS {} KiB",
+        summary["scanned"],
+        summary["accepted"],
+        summary["refused"].as_array().map_or(0, Vec::len),
+        summary["left_out"].as_array().map_or(0, Vec::len),
+        summary["vm_hwm_kib"],
+    );
+    COMPLETE
+}
+
+pub fn scan(args: &ScanArgs) -> Result<Value, String> {
+    let listing = list_archive(&args.archive)?;
+    let mut tally = ArchiveTally::default();
+    for sources in listing.by_date.values() {
+        for source in sources {
+            tally.note(source, &source.scan());
+        }
+    }
+    let candles = match &args.candles {
+        Some(root) => {
+            let mut refused = Vec::new();
+            let (found, decisions) = scan_candle_root(root, |record| {
+                if record.state == ScanState::Refused {
+                    let reason = record.reason.as_deref().unwrap_or_default();
+                    refused.push(refused_candle(&record.source, record.date, reason));
+                }
+            });
+            candle_summary(root, &found, &decisions, refused)
+        }
+        None => Value::Null,
+    };
+    let mut summary = tally.summary(listing.indices_found, Value::Null, candles);
+    summary["sources"] = json!(tally.sources);
+    summary["vm_hwm_kib"] = json!(peak_rss_kib());
+    Ok(summary)
+}

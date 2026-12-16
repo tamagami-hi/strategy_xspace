@@ -1,7 +1,6 @@
 use super::*;
 use crate::archive::support::fixtures;
 use crate::clock::Opens;
-use crate::registry::log::read_log;
 use crate::store::codec::Codec;
 use crate::store::column::Encoding;
 use crate::store::layout::Orientation;
@@ -35,7 +34,6 @@ fn archive_of_the_day() -> tempfile::TempDir {
 fn stored(archive: &Path) -> tempfile::TempDir {
     let cache = tempfile::tempdir().unwrap();
     let build = Build::begin(cache.path(), archive, DAY, "vix", LIMIT).unwrap();
-    let log = fs::read(fixtures().join("registry/registry.v1.sensex.log")).unwrap();
     let job = Job {
         build: &build,
         encoding: Encoding {
@@ -48,7 +46,7 @@ fn stored(archive: &Path) -> tempfile::TempDir {
     };
     transcode_day(
         &job,
-        &read_log(&log).registry,
+        &crate::scan::support::scan_index(archive),
         1_793_245_600_000,
         Expected::Absent,
     )

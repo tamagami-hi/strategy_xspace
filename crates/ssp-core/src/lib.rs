@@ -19,6 +19,7 @@ pub mod payoff;
 pub mod rates;
 pub mod registry;
 pub mod results;
+pub mod scan;
 pub mod sim;
 pub mod smile;
 pub mod span;

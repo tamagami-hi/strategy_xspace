@@ -254,7 +254,7 @@ async fn room_mode_still_waits_for_a_registry_check_and_counts_analyses() {
     let (database, pool) = room_db(Some(true), Some(BUDGET_MIB)).await;
     let ann = user(&pool, "ann").await;
     enqueue(&pool, Some(ann), Kind::BuilderRun).await;
-    let check = enqueue(&pool, None, Kind::RegistryCheck).await;
+    let check = enqueue(&pool, None, Kind::MarketScan).await;
     assert!(
         claim_all(&pool, &[Kind::BuilderRun], &roomy())
             .await

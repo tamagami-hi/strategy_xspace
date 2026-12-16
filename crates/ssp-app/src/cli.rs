@@ -17,8 +17,7 @@ use time::Date;
 
 pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underlying <NAME>] \
                          [--from YYYY-MM-DD] [--to YYYY-MM-DD] \
-                         | check register --archive <dir> --registry <dir> \
-                         [--admin <file>] [--data <dir>] [--candles <dir>] \
+                         | check scan --archive <dir> [--candles <dir>] \
                          | check run --archive <dir> --registry <dir> --admin <file> \
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
                          [--adjustment <file>] [--data <dir>] [--cache <dir>] [--attribution] \
@@ -43,7 +42,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
 pub enum Command {
     Serve,
     CheckDecode(DecodeArgs),
-    CheckRegister(RegisterArgs),
+    CheckScan(ScanArgs),
     CheckRun(RunArgs),
     CheckStore(StoreArgs),
     CheckSignature(SignatureArgs),
@@ -63,11 +62,8 @@ pub struct DecodeArgs {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RegisterArgs {
+pub struct ScanArgs {
     pub archive: PathBuf,
-    pub registry: PathBuf,
-    pub admin: Option<PathBuf>,
-    pub data: Option<PathBuf>,
     pub candles: Option<PathBuf>,
 }
 
@@ -87,7 +83,7 @@ pub enum UsageError {
     #[error("unknown command: {0}")]
     UnknownCommand(String),
     #[error(
-        "check needs what to check: decode, register, run, store, signature, span, candles or rates"
+        "check needs what to check: decode, scan, run, store, signature, span, candles or rates"
     )]
     MissingCheck,
     #[error("unknown check: {0}")]
@@ -100,8 +96,6 @@ pub enum UsageError {
     Repeated(&'static str),
     #[error("check {0} needs --archive")]
     MissingArchive(&'static str),
-    #[error("check register needs --registry")]
-    MissingRegistry,
     #[error("check run needs {0}")]
     MissingRunFlag(&'static str),
     #[error("check store needs {0}")]
@@ -122,8 +116,6 @@ pub enum UsageError {
     BadLeg(String),
     #[error("{flag} does not take {value}")]
     BadStoreValue { flag: &'static str, value: String },
-    #[error("check register --data needs --admin: a market row needs the sessions and the rates")]
-    DataWithoutAdmin,
     #[error(
         "{0} is not an underlying's name: capital letters and digits, 1 to {most} bytes",
         most = NAME_BYTES
@@ -159,7 +151,7 @@ fn parse_check(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
     match args.next().as_deref() {
         None => Err(UsageError::MissingCheck),
         Some("decode") => parse_decode(args, "decode").map(Command::CheckDecode),
-        Some("register") => parse_register(args).map(Command::CheckRegister),
+        Some("scan") => parse_scan(args).map(Command::CheckScan),
         Some("run") => parse_run(args).map(Command::CheckRun),
         Some("store") => parse_store(args).map(Command::CheckStore),
         Some("signature") => parse_signature(args).map(Command::CheckSignature),
@@ -219,33 +211,19 @@ pub(crate) fn parse_decode(
     })
 }
 
-fn parse_register(mut args: impl Iterator<Item = String>) -> Result<RegisterArgs, UsageError> {
-    let (mut archive, mut registry, mut admin, mut data) = (None, None, None, None);
-    let mut candles = None;
+fn parse_scan(mut args: impl Iterator<Item = String>) -> Result<ScanArgs, UsageError> {
+    let (mut archive, mut candles) = (None, None);
     while let Some(flag) = args.next() {
         let (slot, name) = match flag.as_str() {
             "--archive" => (&mut archive, "--archive"),
-            "--registry" => (&mut registry, "--registry"),
-            "--admin" => (&mut admin, "--admin"),
-            "--data" => (&mut data, "--data"),
             "--candles" => (&mut candles, "--candles"),
             _ => return Err(UsageError::UnknownFlag(flag)),
         };
         let value = value_of(&mut args, name)?;
         once(slot, PathBuf::from(value), name)?;
     }
-    let archive = archive.ok_or(UsageError::MissingArchive("register"))?;
-    let registry = registry.ok_or(UsageError::MissingRegistry)?;
-    if data.is_some() && admin.is_none() {
-        return Err(UsageError::DataWithoutAdmin);
-    }
-    Ok(RegisterArgs {
-        archive,
-        registry,
-        admin,
-        data,
-        candles,
-    })
+    let archive = archive.ok_or(UsageError::MissingArchive("scan"))?;
+    Ok(ScanArgs { archive, candles })
 }
 
 fn parse_store(mut args: impl Iterator<Item = String>) -> Result<StoreArgs, UsageError> {

@@ -2,10 +2,7 @@ use crate::archive::chain::axes::{DayAxes, scan_day_axes};
 use crate::archive::chain::columns::Side;
 use crate::archive::chain::scan::{DayScan, SegmentScan};
 use crate::archive::error::DayError;
-use crate::archive::layout::{
-    ChainDayFiles, INDICES, Ignored, MatrixDayFiles, MatrixKind, Underlying, list_chain_days,
-    list_matrix_days,
-};
+use crate::archive::layout::{INDICES, Ignored, Underlying};
 use crate::archive::matrix::scan::scan_matrix_day;
 use crate::exchange::Exchange;
 use crate::registry::error::RegistryError;
@@ -16,7 +13,8 @@ use crate::registry::matrix::{
 use crate::registry::record::{Batch, DayRecord, KeyRecord, SegmentRecord};
 use crate::registry::table::Registry;
 use crate::registry::writer::RegistryWriter;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use crate::scan::archive::{ArchiveSource, list_archive};
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use time::Date;
 
@@ -51,11 +49,6 @@ pub struct Registration {
     pub ignored: Vec<Ignored>,
 }
 
-enum SourceFiles {
-    Chain(ChainDayFiles),
-    Matrix(MatrixDayFiles),
-}
-
 enum Added {
     Chain(SourceDay),
     Matrix(MatrixSourceDay),
@@ -79,12 +72,9 @@ pub fn register_archive(
     writer: &mut RegistryWriter,
 ) -> Result<Registration, RegistryError> {
     let mut registration = Registration::default();
-    if !archive.join(INDICES).is_dir() {
-        return Ok(registration);
-    }
-    registration.indices_found = true;
-    let (by_date, ignored) = list_sources(archive)?;
-    for sources in by_date.values() {
+    let listing = list_archive(archive).map_err(RegistryError::Io)?;
+    registration.indices_found = listing.indices_found;
+    for sources in listing.by_date.values() {
         let mut registry = writer.registry().clone();
         let mut batches = Vec::new();
         let mut added = Vec::new();
@@ -108,53 +98,17 @@ pub fn register_archive(
             }
         }
     }
-    registration.ignored = ignored;
+    registration.ignored = listing.ignored;
     Ok(registration)
 }
 
-type Listed = (BTreeMap<Date, Vec<SourceFiles>>, Vec<Ignored>);
-
-fn list_sources(archive: &Path) -> Result<Listed, RegistryError> {
-    let listed = |folder: &str, error: std::io::Error| {
-        let path = archive.join(folder);
-        RegistryError::Io(format!("could not list {}: {error}", path.display()))
-    };
-    let listing = list_chain_days(archive, None).map_err(|error| listed(INDICES, error))?;
-    let mut chains = listing.days;
-    chains.sort_by_key(|day| (day.date, day.underlying));
-    let mut by_date: BTreeMap<Date, Vec<SourceFiles>> = BTreeMap::new();
-    for files in chains {
-        by_date
-            .entry(files.date)
-            .or_default()
-            .push(SourceFiles::Chain(files));
-    }
-    let mut ignored = listing.ignored;
-    for kind in MatrixKind::ALL {
-        if !archive.join(kind.folder()).is_dir() {
-            continue;
-        }
-        let matrices =
-            list_matrix_days(archive, kind).map_err(|error| listed(kind.folder(), error))?;
-        for files in matrices.days {
-            by_date
-                .entry(files.date)
-                .or_default()
-                .push(SourceFiles::Matrix(files));
-        }
-        ignored.extend(matrices.ignored);
-    }
-    ignored.sort_by(|a, b| a.relative.cmp(&b.relative));
-    Ok((by_date, ignored))
-}
-
 fn register_source(
-    source: &SourceFiles,
+    source: &ArchiveSource,
     registry: &Registry,
     registration: &mut Registration,
 ) -> Option<(Batch, Added)> {
     match source {
-        SourceFiles::Chain(files) => {
+        ArchiveSource::Chain(files) => {
             let day = SourceDay {
                 underlying: files.underlying,
                 date: files.date,
@@ -179,7 +133,7 @@ fn register_source(
                 }
             }
         }
-        SourceFiles::Matrix(files) => {
+        ArchiveSource::Matrix(files) => {
             let (kind, date) = (files.kind, files.date);
             if registry.is_registered(date, kind.folder()) {
                 registration.already_registered += 1;

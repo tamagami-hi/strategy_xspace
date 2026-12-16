@@ -6,7 +6,7 @@ use super::candle_refusals::refuse_document;
 use super::candle_stock::{Walker, simulate_stock};
 use super::days::{Simulated, Wave};
 use super::hybrid::{Prefer, hybrid_label};
-use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
+use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary, refused_candles};
 use super::record::{CandlesRecord, RunRecord};
 use super::run::{applied, backtestable, checked, labelled_view, record};
 use super::session::traded_underlying;
@@ -166,6 +166,7 @@ pub(super) fn finished(
     Ok(RunSummary {
         days_total: record.days_total,
         days_traded: record.days_traded,
+        refused_candles: refused_candles(&simulated.left_out),
         left_out: simulated.left_out,
         metrics: base.metrics,
         rows: simulated.rows,

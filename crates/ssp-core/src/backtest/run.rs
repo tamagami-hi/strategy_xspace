@@ -1,5 +1,7 @@
 use super::days::{Simulated, simulate};
-use super::input::{Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary};
+use super::input::{
+    Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary, refused_candles,
+};
 use super::record::{RunRecord, crosses_after_gaps, held_decisions, trade_session_dte};
 use super::session::exchange;
 use super::write::write_run;
@@ -52,6 +54,7 @@ pub fn run_with(
     Ok(RunSummary {
         days_total: record.days_total,
         days_traded: record.days_traded,
+        refused_candles: refused_candles(&simulated.left_out),
         left_out: simulated.left_out,
         metrics: base.metrics,
         rows: simulated.rows,

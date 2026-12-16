@@ -10,7 +10,7 @@ const CHANGED: &str = "candles.changed.json";
 
 async fn registry_checks(app: &TestApp) -> Vec<(Value, String)> {
     sqlx::query_as(
-        "select target, status from jobs where kind = 'registry_check' order by created_at, id",
+        "select target, status from jobs where kind = 'market_scan' order by created_at, id",
     )
     .fetch_all(&app.pool)
     .await

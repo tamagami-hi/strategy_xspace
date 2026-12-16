@@ -235,29 +235,6 @@ export interface JobEnded {
   finished_ts: number
   error: string | null
 }
-export interface RebuildCheck {
-  reproduced: boolean
-  source_days: number
-  keys: number
-  withdrawn?: number
-  difference: string | null
-  finished_ts: number
-}
-export interface WithdrawnDay {
-  date: string
-  source: string
-  reason: string
-}
-export interface Withdrawal {
-  from: string
-  to: string
-  source?: string
-  reason: string
-}
-export interface WithdrawalListed {
-  listed: number
-  withdrawn: WithdrawnDay[]
-}
 export interface ArchiveSource {
   source: string
   days: number
@@ -289,9 +266,6 @@ export interface NewestRate {
 export interface RegistryState {
   ids: number
   last_check: JobEnded | null
-  last_rebuild: RebuildCheck | null
-  withdrawn: WithdrawnDay[] | null
-  withdrawn_problem: string | null
 }
 export interface MarketOverview {
   registry: RegistryState | null

@@ -62,7 +62,6 @@ pub(crate) fn combined(date: &str, parts: &[&str]) -> tempfile::TempDir {
 
 pub(crate) fn stored(archive: &Path, cache: &Path, date: Date) {
     let build = Build::begin(cache, archive, date, "feed", LIMIT).unwrap();
-    let registry = read_log(&fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap());
     let job = Job {
         build: &build,
         encoding: Encoding {
@@ -73,7 +72,13 @@ pub(crate) fn stored(archive: &Path, cache: &Path, date: Date) {
         limit: BIG,
         stop: &|| false,
     };
-    transcode_day(&job, &registry.registry, 1, Expected::Absent).unwrap();
+    transcode_day(
+        &job,
+        &crate::scan::support::scan_index(archive),
+        1,
+        Expected::Absent,
+    )
+    .unwrap();
 }
 
 pub(crate) fn whole_day(date: Date) -> Range {

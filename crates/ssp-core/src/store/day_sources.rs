@@ -1,6 +1,6 @@
 use crate::archive::layout::{MatrixKind, Underlying, list_chain_days, matrix_day_files};
 use crate::registry::register::source_of;
-use crate::registry::table::Registry;
+use crate::scan::ScanIndex;
 use std::io;
 use std::path::Path;
 use time::Date;
@@ -19,7 +19,7 @@ impl DaySource {
         }
     }
 
-    pub fn registered(archive: &Path, date: Date, registry: &Registry) -> io::Result<Vec<Self>> {
+    pub fn accepted(archive: &Path, date: Date, scans: &ScanIndex) -> io::Result<Vec<Self>> {
         let listing = list_chain_days(archive, None)?;
         let chains = listing.days.iter().filter(|day| day.date == date);
         let mut sources: Vec<Self> = chains.map(|day| Self::Chain(day.underlying)).collect();
@@ -28,7 +28,7 @@ impl DaySource {
                 sources.push(Self::Matrix(kind));
             }
         }
-        sources.retain(|source| registry.is_registered(date, &source.name()));
+        sources.retain(|source| scans.accepted(date, &source.name()));
         Ok(sources)
     }
 }

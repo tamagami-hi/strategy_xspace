@@ -5,7 +5,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::market_data::feed_of;
-use crate::http::replays::registered::chain_registered;
+use crate::http::replays::scanned::chain_scanned;
 use crate::replay::day::{ReplayDay, Watched};
 use crate::replay::grid::MILLIS;
 use crate::replay::payoff::PayoffBook;
@@ -86,7 +86,7 @@ async fn chain_market(
     ts_ms: u64,
     tables: Tables<'_>,
 ) -> Result<Market, ApiError> {
-    if chain_registered(state, underlying, tables.date)?.is_none() {
+    if !chain_scanned(state, underlying, tables.date).await? {
         return Ok(Market::unpriced(
             ts_ms,
             &Cause::new("no_chain", NO_CHAIN_FILE),

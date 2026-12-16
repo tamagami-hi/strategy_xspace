@@ -1,6 +1,6 @@
 import { marketKey, useSend } from '../../api/queries/admin'
-import type { JobEnded, RebuildCheck, RegistryState as Registry } from '../../api/types/admin'
-import { countText, counted } from '../../format/counts'
+import type { JobEnded, RegistryState as Registry } from '../../api/types/admin'
+import { counted } from '../../format/counts'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
@@ -24,27 +24,6 @@ function LastCheck({ check }: { check: JobEnded | null }) {
   )
 }
 
-function LastRebuild({ rebuild }: { rebuild: RebuildCheck | null }) {
-  if (rebuild === null) {
-    return <p>No rebuild check has run yet</p>
-  }
-  if (!rebuild.reproduced) {
-    return (
-      <p role="alert" className={styles.problem}>
-        The last rebuild check did not reproduce the registry: {rebuild.difference}
-      </p>
-    )
-  }
-  const withdrawn = rebuild.withdrawn ?? 0
-  return (
-    <p>
-      Last rebuild check {istDateTime(rebuild.finished_ts)}: reproduced {counted(rebuild.keys, 'keys')} over{' '}
-      {counted(rebuild.source_days, 'source-days')}
-      {withdrawn > 0 && `, ${countText(withdrawn)} taken as withdrawn`}
-    </p>
-  )
-}
-
 export function RegistryState({ registry }: { registry: Registry | null }) {
   const { ask, question } = useConfirm()
   const check = useSend<undefined, { job_id: string }>(
@@ -54,7 +33,7 @@ export function RegistryState({ registry }: { registry: Registry | null }) {
     [marketKey],
   )
   function start() {
-    ask('Queue a registry check with the rebuild check. It is held while the session is open.', () =>
+    ask('Queue a registry check. It is held while the session is open.', () =>
       check.mutate(undefined),
     )
   }
@@ -67,7 +46,6 @@ export function RegistryState({ registry }: { registry: Registry | null }) {
         <>
           <p>{counted(registry.ids, 'ids')}</p>
           <LastCheck check={registry.last_check} />
-          <LastRebuild rebuild={registry.last_rebuild} />
         </>
       )}
       <div className={styles.tools}>
