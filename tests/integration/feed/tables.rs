@@ -4,12 +4,13 @@ use sqlx::postgres::PgConnectOptions;
 use ssp_app::catalogue::{Catalogues, Sources};
 use ssp_app::config::Secret;
 use ssp_app::db::feed_role::{FeedLogin, ensure};
+use ssp_app::db::source_days;
 use ssp_core::catalogue::build::Query;
-use ssp_core::feed::Feed;
-use ssp_core::registry::log::read_log;
+use ssp_core::scan::ScanRecord;
+use ssp_core::scan::archive::{ArchiveSource, list_archive};
+use ssp_feed::http::Tables;
 use ssp_feed::refresh::{Listing, catalogue, listing_of, tables_of};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -17,6 +18,26 @@ const PASSWORD: &str = "the feed's password in a test";
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
+}
+
+fn fixture_records() -> Vec<ScanRecord> {
+    let matrices = tempfile::tempdir().unwrap();
+    std::fs::create_dir(matrices.path().join("INDICES")).unwrap();
+    for file in [
+        "INDICES_FnO/2026-10-29.bin.zst",
+        "STOCKS/2026-10-29.bin.zst",
+        "STOCKS/2026-10-29.p2.bin.zst",
+    ] {
+        let to = matrices.path().join(file);
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::copy(fixtures().join("matrix").join(file), to).unwrap();
+    }
+    let mut records = Vec::new();
+    for archive in [fixtures().join("archive"), matrices.path().to_path_buf()] {
+        let listing = list_archive(&archive).unwrap();
+        records.extend(listing.by_date.values().flatten().map(ArchiveSource::scan));
+    }
+    records
 }
 
 #[tokio::test]
@@ -33,28 +54,25 @@ async fn with_the_feeds_grants_alone_it_reads_its_tables_and_answers_the_apps_ca
     let feed_pool = PgPool::connect_with(options.username(&role).password(PASSWORD))
         .await
         .unwrap();
-    let tables = tables_of(&feed_pool).await.unwrap();
+    let tables = tables_of(&feed_pool, &Tables::default()).await.unwrap();
     assert!(!tables.sessions.is_empty());
     assert!(!tables.lot_sizes.is_empty());
     assert!(!tables.charges.is_empty());
     let archive = fixtures().join("archive");
-    let registry_folder = tempfile::tempdir().unwrap();
-    std::fs::copy(
-        fixtures().join("registry/registry.v1.matrix.log"),
-        registry_folder.path().join("registry.v1.log"),
-    )
-    .unwrap();
-    let log = std::fs::read(registry_folder.path().join("registry.v1.log")).unwrap();
-    let feed = Feed {
-        archive: archive.clone(),
-        store: None,
-        registry: Arc::new(read_log(&log).registry),
-    };
+    for record in fixture_records() {
+        source_days::put(&pool, &record, OffsetDateTime::UNIX_EPOCH)
+            .await
+            .unwrap();
+    }
+    let tables = tables_of(&feed_pool, &tables).await.unwrap();
+    assert!(!tables.scanned.matrix.names().is_empty());
     let Listing { days, .. } = listing_of(&archive, 0).unwrap();
     let catalogues = Catalogues::default();
+    let registry_folder = tempfile::tempdir().unwrap();
     let sources = Sources {
         archive: archive.clone(),
         registry: registry_folder.path().to_path_buf(),
+        candles: None,
     };
     let now = OffsetDateTime::from_unix_timestamp(1_793_245_500).unwrap();
     catalogues.rebuild(&pool, &sources, now).await.unwrap();
@@ -69,7 +87,7 @@ async fn with_the_feeds_grants_alone_it_reads_its_tables_and_answers_the_apps_ca
             days: days.clone(),
             built_ts: from_app.as_of_ts,
         };
-        let answered = catalogue(&feed, &listing, &tables, &query).unwrap();
+        let answered = catalogue(&listing, &tables, &query).unwrap();
         assert_eq!(answered, serde_json::to_value(&from_app).unwrap());
     }
     feed_pool.close().await;

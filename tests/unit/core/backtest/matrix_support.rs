@@ -5,14 +5,16 @@ use crate::backtest::input::{
 use crate::backtest::run::run_with;
 use crate::backtest::support::{fields, read_only, strategy};
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
+use crate::catalogue::matrix::MatrixDays;
 use crate::catalogue::object::Catalogue;
 use crate::exchange::Exchange;
-use crate::registry::log::read_log;
-use crate::registry::table::Registry;
+use crate::registry::support::three_roots;
 use crate::results::daily::DailyRow;
 use crate::results::fills::Fill;
 use crate::results::table::read_table;
 use crate::results::trades::Trade;
+use crate::scan::ScanIndex;
+use crate::scan::support::scanned;
 use crate::spec::document::Document;
 use crate::spec::support::example_a;
 use crate::store::day_source::StoreAccess;
@@ -22,6 +24,7 @@ use crate::tables::{
 };
 use serde_json::{Value, json};
 use std::path::PathBuf;
+use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
 use tempfile::TempDir;
 use time::macros::{date, time};
@@ -29,9 +32,14 @@ use time::macros::{date, time};
 pub const FIRST: time::Date = date!(2026 - 10 - 29);
 pub const NEXT: time::Date = date!(2026 - 10 - 30);
 
+fn matrix_scanned() -> (&'static ScanIndex, &'static MatrixDays) {
+    static SCANNED: OnceLock<(ScanIndex, MatrixDays)> = OnceLock::new();
+    let (scans, matrix) = SCANNED.get_or_init(|| scanned(three_roots().path()));
+    (scans, matrix)
+}
+
 pub struct Bench {
     pub archive: PathBuf,
-    pub registry: Registry,
     pub sessions: Vec<SessionRow>,
     pub lots: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
@@ -40,9 +48,6 @@ pub struct Bench {
 
 impl Bench {
     pub fn new(case: &str) -> Self {
-        let registry =
-            read_log(&std::fs::read(fixtures().join("registry/registry.v1.matrix.log")).unwrap())
-                .registry;
         let sessions = [(601, FIRST, time!(09:15)), (602, NEXT, time!(09:15:02))]
             .into_iter()
             .map(|(id, effective_from, open)| SessionRow {
@@ -122,7 +127,6 @@ impl Bench {
         .collect();
         Self {
             archive: fixtures().join("examples/matrix-runs").join(case),
-            registry,
             sessions,
             lots,
             charges,
@@ -181,9 +185,11 @@ impl Bench {
     }
 
     pub fn catalogue(&self, document: &Document, fields: RunFields) -> Catalogue {
+        let (scans, matrix) = matrix_scanned();
         let inputs = Inputs {
             days: &[],
-            registry: &self.registry,
+            scans,
+            matrix,
             lot_sizes: &self.lots,
             charges: &self.charges,
             sessions: &self.sessions,

@@ -35,7 +35,6 @@ pub struct MarketScan {
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
     pub cache: Option<PathBuf>,
-    pub candles: Option<PathBuf>,
 }
 
 pub fn handler(scan: Arc<MarketScan>) -> Handler {
@@ -58,10 +57,11 @@ impl MarketScan {
         let stop = Arc::new(AtomicBool::new(false));
         let _stop_on_drop = StopOnDrop(stop.clone());
         let archive = self.sources.archive.clone();
-        let candles = self.candles.as_deref();
+        let candles = self.sources.candles.as_deref();
         let summary = match scan(pool, &archive, candles, &inputs, &stop).await {
             Ok(summary) => {
-                let (registry, candles) = (self.sources.registry.clone(), self.candles.clone());
+                let (registry, candles) =
+                    (self.sources.registry.clone(), self.sources.candles.clone());
                 blocking(move || still_register(&archive, candles.as_deref(), &registry))
                     .await
                     .and_then(|written| written)

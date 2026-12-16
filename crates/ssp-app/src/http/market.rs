@@ -67,7 +67,7 @@ async fn listed_stock_minutes(
     let Some(root) = state.candles_dir.clone() else {
         return Ok((Vec::new(), None));
     };
-    state.stock_lists.fill(Some(root.clone()));
+    state.stock_lists.fill(state.db.clone());
     let lists = Arc::clone(&state.stock_lists);
     let read = move || {
         let names = lists.read().listed_where(|date| query.holds(date));

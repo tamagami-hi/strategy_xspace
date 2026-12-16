@@ -91,7 +91,7 @@ fn candle_entry(
         backtestable: options.backtestable == Some(true),
         instruments: vec![options],
         untrusted_days: Vec::new(),
-        unregistered_days: Vec::new(),
+        unscanned_days: Vec::new(),
         reasons: match exchange {
             None => vec![unclassified(name, None)],
             Some(_) => Vec::new(),

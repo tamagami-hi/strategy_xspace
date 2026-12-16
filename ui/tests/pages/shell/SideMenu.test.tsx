@@ -11,7 +11,7 @@ const PLAIN = {
 }
 const ADMIN = {
   People: ['Users', 'Usage', 'Audit'],
-  'Market data': ['Registry and archive', 'Lots by day', 'Store', 'Holidays', 'Special sessions', 'Events'],
+  'Market data': ['Archive and scans', 'Lots by day', 'Store', 'Holidays', 'Special sessions', 'Events'],
   'Costs and rates': ['Lot sizes', 'Charges', 'Sessions', 'Brokerage plans', 'Freeze quantities', 'Repo rate'],
   System: ['All jobs', 'Settings', 'Service health'],
 }
@@ -23,7 +23,7 @@ const ADMIN_PATHS = {
   Users: '/admin/users',
   Usage: '/admin/usage',
   Audit: '/admin/audit',
-  'Registry and archive': '/admin/market',
+  'Archive and scans': '/admin/market',
   'Lots by day': '/admin/lot-days',
   Store: '/admin/storage',
   Holidays: '/admin/holidays',

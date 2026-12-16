@@ -151,6 +151,7 @@ pub async fn run_with(
         (Some(archive), Some(app_data)) => Some(Sources {
             archive: archive.clone(),
             registry: market_scan::registry_folder(app_data),
+            candles: config.candles_dir.clone(),
         }),
         _ => None,
     };
@@ -197,7 +198,7 @@ pub async fn run_with(
         limits: Arc::new(http::limits::Limits::default()),
         stock_lists: Arc::default(),
     };
-    state.stock_lists.fill(state.candles_dir.clone());
+    state.stock_lists.fill(state.db.clone());
     let app = http::router(state, &config.ui_dir);
     let served = axum::serve(
         listener,
@@ -252,7 +253,6 @@ async fn start_jobs(
         pool: pool.clone(),
         clock: runtime.clock.clone(),
         cache: cache_dir.clone(),
-        candles: candles.clone(),
     };
     let builder = Arc::new(Builder {
         pool: pool.clone(),

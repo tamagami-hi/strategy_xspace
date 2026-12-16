@@ -22,7 +22,7 @@ function underlying(name: string, lastDate: string, backtestable: boolean) {
       { instrument: 'spot' as const, source: `index:${name}`, first_date: '2026-07-23', last_date: lastDate, days: 84 },
     ],
     untrusted_days: [],
-    unregistered_days: [],
+    unscanned_days: [],
     backtestable,
     reasons: [],
   }
@@ -47,9 +47,13 @@ export const OPEN: MarketStatus = {
 
 export function overview(patch: Partial<MarketOverview> = {}): MarketOverview {
   return {
-    registry: {
-      ids: 12614,
-      last_check: { status: 'done', finished_ts: 0, error: null },
+    scan: {
+      source_days: {
+        archive_chain: { accepted: 390, refused: 2, left_out: 0 },
+        archive_matrix: { accepted: 126, refused: 0, left_out: 0 },
+        candle: { accepted: 1200, refused: 0, left_out: 4 },
+      },
+      last_scan: { status: 'done', finished_ts: 0, error: null },
     },
     archive: { sources: [] },
     store: { configured: true, budget_gib: 20, used_bytes: 5 * 1024 ** 3, stored_days: 84, days: [] },

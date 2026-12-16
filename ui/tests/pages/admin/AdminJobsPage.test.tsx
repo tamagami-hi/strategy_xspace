@@ -42,7 +42,7 @@ describe('AdminJobsPage', () => {
 
   it('names a job with no owner as the system', async () => {
     renderAt('/admin/jobs', {
-      [JOBS]: page([job('j1', { kind: 'registry_check', owner: null, name: null, status: 'failed', error: 'no archive' })]),
+      [JOBS]: page([job('j1', { kind: 'market_scan', owner: null, name: null, status: 'failed', error: 'no archive' })]),
     })
     const row = (await screen.findByRole('cell', { name: 'system' })).closest('tr') as HTMLElement
     expect(within(row).getByText('no archive')).toBeInTheDocument()

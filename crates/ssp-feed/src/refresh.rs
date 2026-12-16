@@ -1,5 +1,5 @@
 use crate::config::FeedConfig;
-use crate::db::tables;
+use crate::db::{source_days, tables};
 use crate::feed_of;
 use crate::http::{FeedState, Tables};
 use serde_json::Value;
@@ -8,7 +8,7 @@ use sqlx::postgres::PgPoolOptions;
 use ssp_core::archive::layout::INDICES;
 use ssp_core::calendar::days::{IndexDay, index_days};
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
-use ssp_core::feed::{Feed, FeedError};
+use ssp_core::feed::FeedError;
 use std::path::Path;
 use std::sync::{Arc, PoisonError};
 use std::time::Duration;
@@ -35,12 +35,19 @@ pub fn listing_of(archive: &Path, now_ms: u64) -> anyhow::Result<Listing> {
     })
 }
 
-pub async fn tables_of(pool: &PgPool) -> anyhow::Result<Tables> {
+pub async fn tables_of(pool: &PgPool, previous: &Tables) -> anyhow::Result<Tables> {
+    let mark = source_days::mark(pool).await?;
+    let scanned = match previous.scan_mark {
+        Some(read) if read == mark => Arc::clone(&previous.scanned),
+        _ => Arc::new(source_days::scanned(pool).await?),
+    };
     Ok(Tables {
         rates: tables::risk_free_rates(pool).await?,
         sessions: tables::sessions(pool).await?,
         lot_sizes: tables::lot_sizes(pool).await?,
         charges: tables::charges(pool).await?,
+        scanned,
+        scan_mark: Some(mark),
     })
 }
 
@@ -66,7 +73,7 @@ async fn reload(
         .write()
         .unwrap_or_else(PoisonError::into_inner) = listing.map(Arc::new);
     if let Some(pool) = pool {
-        let read = tables_of(pool).await?;
+        let read = tables_of(pool, &state.tables()).await?;
         *state.tables.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(read);
     }
     Ok(())
@@ -88,15 +95,11 @@ pub async fn keep_fresh(state: FeedState, config: FeedConfig) {
     }
 }
 
-pub fn catalogue(
-    feed: &Feed,
-    listing: &Listing,
-    tables: &Tables,
-    query: &Query,
-) -> Result<Value, FeedError> {
+pub fn catalogue(listing: &Listing, tables: &Tables, query: &Query) -> Result<Value, FeedError> {
     let inputs = Inputs {
         days: &listing.days,
-        registry: &feed.registry,
+        scans: &tables.scanned.index,
+        matrix: &tables.scanned.matrix,
         lot_sizes: &tables.lot_sizes,
         charges: &tables.charges,
         sessions: &tables.sessions,

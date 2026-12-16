@@ -4,7 +4,9 @@ use crate::lot_refresh::audited;
 use aws_lc_rs::digest::{SHA256, digest};
 use flate2::Compression;
 use flate2::write::GzEncoder;
+use ssp_app::catalogue::{Catalogues, Sources};
 use ssp_app::db::tables;
+use ssp_app::jobs::lot_days::held_underlyings;
 use ssp_app::jobs::queue::{self, Kind};
 use ssp_core::tables::{InstrumentKind, LotSizeRow, lot_size_in_force};
 use std::io::Write;
@@ -326,4 +328,35 @@ async fn a_lot_nse_revises_is_kept_current_in_lot_sizes_by_first_expiry() {
     );
     assert_eq!(added, [(row.0, row.1, row.2, row.3, source, true)]);
     app.stop().await;
+}
+
+#[tokio::test]
+async fn the_lot_days_keep_every_scanned_underlying() {
+    let (database, pool) = crate::db::TestDatabase::migrated().await;
+    let (archive, data) = (crate::market_scan::three_roots(), TempDir::new().unwrap());
+    let candles = crate::market_scan::fixtures().join("candles/OHLC");
+    crate::market_scan::scan(&pool, archive.path(), Some(&candles), data.path()).await;
+    let sources = Sources {
+        archive: archive.path().to_path_buf(),
+        registry: data.path().join("registry"),
+        candles: Some(candles),
+    };
+    let catalogues = Catalogues::default();
+    catalogues.rebuild(&pool, &sources, START).await.unwrap();
+    let held = held_underlyings(&catalogues).unwrap();
+    let held: Vec<&str> = held.iter().map(String::as_str).collect();
+    assert_eq!(
+        held,
+        [
+            "ABB",
+            "BANKNIFTY",
+            "M&M",
+            "NIFTY",
+            "RELIANCE",
+            "SENSEX",
+            "TCS",
+            "ZYDUSLIFE"
+        ]
+    );
+    database.drop(Some(pool)).await;
 }

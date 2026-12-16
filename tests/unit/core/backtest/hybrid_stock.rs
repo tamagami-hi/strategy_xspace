@@ -22,6 +22,7 @@ use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill};
 use crate::results::json::read_json;
 use crate::results::table::read_table;
+use crate::scan::support::scanned;
 use crate::spec::document::Document;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -80,9 +81,11 @@ impl StockBench {
 
     fn seconds_catalogue(&self, fields: &RunFields) -> Catalogue {
         let bench = &self.bench;
+        let (scans, matrix) = scanned(self.archive.path());
         let inputs = Inputs {
             days: &[],
-            registry: &bench.registry,
+            scans: &scans,
+            matrix: &matrix,
             lot_sizes: &bench.lot_sizes,
             charges: &bench.charges,
             sessions: &bench.sessions,

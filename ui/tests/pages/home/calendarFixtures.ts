@@ -29,7 +29,7 @@ function underlying(name: string, kind: 'index' | 'stock', instruments: ('spot' 
       days: 5,
     })),
     untrusted_days: [],
-    unregistered_days: [],
+    unscanned_days: [],
     backtestable: true,
     reasons: [],
   }

@@ -9,7 +9,7 @@ use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::instrument::KeyError;
 use crate::instrument::of_day::{future_key, spot_key};
 use crate::registry::register::source_of;
-use crate::scan::{Holding, ScanKind, ScanRecord, ScanState};
+use crate::scan::{Holding, ScanKind, ScanRecord, ScanState, Scanned};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use time::Date;
@@ -90,6 +90,19 @@ pub fn list_archive(archive: &Path) -> Result<ArchiveListing, String> {
     }
     listing.ignored.sort_by(|a, b| a.relative.cmp(&b.relative));
     Ok(listing)
+}
+
+pub fn scan_where(listing: &ArchiveListing, keep: impl Fn(&ArchiveSource) -> bool) -> Scanned {
+    let mut scanned = Scanned::default();
+    for source in listing
+        .by_date
+        .values()
+        .flatten()
+        .filter(|source| keep(source))
+    {
+        scanned.insert(&source.scan());
+    }
+    scanned
 }
 
 pub fn scan_chain(files: &ChainDayFiles) -> ScanRecord {

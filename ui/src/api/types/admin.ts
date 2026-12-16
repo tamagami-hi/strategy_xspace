@@ -238,7 +238,14 @@ export interface JobEnded {
 export interface ArchiveSource {
   source: string
   days: number
-  registered: number
+  accepted: number
+  refused: number
+  left_out: number
+  frames: number | null
+  refused_frames: number | null
+  duplicates: number | null
+  axis_untrusted_days: number
+  schema_version: number | null
   first_date: string | null
   last_date: string | null
 }
@@ -263,12 +270,18 @@ export interface NewestRate {
   source: 'admin' | 'rbi_import'
   verified: boolean
 }
-export interface RegistryState {
-  ids: number
-  last_check: JobEnded | null
+export type ScanKind = 'archive_chain' | 'archive_matrix' | 'candle'
+export interface ScanStates {
+  accepted: number
+  refused: number
+  left_out: number
+}
+export interface ScanState {
+  source_days: Record<ScanKind, ScanStates>
+  last_scan: JobEnded | null
 }
 export interface MarketOverview {
-  registry: RegistryState | null
+  scan: ScanState | null
   archive: { sources: ArchiveSource[] } | null
   store: StoreState
   candles: { available: boolean }

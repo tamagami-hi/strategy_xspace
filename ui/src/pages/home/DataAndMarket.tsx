@@ -9,14 +9,14 @@ import {
   backtestableText,
   holdText,
   newestDay,
-  registryText,
+  scannedText,
   sessionText,
   storedDaysText,
 } from './facts'
 
 function pageLink(admin: boolean) {
   return admin ? (
-    <Link to="/admin/market">Registry and archive</Link>
+    <Link to="/admin/market">Archive and scans</Link>
   ) : (
     <Link to="/replay">Replay a day</Link>
   )
@@ -38,7 +38,7 @@ export function DataAndMarket({ admin }: { admin: boolean }) {
       : []),
     ...(admin && market.data
       ? [
-          { label: 'Registry', value: registryText(market.data) },
+          { label: 'Market scan', value: scannedText(market.data) },
           { label: 'Replay store', value: storedDaysText(market.data.store) },
           { label: 'Candles', value: market.data.candles.available ? 'available' : 'not configured' },
         ]
@@ -47,7 +47,7 @@ export function DataAndMarket({ admin }: { admin: boolean }) {
   return (
     <Card title="Data and market" actions={pageLink(admin)}>
       <ReadFailure what="The archive's catalogue" query={catalogue} />
-      {admin && <ReadFailure what="The registry and the store" query={market} />}
+      {admin && <ReadFailure what="The scans and the store" query={market} />}
       <Facts label="Data and market" facts={facts} />
     </Card>
   )

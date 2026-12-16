@@ -120,7 +120,7 @@ fn minutes_only(kind: UnderlyingKind, name: &str, read: Vec<&'static str>) -> Un
         derivatives_segment: exchange.map(Exchange::derivatives_segment),
         instruments: Vec::new(),
         untrusted_days: Vec::new(),
-        unregistered_days: Vec::new(),
+        unscanned_days: Vec::new(),
         backtestable: false,
         reasons: vec![Reason::new("minutes_only", None, message)],
         sources: vec![MINUTES],

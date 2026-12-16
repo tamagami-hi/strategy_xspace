@@ -3,11 +3,10 @@ use crate::archive::{archive_copy, fixtures, write_day};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::clock::Clock;
-use ssp_app::db::tables;
+use ssp_app::db::{source_days, tables};
 use ssp_app::jobs::queue::{self, Kind};
 use ssp_core::calendar::days::index_days;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
-use ssp_core::registry::log::read_log;
 use std::time::Duration as Wait;
 use time::macros::datetime;
 use time::{Duration, OffsetDateTime};
@@ -99,19 +98,19 @@ async fn the_route_answers_the_catalogue_of_the_archive_the_registry_and_the_adm
         ),
         (Some("NSE"), Some("NFO"))
     );
-    assert_eq!(nifty["unregistered_days"], json!([]));
+    assert_eq!(nifty["unscanned_days"], json!([]));
     assert_eq!(options(nifty)["days"], 4);
     let vix = &entry(&reply, "INDIAVIX")["reasons"][0]["code"];
     assert_eq!(vix, "no_tradable_instrument");
-    let log = std::fs::read(app.data_path().join("registry/registry.v1.log")).unwrap();
-    let registry = read_log(&log).registry;
+    let scanned = source_days::scanned(&app.pool).await.unwrap();
     let days = index_days(&archive).unwrap();
     let lot_sizes = tables::lot_sizes(&app.pool).await.unwrap();
     let charges = tables::charges(&app.pool).await.unwrap();
     let sessions = tables::sessions(&app.pool).await.unwrap();
     let inputs = Inputs {
         days: &days,
-        registry: &registry,
+        scans: &scanned.index,
+        matrix: &scanned.matrix,
         lot_sizes: &lot_sizes,
         charges: &charges,
         sessions: &sessions,
@@ -123,21 +122,21 @@ async fn the_route_answers_the_catalogue_of_the_archive_the_registry_and_the_adm
 }
 
 #[tokio::test]
-async fn with_the_hold_on_the_catalogue_is_built_at_start_and_again_after_registry_check() {
+async fn with_the_hold_on_the_catalogue_is_built_at_start_and_again_after_a_market_scan() {
     let archive = fixtures();
     let root = archive.to_str().unwrap();
     let app = TestApp::start_held(FRIDAY_10, &[("SSP_ARCHIVE_DIR", Some(root))]).await;
     let admin = app.admin().await;
     let before = ask(&app, &admin, "").await;
     assert_eq!(before.status, 200, "{}", before.text);
-    let unregistered = &entry(&before, "NIFTY")["unregistered_days"];
-    assert_eq!(unregistered.as_array().unwrap().len(), 4, "{unregistered}");
+    let unscanned = &entry(&before, "NIFTY")["unscanned_days"];
+    assert_eq!(unscanned.as_array().unwrap().len(), 4, "{unscanned}");
     assert_eq!(before.body["as_of_ts"], FRIDAY_10.unix_timestamp() * 1000);
     app.clock.advance(Duration::hours(6));
     registered(&app).await;
     let session = app.admin().await;
     let after = ask(&app, &session, "").await;
-    assert_eq!(entry(&after, "NIFTY")["unregistered_days"], json!([]));
+    assert_eq!(entry(&after, "NIFTY")["unscanned_days"], json!([]));
     assert_eq!(
         after.body["as_of_ts"],
         (FRIDAY_10 + Duration::hours(6)).unix_timestamp() * 1000

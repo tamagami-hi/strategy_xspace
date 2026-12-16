@@ -17,8 +17,6 @@ use ssp_core::backtest::{Extras, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::metrics::report::Metrics;
 use ssp_core::metrics::value::Value as MetricValue;
-use ssp_core::registry::log::{LOG_FILE, read_log};
-use ssp_core::registry::table::Registry;
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::read_json;
 use ssp_core::results::settings::Settings;
@@ -27,7 +25,7 @@ use ssp_core::spec::document::Document;
 use ssp_core::spec::validate::validate;
 use ssp_core::store::day_source::StoreAccess;
 use std::fs;
-use std::io::{self, ErrorKind, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
@@ -38,7 +36,6 @@ pub struct Given {
     pub(crate) document: Document,
     pub(crate) strategy: StrategyVersion,
     pub(crate) rows: AdminRows,
-    pub(crate) registry: Registry,
     settings: Option<Settings>,
 }
 
@@ -144,22 +141,12 @@ fn given(args: &RunArgs) -> Result<Given, String> {
             version: 1,
         },
         rows: read_admin_rows(&args.admin)?,
-        registry: registry_of(&args.registry)?,
         settings,
     })
 }
 
 fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|error| format!("could not read {}: {error}", path.display()))
-}
-
-fn registry_of(folder: &Path) -> Result<Registry, String> {
-    let log = folder.join(LOG_FILE);
-    match fs::read(&log) {
-        Ok(bytes) => Ok(read_log(&bytes).registry),
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(Registry::default()),
-        Err(error) => Err(format!("could not read {}: {error}", log.display())),
-    }
 }
 
 fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Refused> {

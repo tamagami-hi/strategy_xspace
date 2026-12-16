@@ -72,11 +72,11 @@ server_status() {
     [[ "$(docker inspect -f '{{.State.Running}}' ssp-test-postgres 2>/dev/null)" == true ]] || return 0
     initialised || { say "not initialised"; return 0; }
     say "hold: $(psql_test <<<"select value from public.settings where key = 'market_hours_hold'")"
-    psql_test <<'SQL' | sed 's/^/   registry_check: /'
+    psql_test <<'SQL' | sed 's/^/   market_scan: /'
 select status, to_char(created_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'),
        coalesce(to_char(started_at at time zone 'Asia/Kolkata', 'HH24:MI'), '-'),
        coalesce(to_char(finished_at at time zone 'Asia/Kolkata', 'HH24:MI'), '-')
-from public.jobs where kind = 'registry_check' order by created_at desc limit 3
+from public.jobs where kind = 'market_scan' order by created_at desc limit 3
 SQL
 }
 

@@ -1,13 +1,17 @@
+use crate::db::source_days::equity_records_after;
+use sqlx::PgPool;
 use ssp_core::candles::calendar::equity_days;
-use ssp_core::candles::equity::{EquityLists, equity_stocks};
+use ssp_core::candles::equity::EquityLists;
 use ssp_core::exchange::{Exchange, UnderlyingKind, exchange_of};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock, RwLockReadGuard};
+use std::sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard};
+use time::OffsetDateTime;
 
 #[derive(Debug, Default)]
 pub struct StockLists {
     lists: RwLock<EquityLists>,
+    read_from: Mutex<Option<OffsetDateTime>>,
     filling: AtomicBool,
 }
 
@@ -17,21 +21,19 @@ pub fn stock_exchange() -> Option<Exchange> {
 
 impl StockLists {
     pub fn read(&self) -> RwLockReadGuard<'_, EquityLists> {
-        self.lists
-            .read()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.lists.read().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn fill(self: &Arc<Self>, root: Option<PathBuf>) {
-        let Some(root) = root else {
+    pub fn fill(self: &Arc<Self>, pool: Option<PgPool>) {
+        let Some(pool) = pool else {
             return;
         };
         if self.filling.swap(true, Ordering::SeqCst) {
             return;
         }
         let lists = Arc::clone(self);
-        tokio::task::spawn_blocking(move || {
-            lists.read_unread(&root);
+        tokio::spawn(async move {
+            lists.read_records(&pool).await;
             lists.filling.store(false, Ordering::SeqCst);
         });
     }
@@ -45,20 +47,29 @@ impl StockLists {
         days.iter().filter(|day| !lists.is_read(day.date)).count() as u64
     }
 
-    fn read_unread(&self, root: &Path) {
-        let Some(exchange) = stock_exchange() else {
-            return;
-        };
-        for day in equity_days(root, exchange).days {
-            if self.read().is_read(day.date) {
-                continue;
+    async fn read_records(&self, pool: &PgPool) {
+        let from = *self
+            .read_from
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let records = match equity_records_after(pool, from).await {
+            Ok(records) => records,
+            Err(error) => {
+                tracing::warn!("the EQUITY scan records were not read: {error}");
+                return;
             }
-            let listed = equity_stocks(root, exchange, day.date);
-            let mut lists = self
-                .lists
-                .write()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            lists.record(day.date, listed);
+        };
+        let newest = records.iter().map(|(_, _, scanned_at)| *scanned_at).max();
+        let mut lists = self.lists.write().unwrap_or_else(PoisonError::into_inner);
+        for (date, listed, _) in records {
+            lists.record(date, listed);
+        }
+        drop(lists);
+        if let Some(newest) = newest {
+            *self
+                .read_from
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = Some(newest);
         }
     }
 }

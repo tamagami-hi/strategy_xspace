@@ -2,6 +2,7 @@ pub mod archive;
 pub mod candles;
 pub mod index;
 
+use crate::catalogue::matrix::MatrixDays;
 use crate::instrument::InstrumentKey;
 use serde::{Deserialize, Serialize};
 use time::Date;
@@ -105,6 +106,19 @@ impl ScanRecord {
             reason: Some(reason),
             ..Self::unread(date, source, kind, state)
         }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Scanned {
+    pub index: ScanIndex,
+    pub matrix: MatrixDays,
+}
+
+impl Scanned {
+    pub fn insert(&mut self, record: &ScanRecord) {
+        self.index.insert(record);
+        self.matrix.fold(record);
     }
 }
 

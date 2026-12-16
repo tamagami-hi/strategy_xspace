@@ -72,7 +72,7 @@ pub async fn transcodes(app: &TestApp) -> Vec<(Value, String, Option<Value>)> {
 }
 
 async fn check_again(app: &TestApp, admin: &Auth) {
-    let check = "/api/v1/admin/market/registry-check";
+    let check = "/api/v1/admin/market/market-scan";
     let asked = app.call(Method::POST, check, admin, Some(json!({}))).await;
     assert!(asked.status < 300, "{}", asked.text);
     settled(app).await;

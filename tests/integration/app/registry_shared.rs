@@ -19,6 +19,7 @@ fn sources_over(folder: &Path, golden: &str) -> Sources {
     Sources {
         archive: fixtures().join("archive"),
         registry: folder.to_path_buf(),
+        candles: None,
     }
 }
 

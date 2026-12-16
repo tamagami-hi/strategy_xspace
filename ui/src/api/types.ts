@@ -109,7 +109,7 @@ export interface UnderlyingEntry {
   exchange: string | null
   instruments: InstrumentEntry[]
   untrusted_days: string[]
-  unregistered_days: string[]
+  unscanned_days: string[]
   backtestable: boolean
   reasons: Reason[]
   sources?: ('seconds' | 'minutes')[]

@@ -116,7 +116,7 @@ async fn an_underlying_registered_later_gets_its_lots_for_days_already_read() {
     let asked = app
         .call(
             Method::POST,
-            "/api/v1/admin/market/registry-check",
+            "/api/v1/admin/market/market-scan",
             &admin,
             None,
         )

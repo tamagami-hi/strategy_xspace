@@ -3,7 +3,7 @@ use crate::check_run::Given;
 use crate::check_run_report::Refused;
 use crate::cli::RunArgs;
 use crate::cli_run::CandleArgs;
-use ssp_core::archive::layout::INDICES;
+use ssp_core::archive::layout::{INDICES, MatrixKind};
 use ssp_core::backtest::input::{FillModel, Progress, RunFields};
 use ssp_core::backtest::{
     Extras, HybridRun, RunError, RunInput, RunSummary, run_hybrid, run_on_candles, run_with,
@@ -14,6 +14,9 @@ use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::catalogue::candles::CandleInputs;
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::results::settings::SpecialSessions;
+use ssp_core::scan::Scanned;
+use ssp_core::scan::archive::{ArchiveSource, list_archive, scan_where};
+use ssp_core::spec::document::Underlying as Traded;
 use ssp_core::spec::series::{BarTimeframe, DataMode};
 use std::sync::atomic::AtomicBool;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -92,14 +95,38 @@ fn archive_catalogue(args: &RunArgs, given: &Given, query: &Query) -> Result<Cat
     } else {
         Vec::new()
     };
+    let scanned = scanned_for(args, given)?;
     let inputs = Inputs {
         days: &days,
-        registry: &given.registry,
+        scans: &scanned.index,
+        matrix: &scanned.matrix,
         lot_sizes: &rows.lot_sizes,
         charges: &rows.charges,
         sessions: &rows.sessions,
     };
     Ok(build_catalogue(&inputs, query, now_ms()))
+}
+
+fn scanned_for(args: &RunArgs, given: &Given) -> Result<Scanned, Refused> {
+    let listing = list_archive(&args.archive).map_err(|error| Refused::other("archive", error))?;
+    let held = |source: &ArchiveSource| {
+        let date = source.date();
+        let in_range = date >= args.from && date <= args.to;
+        let underlying = match (&given.document.underlying, source) {
+            (Traded::Index { name }, ArchiveSource::Chain(files)) => {
+                files.underlying.name() == name
+            }
+            (Traded::Index { .. }, ArchiveSource::Matrix(files)) => {
+                files.kind == MatrixKind::IndexFno
+            }
+            (Traded::Stock { .. }, ArchiveSource::Matrix(files)) => {
+                files.kind == MatrixKind::Stocks
+            }
+            (Traded::Stock { .. }, ArchiveSource::Chain(_)) => false,
+        };
+        in_range && underlying
+    };
+    Ok(scan_where(&listing, held))
 }
 
 pub(crate) fn walked(

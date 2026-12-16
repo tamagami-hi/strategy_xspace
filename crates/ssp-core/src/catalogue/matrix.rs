@@ -2,9 +2,9 @@ use crate::archive::layout::{INDICES_FNO, STOCKS, Underlying};
 use crate::catalogue::build::{Inputs, Query};
 use crate::catalogue::object::{InstrumentEntry, Reason, UnderlyingEntry};
 use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_session, unclassified};
-use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
-use crate::registry::key::Key;
-use crate::registry::table::Registry;
+use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
+use crate::instrument::Kind;
+use crate::scan::{ScanKind, ScanRecord, ScanState};
 use crate::tables::{InstrumentKind, Segment};
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
@@ -14,7 +14,7 @@ pub(crate) const FUTURES: &str = "futures";
 pub(crate) const EQUITY: &str = "equity";
 pub(crate) const STOCK: &str = "stock";
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Held {
     days: BTreeSet<Date>,
     expiries: BTreeSet<Date>,
@@ -26,7 +26,7 @@ impl Held {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Holdings {
     index_spots: BTreeMap<Underlying, Held>,
     index_futures: BTreeMap<Underlying, Held>,
@@ -47,35 +47,71 @@ impl Holdings {
     }
 }
 
-pub(crate) fn holdings(registry: &Registry, query: &Query) -> Holdings {
-    let mut holdings = Holdings::default();
-    for source in [INDICES_FNO, STOCKS] {
-        for (date, ids) in registry.source_days(source) {
-            for key in ids.iter().filter_map(|id| registry.key(*id)) {
-                let held = match key {
-                    Key::IndexSpot(index) => {
-                        holdings.index_spots.entry(index.underlying).or_default()
-                    }
-                    Key::IndexFuture { index, .. } => {
-                        holdings.index_futures.entry(index.underlying).or_default()
-                    }
-                    Key::Stock { symbol } => holdings.equities.entry(symbol.clone()).or_default(),
-                    Key::StockFuture { symbol, .. } => {
-                        holdings.stock_futures.entry(symbol.clone()).or_default()
-                    }
-                    Key::IndiaVix | Key::IndexOption { .. } | Key::StockOption { .. } => continue,
-                };
-                held_on(held, query, date, key);
-            }
-        }
-    }
-    holdings
+type Pairs = BTreeSet<(Date, Option<Date>)>;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MatrixDays {
+    index_spots: BTreeMap<Underlying, Pairs>,
+    index_futures: BTreeMap<Underlying, Pairs>,
+    equities: BTreeMap<String, Pairs>,
+    stock_futures: BTreeMap<String, Pairs>,
 }
 
-fn held_on(held: &mut Held, query: &Query, date: Date, key: &Key) {
-    if query.holds(date) {
-        held.days.insert(date);
-        held.expiries.extend(key.expiry());
+impl MatrixDays {
+    pub fn fold(&mut self, record: &ScanRecord) {
+        if record.kind != ScanKind::ArchiveMatrix || record.state != ScanState::Accepted {
+            return;
+        }
+        for holding in record.holdings.iter().flatten() {
+            let key = holding.key;
+            let name = key.name();
+            let index = || Underlying::from_name(name).filter(|_| name != INDIA_VIX);
+            let pairs = match key.kind() {
+                Kind::Idx => match index() {
+                    Some(underlying) => self.index_spots.entry(underlying).or_default(),
+                    None => continue,
+                },
+                Kind::Fut => match index() {
+                    Some(underlying) => self.index_futures.entry(underlying).or_default(),
+                    None => continue,
+                },
+                Kind::Eq => self.equities.entry(name.to_string()).or_default(),
+                Kind::Sfut => self.stock_futures.entry(name.to_string()).or_default(),
+                Kind::Opt | Kind::Sopt => continue,
+            };
+            pairs.insert((record.date, key.expiry()));
+        }
+    }
+
+    pub fn names(&self) -> BTreeSet<String> {
+        let indices = self.index_spots.keys().chain(self.index_futures.keys());
+        let stocks = self.equities.keys().chain(self.stock_futures.keys());
+        let indices = indices.map(|underlying| underlying.name().to_string());
+        indices.chain(stocks.cloned()).collect()
+    }
+}
+
+fn held_in<K: Ord + Clone>(pairs: &BTreeMap<K, Pairs>, query: &Query) -> BTreeMap<K, Held> {
+    let held = |pairs: &Pairs| {
+        let mut held = Held::default();
+        for (date, expiry) in pairs.iter().filter(|(date, _)| query.holds(*date)) {
+            held.days.insert(*date);
+            held.expiries.extend(*expiry);
+        }
+        held
+    };
+    pairs
+        .iter()
+        .map(|(name, pairs)| (name.clone(), held(pairs)))
+        .collect()
+}
+
+pub(crate) fn holdings(matrix: &MatrixDays, query: &Query) -> Holdings {
+    Holdings {
+        index_spots: held_in(&matrix.index_spots, query),
+        index_futures: held_in(&matrix.index_futures, query),
+        equities: held_in(&matrix.equities, query),
+        stock_futures: held_in(&matrix.stock_futures, query),
     }
 }
 
@@ -127,7 +163,7 @@ pub(crate) fn stock_entry(
             .any(|found| found.backtestable == Some(true)),
         instruments,
         untrusted_days: Vec::new(),
-        unregistered_days: Vec::new(),
+        unscanned_days: Vec::new(),
         reasons: Vec::new(),
         sources: Vec::new(),
         minute_instruments: Vec::new(),

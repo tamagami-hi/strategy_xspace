@@ -4,13 +4,13 @@ use crate::candles::read::{candle_header, chain_header};
 use crate::catalogue::build::{Inputs, Query};
 use crate::catalogue::candles::CandleInputs;
 use crate::catalogue::matrix::{
-    EQUITY, FUTURES, Held, STOCK, equity_reasons, futures_reasons, tradable,
+    EQUITY, FUTURES, Held, MatrixDays, STOCK, equity_reasons, futures_reasons, tradable,
 };
 use crate::catalogue::object::{InstrumentEntry, UnderlyingEntry};
 use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_session, unclassified};
 use crate::catalogue::sources::MINUTES;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
-use crate::registry::table::Registry;
+use crate::scan::ScanIndex;
 use crate::spec::underlying::OPTIONS;
 use crate::tables::InstrumentKind;
 use crate::tables::Segment::Fo;
@@ -31,10 +31,11 @@ pub(crate) fn candle_stock_entry(
         .into_iter()
         .filter(|day| query.holds(day.date))
         .collect();
-    let registry = Registry::default();
+    let (scans, matrix) = (ScanIndex::default(), MatrixDays::default());
     let rows = Inputs {
         days: &[],
-        registry: &registry,
+        scans: &scans,
+        matrix: &matrix,
         lot_sizes: inputs.lot_sizes,
         charges: inputs.charges,
         sessions: inputs.sessions,
@@ -81,7 +82,7 @@ pub(crate) fn candle_stock_entry(
             .any(|found| found.backtestable == Some(true)),
         instruments,
         untrusted_days: Vec::new(),
-        unregistered_days: Vec::new(),
+        unscanned_days: Vec::new(),
         reasons: Vec::new(),
         sources: vec![MINUTES],
         minute_instruments,

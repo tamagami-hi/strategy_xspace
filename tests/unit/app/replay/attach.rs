@@ -27,6 +27,7 @@ fn named(expressions: &[&str]) -> Vec<(String, Option<i64>)> {
     let sources = Sources {
         archive,
         registry: PathBuf::new(),
+        candles: None,
     };
     let opening = Opening {
         sources: &sources,

@@ -20,7 +20,7 @@ const KINDS: Record<string, string> = {
   builder_run: 'Run',
   analysis: 'Analysis',
   market_read: 'Market read',
-  registry_check: 'Registry check',
+  market_scan: 'Market scan',
   sweep: 'Sweep',
   walk_forward: 'Walk-forward',
   transcode: 'Transcode',
@@ -29,7 +29,7 @@ const KINDS: Record<string, string> = {
 
 const REASONS: Record<string, string> = {
   requeued_at_open: 'requeued at the open',
-  awaiting_registration: "waits for the day's registration",
+  awaiting_scan: "waits for the day's scan",
 }
 
 export function kindName(kind: string) {

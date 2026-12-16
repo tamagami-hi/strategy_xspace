@@ -3,7 +3,7 @@ import { menu, signedInAsAdmin } from './support'
 
 const ADMIN_MENU = [
   ['People', ['Users', 'Usage', 'Audit']],
-  ['Market data', ['Registry and archive', 'Lots by day', 'Store', 'Holidays', 'Special sessions', 'Events']],
+  ['Market data', ['Archive and scans', 'Lots by day', 'Store', 'Holidays', 'Special sessions', 'Events']],
   ['Costs and rates', ['Lot sizes', 'Charges', 'Sessions', 'Brokerage plans', 'Freeze quantities', 'Repo rate']],
   ['System', ['All jobs', 'Settings', 'Service health']],
 ] as const
@@ -12,7 +12,7 @@ const FORMER_PAGES = [
   ['/admin/users', 'People', 'Users'],
   ['/admin/usage', 'People', 'Usage'],
   ['/admin/audit', 'People', 'Audit'],
-  ['/admin/market', 'Market data', 'Registry and archive'],
+  ['/admin/market', 'Market data', 'Archive and scans'],
   ['/admin/storage', 'Market data', 'Store'],
   ['/admin/holidays', 'Market data', 'Holidays'],
   ['/admin/events', 'Market data', 'Events'],

@@ -185,11 +185,11 @@ describe('the jobs list', () => {
         page([
           job('1', { kind: 'analysis', target: { analysis_id: 'a1' } }),
           job('2', { kind: 'transcode', target: { dates: [] } }),
-          job('3', { kind: 'registry_check', target: {} }),
+          job('3', { kind: 'market_scan', target: {} }),
         ]),
       ),
     })
-    await screen.findByRole('cell', { name: 'Registry check' })
+    await screen.findByRole('cell', { name: 'Market scan' })
     expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument()
   })
 
@@ -202,8 +202,8 @@ describe('the jobs list', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('the run has already finished')
   })
 
-  it('says a run waits for registration and shows no progress before its first day', () => {
-    expect(noteOf(job('7', { reason: 'awaiting_registration' }))).toBe("waits for the day's registration")
+  it("says a run waits for its day's scan and shows no progress before its first day", () => {
+    expect(noteOf(job('7', { reason: 'awaiting_scan' }))).toBe("waits for the day's scan")
     expect(progressText(job('8', { status: 'running', progress: {} }))).toBe('')
   })
 

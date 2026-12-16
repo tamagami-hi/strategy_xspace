@@ -30,7 +30,7 @@ const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
     ['Audit', /\/admin\/audit$/, 'Audit'],
   ],
   'Market data': [
-    ['Registry and archive', /\/admin\/market$/, 'Registry and archive'],
+    ['Archive and scans', /\/admin\/market$/, 'Archive and scans'],
     ['Lots by day', /\/admin\/lot-days$/, 'Lots by day'],
     ['Store', /\/admin\/storage$/, 'Store'],
     ['Holidays', /\/admin\/holidays$/, 'Holidays'],

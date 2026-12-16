@@ -26,6 +26,7 @@ use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::table::read_table;
 use crate::results::trades::{TRADES_FILE, Trade};
+use crate::scan::support::scanned;
 use crate::spec::document::Document;
 use crate::spec::series::{BarTimeframe, DataMode};
 use serde_json::{Value, json};
@@ -73,9 +74,11 @@ impl HybridBench {
     fn seconds_catalogue(&self, fields: &RunFields) -> Catalogue {
         let days = index_days(&self.archive).unwrap();
         let bench = &self.candles;
+        let (scans, matrix) = scanned(&self.archive);
         let inputs = Inputs {
             days: &days,
-            registry: &self.registry,
+            scans: &scans,
+            matrix: &matrix,
             lot_sizes: &bench.lot_sizes,
             charges: &bench.charges,
             sessions: &bench.sessions,

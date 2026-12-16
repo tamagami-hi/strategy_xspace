@@ -1,5 +1,6 @@
+use crate::archive::layout::INDICES;
 use crate::scan::{ScanKind, ScanRecord, ScanState};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -30,6 +31,17 @@ impl ScanIndex {
             .take_while(move |((day, _), _)| *day == date)
             .filter(|(_, (_, state))| *state == ScanState::Accepted)
             .map(|((_, source), _)| source.as_str())
+    }
+
+    pub fn accepted_chains(&self) -> BTreeSet<&str> {
+        let accepted = |(kind, state): &(ScanKind, ScanState)| {
+            *kind == ScanKind::ArchiveChain && *state == ScanState::Accepted
+        };
+        let sources = self.records.iter().filter(|(_, found)| accepted(found));
+        let prefix = format!("{INDICES}/");
+        sources
+            .filter_map(|((_, source), _)| source.strip_prefix(prefix.as_str()))
+            .collect()
     }
 
     pub fn is_unread(&self) -> bool {

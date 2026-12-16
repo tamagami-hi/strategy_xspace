@@ -3,7 +3,8 @@ use crate::admin::storage::store_view;
 use crate::auth::login::{actor_event, unix_ms};
 use crate::auth::session::Admin;
 use crate::db::jobs::{self, Ended};
-use crate::db::{audit, rate_rows};
+use crate::db::source_days::SourceSums;
+use crate::db::{audit, rate_rows, source_days};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::jobs::queue::{self, Kind};
@@ -15,7 +16,7 @@ use sqlx::PgPool;
 use ssp_core::archive::chain::header::IST;
 use ssp_core::archive::layout::{INDICES, MatrixKind, list_chain_days, list_matrix_days};
 use ssp_core::registry::register::source_of;
-use ssp_core::registry::table::Registry;
+use ssp_core::scan::{ScanKind, ScanState};
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -40,13 +41,25 @@ pub fn days_by_source(archive: &Path) -> io::Result<BTreeMap<String, Vec<Date>>>
     Ok(days)
 }
 
-fn sources_of(days: BTreeMap<String, Vec<Date>>, registry: &Registry) -> Vec<Value> {
+fn sources_of(days: BTreeMap<String, Vec<Date>>, sums: &[SourceSums]) -> Vec<Value> {
     days.into_iter()
         .map(|(source, dates)| {
+            let none = SourceSums::default();
+            let summed = sums
+                .iter()
+                .find(|sum| sum.source == source)
+                .unwrap_or(&none);
             json!({
                 "source": source,
                 "days": dates.len(),
-                "registered": registry.source_days(&source).count(),
+                "accepted": summed.accepted,
+                "refused": summed.refused,
+                "left_out": summed.left_out,
+                "frames": summed.frames,
+                "refused_frames": summed.refused_frames,
+                "duplicates": summed.duplicates,
+                "axis_untrusted_days": summed.axis_untrusted_days,
+                "schema_version": summed.lowest_schema_version,
                 "first_date": dates.iter().min().map(Date::to_string),
                 "last_date": dates.iter().max().map(Date::to_string),
             })
@@ -62,20 +75,38 @@ fn ended_view(ended: Ended) -> Value {
     })
 }
 
-async fn registry_view(pool: &PgPool, registry: &Registry) -> Result<Value, ApiError> {
-    let last_check = jobs::last_ended(pool, Kind::MarketScan).await?;
+async fn scan_view(pool: &PgPool) -> Result<Value, ApiError> {
+    let counts = source_days::counts(pool)
+        .await
+        .map_err(ApiError::internal)?;
+    let mut by_kind = serde_json::Map::new();
+    for kind in ScanKind::ALL {
+        let mut states = serde_json::Map::new();
+        for state in ScanState::ALL {
+            let found = counts
+                .iter()
+                .find(|count| count.kind == kind && count.state == state);
+            states.insert(
+                state.name().to_string(),
+                json!(found.map_or(0, |count| count.days)),
+            );
+        }
+        by_kind.insert(kind.name().to_string(), Value::Object(states));
+    }
+    let last_scan = jobs::last_ended(pool, Kind::MarketScan).await?;
     Ok(json!({
-        "ids": registry.assigned(),
-        "last_check": last_check.map(ended_view),
+        "source_days": by_kind,
+        "last_scan": last_scan.map(ended_view),
     }))
 }
 
-async fn archive_view(archive: PathBuf, registry: &Registry) -> Result<Value, ApiError> {
+async fn archive_view(pool: &PgPool, archive: PathBuf) -> Result<Value, ApiError> {
     let days = tokio::task::spawn_blocking(move || days_by_source(&archive))
         .await
         .map_err(ApiError::internal)?
         .map_err(ApiError::internal)?;
-    Ok(json!({ "sources": sources_of(days, registry) }))
+    let sums = source_days::by_source(pool).await?;
+    Ok(json!({ "sources": sources_of(days, &sums) }))
 }
 
 async fn rate_view(pool: &PgPool, now: OffsetDateTime) -> Result<Value, ApiError> {
@@ -94,18 +125,17 @@ async fn rate_view(pool: &PgPool, now: OffsetDateTime) -> Result<Value, ApiError
 
 pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Value>, ApiError> {
     let pool = state.pool()?;
-    let (registry, archive) = match &state.sources {
+    let (scan, archive) = match &state.sources {
         Some(sources) => {
-            let held = state.catalogues.registry().unwrap_or_default();
-            let archive = archive_view(sources.archive.clone(), &held).await?;
-            (registry_view(pool, &held).await?, archive)
+            let archive = archive_view(pool, sources.archive.clone()).await?;
+            (scan_view(pool).await?, archive)
         }
         None => (Value::Null, Value::Null),
     };
     let last = jobs::last_ended(pool, Kind::LotRefresh).await?;
     let rate_import = rate_import::state_view(&state).await?;
     Ok(Json(json!({
-        "registry": registry,
+        "scan": scan,
         "archive": archive,
         "store": store_view(&state).await?,
         "candles": { "available": false },
@@ -128,7 +158,7 @@ pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Va
     })))
 }
 
-pub async fn registry_check(
+pub async fn market_scan(
     State(state): State<AppState>,
     Admin(admin): Admin,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
@@ -141,7 +171,7 @@ pub async fn registry_check(
     let job = queue::enqueue(&mut transaction, None, Kind::MarketScan, &target, now).await?;
     let mut event = actor_event(
         &admin.user,
-        "registry_check_requested",
+        "market_scan_requested",
         &admin.access_email,
         &admin.client,
     );

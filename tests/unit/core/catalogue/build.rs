@@ -1,8 +1,9 @@
 use super::*;
 use crate::archive::support::write_day_file;
 use crate::calendar::days::index_days;
-use crate::registry::log::{LOG_FILE, read_log};
-use crate::registry::support::{ARCHIVE_FILES, archive_copy, registered};
+use crate::registry::support::{ARCHIVE_FILES, archive_copy};
+use crate::scan::support::scanned;
+use crate::scan::{ScanKind, ScanRecord, ScanState};
 use crate::tables::{ChargeBasis, ChargeComponent, ChargeSide};
 use serde_json::{Value, json};
 use time::macros::{date, time};
@@ -11,9 +12,9 @@ const AS_OF: u64 = 1_793_257_200_000;
 
 struct Fixture {
     archive: tempfile::TempDir,
-    _registry: tempfile::TempDir,
     days: Vec<IndexDay>,
-    registry: Registry,
+    scans: ScanIndex,
+    matrix: MatrixDays,
 }
 
 fn fixture() -> Fixture {
@@ -23,14 +24,13 @@ fn fixture() -> Fixture {
     for date in ["2026-10-28", "2026-10-29"] {
         write_day_file(archive.path(), "NIFTYNXT50", date, "2026-10-29", &[]);
     }
-    let (folder, _) = registered(archive.path());
-    let registry = read_log(&std::fs::read(folder.path().join(LOG_FILE)).unwrap()).registry;
+    let (scans, matrix) = scanned(archive.path());
     let days = index_days(archive.path()).unwrap();
     Fixture {
         archive,
-        _registry: folder,
         days,
-        registry,
+        scans,
+        matrix,
     }
 }
 
@@ -119,7 +119,8 @@ fn built(
 ) -> Value {
     let inputs = Inputs {
         days: &fixture.days,
-        registry: &fixture.registry,
+        scans: &fixture.scans,
+        matrix: &fixture.matrix,
         lot_sizes,
         charges,
         sessions,
@@ -177,7 +178,7 @@ fn with_every_row_present_each_classified_chain_is_backtestable_and_india_vix_is
         (&json!("NSE"), &json!("NFO"))
     );
     assert_eq!(nifty["untrusted_days"], json!(["2026-08-27", "2026-08-31"]));
-    assert_eq!(nifty["unregistered_days"], json!([]));
+    assert_eq!(nifty["unscanned_days"], json!([]));
     assert_eq!(
         nifty["instruments"],
         json!([
@@ -201,7 +202,7 @@ fn with_every_row_present_each_classified_chain_is_backtestable_and_india_vix_is
             "instruments": [
                 {"instrument": "spot", "source": "INDICES/NIFTY", "canonical": true,
                  "first_date": "2026-08-27", "last_date": "2026-10-29", "days": 4}],
-            "untrusted_days": [], "unregistered_days": [],
+            "untrusted_days": [], "unscanned_days": [],
             "backtestable": false,
             "reasons": [{"code": "no_tradable_instrument", "instrument": null,
                          "message": "INDIAVIX has no option, future or equity in the archive"}],
@@ -226,7 +227,7 @@ fn an_unclassified_index_is_listed_with_its_days_and_the_reason_unclassified() {
                  "first_date": "2026-10-28", "last_date": "2026-10-29", "days": 2, "trusted_days": 2,
                  "backtestable": false,
                  "reasons": [{"code": "unclassified", "instrument": "options", "message": message}]}],
-            "untrusted_days": [], "unregistered_days": ["2026-10-28", "2026-10-29"],
+            "untrusted_days": [], "unscanned_days": ["2026-10-28", "2026-10-29"],
             "backtestable": false,
             "reasons": [{"code": "unclassified", "instrument": null, "message": message}],
             "sources": ["seconds"], "minute_instruments": []
@@ -373,18 +374,45 @@ fn a_missing_lot_size_charge_or_session_is_named_in_the_table_s_order() {
     );
 }
 
+fn record(date: Date, source: &str, state: ScanState) -> ScanRecord {
+    let kind = ScanKind::ArchiveChain;
+    ScanRecord::unread(date, source.to_string(), kind, state)
+}
+
 #[test]
-fn the_days_the_registry_does_not_hold_are_listed() {
+fn the_days_without_an_accepted_record_are_listed() {
     let mut fixture = fixture();
-    fixture.registry = Registry::default();
+    fixture.scans = ScanIndex::default();
     let all = built(&fixture, &lots(), &charges(), &sessions(), Query::default());
     assert_eq!(
-        entry(&all, "BANKNIFTY")["unregistered_days"],
+        entry(&all, "BANKNIFTY")["unscanned_days"],
         json!(["2026-09-01"])
     );
     assert_eq!(
-        entry(&all, "NIFTY")["unregistered_days"],
+        entry(&all, "NIFTY")["unscanned_days"],
         json!(["2026-08-27", "2026-08-31", "2026-09-01", "2026-10-29"])
+    );
+    let nifty = "INDICES/NIFTY";
+    fixture
+        .scans
+        .insert(&record(date!(2026 - 08 - 27), nifty, ScanState::Accepted));
+    fixture
+        .scans
+        .insert(&record(date!(2026 - 08 - 31), nifty, ScanState::Refused));
+    fixture
+        .scans
+        .insert(&record(date!(2026 - 09 - 01), nifty, ScanState::LeftOut));
+    let bank = record(
+        date!(2026 - 09 - 01),
+        "INDICES/BANKNIFTY",
+        ScanState::Accepted,
+    );
+    fixture.scans.insert(&bank);
+    let all = built(&fixture, &lots(), &charges(), &sessions(), Query::default());
+    assert_eq!(entry(&all, "BANKNIFTY")["unscanned_days"], json!([]));
+    assert_eq!(
+        entry(&all, "NIFTY")["unscanned_days"],
+        json!(["2026-08-31", "2026-09-01", "2026-10-29"])
     );
     assert!(fixture.archive.path().join("INDICES/NIFTYNXT50").is_dir());
 }

@@ -1,3 +1,4 @@
+use crate::db::source_days::Mark;
 use crate::envelope::{Failure, Meta, Params, RequestId, answer};
 use crate::format::Format;
 use crate::gate::Gate;
@@ -23,6 +24,7 @@ use ssp_core::feed::address::Origin;
 use ssp_core::feed::days::DayRow;
 use ssp_core::feed::time::parse_instant;
 use ssp_core::feed::{Feed, FeedError};
+use ssp_core::scan::Scanned;
 use ssp_core::tables::{ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Instant;
@@ -37,6 +39,8 @@ pub struct Tables {
     pub sessions: Vec<SessionRow>,
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
+    pub scanned: Arc<Scanned>,
+    pub scan_mark: Option<Mark>,
 }
 
 #[derive(Clone)]

@@ -3,10 +3,14 @@ use crate::cli::ScanArgs;
 use crate::peak::peak_rss_kib;
 use crate::scan_summary::{ArchiveTally, candle_summary, refused_candle};
 use serde_json::{Value, json};
-use ssp_core::scan::ScanState;
+use ssp_core::archive::layout::INDICES;
+use ssp_core::calendar::days::index_days;
+use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::scan::archive::list_archive;
 use ssp_core::scan::candles::scan_candle_root;
+use ssp_core::scan::{ScanState, Scanned};
 use std::io::Write;
+use std::path::Path;
 
 pub fn run_scan(args: &ScanArgs, out: &mut impl Write) -> u8 {
     let summary = match scan(args) {
@@ -37,10 +41,12 @@ pub fn run_scan(args: &ScanArgs, out: &mut impl Write) -> u8 {
 
 pub fn scan(args: &ScanArgs) -> Result<Value, String> {
     let listing = list_archive(&args.archive)?;
-    let mut tally = ArchiveTally::default();
+    let (mut tally, mut scanned) = (ArchiveTally::default(), Scanned::default());
     for sources in listing.by_date.values() {
         for source in sources {
-            tally.note(source, &source.scan());
+            let record = source.scan();
+            tally.note(source, &record);
+            scanned.insert(&record);
         }
     }
     let candles = match &args.candles {
@@ -58,6 +64,27 @@ pub fn scan(args: &ScanArgs) -> Result<Value, String> {
     };
     let mut summary = tally.summary(listing.indices_found, Value::Null, candles);
     summary["sources"] = json!(tally.sources);
+    summary["catalogue"] = catalogue_counts(&args.archive, &scanned)?;
     summary["vm_hwm_kib"] = json!(peak_rss_kib());
     Ok(summary)
+}
+
+fn catalogue_counts(archive: &Path, scanned: &Scanned) -> Result<Value, String> {
+    let days = if archive.join(INDICES).is_dir() {
+        index_days(archive).map_err(|error| error.to_string())?
+    } else {
+        Vec::new()
+    };
+    let inputs = Inputs {
+        days: &days,
+        scans: &scanned.index,
+        matrix: &scanned.matrix,
+        lot_sizes: &[],
+        charges: &[],
+        sessions: &[],
+    };
+    let catalogue = build_catalogue(&inputs, &Query::default(), 0);
+    let entries = &catalogue.underlyings;
+    let instruments: usize = entries.iter().map(|entry| entry.instruments.len()).sum();
+    Ok(json!({"underlyings": entries.len(), "instruments": instruments}))
 }

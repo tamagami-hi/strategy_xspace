@@ -50,7 +50,7 @@ const GROUPS = {
 }
 const ADMIN_GROUP = {
   Users: '/admin/users',
-  'Registry and archive': '/admin/market',
+  'Archive and scans': '/admin/market',
   'Lot sizes': '/admin/costs',
   'All jobs': '/admin/jobs',
 }

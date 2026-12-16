@@ -47,6 +47,7 @@ fn unread_state() -> AppState {
         sources: Some(Sources {
             archive: PathBuf::from("archive"),
             registry: PathBuf::from("registry"),
+            candles: None,
         }),
         app_data: None,
         lot_refresh_configured: false,

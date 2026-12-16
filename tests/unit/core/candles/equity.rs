@@ -43,7 +43,7 @@ fn a_refused_header_leaves_its_day_unknown_with_the_reason() {
     let day = date!(2024 - 03 - 27);
     let refused = equity_stocks(&ohlc(), NSE, date!(2024 - 03 - 29)).unwrap_err();
     let reason = refused.to_string();
-    lists.record(day, Err(refused));
+    lists.record(day, Err(refused.to_string()));
     assert!(lists.is_read(day));
     assert_eq!(lists.held(day, "M&M"), Held::Refused(reason.as_str()));
 }

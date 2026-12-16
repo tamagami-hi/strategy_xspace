@@ -60,15 +60,15 @@ describe("the home's data card", () => {
     ])
   })
 
-  it('adds the registry, the replay store and the candles for the admin, and links to the registry page', async () => {
+  it('adds the source-days scanned, the replay store and the candles for the admin, and links to the scans page', async () => {
     renderHome({ [STATUS_PATH]: json(OPEN) })
     const data = await card('Data and market')
     expect(pairs(data).slice(4)).toEqual([
-      ['Registry', '12,614 ids'],
+      ['Market scan', '1,722 source-days scanned'],
       ['Replay store', '84 days'],
       ['Candles', 'not configured'],
     ])
-    expect(within(data).getByRole('link', { name: 'Registry and archive' })).toHaveAttribute('href', '/admin/market')
+    expect(within(data).getByRole('link', { name: 'Archive and scans' })).toHaveAttribute('href', '/admin/market')
   })
 })
 
@@ -101,15 +101,19 @@ describe("the home's admin card", () => {
     expect(within(admin).queryByRole('list', { name: 'Problems' })).not.toBeInTheDocument()
   })
 
-  it('names every service problem: the database, a failed registry check and a failed lot refresh', async () => {
+  it('names every service problem: the database, a failed market scan and a failed lot refresh', async () => {
     renderHome({
       [HEALTH_PATH]: json({ status: 'ok', db: 'unreachable', version: '0.1.0' }),
       [USAGE_PATH]: json({ items: [usage('admin', 1024, { storage_known: false })] }),
       [ADMIN_MARKET_PATH]: json(
         overview({
-          registry: {
-            ids: 3,
-            last_check: { status: 'failed', finished_ts: 0, error: 'the archive is unread' },
+          scan: {
+            source_days: {
+              archive_chain: { accepted: 3, refused: 0, left_out: 0 },
+              archive_matrix: { accepted: 0, refused: 0, left_out: 0 },
+              candle: { accepted: 0, refused: 0, left_out: 0 },
+            },
+            last_scan: { status: 'failed', finished_ts: 0, error: 'the archive is unread' },
           },
           store: { configured: false, budget_gib: null, used_bytes: 0, stored_days: 0, days: [] },
           lot_refresh: { configured: true, last: { status: 'failed', finished_ts: 0, error: 'the master answered 503', summary: null } },
@@ -132,7 +136,7 @@ describe("the home's admin card", () => {
     ])
     const problems = within(admin).getByRole('list', { name: 'Problems' })
     expect(within(problems).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'The last registry check failed: the archive is unread',
+      'The last market scan failed: the archive is unread',
       'The last lot refresh failed: the master answered 503',
       'The last rate import failed: no changes.json',
     ])

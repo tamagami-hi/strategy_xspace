@@ -65,7 +65,7 @@ pub(crate) async fn stock_answer(
     source: &str,
     name: &str,
 ) -> Result<Json<Value>, ApiError> {
-    state.stock_lists.fill(Some(root.clone()));
+    state.stock_lists.fill(state.db.clone());
     let listed = listed_kinds(state, name)?.contains(&STOCK);
     let lists = Arc::clone(&state.stock_lists);
     let named = name.to_string();

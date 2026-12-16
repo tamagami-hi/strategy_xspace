@@ -11,7 +11,7 @@ const GROUPS = {
     ['/admin/audit', 'Audit'],
   ],
   'Market data': [
-    ['/admin/market', 'Registry and archive'],
+    ['/admin/market', 'Archive and scans'],
     ['/admin/lot-days', 'Lots by day'],
     ['/admin/storage', 'Store'],
     ['/admin/holidays', 'Holidays'],

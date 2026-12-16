@@ -2,13 +2,14 @@ import { Link } from '@tanstack/react-router'
 import { useMarket } from '../../api/queries/admin'
 import type { ArchiveSource, StoreState } from '../../api/types/admin'
 import { countText } from '../../format/counts'
+import { known } from '../../format/unknown'
 import styles from '../../styles/admin.module.css'
 import shared from '../../styles/components.module.css'
 import { AskLotRefresh } from './AskLotRefresh'
 import { storeText } from './format'
 import { LotRefreshLine } from './LotRefreshLine'
 import { MarketRate } from './MarketRate'
-import { RegistryState } from './RegistryState'
+import { ScanState } from './ScanState'
 import { WideTable } from './WideTable'
 import { ReadFailure } from '../../components/ReadFailure'
 import { problemsOf } from './Problems'
@@ -22,7 +23,12 @@ function Archive({ sources }: { sources: ArchiveSource[] }) {
           <tr>
             <th>Source</th>
             <th className={styles.figure}>Days</th>
-            <th className={styles.figure}>Registered</th>
+            <th className={styles.figure}>Accepted</th>
+            <th className={styles.figure}>Refused</th>
+            <th className={styles.figure}>Left out</th>
+            <th className={styles.figure}>Frames</th>
+            <th className={styles.figure}>Refused frames</th>
+            <th className={styles.figure}>Duplicates</th>
             <th>First</th>
             <th>Last</th>
           </tr>
@@ -32,7 +38,12 @@ function Archive({ sources }: { sources: ArchiveSource[] }) {
             <tr key={source.source}>
               <td>{source.source}</td>
               <td className={styles.figure}>{countText(source.days)}</td>
-              <td className={styles.figure}>{countText(source.registered)}</td>
+              <td className={styles.figure}>{countText(source.accepted)}</td>
+              <td className={styles.figure}>{countText(source.refused)}</td>
+              <td className={styles.figure}>{countText(source.left_out)}</td>
+              <td className={styles.figure}>{known(source.frames, countText)}</td>
+              <td className={styles.figure}>{known(source.refused_frames, countText)}</td>
+              <td className={styles.figure}>{known(source.duplicates, countText)}</td>
               <td>{source.first_date ?? ''}</td>
               <td>{source.last_date ?? ''}</td>
             </tr>
@@ -62,7 +73,7 @@ export function AdminMarketPage() {
       <ReadFailure what="The market data" query={market} alone={problemsOf} />
       {data && (
         <div className={styles.sections}>
-          <RegistryState registry={data.registry} />
+          <ScanState scan={data.scan} />
           <ReplayStore store={data.store} />
           <fieldset className={styles.panel}>
             <legend>Candles</legend>

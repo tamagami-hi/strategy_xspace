@@ -1,7 +1,7 @@
 use crate::archive::layout::{INDICES, Underlying};
 use crate::calendar::days::IndexDay;
 use crate::catalogue::matrix::{
-    EQUITY, FUTURES, Holdings, SPOT, holdings, index_fno_instruments, stock_entry,
+    EQUITY, FUTURES, Holdings, MatrixDays, SPOT, holdings, index_fno_instruments, stock_entry,
 };
 use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, Reason, UnderlyingEntry};
 use crate::catalogue::reasons::{
@@ -9,7 +9,7 @@ use crate::catalogue::reasons::{
 };
 use crate::catalogue::sources::{mark_seconds, sort_entries};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
-use crate::registry::table::Registry;
+use crate::scan::ScanIndex;
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
@@ -35,7 +35,8 @@ impl Query {
 #[derive(Debug, Clone, Copy)]
 pub struct Inputs<'a> {
     pub days: &'a [IndexDay],
-    pub registry: &'a Registry,
+    pub scans: &'a ScanIndex,
+    pub matrix: &'a MatrixDays,
     pub lot_sizes: &'a [LotSizeRow],
     pub charges: &'a [ChargeRow],
     pub sessions: &'a [SessionRow],
@@ -52,7 +53,7 @@ pub fn build_catalogue(inputs: &Inputs<'_>, query: &Query, as_of_ts: u64) -> Cat
         }
         by_underlying.entry(day.files.underlying).or_default();
     }
-    let held = holdings(inputs.registry, query);
+    let held = holdings(inputs.matrix, query);
     let mut underlyings: Vec<UnderlyingEntry> = by_underlying
         .iter_mut()
         .map(|(underlying, days)| {
@@ -97,7 +98,7 @@ fn index_entry(
     let name = underlying.name();
     let exchange = exchange_of(UnderlyingKind::Index, name);
     let mut instruments = Vec::new();
-    let (mut untrusted_days, mut unregistered_days) = (Vec::new(), Vec::new());
+    let (mut untrusted_days, mut unscanned_days) = (Vec::new(), Vec::new());
     let mut option_expiries = Vec::new();
     if let Some(days) = days {
         let expiries: BTreeSet<Date> = days.iter().filter_map(|day| day.expiry_date()).collect();
@@ -113,9 +114,7 @@ fn index_entry(
         options.reasons = Some(reasons);
         instruments.extend([spot, options]);
         untrusted_days = dates(days, |day| day.axis_untrusted());
-        unregistered_days = dates(days, |day| {
-            !inputs.registry.is_registered(day.files.date, &source)
-        });
+        unscanned_days = dates(days, |day| !inputs.scans.accepted(day.files.date, &source));
     }
     instruments.extend(index_fno_instruments(
         inputs, query, underlying, exchange, held,
@@ -136,7 +135,7 @@ fn index_entry(
         exchange: exchange.map(Exchange::name),
         derivatives_segment: exchange.map(Exchange::derivatives_segment),
         untrusted_days,
-        unregistered_days,
+        unscanned_days,
         backtestable: instruments
             .iter()
             .any(|found| found.backtestable == Some(true)),
@@ -160,7 +159,7 @@ fn india_vix(nifty: Underlying, days: &[&IndexDay]) -> UnderlyingEntry {
         derivatives_segment: exchange.map(Exchange::derivatives_segment),
         instruments: vec![spot],
         untrusted_days: Vec::new(),
-        unregistered_days: Vec::new(),
+        unscanned_days: Vec::new(),
         backtestable: false,
         reasons: vec![Reason::new("no_tradable_instrument", None, message)],
         sources: Vec::new(),

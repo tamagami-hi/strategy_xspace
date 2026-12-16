@@ -1,8 +1,10 @@
 use crate::db::TestDatabase;
-use crate::market_scan::fixtures;
+use crate::market_scan::{fixtures, three_roots};
 use crate::process::run_to_exit;
 use serde_json::Value;
+use ssp_app::catalogue::{Catalogues, Sources};
 use ssp_app::jobs::{market as job_market, market_scan};
+use ssp_core::catalogue::build::Query;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -103,6 +105,47 @@ async fn check_scan_prints_the_scan_the_job_makes_and_writes_nothing() {
     let nifty = &sources["INDICES/NIFTY"];
     assert!(nifty["frames"].as_u64().unwrap() > 0, "{nifty}");
     assert!(nifty["schema_version"].is_u64(), "{nifty}");
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn check_scan_counts_the_catalogue_the_app_builds_from_its_records() {
+    let (archive, candles) = (three_roots(), fixtures().join("candles/SIDS"));
+    let (code, stdout, stderr) = checked(archive.path(), &candles);
+    assert_eq!(code, Some(0), "{stderr}");
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    let (database, pool) = TestDatabase::migrated().await;
+    let data = tempfile::tempdir().unwrap();
+    let inputs = job_market::MarketInputs {
+        data: data.path().to_path_buf(),
+        sessions: Vec::new(),
+        rates: Vec::new(),
+        again: None,
+    };
+    let stop = Arc::new(AtomicBool::new(false));
+    market_scan::scan(&pool, archive.path(), None, &inputs, &stop)
+        .await
+        .unwrap();
+    let sources = Sources {
+        archive: archive.path().to_path_buf(),
+        registry: data.path().join("registry"),
+        candles: None,
+    };
+    let catalogues = Catalogues::default();
+    let now = time::OffsetDateTime::UNIX_EPOCH;
+    catalogues.rebuild(&pool, &sources, now).await.unwrap();
+    let built = catalogues.answer(&Query::default()).unwrap();
+    let instruments: usize = built
+        .underlyings
+        .iter()
+        .map(|one| one.instruments.len())
+        .sum();
+    let counted = serde_json::json!({
+        "underlyings": built.underlyings.len(),
+        "instruments": instruments,
+    });
+    assert_eq!(report["catalogue"], counted, "{report}");
+    assert!(built.underlyings.iter().any(|one| one.name == "M&M"));
     database.drop(Some(pool)).await;
 }
 

@@ -35,8 +35,9 @@ pub async fn underlyings(
         if asked.from.zip(asked.to).is_some_and(|(from, to)| from > to) {
             return Err(FeedError::BadTime("from is after to".to_string()));
         }
-        let (feed, listing, tables) = (state.feed()?, state.listing()?, state.tables());
-        let data = blocking(move || catalogue(&feed, &listing, &tables, &asked)).await?;
+        state.feed()?;
+        let (listing, tables) = (state.listing()?, state.tables());
+        let data = blocking(move || catalogue(&listing, &tables, &asked)).await?;
         Ok(answer(data, &Meta::new("archive", &id)))
     };
     respond(&id, answered.await)

@@ -83,7 +83,12 @@ fn inputs(data: &Path) -> job_market::MarketInputs {
     }
 }
 
-async fn scan(pool: &PgPool, archive: &Path, candles: Option<&Path>, data: &Path) -> Value {
+pub(crate) async fn scan(
+    pool: &PgPool,
+    archive: &Path,
+    candles: Option<&Path>,
+    data: &Path,
+) -> Value {
     let stop = Arc::new(AtomicBool::new(false));
     let scanned = market_scan::scan(pool, archive, candles, &inputs(data), &stop).await;
     scanned.unwrap()
@@ -216,6 +221,7 @@ async fn after_a_scan_the_registry_still_holds_the_fixture_days_and_the_catalogu
     let sources = Sources {
         archive: archive.path().to_path_buf(),
         registry,
+        candles: None,
     };
     let catalogues = Catalogues::default();
     let now = OffsetDateTime::now_utc();

@@ -18,7 +18,7 @@ function index(name: string, exchange: string) {
     exchange,
     instruments: [OPTIONS],
     untrusted_days: [],
-    unregistered_days: [],
+    unscanned_days: [],
     backtestable: true,
     reasons: [],
   }

@@ -4,15 +4,18 @@ use crate::backtest::support::{Bench, edited, example};
 use crate::calendar::days::index_days;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::costs::support::seeded_charges;
+use crate::scan::support::scanned;
 use crate::spec::document::DteBasis;
 use serde_json::{Value, json};
 use time::macros::date;
 
 fn catalogue(bench: &Bench) -> Catalogue {
     let days = index_days(&bench.archive).unwrap();
+    let (scans, matrix) = scanned(&bench.archive);
     let inputs = Inputs {
         days: &days,
-        registry: &bench.registry,
+        scans: &scans,
+        matrix: &matrix,
         lot_sizes: &bench.lot_sizes,
         charges: seeded_charges(),
         sessions: &bench.sessions,

@@ -68,7 +68,7 @@ impl EquityLists {
         self.ids.contains_key(stock)
     }
 
-    pub fn record(&mut self, date: Date, read: Result<Vec<String>, CandleFileError>) {
+    pub fn record(&mut self, date: Date, read: Result<Vec<String>, String>) {
         let listing = match read {
             Ok(stocks) => {
                 let mut words = Vec::new();
@@ -82,7 +82,7 @@ impl EquityLists {
                 words.shrink_to_fit();
                 Listing::Listed(words)
             }
-            Err(error) => Listing::Refused(error.to_string()),
+            Err(error) => Listing::Refused(error),
         };
         self.days.insert(date, listing);
     }

@@ -12,7 +12,7 @@ use time::Duration;
 use time::macros::datetime;
 
 pub(crate) const MARKET: &str = "/api/v1/admin/market";
-pub(crate) const CHECK: &str = "/api/v1/admin/market/registry-check";
+pub(crate) const SCAN: &str = "/api/v1/admin/market/market-scan";
 const RATES: &str = "/api/v1/admin/risk-free-rates";
 
 pub(crate) async fn with_archive() -> TestApp {
@@ -57,8 +57,19 @@ fn source<'a>(body: &'a Value, name: &str) -> &'a Value {
     found.unwrap_or_else(|| panic!("no {name} in {body}"))
 }
 
+async fn summed(app: &TestApp, source: &str) -> (i64, i64, i64, i64) {
+    sqlx::query_as(
+        "select count(*), sum(frames)::int8, sum(refused_frames)::int8, sum(duplicates)::int8 \
+         from source_days where source = $1 and state = 'accepted'",
+    )
+    .bind(source)
+    .fetch_one(&app.pool)
+    .await
+    .unwrap()
+}
+
 #[tokio::test]
-async fn the_page_counts_the_registry_and_each_source_s_days_from_the_archive() {
+async fn the_page_counts_the_scan_records_and_each_source_s_days_from_the_archive() {
     let app = with_archive().await;
     let admin = app.admin().await;
     settled(&app).await;
@@ -71,12 +82,35 @@ async fn the_page_counts_the_registry_and_each_source_s_days_from_the_archive() 
         let days = days_in(&folder);
         let row = source(&body, name);
         assert_eq!(row["days"], days, "{name}");
-        assert_eq!(row["registered"], days, "{name}");
+        assert_eq!(
+            (&row["accepted"], &row["refused"]),
+            (&json!(days), &json!(0))
+        );
+        assert_eq!(row["left_out"], 0, "{name}");
+        let (accepted, frames, refused_frames, duplicates) = summed(&app, name).await;
+        assert_eq!(accepted, days as i64, "{name}");
+        assert!(frames > 0, "{name}");
+        assert_eq!(row["frames"], frames, "{name}");
+        assert_eq!(row["refused_frames"], refused_frames, "{name}");
+        assert_eq!(row["duplicates"], duplicates, "{name}");
+        assert!(row["schema_version"].is_u64(), "{row}");
+        assert!(row["axis_untrusted_days"].is_u64(), "{row}");
         assert!(row["first_date"].is_string() && row["last_date"].is_string());
     }
-    assert!(body["registry"]["ids"].as_u64().unwrap() > 0);
-    assert_eq!(body["registry"]["last_check"]["status"], "done");
-    assert!(body["registry"]["last_check"]["finished_ts"].is_i64());
+    let chains =
+        days_in(&archive.join("INDICES/NIFTY")) + days_in(&archive.join("INDICES/BANKNIFTY"));
+    let counted = &body["scan"]["source_days"];
+    assert_eq!(
+        counted["archive_chain"],
+        json!({"accepted": chains, "refused": 0, "left_out": 0}),
+        "{body}"
+    );
+    assert_eq!(
+        counted["candle"],
+        json!({"accepted": 0, "refused": 0, "left_out": 0})
+    );
+    assert_eq!(body["scan"]["last_scan"]["status"], "done");
+    assert!(body["scan"]["last_scan"]["finished_ts"].is_i64());
     assert_eq!(body["candles"], json!({"available": false}));
     app.stop().await;
 }
@@ -93,7 +127,12 @@ async fn the_matrices_are_sources_beside_the_chains() {
         let days = days_in(&archive.join(name));
         assert!(days > 0);
         assert_eq!(source(&body, name)["days"], days, "{name}");
+        assert_eq!(source(&body, name)["accepted"], days, "{name}");
+        let (_, frames, _, _) = summed(&app, name).await;
+        assert_eq!(source(&body, name)["frames"], frames, "{name}");
     }
+    let matrices = &body["scan"]["source_days"]["archive_matrix"]["accepted"];
+    assert_eq!(matrices.as_u64(), Some(4), "{body}");
     app.stop().await;
 }
 
@@ -103,7 +142,7 @@ async fn without_an_archive_or_any_row_nothing_is_invented() {
     let admin = app.admin().await;
     let body = page(&app, &admin).await;
     assert!(body["archive"].is_null());
-    assert!(body["registry"].is_null());
+    assert!(body["scan"].is_null());
     assert!(body["risk_free_rate"].is_null());
     assert_eq!(
         body["lot_refresh"],
@@ -157,11 +196,11 @@ async fn the_page_shows_the_last_lot_refresh_and_why_it_failed() {
 }
 
 #[tokio::test]
-async fn a_requested_check_queues_a_market_scan_is_audited_and_shows_on_the_page() {
+async fn a_requested_scan_queues_a_market_scan_is_audited_and_shows_on_the_page() {
     let app = with_archive().await;
     let admin = app.admin().await;
     settled(&app).await;
-    let asked: Reply = app.call(Method::POST, CHECK, &admin, None).await;
+    let asked: Reply = app.call(Method::POST, SCAN, &admin, None).await;
     assert_eq!(asked.status, 202, "{}", asked.text);
     let job = asked.body["job_id"].as_str().unwrap().to_string();
     settled(&app).await;
@@ -173,11 +212,11 @@ async fn a_requested_check_queues_a_market_scan_is_audited_and_shows_on_the_page
             .unwrap();
     assert_eq!((kind.as_str(), target), ("market_scan", json!({})));
     let body = page(&app, &admin).await;
-    assert_eq!(body["registry"]["last_check"]["status"], "done", "{body}");
-    let fields: Vec<&String> = body["registry"].as_object().unwrap().keys().collect();
-    assert_eq!(fields, ["ids", "last_check"], "{body}");
+    assert_eq!(body["scan"]["last_scan"]["status"], "done", "{body}");
+    let fields: Vec<&String> = body["scan"].as_object().unwrap().keys().collect();
+    assert_eq!(fields, ["last_scan", "source_days"], "{body}");
     let audited: i64 = sqlx::query_scalar(
-        "select count(*) from audit_events where action = 'registry_check_requested'",
+        "select count(*) from audit_events where action = 'market_scan_requested'",
     )
     .fetch_one(&app.pool)
     .await
@@ -193,7 +232,7 @@ async fn with_the_hold_on_a_check_asked_during_the_session_waits_for_the_close()
     let morning = datetime!(2026-10-30 11:00:00 +05:30);
     let app = TestApp::start_held(morning, &changes).await;
     let admin = app.admin().await;
-    let asked = app.call(Method::POST, CHECK, &admin, None).await;
+    let asked = app.call(Method::POST, SCAN, &admin, None).await;
     assert_eq!(asked.status, 202, "{}", asked.text);
     let job = asked.body["job_id"].as_str().unwrap().to_string();
     tokio::time::sleep(Wait::from_millis(200)).await;
@@ -213,7 +252,7 @@ async fn with_the_hold_on_a_check_asked_during_the_session_waits_for_the_close()
 async fn a_check_needs_an_archive() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
-    let refused = app.call(Method::POST, CHECK, &admin, None).await;
+    let refused = app.call(Method::POST, SCAN, &admin, None).await;
     assert_eq!(refused.status, 422, "{}", refused.text);
     assert_eq!(refused.body["error"]["code"], "unconfigured");
     app.stop().await;
@@ -224,7 +263,7 @@ async fn only_the_admin_reads_the_page_or_asks_for_a_check() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
     let user = app.user(&admin, "ann").await;
-    for (method, path) in [(Method::GET, MARKET), (Method::POST, CHECK)] {
+    for (method, path) in [(Method::GET, MARKET), (Method::POST, SCAN)] {
         let refused = app.call(method, path, &user, None).await;
         assert_eq!(refused.status, 403, "{}", refused.text);
     }
@@ -238,6 +277,16 @@ async fn the_withdrawn_list_is_retired_and_its_route_answers_not_found() {
     let body = json!({"sources": []});
     let route = "/api/v1/admin/market/withdrawn";
     let gone = app.call(Method::POST, route, &admin, Some(body)).await;
+    assert_eq!(gone.status, StatusCode::NOT_FOUND, "{}", gone.text);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn the_registry_check_route_is_retired_and_answers_not_found() {
+    let app = with_archive().await;
+    let admin = app.admin().await;
+    let route = "/api/v1/admin/market/registry-check";
+    let gone = app.call(Method::POST, route, &admin, None).await;
     assert_eq!(gone.status, StatusCode::NOT_FOUND, "{}", gone.text);
     app.stop().await;
 }

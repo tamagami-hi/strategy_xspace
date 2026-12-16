@@ -18,6 +18,7 @@ use crate::registry::support::{ARCHIVE_FILES, archive_copy, registered};
 use crate::registry::table::Registry;
 use crate::results::settings::{Settings, SpecialSessions};
 use crate::results::view::StrategyVersion;
+use crate::scan::support::scanned;
 use crate::spec::document::Document;
 use crate::spec::json::parse;
 use crate::spec::read::Reader;
@@ -176,9 +177,11 @@ impl Bench {
 
     pub fn catalogue(&self, fields: &RunFields) -> Catalogue {
         let days = index_days(&self.archive).unwrap();
+        let (scans, matrix) = scanned(&self.archive);
         let inputs = Inputs {
             days: &days,
-            registry: &self.registry,
+            scans: &scans,
+            matrix: &matrix,
             lot_sizes: &self.lot_sizes,
             charges: &self.charges,
             sessions: &self.sessions,

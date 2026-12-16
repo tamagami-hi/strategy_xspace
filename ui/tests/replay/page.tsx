@@ -42,7 +42,7 @@ export const CATALOGUE: Catalogue = {
       exchange: 'NSE',
       instruments: [OPTIONS],
       untrusted_days: [],
-      unregistered_days: [],
+      unscanned_days: [],
       backtestable: true,
       reasons: [],
     },

@@ -13,7 +13,6 @@ use aws_lc_rs::digest::{Digest, SHA256, digest};
 use flate2::read::MultiGzDecoder;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
-use ssp_core::registry::key::Key;
 use ssp_core::span::folder::SpanFolder;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -63,13 +62,7 @@ pub fn hex(digest: &Digest) -> String {
 }
 
 pub fn held_underlyings(catalogues: &Catalogues) -> Option<BTreeSet<String>> {
-    let registry = catalogues.registry()?;
-    let held: BTreeSet<String> = registry
-        .keys()
-        .filter(|(_, key)| !matches!(key, Key::IndiaVix))
-        .map(|(_, key)| key.symbol().to_string())
-        .collect();
-    (!held.is_empty()).then_some(held)
+    catalogues.held_underlyings()
 }
 
 fn sha256_of(path: &Path, seen: &mut Seens) -> io::Result<String> {

@@ -133,8 +133,8 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         )
         .route("/api/v1/admin/market", get(admin::market::overview))
         .route(
-            "/api/v1/admin/market/registry-check",
-            post(admin::market::registry_check),
+            "/api/v1/admin/market/market-scan",
+            post(admin::market::market_scan),
         )
         .route(
             "/api/v1/admin/market/lot-refresh",

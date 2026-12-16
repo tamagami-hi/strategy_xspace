@@ -4,6 +4,8 @@ use crate::replays::candles::{id_of, open_candles};
 use crate::replays::registered;
 use reqwest::Method;
 use serde_json::{Value, json};
+use ssp_app::db::source_days;
+use ssp_core::scan::candles::equity_record;
 use std::path::Path;
 use std::time::Duration;
 
@@ -211,5 +213,71 @@ async fn a_stock_only_the_equity_files_hold_opens_in_a_replay() {
         reply.body["candles"]["files"],
         json!(["1MIN/EQUITY/NSE/2024/2024-03-28.bin.zst"])
     );
+    held.app.stop().await;
+}
+
+fn emptied_equity() -> tempfile::TempDir {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    let equity = copy.path().join("1MIN/EQUITY/NSE/2024");
+    for entry in std::fs::read_dir(&equity).unwrap() {
+        std::fs::write(entry.unwrap().path(), b"").unwrap();
+    }
+    copy
+}
+
+#[tokio::test]
+async fn with_no_equity_record_each_equity_day_is_not_yet_scanned() {
+    let copy = emptied_equity();
+    let archive = candle_archive();
+    let changes = [
+        ("SSP_ARCHIVE_DIR", archive.path().to_str()),
+        ("SSP_CANDLES_DIR", copy.path().to_str()),
+    ];
+    let morning = time::macros::datetime!(2026-10-30 11:00:00 +05:30);
+    let app = TestApp::start_held(morning, &changes).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    let held = CandleApp::holding(app, ann, archive);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let mm = stock_days(&held, "M%26M").await;
+    let unknown = json!([
+        {"date": "2024-03-27", "spot": null, "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": null, "chain": false, "futures": false},
+    ]);
+    assert_eq!(mm["days"], unknown, "{mm}");
+    assert_eq!(mm["unread_days"], 2, "{mm}");
+    assert_eq!(mm["unreadable"], json!([]), "{mm}");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_equity_records_name_each_day_s_stocks_without_reading_a_header() {
+    let copy = emptied_equity();
+    let held = app_over(copy.path()).await;
+    let later = time::OffsetDateTime::now_utc() + time::Duration::days(1);
+    for date in [
+        time::macros::date!(2024 - 03 - 27),
+        time::macros::date!(2024 - 03 - 28),
+    ] {
+        let record = equity_record(&candle_root(), date);
+        source_days::put(&held.app.pool, &record, later)
+            .await
+            .unwrap();
+    }
+    let expected = json!([
+        {"date": "2024-03-27", "spot": true, "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": true, "chain": false, "futures": false},
+    ]);
+    let mut mm = Value::Null;
+    for _ in 0..30 {
+        mm = stock_days(&held, "M%26M").await;
+        if mm["days"] == expected {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(150)).await;
+    }
+    assert_eq!(mm["days"], expected, "{mm}");
+    assert_eq!(mm["unread_days"], 0, "{mm}");
     held.app.stop().await;
 }

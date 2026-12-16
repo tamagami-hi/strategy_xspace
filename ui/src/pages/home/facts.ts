@@ -44,8 +44,13 @@ export function backtestableText(catalogue: Catalogue) {
   return partOf(backtestable, catalogue.underlyings.length, 'underlyings')
 }
 
-export function registryText(market: MarketOverview) {
-  return market.registry === null ? 'not built' : `${countText(market.registry.ids)} ids`
+export function scannedText(market: MarketOverview) {
+  if (market.scan === null) {
+    return 'not scanned'
+  }
+  const states = Object.values(market.scan.source_days)
+  const scanned = states.reduce((sum, state) => sum + state.accepted + state.refused + state.left_out, 0)
+  return `${counted(scanned, 'source-days')} scanned`
 }
 
 export function storedDaysText(store: StoreState) {
@@ -95,11 +100,11 @@ export function problemsOf(market: MarketOverview | undefined) {
   if (market === undefined) {
     return []
   }
-  const check = market.registry?.last_check
+  const scan = market.scan?.last_scan
   const refresh = market.lot_refresh.last
   const imported = market.rate_import.last
   return [
-    check?.status === 'failed' ? failedText('registry check', check.error) : null,
+    scan?.status === 'failed' ? failedText('market scan', scan.error) : null,
     refresh?.status === 'failed' ? failedText('lot refresh', refresh.error) : null,
     imported?.status === 'failed' ? failedText('rate import', imported.error) : null,
   ].filter((problem): problem is string => problem !== null)

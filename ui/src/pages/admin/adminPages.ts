@@ -27,7 +27,7 @@ export const ADMIN_GROUPS = [
     id: 'market-data',
     name: 'Market data',
     pages: [
-      ['/admin/market', 'Registry and archive', AdminMarketPage],
+      ['/admin/market', 'Archive and scans', AdminMarketPage],
       ['/admin/lot-days', 'Lots by day', AdminLotDaysPage],
       ['/admin/storage', 'Store', AdminStoragePage],
       ['/admin/holidays', 'Holidays', AdminHolidaysPage],

@@ -98,6 +98,7 @@ fn state_of(args: &CheckArgs) -> Result<FeedState, String> {
         sessions: rows.sessions,
         lot_sizes: rows.lot_sizes,
         charges: rows.charges,
+        ..Tables::default()
     };
     let listing = listing_of(&args.archive, 0).map_err(|error| failed(&error))?;
     Ok(FeedState {

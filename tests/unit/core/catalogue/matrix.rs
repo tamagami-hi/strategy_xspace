@@ -1,34 +1,31 @@
+use super::*;
 use crate::calendar::days::{IndexDay, index_days};
-use crate::catalogue::build::{Inputs, Query, build_catalogue};
-use crate::exchange::Exchange;
+use crate::catalogue::build::build_catalogue;
+use crate::registry::key::Key;
 use crate::registry::log::{LOG_FILE, read_log};
 use crate::registry::support::{MATRIX_FILES, archive_copy, matrix_rows, registered, three_roots};
 use crate::registry::table::Registry;
-use crate::tables::{
-    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment,
-    SessionRow,
-};
+use crate::scan::ScanIndex;
+use crate::scan::support::scanned;
+use crate::tables::{ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, LotSizeRow, SessionRow};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
-use time::Date;
 use time::macros::{date, time};
 
 struct Fixture {
     _archive: tempfile::TempDir,
-    _registry: tempfile::TempDir,
     days: Vec<IndexDay>,
-    registry: Registry,
+    scans: ScanIndex,
+    matrix: MatrixDays,
 }
 
 fn fixture_of(archive: tempfile::TempDir) -> Fixture {
-    let (folder, _) = registered(archive.path());
-    let registry = read_log(&std::fs::read(folder.path().join(LOG_FILE)).unwrap()).registry;
+    let (scans, matrix) = scanned(archive.path());
     let days = index_days(archive.path()).unwrap();
     Fixture {
         _archive: archive,
-        _registry: folder,
         days,
-        registry,
+        scans,
+        matrix,
     }
 }
 
@@ -117,7 +114,8 @@ fn built(
 ) -> Value {
     let inputs = Inputs {
         days: &fixture.days,
-        registry: &fixture.registry,
+        scans: &fixture.scans,
+        matrix: &fixture.matrix,
         lot_sizes: rows.0,
         charges: rows.1,
         sessions: rows.2,
@@ -217,7 +215,7 @@ fn every_stock_the_archive_holds_is_listed_after_the_indices_each_nse_s() {
                 {"instrument": "equity", "source": "STOCKS",
                  "first_date": on_29, "last_date": on_29, "days": 1,
                  "backtestable": true, "reasons": []}],
-            "untrusted_days": [], "unregistered_days": [],
+            "untrusted_days": [], "unscanned_days": [],
             "backtestable": true, "reasons": [], "sources": ["seconds"],
             "minute_instruments": []
         })
@@ -363,9 +361,68 @@ fn an_index_only_the_index_fno_matrix_holds_is_listed_without_a_chain() {
     assert_eq!(
         (
             &nifty["untrusted_days"],
-            &nifty["unregistered_days"],
+            &nifty["unscanned_days"],
             &nifty["backtestable"]
         ),
         (&json!([]), &json!([]), &json!(true))
+    );
+}
+
+fn registry_holdings(registry: &Registry, query: &Query) -> Holdings {
+    let mut holdings = Holdings::default();
+    for source in [INDICES_FNO, STOCKS] {
+        for (date, ids) in registry.source_days(source) {
+            for key in ids.iter().filter_map(|id| registry.key(*id)) {
+                let held = match key {
+                    Key::IndexSpot(index) => {
+                        holdings.index_spots.entry(index.underlying).or_default()
+                    }
+                    Key::IndexFuture { index, .. } => {
+                        holdings.index_futures.entry(index.underlying).or_default()
+                    }
+                    Key::Stock { symbol } => holdings.equities.entry(symbol.clone()).or_default(),
+                    Key::StockFuture { symbol, .. } => {
+                        holdings.stock_futures.entry(symbol.clone()).or_default()
+                    }
+                    Key::IndiaVix | Key::IndexOption { .. } | Key::StockOption { .. } => continue,
+                };
+                if query.holds(date) {
+                    held.days.insert(date);
+                    held.expiries.extend(key.expiry());
+                }
+            }
+        }
+    }
+    holdings
+}
+
+#[test]
+fn the_matrix_days_hold_what_the_registry_held_over_each_range() {
+    let archive = three_roots();
+    let (folder, _) = registered(archive.path());
+    let registry = read_log(&std::fs::read(folder.path().join(LOG_FILE)).unwrap()).registry;
+    let (_, matrix) = scanned(archive.path());
+    let october = Query {
+        from: Some(date!(2026 - 10 - 29)),
+        to: Some(date!(2026 - 10 - 29)),
+        include_untrusted_days: false,
+    };
+    let september = Query {
+        from: Some(date!(2026 - 09 - 01)),
+        to: Some(date!(2026 - 09 - 30)),
+        include_untrusted_days: false,
+    };
+    for query in [Query::default(), october, september] {
+        let held = holdings(&matrix, &query);
+        assert_eq!(held, registry_holdings(&registry, &query), "{query:?}");
+    }
+    let held = holdings(&matrix, &september);
+    assert!(!held.stocks().is_empty());
+    assert!(held.equities.values().all(|one| one.days.is_empty()));
+    let all = holdings(&matrix, &Query::default());
+    assert!(
+        all.stock_futures
+            .values()
+            .any(|one| !one.expiries.is_empty())
     );
 }

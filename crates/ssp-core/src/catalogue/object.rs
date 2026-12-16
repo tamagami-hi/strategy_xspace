@@ -24,7 +24,7 @@ pub struct UnderlyingEntry {
     pub derivatives_segment: Option<&'static str>,
     pub instruments: Vec<InstrumentEntry>,
     pub untrusted_days: Vec<String>,
-    pub unregistered_days: Vec<String>,
+    pub unscanned_days: Vec<String>,
     pub backtestable: bool,
     pub reasons: Vec<Reason>,
     pub sources: Vec<&'static str>,

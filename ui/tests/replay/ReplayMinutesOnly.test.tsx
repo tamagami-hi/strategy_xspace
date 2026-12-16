@@ -20,7 +20,7 @@ function minutesOnly(name: string, kind: 'index' | 'stock'): UnderlyingEntry {
     exchange: 'NSE',
     instruments: [],
     untrusted_days: [],
-    unregistered_days: [],
+    unscanned_days: [],
     backtestable: false,
     reasons: [{ code: 'minutes_only', instrument: null, message: `the archive holds no day of ${name}` }],
   }

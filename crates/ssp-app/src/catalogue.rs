@@ -3,15 +3,19 @@ use crate::db::{source_days, tables};
 use sqlx::PgPool;
 use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
+use ssp_core::candles::calendar::chain_underlyings;
 use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::catalogue::candles::{CandleInputs, candle_catalogue, stock_candle_catalogue};
+use ssp_core::catalogue::matrix::MatrixDays;
 use ssp_core::catalogue::object::Catalogue;
+use ssp_core::exchange::INDIA_VIX;
 use ssp_core::registry::log::{LOG_FILE, read_log};
 use ssp_core::registry::table::Registry;
-use ssp_core::scan::ScanIndex;
+use ssp_core::scan::{ScanIndex, Scanned};
 use ssp_core::spec::document::Underlying as Traded;
 use ssp_core::tables::{ChargeRow, LotSizeRow, SessionRow};
+use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
@@ -21,12 +25,15 @@ use time::OffsetDateTime;
 pub struct Sources {
     pub archive: PathBuf,
     pub registry: PathBuf,
+    pub candles: Option<PathBuf>,
 }
 
 struct Read {
     days: Vec<IndexDay>,
     registry: Arc<Registry>,
     scans: Arc<ScanIndex>,
+    matrix: MatrixDays,
+    held: BTreeSet<String>,
     lot_sizes: Vec<LotSizeRow>,
     charges: Vec<ChargeRow>,
     sessions: Vec<SessionRow>,
@@ -39,7 +46,10 @@ pub struct Catalogues {
     rebuilding: tokio::sync::Mutex<()>,
 }
 
-fn read_sources(archive: &Path, registry: &Path) -> anyhow::Result<(Vec<IndexDay>, Registry)> {
+type Found = (Vec<IndexDay>, Registry, Vec<String>);
+
+fn read_sources(sources: &Sources) -> anyhow::Result<Found> {
+    let (archive, registry) = (&sources.archive, &sources.registry);
     let days = if archive.join(INDICES).is_dir() {
         index_days(archive)?
     } else {
@@ -50,7 +60,21 @@ fn read_sources(archive: &Path, registry: &Path) -> anyhow::Result<(Vec<IndexDay
         Err(error) if error.kind() == ErrorKind::NotFound => Registry::default(),
         Err(error) => return Err(error.into()),
     };
-    Ok((days, registry))
+    let chains = sources.candles.as_deref().map(chain_underlyings);
+    Ok((days, registry, chains.unwrap_or_default()))
+}
+
+fn held_by(scanned: &Scanned, equities: BTreeSet<String>, chains: Vec<String>) -> BTreeSet<String> {
+    let indices = scanned
+        .index
+        .accepted_chains()
+        .into_iter()
+        .map(str::to_string);
+    let mut held: BTreeSet<String> = indices.chain(scanned.matrix.names()).collect();
+    held.extend(equities);
+    held.extend(chains);
+    held.remove(INDIA_VIX);
+    held
 }
 
 pub fn on_candle_files(
@@ -77,13 +101,18 @@ impl Catalogues {
         now: OffsetDateTime,
     ) -> anyhow::Result<()> {
         let _turn = self.rebuilding.lock().await;
-        let (archive, registry) = (sources.archive.clone(), sources.registry.clone());
-        let (days, registry) =
-            tokio::task::spawn_blocking(move || read_sources(&archive, &registry)).await??;
+        let listed = sources.clone();
+        let (days, registry, chains) =
+            tokio::task::spawn_blocking(move || read_sources(&listed)).await??;
+        let scanned = source_days::scanned(pool).await?;
+        let equities = source_days::every_equity_stock(pool).await?;
+        let held = held_by(&scanned, equities, chains);
         let read = Read {
             days,
             registry: Arc::new(registry),
-            scans: Arc::new(source_days::index(pool).await?),
+            scans: Arc::new(scanned.index),
+            matrix: scanned.matrix,
+            held,
             lot_sizes: tables::lot_sizes(pool).await?,
             charges: tables::charges(pool).await?,
             sessions: tables::sessions(pool).await?,
@@ -93,42 +122,39 @@ impl Catalogues {
         Ok(())
     }
 
-    pub fn archive_days(&self) -> Option<usize> {
-        let read = self
-            .current
+    fn read(&self) -> Option<Arc<Read>> {
+        self.current
             .read()
             .unwrap_or_else(PoisonError::into_inner)
-            .clone()?;
+            .clone()
+    }
+
+    pub fn archive_days(&self) -> Option<usize> {
+        let read = self.read()?;
         Some(trading_dates(&read.days).len())
     }
 
     pub fn registry(&self) -> Option<Arc<Registry>> {
-        let read = self
-            .current
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()?;
+        let read = self.read()?;
         Some(Arc::clone(&read.registry))
     }
 
     pub fn scans(&self) -> Option<Arc<ScanIndex>> {
-        let read = self
-            .current
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()?;
+        let read = self.read()?;
         Some(Arc::clone(&read.scans))
     }
 
+    pub fn held_underlyings(&self) -> Option<BTreeSet<String>> {
+        let read = self.read()?;
+        (!read.held.is_empty()).then(|| read.held.clone())
+    }
+
     pub fn answer(&self, query: &Query) -> Option<Catalogue> {
-        let read = self
-            .current
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()?;
+        let read = self.read()?;
         let inputs = Inputs {
             days: &read.days,
-            registry: &read.registry,
+            scans: &read.scans,
+            matrix: &read.matrix,
             lot_sizes: &read.lot_sizes,
             charges: &read.charges,
             sessions: &read.sessions,
@@ -142,11 +168,7 @@ impl Catalogues {
         traded: &Traded,
         query: &Query,
     ) -> Option<Result<Catalogue, String>> {
-        let read = self
-            .current
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()?;
+        let read = self.read()?;
         let inputs = CandleInputs {
             root,
             timeframe,
