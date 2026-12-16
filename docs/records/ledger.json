@@ -12197,7 +12197,8 @@
         {
           "id": "1 golden outputs from today's engine",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "926ffb3",
           "also": [],
           "brief": "Record goldens from the current engine over the fixtures, each id mapped to its key through the fixture registries; every later task reproduces them exactly (docs/plans/next/board/e9-keys/t01-goldens.md).",
           "paths": [
@@ -12209,12 +12210,14 @@
           "accept": [
             "goldens recorded before any engine change, ids mapped to keys",
             "later tasks compare against them exactly, the five intended differences listed in the README"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:31.388Z"
         },
         {
           "id": "2 InstrumentKey and its text form",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4e91365",
           "also": [],
           "brief": "The 24-byte Copy InstrumentKey (kind, exchange, inline symbol, expiry days, strike paise, side), derived Ord, SID-9/SID-10's text form parsed and printed, KeyError by name (t02-instrument-key.md).",
           "paths": [
@@ -12229,12 +12232,14 @@
             "a size test pins the key at 24 bytes or less",
             "every field refused past its bound by name, never wrapped",
             "text round-trips for every kind, SOPT and SFUT included"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:31.697Z"
         },
         {
           "id": "3 the engine quotes and carries keys",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f25ae3d",
           "also": [],
           "brief": "Per-day key tables and slots in the hot loop; positions, bars and watches carried across days by key; one temporary bridge (registry/bridge.rs stored_id) so no stored byte changes yet (t03-engine-keys.md).",
           "paths": [
@@ -12246,12 +12251,14 @@
           "accept": [
             "no quote hashes a key into a global map",
             "the goldens reproduce exactly"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:32.065Z"
         },
         {
           "id": "4 results store keys at ssp_schema 2",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "abd2263",
           "also": [],
           "brief": "Fills, trades, events and views store key; run files at ssp_schema 2; the worker's schemas; the bridge and every registry read in run code removed (t04-results-keys.md).",
           "paths": [
@@ -12264,12 +12271,14 @@
           "accept": [
             "Rust and the worker accept ssp_schema 2 only",
             "the goldens reproduce exactly, joined by key"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:32.354Z"
         },
         {
           "id": "5 replay store v2",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e3e7f54",
           "also": [],
           "brief": "Replay store v2 with per-day key tables and each matrix key's lot; a day whose segments disagree on a lot is not transcoded (t05-store-v2.md).",
           "paths": [
@@ -12282,12 +12291,14 @@
           "accept": [
             "readers accept v2 only; the v1 cache left in place",
             "a store-backed run equals an archive-backed one but data_source"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:32.657Z"
         },
         {
           "id": "6a scan records and check scan",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "1629625",
           "also": [],
           "brief": "The source_days scan-records table (migration 0023), the market_scan job and check scan, replacing check register, the rebuild check and the withdrawn list; still_register until T9 (t06-scan-records.md, T6a).",
           "paths": [
@@ -12298,13 +12309,17 @@
           ],
           "accept": [
             "as t06's T6a acceptance"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:33.064Z"
         },
         {
           "id": "6b the catalogue and gates without the registry",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "90e6ed7",
+          "also": [
+            "fda5757"
+          ],
           "brief": "The catalogue, gates (scan_unread, awaiting_scan), admin and check run's catalogue from scan records (t06-scan-records.md, T6b).",
           "paths": [
             "docs/plans/next/board/e9-keys/t06-scan-records.md"
@@ -12314,12 +12329,14 @@
           ],
           "accept": [
             "as t06's T6b acceptance"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:33.464Z"
         },
         {
           "id": "6c candle folders with _ or -",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "ce6296a",
           "also": [],
           "brief": "Candle folders named with _ or - read verbatim (SID-10): M&M, BAJAJ-AUTO, GVT&D and NAM-INDIA options backtestable (t06-scan-records.md, T6c).",
           "paths": [
@@ -12330,12 +12347,14 @@
           ],
           "accept": [
             "as t06's T6c acceptance"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:43.286Z"
         },
         {
           "id": "7 the shared core feed by key",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "6b1f9bf",
           "also": [],
           "brief": "ssp-feed and the app's market-data routes on the shared core, by key; repeated ?key= parameters; the replay series' name (t07-feed.md).",
           "paths": [
@@ -12346,12 +12365,14 @@
           ],
           "accept": [
             "as t07's acceptance"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:43.563Z"
         },
         {
           "id": "8 the rest of the API and the dashboard by key",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a476687",
           "also": [],
           "brief": "Results, replays and the replay's candle chain, the book's JSON and admin by key; the dashboard's types and components; the journeys (t08-api-ui.md).",
           "paths": [
@@ -12363,13 +12384,17 @@
           ],
           "accept": [
             "as t08's acceptance; every journey passes"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:43.929Z"
         },
         {
           "id": "9 the fresh start and the registry deleted",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "f1242bc",
+          "also": [
+            "2868adc"
+          ],
           "brief": "REL-5's migration and ssp-app admin fresh-start; the registry's code deleted with still_register (t09-fresh-start.md).",
           "paths": [
             "docs/plans/next/board/e9-keys/t09-fresh-start.md"
@@ -12380,13 +12405,17 @@
           ],
           "accept": [
             "as t09's acceptance"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:44.305Z"
         },
         {
           "id": "10 memory",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "487116b",
+          "also": [
+            "c8309b4"
+          ],
           "brief": "Next-day reads for every source within the day budget, the jemalloc feature, memory figures from the cgroup, heap ceilings by VmHWM (t10-memory.md).",
           "paths": [
             "docs/plans/next/board/e9-keys/t10-memory.md"
@@ -12396,12 +12425,20 @@
           ],
           "accept": [
             "as t10's acceptance"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "a named VIX's next-day read: vix(\"BANKNIFTY\") opened 16 of 18 days cold on the test stack (check run, NIFTY 17 Nov to 12 Dec), the cloud's question 1",
+              "to": "E9:12 close"
+            }
+          ],
+          "landedAt": "2026-12-16T16:15:44.708Z"
         },
         {
           "id": "11 the docs",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "4182ee0",
           "also": [],
           "brief": "Every doc the change touches describes the code (rule 21) (t11-docs.md).",
           "paths": [
@@ -12409,7 +12446,8 @@
           ],
           "accept": [
             "as t11's acceptance"
-          ]
+          ],
+          "landedAt": "2026-12-16T16:15:45.042Z"
         },
         {
           "id": "12 close",
@@ -13081,6 +13119,14 @@
     {
       "commit": "fd3bc82",
       "note": "the E9 plan for the cloud (docs/plans/next/board/e9-keys/) and the board README's row 52"
+    },
+    {
+      "commit": "a069538",
+      "note": "E9 housekeeping: docs/housekeeping/2026-12-16-old-docs.md flags 22 documents that no longer match the engine; flag only, nothing moved"
+    },
+    {
+      "commit": "c777c81",
+      "note": "Board README: E9 landed, its test stack results, the bug-fix round for the cloud, Q308 to Q312"
     }
   ]
 }

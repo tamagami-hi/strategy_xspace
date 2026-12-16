@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "milestone": "E9",
+  "records": [
+    {
+      "id": "7c42d235-1dfd-40be-ae41-1da79adda3e4",
+      "task": "12 close",
+      "track": "main",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        ".temp/ci-and-deploy/localci/all-cw16.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-12-16T14:01:00Z",
+      "seconds": 2854,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/ci-and-deploy/localci/all-cw16.log",
+        "sha256": "a79c96223ea1d1f14987402dbdee141aa09191336128c6f844f82c17b71e9056",
+        "bytes": 2132
+      },
+      "summary": {
+        "commit": "c8309b47",
+        "rust_tests": 4471,
+        "rust_failed": 0,
+        "rust_lines_pct": 96.47,
+        "python_passed": 1622,
+        "python_pct": 97,
+        "vitest": 2992,
+        "vitest_lines_pct": 98.08,
+        "journeys_passed": 219,
+        "journeys_failed": 0
+      },
+      "note": "Full local CI at c8309b47 (the cloud's E9 push rebased, with the two fixes): fmt, clippy (with and without jemalloc), cargo test, llvm-cov, cargo audit, ruff, pytest, typecheck, Vitest, build, npm audit, every journey, the release scripts. cw15 at a0695385 failed on no_candle_reads (root-only) and the Storage page's width (T10's panel), fixed in 2868adc and c8309b4.",
+      "label": "test"
+    },
+    {
+      "id": "9aa62222-8150-4186-8d1a-c25d9e1e9418",
+      "task": "12 close",
+      "track": "main",
+      "agent": "claude-opus",
+      "kind": "evidence",
+      "command": [
+        "bench/e9/e9_runs.sh",
+        "new",
+        "ssp-app:0.1.1-dev.1809.gc8309b477.dirty",
+        "&&",
+        "compare_runs.py",
+        "/b/old",
+        "/b/new",
+        "registry.v1.log"
+      ],
+      "cwd": "/srv/backup/STRATEGY_SPACE/test/bench/e9 (beonedge)",
+      "started": "2026-12-16T14:54:19Z",
+      "seconds": 4800,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/milestones/stage-e/e9/test-stack-2026-12-16.md",
+        "sha256": "fc8277559e194f6e63a792fa6b8590bd9ea86c351ba781c0416f0567ce7cb042",
+        "bytes": 8048
+      },
+      "summary": {
+        "fresh_start_s": 11,
+        "first_market_scan_s": 1312,
+        "scan_anon_peak_mib": 247,
+        "app_anon_rest_mib": 291,
+        "app_anon_peak_mib": 544,
+        "old_rest_anon_mib": 1862,
+        "runs_compared": 8,
+        "runs_identical": 8,
+        "named_vix_cold_days": 16,
+        "app_held3t_s": 311.6,
+        "old_held3t_s": 309
+      },
+      "note": "The VPS checks on the test stack at 0.1.1-dev.1809: backup, fresh start, the first market_scan (21 min 52 s against 2 h 06 m), memory (anon 291 MiB at rest against 1,862), 6 per-second and 2 candle documents equal old 1787 figure by figure with ids mapped to keys, speed unchanged through the app, the feed and the API by key. Q1 confirmed: a named VIX opens days cold.",
+      "label": "check"
+    }
+  ]
+}
