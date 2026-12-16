@@ -11296,7 +11296,11 @@
           "deferred": [
             {
               "what": "the measured registration on the test stack (row 169, check register --candles)",
-              "to": "E4:4 close"
+              "parked": {
+                "why": "replaced by E9: candle registration and check register are retired; E9 T6a's check scan and the close's VPS checks measure the scan instead",
+                "decision": "SID-8",
+                "owner": "local session"
+              }
             },
             {
               "what": "the stock option key form for M&M, BAJAJ-AUTO, GVT&D and NAM-INDIA, built once the operator answers the board's Q307 (meanwhile no_key, refused by name)",
@@ -12172,23 +12176,6 @@
             "the app's idle memory, its memory after a registry_check, and a run's added memory measured with a registry of the test stack's size, with the command"
           ],
           "landedAt": "2026-12-15T13:52:25.665Z"
-        },
-        {
-          "id": "18 the registration's memory peaks",
-          "track": "regpeaks",
-          "status": "planned",
-          "also": [],
-          "brief": "The operator's go of 2026-12-15 ('Yes, start them'), after E8 T17: with a 1.2M-key registry the registry_check is the app's memory limit. Cut its peaks: (1) no full Registry clone per append (RegistryWriter::append) nor per archive date (register_archive); (2) read the log streaming, never the whole log's bytes and all its decoded batches at once; (3) the check hands the registry it built to the catalogue instead of the catalogue reading the log again; (4) MALLOC_ARENA_MAX=1 for ssp-app on both stacks, as the worker and the feed have. Measured before and after with E8 T17's harness on a registry of the test stack's size; the live app's 3 GiB estimate given.",
-          "cites": [
-            "SID-3"
-          ],
-          "accept": [
-            "no Registry deep clone in registration (a test proves the append path allocates no copy; control: fails with the clone back)",
-            "the log is never held whole with its decoded batches; the catalogue takes the check's registry without a second read",
-            "the registry, the log and the rebuild check give byte-identical results to before (golden registries pass)",
-            "ssp-app runs with MALLOC_ARENA_MAX=1 in both stacks' compose",
-            "peak and after-check memory measured before and after, with the command; the live 3 GiB estimate"
-          ]
         },
         {
           "id": "3 close",
