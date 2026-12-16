@@ -1,6 +1,6 @@
 # The board: every open task, written for the cloud agent
 
-**Status:** written 2026-12-11 from tally's records at `46b4a6a`, and kept current at each round (round 3 on 2026-12-13; E9 added on 2026-12-16) (`docs/records/ledger.json`, `decisions.json`, `questions.json`). The cloud cannot reach tally, so this folder is the plan it builds from. The local session keeps it current at each landing.
+**Status:** written 2026-12-11 from tally's records at `46b4a6a`, and kept current at each round (round 3 on 2026-12-13; E9 added on 2026-12-16 and landed the same day) (`docs/records/ledger.json`, `decisions.json`, `questions.json`). The cloud cannot reach tally, so this folder is the plan it builds from. The local session keeps it current at each landing.
 
 ## How the work flows (the operator, 2026-12-11)
 
@@ -40,6 +40,7 @@ After each round the local session replies with what was tested, what landed, an
 | 7 (Mon 14) | the cloud's 11 commits to `0153816` on `ddd08a3` (row 44, J1 to J10, and its questions); `all-cw7` all green on `0153816`, 217 journeys | E1 T16 `b059d3d`, T17 `e441a6a`; E6 T9 `609bf15`; by fast-forward, the cloud's hashes kept | none needed |
 | 8 (Mon 14) | the cloud's 15 analytics commits (R7) to `9b4fd5d` on `0153816`, rebased onto `main` (`e386c88`); `all-cw8` all green on `52f24e2`, 217 journeys | E7 T1 `f841ad5`, T2 `14219b2`, T3 `69a4e1b` | none needed; the review's findings are row 47, fixed locally |
 | 9 (Mon 14) | the local fixes of rows 45 and 47 (two agents) and the cloud's copy of the review (`40ce00d`), on `main` (`88ee7f8`); `all-cw9` green but one fixture digest, then fixed (`4eacae6`) | E1 T18, E6 T10, E7 T4 | `4eacae6`: the metrics fixture's manifest names K4's slippage source |
+| E9 (Wed 16) | the cloud's 15 commits to `45af5fe` on `8e0bbea`, rebased onto `main` (`bf204ea`, records only); the first run (`all-cw15`, on `a069538`) failed 2 Rust tests and 3 journeys, the second (`all-cw16`) all green on `c8309b4`, 4,471 Rust tests, 219 journeys; then the VPS checks ([the report](../../../../.temp/milestones/stage-e/e9/test-stack-2026-12-16.md) is local; the summary is under row 52) | E9 T1 `926ffb3`, T2 `4e91365`, T3 `f25ae3d`, T4 `abd2263`, T5 `e3e7f54`, T6a `1629625`, T6b `90e6ed7`, T6c `ce6296a`, T7 `6b1f9bf`, T8 `a476687`, T9 `f1242bc`, T10 `487116b`, T11 `4182ee0`, the housekeeping list `a069538` | `2868adc`: `no_candle_reads` reopened mode-000 files for writing, which only root may, so it failed as a user; `c8309b4`: T10's memory panel held Admin → Storage wide (1,366 px at 1,280, 602 px at 375); it now sits in `WideTable` and an unknown's words wrap |
 | 10 (Tue 15) | the cloud's 43 commits of row 48 to `594ba9e` on `8e53219`, by fast-forward; the first run (`all-cw10`) failed 1 Rust test, 1 Python test, 2 journeys and the release stage, the second (`all-cw10b`, on `7e3ad61`) all green, 217 journeys, but the Python memory-limit test, which fails as often on `main`'s worker (a child killed by signal 11 under its limit) | E8 T1 `7e3ad61`, T2 `2dae80c` | `2dae80c`: an exact multiple of the freeze quantity pays for its slices only; `479da62`: migration 0020's trigger names its schema, and the test stack's copy carries live ties (Q253); `7e3ad61`: the charges page's notes below its table, so the page keeps still |
 
 **Round 2's note:** the local session rebased the cloud's three commits itself, so they landed with new hashes. Rebase your branch onto `main`: your copies of them drop out, since their changes are already there.
@@ -66,7 +67,7 @@ After each round the local session replies with what was tested, what landed, an
 | 21 | The docs describe the code by each milestone's close. |
 
 Also:
-- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (308 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
+- **Never edit `docs/records/`:** only tally writes it. A new question goes in your report, and the local session adds it to tally's questions board, which gives it the next row (313 now). Answered so far: Q-120, as SPEC-25, and rows 116 to 174 in the answers of 2026-12-13.
 - **The UI:** no `px` anywhere (UI-1, enforced by a test). Use the new look (UI-2): dark Terminal and light Studio, both checked at 1280 wide, and at 375 where a task says so. Pages keep still while they load (draw a page's body once its reads settle).
 - **Data you cannot see:** the archive (tickvault's per-second files), the FYERS candles and the strategies under `.temp/` live only on the operator's machines. Build and test against the fixtures in `tests/fixtures/` (candle fixtures are in `tests/fixtures/candles/`, made by `generate.py`). The local session runs the real data.
 
@@ -140,9 +141,22 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 49 | Round 10's review findings (tally E8 T4): N1 a stored run read by the reader alone, so a rule added later never breaks an old run's positions or adjustments, and a new run or replay attach of a saved version that no longer validates refused with its issues (422, not 500); N2 the replay's `options_held` and `held_legs` read the book as of the second (RA-R1's class, rule 6); N3 a kept key repeats only an answer that booked; N5 a test that a crossing never fires across a day boundary (SPEC-28); N6 `crossed_label`'s words, `note_crossed` under every fill model, `session_dte`'s covered years; and a child killed by signal 11 under its address-space limit named as the memory limit (D4) | cloud | 48 | landed (round 11): T4 `35a4507`, `0b8ecca`, `2197816`, `a114886`, `35e08a2` with `dd332c4` | [round-10 review](../../../engine/reports/2026-12-15/round-10-review.md) |
 | 50 | Row 48's answers (tally E8 T5; Q249 to Q275, all answered 2026-12-15): ATM unknown when the spot is more than half a strike gap beyond the outermost listed strike, with the audit's item 5 and its 19 fixtures (SPEC-29); an untraded contract's LTP unknown to breakouts and conditions, and a cancelled entry's exit reason `entry_cancelled`, counted toward `max_entries` (SPEC-30); session DTE for a positional `entry_dte` and `exit_dte` and the DTE columns, full weekend sessions counted and part sessions such as Muhurat not (SPEC-31); freeze quantities filled by the lot import from NSE's contract file, and an equity leg charged as one order, not a floor (SIM-30); a decision frame older than 5 s unknown on per-second runs, each held decision counted and named (SIM-31); a position with a pending priced exit kept in the overall MTM (SIM-32); the candle path adverse first per leg, and percentage slippage on the tick (SIM-33); the manual book's warning on a price over 5 s old, and an import clearing its order keys (PRJ-20); the Days tab's marks for crossings over a gap, and the builder's words on the entry wait beside `unfilled_entry_cancel_seconds` (UI-21) | cloud | 49 | landed (round 11): T5 `1f47d2d` to `363c4a3` with `a8344d9`; the questions they met are rows 276 to 304 (`ce9cb9d`), answered in row 51 | [row-48 answers](../../../engine/reports/2026-12-15/row-48-answers.md) |
 | 51 | Rows 49 and 50's answers (tally E8 T6 to T15; Q276 to Q306, all answered 2026-12-15), built locally at the operator's word: round 11's local fixes (the freeze pass waits for a listed file, a signal end names the child's last line); an exit order after a seek back refused (PRJ-21); crossings on daily bars across sessions (SPEC-32); a cancelled entry stored as signal and shown as entry cancelled (SPEC-34); every untraded contract unknown, futures, stocks and straddles (SPEC-33); a stale India VIX frame holds a decision, candle runs write no held_decisions (SIM-34); a candle minute's VWAP price its close (SIM-36); an entry walks its bar adversely (SIM-37); one session calendar and the worker's session DTE (SPEC-35); each fill's tick from NSE's BidIntrvl, per-second sale floors and the view's fill ticks for cost_sensitivity (SIM-35) | local | 50 | landed (round 11, local): T6 `39781a2`, `84d9a8a`; T7 `f23d085`; T8 `13a24a5`; T9 `507a20a`; T10 `fc7c770`; T11 `852df11`; T12 `4a9b8aa`; T13 `cc61a8d` with `4d6aaea`; T14 `be5573e`; T15 `f1ce7b5` | [row-49-50 answers](../../../engine/reports/2026-12-15/row-49-50-answers.md) |
-| 52 | **E9: keys, not ids, the global registry retired** (SID-8, SID-9, SID-10, REL-5; the operator, 2026-12-15 and 16). Everything the cloud builds now, in one round: T1 to T11 in [the plan](e9-keys/README.md)'s order, one commit per task, **one push at the end**. The feed plan the cloud was given before is dropped for now: the feed is rebuilt by key in E9 T7 | cloud; the CI, the VPS checks and the close local | every row above | planned | [e9-keys](e9-keys/README.md) |
+| 52 | **E9: keys, not ids, the global registry retired** (SID-8, SID-9, SID-10, REL-5; the operator, 2026-12-15 and 16). Everything the cloud builds now, in one round: T1 to T11 in [the plan](e9-keys/README.md)'s order, one commit per task, **one push at the end**. The feed plan the cloud was given before is dropped for now: the feed is rebuilt by key in E9 T7 | cloud; the CI, the VPS checks and the close local | every row above | T1 to T11 landed 2026-12-16; T12, the close and its bug-fix round, open | [e9-keys](e9-keys/README.md) |
 
 **E9 comes first.** Nothing else on this board is for the cloud until E9 has landed. Live stays on its release until E9 passes the local CI and the VPS checks; the one live deploy (row 24) is then a fresh start (REL-5).
+
+**E9 landed on 2026-12-16** (T1 to T11 on `main`, `926ffb3` to `c8309b4`; T12, the close, is open). On the test stack (`0.1.1-dev.1809`):
+- **The fresh start** took 11 s: 1,611 runs, 9 sweeps, 2,213 analyses and 4,504 jobs went; the user, 882 strategies, 1,119 versions, 1,604 trial-ledger rows and the admin tables stayed. No saved version held key text or a `security_id` (KQ24 there; live is counted before its upgrade).
+- **The first `market_scan`** took 21 min 52 s, where registration took over 2 h: 582 chain and 190 matrix days, 2,170 EQUITY records, 832,905 candle files listed by name, none refused.
+- **Memory:** the app's anonymous memory peaked at 247 MiB in the scan, 544 MiB in a run, and rests at 291 MiB, against 2,100 and 1,862 MiB under the registry.
+- **Old against new:** 6 per-second and 2 candle documents (straddle-jump, spike put+call, live straddle v3 on NIFTY and SENSEX, held3, held3's trail; 1,153 candle days the longest) equal 1787's figure by figure: every fill, trade, event, daily row, equity sample and metric, each old id mapped to its key, but `ssp_schema`.
+- **Speed** is unchanged through the app (held3, 18 days: 311.6 s against 304 to 310 s); `check run` alone pays its in-process scan, about 0.8 s a day.
+- **The feed** answers by key within its 256 MiB, and `security_id` is refused; the app's key lookups, listings and series answer by key.
+
+**The bug-fix round (E9 T12), for the cloud once `main` is pushed:**
+1. **A named VIX opens days cold** (your question 1, confirmed): straddle-jump with `vix("BANKNIFTY") > 0` on each side opened 16 of NIFTY's 18 days from 17 Nov to 12 Dec cold, every day from the third, and took 159.6 s against 134.8 s; its figures were unchanged. Make the named VIX's clock read the next day ahead as the main clock does, with a test over three or more days of another index's chain (add the fixture days it needs) that sees `days_opened_cold` 0, its control the bug.
+2. **Tests that depend on the user they run as** (rule 17, a class): `no_candle_reads` failed as a user (fixed in `2868adc`); `candles::calendar`, `candles::path_source` and the app's `market_candle_days` fail as root, which is how you run them. Make each hold under both, as `2868adc` does (no `unsafe`), and say in the report that you ran them.
+3. **Run the journeys a change touches before pushing** (round 3's note): T10's panel broke three, which only the journeys see.
 
 ## Answers of 2026-12-13
 
@@ -179,9 +193,19 @@ Every question of round 3, rows 121 to 174 with Q-116 to Q-119 and Q-159, is ans
 
 ## Open questions (answers come from the operator through the local session)
 
-None. **Q307** (Q184's key form, [the proposal](../../../market_data/reports/2026-12-15/q307-stock-option-keys.md)) was answered on 2026-12-15 as **SID-10**, under SID-9's explicit kind: `SOPT:NFO:M&M:<expiry>:<strike paise>:<CE|PE>`, a tradingsymbol verbatim. It is built in E9 T6c.
+From your E9 report (each built as its meanwhile says; never decide one in code):
 
-Q276 to Q306 were answered on 2026-12-15 ([row-49-50 answers](../../../engine/reports/2026-12-15/row-49-50-answers.md)); their work is row 51, built locally. Q249 to Q275 ([row-48 answers](../../../engine/reports/2026-12-15/row-48-answers.md)) were row 50's. A new question goes in your report; the local session gives it the next row, 308.
+| Row | Question | Meanwhile |
+| --- | --- | --- |
+| Q308 | A candle day with no EQUITY record shows the stock's spot as null and is counted in `unread_days`: is that what a user should see? (your 3) | as built |
+| Q309 | Candle-only index folders (NIFTY100 and the like) are left out of the underlyings: should they be listed? (your 4) | left out, each named by the scan |
+| Q310 | "Market scan" on the home card and "Archive and scans" for the admin page: the right words? (your 5) | those words |
+| Q311 | A chain file whose spot symbol names another stock: its own status, or `refused_candle_file` with the detail `not_a_tradingsymbol`? (your 6) | `refused_candle_file`, `not_a_tradingsymbol` |
+| Q312 | RULES.md rule 12's "the security-id mapping": should it read "the instrument keys"? (your 16) | RULES.md unchanged |
+
+Your other answers (7 to 15, 17) stand as the builder's choices, recorded in your report. **Q307** (Q184's key form, [the proposal](../../../market_data/reports/2026-12-15/q307-stock-option-keys.md)) was answered on 2026-12-15 as **SID-10**, under SID-9's explicit kind: `SOPT:NFO:M&M:<expiry>:<strike paise>:<CE|PE>`, a tradingsymbol verbatim. It is built in E9 T6c.
+
+Q276 to Q306 were answered on 2026-12-15 ([row-49-50 answers](../../../engine/reports/2026-12-15/row-49-50-answers.md)); their work is row 51, built locally. Q249 to Q275 ([row-48 answers](../../../engine/reports/2026-12-15/row-48-answers.md)) were row 50's. A new question goes in your report; the local session gives it the next row, 313.
 
 ## Where things are
 
@@ -193,6 +217,6 @@ Q276 to Q306 were answered on 2026-12-15 ([row-49-50 answers](../../../engine/re
 | the simulator, fills, candle runs | `docs/engine/next/simulator.md` (§2's ohlc row and "An OHLC run") |
 | the expression language | `docs/manual/expressions.md`, `docs/engine/next/strategy-spec.md` |
 | candles and the FYERS files | `docs/market_data/next/candles-plan.md`, `docs/market_data/reference/fyers-historical-data.md` |
-| instrument keys (E9; security ids until E9 lands) | [e9-keys](e9-keys/README.md); the old ids in `docs/market_data/next/security-id-plan.md` |
+| instrument keys (E9, landed) | `docs/market_data/next/instrument-keys-plan.md`, [e9-keys](e9-keys/README.md); the retired ids in `docs/market_data/completed/security-id/security-id-plan.md` |
 | the option simulator | `docs/completed/option-simulator/option-simulator.md` (built) |
 | every decision, in full | `docs/records/decisions.json` (search the id) |
