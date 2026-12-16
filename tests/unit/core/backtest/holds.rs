@@ -6,6 +6,8 @@ mod candle;
 mod first_trade;
 #[path = "holds/gaps.rs"]
 mod gaps;
+#[path = "holds/golden.rs"]
+mod golden_holds;
 #[path = "holds/risk.rs"]
 mod risk;
 #[path = "holds/sessions.rs"]

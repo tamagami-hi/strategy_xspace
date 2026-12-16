@@ -1,3 +1,6 @@
+#[path = "golden.rs"]
+pub(crate) mod golden;
+
 use crate::archive::support::fixtures;
 use crate::backtest::days::{Simulated, simulate};
 use crate::backtest::input::{

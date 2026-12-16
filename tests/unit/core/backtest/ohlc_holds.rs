@@ -1,3 +1,5 @@
+#[path = "golden_candles.rs"]
+mod golden_candles;
 use crate::backtest::ohlc_support::{
     LOT, MONDAY, OhlcBench, candles, ohlc_fields, put_credit, run_week,
 };

@@ -11,7 +11,7 @@ use time::macros::date;
 
 const EXPIRY: Date = date!(2026 - 11 - 24);
 
-fn held(stock: bool, exit_at: &str) -> crate::spec::document::Document {
+pub(super) fn held(stock: bool, exit_at: &str) -> crate::spec::document::Document {
     let mut json = serde_json::to_value(document(stock, "current")).unwrap();
     json["strategy_type"] = json!({ "type": "btst", "exit_next_day_at": exit_at });
     json["timing"]["exit_time"] = Value::Null;

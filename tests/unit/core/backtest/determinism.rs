@@ -1,3 +1,5 @@
+#[path = "golden_seconds.rs"]
+mod golden_seconds;
 use crate::archive::support::fixtures;
 use crate::backtest::support::{Bench, fields, opening_second};
 use crate::registry::log::read_log;

@@ -6,6 +6,8 @@ mod equity;
 mod example_b;
 #[path = "../exposure/quoted.rs"]
 mod exposure_quoted;
+#[path = "golden_matrix.rs"]
+mod golden_matrix;
 #[path = "matrix_hold.rs"]
 mod hold;
 #[path = "stale_frames.rs"]

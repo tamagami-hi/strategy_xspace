@@ -1,3 +1,5 @@
+#[path = "golden_candle_replay.rs"]
+mod golden_candle_replay;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_replay::{MinuteAsk, MinuteDay, minute_day};
 use crate::backtest::day::{DayRun, DaySetup, Start};

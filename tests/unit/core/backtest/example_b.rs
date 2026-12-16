@@ -15,10 +15,10 @@ use std::fs;
 use time::macros::{date, time};
 use time::{Date, Time};
 
-const STOPPED: Date = date!(2026 - 10 - 30);
+pub(super) const STOPPED: Date = date!(2026 - 10 - 30);
 const LOT: i64 = 65;
 
-fn bench() -> Bench {
+pub(super) fn bench() -> Bench {
     let mut bench = Bench::new("example-b");
     bench.sessions = vec![SessionRow {
         id: 601,
@@ -34,7 +34,7 @@ fn bench() -> Bench {
     bench
 }
 
-fn example_b() -> Document {
+pub(super) fn example_b() -> Document {
     let path = fixtures().join("examples/example_b.json");
     read_only(&serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap())
 }

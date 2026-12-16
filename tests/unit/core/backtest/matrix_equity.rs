@@ -14,7 +14,7 @@ use crate::tables::InstrumentKind;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-fn equity(change: impl FnOnce(&mut Value)) -> Document {
+pub(super) fn equity(change: impl FnOnce(&mut Value)) -> Document {
     let mut json = serde_json::to_value(document(true, "current")).unwrap();
     json["legs"][0]["instrument"] = json!({ "type": "equity" });
     json["legs"][0]["lots"] = json!(3);

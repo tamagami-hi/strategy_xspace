@@ -1,3 +1,5 @@
+#[path = "golden_seconds_replay.rs"]
+mod golden_seconds_replay;
 use super::books::{CALL_EXPR, PUT_EXPR, exits, premium_stop, shorts, with};
 use super::condition_sides::{PUT_DAY, run, side};
 use super::leg_risk::Row;
