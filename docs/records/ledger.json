@@ -13090,6 +13090,10 @@
     {
       "commit": "967b6d3",
       "note": "CLAUDE.md: phase D closed, and the standing block after E7 T6, E5 T3 and E2 T12"
+    },
+    {
+      "commit": "fd3bc82",
+      "note": "the E9 plan for the cloud (docs/plans/next/board/e9-keys/) and the board README's row 52"
     }
   ]
 }
