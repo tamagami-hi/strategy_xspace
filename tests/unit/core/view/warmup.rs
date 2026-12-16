@@ -5,7 +5,6 @@ use crate::archive::matrix::day::MatrixDay;
 use crate::archive::support::fixtures;
 use crate::clock::{ClockError, DaySource};
 use crate::registry::support::three_roots;
-use crate::registry::table::Registry;
 use crate::view::bars::Timeframe;
 use std::num::NonZeroU16;
 use std::sync::{
@@ -82,8 +81,7 @@ fn minute() -> Timeframe {
 #[test]
 fn warmup_discovers_newest_first_but_exposes_samples_oldest_first_one_day_at_a_time() {
     let source = source(&fixtures().join("archive"));
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()));
     source.read.lock().unwrap().clear();
     let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 2);
     let dates = [
@@ -121,8 +119,7 @@ fn missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days() {
     let bad = fixtures().join("broken/unknown_schema/INDICES/NIFTY/2026-09-02.bin.zst");
     std::fs::copy(bad, root.path().join("INDICES/NIFTY/2026-09-02.bin.zst")).unwrap();
     let source = source(root.path());
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()));
     view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     let report = warm_up(
         &source,
@@ -158,8 +155,7 @@ fn missing_and_refused_warmup_days_are_named_and_do_not_stop_older_days() {
 #[test]
 fn each_series_needs_known_bars_and_shortages_remain_unknown_until_new_bars_close() {
     let source = source(&fixtures().join("archive"));
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()));
     let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     let option = view.track_bars(
         PriceSeries::Option {
@@ -195,8 +191,7 @@ fn each_series_needs_known_bars_and_shortages_remain_unknown_until_new_bars_clos
 fn the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow() {
     let source = source(&fixtures().join("archive"));
     let first = date!(2026 - 08 - 27);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(source.open(first).unwrap()), &ids);
+    let mut view = View::new(Arc::new(source.open(first).unwrap()));
     source.read.lock().unwrap().clear();
     let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 4);
     let report = warm_up(
@@ -216,8 +211,7 @@ fn the_first_archive_day_leaves_warmup_short_and_never_opens_today_or_tomorrow()
 #[test]
 fn warmup_uses_each_dates_configured_close_and_names_a_missing_close() {
     let source = source(&fixtures().join("archive"));
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()));
     let track = view.track_bars(PriceSeries::ChainSpot, Timeframe::Session, time!(15:40), 1);
     let report = warm_up(
         &source,
@@ -251,8 +245,7 @@ fn a_matrix_warmup_names_missing_source_days_and_keeps_its_shortage_unknown() {
         }],
         day_budget_bytes: 160 * 1024 * 1024,
     };
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(sources.open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(sources.open(FIRST).unwrap()));
     let track = view.track_bars(
         PriceSeries::Matrix {
             kind: MatrixKind::Stocks,
@@ -299,8 +292,7 @@ impl Opens for LaterSource {
 #[test]
 fn a_source_that_returns_a_later_day_cannot_seed_warmup() {
     let source = LaterSource(source(&fixtures().join("archive")).source);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(source.open(FIRST).unwrap()));
     let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     let report = warm_up(&source, [date!(2026 - 09 - 01)], &mut view, |_, _| {
         Some(time!(15:40))

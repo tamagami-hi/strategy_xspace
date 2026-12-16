@@ -3,7 +3,7 @@ use crate::metrics::slippage_split::{Parts, fill_parts};
 use crate::sim::book::Sim;
 use crate::sim::day::Day;
 use crate::sim::fill::Model;
-use crate::sim::support::{CE, OPEN, Script, context, order};
+use crate::sim::support::{OPEN, Script, ce, context, order};
 
 const EXIT: u64 = OPEN + 10;
 
@@ -28,7 +28,7 @@ fn quoted() -> Script {
         (EXIT + 1, 8_050, 8_040, 8_060),
         (EXIT + 2, 7_990, 7_970, 8_000),
     ] {
-        script.quote(CE, second, ltp, bid, ask);
+        script.quote(ce(), second, ltp, bid, ask);
     }
     script
 }
@@ -39,7 +39,7 @@ fn traded_at(delay_seconds: u64) -> Day {
     context.model = Model::Touch { delay_seconds };
     let mut sim = Sim::new(context, "NIFTY", 1, 1);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     for now in OPEN + 1..=EXIT + 3 {
         script.at_now(now);

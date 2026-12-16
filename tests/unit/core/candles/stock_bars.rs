@@ -11,7 +11,6 @@ use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::candles::support::candle_fixtures;
 use crate::clock::{Opens, unix_second};
 use crate::exchange::Exchange;
-use crate::registry::table::Registry;
 use crate::view::View;
 use crate::view::bars::Timeframe as BarTimeframe;
 use crate::view::series::PriceSeries;
@@ -154,9 +153,8 @@ fn a_stock_s_five_minute_day_walks_each_bar_as_four_frames_a_quarter_apart() {
 
 #[test]
 fn a_stock_s_five_minute_bar_sums_its_minute_volume_and_counts_its_missing_minutes() {
-    let ids = Registry::default();
     let days = mm(5).with_traded(true).open(DAY).unwrap();
-    let mut view = View::new(Arc::new(days), &ids);
+    let mut view = View::new(Arc::new(days));
     let five = BarTimeframe::Minutes(NonZeroU16::new(5).unwrap());
     let equity = PriceSeries::Matrix {
         kind: MatrixKind::Stocks,

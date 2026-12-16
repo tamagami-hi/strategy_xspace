@@ -36,8 +36,7 @@ fn option(strike_paise: i64) -> PriceSeries {
 
 #[test]
 fn nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source() {
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()));
     let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     let report = warm_up(&chain_source("BANKNIFTY"), [PRIOR], &mut view, |_, _| {
         Some(time!(15:40))
@@ -55,8 +54,7 @@ fn nifty_chain_spot_cannot_be_warmed_by_the_standard_banknifty_source() {
 #[test]
 fn a_nifty_straddle_cannot_be_warmed_by_the_standard_banknifty_source() {
     use crate::view::straddle::StraddlePick;
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()));
     let straddle = PriceSeries::Straddle(StraddlePick::Atm(0));
     let track = view.track_bars(straddle, minute(), time!(15:40), 1);
     let report = warm_up(&chain_source("BANKNIFTY"), [PRIOR], &mut view, |_, _| {
@@ -69,8 +67,7 @@ fn a_nifty_straddle_cannot_be_warmed_by_the_standard_banknifty_source() {
 
 #[test]
 fn nifty_options_cannot_be_warmed_by_the_standard_banknifty_source() {
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(chain_source("NIFTY").open(FIRST).unwrap()));
     let track = view.track_bars(option(5_470_000), minute(), time!(15:40), 1);
     let report = warm_up(&chain_source("BANKNIFTY"), [PRIOR], &mut view, |_, _| {
         Some(time!(15:40))
@@ -87,8 +84,7 @@ fn a_prior_day_without_the_active_chain_is_named_per_relative_track() {
     let root = fixtures().join("archive");
     let active = sources(Some("NIFTY"), &root, Vec::new());
     let prior = sources(None, &root, Vec::new());
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(active.open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(active.open(FIRST).unwrap()));
     let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     let option = view.track_bars(option(2_460_000), minute(), time!(15:40), 1);
     let report = warm_up(&prior, [PRIOR], &mut view, |_, _| Some(time!(15:40)));
@@ -111,8 +107,7 @@ fn a_missing_active_chain_cannot_borrow_a_prior_chain() {
     let root = fixtures().join("archive");
     let active = sources(None, &root, Vec::new());
     let prior = sources(Some("BANKNIFTY"), &root, Vec::new());
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(active.open(FIRST).unwrap()), &ids);
+    let mut view = View::new(Arc::new(active.open(FIRST).unwrap()));
     let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     let option = view.track_bars(option(5_470_000), minute(), time!(15:40), 1);
     let report = warm_up(&prior, [PRIOR], &mut view, |_, _| Some(time!(15:40)));
@@ -148,8 +143,7 @@ fn a_mismatch_keeps_older_matching_chain_history_available_across_expiries() {
     let active = chain_source("NIFTY").open(FIRST).unwrap();
     let older_expiry = chain_source("NIFTY").open(OLDER).unwrap().expiry_date();
     assert_ne!(active.expiry_date(), older_expiry);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(active), &ids);
+    let mut view = View::new(Arc::new(active));
     let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     let option = view.track_bars(option(2_460_000), minute(), time!(15:40), 1);
     let report = warm_up(&VaryingChains, [OLDER, PRIOR], &mut view, |_, _| {
@@ -191,8 +185,7 @@ fn missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries() {
         ],
     );
     let first = date!(2026 - 11 - 01);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(active.open(first).unwrap()), &ids);
+    let mut view = View::new(Arc::new(active.open(first).unwrap()));
     let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:30), 1);
     let option = view.track_bars(option(2_420_000), minute(), time!(15:30), 1);
     let mut explicit = Vec::new();
@@ -244,11 +237,7 @@ fn missing_chain_tracks_do_not_block_explicit_matrix_spots_slots_or_expiries() {
 
 #[test]
 fn a_banknifty_view_never_accepts_nifty_chain_relative_history() {
-    let ids = Registry::default();
-    let mut view = View::new(
-        Arc::new(chain_source("BANKNIFTY").open(PRIOR).unwrap()),
-        &ids,
-    );
+    let mut view = View::new(Arc::new(chain_source("BANKNIFTY").open(PRIOR).unwrap()));
     let spot = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     let option = view.track_bars(option(2_460_000), minute(), time!(15:40), 1);
     let report = warm_up(&chain_source("NIFTY"), [OLDER], &mut view, |_, _| {

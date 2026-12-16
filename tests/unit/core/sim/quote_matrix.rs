@@ -2,6 +2,7 @@ use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::support::fixtures;
+use crate::backtest::support::golden::key_text;
 use crate::clock::Opens;
 use crate::clock::sources::{ChainSource, MatrixSource, SourceDays, Sources};
 use crate::registry::log::read_log;
@@ -42,14 +43,15 @@ fn opened(root: &Path, chain: bool) -> Arc<SourceDays> {
 }
 
 fn instrument(ids: &Registry, spelling: &str, contract: Contract) -> Instrument {
-    Instrument {
-        security_id: ids
-            .keys()
-            .find(|(_, key)| key.spelling() == spelling)
-            .unwrap()
-            .0,
-        contract,
-    }
+    let (id, key) = ids
+        .keys()
+        .find(|(_, key)| key.spelling() == spelling)
+        .unwrap();
+    let key = InstrumentKey::parse(&key_text(key)).unwrap();
+    let intraday = matches!(contract, Contract::EquityIntraday { .. });
+    let built = Instrument::new(id, key, intraday).unwrap();
+    assert_eq!(built.contract, contract, "{spelling}");
+    built
 }
 
 fn future(ids: &Registry, symbol: &str, expiry: Date, stock: bool) -> Instrument {
@@ -98,7 +100,7 @@ fn written(second: u64, ltp: i64, bid: i64, qty: u64) -> Quote {
 fn matrix_equity_and_each_future_month_use_the_codec_written_cells_and_golden_ids() {
     let root = three_roots();
     let ids = golden();
-    let mut view = View::new(opened(root.path(), true), &ids);
+    let mut view = View::new(opened(root.path(), true));
     view.advance(FIRST);
     assert_eq!(equity(&ids, "M&M").security_id, 269);
     assert_eq!(
@@ -153,16 +155,16 @@ fn matrix_equity_and_each_future_month_use_the_codec_written_cells_and_golden_id
 }
 
 #[test]
-fn matrix_contracts_never_borrow_another_id_symbol_expiry_or_source() {
+fn matrix_contracts_never_borrow_another_key_symbol_expiry_or_source() {
     let root = three_roots();
     let ids = golden();
-    let mut view = View::new(opened(root.path(), false), &ids);
+    let mut view = View::new(opened(root.path(), false));
     view.advance(FIRST + 2);
     let good = future(&ids, "NIFTY", date!(2026 - 11 - 24), false);
     assert!(Quotes::at(&view, &good, FIRST).is_some());
     let wrong = [
         Instrument {
-            security_id: good.security_id + 1,
+            key: InstrumentKey::parse("FUT:NFO:BANKNIFTY:2026-11-24").unwrap(),
             ..good.clone()
         },
         Instrument {
@@ -198,7 +200,7 @@ fn matrix_contracts_never_borrow_another_id_symbol_expiry_or_source() {
 fn matrix_quotes_keep_their_own_source_second_through_gaps_rewinds_and_day_boundaries() {
     let root = three_roots();
     let ids = golden();
-    let mut view = View::new(opened(root.path(), true), &ids);
+    let mut view = View::new(opened(root.path(), true));
     let contract = future(&ids, "NIFTY", date!(2026 - 12 - 29), false);
     view.advance(FIRST + 6);
     assert_eq!(
@@ -221,7 +223,7 @@ fn matrix_quotes_keep_their_own_source_second_through_gaps_rewinds_and_day_bound
 fn matrix_rows_move_without_retargeting_a_fixed_contract_and_unknown_prices_stay_null() {
     let root = three_roots();
     let ids = golden();
-    let mut view = View::new(opened(root.path(), false), &ids);
+    let mut view = View::new(opened(root.path(), false));
     let mm = future(&ids, "M&M", date!(2026 - 11 - 24), true);
     let abb = equity(&ids, "ABB");
     view.advance(FIRST + 6);
@@ -266,7 +268,7 @@ fn a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_so
         }],
         day_budget_bytes: 160 * 1024 * 1024,
     };
-    let mut view = View::new(Arc::new(source.open(date!(2026 - 10 - 29)).unwrap()), &ids);
+    let mut view = View::new(Arc::new(source.open(date!(2026 - 10 - 29)).unwrap()));
     let contract = future(&ids, "M&M", date!(2026 - 12 - 29), true);
     let expired_slot = future(&ids, "M&M", date!(2026 - 11 - 24), true);
     view.advance(FIRST + 4);
@@ -350,4 +352,26 @@ fn a_fixed_future_follows_its_expiry_after_a_slot_roll_and_fills_only_its_own_so
         (None, None)
     );
     assert_eq!(day.trades[0].expiry, Some(date!(2026 - 12 - 29)));
+}
+
+#[test]
+fn a_stock_future_keyed_on_the_other_exchange_is_not_quoted() {
+    let root = three_roots();
+    let ids = golden();
+    let mut view = View::new(opened(root.path(), false));
+    view.advance(FIRST);
+    let nse = future(&ids, "M&M", date!(2026 - 11 - 24), true);
+    assert!(Quotes::at(&view, &nse, FIRST).is_some());
+    let key = InstrumentKey::parse("SFUT:BFO:M&M:2026-11-24").unwrap();
+    let bse = Instrument::new(nse.security_id, key, false).unwrap();
+    assert_eq!(
+        bse.contract,
+        Contract::StockFuture {
+            symbol: "M&M".into(),
+            expiry: date!(2026 - 11 - 24),
+            exchange: crate::exchange::Exchange::Bse,
+        }
+    );
+    assert_eq!(Quotes::at(&view, &bse, FIRST), None);
+    assert_eq!(Quotes::latest(&view, &bse), None);
 }

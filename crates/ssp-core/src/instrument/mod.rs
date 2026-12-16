@@ -1,5 +1,6 @@
 pub mod error;
 pub mod key;
+pub mod of_day;
 pub mod symbol;
 pub mod text;
 

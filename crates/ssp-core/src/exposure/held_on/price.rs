@@ -83,7 +83,7 @@ fn read_of(pricing: Pricing, minute: bool, closing: Side) -> Result<Read, &'stat
 }
 
 fn field_at<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     contract: &Contract,
     field: PriceField,
     second: u64,
@@ -124,7 +124,7 @@ fn crossed(touch: i64, against: Option<i64>, closing: Side) -> bool {
 }
 
 pub fn price_at<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     contract: &Contract,
     (closing, second): (Side, u64),
     (pricing, minute): (Pricing, bool),

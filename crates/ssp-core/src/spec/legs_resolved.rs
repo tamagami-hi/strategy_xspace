@@ -12,7 +12,7 @@ pub(super) type Tried = Vec<(usize, Result<Found, Unresolved>)>;
 impl Strategy<'_> {
     pub(super) fn resolve_legs<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         indices: &[usize],
     ) -> Vec<(usize, Found)> {
@@ -22,7 +22,7 @@ impl Strategy<'_> {
 
     pub(super) fn try_legs<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         indices: &[usize],
     ) -> Tried {
@@ -44,11 +44,7 @@ impl Strategy<'_> {
         tried
     }
 
-    pub(super) fn captured_legs<D: Holds>(
-        &mut self,
-        view: &View<'_, D>,
-        second: u64,
-    ) -> Option<Tried> {
+    pub(super) fn captured_legs<D: Holds>(&mut self, view: &View<D>, second: u64) -> Option<Tried> {
         let every: Vec<usize> = (0..self.rules.document.legs.len()).collect();
         let tried = self.try_legs(view, second, &every);
         let unpriced = |found: &Result<Found, Unresolved>| {

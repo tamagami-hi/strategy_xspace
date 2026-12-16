@@ -7,7 +7,6 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::header::ist_date;
 use crate::archive::layout::Underlying;
 use crate::greeks::{Greeks, Unknown, frame_pricing};
-use crate::registry::table::Registry;
 use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::atm::NoAtm;
 use crate::view::{Snapshot, View};
@@ -112,7 +111,6 @@ fn window(chain: &Snapshot<'_>, strikes: Strikes) -> Result<std::ops::Range<usiz
 
 fn answer(
     day: DayColumns,
-    registry: &Registry,
     query: &ChainQuery,
     rates: &[RiskFreeRateRow],
     sessions: &[SessionRow],
@@ -120,7 +118,7 @@ fn answer(
 ) -> Result<ChainAnswer, FeedError> {
     let axis_untrusted = day.axis_untrusted();
     let second = day.second(0);
-    let mut view = View::new(Arc::new(day), registry);
+    let mut view = View::new(Arc::new(day));
     view.advance(second);
     let chain = view
         .latest()
@@ -182,7 +180,7 @@ impl Feed {
                 "{date} needs allow_untrusted=1"
             )));
         }
-        answer(day, &self.registry, query, rates, sessions, (stored, true))
+        answer(day, query, rates, sessions, (stored, true))
     }
 
     fn frame_day(&self, query: &ChainQuery, date: Date) -> Result<(DayColumns, bool), FeedError> {
@@ -234,14 +232,7 @@ impl Feed {
         let mut failed = None;
         let stored = self.stored_source(Origin::Chain(walk.underlying), date);
         let is_stored = stored.is_some();
-        let mut visit = |day: DayColumns| match answer(
-            day,
-            &self.registry,
-            &query,
-            &[],
-            &[],
-            (is_stored, false),
-        ) {
+        let mut visit = |day: DayColumns| match answer(day, &query, &[], &[], (is_stored, false)) {
             Ok(chain) => step(chain),
             Err(error) => {
                 failed = Some(error);

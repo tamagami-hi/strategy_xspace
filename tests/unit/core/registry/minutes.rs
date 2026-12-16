@@ -101,8 +101,7 @@ fn a_minute_s_atm_iv_is_the_replay_s_atm_iv_at_its_last_priced_frame() {
     };
     let rows = minute_rows(&day, pricing);
     assert_eq!(rows.len(), 390);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::clone(&day), &ids);
+    let mut view = View::new(Arc::clone(&day));
     view.advance(day.second(2));
     let last = view.latest().unwrap();
     let want = frame_pricing(&last, &rates, &sessions)

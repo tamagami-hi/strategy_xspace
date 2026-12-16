@@ -69,7 +69,7 @@ impl Strategy<'_> {
 
     pub(super) fn reentries<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
     ) {
@@ -93,7 +93,7 @@ impl Strategy<'_> {
 
     fn wait<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         waiting: Waiting<'_>,
@@ -134,7 +134,7 @@ impl Strategy<'_> {
 
     fn wait_for_move<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         waiting: Waiting<'_>,
@@ -173,7 +173,7 @@ impl Strategy<'_> {
 
     fn re_resolve<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         now: Moment,
         waiting: Waiting<'_>,
     ) -> Option<Option<i64>> {
@@ -190,7 +190,7 @@ impl Strategy<'_> {
 
     fn enter<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         waiting: Waiting<'_>,

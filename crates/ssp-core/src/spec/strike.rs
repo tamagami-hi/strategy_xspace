@@ -3,6 +3,7 @@ use super::document::{ChainPick, Direction, OptionSide, Selection, SelectionPric
 use super::values::{ParamOr, Ratio};
 use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::greeks::{Unknown, frame_pricing};
+use crate::instrument::KeyError;
 use crate::tables::{RiskFreeRateRow, SessionRow};
 use crate::view::Snapshot;
 use crate::view::atm::NoAtm;
@@ -23,6 +24,7 @@ pub enum Unresolved {
     NotListed,
     NoPrice,
     NoSecurityId,
+    Key(KeyError),
     NoLotSize,
     TooManyLots,
     NoRiskFreeRate,
@@ -39,6 +41,7 @@ impl Unresolved {
             Self::NotListed => "strike_not_listed",
             Self::NoPrice => "price_unknown",
             Self::NoSecurityId => "no_security_id",
+            Self::Key(error) => error.code(),
             Self::NoLotSize => "lot_size_unknown",
             Self::TooManyLots => "too_many_lots",
             Self::NoRiskFreeRate => "no_risk_free_rate",
@@ -234,7 +237,6 @@ fn ranked_price(
 
 fn opens(snapshot: &Snapshot<'_>, side: Side, position: usize) -> bool {
     snapshot.held_quantity(side, QuantityField::Oi, position) != Some(0)
-        && snapshot.security_id(side, position).is_some()
 }
 
 fn nearest_atm(

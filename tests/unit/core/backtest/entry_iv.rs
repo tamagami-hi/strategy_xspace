@@ -5,7 +5,6 @@ use crate::backtest::conditions::condition;
 use crate::backtest::input::Extras;
 use crate::backtest::support::{Bench, fields, opening_second};
 use crate::greeks::frame_pricing;
-use crate::registry::table::Registry;
 use crate::results::entry_iv::{ENTRY_IV_FILE, EntryIv, read_entry_ivs};
 use crate::results::fills::{FILLS_FILE, Fill};
 use crate::results::table::read_table;
@@ -36,8 +35,7 @@ fn atm_iv_at(bench: &Bench, rates: &[RiskFreeRateRow], ts: i64) -> Option<f64> {
         )
         .unwrap(),
     );
-    let ids = Registry::default();
-    let mut view = View::new(columns, &ids);
+    let mut view = View::new(columns);
     view.advance((ts / 1000) as u64);
     let chain = view.latest()?;
     frame_pricing(&chain, rates, &bench.sessions)

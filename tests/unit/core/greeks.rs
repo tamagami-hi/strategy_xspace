@@ -5,7 +5,6 @@ use crate::archive::support::day_identity;
 use crate::greeks::priced::{
     EXPIRY_MS, SIX_DAYS_MS, TWELVE, number, priced_day, reference, side_of, six_day_cases,
 };
-use crate::registry::table::Registry;
 use crate::tables::Segment;
 use crate::view::View;
 use serde_json::Value;
@@ -177,14 +176,13 @@ fn opened(root: &str, underlying: &str, date: &str) -> Arc<DayColumns> {
 
 #[test]
 fn sensex_s_time_to_expiry_runs_to_bse_s_close_and_nifty_s_to_nse_s() {
-    let ids = Registry::default();
     let rates = [rate(date!(2026 - 10 - 01), 52_500_000)];
     let rows = differing_closes();
     for (root, underlying, date, close) in [
         ("sensex", "SENSEX", "2026-10-29", time!(15:50)),
         ("archive", "NIFTY", "2026-10-29", time!(15:40)),
     ] {
-        let mut view = View::new(opened(root, underlying, date), &ids);
+        let mut view = View::new(opened(root, underlying, date));
         view.advance(unix_second(date!(2026 - 10 - 29), time!(09:15:02)));
         let chain = view.latest().unwrap();
         let pricing = frame_pricing(&chain, &rates, &rows).unwrap();
@@ -200,12 +198,11 @@ fn sensex_s_time_to_expiry_runs_to_bse_s_close_and_nifty_s_to_nse_s() {
 
 #[test]
 fn greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one() {
-    let ids = Registry::default();
     let day = opened("archive", "NIFTY", "2026-09-01");
     let rates = [rate(date!(2026 - 08 - 01), 52_500_000)];
     let rows = differing_closes();
     let expiry = expiry_instant_ms(day.expiry_date(), Exchange::Nse, &rows).unwrap();
-    let mut view = View::new(Arc::clone(&day), &ids);
+    let mut view = View::new(Arc::clone(&day));
     let (first, last) = (day.second(0), day.second(day.len() - 1));
     let mut priced = 0;
     for now in first - 1..=last + 1 {
@@ -229,8 +226,7 @@ fn greeks_are_priced_from_the_frame_the_view_shows_and_never_a_later_one() {
 
 #[test]
 fn a_day_with_no_rate_in_force_or_no_session_has_no_iv_and_no_greeks() {
-    let ids = Registry::default();
-    let mut view = View::new(opened("archive", "NIFTY", "2026-10-29"), &ids);
+    let mut view = View::new(opened("archive", "NIFTY", "2026-10-29"));
     view.advance(unix_second(date!(2026 - 10 - 29), time!(09:15:02)));
     let chain = view.latest().unwrap();
     let later = [rate(date!(2026 - 10 - 30), 52_500_000)];
@@ -262,8 +258,7 @@ fn a_frame_priced_by_black76_gives_back_its_forward_volatility_and_greeks() {
     let cases = six_day_cases(&all);
     assert_eq!(cases.len(), 6);
     let (_root, day) = priced_day(&cases, None, Some(2_425_000));
-    let ids = Registry::default();
-    let mut view = View::new(day, &ids);
+    let mut view = View::new(day);
     view.advance(SIX_DAYS_MS / 1000);
     let chain = view.latest().unwrap();
     let rates = [rate(date!(2026 - 06 - 06), 55_000_000)];
@@ -304,8 +299,7 @@ fn a_quote_that_cannot_give_an_iv_leaves_it_unknown() {
     let all = reference();
     let cases = six_day_cases(&all);
     let (_root, day) = priced_day(&cases, Some(2_485_000), None);
-    let ids = Registry::default();
-    let mut view = View::new(day, &ids);
+    let mut view = View::new(day);
     view.advance(SIX_DAYS_MS / 1000);
     let chain = view.latest().unwrap();
     let rates = [rate(date!(2026 - 06 - 06), 55_000_000)];
@@ -335,7 +329,7 @@ fn a_quote_that_cannot_give_an_iv_leaves_it_unknown() {
     let ninth = crate::archive::support::day("archive", "NIFTY", "2026-09-01");
     let (root, underlying, date) = day_identity(ninth);
     let columns = DayColumns::open(&root, underlying, date, &WIRE_ORDER).unwrap();
-    let mut view = View::new(Arc::new(columns), &ids);
+    let mut view = View::new(Arc::new(columns));
     view.advance(1_788_234_310);
     let zero_bid = view.latest().unwrap();
     assert_eq!(usable_mid(&zero_bid, Side::Put, 4), None);

@@ -6,6 +6,7 @@ use super::strategy::{Moment, Strategy};
 use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg as MatrixLeg;
+use crate::instrument::InstrumentKey;
 use crate::results::trades::OptionType;
 use crate::sim::book::Sim;
 use crate::sim::quote::{Contract, Instrument, Quotes, walked_side};
@@ -14,7 +15,13 @@ use crate::view::series::PriceSeries;
 use crate::view::{Holds, View};
 use std::collections::BTreeMap;
 
-type BarKey = (u32, BarTimeframe);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum BarSource {
+    Spot,
+    Contract(InstrumentKey),
+}
+
+type BarKey = (BarSource, BarTimeframe);
 
 #[derive(Debug, Default)]
 pub(super) struct BarWatch {
@@ -83,7 +90,7 @@ pub(super) fn series_of(instrument: &Instrument) -> PriceSeries {
 impl Strategy<'_> {
     fn track<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         instrument: &Instrument,
         timeframe: BarTimeframe,
     ) -> usize {
@@ -91,7 +98,7 @@ impl Strategy<'_> {
         *self
             .bars
             .tracks
-            .entry((instrument.security_id, timeframe))
+            .entry((BarSource::Contract(instrument.key), timeframe))
             .or_insert_with(|| {
                 view.track_bars(series_of(instrument), timeframe.derived(), close, 0)
             })
@@ -99,7 +106,7 @@ impl Strategy<'_> {
 
     fn closes_after<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         instrument: &Instrument,
         timeframe: BarTimeframe,
         after: u64,
@@ -107,7 +114,10 @@ impl Strategy<'_> {
         let track = self.track(view, instrument, timeframe);
         let today = view.bars(track).unwrap_or_default();
         let first = today.partition_point(|bar| bar.end <= after);
-        let closing = self.bars.closing.get(&(instrument.security_id, timeframe));
+        let closing = self
+            .bars
+            .closing
+            .get(&(BarSource::Contract(instrument.key), timeframe));
         closing
             .into_iter()
             .flatten()
@@ -119,9 +129,9 @@ impl Strategy<'_> {
 
     pub(super) fn closes_of<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         series: PriceSeries,
-        key: u32,
+        key: BarSource,
         timeframe: BarTimeframe,
         after: u64,
     ) -> Vec<(u64, i64)> {
@@ -141,7 +151,7 @@ impl Strategy<'_> {
 
     pub(super) fn prices<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         watch: Watch<'_>,
         second: u64,
         after: u64,
@@ -169,7 +179,7 @@ impl Strategy<'_> {
 
     pub(super) fn closed_mtm<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &Sim<'_>,
         now: Moment,
         timeframe: BarTimeframe,
@@ -195,7 +205,7 @@ impl Strategy<'_> {
         Some(marked)
     }
 
-    pub fn keep_closing_bars<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &Sim<'_>) {
+    pub fn keep_closing_bars<D: Holds>(&mut self, view: &mut View<D>, sim: &Sim<'_>) {
         let timeframes: Vec<BarTimeframe> = series(self.rules.document)
             .into_iter()
             .filter_map(|series| match series {
@@ -212,7 +222,7 @@ impl Strategy<'_> {
                 let first = today.partition_point(|bar| bar.end <= stepped);
                 let bars = today[first..].iter().map(|bar| (bar.end, bar.close));
                 closing.insert(
-                    (position.instrument.security_id, *timeframe),
+                    (BarSource::Contract(position.instrument.key), *timeframe),
                     bars.collect(),
                 );
             }

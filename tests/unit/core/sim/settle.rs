@@ -7,7 +7,7 @@ use crate::sim::day::Day;
 use crate::sim::fill::Model;
 use crate::sim::order::{Context, Refusal};
 use crate::sim::proxy::{minute_proxy, spot_proxy};
-use crate::sim::support::{CE, Script, order};
+use crate::sim::support::{Script, ce, order};
 use time::macros::{date, time};
 
 fn at(date: Date, clock: time::Time) -> u64 {
@@ -164,7 +164,7 @@ fn expiry_book(date: Date, side: Side) -> (Sim<'static>, Script, u64, u64) {
         1,
     );
     let instrument =
-        crate::sim::quote::Instrument::option(CE.security_id, OptionType::Ce, 2_500_000, date);
+        crate::sim::support::option(ce().security_id, "NIFTY", OptionType::Ce, 2_500_000, date);
     let mut script = Script::default();
     script.quote(instrument.clone(), open, 10_000, 10_000, 10_000);
     script.quote(instrument.clone(), open + 1, 10_000, 10_000, 10_000);

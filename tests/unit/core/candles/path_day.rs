@@ -3,7 +3,6 @@ use crate::candles::read::read_chain;
 use crate::candles::support::{WIDE_CHAIN, candle_fixtures, path_week, place};
 use crate::clock::sources::SourceDays;
 use crate::clock::unix_second;
-use crate::registry::table::Registry;
 use crate::view::View;
 use std::mem::size_of;
 use std::sync::Arc;
@@ -145,13 +144,12 @@ fn at_the_spots_high_a_call_reads_its_high_and_a_put_its_low() {
 
 #[test]
 fn the_atm_straddle_at_the_spots_high_is_the_calls_high_and_the_puts_low() {
-    let ids = Registry::default();
     let days = Arc::new(SourceDays::new(
         WEDNESDAY,
         Some(walked(WEDNESDAY, PathOrder::LowFirst)),
         Vec::new(),
     ));
-    let mut view = View::new(days, &ids);
+    let mut view = View::new(days);
     view.advance(session_open(WEDNESDAY) + 45);
     let high = view.latest().unwrap();
     assert_eq!(high.atm(), Some(ATM));
@@ -173,14 +171,13 @@ fn india_vix_walks_its_own_candle_in_the_paths_fixed_order() {
 
 #[test]
 fn a_view_holds_nothing_of_a_minute_before_its_open_frame() {
-    let ids = Registry::default();
     let days = Arc::new(SourceDays::new(
         WEDNESDAY,
         Some(walked(WEDNESDAY, PathOrder::LowFirst)),
         Vec::new(),
     ));
     let start = session_open(WEDNESDAY);
-    let mut view = View::new(days, &ids);
+    let mut view = View::new(days);
     view.advance(start);
     assert!(view.latest().is_none());
     view.advance(start + 14);

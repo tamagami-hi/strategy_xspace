@@ -12,7 +12,6 @@ use crate::archive::chain::day::DayColumns;
 use crate::clock::ClockError;
 use crate::clock::sources::SourceDays;
 use crate::exchange::UnderlyingKind;
-use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::fills::Side;
 use crate::results::table::write_table;
@@ -50,7 +49,6 @@ pub struct HeldOn {
     pending: BTreeMap<Date, Vec<Pending>>,
     minute_dates: BTreeSet<Date>,
     pricing: Pricing,
-    registry: Registry,
 }
 
 fn row_of(stop: &Stop<'_>) -> HeldOnRow {
@@ -74,7 +72,6 @@ impl HeldOn {
             pending: BTreeMap::new(),
             minute_dates: minute_dates(given.days),
             pricing: given.run.pricing,
-            registry: Registry::default(),
         };
         for stop in stops_of(given.run, given.trades) {
             held.plan(&stop, &given);
@@ -127,7 +124,7 @@ impl DayPart for HeldOn {
         waiting.sort_by_key(|pending| pending.second);
         let minute = self.minute_dates.contains(&day.date());
         let untrusted = day.chain().is_some_and(DayColumns::axis_untrusted);
-        let mut view = View::new(Arc::clone(day), &self.registry);
+        let mut view = View::new(Arc::clone(day));
         for pending in waiting {
             let option = matches!(pending.contract, Contract::Option { .. });
             view.advance(pending.second);

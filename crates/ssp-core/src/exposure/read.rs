@@ -49,7 +49,7 @@ pub struct LastTraded {
 }
 
 pub fn pricing_at<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     rates: &[RiskFreeRateRow],
     sessions: &[SessionRow],
     basis: ReadBasis<'_>,
@@ -109,7 +109,7 @@ fn priced(
 }
 
 pub fn read_contract<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     pricing: Option<&FramePricing>,
     contract: &Contract,
     basis: ReadBasis<'_>,
@@ -195,14 +195,14 @@ fn quoted_read(
     })
 }
 
-pub fn frame_second<D: Holds>(view: &View<'_, D>, contract: &Contract) -> Option<u64> {
+pub fn frame_second<D: Holds>(view: &View<D>, contract: &Contract) -> Option<u64> {
     match contract {
         Contract::Option { .. } => view.latest().map(|chain| chain.second()),
         Contract::Quoted { kind, .. } => view.matrix_latest(*kind).map(|day| day.second()),
     }
 }
 
-fn last_traded<D: Holds>(view: &View<'_, D>, contract: &Contract) -> Option<LastTraded> {
+fn last_traded<D: Holds>(view: &View<D>, contract: &Contract) -> Option<LastTraded> {
     match contract {
         Contract::Option {
             side,
@@ -238,7 +238,7 @@ fn last_traded<D: Holds>(view: &View<'_, D>, contract: &Contract) -> Option<Last
 }
 
 pub fn closing_value<D: Holds>(
-    view: &mut View<'_, D>,
+    view: &mut View<D>,
     contract: &Contract,
     close: u64,
     from: u64,

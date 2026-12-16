@@ -133,7 +133,7 @@ fn quoted(
 }
 
 fn option_quote<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     instrument: &Instrument,
     strike: &Strike,
     second: u64,
@@ -153,10 +153,6 @@ fn option_quote<D: Holds>(
 }
 
 impl<'r> Manual<'r> {
-    pub fn registry(&self) -> &'r Registry {
-        self.registry
-    }
-
     pub fn new(rows: ManualRows, registry: &'r Registry) -> Self {
         Self {
             rows,
@@ -249,7 +245,7 @@ impl<'r> Manual<'r> {
 
     fn in_day<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         instrument: &Instrument,
     ) -> Result<(), Refusal> {
@@ -264,7 +260,7 @@ impl<'r> Manual<'r> {
 
     fn quote<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         instrument: &Instrument,
     ) -> Result<Quote, Refusal> {
@@ -279,7 +275,7 @@ impl<'r> Manual<'r> {
 
     pub fn price<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         instrument: &Instrument,
     ) -> Option<i64> {
@@ -299,7 +295,7 @@ impl<'r> Manual<'r> {
 
     pub fn serve<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         asked: BookAsked,
     ) -> Result<Value, Refusal> {
@@ -323,7 +319,7 @@ impl<'r> Manual<'r> {
         }
     }
 
-    pub fn view<D: Holds>(&self, view: &View<'_, D>, second: u64) -> Value {
+    pub fn view<D: Holds>(&self, view: &View<D>, second: u64) -> Value {
         let mut book = book_view(&self.book_at(second), second, |instrument| {
             self.price(view, second, instrument)
         });

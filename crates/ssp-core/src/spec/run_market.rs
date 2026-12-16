@@ -23,9 +23,9 @@ use time::macros::time;
 
 const VIX_SCALE: f64 = 100.0;
 
-pub(super) struct RunMarket<'s, 'a, 'r, 'm, D> {
+pub(super) struct RunMarket<'s, 'a, 'm, D> {
     pub(super) strategy: &'s Strategy<'a>,
-    pub(super) view: &'s View<'r, D>,
+    pub(super) view: &'s View<D>,
     pub(super) sim: &'s Sim<'m>,
     pub(super) now: Moment,
     pub(super) tracks: &'s [Option<usize>],
@@ -60,7 +60,7 @@ pub(super) fn position(snapshot: &Snapshot<'_>, option: &OptionRef) -> Option<us
     }
 }
 
-impl<D: Holds> RunMarket<'_, '_, '_, '_, D> {
+impl<D: Holds> RunMarket<'_, '_, '_, D> {
     fn matrix(&self) -> Option<(MatrixSnapshot<'_>, usize)> {
         let (kind, symbol) = matrix_of(self.strategy.rules.document);
         let matrix = self.view.matrix_latest(kind)?;
@@ -129,7 +129,7 @@ impl<D: Holds> RunMarket<'_, '_, '_, '_, D> {
     }
 }
 
-impl<D: Holds> Market for RunMarket<'_, '_, '_, '_, D> {
+impl<D: Holds> Market for RunMarket<'_, '_, '_, D> {
     fn price(&self, source: &Source, field: PriceField) -> Option<i64> {
         let chain = self.view.has_chain();
         match source {

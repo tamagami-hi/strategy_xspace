@@ -6,7 +6,6 @@ use super::recheck::{Recheck, Trigger};
 use super::strategy::{EntrySeconds, Moment, Strategy};
 use super::watch::Watch;
 use crate::adjust::filters::filtered_by;
-use crate::registry::attributes::LOT_SIZE;
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
 use crate::sim::order::Order;
@@ -16,12 +15,7 @@ use serde_json::json;
 const PURGED: &str = "purged";
 
 impl Strategy<'_> {
-    pub(super) fn entries<D: Holds>(
-        &mut self,
-        view: &mut View<'_, D>,
-        sim: &mut Sim<'_>,
-        now: Moment,
-    ) {
+    pub(super) fn entries<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>, now: Moment) {
         if !self.entry_day()
             || (!self.started
                 && (!sim.positions().is_empty()
@@ -92,13 +86,7 @@ impl Strategy<'_> {
         self.event(at, "entry_missed", None, detail);
     }
 
-    fn start<D: Holds>(
-        &mut self,
-        view: &View<'_, D>,
-        sim: &mut Sim<'_>,
-        now: Moment,
-        tried: Tried,
-    ) {
+    fn start<D: Holds>(&mut self, view: &View<D>, sim: &mut Sim<'_>, now: Moment, tried: Tried) {
         let document = self.rules.document;
         let waits = matches!(document.entry, Entry::OverallMomentum { .. });
         for (index, found) in self.settle_legs(now.second, tried) {
@@ -120,7 +108,7 @@ impl Strategy<'_> {
         }
     }
 
-    fn combined_now<D: Holds>(&mut self, view: &mut View<'_, D>, second: u64) -> Option<i64> {
+    fn combined_now<D: Holds>(&mut self, view: &mut View<D>, second: u64) -> Option<i64> {
         let document = self.rules.document;
         let mut seen = Vec::new();
         for (index, leg) in document.legs.iter().enumerate() {
@@ -140,12 +128,7 @@ impl Strategy<'_> {
         known.map(|prices| prices.iter().sum::<i64>().abs())
     }
 
-    fn overall_momentum<D: Holds>(
-        &mut self,
-        view: &mut View<'_, D>,
-        sim: &mut Sim<'_>,
-        now: Moment,
-    ) {
+    fn overall_momentum<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>, now: Moment) {
         let document = self.rules.document;
         let Entry::OverallMomentum {
             direction,
@@ -193,17 +176,9 @@ impl Strategy<'_> {
     }
 
     pub(super) fn adopt(&mut self, index: usize, found: Found, second: u64) -> Option<i64> {
-        let (contract, lot, watched_price) = found;
-        let archive_lot = contract
-            .option_details()
-            .is_none()
-            .then(|| {
-                self.rules
-                    .registry
-                    .attribute(contract.security_id, LOT_SIZE)
-            })
-            .flatten()
-            .and_then(|lot| lot.parse::<i32>().ok())
+        let (contract, lot, watched_price, header_lot) = found;
+        let archive_lot = header_lot
+            .and_then(|lot| i32::try_from(lot).ok())
             .filter(|archive| *archive != lot.size);
         self.legs[index].contract = Some(contract);
         self.legs[index].lot = Some(lot);
@@ -214,7 +189,7 @@ impl Strategy<'_> {
         watched_price
     }
 
-    fn momentum<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+    fn momentum<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>, now: Moment) {
         let document = self.rules.document;
         for (index, leg) in document.legs.iter().enumerate() {
             let day = &self.legs[index];
@@ -247,7 +222,7 @@ impl Strategy<'_> {
 
     pub(super) fn open<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         index: usize,

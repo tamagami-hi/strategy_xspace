@@ -6,7 +6,7 @@ use super::levels::ONE;
 use super::recheck::Recheck;
 use super::strategy::{EntrySeconds, Moment, Strategy};
 use super::values::{Clock, ParamOr, Percent};
-use super::watch::series_of;
+use super::watch::{BarSource, series_of};
 use crate::archive::chain::columns::PriceField;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg as MatrixLeg;
@@ -21,8 +21,6 @@ use std::collections::BTreeSet;
 use time::Date;
 
 pub type DayRange = Option<(i64, i64)>;
-
-const SPOT_KEY: u32 = 0;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Feed {
@@ -165,18 +163,20 @@ impl Strategy<'_> {
 
     fn feed_from<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         rule: &RangeBreakout,
         t: u64,
     ) -> Option<Feed> {
         let document = self.rules.document;
         let found = match &rule.source {
             BreakoutSource::Spot => return Some(Feed::Spot),
-            BreakoutSource::Future(slot) => self.future_at(view, *slot, t).map(|(found, _)| found),
+            BreakoutSource::Future(slot) => {
+                self.future_at(view, *slot, t).map(|(found, _, _)| found)
+            }
             BreakoutSource::Leg(id) => {
                 let leg = document.every_leg().find(|leg| leg.id == *id)?;
                 self.resolve(view, leg, leg.action, t)
-                    .map(|(found, _, _)| found)
+                    .map(|(found, _, _, _)| found)
             }
         };
         match found {
@@ -193,7 +193,7 @@ impl Strategy<'_> {
         }
     }
 
-    fn feed_price<D: Holds>(&self, view: &View<'_, D>, feed: &Feed, t: u64) -> Option<i64> {
+    fn feed_price<D: Holds>(&self, view: &View<D>, feed: &Feed, t: u64) -> Option<i64> {
         match (feed, &self.rules.document.underlying) {
             (Feed::Contract(contract), _) => {
                 let quote = Quotes::at(view, contract, t)?;
@@ -208,7 +208,7 @@ impl Strategy<'_> {
         }
     }
 
-    pub(super) fn track_range<D: Holds>(&mut self, view: &View<'_, D>, t: u64) {
+    pub(super) fn track_range<D: Holds>(&mut self, view: &View<D>, t: u64) {
         let Entry::RangeBreakout(rule) = &self.rules.document.entry else {
             return;
         };
@@ -238,22 +238,24 @@ impl Strategy<'_> {
         }
     }
 
-    fn feed_series(&self, feed: &Feed) -> (PriceSeries, u32) {
+    fn feed_series(&self, feed: &Feed) -> (PriceSeries, BarSource) {
         match (feed, &self.rules.document.underlying) {
-            (Feed::Contract(contract), _) => (series_of(contract), contract.security_id),
-            (Feed::Spot, Underlying::Index { .. }) => (PriceSeries::ChainSpot, SPOT_KEY),
+            (Feed::Contract(contract), _) => {
+                (series_of(contract), BarSource::Contract(contract.key))
+            }
+            (Feed::Spot, Underlying::Index { .. }) => (PriceSeries::ChainSpot, BarSource::Spot),
             (Feed::Spot, Underlying::Stock { symbol }) => (
                 PriceSeries::Matrix {
                     kind: MatrixKind::Stocks,
                     symbol: symbol.clone(),
                     leg: MatrixLeg::Spot,
                 },
-                SPOT_KEY,
+                BarSource::Spot,
             ),
         }
     }
 
-    pub(super) fn check_source<D: Holds>(&mut self, view: &mut View<'_, D>, t: u64) {
+    pub(super) fn check_source<D: Holds>(&mut self, view: &mut View<D>, t: u64) {
         let Entry::RangeBreakout(rule) = &self.rules.document.entry else {
             return;
         };
@@ -288,7 +290,7 @@ impl Strategy<'_> {
 
     pub(super) fn breakout_holds<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         t: u64,
         (high, low): (i64, i64),
         side: BreakoutSide,
@@ -310,7 +312,7 @@ impl Strategy<'_> {
 
     pub(super) fn breakout_entry<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         rule: &RangeBreakout,

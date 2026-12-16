@@ -4,7 +4,6 @@ use crate::candles::path::PathOrder;
 use crate::candles::path_source::PathSource;
 use crate::candles::support::candle_fixtures;
 use crate::clock::{Opens, unix_second};
-use crate::registry::table::Registry;
 use crate::view::View;
 use crate::view::bars::Timeframe;
 use crate::view::series::PriceSeries;
@@ -101,9 +100,8 @@ fn the_minutes_are_carried_only_when_asked_and_counted_in_the_days_bytes() {
 }
 
 fn view_through(clock: Time) -> (Vec<Option<f64>>, Option<f64>) {
-    let ids = Registry::default();
     let days = Arc::new(source(true).open(THURSDAY).unwrap());
-    let mut view = View::new(days, &ids);
+    let mut view = View::new(days);
     view.track_straddle_vwap(StraddleOf::Atm);
     let one = Timeframe::Minutes(NonZeroU16::MIN);
     let series = PriceSeries::Option {
@@ -157,9 +155,8 @@ fn a_minutes_vwap_is_seen_from_its_closing_frame_and_the_three_before_see_the_la
 
 #[test]
 fn without_the_minutes_a_candle_day_has_no_vwap_since_its_path_carries_no_volume() {
-    let ids = Registry::default();
     let days = Arc::new(source(false).open(THURSDAY).unwrap());
-    let mut view = View::new(days, &ids);
+    let mut view = View::new(days);
     view.track_straddle_vwap(StraddleOf::Atm);
     view.advance(at(time!(10:00:00)));
     assert_eq!(

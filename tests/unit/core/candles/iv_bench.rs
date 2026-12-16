@@ -211,7 +211,7 @@ impl Bench {
     pub(super) fn read(&self, text: &str, form: IvForm) -> Vec<Option<f64>> {
         let strategy = self.strategy(form);
         let sim = self.sim();
-        let mut view = View::new(Arc::clone(&self.days), &self.registry);
+        let mut view = View::new(Arc::clone(&self.days));
         let env = Env {
             parameters: Vec::new(),
             data_mode: Some(DataMode::Ohlc),
@@ -248,7 +248,7 @@ impl Bench {
     pub(super) fn event_seconds(&self, form: IvForm, kind: &str) -> Vec<i64> {
         let mut strategy = self.strategy(form);
         let mut sim = self.sim();
-        let mut view = View::new(Arc::clone(&self.days), &self.registry);
+        let mut view = View::new(Arc::clone(&self.days));
         strategy.open_expressions(&mut view);
         for second in self.seconds.iter().copied() {
             view.advance(second);
@@ -264,7 +264,7 @@ impl Bench {
     pub(super) fn ended_events(&self, form: IvForm) -> Vec<Event> {
         let mut strategy = self.strategy(form);
         let mut sim = self.sim();
-        let mut view = View::new(Arc::clone(&self.days), &self.registry);
+        let mut view = View::new(Arc::clone(&self.days));
         strategy.open_expressions(&mut view);
         for second in self.seconds.iter().copied() {
             view.advance(second);

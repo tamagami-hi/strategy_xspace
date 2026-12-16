@@ -20,7 +20,7 @@ fn option_book_with_tables<'a>(
     lots: i32,
     charges: Tables<'a>,
 ) -> (Sim<'a>, u64, u64) {
-    let instrument = Instrument::option(72, option, 2_500_000, date);
+    let instrument = crate::sim::support::option(72, "NIFTY", option, 2_500_000, date);
     held(instrument, date, holder, lots, charges)
 }
 

@@ -4,7 +4,7 @@ use crate::metrics::slippage_split::fill_parts;
 use crate::sim::book::Sim;
 use crate::sim::day::Day;
 use crate::sim::quote::{Instrument, Quotes};
-use crate::sim::support::{CE, OPEN, PE, Script, context, order};
+use crate::sim::support::{OPEN, Script, ce, context, order, pe};
 
 const X: u32 = 50;
 
@@ -39,9 +39,9 @@ fn walk(sim: &mut Sim<'_>, script: &mut Script, after: u64, to: u64) {
 
 fn day_of_ce() -> Script {
     let mut script = Script::default();
-    candle(&mut script, CE, 0, [10_000, 9_900, 10_250, 10_200]);
-    candle(&mut script, CE, 1, [10_150, 10_100, 10_600, 10_350]);
-    candle(&mut script, CE, 2, [10_300, 10_250, 10_450, 10_400]);
+    candle(&mut script, ce(), 0, [10_000, 9_900, 10_250, 10_200]);
+    candle(&mut script, ce(), 1, [10_150, 10_100, 10_600, 10_350]);
+    candle(&mut script, ce(), 2, [10_300, 10_250, 10_450, 10_400]);
     script
 }
 
@@ -50,8 +50,12 @@ fn sold_then_exited(slippage_paise: u32, reason: FillReason, at: u64) -> Day {
     let mut sim = sim(slippage_paise, frame(9, 4));
     let close = frame(0, 4);
     script.at_now(close);
-    sim.decide(&script, close, order(CE, 0, Side::Sell, FillReason::Entry))
-        .unwrap();
+    sim.decide(
+        &script,
+        close,
+        order(ce(), 0, Side::Sell, FillReason::Entry),
+    )
+    .unwrap();
     walk(&mut sim, &mut script, close, at);
     sim.exit(&script, at, 0, reason).unwrap();
     walk(&mut sim, &mut script, at, frame(2, 4));
@@ -61,14 +65,18 @@ fn sold_then_exited(slippage_paise: u32, reason: FillReason, at: u64) -> Day {
 #[test]
 fn an_entry_decided_at_a_close_fills_at_the_next_open_a_sale_below_it_and_a_purchase_above() {
     let mut script = day_of_ce();
-    candle(&mut script, PE, 0, [9_100, 9_200, 8_950, 9_000]);
-    candle(&mut script, PE, 1, [8_900, 9_050, 8_800, 8_850]);
+    candle(&mut script, pe(), 0, [9_100, 9_200, 8_950, 9_000]);
+    candle(&mut script, pe(), 1, [8_900, 9_050, 8_800, 8_850]);
     let mut sim = sim(X, frame(9, 4));
     let close = frame(0, 4);
     script.at_now(close);
-    sim.decide(&script, close, order(CE, 0, Side::Sell, FillReason::Entry))
-        .unwrap();
-    sim.decide(&script, close, order(PE, 1, Side::Buy, FillReason::Entry))
+    sim.decide(
+        &script,
+        close,
+        order(ce(), 0, Side::Sell, FillReason::Entry),
+    )
+    .unwrap();
+    sim.decide(&script, close, order(pe(), 1, Side::Buy, FillReason::Entry))
         .unwrap();
     assert!(sim.has_pending(0) && !sim.is_open(0));
     walk(&mut sim, &mut script, close, frame(1, 1));
@@ -163,14 +171,18 @@ fn the_seen_price_is_the_decision_frames_and_the_slippage_is_known_whole_but_not
 #[test]
 fn a_leg_with_no_price_at_the_frame_it_fills_at_waits_for_its_next_priced_frame() {
     let mut script = day_of_ce();
-    candle(&mut script, CE, 1, [0; 4]);
-    candle(&mut script, CE, 3, [0; 4]);
-    candle(&mut script, CE, 4, [10_700, 10_650, 10_800, 10_750]);
+    candle(&mut script, ce(), 1, [0; 4]);
+    candle(&mut script, ce(), 3, [0; 4]);
+    candle(&mut script, ce(), 4, [10_700, 10_650, 10_800, 10_750]);
     let mut sim = sim(X, frame(9, 4));
     let close = frame(0, 4);
     script.at_now(close);
-    sim.decide(&script, close, order(CE, 0, Side::Sell, FillReason::Entry))
-        .unwrap();
+    sim.decide(
+        &script,
+        close,
+        order(ce(), 0, Side::Sell, FillReason::Entry),
+    )
+    .unwrap();
     walk(&mut sim, &mut script, close, frame(1, 4));
     assert!(sim.has_pending(0) && !sim.is_open(0));
     let unpriced = frame(3, 2);
@@ -199,20 +211,20 @@ fn a_leg_with_no_price_at_the_frame_it_fills_at_waits_for_its_next_priced_frame(
 #[test]
 fn at_the_close_an_entry_still_waiting_is_dropped_and_an_exit_is_left_unfilled() {
     let mut script = day_of_ce();
-    candle(&mut script, PE, 2, [8_700, 8_750, 8_600, 8_650]);
+    candle(&mut script, pe(), 2, [8_700, 8_750, 8_600, 8_650]);
     let close_second = frame(2, 4);
     let mut sim = sim(X, close_second);
     script.at_now(frame(0, 4));
     sim.decide(
         &script,
         frame(0, 4),
-        order(CE, 0, Side::Sell, FillReason::Entry),
+        order(ce(), 0, Side::Sell, FillReason::Entry),
     )
     .unwrap();
     let last = close_second - 15;
     walk(&mut sim, &mut script, frame(0, 4), last);
     sim.exit(&script, last, 0, FillReason::TimeExit).unwrap();
-    sim.decide(&script, last, order(PE, 1, Side::Sell, FillReason::Entry))
+    sim.decide(&script, last, order(pe(), 1, Side::Sell, FillReason::Entry))
         .unwrap();
     let day = sim.close_day();
     assert_eq!(day.fills.len(), 2);
@@ -268,12 +280,16 @@ fn the_models_price_moves_a_sale_down_and_a_purchase_up_by_the_whole_slippage() 
 
 fn sold_and_bought_back_at(price: i64) -> Day {
     let mut script = day_of_ce();
-    candle(&mut script, CE, 1, [price; 4]);
+    candle(&mut script, ce(), 1, [price; 4]);
     let mut sim = sim(X, frame(9, 4));
     let close = frame(0, 4);
     script.at_now(close);
-    sim.decide(&script, close, order(CE, 0, Side::Sell, FillReason::Entry))
-        .unwrap();
+    sim.decide(
+        &script,
+        close,
+        order(ce(), 0, Side::Sell, FillReason::Entry),
+    )
+    .unwrap();
     walk(&mut sim, &mut script, close, frame(1, 2));
     sim.exit(&script, frame(1, 2), 0, FillReason::StopLoss)
         .unwrap();

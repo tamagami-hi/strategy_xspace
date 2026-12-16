@@ -1,6 +1,7 @@
 use super::*;
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::layout::parse_date;
+use crate::archive::matrix::assembly::{MatrixAssembly, MatrixIdentity};
 use crate::archive::matrix::support::{LEG_NAMES, Written, matrix_day, matrix_file, written};
 use crate::archive::support::fixtures;
 use serde_json::Value;
@@ -261,4 +262,82 @@ fn a_column_the_day_does_not_hold_is_never_read_as_unknown() {
         &[Column::Price(PriceField::Ltp)],
     );
     day.quantity(0, 0, Leg::Spot, QuantityField::Volume);
+}
+
+fn header_lot(file: &Value, at: usize, leg: usize) -> Option<u32> {
+    let reference = &file["tickvault_reader"]["refs"][at];
+    let lot = match leg {
+        0 => &reference["lot_size"],
+        future => &reference["futures"][future - 1]["lot_size"],
+    };
+    lot.as_u64().map(|lot| u32::try_from(lot).unwrap())
+}
+
+fn lots_of(root: &str, kind: MatrixKind, symbols: &[&str]) -> usize {
+    let day = opened(root, kind, symbols, &WIRE_ORDER);
+    let mut known = 0;
+    for (frame, (file, _)) in kept_frames(root, kind).iter().enumerate() {
+        for (row, symbol) in symbols.iter().enumerate() {
+            let at = position(file, symbol);
+            for (leg, (_, of_leg)) in LEG_NAMES.iter().enumerate() {
+                let want = at
+                    .filter(|_| day.has_leg(frame, row, *of_leg))
+                    .and_then(|at| header_lot(file, at, leg));
+                let place = format!("{symbol} frame {frame} leg {leg}");
+                assert_eq!(day.lot_size(frame, row, *of_leg), want, "{place}");
+                known += usize::from(want.is_some());
+            }
+        }
+    }
+    known
+}
+
+#[test]
+fn a_matrix_day_gives_each_legs_lot_from_its_frames_own_header() {
+    assert_eq!(
+        lots_of("matrix", MatrixKind::Stocks, &STOCKS),
+        4 * 11 + 3 * 13
+    );
+    assert_eq!(lots_of("matrix", MatrixKind::IndexFno, &INDICES), 3 * 8);
+    let stocks = opened("matrix", MatrixKind::Stocks, &STOCKS, &WIRE_ORDER);
+    let (abb, mm) = (0, 1);
+    let last = (0..stocks.len())
+        .rfind(|frame| stocks.has_leg(*frame, abb, Leg::Spot))
+        .unwrap();
+    assert_eq!(stocks.lot_size(last, mm, Leg::Spot), Some(1));
+    assert_eq!(stocks.lot_size(last, mm, Leg::FutMid), Some(200));
+    assert_eq!(stocks.lot_size(last, abb, Leg::FutCurrent), Some(125));
+    assert_eq!(stocks.lot_size(last, abb, Leg::FutMid), None);
+    let abb_lots: Vec<Option<u32>> = (0..stocks.len())
+        .map(|frame| stocks.lot_size(frame, abb, Leg::FutCurrent))
+        .collect();
+    assert!(abb_lots.contains(&None) && abb_lots.contains(&Some(125)));
+    let indices = opened("matrix", MatrixKind::IndexFno, &INDICES, &WIRE_ORDER);
+    assert_eq!(indices.lot_size(0, 0, Leg::Spot), None);
+    assert_eq!(indices.lot_size(0, 0, Leg::FutCurrent), Some(65));
+    assert_eq!(indices.lot_size(0, 2, Leg::FutMid), Some(20));
+    assert_eq!(indices.lot_size(0, 2, Leg::FutFar), None);
+}
+
+#[test]
+fn an_assembled_matrix_day_has_no_header_lot() {
+    let identity = MatrixIdentity {
+        kind: MatrixKind::Stocks,
+        date: DATE,
+        duplicates: 0,
+        refused_frames: 0,
+    };
+    let expiries = [Some(date!(2026 - 11 - 24)), None, None];
+    let mut assembly = MatrixAssembly::new(
+        identity,
+        &names(&["M&M"]),
+        &WIRE_ORDER,
+        [(1_793_245_500_000, 0)].into_iter(),
+        &[Some(expiries)],
+    );
+    assembly.allocate();
+    let day = assembly.finish();
+    assert!(day.has_leg(0, 0, Leg::Spot) && day.has_leg(0, 0, Leg::FutCurrent));
+    assert_eq!(day.lot_size(0, 0, Leg::Spot), None);
+    assert_eq!(day.lot_size(0, 0, Leg::FutCurrent), None);
 }

@@ -11,7 +11,7 @@ use serde_json::json;
 impl Strategy<'_> {
     pub(super) fn overall_risk<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
     ) {
@@ -38,7 +38,7 @@ impl Strategy<'_> {
 
     fn judge_overall<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         risk: &OverallRisk,
@@ -59,7 +59,7 @@ impl Strategy<'_> {
 
     fn daily_limit<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         risk: &OverallRisk,
@@ -76,7 +76,7 @@ impl Strategy<'_> {
 
     pub(super) fn judged_mtm<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &Sim<'_>,
         now: Moment,
         check_on: CheckOn,
@@ -104,7 +104,7 @@ impl Strategy<'_> {
 
     fn unpriced_legs<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &Sim<'_>,
         second: u64,
         check_on: CheckOn,
@@ -138,7 +138,7 @@ impl Strategy<'_> {
 
     pub(super) fn marked<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &Sim<'_>,
         now: Moment,
         check_on: CheckOn,

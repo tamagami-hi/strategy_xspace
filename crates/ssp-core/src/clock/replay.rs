@@ -69,8 +69,8 @@ impl Moved {
 }
 
 #[derive(Debug)]
-pub struct Replay<'r, D = Arc<DayColumns>> {
-    view: View<'r, D>,
+pub struct Replay<D = Arc<DayColumns>> {
+    view: View<D>,
     first: u64,
     last: u64,
     second: u64,
@@ -79,8 +79,8 @@ pub struct Replay<'r, D = Arc<DayColumns>> {
     fraction: u128,
 }
 
-impl<'r, D: Holds> Replay<'r, D> {
-    pub fn new(mut view: View<'r, D>) -> Result<Self, ReplayError> {
+impl<D: Holds> Replay<D> {
+    pub fn new(mut view: View<D>) -> Result<Self, ReplayError> {
         let (first, last) = view.bounds().ok_or(ReplayError::NoFrames)?;
         view.advance(first);
         Ok(Self {
@@ -94,7 +94,7 @@ impl<'r, D: Holds> Replay<'r, D> {
         })
     }
 
-    pub fn view(&self) -> &View<'r, D> {
+    pub fn view(&self) -> &View<D> {
         &self.view
     }
     pub fn first(&self) -> u64 {

@@ -3,7 +3,6 @@ use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
-use crate::registry::table::Registry;
 use std::num::NonZeroU16;
 use std::sync::Arc;
 use time::macros::{date, time};
@@ -71,8 +70,7 @@ fn call() -> PriceSeries {
 
 #[test]
 fn one_and_five_minute_bars_read_the_same_minute_stamp_at_a_common_close() {
-    let ids = Registry::default();
-    let mut view = View::new(day(), &ids);
+    let mut view = View::new(day());
     let one = view.track_bars(call(), minutes(1), time!(15:30), 0);
     let five = view.track_bars(call(), minutes(5), time!(15:30), 0);
     view.advance(open() + 300);
@@ -88,8 +86,7 @@ fn one_and_five_minute_bars_read_the_same_minute_stamp_at_a_common_close() {
 
 #[test]
 fn a_stamp_is_read_no_later_than_the_views_second() {
-    let ids = Registry::default();
-    let mut view = View::new(day(), &ids);
+    let mut view = View::new(day());
     let one = view.track_bars(call(), minutes(1), time!(15:30), 0);
     view.advance(open() + 299);
     assert_eq!(view.vwap_by(one, open() + 300), None);

@@ -8,7 +8,7 @@ use ssp_core::clock::replay::Moved;
 use ssp_core::view::View;
 
 impl<D: StepDay> Session<'_, D> {
-    fn readings_on(&self, view: &View<'_, D>, second: u64, delta: bool) -> Readings {
+    fn readings_on(&self, view: &View<D>, second: u64, delta: bool) -> Readings {
         let Some(manual) = &self.manual else {
             return Readings::default();
         };
@@ -43,11 +43,11 @@ impl<D: StepDay> Session<'_, D> {
         asked: AlertAsked,
         quotes: Quotes,
     ) -> Result<Value, Refusal> {
-        let Some(manual) = &self.manual else {
+        if self.manual.is_none() {
             return Err(Refusal::StrategyAttached);
-        };
+        }
         if let (None, Some(quotes)) = (&self.quotes, quotes) {
-            self.quotes = Some(View::new(quotes, manual.registry()));
+            self.quotes = Some(View::new(quotes));
         }
         let second = self.replay.second();
         self.quotes_at(second);

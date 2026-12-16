@@ -75,12 +75,12 @@ pub struct Thread {
 }
 
 pub(super) struct Session<'r, D: StepDay> {
-    pub(super) replay: Replay<'r, D>,
+    pub(super) replay: Replay<D>,
     priced: Priced,
     stepper: Option<Stepper<'r, D>>,
     manual: Option<Manual<'r>>,
-    watch: Option<View<'r, D>>,
-    quotes: Option<View<'r, Arc<DayColumns>>>,
+    watch: Option<View<D>>,
+    quotes: Option<View<Arc<DayColumns>>>,
     alerts: Alerts,
     seconds: Vec<u64>,
     step: u64,
@@ -300,11 +300,11 @@ pub(super) struct Outlets {
 
 pub(super) type Stepped<'r, D> = Result<Option<Stepper<'r, D>>, String>;
 
-pub(super) type Hand<'r, D> = (Manual<'r>, View<'r, D>);
+pub(super) type Hand<'r, D> = (Manual<'r>, View<D>);
 
 impl<'r, D: StepDay> Session<'r, D> {
     pub(super) fn started(
-        replay: Replay<'r, D>,
+        replay: Replay<D>,
         priced: Priced,
         stepped: Stepped<'r, D>,
         hand: Option<Hand<'r, D>>,

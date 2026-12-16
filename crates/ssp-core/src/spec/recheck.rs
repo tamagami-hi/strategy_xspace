@@ -46,7 +46,7 @@ impl Strategy<'_> {
         }
     }
 
-    pub fn recheck<D: Holds>(&mut self, view: &View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+    pub fn recheck<D: Holds>(&mut self, view: &View<D>, sim: &mut Sim<'_>, now: Moment) {
         if self.candle_frames.is_none() {
             return;
         }
@@ -76,7 +76,7 @@ impl Strategy<'_> {
 
     fn holds<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &Sim<'_>,
         now: Moment,
         index: usize,
@@ -99,7 +99,7 @@ impl Strategy<'_> {
 
     fn condition_holds<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &Sim<'_>,
         now: Moment,
         side: usize,
@@ -124,7 +124,7 @@ impl Strategy<'_> {
 
     fn price_holds<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         index: usize,
         trigger: Trigger,
@@ -147,7 +147,7 @@ impl Strategy<'_> {
         }
     }
 
-    fn combined_at<D: Holds>(&self, view: &View<'_, D>, second: u64) -> Option<i64> {
+    fn combined_at<D: Holds>(&self, view: &View<D>, second: u64) -> Option<i64> {
         let mut combined = 0i64;
         for (index, leg) in self.rules.document.legs.iter().enumerate() {
             let Some(contract) = self.legs[index].contract.as_ref() else {

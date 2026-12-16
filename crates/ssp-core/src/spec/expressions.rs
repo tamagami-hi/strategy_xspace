@@ -173,12 +173,7 @@ pub(super) struct Warming<'d> {
 }
 
 impl Track<'_> {
-    fn bars<D: Holds>(
-        &self,
-        view: &mut View<'_, D>,
-        feed: &BarFeed,
-        lookback: usize,
-    ) -> Option<usize> {
+    fn bars<D: Holds>(&self, view: &mut View<D>, feed: &BarFeed, lookback: usize) -> Option<usize> {
         if feed.kind != FeedKind::Derived {
             return None;
         }
@@ -189,7 +184,7 @@ impl Track<'_> {
 
     fn session<D: Holds>(
         &self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         source: &Source,
         lookback: usize,
     ) -> Option<usize> {
@@ -303,7 +298,7 @@ impl Expressions {
 
     pub(super) fn open_day<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         document: &Document,
         close: Time,
     ) {
@@ -326,7 +321,7 @@ impl Expressions {
             .collect();
     }
 
-    pub(super) fn end_day<D: Holds>(&mut self, view: &View<'_, D>) {
+    pub(super) fn end_day<D: Holds>(&mut self, view: &View<D>) {
         let ranges: Vec<(Source, Option<DayRange>)> = self
             .session_tracks
             .iter()
@@ -345,7 +340,7 @@ impl Expressions {
 
     pub(super) fn warm_tracks<D: Holds>(
         &self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         warming: Warming<'_>,
     ) -> WarmTracks {
         let track = Track {
@@ -374,7 +369,7 @@ impl Expressions {
 
     pub(super) fn warm_seed<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         warming: Warming<'_>,
         tracks: WarmTracks,
     ) {

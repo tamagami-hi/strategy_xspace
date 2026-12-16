@@ -142,10 +142,13 @@ pub(super) fn split_columns(columns: &[Column]) -> (Vec<PriceField>, Vec<Quantit
 fn legs_of(row: &MatrixRow) -> RowLegs {
     let mut legs = RowLegs {
         listed: true,
+        spot_lot: row.lot_size,
         ..RowLegs::default()
     };
-    for (slot, future) in legs.futures.iter_mut().zip(&row.futures) {
-        *slot = Some(future.expiry);
+    let slots = legs.futures.iter_mut().zip(legs.future_lots.iter_mut());
+    for ((expiry, lot), future) in slots.zip(&row.futures) {
+        *expiry = Some(future.expiry);
+        *lot = Some(future.lot_size);
     }
     legs
 }

@@ -1,8 +1,11 @@
 use super::*;
+use crate::archive::chain::assembly::{ChainIdentity, DayAssembly};
 use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::support::{day, day_identity, fixtures, named, zero_cell};
 use crate::clock::{Clock, DaySource};
+use crate::registry::bridge::stored_id;
 use crate::registry::log::read_log;
+use crate::registry::table::Registry;
 use serde_json::Value;
 use std::fs;
 use time::macros::date;
@@ -40,8 +43,7 @@ fn kept_by_second(day: &Value) -> Vec<(u64, i64)> {
 
 #[test]
 fn before_its_first_second_a_view_shows_nothing() {
-    let ids = registry("registry.v1.log");
-    let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")), &ids);
+    let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")));
     assert_eq!(view.now(), None);
     assert!(view.latest().is_none());
     assert!(view.at(FIRST_09_01).is_none());
@@ -56,8 +58,7 @@ fn before_its_first_second_a_view_shows_nothing() {
 fn at_every_second_only_the_frames_at_or_before_it_are_seen() {
     let written = day("archive", "NIFTY", "2026-09-01");
     let kept = kept_by_second(written);
-    let ids = registry("registry.v1.log");
-    let mut view = View::new(opened(written), &ids);
+    let mut view = View::new(opened(written));
     for now in FIRST_09_01 - 2..=LAST_09_01 + 2 {
         view.advance(now);
         let visible: Vec<(u64, i64)> = kept.iter().copied().filter(|(s, _)| *s <= now).collect();
@@ -81,8 +82,7 @@ fn at_every_second_only_the_frames_at_or_before_it_are_seen() {
 
 #[test]
 fn a_gap_second_has_no_frame_of_its_own_and_shows_the_latest_with_its_age() {
-    let ids = registry("registry.v1.log");
-    let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")), &ids);
+    let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")));
     view.advance(FIRST_09_01 + 7);
     assert!(view.at(FIRST_09_01 + 7).is_none());
     let latest = view.latest().unwrap();
@@ -94,8 +94,7 @@ fn a_gap_second_has_no_frame_of_its_own_and_shows_the_latest_with_its_age() {
 
 #[test]
 fn after_the_day_s_last_frame_it_stays_the_latest_and_ages() {
-    let ids = registry("registry.v1.log");
-    let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")), &ids);
+    let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")));
     view.advance(LAST_09_01 + 86_400);
     let latest = view.latest().unwrap();
     assert_eq!(
@@ -119,9 +118,8 @@ fn a_new_day_s_view_sees_nothing_of_the_day_before_or_the_day_after() {
         date!(2026 - 10 - 29),
     ];
     let mut clock = Clock::new(source, days);
-    let ids = registry("registry.v1.log");
     let first = clock.next_day().unwrap().1.unwrap();
-    let mut before = View::new(first, &ids);
+    let mut before = View::new(first);
     before.advance(FIRST_09_01 + 10);
     let last_of_31 = before.latest().unwrap();
     assert!(
@@ -131,7 +129,7 @@ fn a_new_day_s_view_sees_nothing_of_the_day_before_or_the_day_after() {
     );
     drop(before);
     let second = clock.next_day().unwrap().1.unwrap();
-    let mut after = View::new(second, &ids);
+    let mut after = View::new(second);
     after.advance(FIRST_09_01 - 1);
     assert!(after.latest().is_none());
     assert_eq!(after.captured().count(), 0);
@@ -147,8 +145,7 @@ fn a_new_day_s_view_sees_nothing_of_the_day_before_or_the_day_after() {
 #[test]
 fn a_price_of_0_is_unknown_and_a_quantity_of_0_is_a_value() {
     let written = day("archive", "NIFTY", "2026-09-01");
-    let ids = registry("registry.v1.log");
-    let mut view = View::new(opened(written), &ids);
+    let mut view = View::new(opened(written));
     view.advance(FIRST_09_01 + 3);
     let no_spot = view.latest().unwrap();
     assert_eq!((no_spot.spot(), no_spot.vix()), (None, Some(1_240)));
@@ -169,8 +166,7 @@ fn a_price_of_0_is_unknown_and_a_quantity_of_0_is_a_value() {
 
 #[test]
 fn a_snapshot_s_atm_is_the_listed_strike_nearest_its_spot() {
-    let ids = registry("registry.v1.log");
-    let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")), &ids);
+    let mut view = View::new(opened(day("archive", "NIFTY", "2026-09-01")));
     view.advance(FIRST_09_01);
     let first = view.latest().unwrap();
     assert_eq!((first.spot(), first.atm()), (Some(2_456_706), Some(1)));
@@ -179,10 +175,9 @@ fn a_snapshot_s_atm_is_the_listed_strike_nearest_its_spot() {
 }
 
 #[test]
-fn sensex_s_chain_is_served_under_its_own_ids_with_atm_82000() {
+fn sensex_s_chain_is_served_under_its_own_keys_with_atm_82000() {
     let ids = registry("registry.v1.sensex.log");
-    let mut view = View::new(opened(day("sensex", "SENSEX", "2026-10-29")), &ids);
-    assert_eq!((view.spot_id(), view.vix_id()), (Some(246), Some(2)));
+    let mut view = View::new(opened(day("sensex", "SENSEX", "2026-10-29")));
     let first = 1_793_245_500;
     for (k, now) in (first..first + 3).enumerate() {
         view.advance(now);
@@ -193,40 +188,71 @@ fn sensex_s_chain_is_served_under_its_own_ids_with_atm_82000() {
         assert_eq!(chain.spot(), Some(8_204_501 + k as i64));
         let atm = chain.atm().unwrap();
         assert_eq!(chain.strikes()[atm], 8_200_000);
+        let spelled = |side| chain.key(side, atm).unwrap().to_string();
         assert_eq!(
+            (spelled(Side::Call), spelled(Side::Put)),
             (
-                chain.security_id(Side::Call, atm),
-                chain.security_id(Side::Put, atm)
-            ),
-            (Some(253), Some(254))
+                "OPT:BFO:SENSEX:2026-10-29:8200000:CE".to_string(),
+                "OPT:BFO:SENSEX:2026-10-29:8200000:PE".to_string()
+            )
         );
-        let ids: Vec<Option<u32>> = (0..7)
-            .flat_map(|p| {
-                [
-                    chain.security_id(Side::Call, p),
-                    chain.security_id(Side::Put, p),
-                ]
-            })
+        let stored: Vec<Option<u32>> = (0..7)
+            .flat_map(|p| [Side::Call, Side::Put].map(|side| chain.key(side, p)))
+            .map(|key| stored_id(&ids, &key.unwrap()))
             .collect();
-        assert_eq!(ids, (247..=260).map(Some).collect::<Vec<_>>());
+        assert_eq!(stored, (247..=260).map(Some).collect::<Vec<_>>());
+    }
+}
+
+fn spelled_chain(chain: &Snapshot<'_>, prefix: &str) {
+    let expiry = chain.expiry_date();
+    for (position, strike) in chain.strikes().iter().enumerate() {
+        for (side, name) in [(Side::Call, "CE"), (Side::Put, "PE")] {
+            assert_eq!(
+                chain.key(side, position).map(|key| key.to_string()),
+                Ok(format!("{prefix}:{expiry}:{strike}:{name}"))
+            );
+        }
     }
 }
 
 #[test]
-fn nifty_s_chain_is_served_under_the_golden_ids_and_an_unregistered_key_has_none() {
-    let ids = registry("registry.v1.log");
-    let mut view = View::new(opened(day("archive", "NIFTY", "2026-10-29")), &ids);
+fn a_snapshot_names_each_strike_by_its_days_key() {
+    let mut view = View::new(opened(day("archive", "NIFTY", "2026-10-29")));
     view.advance(1_793_245_500 + 2);
     let chain = view.latest().unwrap();
+    assert_eq!(chain.expiry_date(), date!(2026 - 11 - 03));
+    spelled_chain(&chain, "OPT:NFO:NIFTY");
     let position = chain.position_of(2_420_000).unwrap();
-    assert_eq!(chain.security_id(Side::Call, position), Some(72));
-    assert_eq!((view.spot_id(), view.vix_id()), (Some(1), Some(2)));
-    let empty = Registry::default();
-    let mut bare = View::new(opened(day("archive", "NIFTY", "2026-10-29")), &empty);
-    bare.advance(1_793_245_500);
-    assert_eq!(
-        bare.latest().unwrap().security_id(Side::Call, position),
-        None
-    );
-    assert_eq!(bare.spot_id(), None);
+    let key = chain.key(Side::Call, position).unwrap();
+    assert_eq!(key.to_string(), "OPT:NFO:NIFTY:2026-11-03:2420000:CE");
+    assert_eq!(stored_id(&registry("registry.v1.log"), &key), Some(72));
+    let mut sensex = View::new(opened(day("sensex", "SENSEX", "2026-10-29")));
+    sensex.advance(1_793_245_500);
+    spelled_chain(&sensex.latest().unwrap(), "OPT:BFO:SENSEX");
+}
+
+#[test]
+fn a_snapshot_of_a_sixteen_letter_underlying_is_out_of_range_naming_name() {
+    let long = "ABCDEFGHIJKLMNOP";
+    assert_eq!(long.len(), 16);
+    let identity = ChainIdentity {
+        underlying: named(long),
+        date: date!(2026 - 10 - 29),
+        expiry_date: date!(2026 - 11 - 03),
+        axis_untrusted: false,
+        duplicates: 0,
+        refused_frames: 0,
+    };
+    let frames = std::iter::once((1_793_245_500_000, 0));
+    let mut assembly = DayAssembly::new(identity, &WIRE_ORDER, frames, &[&[2_420_000]]);
+    assembly.allocate();
+    let mut view = View::new(Arc::new(assembly.finish()));
+    view.advance(1_793_245_500);
+    let chain = view.latest().unwrap();
+    for side in [Side::Call, Side::Put] {
+        let refused = chain.key(side, 0).unwrap_err();
+        assert_eq!(refused, KeyError::OutOfRange { field: "name" });
+        assert_eq!(refused.code(), "key_out_of_range");
+    }
 }

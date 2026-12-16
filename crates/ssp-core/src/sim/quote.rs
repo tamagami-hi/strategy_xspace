@@ -4,6 +4,7 @@ use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::candles::path::{Point, held_point};
 use crate::exchange::Exchange;
+use crate::instrument::{InstrumentKey, Kind, OptionSide};
 use crate::results::fills::Side;
 use crate::results::trades::OptionType;
 use crate::tables::InstrumentKind;
@@ -16,6 +17,7 @@ pub const TOUCH_CROSSED: &str = "touch_crossed";
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Instrument {
     pub security_id: u32,
+    pub key: InstrumentKey,
     pub contract: Contract,
 }
 
@@ -49,36 +51,43 @@ pub enum Contract {
 }
 
 impl Instrument {
-    pub const fn option(
-        security_id: u32,
-        option_type: OptionType,
-        strike_paise: i64,
-        expiry: Date,
-    ) -> Self {
-        Self {
-            security_id,
-            contract: Contract::IndexOption {
-                option_type,
+    pub fn new(security_id: u32, key: InstrumentKey, intraday: bool) -> Option<Self> {
+        let symbol = key.name().to_string();
+        let option_type = match key.side() {
+            OptionSide::Ce => Some(OptionType::Ce),
+            OptionSide::Pe => Some(OptionType::Pe),
+            OptionSide::None => None,
+        };
+        let strike_paise = i64::from(key.strike_paise());
+        let contract = match key.kind() {
+            Kind::Idx => return None,
+            Kind::Opt => Contract::IndexOption {
+                option_type: option_type?,
                 strike_paise,
-                expiry,
+                expiry: key.expiry()?,
             },
-        }
-    }
-
-    pub const fn stock_option(
-        security_id: u32,
-        option_type: OptionType,
-        strike_paise: i64,
-        expiry: Date,
-    ) -> Self {
-        Self {
-            security_id,
-            contract: Contract::StockOption {
-                option_type,
+            Kind::Sopt => Contract::StockOption {
+                option_type: option_type?,
                 strike_paise,
-                expiry,
+                expiry: key.expiry()?,
             },
-        }
+            Kind::Fut => Contract::IndexFuture {
+                symbol,
+                expiry: key.expiry()?,
+            },
+            Kind::Sfut => Contract::StockFuture {
+                symbol,
+                expiry: key.expiry()?,
+                exchange: key.venue(),
+            },
+            Kind::Eq if intraday => Contract::EquityIntraday { symbol },
+            Kind::Eq => Contract::EquityDelivery { symbol },
+        };
+        Some(Self {
+            security_id,
+            key,
+            contract,
+        })
     }
 
     pub fn expiry(&self) -> Option<Date> {
@@ -220,9 +229,7 @@ fn quote_read(snapshot: &Snapshot<'_>, instrument: &Instrument, last: PriceField
     let (option_type, strike_paise, expiry) = instrument.option_details()?;
     let position = snapshot.position_of(strike_paise)?;
     let side = chain_side(option_type);
-    if snapshot.expiry_date() != expiry
-        || snapshot.security_id(side, position) != Some(instrument.security_id)
-    {
+    if snapshot.expiry_date() != expiry || snapshot.key(side, position) != Ok(instrument.key) {
         return None;
     }
     let price = |field| held_price(snapshot, side, field, position);
@@ -250,7 +257,7 @@ fn held_price(
         .flatten()
 }
 
-pub fn walked_side<D: Holds>(view: &View<'_, D>, held: Side, entered: u64, second: u64) -> Side {
+pub fn walked_side<D: Holds>(view: &View<D>, held: Side, entered: u64, second: u64) -> Side {
     let walked = view.walked().filter(|walked| walked.path.is_adverse());
     let rest_of_entry_bar = walked.is_some_and(|walked| {
         let grid = walked.grid;
@@ -265,7 +272,7 @@ pub fn walked_side<D: Holds>(view: &View<'_, D>, held: Side, entered: u64, secon
 }
 
 fn held_field<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     second: u64,
     held: Option<Side>,
     side: ChainSide,
@@ -283,7 +290,7 @@ fn held_field<D: Holds>(
 }
 
 pub fn spot_read<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     instrument: &Instrument,
     second: u64,
     spot: Point,
@@ -293,7 +300,7 @@ pub fn spot_read<D: Holds>(
 }
 
 fn read_at<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     instrument: &Instrument,
     second: u64,
     held: Option<Side>,
@@ -305,7 +312,7 @@ fn read_at<D: Holds>(
 }
 
 fn read_with<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     instrument: &Instrument,
     second: u64,
     field: impl Fn(u64) -> PriceField,
@@ -319,7 +326,7 @@ fn read_with<D: Holds>(
     quote_read(&snapshot, instrument, field(snapshot.second()))
 }
 
-impl<D: Holds> Quotes for View<'_, D> {
+impl<D: Holds> Quotes for View<D> {
     fn at(&self, instrument: &Instrument, second: u64) -> Option<Quote> {
         read_at(self, instrument, second, None)
     }
@@ -362,7 +369,7 @@ fn matrix_quote(
         None => Leg::Spot,
     };
     if snapshot.expiry(row, leg) != instrument.expiry()
-        || snapshot.security_id(row, leg) != Some(instrument.security_id)
+        || snapshot.key(row, leg) != Some(Ok(instrument.key))
     {
         return None;
     }

@@ -242,8 +242,8 @@ impl Bench {
         Sim::new(context, "NIFTY", 1, 1)
     }
 
-    pub(crate) fn view(&self) -> View<'_> {
-        View::new(Arc::clone(&self.day), &self.registry)
+    pub(crate) fn view(&self) -> View {
+        View::new(Arc::clone(&self.day))
     }
 }
 

@@ -27,7 +27,7 @@ pub(super) async fn iv_series(
     of: IvOf,
 ) -> Result<Value, ApiError> {
     let source = source_of(underlying);
-    let registry = registry_holding(state, underlying.name(), date, &source)?;
+    registry_holding(state, underlying.name(), date, &source)?;
     let pool = state.pool()?;
     let rates = tables::risk_free_rates(pool)
         .await
@@ -51,7 +51,7 @@ pub(super) async fn iv_series(
             rates: &rates,
             sessions: &sessions,
         };
-        Ok(iv_view(day, &registry, of, &pricing))
+        Ok(iv_view(day, of, &pricing))
     })
     .await?
 }

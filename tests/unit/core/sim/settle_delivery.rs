@@ -44,7 +44,7 @@ fn delivery_rows() -> Vec<ChargeRow> {
 fn settled(option: OptionType, holder: Side, spot: i64) -> Day {
     let date = date!(2026 - 11 - 26);
     let rows = delivery_rows();
-    let instrument = Instrument::stock_option(904, option, STRIKE, date);
+    let instrument = crate::sim::support::option(904, "RELIANCE", option, STRIKE, date);
     let charges = Tables {
         charges: &rows,
         plan: None,
@@ -94,14 +94,7 @@ const RELIANCE_DECEMBER: u32 = 905;
 const TRADE_STT: i64 = 500_000;
 
 fn stock_future(date: Date) -> Instrument {
-    Instrument {
-        security_id: RELIANCE_DECEMBER,
-        contract: crate::sim::quote::Contract::StockFuture {
-            symbol: "RELIANCE".to_string(),
-            expiry: date,
-            exchange: crate::exchange::Exchange::Nse,
-        },
-    }
+    crate::sim::support::instrument(RELIANCE_DECEMBER, &format!("SFUT:NFO:RELIANCE:{date}"))
 }
 
 fn future_rows(kind: InstrumentKind) -> Vec<ChargeRow> {
@@ -158,13 +151,7 @@ fn a_stock_future_held_to_expiry_settles_by_delivery_and_both_sides_pay_stt_on_i
 
 #[test]
 fn an_index_future_held_to_expiry_still_settles_in_cash_without_stt() {
-    let index_future = Instrument {
-        security_id: 906,
-        contract: crate::sim::quote::Contract::IndexFuture {
-            symbol: "NIFTY".to_string(),
-            expiry: date!(2026 - 11 - 24),
-        },
-    };
+    let index_future = crate::sim::support::instrument(906, "FUT:NFO:NIFTY:2026-11-24");
     let day = future_settled(index_future, Side::Buy, 2_520_000);
     let exit = &day.fills[1];
     assert_eq!(exit.fill_price, 2_520_000);

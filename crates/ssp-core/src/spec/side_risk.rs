@@ -8,7 +8,7 @@ use crate::view::{Holds, View};
 impl Strategy<'_> {
     pub(super) fn side_risk<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         risk: &OverallRisk,

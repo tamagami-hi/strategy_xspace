@@ -161,7 +161,7 @@ pub(super) fn expiring_today(days: &impl Holds, document: &Document) -> bool {
 }
 
 pub(super) fn settlement_spots<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     days: &D,
     document: &Document,
 ) -> (Vec<(u64, Option<i64>)>, ProxySource) {

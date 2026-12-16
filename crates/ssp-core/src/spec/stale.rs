@@ -16,7 +16,7 @@ pub(super) struct Stale {
 }
 
 pub(super) fn stale_sources<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     document: &super::document::Document,
     second: u64,
     vix_second: Option<u64>,
@@ -46,7 +46,7 @@ pub(super) fn stale_sources<D: Holds>(
 impl Strategy<'_> {
     pub(super) fn decides<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         vix_second: Option<u64>,
     ) -> bool {

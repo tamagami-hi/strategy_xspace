@@ -5,7 +5,7 @@ use crate::results::fills::{Fill, FillReason, Side};
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
-use crate::sim::support::{CE, OPEN, Script, context, order};
+use crate::sim::support::{OPEN, Script, ce, context, order};
 use crate::spec::document::Document;
 use time::macros::{date, time};
 use time::{Date, Time};
@@ -77,10 +77,10 @@ fn an_expiry_day_exit_still_pending_at_the_close_fills_at_the_market_before_sett
 fn after_the_document_s_end_an_entry_still_pending_is_left_to_the_close() {
     let mut script = Script::default();
     let mut sim = Sim::new(context(), "NIFTY", 1, 1);
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
-    script.quote(CE, OPEN + 1, 10_160, 10_140, 10_180);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN + 1, 10_160, 10_140, 10_180);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     script.at_now(OPEN + 1);
     sim.fill_exits(&script, OPEN + 1);
@@ -126,9 +126,9 @@ fn under_ltp_an_entry_priced_but_not_applied_at_the_close_is_dropped_with_no_cha
         ..context()
     };
     let mut sim = Sim::new(context, "NIFTY", 1, 1);
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     let day = sim.close_day();
     assert!(day.fills.is_empty());

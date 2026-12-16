@@ -10,7 +10,7 @@ use crate::view::{Holds, View};
 use serde_json::json;
 
 impl Strategy<'_> {
-    pub(super) fn leg_risk<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, t: u64) {
+    pub(super) fn leg_risk<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>, t: u64) {
         let document = self.rules.document;
         for (index, leg) in document.every_leg().enumerate() {
             let id = index as u16;

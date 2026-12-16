@@ -3,7 +3,6 @@ use crate::archive::chain::day::DayColumns;
 use crate::clock::{opening_frames, session_frames};
 use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::greeks::{FramePricing, Unknown, frame_pricing};
-use crate::registry::table::Registry;
 use crate::tables::{RiskFreeRateRow, Segment, SessionRow, session_in_force};
 use crate::view::{Holds, Snapshot, View};
 use std::ops::Range;
@@ -184,16 +183,15 @@ pub fn day_rows<D: Holds + Clone>(
     let Some(day) = days.chain() else {
         return unread_day(days.date(), entry_ts, Reason::NoMarketData);
     };
-    let ids = Registry::default();
     let inside = session_inside(day, sessions);
     let entry = entry_ts.map(|ts| (Moment::Entry, entry_frame(day, ts)));
     let last = (Moment::Close, inside.clone().map(|inside| inside.end - 1));
-    let mut view = View::new(days.clone(), &ids);
+    let mut view = View::new(days.clone());
     let later = [entry, Some(last)]
         .into_iter()
         .flatten()
         .map(|(moment, frame)| moment_row(day, &mut view, moment, frame, rates, sessions));
-    let mut opening = View::new(days.clone(), &ids);
+    let mut opening = View::new(days.clone());
     std::iter::once(open_row(day, &mut opening, inside, rates, sessions))
         .chain(later)
         .collect()
@@ -201,7 +199,7 @@ pub fn day_rows<D: Holds + Clone>(
 
 fn open_row<D: Holds>(
     day: &DayColumns,
-    view: &mut View<'_, D>,
+    view: &mut View<D>,
     inside: Result<Range<usize>, Reason>,
     rates: &[RiskFreeRateRow],
     sessions: &[SessionRow],
@@ -244,7 +242,7 @@ fn entry_frame(day: &DayColumns, entry_ts: i64) -> Result<usize, Reason> {
 
 fn moment_row<D: Holds>(
     day: &DayColumns,
-    view: &mut View<'_, D>,
+    view: &mut View<D>,
     moment: Moment,
     frame: Result<usize, Reason>,
     rates: &[RiskFreeRateRow],

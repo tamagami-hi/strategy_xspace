@@ -2,7 +2,7 @@ use super::*;
 use crate::results::fills::{Fill, FillReason};
 use crate::sim::book::Sim;
 use crate::sim::intent::{Intent, TriggerOn};
-use crate::sim::support::{CE, CLOSE, OPEN, Script, context, order};
+use crate::sim::support::{CLOSE, OPEN, Script, ce, context, order};
 
 fn sim(delay_seconds: u64) -> Sim<'static> {
     let mut context = context();
@@ -17,7 +17,7 @@ fn ms(second: u64) -> i64 {
 fn every_second(script: &mut Script, seconds: &[u64]) {
     for &k in seconds {
         let bid = 10_150 - 10 * k as i64;
-        script.quote(CE, OPEN + k, bid + 20, bid, bid + 40);
+        script.quote(ce(), OPEN + k, bid + 20, bid, bid + 40);
     }
 }
 
@@ -26,7 +26,7 @@ fn sold_after(delay_seconds: u64, captured: &[u64]) -> Fill {
     every_second(&mut script, captured);
     let mut sim = sim(delay_seconds);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     for now in OPEN + 1..=OPEN + 9 {
         script.at_now(now);
@@ -81,13 +81,13 @@ fn an_exit_with_no_touch_by_the_close_fills_at_its_decision_touch_under_any_dela
     for delay in [1, 2, 5] {
         let mut script = Script::default();
         let mut sim = sim(delay);
-        script.quote(CE, OPEN, 10_170, 10_150, 10_190);
+        script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
         for k in 1..=delay {
-            script.quote(CE, OPEN + k, 10_160, 10_140, 10_180);
+            script.quote(ce(), OPEN + k, 10_160, 10_140, 10_180);
         }
-        script.quote(CE, CLOSE - 3, 9_000, 8_980, 9_020);
+        script.quote(ce(), CLOSE - 3, 9_000, 8_980, 9_020);
         script.at_now(OPEN);
-        sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+        sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
             .unwrap();
         for now in OPEN + 1..=OPEN + delay {
             script.at_now(now);
@@ -126,7 +126,7 @@ fn a_triggered_stop_waits_its_delay_from_the_trigger() {
     sim.place(
         &script,
         OPEN,
-        order(CE, 0, Side::Sell, FillReason::Entry),
+        order(ce(), 0, Side::Sell, FillReason::Entry),
         stop,
     )
     .unwrap();
@@ -143,15 +143,15 @@ fn a_triggered_stop_waits_its_delay_from_the_trigger() {
 fn an_exit_decided_within_its_delay_of_the_close_fills_at_the_last_touch_before_it() {
     let mut script = Script::default();
     let mut sim = sim(5);
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
     for k in 1..=5 {
-        script.quote(CE, OPEN + k, 10_160, 10_140, 10_180);
+        script.quote(ce(), OPEN + k, 10_160, 10_140, 10_180);
     }
-    script.quote(CE, CLOSE - 3, 9_000, 8_980, 9_020);
-    script.quote(CE, CLOSE - 2, 8_990, 8_970, 9_010);
-    script.quote(CE, CLOSE - 1, 8_980, 8_960, 9_000);
+    script.quote(ce(), CLOSE - 3, 9_000, 8_980, 9_020);
+    script.quote(ce(), CLOSE - 2, 8_990, 8_970, 9_010);
+    script.quote(ce(), CLOSE - 1, 8_980, 8_960, 9_000);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     for now in OPEN + 1..=OPEN + 5 {
         script.at_now(now);

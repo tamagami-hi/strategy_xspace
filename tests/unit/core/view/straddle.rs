@@ -1,6 +1,5 @@
 use super::{StraddlePick, cheapest_straddle, straddle_at, straddle_by};
 use crate::archive::support::{ltp_day, ltp_frame};
-use crate::registry::table::Registry;
 use crate::view::View;
 use std::sync::Arc;
 
@@ -54,8 +53,7 @@ fn the_cheapest_straddle_reads_each_frame_s_own_axis_and_is_unknown_without_a_pa
     assert_eq!(cheapest_straddle(&day, 0), Some((1, 18_500)));
     assert_eq!(cheapest_straddle(&day, 1), Some((1, 17_000)));
     assert_eq!(cheapest_straddle(&day, 2), None);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::clone(&day), &ids);
+    let mut view = View::new(Arc::clone(&day));
     view.advance(FIRST_MS / 1000 + 1);
     let snapshot = view.latest().unwrap();
     assert_eq!(snapshot.cheapest_straddle(), Some((1, 17_000)));
@@ -144,8 +142,7 @@ fn a_straddle_picked_by_reference_reads_each_frame_s_own_atm_and_axis() {
     assert_eq!(read(StraddlePick::Strike(2_510_000)), [None; 6]);
     let cheapest = [14_600, 14_700, 14_700, 14_700, 14_700, 14_800].map(Some);
     assert_eq!(read(StraddlePick::Cheapest), cheapest);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::clone(&day), &ids);
+    let mut view = View::new(Arc::clone(&day));
     view.advance(OPEN + 75);
     let snapshot = view.latest().unwrap();
     assert_eq!(snapshot.straddle_by(StraddlePick::Atm(0)), Some(15_000));
@@ -158,8 +155,7 @@ fn a_straddle_s_bars_are_derived_from_its_one_series_while_its_strike_moves() {
     use crate::view::series::PriceSeries;
     use std::num::NonZeroU16;
     let (_root, day) = flipping_day();
-    let ids = Registry::default();
-    let mut view = View::new(Arc::clone(&day), &ids);
+    let mut view = View::new(Arc::clone(&day));
     let minute = Timeframe::Minutes(NonZeroU16::MIN);
     let close = time::macros::time!(15:30);
     let atm = view.track_bars(

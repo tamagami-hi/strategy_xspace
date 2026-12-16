@@ -1,6 +1,6 @@
 use super::*;
 use crate::sim::quote::Quotes;
-use crate::sim::support::{CE, OPEN, Script, order};
+use crate::sim::support::{OPEN, Script, ce, order};
 
 #[test]
 fn slippage_is_against_the_trader_from_the_decision_ltp_and_unknown_without_it() {
@@ -22,9 +22,9 @@ fn slippage_is_against_the_trader_from_the_decision_ltp_and_unknown_without_it()
 #[test]
 fn the_decision_keeps_its_second_s_ltp_bid_and_ask_and_its_touch() {
     let mut script = Script::default();
-    script.quote(CE, OPEN, 10_170, 10_150, 0);
+    script.quote(ce(), OPEN, 10_170, 10_150, 0);
     script.at_now(OPEN);
-    let decision = decision_prices(script.at(&CE, OPEN));
+    let decision = decision_prices(script.at(&ce(), OPEN));
     assert_eq!(
         decision,
         DecisionPrices {
@@ -34,7 +34,7 @@ fn the_decision_keeps_its_second_s_ltp_bid_and_ask_and_its_touch() {
         }
     );
     let mut pending = Pending {
-        order: order(CE, 0, Side::Sell, FillReason::Entry),
+        order: order(ce(), 0, Side::Sell, FillReason::Entry),
         decided: OPEN,
         decision,
         opens: true,
@@ -53,6 +53,6 @@ fn the_decision_keeps_its_second_s_ltp_bid_and_ask_and_its_touch() {
     pending.order.side = Side::Buy;
     assert_eq!(decision_touch(&pending), None);
     assert_eq!(pending.order.quantity(), 65);
-    assert_eq!(decision_prices(script.at(&CE, OPEN + 1)).ltp, None);
+    assert_eq!(decision_prices(script.at(&ce(), OPEN + 1)).ltp, None);
     assert_eq!(Refusal::Pending.name(), "pending");
 }

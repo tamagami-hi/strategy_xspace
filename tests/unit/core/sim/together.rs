@@ -1,13 +1,12 @@
 use super::*;
 use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::layout::Underlying;
-use crate::backtest::ohlc_support::{WEDNESDAY, candle_ids, run_week};
+use crate::backtest::ohlc_support::{WEDNESDAY, run_week};
 use crate::candles::path::PathOrder;
 use crate::candles::path_source::PathSource;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Opens, unix_second};
-use crate::registry::table::Registry;
-use crate::results::trades::OptionType;
+use crate::instrument::of_day::option_key;
 use std::sync::Arc;
 use time::macros::time;
 
@@ -29,21 +28,17 @@ fn walked(path: PathOrder) -> Arc<SourceDays> {
     Arc::new(source.open(WEDNESDAY).unwrap())
 }
 
-fn option_at(view: &View<'_, Arc<SourceDays>>, position: usize, side: ChainSide) -> Instrument {
+fn option_at(view: &View<Arc<SourceDays>>, position: usize, side: ChainSide) -> Instrument {
     let snapshot = view.latest().unwrap();
-    let option_type = match side {
-        ChainSide::Call => OptionType::Ce,
-        ChainSide::Put => OptionType::Pe,
-    };
-    Instrument::option(
-        snapshot.security_id(side, position).unwrap(),
-        option_type,
-        snapshot.strikes()[position],
-        snapshot.expiry_date(),
-    )
+    Instrument::new(1, snapshot.key(side, position).unwrap(), false).unwrap()
 }
 
-fn put_at(view: &View<'_, Arc<SourceDays>>, position: usize) -> Instrument {
+fn unlisted_put(listed: &Instrument) -> Instrument {
+    let key = option_key("NIFTY", listed.expiry().unwrap(), 1, ChainSide::Put).unwrap();
+    Instrument::new(0, key, false).unwrap()
+}
+
+fn put_at(view: &View<Arc<SourceDays>>, position: usize) -> Instrument {
     option_at(view, position, ChainSide::Put)
 }
 
@@ -55,29 +50,28 @@ fn leg(instrument: &Instrument, read_as: Side) -> BookLeg<'_> {
     }
 }
 
-fn read(view: &View<'_, Arc<SourceDays>>, instrument: &Instrument, at: u64, held: Side) -> i64 {
+fn read(view: &View<Arc<SourceDays>>, instrument: &Instrument, at: u64, held: Side) -> i64 {
     Quotes::held_at(view, instrument, at, held)
         .unwrap()
         .ltp
         .unwrap()
 }
 
-fn walk(view: &mut View<'_, Arc<SourceDays>>, book: &[BookLeg<'_>], second: u64) {
+fn walk(view: &mut View<Arc<SourceDays>>, book: &[BookLeg<'_>], second: u64) {
     view.advance(second);
     let together = together_at(view, book, second);
     view.set_together(together);
 }
 
-fn adverse_view(ids: &Registry) -> View<'_, Arc<SourceDays>> {
-    let mut view = View::new(walked(PathOrder::Adverse), ids);
+fn adverse_view() -> View<Arc<SourceDays>> {
+    let mut view = View::new(walked(PathOrder::Adverse));
     view.advance(red_minute() + 15);
     view
 }
 
 #[test]
 fn a_put_credit_held_into_a_red_minute_reads_both_puts_on_the_spot_s_low_first() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let (short, hedge) = (put_at(&view, ATM), put_at(&view, OTM4));
     let book = [leg(&short, Side::Sell), leg(&hedge, Side::Buy)];
     let first = red_minute() + 30;
@@ -108,8 +102,7 @@ fn a_put_credit_held_into_a_red_minute_reads_both_puts_on_the_spot_s_low_first()
 
 #[test]
 fn a_put_debit_spread_takes_the_spot_s_high_first_as_the_worse_for_its_net() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let (long, short) = (put_at(&view, ATM), put_at(&view, OTM4));
     let book = [leg(&long, Side::Buy), leg(&short, Side::Sell)];
     let first = red_minute() + 30;
@@ -135,8 +128,7 @@ fn a_put_debit_spread_takes_the_spot_s_high_first_as_the_worse_for_its_net() {
 
 #[test]
 fn two_entries_waiting_at_a_first_extreme_fill_where_the_minute_hurts_the_entry() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let (sold, bought) = (put_at(&view, ATM), put_at(&view, OTM4));
     let book = [leg(&sold, Side::Buy), leg(&bought, Side::Sell)];
     let first = red_minute() + 30;
@@ -153,8 +145,7 @@ fn two_entries_waiting_at_a_first_extreme_fill_where_the_minute_hurts_the_entry(
 
 #[test]
 fn a_lone_leg_reads_its_own_worse_extreme_and_moves_nothing_else() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let (short, other) = (put_at(&view, ATM), put_at(&view, OTM4));
     let book = [leg(&short, Side::Sell)];
     let first = red_minute() + 30;
@@ -170,8 +161,7 @@ fn a_lone_leg_reads_its_own_worse_extreme_and_moves_nothing_else() {
 
 #[test]
 fn a_leg_alone_at_the_first_extreme_keeps_its_path_when_a_second_joins_at_the_second() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let (short, hedge) = (put_at(&view, ATM), put_at(&view, OTM4));
     let first = red_minute() + 30;
     walk(&mut view, &[leg(&short, Side::Sell)], first);
@@ -192,8 +182,7 @@ fn a_leg_alone_at_the_first_extreme_keeps_its_path_when_a_second_joins_at_the_se
 
 #[test]
 fn each_minute_chooses_its_own_order() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let (short, hedge) = (put_at(&view, ATM), put_at(&view, OTM4));
     let puts = [leg(&short, Side::Sell), leg(&hedge, Side::Buy)];
     walk(&mut view, &puts, red_minute() + 30);
@@ -215,8 +204,7 @@ fn each_minute_chooses_its_own_order() {
 
 #[test]
 fn a_tie_takes_the_spot_s_low_first_as_its_own_walk_does() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let short = put_at(&view, ATM);
     let book = [leg(&short, Side::Sell), leg(&short, Side::Buy)];
     walk(&mut view, &book, red_minute() + 30);
@@ -225,10 +213,9 @@ fn a_tie_takes_the_spot_s_low_first_as_its_own_walk_does() {
 
 #[test]
 fn a_leg_with_no_price_at_the_extremes_is_left_out_of_the_choice() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let (long, hedge) = (put_at(&view, ATM), put_at(&view, OTM4));
-    let unlisted = Instrument::option(0, OptionType::Pe, 1, long.expiry().unwrap());
+    let unlisted = unlisted_put(&long);
     let book = [leg(&long, Side::Buy), leg(&unlisted, Side::Sell)];
     let first = red_minute() + 30;
     walk(&mut view, &book, first);
@@ -238,10 +225,9 @@ fn a_leg_with_no_price_at_the_extremes_is_left_out_of_the_choice() {
 
 #[test]
 fn with_no_price_in_the_book_no_order_is_chosen_and_each_leg_walks_alone() {
-    let ids = candle_ids();
-    let mut view = adverse_view(&ids);
+    let mut view = adverse_view();
     let short = put_at(&view, ATM);
-    let unlisted = Instrument::option(0, OptionType::Pe, 1, short.expiry().unwrap());
+    let unlisted = unlisted_put(&short);
     let book = [leg(&unlisted, Side::Sell), leg(&unlisted, Side::Buy)];
     let first = red_minute() + 30;
     walk(&mut view, &book, first);
@@ -251,8 +237,7 @@ fn with_no_price_in_the_book_no_order_is_chosen_and_each_leg_walks_alone() {
 
 #[test]
 fn a_fixed_order_and_a_per_second_day_never_walk_a_book_together() {
-    let ids = candle_ids();
-    let mut view = View::new(walked(PathOrder::LowFirst), &ids);
+    let mut view = View::new(walked(PathOrder::LowFirst));
     view.advance(red_minute() + 15);
     let (short, hedge) = (put_at(&view, ATM), put_at(&view, OTM4));
     let book = [leg(&short, Side::Sell), leg(&hedge, Side::Buy)];

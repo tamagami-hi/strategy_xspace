@@ -251,12 +251,10 @@ fn quoted_chain(strikes: &[i64], quotes: &[Quote]) -> ChainAnswer {
         assembly.set_price(0, side, PriceField::Bid, position, bid);
         assembly.set_price(0, side, PriceField::Ask, position, ask);
     }
-    let plain = feed(None);
     let mut asked = query(1_793_245_500_500);
     asked.greeks = true;
     answer(
         assembly.finish(),
-        &plain.registry,
         &asked,
         &[rate(date)],
         &[session(date)],

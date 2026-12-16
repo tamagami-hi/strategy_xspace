@@ -2,6 +2,7 @@ use super::support::*;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::backtest::support::Bench;
+use crate::instrument::of_day::option_key;
 use crate::results::daily::DayStatus;
 use crate::sim::quote::{Instrument, Quotes};
 use crate::spec::series::column_of;
@@ -34,29 +35,22 @@ fn a_rolled_chain_never_quotes_an_old_expiry_or_another_security_at_the_same_str
     let wanted: Vec<_> = columns(&doc).into_iter().map(column_of).collect();
     let underlying = Underlying::from_name("NIFTY").unwrap();
     let first = Arc::new(DayColumns::open(&bench.archive, underlying, FIRST, &wanted).unwrap());
-    let mut old_view = View::new(first, &bench.registry);
+    let mut old_view = View::new(first);
     old_view.advance(ms(FIRST, time!(09:20)) as u64 / 1000);
     let snapshot = old_view.latest().unwrap();
-    let held = Instrument::option(
-        snapshot
-            .security_id(crate::archive::chain::columns::Side::Call, 1)
-            .unwrap(),
-        crate::results::trades::OptionType::Ce,
-        2_500_000,
-        LAST,
-    );
+    let call = crate::archive::chain::columns::Side::Call;
+    let held_key = option_key("NIFTY", LAST, 2_500_000, call).unwrap();
+    assert_eq!(snapshot.key(call, 1), Ok(held_key));
+    let held = Instrument::new(1, held_key, false).unwrap();
     let next = Arc::new(DayColumns::open(&bench.archive, underlying, NEXT, &wanted).unwrap());
-    let mut view = View::new(next, &bench.registry);
+    let mut view = View::new(next);
     let now = ms(NEXT, time!(09:16)) as u64 / 1000;
     view.advance(now);
     assert_eq!(Quotes::at(&view, &held, now), None);
     assert_eq!(Quotes::latest(&view, &held), None);
-    let wrong = Instrument::option(
-        held.security_id,
-        crate::results::trades::OptionType::Ce,
-        2_500_000,
-        view.latest().unwrap().expiry_date(),
-    );
+    let expiry = view.latest().unwrap().expiry_date();
+    let other = option_key("BANKNIFTY", expiry, 2_500_000, call).unwrap();
+    let wrong = Instrument::new(held.security_id, other, false).unwrap();
     assert_eq!(Quotes::at(&view, &wrong, now), None);
 }
 

@@ -1,12 +1,12 @@
 use super::*;
 use crate::costs::lots::Lot;
 use crate::results::fills::FillReason;
-use crate::sim::support::{CE, OPEN, context, order};
+use crate::sim::support::{OPEN, ce, context, order};
 use crate::tables::InstrumentKind;
 
 fn pending() -> Pending {
     Pending {
-        order: order(CE, 0, Side::Sell, FillReason::Entry),
+        order: order(ce(), 0, Side::Sell, FillReason::Entry),
         decided: OPEN,
         decision: crate::results::fills::DecisionPrices {
             ltp: Some(10_170),
@@ -44,7 +44,7 @@ fn a_position_s_p_and_l_carries_its_direction() {
     );
     let short = Position {
         leg: 0,
-        instrument: CE,
+        instrument: ce(),
         side: Side::Sell,
         lots: 1,
         lot: Lot {
@@ -160,10 +160,19 @@ fn non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata()
             ..context()
         };
         let mut pending = pending();
-        pending.order.instrument = Instrument {
-            security_id: 300 + i as u32,
-            contract,
+        let key = match &contract {
+            Contract::IndexFuture { symbol, expiry } => format!("FUT:NFO:{symbol}:{expiry}"),
+            Contract::StockFuture { symbol, expiry, .. } => format!("SFUT:NFO:{symbol}:{expiry}"),
+            Contract::EquityIntraday { symbol } | Contract::EquityDelivery { symbol } => {
+                format!("EQ:NSE:{symbol}")
+            }
+            other => panic!("{other:?} is not one of this test's contracts"),
         };
+        let intraday = matches!(contract, Contract::EquityIntraday { .. });
+        let instrument = crate::sim::support::instrument(300 + i as u32, &key);
+        pending.order.instrument =
+            Instrument::new(instrument.security_id, instrument.key, intraday).unwrap();
+        assert_eq!(pending.order.instrument.contract, contract);
         pending.order.lot.size = 2;
         let (fill, charged) = fill_row(
             &context,

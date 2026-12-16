@@ -39,7 +39,7 @@ pub struct WarmWalk {
 }
 
 impl WarmWalk {
-    pub fn begin<D: Holds>(view: &mut View<'_, D>, dates: impl IntoIterator<Item = Date>) -> Self {
+    pub fn begin<D: Holds>(view: &mut View<D>, dates: impl IntoIterator<Item = Date>) -> Self {
         let first = view.days.date();
         view.clear_warmup();
         Self {
@@ -62,7 +62,7 @@ impl WarmWalk {
 
     pub fn take<D>(
         &mut self,
-        view: &mut View<'_, Arc<D>>,
+        view: &mut View<Arc<D>>,
         date: Date,
         opened: Result<Arc<D>, String>,
         close: &mut impl FnMut(Date, &PriceSeries) -> Option<Time>,
@@ -88,7 +88,7 @@ impl WarmWalk {
             ));
             return;
         }
-        let mut prior = View::new(day, view.ids);
+        let mut prior = View::new(day);
         let mut tracks = Vec::new();
         for &(id, _) in &report.shortages {
             let track = &view.tracked[id];
@@ -123,7 +123,7 @@ impl WarmWalk {
 pub fn warm_up<S: Opens>(
     source: &S,
     dates: impl IntoIterator<Item = Date>,
-    view: &mut View<'_, Arc<S::Day>>,
+    view: &mut View<Arc<S::Day>>,
     mut close: impl FnMut(Date, &PriceSeries) -> Option<Time>,
 ) -> WarmUp
 where

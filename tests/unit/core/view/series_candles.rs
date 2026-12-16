@@ -10,7 +10,6 @@ use crate::candles::path_source::PathSource;
 use crate::candles::read::ChainDay;
 use crate::candles::support::candle_fixtures;
 use crate::clock::Opens;
-use crate::registry::table::Registry;
 use std::num::NonZeroU16;
 use std::sync::Arc;
 use time::macros::{date, time};
@@ -61,8 +60,7 @@ fn expected(candles: &[(u64, Cell)]) -> Vec<(u64, i64, i64, i64, i64)> {
 #[test]
 fn a_bar_on_candles_is_bar_8s_bar_of_the_runs_candles_seen_from_its_closing_frame() {
     let one = source(1);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(one.open(DAY).unwrap()), &ids);
+    let mut view = View::new(Arc::new(one.open(DAY).unwrap()));
     let minutes = one.read(DAY).unwrap();
     let strike = minutes.reading.frames[0].strikes[5];
     let spot = view.track_bars(PriceSeries::ChainSpot, every(5), time!(15:30), 0);
@@ -96,8 +94,7 @@ fn a_bar_missing_a_candle_counts_its_seconds_and_a_bar_cut_by_the_close_is_parti
     let one = source(1);
     let mut minutes = one.read(DAY).unwrap();
     minutes.reading.frames.remove(2);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(one.walk(&minutes)), &ids);
+    let mut view = View::new(Arc::new(one.walk(&minutes)));
     let five = view.track_bars(PriceSeries::ChainSpot, every(5), time!(15:30), 0);
     let sixty = view.track_bars(PriceSeries::ChainSpot, every(60), time!(15:30), 0);
     view.advance(at(time!(15:30)));
@@ -121,8 +118,7 @@ fn a_bar_missing_a_candle_counts_its_seconds_and_a_bar_cut_by_the_close_is_parti
 #[test]
 fn a_five_minute_runs_fifteen_minute_bar_merges_three_of_its_bars() {
     let five = source(5);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(five.open(date!(2026 - 07 - 24)).unwrap()), &ids);
+    let mut view = View::new(Arc::new(five.open(date!(2026 - 07 - 24)).unwrap()));
     let fifteen = view.track_bars(PriceSeries::ChainSpot, every(15), time!(15:30), 0);
     view.advance(unix_second(date!(2026 - 07 - 24), time!(15:30)));
     let own = five.read(date!(2026 - 07 - 24)).unwrap();
@@ -142,8 +138,7 @@ fn a_five_minute_runs_fifteen_minute_bar_merges_three_of_its_bars() {
 #[test]
 fn an_option_bars_volume_on_candles_is_the_sum_of_its_candles_minute_volumes() {
     let one = source(1).with_minutes(true);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(one.open(DAY).unwrap()), &ids);
+    let mut view = View::new(Arc::new(one.open(DAY).unwrap()));
     let minutes = one.read(DAY).unwrap();
     let strike = minutes.reading.frames[0].strikes[5];
     let call = PriceSeries::Option {

@@ -8,7 +8,6 @@ use crate::candles::path_source::PathSource;
 use crate::candles::support::candle_fixtures;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Opens, unix_second};
-use crate::registry::table::Registry;
 use crate::view::bars::Timeframe;
 use crate::view::series::PriceSeries;
 use crate::view::{Holds, View};
@@ -72,8 +71,7 @@ fn per_second(minutes: &CandleMinutes) -> Arc<DayColumns> {
 }
 
 fn lines<D: Holds>(days: D, ends: &[u64], strike: i64) -> Line {
-    let ids = Registry::default();
-    let mut view = View::new(days, &ids);
+    let mut view = View::new(days);
     let one = Timeframe::Minutes(NonZeroU16::MIN);
     let option = |side| PriceSeries::Option {
         side,

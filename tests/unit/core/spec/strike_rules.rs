@@ -4,9 +4,6 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::support::{fixtures, named};
 use crate::backtest::support::sessions;
 use crate::clock::unix_second;
-use crate::registry::log::{LOG_FILE, read_log};
-use crate::registry::support::registered;
-use crate::registry::table::Registry;
 use crate::spec::document::{ChainPick, Direction};
 use crate::spec::values::{ParamOr, Ratio};
 use crate::tables::RiskFreeRateRow;
@@ -22,12 +19,7 @@ const FIVE_AND_A_QUARTER: RiskFreeRateRow = RiskFreeRateRow {
     rate_ppb: 52_500_000,
 };
 
-fn registry() -> Registry {
-    let (folder, _) = registered(&fixtures().join("examples"));
-    read_log(&std::fs::read(folder.path().join(LOG_FILE)).unwrap()).registry
-}
-
-fn view<'r>(ids: &'r Registry, date: Date, at: Time) -> View<'r> {
+fn view(date: Date, at: Time) -> View {
     let day = DayColumns::open(
         &fixtures().join("examples"),
         named("NIFTY"),
@@ -35,7 +27,7 @@ fn view<'r>(ids: &'r Registry, date: Date, at: Time) -> View<'r> {
         &WIRE_ORDER,
     )
     .unwrap();
-    let mut view = View::new(Arc::new(day), ids);
+    let mut view = View::new(Arc::new(day));
     view.advance(unix_second(date, at));
     view
 }
@@ -99,8 +91,7 @@ fn picked(pick: ChainPick) -> StrikeRule {
 
 #[test]
 fn a_premium_range_takes_the_strike_nearest_atm_with_its_price_in_the_range_ends_included() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:20:00));
+    let frame = view(DAY_1, time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let at = |rule, side| strike_position(&snapshot, &rule, side, &on_ltp());
     assert_eq!(snapshot.atm(), Some(5));
@@ -113,8 +104,7 @@ fn a_premium_range_takes_the_strike_nearest_atm_with_its_price_in_the_range_ends
 
 #[test]
 fn a_closest_premium_takes_the_nearest_price_and_a_tie_the_strike_nearer_atm() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:20:00));
+    let frame = view(DAY_1, time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let at = |rule, side| strike_position(&snapshot, &rule, side, &on_ltp());
     assert_eq!(at(closest(9_000), OptionSide::Ce), Ok(6));
@@ -125,8 +115,7 @@ fn a_closest_premium_takes_the_nearest_price_and_a_tie_the_strike_nearer_atm() {
 
 #[test]
 fn premium_gte_is_the_farthest_otm_at_or_above_and_premium_lte_the_nearest_atm_at_or_below() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:20:00));
+    let frame = view(DAY_1, time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let at = |rule, side| strike_position(&snapshot, &rule, side, &on_ltp());
     assert_eq!(at(gte(5_000), OptionSide::Ce), Ok(8));
@@ -141,8 +130,7 @@ fn premium_gte_is_the_farthest_otm_at_or_above_and_premium_lte_the_nearest_atm_a
 
 #[test]
 fn a_premium_rule_reads_the_selection_price_never_only_the_ltp() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:24:12));
+    let frame = view(DAY_1, time!(09:24:12));
     let snapshot = frame.latest().unwrap();
     let mid = Selecting {
         price: SelectionPrice::Mid,
@@ -161,8 +149,7 @@ fn a_premium_rule_reads_the_selection_price_never_only_the_ltp() {
 
 #[test]
 fn a_strike_with_no_known_price_is_left_out_of_a_premium_rule() {
-    let ids = registry();
-    let zeroed = view(&ids, date!(2026 - 10 - 20), time!(09:20:00));
+    let zeroed = view(date!(2026 - 10 - 20), time!(09:20:00));
     let snapshot = zeroed.latest().unwrap();
     assert_eq!(
         snapshot.price(chain_side(OptionSide::Ce), PriceField::Ltp, 5),
@@ -176,8 +163,6 @@ fn a_strike_with_no_known_price_is_left_out_of_a_premium_rule() {
 
 #[test]
 fn a_rule_that_needs_atm_on_a_frame_with_no_spot_is_unresolved_but_premium_gte_needs_none() {
-    let golden = fixtures().join("registry").join("registry.v1.sensex.log");
-    let ids = read_log(&std::fs::read(golden).unwrap()).registry;
     let day = DayColumns::open(
         &fixtures().join("archive"),
         named("NIFTY"),
@@ -185,7 +170,7 @@ fn a_rule_that_needs_atm_on_a_frame_with_no_spot_is_unresolved_but_premium_gte_n
         &WIRE_ORDER,
     )
     .unwrap();
-    let mut frame = View::new(Arc::new(day), &ids);
+    let mut frame = View::new(Arc::new(day));
     frame.advance(unix_second(date!(2026 - 09 - 01), time!(09:15:03)));
     let snapshot = frame.latest().unwrap();
     assert_eq!(snapshot.spot(), None);
@@ -201,8 +186,7 @@ fn a_rule_that_needs_atm_on_a_frame_with_no_spot_is_unresolved_but_premium_gte_n
 
 #[test]
 fn a_straddle_width_rounds_atm_plus_or_minus_the_straddle_to_the_nearest_listed_strike() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:20:00));
+    let frame = view(DAY_1, time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let at = |rule| strike_position(&snapshot, &rule, OptionSide::Ce, &on_ltp());
     assert_eq!(at(width(500_000_000, Direction::Up)), Ok(7));
@@ -221,8 +205,7 @@ fn a_straddle_width_rounds_atm_plus_or_minus_the_straddle_to_the_nearest_listed_
 
 #[test]
 fn a_straddle_width_exactly_between_two_strikes_takes_the_lower_as_atm_does() {
-    let ids = registry();
-    let frame = view(&ids, date!(2026 - 10 - 19), time!(09:20:00));
+    let frame = view(date!(2026 - 10 - 19), time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let at = |ppb, direction| {
         strike_position(&snapshot, &width(ppb, direction), OptionSide::Pe, &on_ltp())
@@ -234,8 +217,7 @@ fn a_straddle_width_exactly_between_two_strikes_takes_the_lower_as_atm_does() {
 
 #[test]
 fn a_straddle_width_with_an_atm_price_unknown_is_unresolved() {
-    let ids = registry();
-    let zeroed = view(&ids, date!(2026 - 10 - 20), time!(09:20:00));
+    let zeroed = view(date!(2026 - 10 - 20), time!(09:20:00));
     let snapshot = zeroed.latest().unwrap();
     assert_eq!(
         strike_position(
@@ -250,8 +232,7 @@ fn a_straddle_width_with_an_atm_price_unknown_is_unresolved() {
 
 #[test]
 fn a_chain_pick_counts_signed_steps_up_the_axis_from_atm_or_names_an_exact_strike() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:20:00));
+    let frame = view(DAY_1, time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let offset = |steps| {
         picked(ChainPick::Offset {
@@ -291,8 +272,7 @@ fn delta_view<'a>(
 
 #[test]
 fn a_closest_delta_compares_a_put_s_delta_as_its_absolute_value() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:20:00));
+    let frame = view(DAY_1, time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let rows = sessions();
     let rates = [FIVE_AND_A_QUARTER];
@@ -307,8 +287,7 @@ fn a_closest_delta_compares_a_put_s_delta_as_its_absolute_value() {
 
 #[test]
 fn a_delta_range_takes_the_strike_nearest_its_middle_among_those_inside_it() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:20:00));
+    let frame = view(DAY_1, time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let rows = sessions();
     let rates = [FIVE_AND_A_QUARTER];
@@ -328,8 +307,7 @@ fn a_delta_range_takes_the_strike_nearest_its_middle_among_those_inside_it() {
 
 #[test]
 fn a_delta_rule_names_why_it_could_not_price_the_frame() {
-    let ids = registry();
-    let frame = view(&ids, DAY_1, time!(09:20:00));
+    let frame = view(DAY_1, time!(09:20:00));
     let snapshot = frame.latest().unwrap();
     let rule = StrikeRule::ClosestDelta {
         target: ratio(250_000_000),

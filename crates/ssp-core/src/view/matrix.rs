@@ -1,28 +1,22 @@
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
-use crate::archive::layout::{MatrixKind, Underlying};
+use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
 use crate::archive::matrix::day::MatrixDay;
 use crate::exchange::Exchange;
-use crate::registry::key::{Index, Key};
-use crate::registry::table::Registry;
+use crate::instrument::of_day::{future_key, spot_key, stocks_exchange};
+use crate::instrument::{InstrumentKey, KeyError};
 use time::Date;
 
 #[derive(Debug, Clone, Copy)]
 pub struct MatrixSnapshot<'v> {
     day: &'v MatrixDay,
-    ids: &'v Registry,
     frame: usize,
     now: u64,
 }
 
 impl<'v> MatrixSnapshot<'v> {
-    pub(crate) fn new(day: &'v MatrixDay, ids: &'v Registry, frame: usize, now: u64) -> Self {
-        Self {
-            day,
-            ids,
-            frame,
-            now,
-        }
+    pub(crate) fn new(day: &'v MatrixDay, frame: usize, now: u64) -> Self {
+        Self { day, frame, now }
     }
 
     pub fn kind(&self) -> MatrixKind {
@@ -32,7 +26,7 @@ impl<'v> MatrixSnapshot<'v> {
     pub fn futures_exchange(&self, symbol: &str) -> Exchange {
         self.day
             .futures_exchange()
-            .unwrap_or_else(|| Key::stocks_exchange(symbol))
+            .unwrap_or_else(|| stocks_exchange(symbol))
     }
 
     pub fn timestamp_ms(&self) -> u64 {
@@ -87,34 +81,25 @@ impl<'v> MatrixSnapshot<'v> {
             .flatten()
     }
 
-    pub fn security_id(&self, row: usize, leg: Leg) -> Option<u32> {
+    pub fn lot_size(&self, row: usize, leg: Leg) -> Option<u32> {
+        self.day.lot_size(self.frame, row, leg)
+    }
+
+    pub fn key(&self, row: usize, leg: Leg) -> Option<Result<InstrumentKey, KeyError>> {
         if !self.has_leg(row, leg) {
             return None;
         }
         let symbol = &self.day.symbols()[row];
-        let expiry = self.expiry(row, leg);
-        let key = match self.day.kind() {
-            MatrixKind::IndexFno => {
-                let index = Index::classified(Underlying::from_name(symbol)?)?;
-                match expiry {
-                    None => Key::IndexSpot(index),
-                    Some(expiry) => Key::IndexFuture { index, expiry },
-                }
-            }
-            MatrixKind::Stocks => {
-                let symbol = symbol.clone();
-                match (expiry, self.day.futures_exchange()) {
-                    (None, _) => Key::Stock { symbol },
-                    (Some(expiry), Some(exchange)) => Key::StockFuture {
-                        symbol,
-                        expiry,
-                        exchange,
-                    },
-                    (Some(expiry), None) => Key::stock_future(symbol, expiry),
-                }
-            }
-        };
-        self.ids.id(&key)
+        let kind = self.day.kind();
+        Some(match leg.future_slot() {
+            None => spot_key(symbol, kind),
+            Some(_) => future_key(
+                symbol,
+                self.expiry(row, leg)?,
+                kind,
+                self.day.futures_exchange(),
+            ),
+        })
     }
 }
 

@@ -41,11 +41,11 @@ fn formula(
 
 #[test]
 fn a_day_holds_the_bytes_its_plan_names_before_its_cells_exist() {
-    assert_eq!((size_of::<FrameRow>(), size_of::<RowLegs>()), (16, 16));
+    assert_eq!((size_of::<FrameRow>(), size_of::<RowLegs>()), (16, 48));
     let nifty = planned(MatrixKind::IndexFno, &["NIFTY"], &EXAMPLE_A);
-    assert_eq!(nifty.heap_bytes(), 578);
+    assert_eq!(nifty.heap_bytes(), 610);
     assert_eq!(nifty.heap_bytes(), formula(3, 1, &["NIFTY"], 3, 2));
-    assert_eq!(nifty.build().unwrap().heap_bytes(), 578);
+    assert_eq!(nifty.build().unwrap().heap_bytes(), 610);
     let symbols = ["ABB", "M&M", "RELIANCE"];
     let stocks = planned(MatrixKind::Stocks, &symbols, &WIRE_ORDER);
     let want = formula(7, 2, &symbols, 7, 8);

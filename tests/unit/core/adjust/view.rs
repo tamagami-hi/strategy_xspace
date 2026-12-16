@@ -249,11 +249,11 @@ fn the_base_view_is_the_strategy_s_own_filters_and_percentage() {
 fn an_unknown_settlement_without_an_exit_fill_keeps_the_day_s_charges_unknown() {
     use crate::sim::book::Sim;
     use crate::sim::order::Context;
-    use crate::sim::support::{CE, Script, order};
+    use crate::sim::support::{Script, ce, order};
     let date = date!(2026 - 11 - 03);
     let mut quotes = Script::default();
-    quotes.quote(CE, SECOND_0, 10_000, 10_000, 10_000);
-    quotes.quote(CE, SECOND_0 + 1, 10_000, 10_000, 10_000);
+    quotes.quote(ce(), SECOND_0, 10_000, 10_000, 10_000);
+    quotes.quote(ce(), SECOND_0 + 1, 10_000, 10_000, 10_000);
     let mut sim = Sim::new(
         Context {
             date,
@@ -270,7 +270,7 @@ fn an_unknown_settlement_without_an_exit_fill_keeps_the_day_s_charges_unknown() 
     sim.decide(
         &quotes,
         SECOND_0,
-        order(CE, 0, Side::Buy, crate::results::fills::FillReason::Entry),
+        order(ce(), 0, Side::Buy, crate::results::fills::FillReason::Entry),
     )
     .unwrap();
     quotes.at_now(SECOND_0 + 1);

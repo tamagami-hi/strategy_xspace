@@ -151,7 +151,7 @@ impl Strategy<'_> {
 
     pub(super) fn square_off_book<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         t: u64,
         reason: FillReason,
@@ -218,7 +218,7 @@ impl Strategy<'_> {
 
     pub(super) fn exit_conditions<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
     ) {

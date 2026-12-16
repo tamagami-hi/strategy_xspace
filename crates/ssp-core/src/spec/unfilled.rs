@@ -55,7 +55,7 @@ impl Strategy<'_> {
 
     pub(super) fn cancel_unfilled<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         second: u64,
     ) {
@@ -73,7 +73,7 @@ impl Strategy<'_> {
 
     fn cancel_entry<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         second: u64,
         after: u64,

@@ -6,7 +6,7 @@ use crate::sim::between::Between;
 use crate::sim::book::Sim;
 use crate::view::{Holds, View};
 
-fn spot_between<D: Holds>(view: &View<'_, D>, at: Between, second: u64) -> Option<i64> {
+fn spot_between<D: Holds>(view: &View<D>, at: Between, second: u64) -> Option<i64> {
     let from = view.at(at.from)?.spot()? as f64;
     let to = view.at(second)?.spot()? as f64;
     Some((from + at.fraction * (to - from)).round() as i64)
@@ -15,7 +15,7 @@ fn spot_between<D: Holds>(view: &View<'_, D>, at: Between, second: u64) -> Optio
 impl Strategy<'_> {
     pub(super) fn resolve_crossed<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         side: usize,
         second: u64,
         opening: &[usize],
@@ -30,7 +30,7 @@ impl Strategy<'_> {
 
     pub(super) fn open_entry<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         (side, found): (usize, Vec<(usize, Found)>),

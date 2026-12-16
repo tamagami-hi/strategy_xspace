@@ -26,7 +26,7 @@ pub(super) fn spot_side(instrument: &Instrument) -> ChainSide {
     }
 }
 
-fn adverse_grid<D: Holds>(view: &View<'_, D>) -> Option<FrameGrid> {
+fn adverse_grid<D: Holds>(view: &View<D>) -> Option<FrameGrid> {
     view.walked()
         .filter(|walked| walked.path.is_adverse())
         .map(|walked| walked.grid)
@@ -37,13 +37,13 @@ fn extreme_at(grid: FrameGrid, second: u64) -> Option<usize> {
         .filter(|point| spot_of(Point::Low, *point).is_some())
 }
 
-pub(super) fn together_spot<D: Holds>(view: &View<'_, D>, second: u64) -> Option<Point> {
+pub(super) fn together_spot<D: Holds>(view: &View<D>, second: u64) -> Option<Point> {
     let grid = adverse_grid(view)?;
     view.together()
         .spot_at(grid.start_of(second), grid.point_of(second)?)
 }
 
-pub fn together_at<D: Holds>(view: &View<'_, D>, book: &[BookLeg<'_>], second: u64) -> Together {
+pub fn together_at<D: Holds>(view: &View<D>, book: &[BookLeg<'_>], second: u64) -> Together {
     let held = view.together();
     let Some(grid) = adverse_grid(view) else {
         return held;
@@ -68,7 +68,7 @@ fn signed(read_as: Side) -> i128 {
 }
 
 fn worse_first<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     book: &[BookLeg<'_>],
     second: u64,
     point: usize,
@@ -91,7 +91,7 @@ fn worse_first<D: Holds>(
     spot_of(worse, point)
 }
 
-pub fn walk_together<D: Holds>(view: &mut View<'_, D>, sim: &Sim<'_>, second: u64) {
+pub fn walk_together<D: Holds>(view: &mut View<D>, sim: &Sim<'_>, second: u64) {
     let walks = adverse_grid(view).and_then(|grid| extreme_at(grid, second));
     if walks.is_some() {
         let together = together_at(view, &sim.book(), second);

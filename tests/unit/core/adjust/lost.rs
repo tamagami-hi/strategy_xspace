@@ -12,7 +12,7 @@ use crate::sim::book::Sim;
 use crate::sim::day::Day;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
-use crate::sim::support::{CE, Script, order};
+use crate::sim::support::{Script, ce, order};
 use std::collections::BTreeSet;
 use time::Date;
 use time::macros::date;
@@ -23,8 +23,8 @@ const A_DAY: u64 = 86_400;
 
 fn lost(date: Date, open: u64, first_fill: u32, first_trade: u32) -> Day {
     let mut script = Script::default();
-    script.quote(CE, open, 10_170, 10_150, 10_190);
-    script.quote(CE, open + 1, 10_160, 10_140, 10_180);
+    script.quote(ce(), open, 10_170, 10_150, 10_190);
+    script.quote(ce(), open + 1, 10_160, 10_140, 10_180);
     let context = Context {
         date,
         exchange: Exchange::Nse,
@@ -34,7 +34,7 @@ fn lost(date: Date, open: u64, first_fill: u32, first_trade: u32) -> Day {
     };
     let mut sim = Sim::new(context, "NIFTY", first_fill, first_trade);
     script.at_now(open);
-    sim.decide(&script, open, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, open, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     script.at_now(open + 1);
     sim.fill_pending(&script, open + 1);

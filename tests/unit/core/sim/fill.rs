@@ -3,7 +3,7 @@ use crate::results::fills::{Fill, FillReason};
 use crate::sim::book::Sim;
 use crate::sim::order::Refusal;
 use crate::sim::quote::Quotes;
-use crate::sim::support::{CE, CLOSE, OPEN, Script, context, order};
+use crate::sim::support::{CLOSE, OPEN, Script, ce, context, order};
 
 fn sim(model: Model) -> Sim<'static> {
     let mut context = context();
@@ -13,8 +13,8 @@ fn sim(model: Model) -> Sim<'static> {
 
 fn quoted() -> Script {
     let mut script = Script::default();
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
-    script.quote(CE, OPEN + 1, 10_160, 10_140, 10_180);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN + 1, 10_160, 10_140, 10_180);
     script
 }
 
@@ -25,11 +25,19 @@ fn ms(second: u64) -> i64 {
 fn sold(model: Model, script: &mut Script) -> Fill {
     let mut sim = sim(model);
     script.at_now(OPEN);
-    sim.decide(&*script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
-        .unwrap();
+    sim.decide(
+        &*script,
+        OPEN,
+        order(ce(), 0, Side::Sell, FillReason::Entry),
+    )
+    .unwrap();
     assert!(sim.has_pending(0) && !sim.is_open(0));
     assert_eq!(
-        sim.decide(&*script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry)),
+        sim.decide(
+            &*script,
+            OPEN,
+            order(ce(), 0, Side::Sell, FillReason::Entry)
+        ),
         Err(Refusal::Pending)
     );
     script.at_now(OPEN + 1);
@@ -71,8 +79,8 @@ fn next_touch_still_fills_at_the_next_seconds_touch() {
 #[test]
 fn a_per_second_sale_under_5_paise_fills_where_its_model_prices_it() {
     let mut script = Script::default();
-    script.quote(CE, OPEN, 3, 2, 4);
-    script.quote(CE, OPEN + 1, 3, 1, 4);
+    script.quote(ce(), OPEN, 3, 2, 4);
+    script.quote(ce(), OPEN + 1, 3, 1, 4);
     for (model, price) in [
         (Model::SAME_TOUCH, 2),
         (Model::NEXT_TOUCH, 1),
@@ -103,12 +111,12 @@ fn with_the_decision_price_unknown_each_model_waits_for_the_next_known_one() {
         (Model::Ltp, 0, 10_150, 10_120),
     ] {
         let mut script = Script::default();
-        script.quote(CE, OPEN, ltp, bid, 10_190);
-        script.quote(CE, OPEN + 1, 0, 0, 10_180);
-        script.quote(CE, OPEN + 2, 10_120, 10_100, 10_140);
+        script.quote(ce(), OPEN, ltp, bid, 10_190);
+        script.quote(ce(), OPEN + 1, 0, 0, 10_180);
+        script.quote(ce(), OPEN + 2, 10_120, 10_100, 10_140);
         let mut sim = sim(model);
         script.at_now(OPEN);
-        sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+        sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
             .unwrap();
         for now in OPEN + 1..=OPEN + 2 {
             script.at_now(now);
@@ -125,10 +133,10 @@ fn with_the_decision_price_unknown_each_model_waits_for_the_next_known_one() {
 
 fn exit_at_the_close(model: Model, ask: i64) -> Fill {
     let mut script = quoted();
-    script.quote(CE, CLOSE - 1, 9_000, 8_990, ask);
+    script.quote(ce(), CLOSE - 1, 9_000, 8_990, ask);
     let mut sim = sim(model);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     script.at_now(OPEN + 1);
     sim.fill_pending(&script, OPEN + 1);
@@ -167,15 +175,15 @@ fn ltp_never_fills_at_an_untraded_strikes_ltp_and_waits_for_its_first_trade() {
         (OPEN + 1, 10_160, 0),
         (OPEN + 2, 10_120, 40),
     ] {
-        script.quote(CE, second, ltp, ltp - 20, ltp + 20);
-        script.trading(CE, second, 1_000, volume);
+        script.quote(ce(), second, ltp, ltp - 20, ltp + 20);
+        script.trading(ce(), second, 1_000, volume);
     }
     script.at_now(OPEN);
-    let untraded = script.at(&CE, OPEN).unwrap();
+    let untraded = script.at(&ce(), OPEN).unwrap();
     assert_eq!(Model::Ltp.price(&untraded, Side::Sell), None);
     assert!(Model::SAME_TOUCH.price(&untraded, Side::Sell).is_some());
     let mut sim = sim(Model::Ltp);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     for now in OPEN + 1..=OPEN + 2 {
         script.at_now(now);

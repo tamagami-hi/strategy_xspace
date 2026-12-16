@@ -4,7 +4,6 @@ use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::greeks::frame_pricing;
-use ssp_core::registry::table::Registry;
 use ssp_core::tables::{RiskFreeRateRow, SessionRow};
 use ssp_core::view::{Snapshot, View};
 use std::sync::Arc;
@@ -48,7 +47,7 @@ fn atm_strike(snapshot: &Snapshot<'_>) -> Option<i64> {
     snapshot.atm().map(|position| snapshot.strikes()[position])
 }
 
-pub fn iv_view(quotes: DayColumns, registry: &Registry, of: IvOf, pricing: &Pricing<'_>) -> Value {
+pub fn iv_view(quotes: DayColumns, of: IvOf, pricing: &Pricing<'_>) -> Value {
     if quotes.is_empty() {
         return json!({ "from_ts": null, "after": [], "value": [] });
     }
@@ -57,7 +56,7 @@ pub fn iv_view(quotes: DayColumns, registry: &Registry, of: IvOf, pricing: &Pric
     let after: Vec<u64> = (0..quotes.len())
         .map(|frame| quotes.second(frame) - first)
         .collect();
-    let mut view = View::new(Arc::clone(&quotes), registry);
+    let mut view = View::new(Arc::clone(&quotes));
     view.advance(quotes.second(quotes.len() - 1));
     let snapshots: Vec<Snapshot<'_>> = view.captured().collect();
     let value: Vec<Option<i64>> = snapshots

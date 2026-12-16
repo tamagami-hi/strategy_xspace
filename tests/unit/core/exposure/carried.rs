@@ -9,7 +9,6 @@ use crate::exposure::attribution::GROSS_UNKNOWN;
 use crate::exposure::holding::Holding;
 use crate::exposure::read::closing_value;
 use crate::exposure::rows::DAY_END;
-use crate::registry::table::Registry;
 use crate::results::daily::DayStatus;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::Side;
@@ -144,8 +143,7 @@ fn the_closing_value_is_the_one_the_run_marked_the_leg_at() {
     let stored = base_of(folder.path());
     let holding = Holding::of(&stored.trades[0], stored.kind).unwrap();
     let source = stored.sources(&bench.archive);
-    let registry = Registry::default();
-    let mut view = View::new(Arc::new(source.open(FRIDAY).unwrap()), &registry);
+    let mut view = View::new(Arc::new(source.open(FRIDAY).unwrap()));
     let close = unix_second(FRIDAY, time!(15:40:00));
     let from = holding.entry_second;
     let value = closing_value(&mut view, &holding.contract, close, from);

@@ -7,7 +7,6 @@ use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::greeks::frame_pricing;
 use crate::registry::minutes::{MinuteRow, Pricing, merge_minutes, minute_rows, minutes_file};
 use crate::registry::register::SourceDay;
-use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::table::{
     Columns, Table, at, dates, days_date, field, optional, read_table, write_table,
@@ -159,8 +158,7 @@ pub fn market_row(
         }
     }
     row.realised_var_1s = realised_variance(day, inside);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::clone(day), &ids);
+    let mut view = View::new(Arc::clone(day));
     let mut atm_iv = |frame: usize| -> Option<f64> {
         view.advance(day.second(frame));
         let chain = view.latest()?;

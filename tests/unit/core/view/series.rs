@@ -6,7 +6,6 @@ use crate::archive::support::{Cell, cell_frame, fixtures, ltp_day};
 use crate::clock::Opens;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
 use crate::registry::support::three_roots;
-use crate::registry::table::Registry;
 use std::num::NonZeroU16;
 use std::sync::Arc;
 use time::macros::{date, time};
@@ -31,8 +30,7 @@ fn chain(date: Date) -> Arc<DayColumns> {
 
 #[test]
 fn a_tracked_bar_is_visible_only_once_its_window_ends_and_rewinds_with_the_view() {
-    let ids = Registry::default();
-    let mut view = View::new(chain(date!(2026 - 10 - 29)), &ids);
+    let mut view = View::new(chain(date!(2026 - 10 - 29)));
     let track = view.track_bars(PriceSeries::ChainSpot, minute(), time!(15:40), 1);
     assert!(view.bars(track).is_none());
     for now in FIRST..FIRST + 60 {
@@ -68,8 +66,7 @@ fn a_tracked_bar_is_visible_only_once_its_window_ends_and_rewinds_with_the_view(
 
 #[test]
 fn option_samples_use_each_visible_frames_own_strike_axis_and_volume() {
-    let ids = Registry::default();
-    let mut view = View::new(chain(date!(2026 - 10 - 29)), &ids);
+    let mut view = View::new(chain(date!(2026 - 10 - 29)));
     let option = PriceSeries::Option {
         side: Side::Call,
         strike_paise: 2_420_000,
@@ -90,7 +87,7 @@ fn option_samples_use_each_visible_frames_own_strike_axis_and_volume() {
             },
         ]
     );
-    let mut shifted = View::new(chain(date!(2026 - 09 - 01)), &ids);
+    let mut shifted = View::new(chain(date!(2026 - 09 - 01)));
     shifted.advance(1_788_234_310);
     let absent = PriceSeries::Option {
         side: Side::Call,
@@ -132,8 +129,7 @@ fn matrix_series_keep_their_own_sampling_clock_and_unknown_rows() {
         ],
         day_budget_bytes: 160 * 1024 * 1024,
     };
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
+    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()));
     view.advance(FIRST + 6);
     let fno = PriceSeries::Matrix {
         kind: MatrixKind::IndexFno,
@@ -198,8 +194,7 @@ fn a_matrix_future_series_resolves_its_expiry_in_each_frame() {
         }],
         day_budget_bytes: 160 * 1024 * 1024,
     };
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
+    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()));
     view.advance(FIRST + 1);
     let future = PriceSeries::MatrixFuture {
         kind: MatrixKind::IndexFno,
@@ -245,8 +240,7 @@ fn an_untraded_option_s_sample_has_no_ltp_since_it_is_yesterday_s_close() {
         cell_frame(at(0), 2_500_100, &row(5_000, 0)),
         cell_frame(at(1), 2_500_100, &row(10_000, 12)),
     ]);
-    let ids = Registry::default();
-    let mut view = View::new(day, &ids);
+    let mut view = View::new(day);
     view.advance(open + 1);
     let option = |side| PriceSeries::Option {
         side,
@@ -282,8 +276,7 @@ fn an_untraded_future_s_sample_has_no_ltp_since_it_is_yesterday_s_close() {
         }],
         day_budget_bytes: 160 * 1024 * 1024,
     };
-    let ids = Registry::default();
-    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
+    let mut view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()));
     view.advance(FIRST + 3);
     let future = PriceSeries::Matrix {
         kind: MatrixKind::Stocks,

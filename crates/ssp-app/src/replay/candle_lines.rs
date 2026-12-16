@@ -9,7 +9,6 @@ use ssp_core::candles::iv::close_iv;
 use ssp_core::candles::minutes::{Traded, straddle_bar};
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::registry::minutes::Pricing;
-use ssp_core::registry::table::Registry;
 use ssp_core::view::atm::NoAtm;
 use ssp_core::view::vwap::{Bar, bar_stamps, stamp_by};
 use ssp_core::view::{Snapshot, View};
@@ -91,8 +90,7 @@ fn iv_of(snapshot: &Snapshot<'_>, of: IvOf, pricing: Pricing<'_>) -> Result<f64,
 }
 
 pub fn candle_iv_view(day: &CandleReplayDay, of: IvOf, pricing: Pricing<'_>) -> Value {
-    let registry = Registry::default();
-    let mut view = View::new(day.days(), &registry);
+    let mut view = View::new(day.days());
     if let Some(last) = day.len().checked_sub(1) {
         view.advance(day.second(last));
     }

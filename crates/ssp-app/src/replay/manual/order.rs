@@ -10,7 +10,7 @@ use ssp_core::view::{Holds, View};
 impl Manual<'_> {
     pub(super) fn order<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         asked: &Asked,
     ) -> Result<Value, Refusal> {
@@ -41,7 +41,7 @@ impl Manual<'_> {
         placed
     }
 
-    fn repeated<D: Holds>(&self, view: &View<'_, D>, second: u64, mut fill: Value) -> Value {
+    fn repeated<D: Holds>(&self, view: &View<D>, second: u64, mut fill: Value) -> Value {
         fill["book"] = self.view(view, second);
         fill["repeated"] = json!(true);
         fill
@@ -49,7 +49,7 @@ impl Manual<'_> {
 
     fn placed<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         asked: &Asked,
     ) -> Result<Value, Refusal> {
@@ -75,7 +75,7 @@ impl Manual<'_> {
 
     fn place<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         asked: &Asked,
     ) -> Result<Value, Refusal> {

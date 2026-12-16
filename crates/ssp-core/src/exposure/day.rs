@@ -5,7 +5,6 @@ use super::rows::{BookRow, DAY_END, FILL};
 use crate::clock::sources::SourceDays;
 use crate::clock::unix_second;
 use crate::exchange::Exchange;
-use crate::registry::table::Registry;
 use crate::tables::{InstrumentKind, RiskFreeRateRow, SessionRow, session_for};
 use crate::view::View;
 use std::collections::{BTreeMap, BTreeSet};
@@ -139,7 +138,7 @@ fn book_row<'l, 'h: 'l>(
 }
 
 fn close_leg(
-    view: &mut View<'_, Arc<SourceDays>>,
+    view: &mut View<Arc<SourceDays>>,
     leg: LegDay<'_>,
     date: Date,
     window: Window,
@@ -158,14 +157,13 @@ fn close_leg(
 
 pub fn read_day(
     market: &Market<'_>,
-    registry: &Registry,
     day: &Arc<SourceDays>,
     held: &[&Holding],
     carried: &mut BTreeMap<u32, Carried>,
     (window, basis): (Window, ReadBasis<'_>),
 ) -> DayRead {
     let date = day.date();
-    let mut view = View::new(Arc::clone(day), registry);
+    let mut view = View::new(Arc::clone(day));
     let mut legs: Vec<LegDay<'_>> = held
         .iter()
         .map(|holding| LegDay::open(holding, date, carried.remove(&holding.trade)))

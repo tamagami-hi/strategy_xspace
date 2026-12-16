@@ -36,7 +36,7 @@ fn reads_spot_volume(program: &Program) -> bool {
 }
 
 impl<'a, D: Holds + Clone> DayRun<'a, D> {
-    pub fn warm_view(&mut self) -> (&mut View<'a, D>, &mut Strategy<'a>) {
+    pub fn warm_view(&mut self) -> (&mut View<D>, &mut Strategy<'a>) {
         (&mut self.view, &mut self.strategy)
     }
 

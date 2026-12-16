@@ -3,14 +3,10 @@ use crate::archive::chain::columns::{Column, WIRE_ORDER};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::parse_date;
 use crate::archive::support::{named, write_day_file};
-use crate::registry::key::{Index, Key};
-use crate::registry::record::{KeyRecord, Record};
-use crate::registry::table::Registry;
 use crate::spec::document::Direction;
 use crate::spec::values::{ParamOr, Ratio};
 use crate::view::View;
 use std::sync::Arc;
-use time::macros::date;
 
 const FIRST_MS: u64 = 1_793_164_500_000;
 const SPOT: i64 = 2_400_050;
@@ -88,33 +84,17 @@ fn frame(rows: &[(i64, Quoted, Quoted)]) -> Vec<u8> {
 struct Chain {
     _root: tempfile::TempDir,
     day: Arc<DayColumns>,
-    ids: Registry,
 }
 
-fn chain_of(rows: &[(i64, Quoted, Quoted)], unregistered: &[i64], columns: &[Column]) -> Chain {
+fn chain_of(rows: &[(i64, Quoted, Quoted)], columns: &[Column]) -> Chain {
     let root = tempfile::tempdir().unwrap();
     let bytes = frame(rows);
     write_day_file(root.path(), "NIFTY", "2026-10-28", "2026-11-03", &[&bytes]);
     let date = parse_date("2026-10-28").unwrap();
     let day = DayColumns::open(root.path(), named("NIFTY"), date, columns).unwrap();
-    let mut ids = Registry::default();
-    let mut id = 1;
-    for (strike, _, _) in rows.iter().filter(|row| !unregistered.contains(&row.0)) {
-        for side in [Side::Call, Side::Put] {
-            let key = Key::IndexOption {
-                index: Index::classified(named("NIFTY")).unwrap(),
-                expiry: date!(2026 - 11 - 03),
-                strike_paise: *strike,
-                side,
-            };
-            ids.apply(&Record::Key(KeyRecord { id, key })).unwrap();
-            id += 1;
-        }
-    }
     Chain {
         _root: root,
         day: Arc::new(day),
-        ids,
     }
 }
 
@@ -134,7 +114,7 @@ fn picked(
     price: SelectionPrice,
     wing: bool,
 ) -> Result<i64, Unresolved> {
-    let mut view = View::new(Arc::clone(&chain.day), &chain.ids);
+    let mut view = View::new(Arc::clone(&chain.day));
     view.advance(FIRST_MS / 1000);
     let snapshot = view.latest().unwrap();
     let selecting = Selecting {
@@ -186,7 +166,7 @@ fn gapped_puts(near: Quoted, middle: Quoted) -> Vec<(i64, Quoted, Quoted)> {
 #[test]
 fn a_premium_rule_passes_over_a_strike_whose_ltp_is_yesterday_s_close() {
     let rows = gapped_puts(untraded(500), untraded(700));
-    let chain = chain_of(&rows, &[], &WIRE_ORDER);
+    let chain = chain_of(&rows, &WIRE_ORDER);
     assert_eq!(on_ltp(&chain, &closest(500), OptionSide::Pe), Ok(2_385_000));
     let lte = StrikeRule::PremiumLte {
         threshold_paise: ParamOr::Literal(600),
@@ -204,10 +184,10 @@ fn a_premium_rule_passes_over_a_strike_whose_ltp_is_yesterday_s_close() {
 }
 
 #[test]
-fn a_premium_rule_takes_the_next_strike_when_the_nearest_has_no_security_id() {
+fn a_premium_rule_takes_the_nearest_strike_the_day_lists() {
     let rows = gapped_puts(NONE, traded(500));
-    let chain = chain_of(&rows, &[2_390_000], &WIRE_ORDER);
-    assert_eq!(on_ltp(&chain, &closest(500), OptionSide::Pe), Ok(2_385_000));
+    let chain = chain_of(&rows, &WIRE_ORDER);
+    assert_eq!(on_ltp(&chain, &closest(500), OptionSide::Pe), Ok(2_390_000));
 }
 
 #[test]
@@ -219,10 +199,10 @@ fn a_premium_rule_passes_over_a_strike_with_no_open_interest_since_no_entry_fill
             ..traded(500)
         },
     );
-    let chain = chain_of(&rows, &[], &WIRE_ORDER);
+    let chain = chain_of(&rows, &WIRE_ORDER);
     assert_eq!(on_ltp(&chain, &closest(500), OptionSide::Pe), Ok(2_385_000));
     let quiet = gapped_puts(NONE, quoted(480, 520, 0));
-    let chain = chain_of(&quiet, &[], &WIRE_ORDER);
+    let chain = chain_of(&quiet, &WIRE_ORDER);
     assert_eq!(
         pick(&chain, &closest(500), OptionSide::Pe, SelectionPrice::Mid),
         Ok(2_390_000)
@@ -234,7 +214,7 @@ fn a_premium_rule_passes_over_a_strike_with_no_open_interest_since_no_entry_fill
             ..quoted(480, 520, 0)
         },
     );
-    let chain = chain_of(&shut, &[], &WIRE_ORDER);
+    let chain = chain_of(&shut, &WIRE_ORDER);
     assert_eq!(
         pick(&chain, &closest(500), OptionSide::Pe, SelectionPrice::Mid),
         Err(Unresolved::NoStrike)
@@ -245,12 +225,12 @@ fn a_premium_rule_passes_over_a_strike_with_no_open_interest_since_no_entry_fill
 fn a_strike_whose_volume_and_open_interest_were_not_read_still_counts() {
     let rows = gapped_puts(NONE, traded(500));
     let only_ltp = [Column::Price(PriceField::Ltp)];
-    let chain = chain_of(&rows, &[], &only_ltp);
+    let chain = chain_of(&rows, &only_ltp);
     assert_eq!(on_ltp(&chain, &closest(500), OptionSide::Pe), Ok(2_390_000));
 }
 
 #[test]
-fn a_straddle_width_needs_both_atm_legs_traded_and_lands_on_a_strike_with_an_id() {
+fn a_straddle_width_needs_both_atm_legs_traded_and_lands_on_a_listed_strike() {
     let width = StrikeRule::StraddleWidth {
         multiplier: ParamOr::Literal(Ratio(1_000_000_000)),
         direction: Direction::Down,
@@ -261,16 +241,14 @@ fn a_straddle_width_needs_both_atm_legs_traded_and_lands_on_a_strike_with_an_id(
         (2_390_000, NONE, traded(500)),
         (2_400_000, traded(9_000), untraded(8_800)),
     ];
-    let stale = chain_of(&rows, &[], &WIRE_ORDER);
+    let stale = chain_of(&rows, &WIRE_ORDER);
     assert_eq!(
         on_ltp(&stale, &width, OptionSide::Pe),
         Err(Unresolved::NoPrice)
     );
     let mut rows = rows;
     rows[3].2 = traded(11_000);
-    let fresh = chain_of(&rows, &[2_380_000], &WIRE_ORDER);
-    assert_eq!(on_ltp(&fresh, &width, OptionSide::Pe), Ok(2_385_000));
-    let listed = chain_of(&rows, &[], &WIRE_ORDER);
+    let listed = chain_of(&rows, &WIRE_ORDER);
     assert_eq!(on_ltp(&listed, &width, OptionSide::Pe), Ok(2_380_000));
 }
 
@@ -283,7 +261,7 @@ fn a_premium_rule_breaks_a_tie_around_atm_toward_out_of_the_money() {
         (2_405_000, traded(500), traded(500)),
         (2_410_000, traded(300), traded(300)),
     ];
-    let chain = chain_of(&rows, &[], &WIRE_ORDER);
+    let chain = chain_of(&rows, &WIRE_ORDER);
     let range = StrikeRule::PremiumRange {
         lower_paise: ParamOr::Literal(400),
         upper_paise: ParamOr::Literal(600),
@@ -304,7 +282,7 @@ fn closest_premium_past_its_maximum_deviation_leaves_the_leg_unresolved() {
         (2_395_000, NONE, traded(5_200)),
         (2_400_000, traded(9_000), traded(8_800)),
     ];
-    let chain = chain_of(&rows, &[], &WIRE_ORDER);
+    let chain = chain_of(&rows, &WIRE_ORDER);
     assert_eq!(on_ltp(&chain, &closest(500), OptionSide::Pe), Ok(2_390_000));
     assert_eq!(
         on_ltp(&chain, &within(500, 2_499), OptionSide::Pe),
@@ -325,7 +303,7 @@ fn a_wing_chosen_by_premium_is_strictly_out_of_the_money_never_atm() {
         (2_405_000, traded(300), traded(700)),
         (2_410_000, traded(150), traded(900)),
     ];
-    let chain = chain_of(&rows, &[], &WIRE_ORDER);
+    let chain = chain_of(&rows, &WIRE_ORDER);
     let ltp = SelectionPrice::Ltp;
     let lte = StrikeRule::PremiumLte {
         threshold_paise: ParamOr::Literal(500),

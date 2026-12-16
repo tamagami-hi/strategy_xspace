@@ -4,13 +4,12 @@ use crate::archive::support::{fixtures, named};
 use crate::clock::Opens;
 use crate::clock::sources::{MatrixSource, Sources};
 use crate::registry::support::three_roots;
-use crate::registry::table::Registry;
 use time::macros::date;
 
 const FIRST: u64 = 1_787_802_300;
 const LAST: u64 = FIRST + 602;
 
-fn replay(ids: &Registry) -> Replay<'_> {
+fn replay() -> Replay {
     let day = DayColumns::open(
         &fixtures().join("archive"),
         named("NIFTY"),
@@ -18,7 +17,7 @@ fn replay(ids: &Registry) -> Replay<'_> {
         &WIRE_ORDER,
     )
     .unwrap();
-    Replay::new(View::new(Arc::new(day), ids)).unwrap()
+    Replay::new(View::new(Arc::new(day))).unwrap()
 }
 
 fn moved(moved: Option<Moved>) -> Option<(u64, u64)> {
@@ -42,9 +41,8 @@ fn the_only_replay_speeds_are_one_two_five_ten_thirty_and_sixty() {
 
 #[test]
 fn three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed() {
-    let ids = Registry::default();
     for (speed, seconds) in [(Speed::One, [0, 0, 1]), (Speed::Sixty, [19, 39, 60])] {
-        let mut replay = replay(&ids);
+        let mut replay = replay();
         replay.set_speed(speed);
         replay.play();
         for (millis, offset) in [333, 333, 334].into_iter().zip(seconds) {
@@ -59,7 +57,6 @@ fn three_wall_ticks_retain_fractional_time_at_one_and_sixty_times_speed() {
 
 #[test]
 fn nanosecond_ticks_accumulate_exactly_at_every_allowed_speed() {
-    let ids = Registry::default();
     let cases = [
         (Speed::One, [0, 0, 0, 1]),
         (Speed::Two, [0, 0, 1, 2]),
@@ -69,7 +66,7 @@ fn nanosecond_ticks_accumulate_exactly_at_every_allowed_speed() {
         (Speed::Sixty, [10, 20, 30, 60]),
     ];
     for (speed, seconds) in cases {
-        let mut replay = replay(&ids);
+        let mut replay = replay();
         replay.set_speed(speed);
         replay.play();
         for (nanos, offset) in [166_666_667, 166_666_667, 166_666_666, 500_000_000]
@@ -94,8 +91,7 @@ fn nanosecond_ticks_accumulate_exactly_at_every_allowed_speed() {
 
 #[test]
 fn a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction() {
-    let ids = Registry::default();
-    let mut replay = replay(&ids);
+    let mut replay = replay();
     replay.play();
     assert_eq!(replay.tick(Duration::from_millis(300)), None);
     replay.pause();
@@ -116,8 +112,7 @@ fn a_pause_ignores_wall_time_and_a_speed_change_preserves_elapsed_fraction() {
 
 #[test]
 fn a_step_moves_one_grid_second_only_while_paused() {
-    let ids = Registry::default();
-    let mut replay = replay(&ids);
+    let mut replay = replay();
     assert_eq!(
         (replay.first(), replay.last(), replay.second()),
         (FIRST, LAST, FIRST)
@@ -133,8 +128,7 @@ fn a_step_moves_one_grid_second_only_while_paused() {
 
 #[test]
 fn seeking_outside_the_day_is_refused_without_changing_the_view() {
-    let ids = Registry::default();
-    let mut replay = replay(&ids);
+    let mut replay = replay();
     for second in [FIRST - 1, LAST + 1, LAST + 86_400] {
         assert_eq!(
             replay.seek(second),
@@ -166,8 +160,7 @@ fn seeking_outside_the_day_is_refused_without_changing_the_view() {
 
 #[test]
 fn a_backward_seek_is_reported_and_discards_the_old_fraction() {
-    let ids = Registry::default();
-    let mut replay = replay(&ids);
+    let mut replay = replay();
     replay.seek(FIRST + 100).unwrap();
     replay.play();
     replay.tick(Duration::from_millis(900));
@@ -183,8 +176,7 @@ fn a_backward_seek_is_reported_and_discards_the_old_fraction() {
 
 #[test]
 fn manual_moves_clear_fraction_and_seeking_the_last_second_pauses() {
-    let ids = Registry::default();
-    let mut replay = replay(&ids);
+    let mut replay = replay();
     replay.play();
     assert_eq!(replay.tick(Duration::from_millis(900)), None);
     let forward = replay.seek(FIRST + 10).unwrap();
@@ -216,8 +208,7 @@ fn manual_moves_clear_fraction_and_seeking_the_last_second_pauses() {
 
 #[test]
 fn reaching_the_last_second_pauses_and_never_advances_into_another_day() {
-    let ids = Registry::default();
-    let mut replay = replay(&ids);
+    let mut replay = replay();
     replay.seek(LAST - 1).unwrap();
     replay.set_speed(Speed::Sixty);
     replay.play();
@@ -254,8 +245,7 @@ fn replay_bounds_cover_all_day_sources_but_each_snapshot_keeps_its_age() {
         ],
         day_budget_bytes: 160 * 1024 * 1024,
     };
-    let ids = Registry::default();
-    let view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
+    let view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()));
     let mut replay = Replay::new(view).unwrap();
     let first = 1_793_245_500;
     assert_eq!((replay.first(), replay.last()), (first, first + 6));
@@ -293,8 +283,7 @@ fn a_day_with_no_captured_source_frames_cannot_start_a_replay() {
         matrices: Vec::new(),
         day_budget_bytes: 0,
     };
-    let ids = Registry::default();
-    let view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()), &ids);
+    let view = View::new(Arc::new(sources.open(date!(2026 - 10 - 29)).unwrap()));
     assert_eq!(
         Replay::new(view).map(|r| r.second()),
         Err(ReplayError::NoFrames)

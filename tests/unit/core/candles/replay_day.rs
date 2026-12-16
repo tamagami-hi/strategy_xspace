@@ -6,7 +6,6 @@ use crate::archive::matrix::columns::Leg;
 use crate::candles::support::{candle_fixtures, ohlc};
 use crate::clock::replay::Replay;
 use crate::clock::unix_second;
-use crate::registry::table::Registry;
 use crate::view::View;
 use time::macros::{date, time};
 
@@ -39,9 +38,8 @@ fn each_frame_is_stamped_at_its_candles_close() {
 #[test]
 fn no_candle_is_seen_before_its_close() {
     let day = nifty_on(date!(2026 - 10 - 29));
-    let ids = Registry::default();
     let open = open_of(date!(2026 - 10 - 29));
-    let mut view = View::new(day.days(), &ids);
+    let mut view = View::new(day.days());
     view.advance(open + 59);
     assert!(view.latest().is_none());
     view.advance(open + 60);
@@ -50,7 +48,7 @@ fn no_candle_is_seen_before_its_close() {
     assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_420_040));
     view.advance(open + 120);
     assert_eq!(view.latest().and_then(|s| s.spot()), Some(2_420_540));
-    let replay = Replay::new(View::new(day.days(), &ids)).unwrap();
+    let replay = Replay::new(View::new(day.days())).unwrap();
     assert_eq!(replay.first(), open + 60);
     assert_eq!(
         replay.view().latest().and_then(|s| s.spot()),
@@ -130,9 +128,8 @@ fn a_day_with_a_spot_file_and_no_chain_holds_spot_and_vix_only() {
     assert_eq!(day.files().len(), 2);
     let open = open_of(date!(2018 - 03 - 01));
     assert_eq!(day.second(0), open + 60);
-    let ids = Registry::default();
     assert_eq!(
-        Replay::new(View::new(day.days(), &ids)).unwrap().first(),
+        Replay::new(View::new(day.days())).unwrap().first(),
         open + 60
     );
     let alone = nifty_on(date!(2018 - 03 - 02));

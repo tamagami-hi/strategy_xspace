@@ -86,7 +86,7 @@ fn read_in_a_run(day: &Arc<DayColumns>, text: &str, seconds: &[u64]) -> Vec<Valu
     });
     let held = Expressions::of(&document).unwrap().unwrap();
     let state = RefCell::new(held);
-    let tracked = |view: &mut crate::view::View<'_>| {
+    let tracked = |view: &mut crate::view::View| {
         let mut held = state.borrow_mut();
         held.open_day(view, &document, time!(15:30));
         held.entries[0].tracks.clone()

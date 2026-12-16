@@ -10,7 +10,7 @@ use crate::sim::book::Sim;
 use crate::sim::day::Day;
 use crate::sim::fill::Model;
 use crate::sim::order::Context;
-use crate::sim::support::{CE, Script, order};
+use crate::sim::support::{Script, ce, order};
 use crate::tables::InstrumentKind;
 use std::collections::BTreeMap;
 use time::Date;
@@ -23,10 +23,10 @@ pub fn simulated(date: Date, open: u64, exit_ask: i64) -> Day {
 
 pub fn numbered(date: Date, open: u64, exit_ask: i64, first_fill: u32, first_trade: u32) -> Day {
     let mut script = Script::default();
-    script.quote(CE, open, 10_170, 10_150, 10_190);
-    script.quote(CE, open + 1, 10_160, 10_140, 10_180);
-    script.quote(CE, open + 10, exit_ask - 30, exit_ask - 50, exit_ask - 10);
-    script.quote(CE, open + 11, exit_ask - 20, exit_ask - 40, exit_ask);
+    script.quote(ce(), open, 10_170, 10_150, 10_190);
+    script.quote(ce(), open + 1, 10_160, 10_140, 10_180);
+    script.quote(ce(), open + 10, exit_ask - 30, exit_ask - 50, exit_ask - 10);
+    script.quote(ce(), open + 11, exit_ask - 20, exit_ask - 40, exit_ask);
     let context = Context {
         date,
         exchange: Exchange::Nse,
@@ -36,7 +36,7 @@ pub fn numbered(date: Date, open: u64, exit_ask: i64, first_fill: u32, first_tra
     };
     let mut sim = Sim::new(context, "NIFTY", first_fill, first_trade);
     script.at_now(open);
-    sim.decide(&script, open, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, open, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     script.at_now(open + 1);
     sim.fill_pending(&script, open + 1);

@@ -55,7 +55,7 @@ pub(super) fn walk<T>(
     seconds: &[u64],
     read: impl FnMut(&dyn Market, u64) -> T,
 ) -> Vec<T> {
-    let tracked = |view: &mut View<'_>| {
+    let tracked = |view: &mut View| {
         for of in TRACKED {
             view.track_straddle_vwap(of);
         }
@@ -68,7 +68,7 @@ pub(super) fn walk_with<T>(
     day: &Arc<DayColumns>,
     minute_rows: &[MinuteRow],
     seconds: &[u64],
-    tracked: impl FnOnce(&mut View<'_>) -> Vec<Option<usize>>,
+    tracked: impl FnOnce(&mut View) -> Vec<Option<usize>>,
     mut read: impl FnMut(&dyn Market, u64) -> T,
 ) -> Vec<T> {
     let document = example();
@@ -110,7 +110,7 @@ pub(super) fn walk_with<T>(
         model: Model::NEXT_TOUCH,
     };
     let sim = Sim::new(context, "NIFTY", 1, 1);
-    let mut view = View::new(Arc::clone(day), &registry);
+    let mut view = View::new(Arc::clone(day));
     let tracks = tracked(&mut view);
     let previous = BTreeMap::new();
     seconds
@@ -156,8 +156,7 @@ fn every_second(day: &DayColumns) -> Vec<u64> {
 }
 
 fn replay_atm_iv(day: &Arc<DayColumns>) -> Vec<Value> {
-    let registry = Registry::default();
-    let mut view = View::new(Arc::clone(day), &registry);
+    let mut view = View::new(Arc::clone(day));
     view.advance(day.second(day.len() - 1));
     let (rates, sessions) = (rates(), sessions());
     view.captured()

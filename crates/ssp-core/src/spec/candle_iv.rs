@@ -9,7 +9,7 @@ use crate::view::Holds;
 use crate::view::vwap::MINUTE;
 use serde_json::json;
 
-impl<D: Holds> RunMarket<'_, '_, '_, '_, D> {
+impl<D: Holds> RunMarket<'_, '_, '_, D> {
     pub(super) fn candle_greek(&self, option: &OptionRef, greek: Greek) -> Option<f64> {
         let second = self.now.second;
         let form = self.strategy.candle_iv?;

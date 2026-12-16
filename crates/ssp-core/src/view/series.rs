@@ -43,7 +43,7 @@ pub(super) struct TrackedBars {
 }
 
 impl PriceSeries {
-    pub fn samples<D: Holds>(&self, view: &View<'_, D>) -> Vec<Sample> {
+    pub fn samples<D: Holds>(&self, view: &View<D>) -> Vec<Sample> {
         let Some(now) = view.now else {
             return Vec::new();
         };
@@ -186,7 +186,7 @@ fn candle_stamps(series: &PriceSeries, days: &impl Holds) -> Option<Vec<Stamp>> 
     }
 }
 
-impl<'r, D: Holds> View<'r, D> {
+impl<D: Holds> View<D> {
     pub fn track_bars(
         &mut self,
         series: PriceSeries,

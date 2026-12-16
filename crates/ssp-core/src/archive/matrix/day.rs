@@ -19,6 +19,8 @@ pub(super) struct FrameRow {
 pub(super) struct RowLegs {
     pub(super) listed: bool,
     pub(super) futures: [Option<Date>; MAX_FUTURES],
+    pub(super) spot_lot: Option<u32>,
+    pub(super) future_lots: [Option<u32>; MAX_FUTURES],
 }
 
 #[derive(Debug)]
@@ -120,6 +122,15 @@ impl MatrixDay {
 
     pub fn expiry(&self, frame: usize, row: usize, leg: Leg) -> Option<Date> {
         self.legs(frame, row).futures[leg.future_slot()?]
+    }
+
+    pub fn lot_size(&self, frame: usize, row: usize, leg: Leg) -> Option<u32> {
+        let legs = self.legs(frame, row);
+        match leg.future_slot() {
+            None => legs.spot_lot,
+            Some(slot) => legs.future_lots[slot],
+        }
+        .filter(|_| self.has_leg(frame, row, leg))
     }
 
     pub fn price(&self, frame: usize, row: usize, leg: Leg, field: PriceField) -> Option<i64> {

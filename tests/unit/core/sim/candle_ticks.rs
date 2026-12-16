@@ -7,8 +7,9 @@ use crate::results::trades::OptionType;
 use std::io::Write;
 use time::macros::date;
 
-const IDEA_CE: Instrument =
-    Instrument::stock_option(91, OptionType::Ce, 800, date!(2026 - 11 - 24));
+fn idea_ce() -> Instrument {
+    crate::sim::support::option(91, "IDEA", OptionType::Ce, 800, date!(2026 - 11 - 24))
+}
 
 fn kept_idea(tick: &str) -> tempfile::TempDir {
     let folder = tempfile::tempdir().unwrap();
@@ -22,7 +23,7 @@ fn kept_idea(tick: &str) -> tempfile::TempDir {
 }
 
 fn idea_sold_at_30(spot: Option<i64>, ticks: Option<&SaleTicks>) -> Day {
-    sold_at_30(IDEA_CE, context().date, spot, ticks)
+    sold_at_30(idea_ce(), context().date, spot, ticks)
 }
 
 fn sold_at_30(
@@ -116,7 +117,7 @@ fn m_and_m_prices() -> SaleTicks {
 fn with_no_spot_at_the_decision_an_nse_stock_option_takes_the_stock_s_last_earlier_price() {
     let ticks = m_and_m_prices();
     let after = date!(2026 - 10 - 30);
-    let day = sold_at_30(IDEA_CE, after, None, Some(&ticks));
+    let day = sold_at_30(idea_ce(), after, None, Some(&ticks));
     assert_eq!(prices(&day), [(Side::Sell, 5), (Side::Buy, 30 + X as i64)]);
     let detail = said(&day);
     assert_eq!(
@@ -127,7 +128,7 @@ fn with_no_spot_at_the_decision_an_nse_stock_option_takes_the_stock_s_last_earli
         day.floors[&day.fills[0].fill_id].source,
         TickSource::NseRule
     );
-    let index = sold_at_30(CE, after, None, Some(&ticks));
+    let index = sold_at_30(ce(), after, None, Some(&ticks));
     assert_eq!(said(&index)["tick_paise"], 5);
 }
 
@@ -151,7 +152,7 @@ fn with_no_price_of_the_stock_known_at_all_the_sale_floors_at_1_paisa_flagged() 
         };
         assert_eq!(day.floors.get(&fill_id), Some(&floor));
     }
-    let index = sold_at_30(CE, context().date, None, None);
+    let index = sold_at_30(ce(), context().date, None, None);
     assert_eq!(said(&index)["tick_paise"], 5);
     assert_eq!(said(&index)["tick_source"], "nse_rule");
 }

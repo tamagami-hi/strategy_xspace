@@ -112,7 +112,7 @@ pub struct DayRun<'a, D = Arc<DayColumns>> {
     pub(super) dte: Option<i16>,
     pub(super) session_dte: Option<i16>,
     pub(super) lot: Option<Lot>,
-    pub(super) view: View<'a, D>,
+    pub(super) view: View<D>,
     pub(super) sim: Sim<'a>,
     pub(super) strategy: Strategy<'a>,
     pub(super) curve: EquityCurve,
@@ -202,7 +202,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let seconds = super::matrix::seconds(&day, window);
         let closing = super::matrix::closing_seconds(&day, window);
         let after = seconds.len();
-        let mut view = View::new(day.clone(), setup.registry);
+        let mut view = View::new(day.clone());
         view.share_pricing(setup.pricing.and_then(WavePricing::current));
         let strategy = Strategy::new(rules).with_holding_days(Arc::new(BTreeSet::from([date])));
         let mut strategy = match day.walked() {

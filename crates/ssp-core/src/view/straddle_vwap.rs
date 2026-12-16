@@ -80,7 +80,7 @@ pub fn straddle_vwap_line(day: &DayColumns, of: StraddleOf) -> Vec<Option<f64>> 
         .collect()
 }
 
-impl<D: Holds> View<'_, D> {
+impl<D: Holds> View<D> {
     pub fn track_straddle_vwap(&mut self, of: StraddleOf) {
         let date = self.days.date();
         self.straddle_vwaps.retain(|(held, _, _)| *held == date);

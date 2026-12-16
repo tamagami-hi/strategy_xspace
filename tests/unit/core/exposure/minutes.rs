@@ -14,7 +14,6 @@ use crate::exposure::read::{ReadBasis, pricing_at, read_contract};
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
 use crate::exposure::walk::walk;
-use crate::registry::table::Registry;
 use crate::results::daily::DataSource;
 use crate::results::fills::Side;
 use crate::results::trades::{OptionType, Trade};
@@ -124,8 +123,7 @@ fn a_minute_read_takes_the_strikes_close_and_the_iv_in_the_runs_form() {
     let stored = monday_view(sold_call(MONDAY, time!(09:20:00), time!(10:00:00)));
     let days = stored.minute_days(&run_week(), Some(IvForm::Fyers));
     let day = Arc::new(days.open(MONDAY).unwrap());
-    let registry = Registry::default();
-    let mut view = View::new(Arc::clone(&day), &registry);
+    let mut view = View::new(Arc::clone(&day));
     view.advance(crate::clock::unix_second(MONDAY, time!(09:20:00)));
     let (rates, sessions) = (rates(), sessions());
     let contract = crate::exposure::holding::Holding::of(&stored.trades[0], stored.kind)

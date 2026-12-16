@@ -3,7 +3,6 @@ use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::support::named;
 use crate::exchange::Exchange;
 use crate::greeks::priced::{SIX_DAYS_MS, priced_archive, reference, six_day_cases};
-use crate::registry::table::Registry;
 use crate::tables::{RiskFreeRateRow, Segment, SessionRow};
 use crate::view::View;
 use tempfile::TempDir;
@@ -41,8 +40,8 @@ fn source_day() -> (TempDir, Arc<SourceDays>) {
     (root, Arc::new(SourceDays::new(date, Some(day), Vec::new())))
 }
 
-fn view_of<'r>(day: &Arc<SourceDays>, registry: &'r Registry) -> View<'r, Arc<SourceDays>> {
-    let mut view = View::new(Arc::clone(day), registry);
+fn view_of(day: &Arc<SourceDays>) -> View<Arc<SourceDays>> {
+    let mut view = View::new(Arc::clone(day));
     view.advance(SIX_DAYS_MS / 1_000);
     view
 }
@@ -54,8 +53,7 @@ fn shared(wave: &WavePricing, snapshot: &Snapshot<'_>) -> Option<Arc<DayPricing>
 #[test]
 fn a_frame_is_priced_once_for_every_trial_that_reads_it_that_day() {
     let (_root, day) = source_day();
-    let registry = Registry::default();
-    let view = view_of(&day, &registry);
+    let view = view_of(&day);
     let snapshot = view.latest().unwrap();
     let wave = WavePricing::default();
     let _day = wave.begin(&day);
@@ -84,8 +82,7 @@ fn a_frame_is_priced_once_for_every_trial_that_reads_it_that_day() {
 #[test]
 fn greeks_are_kept_by_frame_side_and_position() {
     let (_root, day) = source_day();
-    let registry = Registry::default();
-    let view = view_of(&day, &registry);
+    let view = view_of(&day);
     let snapshot = view.latest().unwrap();
     let (rates, sessions) = (rates(), sessions());
     let inputs = Pricing {
@@ -116,9 +113,8 @@ fn greeks_are_kept_by_frame_side_and_position() {
 fn another_days_frames_and_a_finished_day_are_never_answered() {
     let (_root, day) = source_day();
     let (_other_root, other) = source_day();
-    let registry = Registry::default();
-    let view = view_of(&day, &registry);
-    let other_view = view_of(&other, &registry);
+    let view = view_of(&day);
+    let other_view = view_of(&other);
     let (snapshot, elsewhere) = (view.latest().unwrap(), other_view.latest().unwrap());
     let wave = WavePricing::default();
     assert!(shared(&wave, &snapshot).is_none());

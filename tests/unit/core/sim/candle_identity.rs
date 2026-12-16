@@ -6,11 +6,9 @@ use crate::archive::chain::columns::{
     Column, PriceField, QuantityField, Side as ChainSide, WIRE_ORDER,
 };
 use crate::archive::chain::day::DayColumns;
-use crate::archive::support::{day, day_identity, fixtures};
+use crate::archive::support::{day, day_identity};
 use crate::costs::units::NANO;
-use crate::registry::log::read_log;
 use crate::results::settings::{Settings, SlippageScope};
-use crate::results::trades::OptionType;
 use crate::sim::quote::Quote;
 use crate::view::View;
 use std::sync::Arc;
@@ -113,18 +111,11 @@ fn on_a_day_of_last_prices_alone_a_quote_reads_the_price_and_no_wait_reads_oi_or
     ] {
         assert!(!prices.holds(column), "{column:?}");
     }
-    let bytes = std::fs::read(fixtures().join("registry/registry.v1.log")).unwrap();
-    let ids = read_log(&bytes).registry;
-    let mut view = View::new(Arc::new(prices), &ids);
+    let mut view = View::new(Arc::new(prices));
     let (first, next) = (full.second(0), full.second(1));
     view.advance(first);
     let snapshot = view.latest().unwrap();
-    let ce = Instrument::option(
-        snapshot.security_id(ChainSide::Call, 2).unwrap(),
-        OptionType::Ce,
-        snapshot.strikes()[2],
-        snapshot.expiry_date(),
-    );
+    let ce = Instrument::new(1, snapshot.key(ChainSide::Call, 2).unwrap(), false).unwrap();
     let ltp = |frame| full.price(frame, ChainSide::Call, PriceField::Ltp, 2);
     let only_the_price = Quote {
         second: first,

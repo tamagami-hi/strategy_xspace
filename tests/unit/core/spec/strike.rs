@@ -3,8 +3,6 @@ use crate::archive::chain::columns::{PriceField, WIRE_ORDER};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::support::{fixtures, named};
 use crate::clock::unix_second;
-use crate::registry::log::read_log;
-use crate::registry::table::Registry;
 use crate::spec::document::Selection;
 use crate::spec::values::ParamOr;
 use crate::view::View;
@@ -12,12 +10,7 @@ use std::sync::Arc;
 use time::Date;
 use time::macros::{date, time};
 
-fn registry() -> Registry {
-    let golden = fixtures().join("registry").join("registry.v1.sensex.log");
-    read_log(&std::fs::read(golden).unwrap()).registry
-}
-
-fn view<'r>(ids: &'r Registry, underlying: &str, date: Date, at: time::Time) -> View<'r> {
+fn view(underlying: &str, date: Date, at: time::Time) -> View {
     let day = DayColumns::open(
         &fixtures().join("archive"),
         named(underlying),
@@ -25,7 +18,7 @@ fn view<'r>(ids: &'r Registry, underlying: &str, date: Date, at: time::Time) -> 
         &WIRE_ORDER,
     )
     .unwrap();
-    let mut view = View::new(Arc::new(day), ids);
+    let mut view = View::new(Arc::new(day));
     view.advance(unix_second(date, at));
     view
 }
@@ -49,8 +42,7 @@ fn exact(strike_paise: i64) -> StrikeRule {
 
 #[test]
 fn atm_is_the_listed_strike_nearest_the_spot_and_itm_and_otm_count_listed_strikes_from_it() {
-    let ids = registry();
-    let nifty = view(&ids, "NIFTY", date!(2026 - 10 - 29), time!(09:15:00));
+    let nifty = view("NIFTY", date!(2026 - 10 - 29), time!(09:15:00));
     let snapshot = nifty.latest().unwrap();
     let at = |rule: &StrikeRule, side| strike_position(&snapshot, rule, side, &SELECTING);
     use OptionSide::{Ce, Pe};
@@ -91,8 +83,7 @@ fn atm_is_the_listed_strike_nearest_the_spot_and_itm_and_otm_count_listed_strike
 
 #[test]
 fn a_spot_more_than_half_a_strike_gap_beyond_the_axis_leaves_every_atm_rule_unresolved() {
-    let ids = registry();
-    let bank = view(&ids, "BANKNIFTY", date!(2026 - 09 - 01), time!(09:15:00));
+    let bank = view("BANKNIFTY", date!(2026 - 09 - 01), time!(09:15:00));
     let snapshot = bank.latest().unwrap();
     let at = |rule: &StrikeRule, side| strike_position(&snapshot, rule, side, &SELECTING);
     use OptionSide::{Ce, Pe};
@@ -111,8 +102,7 @@ fn a_spot_more_than_half_a_strike_gap_beyond_the_axis_leaves_every_atm_rule_unre
 
 #[test]
 fn a_frame_with_no_spot_resolves_no_strike_rule_but_an_exact_strike() {
-    let ids = registry();
-    let zero_spot = view(&ids, "NIFTY", date!(2026 - 09 - 01), time!(09:15:03));
+    let zero_spot = view("NIFTY", date!(2026 - 09 - 01), time!(09:15:03));
     let snapshot = zero_spot.latest().unwrap();
     assert_eq!(snapshot.spot(), None);
     assert_eq!(
@@ -132,8 +122,7 @@ fn a_frame_with_no_spot_resolves_no_strike_rule_but_an_exact_strike() {
 
 #[test]
 fn the_selection_price_is_the_ltp_or_the_mid_of_a_known_bid_and_ask() {
-    let ids = registry();
-    let nifty = view(&ids, "NIFTY", date!(2026 - 10 - 29), time!(09:15:00));
+    let nifty = view("NIFTY", date!(2026 - 10 - 29), time!(09:15:00));
     let snapshot = nifty.latest().unwrap();
     assert_eq!(
         selection_price(&snapshot, Side::Call, 21, SelectionPrice::Ltp),
@@ -147,7 +136,7 @@ fn the_selection_price_is_the_ltp_or_the_mid_of_a_known_bid_and_ask() {
         selection_price(&snapshot, Side::Call, 21, SelectionPrice::Mid),
         Some(2_455_115)
     );
-    let zero_bid = view(&ids, "NIFTY", date!(2026 - 09 - 01), time!(09:15:10));
+    let zero_bid = view("NIFTY", date!(2026 - 09 - 01), time!(09:15:10));
     let snapshot = zero_bid.latest().unwrap();
     assert_eq!(snapshot.price(Side::Put, PriceField::Bid, 4), None);
     assert_eq!(

@@ -187,8 +187,7 @@ fn atm_iv_is_the_mean_of_the_atm_call_s_and_put_s() {
     assert_eq!(found.spot_open, Some(2_455_000));
     assert_eq!(found.realised_var_1s, None);
     assert_eq!(market_row(&day, None, &sessions, &[]).atm_iv_open, None);
-    let ids = Registry::default();
-    let mut view = View::new(Arc::clone(&day), &ids);
+    let mut view = View::new(Arc::clone(&day));
     view.advance(day.second(0));
     let chain = view.latest().unwrap();
     let pricing = frame_pricing(&chain, &rates, &sessions).unwrap();

@@ -1,5 +1,6 @@
 use super::*;
 use crate::candles::stock_price::StockPrices;
+use crate::instrument::InstrumentKey;
 use crate::sim::quote::Instrument;
 use std::io::Write;
 use time::macros::date;
@@ -35,7 +36,7 @@ fn kept(rows: &[String]) -> tempfile::TempDir {
 }
 
 fn stock_option(strike_paise: i64, option_type: OptionType) -> Instrument {
-    Instrument::stock_option(9, option_type, strike_paise, EXPIRY)
+    crate::sim::support::option(9, "IDEA", option_type, strike_paise, EXPIRY)
 }
 
 #[test]
@@ -94,7 +95,7 @@ fn before_dhan_files_nse_rule_takes_the_underlyings_last_known_price() {
     });
     assert_eq!(floor(&stock, Exchange::Nse, None), unknown);
     assert_eq!(floor(&stock, Exchange::Bse, Some(24_999)), ruled(5));
-    let index = Instrument::option(72, OptionType::Pe, 2_500_000, EXPIRY);
+    let index = crate::sim::support::option(72, "NIFTY", OptionType::Pe, 2_500_000, EXPIRY);
     assert_eq!(floor(&index, Exchange::Nse, None), ruled(5));
     assert_eq!(floor(&index, Exchange::Bse, None), ruled(5));
     assert_eq!(
@@ -180,21 +181,11 @@ fn tick_row(
 }
 
 fn future(symbol: &str, exchange: Option<Exchange>) -> Instrument {
-    let contract = match exchange {
-        None => crate::sim::quote::Contract::IndexFuture {
-            symbol: symbol.to_string(),
-            expiry: EXPIRY,
-        },
-        Some(exchange) => crate::sim::quote::Contract::StockFuture {
-            symbol: symbol.to_string(),
-            expiry: EXPIRY,
-            exchange,
-        },
+    let key = match exchange {
+        None => format!("FUT:NFO:{symbol}:{EXPIRY}"),
+        Some(exchange) => format!("SFUT:{}:{symbol}:{EXPIRY}", exchange.derivatives_segment()),
     };
-    Instrument {
-        security_id: 40,
-        contract,
-    }
+    Instrument::new(40, InstrumentKey::parse(&key).unwrap(), false).unwrap()
 }
 
 #[test]
@@ -258,7 +249,7 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
         index.floor(date!(2026 - 11 - 30), &banknifty, Exchange::Nse, None),
         None
     );
-    let put = Instrument::option(72, OptionType::Pe, 5_000_000, EXPIRY);
+    let put = crate::sim::support::option(72, "NIFTY", OptionType::Pe, 5_000_000, EXPIRY);
     assert_eq!(index.floor(LISTED, &put, Exchange::Nse, None), nse(5));
     assert_eq!(
         index
@@ -310,12 +301,7 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
         ),
         None
     );
-    let equity = Instrument {
-        security_id: 9,
-        contract: crate::sim::quote::Contract::EquityIntraday {
-            symbol: "IDEA".to_string(),
-        },
-    };
+    let equity = Instrument::new(9, InstrumentKey::parse("EQ:NSE:IDEA").unwrap(), true).unwrap();
     assert_eq!(stock.floor(LISTED, &equity, Exchange::Nse, None), None);
     assert_eq!(TickSource::Nse.name(), "nse");
     assert_eq!(TickSource::Nse.note(), None);

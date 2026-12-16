@@ -129,7 +129,7 @@ impl Priced {
         }
     }
 
-    pub fn spot_at<D: Holds>(self, view: &View<'_, D>, second: u64) -> Option<i64> {
+    pub fn spot_at<D: Holds>(self, view: &View<D>, second: u64) -> Option<i64> {
         match self {
             Self::Chain => view.at(second).and_then(|snapshot| snapshot.spot()),
             Self::Stock { row } => view
@@ -141,7 +141,7 @@ impl Priced {
         }
     }
 
-    pub fn spot_and_vix<D: Holds>(self, view: &View<'_, D>) -> (Option<i64>, Option<i64>) {
+    pub fn spot_and_vix<D: Holds>(self, view: &View<D>) -> (Option<i64>, Option<i64>) {
         match self {
             Self::Chain => {
                 let latest = view.latest();

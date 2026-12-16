@@ -5,8 +5,12 @@ fn traded_with(slippage_paise: u32) -> Day {
     let mut sim = sim(slippage_paise, frame(9, 4));
     let close = frame(0, 4);
     script.at_now(close);
-    sim.decide(&script, close, order(CE, 0, Side::Sell, FillReason::Entry))
-        .unwrap();
+    sim.decide(
+        &script,
+        close,
+        order(ce(), 0, Side::Sell, FillReason::Entry),
+    )
+    .unwrap();
     walk(&mut sim, &mut script, close, frame(1, 2));
     sim.exit(&script, frame(1, 2), 0, FillReason::StopLoss)
         .unwrap();

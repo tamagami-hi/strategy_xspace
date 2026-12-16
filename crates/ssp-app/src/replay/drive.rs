@@ -89,10 +89,10 @@ pub fn run(thread: Thread) {
     };
     match day {
         ReplayDay::Chain(day) => {
-            let Ok(replay) = Replay::new(View::new(Arc::clone(&day), &registry)) else {
+            let Ok(replay) = Replay::new(View::new(Arc::clone(&day))) else {
                 return;
             };
-            let hand = manual.map(|manual| (manual, View::new(Arc::clone(&day), &registry)));
+            let hand = manual.map(|manual| (manual, View::new(Arc::clone(&day))));
             let stepped = attached
                 .as_ref()
                 .map(|attached| Stepper::open(attached, &registry, day))
@@ -103,11 +103,11 @@ pub fn run(thread: Thread) {
             );
         }
         ReplayDay::Stock(stock) => {
-            let Ok(replay) = Replay::new(View::new(stock.days(), &registry)) else {
+            let Ok(replay) = Replay::new(View::new(stock.days())) else {
                 return;
             };
             let priced = Priced::Stock { row: stock.row() };
-            let hand = manual.map(|manual| (manual, View::new(stock.days(), &registry)));
+            let hand = manual.map(|manual| (manual, View::new(stock.days())));
             let stepped = attached
                 .as_ref()
                 .map(|attached| Stepper::open(attached, &registry, stock.days()))
@@ -118,11 +118,11 @@ pub fn run(thread: Thread) {
             );
         }
         ReplayDay::Candles(candles) => {
-            let Ok(replay) = Replay::new(View::new(candles.days(), &registry)) else {
+            let Ok(replay) = Replay::new(View::new(candles.days())) else {
                 return;
             };
             let priced = Priced::of_candles(&candles);
-            let hand = manual.map(|manual| (manual, View::new(candles.days(), &registry)));
+            let hand = manual.map(|manual| (manual, View::new(candles.days())));
             let stepped = attached
                 .as_ref()
                 .map(|attached| match &attached.candle {

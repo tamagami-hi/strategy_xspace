@@ -3,7 +3,6 @@ use crate::archive::chain::columns::WIRE_ORDER;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::support::{named, one_frame_day};
 use crate::greeks::priced::{SIX_DAYS_MS, TWELVE, number, reference, side_of, six_day_cases};
-use crate::registry::table::Registry;
 use crate::tables::Segment;
 use crate::view::View;
 use serde_json::Value;
@@ -86,8 +85,7 @@ fn rates() -> Vec<RiskFreeRateRow> {
 #[test]
 fn black76_on_candle_closes_gives_back_the_reference_volatility() {
     let (_root, day) = closes_day();
-    let ids = Registry::default();
-    let mut view = View::new(day, &ids);
+    let mut view = View::new(day);
     view.advance(SIX_DAYS_MS / 1000);
     let chain = view.latest().unwrap();
     let pricing = frame_pricing_by(&chain, &rates(), &sessions(), PriceBasis::Close).unwrap();
@@ -107,8 +105,7 @@ fn black76_on_candle_closes_gives_back_the_reference_volatility() {
 #[test]
 fn the_archive_s_mids_leave_a_candle_frame_unknown() {
     let (_root, day) = closes_day();
-    let ids = Registry::default();
-    let mut view = View::new(day, &ids);
+    let mut view = View::new(day);
     view.advance(SIX_DAYS_MS / 1000);
     let chain = view.latest().unwrap();
     assert_eq!(
@@ -120,8 +117,7 @@ fn the_archive_s_mids_leave_a_candle_frame_unknown() {
 #[test]
 fn with_no_rate_in_force_a_candle_close_has_no_iv() {
     let (_root, day) = closes_day();
-    let ids = Registry::default();
-    let mut view = View::new(day, &ids);
+    let mut view = View::new(day);
     view.advance(SIX_DAYS_MS / 1000);
     let chain = view.latest().unwrap();
     assert_eq!(

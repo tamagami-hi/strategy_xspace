@@ -1,7 +1,7 @@
 use crate::results::fills::{FillReason, Side};
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
-use crate::sim::support::{CE, OPEN, PE, Script, context, order};
+use crate::sim::support::{OPEN, Script, ce, context, order, pe};
 
 const PREVIOUS_CLOSE: i64 = 138_745;
 const FIRST_TRADE: i64 = 38_885;
@@ -22,8 +22,8 @@ fn step(script: &Script, sim: &mut Sim<'static>, seconds: std::ops::RangeInclusi
 fn no_oi_until_three(script: &mut Script) {
     for (second, oi) in [(OPEN, 0), (OPEN + 1, 0), (OPEN + 2, 0), (OPEN + 3, 400)] {
         let bid = 10_150 - (second - OPEN) as i64;
-        script.quote(CE, second, 10_170, bid, 10_190);
-        script.trading(CE, second, oi, 900);
+        script.quote(ce(), second, 10_170, bid, 10_190);
+        script.trading(ce(), second, oi, 900);
     }
 }
 
@@ -33,7 +33,7 @@ fn an_entry_on_an_option_with_no_oi_fills_at_the_first_later_second_with_oi_and_
     let mut sim = sim(Model::NEXT_TOUCH);
     no_oi_until_three(&mut script);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     step(&script, &mut sim, OPEN + 1..=OPEN + 2);
     assert!(sim.has_pending(0));
@@ -54,7 +54,7 @@ fn under_same_touch_an_entry_with_no_oi_waits_too() {
     let mut sim = sim(Model::SAME_TOUCH);
     no_oi_until_three(&mut script);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     step(&script, &mut sim, OPEN + 1..=OPEN + 4);
     let day = sim.close_day();
@@ -67,14 +67,14 @@ fn under_same_touch_an_entry_with_no_oi_waits_too() {
 fn an_exit_does_not_wait_for_oi() {
     let mut script = Script::default();
     let mut sim = sim(Model::NEXT_TOUCH);
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
-    script.quote(CE, OPEN + 1, 10_160, 10_140, 10_180);
-    script.quote(CE, OPEN + 2, 10_160, 10_140, 10_180);
-    script.quote(CE, OPEN + 3, 10_100, 10_080, 10_120);
-    script.trading(CE, OPEN + 2, 0, 900);
-    script.trading(CE, OPEN + 3, 0, 900);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN + 1, 10_160, 10_140, 10_180);
+    script.quote(ce(), OPEN + 2, 10_160, 10_140, 10_180);
+    script.quote(ce(), OPEN + 3, 10_100, 10_080, 10_120);
+    script.trading(ce(), OPEN + 2, 0, 900);
+    script.trading(ce(), OPEN + 3, 0, 900);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     step(&script, &mut sim, OPEN + 1..=OPEN + 2);
     sim.exit(&script, OPEN + 2, 0, FillReason::StopLoss)
@@ -87,13 +87,13 @@ fn an_exit_does_not_wait_for_oi() {
 
 fn untraded_open(script: &mut Script, first_trade: Option<u64>) {
     for k in 0..=8 {
-        script.quote(PE, OPEN + k, PREVIOUS_CLOSE, 38_000, 38_400);
-        script.trading(PE, OPEN + k, 500, 0);
+        script.quote(pe(), OPEN + k, PREVIOUS_CLOSE, 38_000, 38_400);
+        script.trading(pe(), OPEN + k, 500, 0);
     }
     if let Some(at) = first_trade {
         for k in at..=8 {
-            script.quote(PE, OPEN + k, FIRST_TRADE + k as i64, 38_000, 38_400);
-            script.trading(PE, OPEN + k, 500, 75 * k);
+            script.quote(pe(), OPEN + k, FIRST_TRADE + k as i64, 38_000, 38_400);
+            script.trading(pe(), OPEN + k, 500, 75 * k);
         }
     }
 }
@@ -104,7 +104,7 @@ fn a_leg_not_traded_yet_is_measured_against_its_first_traded_ltp() {
     let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, Some(6));
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(PE, 1, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(pe(), 1, Side::Sell, FillReason::Entry))
         .unwrap();
     step(&script, &mut sim, OPEN + 1..=OPEN + 1);
     assert_eq!(sim.fills()[0].fill_price, 38_000);
@@ -131,7 +131,7 @@ fn a_leg_traded_before_the_decision_keeps_the_decision_second_s_ltp() {
     sim.decide(
         &script,
         OPEN + 3,
-        order(PE, 1, Side::Sell, FillReason::Entry),
+        order(pe(), 1, Side::Sell, FillReason::Entry),
     )
     .unwrap();
     step(&script, &mut sim, OPEN + 4..=OPEN + 8);
@@ -146,10 +146,10 @@ fn an_entry_waiting_for_oi_takes_the_first_trade_it_sees_while_waiting() {
     let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, Some(2));
     for k in 0..=4 {
-        script.trading(PE, OPEN + k, 0, if k < 2 { 0 } else { 75 * k });
+        script.trading(pe(), OPEN + k, 0, if k < 2 { 0 } else { 75 * k });
     }
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(PE, 1, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(pe(), 1, Side::Sell, FillReason::Entry))
         .unwrap();
     step(&script, &mut sim, OPEN + 1..=OPEN + 8);
     let day = sim.close_day();
@@ -165,7 +165,7 @@ fn an_entry_and_exit_before_the_first_trade_are_both_measured_against_it() {
     let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, Some(6));
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(PE, 1, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(pe(), 1, Side::Sell, FillReason::Entry))
         .unwrap();
     step(&script, &mut sim, OPEN + 1..=OPEN + 2);
     sim.exit(&script, OPEN + 2, 1, FillReason::StopLoss)
@@ -188,7 +188,7 @@ fn a_leg_that_never_trades_leaves_its_slippage_unknown_and_says_so() {
     let mut sim = sim(Model::NEXT_TOUCH);
     untraded_open(&mut script, None);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(PE, 1, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(pe(), 1, Side::Sell, FillReason::Entry))
         .unwrap();
     step(&script, &mut sim, OPEN + 1..=OPEN + 8);
     let day = sim.close_day();

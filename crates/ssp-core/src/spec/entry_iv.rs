@@ -6,12 +6,7 @@ use crate::view::{Holds, View};
 use std::collections::BTreeMap;
 
 impl Strategy<'_> {
-    pub fn atm_iv_at<D: Holds>(
-        &self,
-        view: &View<'_, D>,
-        sim: &Sim<'_>,
-        now: Moment,
-    ) -> Option<f64> {
+    pub fn atm_iv_at<D: Holds>(&self, view: &View<D>, sim: &Sim<'_>, now: Moment) -> Option<f64> {
         let previous = BTreeMap::new();
         let market = RunMarket {
             strategy: self,

@@ -11,7 +11,7 @@ use crate::view::{Holds, View};
 impl Strategy<'_> {
     pub(super) fn level_crossing<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         (instrument, held): (&Instrument, Side),
         second: u64,
         level: Option<i128>,
@@ -29,7 +29,7 @@ impl Strategy<'_> {
 
     pub(super) fn square_off_crossed<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
         check_on: CheckOn,
@@ -47,7 +47,7 @@ impl Strategy<'_> {
 
     fn overall_crossing<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &Sim<'_>,
         now: Moment,
         check_on: CheckOn,

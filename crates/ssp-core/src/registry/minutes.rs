@@ -6,7 +6,6 @@ use crate::exchange::{UnderlyingKind, exchange_of};
 use crate::expr::{MinuteSeries, move_between};
 use crate::greeks::frame_pricing;
 use crate::registry::market::{MarketError, folder_of};
-use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::table::{
     Columns, Table, at, dates, days_date, field, optional, read_table, values, write_table,
@@ -129,7 +128,7 @@ pub fn series_value(
 }
 
 pub fn minute_value<D: Holds>(
-    view: &View<'_, D>,
+    view: &View<D>,
     series: MinuteSeries,
     start: u64,
     pricing: Pricing<'_>,
@@ -144,8 +143,7 @@ pub fn minute_rows(day: &Arc<DayColumns>, pricing: Pricing<'_>) -> Vec<MinuteRow
     let Some(minutes) = session_minutes(pricing.sessions, underlying.name(), date) else {
         return Vec::new();
     };
-    let ids = Registry::default();
-    let mut view = View::new(Arc::clone(day), &ids);
+    let mut view = View::new(Arc::clone(day));
     if let Some(last) = day.len().checked_sub(1) {
         view.advance(day.second(last));
     }
@@ -174,8 +172,7 @@ pub fn path_minute_rows<D: Holds + Clone>(
     let Some(minutes) = session_minutes(pricing.sessions, underlying.name(), date) else {
         return Vec::new();
     };
-    let ids = Registry::default();
-    let mut view = View::new(days.clone(), &ids);
+    let mut view = View::new(days.clone());
     if let Some(last) = day.len().checked_sub(1) {
         view.advance(day.second(last));
     }

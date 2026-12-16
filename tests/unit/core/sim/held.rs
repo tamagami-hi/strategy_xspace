@@ -48,12 +48,7 @@ fn on(date: Date, rows: &[ChargeRow]) -> Context<'_> {
 }
 
 fn stock() -> Instrument {
-    Instrument {
-        security_id: 500,
-        contract: Contract::EquityDelivery {
-            symbol: "M&M".into(),
-        },
-    }
+    crate::sim::support::instrument(500, "EQ:NSE:M&M")
 }
 
 fn buy(script: &mut Script, sim: &mut Sim<'_>, at: u64) {

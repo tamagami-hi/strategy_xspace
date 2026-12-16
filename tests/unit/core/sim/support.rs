@@ -1,6 +1,9 @@
+use crate::archive::chain::columns::Side as ChainSide;
 use crate::costs::lots::Lot;
 use crate::costs::support::tables;
 use crate::exchange::Exchange;
+use crate::instrument::InstrumentKey;
+use crate::instrument::of_day::option_key;
 use crate::results::fills::{FillReason, Side};
 use crate::results::trades::OptionType;
 use crate::sim::fill::Model;
@@ -8,14 +11,38 @@ use crate::sim::order::{Context, Order};
 use crate::sim::quote::{Instrument, Quote, Quotes};
 use std::cell::Cell;
 use std::collections::BTreeMap;
+use time::Date;
 use time::macros::date;
 
 pub const OPEN: u64 = 1_793_158_200;
 pub const CLOSE: u64 = OPEN + 1_000;
 
-pub const CE: Instrument = Instrument::option(72, OptionType::Ce, 2_500_000, date!(2026 - 11 - 03));
+pub fn instrument(security_id: u32, key: &str) -> Instrument {
+    Instrument::new(security_id, InstrumentKey::parse(key).unwrap(), false).unwrap()
+}
 
-pub const PE: Instrument = Instrument::option(73, OptionType::Pe, 2_500_000, date!(2026 - 11 - 03));
+pub fn option(
+    security_id: u32,
+    underlying: &str,
+    option_type: OptionType,
+    strike_paise: i64,
+    expiry: Date,
+) -> Instrument {
+    let side = match option_type {
+        OptionType::Ce => ChainSide::Call,
+        OptionType::Pe => ChainSide::Put,
+    };
+    let key = option_key(underlying, expiry, strike_paise, side).unwrap();
+    Instrument::new(security_id, key, false).unwrap()
+}
+
+pub fn ce() -> Instrument {
+    instrument(72, "OPT:NFO:NIFTY:2026-11-03:2500000:CE")
+}
+
+pub fn pe() -> Instrument {
+    instrument(73, "OPT:NFO:NIFTY:2026-11-03:2500000:PE")
+}
 
 #[derive(Debug, Default)]
 pub struct Script {

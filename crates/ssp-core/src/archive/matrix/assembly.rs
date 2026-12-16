@@ -42,6 +42,8 @@ impl MatrixAssembly {
             .map(|row| RowLegs {
                 listed: row.is_some(),
                 futures: row.unwrap_or_default(),
+                spot_lot: None,
+                future_lots: [None; MAX_FUTURES],
             })
             .collect();
         Self {

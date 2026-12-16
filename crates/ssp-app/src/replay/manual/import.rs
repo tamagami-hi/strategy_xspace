@@ -14,7 +14,7 @@ struct Booked {
 impl Manual<'_> {
     fn checked<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         reached: u64,
         instrument: &Instrument,
         booked: Booked,
@@ -40,7 +40,7 @@ impl Manual<'_> {
 
     fn imported_leg<D: Holds>(
         &self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         leg: ImportedLeg,
     ) -> Result<Leg, Refusal> {
@@ -75,7 +75,7 @@ impl Manual<'_> {
 
     pub(super) fn import<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         second: u64,
         imported: Imported,
     ) -> Result<Value, Refusal> {

@@ -94,16 +94,16 @@ fn annualisation_cause(unknown: Unannualised) -> serde_json::Value {
     }
 }
 
-struct Reading<'s, 'a, 'r, 'm, D> {
+struct Reading<'s, 'a, 'm, D> {
     strategy: &'s Strategy<'a>,
-    view: &'s View<'r, D>,
+    view: &'s View<D>,
     sim: &'s Sim<'m>,
     now: Moment,
     previous: &'s BTreeMap<Source, DayRange>,
     named_vix: &'s [(String, crate::backtest::vix::VixDay)],
 }
 
-impl<D: Holds> Reading<'_, '_, '_, '_, D> {
+impl<D: Holds> Reading<'_, '_, '_, D> {
     fn step(&self, condition: &mut Condition) -> Value {
         let market = RunMarket {
             strategy: self.strategy,
@@ -128,7 +128,7 @@ impl Strategy<'_> {
         )
     }
 
-    pub fn open_expressions<D: Holds>(&mut self, view: &mut View<'_, D>) {
+    pub fn open_expressions<D: Holds>(&mut self, view: &mut View<D>) {
         let (document, close) = (self.rules.document, self.rules.session_close);
         let annualises = self.expressions().is_some_and(|mut expressions| {
             expressions.open_day(view, document, close);
@@ -154,7 +154,7 @@ impl Strategy<'_> {
 
     pub fn warm_tracks<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         previous: Option<Date>,
     ) -> Option<WarmTracks> {
         let warming = self.warming(previous);
@@ -163,7 +163,7 @@ impl Strategy<'_> {
 
     pub fn warm_seed<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         previous: Option<Date>,
         tracks: WarmTracks,
     ) {
@@ -173,13 +173,7 @@ impl Strategy<'_> {
         }
     }
 
-    fn read<D: Holds>(
-        &self,
-        view: &View<'_, D>,
-        sim: &Sim<'_>,
-        now: Moment,
-        day: &mut ConditionDay,
-    ) {
+    fn read<D: Holds>(&self, view: &View<D>, sim: &Sim<'_>, now: Moment, day: &mut ConditionDay) {
         let Some(mut expressions) = self.expressions() else {
             return;
         };
@@ -233,7 +227,7 @@ impl Strategy<'_> {
         }
     }
 
-    pub(super) fn evaluate<D: Holds>(&mut self, view: &View<'_, D>, sim: &Sim<'_>, now: Moment) {
+    pub(super) fn evaluate<D: Holds>(&mut self, view: &View<D>, sim: &Sim<'_>, now: Moment) {
         let mut day = std::mem::take(&mut self.condition_day);
         self.read(view, sim, now, &mut day);
         self.condition_day = day;
@@ -241,7 +235,7 @@ impl Strategy<'_> {
 
     pub(super) fn condition_entry<D: Holds>(
         &mut self,
-        view: &View<'_, D>,
+        view: &View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
     ) {
@@ -301,7 +295,7 @@ impl Strategy<'_> {
         self.condition_day.rising().collect()
     }
 
-    pub(super) fn label_day<D: Holds>(&mut self, view: &View<'_, D>, now: Moment) {
+    pub(super) fn label_day<D: Holds>(&mut self, view: &View<D>, now: Moment) {
         let rows = self.rules.market_rows;
         let before = &rows[..rows.partition_point(|row| row.date < self.rules.date)];
         let opening = (self.rules.session_open..=now.second)
@@ -373,7 +367,7 @@ impl Strategy<'_> {
 
     pub(super) fn close_expressions<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &Sim<'_>,
         now: Moment,
     ) {

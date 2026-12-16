@@ -20,8 +20,8 @@ use crate::candles::minutes::CandleMinutes;
 use crate::candles::path::Together;
 use crate::candles::path_source::Walked;
 use crate::candles::stock_traded::StockTraded;
-use crate::registry::key::{Index, Key};
-use crate::registry::table::Registry;
+use crate::instrument::of_day::option_key;
+use crate::instrument::{InstrumentKey, KeyError};
 use atm::{NoAtm, atm_of};
 use matrix::MatrixSnapshot;
 use series::TrackedBars;
@@ -64,10 +64,8 @@ pub trait Holds {
 }
 
 #[derive(Debug, Clone)]
-pub struct View<'r, D = Arc<DayColumns>> {
+pub struct View<D = Arc<DayColumns>> {
     days: D,
-    ids: &'r Registry,
-    index: Option<Index>,
     now: Option<u64>,
     latest: Option<usize>,
     matrix_latest: Vec<Option<usize>>,
@@ -80,23 +78,16 @@ pub struct View<'r, D = Arc<DayColumns>> {
 #[derive(Debug, Clone, Copy)]
 pub struct Snapshot<'v> {
     day: &'v DayColumns,
-    ids: &'v Registry,
-    index: Option<Index>,
     frame: usize,
     now: u64,
     atm_spot: Option<i64>,
 }
 
-impl<'r, D: Holds> View<'r, D> {
-    pub fn new(days: D, ids: &'r Registry) -> Self {
-        let index = days
-            .chain()
-            .and_then(|day| Index::classified(day.underlying()));
+impl<D: Holds> View<D> {
+    pub fn new(days: D) -> Self {
         let matrix_latest = vec![None; days.matrices().len()];
         Self {
             days,
-            ids,
-            index,
             now: None,
             latest: None,
             matrix_latest,
@@ -175,14 +166,6 @@ impl<'r, D: Holds> View<'r, D> {
         self.days.chain().is_some()
     }
 
-    pub fn spot_id(&self) -> Option<u32> {
-        self.ids.id(&Key::IndexSpot(self.index?))
-    }
-
-    pub fn vix_id(&self) -> Option<u32> {
-        self.ids.id(&Key::IndiaVix)
-    }
-
     pub(crate) fn bounds(&self) -> Option<(u64, u64)> {
         let mut bounds = self
             .days
@@ -201,12 +184,7 @@ impl<'r, D: Holds> View<'r, D> {
 
     pub fn matrix_latest(&self, kind: MatrixKind) -> Option<MatrixSnapshot<'_>> {
         let (at, day) = self.matrix(kind)?;
-        Some(MatrixSnapshot::new(
-            day,
-            self.ids,
-            self.matrix_latest[at]?,
-            self.now?,
-        ))
+        Some(MatrixSnapshot::new(day, self.matrix_latest[at]?, self.now?))
     }
 
     pub fn matrix_at(&self, kind: MatrixKind, second: u64) -> Option<MatrixSnapshot<'_>> {
@@ -215,12 +193,7 @@ impl<'r, D: Holds> View<'r, D> {
             return None;
         }
         let (_, day) = self.matrix(kind)?;
-        Some(MatrixSnapshot::new(
-            day,
-            self.ids,
-            day.at_second(second)?,
-            now,
-        ))
+        Some(MatrixSnapshot::new(day, day.at_second(second)?, now))
     }
 
     fn matrix(&self, kind: MatrixKind) -> Option<(usize, &MatrixDay)> {
@@ -234,8 +207,6 @@ impl<'r, D: Holds> View<'r, D> {
     fn snapshot(&self, frame: usize) -> Option<Snapshot<'_>> {
         Some(Snapshot {
             day: self.days.chain()?,
-            ids: self.ids,
-            index: self.index,
             frame,
             now: self.now?,
             atm_spot: None,
@@ -331,23 +302,13 @@ impl Snapshot<'_> {
             .then(|| self.quantity(side, field, position))
     }
 
-    pub fn security_id(&self, side: Side, position: usize) -> Option<u32> {
-        let (expiry, strike_paise) = (self.day.expiry_date(), self.strikes()[position]);
-        let key = match self.index {
-            Some(index) => Key::IndexOption {
-                index,
-                expiry,
-                strike_paise,
-                side,
-            },
-            None => Key::StockOption {
-                symbol: self.day.underlying().name().to_string(),
-                expiry,
-                strike_paise,
-                side,
-            },
-        };
-        self.ids.id(&key)
+    pub fn key(&self, side: Side, position: usize) -> Result<InstrumentKey, KeyError> {
+        option_key(
+            self.day.underlying().name(),
+            self.day.expiry_date(),
+            self.strikes()[position],
+            side,
+        )
     }
 }
 

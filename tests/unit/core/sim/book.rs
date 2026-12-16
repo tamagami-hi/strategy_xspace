@@ -2,7 +2,7 @@ use super::*;
 use crate::costs::charges::{Trade as Charge, charge};
 use crate::costs::support::tables;
 use crate::results::fills::Side;
-use crate::sim::support::{CE, CLOSE, OPEN, PE, Script, context, order};
+use crate::sim::support::{CLOSE, OPEN, Script, ce, context, order, pe};
 use crate::tables::InstrumentKind;
 
 fn sim() -> Sim<'static> {
@@ -10,11 +10,15 @@ fn sim() -> Sim<'static> {
 }
 
 fn short_ce(script: &mut Script, sim: &mut Sim<'static>) {
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
-    script.quote(CE, OPEN + 1, 10_160, 10_140, 10_180);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN + 1, 10_160, 10_140, 10_180);
     script.at_now(OPEN);
-    sim.decide(&*script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
-        .unwrap();
+    sim.decide(
+        &*script,
+        OPEN,
+        order(ce(), 0, Side::Sell, FillReason::Entry),
+    )
+    .unwrap();
     script.at_now(OPEN + 1);
     sim.fill_pending(&*script, OPEN + 1);
 }
@@ -23,10 +27,10 @@ fn short_ce(script: &mut Script, sim: &mut Sim<'static>) {
 fn a_decision_at_t_fills_at_the_touch_of_t_plus_1_and_never_at_t() {
     let mut script = Script::default();
     let mut sim = sim();
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
-    script.quote(CE, OPEN + 1, 10_160, 10_140, 10_180);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN + 1, 10_160, 10_140, 10_180);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     sim.fill_pending(&script, OPEN);
     assert!(sim.has_pending(0));
@@ -55,11 +59,11 @@ fn a_decision_at_t_fills_at_the_touch_of_t_plus_1_and_never_at_t() {
 fn across_a_gap_and_an_unknown_touch_the_order_waits_and_says_how_long() {
     let mut script = Script::default();
     let mut sim = sim();
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
-    script.quote(CE, OPEN + 1, 10_160, 0, 10_180);
-    script.quote(CE, OPEN + 3, 10_120, 10_100, 10_140);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN + 1, 10_160, 0, 10_180);
+    script.quote(ce(), OPEN + 3, 10_120, 10_100, 10_140);
     script.at_now(OPEN);
-    sim.decide(&script, OPEN, order(CE, 0, Side::Sell, FillReason::Entry))
+    sim.decide(&script, OPEN, order(ce(), 0, Side::Sell, FillReason::Entry))
         .unwrap();
     for now in OPEN + 1..=OPEN + 3 {
         script.at_now(now);
@@ -76,10 +80,10 @@ fn across_a_gap_and_an_unknown_touch_the_order_waits_and_says_how_long() {
 fn a_buy_fills_at_the_ask_and_a_large_one_is_flagged_past_the_displayed_quantity() {
     let mut script = Script::default();
     let mut sim = sim();
-    script.quote(CE, OPEN, 10_170, 10_150, 10_190);
-    script.quote(CE, OPEN + 1, 10_160, 10_140, 10_180);
+    script.quote(ce(), OPEN, 10_170, 10_150, 10_190);
+    script.quote(ce(), OPEN + 1, 10_160, 10_140, 10_180);
     script.at_now(OPEN);
-    let mut big = order(CE, 0, Side::Buy, FillReason::Entry);
+    let mut big = order(ce(), 0, Side::Buy, FillReason::Entry);
     big.lots = 28;
     sim.decide(&script, OPEN, big).unwrap();
     script.at_now(OPEN + 1);
@@ -104,7 +108,7 @@ fn a_leg_has_at_most_one_pending_order_and_is_not_open_while_its_exit_waits() {
     let again = sim.decide(
         &script,
         OPEN + 1,
-        order(CE, 0, Side::Sell, FillReason::Entry),
+        order(ce(), 0, Side::Sell, FillReason::Entry),
     );
     assert_eq!(again, Err(Refusal::WrongSide));
     assert!(sim.is_open(0));
@@ -116,7 +120,7 @@ fn a_leg_has_at_most_one_pending_order_and_is_not_open_while_its_exit_waits() {
         Err(Refusal::Pending)
     );
     assert_eq!(sim.square_off(&script, OPEN + 1, FillReason::TimeExit), 0);
-    let mut double = order(CE, 0, Side::Buy, FillReason::Entry);
+    let mut double = order(ce(), 0, Side::Buy, FillReason::Entry);
     double.lots = 2;
     let mut other = sim_with_short(&mut Script::default());
     assert_eq!(
@@ -127,7 +131,7 @@ fn a_leg_has_at_most_one_pending_order_and_is_not_open_while_its_exit_waits() {
         .decide(
             &Script::default(),
             OPEN + 1,
-            order(PE, 1, Side::Sell, FillReason::Entry),
+            order(pe(), 1, Side::Sell, FillReason::Entry),
         )
         .unwrap();
 }
@@ -139,8 +143,8 @@ fn the_same_day_gives_byte_identical_result_files() {
         let mut script = Script::default();
         let mut sim = sim();
         short_ce(&mut script, &mut sim);
-        script.quote(CE, OPEN + 10, 12_680, 12_660, 12_700);
-        script.quote(CE, OPEN + 11, 12_690, 12_670, 12_710);
+        script.quote(ce(), OPEN + 10, 12_680, 12_660, 12_700);
+        script.quote(ce(), OPEN + 11, 12_690, 12_670, 12_710);
         script.at_now(OPEN + 10);
         sim.exit(&script, OPEN + 10, 0, FillReason::StopLoss)
             .unwrap();
@@ -174,8 +178,8 @@ fn a_round_trip_books_its_p_and_l_slippage_and_charges_in_paise() {
     let mut script = Script::default();
     let mut sim = sim();
     short_ce(&mut script, &mut sim);
-    script.quote(CE, OPEN + 10, 12_680, 12_660, 12_700);
-    script.quote(CE, OPEN + 11, 12_690, 12_670, 12_710);
+    script.quote(ce(), OPEN + 10, 12_680, 12_660, 12_700);
+    script.quote(ce(), OPEN + 11, 12_690, 12_670, 12_710);
     script.at_now(OPEN + 10);
     sim.exit(&script, OPEN + 10, 0, FillReason::StopLoss)
         .unwrap();
@@ -222,8 +226,8 @@ fn an_exit_with_no_later_touch_before_the_close_fills_at_its_decision_touch() {
     let mut script = Script::default();
     let mut sim = sim();
     short_ce(&mut script, &mut sim);
-    script.quote(CE, CLOSE - 2, 11_990, 11_980, 12_000);
-    script.quote(CE, CLOSE, 11_900, 11_890, 11_910);
+    script.quote(ce(), CLOSE - 2, 11_990, 11_980, 12_000);
+    script.quote(ce(), CLOSE, 11_900, 11_890, 11_910);
     script.at_now(CLOSE - 2);
     sim.exit(&script, CLOSE - 2, 0, FillReason::TimeExit)
         .unwrap();
@@ -246,8 +250,8 @@ fn an_exit_with_no_touch_at_all_is_unfilled_and_valued_at_the_last_ltp_after_its
     let mut script = Script::default();
     let mut sim = sim();
     short_ce(&mut script, &mut sim);
-    script.quote(CE, CLOSE - 2, 11_990, 0, 0);
-    script.quote(CE, CLOSE - 1, 11_900, 0, 0);
+    script.quote(ce(), CLOSE - 2, 11_990, 0, 0);
+    script.quote(ce(), CLOSE - 1, 11_900, 0, 0);
     script.at_now(CLOSE - 2);
     sim.exit(&script, CLOSE - 2, 0, FillReason::TimeExit)
         .unwrap();
@@ -283,13 +287,13 @@ fn an_exit_with_no_price_after_its_decision_leaves_the_day_s_p_and_l_unknown() {
 fn nothing_fills_at_or_after_the_close_and_an_entry_left_waiting_is_dropped() {
     let mut script = Script::default();
     let mut sim = sim();
-    script.quote(PE, CLOSE - 1, 9_000, 8_990, 9_010);
-    script.quote(PE, CLOSE, 9_000, 8_990, 9_010);
+    script.quote(pe(), CLOSE - 1, 9_000, 8_990, 9_010);
+    script.quote(pe(), CLOSE, 9_000, 8_990, 9_010);
     script.at_now(CLOSE - 1);
     sim.decide(
         &script,
         CLOSE - 1,
-        order(PE, 1, Side::Sell, FillReason::Entry),
+        order(pe(), 1, Side::Sell, FillReason::Entry),
     )
     .unwrap();
     script.at_now(CLOSE);
@@ -308,20 +312,20 @@ fn square_off_exits_every_open_leg_once() {
     let mut script = Script::default();
     let mut sim = sim();
     short_ce(&mut script, &mut sim);
-    script.quote(PE, OPEN + 1, 9_700, 9_685, 9_715);
-    script.quote(PE, OPEN + 2, 9_700, 9_685, 9_715);
+    script.quote(pe(), OPEN + 1, 9_700, 9_685, 9_715);
+    script.quote(pe(), OPEN + 2, 9_700, 9_685, 9_715);
     sim.decide(
         &script,
         OPEN + 1,
-        order(PE, 1, Side::Sell, FillReason::Entry),
+        order(pe(), 1, Side::Sell, FillReason::Entry),
     )
     .unwrap();
     script.at_now(OPEN + 2);
     sim.fill_pending(&script, OPEN + 2);
-    script.quote(CE, OPEN + 50, 9_000, 8_990, 9_010);
-    script.quote(PE, OPEN + 50, 8_000, 7_990, 8_010);
-    script.quote(CE, OPEN + 51, 9_000, 8_990, 9_010);
-    script.quote(PE, OPEN + 51, 8_000, 7_990, 8_010);
+    script.quote(ce(), OPEN + 50, 9_000, 8_990, 9_010);
+    script.quote(pe(), OPEN + 50, 8_000, 7_990, 8_010);
+    script.quote(ce(), OPEN + 51, 9_000, 8_990, 9_010);
+    script.quote(pe(), OPEN + 51, 8_000, 7_990, 8_010);
     script.at_now(OPEN + 50);
     assert_eq!(sim.square_off(&script, OPEN + 50, FillReason::TimeExit), 2);
     assert_eq!(sim.square_off(&script, OPEN + 50, FillReason::TimeExit), 0);
@@ -348,7 +352,7 @@ fn marks_follow_the_ltp_for_adverse_and_favourable_excursions_and_the_day_s_extr
     ];
     let mut unrealised = Vec::new();
     for (second, ltp) in path {
-        script.quote(CE, second, ltp, ltp - 10, ltp + 10);
+        script.quote(ce(), second, ltp, ltp - 10, ltp + 10);
         script.at_now(second);
         unrealised.push(sim.mark(&script, second).unrealised);
     }
@@ -372,8 +376,8 @@ fn an_untraded_ltp_marks_nothing_so_the_excursions_wait_for_a_trade() {
     short_ce(&mut script, &mut sim);
     let mut unrealised = Vec::new();
     for (second, ltp, volume) in [(OPEN + 2, 15_000, 0), (OPEN + 3, 10_300, 4)] {
-        script.quote(CE, second, ltp, ltp - 10, ltp + 10);
-        script.trading(CE, second, 1, volume);
+        script.quote(ce(), second, ltp, ltp - 10, ltp + 10);
+        script.trading(ce(), second, 1, volume);
         script.at_now(second);
         unrealised.push(sim.mark(&script, second).unrealised);
     }

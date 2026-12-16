@@ -14,7 +14,6 @@ use crate::archive::chain::day::DayColumns;
 use crate::clock::ClockError;
 use crate::clock::sources::SourceDays;
 use crate::exchange::UnderlyingKind;
-use crate::registry::table::Registry;
 use crate::results::ResultsError;
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
@@ -58,7 +57,6 @@ pub struct Attribution<'a> {
     rows: BTreeMap<Date, AttributionRow>,
     book: Vec<BookRow>,
     opening: Vec<Date>,
-    registry: Registry,
     minute_dates: BTreeSet<Date>,
 }
 
@@ -155,7 +153,6 @@ impl<'a> Attribution<'a> {
             rows: BTreeMap::new(),
             book: Vec::new(),
             opening: Vec::new(),
-            registry: Registry::default(),
             minute_dates,
         };
         attribution.plan();
@@ -339,7 +336,6 @@ impl DayPart for Attribution<'_> {
         let basis = self.basis(day);
         let read = read_day(
             &self.given.market,
-            &self.registry,
             day,
             &held,
             &mut self.carried,

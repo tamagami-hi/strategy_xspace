@@ -5,7 +5,6 @@ use crate::candles::path::PathOrder;
 use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::candles::support::candle_fixtures;
 use crate::clock::{Opens, unix_second};
-use crate::registry::table::Registry;
 use crate::view::View;
 use crate::view::bars::Timeframe;
 use crate::view::series::PriceSeries;
@@ -80,8 +79,7 @@ fn a_stock_s_vwap_weighs_each_minute_s_close_by_its_volume_after_its_first_minut
 #[test]
 fn a_stock_bar_s_volume_and_vwap_read_its_minute_volume_once_the_run_reads_them() {
     let read = |source: StockSource| {
-        let ids = Registry::default();
-        let mut view = View::new(Arc::new(source.open(DAY).unwrap()), &ids);
+        let mut view = View::new(Arc::new(source.open(DAY).unwrap()));
         let one = Timeframe::Minutes(NonZeroU16::new(1).unwrap());
         let equity = PriceSeries::Matrix {
             kind: MatrixKind::Stocks,

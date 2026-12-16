@@ -212,7 +212,7 @@ impl<'a> Strategy<'a> {
         }
     }
 
-    pub fn step<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>, now: Moment) {
+    pub fn step<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>, now: Moment) {
         self.track_range(view, now.second);
         if !self.decides(view, now.second, now.vix_second) {
             return;
@@ -247,7 +247,7 @@ impl<'a> Strategy<'a> {
 
     pub fn finish<D: Holds>(
         mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
     ) -> Outcome {
@@ -256,7 +256,7 @@ impl<'a> Strategy<'a> {
 
     pub fn end_session<D: Holds>(
         &mut self,
-        view: &mut View<'_, D>,
+        view: &mut View<D>,
         sim: &mut Sim<'_>,
         now: Moment,
     ) -> Outcome {
@@ -281,7 +281,7 @@ impl<'a> Strategy<'a> {
         }
     }
 
-    pub fn exit_late<D: Holds>(&mut self, view: &mut View<'_, D>, sim: &mut Sim<'_>) {
+    pub fn exit_late<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>) {
         if !self.time_exited && self.exit < self.rules.session_end {
             view.advance(self.exit);
             sim.square_off(view, self.exit, FillReason::TimeExit);

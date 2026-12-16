@@ -1,6 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::archive::layout::{Underlying, parse_date};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
+use crate::instrument::of_day::stocks_exchange;
 use crate::registry::error::BadRecord;
 pub use crate::registry::security_kind::SecurityKind;
 use time::Date;
@@ -297,12 +298,8 @@ impl Key {
 }
 
 impl Key {
-    pub fn stocks_exchange(symbol: &str) -> Exchange {
-        always_classified(UnderlyingKind::Stock, symbol)
-    }
-
     pub fn stock_future(symbol: String, expiry: Date) -> Self {
-        let exchange = Self::stocks_exchange(&symbol);
+        let exchange = stocks_exchange(&symbol);
         Self::StockFuture {
             symbol,
             expiry,
