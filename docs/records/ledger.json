@@ -12198,6 +12198,240 @@
           "brief": "The docs, the build log record, the checks; with E1 T6's deferred parts: the stage E report, and a real-data run of each run kind on the test stack (e1-candle-runs.md T6)."
         }
       ]
+    },
+    {
+      "id": "E9",
+      "stage": "E",
+      "group": "market_data",
+      "name": "instruments by key, the registry retired",
+      "track": "main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 golden outputs from today's engine",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Record goldens from the current engine over the fixtures, each id mapped to its key through the fixture registries; every later task reproduces them exactly (docs/plans/next/board/e9-keys/t01-goldens.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t01-goldens.md"
+          ],
+          "cites": [
+            "SID-8"
+          ],
+          "accept": [
+            "goldens recorded before any engine change, ids mapped to keys",
+            "later tasks compare against them exactly, the five intended differences listed in the README"
+          ]
+        },
+        {
+          "id": "2 InstrumentKey and its text form",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The 24-byte Copy InstrumentKey (kind, exchange, inline symbol, expiry days, strike paise, side), derived Ord, SID-9/SID-10's text form parsed and printed, KeyError by name (t02-instrument-key.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t02-instrument-key.md"
+          ],
+          "cites": [
+            "SID-8",
+            "SID-9",
+            "SID-10"
+          ],
+          "accept": [
+            "a size test pins the key at 24 bytes or less",
+            "every field refused past its bound by name, never wrapped",
+            "text round-trips for every kind, SOPT and SFUT included"
+          ]
+        },
+        {
+          "id": "3 the engine quotes and carries keys",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Per-day key tables and slots in the hot loop; positions, bars and watches carried across days by key; one temporary bridge (registry/bridge.rs stored_id) so no stored byte changes yet (t03-engine-keys.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t03-engine-keys.md"
+          ],
+          "cites": [
+            "SID-8"
+          ],
+          "accept": [
+            "no quote hashes a key into a global map",
+            "the goldens reproduce exactly"
+          ]
+        },
+        {
+          "id": "4 results store keys at ssp_schema 2",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Fills, trades, events and views store key; run files at ssp_schema 2; the worker's schemas; the bridge and every registry read in run code removed (t04-results-keys.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t04-results-keys.md"
+          ],
+          "cites": [
+            "SID-8",
+            "REL-5"
+          ],
+          "accept": [
+            "Rust and the worker accept ssp_schema 2 only",
+            "the goldens reproduce exactly, joined by key"
+          ]
+        },
+        {
+          "id": "5 replay store v2",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Replay store v2 with per-day key tables and each matrix key's lot; a day whose segments disagree on a lot is not transcoded (t05-store-v2.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t05-store-v2.md"
+          ],
+          "cites": [
+            "SID-8",
+            "REL-5"
+          ],
+          "accept": [
+            "readers accept v2 only; the v1 cache left in place",
+            "a store-backed run equals an archive-backed one but data_source"
+          ]
+        },
+        {
+          "id": "6a scan records and check scan",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The source_days scan-records table (migration 0023), the market_scan job and check scan, replacing check register, the rebuild check and the withdrawn list; still_register until T9 (t06-scan-records.md, T6a).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t06-scan-records.md"
+          ],
+          "cites": [
+            "SID-8"
+          ],
+          "accept": [
+            "as t06's T6a acceptance"
+          ]
+        },
+        {
+          "id": "6b the catalogue and gates without the registry",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The catalogue, gates (scan_unread, awaiting_scan), admin and check run's catalogue from scan records (t06-scan-records.md, T6b).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t06-scan-records.md"
+          ],
+          "cites": [
+            "SID-8"
+          ],
+          "accept": [
+            "as t06's T6b acceptance"
+          ]
+        },
+        {
+          "id": "6c candle folders with _ or -",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Candle folders named with _ or - read verbatim (SID-10): M&M, BAJAJ-AUTO, GVT&D and NAM-INDIA options backtestable (t06-scan-records.md, T6c).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t06-scan-records.md"
+          ],
+          "cites": [
+            "SID-10"
+          ],
+          "accept": [
+            "as t06's T6c acceptance"
+          ]
+        },
+        {
+          "id": "7 the shared core feed by key",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "ssp-feed and the app's market-data routes on the shared core, by key; repeated ?key= parameters; the replay series' name (t07-feed.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t07-feed.md"
+          ],
+          "cites": [
+            "SID-8"
+          ],
+          "accept": [
+            "as t07's acceptance"
+          ]
+        },
+        {
+          "id": "8 the rest of the API and the dashboard by key",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Results, replays and the replay's candle chain, the book's JSON and admin by key; the dashboard's types and components; the journeys (t08-api-ui.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t08-api-ui.md"
+          ],
+          "cites": [
+            "SID-8",
+            "SID-9"
+          ],
+          "accept": [
+            "as t08's acceptance; every journey passes"
+          ]
+        },
+        {
+          "id": "9 the fresh start and the registry deleted",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "REL-5's migration and ssp-app admin fresh-start; the registry's code deleted with still_register (t09-fresh-start.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t09-fresh-start.md"
+          ],
+          "cites": [
+            "REL-5",
+            "SID-8"
+          ],
+          "accept": [
+            "as t09's acceptance"
+          ]
+        },
+        {
+          "id": "10 memory",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Next-day reads for every source within the day budget, the jemalloc feature, memory figures from the cgroup, heap ceilings by VmHWM (t10-memory.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t10-memory.md"
+          ],
+          "cites": [
+            "SID-8"
+          ],
+          "accept": [
+            "as t10's acceptance"
+          ]
+        },
+        {
+          "id": "11 the docs",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Every doc the change touches describes the code (rule 21) (t11-docs.md).",
+          "paths": [
+            "docs/plans/next/board/e9-keys/t11-docs.md"
+          ],
+          "accept": [
+            "as t11's acceptance"
+          ]
+        },
+        {
+          "id": "12 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Local CI on the cloud's push, the VPS checks (goldens on real data, memory, the fresh start on the test stack), the build log record, then the bug-fix round."
+        }
+      ]
     }
   ],
   "other": [

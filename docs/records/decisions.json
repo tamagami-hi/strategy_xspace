@@ -5630,10 +5630,10 @@
       "section": "The id",
       "text": "The global security-id registry is retired (it replaces SID-2's dense u32 ids from a durable registry). An instrument's key, spelled as SID-3 says, is its identity everywhere: in memory as a packed fixed-width key, and as text in stored files, the API, the feed and the dashboard. Each day numbers its own contracts for the run's inner loop. No process holds a global key table, and registration assigns no ids. The market data stays where it is on the VPS and is read in place.",
       "since": "2026-12-15",
-      "status": "decided, not built: Phase 0 (measurements, the id map) under way; the plan follows for the cloud agent, reviewed before it is pushed. Notes: .temp/scratch/notes/registry-redesign/",
+      "status": "decided, not built: plan in docs/plans/next/board/e9-keys/ (E9), for the cloud agent; reviewed independently before handover.\n- The operator approved on 2026-12-16 (\"Approve both\"): the accept line \"the candle header pass is gone\" reads as \"registration's decode of every candle file is gone; market_scan reads one 1MIN EQUITY header per new date, the only list of a day's stocks (about 2,227 on a first scan, then one a day)\".\n- In the same answer, the operator approved T11's edit of RULES.md rule 9's wording: its examples move from the security-id registry to keys; the rule itself is unchanged.",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-15T16:57:59.037Z",
+      "on": "2026-12-15T19:22:40.453Z",
       "said": "\"we can hold onto live and change the design, currently the startegyspace backtest engine is maturing, and i don't want to keep anything that is going to be a problem in future with this kind of design. i would go with the redesign\" (2026-12-15); \"and i would not change the storage space for where its currently located with the market data, on my vps.\"",
       "via": {
         "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
@@ -5650,7 +5650,13 @@
         "a position held overnight keeps its identity across days",
         "ssp-feed runs within its 256 MiB cap",
         "the archive and candle folders are read where they are; nothing moves"
-      ]
+      ],
+      "statusVia": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-15T19:22:40.453Z"
+      }
     },
     {
       "id": "REL-5",
@@ -5658,10 +5664,10 @@
       "section": "Releases",
       "text": "The release that retires the registry (SID-8) is a fresh start. Every run and its details are removed, and the rest of the stack's data is kept. This release need not read what the release before wrote, nor be read by it: rule 9 does not apply to it, this time only.",
       "since": "2026-12-15",
-      "status": "decided, not built. Removed, as the operator confirmed 2026-12-15 (\"yes that's right and everything related to backtest and analysis even replay as well goes\"): everything related to backtests and analysis. That means runs with their results, views and adjustments, analyses, sweeps, walk-forwards, hold-outs and replays, together with their shares, notifications and stored files. Kept: users, strategies and their versions, admin tables (lots, charges, rates, holidays, brokerage plans), settings, the market table and the market data. A database backup is taken before the upgrade, so a rollback is the backup plus the old image.",
+      "status": "decided, not built.\n- Removed, as the operator confirmed 2026-12-15 (\"yes that's right and everything related to backtest and analysis even replay as well goes\"): everything related to backtests and analysis. That means runs with their results, views and adjustments, analyses, sweeps, walk-forwards, hold-outs and replays, together with their shares, notifications, jobs and stored files.\n- Kept: users, strategies and their versions, admin tables (lots, charges, rates, holidays, brokerage plans), settings, the market table, the market data and audit rows.\n- Also kept, by the operator 2026-12-16 (\"Keep the counts\"): the trial ledger and family trial counts (VAL-1), so that later significance figures still count every variant tried before the fresh start.\n- A database backup is taken before the upgrade, so a rollback is the backup plus the old image.",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-15T16:59:55.266Z",
+      "on": "2026-12-15T18:40:13.736Z",
       "said": "\"no we can do a fresh start so no need for backward compatibility, at least for this time. and just remember that every run and other details can go and be removed. the other data for the current stack is what to keep.\" (2026-12-15)",
       "via": {
         "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
@@ -5675,7 +5681,7 @@
         "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
         "track": "main",
         "agent": "claude-opus-5-5",
-        "at": "2026-12-15T16:59:55.266Z"
+        "at": "2026-12-15T18:40:13.736Z"
       }
     },
     {
@@ -5694,10 +5700,38 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-12-15T17:40:45.438Z"
+      },
       "accept": [
         "a stored text key parses to the same packed key whatever the classifier holds",
         "stock options are SOPT and stock futures SFUT; OPT and FUT are index-only",
         "a key with an unknown kind prefix is refused, naming it"
+      ]
+    },
+    {
+      "id": "SID-10",
+      "group": "market_data",
+      "section": "The key",
+      "text": "A stock option's key spells its tradingsymbol exactly as the stock's own EQ and SFUT keys do, `&` and `-` included. Under SID-9: `SOPT:NFO:M&M:2026-12-29:350000:CE`, `SOPT:NFO:BAJAJ-AUTO:…`, `SOPT:NFO:GVT&D:…`, `SOPT:NFO:NAM-INDIA:…`. A tradingsymbol is any non-empty text without `:`, so these four stocks' options can be backtested. No other key changes.",
+      "since": "2026-12-15",
+      "status": "decided, not built: with SID-8 and SID-9 in the registry redesign (docs/plans/next/board/e9-keys/).",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-15T17:48:29.814Z",
+      "said": "\"i agree with the recommended idea, for Q307\" (2026-12-15), to the proposal in docs/market_data/reports/2026-12-15/q307-stock-option-keys.md, as SID-9 spells it: SOPT:NFO:M&M:…",
+      "via": {
+        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-15T19:22:59.301Z"
+      },
+      "accept": [
+        "SOPT keys for M&M, BAJAJ-AUTO, GVT&D and NAM-INDIA parse, print and round-trip",
+        "a strategy with an option leg on any of the four runs on candles instead of being refused as no_key",
+        "a tradingsymbol that is empty or holds ':' is refused by name"
       ]
     }
   ],
