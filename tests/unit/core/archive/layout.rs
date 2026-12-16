@@ -49,6 +49,33 @@ fn an_underlying_is_any_name_of_capital_letters_and_digits_of_1_to_31_bytes() {
 }
 
 #[test]
+fn the_sid_10_symbols_are_tradingsymbols_and_no_archive_folders() {
+    let longest = "Ü".repeat(15);
+    for name in [
+        "M&M",
+        "BAJAJ-AUTO",
+        "GVT&D",
+        "NAM-INDIA",
+        "INFY",
+        longest.as_str(),
+    ] {
+        let underlying = Underlying::of_tradingsymbol(name);
+        assert_eq!(
+            underlying.map(|u| u.name().to_string()),
+            Some(name.to_string()),
+            "{name:?}"
+        );
+        if name != "INFY" {
+            assert_eq!(Underlying::from_name(name), None, "{name:?}");
+        }
+    }
+    let too_long = "N".repeat(32);
+    for name in ["", "A:B", "M&M\u{0}", too_long.as_str()] {
+        assert_eq!(Underlying::of_tradingsymbol(name), None, "{name:?}");
+    }
+}
+
+#[test]
 fn underlyings_are_ordered_by_their_names_bytes() {
     let mut names = [
         "SENSEX",

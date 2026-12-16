@@ -1,6 +1,7 @@
 use super::{StockNeeds, StockSource};
 use crate::archive::chain::columns::PriceField;
 use crate::archive::matrix::columns::Leg;
+use crate::candles::error::CandleFileError;
 use crate::candles::path::PathOrder;
 use crate::candles::path_source::PathDayError;
 use crate::candles::support::candle_fixtures;
@@ -110,11 +111,48 @@ fn a_stock_s_options_walk_its_candle_chain_beside_its_equity() {
         missing.to_string(),
         "no candle chain file for TCS on 2026-10-29, which a run with legs reads"
     );
-    let unkeyed = StockSource::new(
-        candle_fixtures().join("SIDS"),
-        "M&M",
-        PathOrder::Adverse,
-        options,
+    let mm = sids("M&M", options).open(DAY).unwrap();
+    let chain = mm.chain().unwrap();
+    assert_eq!(chain.strikes(0), [310_000, 320_000, 330_000]);
+    assert_eq!(chain.underlying().name(), "M&M");
+}
+
+#[test]
+fn a_chain_file_whose_spot_symbol_names_another_stock_is_refused_naming_it() {
+    let root = tempfile::tempdir().unwrap();
+    let file = "1MIN/CHAIN/NSE/M_M/2026/2026-10-29.bin.zst";
+    let copy = root.path().join(file);
+    std::fs::create_dir_all(copy.parent().unwrap()).unwrap();
+    std::fs::copy(candle_fixtures().join("SIDS").join(file), &copy).unwrap();
+    let options = StockNeeds {
+        options: true,
+        ..StockNeeds::default()
+    };
+    let open = |symbol: &str| {
+        let source = StockSource::new(
+            root.path().to_path_buf(),
+            symbol,
+            PathOrder::Adverse,
+            options,
+        );
+        source.unwrap().chain().unwrap().read(DAY)
+    };
+    assert_eq!(open("M&M").unwrap().header.spot_symbol, "NSE:M&M-EQ");
+    let refused = open("M_M").unwrap_err();
+    assert_eq!(
+        refused,
+        PathDayError::Refused {
+            file: file.into(),
+            error: CandleFileError::NotATradingsymbol {
+                found: "NSE:M&M-EQ".into(),
+                expected: "NSE:M_M-EQ".into(),
+            },
+        }
     );
-    assert!(unkeyed.is_none());
+    assert!(!refused.is_failure());
+    assert_eq!(
+        refused.to_string(),
+        "1MIN/CHAIN/NSE/M_M/2026/2026-10-29.bin.zst is refused: the header's spot_symbol is \
+         NSE:M&M-EQ, not NSE:M_M-EQ: a stock's symbol is <exchange>:<tradingsymbol>-EQ"
+    );
 }

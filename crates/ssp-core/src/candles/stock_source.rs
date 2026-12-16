@@ -51,7 +51,7 @@ impl StockSource {
     pub fn new(root: PathBuf, symbol: &str, order: PathOrder, needs: StockNeeds) -> Option<Self> {
         let chain = match needs.options {
             true => {
-                let underlying = Underlying::from_name(symbol)?;
+                let underlying = Underlying::of_tradingsymbol(symbol)?;
                 Some(PathSource::of_stock(root.clone(), underlying, order).ok()?)
             }
             false => None,

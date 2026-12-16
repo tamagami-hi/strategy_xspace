@@ -15,15 +15,16 @@ the matrix fixtures' date, at 1MIN:
   in BSE's folder on a day NSE's folder holds none of INFY's.
 - FUTURES/NSE/NIFTYNXT50: an index future the classifier has no row for and
   no EQUITY header lists, so it is neither an index nor a stock.
-- CHAIN/NSE/M_M: M&M's options, a stock's, with M&M's cash candle as its spot.
+- CHAIN/NSE/M_M: M&M's options, a stock's, with M&M's cash candle as its spot,
+  which a run trades under SID-10's keys (SOPT:NFO:M&M:...).
 - CHAIN/NSE/INFY: INFY's options of 2026-11-24, a stock whose tradingsymbol is
-  capital letters only, so its options take SID-5's key; its spot is INFY's
+  capital letters only, as SID-5 keyed a stock's options; its spot is INFY's
   cash candle with its volume and no open interest, as tools/fyers' chain
   writer keeps a spot.
 - FNO/NSE/NIFTY: an all-strike file as written before BAR-6, with NIFTY's
   future of 2026-11-24 and its 24,200 call and put of 2026-11-10.
 - FNO/NSE/M_M: M&M's future of 2026-11-24 beside its 3,200 call, a stock's
-  option, which has no key.
+  option, keyed by its tradingsymbol under SID-10.
 """
 
 from __future__ import annotations
@@ -143,7 +144,7 @@ def write_all(out: Path, codec, days) -> list[Path]:
         write_futures(out, codec, days, "M&M", MM, MM_FUTURES),
         write_futures(out, codec, days, "NIFTYNXT50", "", (NEXT50_FUTURE,)),
         write_stock_chain(
-            out, codec, days, ("M&M", MM, cells(days, 320_000, 900), MM_STRIKES)
+            out, codec, days, ("M&M", MM, cash(days, 320_000), MM_STRIKES)
         ),
         write_fno(out, codec, days),
         write_stock_fno(out, codec, days),

@@ -6,7 +6,6 @@ use super::input::{Extras, Progress, RunError, RunInput};
 use super::session::RunDays;
 use super::vix::{VixSource, reads_india_vix_file};
 use super::walk::{Feed, walk_wave};
-use crate::archive::layout::Underlying;
 use crate::candles::calendar::stock_days;
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::FrameGrid;
@@ -128,11 +127,6 @@ fn stock_source(
     document: &Document,
 ) -> Result<StockSource, RunError> {
     let needs = needs_of(document);
-    if needs.options && Underlying::from_name(symbol).is_none() {
-        return Err(RunError::Unsupported(format!(
-            "{symbol}'s options have no registry key: SID-5 keys a stock option by a symbol of capital letters and digits"
-        )));
-    }
     StockSource::new(root.to_path_buf(), symbol, order, needs).ok_or_else(|| {
         RunError::Unsupported(format!("{symbol} has no exchange classified for a stock"))
     })

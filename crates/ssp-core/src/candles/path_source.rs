@@ -10,6 +10,7 @@ use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::{FrameGrid, off_grid, walked_columns};
 use crate::candles::read::{ChainDay, read_chain};
+use crate::candles::replay_day::equity_symbol;
 use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, unix_second, within_budget};
@@ -237,15 +238,30 @@ impl PathSource {
             });
         }
         let file = relative.display().to_string();
-        let day = read_chain(&self.root, &place).map_err(|error| PathDayError::Refused {
+        let refused = |error| PathDayError::Refused {
             file: file.clone(),
             error,
-        })?;
+        };
+        let day = read_chain(&self.root, &place).map_err(refused)?;
+        self.spot_named(&day).map_err(refused)?;
         if off_grid(&day) {
             let minutes = timeframe.minutes();
             return Err(PathDayError::OffGrid { file, minutes });
         }
         Ok(day)
+    }
+}
+
+impl PathSource {
+    fn spot_named(&self, day: &ChainDay) -> Result<(), CandleFileError> {
+        let expected = equity_symbol(self.exchange, self.underlying.name());
+        match self.kind != InstrumentKind::StockOption || day.header.spot_symbol == expected {
+            true => Ok(()),
+            false => Err(CandleFileError::NotATradingsymbol {
+                found: day.header.spot_symbol.clone(),
+                expected,
+            }),
+        }
     }
 }
 

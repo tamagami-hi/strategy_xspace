@@ -27,6 +27,11 @@ pub enum CandleFileError {
     },
     #[error("the record at byte {offset} is torn")]
     TornTail { offset: u64 },
+    #[error(
+        "the header's spot_symbol is {found}, not {expected}: a stock's symbol is \
+         <exchange>:<tradingsymbol>-EQ"
+    )]
+    NotATradingsymbol { found: String, expected: String },
 }
 
 impl CandleFileError {
@@ -41,6 +46,7 @@ impl CandleFileError {
             Self::BadHeader(_) => "bad_header",
             Self::HeaderMismatch { .. } => "header_mismatch",
             Self::TornTail { .. } => "torn_tail",
+            Self::NotATradingsymbol { .. } => "not_a_tradingsymbol",
         }
     }
 

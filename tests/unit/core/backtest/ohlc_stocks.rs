@@ -264,3 +264,30 @@ fn a_stock_option_strategy_enters_on_its_chain_s_straddle_vwap() {
     );
     assert_eq!(entering(r#"straddle("atm") > 2 * straddle_vwap("atm")"#), 0);
 }
+
+#[test]
+fn a_stock_option_on_m_and_m_runs_on_candles() {
+    let mut bench = stock_bench();
+    bench.lot_sizes.push(crate::tables::LotSizeRow {
+        id: 905,
+        underlying: "M&M".into(),
+        instrument_kind: InstrumentKind::StockOption,
+        lot_size: 700,
+        first_expiry: time::macros::date!(2026 - 10 - 01),
+        verified: true,
+    });
+    let legs = json!([option("ce", "CE", "buy")]);
+    let (folder, result) = run(&bench, "M&M", legs, ohlc_fields(DAY, DAY));
+    let summary = result.unwrap();
+    assert_eq!(summary.days_traded, 1);
+    let fills = read_table::<Fill>(&folder.path().join(FILLS_FILE)).unwrap();
+    let keys: Vec<String> = fills.iter().map(|fill| fill.key.to_string()).collect();
+    assert_eq!(
+        keys,
+        [
+            "SOPT:NFO:M&M:2026-11-24:320000:CE",
+            "SOPT:NFO:M&M:2026-11-24:320000:CE",
+        ]
+    );
+    assert!(fills.iter().all(|fill| fill.lot_size == 700));
+}

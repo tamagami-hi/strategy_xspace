@@ -24,20 +24,28 @@ impl Underlying {
             && given
                 .iter()
                 .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit());
-        if !well_formed {
-            return None;
-        }
+        well_formed.then(|| Self::of_bytes(given))
+    }
+
+    pub fn of_tradingsymbol(symbol: &str) -> Option<Self> {
+        let given = symbol.as_bytes();
+        let well_formed = (1..=NAME_BYTES).contains(&given.len())
+            && !given.iter().any(|byte| matches!(byte, b':' | 0));
+        well_formed.then(|| Self::of_bytes(given))
+    }
+
+    fn of_bytes(given: &[u8]) -> Self {
         let mut bytes = [0; NAME_BYTES];
         bytes[..given.len()].copy_from_slice(given);
-        Some(Self {
+        Self {
             bytes,
             length: given.len() as u8,
-        })
+        }
     }
 
     pub fn name(&self) -> &str {
         std::str::from_utf8(&self.bytes[..usize::from(self.length)])
-            .expect("an underlying's name is capital letters and digits")
+            .expect("an underlying's name is UTF-8")
     }
 }
 
