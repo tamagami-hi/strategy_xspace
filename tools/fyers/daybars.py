@@ -170,13 +170,30 @@ def minute_frames(path: Path, header: CandleHeader, body: bytes, say: Say) -> tu
         return ()
 
 
+def possible(cell: list) -> bool:
+    open_, high, low, close = cell[1:5]
+    return 0 <= low <= min(open_, close) and max(open_, close) <= high
+
+
+def impossible(symbol: str, day: date, cell: list) -> str:
+    open_, high, low, close = cell[1:5]
+    return (
+        f"{symbol} {day}: FYERS' daily bar (open {open_}, high {high}, low {low},"
+        f" close {close} paise) is impossible; the day's minutes stand in where held"
+    )
+
+
 def daily_bars(raw: Raw, items: list[Kept], year: int, say: Say) -> Bars:
     found: Bars = {}
     for item in inside(items, date(year, 1, 1), date(year, 12, 31)):
         for row in readable_rows(raw, item, say) or []:
             day = ist_day(row[0])
-            if day.year == year:
+            if day.year != year:
+                continue
+            if possible(row[1:]):
                 found.setdefault(item.symbol, {})[day] = row[1:]
+            else:
+                say(impossible(item.symbol, day, row[1:]))
     return found
 
 

@@ -24,6 +24,7 @@ NIFTY = Instrument("NSE:NIFTY50-INDEX", "index", "", 0, "")
 SBIN = Instrument("NSE:SBIN-EQ", "equity", "", 0, "")
 ACC = Instrument("NSE:ACC-EQ", "equity", "", 0, "")
 TCS = Instrument("NSE:TCS-EQ", "equity", "", 0, "")
+RELIANCE = Instrument("NSE:RELIANCE-EQ", "equity", "", 0, "")
 KNOWN = FLAG_PRESENT | FLAG_VOLUME
 MINUTE = 60
 OPEN = 9 * 3600 + 15 * MINUTE
@@ -371,6 +372,63 @@ def test_minutes_are_read_only_for_what_the_daily_candles_lack(tmp_path):
     header, (bar,) = read(tmp_path / "1DAY/EQUITY/NSE/2024.bin")
     assert header.instruments == (ACC, SBIN)
     assert (bar.close, bar.volume) == ((9, 60500), (3, 123456))
+
+
+def test_an_impossible_daily_bar_gives_way_to_the_minutes_or_is_left_out(tmp_path):
+    held, alone, fine = date(2000, 3, 27), date(2000, 3, 28), date(2000, 3, 29)
+    nifty_day(tmp_path, held, [(2200000, 2201000, 2199000, 2200500)])
+    daily_answer(
+        tmp_path,
+        "NSE:NIFTY50-INDEX",
+        date(2000, 1, 1),
+        date(2000, 12, 31),
+        [
+            (held, 0, 0, 0, 22005, 0),
+            (alone, 22100, 22150, 22120, 22110, 0),
+            (fine, 22100, 22150, 22080, 22120, 0),
+        ],
+    )
+    lines, say = said()
+
+    days(tmp_path, say)
+
+    header, frames = read(tmp_path / "1DAY/INDEX/NSE/NIFTY/2000.bin")
+    assert header.source == "fyers 1D+1MIN"
+    assert [f.timestamp_unix_ms for f in frames] == stamps([held, fine])
+    assert [f.close for f in frames] == [(2200500,), (2212000,)]
+    stand_in = "is impossible; the day's minutes stand in where held"
+    first = "open 0, high 0, low 0, close 2200500"
+    second = "open 2210000, high 2215000, low 2212000, close 2211000"
+    assert lines[:2] == [
+        f"NSE:NIFTY50-INDEX 2000-03-27: FYERS' daily bar ({first} paise) {stand_in}",
+        f"NSE:NIFTY50-INDEX 2000-03-28: FYERS' daily bar ({second} paise) {stand_in}",
+    ]
+
+
+def test_a_stock_with_an_impossible_daily_bar_is_absent_that_day(tmp_path):
+    day = date(2000, 3, 27)
+    everything = (date(2000, 1, 1), date(2000, 12, 31))
+    daily_answer(tmp_path, "NSE:SBIN-EQ", *everything, [(day, 0, 0, 0, 10.35, 0)])
+    daily_answer(tmp_path, "NSE:RELIANCE-EQ", *everything, [(day, 9, 10, 8, 9.5, 7)])
+
+    days(tmp_path)
+
+    header, (bar,) = read(tmp_path / "1DAY/EQUITY/NSE/2000.bin")
+    assert header.instruments == (RELIANCE,)
+    assert (bar.flags, bar.close) == ((KNOWN,), (950,))
+
+
+def test_a_zero_low_that_agrees_with_its_open_and_close_is_kept(tmp_path):
+    day = date(2000, 1, 3)
+    everything = (date(2000, 1, 1), date(2000, 12, 31))
+    daily_answer(
+        tmp_path, "NSE:NIFTY50-INDEX", *everything, [(day, 0, 0.5, 0, 0.25, 0)]
+    )
+
+    days(tmp_path)
+
+    _, (bar,) = read(tmp_path / "1DAY/INDEX/NSE/NIFTY/2000.bin")
+    assert (bar.open, bar.high, bar.low, bar.close) == ((0,), (50,), (0,), (25,))
 
 
 def test_a_year_written_from_minutes_is_built_again_when_daily_candles_arrive(
