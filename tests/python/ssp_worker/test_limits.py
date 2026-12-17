@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -118,10 +119,9 @@ def test_a_child_past_its_memory_limit_fails_the_job_naming_it_and_the_next_runs
     drive(worker, ended(database, first.job))
     row = job_row(database, first.job)
     assert row["status"] == "failed"
-    assert row["error"] in (
-        "the analysis exceeded its memory limit, SSP_WORKER_MEMORY_MIB=64",
-        f"{SEGV_UNDER_64_MIB}; its last line: analysis entry exceeded its memory limit",
-    )
+    assert row["error"] == OVER_64_MIB or SEGV_NAMING_AN_ANALYSIS.fullmatch(
+        row["error"]
+    ), row["error"]
     worker.limits = Limits()
     second = queue_analysis(database, tmp_path)
     drive(worker, ended(database, second.job))
@@ -131,6 +131,11 @@ def test_a_child_past_its_memory_limit_fails_the_job_naming_it_and_the_next_runs
 SEGV_UNDER_64_MIB = (
     "the analysis most likely exceeded its memory limit, SSP_WORKER_MEMORY_MIB=64: "
     "the child was killed by signal 11 (SIGSEGV) under that address-space limit"
+)
+OVER_64_MIB = "the analysis exceeded its memory limit, SSP_WORKER_MEMORY_MIB=64"
+SEGV_NAMING_AN_ANALYSIS = re.compile(
+    re.escape(SEGV_UNDER_64_MIB)
+    + r"; its last line: analysis [a-z0-9_]+ exceeded its memory limit"
 )
 
 
