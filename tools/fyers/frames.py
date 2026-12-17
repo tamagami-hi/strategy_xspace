@@ -62,10 +62,14 @@ def write_frames(
     last: date,
     codec: Codec,
     say: Callable[[str], None],
+    futures_only: bool = False,
 ) -> int:
     index = kept_index(raw, step)
     written = 0
     for group in groups(masters, numbers):
-        writer = write_chains if group.segment == CHAIN else write_group
-        written += writer(raw, out, group, index, step, (first, last), codec, say)
+        args = (raw, out, group, index, step, (first, last), codec, say)
+        if group.segment == CHAIN:
+            written += write_chains(*args, futures_only)
+        elif not futures_only:
+            written += write_group(*args)
     return written

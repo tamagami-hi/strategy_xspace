@@ -41,6 +41,7 @@ NEXT = date(2026, 11, 27)
 EVERY = FLAG_PRESENT | FLAG_VOLUME | FLAG_OI | FLAG_IV | FLAG_DELTA
 EVERY |= FLAG_GAMMA | FLAG_THETA | FLAG_VEGA
 NOTHING = Candle(0, 0, 0, 0, 0, 0)
+MONTHLY = (date(2026, 10, 27), date(2026, 11, 24), date(2026, 12, 29))
 
 
 def run(out, first=DAY, last=DAY):
@@ -56,7 +57,8 @@ def nifty_day(out, spot):
     keep_chain(raw, NIFTY, "NIFTY", NEAR, STRIKES)
     keep_chain(raw, NIFTY, "NIFTY", date(2026, 12, 8), STRIKES[50:60])
     keep_chain(raw, NIFTY, "NIFTY", date(2026, 11, 24), STRIKES[50:60], (EARLIER,))
-    keep_expiries(raw, NIFTY, [date(2026, 11, 24), NEAR, date(2026, 12, 8)])
+    options = [date(2026, 11, 24), NEAR, date(2026, 12, 8)]
+    keep_expiries(raw, NIFTY, options, MONTHLY)
     return raw
 
 

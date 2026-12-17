@@ -224,6 +224,7 @@ def do_frames(options, world: World) -> int:
         options.end,
         world.candles(),
         world.write,
+        options.futures_only,
     )
     world.write(f"{written} day files written under {out / step.name}")
     if written:

@@ -100,9 +100,14 @@ def keep_chain(
             keep_contract(raw, underlying, expiry, symbol, window, candles)
 
 
-def keep_expiries(raw: Raw, underlying: str, options: list[date]) -> None:
+def keep_expiries(
+    raw: Raw, underlying: str, options: list[date], futures: tuple[date, ...] = ()
+) -> None:
     data = {
-        "expiry_dates": {"options": [d.isoformat() for d in options], "futures": []}
+        "expiry_dates": {
+            "options": [d.isoformat() for d in options],
+            "futures": [d.isoformat() for d in futures],
+        }
     }
     keep(
         raw,

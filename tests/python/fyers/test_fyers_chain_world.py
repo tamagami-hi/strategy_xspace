@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 from fyers_chains import NIFTY, Plain, keep_index, read_chain_day
-from fyers_wide import GAPPY, MASTERS, TODAY, world
-from fyers_world import at
+from fyers_wide import GAPPY, MASTERS, SPOT_DAYS, TODAY, world
+from fyers_world import at, minutes, weekdays
 from tools.fyers.backfill import Backfill
 from tools.fyers.candles import (
     FLAG_DELTA,
@@ -31,6 +31,9 @@ DAY = date(2026, 11, 26)
 GREEKS = FLAG_IV | FLAG_DELTA | FLAG_GAMMA | FLAG_THETA | FLAG_VEGA
 EVERY = FLAG_PRESENT | FLAG_VOLUME | FLAG_OI | GREEKS
 GAPPY_STRIKE = 1
+NIFTY_FUTURES = ["2026-09-29", "2026-10-27", "2026-11-24"]
+SEPTEMBER = date(2026, 9, 29)
+STALE = b"written before a future's listing was known"
 
 
 class Direct:
@@ -38,8 +41,20 @@ class Direct:
         return call()
 
 
+def listed_world():
+    wide = world()
+    wide.expiries[NIFTY]["futures"] = NIFTY_FUTURES
+    return wide
+
+
+def walked_back():
+    wide = listed_world()
+    wide.history[("NSE:NIFTY26DECFUT", "1")] = minutes(SPOT_DAYS)
+    return wide
+
+
 def downloaded(folder, wide=None):
-    client = FyersClient((wide or world()).send, TOKEN, Direct())
+    client = FyersClient((wide or listed_world()).send, TOKEN, Direct())
     Backfill(client, Raw(folder, Plain()), folder, MASTERS, lambda line: None).run(
         (1,), STEPS[:1], TODAY
     )
@@ -51,7 +66,7 @@ def out(tmp_path):
     return downloaded(tmp_path)
 
 
-def frames_of(out, first=DAY, last=DAY, say=None):
+def frames_of(out, first=DAY, last=DAY, say=None, futures_only=False):
     return write_frames(
         Raw(out, Plain()),
         out,
@@ -62,6 +77,7 @@ def frames_of(out, first=DAY, last=DAY, say=None):
         last,
         Plain(),
         say or (lambda line: None),
+        futures_only,
     )
 
 
@@ -201,3 +217,61 @@ def test_an_answer_the_frames_cannot_read_is_refused_with_a_message(out):
     assert frames[0].strikes == (2_500_000, 2_510_000)
     assert {f.calls.flags[GAPPY_STRIKE] for f in frames} == {0}
     assert frames[0].calls.flags[0] == EVERY
+
+
+def futures_day(out, day):
+    path = out / f"1MIN/FUTURES/NSE/NIFTY/{day:%Y}/{day}.bin"
+    if not path.exists():
+        return None
+    header, frames = decode(path.read_bytes(), Plain())
+    return [i.symbol for i in header.instruments], len(frames)
+
+
+def test_a_live_future_is_written_only_after_its_third_earlier_expiry(tmp_path):
+    out = downloaded(tmp_path, walked_back())
+    frames_of(out, date(2026, 9, 28), date(2026, 10, 1))
+    assert futures_day(out, date(2026, 9, 28)) is None
+    assert futures_day(out, SEPTEMBER) is None
+    assert futures_day(out, date(2026, 9, 30)) == (["NSE:NIFTY26DECFUT"], 375)
+
+
+def test_a_live_future_with_no_third_earlier_expiry_known_is_not_written(tmp_path):
+    wide = walked_back()
+    wide.expiries[NIFTY]["futures"] = NIFTY_FUTURES[1:]
+    out = downloaded(tmp_path, wide)
+    said = []
+    frames_of(out, DAY, DAY, said.append)
+    assert futures_day(out, DAY) is None
+    assert any("NSE:NIFTY26DECFUT" in line and "listing" in line for line in said)
+
+
+def test_a_pass_removes_the_futures_day_files_it_no_longer_writes(tmp_path):
+    out = downloaded(tmp_path, walked_back())
+    folder = out / "1MIN/FUTURES/NSE/NIFTY/2026"
+    folder.mkdir(parents=True)
+    for day in ("2026-09-25", "2026-09-29"):
+        (folder / f"{day}.bin").write_bytes(STALE)
+    said = []
+    frames_of(out, date(2026, 9, 28), date(2026, 10, 1), said.append)
+    assert not (folder / "2026-09-29.bin").exists()
+    assert (folder / "2026-09-25.bin").read_bytes() == STALE
+    assert any("1 futures day file" in line for line in said)
+
+
+def day_files(out):
+    return {
+        str(p.relative_to(out)): p.read_bytes() for p in (out / "1MIN").rglob("*.bin")
+    }
+
+
+def test_a_futures_only_pass_writes_the_same_futures_files_and_nothing_else(
+    tmp_path, tmp_path_factory
+):
+    full = downloaded(tmp_path, walked_back())
+    frames_of(full, date(2026, 9, 28), DAY)
+    alone = downloaded(tmp_path_factory.mktemp("futures_only"), walked_back())
+    listed = len(weekdays(date(2026, 9, 30), DAY))
+    assert frames_of(alone, date(2026, 9, 28), DAY, futures_only=True) == listed
+    futures = {k: v for k, v in day_files(full).items() if "/FUTURES/" in k}
+    assert len(futures) == listed
+    assert day_files(alone) == futures

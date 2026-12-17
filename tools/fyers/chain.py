@@ -9,6 +9,7 @@ from pathlib import Path
 from tools.fyers.answers import ApiError, expiry_lists
 from tools.fyers.candles import FLAG_PRESENT, FLAG_VOLUME, CandleHeader
 from tools.fyers.chainfile import Candle, ChainFrame, ChainHeader, Side, encode_chain
+from tools.fyers.coverage import LIVE_ENDPOINTS
 from tools.fyers.dayfile import (
     CELL,
     EMPTY,
@@ -27,6 +28,7 @@ from tools.fyers.rawstore import Codec, Raw
 from tools.fyers.universe import VIX
 
 STRIKES_PER_SIDE = 50
+SERIAL_MONTHS = 3
 CANDLE_FLAGS = FLAG_PRESENT | FLAG_VOLUME
 NOTHING = Candle(0, 0, 0, 0, 0, 0)
 
@@ -43,6 +45,7 @@ class Book:
     contracts: dict[date, dict[str, tuple[int, str]]]
     nearest: dict[date, date | None]
     earlier: frozenset[str]
+    listed_after: dict[date, date]
 
 
 def is_option(item: Kept) -> bool:
@@ -53,19 +56,43 @@ def is_future(item: Kept) -> bool:
     return item.expiry is not None and item.symbol.endswith("FUT")
 
 
-def listed_expiries(raw: Raw, underlying: str, say: Callable[[str], None]) -> set:
+def listed_expiries(
+    raw: Raw, underlying: str, say: Callable[[str], None]
+) -> tuple[set[date], set[date]]:
     found: set[date] = set()
+    futures: set[date] = set()
     for entry in raw.entries():
         if not entry["key"].startswith(f"lists/expiries/{underlying}/"):
             continue
         text = raw.text(entry["key"])
         try:
-            options, _ = expiry_lists(json.loads(text)) if text else ([], [])
+            options, more = expiry_lists(json.loads(text)) if text else ([], [])
         except (ApiError, ValueError) as error:
             say(f"refused {entry['key']}: {error}; its expiries are not read")
             continue
         found |= set(options)
-    return found
+        futures |= set(more)
+    return found, futures
+
+
+def listings(expiries: set[date]) -> dict[date, date]:
+    ordered = sorted(expiries)
+    return {
+        expiry: ordered[n - SERIAL_MONTHS]
+        for n, expiry in enumerate(ordered)
+        if n >= SERIAL_MONTHS
+    }
+
+
+def is_live_future(item: Kept) -> bool:
+    return is_future(item) and item.endpoint in LIVE_ENDPOINTS
+
+
+def vouched(book: Book, item: Kept, day: date) -> bool:
+    if not is_live_future(item):
+        return True
+    after = book.listed_after.get(item.expiry)
+    return after is not None and day > after
 
 
 def contracts_of(mine: list[Kept], root: str, say: Callable[[str], None]) -> dict:
@@ -160,6 +187,10 @@ def chain_of(
     return header, frames
 
 
+def futures_path(out: Path, group: Group, step: Step, day: date, codec: Codec) -> Path:
+    return replace(group, segment=FUTURES).path(out, step, day, codec.suffix)
+
+
 def write_futures(out: Path, group: Group, step: Step, held: Day, codec: Codec) -> int:
     items = [held.seen[s].item for s in held.table if s in held.seen]
     futures = sorted(filter(is_future, items), key=lambda k: (k.expiry, k.symbol))
@@ -175,9 +206,26 @@ def write_futures(out: Path, group: Group, step: Step, held: Day, codec: Codec) 
         SOURCE,
         listed,
     )
-    path = replace(group, segment=FUTURES).path(out, step, held.day, codec.suffix)
-    write_day(path, header, held.table, codec)
+    write_day(
+        futures_path(out, group, step, held.day, codec), header, held.table, codec
+    )
     return 1
+
+
+def unlisted(book: Book, reading: list[Kept]) -> list[str]:
+    live = filter(is_live_future, reading)
+    return sorted({k.symbol for k in live if k.expiry not in book.listed_after})
+
+
+def remove_unwritten(
+    out: Path, group: Group, step: Step, codec: Codec, span: tuple, kept: set[str]
+) -> int:
+    unwritten = (day for day in days(*span) if day.isoformat() not in kept)
+    paths = (futures_path(out, group, step, day, codec) for day in unwritten)
+    gone = [path for path in paths if path.exists()]
+    for path in gone:
+        path.unlink()
+    return len(gone)
 
 
 def book_of(
@@ -185,7 +233,9 @@ def book_of(
 ) -> Book:
     first, last = window
     contracts = contracts_of(mine, group.name, say)
-    known = set(contracts) | listed_expiries(raw, group.underlying, say)
+    options, futures = listed_expiries(raw, group.underlying, say)
+    known = set(contracts) | options
+    futures |= {k.expiry for k in filter(is_future, mine)}
     nearest = {
         day: min((e for e in known if e >= day), default=None)
         for day in days(first, last)
@@ -196,7 +246,7 @@ def book_of(
         for k in filter(is_option, mine)
         if k.end < day_start(first) and counts.get(k.key, 0) > 0
     )
-    return Book(contracts, nearest, earlier)
+    return Book(contracts, nearest, earlier, listings(futures))
 
 
 def write_chains(
@@ -208,6 +258,7 @@ def write_chains(
     window: tuple[date, date],
     codec: Codec,
     say: Callable[[str], None],
+    futures_only: bool = False,
 ) -> int:
     mine = [k for k in index if group.selects(k)]
     book = book_of(raw, group, mine, window, say)
@@ -215,29 +266,42 @@ def write_chains(
     reading = [
         k
         for k in preferred(inside(mine, *window))
-        if not is_option(k) or k.expiry in chosen
+        if (is_future(k) if futures_only else not is_option(k) or k.expiry in chosen)
     ]
 
     def wanted(item: Kept, day: date) -> bool:
-        return not is_option(item) or item.expiry == book.nearest[day]
+        if is_option(item):
+            return item.expiry == book.nearest[day]
+        return vouched(book, item, day)
 
     folder = group.spill_folder(out, step)
     shutil.rmtree(folder, ignore_errors=True)
     seen = spill(raw, reading, window, folder, say, wanted)
-    written, missed = 0, {}
+    written, missed, kept = 0, {}, set()
     for spilled in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
         held = Day(date.fromisoformat(spilled.stem), read_spill(spilled), seen)
-        written += write_futures(out, group, step, held, codec)
-        chain = chain_of(group, step, held, book)
-        if isinstance(chain, str):
-            missed.setdefault(chain, []).append(held.day)
-        else:
+        if write_futures(out, group, step, held, codec):
+            written += 1
+            kept.add(spilled.stem)
+        chain = "" if futures_only else chain_of(group, step, held, book)
+        if isinstance(chain, tuple):
             path = group.path(out, step, held.day, codec.suffix)
             write_bytes(path, encode_chain(*chain, codec))
             written += 1
+        elif chain:
+            missed.setdefault(chain, []).append(held.day)
         spilled.unlink()
     shutil.rmtree(folder, ignore_errors=True)
     named = f"{step.name} {group.segment} {group.exchange} {group.name}"
+    for symbol in unlisted(book, reading):
+        say(
+            f"{named}: {symbol} has fewer than {SERIAL_MONTHS} earlier futures "
+            "expiries known, so its listing is not; its rows are not written"
+        )
+    removed = remove_unwritten(out, group, step, codec, window, kept)
+    if removed:
+        files = f"{removed} futures day file{'s' if removed > 1 else ''}"
+        say(f"{named}: removed {files} this pass no longer writes")
     for reason, gone in missed.items():
         count = f"{len(gone)} day{'s' if len(gone) > 1 else ''}"
         say(f"{named}: no chain file on {count} from {gone[0]} to {gone[-1]}: {reason}")

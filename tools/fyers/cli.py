@@ -103,6 +103,11 @@ def parser() -> argparse.ArgumentParser:
     frames.add_argument("--step", choices=[s.name for s in STEPS[:9]], default="1MIN")
     frames.add_argument("--from", dest="start", type=date.fromisoformat, required=True)
     frames.add_argument("--to", dest="end", type=date.fromisoformat, required=True)
+    frames.add_argument(
+        "--futures-only",
+        action="store_true",
+        help="rewrite only the FUTURES day files, reading only the futures answers",
+    )
     check = commands.add_parser(
         "check", help="compare a FYERS day with the per-second archive"
     )
