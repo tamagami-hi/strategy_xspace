@@ -2,6 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=tools/ci/parallel.sh
+source "$ROOT/tools/ci/parallel.sh"
 ORDER=(rust python dashboard e2e release images)
 PG_IMAGE=postgres:17-alpine
 RUN_ID="$$"
@@ -15,12 +17,19 @@ STARTED=()
 BUILT=()
 UV_READY=false
 NPM_READY=false
+SERIAL=false
+SHARDS=6
+SHARD_MIB=1400
+RESERVE_MIB=2048
+LOGS=""
+SIDE_BY_SIDE=(rust python dashboard release)
+RUNNING=()
 
 usage() {
     cat <<USAGE
 usage: tools/ci/local.sh [options]
 
-Runs the checks of .github/workflows/ci.yml, in its order, on this machine:
+Runs the checks of .github/workflows/ci.yml on this machine:
 rust (fmt, clippy, the tests under cargo llvm-cov with the 80% line gate,
 cargo audit), python (ruff, pytest with the 80% gate), dashboard (typecheck,
 Vitest with coverage, build, npm audit), e2e (the Playwright journeys),
@@ -28,10 +37,19 @@ release (shell syntax, ShellCheck when installed, the release and CI script
 tests, the path contract, the two env examples) and images (each image built,
 started under the compose hardening, its two log lines and uid 10001).
 
+rust, python, dashboard and release run side by side, each into its own log
+under the run's folder, then e2e and images, if those passed. The journeys
+run as shards, each a Playwright run with its own app, database and port
+block (SSP_E2E_PORT 31450, 31460, ...): fewer than asked when the memory
+free leaves less than $SHARD_MIB MiB a shard after $RESERVE_MIB MiB, and
+never fewer than one. --serial runs every job in order in this terminal.
+
 The tests get their own Postgres ($PG_IMAGE, the image and credentials CI
-uses) in a container named ssp-ci-postgres-<pid> on a free 127.0.0.1 port,
-removed at exit with every other ssp-ci-* container and image it made. It
-touches no other container.
+uses, max_connections 300 for the side-by-side jobs and the shards) in a
+container named ssp-ci-postgres-<pid> on a free 127.0.0.1 port, removed at
+exit with every other ssp-ci-* container and image it made. It touches no
+other container. Run it under nice and, when other checkouts build Rust,
+under their shared build lock.
 
 options:
   --plain         Rust tests with cargo test, without coverage
@@ -42,6 +60,10 @@ options:
   --no-audit      skip cargo audit and npm audit (they need the network)
   --jobs <n>      cargo's build jobs, also passed to the image builds
   --port <n>      the test Postgres's port on 127.0.0.1 (default: a free one)
+  --serial        run the jobs one after another in this terminal
+  --shards <n>    the journeys as n shards at most, 1 to 16 (default $SHARDS)
+  --logs <dir>    the run's folder (default .temp/ci-and-deploy/localci/
+                  <date>-<time>-<commit>)
   --allow-root    run as root or under sudo, which is refused otherwise
   -h, --help      show this and exit
 USAGE
@@ -102,6 +124,15 @@ parse() {
             --images) add_job images ;;
             --no-audit) AUDIT=false ;;
             --allow-root) ALLOW_ROOT=true ;;
+            --serial) SERIAL=true ;;
+            --shards)
+                [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ && "$2" -le 16 ]] || die "--shards needs a whole number from 1 to 16"
+                SHARDS="$2"
+                shift ;;
+            --logs)
+                [[ $# -ge 2 && -n "$2" ]] || die "--logs needs a folder"
+                LOGS="$2"
+                shift ;;
             --only)
                 [[ $# -ge 2 ]] || die "--only needs a list of jobs"
                 only_jobs "$2"
@@ -122,6 +153,10 @@ parse() {
 
 cleanup() {
     local status=$? item
+    for item in ${RUNNING[@]+"${RUNNING[@]}"}; do
+        stop_tree "$item"
+    done
+    wait 2>/dev/null || true
     for item in ${STARTED[@]+"${STARTED[@]}"}; do
         docker rm -f "$item" >/dev/null 2>&1 || true
     done
@@ -150,7 +185,8 @@ start_postgres() {
     step "the test Postgres: $PG_NAME on 127.0.0.1:$PG_PORT"
     docker run -d --name "$PG_NAME" \
         -e POSTGRES_USER=ssp_test -e POSTGRES_PASSWORD=ssp_test -e POSTGRES_DB=strategy_space \
-        -p "127.0.0.1:$PG_PORT:5432" --tmpfs /var/lib/postgresql/data "$PG_IMAGE" >/dev/null
+        -p "127.0.0.1:$PG_PORT:5432" --tmpfs /var/lib/postgresql/data "$PG_IMAGE" \
+        -c max_connections=300 >/dev/null
     STARTED+=("$PG_NAME")
     local tries
     for tries in $(seq 60); do
@@ -219,8 +255,9 @@ job_e2e() {
     npm_ci
     in_dir ui npm run build
     in_dir ui npx playwright install chromium
-    in_dir ui npm run e2e
+    journeys
 }
+
 
 job_release() {
     local scripts=(release_manager/status.sh release_manager/lib/*.sh release_manager/stacks/*/*.sh
@@ -283,10 +320,17 @@ main() {
     cd "$ROOT"
     trap cleanup EXIT
     trap 'exit 130' INT TERM
+    if [[ "$SERIAL" != true ]] || selected e2e; then ensure_logs; fi
     if selected rust || selected python || selected e2e; then start_postgres; fi
     local job ran=()
+    if [[ "$SERIAL" != true ]]; then
+        prepare
+        side_by_side
+        for job in "${SIDE_BY_SIDE[@]}"; do selected "$job" && ran+=("$job"); done
+    fi
     for job in "${ORDER[@]}"; do
         selected "$job" || continue
+        [[ "$SERIAL" != true && " ${SIDE_BY_SIDE[*]} " == *" $job "* ]] && continue
         printf '\n### %s\n' "$job"
         "job_$job"
         ran+=("$job")
@@ -294,4 +338,6 @@ main() {
     printf '\nlocal.sh: every check passed: %s\n' "${ran[*]}"
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

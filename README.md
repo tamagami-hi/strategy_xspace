@@ -138,7 +138,8 @@ export SSP_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/strategy_sp
 `cargo test` fails, naming this section, when `SSP_TEST_DATABASE_URL` is unset, and so do the worker's database tests in `pytest`. Remove the container with `docker rm -f ssp-test-postgres`. Postgres' default of 100 connections is too few when the Rust, Python and dashboard checks run side by side and the end-to-end journeys run as 6 shards (about 20 connections each), hence `max_connections=300`.
 
 ```bash
-# CI's checks in CI's order, with a Postgres of their own (--e2e, --images, --plain, --help;
+# CI's checks side by side, with a Postgres of their own (--e2e adds the journeys as shards;
+# --serial, --shards, --images, --plain, --help;
 # docs/manual/containers-and-deployment.md, "Continuous integration")
 tools/ci/local.sh
 
