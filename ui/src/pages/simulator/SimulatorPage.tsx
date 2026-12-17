@@ -71,7 +71,7 @@ export function SimulatorPage() {
     </button>
   )
   return (
-    <section className={styles.page} aria-label="Simulator">
+    <section className={styles.page} aria-label="Simulator" data-fills-window={session !== null}>
       <PageHeader title="Simulator" meta={<span>{watching(session)}</span>} actions={change} />
       <SimulatorOpen search={search} kept={kept} busy={replay.busy} open={session === null || choosing} onOpen={replay.open} />
       <Problems error={replay.problem ?? moves.problem} />

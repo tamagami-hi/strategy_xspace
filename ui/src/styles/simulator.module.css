@@ -36,12 +36,6 @@
   border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius-panel);
 }
-.desk {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-snug);
-  min-width: 0;
-}
 
 .timeBar {
   display: grid;
@@ -124,22 +118,6 @@
   font-size: var(--text-xs);
 }
 
-.sides {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-snug);
-  align-items: start;
-  min-width: 0;
-}
-.panel {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: var(--space-snug) var(--space-3);
-  background: var(--color-surface);
-  border: var(--hairline) solid var(--color-border);
-  border-radius: var(--radius-panel);
-}
 .tab {
   display: grid;
   gap: var(--space-snug);
@@ -286,11 +264,6 @@
   font-weight: 500;
 }
 
-@media (min-width: 80rem) {
-  .sides {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  }
-}
 .figures,
 .greeks {
   display: grid;

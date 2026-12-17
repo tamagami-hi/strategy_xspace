@@ -95,6 +95,14 @@ describe('the simulator option chain', () => {
     expect(await screen.findByRole('group', { name: 'Synthetic future' })).toHaveTextContent('unknown')
   })
 
+  it('names a whole strike without its paise, so the chain’s columns fit beside each other', async () => {
+    await simulate()
+    const chain = await screen.findByRole('table', { name: 'Option chain' })
+    expect(within(chain).getByRole('rowheader', { name: /^₹25,000( |$)/ })).toHaveAttribute('scope', 'row')
+    expect(within(chain).getByRole('rowheader', { name: /^₹24,950( |$)/ })).toHaveAttribute('scope', 'row')
+    expect(within(chain).queryByText(/₹25,000\.00/)).not.toBeInTheDocument()
+  })
+
   it('says a day with no chain file has no chain to trade', async () => {
     const opened = { replay_id: 'r1', grid: { ...GRID, step_seconds: 60 }, chain: null, source: 'candles', candles: { files: [], refused_frames: {}, no_chain: 'no chain file for this day' } }
     await simulate(simRoutes({ 'POST /api/v1/replays': json(opened, 201) }))

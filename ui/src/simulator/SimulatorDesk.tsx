@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { usePlaceOrder } from '../api/queries/book'
 import type { OrderAsked, OrderFilled } from '../api/types/book'
+import type { ReplayError, ReplayState } from '../api/types/replay'
 import { Tabs } from '../components/Tabs'
 import { Problems } from '../pages/admin/Problems'
 import type { PickerDay } from '../replay/pickerDays'
@@ -8,10 +9,12 @@ import { replayStore } from '../replay/replayStore'
 import { LOST_GRACE_MS } from '../replay/stream'
 import { useKeys } from '../replay/useKeys'
 import { useLasting } from '../replay/useLasting'
-import { useReplayMoves } from '../replay/useReplayMoves'
+import { type ReplayMoves, useReplayMoves } from '../replay/useReplayMoves'
 import type { ReplaySession } from '../replay/useReplaySession'
 import { useReplayStream } from '../replay/useReplayStream'
+import { useWorkTop } from '../replay/useWorkTop'
 import styles from '../styles/simulator.module.css'
+import layout from '../styles/simulatorDesk.module.css'
 import { filledText } from './activity'
 import { AnalysisSide } from './AnalysisSide'
 import { ChainTab } from './ChainTab'
@@ -68,31 +71,28 @@ interface DeskProps {
   onDay: (date: string) => void
 }
 
-export function SimulatorDesk({ session, days, onDay }: DeskProps) {
-  const { id, grid } = session
-  const { view, moves: stream } = useReplayStream(id, grid)
-  const moves = useReplayMoves(id, grid, stream)
-  useKeys(moves, grid.step_seconds ?? 1)
-  const { order, refused, last } = useOrders(id)
+interface ShownProps extends DeskProps {
+  state: ReplayState
+  moves: ReplayMoves
+  error: ReplayError | null
+  dropped: boolean
+}
+
+function DeskShown({ session, days, onDay, state, moves, error, dropped }: ShownProps) {
+  const desk = useRef<HTMLDivElement>(null)
+  const sides = useRef<HTMLDivElement>(null)
+  useWorkTop(desk, sides)
+  const { order, refused, last } = useOrders(session.id)
   const { left, leave } = useLeftOut()
   const [tab, setTab] = useState<LeftTab>('chain')
-  const dropped = useLasting(view.lost, LOST_GRACE_MS)
-  const { state } = view
-  const shown = (asked: OrderAsked) => state !== null && order({ ...asked, ts: state.ts })
-  if (state === null) {
-    return (
-      <p role="status" aria-label="Opening the day" className={styles.opening}>
-        Opening the day…
-      </p>
-    )
-  }
+  const shown = (asked: OrderAsked) => order({ ...asked, ts: state.ts })
   return (
-    <div className={styles.desk}>
+    <div ref={desk} className={layout.desk}>
       <TimeBar session={session} state={state} moves={moves} days={days} onDay={onDay} />
       <Problems error={moves.problem} />
-      {view.error && (
+      {error && (
         <p role="alert" className={styles.problem}>
-          {view.error.message}
+          {error.message}
         </p>
       )}
       {dropped && (
@@ -100,8 +100,8 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
           The stream dropped. The browser tries again by itself; if nothing moves, open the day again.
         </p>
       )}
-      <div className={styles.sides}>
-        <section className={styles.panel} aria-label="Chain and positions">
+      <div ref={sides} className={layout.sides}>
+        <section className={`${layout.panel} ${layout.bookPanel}`} aria-label="Chain and positions">
           <Problems error={refused} />
           {last && (
             <p role="status" aria-label="The last fill" className={styles.note}>
@@ -113,7 +113,7 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
               Warning: {last.price_warning}
             </p>
           )}
-          <Tabs label="The book" tabs={LEFT_TABS} chosen={tab} onChoose={setTab}>
+          <Tabs label="The book" className={layout.filling} tabs={LEFT_TABS} chosen={tab} onChoose={setTab}>
             {tab === 'chain' ? (
               <ChainTab session={session} state={state} onOrder={shown} />
             ) : (
@@ -125,4 +125,20 @@ export function SimulatorDesk({ session, days, onDay }: DeskProps) {
       </div>
     </div>
   )
+}
+
+export function SimulatorDesk({ session, days, onDay }: DeskProps) {
+  const { id, grid } = session
+  const { view, moves: stream } = useReplayStream(id, grid)
+  const moves = useReplayMoves(id, grid, stream)
+  useKeys(moves, grid.step_seconds ?? 1)
+  const dropped = useLasting(view.lost, LOST_GRACE_MS)
+  if (view.state === null) {
+    return (
+      <p role="status" aria-label="Opening the day" className={styles.opening}>
+        Opening the day…
+      </p>
+    )
+  }
+  return <DeskShown session={session} days={days} onDay={onDay} state={view.state} moves={moves} error={view.error} dropped={dropped} />
 }

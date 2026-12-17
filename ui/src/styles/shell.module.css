@@ -311,6 +311,9 @@
 .content:has([data-watching='true']) {
   padding-top: var(--space-2);
 }
+.content:has([data-fills-window='true']) {
+  padding-bottom: var(--space-3);
+}
 
 @media (max-width: 48rem) {
   .shell,

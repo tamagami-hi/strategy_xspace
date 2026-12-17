@@ -3,6 +3,7 @@ import type { ReplayState } from '../api/types/replay'
 import { Tabs } from '../components/Tabs'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
+import layout from '../styles/simulatorDesk.module.css'
 import { ActivityTab } from './ActivityTab'
 import { AlertsTab } from './AlertsTab'
 import { ChartsTab } from './ChartsTab'
@@ -50,8 +51,8 @@ export function AnalysisSide({ session, state, left }: AnalysisSideProps) {
     )
   }
   return (
-    <section className={styles.panel} aria-label="Payoff and analysis">
-      <Tabs label="The analysis" tabs={RIGHT_TABS} chosen={tab} onChoose={setTab}>
+    <section className={`${layout.panel} ${layout.analysisPanel}`} aria-label="Payoff and analysis">
+      <Tabs label="The analysis" className={layout.filling} tabs={RIGHT_TABS} chosen={tab} onChoose={setTab}>
         {tab === 'payoff' && <PayoffTab id={session.id} state={state} payoff={payoff} timesLot={timesLot} onTimesLot={setTimesLot} />}
         {tab === 'greeks' && greeks()}
         {tab === 'charts' && <ChartsTab session={session} state={state} line={line} />}

@@ -6,12 +6,14 @@ export function Tabs<T extends string>({
   tabs,
   chosen,
   onChoose,
+  className,
   children,
 }: {
   label: string
   tabs: readonly (readonly [T, string])[]
   chosen: T
   onChoose: (tab: T) => void
+  className?: string
   children: ReactNode
 }) {
   const id = useId()
@@ -31,7 +33,7 @@ export function Tabs<T extends string>({
     }
   }
   return (
-    <div className={styles.tabs}>
+    <div className={className ? `${styles.tabs} ${className}` : styles.tabs}>
       <div ref={list} role="tablist" aria-label={label} className={styles.tabList} onKeyDown={onKey}>
         {tabs.map(([tab, name]) => (
           <button
