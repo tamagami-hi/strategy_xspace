@@ -61,7 +61,7 @@
 
 @container (min-width: 87.25rem) {
   .sides {
-    grid-template-columns: minmax(60.5rem, 1fr) minmax(26rem, 40rem);
+    grid-template-columns: minmax(60.5rem, 65fr) minmax(26rem, 35fr);
   }
   .analysisPanel {
     align-content: start;

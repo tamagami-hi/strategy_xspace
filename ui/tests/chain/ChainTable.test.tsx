@@ -177,6 +177,25 @@ describe('ChainTable', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('writes a dash for bid and ask on a candle day, with the reason in its title and name, and keeps an absent side blank', () => {
+    const candle = { ...side(10000), bid_paise: null, ask_paise: null }
+    const strikes = [
+      { strike_paise: 2_500_000, ce: candle, pe: candle },
+      { strike_paise: 2_510_000, ce: null, pe: candle },
+    ]
+    render(<ChainTable chain={{ ...CHAIN, source: 'candles', strikes }} fit />)
+    const cells = row('₹25,000').getAllByRole('cell', { name: 'candles hold no bid or ask' })
+    expect(cells).toHaveLength(4)
+    for (const cell of cells) {
+      expect(cell).toHaveTextContent(/^—$/)
+      expect(cell).toHaveAttribute('title', 'candles hold no bid or ask')
+    }
+    const absent = row('₹25,100').getAllByRole('cell').map((cell) => cell.textContent)
+    expect(absent.slice(0, 6)).toEqual(['', '', '', '', '', ''])
+    expect(row('₹25,100').getAllByRole('cell', { name: 'candles hold no bid or ask' })).toHaveLength(2)
+    expect(screen.queryByText('not in candles')).not.toBeInTheDocument()
+  })
+
   it('says unknown for a value a present side does not have, and keeps an absent side blank', () => {
     const unknown = { ...side(null), bid_paise: null, oi: null, iv: null, delta: null }
     render(<ChainTable chain={{ ...CHAIN, strikes: [{ strike_paise: 2_500_000, ce: unknown, pe: null }] }} />)

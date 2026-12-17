@@ -17,7 +17,7 @@ export interface ChainPick {
 }
 
 const NO_RATE = 'no rate entered'
-const NOT_IN_CANDLES = 'not in candles'
+const NO_BOOK_IN_CANDLES = 'candles hold no bid or ask'
 const CONTRACTS = new Intl.NumberFormat('en-IN')
 
 export function money(paise: number | null | undefined) {
@@ -105,6 +105,17 @@ function PriceCell({
   )
 }
 
+function BookCell({ candles, paise, shade }: { candles: boolean; paise: number | null | undefined; shade: Shade }) {
+  if (!candles || paise === undefined) {
+    return <td {...shade}>{money(paise)}</td>
+  }
+  return (
+    <td {...shade} title={NO_BOOK_IN_CANDLES} aria-label={NO_BOOK_IN_CANDLES}>
+      —
+    </td>
+  )
+}
+
 export function SideCells({
   row,
   side,
@@ -128,8 +139,8 @@ export function SideCells({
   const greeks = <GreekCells side={side} cell={cell} rateEntered={rateEntered} shade={shade} />
   const book = (
     <>
-      <td {...shade}>{candles ? NOT_IN_CANDLES : money(cell?.bid_paise)}</td>
-      <td {...shade}>{candles ? NOT_IN_CANDLES : money(cell?.ask_paise)}</td>
+      <BookCell candles={candles} paise={cell?.bid_paise} shade={shade} />
+      <BookCell candles={candles} paise={cell?.ask_paise} shade={shade} />
     </>
   )
   const price = <PriceCell row={row} side={side} cell={cell} shade={shade} onPick={onPick} />

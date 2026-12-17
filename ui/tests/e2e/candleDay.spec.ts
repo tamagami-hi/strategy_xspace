@@ -72,7 +72,7 @@ test('a day held only in candles opens from them: minute bars, a minute a step, 
   await page.getByRole('button', { name: 'Show the option chain' }).click()
   const chain = page.getByRole('dialog', { name: 'The option chain at this second' })
   await expect(chain.getByRole('columnheader', { name: 'IV, FYERS' }).first()).toBeVisible()
-  await expect(chain.getByText('not in candles').first()).toBeVisible()
+  await expect(chain.getByRole('cell', { name: 'candles hold no bid or ask' }).first()).toHaveText('—')
 })
 
 test('a day with a spot file and no chain file opens on the spot, and its chain panel says there is no chain file', async ({ page }) => {
