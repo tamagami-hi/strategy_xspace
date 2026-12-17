@@ -13574,6 +13574,10 @@
     {
       "commit": "754b68b",
       "note": "tools/ci/parallel.sh: a shard's summary reads only Playwright's own count lines"
+    },
+    {
+      "commit": "4d9d26c",
+      "note": "chore(release): v0.2.0, the first stable release (the operator, 2026-12-17)"
     }
   ]
 }
