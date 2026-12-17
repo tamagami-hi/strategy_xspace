@@ -1,0 +1,333 @@
+{
+  "schema": 1,
+  "milestone": "E10",
+  "records": [
+    {
+      "id": "4ce4621f-86d4-4907-8739-247563eeefe1",
+      "task": "1 the simulator fills the page and its chain fits",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/simulator/SimulatorChain.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:01:18Z",
+      "seconds": 12,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t1-red-vitest.log",
+        "sha256": "b6e1b734bcb6a654838f71d12a4afc41ca9c00a74182c6c4d02e2e0af69c70a0",
+        "bytes": 34430
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 1
+      },
+      "note": "source stashed: no rowheader named ₹25,000 (the strike read ₹25,000.00)"
+    },
+    {
+      "id": "45917c8c-9b2f-474b-a234-ce2151140db3",
+      "task": "1 the simulator fills the page and its chain fits",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/simulatorLayout.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:01:35Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t1-red-e2e.log",
+        "sha256": "760580a1aae6e3c00021e8f3cda683386e0b87b6960791f1fab41080faa1ac18",
+        "bytes": 5073
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1
+      },
+      "note": "source stashed: at 1280x800 the chain's scroll width exceeded its client width by 702 (expected 0); serial mode skipped 1920"
+    },
+    {
+      "id": "1046d1b8-9cd2-4cbd-97a3-dcf9428f3311",
+      "task": "1 the simulator fills the page and its chain fits",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/simulatorLayout.spec.ts",
+        "tests/e2e/simulator.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:06:23Z",
+      "seconds": 16,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t1-green-e2e.log",
+        "sha256": "4bd7e36e35c6ec9d909784068bedca08c4be66b2415d6f0558afe82a5d8b14eb",
+        "bytes": 4154
+      },
+      "summary": {
+        "passed": 5,
+        "failed": 0
+      },
+      "scope": "the simulator journeys"
+    },
+    {
+      "id": "6922acb6-9d82-44aa-844a-374e6c9ebea0",
+      "task": "1 the simulator fills the page and its chain fits",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "npm run typecheck && npm test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:06:44Z",
+      "seconds": 77,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t1-green-vitest.log",
+        "sha256": "ffc84f02265f3b742a43fed8f8801f2be4a99005bc6849a2814ef241e97552cf",
+        "bytes": 579
+      },
+      "summary": {
+        "passed": 2993,
+        "failed": 0,
+        "files": 311
+      }
+    },
+    {
+      "id": "e504b503-83c4-4192-b155-feecf66792d6",
+      "task": "2 B and S fill when chosen and cancel when chosen again",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/simulator/SimulatorToggle.test.tsx",
+        "tests/simulator/SimulatorChain.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:09:53Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t2-red-vitest.log",
+        "sha256": "68067e994dc411b77ad76bc20a353b9f011db14c5303d7635006440cfea4ef67",
+        "bytes": 6113
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 5
+      },
+      "note": "all 5 toggle tests fail on their aria-pressed assertion: B and S carried no pressed state, the chain's and the future's"
+    },
+    {
+      "id": "9e05d268-ea5e-4165-b9a9-106341c3ba4a",
+      "task": "2 B and S fill when chosen and cancel when chosen again",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/simulator.spec.ts",
+        "-g",
+        "B pressed again"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:11:39Z",
+      "seconds": 14,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t2-red-e2e.log",
+        "sha256": "58277e4474e254019ff0a3fbc2899255ad8c97c637be4c8bb3b21d36df39ea68",
+        "bytes": 5489
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1
+      },
+      "note": "source stashed: the ATM B had no aria-pressed (expected \"false\", received \"\")"
+    },
+    {
+      "id": "4aa4d7bc-679e-472a-88c7-cda9fc0a0969",
+      "task": "2 B and S fill when chosen and cancel when chosen again",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/simulator.spec.ts",
+        "tests/e2e/simulatorLayout.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:13:35Z",
+      "seconds": 19,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t2-green-e2e.log",
+        "sha256": "262942faf70297d131b27486d36adc38994cfd6ed909c1cff4b6c785f018b791",
+        "bytes": 4317
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 0
+      },
+      "scope": "the simulator journeys"
+    },
+    {
+      "id": "3813ac62-f357-4475-aebb-83005b6d2f1e",
+      "task": "2 B and S fill when chosen and cancel when chosen again",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "npm run typecheck && npm test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:14:24Z",
+      "seconds": 77,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t2-green-vitest.log",
+        "sha256": "88e59104c9e332b44ed123ab661c2f2dbd65b297ec7f81aa6f487ebfd2b45f92",
+        "bytes": 579
+      },
+      "summary": {
+        "passed": 2998,
+        "failed": 0,
+        "files": 312
+      }
+    },
+    {
+      "id": "ec81ae10-c037-47c4-b668-d9929bf5dec9",
+      "task": "3 the payoff tiles hold a figure and a label",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/simulator/SimulatorPayoff.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:16:36Z",
+      "seconds": 8,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t3-red-vitest.log",
+        "sha256": "cedeacbc88854078e3d7940594b1abe66da0e1ac718b20bc0f926df0c19796e8",
+        "bytes": 10528
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 2
+      },
+      "note": "the POP tile's body read 'POP46.4%pop words' (the basis sentence in the box); no 'About Delta' tip for the per-lot-size basis"
+    },
+    {
+      "id": "5424b50e-1ad9-4436-ac0f-7812e1553cda",
+      "task": "3 the payoff tiles hold a figure and a label",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "npm run typecheck && npm test"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:22:49Z",
+      "seconds": 81,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t3-green-vitest.log",
+        "sha256": "78a29cc6c2e25178f9e1b074469fa10ecc844a284db2d860493198fb58e58b52",
+        "bytes": 579
+      },
+      "summary": {
+        "passed": 2999,
+        "failed": 0,
+        "files": 312
+      }
+    },
+    {
+      "id": "95750329-7351-4977-885c-5160e147689e",
+      "task": "3 the payoff tiles hold a figure and a label",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/simulator.spec.ts",
+        "tests/e2e/simulatorLayout.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:22:30Z",
+      "seconds": 19,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t3-green-e2e.log",
+        "sha256": "b1866baf201b4b8f914892a12a06b2ebbfb10307cb93944d8a42c075a5ac25a4",
+        "bytes": 4317
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 0
+      },
+      "scope": "the simulator journeys"
+    },
+    {
+      "id": "33014473-b51d-4e88-a33f-8021a15968d1",
+      "task": "4 close",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "npm run typecheck && npm test && npm run build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T09:25:52Z",
+      "seconds": 84,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t4-sweep.log",
+        "sha256": "e1db688821a66c698f4ef9f1f0e2ab0450f987a10d6e62b1c6490d056e72053e",
+        "bytes": 2915
+      },
+      "summary": {
+        "passed": 2999,
+        "failed": 0,
+        "files": 312
+      },
+      "note": "the ui sweep at 9afe6f00 (no code after it); ui has no lint script; the simulator journeys passed 6 of 6 at the same code (task 3's e2e evidence)"
+    }
+  ]
+}

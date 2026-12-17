@@ -12450,11 +12450,275 @@
           "landedAt": "2026-12-16T16:15:45.042Z"
         },
         {
+          "id": "13 a named VIX reads its next day ahead",
+          "track": "e9fix",
+          "status": "landed",
+          "commit": "d6ded8f",
+          "also": [],
+          "brief": "A strategy reading vix(\"BANKNIFTY\") (or any named index's VIX through an expression) opened every day from the third cold: the runner keeps the named VIX day in its expression state (note_named_vix) until the next day's call, after the named VIX clock has already advanced, so the clock never sees the previous day released and never prefetches. Release it when the runner closes its day. Found on the test stack 2026-12-16: 16 of 18 days cold, 159.6 s against 134.8 s, figures unchanged.",
+          "paths": [
+            "crates/ssp-core/src/backtest",
+            "tests/unit/core/backtest/prefetch.rs"
+          ],
+          "accept": [
+            "prefetch.rs's every_run_path case for a named VIX of another index over 3 or more days opens 0 days cold; its control (the release removed) gives the bug's count",
+            "every existing test passes; the goldens reproduce exactly",
+            "files under 400 lines, no comments in source, no #[allow]"
+          ],
+          "landedAt": "2026-12-16T18:09:43.224Z"
+        },
+        {
+          "id": "14 tests hold as root and as a user",
+          "track": "e9fix",
+          "status": "landed",
+          "commit": "60713d6",
+          "also": [],
+          "brief": "Rule 17, a class: tests that make a file unreadable by mode 000 pass or fail by the user that runs them. no_candle_reads failed as a user (fixed in 2868adc); candles::calendar, candles::path_source and the app's market_candle_days fail as root (the cloud agent runs as root). Make each hold under both, with no unsafe and no branch on the user where a uid-agnostic unreadable file serves.",
+          "paths": [
+            "tests"
+          ],
+          "accept": [
+            "the three tests pass as a user, and their unreadable file is unreadable to root too (shown, or argued from the mechanism)",
+            "each still fails on its assertion with the behaviour it guards removed (its control)"
+          ],
+          "landedAt": "2026-12-16T18:09:43.619Z"
+        },
+        {
           "id": "12 close",
           "track": "main",
           "status": "planned",
           "also": [],
           "brief": "Local CI on the cloud's push, the VPS checks (goldens on real data, memory, the fresh start on the test stack), the build log record, then the bug-fix round."
+        }
+      ]
+    },
+    {
+      "id": "E10",
+      "stage": "E",
+      "group": "plans",
+      "name": "the simulator fits the page, and its B and S toggle",
+      "track": "simlayout",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "space",
+          "what": "the simulator page uses the window's height: the option chain and the analysis side grow to the bottom, no empty band below them",
+          "paths": [
+            "ui/src/simulator",
+            "ui/src/styles"
+          ]
+        },
+        {
+          "id": "chain-fit",
+          "what": "the option chain fits its panel at 1280 wide and above with no horizontal scrollbar",
+          "paths": [
+            "ui/src/simulator",
+            "ui/src/styles"
+          ]
+        },
+        {
+          "id": "toggle",
+          "what": "a chosen B or S fills with its colour; choosing it again cancels that order",
+          "paths": [
+            "ui/src/simulator"
+          ]
+        },
+        {
+          "id": "tiles",
+          "what": "the payoff tiles hold their figure and a short label; explanations move to the tooltip the result tiles use",
+          "paths": [
+            "ui/src/simulator"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the simulator fills the page and its chain fits",
+          "track": "simlayout",
+          "status": "landed",
+          "commit": "0136779",
+          "also": [],
+          "brief": "The simulator's option chain and analysis side grow to the window's bottom (no empty band), and the chain's columns are compact enough that it never scrolls sideways at 1280 wide and above.",
+          "paths": [
+            "ui/src/simulator",
+            "ui/src/styles",
+            "ui/tests"
+          ],
+          "covers": [
+            "space",
+            "chain-fit"
+          ],
+          "accept": [
+            "a journey at 1280 and at 1920 finds the chain's scroll width equal to its client width",
+            "the chain panel's bottom is within 2rem of the viewport's bottom at 1280x800 and 1920x1080",
+            "no px in the styles (UI-1)"
+          ],
+          "landedAt": "2026-12-17T09:37:35.192Z"
+        },
+        {
+          "id": "2 B and S fill when chosen and cancel when chosen again",
+          "track": "simlayout",
+          "status": "landed",
+          "commit": "0d0154c",
+          "also": [],
+          "brief": "A row's B or S shows filled in its colour while that order is the row's open order; pressing it again cancels that order. Read algo_engine's OptionChainTable for the layout it uses, but its buy and sell behaviour is the one to fix, not copy.",
+          "paths": [
+            "ui/src/simulator",
+            "ui/tests"
+          ],
+          "covers": [
+            "toggle"
+          ],
+          "accept": [
+            "a Vitest test fails first: B pressed fills, B pressed again removes the leg and unfills",
+            "the same for S and for the future's B and S",
+            "a journey places and cancels one leg"
+          ],
+          "landedAt": "2026-12-17T09:37:35.527Z"
+        },
+        {
+          "id": "3 the payoff tiles hold a figure and a label",
+          "track": "simlayout",
+          "status": "landed",
+          "commit": "ca11bf6",
+          "also": [],
+          "brief": "The payoff panel's tiles (POP and any other with a long explanation) keep only the figure and a short label in the box; the explanation moves to the tooltip the run result's tiles use.",
+          "paths": [
+            "ui/src/simulator",
+            "ui/tests"
+          ],
+          "covers": [
+            "tiles"
+          ],
+          "accept": [
+            "no tile's body holds a sentence; each explanation is reachable from its tooltip",
+            "a Vitest test names the POP tooltip text"
+          ],
+          "landedAt": "2026-12-17T09:37:35.828Z"
+        },
+        {
+          "id": "4 close",
+          "track": "simlayout",
+          "status": "landed",
+          "commit": "7d7d34e",
+          "also": [],
+          "brief": "The whole ui suite, lint, typecheck and the simulator journeys pass; docs/manual/simulator.md says what changed.",
+          "paths": [
+            "ui",
+            "docs/manual/simulator.md"
+          ],
+          "landedAt": "2026-12-17T09:37:36.177Z"
+        }
+      ]
+    },
+    {
+      "id": "E11",
+      "stage": "E",
+      "group": "market_data",
+      "name": "live futures carry no copied history",
+      "track": "main",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "listing",
+          "what": "the converter writes a live future's rows only from its listing (fix A, the operator's choice of 2026-12-17)",
+          "paths": [
+            "tools/fyers"
+          ]
+        },
+        {
+          "id": "files",
+          "what": "the 1-minute FUTURES day files on beonedge rewritten by the fixed converter, compared with the old ones, and swapped in with a backup"
+        },
+        {
+          "id": "record",
+          "what": "the report, the decision and the build log record"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 a live future's rows count from its listing",
+          "track": "main",
+          "status": "landed",
+          "commit": "55b845a",
+          "also": [
+            "fe23aeb"
+          ],
+          "brief": "55b845a4 and its correction fe23aebf: listing by month, a stock new to F&O from its last month without futures, stale futures day files removed, frames --futures-only.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers"
+          ],
+          "covers": [
+            "listing"
+          ],
+          "landedAt": "2026-12-17T08:46:08.730Z"
+        },
+        {
+          "id": "2 the futures day files rewritten and swapped in",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The futures-only trial under /srv/backup, compared file by file with live's; live's 1MIN/FUTURES backed up and replaced; the code shipped to beonedge's converter; candles.changed.json touched.",
+          "covers": [
+            "files"
+          ]
+        },
+        {
+          "id": "3 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Report §11, decision SRC-14 (fix A), the build log record.",
+          "covers": [
+            "record"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E12",
+      "stage": "E",
+      "group": "plans",
+      "name": "the home page reads each candle scan once",
+      "track": "main",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "reread",
+          "what": "the stock lists read each EQUITY scan's records once, not on every request",
+          "paths": [
+            "crates/ssp-app/src/db/source_days.rs"
+          ]
+        },
+        {
+          "id": "walk",
+          "what": "the market underlyings answer reads each stock's derivative days kept at the catalogue's build, not a folder walk per request",
+          "paths": [
+            "crates/ssp-app/src/catalogue.rs",
+            "crates/ssp-app/src/http/market.rs",
+            "crates/ssp-core/src/catalogue/sources.rs"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 each candle scan read once and no folder walk per ask",
+          "track": "main",
+          "status": "landed",
+          "commit": "44b4936",
+          "also": [],
+          "brief": "equity_records_after reads scans after the last read (all of a scan's rows share its time); the catalogue keeps each stock's derivative days from its build.",
+          "paths": [
+            "crates/ssp-app/src",
+            "crates/ssp-core/src/catalogue/sources.rs",
+            "tests"
+          ],
+          "covers": [
+            "reread",
+            "walk"
+          ],
+          "landedAt": "2026-12-17T08:53:01.371Z"
         }
       ]
     }
@@ -13131,6 +13395,10 @@
     {
       "commit": "0d91011",
       "note": "CLAUDE.md's standing block rewritten by tally views claude after E9 T1 to T11 landed"
+    },
+    {
+      "commit": "d90c342",
+      "note": "Deploy fix found by the E9 live deploy: ssp_use_version now precedes the candle gate in the deploy and the reload (E2 T4's gate read compose before the release was named); release check green."
     }
   ]
 }
