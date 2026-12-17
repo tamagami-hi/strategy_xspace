@@ -9,12 +9,28 @@ use std::fs;
 use std::path::Path;
 use time::macros::date;
 
+const HASHED_AT_VERSION: &str = "0.1.0";
+const VERSIONED: [&str; 2] = ["run.json", "view.json"];
+
+fn at_hashed_version(name: &str, text: &str) -> String {
+    let now = format!("\"ssp_core_version\": \"{}\"", env!("CARGO_PKG_VERSION"));
+    assert!(
+        text.contains(&now),
+        "{name} names the version that wrote it"
+    );
+    let then = format!("\"ssp_core_version\": \"{HASHED_AT_VERSION}\"");
+    text.replace(&now, &then)
+}
+
 fn kept_bytes(name: &str, bytes: Vec<u8>) -> Vec<u8> {
-    if !name.ends_with(METRICS_FILE) {
-        return bytes;
+    let text = || String::from_utf8(bytes.clone()).unwrap();
+    if name.ends_with(METRICS_FILE) {
+        return without_psr_benchmark(&text()).into_bytes();
     }
-    let text = String::from_utf8(bytes).unwrap();
-    without_psr_benchmark(&text).into_bytes()
+    if VERSIONED.iter().any(|file| name.ends_with(file)) {
+        return at_hashed_version(name, &text()).into_bytes();
+    }
+    bytes
 }
 
 fn sha256_of(folder: &Path) -> Map<String, Value> {
