@@ -129,12 +129,13 @@ The integration tests and the end-to-end run need a Postgres. A throwaway one, w
 
 ```bash
 docker run -d --name ssp-test-postgres -e POSTGRES_USER=ssp_test -e POSTGRES_PASSWORD=ssp_test \
-  -e POSTGRES_DB=strategy_space -p 127.0.0.1:54329:5432 --tmpfs /var/lib/postgresql/data postgres:17-alpine
+  -e POSTGRES_DB=strategy_space -p 127.0.0.1:54329:5432 --tmpfs /var/lib/postgresql/data postgres:17-alpine \
+  -c max_connections=300
 export SSP_TEST_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/postgres         # each test, and each end-to-end run, makes its own database
 export SSP_DATABASE_URL=postgres://ssp_test:ssp_test@127.0.0.1:54329/strategy_space        # the app, locally
 ```
 
-`cargo test` fails, naming this section, when `SSP_TEST_DATABASE_URL` is unset, and so do the worker's database tests in `pytest`. Remove the container with `docker rm -f ssp-test-postgres`.
+`cargo test` fails, naming this section, when `SSP_TEST_DATABASE_URL` is unset, and so do the worker's database tests in `pytest`. Remove the container with `docker rm -f ssp-test-postgres`. Postgres' default of 100 connections is too few when the Rust, Python and dashboard checks run side by side and the end-to-end journeys run as 6 shards (about 20 connections each), hence `max_connections=300`.
 
 ```bash
 # CI's checks in CI's order, with a Postgres of their own (--e2e, --images, --plain, --help;
