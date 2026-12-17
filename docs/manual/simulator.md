@@ -16,6 +16,8 @@ The simulator and the [Replay page](getting-started.md#watching-a-day-the-replay
 
 **The book lives with the day's replay.** It goes when the replay closes: when you open another day, here or on the Replay page, or after 30 minutes paused and unused. Export it first (below) to keep it.
 
+**The page fills the window.** Under the time bar, the panel with the Option Chain and Positions tabs reaches the window's bottom, and the chain scrolls up and down inside it, never sideways. When the page is wide enough, about 1,710 px with the menu open, 1,510 with it collapsed, the Payoff panel sits beside it, at least as tall; on a narrower window, as at 1,280, it follows under the chain.
+
 ## Moving through the day
 
 The time bar shows the time (IST) and moves the day in steps:
@@ -38,7 +40,9 @@ When the book holds a leg, opening another day asks first, since the book goes w
 
 The **Option Chain** tab shows the underlying, its spot and its change since the day's first known spot, and the nearest future by expiry with its price and its own lots field and **B** and **S** buttons. Below it, the day's expiry with its days to expiry (a day's chain holds its nearest expiry only), the chain at the second, and the **synthetic future** at the ATM strike: the strike plus its call's last price less its put's.
 
-Each strike's call and put has a lots field (whole lots, 1 or more) with **B** to buy and **S** to sell.
+Each strike's call and put has a lots field (whole lots, 1 or more) with **B** to buy and **S** to sell. The chain is set compactly to fit its panel: small figures, a fixed width for each column, and a whole strike without its paise (₹25,850).
+
+**B and S show what you hold, and cancel it.** While the book holds an open bought leg of a contract at the second shown, its **B** is filled in green; while it holds an open sold leg, its **S** is filled in red. Press a filled button again to cancel: it sends one order on the other side for every open lot on that side of the contract, the order **Exit** on Positions sends for a leg, so the leg closes at the price of the second shown and stays in Positions as closed, with what it realised. The lots field is not read for a cancel. The near future's **B** and **S** work the same way. An unfilled button places an order as before; pressing the other side of a held contract is an exit of that many lots (below).
 
 **An order fills at once,** at the last traded price of the second shown, with no delay and no slippage. While the day plays, that is the second the page showed when you pressed, even when the replay has moved on by the time the order arrives. On a candle day that is the close of the last minute closed by then. The quantity is the lots times the lot size in force for the contract's expiry, from the admin's lot sizes. Pressing a button twice before the first order has filled places it once. Each fill is named above the tabs with the time of the price it took and how old that price was: the archive holds a contract's last price at each frame, and when no frame falls on the second shown, the latest before it is used, so the price can be some seconds old (on a candle day, since the minute closed). No price is refused for its age, but a price more than 5 s old is warned of beside the fill, "Warning: the price is 30 s old, from 09:14:30, more than 5 s before the order" (PRJ-20); the fill stands. Every figure is gross at the last traded price until you turn the charges on (below).
 
@@ -73,8 +77,9 @@ The include switch is for the payoff and the Greeks only: a leg left out still c
 The **Payoff** tab works out the included legs at the second shown:
 
 - **Margin in use:** SPAN, exposure and premium, from the exchange's SPAN files for the day, as the replay works out a strategy's margin. With nothing held it says so; where the files cannot give a figure it says why.
-- **Total MTM**, the whole book's, every leg included or not, and the included legs' **Max profit**, **Max loss**, **POP**, **Risk/reward** and **Breakevens**.
+- **Total MTM**, the whole book's, every leg included or not, gross at LTP, and the included legs' **Max profit**, **Max loss**, **POP**, **Risk/reward** and **Breakevens**.
 - **Delta, Gamma, Theta and Vega**, with **Whole position (lots × lot size)**.
+- Each tile holds its label and its figure; the ⓘ beside a label says what the figure is (POP's basis, Total MTM's "gross at LTP", the Greeks' "per unit of the lot size") and, for an unknown figure, why it is unknown.
 - **The chart:** the payoff at expiry as gain and loss areas with its line, today's payoff (T+0) as a dashed line, the spot as a dotted line and the included legs' MTM now, realised and open, as a marker (none while one of them has no price), over the spot ±8%.
 
 How the figures are made:
@@ -82,10 +87,10 @@ How the figures are made:
 - **At expiry:** each included leg's value at the horizon, less its entry, times its quantity, plus what its exits have realised. The horizon is the nearest expiry among the included legs; a future that expires later is carried to it at the repo rate.
 - **Max profit, Max loss and Breakevens** are exact, from the payoff's corners and its slope beyond the last strike. A side with no cap reads **Unlimited**.
 - **Risk/reward** is the size of the max loss over the max profit: 2.00 risks ₹2 for each ₹1 the book can make. It is unknown, and says why, when either side is unlimited or unknown, or the book has no profit or no loss at expiry.
-- **POP** is the chance that the expiry payoff is above zero, with the spot at the horizon lognormal about the forward at that expiry's ATM IV (risk-neutral), summed over the payoff's profitable stretches between its breakevens; the figure names this basis under it, in the server's words.
+- **POP** is the chance that the expiry payoff is above zero, with the spot at the horizon lognormal about the forward at that expiry's ATM IV (risk-neutral), summed over the payoff's profitable stretches between its breakevens; the ⓘ beside POP names this basis in the server's words.
 - **Today (T+0) and the Greeks** are Black-76 at each option's own IV at the second: on a day of seconds from the chain's bid and ask, on a candle day FYERS' IV for the minute, at the repo rate in force, with time run to the expiry's close.
 
-A figure that cannot be worked out reads "unknown" and why: no leg placed by the second, the spot unknown, an option with no IV at the second, an untrusted strike axis, no chain on the day, or an option that expires after the horizon a future sets. A leg placed after the second shown but by the second the replay has reached is left out and named; after moving back, a leg placed after the replay's second is neither priced nor named, and the delta alert and the chain's Greeks leave it out too, until the time reaches it again.
+A figure that cannot be worked out reads "unknown", and its ⓘ says why: no leg placed by the second, the spot unknown, an option with no IV at the second, an untrusted strike axis, no chain on the day, or an option that expires after the horizon a future sets. A leg placed after the second shown but by the second the replay has reached is left out and named; after moving back, a leg placed after the replay's second is neither priced nor named, and the delta alert and the chain's Greeks leave it out too, until the time reaches it again.
 
 ## Greeks
 
