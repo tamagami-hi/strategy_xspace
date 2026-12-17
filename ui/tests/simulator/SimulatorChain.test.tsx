@@ -58,6 +58,15 @@ describe('the simulator option chain', () => {
     await waitFor(() => expect(underlying()).toHaveTextContent(`No future: ${why}`))
   })
 
+  it('says why a stock day’s spot is unknown when the day has no cash candle (SRC-17)', async () => {
+    const candles = { files: [], refused_frames: {}, no_chain: null, no_spot: 'no cash candle that day', futures: [], no_futures: null }
+    const opened = { replay_id: 'r1', grid: { ...GRID, step_seconds: 60 }, chain: null, source: 'candles', candles }
+    const { send } = await simulate(simRoutes({ 'POST /api/v1/replays': json(opened, 201) }))
+    send(['state', simState(60, undefined, { spot_paise: null })])
+    await waitFor(() => expect(underlying()).toHaveTextContent('Spot unknown: no cash candle that day'))
+    expect(underlying()).not.toHaveTextContent(/since|holds no spot/)
+  })
+
   it('says when no future is listed for the day', async () => {
     await simulate()
     await waitFor(() => expect(underlying()).toHaveTextContent('No future is listed for this day'))

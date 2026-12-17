@@ -17,6 +17,7 @@ use ssp_core::archive::layout::Underlying;
 use ssp_core::backtest::RefusedCandle;
 use ssp_core::backtest::input::DAY_BUDGET_BYTES;
 use ssp_core::candles::error::CandleFileError;
+use ssp_core::candles::names::{Place, Segment};
 use ssp_core::candles::replay_day::{CandleDayError, CandleReplayDay};
 use ssp_core::clock::ClockError;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -26,6 +27,7 @@ const ARCHIVE: &str = "archive";
 const CANDLES: &str = "candles";
 const SOURCES: &str = "archive or candles";
 const NO_CHAIN: &str = "no chain file for this day";
+const NO_CASH_CANDLE: &str = "no cash candle that day";
 const LAST_PRICES: [Column; 1] = [Column::Price(PriceField::Ltp)];
 
 pub(super) fn candles_asked(source: Option<&str>) -> Result<bool, ApiError> {
@@ -45,7 +47,14 @@ fn candle_refused(error: CandleDayError) -> ApiError {
     }
 }
 
-fn candles_view(day: &CandleReplayDay, spot_only: bool) -> Value {
+fn holds_cash(day: &CandleReplayDay) -> bool {
+    day.files()
+        .iter()
+        .filter_map(|file| Place::of_relative(file).ok())
+        .any(|place| place.segment == Segment::Equity)
+}
+
+fn candles_view(day: &CandleReplayDay, spot_only: bool, no_cash: bool) -> Value {
     let files: Vec<String> = day
         .files()
         .iter()
@@ -61,6 +70,7 @@ fn candles_view(day: &CandleReplayDay, spot_only: bool) -> Value {
         "files": files,
         "refused_frames": refused,
         "no_chain": spot_only.then_some(NO_CHAIN),
+        "no_spot": no_cash.then_some(NO_CASH_CANDLE),
         "futures": futures,
         "no_futures": no_futures,
     })
@@ -113,7 +123,8 @@ async fn candle_day(
         return Err(day_refused(&ClockError::OverBudget { bytes, budget }));
     }
     let spot_only = matches!(watched, Watched::Index(_)) && !day.has_chain();
-    let candles = candles_view(&day, spot_only);
+    let no_cash = matches!(watched, Watched::Stock(_)) && !holds_cash(&day);
+    let candles = candles_view(&day, spot_only, no_cash);
     let day = ReplayDay::Candles(Arc::new(day));
     Ok(((watched, day, None), candles))
 }

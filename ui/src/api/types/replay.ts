@@ -46,6 +46,7 @@ export interface CandleFiles {
   files: string[]
   refused_frames: Record<string, number>
   no_chain: string | null
+  no_spot?: string | null
   futures?: CandleFuture[]
   no_futures?: string | null
 }

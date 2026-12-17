@@ -1,4 +1,5 @@
 import { ApiError } from '../api/client'
+import type { SpotUnknown } from '../api/types/market'
 import type { CandleDay, CandleDays, DaySource, MarketDay } from '../api/types/replay'
 
 export interface PickerDay {
@@ -10,6 +11,11 @@ export interface PickerDay {
 const NOT_FOUND = 404
 const NO_CANDLE_DATA = 'unconfigured'
 const YEAR_LENGTH = 4
+const SPOT_UNKNOWN: Record<SpotUnknown, string> = {
+  no_cash_candle: 'no cash candle that day',
+  unread: 'its cash candles not read yet',
+  refused: 'its cash candle file refused',
+}
 
 export function hasNoCandleData(error: Error | null) {
   return error instanceof ApiError && (error.status === NOT_FOUND || error.code === NO_CANDLE_DATA)
@@ -55,7 +61,10 @@ function secondsPart({ in_store: stored, axis_trusted: trusted }: MarketDay) {
   return stored ? 'seconds' : 'seconds, not stored yet, slower'
 }
 
-function candlesPart({ chain }: CandleDay, stock: boolean) {
+function candlesPart({ chain, spot_unknown: unknown }: CandleDay, stock: boolean) {
+  if (stock && unknown) {
+    return `minute candles, spot unknown: ${SPOT_UNKNOWN[unknown]}`
+  }
   return chain || stock ? 'minute candles' : 'minute candles, spot only'
 }
 

@@ -64,8 +64,8 @@ async fn a_stock_s_minute_days_are_the_equity_days_whose_header_lists_it() {
     read_lists(&held).await;
     let mm = stock_days(&held, "M%26M").await;
     let expected = json!([
-        {"date": "2024-03-27", "spot": true, "chain": false, "futures": false},
-        {"date": "2024-03-28", "spot": true, "chain": false, "futures": false},
+        {"date": "2024-03-27", "spot": true, "spot_unknown": null, "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": true, "spot_unknown": null, "chain": false, "futures": false},
     ]);
     assert_eq!(mm["days"], expected, "{mm}");
     assert_eq!(mm["unread_days"], 0);
@@ -85,8 +85,8 @@ async fn a_refused_equity_header_leaves_its_day_unknown_and_names_the_file() {
     read_lists(&held).await;
     let mm = stock_days(&held, "M%26M").await;
     let expected = json!([
-        {"date": "2024-03-27", "spot": null, "chain": false, "futures": false},
-        {"date": "2024-03-28", "spot": true, "chain": false, "futures": false},
+        {"date": "2024-03-27", "spot": null, "spot_unknown": "refused", "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": true, "spot_unknown": null, "chain": false, "futures": false},
     ]);
     assert_eq!(mm["days"], expected, "{mm}");
     assert_eq!(mm["unreadable"], json!([EQUITY_27]), "{mm}");
@@ -106,7 +106,7 @@ async fn a_stock_s_own_chain_folder_marks_its_chain_days() {
     let mm = stock_days(&held, "M%26M").await;
     assert_eq!(
         mm["days"][1],
-        json!({"date": "2024-03-28", "spot": true, "chain": true, "futures": false})
+        json!({"date": "2024-03-28", "spot": true, "spot_unknown": null, "chain": true, "futures": false})
     );
     assert_eq!(mm["days"][0]["chain"], false, "{mm}");
     held.app.stop().await;
@@ -116,23 +116,50 @@ async fn a_stock_s_own_chain_folder_marks_its_chain_days() {
 async fn a_stock_s_futures_folders_on_either_exchange_mark_and_add_its_days() {
     let copy = tempfile::tempdir().unwrap();
     crate::archive::copy_tree(&candle_root(), copy.path());
-    let future = candle_root().join("1MIN/FUTURES/NSE/NIFTY/2026/2026-10-29.bin.zst");
-    for (exchange, day) in [("NSE", "2024-03-28"), ("BSE", "2024-04-01")] {
-        let folder = copy
-            .path()
-            .join(format!("1MIN/FUTURES/{exchange}/M_M/2024"));
-        std::fs::create_dir_all(&folder).unwrap();
-        std::fs::copy(&future, folder.join(format!("{day}.bin.zst"))).unwrap();
-    }
+    with_futures(
+        copy.path(),
+        &[("NSE/M_M", "2024-03-28"), ("BSE/M_M", "2024-04-01")],
+    );
     let held = app_over(copy.path()).await;
     read_lists(&held).await;
     let mm = stock_days(&held, "M%26M").await;
     let expected = json!([
-        {"date": "2024-03-27", "spot": true, "chain": false, "futures": false},
-        {"date": "2024-03-28", "spot": true, "chain": false, "futures": true},
-        {"date": "2024-04-01", "spot": false, "chain": false, "futures": true},
+        {"date": "2024-03-27", "spot": true, "spot_unknown": null, "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": true, "spot_unknown": null, "chain": false, "futures": true},
+        {"date": "2024-04-01", "spot": false, "spot_unknown": "no_cash_candle", "chain": false, "futures": true},
     ]);
     assert_eq!(mm["days"], expected, "{mm}");
+    held.app.stop().await;
+}
+
+fn with_futures(root: &Path, held: &[(&str, &str)]) {
+    let future = candle_root().join("1MIN/FUTURES/NSE/NIFTY/2026/2026-10-29.bin.zst");
+    for (folder, day) in held {
+        let folder = root.join(format!("1MIN/FUTURES/{folder}/2024"));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::copy(&future, folder.join(format!("{day}.bin.zst"))).unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_day_without_a_cash_candle_reads_its_spot_unknown_and_says_why() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    with_futures(
+        copy.path(),
+        &[("BSE/M_M", "2024-04-01"), ("NSE/ZYDUSLIFE", "2024-03-28")],
+    );
+    let held = app_over(copy.path()).await;
+    read_lists(&held).await;
+    let mm = stock_days(&held, "M%26M").await;
+    let no_file = json!({"date": "2024-04-01", "spot": false, "spot_unknown": "no_cash_candle", "chain": false, "futures": true});
+    assert_eq!(mm["days"][2], no_file, "{mm}");
+    assert_eq!(mm["no_cash_days"], 1, "{mm}");
+    assert_eq!(mm["unread_days"], 0, "{mm}");
+    let zydus = stock_days(&held, "ZYDUSLIFE").await;
+    let unlisted = json!([{"date": "2024-03-28", "spot": false, "spot_unknown": "no_cash_candle", "chain": false, "futures": true}]);
+    assert_eq!(zydus["days"], unlisted, "{zydus}");
+    assert_eq!(zydus["no_cash_days"], 1, "{zydus}");
     held.app.stop().await;
 }
 
@@ -273,8 +300,9 @@ fn emptied_equity() -> tempfile::TempDir {
 }
 
 #[tokio::test]
-async fn with_no_equity_record_each_equity_day_is_not_yet_scanned() {
+async fn with_no_equity_record_each_equity_day_is_unread_and_a_day_without_cash_is_counted_apart() {
     let copy = emptied_equity();
+    with_futures(copy.path(), &[("BSE/M_M", "2024-04-01")]);
     let archive = candle_archive();
     let changes = [
         ("SSP_ARCHIVE_DIR", archive.path().to_str()),
@@ -288,11 +316,13 @@ async fn with_no_equity_record_each_equity_day_is_not_yet_scanned() {
     tokio::time::sleep(Duration::from_millis(200)).await;
     let mm = stock_days(&held, "M%26M").await;
     let unknown = json!([
-        {"date": "2024-03-27", "spot": null, "chain": false, "futures": false},
-        {"date": "2024-03-28", "spot": null, "chain": false, "futures": false},
+        {"date": "2024-03-27", "spot": null, "spot_unknown": "unread", "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": null, "spot_unknown": "unread", "chain": false, "futures": false},
+        {"date": "2024-04-01", "spot": false, "spot_unknown": "no_cash_candle", "chain": false, "futures": true},
     ]);
     assert_eq!(mm["days"], unknown, "{mm}");
     assert_eq!(mm["unread_days"], 2, "{mm}");
+    assert_eq!(mm["no_cash_days"], 1, "{mm}");
     assert_eq!(mm["unreadable"], json!([]), "{mm}");
     held.app.stop().await;
 }
@@ -312,8 +342,8 @@ async fn the_equity_records_name_each_day_s_stocks_without_reading_a_header() {
             .unwrap();
     }
     let expected = json!([
-        {"date": "2024-03-27", "spot": true, "chain": false, "futures": false},
-        {"date": "2024-03-28", "spot": true, "chain": false, "futures": false},
+        {"date": "2024-03-27", "spot": true, "spot_unknown": null, "chain": false, "futures": false},
+        {"date": "2024-03-28", "spot": true, "spot_unknown": null, "chain": false, "futures": false},
     ]);
     let mut mm = Value::Null;
     for _ in 0..30 {

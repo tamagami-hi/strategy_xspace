@@ -23,6 +23,7 @@ export interface ReplaySession {
   source?: DaySource
   bar?: string | null
   noChain?: string | null
+  noSpot?: string | null
   candleFutures?: readonly CandleFuture[]
   noFutures?: string | null
 }
@@ -30,7 +31,12 @@ export interface ReplaySession {
 const NOT_FOUND = 404
 
 function candleParts(candles: CandleFiles | undefined) {
-  return { noChain: candles?.no_chain ?? null, candleFutures: candles?.futures ?? [], noFutures: candles?.no_futures ?? null }
+  return {
+    noChain: candles?.no_chain ?? null,
+    noSpot: candles?.no_spot ?? null,
+    candleFutures: candles?.futures ?? [],
+    noFutures: candles?.no_futures ?? null,
+  }
 }
 const ELSEWHERE = 'An older replay of yours was closed first.'
 

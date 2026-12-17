@@ -109,8 +109,8 @@ export function UnderlyingFacts({ session, state, moves }: { session: ReplaySess
   return (
     <div role="group" aria-label="The underlying" className={styles.facts}>
       <strong className={styles.name}>{session.underlying}</strong>
-      <span className={styles.spot}>{known(spot, formatRupees)}</span>
-      <Change session={session} spot={spot} />
+      <span className={styles.spot}>{session.noSpot ? `Spot unknown: ${session.noSpot}` : known(spot, formatRupees)}</span>
+      {session.noSpot ? null : <Change session={session} spot={spot} />}
       <NearFuture session={session} ts={state.ts} toggles={toggles} />
     </div>
   )

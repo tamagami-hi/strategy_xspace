@@ -54,9 +54,11 @@ export interface MarketDays {
   minute_days?: string[] | null
   minutes_unreadable?: string[] | null
 }
+export type SpotUnknown = 'no_cash_candle' | 'unread' | 'refused'
 export interface CandleDay {
   date: string
-  spot?: boolean
+  spot?: boolean | null
+  spot_unknown?: SpotUnknown | null
   chain?: boolean
   vix?: boolean
   futures?: boolean

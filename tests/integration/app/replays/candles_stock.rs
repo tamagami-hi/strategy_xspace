@@ -1,7 +1,7 @@
 use super::REPLAYS;
 use super::candles::{id_of, open_candles};
 use crate::app::Reply;
-use crate::market_candle_days::{CandleApp, candle_app, candle_root};
+use crate::market_candle_days::{CandleApp, candle_app, candle_root, fixtures};
 use reqwest::Method;
 use serde_json::{Value, json};
 use time::macros::datetime;
@@ -30,7 +30,7 @@ async fn a_stock_opens_from_its_row_of_the_equity_file() {
             "no futures file for this day: 1MIN/FUTURES/NSE/{}/2024/2024-03-28.bin.zst",
             stock.replace('&', "_")
         );
-        let candles = json!({"files": files, "refused_frames": {}, "no_chain": null, "futures": [], "no_futures": none});
+        let candles = json!({"files": files, "refused_frames": {}, "no_chain": null, "no_spot": null, "futures": [], "no_futures": none});
         assert_eq!(reply.body["candles"], candles, "{stock}");
         assert_eq!(reply.body["grid"]["seconds"], frames, "{stock}");
         assert_eq!(
@@ -77,5 +77,23 @@ async fn a_stock_the_days_header_or_the_catalogue_lacks_is_not_found() {
         let reply = open_candles(&held, date, stock).await;
         assert_eq!(reply.status, 404, "{stock} on {date}: {}", reply.text);
     }
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_stock_day_with_only_its_futures_says_its_spot_is_unknown_for_want_of_a_cash_candle() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    let futures = "1MIN/FUTURES/NSE/M_M/2026/2026-10-29.bin.zst";
+    let held = copy.path().join(futures);
+    std::fs::create_dir_all(held.parent().unwrap()).unwrap();
+    std::fs::copy(fixtures().join("candles/SIDS").join(futures), held).unwrap();
+    let held = candle_app(Some(copy.path())).await;
+    let reply = open_candles(&held, "2026-10-29", "M&M").await;
+    let id = id_of(&reply);
+    assert_eq!(reply.body["candles"]["files"], json!([futures]));
+    assert_eq!(reply.body["candles"]["no_spot"], "no cash candle that day");
+    let state = get(&held, &format!("{REPLAYS}/{id}")).await;
+    assert_eq!(state.body["spot_paise"], Value::Null, "{}", state.text);
     held.app.stop().await;
 }

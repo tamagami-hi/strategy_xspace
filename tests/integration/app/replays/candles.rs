@@ -82,7 +82,7 @@ async fn a_chain_candle_day_opens_on_its_first_close_with_minutes_as_its_grid() 
         "1MIN/FUTURES/BSE/SENSEX/2024/2024-03-28.bin.zst"
     ]);
     let futures = json!([{"expiry": "2024-04-26", "symbol": "BSE:SENSEX24APRFUT"}]);
-    let candles = json!({"files": files, "refused_frames": {}, "no_chain": null, "futures": futures, "no_futures": null});
+    let candles = json!({"files": files, "refused_frames": {}, "no_chain": null, "no_spot": null, "futures": futures, "no_futures": null});
     assert_eq!(reply.body["candles"], candles);
     let state = held
         .app
@@ -197,7 +197,7 @@ async fn a_spot_only_day_opens_with_its_spot_and_vix_and_says_it_has_no_chain() 
         "1MIN/INDEX/NSE/INDIAVIX/2018/2018-03-01.bin.zst",
     ]);
     let none = "no futures file for this day: 1MIN/FUTURES/NSE/NIFTY/2018/2018-03-01.bin.zst";
-    let candles = json!({"files": files, "refused_frames": {}, "no_chain": NO_CHAIN, "futures": [], "no_futures": none});
+    let candles = json!({"files": files, "refused_frames": {}, "no_chain": NO_CHAIN, "no_spot": null, "futures": [], "no_futures": none});
     assert_eq!(reply.body["candles"], candles);
     assert_eq!(reply.body["grid"]["seconds"], 30);
     let state = held

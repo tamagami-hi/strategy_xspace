@@ -10,7 +10,7 @@ Pick the **Underlying** (an index with its option chain, or an F&O stock), the *
 
 - **A day of seconds** is the archive's: prices move second by second.
 - **A day of minute candles** is FYERS': prices move a minute at a time, and the price at any second is the close of the last minute that has closed by then, so at 09:15:59 no minute has closed and at 09:16:00 the 09:15 minute has.
-- **A stock's day** has no option chain: only its future can be traded.
+- **A stock's day** has no option chain: only its future can be traded. A stock's candle day with no cash candle (the files hold only its futures that day) says "Spot unknown: no cash candle that day" where the spot would be, and the day list says the same beside the day.
 
 The simulator and the [Replay page](getting-started.md#watching-a-day-the-replay) share one replay per user. Opening a day here closes a replay open on the Replay page, and the page says so before you open. **Change the day** in the header brings the opener back.
 

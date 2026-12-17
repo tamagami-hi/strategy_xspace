@@ -5,7 +5,10 @@ import { istSeconds } from '../format/time'
 import styles from '../styles/replay.module.css'
 import { LAYOUTS, type LayoutName } from './charts/layouts'
 
-function spotText(state: ReplayState | null) {
+function spotText(state: ReplayState | null, noSpot: string | null) {
+  if (noSpot !== null) {
+    return `Spot unknown: ${noSpot}`
+  }
   if (!state) {
     return ''
   }
@@ -19,7 +22,7 @@ function vixFact(state: ReplayState | null) {
   return state.vix_x100 === null ? 'VIX unknown' : `VIX ${vixText(state.vix_x100)}`
 }
 
-export function Clock({ ts, state }: { ts: number; state: ReplayState | null }) {
+export function Clock({ ts, state, noSpot = null }: { ts: number; state: ReplayState | null; noSpot?: string | null }) {
   return (
     <p className={styles.clock}>
       <span>
@@ -28,7 +31,7 @@ export function Clock({ ts, state }: { ts: number; state: ReplayState | null }) 
         </strong>{' '}
         <span className={styles.zone}>IST</span>
       </span>
-      <span className={`${styles.fact} ${styles.spot}`}>{spotText(state)}</span>
+      <span className={`${styles.fact} ${styles.spot}`}>{spotText(state, noSpot)}</span>
       <span className={`${styles.fact} ${styles.vix}`}>{vixFact(state)}</span>
     </p>
   )

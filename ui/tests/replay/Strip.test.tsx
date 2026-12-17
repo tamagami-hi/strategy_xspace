@@ -20,6 +20,13 @@ describe('Clock', () => {
     expect(screen.queryByText(/₹/)).not.toBeInTheDocument()
   })
 
+  it('says why the spot is unknown all day on a stock day with no cash candle, from before the first state (SRC-17)', () => {
+    const { rerender } = render(<Clock ts={T0} state={null} noSpot="no cash candle that day" />)
+    expect(screen.getByText('Spot unknown: no cash candle that day')).toBeInTheDocument()
+    rerender(<Clock ts={at(60)} state={state(60, { spot_paise: null })} noSpot="no cash candle that day" />)
+    expect(screen.getByText('Spot unknown: no cash candle that day')).toBeInTheDocument()
+  })
+
   it('says nothing of the spot before a state has come', () => {
     render(<Clock ts={T0} state={null} />)
     expect(screen.getByRole('timer', { name: 'Replay clock' })).toHaveTextContent('09:15:00')
