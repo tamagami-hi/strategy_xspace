@@ -239,7 +239,7 @@ pub async fn equity_records_after(
     let rows: Vec<Row> = sqlx::query_as(
         "select date, state, reason, holdings, scanned_at from source_days \
          where kind = 'candle' and source = $1 and state in ('accepted', 'refused') \
-         and ($2::timestamptz is null or scanned_at >= $2) order by scanned_at, date",
+         and ($2::timestamptz is null or scanned_at > $2) order by scanned_at, date",
     )
     .bind(equity_source())
     .bind(after)

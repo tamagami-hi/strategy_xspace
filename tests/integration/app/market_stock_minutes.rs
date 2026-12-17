@@ -4,7 +4,9 @@ use crate::replays::candles::{id_of, open_candles};
 use crate::replays::scans_seen;
 use reqwest::Method;
 use serde_json::{Value, json};
+use ssp_app::clock::Clock;
 use ssp_app::db::source_days;
+use ssp_app::jobs::queue::{self, Kind};
 use ssp_core::scan::candles::equity_record;
 use std::path::Path;
 use std::time::Duration;
@@ -212,6 +214,50 @@ async fn a_stock_only_the_equity_files_hold_opens_in_a_replay() {
     assert_eq!(
         reply.body["candles"]["files"],
         json!(["1MIN/EQUITY/NSE/2024/2024-03-28.bin.zst"])
+    );
+    held.app.stop().await;
+}
+
+async fn scan_again(held: &CandleApp) {
+    let app = &held.app;
+    let mut connection = app.pool.acquire().await.unwrap();
+    let now = app.clock.now();
+    queue::enqueue(&mut connection, None, Kind::MarketScan, &json!({}), now)
+        .await
+        .unwrap();
+    drop(connection);
+    for _ in 0..200 {
+        if !queue::has_pending(&app.pool, Kind::MarketScan)
+            .await
+            .unwrap()
+        {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("the market scan did not finish within ten seconds");
+}
+
+#[tokio::test]
+async fn a_stock_s_derivative_folders_are_read_when_the_catalogue_is_built_not_on_each_ask() {
+    let copy = tempfile::tempdir().unwrap();
+    crate::archive::copy_tree(&candle_root(), copy.path());
+    let held = app_over(copy.path()).await;
+    read_lists(&held).await;
+    let future = candle_root().join("1MIN/FUTURES/NSE/NIFTY/2026/2026-10-29.bin.zst");
+    let folder = copy.path().join("1MIN/FUTURES/BSE/TCS/2024");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::copy(&future, folder.join("2024-03-28.bin.zst")).unwrap();
+    let before = get(&held, UNDERLYINGS).await.body;
+    let tcs = entry(&before, "stock", "TCS").unwrap();
+    assert_eq!(tcs["minute_instruments"], json!(["equity"]), "{tcs}");
+    scan_again(&held).await;
+    let after = get(&held, UNDERLYINGS).await.body;
+    let tcs = entry(&after, "stock", "TCS").unwrap();
+    assert_eq!(
+        tcs["minute_instruments"],
+        json!(["futures", "equity"]),
+        "{tcs}"
     );
     held.app.stop().await;
 }

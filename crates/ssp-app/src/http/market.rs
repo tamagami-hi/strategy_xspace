@@ -9,6 +9,7 @@ use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::candles::calendar::StockDerivativeDays;
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::sources::{StockMinutes, stock_minutes, with_minutes, with_stock_minutes};
 use std::sync::Arc;
@@ -69,11 +70,14 @@ async fn listed_stock_minutes(
     };
     state.stock_lists.fill(state.db.clone());
     let lists = Arc::clone(&state.stock_lists);
+    let derivatives = state.catalogues.stock_derivatives().unwrap_or_default();
     let read = move || {
         let names = lists.read().listed_where(|date| query.holds(date));
+        let none = StockDerivativeDays::default();
+        let days_of = |name: &String| derivatives.get(name).unwrap_or(&none);
         let stocks = names
             .iter()
-            .map(|name| stock_minutes(&root, name, |date| query.holds(date)))
+            .map(|name| stock_minutes(name, days_of(name), |date| query.holds(date)))
             .collect();
         (stocks, Some(lists.unread(&root)))
     };

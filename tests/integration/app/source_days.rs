@@ -134,3 +134,33 @@ async fn spans_give_each_held_key_its_first_and_last_day_and_holding_the_asked_o
     );
     database.drop(Some(pool)).await;
 }
+
+#[tokio::test]
+async fn equity_records_after_a_scan_s_time_hold_only_later_scans() {
+    use crate::market_candle_days::candle_root;
+    use ssp_app::db::source_days::{equity_records_after, put};
+    use ssp_core::scan::candles::equity_record;
+    use time::macros::{date, datetime};
+    let (database, pool) = TestDatabase::migrated().await;
+    let scanned = datetime!(2026-12-16 19:45:31 UTC);
+    for date in [date!(2024 - 03 - 27), date!(2024 - 03 - 28)] {
+        let record = equity_record(&candle_root(), date);
+        put(&pool, &record, scanned).await.unwrap();
+    }
+    let first = equity_records_after(&pool, None).await.unwrap();
+    assert_eq!(first.len(), 2);
+    let newest = first.iter().map(|(_, _, at)| *at).max();
+    assert_eq!(newest, Some(scanned));
+    let again = equity_records_after(&pool, newest).await.unwrap();
+    assert!(
+        again.is_empty(),
+        "the scan read before is read again: {again:?}"
+    );
+    let later = scanned + time::Duration::seconds(1);
+    let record = equity_record(&candle_root(), date!(2024 - 03 - 28));
+    put(&pool, &record, later).await.unwrap();
+    let next = equity_records_after(&pool, newest).await.unwrap();
+    assert_eq!(next.len(), 1, "{next:?}");
+    assert_eq!(next[0].2, later);
+    database.drop(Some(pool)).await;
+}

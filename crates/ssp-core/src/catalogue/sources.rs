@@ -1,7 +1,6 @@
-use crate::candles::calendar::stock_derivative_days;
+use crate::candles::calendar::StockDerivativeDays;
 use crate::catalogue::object::{Catalogue, Reason, UnderlyingEntry};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
-use std::path::Path;
 use time::Date;
 
 pub const SECONDS: &str = "seconds";
@@ -21,8 +20,11 @@ pub struct StockMinutes {
     pub derivatives: Vec<&'static str>,
 }
 
-pub fn stock_minutes(root: &Path, name: &str, holds: impl Fn(Date) -> bool) -> StockMinutes {
-    let days = stock_derivative_days(root, name).unwrap_or_default();
+pub fn stock_minutes(
+    name: &str,
+    days: &StockDerivativeDays,
+    holds: impl Fn(Date) -> bool,
+) -> StockMinutes {
     let held = [(OPTIONS, &days.chain), (FUTURES, &days.futures)];
     let derivatives = held
         .into_iter()

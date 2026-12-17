@@ -7,6 +7,11 @@ fn sids() -> std::path::PathBuf {
     candle_fixtures().join("SIDS")
 }
 
+fn walked(name: &str, holds: impl Fn(time::Date) -> bool) -> StockMinutes {
+    let days = crate::candles::calendar::stock_derivative_days(&sids(), name).unwrap();
+    stock_minutes(name, &days, holds)
+}
+
 fn empty() -> Catalogue {
     Catalogue {
         as_of_ts: 0,
@@ -18,15 +23,14 @@ fn empty() -> Catalogue {
 
 #[test]
 fn a_stock_s_minutes_offer_its_options_and_futures_where_its_candles_hold_them() {
-    let root = sids();
-    let mm = stock_minutes(&root, "M&M", |_| true);
+    let mm = walked("M&M", |_| true);
     assert_eq!(mm.name, "M&M");
     assert_eq!(mm.derivatives, ["options", "futures"]);
-    let infy = stock_minutes(&root, "INFY", |_| true);
+    let infy = walked("INFY", |_| true);
     assert_eq!(infy.derivatives, ["options", "futures"]);
-    let tcs = stock_minutes(&root, "TCS", |_| true);
+    let tcs = walked("TCS", |_| true);
     assert!(tcs.derivatives.is_empty());
-    let outside = stock_minutes(&root, "M&M", |day| day != date!(2026 - 10 - 29));
+    let outside = walked("M&M", |day| day != date!(2026 - 10 - 29));
     assert!(outside.derivatives.is_empty());
 }
 
