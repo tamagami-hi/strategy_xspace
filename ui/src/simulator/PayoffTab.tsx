@@ -13,6 +13,7 @@ import { toneOf } from '../replay/tone'
 import { useReplayMargin } from '../replay/useReplayMargin'
 import styles from '../styles/simulator.module.css'
 import { GreeksFigures } from './GreeksFigures'
+import { PayoffFigure, tipOf } from './PayoffFigure'
 import { payoffFigure } from './payoffFigure'
 import { type BookPayoff, fillsOf, includedMtm } from './useBookPayoff'
 
@@ -21,59 +22,54 @@ const UNPRICED = 'a leg’s price is unknown at this second'
 const UNBOUNDED_RATIO = 'the profit or the loss is unlimited'
 const NO_RATIO = 'it needs both a profit and a loss'
 const NO_FIGURE = 'the server gave no figure'
+const WHOLE_BOOK = 'the whole book, every leg included or not, gross at LTP'
 export const NOTHING_PLACED = 'No leg placed yet: buy or sell on the Option Chain.'
 export const NOTHING_INCLUDED = 'No leg is included in the payoff: tick one on Positions.'
 
-interface FigureProps {
-  label: string
+interface Reading {
   text: string
-  tone?: string
-  basis?: string
+  cause: string | null
 }
 
-function Figure({ label, text, tone, basis }: FigureProps) {
-  return (
-    <div role="group" aria-label={label} className={styles.figure}>
-      <span className={styles.label}>{label}</span>
-      <strong data-tone={tone} data-unknown={text.startsWith(UNKNOWN)}>
-        {text}
-      </strong>
-      {basis !== undefined && <small className={styles.muted}>{basis}</small>}
-    </div>
-  )
+function read(text: string): Reading {
+  return { text, cause: null }
 }
 
-function why(payoff: Payoff, own: string | null = null) {
-  return `${UNKNOWN}: ${own ?? payoff.unknown?.words ?? NO_FIGURE}`
+function unread(payoff: Payoff, own: string | null = null): Reading {
+  return { text: UNKNOWN, cause: own ?? payoff.unknown?.words ?? NO_FIGURE }
 }
 
 function extreme(payoff: Payoff, paise: number | null, unbounded: boolean | null) {
   if (unbounded === true) {
-    return 'Unlimited'
+    return read('Unlimited')
   }
-  return paise === null ? why(payoff) : formatRupees(paise)
+  return paise === null ? unread(payoff) : read(formatRupees(paise))
 }
 
 function breakevens(payoff: Payoff) {
   const points = payoff.breakevens_paise
   if (points === null) {
-    return why(payoff)
+    return unread(payoff)
   }
-  return points.length === 0 ? 'none' : points.map(formatRupees).join(' · ')
+  return read(points.length === 0 ? 'none' : points.map(formatRupees).join(' · '))
 }
 
 function ratio(payoff: Payoff) {
   if (payoff.risk_reward !== null) {
-    return payoff.risk_reward.toFixed(2)
+    return read(payoff.risk_reward.toFixed(2))
   }
   if (payoff.max_profit_unbounded === true || payoff.max_loss_unbounded === true) {
-    return why(payoff, UNBOUNDED_RATIO)
+    return unread(payoff, UNBOUNDED_RATIO)
   }
-  return payoff.max_profit_paise === null || payoff.max_loss_paise === null ? why(payoff) : why(payoff, NO_RATIO)
+  return payoff.max_profit_paise === null || payoff.max_loss_paise === null ? unread(payoff) : unread(payoff, NO_RATIO)
 }
 
 function chance(payoff: Payoff) {
-  return payoff.pop === null ? why(payoff, payoff.pop_unknown?.words ?? null) : `${(payoff.pop * PERCENT).toFixed(1)}%`
+  return payoff.pop === null ? unread(payoff, payoff.pop_unknown?.words ?? null) : read(`${(payoff.pop * PERCENT).toFixed(1)}%`)
+}
+
+function ReadFigure({ label, reading, basis = null }: { label: string; reading: Reading; basis?: string | null }) {
+  return <PayoffFigure label={label} text={reading.text} tip={tipOf(reading.cause, basis)} />
 }
 
 interface ShownProps {
@@ -92,12 +88,12 @@ function Shown({ payoff, book, spot, timesLot, onTimesLot }: ShownProps) {
   return (
     <>
       <div className={styles.figures}>
-        <Figure label="Total MTM" text={total === null ? `${UNKNOWN}: ${UNPRICED}` : formatRupees(total)} tone={toneOf(total)} basis="gross at LTP" />
-        <Figure label="Max profit" text={extreme(payoff, payoff.max_profit_paise, payoff.max_profit_unbounded)} />
-        <Figure label="Max loss" text={extreme(payoff, payoff.max_loss_paise, payoff.max_loss_unbounded)} />
-        <Figure label="POP" text={chance(payoff)} basis={payoff.basis.pop} />
-        <Figure label="Risk/reward" text={ratio(payoff)} />
-        <Figure label="Breakevens" text={breakevens(payoff)} />
+        <PayoffFigure label="Total MTM" text={known(total, formatRupees)} tone={toneOf(total)} tip={tipOf(total === null ? UNPRICED : null, WHOLE_BOOK)} />
+        <ReadFigure label="Max profit" reading={extreme(payoff, payoff.max_profit_paise, payoff.max_profit_unbounded)} />
+        <ReadFigure label="Max loss" reading={extreme(payoff, payoff.max_loss_paise, payoff.max_loss_unbounded)} />
+        <ReadFigure label="POP" reading={chance(payoff)} basis={payoff.basis.pop} />
+        <ReadFigure label="Risk/reward" reading={ratio(payoff)} />
+        <ReadFigure label="Breakevens" reading={breakevens(payoff)} />
       </div>
       <GreeksFigures payoff={payoff} timesLot={timesLot} onTimesLot={onTimesLot} />
       <PlotlyFigure label="Payoff at expiry and today" figure={figure} />

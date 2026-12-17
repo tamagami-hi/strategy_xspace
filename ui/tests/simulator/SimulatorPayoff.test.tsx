@@ -20,6 +20,16 @@ function figure(name: string) {
   return screen.getByRole('group', { name })
 }
 
+function bodyOf(tile: HTMLElement) {
+  const copy = tile.cloneNode(true) as HTMLElement
+  copy.querySelectorAll('[role="tooltip"]').forEach((tip) => tip.remove())
+  return copy.textContent
+}
+
+function tipOf(name: string) {
+  return within(figure(name)).getByRole('button', { name: `About ${name}` })
+}
+
 describe('the simulator payoff', () => {
   it('shows the payoff route’s figures, the margin and the Greeks, per unit or for the whole position', async () => {
     await payoffShown(payoffOf())
@@ -39,6 +49,21 @@ describe('the simulator payoff', () => {
     expect(figure('Theta')).toHaveTextContent('877.50')
     expect(figure('Vega')).toHaveTextContent('-2,197.00')
     expect(screen.getByRole('img', { name: 'Payoff at expiry and today' })).toBeInTheDocument()
+  })
+
+  it('keeps each tile to its label and its figure, and puts each explanation behind the tile’s ⓘ', async () => {
+    await payoffShown(payoffOf())
+    await waitFor(() => expect(bodyOf(figure('POP'))).toBe('POP46.4%'))
+    expect(tipOf('POP')).toHaveAccessibleDescription('pop words')
+    expect(bodyOf(figure('Total MTM'))).toBe('Total MTM₹1,001.00')
+    expect(tipOf('Total MTM')).toHaveAccessibleDescription('the whole book, every leg included or not, gross at LTP')
+    expect(bodyOf(figure('Risk/reward'))).toBe('Risk/rewardunknown')
+    expect(tipOf('Risk/reward')).toHaveAccessibleDescription('unknown: the profit or the loss is unlimited')
+    expect(bodyOf(figure('Max profit'))).toBe('Max profit₹13,026.00')
+    expect(within(figure('Max profit')).queryByRole('button')).not.toBeInTheDocument()
+    expect(bodyOf(figure('Delta'))).toBe('Delta-0.03')
+    expect(tipOf('Delta')).toHaveAccessibleDescription('Total per unit of the lot size')
+    expect(screen.queryByText(/^Totals? per unit of the lot size$/, { ignore: '[role="tooltip"]' })).not.toBeInTheDocument()
   })
 
   it("shows the server's risk/reward, the max loss over the max profit, and works none of its own (Q176)", async () => {
@@ -137,7 +162,7 @@ describe('the simulator Greeks', () => {
     const bought = { ...one.legs[0], leg: 2, strike_paise: 2_580_000, side: 'buy' as const, open_lots: 1, quantity: 65, greeks: { delta: 35.75, gamma: 0.013, theta: -455, vega: 1_105 } }
     await payoffShown({ ...one, legs: [sold, bought], greeks: { delta: -16.25, gamma: -0.013, theta: 455, vega: -1_105 } })
     await waitFor(() => expect(figure('Delta')).toHaveTextContent('-0.25'))
-    expect(screen.getByText('Totals per unit of the lot size')).toBeInTheDocument()
+    expect(tipOf('Delta')).toHaveAccessibleDescription('Total per unit of the lot size')
     await userEvent.click(screen.getByRole('tab', { name: 'Greeks' }))
     const table = await screen.findByRole('table', { name: 'Greeks by leg' })
     const total = () => within(table).getByRole('row', { name: /Total/ })
