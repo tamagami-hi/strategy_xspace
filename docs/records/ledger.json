@@ -12597,6 +12597,31 @@
           "landedAt": "2026-12-17T09:37:35.828Z"
         },
         {
+          "id": "5 a second B or S undoes its leg",
+          "track": "simlayout",
+          "status": "landed",
+          "commit": "75c4b06",
+          "also": [],
+          "brief": "The operator, 2026-12-17: a second press on a filled B or S undoes the position as if it was never placed; no exit order (exiting stays the user's own choice in Positions). Pressing the other side while one is held undoes the held leg and places the new one, as algo_engine's OptionChainPanel handleToggle does. Needs a book request that removes an open leg outright (crates/ssp-app/src/replay/manual.rs, http/replays/book.rs) and the UI's toggles calling it instead of exitOrder.",
+          "paths": [
+            "crates/ssp-app/src/replay",
+            "crates/ssp-app/src/http",
+            "ui/src/simulator",
+            "ui/src/chain",
+            "tests",
+            "ui/tests",
+            "docs/manual/simulator.md",
+            "docs/plans/next/http-api.md"
+          ],
+          "accept": [
+            "a Rust test fails first: an undone leg is gone from the book, with no realised P&L, charges or trade from it",
+            "a Vitest test fails first: a second B press sends the undo, not an order",
+            "S pressed while B is held undoes the buy and places the sell",
+            "the simulator journey places and undoes one leg and the book is empty after"
+          ],
+          "landedAt": "2026-12-17T12:04:43.386Z"
+        },
+        {
           "id": "4 close",
           "track": "simlayout",
           "status": "landed",
@@ -12719,6 +12744,44 @@
             "walk"
           ],
           "landedAt": "2026-12-17T08:53:01.371Z"
+        }
+      ]
+    },
+    {
+      "id": "E13",
+      "stage": "E",
+      "group": "plans",
+      "name": "answers leave beonedge compressed",
+      "track": "main",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "compress",
+          "what": "ssp-app compresses every answer in gzip or zstd when the client accepts it, except event streams, images and bodies under 32 bytes",
+          "paths": [
+            "crates/ssp-app/src/http.rs",
+            "Cargo.toml"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the app compresses its answers",
+          "track": "main",
+          "status": "landed",
+          "commit": "f6d8335",
+          "also": [],
+          "brief": "The operator, 2026-12-17: compress before leaving beonedge, for everything. tower-http's CompressionLayer with its default predicate on the whole router, gzip and zstd.",
+          "paths": [
+            "Cargo.toml",
+            "Cargo.lock",
+            "crates/ssp-app/src/http.rs",
+            "tests"
+          ],
+          "covers": [
+            "compress"
+          ],
+          "landedAt": "2026-12-17T11:38:43.277Z"
         }
       ]
     }

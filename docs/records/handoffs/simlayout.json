@@ -1,22 +1,37 @@
 {
   "schema": 1,
   "track": "simlayout",
-  "history": [],
   "current": {
-    "task": "4 close",
+    "task": "5 a second B or S undoes its leg",
     "from": "claude-opus-5-5",
     "track": "simlayout",
-    "at": "2026-12-17T09:27:54.858Z",
+    "at": "2026-12-17T11:55:45.896Z",
     "lines": [
-      "E10 on track/simlayout, all four tasks committed, not landed (the operator's session lands):",
-      "1 the simulator fills the page and its chain fits: e3e3ed4e",
-      "2 B and S fill when chosen and cancel when chosen again: 4828dcb8",
-      "3 the payoff tiles hold a figure and a label: 9afe6f00",
-      "4 close: 40f8b679 (docs/manual/simulator.md and docs/plans/next/dashboard.md)",
-      "Checks at 9afe6f00: npm run typecheck, npm test 312 files / 2,999 tests, npm run build; simulator.spec.ts 4 + simulatorLayout.spec.ts 2 journeys 6 of 6. ui has no lint script.",
-      "Cancel = the Positions Exit order (one opposite order for every open lot on that side); no server route deletes a leg, so a cancelled leg stays listed as closed with what it realised.",
-      "Side by side only from an 87.25rem desk (about 1,710 px viewport with the menu open); at 1280 the analysis panel sits under the chain.",
-      "Scratch: .temp/simlayout/ (screenshots, measuring specs zzMeasure/zzLook kept out of tests/e2e, logs)."
+      "E10 task 5 '5 a second B or S undoes its leg' committed on track/simlayout as 75c4b065, rebased on main's f6d83353 (compression); not landed.",
+      "http.rs: the route line only (DELETE /api/v1/replays/{id}/legs/{leg}).",
+      "Partial exit: undo refused (leg_exited) for a leg with any exit; no_leg for one not in the book at the second.",
+      "Leg ids never reused in a session (ManualBook.issued).",
+      "Checks at 75c4b065: fmt, clippy, cargo test 4,480 passed; ui typecheck, 3,002 Vitest, build; simulator journeys 6 of 6.",
+      "The cargo-clean loop removes the worktree's target when it passes 7 GiB: build ssp-app in the same locked step as the journeys."
     ]
-  }
+  },
+  "history": [
+    {
+      "task": "4 close",
+      "from": "claude-opus-5-5",
+      "track": "simlayout",
+      "at": "2026-12-17T09:27:54.858Z",
+      "lines": [
+        "E10 on track/simlayout, all four tasks committed, not landed (the operator's session lands):",
+        "1 the simulator fills the page and its chain fits: e3e3ed4e",
+        "2 B and S fill when chosen and cancel when chosen again: 4828dcb8",
+        "3 the payoff tiles hold a figure and a label: 9afe6f00",
+        "4 close: 40f8b679 (docs/manual/simulator.md and docs/plans/next/dashboard.md)",
+        "Checks at 9afe6f00: npm run typecheck, npm test 312 files / 2,999 tests, npm run build; simulator.spec.ts 4 + simulatorLayout.spec.ts 2 journeys 6 of 6. ui has no lint script.",
+        "Cancel = the Positions Exit order (one opposite order for every open lot on that side); no server route deletes a leg, so a cancelled leg stays listed as closed with what it realised.",
+        "Side by side only from an 87.25rem desk (about 1,710 px viewport with the menu open); at 1280 the analysis panel sits under the chain.",
+        "Scratch: .temp/simlayout/ (screenshots, measuring specs zzMeasure/zzLook kept out of tests/e2e, logs)."
+      ]
+    }
+  ]
 }

@@ -328,6 +328,206 @@
         "files": 312
       },
       "note": "the ui sweep at 9afe6f00 (no code after it); ui has no lint script; the simulator journeys passed 6 of 6 at the same code (task 3's e2e evidence)"
+    },
+    {
+      "id": "c33eac75-c383-4950-baa0-32ff36e60176",
+      "task": "5 a second B or S undoes its leg",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--test",
+        "app",
+        "--",
+        "undo",
+        "undone"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout",
+      "started": "2026-12-17T11:28:04Z",
+      "seconds": 66,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t5-red-rust.log",
+        "sha256": "99301d3011837e4cb00e5cbb2cbd38f8839c05a85fdb3ccaef4a6678398d2572",
+        "bytes": 3237
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 2
+      },
+      "note": "undo broken by hand (kept the leg instead of removing it): the book's legs read [1, 2] for [1], and the manual book's view still held leg 1"
+    },
+    {
+      "id": "8d5b41af-5fcf-40fd-9dc5-e191bf19ae6b",
+      "task": "5 a second B or S undoes its leg",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "undone"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout",
+      "started": "2026-12-17T11:29:15Z",
+      "seconds": 196,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t5-red-rust-app.log",
+        "sha256": "54c686f3b10153af16bf08736cabd8b33d0efaa628cc7c2fc7badcb9298e1503",
+        "bytes": 11369
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1
+      },
+      "note": "undo broken by hand: DELETE /replays/{id}/legs/1 answered a book still holding leg 1"
+    },
+    {
+      "id": "a173257a-bc6e-4b7d-94fe-07afc40f573a",
+      "task": "5 a second B or S undoes its leg",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/simulator/SimulatorToggle.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T11:39:26Z",
+      "seconds": 120,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t5-red-vitest.log",
+        "sha256": "3e9103d2ac3d3c8d1f2ea47ecd6feb5e87b7fd94429941c04aef7523b898bb95",
+        "bytes": 65809
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 8
+      },
+      "note": "ui/src set aside: a second press sent the exit order, no DELETE /legs/1 (expected ['/api/v1/replays/r1/legs/1'], received []); a side switch sent only POST"
+    },
+    {
+      "id": "ed8d3d99-e86b-4316-932d-a7df3748f662",
+      "task": "5 a second B or S undoes its leg",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/simulator.spec.ts",
+        "-g",
+        "undoes the leg"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/ui",
+      "started": "2026-12-17T11:55:02Z",
+      "seconds": 13,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t5-red-e2e.log",
+        "sha256": "9aa59836b7610de735fe967e3ff4fe8fd245b474b40d37bef3609c04b2115e85",
+        "bytes": 4895
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1
+      },
+      "note": "the previous UI (HEAD~1's ui/src) exited the leg, so Positions held a closed leg and 'No leg placed yet' was not found"
+    },
+    {
+      "id": "aae980b5-947f-468f-a5b9-cde6759cc407",
+      "task": "5 a second B or S undoes its leg",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout",
+      "started": "2026-12-17T11:44:30Z",
+      "seconds": 393,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t5-rust-green.log",
+        "sha256": "07e76361f778ae08d98f5aed87e0d56a9d78f8f00975c1d22a475882fff73028",
+        "bytes": 441152
+      },
+      "summary": {
+        "passed": 4480,
+        "failed": 0
+      },
+      "note": "at the task rebased on main's f6d83353"
+    },
+    {
+      "id": "98e0680b-1587-417c-84f8-2a0290a8aabb",
+      "task": "5 a second B or S undoes its leg",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cargo build --locked -p ssp-app && cd ui && npm run typecheck && npm test && npm run build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout",
+      "started": "2026-12-17T11:50:39Z",
+      "seconds": 117,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t5-green-ui.log",
+        "sha256": "a7cf366d9e9a35d9f230876acfde0dc8eb758d64b4d1e61df5e83ace75aaa316",
+        "bytes": 3131
+      },
+      "summary": {
+        "passed": 3002,
+        "failed": 0,
+        "files": 312
+      }
+    },
+    {
+      "id": "0bbfbe2a-6ec1-4531-8cbc-ccf0a1ac211a",
+      "task": "5 a second B or S undoes its leg",
+      "track": "simlayout",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cargo build --locked -p ssp-app && cd ui && npx playwright test tests/e2e/simulator.spec.ts tests/e2e/simulatorLayout.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout",
+      "started": "2026-12-17T11:54:33Z",
+      "seconds": 19,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/simlayout/.temp/simlayout/t5-green-e2e.log",
+        "sha256": "6e27578039b1a639c1e41d2f51d2bf7d6125b8943eaf5c3f72a03b60b7634728",
+        "bytes": 4795
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 0
+      },
+      "scope": "the simulator journeys"
     }
   ]
 }

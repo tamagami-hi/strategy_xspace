@@ -3419,17 +3419,46 @@
       "name": "simlayout",
       "branch": "track/simlayout",
       "worktree": ".temp/worktrees/simlayout",
-      "purpose": "E10: the simulator page uses its free space, the option chain fits without a horizontal scrollbar, B and S fill when chosen and cancel when chosen again, and the payoff tiles keep their explanations out of the boxes",
+      "purpose": "E10: the simulator fits the page, B and S fill when chosen and a second press undoes the leg (with the book's undo route), and the payoff tiles keep their explanations out of the boxes",
       "paths": [
         "ui",
         "docs/manual/simulator.md",
-        "docs/plans/next/dashboard.md"
+        "docs/plans/next/dashboard.md",
+        "crates/ssp-app/src/http.rs",
+        "crates/ssp-app/src/http/replays.rs",
+        "crates/ssp-app/src/http/replays",
+        "crates/ssp-app/src/replay",
+        "docs/plans/next/http-api.md",
+        "tests/integration/app/replays.rs",
+        "tests/integration/app/replays",
+        "tests/integration/app/route_table.rs",
+        "tests/unit/app/replay"
       ],
       "openedBy": {
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-17T08:44:45.211Z"
+      "openedAt": "2026-12-17T08:44:45.211Z",
+      "widened": [
+        {
+          "paths": [
+            "crates/ssp-app/src/http.rs",
+            "crates/ssp-app/src/http/replays.rs",
+            "crates/ssp-app/src/http/replays",
+            "crates/ssp-app/src/replay",
+            "docs/plans/next/http-api.md",
+            "tests/integration/app/replays.rs",
+            "tests/integration/app/replays",
+            "tests/integration/app/route_table.rs",
+            "tests/unit/app/replay"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-5"
+          },
+          "at": "2026-12-17T11:56:17.352Z"
+        }
+      ]
     }
   ]
 }
