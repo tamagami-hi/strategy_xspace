@@ -45,7 +45,7 @@ describe('the simulator book', () => {
     await showPositions()
     await within(legsTable()).findByRole('row', { name: /25,000 CE/ })
     await userEvent.click(screen.getByRole('tab', { name: 'Option Chain' }))
-    await userEvent.click(within(await screen.findByRole('table', { name: 'Option chain' })).getByRole('button', { name: 'Buy 25,000 CE' }))
+    await userEvent.click(within(await screen.findByRole('table', { name: 'Option chain' })).getByRole('button', { name: 'Buy 25,000 PE' }))
     await waitFor(() => expect(orderKeys(sent)).toHaveLength(3))
     expect(orderKeys(sent)[2]).toMatch(UUID)
     expect(orderKeys(sent)[2]).not.toBe(first)

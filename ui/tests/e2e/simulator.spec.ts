@@ -84,7 +84,7 @@ async function filledIn(button: Locator, colour: string) {
   }, colour)
 }
 
-test('a strike bought with B fills B in its colour, and B pressed again sells the lots back and closes the leg', async ({ page }) => {
+test('a strike bought with B fills B in its colour, and B pressed again undoes the leg, leaving the book empty', async ({ page }) => {
   test.setTimeout(120_000)
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
@@ -106,7 +106,8 @@ test('a strike bought with B fills B in its colour, and B pressed again sells th
   await buy.click()
   await expect(buy).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('tab', { name: 'Positions' }).click()
-  const legs = page.getByRole('table', { name: 'Legs' })
-  await expect(legs.getByText('Closed')).toHaveCount(1)
-  await expect(legs.getByRole('button', { name: /^Exit leg/ })).toHaveCount(0)
+  await expect(page.getByText('No leg placed yet', { exact: true })).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Legs' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Activity' }).click()
+  await expect(page.getByText('Nothing traded yet')).toBeVisible()
 })

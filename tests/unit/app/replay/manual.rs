@@ -257,3 +257,26 @@ fn an_order_whose_key_cannot_be_made_is_order_refused_naming_the_key_error() {
     );
     assert!(manual.book_at(TEN_FIFTEEN).legs().is_empty());
 }
+
+#[test]
+fn an_undone_leg_is_gone_from_the_book_its_trades_and_its_figures_with_nothing_realised() {
+    let view = chain();
+    let mut manual = Manual::new(index_rows("NIFTY"));
+    let call = atm_call(&view);
+    place(&mut manual, &view, call).unwrap();
+    let book = manual
+        .serve(&view, TEN_FIFTEEN, BookAsked::Undo(1))
+        .unwrap();
+    assert_eq!(book["legs"], serde_json::json!([]), "{book}");
+    assert_eq!(book["realised_paise"], 0, "{book}");
+    assert_eq!(book["unrealised_paise"], 0, "{book}");
+    assert_eq!(book["total_paise"], 0, "{book}");
+    assert_eq!(book["refused"], serde_json::json!([]), "{book}");
+    let held = manual.book_at(TEN_FIFTEEN);
+    assert!(held.legs().is_empty());
+    assert!(trades_of(&held, "NIFTY", DAY).is_empty());
+    let again = manual.serve(&view, TEN_FIFTEEN, BookAsked::Undo(1));
+    let refused = again.unwrap_err();
+    assert_eq!(refused.code(), "no_leg");
+    assert_eq!(refused.words(), "the book holds no leg 1 at 10:15:00");
+}

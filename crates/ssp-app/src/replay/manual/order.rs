@@ -1,5 +1,5 @@
 use super::{Asked, Manual};
-use crate::replay::book::{NotPlaced, Order};
+use crate::replay::book::{NotPlaced, NotUndone, Order};
 use crate::replay::book_view::{Filled, fill_view};
 use crate::replay::keyed::{Ordered, Seen};
 use crate::replay::refusal::Refusal;
@@ -39,6 +39,20 @@ impl Manual {
             self.keyed.keep(key, ordered, at, &placed);
         }
         placed
+    }
+
+    pub(super) fn undo<D: Holds>(
+        &mut self,
+        view: &View<D>,
+        second: u64,
+        leg: u16,
+    ) -> Result<Value, Refusal> {
+        let undone = self.book.undo(leg, second);
+        undone.map_err(|refused| match refused {
+            NotUndone::NoLeg => Refusal::NoLeg { leg, second },
+            NotUndone::Exited { exit_second } => Refusal::LegExited { leg, exit_second },
+        })?;
+        Ok(self.view(view, second))
     }
 
     fn repeated<D: Holds>(&self, view: &View<D>, second: u64, mut fill: Value) -> Value {

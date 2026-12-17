@@ -24,6 +24,7 @@ mod book_keyed;
 mod book_margin;
 mod book_seek;
 mod book_shown;
+mod book_undo;
 mod books_end;
 pub mod candles;
 mod candles_lines;

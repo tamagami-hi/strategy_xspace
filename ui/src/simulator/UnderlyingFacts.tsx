@@ -1,5 +1,4 @@
 import { futuresKindOf, useFutures } from '../api/queries/replay'
-import type { OrderAsked } from '../api/types/book'
 import type { ReplayState } from '../api/types/replay'
 import { TradeButtons, type TradeToggles } from '../chain/TradeButtons'
 import { Reserved } from '../components/Reserved'
@@ -12,7 +11,7 @@ import { useDaySeries } from '../replay/charts/useDaySeries'
 import { toneOf } from '../replay/tone'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
-import { togglesOf } from './held'
+import { type BookMoves, togglesOf } from './held'
 
 const PAISE_PER_RUPEE = 100
 const MINUTE_MS = 60_000
@@ -103,10 +102,10 @@ function NearFuture({ session, ts, toggles }: { session: ReplaySession; ts: numb
   return session.source === 'candles' ? <CandleFuture session={session} ts={ts} toggles={toggles} /> : <ListedFuture session={session} ts={ts} toggles={toggles} />
 }
 
-export function UnderlyingFacts({ session, state, onOrder }: { session: ReplaySession; state: ReplayState; onOrder: (order: OrderAsked) => void }) {
+export function UnderlyingFacts({ session, state, moves }: { session: ReplaySession; state: ReplayState; moves: BookMoves }) {
   const spot = state.spot_paise
   const book = state.book ?? null
-  const toggles = (expiry: string) => togglesOf(book, { kind: 'FUT', expiry }, onOrder)
+  const toggles = (expiry: string) => togglesOf(book, { kind: 'FUT', expiry }, moves)
   return (
     <div role="group" aria-label="The underlying" className={styles.facts}>
       <strong className={styles.name}>{session.underlying}</strong>

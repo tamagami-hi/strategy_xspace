@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react'
-import { usePlaceOrder } from '../api/queries/book'
-import type { OrderAsked, OrderFilled } from '../api/types/book'
+import type { OrderAsked } from '../api/types/book'
 import type { ReplayError, ReplayState } from '../api/types/replay'
 import { Tabs } from '../components/Tabs'
 import { Problems } from '../pages/admin/Problems'
 import type { PickerDay } from '../replay/pickerDays'
-import { replayStore } from '../replay/replayStore'
 import { LOST_GRACE_MS } from '../replay/stream'
 import { useKeys } from '../replay/useKeys'
 import { useLasting } from '../replay/useLasting'
@@ -18,37 +16,16 @@ import layout from '../styles/simulatorDesk.module.css'
 import { filledText } from './activity'
 import { AnalysisSide } from './AnalysisSide'
 import { ChainTab } from './ChainTab'
+import type { BookMoves } from './held'
 import { PositionsTab } from './PositionsTab'
 import { TimeBar } from './TimeBar'
+import { useBookOrders } from './useBookOrders'
 
 type LeftTab = 'chain' | 'positions'
 const LEFT_TABS: readonly (readonly [LeftTab, string])[] = [
   ['chain', 'Option Chain'],
   ['positions', 'Positions'],
 ]
-
-function useOrders(id: string) {
-  const placing = usePlaceOrder()
-  const [refused, setRefused] = useState<Error | null>(null)
-  const [last, setLast] = useState<OrderFilled | null>(null)
-  const flying = useRef(new Map<string, string>())
-  const booked = (filled: OrderFilled) => {
-    setLast(filled)
-    replayStore.booked(id, filled.book)
-  }
-  const order = (asked: OrderAsked) => {
-    setRefused(null)
-    setLast(null)
-    const same = JSON.stringify(asked)
-    const key = flying.current.get(same) ?? crypto.randomUUID()
-    flying.current.set(same, key)
-    placing
-      .mutateAsync({ id, order: { ...asked, key } })
-      .then(booked, setRefused)
-      .finally(() => flying.current.delete(same))
-  }
-  return { order, refused, last }
-}
 
 function useLeftOut() {
   const [left, setLeft] = useState<ReadonlySet<number>>(new Set())
@@ -82,10 +59,11 @@ function DeskShown({ session, days, onDay, state, moves, error, dropped }: Shown
   const desk = useRef<HTMLDivElement>(null)
   const sides = useRef<HTMLDivElement>(null)
   useWorkTop(desk, sides)
-  const { order, refused, last } = useOrders(session.id)
+  const { order, undo, refused, last } = useBookOrders(session.id)
   const { left, leave } = useLeftOut()
   const [tab, setTab] = useState<LeftTab>('chain')
   const shown = (asked: OrderAsked) => order({ ...asked, ts: state.ts })
+  const bookMoves: BookMoves = { order: shown, undo: (legs, then) => undo(legs, then && { ...then, ts: state.ts }) }
   return (
     <div ref={desk} className={layout.desk}>
       <TimeBar session={session} state={state} moves={moves} days={days} onDay={onDay} />
@@ -115,7 +93,7 @@ function DeskShown({ session, days, onDay, state, moves, error, dropped }: Shown
           )}
           <Tabs label="The book" className={layout.filling} tabs={LEFT_TABS} chosen={tab} onChoose={setTab}>
             {tab === 'chain' ? (
-              <ChainTab session={session} state={state} onOrder={shown} />
+              <ChainTab session={session} state={state} moves={bookMoves} />
             ) : (
               <PositionsTab session={session} book={state.book ?? null} left={left} onLeave={leave} onOrder={shown} />
             )}

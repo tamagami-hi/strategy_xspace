@@ -183,6 +183,16 @@ pub async fn place_order(
     Ok(Json(answer))
 }
 
+pub async fn undo_leg(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids((id, leg)): Ids<(Uuid, u16)>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    let answer = served(&handle, BookAsked::Undo(leg), BOOK_REFUSED).await?;
+    Ok(Json(answer))
+}
+
 pub async fn read_book(
     State(state): State<AppState>,
     signed: SignedIn,

@@ -71,11 +71,15 @@ pub enum BookAsked {
     Export,
     Import(Imported),
     Charges(Option<Charging>),
+    Undo(u16),
 }
 
 impl BookAsked {
     pub fn changes(&self) -> bool {
-        matches!(self, Self::Place(_) | Self::Import(_) | Self::Charges(_))
+        matches!(
+            self,
+            Self::Place(_) | Self::Import(_) | Self::Charges(_) | Self::Undo(_)
+        )
     }
 
     pub fn places(&self) -> bool {
@@ -305,6 +309,7 @@ impl Manual {
                 self.charging = charging;
                 Ok(self.view(view, second))
             }
+            BookAsked::Undo(leg) => self.undo(view, second, leg),
         }
     }
 

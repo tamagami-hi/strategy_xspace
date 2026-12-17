@@ -13,6 +13,15 @@ export function usePlaceOrder() {
   )
 }
 
+export function useUndoLeg() {
+  return useSend<{ id: string; leg: number }, ManualBook>(
+    'DELETE',
+    ({ id, leg }) => `${REPLAYS}/${id}/legs/${leg}`,
+    () => undefined,
+    [],
+  )
+}
+
 export function useImportBook() {
   return useSend<{ id: string; book: unknown }, ManualBook>(
     'POST',

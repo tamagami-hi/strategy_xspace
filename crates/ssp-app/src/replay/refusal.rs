@@ -67,6 +67,14 @@ pub enum Refusal {
     NoAlert {
         alert: u16,
     },
+    NoLeg {
+        leg: u16,
+        second: u64,
+    },
+    LegExited {
+        leg: u16,
+        exit_second: u64,
+    },
     AlertFired {
         alert: u16,
         second: u64,
@@ -195,6 +203,8 @@ impl Refusal {
             Self::AnotherUnderlying { .. } => "another_underlying",
             Self::InLeg { refusal, .. } => refusal.code(),
             Self::NoAlert { .. } => "no_alert",
+            Self::NoLeg { .. } => "no_leg",
+            Self::LegExited { .. } => "leg_exited",
             Self::AlertFired { .. } => "alert_fired",
             Self::AlertsFull => "alerts_full",
             Self::AheadOfReplay { .. } => "ahead_of_replay",
@@ -251,6 +261,13 @@ impl Refusal {
             }
             Self::InLeg { leg, refusal } => format!("leg {}: {}", leg + 1, refusal.words()),
             Self::NoAlert { alert } => format!("the book has no alert {alert}"),
+            Self::NoLeg { leg, second } => {
+                format!("the book holds no leg {leg} at {}", clock(*second))
+            }
+            Self::LegExited { leg, exit_second } => format!(
+                "leg {leg} has an exit at {}, so it cannot be undone",
+                clock(*exit_second)
+            ),
             Self::AlertFired { alert, second } => format!(
                 "alert {alert} fired at {} and stays as it fired",
                 clock(*second)

@@ -46,7 +46,7 @@ pub(crate) mod scanned;
 mod vwap;
 
 pub use alerts::{add_alert, edit_alert, list_alerts, remove_alert};
-pub use book::{book_charges, import_book, place_order, read_book};
+pub use book::{book_charges, import_book, place_order, read_book, undo_leg};
 pub use margin::margin;
 pub use open::{NewReplay, open};
 pub use payoff::payoff;

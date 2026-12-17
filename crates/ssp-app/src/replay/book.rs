@@ -134,9 +134,16 @@ pub enum NotPlaced {
     ClosedLater { leg: u16, exit_second: u64 },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotUndone {
+    NoLeg,
+    Exited { exit_second: u64 },
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ManualBook {
     legs: Vec<Leg>,
+    issued: u16,
 }
 
 fn sum_of(each: impl Iterator<Item = Option<i64>>) -> Option<i64> {
@@ -150,8 +157,9 @@ impl ManualBook {
             return Err(BookFull);
         }
         let numbered = legs.into_iter().zip(1..=u16::MAX);
-        let legs = numbered.map(|(leg, id)| Leg { id, ..leg }).collect();
-        Ok(Self { legs })
+        let legs: Vec<Leg> = numbered.map(|(leg, id)| Leg { id, ..leg }).collect();
+        let issued = legs.last().map_or(0, |leg| leg.id);
+        Ok(Self { legs, issued })
     }
 
     pub fn legs(&self) -> &[Leg] {
@@ -159,9 +167,7 @@ impl ManualBook {
     }
 
     fn next_id(&self) -> Option<u16> {
-        self.legs
-            .last()
-            .map_or(Some(1), |leg| leg.id.checked_add(1))
+        self.issued.checked_add(1)
     }
 
     pub fn as_of(&self, second: u64) -> Self {
@@ -177,6 +183,7 @@ impl ManualBook {
         });
         Self {
             legs: legs.collect(),
+            issued: self.issued,
         }
     }
 
@@ -238,6 +245,7 @@ impl ManualBook {
             })
             .collect();
         if let Some(id) = opened {
+            self.issued = id;
             self.legs.push(Leg {
                 id,
                 instrument: order.instrument,
@@ -251,6 +259,16 @@ impl ManualBook {
             });
         }
         Ok(Placed { closed, opened })
+    }
+
+    pub fn undo(&mut self, id: u16, second: u64) -> Result<Leg, NotUndone> {
+        let placed = |leg: &Leg| leg.id == id && leg.entry_second <= second;
+        let at = self.legs.iter().position(placed).ok_or(NotUndone::NoLeg)?;
+        let exited = self.legs[at].exits.iter().map(|exit| exit.second).min();
+        match exited {
+            Some(exit_second) => Err(NotUndone::Exited { exit_second }),
+            None => Ok(self.legs.remove(at)),
+        }
     }
 
     pub fn realised(&self) -> Option<i64> {

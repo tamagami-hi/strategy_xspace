@@ -150,7 +150,7 @@ fn the_book_as_of_a_second_holds_only_the_legs_and_exits_placed_by_it() {
     assert_eq!(middle.legs().len(), 1);
     assert_eq!(middle.realised(), Some(1_000 * 65));
     assert_eq!(book.as_of(300).legs().len(), 2);
-    assert_eq!(book.as_of(99), ManualBook::default());
+    assert!(book.as_of(99).legs().is_empty());
 }
 
 #[test]
@@ -185,4 +185,39 @@ fn an_opposite_order_after_a_legs_exit_still_opens_its_own_leg() {
         .place(&order(strike, Side::Buy, 1), 250, 9_500)
         .unwrap();
     assert_eq!(placed.opened, Some(2));
+}
+
+#[test]
+fn an_undone_leg_leaves_the_book_as_if_it_was_never_placed_and_its_id_is_not_given_again() {
+    let mut book = ManualBook::default();
+    let (kept, undone) = (call(2_450_000), call(2_500_000));
+    book.place(&order(kept, Side::Sell, 1), 10, 10_000).unwrap();
+    book.place(&order(undone, Side::Buy, 2), 11, 7_000).unwrap();
+    let removed = book.undo(2, 12).unwrap();
+    assert_eq!((removed.id, removed.lots), (2, 2));
+    assert_eq!(
+        book.legs().iter().map(|leg| leg.id).collect::<Vec<_>>(),
+        [1]
+    );
+    assert_eq!(book.realised(), Some(0));
+    assert_eq!(book.unrealised(|_| Some(10_000)), Some(0));
+    let placed = book.place(&order(undone, Side::Buy, 1), 13, 7_100).unwrap();
+    assert_eq!(placed.opened, Some(3));
+    assert_eq!(book.as_of(13).undo(3, 13).map(|leg| leg.id), Ok(3));
+}
+
+#[test]
+fn an_undo_is_refused_for_a_leg_not_in_the_book_by_the_second_or_one_with_an_exit() {
+    let mut book = ManualBook::default();
+    let strike = call(2_450_000);
+    book.place(&order(strike, Side::Sell, 2), 10, 10_000)
+        .unwrap();
+    book.place(&order(strike, Side::Buy, 1), 20, 9_000).unwrap();
+    book.place(&order(call(2_500_000), Side::Buy, 1), 30, 5_000)
+        .unwrap();
+    assert_eq!(book.undo(9, 30), Err(NotUndone::NoLeg));
+    assert_eq!(book.undo(2, 29), Err(NotUndone::NoLeg));
+    assert_eq!(book.undo(1, 15), Err(NotUndone::Exited { exit_second: 20 }));
+    assert_eq!(book.undo(1, 30), Err(NotUndone::Exited { exit_second: 20 }));
+    assert_eq!(book.legs().len(), 2);
 }

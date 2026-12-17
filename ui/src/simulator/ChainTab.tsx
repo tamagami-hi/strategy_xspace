@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { OrderAsked } from '../api/types/book'
 import type { Chain } from '../api/types/market'
 import type { ReplayState } from '../api/types/replay'
 import { atmStrike } from '../chain/atm'
@@ -13,7 +12,7 @@ import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
 import layout from '../styles/simulatorDesk.module.css'
 import { daysTo } from './days'
-import { togglesOf } from './held'
+import { type BookMoves, togglesOf } from './held'
 import { UnderlyingFacts } from './UnderlyingFacts'
 
 const NO_STOCK_CHAIN = 'A stock’s day has no option chain: only its future can be traded here.'
@@ -61,18 +60,18 @@ function ChainAt({ session, state, tradesOf }: { session: ReplaySession; state: 
   )
 }
 
-export function ChainTab({ session, state, onOrder }: { session: ReplaySession; state: ReplayState; onOrder: (order: OrderAsked) => void }) {
+export function ChainTab({ session, state, moves }: { session: ReplaySession; state: ReplayState; moves: BookMoves }) {
   const expiry = session.chain?.expiry ?? null
   const [shown, setShown] = useState(expiry ?? '')
   const book = state.book ?? null
   return (
     <div className={`${styles.tab} ${layout.chainTab}`}>
-      <UnderlyingFacts session={session} state={state} onOrder={onOrder} />
+      <UnderlyingFacts session={session} state={state} moves={moves} />
       {expiry === null ? (
         <p className={styles.note}>{session.noChain ? sentence(session.noChain) : NO_STOCK_CHAIN}</p>
       ) : (
         <Tabs label="Expiries" className={layout.filling} tabs={[[expiry, `${expiry} · ${daysTo(session.date, expiry)} DTE`]]} chosen={shown || expiry} onChoose={setShown}>
-          <ChainAt session={session} state={state} tradesOf={(strikePaise, side) => togglesOf(book, { kind: side, expiry, strike_paise: strikePaise }, onOrder)} />
+          <ChainAt session={session} state={state} tradesOf={(strikePaise, side) => togglesOf(book, { kind: side, expiry, strike_paise: strikePaise }, moves)} />
         </Tabs>
       )}
     </div>
