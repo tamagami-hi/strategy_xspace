@@ -64,6 +64,7 @@ pub struct Priced<'b> {
     pub units: f64,
     pub realised: Option<i64>,
     pub iv: Option<Result<f64, Cause>>,
+    pub iv_computed: bool,
     pub greeks: Result<Figures, Cause>,
 }
 
@@ -103,6 +104,8 @@ pub fn priced<'b>(held: &'b HeldLeg, second: u64, market: &Market) -> Priced<'b>
     let leg = &held.leg;
     let open_lots = open_lots_at(leg, second);
     let units = units_of(leg, open_lots);
+    let iv_computed =
+        option_side(leg).is_some_and(|(side, strike)| market.iv_computed(side, strike));
     let (iv, greeks) = match option_side(leg) {
         _ if open_lots == 0 => (None, Ok(Figures::NONE)),
         None => {
@@ -128,6 +131,7 @@ pub fn priced<'b>(held: &'b HeldLeg, second: u64, market: &Market) -> Priced<'b>
         units,
         realised: realised_at(leg, second),
         iv,
+        iv_computed: iv_computed && open_lots != 0,
         greeks,
     }
 }

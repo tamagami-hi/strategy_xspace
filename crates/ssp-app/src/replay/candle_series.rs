@@ -4,17 +4,18 @@ use crate::replay::stock::ONLY_ITS_SPOT;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::archive::layout::{MatrixKind, Underlying};
+use ssp_core::candles::close_greeks::{CandleGreeks, Missing, SideGreeks};
 use ssp_core::candles::frame::Cell;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::exchange::{UnderlyingKind, exchange_of};
 use ssp_core::instrument::key::InstrumentKey;
 use ssp_core::instrument::of_day::option_key;
+use ssp_core::market_table::minutes::Pricing;
 use time::Date;
 
 const CANDLES: &str = "candles";
 const FYERS: &str = "fyers";
-const FYERS_NONE: &str = "fyers_none";
-const PERCENT: f64 = 100.0;
+const FYERS_OR_COMPUTED: &str = "fyers_or_computed";
 const NO_CHAIN_FILE: Refused = ("of", "no chain file for this day");
 const CHAIN_LINES: [&str; 9] = [
     "ce",
@@ -120,9 +121,7 @@ pub fn candle_series(
     }
 }
 
-fn side_view(cell: Cell, key: Option<InstrumentKey>) -> Value {
-    let greeks_known = cell.iv().is_some() && cell.delta().is_some();
-    let unknown = (cell.exists() && !greeks_known).then_some(FYERS_NONE);
+fn side_view(cell: Cell, key: Option<InstrumentKey>, greeks: SideGreeks) -> Value {
     json!({
         "key": key.map(|key| key.to_string()),
         "ltp_paise": cell.close(),
@@ -133,9 +132,11 @@ fn side_view(cell: Cell, key: Option<InstrumentKey>) -> Value {
         "ask_paise": null,
         "volume": cell.volume(),
         "oi": cell.oi(),
-        "iv": cell.iv().map(|iv| iv / PERCENT),
-        "delta": cell.delta(),
-        "greeks_unknown": unknown,
+        "iv": greeks.iv,
+        "delta": greeks.delta,
+        "iv_computed": greeks.iv_computed,
+        "delta_computed": greeks.delta_computed,
+        "greeks_unknown": greeks.missing.map(Missing::code),
     })
 }
 
@@ -150,11 +151,18 @@ fn side_key(
     option_key(name, expiry?, strike_paise, side).ok()
 }
 
-pub fn candle_chain(day: &CandleReplayDay, underlying: Underlying, second: u64) -> Option<Value> {
+pub fn candle_chain(
+    day: &CandleReplayDay,
+    underlying: Underlying,
+    second: u64,
+    pricing: Pricing<'_>,
+) -> Option<Value> {
     let frame = day.closed_by(second)?;
+    let greeks = CandleGreeks::at(day.days(), second, pricing);
     let side = |side, position, strike| {
         let cell = day.leg(frame, side, position).unwrap_or_default();
-        side_view(cell, side_key(underlying, day.expiry(), strike, side))
+        let read = greeks.side(cell, side, position);
+        side_view(cell, side_key(underlying, day.expiry(), strike, side), read)
     };
     let strikes: Vec<Value> = day
         .strikes()
@@ -176,7 +184,7 @@ pub fn candle_chain(day: &CandleReplayDay, underlying: Underlying, second: u64) 
         "forward_paise": null,
         "risk_free_rate_ppb": null,
         "source": CANDLES,
-        "greeks_source": FYERS,
+        "greeks_source": if greeks.computing() { FYERS_OR_COMPUTED } else { FYERS },
         "step_seconds": day.step_seconds(),
         "strikes": strikes,
     }))

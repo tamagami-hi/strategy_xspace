@@ -21,7 +21,18 @@ const CAUSES: Record<GreeksUnknown, Words> = {
   fyers_none: { short: 'none from FYERS', full: 'the candle carries no IV or no delta from FYERS' },
 }
 
-export function causeOf(cell: ChainSide | null) {
+const FROM_CLOSES: Partial<Record<GreeksUnknown, Words>> = {
+  no_forward: { short: 'no forward', full: 'no strike has a close on both sides, so the forward is unknown' },
+  no_quote: { short: 'no close', full: 'the candle has no close' },
+  under_intrinsic: { short: 'under intrinsic value', full: "the candle's close is at or under the intrinsic value" },
+  over_upper_bound: { short: 'over its upper bound', full: "the candle's close is at or over the upper bound" },
+  solver: { short: 'no volatility fits', full: "no volatility gives the candle's close" },
+}
+
+export function causeOf(cell: ChainSide | null, candles = false) {
   const cause = cell?.greeks_unknown
-  return cause ? CAUSES[cause] : null
+  if (!cause) {
+    return null
+  }
+  return (candles && FROM_CLOSES[cause]) || CAUSES[cause]
 }

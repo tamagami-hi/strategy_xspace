@@ -1,6 +1,6 @@
 use crate::auth::login::detail;
 use crate::auth::session::SignedIn;
-use crate::db::sessions;
+use crate::db::{sessions, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
@@ -25,6 +25,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::clock::ClockError;
+use ssp_core::market_table::minutes::Pricing;
 use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
@@ -164,9 +165,18 @@ pub async fn chain(
         return Err(refused("ts", NO_CHAIN));
     };
     if let Some(ReplayDay::Candles(day)) = handle.day.upgrade() {
+        let pool = state.pool()?;
+        let rates = tables::risk_free_rates(pool);
+        let rates = rates.await.map_err(ApiError::internal)?;
+        let sessions = tables::sessions(pool).await.map_err(ApiError::internal)?;
+        let pricing = Pricing {
+            rates: &rates,
+            sessions: &sessions,
+        };
+        let second = asked.ts / MILLIS;
         let chain = day
             .has_chain()
-            .then(|| candle_chain(&day, underlying, asked.ts / MILLIS));
+            .then(|| candle_chain(&day, underlying, second, pricing));
         let chain = chain.ok_or_else(|| refused("ts", NO_CHAIN_FILE))?;
         return chain.map(Json).ok_or_else(|| refused("ts", REACHED));
     }

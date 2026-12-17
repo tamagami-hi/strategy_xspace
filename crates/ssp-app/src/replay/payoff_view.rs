@@ -57,6 +57,7 @@ fn leg_view(one: &Priced<'_>) -> Value {
         "entry_paise": leg.entry_paise,
         "realised_paise": one.realised,
         "iv": iv,
+        "iv_computed": one.iv_computed,
         "greeks": one.greeks.as_ref().ok().map(figures_view),
         "unknown": one.greeks.as_ref().err().map(cause_view),
     })

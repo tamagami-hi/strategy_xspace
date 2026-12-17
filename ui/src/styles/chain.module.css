@@ -138,6 +138,13 @@
   color: var(--color-unknown);
   text-align: center;
 }
+.computed {
+  margin-inline-start: 0.125rem;
+  color: var(--color-unknown);
+  font-size: 0.6875rem;
+  text-decoration: none;
+  vertical-align: super;
+}
 .trade {
   display: inline-flex;
   gap: var(--space-1);

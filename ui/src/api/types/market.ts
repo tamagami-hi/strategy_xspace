@@ -21,6 +21,8 @@ export interface ChainSide {
   volume: number | null
   iv: number | null
   delta: number | null
+  iv_computed?: boolean
+  delta_computed?: boolean
   greeks_unknown?: GreeksUnknown | null
 }
 export interface ChainStrike {
@@ -37,7 +39,7 @@ export interface Chain {
   risk_free_rate_ppb: number | null
   strikes: ChainStrike[]
   source?: 'candles'
-  greeks_source?: 'fyers'
+  greeks_source?: 'fyers' | 'fyers_or_computed'
   step_seconds?: number
 }
 export interface MarketDay {

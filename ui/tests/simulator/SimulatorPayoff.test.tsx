@@ -134,6 +134,19 @@ describe('the simulator Greeks', () => {
     expect(within(table).getByRole('row', { name: /Sell NIFTY 25,000 CE/ })).toHaveTextContent('-32.50')
   })
 
+  it('marks a leg whose IV FYERS lacked and Black-76 computed on its candle (SRC-16)', async () => {
+    const one = payoffOf()
+    const computed = { ...one.legs[0], iv_computed: true }
+    await payoffShown({ ...one, legs: [computed, one.legs[1]] })
+    await userEvent.click(screen.getByRole('tab', { name: 'Greeks' }))
+    const table = await screen.findByRole('table', { name: 'Greeks by leg' })
+    const call = within(table).getByRole('row', { name: /Sell NIFTY 25,000 CE/ })
+    expect(call).toHaveTextContent('12.10%c')
+    expect(within(call).getByTitle("computed: Black-76 on the candle's close at the repo rate, as FYERS gave none")).toBeInTheDocument()
+    const put = within(table).getByRole('row', { name: /Sell NIFTY 25,000 PE/ })
+    expect(within(put).queryByTitle(/computed/)).not.toBeInTheDocument()
+  })
+
   it('shows each leg per unit unticked, whatever the lots held, the total per unit of the lot size, and the whole position ticked (UI-19, Q193)', async () => {
     const one = payoffOf()
     const twice = (greeks: NonNullable<Payoff['legs'][number]['greeks']>) => ({ delta: greeks.delta * 2, gamma: greeks.gamma * 2, theta: greeks.theta * 2, vega: greeks.vega * 2 })

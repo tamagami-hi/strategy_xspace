@@ -71,7 +71,7 @@ function premiumChoice(pick: ChainPick, selection: Draft['selectionPrice']): Rul
 }
 
 function unknownDeltaWhy(chain: Chain, cell: ChainSide) {
-  const cause = causeOf(cell)
+  const cause = causeOf(cell, chain.source === 'candles')
   const noRate = cell.greeks_unknown === 'no_risk_free_rate' || (cause === null && chain.risk_free_rate_ppb === null)
   if (noRate) {
     return 'no rate entered: the delta is unknown'

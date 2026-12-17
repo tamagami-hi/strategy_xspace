@@ -2,6 +2,7 @@ import type { ChainSide, ChainStrike } from '../api/types/market'
 import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
 import styles from '../styles/chain.module.css'
+import { ComputedMark } from './ComputedMark'
 import { causeOf } from './greeksUnknown'
 import { TradeButtons, type TradeToggles } from './TradeButtons'
 import { strikeText } from '../format/strike'
@@ -39,18 +40,29 @@ interface Shade {
   'data-itm': boolean
 }
 
+function GreekCell({ shade, computed, text }: { shade: Shade; computed: boolean; text: string }) {
+  return (
+    <td {...shade} data-computed={computed || undefined}>
+      {text}
+      {computed && <ComputedMark />}
+    </td>
+  )
+}
+
 function GreekCells({
   side,
   cell,
   rateEntered,
+  candles,
   shade,
 }: {
   side: OptionSide
   cell: ChainSide | null
   rateEntered: boolean
+  candles: boolean
   shade: Shade
 }) {
-  const cause = causeOf(cell)
+  const cause = causeOf(cell, candles)
   if (cell && cause && cell.iv === null && cell.delta === null) {
     return (
       <td {...shade} colSpan={2} className={styles.unknownGreeks} title={`IV and delta unknown: ${cause.full}`}>
@@ -58,8 +70,10 @@ function GreekCells({
       </td>
     )
   }
-  const iv = <td {...shade}>{greek(cell?.iv, rateEntered, (value) => `${(value * 100).toFixed(2)}%`)}</td>
-  const delta = <td {...shade}>{greek(cell?.delta, rateEntered, (value) => value.toFixed(2))}</td>
+  const ivText = greek(cell?.iv, rateEntered, (value) => `${(value * 100).toFixed(2)}%`)
+  const deltaText = greek(cell?.delta, rateEntered, (value) => value.toFixed(2))
+  const iv = <GreekCell shade={shade} computed={cell?.iv_computed === true} text={ivText} />
+  const delta = <GreekCell shade={shade} computed={cell?.delta_computed === true} text={deltaText} />
   return side === 'CE' ? (
     <>
       {iv}
@@ -136,7 +150,7 @@ export function SideCells({
   const cell = side === 'CE' ? row.ce : row.pe
   const shade: Shade = { 'data-side': side, 'data-itm': itm }
   const oi = <td {...shade}>{cell ? known(cell.oi, CONTRACTS.format) : ''}</td>
-  const greeks = <GreekCells side={side} cell={cell} rateEntered={rateEntered} shade={shade} />
+  const greeks = <GreekCells side={side} cell={cell} rateEntered={rateEntered} candles={candles} shade={shade} />
   const book = (
     <>
       <BookCell candles={candles} paise={cell?.bid_paise} shade={shade} />

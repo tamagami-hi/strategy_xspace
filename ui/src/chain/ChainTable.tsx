@@ -13,12 +13,18 @@ export type { ChainPick, OptionSide, TradesOf } from './ChainCells'
 const CALL_HEADERS = ['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP']
 const PUT_HEADERS = ['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI']
 const FYERS_GREEKS: readonly string[] = ['IV', 'Delta']
+const SOURCE_WORDS: Record<NonNullable<Chain['greeks_source']>, string> = {
+  fyers: 'FYERS',
+  fyers_or_computed: 'FYERS or computed',
+}
 const TRADE = 'Trade'
 const STRIKE = 'Strike'
 const PAISE_PER_RUPEE = 100
 
-function headerText(name: string, fyers: boolean) {
-  return fyers && FYERS_GREEKS.includes(name) ? `${name}, FYERS` : name
+type GreeksSource = Chain['greeks_source']
+
+function headerText(name: string, source: GreeksSource) {
+  return source && FYERS_GREEKS.includes(name) ? `${name}, ${SOURCE_WORDS[source]}` : name
 }
 
 interface Marks {
@@ -105,7 +111,7 @@ function FitColumns({ trading }: { trading: boolean }) {
   )
 }
 
-function ChainHead({ fyers, trading }: { fyers: boolean; trading: boolean }) {
+function ChainHead({ source, trading }: { source: GreeksSource; trading: boolean }) {
   const { calls, puts } = sidesOf(trading)
   return (
     <thead>
@@ -123,12 +129,12 @@ function ChainHead({ fyers, trading }: { fyers: boolean; trading: boolean }) {
       <tr>
         {calls.map((name) => (
           <th key={`ce-${name}`} scope="col" data-side="CE">
-            {headerText(name, fyers)}
+            {headerText(name, source)}
           </th>
         ))}
         {puts.map((name) => (
           <th key={`pe-${name}`} scope="col" data-side="PE">
-            {headerText(name, fyers)}
+            {headerText(name, source)}
           </th>
         ))}
       </tr>
@@ -151,8 +157,7 @@ export function ChainTable({
 }) {
   const { strike: atm, why } = atmOf(chain)
   const pain = useMemo(() => maxPain(chain), [chain])
-  const fyers = chain.greeks_source === 'fyers'
-  const rateEntered = chain.risk_free_rate_ppb !== null || fyers
+  const rateEntered = chain.risk_free_rate_ppb !== null || chain.greeks_source !== undefined
   const scroller = useAtmInTheMiddle(atm)
   return (
     <div className={styles.chain} data-fit={fit}>
@@ -160,7 +165,7 @@ export function ChainTable({
       <div ref={scroller} className={styles.scroller} data-tall={tall} data-fit={fit}>
         <table aria-label="Option chain" className={styles.table} data-fit={fit}>
           {fit && <FitColumns trading={tradesOf !== undefined} />}
-          <ChainHead fyers={fyers} trading={tradesOf !== undefined} />
+          <ChainHead source={chain.greeks_source} trading={tradesOf !== undefined} />
           <tbody>
             {chain.strikes.map((row) => (
               <StrikeRow

@@ -60,7 +60,7 @@ async fn on_a_candle_day_an_order_fills_at_the_minute_s_close() {
     held.app.stop().await;
 }
 
-const RATE: &str = "insert into risk_free_rates (effective_from, rate_ppb, entered_by, entered_at) \
+pub(super) const RATE: &str = "insert into risk_free_rates (effective_from, rate_ppb, entered_by, entered_at) \
      select '2026-01-01', 55000000, id, now() from users where role = 'admin' limit 1";
 
 #[tokio::test]
@@ -153,5 +153,40 @@ async fn after_seeking_back_the_payoff_neither_prices_nor_names_a_leg_placed_lat
     let included = payoff("?include=1".to_string()).await;
     assert_eq!(included.status, 400, "{}", included.text);
     assert_eq!(included.body["error"]["details"][0]["path"], "include");
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn from_september_a_leg_fyers_gave_no_iv_takes_the_chain_s_computed_iv() {
+    let held = candle_app(Some(&candle_root())).await;
+    sqlx::query(RATE).execute(&held.app.pool).await.unwrap();
+    let oracle = day_of("NIFTY", date!(2026 - 10 - 29));
+    let id = id_of(&open_candles(&held, "2026-10-29", "NIFTY").await);
+    let app = &held.app;
+    let second = oracle.second(FRAME) + MID_MINUTE;
+    let seek = json!({"action": "seek", "ts": second * 1_000});
+    assert_eq!(control(app, &held.ann, &id, seek).await.status, 200);
+    let position = oracle.strikes().len() - 1;
+    let cell = oracle.leg(FRAME, Side::Call, position).unwrap();
+    assert_eq!((cell.iv(), cell.delta()), (None, None));
+    let (strike, expiry) = (oracle.strikes()[position], oracle.expiry().unwrap());
+    let call = option("CE", &expiry.to_string(), strike, "buy", 1);
+    assert_eq!(order(app, &held.ann, &id, call).await.status, 200);
+    let answer = payoff_at(app, &held.ann, &id, String::new()).await;
+    assert_eq!(answer.status, 200, "{}", answer.text);
+    let leg = &answer.body["legs"][0];
+    assert_eq!(leg["iv_computed"], true, "{}", answer.text);
+    let from = answer.body["basis"]["iv_from"].as_str().unwrap();
+    assert!(from.contains("Black-76"), "{from}");
+    assert!(
+        leg["greeks"]["delta"].as_f64().unwrap() > 0.0,
+        "{}",
+        answer.text
+    );
+    let path = format!("/api/v1/replays/{id}/chain?ts={}", second * 1_000);
+    let chain = app.call(reqwest::Method::GET, &path, &held.ann, None).await;
+    let side = &chain.body["strikes"][position]["ce"];
+    assert_eq!(side["iv_computed"], true, "{}", chain.text);
+    assert_eq!(leg["iv"], side["iv"], "{} {}", answer.text, chain.text);
     held.app.stop().await;
 }
