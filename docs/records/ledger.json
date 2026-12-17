@@ -12694,12 +12694,14 @@
         {
           "id": "3 close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "3835258",
           "also": [],
           "brief": "Report §11, decision SRC-14 (fix A), the build log record.",
           "covers": [
             "record"
-          ]
+          ],
+          "landedAt": "2026-12-17T16:18:42.858Z"
         }
       ]
     },
