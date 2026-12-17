@@ -1,5 +1,5 @@
 import { getJson } from '../client'
-import type { AlertAsked, BookAlert, ChargesAsked, ManualBook, OrderAsked, OrderFilled } from '../types/book'
+import type { AlertAsked, BookAlert, ChargesAsked, LegRulesAsked, ManualBook, OrderAsked, OrderFilled } from '../types/book'
 import { useSend } from './admin'
 
 const REPLAYS = '/api/v1/replays'
@@ -66,6 +66,24 @@ export function useRemoveAlert() {
   return useSend<{ id: string; alert: number }, undefined>(
     'DELETE',
     ({ id, alert }) => `${REPLAYS}/${id}/alerts/${alert}`,
+    () => undefined,
+    [],
+  )
+}
+
+export function useSetLegRules() {
+  return useSend<{ id: string; leg: number; rules: LegRulesAsked }, ManualBook>(
+    'PUT',
+    ({ id, leg }) => `${REPLAYS}/${id}/legs/${leg}/risk`,
+    ({ rules }) => rules,
+    [],
+  )
+}
+
+export function useClearLegRules() {
+  return useSend<{ id: string; leg: number }, ManualBook>(
+    'DELETE',
+    ({ id, leg }) => `${REPLAYS}/${id}/legs/${leg}/risk`,
     () => undefined,
     [],
   )

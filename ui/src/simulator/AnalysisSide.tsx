@@ -8,13 +8,15 @@ import { ActivityTab } from './ActivityTab'
 import { AlertsTab } from './AlertsTab'
 import { ChartsTab } from './ChartsTab'
 import { GreeksTab } from './GreeksTab'
+import { LegsTab } from './LegsTab'
 import { NOTHING_INCLUDED, NOTHING_PLACED, PayoffTab } from './PayoffTab'
 import { useBookPayoff } from './useBookPayoff'
 import { useMtmLine } from './useMtmLine'
 
-type RightTab = 'payoff' | 'greeks' | 'charts' | 'alerts' | 'activity'
+type RightTab = 'payoff' | 'legs' | 'greeks' | 'charts' | 'alerts' | 'activity'
 const RIGHT_TABS: readonly (readonly [RightTab, string])[] = [
   ['payoff', 'Payoff'],
+  ['legs', 'Legs'],
   ['greeks', 'Greeks'],
   ['charts', 'Charts'],
   ['alerts', 'Alerts'],
@@ -54,6 +56,7 @@ export function AnalysisSide({ session, state, left }: AnalysisSideProps) {
     <section className={`${layout.panel} ${layout.analysisPanel}`} aria-label="Payoff and analysis">
       <Tabs label="The analysis" className={layout.filling} tabs={RIGHT_TABS} chosen={tab} onChoose={setTab}>
         {tab === 'payoff' && <PayoffTab id={session.id} state={state} payoff={payoff} timesLot={timesLot} onTimesLot={setTimesLot} />}
+        {tab === 'legs' && <LegsTab id={session.id} underlying={session.underlying} book={book} spot={state.spot_paise ?? null} candles={session.source === 'candles'} />}
         {tab === 'greeks' && greeks()}
         {tab === 'charts' && <ChartsTab session={session} state={state} line={line} />}
         {tab === 'alerts' && <AlertsTab id={session.id} underlying={session.underlying} alerts={alerts} />}

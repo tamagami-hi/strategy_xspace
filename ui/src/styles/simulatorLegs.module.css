@@ -1,0 +1,75 @@
+.tab {
+  display: grid;
+  gap: var(--space-snug);
+  min-width: 0;
+  padding-top: var(--space-2);
+}
+.note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.legs {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leg {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--hairline) solid var(--color-rule);
+  font-size: var(--text-sm);
+}
+.state {
+  display: grid;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.state ul {
+  margin: 0;
+  padding-left: var(--space-3);
+  color: var(--color-muted);
+}
+.readings {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+}
+.readings dt {
+  grid-column: 1;
+  color: var(--color-muted);
+}
+.readings dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+.form {
+  display: grid;
+  gap: var(--space-2);
+}
+.part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+.part label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.part input {
+  width: 7rem;
+  font-family: var(--font-mono);
+}
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}

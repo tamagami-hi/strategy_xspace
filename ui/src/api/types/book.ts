@@ -7,12 +7,70 @@ export interface BookInstrument {
   expiry: string
   strike_paise: number | null
 }
+export type ExitReason = 'manual' | 'stop' | 'target' | 'trail'
 export interface BookExit {
   ts: number
   lots: number
   quantity: number
   price_paise: number
   realised_paise: number | null
+  reason?: ExitReason
+}
+export type LevelAsked =
+  | { type: 'pct'; value: number }
+  | { type: 'points'; value_paise: number }
+  | { type: 'underlying'; value_paise: number }
+  | { type: 'delta'; value: number }
+export type StepAsked = { type: 'pct'; value: number } | { type: 'points'; value_paise: number } | { type: 'underlying'; value_paise: number }
+export interface LockAsked {
+  lock_at_paise: number
+  lock_profit_paise: number
+  trail_every_paise: number
+  trail_by_paise: number
+}
+export type ReentryOn = 'stop_loss' | 'target' | 'both'
+export type ReentryType = 're_asap' | 're_asap_reverse' | 're_cost' | 're_cost_reverse'
+export interface LegRulesAsked {
+  risk: {
+    stop_loss: LevelAsked | null
+    target: LevelAsked | null
+    trailing: { x: StepAsked; y: StepAsked } | null
+    timed_trailing: { start_after: string } | null
+    lock_and_trail: LockAsked | null
+    check_on: { type: 'ltp' }
+  }
+  reentry: { on: ReentryOn; type: ReentryType; max_count: number } | null
+}
+export interface LegRuleEvent {
+  ts: number
+  kind: 'exit' | 'reentry' | 'refused'
+  leg?: number
+  reason?: string
+  price_paise?: number
+  side?: BookSide
+  code?: string
+  words?: string
+}
+export interface LegRuleState {
+  leg: number | null
+  stop_paise: number | null
+  stop_underlying_paise: number | null
+  stop_delta: number | null
+  target_paise: number | null
+  target_underlying_paise: number | null
+  target_delta: number | null
+  waiting: string | null
+  reentries: number
+  reentries_left: number | null
+  events: LegRuleEvent[]
+}
+export interface LegReading {
+  acted_ts: number | null
+  close_ts: number | null
+}
+export interface LegReadings {
+  stop: LegReading
+  target: LegReading
 }
 export interface BookLeg {
   id: number
@@ -30,6 +88,10 @@ export interface BookLeg {
   mtm_paise: number | null
   exits: BookExit[]
   realised_paise: number | null
+  made_by?: { leg: number; reentry: number } | null
+  risk?: LegRulesAsked | null
+  rules?: LegRuleState | null
+  readings?: LegReadings | null
 }
 export interface BookRefused {
   ts: number

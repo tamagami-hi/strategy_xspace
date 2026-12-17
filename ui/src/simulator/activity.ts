@@ -6,6 +6,7 @@ import { known } from '../format/unknown'
 import { bookName, opposite } from './bookNames'
 
 const DONE = { buy: 'Bought', sell: 'Sold' } as const
+const BY = { manual: '', stop: ', by its stop', target: ', by its target', trail: ', by its trailed stop' } as const
 
 export interface Happened {
   key: string
@@ -20,11 +21,12 @@ function lotsText(lots: number) {
 
 function ofLeg(leg: BookLeg, underlying: string): Happened[] {
   const name = bookName(underlying, leg.instrument)
-  const entry = { key: `${leg.id} in`, ts: leg.entry_ts, side: leg.side, text: `${DONE[leg.side]} ${lotsText(leg.entered_lots)} of ${name} at ${formatRupees(leg.entry_paise)}` }
+  const again = leg.made_by ? `, re-entry ${leg.made_by.reentry} of leg ${leg.made_by.leg}` : ''
+  const entry = { key: `${leg.id} in`, ts: leg.entry_ts, side: leg.side, text: `${DONE[leg.side]} ${lotsText(leg.entered_lots)} of ${name} at ${formatRupees(leg.entry_paise)}${again}` }
   const exits = leg.exits.map((exit, at) => {
     const side = opposite(leg.side)
     const realised = known(exit.realised_paise, formatRupees)
-    return { key: `${leg.id} out ${at}`, ts: exit.ts, side, text: `${DONE[side]} ${lotsText(exit.lots)} of ${name} at ${formatRupees(exit.price_paise)}, realised ${realised}` }
+    return { key: `${leg.id} out ${at}`, ts: exit.ts, side, text: `${DONE[side]} ${lotsText(exit.lots)} of ${name} at ${formatRupees(exit.price_paise)}, realised ${realised}${BY[exit.reason ?? 'manual']}` }
   })
   return [entry, ...exits]
 }
