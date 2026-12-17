@@ -244,6 +244,10 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
         .route("/api/v1/replays/{id}/orders", post(replays::place_order))
         .route("/api/v1/replays/{id}/legs/{leg}", delete(replays::undo_leg))
         .route(
+            "/api/v1/replays/{id}/legs/{leg}/risk",
+            put(replays::set_leg_rules).delete(replays::clear_leg_rules),
+        )
+        .route(
             "/api/v1/replays/{id}/book",
             get(replays::read_book).post(replays::import_book),
         )

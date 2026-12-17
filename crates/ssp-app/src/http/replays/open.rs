@@ -16,7 +16,7 @@ use crate::replay::attach::{
 use crate::replay::attach_candles::seconds_only;
 use crate::replay::attach_stock::{StockOpening, stock_day_with};
 use crate::replay::attached::Attached;
-use crate::replay::day::{ReplayDay, Watched};
+use crate::replay::day::{Priced, ReplayDay, Watched};
 use crate::replay::futures::{Asked, FutureTape, Futures, candle_tape, futures_of};
 use crate::replay::manual::ManualRows;
 use crate::replay::step_day::Warm;
@@ -263,6 +263,7 @@ async fn manual_rows(
         charges: tables::charges(pool).await.map_err(internal)?,
         futures: futures_held(state, watched, day).await?,
         pricing: OptionPricing::of(day),
+        priced: Priced::of_day(day),
     })
 }
 

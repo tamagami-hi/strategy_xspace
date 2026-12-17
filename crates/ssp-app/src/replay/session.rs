@@ -212,6 +212,7 @@ impl<D: StepDay> Session<'_, D> {
     pub(super) fn moved(&mut self, moved: Moved) {
         self.chain_version += 1;
         self.stepped(Some(moved));
+        self.advance_book();
         self.alerts_moved(moved);
         if moved.backwards() {
             rewound(&self.history, moved.to());
@@ -236,6 +237,7 @@ impl<D: StepDay> Session<'_, D> {
             self.ended()
         });
         self.send_news();
+        self.advance_book();
         let state = self.state_view();
         self.state.send_replace(state.clone());
         self.send("state", state.clone());

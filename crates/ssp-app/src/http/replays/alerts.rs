@@ -96,7 +96,15 @@ fn rule_of(body: &AlertBody) -> Result<Rule, ApiError> {
 }
 
 async fn quotes_for(state: &AppState, handle: &Handle, rule: &Rule) -> Result<Quotes, ApiError> {
-    let wanted = rule.needs_delta() && !handle.quotes_kept();
+    delta_quotes(state, handle, rule.needs_delta()).await
+}
+
+pub(super) async fn delta_quotes(
+    state: &AppState,
+    handle: &Handle,
+    needed: bool,
+) -> Result<Quotes, ApiError> {
+    let wanted = needed && !handle.quotes_kept();
     let Some(ReplayDay::Chain(day)) = handle.day.upgrade().filter(|_| wanted) else {
         return Ok(None);
     };

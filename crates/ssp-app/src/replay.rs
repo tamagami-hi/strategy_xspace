@@ -27,6 +27,7 @@ pub mod payoff_market;
 pub mod payoff_view;
 pub mod refusal;
 pub mod refused;
+pub mod rules;
 pub mod series;
 pub mod session;
 pub mod step_day;
@@ -114,6 +115,10 @@ pub struct Handle {
 impl Handle {
     pub fn quotes_kept(&self) -> bool {
         self.quotes_kept.load(Ordering::Acquire)
+    }
+
+    pub fn keep_quotes(&self) {
+        self.quotes_kept.store(true, Ordering::Release);
     }
 
     pub fn listen(&self) -> Copied<broadcast::Receiver<Published>> {

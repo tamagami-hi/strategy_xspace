@@ -51,7 +51,9 @@ impl Manual {
         undone.map_err(|refused| match refused {
             NotUndone::NoLeg => Refusal::NoLeg { leg, second },
             NotUndone::Exited { exit_second } => Refusal::LegExited { leg, exit_second },
+            NotUndone::MadeByRules { root } => Refusal::MadeByRules { leg, root },
         })?;
+        self.rules.forget(leg);
         Ok(self.view(view, second))
     }
 

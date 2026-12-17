@@ -21,7 +21,7 @@ impl<D: StepDay> Session<'_, D> {
         }
     }
 
-    fn quotes_at(&mut self, second: u64) {
+    pub(super) fn quotes_at(&mut self, second: u64) {
         if let Some(quotes) = self.quotes.as_mut() {
             quotes.advance(second);
         }

@@ -1,12 +1,15 @@
 use crate::replay::alert_market::OptionPricing;
+use crate::replay::alerts::Quotes;
 use crate::replay::book::{Contract, Exit, Instrument, ManualBook};
 use crate::replay::book_charges::Charging;
 use crate::replay::book_view::{Exported, book_view, export_view};
+use crate::replay::day::Priced;
 use crate::replay::futures::{FutureTape, Futures, Quote};
 use crate::replay::keyed::KeyedOrders;
 use crate::replay::payoff::HeldLeg;
 use crate::replay::refusal::{NoPrice, Refusal};
 use crate::replay::refused::RefusedOrders;
+use crate::replay::rules::Rules;
 use crate::replay::series::held_strike;
 use serde_json::Value;
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
@@ -21,12 +24,15 @@ use ssp_core::tables::{
     ChargeRow, HolidayRow, InstrumentKind, LotSizeRow, RiskFreeRateRow, SessionRow,
 };
 use ssp_core::view::{Holds, Snapshot, View};
+use std::sync::Arc;
 use time::Date;
 use uuid::Uuid;
 
 mod charges;
 mod import;
+mod market;
 mod order;
+mod rules;
 
 pub struct ManualRows {
     pub underlying: String,
@@ -40,6 +46,7 @@ pub struct ManualRows {
     pub charges: Vec<ChargeRow>,
     pub futures: Futures,
     pub pricing: OptionPricing,
+    pub priced: Priced,
 }
 
 pub struct Asked {
@@ -72,13 +79,22 @@ pub enum BookAsked {
     Import(Imported),
     Charges(Option<Charging>),
     Undo(u16),
+    Rules {
+        leg: u16,
+        rules: Option<Value>,
+        quotes: Quotes,
+    },
 }
 
 impl BookAsked {
     pub fn changes(&self) -> bool {
         matches!(
             self,
-            Self::Place(_) | Self::Import(_) | Self::Charges(_) | Self::Undo(_)
+            Self::Place(_)
+                | Self::Import(_)
+                | Self::Charges(_)
+                | Self::Undo(_)
+                | Self::Rules { .. }
         )
     }
 
@@ -87,12 +103,37 @@ impl BookAsked {
     }
 }
 
+pub type Viewed<'a, D> = (&'a View<D>, Option<&'a View<Arc<DayColumns>>>);
+
 pub struct Manual {
     rows: ManualRows,
     book: ManualBook,
     refused: RefusedOrders,
     keyed: KeyedOrders,
     charging: Option<Charging>,
+    rules: Rules,
+}
+
+pub(in crate::replay) fn quote_with<D: Holds>(
+    rows: &ManualRows,
+    view: &View<D>,
+    second: u64,
+    instrument: &Instrument,
+) -> Result<Quote, Refusal> {
+    match instrument.contract {
+        Contract::Future => tape_of(rows)?.quote(instrument, second),
+        Contract::Option { side, strike_paise } => {
+            let strike = Strike { side, strike_paise };
+            option_quote(view, instrument, &strike, second)
+        }
+    }
+}
+
+fn tape_of(rows: &ManualRows) -> Result<&FutureTape, Refusal> {
+    match &rows.futures {
+        Futures::Held(tape) => Ok(tape),
+        Futures::Missing(why) => Err(Refusal::NoFuture { why: why.clone() }),
+    }
 }
 
 fn held(snapshot: &Snapshot<'_>, expiry: Date, strike_paise: i64) -> Result<(), Refusal> {
@@ -163,6 +204,7 @@ impl Manual {
             refused: RefusedOrders::default(),
             keyed: KeyedOrders::default(),
             charging: None,
+            rules: Rules::default(),
         }
     }
 
@@ -230,10 +272,7 @@ impl Manual {
     }
 
     fn tape(&self) -> Result<&FutureTape, Refusal> {
-        match &self.rows.futures {
-            Futures::Held(tape) => Ok(tape),
-            Futures::Missing(why) => Err(Refusal::NoFuture { why: why.clone() }),
-        }
+        tape_of(&self.rows)
     }
 
     fn in_day<D: Holds>(
@@ -257,13 +296,7 @@ impl Manual {
         second: u64,
         instrument: &Instrument,
     ) -> Result<Quote, Refusal> {
-        match instrument.contract {
-            Contract::Future => self.tape()?.quote(instrument, second),
-            Contract::Option { side, strike_paise } => {
-                let strike = Strike { side, strike_paise };
-                option_quote(view, instrument, &strike, second)
-            }
-        }
+        quote_with(&self.rows, view, second, instrument)
     }
 
     pub fn price<D: Holds>(
@@ -288,6 +321,20 @@ impl Manual {
 
     pub fn serve<D: Holds>(
         &mut self,
+        (view, quotes): Viewed<'_, D>,
+        frames: &[u64],
+        second: u64,
+        asked: BookAsked,
+    ) -> Result<Value, Refusal> {
+        match asked.changes() {
+            true => self.rebuild_rules((view, quotes), frames, second),
+            false => self.advance_rules((view, quotes), frames, second),
+        }
+        self.served(view, second, asked)
+    }
+
+    fn served<D: Holds>(
+        &mut self,
         view: &View<D>,
         second: u64,
         asked: BookAsked,
@@ -310,6 +357,7 @@ impl Manual {
                 Ok(self.view(view, second))
             }
             BookAsked::Undo(leg) => self.undo(view, second, leg),
+            BookAsked::Rules { leg, rules, .. } => self.set_rules(view, second, leg, rules),
         }
     }
 
@@ -319,6 +367,7 @@ impl Manual {
         });
         book["refused"] = self.refused.view(&self.rows.underlying);
         book["charges"] = self.charges_view(second, book["total_paise"].as_i64());
+        self.rules_on(&mut book, view, second);
         book
     }
 }

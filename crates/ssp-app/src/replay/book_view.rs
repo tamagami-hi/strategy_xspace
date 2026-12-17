@@ -4,7 +4,6 @@ use crate::replay::refusal::clock;
 use serde_json::{Value, json};
 use ssp_core::instrument::InstrumentKey;
 
-pub const MANUAL_EXIT: &str = "manual";
 pub const FORMAT: &str = "ssp-manual-book";
 pub const VERSION: u32 = 1;
 pub const STALE_AFTER_SECONDS: u64 = 5;
@@ -25,6 +24,7 @@ pub fn instrument_view(
 
 fn exit_view(leg: &Leg, exit: &Exit) -> Value {
     json!({
+        "reason": exit.reason.name(),
         "ts": exit.second * MILLIS,
         "lots": exit.lots,
         "quantity": leg.quantity(exit.lots),
@@ -52,6 +52,7 @@ fn leg_view(leg: &Leg, price: Option<i64>) -> Value {
         "mtm_paise": leg.mtm(price),
         "exits": exits,
         "realised_paise": leg.realised(),
+        "made_by": leg.made_by.map(|made| json!({ "leg": made.root, "reentry": made.reentry })),
     })
 }
 
@@ -197,7 +198,7 @@ pub fn closed_view(book: &ManualBook) -> Value {
                 "entry_paise": leg.entry_paise,
                 "exit_ts": exit.second * MILLIS,
                 "exit_paise": exit.price_paise,
-                "reason": MANUAL_EXIT,
+                "reason": exit.reason.name(),
                 "pnl_paise": leg.pnl_at(exit.price_paise, exit.lots),
             })
         })

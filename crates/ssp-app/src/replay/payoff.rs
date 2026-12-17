@@ -152,6 +152,12 @@ fn option_greeks(
         .map_err(Cause::of)
 }
 
+pub fn unit_delta(market: &Market, side: ChainSide, strike: i64) -> Option<f64> {
+    let iv = market.iv(side, strike);
+    let figures = option_greeks(market, side, strike, iv, 1.0).ok()?;
+    Some(figures.delta)
+}
+
 fn refused(refusal: &Refusal) -> Cause {
     Cause {
         code: refusal.code(),

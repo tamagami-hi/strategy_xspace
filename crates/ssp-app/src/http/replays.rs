@@ -39,6 +39,7 @@ mod book;
 mod candle_lines;
 mod candle_open;
 mod iv;
+mod leg_rules;
 mod margin;
 mod open;
 mod payoff;
@@ -48,6 +49,7 @@ mod vwap;
 
 pub use alerts::{add_alert, edit_alert, list_alerts, remove_alert};
 pub use book::{book_charges, import_book, place_order, read_book, undo_leg};
+pub use leg_rules::{clear_leg_rules, set_leg_rules};
 pub use margin::margin;
 pub use open::{NewReplay, open};
 pub use payoff::payoff;

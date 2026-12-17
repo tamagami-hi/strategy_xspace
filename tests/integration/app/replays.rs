@@ -42,6 +42,8 @@ mod iv;
 mod lagging;
 mod left_out_by;
 mod leg_rows;
+mod leg_rules;
+mod leg_rules_candles;
 mod levels;
 mod limits;
 mod margin;

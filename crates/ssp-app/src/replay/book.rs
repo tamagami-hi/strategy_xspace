@@ -55,10 +55,36 @@ pub fn side_named(name: &str) -> Option<Side> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExitReason {
+    Manual,
+    Stop,
+    Target,
+    Trail,
+}
+
+impl ExitReason {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Manual => "manual",
+            Self::Stop => "stop",
+            Self::Target => "target",
+            Self::Trail => "trail",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Exit {
     pub second: u64,
     pub lots: i64,
     pub price_paise: i64,
+    pub reason: ExitReason,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MadeBy {
+    pub root: u16,
+    pub reentry: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +98,7 @@ pub struct Leg {
     pub entry_paise: i64,
     pub entry_second: u64,
     pub exits: Vec<Exit>,
+    pub made_by: Option<MadeBy>,
 }
 
 impl Leg {
@@ -138,6 +165,7 @@ pub enum NotPlaced {
 pub enum NotUndone {
     NoLeg,
     Exited { exit_second: u64 },
+    MadeByRules { root: u16 },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -231,6 +259,7 @@ impl ManualBook {
             second,
             lots,
             price_paise: price,
+            reason: ExitReason::Manual,
         };
         let closed = closing
             .into_iter()
@@ -256,6 +285,7 @@ impl ManualBook {
                 entry_paise: price,
                 entry_second: second,
                 exits: Vec::new(),
+                made_by: None,
             });
         }
         Ok(Placed { closed, opened })
@@ -264,10 +294,21 @@ impl ManualBook {
     pub fn undo(&mut self, id: u16, second: u64) -> Result<Leg, NotUndone> {
         let placed = |leg: &Leg| leg.id == id && leg.entry_second <= second;
         let at = self.legs.iter().position(placed).ok_or(NotUndone::NoLeg)?;
-        let exited = self.legs[at].exits.iter().map(|exit| exit.second).min();
-        match exited {
+        if let Some(made_by) = self.legs[at].made_by {
+            return Err(NotUndone::MadeByRules { root: made_by.root });
+        }
+        let manual = self.legs[at]
+            .exits
+            .iter()
+            .filter(|exit| exit.reason == ExitReason::Manual);
+        match manual.map(|exit| exit.second).min() {
             Some(exit_second) => Err(NotUndone::Exited { exit_second }),
-            None => Ok(self.legs.remove(at)),
+            None => {
+                self.legs
+                    .retain(|leg| leg.made_by.is_none_or(|made_by| made_by.root != id));
+                let at = self.legs.iter().position(|leg| leg.id == id);
+                at.map(|at| self.legs.remove(at)).ok_or(NotUndone::NoLeg)
+            }
         }
     }
 
@@ -287,6 +328,8 @@ impl ManualBook {
         self.realised()?.checked_add(self.unrealised(price_of)?)
     }
 }
+
+mod rules;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/replay/book.rs"]

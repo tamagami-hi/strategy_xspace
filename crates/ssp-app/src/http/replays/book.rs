@@ -7,7 +7,7 @@ use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::jobs::transcode::parse_date;
 use crate::replay::Handle;
-use crate::replay::book::{Contract, Exit, Instrument, side_named};
+use crate::replay::book::{Contract, Exit, ExitReason, Instrument, side_named};
 use crate::replay::book_charges::{BookPlan, Charging};
 use crate::replay::book_view::{FORMAT, VERSION};
 use crate::replay::grid::MILLIS;
@@ -225,6 +225,7 @@ fn exit_of(body: &ExitBody, at: &str) -> Result<Exit, ApiError> {
         second: second_of(body.ts, &format!("{at}.ts"))?,
         lots: lots_of(body.lots, &format!("{at}.lots"))?,
         price_paise: price_of(body.price_paise, &format!("{at}.price_paise"))?,
+        reason: ExitReason::Manual,
     })
 }
 

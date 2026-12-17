@@ -71,6 +71,7 @@ impl Manual {
             entry_paise: leg.entry_paise,
             entry_second: leg.entry_second,
             exits: leg.exits,
+            made_by: None,
         })
     }
 
@@ -101,6 +102,7 @@ impl Manual {
         });
         let legs = legs.collect::<Result<Vec<Leg>, Refusal>>()?;
         self.book = ManualBook::replaced(legs).map_err(|_| Refusal::BookFull)?;
+        self.rules.clear_all();
         self.keyed = KeyedOrders::default();
         Ok(self.view(view, second))
     }

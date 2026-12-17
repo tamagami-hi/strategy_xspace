@@ -3,6 +3,7 @@ use crate::replay::futures::NoFutures;
 use ssp_core::archive::chain::header::IST;
 use ssp_core::candles::replay_day::NoCandleFutures;
 use ssp_core::instrument::KeyError;
+use ssp_core::spec::issue::Issue;
 use ssp_core::tables::InstrumentKind;
 use time::{Date, OffsetDateTime};
 
@@ -109,6 +110,11 @@ pub enum Refusal {
         day_paise: i64,
     },
     Key(KeyError),
+    MadeByRules {
+        leg: u16,
+        root: u16,
+    },
+    Rules(Vec<Issue>),
 }
 
 pub fn rupees(paise: i64) -> String {
@@ -214,6 +220,8 @@ impl Refusal {
             Self::ClosedLater { .. } => "closed_later",
             Self::OtherPrice { .. } => "other_price",
             Self::Key(error) => error.code(),
+            Self::MadeByRules { .. } => "made_by_rules",
+            Self::Rules(_) => "invalid_rules",
         }
     }
 
@@ -314,6 +322,16 @@ impl Refusal {
                 rupees(*day_paise)
             ),
             Self::Key(error) => format!("the order's instrument has no key: {error}"),
+            Self::MadeByRules { leg, root } => format!(
+                "leg {leg} is a re-entry made by leg {root}'s rules: undo or change leg {root}"
+            ),
+            Self::Rules(issues) => {
+                let each: Vec<String> = issues
+                    .iter()
+                    .map(|issue| format!("{}: {}", issue.path, issue.message))
+                    .collect();
+                format!("the leg's rules are refused: {}", each.join("; "))
+            }
         }
     }
 }

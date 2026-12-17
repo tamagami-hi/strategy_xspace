@@ -118,6 +118,14 @@ pub enum Priced {
 const SPOT_ROW: usize = 0;
 
 impl Priced {
+    pub fn of_day(day: &ReplayDay) -> Self {
+        match day {
+            ReplayDay::Chain(_) => Self::Chain,
+            ReplayDay::Stock(stock) => Self::Stock { row: stock.row() },
+            ReplayDay::Candles(candles) => Self::of_candles(candles),
+        }
+    }
+
     pub fn of_candles(day: &CandleReplayDay) -> Self {
         let days = day.days();
         let Some(matrix) = days.matrices().first().filter(|_| !day.has_chain()) else {

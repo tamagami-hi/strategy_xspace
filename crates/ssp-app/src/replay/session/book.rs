@@ -5,6 +5,7 @@ use crate::replay::payoff::PayoffBook;
 use crate::replay::refusal::Refusal;
 use crate::replay::step_day::StepDay;
 use serde_json::{Value, json};
+use ssp_core::view::View;
 
 pub(super) struct Figures {
     pub(super) positions: Value,
@@ -15,9 +16,33 @@ pub(super) struct Figures {
 
 impl<D: StepDay> Session<'_, D> {
     pub(in crate::replay) fn book(&mut self, asked: BookAsked) -> Result<Value, Refusal> {
+        let asked = match asked {
+            BookAsked::Rules { leg, rules, quotes } => {
+                if let (None, Some(quotes)) = (&self.quotes, quotes) {
+                    self.quotes = Some(View::new(quotes));
+                }
+                BookAsked::Rules {
+                    leg,
+                    rules,
+                    quotes: None,
+                }
+            }
+            other => other,
+        };
         let second = self.replay.second();
+        self.quotes_at(second);
         let manual = self.manual.as_mut().ok_or(Refusal::StrategyAttached)?;
-        manual.serve(self.replay.view(), second, asked)
+        let viewed = (self.replay.view(), self.quotes.as_ref());
+        manual.serve(viewed, &self.seconds, second, asked)
+    }
+
+    pub(super) fn advance_book(&mut self) {
+        let second = self.replay.second();
+        self.quotes_at(second);
+        if let Some(manual) = self.manual.as_mut() {
+            let viewed = (self.replay.view(), self.quotes.as_ref());
+            manual.advance_rules(viewed, &self.seconds, second);
+        }
     }
 
     pub(in crate::replay) fn payoff_book(&self, second: u64) -> Result<PayoffBook, Refusal> {

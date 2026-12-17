@@ -185,6 +185,10 @@ impl Guard {
         self.judged.filter(|_| self.fill() == Some(fill))
     }
 
+    pub fn stops(&self) -> (Option<i128>, Option<i128>) {
+        (self.stop, self.spot.stop)
+    }
+
     pub fn has_stop(&self) -> bool {
         self.stop.is_some() || self.spot.stop.is_some() || self.delta_stop
     }

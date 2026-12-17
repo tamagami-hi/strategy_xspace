@@ -43,6 +43,7 @@ fn rows_of(underlying: &str, kind: UnderlyingKind) -> ManualRows {
             date: DAY,
         }),
         pricing: OptionPricing::NoChain,
+        priced: Priced::Chain,
     }
 }
 
@@ -155,7 +156,7 @@ fn place(manual: &mut Manual, view: &View, instrument: Instrument) -> Result<Val
         second: None,
         key: None,
     };
-    manual.serve(view, TEN_FIFTEEN, BookAsked::Place(asked))
+    manual.serve((view, None), &[], TEN_FIFTEEN, BookAsked::Place(asked))
 }
 
 fn on_futures(underlying: &str, kind: UnderlyingKind) -> Manual {
@@ -265,7 +266,7 @@ fn an_undone_leg_is_gone_from_the_book_its_trades_and_its_figures_with_nothing_r
     let call = atm_call(&view);
     place(&mut manual, &view, call).unwrap();
     let book = manual
-        .serve(&view, TEN_FIFTEEN, BookAsked::Undo(1))
+        .serve((&view, None), &[], TEN_FIFTEEN, BookAsked::Undo(1))
         .unwrap();
     assert_eq!(book["legs"], serde_json::json!([]), "{book}");
     assert_eq!(book["realised_paise"], 0, "{book}");
@@ -275,7 +276,7 @@ fn an_undone_leg_is_gone_from_the_book_its_trades_and_its_figures_with_nothing_r
     let held = manual.book_at(TEN_FIFTEEN);
     assert!(held.legs().is_empty());
     assert!(trades_of(&held, "NIFTY", DAY).is_empty());
-    let again = manual.serve(&view, TEN_FIFTEEN, BookAsked::Undo(1));
+    let again = manual.serve((&view, None), &[], TEN_FIFTEEN, BookAsked::Undo(1));
     let refused = again.unwrap_err();
     assert_eq!(refused.code(), "no_leg");
     assert_eq!(refused.words(), "the book holds no leg 1 at 10:15:00");

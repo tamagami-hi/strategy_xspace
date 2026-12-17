@@ -47,8 +47,16 @@ fn step_off_unit(step: &TrailStep, stop: Option<&LegLevel>) -> bool {
 }
 
 pub(super) fn leg_risk(leg: &Leg, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
-    let risk = &leg.risk;
     let option = matches!(leg.instrument, Instrument::Option { .. });
+    risk_rules(&leg.risk, option, at, error);
+}
+
+pub(super) fn risk_rules(
+    risk: &LegRisk,
+    option: bool,
+    at: &Pointer,
+    error: &mut impl FnMut(Code, Pointer, &str),
+) {
     for (key, level) in [("stop_loss", &risk.stop_loss), ("target", &risk.target)] {
         let Some(level) = level else {
             continue;
