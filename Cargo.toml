@@ -40,7 +40,7 @@ time = { version = "0.3.55", features = ["macros", "parsing", "formatting", "ser
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time", "fs"] }
 tokio-stream = "0.1.19"
 tower = { version = "0.5.3", features = ["util"] }
-tower-http = { version = "0.7.1", features = ["fs", "limit", "trace"] }
+tower-http = { version = "0.7.1", features = ["compression-gzip", "compression-zstd", "fs", "limit", "trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
 uuid = { version = "1.29.0", features = ["v7", "serde"] }

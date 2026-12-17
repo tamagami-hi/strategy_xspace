@@ -259,6 +259,30 @@ impl TestApp {
         (status, headers, body)
     }
 
+    pub async fn accepting(
+        &self,
+        path: &str,
+        auth: &Auth,
+        encoding: &str,
+    ) -> (u16, HeaderMap, Vec<u8>) {
+        let request = self.signed(Method::GET, path, auth);
+        let response = request
+            .header("accept-encoding", encoding)
+            .send()
+            .await
+            .unwrap();
+        let status = response.status().as_u16();
+        let headers = response.headers().clone();
+        if headers
+            .get("content-type")
+            .is_some_and(|kind| kind == "text/event-stream")
+        {
+            return (status, headers, Vec::new());
+        }
+        let body = response.bytes().await.unwrap().to_vec();
+        (status, headers, body)
+    }
+
     pub async fn http_with_jwt(&self, method: Method, path: &str, jwt: &str, auth: &Auth) -> Reply {
         let body = (method != Method::GET).then(|| serde_json::json!({}));
         let mut request = self

@@ -65,6 +65,7 @@ mod check_signature;
 mod check_span;
 mod check_store;
 mod commit_races;
+mod compression;
 mod console;
 mod copies;
 mod days_left_out;

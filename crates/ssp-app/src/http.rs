@@ -64,6 +64,7 @@ use axum::{Router, middleware};
 use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use tower_http::compression::CompressionLayer;
 
 pub const BODY_LIMIT: usize = 1024 * 1024;
 
@@ -382,6 +383,7 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
     Router::new()
         .route("/health", get(health::health))
         .merge(api)
+        .layer(CompressionLayer::new())
         .with_state(state)
 }
 
