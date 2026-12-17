@@ -1,12 +1,13 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from tools.fyers.backfill import Backfill
 from tools.fyers.check import check_day, summary
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import load_credentials, load_token, save_token
+from tools.fyers.dailyfetch import SPOT_STAGES, DailyBackfill
 from tools.fyers.daybars import DAYS, OnlyRefused, write_days
 from tools.fyers.estimate import dry_run
 from tools.fyers.files import append_line, write_json
@@ -135,7 +136,7 @@ def run_log(out: Path, world: World) -> Callable[[str], None]:
     return say
 
 
-def do_download(options, world: World) -> int:
+def started(options, world: World, kind: type[Backfill]) -> tuple[Backfill, date]:
     token = load_token(
         world.path(options.token, "FYERS_TOKEN", "token"), world.now(), world.repository
     )
@@ -168,23 +169,40 @@ def do_download(options, world: World) -> int:
     say(f"Run date {day} (pinned in _state/{RUN_DATE}); FYERS_OUT {out}")
     if options.workers < 1:
         raise Usage("--workers must be at least 1")
-    if options.parsers < 1:
+    parsers = getattr(options, "parsers", 1)
+    if parsers < 1:
         raise Usage("--parsers must be at least 1")
     client = FyersClient(world.send, token, limiter, sleep=world.sleep)
-    backfill = Backfill(
-        client, raw, out, masters, say, workers=options.workers, parsers=options.parsers
+    backfill = kind(
+        client, raw, out, masters, say, workers=options.workers, parsers=parsers
     )
+    return backfill, day
+
+
+def done_line(backfill: Backfill) -> str:
+    done = backfill.summary
+    return (
+        f"Done: {done.fetched} fetched, {done.reused} kept from earlier runs, "
+        f"{done.covered} instruments covered before and not read, {done.failed} failed."
+    )
+
+
+def do_download(options, world: World) -> int:
+    backfill, day = started(options, world, Backfill)
     chosen = sorted(set(options.stage or STAGES))
     finest = tuple(n for n in chosen if n != COARSER)
     if finest:
         backfill.run(finest, STEPS[:1], day)
     if COARSER in chosen:
         backfill.run(tuple(n for n in STAGES if n != COARSER), STEPS, day)
-    done = backfill.summary
-    say(
-        f"Done: {done.fetched} fetched, {done.reused} kept from earlier runs, "
-        f"{done.covered} instruments covered before and not read, {done.failed} failed."
-    )
+    backfill.say(done_line(backfill))
+    return 0
+
+
+def do_daily(options, world: World) -> int:
+    backfill, day = started(options, world, DailyBackfill)
+    backfill.run_days(tuple(sorted(set(options.stage or SPOT_STAGES))), day)
+    backfill.say(done_line(backfill))
     return 0
 
 
@@ -245,8 +263,11 @@ def do_frames(options, world: World) -> int:
 def do_days(options, world: World) -> int:
     out = world.path(options.out, "FYERS_OUT", "out")
     try:
+        raw = Raw(out, world.codec())
         outcome = write_days(
             out,
+            raw,
+            masters_for(raw, out),
             world.candles(),
             world.write,
             options.only or "",

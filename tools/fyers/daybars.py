@@ -1,3 +1,4 @@
+import struct
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -6,22 +7,34 @@ from pathlib import Path
 from tools.fyers.candles import (
     FLAG_PRESENT,
     FLAG_VOLUME,
+    U32,
     CandleError,
     CandleFrame,
     CandleHeader,
     Instrument,
     decode,
     encode,
+    read_frame,
+    read_header,
+    records,
 )
+from tools.fyers.dailyfetch import SPOT_STAGES
 from tools.fyers.dayfile import EMPTY, frames_of, write_bytes
+from tools.fyers.groups import groups
 from tools.fyers.ist import day_start, ist_day
-from tools.fyers.rawstore import Codec
+from tools.fyers.kept import Kept, inside, kept_index, readable_rows
+from tools.fyers.ladder import STEPS
+from tools.fyers.masters import Master
+from tools.fyers.rawstore import Codec, Raw
 
 MINUTES, DAYS = "1MIN", "1DAY"
+DAY_STEP = next(step for step in STEPS if step.name == DAYS)
 SPOTS = {"INDEX": "*/*/[0-9][0-9][0-9][0-9]", "EQUITY": "*/[0-9][0-9][0-9][0-9]"}
-SOURCE = "fyers 1MIN"
+FROM_DAYS, FROM_MINUTES, MIXED = "fyers 1D", "fyers 1MIN", "fyers 1D+1MIN"
 DAY_NAME = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
 BAR_FIELDS = 6
+Say = Callable[[str], None]
+Bars = dict[str, dict[date, list]]
 
 
 class OnlyRefused(ValueError):
@@ -34,6 +47,24 @@ class Outcome:
     kept: int
 
 
+@dataclass(frozen=True)
+class Place:
+    folder: str
+    segment: str
+    exchange: str
+    name: str
+    kind: str
+    symbols: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Year:
+    bars: Bars
+    listed: dict[str, Instrument]
+    source: str
+    name: str | None
+
+
 def spot_folder(only: str) -> str:
     parts = only.split("/") if only else []
     if parts and (parts[0] not in SPOTS or any(p in ("", ".", "..") for p in parts)):
@@ -43,16 +74,32 @@ def spot_folder(only: str) -> str:
     return only
 
 
-def year_folders(out: Path, only: str, years: tuple[int, ...]) -> list[Path]:
+def chosen(folder: str, only: str) -> bool:
+    return not only or folder == only or folder.startswith(only + "/")
+
+
+def places(out: Path, masters: dict[str, Master], only: str) -> list[Place]:
+    found: dict[str, Place] = {}
+    for group in groups(masters, SPOT_STAGES):
+        if group.segment in SPOTS:
+            parts = (group.segment, group.exchange, group.folder)
+            folder = "/".join(part for part in parts if part)
+            found[folder] = Place(
+                folder,
+                group.segment,
+                group.exchange,
+                group.name,
+                group.kind,
+                group.symbols,
+            )
     root = out / MINUTES
-    found = []
     for segment, pattern in SPOTS.items():
-        for folder in sorted((root / segment).glob(pattern)):
-            group = folder.relative_to(root).parent.as_posix()
-            wanted = not only or group == only or group.startswith(only + "/")
-            if folder.is_dir() and wanted and (not years or int(folder.name) in years):
-                found.append(folder)
-    return found
+        for year in (root / segment).glob(pattern):
+            folder = year.relative_to(root).parent.as_posix()
+            if year.is_dir() and folder not in found:
+                parts = folder.split("/")
+                found[folder] = Place(folder, segment, parts[1], "", "", frozenset())
+    return [found[folder] for folder in sorted(found) if chosen(folder, only)]
 
 
 def merged(bar: list | None, flag: int, cell: tuple[int, ...]) -> list:
@@ -85,85 +132,166 @@ def day_of(path: Path) -> date:
     return date.fromisoformat(path.name[: len("YYYY-MM-DD")])
 
 
-def held_days(target: Path, codec: Codec) -> set[date]:
+def held(target: Path, codec: Codec) -> tuple[set[date], str]:
     if not target.is_file():
-        return set()
+        return set(), ""
     try:
-        _, frames = decode(target.read_bytes(), codec)
+        header, frames = decode(target.read_bytes(), codec)
     except CandleError:
-        return set()
-    return {ist_day(frame.timestamp_unix_ms // 1000) for frame in frames}
+        return set(), ""
+    return {ist_day(f.timestamp_unix_ms // 1000) for f in frames}, header.source
 
 
-def minute_day(
-    path: Path, day: date, codec: Codec, say: Callable[[str], None]
-) -> tuple[CandleHeader, tuple[CandleFrame, ...]] | None:
+def opened(
+    path: Path, day: date, codec: Codec, say: Say
+) -> tuple[CandleHeader, bytes] | None:
     try:
-        header, frames = decode(path.read_bytes(), codec)
-    except CandleError as error:
-        say(f"{path}: {error}; its day is left out")
+        body = codec.decompress(path.read_bytes())
+        (size,) = U32.unpack_from(body, 0)
+        header = read_header(body[U32.size : U32.size + size])
+    except (CandleError, ValueError, struct.error) as error:
+        say(f"{path}: {error}; its minutes are left out")
         return None
     if header.timeframe != MINUTES or header.period != day.isoformat():
         say(
             f"{path}: holds {header.timeframe} {header.period}, not {MINUTES} {day};"
-            " its day is left out"
+            " its minutes are left out"
         )
         return None
-    return header, frames
+    return header, body
+
+
+def minute_frames(path: Path, header: CandleHeader, body: bytes, say: Say) -> tuple:
+    width, version = len(header.instruments), header.schema_version
+    try:
+        return tuple(read_frame(p, width, version) for p in records(body)[1:])
+    except (CandleError, struct.error) as error:
+        say(f"{path}: {error}; its minutes are left out")
+        return ()
+
+
+def daily_bars(raw: Raw, items: list[Kept], year: int, say: Say) -> Bars:
+    found: Bars = {}
+    for item in inside(items, date(year, 1, 1), date(year, 12, 31)):
+        for row in readable_rows(raw, item, say) or []:
+            day = ist_day(row[0])
+            if day.year == year:
+                found.setdefault(item.symbol, {})[day] = row[1:]
+    return found
+
+
+def minute_bars(
+    folder: Path, daily: Bars, codec: Codec, say: Say
+) -> tuple[Bars, dict[str, Instrument], str | None]:
+    bars: Bars = {}
+    listed: dict[str, Instrument] = {}
+    name = None
+    for path in day_files(folder, codec):
+        day = day_of(path)
+        found = opened(path, day, codec, say)
+        if found is None:
+            continue
+        header, body = found
+        name = header.name if name is None else name
+        lacking = [i for i in header.instruments if day not in daily.get(i.symbol, {})]
+        if not lacking:
+            continue
+        frames = minute_frames(path, header, body, say)
+        for column, bar in day_bars(frames).items():
+            item = header.instruments[column]
+            if day not in daily.get(item.symbol, {}):
+                listed.setdefault(item.symbol, item)
+                bars.setdefault(item.symbol, {})[day] = bar
+    return bars, listed, name
+
+
+def year_of(place: Place, folder: Path, daily: Bars, codec: Codec, say: Say) -> Year:
+    minutes, listed, name = minute_bars(folder, daily, codec, say)
+    bars = {symbol: dict(days) for symbol, days in minutes.items()}
+    for symbol, days in daily.items():
+        bars.setdefault(symbol, {}).update(days)
+        listed.setdefault(symbol, Instrument(symbol, place.kind, "", 0, ""))
+    source = MIXED if minutes and daily else FROM_DAYS if daily else FROM_MINUTES
+    return Year(bars, listed, source, name)
+
+
+def expected(folder: Path, daily: Bars, codec: Codec) -> tuple[set[date], str]:
+    daily_days = {day for days in daily.values() for day in days}
+    minute_days = {day_of(path) for path in day_files(folder, codec)}
+    if not daily_days:
+        return minute_days, FROM_MINUTES
+    source = FROM_DAYS if minute_days <= daily_days else MIXED
+    return minute_days | daily_days, source
 
 
 def write_year(
-    folder: Path, target: Path, codec: Codec, say: Callable[[str], None]
+    place: Place, year: Year, number: int, target: Path, codec: Codec
 ) -> int:
-    table: dict[str, dict[int, list]] = {}
-    listed: dict[str, Instrument] = {}
-    first: CandleHeader | None = None
-    for path in day_files(folder, codec):
-        day = day_of(path)
-        read = minute_day(path, day, codec, say)
-        if read is None:
-            continue
-        header, frames = read
-        first = first or header
-        for column, bar in day_bars(frames).items():
-            item = header.instruments[column]
-            listed.setdefault(item.symbol, item)
-            table.setdefault(item.symbol, {})[day_start(day)] = bar
-    if first is None or not listed:
-        return 0
-    order = sorted(listed)
+    order = sorted(year.listed)
     header = CandleHeader(
         DAYS,
-        folder.name,
-        first.segment,
-        first.exchange,
-        first.name,
-        SOURCE,
-        tuple(listed[symbol] for symbol in order),
+        str(number),
+        place.segment,
+        place.exchange,
+        place.name or year.name or "",
+        year.source,
+        tuple(year.listed[symbol] for symbol in order),
     )
+    table = {
+        symbol: {day_start(day): cell for day, cell in year.bars[symbol].items()}
+        for symbol in order
+    }
     frames = frames_of(table, order)
     write_bytes(target, encode(header, frames, codec))
     return len(frames)
 
 
+def place_years(
+    out: Path, place: Place, items: list[Kept], years: tuple[int, ...]
+) -> list[int]:
+    folder = out / MINUTES / place.folder
+    found = {int(p.name) for p in folder.glob("[0-9][0-9][0-9][0-9]") if p.is_dir()}
+    for item in items:
+        found |= set(range(ist_day(item.start).year, ist_day(item.end).year + 1))
+    return sorted(year for year in found if not years or year in years)
+
+
+def daily_index(raw: Raw) -> dict[str, list[Kept]]:
+    by_symbol: dict[str, list[Kept]] = {}
+    for item in kept_index(raw, DAY_STEP):
+        by_symbol.setdefault(item.symbol, []).append(item)
+    return by_symbol
+
+
 def write_days(
     out: Path,
+    raw: Raw,
+    masters: dict[str, Master],
     codec: Codec,
-    say: Callable[[str], None],
+    say: Say,
     only: str = "",
     years: tuple[int, ...] = (),
     again: bool = False,
 ) -> Outcome:
+    asked = spot_folder(only)
+    by_symbol = daily_index(raw)
     written = kept = 0
-    for folder in year_folders(out, spot_folder(only), years):
-        group = folder.relative_to(out / MINUTES).parent
-        target = out / DAYS / group / f"{folder.name}.bin{codec.suffix}"
-        wanted = {day_of(path) for path in day_files(folder, codec)}
-        if not again and wanted and held_days(target, codec) == wanted:
-            kept += 1
-            continue
-        days = write_year(folder, target, codec, say)
-        if days:
-            say(f"{target.relative_to(out).as_posix()}: {days} days")
+    for place in places(out, masters, asked):
+        items = [k for s in sorted(place.symbols) for k in by_symbol.get(s, [])]
+        for number in place_years(out, place, items, years):
+            folder = out / MINUTES / place.folder / str(number)
+            target = out / DAYS / place.folder / f"{number}.bin{codec.suffix}"
+            daily = daily_bars(raw, items, number, say)
+            days, source = expected(folder, daily, codec)
+            if not days:
+                continue
+            if not again and source != MIXED and held(target, codec) == (days, source):
+                kept += 1
+                continue
+            year = year_of(place, folder, daily, codec, say)
+            if not year.listed:
+                continue
+            count = write_year(place, year, number, target, codec)
+            say(f"{target.relative_to(out).as_posix()}: {count} days, {year.source}")
             written += 1
     return Outcome(written, kept)

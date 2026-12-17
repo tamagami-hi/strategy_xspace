@@ -15,6 +15,7 @@ from tools.fyers.commands import (
     Usage,
     World,
     do_check,
+    do_daily,
     do_days,
     do_download,
     do_frames,
@@ -24,6 +25,7 @@ from tools.fyers.commands import (
     do_status,
 )
 from tools.fyers.credentials import REPOSITORY, CredentialError, LoginNeeded
+from tools.fyers.dailyfetch import SPOT_STAGES
 from tools.fyers.ist import IST
 from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import PER_MINUTE, DayBlocked
@@ -44,6 +46,7 @@ COMMANDS = {
     "status": do_status,
     "frames": do_frames,
     "days": do_days,
+    "daily": do_daily,
     "check": do_check,
 }
 ARCHIVE = "/srv/data/DATA_DOWNLOADER/ARCHIVE"
@@ -96,6 +99,24 @@ def parser() -> argparse.ArgumentParser:
         default=1,
         help="processes that read kept answers again when a walk is redone",
     )
+    daily = commands.add_parser(
+        "daily",
+        help="fetch the daily candles of the indices and stocks, keeping what is kept",
+    )
+    daily.add_argument("--token")
+    daily.add_argument("--stage", type=int, choices=SPOT_STAGES, action="append")
+    daily.add_argument(
+        "--workers",
+        type=int,
+        default=WORKERS,
+        help="requests in flight at once, all under the one per-minute limiter",
+    )
+    daily.add_argument(
+        "--per-minute",
+        type=int,
+        default=PER_MINUTE,
+        help=f"the most requests started in a minute, at most {PER_MINUTE}",
+    )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
     frames = commands.add_parser(
@@ -131,7 +152,7 @@ def parser() -> argparse.ArgumentParser:
         "--underlying", required=True, help="the archive's folder: NIFTY, SENSEX, ..."
     )
     check.add_argument("--archive", default=ARCHIVE)
-    for command in (masters, plan, download, state, frames, days, check):
+    for command in (masters, plan, download, daily, state, frames, days, check):
         command.add_argument(
             "--out", help="FYERS_OUT: where _raw, _coverage and _state live"
         )
