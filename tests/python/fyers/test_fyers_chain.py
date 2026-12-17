@@ -219,6 +219,24 @@ def test_the_vix_candle_rides_in_each_frame_it_has_one_for(nifty):
     assert frames[1].vix == NOTHING
 
 
+def test_a_live_future_that_is_not_its_months_last_expiry_is_not_written(nifty):
+    raw = Raw(nifty, Plain())
+    weekly = date(2026, 12, 15)
+    row = [at(DAY, 9, 15), 25_100.0, 25_110.0, 25_090.0, 25_105.0, 900, 12_000]
+    keep_contract(
+        raw,
+        NIFTY,
+        weekly,
+        "NSE:NIFTY26D15FUT",
+        (date(2026, 11, 2), DAY),
+        [row],
+        "history-oi",
+    )
+    _, said = run(nifty)
+    assert not (nifty / "1MIN/FUTURES").exists()
+    assert any("NSE:NIFTY26D15FUT" in line and "listing" in line for line in said)
+
+
 def test_futures_go_to_a_day_file_of_their_own_and_no_fno_file_is_written(nifty):
     raw = Raw(nifty, Plain())
     december, january = date(2026, 12, 29), date(2027, 1, 26)

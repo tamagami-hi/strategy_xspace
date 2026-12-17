@@ -3,7 +3,7 @@ import shutil
 from bisect import bisect_left
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from tools.fyers.answers import ApiError, expiry_lists
@@ -75,13 +75,20 @@ def listed_expiries(
     return found, futures
 
 
+def month_back(day: date, count: int) -> tuple[int, int]:
+    index = day.year * 12 + day.month - 1 - count
+    return index // 12, index % 12 + 1
+
+
 def listings(expiries: set[date]) -> dict[date, date]:
-    ordered = sorted(expiries)
-    return {
-        expiry: ordered[n - SERIAL_MONTHS]
-        for n, expiry in enumerate(ordered)
-        if n >= SERIAL_MONTHS
-    }
+    monthly = {month_back(e, 0): e for e in sorted(expiries)}
+    found = {}
+    for expiry in monthly.values():
+        before = [month_back(expiry, n) for n in range(SERIAL_MONTHS, 0, -1)]
+        gaps = [month for month in before if month not in monthly]
+        opened = date(*gaps[-1], 1) - timedelta(days=1) if gaps else None
+        found[expiry] = opened or monthly[before[0]]
+    return found
 
 
 def is_live_future(item: Kept) -> bool:
@@ -295,8 +302,8 @@ def write_chains(
     named = f"{step.name} {group.segment} {group.exchange} {group.name}"
     for symbol in unlisted(book, reading):
         say(
-            f"{named}: {symbol} has fewer than {SERIAL_MONTHS} earlier futures "
-            "expiries known, so its listing is not; its rows are not written"
+            f"{named}: {symbol} is not its month's last futures expiry, so its "
+            "listing is not known; its rows are not written"
         )
     removed = remove_unwritten(out, group, step, codec, window, kept)
     if removed:

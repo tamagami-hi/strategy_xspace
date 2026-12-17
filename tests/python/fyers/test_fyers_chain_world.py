@@ -227,7 +227,9 @@ def futures_day(out, day):
     return [i.symbol for i in header.instruments], len(frames)
 
 
-def test_a_live_future_is_written_only_after_its_third_earlier_expiry(tmp_path):
+def test_a_live_future_is_written_only_after_its_third_earlier_monthly_expiry(
+    tmp_path,
+):
     out = downloaded(tmp_path, walked_back())
     frames_of(out, date(2026, 9, 28), date(2026, 10, 1))
     assert futures_day(out, date(2026, 9, 28)) is None
@@ -235,14 +237,28 @@ def test_a_live_future_is_written_only_after_its_third_earlier_expiry(tmp_path):
     assert futures_day(out, date(2026, 9, 30)) == (["NSE:NIFTY26DECFUT"], 375)
 
 
-def test_a_live_future_with_no_third_earlier_expiry_known_is_not_written(tmp_path):
+def test_weekly_futures_expiries_do_not_move_a_monthly_futures_listing(tmp_path):
     wide = walked_back()
-    wide.expiries[NIFTY]["futures"] = NIFTY_FUTURES[1:]
+    weeklies = ["2026-11-03", "2026-11-10", "2026-11-17"]
+    wide.expiries[NIFTY]["futures"] = sorted(NIFTY_FUTURES + weeklies)
     out = downloaded(tmp_path, wide)
-    said = []
-    frames_of(out, DAY, DAY, said.append)
-    assert futures_day(out, DAY) is None
-    assert any("NSE:NIFTY26DECFUT" in line and "listing" in line for line in said)
+    frames_of(out, SEPTEMBER, date(2026, 9, 30))
+    assert futures_day(out, SEPTEMBER) is None
+    assert futures_day(out, date(2026, 9, 30)) == (["NSE:NIFTY26DECFUT"], 375)
+
+
+def test_a_future_back_in_f_and_o_is_written_from_its_last_month_without_one(
+    tmp_path,
+):
+    wide = walked_back()
+    wide.history[("NSE:NIFTY26DECFUT", "1")] = minutes(
+        weekdays(date(2026, 8, 3), date(2026, 12, 2))
+    )
+    wide.expiries[NIFTY]["futures"] = ["2026-08-25", *NIFTY_FUTURES[1:]]
+    out = downloaded(tmp_path, wide)
+    frames_of(out, date(2026, 8, 31), date(2026, 9, 1))
+    assert futures_day(out, date(2026, 8, 31)) is None
+    assert futures_day(out, date(2026, 9, 1)) == (["NSE:NIFTY26DECFUT"], 375)
 
 
 def test_a_pass_removes_the_futures_day_files_it_no_longer_writes(tmp_path):
