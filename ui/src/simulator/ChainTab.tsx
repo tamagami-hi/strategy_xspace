@@ -3,7 +3,7 @@ import type { OrderAsked } from '../api/types/book'
 import type { Chain } from '../api/types/market'
 import type { ReplayState } from '../api/types/replay'
 import { atmStrike } from '../chain/atm'
-import { ChainTable, type TradeAsk } from '../chain/ChainTable'
+import { ChainTable, type TradesOf } from '../chain/ChainTable'
 import { Tabs } from '../components/Tabs'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
@@ -13,6 +13,7 @@ import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
 import layout from '../styles/simulatorDesk.module.css'
 import { daysTo } from './days'
+import { togglesOf } from './held'
 import { UnderlyingFacts } from './UnderlyingFacts'
 
 const NO_STOCK_CHAIN = 'A stock’s day has no option chain: only its future can be traded here.'
@@ -40,7 +41,7 @@ function Synthetic({ chain }: { chain: Chain }) {
   )
 }
 
-function ChainAt({ session, state, onTrade }: { session: ReplaySession; state: ReplayState; onTrade: (ask: TradeAsk) => void }) {
+function ChainAt({ session, state, tradesOf }: { session: ReplaySession; state: ReplayState; tradesOf: TradesOf }) {
   const { chain, problem } = useChainFeed(session.id, true, state.chain_version, state.ts)
   return (
     <div className={`${styles.chain} ${layout.chainFill}`}>
@@ -53,7 +54,7 @@ function ChainAt({ session, state, onTrade }: { session: ReplaySession; state: R
             <p className={styles.note}>The chain at {istSeconds(chain.ts)} IST</p>
             <Synthetic chain={chain} />
           </div>
-          <ChainTable chain={chain} fit onTrade={onTrade} />
+          <ChainTable chain={chain} fit tradesOf={tradesOf} />
         </>
       )}
     </div>
@@ -63,8 +64,7 @@ function ChainAt({ session, state, onTrade }: { session: ReplaySession; state: R
 export function ChainTab({ session, state, onOrder }: { session: ReplaySession; state: ReplayState; onOrder: (order: OrderAsked) => void }) {
   const expiry = session.chain?.expiry ?? null
   const [shown, setShown] = useState(expiry ?? '')
-  const onTrade = ({ strikePaise, side, action, lots }: TradeAsk) =>
-    expiry !== null && onOrder({ instrument: { kind: side, expiry, strike_paise: strikePaise }, side: action, lots })
+  const book = state.book ?? null
   return (
     <div className={`${styles.tab} ${layout.chainTab}`}>
       <UnderlyingFacts session={session} state={state} onOrder={onOrder} />
@@ -72,7 +72,7 @@ export function ChainTab({ session, state, onOrder }: { session: ReplaySession; 
         <p className={styles.note}>{session.noChain ? sentence(session.noChain) : NO_STOCK_CHAIN}</p>
       ) : (
         <Tabs label="Expiries" className={layout.filling} tabs={[[expiry, `${expiry} · ${daysTo(session.date, expiry)} DTE`]]} chosen={shown || expiry} onChoose={setShown}>
-          <ChainAt session={session} state={state} onTrade={onTrade} />
+          <ChainAt session={session} state={state} tradesOf={(strikePaise, side) => togglesOf(book, { kind: side, expiry, strike_paise: strikePaise }, onOrder)} />
         </Tabs>
       )}
     </div>

@@ -5,8 +5,8 @@ import type { Chain } from '../../src/api/types/market'
 import type { ReplayState } from '../../src/api/types/replay'
 import { type Held, type Route, type Sent, held as holding, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
-import { ATM, HIGHER, T0, at, state, stubFrames } from '../replay/fixtures'
-import { DAY, replayRoutes, sender, streamOf } from '../replay/page'
+import { ATM, FUTURE, GRID, HIGHER, T0, at, state, stubFrames } from '../replay/fixtures'
+import { DAY, futuresPath, replayRoutes, sender, streamOf } from '../replay/page'
 
 export function held(): Held & { later: Route } {
   const holder = holding()
@@ -17,6 +17,12 @@ export const SIM_PATH = `/simulator?date=${DAY}&underlying=NIFTY`
 export const EXPIRY = '2026-11-03'
 export const LOWER = 2_495_000
 export const ATM_CE = `OPT:NFO:NIFTY:${EXPIRY}:${ATM}:CE`
+
+const FUTURE_SERIES = `/api/v1/market/series?key=${encodeURIComponent(FUTURE.key)}&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts + 999}`
+export const WITH_FUTURE: Record<string, Route> = {
+  [`GET ${futuresPath('NIFTY')}`]: json({ items: [FUTURE], next_cursor: null, total: 1 }),
+  [`GET ${FUTURE_SERIES}`]: json({ rows: [0, 30, 90].map((seconds) => ({ ts: at(seconds), ltp: 2_512_000 + seconds * 100 })), gaps: [] }),
+}
 
 export function chainAt(seconds: number, overrides: Partial<Chain> = {}): Chain {
   const side = (strike: number, kind: 'CE' | 'PE', ltp: number | null) => ({

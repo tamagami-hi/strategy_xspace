@@ -3,17 +3,12 @@ import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
 import styles from '../styles/chain.module.css'
 import { causeOf } from './greeksUnknown'
-import { type TradeAction, TradeButtons } from './TradeButtons'
+import { TradeButtons, type TradeToggles } from './TradeButtons'
 import { strikeText } from '../format/strike'
 
 export type OptionSide = 'CE' | 'PE'
 
-export interface TradeAsk {
-  strikePaise: number
-  side: OptionSide
-  action: TradeAction
-  lots: number
-}
+export type TradesOf = (strikePaise: number, side: OptionSide) => TradeToggles
 
 export interface ChainPick {
   strikePaise: number
@@ -117,7 +112,7 @@ export function SideCells({
   rateEntered,
   candles = false,
   onPick,
-  onTrade,
+  tradesOf,
 }: {
   row: ChainStrike
   side: OptionSide
@@ -125,7 +120,7 @@ export function SideCells({
   rateEntered: boolean
   candles?: boolean
   onPick?: (pick: ChainPick) => void
-  onTrade?: (ask: TradeAsk) => void
+  tradesOf?: TradesOf
 }) {
   const cell = side === 'CE' ? row.ce : row.pe
   const shade: Shade = { 'data-side': side, 'data-itm': itm }
@@ -139,13 +134,7 @@ export function SideCells({
   )
   const price = <PriceCell row={row} side={side} cell={cell} shade={shade} onPick={onPick} />
   const strikePaise = row.strike_paise
-  const trade = onTrade && (
-    <td {...shade}>
-      {cell && (
-        <TradeButtons name={`${strikeText(strikePaise)} ${side}`} onTrade={(action, lots) => onTrade({ strikePaise, side, action, lots })} />
-      )}
-    </td>
-  )
+  const trade = tradesOf && <td {...shade}>{cell && <TradeButtons name={`${strikeText(strikePaise)} ${side}`} {...tradesOf(strikePaise, side)} />}</td>
   return side === 'CE' ? (
     <>
       {oi}

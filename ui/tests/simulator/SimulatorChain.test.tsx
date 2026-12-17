@@ -2,17 +2,11 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { json } from '../pages/admin/serve'
-import { ATM, FUTURE, GRID, T0, at } from '../replay/fixtures'
-import { DAY, dayOf, futuresPath, rising, seriesPath } from '../replay/page'
-import { bookOf, chainAt, chainPath, filled, leg, orders, simRoutes, simState, simulate } from './page'
+import { ATM, GRID, T0, at } from '../replay/fixtures'
+import { dayOf, rising, seriesPath } from '../replay/page'
+import { WITH_FUTURE, bookOf, chainAt, chainPath, filled, leg, orders, simRoutes, simState, simulate } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
-
-const FUTURE_SERIES = `/api/v1/market/series?key=${encodeURIComponent(FUTURE.key)}&date=${DAY}&fields=ltp&from_ts=${T0}&to_ts=${GRID.last_ts + 999}`
-const WITH_FUTURE = {
-  [`GET ${futuresPath('NIFTY')}`]: json({ items: [FUTURE], next_cursor: null, total: 1 }),
-  [`GET ${FUTURE_SERIES}`]: json({ rows: [0, 30, 90].map((seconds) => ({ ts: at(seconds), ltp: 2_512_000 + seconds * 100 })), gaps: [] }),
-}
 
 function underlying() {
   return screen.getByRole('group', { name: 'The underlying' })

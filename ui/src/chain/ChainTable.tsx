@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { Chain, ChainStrike } from '../api/types/market'
 import { formatRupees } from '../format/rupees'
 import styles from '../styles/chain.module.css'
-import { type ChainPick, SideCells, type TradeAsk } from './ChainCells'
+import { type ChainPick, SideCells, type TradesOf } from './ChainCells'
 import { ChainNotes } from './ChainNotes'
 import { OFF_AXIS, atmOf } from './atm'
 import { maxPain } from './maxPain'
 import { strikeText } from '../format/strike'
 
-export type { ChainPick, OptionSide, TradeAsk } from './ChainCells'
+export type { ChainPick, OptionSide, TradesOf } from './ChainCells'
 
 const CALL_HEADERS = ['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP']
 const PUT_HEADERS = ['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI']
@@ -49,7 +49,7 @@ function StrikeRow({
   candles,
   fit,
   onPick,
-  onTrade,
+  tradesOf,
 }: {
   row: ChainStrike
   marks: Marks
@@ -58,18 +58,18 @@ function StrikeRow({
   candles: boolean
   fit: boolean
   onPick?: (pick: ChainPick) => void
-  onTrade?: (ask: TradeAsk) => void
+  tradesOf?: TradesOf
 }) {
   const strike = row.strike_paise
   const marked = [marks.atm && styles.atm, marks.pain && styles.maxPain].filter(Boolean).join(' ')
   return (
     <tr data-atm={marks.atm} data-max-pain={marks.pain} className={marked || undefined}>
-      <SideCells row={row} side="CE" itm={spot !== null && strike < spot} rateEntered={rateEntered} candles={candles} onPick={onPick} onTrade={onTrade} />
+      <SideCells row={row} side="CE" itm={spot !== null && strike < spot} rateEntered={rateEntered} candles={candles} onPick={onPick} tradesOf={tradesOf} />
       <th scope="row" className={styles.strike}>
         {strikeShown(strike, fit)}
         <StrikeMarks {...marks} />
       </th>
-      <SideCells row={row} side="PE" itm={spot !== null && strike > spot} rateEntered={rateEntered} candles={candles} onPick={onPick} onTrade={onTrade} />
+      <SideCells row={row} side="PE" itm={spot !== null && strike > spot} rateEntered={rateEntered} candles={candles} onPick={onPick} tradesOf={tradesOf} />
     </tr>
   )
 }
@@ -141,13 +141,13 @@ export function ChainTable({
   tall = false,
   fit = false,
   onPick,
-  onTrade,
+  tradesOf,
 }: {
   chain: Chain
   tall?: boolean
   fit?: boolean
   onPick?: (pick: ChainPick) => void
-  onTrade?: (ask: TradeAsk) => void
+  tradesOf?: TradesOf
 }) {
   const { strike: atm, why } = atmOf(chain)
   const pain = useMemo(() => maxPain(chain), [chain])
@@ -159,8 +159,8 @@ export function ChainTable({
       <ChainNotes spot={chain.spot_paise} pain={pain} offAxis={why === OFF_AXIS} />
       <div ref={scroller} className={styles.scroller} data-tall={tall} data-fit={fit}>
         <table aria-label="Option chain" className={styles.table} data-fit={fit}>
-          {fit && <FitColumns trading={onTrade !== undefined} />}
-          <ChainHead fyers={fyers} trading={onTrade !== undefined} />
+          {fit && <FitColumns trading={tradesOf !== undefined} />}
+          <ChainHead fyers={fyers} trading={tradesOf !== undefined} />
           <tbody>
             {chain.strikes.map((row) => (
               <StrikeRow
@@ -172,7 +172,7 @@ export function ChainTable({
                 candles={chain.source === 'candles'}
                 fit={fit}
                 onPick={onPick}
-                onTrade={onTrade}
+                tradesOf={tradesOf}
               />
             ))}
           </tbody>

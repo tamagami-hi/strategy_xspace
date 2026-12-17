@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test'
+import { type Locator, type Page, expect, test } from '@playwright/test'
 import { closeTheSessionToday, signedInAsAdmin } from './support'
 
 test.describe.configure({ mode: 'serial' })
@@ -72,3 +72,41 @@ for (const run of RUNS) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(run.viewport.width)
   })
 }
+
+async function filledIn(button: Locator, colour: string) {
+  return button.evaluate((pressed, token) => {
+    const probe = document.createElement('span')
+    probe.style.backgroundColor = `var(${token})`
+    document.body.append(probe)
+    const wanted = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return getComputedStyle(pressed).backgroundColor === wanted
+  }, colour)
+}
+
+test('a strike bought with B fills B in its colour, and B pressed again sells the lots back and closes the leg', async ({ page }) => {
+  test.setTimeout(120_000)
+  await signedInAsAdmin(page)
+  await closeTheSessionToday(page)
+  await page.setViewportSize(DESKTOP)
+  await page.goto(`/simulator?date=${DAY}&underlying=NIFTY`)
+  await page.getByRole('button', { name: 'Open the day' }).click()
+  await expect(page.getByRole('tablist', { name: 'The book' })).toBeVisible()
+  await page.getByRole('button', { name: 'On 15 minutes' }).click()
+  await expect(page.getByRole('timer', { name: 'Replay clock' })).not.toHaveText(/^09:15:00/)
+  const chain = page.getByRole('table', { name: 'Option chain' })
+  const atm = chain.locator('tr[data-atm="true"]').getByRole('button', { name: /^Buy .* CE$/ })
+  await expect(atm).toHaveAttribute('aria-pressed', 'false')
+  await atm.click()
+  const fill = await page.getByRole('status', { name: 'The last fill' }).innerText()
+  const strike = /NIFTY ([\d,]+) CE/.exec(fill)?.[1]
+  const buy = chain.getByRole('button', { name: `Buy ${strike} CE`, exact: true })
+  await expect(buy).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => filledIn(buy, '--color-gain')).toBe(true)
+  await buy.click()
+  await expect(buy).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('tab', { name: 'Positions' }).click()
+  const legs = page.getByRole('table', { name: 'Legs' })
+  await expect(legs.getByText('Closed')).toHaveCount(1)
+  await expect(legs.getByRole('button', { name: /^Exit leg/ })).toHaveCount(0)
+})

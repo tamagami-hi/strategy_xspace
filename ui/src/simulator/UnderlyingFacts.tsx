@@ -1,7 +1,7 @@
 import { futuresKindOf, useFutures } from '../api/queries/replay'
 import type { OrderAsked } from '../api/types/book'
 import type { ReplayState } from '../api/types/replay'
-import { TradeButtons } from '../chain/TradeButtons'
+import { TradeButtons, type TradeToggles } from '../chain/TradeButtons'
 import { Reserved } from '../components/Reserved'
 import { formatRupees } from '../format/rupees'
 import { istSeconds, istTime } from '../format/time'
@@ -12,11 +12,14 @@ import { useDaySeries } from '../replay/charts/useDaySeries'
 import { toneOf } from '../replay/tone'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/simulator.module.css'
+import { togglesOf } from './held'
 
 const PAISE_PER_RUPEE = 100
 const MINUTE_MS = 60_000
 const SPOT = { kind: 'spot' } as const
 const NO_FUTURE = 'No future is listed for this day'
+
+type FutureToggles = (expiry: string) => TradeToggles
 
 function lastAt(series: { ts: readonly number[]; value: readonly (number | null)[] } | undefined, ts: number) {
   if (series === undefined) {
@@ -61,16 +64,13 @@ function FuturePrice({ session, source, ts }: { session: ReplaySession; source: 
   return <Reserved until={read.isPending}>{read.isError ? 'price unknown: its day could not be read' : known(price ?? null, formatRupees)}</Reserved>
 }
 
-function FutureRow({ expiry, source, session, ts, onOrder }: { expiry: string; source: ChartSource; session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
+function FutureRow({ expiry, source, session, ts, toggles }: { expiry: string; source: ChartSource; session: ReplaySession; ts: number; toggles: FutureToggles }) {
   return (
     <span className={styles.future}>
       <span>
         Future {expiry} <FuturePrice session={session} source={source} ts={ts} />
       </span>
-      <TradeButtons
-        name={`the ${expiry} future`}
-        onTrade={(side, lots) => onOrder({ instrument: { kind: 'FUT', expiry }, side, lots })}
-      />
+      <TradeButtons name={`the ${expiry} future`} {...toggles(expiry)} />
     </span>
   )
 }
@@ -79,15 +79,15 @@ function nearestOf<T extends { expiry: string | null }>(listed: readonly T[] | u
   return listed?.find((each) => each.expiry !== null && each.expiry >= date)
 }
 
-function CandleFuture({ session, ts, onOrder }: { session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
+function CandleFuture({ session, ts, toggles }: { session: ReplaySession; ts: number; toggles: FutureToggles }) {
   const near = nearestOf(session.candleFutures, session.date)
   if (near === undefined) {
     return <span className={styles.muted}>{session.noFutures ? `No future: ${session.noFutures}` : NO_FUTURE}</span>
   }
-  return <FutureRow expiry={near.expiry} source={{ kind: 'candle_future', expiry: near.expiry }} session={session} ts={ts} onOrder={onOrder} />
+  return <FutureRow expiry={near.expiry} source={{ kind: 'candle_future', expiry: near.expiry }} session={session} ts={ts} toggles={toggles} />
 }
 
-function ListedFuture({ session, ts, onOrder }: { session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
+function ListedFuture({ session, ts, toggles }: { session: ReplaySession; ts: number; toggles: FutureToggles }) {
   const futures = useFutures(session.underlying, session.date, futuresKindOf(session))
   const near = nearestOf(futures.data, session.date)
   if (futures.isPending) {
@@ -96,21 +96,23 @@ function ListedFuture({ session, ts, onOrder }: { session: ReplaySession; ts: nu
   if (near === undefined || near.expiry === null) {
     return <span className={styles.muted}>{NO_FUTURE}</span>
   }
-  return <FutureRow expiry={near.expiry} source={{ kind: 'future', security: near }} session={session} ts={ts} onOrder={onOrder} />
+  return <FutureRow expiry={near.expiry} source={{ kind: 'future', security: near }} session={session} ts={ts} toggles={toggles} />
 }
 
-function NearFuture({ session, ts, onOrder }: { session: ReplaySession; ts: number; onOrder: (order: OrderAsked) => void }) {
-  return session.source === 'candles' ? <CandleFuture session={session} ts={ts} onOrder={onOrder} /> : <ListedFuture session={session} ts={ts} onOrder={onOrder} />
+function NearFuture({ session, ts, toggles }: { session: ReplaySession; ts: number; toggles: FutureToggles }) {
+  return session.source === 'candles' ? <CandleFuture session={session} ts={ts} toggles={toggles} /> : <ListedFuture session={session} ts={ts} toggles={toggles} />
 }
 
 export function UnderlyingFacts({ session, state, onOrder }: { session: ReplaySession; state: ReplayState; onOrder: (order: OrderAsked) => void }) {
   const spot = state.spot_paise
+  const book = state.book ?? null
+  const toggles = (expiry: string) => togglesOf(book, { kind: 'FUT', expiry }, onOrder)
   return (
     <div role="group" aria-label="The underlying" className={styles.facts}>
       <strong className={styles.name}>{session.underlying}</strong>
       <span className={styles.spot}>{known(spot, formatRupees)}</span>
       <Change session={session} spot={spot} />
-      <NearFuture session={session} ts={state.ts} onOrder={onOrder} />
+      <NearFuture session={session} ts={state.ts} toggles={toggles} />
     </div>
   )
 }
