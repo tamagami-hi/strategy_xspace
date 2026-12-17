@@ -148,6 +148,9 @@ mod lazy;
 #[path = "../../../../tests/unit/core/backtest/leg_risk.rs"]
 mod leg_risk;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/leg_risk_delta.rs"]
+mod leg_risk_delta;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/legs.rs"]
 mod legs;
 #[cfg(test)]

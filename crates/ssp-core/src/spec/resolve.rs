@@ -146,6 +146,12 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
                 expr: expr.clone(),
                 unit: *unit,
             }),
+            Some(LegLevel::Underlying { value_paise }) => Some(LegLevel::Underlying {
+                value_paise: fixed(value_paise, values, paise)?,
+            }),
+            Some(LegLevel::Delta { value }) => Some(LegLevel::Delta {
+                value: fixed(value, values, ratio)?,
+            }),
         })
     };
     let step = |step: &TrailStep| -> Option<TrailStep> {
@@ -154,6 +160,9 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
                 value: fixed(value, values, percent)?,
             },
             TrailStep::Points { value_paise } => TrailStep::Points {
+                value_paise: fixed(value_paise, values, paise)?,
+            },
+            TrailStep::Underlying { value_paise } => TrailStep::Underlying {
                 value_paise: fixed(value_paise, values, paise)?,
             },
         })

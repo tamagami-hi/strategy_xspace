@@ -1,5 +1,5 @@
 use crate::spec::series::BarTimeframe;
-use crate::spec::values::{ParamOr, Percent, Span};
+use crate::spec::values::{ParamOr, Percent, Ratio, Span};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -12,6 +12,24 @@ pub struct LegRisk {
     pub timed_trailing: Option<TimedTrailing>,
     pub lock_and_trail: Option<LockAndTrail>,
     pub check_on: CheckOn,
+}
+
+impl LegRisk {
+    pub fn levels(&self) -> impl Iterator<Item = &LegLevel> {
+        self.stop_loss.iter().chain(&self.target)
+    }
+
+    pub fn reads_underlying(&self) -> bool {
+        self.levels().any(LegLevel::on_underlying)
+    }
+
+    pub fn reads_delta(&self) -> bool {
+        self.levels().any(LegLevel::on_delta)
+    }
+
+    pub fn stop_on_underlying(&self) -> bool {
+        self.stop_loss.as_ref().is_some_and(LegLevel::on_underlying)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -31,6 +49,26 @@ pub enum LegLevel {
         #[serde(rename = "as")]
         unit: LevelUnit,
     },
+    Underlying {
+        value_paise: ParamOr<i64>,
+    },
+    Delta {
+        value: ParamOr<Ratio>,
+    },
+}
+
+impl LegLevel {
+    pub fn on_underlying(&self) -> bool {
+        matches!(self, Self::Underlying { .. })
+    }
+
+    pub fn on_delta(&self) -> bool {
+        matches!(self, Self::Delta { .. })
+    }
+
+    pub fn on_premium(&self) -> bool {
+        !self.on_underlying() && !self.on_delta()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
@@ -51,6 +89,7 @@ pub struct Trailing {
 pub enum TrailStep {
     Pct { value: ParamOr<Percent> },
     Points { value_paise: ParamOr<i64> },
+    Underlying { value_paise: ParamOr<i64> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]

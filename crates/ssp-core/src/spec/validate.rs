@@ -1,7 +1,7 @@
 use super::decimal::{PPB_OF_ONE, PPB_PER_PERCENT};
 use super::document::{
-    Document, EntryTime, HybridMode, Instrument, Leg, LegLevel, LegRisk, LockAndTrail, MAX_LEGS,
-    Momentum, OverallLevel, OverallRisk, StrikeRule, TrailStep, Underlying,
+    Document, EntryTime, HybridMode, Instrument, Leg, MAX_LEGS, Momentum, OverallLevel,
+    OverallRisk, StrikeRule, Underlying,
 };
 use super::expr_texts::{expression_issues, sweep_issues};
 use super::holding;
@@ -9,6 +9,7 @@ use super::issue::{Code, Issue, Pointer};
 use super::read_alone::read_text;
 use super::read_params::defaults;
 use super::resolve::resolve;
+use super::validate_risk::{leg_risk, lock_order};
 use super::validate_sweep::swept_limits;
 use super::values::{ParamOr, Percent, Ratio};
 use std::collections::BTreeSet;
@@ -223,19 +224,7 @@ fn leg_rules(
     if let Some(rule) = &leg.strike {
         strike_rule(rule, &at.key("strike"), error);
     }
-    for (key, level) in [
-        ("stop_loss", &leg.risk.stop_loss),
-        ("target", &leg.risk.target),
-    ] {
-        if not_above_zero(level) {
-            error(
-                Code::Type,
-                at.key("risk").key(key),
-                "a stop or target away from the entry is above 0; at 0 it exits at the entry",
-            );
-        }
-    }
-    leg_risk(&leg.risk, &at.key("risk"), error);
+    leg_risk(leg, &at.key("risk"), error);
     let momentum = match &leg.momentum {
         Some(Momentum::PctUp { value } | Momentum::PctDown { value }) => literal(value),
         _ => None,
@@ -245,50 +234,6 @@ fn leg_rules(
             Code::Type,
             at.key("momentum"),
             "a momentum percentage is not negative",
-        );
-    }
-}
-
-fn not_above_zero(level: &Option<LegLevel>) -> bool {
-    match level {
-        Some(LegLevel::Pct { value }) => literal(value).is_some_and(|pct| pct.0 <= 0),
-        Some(LegLevel::Points { value_paise }) => {
-            literal(value_paise).is_some_and(|paise| paise <= 0)
-        }
-        _ => false,
-    }
-}
-
-fn leg_risk(risk: &LegRisk, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
-    if let Some(trailing) = &risk.trailing {
-        if risk.stop_loss.is_none() {
-            let message = "trailing moves the leg's stop, and the leg has none";
-            error(Code::Type, at.key("trailing"), message);
-        }
-        for (key, step) in [("x", &trailing.x), ("y", &trailing.y)] {
-            if matches!(step, TrailStep::Pct { value } if literal(value).is_some_and(|pct| pct.0 <= 0))
-            {
-                let message = "a trailing step is above 0";
-                error(Code::Type, at.key("trailing").key(key), message);
-            }
-        }
-    }
-    if risk.timed_trailing.is_some() && risk.trailing.is_none() && risk.lock_and_trail.is_none() {
-        let message = "timed_trailing delays trailing or lock_and_trail, and the leg has neither";
-        error(Code::Type, at.key("timed_trailing"), message);
-    }
-    if let Some(lock) = &risk.lock_and_trail {
-        lock_order(lock, at, error);
-    }
-}
-
-fn lock_order(lock: &LockAndTrail, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
-    if literal(&lock.lock_profit_paise) > literal(&lock.lock_at_paise) {
-        let message = "the profit locked is above the profit that locks it";
-        error(
-            Code::Type,
-            at.key("lock_and_trail").key("lock_profit_paise"),
-            message,
         );
     }
 }

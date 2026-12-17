@@ -225,7 +225,7 @@ impl<'a> Strategy<'a> {
         let acting = self.aside.is_none() && !self.time_exited;
         let holding = !sim.positions().is_empty() && !self.time_exited;
         if acting || holding {
-            self.leg_risk(view, sim, now.second);
+            self.leg_risk(view, sim, now);
             self.overall_risk(view, sim, now);
             self.exit_conditions(view, sim, now);
         }

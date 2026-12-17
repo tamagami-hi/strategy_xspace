@@ -1,7 +1,7 @@
 use super::document::{BreakevenMode, ReentryOn, SquareOff};
 use super::guard::Breach;
 use super::levels::action_of;
-use super::strategy::Strategy;
+use super::strategy::{Moment, Strategy};
 use super::values::Span;
 use super::watch::{Watch, fill_second};
 use crate::results::fills::FillReason;
@@ -10,7 +10,13 @@ use crate::view::{Holds, View};
 use serde_json::json;
 
 impl Strategy<'_> {
-    pub(super) fn leg_risk<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>, t: u64) {
+    pub(super) fn leg_risk<D: Holds>(
+        &mut self,
+        view: &mut View<D>,
+        sim: &mut Sim<'_>,
+        now: Moment,
+    ) {
+        let t = now.second;
         let document = self.rules.document;
         for (index, leg) in document.every_leg().enumerate() {
             let id = index as u16;
@@ -22,11 +28,11 @@ impl Strategy<'_> {
             let Some(position) = sim.position(id) else {
                 continue;
             };
-            let (entry, filled) = (position.entry.fill_price, fill_second(position));
+            let filled = fill_second(position);
             let action = action_of(position.side);
-            self.legs[index]
-                .guard
-                .follow(position.entry.fill_id, leg, action, entry);
+            let entered = self.entered_of(view, leg, position);
+            self.legs[index].guard.follow(entered, &leg.risk);
+            let beside = self.reading_at(view, sim, now, leg, position);
             let trailing = leg
                 .risk
                 .timed_trailing
@@ -53,9 +59,10 @@ impl Strategy<'_> {
                     level: None,
                 })
             } else {
-                prices
-                    .into_iter()
-                    .find_map(|price| guard.judge(leg, action, entry, price, trailing))
+                prices.into_iter().find_map(|price| {
+                    let reading = beside.with(price);
+                    guard.judge(&leg.risk, reading, trailing)
+                })
             };
             let (reason, on, level) = match found {
                 None => continue,
@@ -66,9 +73,7 @@ impl Strategy<'_> {
                 Some(Breach::Stop { moved: true, level }) => {
                     (FillReason::Trail, ReentryOn::StopLoss, level)
                 }
-                Some(Breach::Target { level }) => {
-                    (FillReason::Target, ReentryOn::Target, Some(level))
-                }
+                Some(Breach::Target { level }) => (FillReason::Target, ReentryOn::Target, level),
             };
             let instrument = sim
                 .position(id)
@@ -98,14 +103,20 @@ impl Strategy<'_> {
                     self.arm(index, leg, on, t);
                     self.open_lazy(sim, index, on, t);
                     if on == ReentryOn::StopLoss {
-                        self.trail_to_breakeven(sim, index, t);
+                        self.trail_to_breakeven(view, sim, index, t);
                     }
                 }
             }
         }
     }
 
-    fn trail_to_breakeven(&mut self, sim: &Sim<'_>, stopped: usize, t: u64) {
+    fn trail_to_breakeven<D: Holds>(
+        &mut self,
+        view: &View<D>,
+        sim: &Sim<'_>,
+        stopped: usize,
+        t: u64,
+    ) {
         let document = self.rules.document;
         let Some(setting) = document.leg_settings.trail_to_breakeven else {
             return;
@@ -121,11 +132,11 @@ impl Strategy<'_> {
             }
             let resolved = self.legs[index].resolved.clone();
             let leg = resolved.as_deref().unwrap_or(leg);
-            let (entry, action) = (position.entry.fill_price, action_of(position.side));
+            let entered = self.entered_of(view, leg, position);
             let guard = &mut self.legs[index].guard;
-            guard.follow(position.entry.fill_id, leg, action, entry);
+            guard.follow(entered, &leg.risk);
             if setting.mode == BreakevenMode::AllLegs || guard.has_stop() {
-                guard.move_to_entry(action, entry);
+                guard.move_to_entry();
                 let detail = json!({ "by": by });
                 self.event(t, "trail_to_breakeven", Some(index), detail);
             }

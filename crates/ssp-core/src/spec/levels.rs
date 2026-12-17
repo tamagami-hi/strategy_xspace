@@ -73,7 +73,42 @@ pub fn scaled_level(level: &LegLevel, bound: Bound, action: Action, entry: i64) 
         LegLevel::Premium { level_paise } => {
             level_paise.literal().map(|level| i128::from(level) * ONE)
         }
-        LegLevel::ExprAtEntry { .. } => None,
+        LegLevel::ExprAtEntry { .. } | LegLevel::Underlying { .. } | LegLevel::Delta { .. } => None,
+    }
+}
+
+pub fn spot_action(bullish: bool) -> Action {
+    match bullish {
+        true => Action::Buy,
+        false => Action::Sell,
+    }
+}
+
+pub fn bullish(put: bool, action: Action) -> bool {
+    (action == Action::Buy) != put
+}
+
+pub fn underlying_level(level: &LegLevel, bound: Bound, bullish: bool, spot: i64) -> Option<i128> {
+    let LegLevel::Underlying { value_paise } = level else {
+        return None;
+    };
+    let points = LegLevel::Points {
+        value_paise: value_paise.clone(),
+    };
+    scaled_level(&points, bound, spot_action(bullish), spot)
+}
+
+pub fn delta_reached(level: &LegLevel, bound: Bound, action: Action, delta: f64) -> bool {
+    let LegLevel::Delta { value } = level else {
+        return false;
+    };
+    let Some(ratio) = value.literal() else {
+        return false;
+    };
+    let (delta, level) = (delta.abs(), ratio.value());
+    match rises_to(bound, action) {
+        true => delta >= level,
+        false => delta <= level,
     }
 }
 
@@ -103,7 +138,7 @@ fn step_size(step: &TrailStep, entry: i64) -> Option<i128> {
         TrailStep::Pct { value } => value
             .literal()
             .map(|Percent(ppb)| i128::from(entry) * i128::from(ppb)),
-        TrailStep::Points { value_paise } => {
+        TrailStep::Points { value_paise } | TrailStep::Underlying { value_paise } => {
             value_paise.literal().map(|points| i128::from(points) * ONE)
         }
     }

@@ -5,6 +5,7 @@ use super::issue::{Code, Pointer};
 use super::json::Json;
 use super::read::{Reader, UseKind};
 use super::read_legs::positive_paise;
+use super::read_strike::ratio;
 use super::values::{ParamOr, Percent};
 
 pub const RISK_KEYS: [&str; 6] = [
@@ -74,13 +75,31 @@ fn leg_level(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<LegLeve
                 unit: unit?,
             })
         }
+        "underlying" => {
+            let fields = reader.object(json, path, &["type", "value_paise"], &[])?;
+            let value_paise = reader.field(&fields, "value_paise", positive_paise)?;
+            Some(LegLevel::Underlying { value_paise })
+        }
+        "delta" => {
+            let fields = reader.object(json, path, &["type", "value"], &[])?;
+            let value = reader.field(&fields, "value", ratio)?;
+            Some(LegLevel::Delta { value })
+        }
         other => {
-            let built = ["pct", "points", "premium", "expr_at_entry"];
-            reader.unknown_tag(path, other, &built, &[]);
+            reader.unknown_tag(path, other, &LEVEL_TYPES, &[]);
             None
         }
     }
 }
+
+pub const LEVEL_TYPES: [&str; 6] = [
+    "pct",
+    "points",
+    "premium",
+    "expr_at_entry",
+    "underlying",
+    "delta",
+];
 
 fn trailing(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Trailing> {
     let fields = reader.object(json, path, &["x", "y"], &[])?;
@@ -101,8 +120,13 @@ fn trail_step(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<TrailS
             let value_paise = reader.field(&fields, "value_paise", positive_paise)?;
             Some(TrailStep::Points { value_paise })
         }
+        "underlying" => {
+            let fields = reader.object(json, path, &["type", "value_paise"], &[])?;
+            let value_paise = reader.field(&fields, "value_paise", positive_paise)?;
+            Some(TrailStep::Underlying { value_paise })
+        }
         other => {
-            reader.unknown_tag(path, other, &["pct", "points"], &[]);
+            reader.unknown_tag(path, other, &["pct", "points", "underlying"], &[]);
             None
         }
     }

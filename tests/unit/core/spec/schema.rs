@@ -130,3 +130,32 @@ fn strategy_types_describe_both_holds_with_required_fields_and_bounded_dtes() {
     }
     assert_eq!(positional["required"].as_array().unwrap().len(), 4);
 }
+
+fn tags(definition: &Value) -> BTreeSet<String> {
+    definition["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|variant| {
+            let tag = &variant["properties"]["type"];
+            let named = tag.get("const").or_else(|| tag["enum"].get(0));
+            named.and_then(Value::as_str).unwrap().to_string()
+        })
+        .collect()
+}
+
+#[test]
+fn a_leg_s_stop_and_target_list_every_level_type_the_reader_knows() {
+    let schema = schema();
+    let expected: BTreeSet<String> = crate::spec::read_risk::LEVEL_TYPES
+        .iter()
+        .map(|tag| tag.to_string())
+        .collect();
+    assert_eq!(tags(definition(&schema, "LegLevel")), expected);
+    assert!(expected.contains("underlying") && expected.contains("delta"));
+    let steps = tags(definition(&schema, "TrailStep"));
+    assert_eq!(
+        steps,
+        ["pct", "points", "underlying"].map(String::from).into()
+    );
+}
