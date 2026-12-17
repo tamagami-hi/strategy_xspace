@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from tools.fyers.again import GreeksAgain, NoSuchChain, asked_line, asks_of, chains_of
 from tools.fyers.backfill import Backfill
 from tools.fyers.check import check_day, summary
 from tools.fyers.client import FyersClient
@@ -202,6 +203,35 @@ def do_download(options, world: World) -> int:
 def do_daily(options, world: World) -> int:
     backfill, day = started(options, world, DailyBackfill)
     backfill.run_days(tuple(sorted(set(options.stage or SPOT_STAGES))), day)
+    backfill.say(done_line(backfill))
+    return 0
+
+
+def again_asks(options, world: World, raw: Raw, masters: dict) -> list:
+    if (options.start is None) != (options.end is None):
+        raise Usage("--from and --to go together")
+    span = None if options.start is None else (options.start, options.end)
+    if span and span[0] > span[1]:
+        raise Usage("--from must not be after --to")
+    numbers = tuple(sorted(set(options.stage or FINEST_STAGES)))
+    try:
+        chains = chains_of(masters, numbers, options.underlying or "")
+    except NoSuchChain as error:
+        raise Usage(str(error)) from None
+    return asks_of(raw, chains, span, world.today(), world.write)
+
+
+def do_greeks_again(options, world: World) -> int:
+    if options.dry_run:
+        out = world.path(options.out, "FYERS_OUT", "out")
+        raw = Raw(out, world.codec())
+        asks = again_asks(options, world, raw, masters_for(raw, out))
+        world.write(f"{asked_line(asks)} Nothing was called.")
+        return 0
+    backfill, _ = started(options, world, GreeksAgain)
+    asks = again_asks(options, world, backfill.raw, backfill.masters)
+    backfill.say(asked_line(asks))
+    backfill.run_again(asks)
     backfill.say(done_line(backfill))
     return 0
 

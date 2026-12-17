@@ -187,3 +187,18 @@ def test_a_lasting_network_error_ends_the_run_after_the_retries():
     with pytest.raises(NetworkError):
         client.contracts("NSE:SBIN-EQ", date(2025, 3, 27))
     assert len(slept) == RETRIES
+
+
+def test_a_symbol_with_an_ampersand_is_sent_whole_when_greeks_are_asked():
+    urls = []
+
+    def send(method, url, headers, payload):
+        urls.append(url)
+        return reply(fixture("expired_ok.json"))
+
+    client = FyersClient(send, TOKEN, Direct())
+    client.expired_history("NSE:M&M26DEC3000CE", "1", 1, 2, greeks=True)
+    query = urlsplit(urls[0]).query
+    assert "symbol=NSE%3AM%26M26DEC3000CE&" in query
+    assert parse_qs(query)["symbol"] == ["NSE:M&M26DEC3000CE"]
+    assert parse_qs(query)["include_greeks"] == ["1"]

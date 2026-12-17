@@ -21,7 +21,7 @@ from tools.fyers.dayfile import (
 )
 from tools.fyers.groups import FUTURES, Group
 from tools.fyers.ist import day_start, days
-from tools.fyers.kept import Kept, Seen, inside, preferred, spill
+from tools.fyers.kept import Kept, Seen, greeks_held, inside, preferred, spill
 from tools.fyers.ladder import Step
 from tools.fyers.names import option_parts
 from tools.fyers.rawstore import Codec, Raw
@@ -272,7 +272,7 @@ def write_chains(
     chosen = set(book.nearest.values())
     reading = [
         k
-        for k in preferred(inside(mine, *window))
+        for k in preferred(inside(mine, *window), greeks_held(raw, say))
         if (is_future(k) if futures_only else not is_option(k) or k.expiry in chosen)
     ]
 

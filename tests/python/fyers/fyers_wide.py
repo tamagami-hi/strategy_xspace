@@ -43,6 +43,7 @@ class Wide:
     contracts: dict[tuple[str, str], dict] = field(default_factory=dict)
     refuse: dict[str, dict] = field(default_factory=dict)
     greekless: set[int] = field(default_factory=set)
+    null_greeks: set[str] = field(default_factory=set)
     refuse_greeks: set[str] = field(default_factory=set)
     greeks_replies: dict[str, Reply] = field(default_factory=dict)
     blocked: dict[str, Reply] = field(default_factory=dict)
@@ -106,7 +107,7 @@ class Wide:
         rows = [[t, 10.0, 11.0, 9.0, 10.5, 75, 1500][:width] for t in times]
         if greeks:
             rows = [
-                row + (GREEKLESS if row[0] in self.greekless else GREEK_VALUES)
+                row + (GREEKLESS if self.null(symbol, row[0]) else GREEK_VALUES)
                 for row in rows
             ]
         body = {"s": "ok" if rows else "no_data", "candles": rows}
@@ -117,6 +118,9 @@ class Wide:
             if greeks:
                 body["greeks_at"] = "candle_close"
         return Reply(200, json.dumps(body))
+
+    def null(self, symbol: str, stamp: int) -> bool:
+        return stamp in self.greekless or symbol in self.null_greeks
 
 
 def world() -> Wide:

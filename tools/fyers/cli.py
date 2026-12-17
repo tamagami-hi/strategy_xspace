@@ -10,6 +10,7 @@ from tools.fyers.answers import FyersError, TokenRejected
 from tools.fyers.archive import ArchiveError
 from tools.fyers.candles import CandleError, ZstdChecked
 from tools.fyers.commands import (
+    FINEST_STAGES,
     STAGES,
     WORKERS,
     Usage,
@@ -19,6 +20,7 @@ from tools.fyers.commands import (
     do_days,
     do_download,
     do_frames,
+    do_greeks_again,
     do_login,
     do_masters,
     do_plan,
@@ -47,9 +49,26 @@ COMMANDS = {
     "frames": do_frames,
     "days": do_days,
     "daily": do_daily,
+    "greeks-again": do_greeks_again,
     "check": do_check,
 }
 ARCHIVE = "/srv/data/DATA_DOWNLOADER/ARCHIVE"
+
+
+def paced(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--token")
+    command.add_argument(
+        "--workers",
+        type=int,
+        default=WORKERS,
+        help="requests in flight at once, all under the one per-minute limiter",
+    )
+    command.add_argument(
+        "--per-minute",
+        type=int,
+        default=PER_MINUTE,
+        help=f"the most requests started in a minute, at most {PER_MINUTE}",
+    )
 
 
 def parser() -> argparse.ArgumentParser:
@@ -79,20 +98,8 @@ def parser() -> argparse.ArgumentParser:
     download = commands.add_parser(
         "download", help="fetch the stages in order, resuming"
     )
-    download.add_argument("--token")
+    paced(download)
     download.add_argument("--stage", type=int, choices=STAGES, action="append")
-    download.add_argument(
-        "--workers",
-        type=int,
-        default=WORKERS,
-        help="requests in flight at once, all under the one per-minute limiter",
-    )
-    download.add_argument(
-        "--per-minute",
-        type=int,
-        default=PER_MINUTE,
-        help=f"the most requests started in a minute, at most {PER_MINUTE}",
-    )
     download.add_argument(
         "--parsers",
         type=int,
@@ -103,19 +110,19 @@ def parser() -> argparse.ArgumentParser:
         "daily",
         help="fetch the daily candles of the indices and stocks, keeping what is kept",
     )
-    daily.add_argument("--token")
+    paced(daily)
     daily.add_argument("--stage", type=int, choices=SPOT_STAGES, action="append")
-    daily.add_argument(
-        "--workers",
-        type=int,
-        default=WORKERS,
-        help="requests in flight at once, all under the one per-minute limiter",
+    again = commands.add_parser(
+        "greeks-again",
+        help="ask FYERS again for the Greeks of options kept without them (SRC-16)",
     )
-    daily.add_argument(
-        "--per-minute",
-        type=int,
-        default=PER_MINUTE,
-        help=f"the most requests started in a minute, at most {PER_MINUTE}",
+    paced(again)
+    again.add_argument("--stage", type=int, choices=FINEST_STAGES, action="append")
+    again.add_argument("--underlying", help="one chain: NIFTY, SENSEX, RELIANCE, ...")
+    again.add_argument("--from", dest="start", type=date.fromisoformat)
+    again.add_argument("--to", dest="end", type=date.fromisoformat)
+    again.add_argument(
+        "--dry-run", action="store_true", help="count the requests, calling nothing"
     )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
@@ -152,7 +159,7 @@ def parser() -> argparse.ArgumentParser:
         "--underlying", required=True, help="the archive's folder: NIFTY, SENSEX, ..."
     )
     check.add_argument("--archive", default=ARCHIVE)
-    for command in (masters, plan, download, daily, state, frames, days, check):
+    for command in (masters, plan, download, daily, again, state, frames, days, check):
         command.add_argument(
             "--out", help="FYERS_OUT: where _raw, _coverage and _state live"
         )

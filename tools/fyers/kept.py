@@ -18,12 +18,12 @@ from tools.fyers.candles import (
     CandleError,
     paise,
 )
-from tools.fyers.greeks import GREEK_NAMES, GREEKS, REFUSED
+from tools.fyers.greeks import AGAIN, GREEK_NAMES, GREEKS, REFUSED
 from tools.fyers.ist import day_end, day_start, ist_day
 from tools.fyers.ladder import Step
 from tools.fyers.rawstore import Raw
 
-CONTRACT_ENDPOINTS = frozenset({"expired", GREEKS, "history-oi"})
+CONTRACT_ENDPOINTS = frozenset({"expired", GREEKS, AGAIN, "history-oi"})
 GREEK_FLAGS = {
     "iv": FLAG_IV,
     "delta": FLAG_DELTA,
@@ -31,6 +31,7 @@ GREEK_FLAGS = {
     "theta": FLAG_THETA,
     "vega": FLAG_VEGA,
 }
+ANY_GREEK = FLAG_IV | FLAG_DELTA | FLAG_GAMMA | FLAG_THETA | FLAG_VEGA
 
 
 @dataclass(frozen=True)
@@ -80,13 +81,21 @@ def inside(kept: list[Kept], first: date, last: date) -> list[Kept]:
     return [k for k in kept if k.start <= day_end(last) and k.end >= day_start(first)]
 
 
-def preferred(kept: list[Kept]) -> list[Kept]:
-    answered = {(k.symbol, k.start, k.end) for k in kept if k.endpoint == GREEKS}
-    return [
-        k
-        for k in kept
-        if k.endpoint != "expired" or (k.symbol, k.start, k.end) not in answered
-    ]
+def window_of(item: Kept) -> tuple[str, int, int]:
+    return item.symbol, item.start, item.end
+
+
+def preferred(kept: list[Kept], holds: Callable[[Kept], bool]) -> list[Kept]:
+    answered = {window_of(k) for k in kept if k.endpoint == GREEKS}
+    again = {window_of(k) for k in kept if k.endpoint == AGAIN and holds(k)}
+
+    def chosen(item: Kept) -> bool:
+        window = window_of(item)
+        if item.endpoint == AGAIN or window in again:
+            return item.endpoint == AGAIN and window in again
+        return item.endpoint != "expired" or window not in answered
+
+    return [k for k in kept if chosen(k)]
 
 
 def measure(value: object) -> float | None:
@@ -140,6 +149,15 @@ def readable_rows(
     except (ApiError, ValueError) as error:
         say(f"refused {item.key}: {error}; its candles are not written")
         return None
+
+
+def greek_rows(raw: Raw, item: Kept, say: Callable[[str], None]) -> int | None:
+    found = readable_rows(raw, item, say)
+    return None if found is None else sum(1 for row in found if row[1] & ANY_GREEK)
+
+
+def greeks_held(raw: Raw, say: Callable[[str], None]) -> Callable[[Kept], bool]:
+    return lambda item: (greek_rows(raw, item, say) or 0) > 0
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,7 @@ from tools.fyers.candles import CandleHeader
 from tools.fyers.chain import write_chains
 from tools.fyers.dayfile import SOURCE, instrument_of, read_spill, write_day
 from tools.fyers.groups import CHAIN, Group, groups
-from tools.fyers.kept import Kept, inside, kept_index, preferred, spill
+from tools.fyers.kept import Kept, greeks_held, inside, kept_index, preferred, spill
 from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Codec, Raw
@@ -23,7 +23,8 @@ def write_group(
     codec: Codec,
     say: Callable[[str], None],
 ) -> int:
-    kept = preferred(inside([k for k in index if group.selects(k)], *window))
+    mine = inside([k for k in index if group.selects(k)], *window)
+    kept = preferred(mine, greeks_held(raw, say))
     folder = group.spill_folder(out, step)
     shutil.rmtree(folder, ignore_errors=True)
     seen = spill(raw, kept, window, folder, say)

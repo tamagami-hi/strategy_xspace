@@ -1,0 +1,108 @@
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+
+from tools.fyers.backfill import Backfill
+from tools.fyers.chain import is_option
+from tools.fyers.client import RETRIES
+from tools.fyers.coverage import LIVE_ENDPOINTS
+from tools.fyers.fetching import Summary, candles_in, key_of
+from tools.fyers.greeks import AGAIN, GREEKS
+from tools.fyers.groups import CHAIN, Group, groups
+from tools.fyers.kept import Kept, greek_rows, inside, kept_index
+from tools.fyers.ladder import STEPS, Cover
+from tools.fyers.masters import Master
+from tools.fyers.rawstore import Raw
+
+MINUTE = STEPS[0]
+
+
+class NoSuchChain(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Ask:
+    key: str
+    symbol: str
+    start: int
+    end: int
+    live: bool
+
+
+def again_key(item: Kept) -> str:
+    place = f"{item.underlying}/{item.expiry}"
+    return key_of(MINUTE.name, AGAIN, place, item.symbol, f"{item.start}-{item.end}")
+
+
+def chains_of(
+    masters: dict[str, Master], numbers: tuple[int, ...], name: str
+) -> list[Group]:
+    found = [
+        group
+        for group in groups(masters, numbers)
+        if group.segment == CHAIN and name in ("", group.name, group.underlying)
+    ]
+    if name and not found:
+        raise NoSuchChain(f"no chain named {name} in stages {list(numbers)}")
+    return found
+
+
+def series(item: Kept) -> tuple[str, date | None, str]:
+    return item.underlying, item.expiry, item.symbol
+
+
+def asks_of(
+    raw: Raw,
+    chains: list[Group],
+    span: tuple[date, date] | None,
+    today: date,
+    say: Callable[[str], None],
+) -> list[Ask]:
+    options = [
+        k
+        for k in kept_index(raw, MINUTE)
+        if is_option(k) and any(g.selects(k) for g in chains)
+    ]
+    with_greeks = {series(k) for k in options if k.endpoint == GREEKS}
+    found = []
+    for item in inside(options, *span) if span else options:
+        key = again_key(item)
+        if key in raw.done or not raw.done[item.key].get("candles"):
+            continue
+        live = item.endpoint in LIVE_ENDPOINTS
+        if live and (item.expiry >= today or series(item) in with_greeks):
+            continue
+        if not live and (item.endpoint != GREEKS or greek_rows(raw, item, say) != 0):
+            continue
+        found.append(Ask(key, item.symbol, item.start, item.end, live))
+    return found
+
+
+def asked_line(asks: list[Ask]) -> str:
+    live = sum(1 for ask in asks if ask.live)
+    return (
+        f"Greeks asked again: {len(asks)} requests, {len(asks) - live} for answers "
+        f"whose Greeks are all null, {live} for contracts kept live at the run date "
+        "and expired since."
+    )
+
+
+class GreeksAgain(Backfill):
+    def instrument(self, key: str, symbol: str, start: int, end: int) -> list[Cover]:
+        retries = 0 if key in self.failed_before else RETRIES
+        self.asked(
+            key,
+            lambda: self.client.expired_history(
+                symbol, MINUTE.resolution, start, end, True, retries
+            ),
+            candles_in,
+        )
+        return []
+
+    def run_again(self, asks: list[Ask]) -> Summary:
+        self.failed_before = frozenset(
+            e["key"] for e in self.errors.entries() if "key" in e
+        )
+        self.each([(ask.key, ask.symbol, ask.start, ask.end) for ask in asks])
+        return self.summary
