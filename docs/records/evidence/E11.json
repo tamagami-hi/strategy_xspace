@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "milestone": "E11",
+  "records": [
+    {
+      "id": "d5274ce0-f5bb-447f-929b-29df196f35e1",
+      "task": "2 the futures day files rewritten and swapped in",
+      "track": "main",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "futures-swap-20261217.sh"
+      ],
+      "cwd": "/srv/backup/STRATEGY_SPACE/fyers-check",
+      "started": "2026-12-17T13:29:23Z",
+      "seconds": 2467,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/data/fyers-check-2026-12-16/futures-swap-20261217.log",
+        "sha256": "1788bffee99be49cad1bef6540f37d8bafa8133378d4f4acca793c7fc76bbfab",
+        "bytes": 614
+      },
+      "summary": {
+        "backup_files": 306435,
+        "backup_identical": true,
+        "files_after": 286681,
+        "files_removed": 19754,
+        "live_equals_trial": true,
+        "expired_identical": 793924,
+        "changed": 0,
+        "new_instrument": 0,
+        "file_new": 0,
+        "early_kept_by_listing_rule": 0
+      },
+      "note": "compare: futures-compare-2026-12-17.txt; the 5 early-kept flags are BSE Dec futures on 2026-09-25, the day after BSE's Sep monthly expiry, correct by the listing rule; report §11",
+      "label": "check"
+    }
+  ]
+}

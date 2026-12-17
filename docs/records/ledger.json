@@ -12682,12 +12682,14 @@
         {
           "id": "2 the futures day files rewritten and swapped in",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "fe23aeb",
           "also": [],
           "brief": "The futures-only trial under /srv/backup, compared file by file with live's; live's 1MIN/FUTURES backed up and replaced; the code shipped to beonedge's converter; candles.changed.json touched.",
           "covers": [
             "files"
-          ]
+          ],
+          "landedAt": "2026-12-17T16:18:39.932Z"
         },
         {
           "id": "3 close",
@@ -12782,6 +12784,98 @@
             "compress"
           ],
           "landedAt": "2026-12-17T11:38:43.277Z"
+        }
+      ]
+    },
+    {
+      "id": "E14",
+      "stage": "E",
+      "group": "market_data",
+      "name": "the indices' and stocks' days built from their minutes",
+      "track": "main",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "day-files",
+          "what": "1DAY year files of every index and NSE stock, built from 1MIN, on beonedge",
+          "paths": [
+            "tools/fyers/daybars.py"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the days command builds the year files from the minutes",
+          "track": "main",
+          "status": "landed",
+          "commit": "1dafedb",
+          "also": [
+            "af62995"
+          ],
+          "brief": "tools/fyers/daybars.py and `python3 -m tools.fyers days`: 1DAY year files of INDEX and EQUITY from their 1MIN day files, skipping a year that holds every day unless --again",
+          "paths": [
+            "tools/fyers/daybars.py",
+            "tools/fyers/commands.py",
+            "tools/fyers/cli.py",
+            "tests/python/fyers/test_fyers_daybars.py",
+            "docs/market_data/reference/fyers-historical-data.md"
+          ],
+          "covers": [
+            "day-files"
+          ],
+          "cites": [
+            "SRC-15"
+          ],
+          "landedAt": "2026-12-17T13:14:09.904Z"
+        },
+        {
+          "id": "2 close: every index and stock's days on beonedge",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "the trial under /srv/backup verified against the minutes, copied into /srv/data/DATA_DOWNLOADER/OHLC/1DAY, the tool shipped, a second run keeping every year",
+          "covers": [
+            "day-files"
+          ],
+          "cites": [
+            "SRC-15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E15",
+      "stage": "E",
+      "group": "market_data",
+      "name": "the market data inventory audited again",
+      "track": "main",
+      "weight": 1,
+      "waits": "held: the operator's word to start (2026-12-17, \"this task will be at halt until i specifically ask to do so\")",
+      "delivers": [
+        {
+          "id": "inventory",
+          "what": "a fresh read-only inventory of /srv/data/DATA_DOWNLOADER for ssp-feed, after E9's fresh start, E11's futures swap and E14's day files, with a plan for what the feed serves"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the inventory audited again and the feed's plan",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Held until the operator asks. Re-audit .temp/reports/2026-12-15-data-inventory.md (written before E9's fresh start retired the registry, before the 1DAY year files of SRC-15 and the FYERS futures fix A of SRC-14): the archive, the FYERS candles by folder (1MIN, 1DAY, _raw), what ssp-feed can serve by instrument key, every claim with its command; then plan the feed's work from it.",
+          "covers": [
+            "inventory"
+          ],
+          "cites": [
+            "SRC-14",
+            "SRC-15"
+          ],
+          "accept": [
+            "every finding of the 2026-12-15 inventory re-checked or marked gone",
+            "the new inventory read-only, each claim with its command",
+            "a plan of what ssp-feed serves, for the operator"
+          ]
         }
       ]
     }
@@ -13462,6 +13556,22 @@
     {
       "commit": "d90c342",
       "note": "Deploy fix found by the E9 live deploy: ssp_use_version now precedes the candle gate in the deploy and the reload (E2 T4's gate read compose before the release was named); release check green."
+    },
+    {
+      "commit": "f85f7fe",
+      "note": "local CI cw20's flaky worker test: a child out of memory may name any analysis as its last line"
+    },
+    {
+      "commit": "86b80db",
+      "note": "README: the local test Postgres takes max_connections=300 for side-by-side CI stages and 6 journey shards"
+    },
+    {
+      "commit": "e5449fa",
+      "note": "tools/ci/local.sh runs rust, python, dashboard and release side by side and the journeys as up to 6 memory-sized shards (the operator, 2026-12-17)"
+    },
+    {
+      "commit": "754b68b",
+      "note": "tools/ci/parallel.sh: a shard's summary reads only Playwright's own count lines"
     }
   ]
 }

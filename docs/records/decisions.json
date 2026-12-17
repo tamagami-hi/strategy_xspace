@@ -5733,6 +5733,57 @@
         "a strategy with an option leg on any of the four runs on candles instead of being refused as no_key",
         "a tradingsymbol that is empty or holds ':' is refused by name"
       ]
+    },
+    {
+      "id": "SRC-15",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The day candles of the indices and stocks, one file a year** (2026-12-17): `1DAY` holds each index's days in `1DAY/INDEX/<exchange>/<name>/<year>.bin` and every NSE stock's in `1DAY/EQUITY/NSE/<year>.bin`, in BAR-5's candle schema. No F&O: no chain, futures or option has a day file. A day is FYERS' own daily candle wherever a kept `1DAY` answer has it, so its close is the exchange's. Otherwise it is built from the `1MIN` day file: its first minute's open, its minutes' high and low, its last minute's close (not the exchange's), and its minutes' volume. FYERS' daily candles are asked once with the day's token; any stage 5 already kept are read again, never asked. A minute file is read only for what the daily answers lack, and a year whose file already holds every day from the same source is not built again. This replaces the plan's one 1DAY file per instrument, and for the day the ladder's rule that a coarser step covers only the time before the finer one.",
+      "since": "2026-12-17",
+      "status": "partly built",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-17T14:02:27.313Z",
+      "said": "\"i need the days wise data for at least NIFTY asap and if they require redownload, then don't cause we can make them from the ohlc of 1 min, also how to save and prepare the day wise ohlc data. each year is going to be one .bin file with all the days in that year. this will be only for the spots and equity no fno chains are required here.\" Then: \"if nifty already has the day wise ohlc data or any other underling if they have all the data then no need to process the 1min files and creating one.\" Then: \"you beonedge has todays login access, if anything is missing or unmatched we can add to the 1day data.\"",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "every index and NSE stock has its 1DAY year files on beonedge",
+        "a day FYERS has a daily candle for is that candle",
+        "stage 5's kept daily answers are not asked again",
+        "a second run builds no year whose file holds every day from the same source"
+      ],
+      "paths": [
+        "tools/fyers/daybars.py",
+        "tools/fyers/dailyfetch.py"
+      ]
+    },
+    {
+      "id": "SRC-14",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**A live future's candles start at its listing** (2026-12-17, fix A): FYERS' history endpoint fills a live future's earlier days with the contract that held its rank before it listed, so the converter writes a live future's rows only after the monthly expiry of three months before its own month (when one of those three months has no monthly expiry, from the first day of the latest such month), and writes no live future that is not its month's last expiry. Expired contracts, read from the expired endpoint, are unchanged.",
+      "since": "2026-12-17",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-17T14:11:51.887Z",
+      "said": "\"A: drop pre-listing rows\" (2026-12-17, about 08:40 IST), then \"swap the futures in once the compare is clean\".",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "no live future has a row before its listing in 1MIN/FUTURES on beonedge",
+        "every expired contract's rows unchanged"
+      ],
+      "paths": [
+        "tools/fyers/chain.py"
+      ]
     }
   ],
   "replaced": [
@@ -6043,6 +6094,13 @@
       "was": "Stock-option lot and charge rows are never written by a migration. They are entered only after a deploy has passed its health gate, as ENG-11's rows are, and Dhan's daily import adds stock-option lots from then on; the test stack takes them the same way after its own deploy. The release before (626e890cd) refuses its whole tables read on an instrument kind it does not know, and a failed health gate rolls back automatically while the database stays, so rule 9 holds only if no such row exists at that moment. The deploy doc says a rollback below this release first deletes the stock_option rows (Q215).",
       "replaced": "2026-12-14, by ENG-13",
       "why": "The release before is bf7394333 (0.1.1-dev.1281, live) and the test stack runs b8ba1498a, not 626e890cd as first written; both refuse an unknown instrument kind the same way"
+    },
+    {
+      "id": "SRC-15",
+      "group": "market_data",
+      "was": "**The day candles of the indices and stocks are built from their minute candles, one file a year** (2026-12-17): `1DAY` holds each index's days in `1DAY/INDEX/<exchange>/<name>/<year>.bin` and every NSE stock's in `1DAY/EQUITY/NSE/<year>.bin`, in BAR-5's candle schema, worked out from the `1MIN` day files and never downloaded from FYERS. No F&O: no chain, futures or option has a day file. A day's open is its first minute's open, its high and low its minutes' extremes, its close its last minute's close (not the exchange's published close), its volume the minutes' sum when every minute's is known. A year whose file already holds every day of its minutes is not built again. This replaces the plan's one 1DAY file per instrument, and for the day the ladder's rule that a coarser step covers only the time before the finer one.",
+      "replaced": "2026-12-17, by SRC-15",
+      "why": "the operator, the same evening: with the day's FYERS login, what the minutes miss or do not match is taken from FYERS' daily candles"
     }
   ]
 }

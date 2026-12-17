@@ -4625,6 +4625,56 @@
       "open": [
         "cw12's one failed journey, steady.spec.ts:267 (first chart with no long task over 200 ms, on the sweep Analysis page), failed in cw11 too; it is no ladder test."
       ]
+    },
+    {
+      "group": "market_data",
+      "milestone": "E11",
+      "title": "live futures carry no copied history",
+      "date": "2026-12-17",
+      "markdown": "",
+      "commits": [
+        "55b845a4",
+        "fe23aebf"
+      ],
+      "built": "The converter writes a live future's rows only from its listing (SRC-14, fix A): after the monthly expiry three months before its own month, or from the first day of the latest month without one; frames --futures-only rewrites the FUTURES day files alone and removes stale ones. On beonedge the 1-minute FUTURES files were rewritten in a trial, compared, backed up and swapped in.",
+      "verified": [
+        {
+          "what": "the trial against live's FUTURES, file by file",
+          "check": "futures_trial_compare.py (report §11)",
+          "totals": {
+            "expired_identical": 793924,
+            "live_identical": 16315,
+            "live_lost_rows": 306088456,
+            "files_gone": 19754,
+            "changed": 0,
+            "new_files": 0
+          }
+        },
+        {
+          "what": "the swap: backup identical, live equal to the trial after rsync",
+          "check": "futures-swap-20261217.sh with diff -rq",
+          "totals": {
+            "backup_files": 306435,
+            "files_after": 286681
+          }
+        },
+        {
+          "what": "the app noticed the change",
+          "check": "docker logs ssp-app",
+          "totals": {
+            "market_scan_queued": "19:40:31 IST"
+          }
+        }
+      ],
+      "decided": [
+        "SRC-14: a live future's candles start at its listing (fix A, the operator's choice)"
+      ],
+      "corrected": [
+        "the first listing rule counted expiries, which failed on SENSEX weeklies and new F&O stocks; replaced by the month rule (fe23aebf corrected the gap clause to the gap month's first day)"
+      ],
+      "open": [
+        "the old FUTURES files stay in /srv/backup/STRATEGY_SPACE/fyers-check/futures-before-fixA until the operator removes them"
+      ]
     }
   ]
 }
