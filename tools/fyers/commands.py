@@ -7,6 +7,7 @@ from tools.fyers.backfill import Backfill
 from tools.fyers.check import check_day, summary
 from tools.fyers.client import FyersClient
 from tools.fyers.credentials import load_credentials, load_token, save_token
+from tools.fyers.daybars import DAYS, OnlyRefused, write_days
 from tools.fyers.estimate import dry_run
 from tools.fyers.files import append_line, write_json
 from tools.fyers.frames import write_frames
@@ -238,6 +239,26 @@ def do_frames(options, world: World) -> int:
             "files": written,
         }
         write_json(out / CHANGED, changed)
+    return 0
+
+
+def do_days(options, world: World) -> int:
+    out = world.path(options.out, "FYERS_OUT", "out")
+    try:
+        outcome = write_days(
+            out,
+            world.candles(),
+            world.write,
+            options.only or "",
+            tuple(options.year or ()),
+            options.again,
+        )
+    except OnlyRefused as error:
+        raise Usage(str(error)) from None
+    world.write(
+        f"{outcome.written} year files written under {out / DAYS};"
+        f" {outcome.kept} already held every day of their minutes"
+    )
     return 0
 
 

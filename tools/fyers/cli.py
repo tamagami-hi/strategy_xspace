@@ -15,6 +15,7 @@ from tools.fyers.commands import (
     Usage,
     World,
     do_check,
+    do_days,
     do_download,
     do_frames,
     do_login,
@@ -42,6 +43,7 @@ COMMANDS = {
     "download": do_download,
     "status": do_status,
     "frames": do_frames,
+    "days": do_days,
     "check": do_check,
 }
 ARCHIVE = "/srv/data/DATA_DOWNLOADER/ARCHIVE"
@@ -108,6 +110,19 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="rewrite only the FUTURES day files, reading only the futures answers",
     )
+    days = commands.add_parser(
+        "days",
+        help="write the 1DAY year files of the indices and stocks from their 1MIN days",
+    )
+    days.add_argument(
+        "--only", help="one folder under 1MIN: INDEX, INDEX/NSE/NIFTY, EQUITY/NSE, ..."
+    )
+    days.add_argument("--year", type=int, action="append")
+    days.add_argument(
+        "--again",
+        action="store_true",
+        help="build a year again even when its file holds every day of its minutes",
+    )
     check = commands.add_parser(
         "check", help="compare a FYERS day with the per-second archive"
     )
@@ -116,7 +131,7 @@ def parser() -> argparse.ArgumentParser:
         "--underlying", required=True, help="the archive's folder: NIFTY, SENSEX, ..."
     )
     check.add_argument("--archive", default=ARCHIVE)
-    for command in (masters, plan, download, state, frames, check):
+    for command in (masters, plan, download, state, frames, days, check):
         command.add_argument(
             "--out", help="FYERS_OUT: where _raw, _coverage and _state live"
         )

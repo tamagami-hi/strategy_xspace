@@ -68,7 +68,7 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
   - **Each day, on the laptop:** `bash tools/fyers/login.sh`. It exits with ssh's status: 255 when the laptop's port is taken, 1 when the VPS's is, 124 after 330 seconds.
 - **The copy on the VPS** (D69 task 5): `bash tools/fyers/ship.sh` sends `main`'s `tools/fyers` with `git archive`, checks every file's sha256 on both sides, deletes nothing there, and runs `plan --dry-run` with Python 3.14 as the smoke test.
 
-**The timeframe ladder.** For each instrument, 1 minute covers everything FYERS serves at 1 minute. A coarser timeframe is kept only for the time before the finer one's first candle, never for time a finer one covers. The steps are 1, 3, 5, 10, 15, 30, 60, 120 and 240 minutes, then 1 day, then 1 month. The week is left out, as the operator's order goes from the day to the month.
+**The timeframe ladder.** For each instrument, 1 minute covers everything FYERS serves at 1 minute. A coarser timeframe is kept only for the time before the finer one's first candle, never for time a finer one covers. The day is the exception: `1DAY` is built from the minutes (SRC-15). The steps are 1, 3, 5, 10, 15, 30, 60, 120 and 240 minutes, then 1 day, then 1 month. The week is left out, as the operator's order goes from the day to the month.
 - **Expected:** FYERS' docs date all minute data from 2017-07-03 [D] and expired options from 2018-10-10. If so, the 3- to 240-minute folders stay empty, and the ladder is 1 minute, then the day before it, then the month before the day. The tool asks rather than assumes: it probes each step only for the span before the finer one starts.
 - **Observed (2026-12-06):** FYERS answered -50 "Invalid input" for the 1-minute window 2017-11-20 to 2018-02-27 of 1,421 series (NIFTY, India VIX, 47 other NSE indices, about 1,300 NSE stocks and 77 live futures), and served the window from 2018-02-28 in full (NIFTY's held 25,483 candles). So FYERS' minute history starts somewhere inside that window, not on 2017-07-03.
 - **A gap inside a covered span** (a missing minute or day) is logged in the gap log, never filled from another timeframe (rule 5).
@@ -89,18 +89,24 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
     EQUITY/NSE/2024/2024-03-28.bin          every stock's cash candles that day, frame by frame
   3MIN/ 5MIN/ 10MIN/ 15MIN/ 30MIN/ 60MIN/ 120MIN/ 240MIN/
                                           the same layout, only for days the finer ones lack
-  1DAY/                                   a day and longer: one file per instrument
-    INDEX/NSE/NIFTY.bin
-    EQUITY/NSE/RELIANCE.bin
-    FNO/NSE/<UNDERLYING>/<contract>.bin     only contracts with no minute data
-  1MONTH/                                 the same, only months before the day starts
+  1DAY/                                   the indices' and stocks' days, built from 1MIN (SRC-15): one file a year
+    INDEX/NSE/NIFTY/2024.bin                an index's days in 2024, one frame a day
+    EQUITY/NSE/2024.bin                     every stock's days in 2024, frame by frame
+  1MONTH/                                 months before the day starts: nothing written
   _coverage/   per instrument, which timeframe covers which span: what the ladder and a reader use
   _raw/        FYERS' answers as received, zstd: the source for rebuilding any .bin without downloading again
   _state/      checkpoints, the gap log, the error log, the rate-limit breach count, run logs
 ```
 - **Every F&O underlying's options are in `CHAIN`, its futures in `FUTURES`:** NIFTY's and SENSEX's since BAR-6 (`f66f71a`), every other index's of stage 2 and every stock's of stage 4 since BAR-7 (`41f59cc`, the operator's answer to Q-91). `frames` writes no `FNO` day file any more. The ones already written under `FNO/` stay on disk until the operator decides: nothing removes them, and no script removes anything in `_raw`.
 - **Why one file per day under the minute folders:** a day is what the engine opens. A chain file per underlying per day matches the archive's `INDICES/<INDEX>/<date>.bin`, and an equity file per day matches the archive's per-day stock file. The year folder keeps each folder near 250 files.
-- **Why one file per instrument from the day up:** a daily file per instrument holds about 250 candles a year.
+- **The day files (SRC-15, E14):** `python3 -m tools.fyers days` builds `1DAY` from the `1MIN` day files of `INDEX` and `EQUITY` only, never a chain, futures or F&O file, and asks FYERS for nothing. A year is one file because a year of days is about 250 frames.
+  - **The file:** BAR-5's schema with the timeframe `1DAY`, the year as its period and the source `fyers 1MIN`, one frame a day stamped at the day's 00:00 IST. An index's file lists its one instrument; `EQUITY`'s lists every stock the year's minutes hold, and a stock that did not trade that day has its flags at 0.
+  - **A bar:** the open is its first minute's open, the high and low are its minutes' extremes, the close is its last minute's close, and the volume is its minutes' sum when every minute's volume is known, else unknown.
+  - **The close is not the exchange's:** the minutes end at 15:29, so NIFTY's bar for 2024-06-04 closes at 21,996.45 where NSE published 21,884.50. Its open, high and low match NSE's for that day.
+  - **Gaps:** a day with missing minutes is built from the minutes it has (the gap log names them). A minute file that cannot be read, or holds another day, is named and left out.
+  - **Runs:** a year whose file already holds every day of its minutes is not built again unless `--again` is given. `--only INDEX/NSE/NIFTY` and `--year 2026` narrow a run.
+  - **Measured:** on `beonedge`, NIFTY's 2,226 days (2017-12-07 to 2026-12-02) took 14 s and matched a separate recount of every minute file.
+  - **Readers:** nothing reads `1DAY` yet.
 - **The spot has a file of its own and rides in its chain:** an index's candles are in `INDEX` and a stock's in `EQUITY`, and every `CHAIN` file also carries its spot's candle (for a stock, its own cash candle, read from the same kept answers as `EQUITY`) and India VIX's. The futures are in `FUTURES` under the chain's name.
 - **A group's folder is its master name made safe** (`aa24541`, `names.folder_name`): each character outside A-Z, a-z, 0-9, `.`, `_` and `-` becomes `_`, so `SME IPO` is `SME_IPO` and `M&M` is `M_M`. A name already safe is its own folder, so the 61 folders on `beonedge` written before 2026-12-07 keep their paths. On the masters of 2026-12-03, 111 names change: 109 stage 2 index names with spaces (`NIFTY 200` to `NIFTY_200`, `Nifty Waves` to `Nifty_Waves`) and stage 4's `M&M` and `GVT&D` (`M_M`, `GVT_D`). `BAJAJ-AUTO` and `NAM-INDIA` keep their names.
 - **Two groups never share a folder** (`df6266b`). `frames` names every stage's groups on every run, whichever stages it writes. A folder two groups would share (two names made alike, or one name for two symbols) stops the run before any day file is written: exit 1, with the folder and both groups named. The masters of 2026-12-03 have no such pair.
