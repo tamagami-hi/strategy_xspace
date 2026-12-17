@@ -82,7 +82,7 @@ journeys() {
     done
     for i in $(seq 1 "$shards"); do
         wait "${pids[$((i - 1))]}" || failed+=("$i")
-        printf 'shard %s: %s\n' "$i" "$(grep -E '[0-9]+ (passed|failed|flaky)' "$logs/e2e-$i.log" | tr -s ' ' | tr '\n' ' ')"
+        printf 'shard %s: %s\n' "$i" "$(grep -E '^ +[0-9]+ (passed|failed|flaky)' "$logs/e2e-$i.log" | tr -s ' ' | tr '\n' ' ')"
     done
     [[ ${#failed[@]} -eq 0 ]] || die "journey shards failed: ${failed[*]}; see $logs/e2e-<n>.log"
 }
