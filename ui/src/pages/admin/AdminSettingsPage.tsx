@@ -38,9 +38,9 @@ const MEANINGS: Record<string, string> = {
   max_replays_per_user: 'Live replay sessions per user',
   max_trials_per_sweep: 'Trials in one sweep or walk-forward',
   [CANDLE_THREADS]:
-    "Threads a sweep or walk-forward on candles (or hybrid) runs its trials on, each thread a trial at a time; at most the app's cores; empty means 1",
+    "Threads a sweep or walk-forward on candles (or hybrid) runs its trials on, each thread a trial at a time; at most the app's cores; empty means one",
   [SECONDS_THREADS]:
-    "Threads a per-second sweep or walk-forward steps its trials on, each day read once; at most the app's cores; empty means 2",
+    "Threads a per-second sweep or walk-forward steps its trials on, each day read once; at most the app's cores; empty means two",
 }
 
 type Value = SettingRow['value']
