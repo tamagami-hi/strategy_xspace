@@ -164,6 +164,13 @@ class EventDays:
 
 
 @dataclass(frozen=True)
+class RunKept:
+    trial: bool
+    candles: bool
+    iv: str | None
+
+
+@dataclass(frozen=True)
 class View:
     record: dict
     daily: pa.Table
@@ -186,6 +193,7 @@ class View:
     session_dte: dict | None = None
     fill_ticks: dict | None = None
     held_on: pa.Table | None = None
+    run_kept: RunKept | None = None
 
 
 @dataclass(frozen=True)

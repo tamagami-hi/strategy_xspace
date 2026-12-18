@@ -11,6 +11,7 @@ import styles from '../styles/results.module.css'
 import { drawnName, figureLine, figureTitle, shownIn } from './analysisLabels'
 import { requestedText, unfinishedText } from './analysisStatus'
 import { FigureBody } from './AnalysisView'
+import { isTrial, trialNotAnalysed } from './trialNotes'
 import { analysesOf, newestOf } from './viewAnalyses'
 
 const CHARTS_SUITE = 'full'
@@ -22,6 +23,7 @@ export interface ViewCharts {
   starts: number | null
   owner: boolean
   unknown: Unknowns | undefined
+  trial: boolean
 }
 
 export function useViewCharts(
@@ -35,7 +37,8 @@ export function useViewCharts(
   const suite = newestOf(analysesOf(detail, adjustment, applied).filter((each) => each.kind === CHARTS_SUITE))
   const market = useMarketStatus(true)
   const told = applied?.adjustment_id === view ? applied.analysis_starts_after_ts : null
-  return { run: detail.id, adjustment, suite, starts: told ?? market.data?.queued_work_starts_ts ?? null, owner, unknown }
+  const starts = told ?? market.data?.queued_work_starts_ts ?? null
+  return { run: detail.id, adjustment, suite, starts, owner, unknown, trial: isTrial(detail) }
 }
 
 export function ChartCard({ title, line, children }: { title: string; line: string | null; children: ReactNode }) {
@@ -74,7 +77,9 @@ function RequestCharts({ charts }: { charts: ViewCharts }) {
 function NotDrawn({ charts }: { charts: ViewCharts }) {
   return (
     <>
-      <p className={styles.note}>Not drawn yet: the full analysis of this view draws it.</p>
+      <p className={styles.note}>
+        {charts.trial ? trialNotAnalysed('full analysis', charts.owner) : 'Not drawn yet: the full analysis of this view draws it.'}
+      </p>
       {charts.owner && <RequestCharts charts={charts} />}
     </>
   )

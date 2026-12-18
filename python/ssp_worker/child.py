@@ -16,7 +16,7 @@ import numpy as np
 from ssp_worker.analyses import ANALYSES, Seeded
 from ssp_worker.attribution_inputs import read_attributed
 from ssp_worker.compare_inputs import CompareView, read_compare
-from ssp_worker.entry_iv_inputs import read_entry_iv
+from ssp_worker.entry_iv_inputs import read_entry_iv, read_run_kept
 from ssp_worker.equity_inputs import read_equity
 from ssp_worker.event_days import read_events
 from ssp_worker.event_log_inputs import read_event_log
@@ -91,7 +91,7 @@ def subject_of(folder: Path, job: dict) -> View | SweepView | CompareView:
     view = read_fill_ticks(folder, read_session_dte(folder, view))
     view = read_equity(job.get("equity"), read_metrics(folder, view))
     view = read_events(job.get("events"), read_entry_iv(job.get("entry_iv"), view))
-    view = read_fills(job.get("fills"), view)
+    view = read_fills(job.get("fills"), read_run_kept(job.get("run_kept"), view))
     view = read_event_log(job.get("event_log"), view)
     view = read_held_on(folder, view)
     return read_margin(folder, read_smile(folder, view))

@@ -76,10 +76,14 @@ pub(crate) fn table<T: Table>(path: &Path) -> Result<Vec<T>, ApiError> {
     read_table(path).map_err(ApiError::internal)
 }
 
-pub(crate) fn untrialled<T: Table>(opened: &Opened, file: &str) -> Result<Vec<T>, ApiError> {
-    match opened.trial {
-        true => Err(ApiError::not_found()),
-        false => table(&opened.folder.join(file)),
+pub(crate) fn unless_trial_lacks<T: Table>(
+    opened: &Opened,
+    file: &str,
+) -> Result<Option<Vec<T>>, ApiError> {
+    let path = opened.folder.join(file);
+    match opened.trial && !path.is_file() {
+        true => Ok(None),
+        false => table(&path).map(Some),
     }
 }
 
@@ -342,7 +346,8 @@ pub async fn events(
         .and_then(|text| date_of("date", text, &mut problems));
     let paged = filters::paged(query.limit, query.cursor.as_deref(), &mut problems);
     checked(problems)?;
-    let stored: Vec<Event> = untrialled(&opened, EVENTS_FILE)?;
+    let stored: Vec<Event> =
+        unless_trial_lacks(&opened, EVENTS_FILE)?.ok_or_else(ApiError::not_found)?;
     let kind = query.kind.as_deref();
     let kept: Vec<Event> = stored
         .into_iter()

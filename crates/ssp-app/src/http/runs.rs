@@ -168,6 +168,7 @@ pub async fn read(
         "candles": row.candles.as_ref().map(|candles| &candles.0),
         "holdout_spent": row.holdout_spent,
         "family_trials_before": before,
+        "sweep_id": row.sweep_id,
         "base_view": { "filters": spec["filters"], "slippage": spec["slippage"] },
         "status": row.status,
         "job": job.as_ref().map(|job| jobs::view(job, &hold)),

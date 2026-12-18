@@ -11,7 +11,9 @@ from ssp_worker.sessions import sessions_between
 MS_PER_SECOND = 1000
 FEWEST_NIGHTS = 20
 NO_HOURS = "the job lists no session hours"
-HOURS_DIFFER = "no one session is in force on {}: the exchanges' sessions differ"
+HOURS_DIFFER = (
+    "no one session is in force on a day the hold reads: the exchanges' sessions differ"
+)
 NO_CLOSED = (
     "the job lists no closed days, so the sessions to its expiry cannot be counted"
 )
@@ -98,7 +100,7 @@ def bounds(hours: tuple[Session, ...] | None, day: date) -> tuple[int, int] | st
         if row is not None
     }
     if len(found) != 1:
-        return HOURS_DIFFER.format(day.isoformat())
+        return HOURS_DIFFER
     opened, closed = found.pop()
     return instant(day, opened), instant(day, closed)
 

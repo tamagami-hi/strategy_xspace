@@ -163,6 +163,7 @@ mod strategy_underlyings;
 mod sweep_ends;
 mod sweep_job;
 mod sweep_rank;
+mod sweep_trial_routes;
 mod sweep_trials;
 mod sweep_validation;
 mod sweeps;

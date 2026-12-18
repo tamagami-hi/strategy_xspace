@@ -107,7 +107,7 @@ def test_without_a_market_table_every_item_needs_one():
 def test_a_job_with_no_session_hours_leaves_the_premium_unknown_saying_why(key):
     found = compute(every_entry_at(view_over(), 0.12), NONE, {}).items[key]
     assert found["value"] is None
-    assert found["params"]["reason"] == f"{NO_HOURS}: 1 of 1 legs"
+    assert found["params"]["reason"] == f"on 1 day, 1 of 1 legs: {NO_HOURS}"
     assert found["params"]["counted"] == "legs"
 
 

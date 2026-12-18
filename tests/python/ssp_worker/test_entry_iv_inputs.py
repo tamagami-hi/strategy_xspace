@@ -1,13 +1,16 @@
 import json
 import shutil
+import uuid
 
+import psycopg
 import pyarrow.parquet as pq
 import pytest
 from conftest import RESULTS, job_row, queue_analysis, run_child, set_limit, write_job
-from test_supervisor import drive, ended, supervisor
+from psycopg.types.json import Jsonb
+from test_supervisor import drive, ended, seed_run, supervisor
 
-from ssp_worker.entry_iv_inputs import ENTRY_IV, read_entry_iv
-from ssp_worker.inputs import InputRefused, read_view
+from ssp_worker.entry_iv_inputs import ENTRY_IV, read_entry_iv, read_run_kept
+from ssp_worker.inputs import InputRefused, RunKept, read_view
 
 FIXTURE = RESULTS / "run" / "entry_iv.parquet"
 
@@ -62,7 +65,9 @@ def test_a_kind_without_a_hold_s_variance_lists_no_entry_iv(database, tmp_path):
     worker = supervisor(database, tmp_path)
     worker.prepare()
     drive(worker, ended(database, queued.job))
-    assert "entry_iv" not in json.loads((queued.folder / "job.json").read_text())
+    job = json.loads((queued.folder / "job.json").read_text())
+    assert "entry_iv" not in job
+    assert "run_kept" not in job
 
 
 def test_a_run_made_before_ana_41_lists_no_entry_iv(database, tmp_path):
@@ -72,3 +77,58 @@ def test_a_run_made_before_ana_41_lists_no_entry_iv(database, tmp_path):
     worker.prepare()
     drive(worker, ended(database, queued.job))
     assert "entry_iv" not in json.loads((queued.folder / "job.json").read_text())
+
+
+CANDLES = {"path": "close", "slippage_paise": 5, "iv": None}
+
+
+def made_a_trial(database, run) -> None:
+    seed_run(database, run, {"type": "index", "name": "NIFTY"})
+    with psycopg.connect(database, autocommit=True) as connection:
+        owner, strategy = connection.execute(
+            "select owner_id, strategy_id from runs where id = %s", (run,)
+        ).fetchone()
+        sweep = uuid.uuid4()
+        connection.execute(
+            "insert into sweeps (id, owner_id, strategy_id, strategy_version, kind, "
+            "search, parameters, objective, run_fields, trials_total, trials_done, "
+            "status) values (%s, %s, %s, 1, 'grid', 'grid', %s, 'net_pnl', %s, 1, 1, "
+            "'done')",
+            (sweep, owner, strategy, Jsonb({}), Jsonb({})),
+        )
+        connection.execute(
+            "update runs set sweep_id = %s, data_mode = 'ohlc', candles = %s "
+            "where id = %s",
+            (sweep, Jsonb(CANDLES), run),
+        )
+
+
+def test_the_supervisor_tells_the_options_the_run_is_a_trial_and_its_candles(
+    database, tmp_path
+):
+    set_limit(database, 2)
+    queued = queue_analysis(database, tmp_path)
+    made_a_trial(database, queued.run)
+    worker = supervisor(database, tmp_path)
+    worker.prepare()
+    drive(worker, ended(database, queued.job))
+    job = json.loads((queued.folder / "job.json").read_text())
+    assert job.get("run_kept") == {"trial": True, "candles": CANDLES}
+
+
+def test_the_child_reads_what_the_run_kept(folder):
+    view = read_run_kept({"trial": True, "candles": CANDLES}, read_view(folder))
+    assert view.run_kept == RunKept(trial=True, candles=True, iv=None)
+    named = {"trial": False, "candles": CANDLES | {"iv": "black76"}}
+    assert read_run_kept(named, view).run_kept == RunKept(False, True, "black76")
+    per_second = read_run_kept({"trial": False, "candles": None}, view)
+    assert per_second.run_kept == RunKept(trial=False, candles=False, iv=None)
+    assert read_run_kept(None, view) is view
+
+
+@pytest.mark.parametrize(
+    "found", [[], {"trial": "yes", "candles": None}, {"trial": True, "candles": 1}]
+)
+def test_what_the_run_kept_in_another_shape_is_refused(folder, found):
+    with pytest.raises(InputRefused, match="run_kept"):
+        read_run_kept(found, read_view(folder))

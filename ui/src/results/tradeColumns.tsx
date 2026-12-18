@@ -1,3 +1,4 @@
+import { isGone } from '../api/gone'
 import { useDayEvents } from '../api/queries/results'
 import type { DteBasis, TradeRow } from '../api/types'
 import { failedFirst } from '../components/ReadFailure'
@@ -10,6 +11,7 @@ import { UNKNOWN, known } from '../format/unknown'
 import { CandleCell } from './TradeCandle'
 import { dteHeader, dteRem } from './dteHeader'
 import { whyOf } from './tradeFilters'
+import { TRIAL_NOT_LOGGED } from './trialNotes'
 import { shownOr } from './Unknown'
 
 export function money(paise: number | null) {
@@ -25,10 +27,10 @@ export function instrument(trade: TradeRow) {
   return [trade.underlying, strike, trade.option_type, trade.expiry].filter((part) => part !== null).join(' ')
 }
 
-function Why({ run, trade }: { run: string; trade: TradeRow }) {
+function Why({ run, trade, trial }: { run: string; trade: TradeRow; trial: boolean }) {
   const events = useDayEvents(run, trade.entry_date)
   if (failedFirst(events)) {
-    return UNKNOWN
+    return trial && isGone(events.error) ? TRIAL_NOT_LOGGED : UNKNOWN
   }
   return events.data ? whyOf(trade, events.data.items) : null
 }
@@ -46,7 +48,7 @@ export function isCandleTrade(trade: TradeRow) {
   return trade.entry_candle !== undefined
 }
 
-export function tradeColumns(run: string, candles = false, basis?: DteBasis): Column<TradeRow>[] {
+export function tradeColumns(run: string, candles = false, basis?: DteBasis, trial = false): Column<TradeRow>[] {
   return [
     { key: 'entry', header: 'Entry', rem: 10.5, cell: (trade) => istDateTime(trade.entry_ts), pinned: true },
     { key: 'leg', header: 'Leg', rem: 3, cell: (trade) => trade.leg + 1, pinned: true },
@@ -75,6 +77,6 @@ export function tradeColumns(run: string, candles = false, basis?: DteBasis): Co
     { key: 'charges', header: 'Charges', rem: 7.5, cell: (trade) => shownOr(trade.charges_nano_paise, formatNanoPaise, trade.unknown, 'charges') },
     { key: 'mae', header: 'MAE', rem: 8.5, cell: (trade) => money(trade.mae_paise) },
     { key: 'mfe', header: 'MFE', rem: 8.5, cell: (trade) => money(trade.mfe_paise) },
-    { key: 'why', header: 'Why', rem: 20, text: 'wrap', cell: (trade) => <Why run={run} trade={trade} /> },
+    { key: 'why', header: 'Why', rem: 20, text: 'wrap', cell: (trade) => <Why run={run} trade={trade} trial={trial} /> },
   ]
 }

@@ -35,9 +35,9 @@ impl Cancelled {
 
     pub(crate) fn read(opened: &Opened) -> Result<Self, ApiError> {
         let path = opened.folder.join(EVENTS_FILE);
-        match opened.trial || !path.is_file() {
-            true => Ok(Self::default()),
-            false => Ok(Self::of(&table::<Event>(&path)?)),
+        match path.is_file() {
+            true => Ok(Self::of(&table::<Event>(&path)?)),
+            false => Ok(Self::default()),
         }
     }
 

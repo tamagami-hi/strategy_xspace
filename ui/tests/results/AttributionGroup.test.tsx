@@ -113,6 +113,17 @@ describe("the performance tab's Greek attribution", () => {
     expect(within(found).queryByRole('group', { name: 'Each adjustment over holding on, mean' })).not.toBeInTheDocument()
   })
 
+  it('names in words why the days of the report are unknown', async () => {
+    const said = { unknown_days: { no_risk_free_rate: 397, no_market_data: 1 } }
+    const unknown = item({ n: 0, params: { reason: '398 days are unknown', ...said } })
+    const report = { ...REPORT, items: { ...REPORT.items, 'attribution.delta': unknown } }
+    const { group } = opened({ [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/report`]: json(report) })
+    const found = await group()
+    const why =
+      "Why days are unknown: 397 days, no risk-free rate is entered for the day; 1 day, the day's per-second data would not open."
+    expect(await within(found).findByText(why)).toBeInTheDocument()
+  })
+
   it('says the attribution is being worked out while it is queued, with when it starts', async () => {
     const queued = { ...DONE, status: 'queued', starts_after_ts: Date.parse('2026-10-19T15:40:00+05:30') }
     const { group } = opened({ [`GET ${ATTRIBUTION}`]: json(queued) }, [{ ...LISTED, status: 'queued' }])
@@ -202,6 +213,21 @@ describe("an adjustment's Greek attribution", () => {
     expect(within(found).queryByRole('button', { name: 'Work out the attribution' })).not.toBeInTheDocument()
     expect(sent.filter((each) => each.method === 'POST')).toEqual([])
     expect(sent.some((each) => each.path === `${ATTRIBUTION}/report`)).toBe(false)
+  })
+
+  it("names why the adjustment's days are unknown when no day was read", async () => {
+    const unread = { ...KEPT_ROW, delta: null, gamma: null, theta: null, vega: null, execution: null, residual: null }
+    const rows = DAYS_TABLE.rows.map((row) => ({ ...row, ...unread, unread: null, reads: 0, reads_unknown: 0, unknown: 'no_risk_free_rate' }))
+    const adjusted = {
+      ...viewRoutes('a1', 500, 2),
+      [`GET ${RUN}/daily?adjustment=a1`]: json({ view: 'a1', days: ADJUSTED_DAYS }),
+      [`GET ${ATTRIBUTION}`]: json(DONE),
+      [`GET ${ATTRIBUTION}/tables/attribution_days`]: json({ ...DAYS_TABLE, rows }),
+    }
+    const { group } = opened(adjusted, [LISTED], { current_adjustment_id: 'a1' })
+    const found = await group()
+    const why = 'Why days are unknown: 2 days, no risk-free rate is entered for the day.'
+    expect(await within(found).findByText(why)).toBeInTheDocument()
   })
 
   it("offers the run's attribution, never one of the adjustment's own, when the run has none", async () => {

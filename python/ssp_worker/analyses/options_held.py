@@ -6,6 +6,7 @@ from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.hold_variance import (
     NO_TRADE,
     Hold,
+    cause_days,
     causes,
     clock_of,
     holds_of,
@@ -107,6 +108,18 @@ def held_figure(rows: list[dict], dates: tuple) -> go.Figure | None:
     return go.Figure(traces, layout=layout)
 
 
+def days_text(days: int) -> str:
+    return f"{days:,} day" if days == 1 else f"{days:,} days"
+
+
+def counted_causes(holds: list[Hold], counted: str) -> str:
+    found, days = causes(holds), cause_days(holds)
+    return "; ".join(
+        f"on {days_text(days[reason])}, {count:,} of {len(holds):,} {counted}: {reason}"
+        for reason, count in found.items()
+    )
+
+
 def held_item(value, holds: list[Hold], counted: str, method: str, clock) -> dict:
     found = causes(holds)
     params = {
@@ -118,11 +131,7 @@ def held_item(value, holds: list[Hold], counted: str, method: str, clock) -> dic
         "unknown": found,
     }
     if value is None:
-        said = "; ".join(
-            f"{reason}: {count} of {len(holds)} {counted}"
-            for reason, count in found.items()
-        )
-        params |= {"reason": said or NO_TRADE}
+        params |= {"reason": counted_causes(holds, counted) or NO_TRADE}
     known = len(holds) - sum(found.values())
     return item(value, known, ANNUALISED, method, params)
 

@@ -5,7 +5,7 @@ use crate::http::arrow::{Column, DAY_CURVE_COLUMNS, Format, POINT_COLUMNS, forma
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::filters::EquityQuery;
-use crate::http::results::{Opened, checked, opened, table, untrialled};
+use crate::http::results::{Opened, checked, opened, table, unless_trial_lacks};
 use crate::http::rows;
 use axum::Json;
 use axum::extract::State;
@@ -35,8 +35,15 @@ fn charged(fills: &[Fill]) -> Vec<FillCost> {
         .collect()
 }
 
+fn whole_days(opened: &Opened) -> Result<Curve, ApiError> {
+    let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
+    Ok(("day", day_curve(&days), &DAY_CURVE_COLUMNS))
+}
+
 fn base_curve(opened: &Opened) -> Result<Curve, ApiError> {
-    let stored: Vec<EquityPoint> = untrialled(opened, EQUITY_FILE)?;
+    let Some(stored) = unless_trial_lacks::<EquityPoint>(opened, EQUITY_FILE)? else {
+        return whole_days(opened);
+    };
     let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
     if moves_prices(&days) {
         return Ok(("day", day_curve(&days), &DAY_CURVE_COLUMNS));
@@ -48,7 +55,8 @@ fn base_curve(opened: &Opened) -> Result<Curve, ApiError> {
 }
 
 fn one_day(opened: &Opened, date: Date) -> Result<Curve, ApiError> {
-    let stored: Vec<EquityPoint> = untrialled(opened, EQUITY_FILE)?;
+    let stored: Vec<EquityPoint> =
+        unless_trial_lacks(opened, EQUITY_FILE)?.ok_or_else(ApiError::not_found)?;
     let of_date = stored.iter().filter(|point| point.date == date);
     Ok((
         "downsampled",
@@ -87,10 +95,7 @@ pub async fn equity(
     let (resolution, points, columns) = match (date, opened.view) {
         (Some(date), _) => one_day(&opened, date)?,
         (None, None) => base_curve(&opened)?,
-        (None, Some(_)) => {
-            let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
-            ("day", day_curve(&days), &DAY_CURVE_COLUMNS[..])
-        }
+        (None, Some(_)) => whole_days(&opened)?,
     };
     match format {
         Format::Json => Ok(Json(json!({

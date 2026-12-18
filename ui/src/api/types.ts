@@ -260,6 +260,7 @@ export interface RunDetail {
   days_total: number | null
   owner: { username: string }
   shared_by: string | null
+  sweep_id?: string | null
   error: string | null
   analyses: RunAnalysis[]
   job: (Job & { progress: { charge_rows?: ChargeRowUsed[]; lot_size_rows?: LotSizeRowUsed[] } | null }) | null

@@ -35,6 +35,7 @@ STRATEGY = """
     where runs.id = %s
 """
 SWEEP = "select kind, objective, trials_total, split from sweeps where id = %s"
+RUN_KEPT = "select sweep_id is not null, candles from runs where id = %s"
 TRIALS = """
     select run_id, daily_path from trial_ledger
     where sweep_id = %s and source = 'sweep_trial' order by trial_index
@@ -95,6 +96,14 @@ def run_inputs(owner: uuid.UUID, run: uuid.UUID, data: Path) -> dict:
     }
     paths = {key: folder / name for key, name in named.items()}
     return {key: str(path) for key, path in paths.items() if path.is_file()}
+
+
+def kept_of(connection, run: uuid.UUID) -> dict:
+    found = connection.execute(RUN_KEPT, (run,)).fetchone()
+    if found is None:
+        return {}
+    trial, candles = found
+    return {"run_kept": {"trial": trial, "candles": candles}}
 
 
 def compare_of(owner: uuid.UUID, runs: list[uuid.UUID], data: Path) -> dict:

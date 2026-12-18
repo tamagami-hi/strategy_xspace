@@ -18,6 +18,7 @@ from ssp_worker.analyses.options import PREMIUM_HOLD, SPREAD_HOLD, compute
 from ssp_worker.hold_variance import (
     HOURS_DIFFER,
     MS_PER_YEAR,
+    NO_CANDLE_IV,
     NO_ENTRY_KEPT,
     NO_ENTRY_READ,
     NO_GAP,
@@ -25,8 +26,11 @@ from ssp_worker.hold_variance import (
     NO_IV,
     NO_REALISED,
     NO_ROW,
+    NO_SHARE,
+    NO_TRIAL_IV,
     holds_of,
 )
+from ssp_worker.inputs import RunKept
 from ssp_worker.market_hours import IST, Session
 
 NONE = Seeded("1", np.random.default_rng(1))
@@ -135,11 +139,10 @@ def test_an_unknown_input_leaves_the_hold_unknown_and_says_which(change, iv, rea
     rows = fair_market(days, [24 - SESSION_HOURS])
     rows[0] |= change
     view = held(at(MONDAY, 9, 15), at(TUESDAY, 9, 15), rows, days, iv=iv)
-    said = reason.format(MONDAY.isoformat())
-    assert holds_of(view)[0].reason == said
+    assert holds_of(view)[0].reason == reason
     found = premium_of(view)
     assert found["value"] is None
-    assert found["params"]["reason"] == f"{said}: 1 of 1 legs"
+    assert found["params"]["reason"] == f"on 1 day, 1 of 1 legs: {reason}"
 
 
 def test_an_unknown_open_after_a_night_held_leaves_the_hold_unknown():
@@ -147,7 +150,7 @@ def test_an_unknown_open_after_a_night_held_leaves_the_hold_unknown():
     rows = fair_market(days, [24 - SESSION_HOURS])
     rows[1]["spot_open"] = None
     view = held(at(MONDAY, 9, 15), at(TUESDAY, 9, 15), rows, days)
-    assert holds_of(view)[0].reason == NO_GAP.format(MONDAY.isoformat())
+    assert holds_of(view)[0].reason == NO_GAP
 
 
 def test_a_job_that_lists_no_session_hours_leaves_every_hold_unknown():
@@ -164,7 +167,7 @@ def test_exchanges_whose_sessions_differ_that_day_give_no_session_hours():
     view = held(at(MONDAY, 9, 15), at(TUESDAY, 9, 15), rows, days)
     special = Session("BSE", time(18, 0), time(19, 0), MONDAY, MONDAY)
     view = replace(view, hours=(*HOURS, special))
-    assert holds_of(view)[0].reason == HOURS_DIFFER.format(MONDAY.isoformat())
+    assert holds_of(view)[0].reason == HOURS_DIFFER
 
 
 def test_the_implied_side_is_the_iv_at_the_entry_second_not_at_the_open():
@@ -214,7 +217,7 @@ def test_an_entry_second_the_run_kept_no_iv_for_is_unknown():
     rows = fair_market(days, [24 - SESSION_HOURS])
     view = held(at(MONDAY, 12), at(MONDAY, 15), rows, days)
     view = with_entry_ivs(view, [(MONDAY, at(MONDAY, 9, 20), IV)])
-    assert holds_of(view)[0].reason == NO_ENTRY_KEPT.format(MONDAY.isoformat())
+    assert holds_of(view)[0].reason == NO_ENTRY_KEPT
 
 
 def test_a_missing_exit_day_row_leaves_the_hold_unknown_not_its_variance_short():
@@ -223,4 +226,54 @@ def test_a_missing_exit_day_row_leaves_the_hold_unknown_not_its_variance_short()
     view = replace(held(at(MONDAY, 9, 15), at(TUESDAY, 12), rows, days), closed=None)
     (found,) = holds_of(view)
     assert np.isnan(found.realised)
-    assert found.reason == NO_ROW.format(TUESDAY.isoformat())
+    assert found.reason == NO_ROW
+
+
+def held_two_days(iv, market=None, **daily):
+    days = [MONDAY, TUESDAY]
+    rows = [row | (market or {}) for row in fair_market(days, [24 - SESSION_HOURS])]
+    entries = (at(MONDAY, 12), at(TUESDAY, 12))
+    trades = [
+        trade_row(day, 100, place + 1, entry_ts=entry, holding_seconds=3600)
+        for place, (day, entry) in enumerate(zip(days, entries))
+    ]
+    view = view_of([day_row(day, 0, **daily) for day in days], trades, rows)
+    view = replace(view, hours=HOURS, closed=frozenset())
+    return with_entry_ivs(view, [(day, ts, iv) for day, ts in zip(days, entries)])
+
+
+@pytest.mark.parametrize(
+    ("iv", "market", "cause"),
+    [
+        (None, {}, NO_IV),
+        (IV, {"realised_var_1s": None}, NO_REALISED),
+        (IV, {}, NO_SHARE),
+    ],
+)
+def test_one_cause_on_many_days_reads_as_one_counted_clause(iv, market, cause):
+    found = premium_of(held_two_days(iv, market))
+    assert found["params"]["unknown"] == {cause: 2}
+    assert found["params"]["reason"] == f"on 2 days, 2 of 2 legs: {cause}"
+
+
+def test_a_sweep_s_trial_that_kept_no_entry_iv_says_a_trial_keeps_none():
+    kept = RunKept(trial=True, candles=False, iv=None)
+    view = replace(held_two_days(IV), entry_iv=None, run_kept=kept)
+    assert premium_of(view)["params"]["unknown"] == {NO_TRIAL_IV: 2}
+    untold = replace(view, run_kept=None)
+    assert premium_of(untold)["params"]["unknown"] == {NO_ENTRY_READ: 2}
+
+
+def test_a_candle_day_of_a_run_without_candles_iv_says_the_run_reads_none():
+    kept = RunKept(trial=True, candles=True, iv=None)
+    view = replace(held_two_days(None, data_source="candles"), run_kept=kept)
+    assert premium_of(view)["params"]["unknown"] == {NO_CANDLE_IV: 2}
+
+
+def test_a_per_second_day_or_a_run_with_candles_iv_keeps_the_plain_cause():
+    without = RunKept(trial=False, candles=True, iv=None)
+    per_second = replace(held_two_days(None), run_kept=without)
+    named = RunKept(trial=False, candles=True, iv="black76")
+    on_candles = replace(held_two_days(None, data_source="candles"), run_kept=named)
+    for view in (per_second, on_candles):
+        assert {hold.reason for hold in holds_of(view)} == {NO_IV}

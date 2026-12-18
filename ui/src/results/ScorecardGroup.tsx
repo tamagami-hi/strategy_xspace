@@ -7,6 +7,7 @@ import styles from '../styles/results.module.css'
 import { endedText, unfinishedText } from './analysisStatus'
 import { ReportTable } from './ReportTable'
 import type { ViewCharts } from './WorkerChart'
+import { trialNotAnalysed } from './trialNotes'
 
 const DONE = 'done'
 const TITLE = 'Scorecard'
@@ -102,7 +103,11 @@ export function ScorecardGroup({ charts, margin }: ScorecardView) {
   return (
     <Card title={TITLE} description={ABOUT}>
       {charts.suite === null ? (
-        <p className={styles.note}>Given by the full analysis of this view, which has not been worked out.</p>
+        <p className={styles.note}>
+          {charts.trial
+            ? trialNotAnalysed('full analysis', false)
+            : 'Given by the full analysis of this view, which has not been worked out.'}
+        </p>
       ) : (
         <Followed charts={charts} suite={charts.suite} margin={margin} />
       )}

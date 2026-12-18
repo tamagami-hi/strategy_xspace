@@ -38,7 +38,7 @@ fn net_of(metrics: &Value) -> i64 {
     metrics["net_pnl"]["value"].as_i64().unwrap()
 }
 
-async fn trial_metrics(ready: &Ready, id: Uuid) -> Vec<(Uuid, Value)> {
+pub(crate) async fn trial_metrics(ready: &Ready, id: Uuid) -> Vec<(Uuid, Value)> {
     sqlx::query_as::<_, (Uuid, sqlx::types::Json<Value>)>(
         "select id, metrics from runs where sweep_id = $1 order by trial_index",
     )
@@ -174,50 +174,6 @@ async fn the_trial_at_the_strategys_own_value_equals_the_run_of_that_value() {
     .await
     .unwrap();
     assert_eq!(net_of(&at_25.0), net_of(&lone.0));
-    ready.work.app.stop().await;
-}
-
-#[tokio::test]
-async fn every_route_of_a_run_reads_a_trial_adjustments_included() {
-    let ready = ready().await;
-    let id = swept(&ready).await;
-    let work = &ready.work;
-    let (trial, _) = trial_metrics(&ready, id).await.remove(2);
-    let run = format!("/api/v1/runs/{trial}");
-    for route in [
-        "",
-        "/metrics",
-        "/daily",
-        "/trades",
-        "/fills",
-        "/breakdown?by=dte",
-    ] {
-        let path = format!("{run}{route}");
-        let reply = work.app.call(Method::GET, &path, &work.owner, None).await;
-        assert_eq!(reply.status, 200, "{route}: {}", reply.text);
-    }
-    for route in ["/equity", "/events"] {
-        let path = format!("{run}{route}");
-        let reply = work.app.call(Method::GET, &path, &work.owner, None).await;
-        assert_eq!(reply.status, 404, "{route}: {}", reply.text);
-    }
-    let path = format!("{run}/adjustments");
-    let body = json!({"settings": {"slippage_pct_ppb": 1_000_000_000i64}});
-    let reply = work
-        .app
-        .call(Method::POST, &path, &work.owner, Some(body))
-        .await;
-    assert_eq!(reply.status, 201, "{}", reply.text);
-    assert!(
-        reply.body["metrics"]["net_pnl"].is_object(),
-        "{}",
-        reply.text
-    );
-    assert!(
-        run_folder(work.app.data_path(), work.owner_id, trial)
-            .join("run.json")
-            .is_file()
-    );
     ready.work.app.stop().await;
 }
 

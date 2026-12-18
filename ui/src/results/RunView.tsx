@@ -209,6 +209,7 @@ export function RunView({ state }: { state: RunViewState }) {
               capitalPaise: detail.capital_paise,
               canRequest: owner,
               starts: charts.starts,
+              trial: charts.trial,
             }}
             onJump={(to: Jump) => setTab(to)}
           />
@@ -229,6 +230,7 @@ export function RunView({ state }: { state: RunViewState }) {
               days,
               canRequest: owner,
               starts: charts.starts,
+              trial: charts.trial,
             }}
             scorecard={{ charts, margin: marginOf(analysesOf(detail, charts.adjustment, applied)) }}
           />
@@ -243,6 +245,7 @@ export function RunView({ state }: { state: RunViewState }) {
             to={detail.date_to}
             days={days ?? []}
             onKeep={owner && strategyType === 'intraday' ? state.keep : null}
+            trial={charts.trial}
           />
         )}
         {tab === 'days' && (
@@ -266,7 +269,7 @@ export function RunView({ state }: { state: RunViewState }) {
             basis={basis}
           />
         )}
-        {tab === 'events' && <EventsTab run={detail.id} />}
+        {tab === 'events' && <EventsTab run={detail.id} trial={charts.trial} />}
       </Tabs>
     </>
   )

@@ -2,7 +2,9 @@ use super::*;
 use ssp_core::instrument::InstrumentKey;
 use ssp_core::results::fills::{ChargeComponents, DecisionPrices, Side};
 use ssp_core::results::settings::DayOfWeek;
+use ssp_core::results::table::write_table;
 use ssp_core::results::trades::Trade;
+use std::path::Path;
 use time::macros::date;
 
 const CANCELLED_AT: i64 = 1_793_160_010_000;
@@ -132,4 +134,28 @@ fn a_run_with_no_cancel_event_changes_nothing() {
     let mut fills = vec![exit(2, 1, CANCELLED_AT, FillReason::Signal)];
     Cancelled::default().on_fills(&mut fills);
     assert_eq!(fills[0].reason, FillReason::Signal);
+}
+
+fn trial_in(folder: &Path) -> Opened {
+    Opened {
+        folder: folder.to_path_buf(),
+        view: None,
+        trial: true,
+    }
+}
+
+#[test]
+fn a_trial_that_keeps_its_events_reads_their_cancels_and_one_without_reads_none() {
+    let cancel = event("entry_cancelled", CANCELLED_AT, r#"{"closed_legs":[1]}"#);
+    let kept = tempfile::tempdir().unwrap();
+    write_table(
+        &kept.path().join(EVENTS_FILE),
+        std::slice::from_ref(&cancel),
+    )
+    .unwrap();
+    let read = Cancelled::read(&trial_in(kept.path())).unwrap();
+    assert_eq!(read, Cancelled::of(&[cancel]));
+    let bare = tempfile::tempdir().unwrap();
+    let read = Cancelled::read(&trial_in(bare.path())).unwrap();
+    assert_eq!(read, Cancelled::default());
 }

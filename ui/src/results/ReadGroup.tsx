@@ -5,6 +5,7 @@ import { ReadFailure } from '../components/ReadFailure'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 import { endedText, requestedText, unfinishedText } from './analysisStatus'
+import { trialNotAnalysed } from './trialNotes'
 
 const DONE = 'done'
 
@@ -13,6 +14,7 @@ export interface ReadView {
   adjustment: string | null
   canRequest: boolean
   starts: number | null
+  trial: boolean
 }
 
 export interface Read {
@@ -78,7 +80,10 @@ function Followed({ read, row }: { read: Read; row: RunAnalysis }) {
 
 export function ReadBody({ read, row }: { read: Read; row: RunAnalysis | null }) {
   if (row === null) {
-    return <WorkItOut read={read} text={`No ${read.what} has been worked out for this view.`} />
+    const none = read.view.trial
+      ? trialNotAnalysed(read.what, read.view.canRequest)
+      : `No ${read.what} has been worked out for this view.`
+    return <WorkItOut read={read} text={none} />
   }
   if (row.status === DONE) {
     return read.shown(row.analysis_id)

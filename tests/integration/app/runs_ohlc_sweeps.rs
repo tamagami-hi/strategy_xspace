@@ -208,6 +208,32 @@ async fn an_ohlc_sweeps_trial_writes_byte_for_byte_the_single_ohlc_run_of_its_va
 }
 
 #[tokio::test]
+async fn an_ohlc_sweeps_trial_reads_its_equity_and_events_as_its_single_run_does() {
+    let app = candle_app(Some(&candle_week())).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    let strategy = strategy_of(&app, &ann, swept()).await;
+    let alone = single(&app, &ann, strategy, WEDNESDAY, THURSDAY).await;
+    let body = on_candles(grid_body(strategy), WEDNESDAY, THURSDAY);
+    let sweep = posted(&app, &ann, SWEEPS, body).await;
+    let trial = trial_at(&app, sweep, None, 30).await;
+    for route in ["equity?adjustment=base", "events"] {
+        let mut bodies = Vec::new();
+        for run in [trial, alone] {
+            let path = format!("/api/v1/runs/{run}/{route}");
+            let reply = app.call(Method::GET, &path, &ann, None).await;
+            assert_eq!(reply.status, 200, "{route}: {}", reply.text);
+            bodies.push(reply.body);
+        }
+        assert_eq!(bodies[0], bodies[1], "{route}");
+    }
+    let path = format!("/api/v1/runs/{trial}/equity?adjustment=base");
+    let equity = app.call(Method::GET, &path, &ann, None).await;
+    assert_eq!(equity.body["resolution"], "downsampled", "{}", equity.text);
+    app.stop().await;
+}
+
+#[tokio::test]
 async fn a_walk_forward_window_on_candles_equals_the_single_ohlc_run_over_that_window() {
     let app = candle_app(Some(&candle_week())).await;
     let admin = app.admin().await;

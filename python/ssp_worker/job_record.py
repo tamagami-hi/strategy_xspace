@@ -61,6 +61,7 @@ def job_record(
         "entry_iv": READS_ENTRY_IV,
         "fills": READS_FILLS,
         "event_log": READS_EVENT_LOG,
+        "run_kept": READS_ENTRY_IV,
     }
     inputs = {
         key: path

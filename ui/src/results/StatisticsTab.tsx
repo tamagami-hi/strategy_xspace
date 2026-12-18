@@ -13,6 +13,7 @@ import { PLACED_CHARTS } from './decisionCharts'
 import { EDGE } from './categories'
 import { RequestAnalysis } from './RequestAnalysis'
 import { TileGrid } from './Tiles'
+import { isTrial, trialNotAnalysed } from './trialNotes'
 import { analysesOf, firstShownOf } from './viewAnalyses'
 import { type TileBasis, metricTiles } from './tileViews'
 
@@ -88,7 +89,9 @@ export function StatisticsTab({
           leaveOut={[CHARTS_GROUP, ...PLACED_CHARTS]}
         />
       ) : (
-        <p className={styles.note}>{noAnalysisText('view')}</p>
+        <p className={styles.note}>
+          {isTrial(detail) ? trialNotAnalysed('analysis', canRequest) : noAnalysisText('view')}
+        </p>
       )}
     </section>
   )

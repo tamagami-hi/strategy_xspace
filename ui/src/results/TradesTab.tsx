@@ -145,6 +145,7 @@ export function TradesTab({
   to,
   days,
   onKeep,
+  trial,
 }: {
   run: string
   view: string
@@ -152,6 +153,7 @@ export function TradesTab({
   to: string
   days: DayRow[]
   onKeep: ((kept: KeptDays) => void) | null
+  trial: boolean
 }) {
   const place = `run:${run}:${view}:trades`
   const [filters, setFilters] = useKept<TradeFilters>(`${place}:filters`, NO_TRADE_FILTERS)
@@ -162,7 +164,7 @@ export function TradesTab({
   const fetched = pages.data?.pages ?? []
   const rows: TradeRow[] = fetched.flatMap((page) => page.items)
   const first = fetched.at(0)
-  const columns = tradeColumns(run, rows.some(isCandleTrade), first?.dte_basis)
+  const columns = tradeColumns(run, rows.some(isCandleTrade), first?.dte_basis, trial)
   const total = first?.total ?? rows.length
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_TRADE_FILTERS)
   return (

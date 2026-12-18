@@ -8,6 +8,7 @@ import { counted } from '../format/counts'
 import styles from '../styles/results.module.css'
 import { figureLine, figureTitle, itemLabel } from './analysisLabels'
 import { valueText } from './analysisValues'
+import { unknownDaysText } from './attributionUnknown'
 import { ReadBody, type ReadView } from './ReadGroup'
 import { TileGrid, type TileView } from './Tiles'
 import { ChartCard } from './WorkerChart'
@@ -73,10 +74,12 @@ function AttributionTiles({ id }: { id: string }) {
   }
   const figures = FIGURES.filter((name) => analysis.data?.figures.includes(name))
   const held = heldOnTile(found)
+  const why = unknownDaysText(found.items[`${ATTRIBUTION}.delta`])
   return (
     <>
       <TileGrid label="The gross by Greek" views={PARTS.map((name) => tileOf(name, found))} />
       <TileGrid label="How much was read" views={SHARES.map((name) => tileOf(name, found))} />
+      {why && <p className={styles.unverified}>{why}</p>}
       {held && <TileGrid label="Adjustments against holding on" views={[held]} />}
       {figures.length > 0 && (
         <div className={styles.figures}>
@@ -109,10 +112,12 @@ function KeptTiles({ id, days }: { id: string; days: DayRow[] | undefined }) {
   }
   const report = { items: keptItems(table.data.rows, days) }
   const kept = counted(keptRows(table.data.rows, days).length, 'days')
+  const why = unknownDaysText(report.items[`${ATTRIBUTION}.delta`])
   return (
     <>
       <TileGrid label="The gross by Greek" views={KEPT_PARTS.map((name) => tileOf(name, report))} />
       <TileGrid label="How much was read" views={KEPT_SHARES.map((name) => tileOf(name, report))} />
+      {why && <p className={styles.unverified}>{why}</p>}
       <p className={styles.note}>
         The run's attribution, worked out once on its base view and kept to this view's {kept} that held a position; its
         slippage percentage and charges stay below the gross. <OpenLink id={id} /> for the base view's tables and charts.

@@ -1,3 +1,4 @@
+import { isGone } from '../api/gone'
 import { type EventFilters, useEventPages } from '../api/queries/results'
 import type { EventRow } from '../api/types'
 import { InstrumentName } from '../chain/InstrumentName'
@@ -10,6 +11,7 @@ import { ReadFailure } from '../components/ReadFailure'
 import { problemsOf } from '../pages/admin/Problems'
 import styles from '../styles/results.module.css'
 import { useKept } from '../pages/shell/kept'
+import { TRIAL_NO_EVENTS } from './trialNotes'
 
 const COLUMNS: Column<EventRow>[] = [
   { key: 'date', header: 'Date', rem: 7, cell: (event) => event.date },
@@ -20,9 +22,16 @@ const COLUMNS: Column<EventRow>[] = [
   { key: 'detail', header: 'Detail', rem: 13, text: 'wrap', cell: (event) => readableDetail(event.detail) },
 ]
 
-export function EventsTab({ run }: { run: string }) {
+export function EventsTab({ run, trial }: { run: string; trial: boolean }) {
   const [filters, setFilters] = useKept<EventFilters>(`run:${run}:events:filters`, { date: '', kind: '' })
   const pages = useEventPages(run, filters)
+  if (trial && isGone(pages.error)) {
+    return (
+      <section aria-label="Events" className={styles.section}>
+        <p className={styles.note}>{TRIAL_NO_EVENTS}</p>
+      </section>
+    )
+  }
   const fetched = pages.data?.pages ?? []
   const rows = fetched.flatMap((page) => page.items)
   const total = fetched.at(0)?.total ?? rows.length

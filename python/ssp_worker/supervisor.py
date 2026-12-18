@@ -226,7 +226,9 @@ class Supervisor:
                 return
         inputs, events = {}, None
         if row["subject_kind"] == "run":
-            inputs = jobs.run_inputs(row["owner_id"], row["subject_ids"][0], self.data)
+            run = row["subject_ids"][0]
+            inputs = jobs.run_inputs(row["owner_id"], run, self.data)
+            inputs |= jobs.kept_of(self.connection, run)
             events = event_rows(self.connection)
         record = job_record(
             claimed,
