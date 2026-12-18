@@ -32,7 +32,7 @@ function cellsOf(strike: RegExp) {
   return within(row).getAllByRole('cell')
 }
 
-describe('a candle chain from 2026-09-01 (SRC-16)', () => {
+describe('a candle chain on any date (SRC-16)', () => {
   it('names its IV and delta FYERS or computed, and marks each computed value with its title', () => {
     const computed = side({ iv: 0.1876, delta: 0.21, iv_computed: true, delta_computed: true })
     const halfway = side({ iv: 0.1432, delta: -0.38, iv_computed: true, delta_computed: false })
@@ -68,13 +68,5 @@ describe('a candle chain from 2026-09-01 (SRC-16)', () => {
     render(<ChainTable chain={chain('fyers_or_computed', [{ strike_paise: 2_420_000, ce: unpriced, pe: side({}) }])} />)
     const cell = screen.getByText('unknown: under intrinsic value')
     expect(cell).toHaveAttribute('title', "IV and delta unknown: the candle's close is at or under the intrinsic value")
-  })
-
-  it('keeps a chain before the cut named FYERS alone, with nothing marked computed', () => {
-    const none = side({ iv: null, delta: null, greeks_unknown: 'fyers_none' })
-    render(<ChainTable chain={chain('fyers', [{ strike_paise: 2_420_000, ce: none, pe: side({}) }])} />)
-    expect(screen.getAllByRole('columnheader', { name: 'IV, FYERS' })).toHaveLength(2)
-    expect(screen.queryByTitle(COMPUTED)).not.toBeInTheDocument()
-    expect(screen.getByText('unknown: none from FYERS')).toBeInTheDocument()
   })
 })

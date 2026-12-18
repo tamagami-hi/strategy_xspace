@@ -217,6 +217,7 @@ pub(super) fn path_source_on(
         .at(timeframe)
         .with_sessions(sessions.into())
         .with_iv(candles.iv)
+        .with_delta(document.reads_delta())
         .with_minutes(reads_volume(document))
         .with_vix(reads_india_vix_file(document)))
 }

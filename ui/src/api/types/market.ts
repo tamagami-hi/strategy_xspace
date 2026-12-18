@@ -39,7 +39,7 @@ export interface Chain {
   risk_free_rate_ppb: number | null
   strikes: ChainStrike[]
   source?: 'candles'
-  greeks_source?: 'fyers' | 'fyers_or_computed'
+  greeks_source?: 'fyers_or_computed'
   step_seconds?: number
 }
 export interface MarketDay {

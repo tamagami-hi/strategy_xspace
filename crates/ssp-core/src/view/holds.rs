@@ -2,6 +2,7 @@ use super::Holds;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::matrix::day::MatrixDay;
 use crate::candles::built::Built;
+use crate::candles::delta::CandleDelta;
 use crate::candles::iv::CandleIv;
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
@@ -43,6 +44,10 @@ impl Holds for Arc<SourceDays> {
 
     fn candle_iv(&self) -> Option<&CandleIv> {
         SourceDays::candle_iv(self)
+    }
+
+    fn candle_delta(&self) -> Option<&CandleDelta> {
+        SourceDays::candle_delta(self)
     }
 
     fn candle_minutes(&self) -> Option<&CandleMinutes> {

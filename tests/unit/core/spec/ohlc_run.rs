@@ -4,7 +4,6 @@ use crate::spec::series::{BarTimeframe, DataMode, check_run};
 use serde_json::{Value, json};
 
 const NO_QUOTE: &str = "an ohlc run's candles carry no quote";
-const GREEK: &str = "an ohlc run works out no option IV or Greek but atm_iv";
 const REGIMES: &str = "regimes read the archive's daily table, which an ohlc run does not open";
 const FRAME: &str = "an ohlc run steps every 15 s, so a duration is a whole number of 15 s frames";
 
@@ -45,12 +44,6 @@ fn refused_documents() -> Vec<(Document, (String, String))> {
             row("/selection_price", NO_QUOTE),
         ),
         (
-            edited(|doc| {
-                doc["legs"][1]["strike"] = json!({ "type": "closest_delta", "target": 0.25 });
-            }),
-            row("/legs/1/strike", GREEK),
-        ),
-        (
             edited(|doc| doc["filters"]["regimes"] = json!({ "vix_bucket": ["low"] })),
             row("/filters/regimes", REGIMES),
         ),
@@ -84,6 +77,18 @@ fn the_same_documents_run_per_second() {
     for (document, wanted) in refused_documents() {
         assert_eq!(refusals(&document, DataMode::PerSecond), [], "{wanted:?}");
     }
+}
+
+#[test]
+fn a_delta_strike_rule_and_a_delta_stop_and_target_pass_an_ohlc_run() {
+    let document = edited(|doc| {
+        doc["legs"][0]["strike"] = json!({ "type": "delta_range", "lower": 0.2, "upper": 0.3 });
+        doc["legs"][1]["strike"] = json!({ "type": "closest_delta", "target": 0.25 });
+        doc["legs"][0]["risk"]["stop_loss"] = json!({ "type": "delta", "value": 0.4 });
+        doc["legs"][1]["risk"]["target"] = json!({ "type": "delta", "value": 0.1 });
+    });
+    assert_eq!(refusals(&document, DataMode::Ohlc), []);
+    assert_eq!(refusals(&document, DataMode::Hybrid), []);
 }
 
 #[test]

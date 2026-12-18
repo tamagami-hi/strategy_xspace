@@ -71,7 +71,7 @@ test('a day held only in candles opens from them: minute bars, a minute a step, 
   expect(timeOfDayIst(lastBar) + MINUTE_MS, 'the last bar drawn has closed by the clock').toBeLessThanOrEqual(clockMs(await clock.textContent()))
   await page.getByRole('button', { name: 'Show the option chain' }).click()
   const chain = page.getByRole('dialog', { name: 'The option chain at this second' })
-  await expect(chain.getByRole('columnheader', { name: 'IV, FYERS' }).first()).toBeVisible()
+  await expect(chain.getByRole('columnheader', { name: 'IV, FYERS or computed' }).first()).toBeVisible()
   await expect(chain.getByRole('cell', { name: 'candles hold no bid or ask' }).first()).toHaveText('—')
 })
 

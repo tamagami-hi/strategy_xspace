@@ -85,6 +85,7 @@ impl Strategy<'_> {
                     rates: self.rules.risk_free_rates,
                     sessions: self.rules.sessions,
                     wing: is_hedge(self.rules.document, &leg.id),
+                    candle: self.candle_read(view),
                 };
                 let position = strike_position(&snapshot, &strike.rule, side, &selecting)?;
                 if strike.reads_delta() {

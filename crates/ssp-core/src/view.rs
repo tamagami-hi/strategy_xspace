@@ -15,6 +15,7 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
 use crate::candles::built::Built;
+use crate::candles::delta::{CandleDelta, SeenDelta};
 use crate::candles::iv::{CandleIv, SeenIv};
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path::Together;
@@ -43,6 +44,10 @@ pub trait Holds {
     }
 
     fn candle_iv(&self) -> Option<&CandleIv> {
+        None
+    }
+
+    fn candle_delta(&self) -> Option<&CandleDelta> {
         None
     }
 
@@ -132,6 +137,10 @@ impl<D: Holds> View<D> {
 
     pub fn candle_iv(&self) -> Option<SeenIv<'_>> {
         Some(SeenIv::new(self.days.candle_iv()?, self.now?))
+    }
+
+    pub fn candle_delta(&self) -> Option<SeenDelta<'_>> {
+        Some(SeenDelta::new(self.days.candle_delta()?, self.now?))
     }
 
     pub fn latest(&self) -> Option<Snapshot<'_>> {

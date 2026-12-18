@@ -1,5 +1,5 @@
 use ssp_core::archive::chain::columns::Side;
-use ssp_core::candles::close_greeks::{CandleGreeks, Missing, computes_on};
+use ssp_core::candles::close_greeks::CandleGreeks;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::exchange::Exchange;
 use ssp_core::feed::chain::{Cell, ChainAnswer};
@@ -14,7 +14,6 @@ const PAISE: f64 = 100.0;
 const PPB: f64 = 1e9;
 const MILLIS: u64 = 1_000;
 const MID: &str = "the mid of the strike's bid and ask at the second, from the archive";
-const FYERS: &str = "FYERS's IV for the minute that holds the second, from the candle files";
 const FYERS_OR_COMPUTED: &str = "FYERS's IV for the minute that holds the second, from the candle \
      files, or, where FYERS gave none, Black-76 on the minute's closes at the repo rate (SRC-16)";
 const FYERS_NONE: &str = "FYERS gave no IV for this option in the minute that holds the second";
@@ -179,10 +178,7 @@ impl Market {
             years,
             ivs,
             atm_iv: Err(Cause::of(Unknown::NoQuote)),
-            iv_source: match computes_on(day.days().date()) {
-                true => FYERS_OR_COMPUTED,
-                false => FYERS,
-            },
+            iv_source: FYERS_OR_COMPUTED,
             forward_source: Some(CARRIED),
             computed,
         };
@@ -271,10 +267,10 @@ fn candle_ivs(
     (ivs, computed)
 }
 
-fn missing_cause(missing: Option<Missing>) -> Cause {
+fn missing_cause(missing: Option<Unknown>) -> Cause {
     match missing {
-        Some(Missing::Priced(unknown)) => Cause::of(unknown),
-        Some(Missing::Fyers) | None => Cause::new("fyers_none", FYERS_NONE),
+        Some(unknown) => Cause::of(unknown),
+        None => Cause::new("fyers_none", FYERS_NONE),
     }
 }
 

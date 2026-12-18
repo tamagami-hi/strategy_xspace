@@ -5,26 +5,8 @@ use crate::greeks::{FramePricing, Greeks, PriceBasis, Unknown, frame_pricing_by}
 use crate::market_table::minutes::Pricing;
 use crate::view::View;
 use std::sync::Arc;
-use time::Date;
-use time::macros::date;
 
-pub const COMPUTED_FROM: Date = date!(2026 - 09 - 01);
 const PERCENT: f64 = 100.0;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Missing {
-    Fyers,
-    Priced(Unknown),
-}
-
-impl Missing {
-    pub fn code(self) -> &'static str {
-        match self {
-            Self::Fyers => "fyers_none",
-            Self::Priced(unknown) => unknown.code(),
-        }
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct SideGreeks {
@@ -32,18 +14,10 @@ pub struct SideGreeks {
     pub delta: Option<f64>,
     pub iv_computed: bool,
     pub delta_computed: bool,
-    pub missing: Option<Missing>,
+    pub missing: Option<Unknown>,
 }
 
-pub fn computes_on(date: Date) -> bool {
-    date >= COMPUTED_FROM
-}
-
-pub fn side_greeks(
-    cell: Cell,
-    date: Date,
-    computed: impl FnOnce() -> Result<Greeks, Unknown>,
-) -> SideGreeks {
+pub fn side_greeks(cell: Cell, computed: impl FnOnce() -> Result<Greeks, Unknown>) -> SideGreeks {
     let fyers = SideGreeks {
         iv: cell.iv().map(|iv| iv / PERCENT),
         delta: cell.delta(),
@@ -51,12 +25,6 @@ pub fn side_greeks(
     };
     if !cell.exists() || (fyers.iv.is_some() && fyers.delta.is_some()) {
         return fyers;
-    }
-    if !computes_on(date) {
-        return SideGreeks {
-            missing: Some(Missing::Fyers),
-            ..fyers
-        };
     }
     match computed() {
         Ok(greeks) => SideGreeks {
@@ -67,7 +35,7 @@ pub fn side_greeks(
             missing: None,
         },
         Err(unknown) => SideGreeks {
-            missing: Some(Missing::Priced(unknown)),
+            missing: Some(unknown),
             ..fyers
         },
     }
@@ -101,26 +69,17 @@ impl CloseGreeks {
 }
 
 pub struct CandleGreeks {
-    date: Date,
-    close: Option<CloseGreeks>,
+    close: CloseGreeks,
 }
 
 impl CandleGreeks {
     pub fn at(days: Arc<SourceDays>, second: u64, pricing: Pricing<'_>) -> Self {
-        let date = days.date();
-        let close = computes_on(date).then(|| CloseGreeks::at(days, second, pricing));
-        Self { date, close }
-    }
-
-    pub fn computing(&self) -> bool {
-        self.close.is_some()
+        let close = CloseGreeks::at(days, second, pricing);
+        Self { close }
     }
 
     pub fn side(&self, cell: Cell, side: Side, position: usize) -> SideGreeks {
-        side_greeks(cell, self.date, || {
-            let close = self.close.as_ref().ok_or(Unknown::NoQuote)?;
-            close.greeks(side, position)
-        })
+        side_greeks(cell, || self.close.greeks(side, position))
     }
 }
 

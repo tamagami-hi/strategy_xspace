@@ -4,17 +4,17 @@ use crate::replay::stock::ONLY_ITS_SPOT;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::archive::layout::{MatrixKind, Underlying};
-use ssp_core::candles::close_greeks::{CandleGreeks, Missing, SideGreeks};
+use ssp_core::candles::close_greeks::{CandleGreeks, SideGreeks};
 use ssp_core::candles::frame::Cell;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::exchange::{UnderlyingKind, exchange_of};
+use ssp_core::greeks::Unknown;
 use ssp_core::instrument::key::InstrumentKey;
 use ssp_core::instrument::of_day::option_key;
 use ssp_core::market_table::minutes::Pricing;
 use time::Date;
 
 const CANDLES: &str = "candles";
-const FYERS: &str = "fyers";
 const FYERS_OR_COMPUTED: &str = "fyers_or_computed";
 const NO_CHAIN_FILE: Refused = ("of", "no chain file for this day");
 const CHAIN_LINES: [&str; 9] = [
@@ -136,7 +136,7 @@ fn side_view(cell: Cell, key: Option<InstrumentKey>, greeks: SideGreeks) -> Valu
         "delta": greeks.delta,
         "iv_computed": greeks.iv_computed,
         "delta_computed": greeks.delta_computed,
-        "greeks_unknown": greeks.missing.map(Missing::code),
+        "greeks_unknown": greeks.missing.map(Unknown::code),
     })
 }
 
@@ -184,7 +184,7 @@ pub fn candle_chain(
         "forward_paise": null,
         "risk_free_rate_ppb": null,
         "source": CANDLES,
-        "greeks_source": if greeks.computing() { FYERS_OR_COMPUTED } else { FYERS },
+        "greeks_source": FYERS_OR_COMPUTED,
         "step_seconds": day.step_seconds(),
         "strikes": strikes,
     }))

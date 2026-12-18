@@ -3,6 +3,7 @@ use crate::archive::matrix::day::MatrixDay;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::built::built_bars;
 use crate::candles::calendar::Unclassified;
+use crate::candles::delta::CandleDelta;
 use crate::candles::error::CandleFileError;
 use crate::candles::iv::{CandleIv, IvForm};
 use crate::candles::minutes::CandleMinutes;
@@ -69,6 +70,7 @@ pub struct PathSource {
     order: PathOrder,
     timeframe: Timeframe,
     iv: Option<IvForm>,
+    delta: bool,
     minutes: bool,
     vix: bool,
     day_budget_bytes: usize,
@@ -113,6 +115,7 @@ impl PathSource {
             order,
             timeframe: Timeframe::MINUTE,
             iv: None,
+            delta: false,
             minutes: false,
             vix: false,
             day_budget_bytes: DAY_BUDGET_BYTES,
@@ -122,6 +125,10 @@ impl PathSource {
 
     pub fn with_iv(self, iv: Option<IvForm>) -> Self {
         Self { iv, ..self }
+    }
+
+    pub fn with_delta(self, delta: bool) -> Self {
+        Self { delta, ..self }
     }
 
     pub fn with_minutes(self, minutes: bool) -> Self {
@@ -197,6 +204,10 @@ impl PathSource {
         let walked = match self.iv {
             Some(IvForm::Fyers) => walked.with_candle_iv(CandleIv::of(day)),
             _ => walked,
+        };
+        let walked = match self.delta {
+            true => walked.with_candle_delta(CandleDelta::of(day, grid)),
+            false => walked,
         };
         let walked = match self.minutes {
             true => walked.with_candle_minutes(CandleMinutes::of(day)),

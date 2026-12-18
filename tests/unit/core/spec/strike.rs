@@ -28,6 +28,7 @@ const SELECTING: Selecting<'static> = Selecting {
     rates: &[],
     sessions: &[],
     wing: false,
+    candle: None,
 };
 
 fn by_type(selection: Selection) -> StrikeRule {

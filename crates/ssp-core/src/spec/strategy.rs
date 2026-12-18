@@ -287,36 +287,6 @@ impl<'a> Strategy<'a> {
         }
     }
 
-    pub fn with_candle_frames(mut self, grid: FrameGrid) -> Self {
-        self.candle_frames = Some(grid);
-        self
-    }
-
-    pub fn with_candle_iv(mut self, form: IvForm) -> Self {
-        self.candle_iv = Some(form);
-        self
-    }
-
-    pub(super) fn judges_entries(&self, second: u64) -> bool {
-        let every_frame = self.candle_iv.is_none_or(IvForm::at_every_frame);
-        every_frame || self.at_close(second)
-    }
-
-    pub(super) fn entry_window(&self) -> u64 {
-        let every_frame = self.candle_iv.is_none_or(IvForm::at_every_frame);
-        self.candle_frames.map_or(ENTRY_AT_MAX_DELAY, |grid| {
-            if every_frame {
-                grid.point_seconds()
-            } else {
-                grid.bar_seconds()
-            }
-        })
-    }
-
-    pub(super) fn at_close(&self, second: u64) -> bool {
-        self.candle_frames.is_none_or(|grid| grid.closes(second))
-    }
-
     pub fn events(&self) -> &[Event] {
         &self.events
     }

@@ -305,21 +305,23 @@ fn where_black76_cannot_price_a_candle_the_cause_is_named() {
 }
 
 #[test]
-fn before_the_first_of_september_a_candle_without_fyers_greeks_stays_fyers_none() {
+fn before_the_first_of_september_a_candle_without_fyers_greeks_shows_them_computed_too() {
     let day = opened("SENSEX", date!(2024 - 03 - 28));
     let (rates, sessions) = rows();
     let sensex = Underlying::from_name("SENSEX").unwrap();
-    let chain = candle_chain(&day, sensex, day.second(0), pricing(&rates, &sessions)).unwrap();
-    assert_eq!(chain["greeks_source"], "fyers");
+    let pricing = pricing(&rates, &sessions);
+    let chain = candle_chain(&day, sensex, day.second(0), pricing).unwrap();
+    assert_eq!(chain["greeks_source"], "fyers_or_computed");
     let traded = &chain["strikes"][0]["ce"];
     assert!(traded["ltp_paise"].is_i64(), "{traded}");
+    let [iv, delta] = black76(&day, 0, Side::Call, 0, pricing);
     assert_eq!(
         [traded["iv"].clone(), traded["delta"].clone()],
-        [Value::Null, Value::Null]
+        [json!(iv), json!(delta)]
     );
-    assert_eq!(traded["greeks_unknown"], "fyers_none");
-    assert_eq!(marks(traded), [json!(false), json!(false)]);
+    assert_eq!(traded["greeks_unknown"], Value::Null);
+    assert_eq!(marks(traded), [json!(true), json!(true)]);
     let near = &chain["strikes"][50]["ce"];
     assert!(near["iv"].is_f64(), "{near}");
-    assert_eq!(near["greeks_unknown"], Value::Null);
+    assert_eq!(marks(near), [json!(false), json!(false)]);
 }

@@ -122,6 +122,7 @@ fn picked(
         rates: &[],
         sessions: &[],
         wing,
+        candle: None,
     };
     strike_position(&snapshot, rule, side, &selecting).map(|position| snapshot.strikes()[position])
 }

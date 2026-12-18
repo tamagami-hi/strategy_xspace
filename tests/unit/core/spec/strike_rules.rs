@@ -38,6 +38,7 @@ fn on_ltp<'a>() -> Selecting<'a> {
         rates: &[],
         sessions: &[],
         wing: false,
+        candle: None,
     }
 }
 
@@ -267,6 +268,7 @@ fn delta_view<'a>(
         rates,
         sessions: rows,
         wing: false,
+        candle: None,
     }
 }
 

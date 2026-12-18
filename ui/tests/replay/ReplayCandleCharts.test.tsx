@@ -174,7 +174,7 @@ describe('a candle day on the charts', () => {
     expect(reads(sent, '/market/series')).toEqual([])
   })
 
-  it('shows the chain from the candles, its bid and ask a dash and its IV and delta named as FYERS\'s', async () => {
+  it('shows the chain from the candles, its bid and ask a dash and its IV and delta named FYERS or computed', async () => {
     const chain = {
       ts: at(MINUTE),
       spot_paise: 2_500_000,
@@ -183,7 +183,7 @@ describe('a candle day on the charts', () => {
       forward_paise: null,
       risk_free_rate_ppb: null,
       source: 'candles',
-      greeks_source: 'fyers',
+      greeks_source: 'fyers_or_computed',
       step_seconds: MINUTE,
       strikes: [
         {
@@ -197,8 +197,8 @@ describe('a candle day on the charts', () => {
     send(['state', state(MINUTE)])
     await userEvent.click(screen.getByRole('button', { name: 'Show the option chain' }))
     const table = await screen.findByRole('table', { name: 'Option chain' })
-    expect(within(table).getAllByRole('columnheader', { name: 'IV, FYERS' })).toHaveLength(2)
-    expect(within(table).getAllByRole('columnheader', { name: 'Delta, FYERS' })).toHaveLength(2)
+    expect(within(table).getAllByRole('columnheader', { name: 'IV, FYERS or computed' })).toHaveLength(2)
+    expect(within(table).getAllByRole('columnheader', { name: 'Delta, FYERS or computed' })).toHaveLength(2)
     expect(within(table).getAllByRole('cell', { name: 'candles hold no bid or ask' })).toHaveLength(4)
     expect(within(table).getByText('12.00%')).toBeInTheDocument()
     expect(within(table).getByText('-0.48')).toBeInTheDocument()

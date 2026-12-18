@@ -6,6 +6,7 @@ use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
 use crate::candles::built::Built;
+use crate::candles::delta::CandleDelta;
 use crate::candles::iv::CandleIv;
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
@@ -43,6 +44,7 @@ pub struct SourceDays {
     matrices: Vec<MatrixDay>,
     from_store: bool,
     candle_iv: Option<CandleIv>,
+    candle_delta: Option<CandleDelta>,
     candle_minutes: Option<CandleMinutes>,
     stock_traded: Option<StockTraded>,
     candle_vix: Option<CandleVix>,
@@ -58,6 +60,7 @@ impl SourceDays {
             matrices,
             from_store: false,
             candle_iv: None,
+            candle_delta: None,
             candle_minutes: None,
             stock_traded: None,
             candle_vix: None,
@@ -79,6 +82,17 @@ impl SourceDays {
 
     pub fn candle_iv(&self) -> Option<&CandleIv> {
         self.candle_iv.as_ref()
+    }
+
+    pub fn with_candle_delta(self, delta: CandleDelta) -> Self {
+        Self {
+            candle_delta: Some(delta),
+            ..self
+        }
+    }
+
+    pub fn candle_delta(&self) -> Option<&CandleDelta> {
+        self.candle_delta.as_ref()
     }
 
     pub fn with_candle_minutes(self, minutes: CandleMinutes) -> Self {
@@ -165,6 +179,10 @@ impl SourceDays {
                 .sum::<usize>()
             + self.candle_iv.as_ref().map_or(0, CandleIv::heap_bytes)
             + self
+                .candle_delta
+                .as_ref()
+                .map_or(0, CandleDelta::heap_bytes)
+            + self
                 .candle_minutes
                 .as_ref()
                 .map_or(0, CandleMinutes::heap_bytes)
@@ -211,6 +229,7 @@ impl Opens for Sources {
             matrices: built,
             from_store: false,
             candle_iv: None,
+            candle_delta: None,
             candle_minutes: None,
             stock_traded: None,
             candle_vix: None,

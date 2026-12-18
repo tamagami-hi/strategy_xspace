@@ -87,7 +87,8 @@ impl Strategy<'_> {
         if view.latest()?.expiry_date() != expiry {
             return None;
         }
-        if rate_in_force(self.rules.risk_free_rates, self.rules.date).is_none() {
+        let rated = rate_in_force(self.rules.risk_free_rates, self.rules.date).is_some();
+        if self.candle_frames.is_none() && !rated {
             self.rate_unknown.set(true);
             return None;
         }

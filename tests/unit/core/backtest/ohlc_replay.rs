@@ -142,7 +142,7 @@ fn the_same_on(root: &Path, document: &Document, at: At) -> Ran {
     ran
 }
 
-fn the_same(document: &Document, date: Date) -> Ran {
+pub(super) fn the_same(document: &Document, date: Date) -> Ran {
     the_same_on(&run_week(), document, (date, BarTimeframe::M1))
 }
 

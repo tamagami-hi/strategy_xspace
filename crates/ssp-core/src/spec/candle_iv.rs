@@ -11,10 +11,16 @@ use serde_json::json;
 
 impl<D: Holds> RunMarket<'_, '_, '_, D> {
     pub(super) fn candle_greek(&self, option: &OptionRef, greek: Greek) -> Option<f64> {
+        match greek {
+            Greek::Iv => self.candle_option_iv(option),
+            Greek::Delta => self.candle_delta(option),
+        }
+    }
+
+    fn candle_option_iv(&self, option: &OptionRef) -> Option<f64> {
         let second = self.now.second;
         let form = self.strategy.candle_iv?;
-        let known_here = form.at_every_frame() || self.strategy.at_close(second);
-        if greek != Greek::Iv || !known_here {
+        if !form.at_every_frame() && !self.strategy.at_close(second) {
             return None;
         }
         let snapshot = self.view.at(second)?;

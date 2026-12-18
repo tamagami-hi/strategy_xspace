@@ -141,3 +141,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_stock_replay.rs"]
 mod stock_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_delta.rs"]
+mod delta_tests;

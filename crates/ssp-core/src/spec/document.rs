@@ -70,6 +70,15 @@ impl Document {
         self.legs.iter().chain(&self.lazy_legs)
     }
 
+    pub fn strikes_by_delta(&self) -> bool {
+        self.every_leg()
+            .any(|leg| leg.strike.as_ref().is_some_and(LegStrike::reads_delta))
+    }
+
+    pub fn reads_delta(&self) -> bool {
+        self.strikes_by_delta() || self.every_leg().any(|leg| leg.risk.reads_delta())
+    }
+
     pub fn leg_at(&self, index: usize) -> Option<&Leg> {
         self.every_leg().nth(index)
     }

@@ -91,15 +91,20 @@ fn a_leg_black76_cannot_price_names_its_cause() {
 }
 
 #[test]
-fn before_the_first_of_september_a_leg_without_fyers_iv_stays_fyers_none() {
+fn before_the_first_of_september_a_leg_without_fyers_iv_takes_black76_on_the_closes_too() {
     let day = opened("SENSEX", BEFORE);
     let (rates, sessions) = (rates(), sessions());
-    let market = Market::of_candles(&day, day.second(0), &tables(&rates, &sessions, BEFORE));
+    let second = day.second(0);
+    let market = Market::of_candles(&day, second, &tables(&rates, &sessions, BEFORE));
+    let mut view = View::new(day.days());
+    view.advance(second);
+    let pricing = Pricing {
+        rates: &rates,
+        sessions: &sessions,
+    };
+    let run = close_iv(&view.latest().unwrap(), Side::Call, 0, pricing).unwrap();
     let strike = day.strikes()[0];
-    assert_eq!(
-        market.iv(Side::Call, strike).unwrap_err().code,
-        "fyers_none"
-    );
-    assert!(!market.iv_computed(Side::Call, strike));
-    assert_eq!(market.iv_source, FYERS);
+    assert_eq!(market.iv(Side::Call, strike), Ok(run));
+    assert!(market.iv_computed(Side::Call, strike));
+    assert_eq!(market.iv_source, FYERS_OR_COMPUTED);
 }

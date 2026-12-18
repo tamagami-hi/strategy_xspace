@@ -14,7 +14,6 @@ const CALL_HEADERS = ['OI', 'IV', 'Delta', 'Bid', 'Ask', 'LTP']
 const PUT_HEADERS = ['LTP', 'Bid', 'Ask', 'Delta', 'IV', 'OI']
 const FYERS_GREEKS: readonly string[] = ['IV', 'Delta']
 const SOURCE_WORDS: Record<NonNullable<Chain['greeks_source']>, string> = {
-  fyers: 'FYERS',
   fyers_or_computed: 'FYERS or computed',
 }
 const TRADE = 'Trade'

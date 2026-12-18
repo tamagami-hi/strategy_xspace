@@ -1,3 +1,4 @@
+use super::candle_delta::{CandleRead, candle_deltas};
 use super::decimal::PPB_OF_ONE;
 use super::document::{ChainPick, Direction, OptionSide, Selection, SelectionPrice, StrikeRule};
 use super::floor::{Floor, UNDER_MIN_PREMIUM};
@@ -15,6 +16,7 @@ pub struct Selecting<'a> {
     pub rates: &'a [RiskFreeRateRow],
     pub sessions: &'a [SessionRow],
     pub wing: bool,
+    pub candle: Option<CandleRead<'a>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -326,6 +328,9 @@ fn deltas(
     side: OptionSide,
     selecting: &Selecting<'_>,
 ) -> Result<Vec<(usize, f64)>, Unresolved> {
+    if let Some(read) = selecting.candle {
+        return candle_deltas(snapshot, chain_side(side), selecting, read);
+    }
     let pricing =
         frame_pricing(snapshot, selecting.rates, selecting.sessions).map_err(|why| match why {
             Unknown::NoRiskFreeRate => Unresolved::NoRiskFreeRate,
