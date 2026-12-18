@@ -98,7 +98,7 @@ describe('run setup asks the data type first', () => {
       fill_model: 'next_bar_open',
       fill_delay_seconds: null,
       include_untrusted_days: false,
-      candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers' },
+      candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76' },
     })
   })
 
@@ -146,7 +146,7 @@ describe('run setup asks the data type first', () => {
     expect(changes(sent)[0]?.body).toMatchObject({
       data_mode: 'hybrid',
       fill_model: 'next_touch',
-      candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', prefer: 'seconds' },
+      candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76', prefer: 'seconds' },
     })
   })
 

@@ -143,6 +143,8 @@ pub struct CandlesRecord {
     pub path: String,
     pub slippage_paise: u32,
     pub iv: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delta: Option<String>,
 }
 
 impl RunRecord {

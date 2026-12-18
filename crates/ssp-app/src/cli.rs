@@ -22,7 +22,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --strategy <file> --from YYYY-MM-DD --to YYYY-MM-DD --out <dir> \
                          [--adjustment <file>] [--data <dir>] [--cache <dir>] [--attribution] \
                          [--candles <dir> --path <adverse|low_first|high_first> \
-                         --slippage-paise <n> [--iv <fyers|black76|black76_frames>] [--hybrid [--minutes-first]]] \
+                         --slippage-paise <n> [--iv <fyers|black76|black76_frames>] [--delta <black76|fyers>] \
+                         [--hybrid [--minutes-first]]] \
                          | check store --archive <dir> --cache <dir> \
                          --underlying <NAME> --from YYYY-MM-DD --to YYYY-MM-DD \
                          --capacity <1024|3600> --codec <lz4|zstd1> \

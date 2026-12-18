@@ -186,7 +186,7 @@ describe('the sweep form', () => {
       bar_timeframe: '15m',
       fill_model: 'next_bar_open',
       fill_delay_seconds: null,
-      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames' },
+      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames', delta: 'black76' },
     })
   })
 
@@ -205,7 +205,7 @@ describe('the sweep form', () => {
       bar_timeframe: '15m',
       fill_model: 'next_touch',
       fill_delay_seconds: 1,
-      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames', prefer: 'minutes' },
+      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames', delta: 'black76', prefer: 'minutes' },
     })
   })
 
@@ -232,7 +232,7 @@ describe('the sweep form', () => {
       data_mode: 'hybrid',
       bar_timeframe: '15m',
       fill_model: 'next_touch',
-      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames', prefer: 'seconds' },
+      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames', delta: 'black76', prefer: 'seconds' },
     })
   })
 

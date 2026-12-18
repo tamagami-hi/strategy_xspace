@@ -56,8 +56,7 @@ async fn a_hybrid_sweeps_trial_writes_byte_for_byte_the_hybrid_run_of_its_value(
     let alone = hybrid_run(&app, &ann, strategy, "minutes").await;
     let body = hybrid_sweep(grid_body(strategy), "minutes");
     let sweep = posted(&app, &ann, SWEEPS, body).await;
-    let stored =
-        json!({ "path": "adverse", "slippage_paise": 50, "iv": null, "prefer": "minutes" });
+    let stored = json!({ "path": "adverse", "slippage_paise": 50, "iv": null, "delta": "black76", "prefer": "minutes" });
     assert_eq!(stored_candles(&app, sweep).await, vec![Some(stored); 3]);
     let modes: Vec<String> =
         sqlx::query_scalar("select data_mode from trial_ledger where sweep_id = $1")

@@ -23,7 +23,7 @@ use std::time::Duration as Wait;
 use uuid::Uuid;
 
 const MONDAY: &str = "2026-07-27";
-const STORED: &str = r#"{"iv": null, "path": "adverse", "slippage_paise": 50}"#;
+const STORED: &str = r#"{"iv": null, "delta": "black76", "path": "adverse", "slippage_paise": 50}"#;
 
 fn stored() -> Value {
     serde_json::from_str(STORED).unwrap()

@@ -274,7 +274,7 @@ describe('the hold-out', () => {
       bar_timeframe: '1m',
       fill_model: 'next_touch',
       fill_delay_seconds: 1,
-      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76', prefer: 'minutes' },
+      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76', delta: 'black76', prefer: 'minutes' },
     })
   })
 
@@ -305,7 +305,7 @@ describe('the hold-out', () => {
       bar_timeframe: '1m',
       fill_model: 'next_touch',
       fill_delay_seconds: 1,
-      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76', prefer: 'seconds' },
+      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76', delta: 'black76', prefer: 'seconds' },
     })
   })
 
@@ -322,7 +322,7 @@ describe('the hold-out', () => {
       bar_timeframe: '1m',
       fill_model: 'next_bar_open',
       fill_delay_seconds: null,
-      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76' },
+      candles: { path: 'low_first', slippage_paise: 10, iv: 'black76', delta: 'black76' },
     })
   })
 

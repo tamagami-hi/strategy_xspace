@@ -182,3 +182,20 @@ An independent review of task 7 found that a strike's close could be an LTP carr
    - **A:** CE and PE each one position at a time, 10 entries a side;
    - **B:** `one_at_a_time` with `highest_premium`, 10 entries in total.
 3. Report the result. Plan the parameter sweep on candles, holding 2026-09-01 to 2026-12-17's seconds days out as the hold-out.
+
+## Task 12 (`owndelta`): candle runs decide on our own delta by default (SRC-20)
+
+**As built.** A run's `candles.delta` is `black76` or `fyers` (`ssp-core::candles::delta::DeltaForm`, carried in `backtest::CandleRun` beside `iv`).
+- **`black76`:** no `CandleDelta` is held beside a walked day (`CandleRun::reads_fyers_delta`, read by `path_source_on` and `stock_walker_on`), so `CloseDeltas` prices every strike by Black-76 at the close. A run, a hybrid run's candle days, a sweep's trials and a candle replay all build their walker that way, and no pricing code changed.
+- **`fyers`:** SRC-16 as task 1 built it.
+- **Defaults:** `ssp-app::run_candles::RunCandles::parse` gives a new request `black76` when `delta` is absent or null, and `parse_stored` reads a stored run without it as `fyers`. `stored()` always writes the value, so run setup, sweeps, walk-forwards and hold-out spends store it. A bad name is refused at `candles.delta`, naming "black76 or fyers".
+- **Replays:** a day replayed from a run reads the run's candles through `parse_stored` (`http/replays/run_day.rs`), so an older run replays on `fyers`. `ssp-app check run` takes `--delta`, `black76` when left out.
+- **`run.json`** writes `candles.delta` only for `black76`; under `fyers` it is absent, as before, so a rerun of an older run writes the same bytes.
+- **Unchanged:** `candles.iv`, the chain view's FYERS values, the run's labels, and every candle golden and test under `fyers`.
+- **The dashboard:** run setup, sweep setup, the hold-out form and the replay's strategy row show a **Delta** select, ours first and chosen. A replay opened from a run sends the run's delta, or `fyers` when the run stored none. The run result names the delta under its labels, FYERS' for a run stored without it.
+
+**Tests,** each seen failing (tally red, then green):
+- `tests/unit/core/backtest/ohlc_own_delta.rs`: at a target of 0.295 a run sells Black-76's nearest strikes under `black76` and FYERS' under `fyers`. With FYERS' delta set to 0.45 at 09:28, a 0.4 delta stop fires at 09:46, where Black-76 reaches 0.4, under `black76`, and at 09:28 under `fyers`. The predicate and the names are tested too.
+- `tests/unit/app/run_candles.rs` and `cli_run.rs`: the two defaults, the refusal and the stored value.
+- Vitest: every form sends `delta`. The Delta select, the replay of an older run and the result's line are tested too (`tests/results/RunDelta.test.tsx`).
+- No journey covers candle run setup, so none was added.

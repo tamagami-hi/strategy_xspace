@@ -8,6 +8,7 @@ import { ReadFailure } from '../components/ReadFailure'
 import { Reserved } from '../components/Reserved'
 import { Tabs } from '../components/Tabs'
 import { AdjustIcon } from '../components/icons'
+import { deltaShown } from '../pages/runs/dataChoice'
 import { useKept } from '../pages/shell/kept'
 import styles from '../styles/results.module.css'
 import { AdjustmentsPanel, type KeptFilters, outcome } from './AdjustmentsPanel'
@@ -191,6 +192,7 @@ export function RunView({ state }: { state: RunViewState }) {
             {shown.labels.length > 0 && <p className={styles.note}>{shown.labels.join('; ')}</p>}
           </>
         )}
+        {detail.candles && <p className={styles.note}>{deltaShown(detail.candles)}</p>}
       </div>
       <Tabs label="Run result" tabs={TABS} chosen={tab} onChoose={setTab}>
         {tab === 'overview' && (

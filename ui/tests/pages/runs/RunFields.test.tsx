@@ -100,6 +100,19 @@ describe('the data and run fields', () => {
     ).toBeInTheDocument()
   })
 
+  it("asks the delta with ours first and chosen, and FYERS' own second", async () => {
+    render(<Form offer={BOTH_HELD} />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    const delta = screen.getByLabelText('Delta')
+    expect(delta).toHaveValue('black76')
+    expect(within(delta).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Ours (Black-76 on each close)',
+      "FYERS' own (2 decimals; ours in the gaps)",
+    ])
+    await userEvent.selectOptions(delta, 'fyers')
+    expect(delta).toHaveValue('fyers')
+  })
+
   it('names a candle slippage that is not a whole number of paise', async () => {
     render(<Form offer={BOTH_HELD} />)
     await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))

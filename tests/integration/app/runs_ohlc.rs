@@ -123,7 +123,7 @@ async fn an_ohlc_run_runs_over_the_candle_files_and_echoes_its_candles() {
     let read = app
         .call(Method::GET, &format!("{RUNS}/{run}"), &ann, None)
         .await;
-    let stored = json!({ "path": "adverse", "slippage_paise": 50, "iv": null });
+    let stored = json!({ "path": "adverse", "slippage_paise": 50, "iv": null, "delta": "black76" });
     assert_eq!(read.body["candles"], stored, "{}", read.text);
     let fields = [
         "data_mode",

@@ -144,7 +144,7 @@ A run in the `ohlc` data mode (C1; [simulator](../engine/next/simulator.md) §2,
 | Refused | Why |
 | --- | --- |
 | `.bid`, `.ask`, `.mid` | a candle holds no quote |
-| `iv()`, `delta()`, `.iv`, `.delta` | on candles an expression reads no option IV or Greek but `atm_iv`; a delta strike rule and a leg's delta stop or target do read delta, at each candle's close (SPEC-38) |
+| `iv()`, `delta()`, `.iv`, `.delta` | on candles an expression reads no option IV or Greek but `atm_iv`; a delta strike rule and a leg's delta stop or target do read delta, at each candle's close (SPEC-38): Black-76 from the close by default, or FYERS' own with ours in its gaps under `candles.delta` `fyers` (SRC-20) |
 | `iv_rank()` | it is built from the archive's daily table |
 | `.oi`, a contract's `.volume`, `pcr()`, `oi_change()` | an `ohlc` run opens no OI or volume (a bar's `.volume` is read, above) |
 | `future()`, `candles()` | not read by C1's first part, which reads an index's chain and spot alone |

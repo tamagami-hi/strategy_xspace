@@ -138,6 +138,7 @@ pub(super) fn finished(
             path: candles.path.name().to_string(),
             slippage_paise: candles.slippage_paise,
             iv: candles.iv.map(|form| form.name().to_string()),
+            delta: (!candles.delta.reads_fyers()).then(|| candles.delta.name().to_string()),
         }),
         chain_expiries: source.chain().is_some().then(|| {
             survey
@@ -217,7 +218,7 @@ pub(super) fn path_source_on(
         .at(timeframe)
         .with_sessions(sessions.into())
         .with_iv(candles.iv)
-        .with_delta(document.reads_delta())
+        .with_delta(candles.reads_fyers_delta(document))
         .with_minutes(reads_volume(document))
         .with_vix(reads_india_vix_file(document)))
 }

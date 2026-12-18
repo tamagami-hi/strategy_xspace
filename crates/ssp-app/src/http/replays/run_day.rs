@@ -5,7 +5,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::results::{opened, table};
 use crate::replay::attach::AttachBody;
-use crate::run_candles::{PATH, WITHDRAWN_PATH, stored_path_named};
+use crate::run_candles::RunCandles;
 use serde_json::{Value, json};
 use ssp_core::backtest::record::BASE_VIEW;
 use ssp_core::results::daily::{DAILY_FILE, DataSource};
@@ -16,7 +16,6 @@ use uuid::Uuid;
 
 const CANDLES: &str = "candles";
 const NEXT_BAR_OPEN: &str = "next_bar_open";
-const PREFER: &str = "prefer";
 
 pub(super) type RunDay = (NewReplay, Option<Value>);
 
@@ -34,16 +33,17 @@ async fn source_of(
         .and_then(|viewed| viewed.day.data_source))
 }
 
-fn candles_of(run: &RunRow) -> Option<Value> {
-    let mut candles = run.candles.as_ref()?.0.clone();
-    if let Some(members) = candles.as_object_mut() {
-        members.remove(PREFER);
-        if members.get(PATH).and_then(Value::as_str) == Some(WITHDRAWN_PATH) {
-            let read = stored_path_named(WITHDRAWN_PATH).map(|path| path.name());
-            members.insert(PATH.to_string(), json!(read));
-        }
-    }
-    Some(candles)
+fn candles_of(run: &RunRow) -> Result<Option<Value>, ApiError> {
+    let Some(stored) = run.candles.as_ref() else {
+        return Ok(None);
+    };
+    let read = RunCandles::parse_stored(&stored.0)
+        .map_err(|_| ApiError::internal("a run's stored candles are refused"))?;
+    let replayed = RunCandles {
+        prefer: None,
+        ..read
+    };
+    Ok(Some(replayed.stored()))
 }
 
 fn attached_as_run(run: &RunRow, on_candles: bool) -> Result<AttachBody, ApiError> {
@@ -66,7 +66,10 @@ fn attached_as_run(run: &RunRow, on_candles: bool) -> Result<AttachBody, ApiErro
         include_untrusted_days: run.include_untrusted_days,
         special_sessions: special,
         bar_timeframe: on_candles.then(|| run.bar_timeframe.clone()).flatten(),
-        candles: on_candles.then(|| candles_of(run)).flatten(),
+        candles: match on_candles {
+            true => candles_of(run)?,
+            false => None,
+        },
     })
 }
 

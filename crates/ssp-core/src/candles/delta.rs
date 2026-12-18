@@ -10,6 +10,31 @@ use std::cell::OnceCell;
 
 const MILLIS: u64 = 1_000;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeltaForm {
+    Black76,
+    Fyers,
+}
+
+impl DeltaForm {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Black76 => "black76",
+            Self::Fyers => "fyers",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Black76, Self::Fyers]
+            .into_iter()
+            .find(|form| form.name() == name)
+    }
+
+    pub fn reads_fyers(self) -> bool {
+        self == Self::Fyers
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CandleDelta(CloseValues);
 

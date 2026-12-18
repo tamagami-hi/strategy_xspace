@@ -5,6 +5,7 @@ import { type Backing, tradedBy, underlyingOf } from './setup'
 export type DataChoice = 'seconds' | 'minutes' | 'both'
 export type CandlePath = '' | 'adverse' | 'low_first' | 'high_first'
 export type CandleIv = '' | 'fyers' | 'black76' | 'black76_frames'
+export type CandleDelta = 'black76' | 'fyers'
 
 export interface CandleForm {
   data: DataChoice
@@ -12,6 +13,7 @@ export interface CandleForm {
   candlePath: CandlePath
   candleSlippage: string
   candleIv: CandleIv
+  candleDelta: CandleDelta
   otherDays: boolean
 }
 
@@ -21,6 +23,7 @@ export const EMPTY_CANDLES: CandleForm = {
   candlePath: '',
   candleSlippage: '',
   candleIv: '',
+  candleDelta: 'black76',
   otherDays: false,
 }
 
@@ -39,6 +42,18 @@ export const CANDLE_IVS: [Exclude<CandleIv, ''>, string][] = [
   ['black76', "Black-76 on each minute's close"],
   ['black76_frames', 'Black-76 at every frame: the open, both extremes and the close'],
 ]
+export const CANDLE_DELTAS: [CandleDelta, string][] = [
+  ['black76', 'Ours (Black-76 on each close)'],
+  ['fyers', "FYERS' own (2 decimals; ours in the gaps)"],
+]
+export function storedDelta(delta: string | undefined) {
+  return delta ?? 'fyers'
+}
+export function deltaShown(candles: { delta?: string }) {
+  const named = storedDelta(candles.delta)
+  const shown = CANDLE_DELTAS.find(([value]) => value === named)
+  return `Delta: ${shown ? shown[1] : named}`
+}
 
 export interface DataOffer {
   seconds: string | null
@@ -138,5 +153,5 @@ export function candlesOf(form: CandleForm): RunCandles | null {
   if (form.candlePath === '' || form.candleIv === '' || slippage === null) {
     return null
   }
-  return { path: form.candlePath, slippage_paise: slippage, iv: form.candleIv }
+  return { path: form.candlePath, slippage_paise: slippage, iv: form.candleIv, delta: form.candleDelta }
 }

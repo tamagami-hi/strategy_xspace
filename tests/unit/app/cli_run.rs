@@ -1,6 +1,7 @@
 use super::*;
 use crate::run_candles::RunCandles;
 use ssp_core::backtest::Prefer;
+use ssp_core::candles::delta::DeltaForm;
 use ssp_core::candles::iv::IvForm;
 use ssp_core::candles::path::PathOrder;
 use time::macros::date;
@@ -184,6 +185,7 @@ fn check_run_takes_a_candle_root_with_its_path_slippage_and_iv() {
             path: PathOrder::LowFirst,
             slippage_paise: 50,
             iv: None,
+            delta: DeltaForm::Black76,
             prefer: None,
         },
     };
@@ -203,6 +205,36 @@ fn check_run_takes_a_candle_root_with_its_path_slippage_and_iv() {
     let framed = candles_of(with_candles(&every_frame)).unwrap();
     assert_eq!(framed.candles.iv, Some(IvForm::Black76Frames));
     assert!(USAGE.contains("--iv <fyers|black76|black76_frames>"));
+}
+
+#[test]
+fn check_run_decides_on_black76_unless_delta_names_fyers() {
+    let given = [
+        "--candles",
+        "k",
+        "--path",
+        "adverse",
+        "--slippage-paise",
+        "0",
+    ];
+    let ours = candles_of(with_candles(&given)).unwrap();
+    assert_eq!(ours.candles.delta, DeltaForm::Black76);
+    let theirs = candles_of(with_candles(&[&given[..], &["--delta", "fyers"]].concat()));
+    assert_eq!(theirs.unwrap().candles.delta, DeltaForm::Fyers);
+    let named = candles_of(with_candles(
+        &[&given[..], &["--delta", "black76"]].concat(),
+    ));
+    assert_eq!(named.unwrap().candles.delta, DeltaForm::Black76);
+    assert!(USAGE.contains("[--delta <black76|fyers>]"));
+    let rootless = with_candles(&[
+        "--path",
+        "adverse",
+        "--slippage-paise",
+        "0",
+        "--delta",
+        "fyers",
+    ]);
+    assert_eq!(rootless, Err(UsageError::MissingRunFlag("--candles")));
 }
 
 #[test]
@@ -233,6 +265,7 @@ fn a_candle_run_takes_no_default_and_no_attribution() {
         ("--slippage-paise", "-1"),
         ("--slippage-paise", "0.5"),
         ("--iv", "vix"),
+        ("--delta", "ours"),
     ] {
         let mut flags = named.to_vec();
         let at = flags.iter().position(|each| *each == flag);
@@ -252,7 +285,7 @@ fn a_candle_run_takes_no_default_and_no_attribution() {
         with_candles(&attributed),
         Err(UsageError::AttributionOnCandles)
     );
-    for flag in ["--candles", "--path", "--slippage-paise", "--iv"] {
+    for flag in ["--candles", "--path", "--slippage-paise", "--iv", "--delta"] {
         assert!(USAGE.contains(flag), "{flag}");
     }
 }

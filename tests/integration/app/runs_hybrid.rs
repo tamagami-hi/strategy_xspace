@@ -78,8 +78,7 @@ async fn a_hybrid_run_is_accepted_and_each_day_names_its_source() {
     let echoed: Vec<&Value> = fields.iter().map(|field| &read.body[field]).collect();
     let want = [json!("hybrid"), json!("1m"), json!("next_touch"), json!(1)];
     assert_eq!(echoed, want.iter().collect::<Vec<_>>(), "{}", read.text);
-    let stored =
-        json!({ "path": "adverse", "slippage_paise": 50, "iv": null, "prefer": "seconds" });
+    let stored = json!({ "path": "adverse", "slippage_paise": 50, "iv": null, "delta": "black76", "prefer": "seconds" });
     assert_eq!(read.body["candles"], stored);
     let folder = run_folder(app.data_path(), caller_of(&app, "ann").await.id, run);
     assert_eq!(sources(&folder), walked());

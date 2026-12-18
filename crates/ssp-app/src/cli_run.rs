@@ -1,5 +1,5 @@
 use crate::cli::{UsageError, date, once, value_of};
-use crate::run_candles::{RunCandles, iv_named, path_named};
+use crate::run_candles::{NEW_DELTA, RunCandles, delta_named, iv_named, path_named};
 use ssp_core::backtest::Prefer;
 use std::path::PathBuf;
 use time::Date;
@@ -18,7 +18,7 @@ const RUN_PATHS: [&str; 8] = [
     "--cache",
     CANDLES,
 ];
-const CANDLE_VALUES: [&str; 3] = ["--path", "--slippage-paise", "--iv"];
+const CANDLE_VALUES: [&str; 4] = ["--path", "--slippage-paise", "--iv", "--delta"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CandleArgs {
@@ -51,20 +51,25 @@ fn refused(flag: &'static str, value: &str) -> UsageError {
 
 fn candles_of(
     root: Option<PathBuf>,
-    [path, slippage, iv]: [Option<String>; 3],
+    values: [Option<String>; 4],
 ) -> Result<Option<CandleArgs>, UsageError> {
     let Some(root) = root else {
-        return match path.is_some() || slippage.is_some() || iv.is_some() {
+        return match values.iter().any(Option::is_some) {
             true => Err(UsageError::MissingRunFlag(CANDLES)),
             false => Ok(None),
         };
     };
-    let [path_flag, slippage_flag, iv_flag] = CANDLE_VALUES;
+    let [path, slippage, iv, delta] = values;
+    let [path_flag, slippage_flag, iv_flag, delta_flag] = CANDLE_VALUES;
     let path = path.ok_or(UsageError::MissingRunFlag(path_flag))?;
     let slippage = slippage.ok_or(UsageError::MissingRunFlag(slippage_flag))?;
     let iv = match iv {
         None => None,
         Some(form) => Some(iv_named(&form).ok_or_else(|| refused(iv_flag, &form))?),
+    };
+    let delta = match delta {
+        None => NEW_DELTA,
+        Some(form) => delta_named(&form).ok_or_else(|| refused(delta_flag, &form))?,
     };
     Ok(Some(CandleArgs {
         root,
@@ -74,6 +79,7 @@ fn candles_of(
                 .parse()
                 .map_err(|_| refused(slippage_flag, &slippage))?,
             iv,
+            delta,
             prefer: None,
         },
     }))
@@ -81,7 +87,7 @@ fn candles_of(
 
 pub(crate) fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, UsageError> {
     let mut paths: [Option<PathBuf>; 8] = Default::default();
-    let mut values: [Option<String>; 3] = Default::default();
+    let mut values: [Option<String>; 4] = Default::default();
     let (mut from, mut to, mut attribution, mut hybrid) = (None, None, None, None);
     let mut minutes_first = None;
     while let Some(flag) = args.next() {

@@ -261,6 +261,7 @@ export interface RunDetail {
   owner: { username: string }
   shared_by: string | null
   sweep_id?: string | null
+  candles?: { delta?: string } | null
   error: string | null
   analyses: RunAnalysis[]
   job: (Job & { progress: { charge_rows?: ChargeRowUsed[]; lot_size_rows?: LotSizeRowUsed[] } | null }) | null

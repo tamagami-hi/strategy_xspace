@@ -2,6 +2,7 @@ import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import {
+  CANDLE_DELTAS,
   CANDLE_IVS,
   CANDLE_PATHS,
   type CandleForm,
@@ -98,10 +99,16 @@ export function CandleFields({ form, onChange, choice, note = MINUTES_FILL }: Om
           options={[['', 'choose one'], ...CANDLE_IVS]}
           onChange={(candleIv) => onChange({ candleIv: candleIv as CandleForm['candleIv'] })}
         />
+        <Choose
+          label="Delta"
+          value={form.candleDelta}
+          options={CANDLE_DELTAS}
+          onChange={(candleDelta) => onChange({ candleDelta })}
+        />
       </div>
       {refused && <p className={styles.note}>{refused}</p>}
       <p className={styles.note}>
-        The path orders each minute's high and low; the slippage moves every fill against the trader, per unit; the IV form is the one atm_iv takes. None is chosen for you.
+        The path orders each minute's high and low; the slippage moves every fill against the trader, per unit; the IV form is the one atm_iv takes. None of these is chosen for you. The delta that delta strikes, stops and targets read is ours unless you choose FYERS' own.
       </p>
       {slippage && <p className={styles.problem}>The candle slippage is a whole number of paise, 0 or more</p>}
       <p className={styles.note}>{note}</p>

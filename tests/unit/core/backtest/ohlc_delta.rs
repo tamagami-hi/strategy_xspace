@@ -1,4 +1,5 @@
 use super::tests::{Ran, stepped, the_same};
+use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_replay::{MinuteAsk, MinuteDay, minute_day};
 use crate::backtest::candle_run::path_source_on;
 use crate::backtest::input::FillModel;
@@ -7,6 +8,7 @@ use crate::backtest::ohlc_support::{
 };
 use crate::backtest::support::read_only;
 use crate::candles::close_greeks::CloseGreeks;
+use crate::candles::delta::DeltaForm;
 use crate::candles::frame::{Cell, DELTA};
 use crate::candles::path::PathOrder;
 use crate::clock::unix_second;
@@ -26,7 +28,7 @@ use time::macros::{date, time};
 const BASE: i64 = 2_500_000;
 const STEP: i64 = 5_000;
 pub(super) const CENTRE: usize = 5;
-const TARGET: f64 = 0.32;
+pub(super) const TARGET: f64 = 0.32;
 const BETWEEN: f64 = 0.295;
 pub(super) const CE: u16 = 0;
 pub(super) const PE: u16 = 1;
@@ -61,7 +63,7 @@ pub(super) fn delta_sell(edit: impl FnOnce(&mut Value)) -> Document {
     read_only(&json)
 }
 
-fn delta_level(value: f64) -> Value {
+pub(super) fn delta_level(value: f64) -> Value {
     json!({ "type": "delta", "value": value })
 }
 
@@ -81,7 +83,7 @@ pub(super) fn sold(decided: Time, filled: Time, leg: u16, k: usize, reason: Fill
     (at(decided), at(filled), leg, strike(k), Side::Sell, reason)
 }
 
-fn bought(decided: Time, filled: Time, leg: u16, k: usize, reason: FillReason) -> Seen {
+pub(super) fn bought(decided: Time, filled: Time, leg: u16, k: usize, reason: FillReason) -> Seen {
     (at(decided), at(filled), leg, strike(k), Side::Buy, reason)
 }
 
@@ -107,8 +109,20 @@ pub(super) fn edited_day(
     document: &Document,
     edit: impl Fn(usize, usize, bool, &mut Cell),
 ) -> MinuteDay {
+    edited_day_by(bench, document, DeltaForm::Fyers, edit)
+}
+
+pub(super) fn edited_day_by(
+    bench: &OhlcBench,
+    document: &Document,
+    delta: DeltaForm,
+    edit: impl Fn(usize, usize, bool, &mut Cell),
+) -> MinuteDay {
     let root = run_week();
-    let on = candles(&root, PathOrder::Adverse);
+    let on = CandleRun {
+        delta,
+        ..candles(&root, PathOrder::Adverse)
+    };
     let ask = MinuteAsk {
         document,
         candles: on,
@@ -141,9 +155,18 @@ pub(super) fn stepped_on(
     document: &Document,
     edit: impl Fn(usize, usize, bool, &mut Cell),
 ) -> (Ran, MinuteDay) {
+    stepped_by(rates, document, DeltaForm::Fyers, edit)
+}
+
+pub(super) fn stepped_by(
+    rates: &[RiskFreeRateRow],
+    document: &Document,
+    delta: DeltaForm,
+    edit: impl Fn(usize, usize, bool, &mut Cell),
+) -> (Ran, MinuteDay) {
     let mut bench = OhlcBench::new();
     bench.rates = rates.to_vec();
-    let minute = edited_day(&bench, document, edit);
+    let minute = edited_day_by(&bench, document, delta, edit);
     (stepped(&bench, document, &minute, BarTimeframe::M1), minute)
 }
 
@@ -251,7 +274,7 @@ fn a_delta_strike_reentry_on_candles_waits_for_the_next_close_instead_of_giving_
     assert_eq!(kinds(&events, "unresolved_leg"), 0, "{events:?}");
 }
 
-fn black76_nearest(minute: &MinuteDay, put: bool, target: f64) -> usize {
+pub(super) fn black76_nearest(minute: &MinuteDay, put: bool, target: f64) -> usize {
     let sessions = OhlcBench::new().sessions;
     let pricing = Pricing {
         rates: &[RATE],

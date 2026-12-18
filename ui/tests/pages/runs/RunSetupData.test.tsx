@@ -45,7 +45,7 @@ const CANDLE_RUN = {
   bar_timeframe: '5m',
   fill_model: 'next_bar_open',
   fill_delay_seconds: null,
-  candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers' },
+  candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76' },
 }
 
 const FIRST = (prefer: string) => ({
@@ -53,7 +53,7 @@ const FIRST = (prefer: string) => ({
   bar_timeframe: '5m',
   fill_model: 'next_touch',
   fill_delay_seconds: 1,
-  candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', prefer },
+  candles: { path: 'adverse', slippage_paise: 25, iv: 'fyers', delta: 'black76', prefer },
 })
 
 describe('the data a run reads', () => {

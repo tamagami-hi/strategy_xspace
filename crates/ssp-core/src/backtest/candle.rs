@@ -3,6 +3,7 @@ use super::input::{LeftOut, RunError};
 use super::session::{DayWindow, RunDays};
 use crate::archive::layout::Underlying;
 use crate::candles::calendar::{chain_days_at, index_days_at};
+use crate::candles::delta::DeltaForm;
 use crate::candles::iv::IvForm;
 use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
@@ -30,7 +31,14 @@ pub struct CandleRun<'a> {
     pub path: PathOrder,
     pub slippage_paise: u32,
     pub iv: Option<IvForm>,
+    pub delta: DeltaForm,
     pub dhan: Option<&'a Path>,
+}
+
+impl CandleRun<'_> {
+    pub fn reads_fyers_delta(&self, document: &Document) -> bool {
+        self.delta.reads_fyers() && document.reads_delta()
+    }
 }
 
 pub(super) fn sale_ticks(

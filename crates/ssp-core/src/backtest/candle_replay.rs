@@ -149,3 +149,7 @@ mod delta_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_delta_floor.rs"]
 mod delta_floor_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_own_delta.rs"]
+mod own_delta_tests;

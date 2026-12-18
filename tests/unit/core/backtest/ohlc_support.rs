@@ -5,6 +5,7 @@ use crate::backtest::input::{
     AdminRows, Extras, FillModel, RunError, RunFields, RunInput, RunSummary,
 };
 use crate::backtest::support::{lot_sizes, read_only, sessions, strategy};
+use crate::candles::delta::DeltaForm;
 use crate::candles::iv::IvForm;
 use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
@@ -51,6 +52,7 @@ pub fn candles(root: &Path, path: PathOrder) -> CandleRun<'_> {
         path,
         slippage_paise: SLIPPAGE,
         iv: None,
+        delta: DeltaForm::Fyers,
         dhan: None,
     }
 }
