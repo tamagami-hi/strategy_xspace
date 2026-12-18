@@ -2,8 +2,12 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { CandleFields } from '../../../src/pages/runs/DataFields'
+import { DataGroups, DataPick } from '../../../src/pages/runs/DataSection'
+import { FillFields } from '../../../src/pages/runs/FillFields'
 import { RunFields } from '../../../src/pages/runs/RunFields'
 import { type DataOffer, chosenData } from '../../../src/pages/runs/dataChoice'
+import { candleNote, dataGroups, isHybrid } from '../../../src/pages/runs/dataGroups'
 import { EMPTY_FORM, type RunForm } from '../../../src/pages/runs/setup'
 
 const BOTH_HELD = { seconds: null, minutes: null }
@@ -11,22 +15,26 @@ const SECONDS_ONLY = { seconds: null, minutes: 'no minute candles of NIFTY in th
 
 function Form({ offer = SECONDS_ONLY, oneMinuteOnly = null }: { offer?: DataOffer; oneMinuteOnly?: string | null }) {
   const [form, setForm] = useState<RunForm>(EMPTY_FORM)
+  const onChange = (change: Partial<RunForm>) => setForm((current) => ({ ...current, ...change }))
   const data = chosenData(form.data, offer, true)
+  const fills = offer.seconds === null && offer.minutes === null
+  const choice = { offer, data, oneMinuteOnly, withBoth: true, fills }
   return (
     <>
-      <RunFields
-        form={form}
-        onChange={(change) => setForm({ ...form, ...change })}
-        plans={[]}
-        namePlaceholder=""
-        choice={{ offer, data, oneMinuteOnly, withBoth: true }}
+      <DataPick choice={choice} otherDays={form.otherDays} onChange={onChange} />
+      <DataGroups
+        groups={dataGroups(data, isHybrid(data, fills, form.otherDays))}
+        sectioned={false}
+        seconds={<FillFields fill={form} onChange={onChange} />}
+        minutes={<CandleFields form={form} onChange={onChange} choice={choice} note={candleNote(data)} />}
       />
+      <RunFields form={form} onChange={onChange} plans={[]} namePlaceholder="" />
       <output>{[form.barTimeframe, form.candlePath, form.candleSlippage, form.candleIv].join(' ')}</output>
     </>
   )
 }
 
-describe('the run fields', () => {
+describe('the data and run fields', () => {
   it('offers minutes and both only where the data holds them, saying why not, and asks no candle field per second', () => {
     render(<Form />)
     expect(screen.getByRole('radio', { name: 'Seconds: the archive, per second' })).toBeChecked()
@@ -34,9 +42,10 @@ describe('the run fields', () => {
     expect(screen.getByRole('radio', { name: 'Both, side by side: needs both seconds and minutes' })).toBeDisabled()
     expect(screen.queryByLabelText('Bar timeframe')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Candle path')).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /^Run the days only/ })).not.toBeInTheDocument()
   })
 
-  it('asks every candle field once minutes are chosen, with none chosen for the user', async () => {
+  it('asks every candle field once minutes are chosen, with none chosen for the user, and no fill model', async () => {
     render(<Form offer={BOTH_HELD} />)
     await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
     for (const label of ['Bar timeframe', 'Candle path', 'IV form']) {
@@ -44,7 +53,8 @@ describe('the run fields', () => {
     }
     expect(screen.getByLabelText('Candle slippage, paise')).toHaveValue('')
     expect(screen.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
-    expect(screen.getByText("The minutes run fills at the next bar's open (next_bar_open).")).toBeInTheDocument()
+    expect(screen.queryByLabelText('Fill delay, seconds')).not.toBeInTheDocument()
+    expect(screen.getByText("A minutes run fills at the next bar's open (next_bar_open), with no delay.")).toBeInTheDocument()
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(
       expect.arrayContaining(['1m', '3m', '5m', '10m', '15m', '30m', '60m']),
     )
@@ -58,16 +68,26 @@ describe('the run fields', () => {
     expect(paths.map((option) => option.getAttribute('value'))).toEqual(['', 'adverse', 'low_first', 'high_first'])
   })
 
-  it('asks the fill model and the candles both when both are chosen, and says what Both does', async () => {
+  it('asks the fill model and the candles each under its own run when both are chosen, and says what Both does', async () => {
     render(<Form offer={BOTH_HELD} />)
     await userEvent.click(screen.getByRole('radio', { name: 'Both, side by side' }))
-    expect(screen.getByRole('radiogroup', { name: 'Fill model' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Bar timeframe')).toBeInTheDocument()
+    const seconds = within(screen.getByRole('group', { name: 'The seconds run: the days the archive holds' }))
+    const minutes = within(screen.getByRole('group', { name: 'The minutes run: the days the candles hold' }))
+    expect(seconds.getByRole('radiogroup', { name: 'Fill model' })).toBeInTheDocument()
+    expect(minutes.getByLabelText('Bar timeframe')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /^Run the days only/ })).not.toBeInTheDocument()
     expect(
       screen.getByText(
         'Both queues a seconds run and a minutes run of this version over this range, each on its own data only, and opens them together in Compare, which names the days only one holds.',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('says the candle days of a seconds run fill at the next bar\'s open, under their own heading', async () => {
+    render(<Form offer={BOTH_HELD} />)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' }))
+    const candles = within(screen.getByRole('group', { name: 'On minute candles: the days only the candles hold' }))
+    expect(candles.getByText("These days fill at the next bar's open (next_bar_open), with no delay.")).toBeInTheDocument()
   })
 
   it('offers only 1m to a strategy that counts minutes, and says why in the refusal\'s own words', async () => {

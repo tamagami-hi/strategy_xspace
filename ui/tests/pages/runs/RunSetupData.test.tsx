@@ -57,12 +57,13 @@ const FIRST = (prefer: string) => ({
 })
 
 describe('the data a run reads', () => {
-  it('starts a minutes run only once every candle field is chosen, and sends the minutes first', async () => {
+  it('starts a minutes run only once every candle field is chosen, and sends the minutes first when asked to run the archive\'s days too', async () => {
     const { sent, router } = renderAt(SETUP, {
       ...routes(),
       'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
     })
     await userEvent.click(await screen.findByRole('radio', { name: 'Minutes: FYERS candles' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run the days only the archive holds too, per second' }))
     const start = screen.getByRole('button', { name: 'Start' })
     expect(start).toBeDisabled()
     await chooseCandles()
@@ -77,16 +78,17 @@ describe('the data a run reads', () => {
     ])
   })
 
-  it('runs seconds first, with the candles on the days only they hold once their fields are chosen', async () => {
+  it('runs seconds first, with the candles on the days only they hold once asked and their fields are chosen', async () => {
     const posted = {
       ...routes(),
       'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
     }
     const { sent, router } = renderAt(SETUP, posted)
     expect(await screen.findByRole('radio', { name: 'Seconds: the archive, per second' })).toBeChecked()
-    expect(screen.getByText(/Seconds come first/)).toBeInTheDocument()
     const start = screen.getByRole('button', { name: 'Start' })
     expect(start).toBeEnabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' }))
+    expect(start).toBeDisabled()
     await userEvent.selectOptions(screen.getByLabelText('Candle path'), 'adverse')
     expect(start).toBeDisabled()
     await userEvent.selectOptions(screen.getByLabelText('Bar timeframe'), '5m')

@@ -16,9 +16,10 @@ import {
   wholeRange,
   withPlansKnown,
 } from './setup'
-import { chosenData, dataOffer, fillsOther, minutesWhyNot, readsSeconds } from './dataChoice'
+import { chosenData, dataOffer, fillsOther, minutesWhyNot } from './dataChoice'
+import { dataGroups, isHybrid, shows } from './dataGroups'
 import { runParts } from './runBodies'
-import { runWrong } from './setupSections'
+import { isWrong, wrongParts } from './setupSections'
 
 const DTE_WARNING = 'W_DTE_NO_EXPIRY'
 const DTE_FALLBACK = 'An equity has no expiry, so this DTE filter cannot apply'
@@ -73,7 +74,9 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
   const data = chosenData(form.data, offer, page === 'runs')
   const oneMinuteOnly = version.data?.one_minute_only
   const fills = fillsOther(offer, spec)
-  const archive = data === null || readsSeconds(data) ? found.reasons : []
+  const hybrid = isHybrid(data, fills, form.otherDays)
+  const groups = dataGroups(data, hybrid)
+  const archive = data === null || shows(groups, 'seconds') ? found.reasons : []
   const minutes = data === null && asked.data ? [minutesWhyNot(asked.data, spec) ?? ''] : []
   const reasons = [
     ...(problem && !everything.isPending ? [problem] : []),
@@ -81,10 +84,10 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     ...archive,
     ...minutes.map((why) => `Minutes: ${why}`),
   ]
-  const wrong = runWrong(form, data, oneMinuteOnly, fills)
+  const wrong = wrongParts(form, data, groups, oneMinuteOnly)
   const ready =
     problem === null &&
-    !wrong &&
+    !isWrong(wrong) &&
     benchmark.problem === null &&
     (dte === null || dte.choice === 'continue')
   return {
@@ -100,14 +103,16 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     data,
     oneMinuteOnly,
     fills,
-    runWrong: wrong,
+    hybrid,
+    groups,
+    wrong,
     reasons: [...new Set(reasons)],
     dte,
     plans: plans.data?.items ?? [],
     plansError: plans.error,
     ready,
     closes: market.data?.work_held && market.data.closes_ts !== null ? istTime(market.data.closes_ts) : null,
-    parts: () => (range ? runParts(data, form, { range, capital: capital.paise, oneMinuteOnly, fills }) : []),
+    parts: () => (range ? runParts(data, form, { range, capital: capital.paise, oneMinuteOnly, hybrid }) : []),
     started: () => dropKept(place),
     trouble: strategy.error ?? version.error,
     reading: [everything, asked, plans, market].some(isFirstRead),

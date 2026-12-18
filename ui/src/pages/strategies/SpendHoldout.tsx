@@ -9,32 +9,19 @@ import { paise } from '../../builder/draft'
 import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
 import layout from '../../styles/setup.module.css'
-import { CandleFields, DataChoiceField } from '../runs/DataFields'
-import {
-  type CandleForm,
-  type DataChoice,
-  EMPTY_CANDLES,
-  candleProblems,
-  candlesUntouched,
-  chosenData,
-  dataOffer,
-  fillsOther,
-  readsMinutes,
-} from '../runs/dataChoice'
-import { FillDelayField } from '../runs/FillDelayField'
+import { CandleFields } from '../runs/DataFields'
+import { type CandleForm, type DataChoice, EMPTY_CANDLES, candleProblems, chosenData, dataOffer, fillsOther } from '../runs/dataChoice'
+import { candleNote, dataGroups, isHybrid, shows } from '../runs/dataGroups'
+import { DataGroups, DataPick } from '../runs/DataSection'
+import { FillFields } from '../runs/FillFields'
 import { PlanCover } from '../runs/PlanCover'
 import { kindsTraded } from '../runs/planCover'
+import { CandleFacts, UntrustedDays } from '../runs/RangeFacts'
 import { firstOf, minutesOf } from '../runs/runBodies'
-import { backing, delayOf, modelChosen, specialChosen } from '../runs/setup'
+import { backing, delayOf, specialChosen } from '../runs/setup'
 import { SPECIAL_NOTE, SpecialSessionsField } from '../runs/SpecialSessionsField'
 import { Confirm } from './Confirm'
 import { ReadFailure } from '../../components/ReadFailure'
-
-const FILL_MODELS = [
-  ['next_touch', "next second's bid or ask"],
-  ['same_touch', "the same second's bid or ask, optimistic"],
-  ['ltp', "the second's last traded price, the most optimistic"],
-] as const
 
 interface Fill {
   fillModel: FillModel
@@ -43,39 +30,11 @@ interface Fill {
 
 const OWN_FILL: Fill = { fillModel: 'next_touch', fillDelay: '1' }
 
-function SecondsFill({ fill, onChange }: { fill: Fill; onChange: (fill: Fill) => void }) {
-  return (
-    <>
-      <div className={layout.field}>
-        <p className={layout.legend} aria-hidden="true">
-          Fill model
-        </p>
-        <div role="radiogroup" aria-label="Fill model" className={layout.pills}>
-          {FILL_MODELS.map(([model, label]) => (
-            <label key={model}>
-              <input
-                type="radio"
-                name="holdout_fill_model"
-                checked={fill.fillModel === model}
-                onChange={() => onChange(modelChosen(model, fill.fillDelay))}
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-      </div>
-      <div className={layout.fields}>
-        <FillDelayField fillModel={fill.fillModel} fillDelay={fill.fillDelay} onChange={onChange} />
-      </div>
-    </>
-  )
-}
-
-function walkedOn(data: DataChoice | null, fills: boolean, secondsFirst: boolean) {
+function walkedOn(data: DataChoice | null, hybrid: boolean) {
   if (data === 'minutes') {
-    return fills ? 'on minute candles where they hold a day, and per second on the days only the archive holds' : 'on minute candles'
+    return hybrid ? 'on minute candles where they hold a day, and per second on the days only the archive holds' : 'on minute candles'
   }
-  return secondsFirst ? 'per second where the archive holds a day, and on minute candles on the days only they hold' : 'per second'
+  return hybrid ? 'per second where the archive holds a day, and on minute candles on the days only they hold' : 'per second'
 }
 
 export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFull; holdout: Holdout; version: number }) {
@@ -103,14 +62,13 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
   const oneMinuteOnly = legs.data?.one_minute_only
   const fills = fillsOther(offer, legs.data?.spec)
   const choice = { offer, data: chosenData(candles.data, offer, false), oneMinuteOnly, withBoth: false, fills }
-  const minutes = readsMinutes(choice.data)
-  const secondsFirst = fills && choice.data === 'seconds' && !candlesUntouched(candles)
-  const candlesAsked = minutes || secondsFirst
-  const fillAsked = !minutes || fills
+  const hybrid = isHybrid(choice.data, fills, candles.otherDays)
+  const groups = dataGroups(choice.data, hybrid)
+  const minutes = choice.data === 'minutes'
   const wrong =
     choice.data === null ||
-    (candlesAsked && candleProblems(candles, oneMinuteOnly).length > 0) ||
-    (fillAsked && delay.problem !== null)
+    (shows(groups, 'minutes') && candleProblems(candles, oneMinuteOnly).length > 0) ||
+    (shows(groups, 'seconds') && delay.problem !== null)
   const onCandles = (change: Partial<CandleForm>) => setCandles({ ...candles, ...change })
   const seconds = () => ({
     strategy_version: Number(chosen),
@@ -127,14 +85,49 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
   const spendIt = () => {
     const own = seconds()
     const onCandles = minutesOf(own, candles, oneMinuteOnly)
-    const run = !candlesAsked ? own : onCandles && (fills ? firstOf(own, onCandles, minutes ? 'minutes' : 'seconds') : onCandles)
+    const run = choice.data === 'seconds' && !hybrid ? own : onCandles && (hybrid ? firstOf(own, onCandles, minutes ? 'minutes' : 'seconds') : onCandles)
     if (run !== null) {
       spend.mutate(run, { onSuccess: ({ run_id: id }) => navigate({ to: '/runs/$id', params: { id } }) })
     }
   }
+  const spec = legs.data?.spec
+  const untrustedDays = (
+    <UntrustedDays days={found.untrustedDays ?? []} includeUntrusted={untrusted} onInclude={setUntrusted} />
+  )
   return (
     <>
       <ReadFailure what="The brokerage plans" query={plans} />
+      <ReadFailure what="The legs of the version" query={legs} />
+      <ReadFailure what="The data of the hold-out's dates" query={catalogue} />
+      <DataPick
+        choice={choice}
+        otherDays={candles.otherDays}
+        onChange={onCandles}
+        name="holdout_data"
+        aside={offer.seconds !== null && untrustedDays}
+      />
+      {offer.seconds !== null &&
+        found.reasons.map((reason) => (
+          <p key={reason} className={styles.note}>
+            {reason}
+          </p>
+        ))}
+      <DataGroups
+        groups={groups}
+        sectioned={false}
+        seconds={
+          <>
+            {untrustedDays}
+            <FillFields fill={fill} onChange={(change) => setFill({ ...fill, ...change })} name="holdout_fill_model" />
+          </>
+        }
+        minutes={
+          <>
+            {spec && <CandleFacts spec={spec} range={covering} />}
+            <CandleFields form={candles} onChange={onCandles} choice={choice} note={candleNote(choice.data)} />
+          </>
+        }
+      />
       <div className={layout.fields}>
         <label>
           Run name
@@ -146,32 +139,12 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
           <Choose label="Brokerage plan" value={plan} options={[['', 'none: excl. brokerage'], ...planOptions]} onChange={setPlan} />
         )}
       </div>
-      <ReadFailure what="The legs of the version" query={legs} />
-      <ReadFailure what="The data of the hold-out's dates" query={catalogue} />
-      <PlanCover
-        plans={plans.data?.items ?? []}
-        chosen={plan}
-        kinds={legs.data ? kindsTraded(legs.data.spec) : []}
-        range={covering}
-      />
-      <DataChoiceField choice={choice} onChange={onCandles} name="holdout_data" />
-      {offer.seconds !== null &&
-        found.reasons.map((reason) => (
-          <p key={reason} className={styles.note}>
-            {reason}
-          </p>
-        ))}
-      {(minutes || (fills && choice.data === 'seconds')) && <CandleFields form={candles} onChange={onCandles} choice={choice} />}
-      {choice.data !== null && fillAsked && <SecondsFill fill={fill} onChange={setFill} />}
-      <label>
-        <input type="checkbox" checked={untrusted} onChange={(event) => setUntrusted(event.target.checked)} />
-        Include days whose strike axis may be wrong
-      </label>
+      <PlanCover plans={plans.data?.items ?? []} chosen={plan} kinds={spec ? kindsTraded(spec) : []} range={covering} />
       <div className={layout.fields}>
         <SpecialSessionsField value={special} onChange={setSpecial} />
       </div>
       <p className={styles.note}>{SPECIAL_NOTE}</p>
-      <p className={styles.note}>{`One run over ${range}, ${walkedOn(choice.data, fills, secondsFirst)}.`}</p>
+      <p className={styles.note}>{`One run over ${range}, ${walkedOn(choice.data, hybrid)}.`}</p>
       <Confirm
         action="Spend the hold-out"
         question={`Spend ${range} on this one run? It cannot be undone.`}

@@ -39,7 +39,9 @@ describe('sweep setup: the section index', () => {
     const index = await opened()
     await waitFor(() =>
       expect(marks(index)).toEqual([
+        'The data, done',
         'The range, done',
+        'Per second, done',
         'The run, done',
         'The base view, done',
         'The parameters, done',
@@ -96,7 +98,7 @@ describe('sweep setup: the section index', () => {
       [`GET /api/v1/market/underlyings${RANGE}`]: json(catalogue),
     })
     expect(await index.findByRole('button', { name: 'The DTE filter, has a warning' })).toBeInTheDocument()
-    expect(marks(index).slice(2, 5)).toEqual(['The base view, done', 'The DTE filter, has a warning', 'The parameters, done'])
+    expect(marks(index).slice(4, 7)).toEqual(['The base view, done', 'The DTE filter, has a warning', 'The parameters, done'])
     await userEvent.click(screen.getByRole('button', { name: 'Continue without the DTE filter' }))
     expect(index.getByRole('button', { name: 'The DTE filter, done' })).toBeInTheDocument()
   })
@@ -114,7 +116,7 @@ describe('sweep setup: the page', () => {
 
   it('keeps the month calendars folded under Show the calendar, the day count in view', async () => {
     await opened()
-    const range = within(screen.getByRole('group', { name: 'The range' }))
+    const range = within(screen.getByRole('group', { name: 'Per second' }))
     expect(await range.findByText(/^INDICES\/NIFTY: 1 day/)).toBeVisible()
     const fold = range.getByRole('button', { name: 'Show the calendar' })
     expect(fold).toHaveAttribute('aria-expanded', 'false')

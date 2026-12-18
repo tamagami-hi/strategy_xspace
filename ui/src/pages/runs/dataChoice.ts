@@ -12,6 +12,7 @@ export interface CandleForm {
   candlePath: CandlePath
   candleSlippage: string
   candleIv: CandleIv
+  otherDays: boolean
 }
 
 export const EMPTY_CANDLES: CandleForm = {
@@ -20,6 +21,7 @@ export const EMPTY_CANDLES: CandleForm = {
   candlePath: '',
   candleSlippage: '',
   candleIv: '',
+  otherDays: false,
 }
 
 export const ONE_MINUTE = '1m'
@@ -94,18 +96,6 @@ export function chosenData(asked: DataChoice | undefined, offer: DataOffer, with
 
 export function fillsOther(offer: DataOffer, spec: SetupSpec | undefined) {
   return spec !== undefined && offer.seconds === null && offer.minutes === null
-}
-
-export function candlesUntouched(form: CandleForm) {
-  return form.barTimeframe === '' && form.candlePath === '' && form.candleSlippage.trim() === '' && form.candleIv === ''
-}
-
-export function readsSeconds(data: DataChoice | null) {
-  return data === 'seconds' || data === 'both'
-}
-
-export function readsMinutes(data: DataChoice | null) {
-  return data === 'minutes' || data === 'both'
 }
 
 export function timeframesFor(oneMinuteOnly: string | null | undefined) {

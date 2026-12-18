@@ -146,7 +146,7 @@ describe('candle days in the picker', () => {
     await pickTheStraddle()
     expect(screen.getByLabelText('Strategy')).toBeEnabled()
     expect(screen.queryByLabelText('Fills at')).not.toBeInTheDocument()
-    expect(screen.getByText("The minutes run fills at the next bar's open (next_bar_open).")).toBeInTheDocument()
+    expect(screen.getByText("A minutes run fills at the next bar's open (next_bar_open), with no delay.")).toBeInTheDocument()
     for (const label of ['Bar timeframe', 'Candle path', 'IV form']) {
       expect(screen.getByLabelText(label)).toHaveValue('')
     }

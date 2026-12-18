@@ -14,13 +14,13 @@ import {
   BaseViewSection,
   BenchmarkSection,
   DteSection,
-  RangeSection,
   Reasons,
   StartProblems,
   StrategyPicker,
   VersionPicker,
 } from './SetupParts'
 import { namedPart } from './runBodies'
+import { SetupData } from './SetupData'
 import { setupEntries, setupMarks } from './setupSections'
 import { useSetup } from './useSetup'
 
@@ -29,7 +29,7 @@ type Setup = ReturnType<typeof useSetup>
 function indexOf(setup: Setup) {
   const { form } = setup
   const benchmark = { text: form.benchmark, problem: setup.benchmark.problem }
-  return setupEntries(setupMarks({ reasons: setup.reasons, runWrong: setup.runWrong, benchmark, dte: setup.dte }))
+  return setupEntries(setupMarks({ reasons: setup.reasons, wrong: setup.wrong, benchmark, dte: setup.dte }), setup.groups)
 }
 
 function Setup({ search }: { search: { strategy: string; version?: number } }) {
@@ -85,7 +85,6 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
       },
     })
   }
-  const choice = { offer: setup.offer, data: setup.data, oneMinuteOnly: setup.oneMinuteOnly, withBoth: true, fills: setup.fills }
   return (
     <section className={layout.page} aria-label="Run setup">
       <PageHeader
@@ -108,14 +107,13 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
           <SectionIndex label="Sections" entries={indexOf(setup)} />
         </div>
         <div className={layout.form}>
-          <RangeSection spec={spec} form={form} onChange={setup.onChange} range={range} found={setup.found} />
+          <SetupData setup={setup} spec={spec} withBoth />
           <FailedRead what="The brokerage plans" error={setup.plansError} />
           <RunFields
             form={form}
             onChange={setup.onChange}
             plans={setup.plans}
             namePlaceholder={namePlaceholder}
-            choice={choice}
             covering={{ kinds: kindsTraded(spec), range }}
           />
           <BenchmarkSection form={form} onChange={setup.onChange} />

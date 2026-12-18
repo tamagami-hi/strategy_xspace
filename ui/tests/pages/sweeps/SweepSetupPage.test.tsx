@@ -171,12 +171,31 @@ describe('the sweep form', () => {
     ])
   })
 
-  it('posts Minutes as a hybrid sweep, minutes first, once each candle field is chosen, and offers no Both', async () => {
+  it('posts Minutes on candles alone, with no fill model or delay, and offers no Both', async () => {
     const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(BOTH_HELD) })
     await ready()
     expect(screen.queryByRole('radio', { name: /^Both/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
-    expect(screen.getByText(/Minutes come first/)).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Fill delay, seconds')).not.toBeInTheDocument()
+    await chooseCandles()
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(sweepRequests(sent)).toHaveLength(1))
+    expect(sweepRequests(sent)[0].body).toMatchObject({
+      data_mode: 'ohlc',
+      bar_timeframe: '15m',
+      fill_model: 'next_bar_open',
+      fill_delay_seconds: null,
+      candles: { path: 'high_first', slippage_paise: 0, iv: 'black76_frames' },
+    })
+  })
+
+  it('posts Minutes as a hybrid sweep, minutes first, when asked to run the archive\'s own days too', async () => {
+    const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(BOTH_HELD) })
+    await ready()
+    await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run the days only the archive holds too, per second' }))
+    expect(screen.getByRole('group', { name: 'Per second: the days only the archive holds' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
     await chooseCandles()
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
@@ -190,19 +209,22 @@ describe('the sweep form', () => {
     })
   })
 
-  it('posts Seconds per second while the candle fields are empty', async () => {
+  it('posts Seconds per second, asking no candle field, unless the candles\' own days are asked for', async () => {
     const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(BOTH_HELD) })
     await ready()
-    expect(screen.getByText(/Seconds come first/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' })).not.toBeChecked()
+    expect(screen.queryByLabelText('Bar timeframe')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(sweepRequests(sent)).toHaveLength(1))
     expect(sweepRequests(sent)[0].body).toMatchObject({ data_mode: 'per_second', bar_timeframe: null })
     expect(sweepRequests(sent)[0].body).not.toHaveProperty('candles')
   })
 
-  it('posts Seconds as a hybrid sweep, seconds first, once the candle fields are chosen', async () => {
+  it('posts Seconds as a hybrid sweep, seconds first, once asked and the candle fields are chosen', async () => {
     const { sent } = renderAt(SETUP, { ...routes(), [`GET /api/v1/market/underlyings${RANGE}`]: json(BOTH_HELD) })
     await ready()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' }))
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
     await chooseCandles()
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(sweepRequests(sent)).toHaveLength(1))

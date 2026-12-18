@@ -38,7 +38,14 @@ function withMinutes(read: string[] | undefined, sources = ['seconds', 'minutes'
   } as Catalogue
 }
 
-const CHOSEN: CandleForm = { data: 'minutes', barTimeframe: '5m', candlePath: 'adverse', candleSlippage: '25', candleIv: 'fyers' }
+const CHOSEN: CandleForm = {
+  data: 'minutes',
+  barTimeframe: '5m',
+  candlePath: 'adverse',
+  candleSlippage: '25',
+  candleIv: 'fyers',
+  otherDays: false,
+}
 const RANGE = { from: '2026-10-19', to: '2026-10-28' }
 
 describe('the data a run may read', () => {
@@ -100,7 +107,7 @@ describe('the candle fields', () => {
 })
 
 describe('the runs sent', () => {
-  const settings = { range: RANGE, capital: null, oneMinuteOnly: null }
+  const settings = { range: RANGE, capital: null, oneMinuteOnly: null, hybrid: false }
 
   it('sends one per-second run for seconds and one ohlc run on the chosen candles for minutes', () => {
     expect(runParts('seconds', { ...EMPTY_FORM, ...CHOSEN }, settings)).toEqual([
@@ -120,11 +127,15 @@ describe('the runs sent', () => {
     ])
   })
 
-  it('sends the chosen type first, with the other filling the days it lacks, where both hold the range (Q199)', () => {
-    const both = { ...settings, fills: true }
-    expect(runParts('seconds', EMPTY_FORM, both)).toEqual([
-      { suffix: null, fields: expect.objectContaining({ data_mode: 'per_second', bar_timeframe: null }) },
-    ])
+  it('sends a minutes run without the untrusted days, a choice of the seconds', () => {
+    const asked = { ...EMPTY_FORM, ...CHOSEN, includeUntrusted: true }
+    expect(runParts('minutes', asked, settings)[0]?.fields.include_untrusted_days).toBe(false)
+    expect(runParts('seconds', asked, settings)[0]?.fields.include_untrusted_days).toBe(true)
+  })
+
+  it('sends the chosen type first, with the other filling the days it lacks, when asked where both hold the range (Q199)', () => {
+    const both = { ...settings, hybrid: true }
+    expect(runParts('seconds', EMPTY_FORM, both)).toEqual([])
     expect(runParts('seconds', { ...EMPTY_FORM, ...CHOSEN }, both)).toEqual([
       {
         suffix: null,

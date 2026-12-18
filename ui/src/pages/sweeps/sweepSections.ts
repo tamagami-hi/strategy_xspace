@@ -1,4 +1,5 @@
 import type { IndexEntry, SectionMark } from '../../components/SectionIndex'
+import type { DataGroup } from '../runs/dataGroups'
 import { type MarkedSetup, setupEntries, setupMarks } from '../runs/setupSections'
 import type { Plan } from './parameters'
 import { type SweepForm, parameterProblems, searchProblems, windowProblems } from './sweepForm'
@@ -36,8 +37,8 @@ export function sweepMarks({ form, plan, days, embargo }: MarkedSweep): Record<S
   }
 }
 
-export function sweepEntries(setup: Omit<MarkedSetup, 'benchmark'>, sweep: MarkedSweep): IndexEntry[] {
-  const shared = setupEntries({ ...setupMarks({ ...setup, benchmark: NO_BENCHMARK }), benchmark: undefined })
+export function sweepEntries(setup: Omit<MarkedSetup, 'benchmark'>, groups: readonly DataGroup[], sweep: MarkedSweep): IndexEntry[] {
+  const shared = setupEntries({ ...setupMarks({ ...setup, benchmark: NO_BENCHMARK }), benchmark: undefined }, groups)
   const marks = sweepMarks(sweep)
   const own = (Object.keys(SWEEP_TITLES) as SweepKey[]).map((key) => ({ id: sweepId(key), title: SWEEP_TITLES[key], mark: marks[key] }))
   return [...shared, ...own]

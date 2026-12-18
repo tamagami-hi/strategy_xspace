@@ -1,16 +1,13 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useId, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { useStrategies } from '../../api/queries/strategies'
 import type { Problem } from '../../api/types'
 import type { SetupSpec } from '../../api/types/runs'
 import { Choose, Text } from '../../builder/fields'
-import { counted } from '../../format/counts'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import { filtersText, slippageText } from './baseView'
-import { SourceCalendar } from './DayCalendar'
-import { type Backing, type RunForm, benchmarkOf, daySources, underlyingOf } from './setup'
+import { type RunForm, benchmarkOf } from './setup'
 import { SetupProblems, SetupSection, SetupWarning } from './SetupSection'
 import { SETUP_TITLES, setupId } from './setupSections'
 import { SPECIAL_NOTE, SpecialSessionsField } from './SpecialSessionsField'
@@ -18,11 +15,6 @@ import type { DteQuestion } from './useSetup'
 
 const BENCHMARK_NOTE =
   "Optional. The yearly Sharpe ratio the strategy has to beat, worked as the run's Sharpe is: daily net P&L on the capital, less the risk-free rate where one is entered, over a year of sessions. Without it, and without capital, the results say what they need. It changes no fill or P&L, and it stays as set once the run starts."
-
-function instrumentText(name: string, instrument: Backing['instruments'][number]) {
-  const trusted = instrument.trusted_days === undefined ? '' : `, ${instrument.trusted_days} with a trusted axis`
-  return `${name} ${instrument.instrument}: ${counted(instrument.days, 'days')} in the range${trusted}`
-}
 
 export function BenchmarkSection({ form, onChange }: { form: RunForm; onChange: (change: Partial<RunForm>) => void }) {
   const { problem } = benchmarkOf(form.benchmark)
@@ -38,21 +30,14 @@ export function BenchmarkSection({ form, onChange }: { form: RunForm; onChange: 
 }
 
 export function RangeSection({
-  spec,
   form,
   onChange,
   range,
-  found,
 }: {
-  spec: SetupSpec
   form: RunForm
   onChange: (change: Partial<RunForm>) => void
   range: { from: string; to: string } | null
-  found: Backing
 }) {
-  const left = found.untrustedDays ?? []
-  const [shown, setShown] = useState(false)
-  const calendar = useId()
   return (
     <SetupSection title={SETUP_TITLES.range} id={setupId('range')}>
       <div className={layout.fields}>
@@ -77,43 +62,6 @@ export function RangeSection({
         <SpecialSessionsField value={form.specialSessions} onChange={(specialSessions) => onChange({ specialSessions })} />
       </div>
       <p className={styles.note}>{SPECIAL_NOTE}</p>
-      {found.instruments.map((instrument) => (
-        <p key={instrument.instrument} className={styles.note}>
-          {instrumentText(underlyingOf(spec).name, instrument)}
-        </p>
-      ))}
-      {range && (
-        <>
-          <button
-            type="button"
-            data-variant="ghost"
-            className={layout.fold}
-            aria-expanded={shown}
-            aria-controls={calendar}
-            onClick={() => setShown(!shown)}
-          >
-            Show the calendar
-          </button>
-          <div id={calendar}>
-            {daySources(spec).map((source) => (
-              <SourceCalendar key={source} source={source} from={range.from} to={range.to} shown={shown} />
-            ))}
-          </div>
-        </>
-      )}
-      {left.length > 0 && (
-        <>
-          <p className={styles.note}>Left out, their strike axis may be wrong: {left.join(', ')}</p>
-          <label>
-            <input
-              type="checkbox"
-              checked={form.includeUntrusted}
-              onChange={(event) => onChange({ includeUntrusted: event.target.checked })}
-            />
-            Include them
-          </label>
-        </>
-      )}
     </SetupSection>
   )
 }

@@ -41,8 +41,8 @@ for (const viewport of [
     await page.getByRole('checkbox', { name: 'Walk-forward' }).uncheck()
     await expect(index.getByRole('button', { name: 'Walk-forward, nothing set' })).toBeVisible()
 
-    await index.getByRole('button', { name: 'The range, done' }).click()
-    const range = page.getByRole('group', { name: 'The range' })
+    await index.getByRole('button', { name: 'Per second, done' }).click()
+    const range = page.getByRole('group', { name: 'Per second' })
     await expect(range.getByText(/^INDICES\/NIFTY: \d+ days in the archive in this range$/)).toBeVisible()
     await expect(range.getByRole('table', { name: 'October 2026' })).toBeHidden()
     await range.getByRole('button', { name: 'Show the calendar' }).click()

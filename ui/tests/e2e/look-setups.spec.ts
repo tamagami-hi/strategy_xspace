@@ -186,7 +186,7 @@ test('the hold-out form is in the new look in both themes at 1280 wide, locked a
     await page.goto(`/strategies/${made.strategy}`)
     await page.getByRole('tab', { name: 'Hold-out' }).click()
     await expect(holdout.getByRole('button', { name: 'Spend the hold-out' })).toBeVisible()
-    await chosenLooks(page, holdout.getByRole('radio', { name: "next second's bid or ask" }), 'label')
+    await chosenLooks(page, holdout.getByRole('radio', { name: "next second's bid or ask" }), 'div')
     expect(await style(holdout.getByLabel('Fill delay, seconds'), 'font-family')).toMatch(MONO)
     await looked(page, 'holdout-spend', theme)
   }

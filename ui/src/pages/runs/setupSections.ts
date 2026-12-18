@@ -1,12 +1,16 @@
 import type { IndexEntry, SectionMark } from '../../components/SectionIndex'
 import { type RunForm, capitalOf, delayOf } from './setup'
-import { type DataChoice, candleProblems, candlesUntouched, readsMinutes, readsSeconds } from './dataChoice'
+import { type DataChoice, candleProblems } from './dataChoice'
+import { type DataGroup, shows } from './dataGroups'
 import type { DteQuestion } from './useSetup'
 
-export type SetupKey = 'range' | 'run' | 'benchmark' | 'base' | 'dte'
+export type SetupKey = 'data' | 'range' | 'seconds' | 'minutes' | 'run' | 'benchmark' | 'base' | 'dte'
 
 export const SETUP_TITLES: Record<SetupKey, string> = {
+  data: 'The data',
   range: 'The range',
+  seconds: 'Per second',
+  minutes: 'On minute candles',
   run: 'The run',
   benchmark: 'The benchmark',
   base: 'The base view',
@@ -24,33 +28,56 @@ export function dteMark(question: DteQuestion): SectionMark {
   return question.choice === 'stop' ? 'wrong' : 'warned'
 }
 
-export function setupEntries(marks: Partial<Record<SetupKey, SectionMark>>): IndexEntry[] {
-  const keys = (Object.keys(SETUP_TITLES) as SetupKey[]).filter((key) => marks[key] !== undefined)
-  return keys.map((key) => ({ id: setupId(key), title: SETUP_TITLES[key], mark: marks[key] }))
+export function setupEntries(marks: Partial<Record<SetupKey, SectionMark>>, groups: readonly DataGroup[]): IndexEntry[] {
+  const order: SetupKey[] = ['data', 'range', ...groups.map((group) => group.side), 'run', 'benchmark', 'base', 'dte']
+  const titleOf = (key: SetupKey) => groups.find((group) => group.side === key)?.title ?? SETUP_TITLES[key]
+  return order.filter((key) => marks[key] !== undefined).map((key) => ({ id: setupId(key), title: titleOf(key), mark: marks[key] }))
 }
 
-export function runWrong(form: RunForm, data: DataChoice | null, oneMinuteOnly: string | null | undefined, fills = false) {
-  const candlesAsked = readsMinutes(data) || (fills && data === 'seconds' && !candlesUntouched(form))
-  return (
-    data === null ||
-    capitalOf(form.capital).problem !== null ||
-    ((readsSeconds(data) || fills) && delayOf(form).problem !== null) ||
-    (candlesAsked && candleProblems(form, oneMinuteOnly).length > 0)
-  )
+export interface RunWrong {
+  data: boolean
+  seconds: boolean
+  minutes: boolean
+  run: boolean
+}
+
+export function wrongParts(
+  form: RunForm,
+  data: DataChoice | null,
+  groups: readonly DataGroup[],
+  oneMinuteOnly: string | null | undefined,
+): RunWrong {
+  return {
+    data: data === null,
+    seconds: shows(groups, 'seconds') && delayOf(form).problem !== null,
+    minutes: shows(groups, 'minutes') && candleProblems(form, oneMinuteOnly).length > 0,
+    run: capitalOf(form.capital).problem !== null,
+  }
+}
+
+export function isWrong(wrong: RunWrong) {
+  return wrong.data || wrong.seconds || wrong.minutes || wrong.run
 }
 
 export interface MarkedSetup {
   reasons: string[]
-  runWrong: boolean
+  wrong: RunWrong
   benchmark: { text: string; problem: string | null }
   dte: DteQuestion | null
 }
 
-export function setupMarks({ reasons, runWrong, benchmark, dte }: MarkedSetup): Partial<Record<SetupKey, SectionMark>> {
+function markOf(wrong: boolean): SectionMark {
+  return wrong ? 'wrong' : 'done'
+}
+
+export function setupMarks({ reasons, wrong, benchmark, dte }: MarkedSetup): Partial<Record<SetupKey, SectionMark>> {
   const benchmarkMark: SectionMark = benchmark.problem ? 'wrong' : benchmark.text.trim() === '' ? 'unset' : 'done'
   return {
-    range: reasons.length > 0 ? 'wrong' : 'done',
-    run: runWrong ? 'wrong' : 'done',
+    data: markOf(wrong.data),
+    range: markOf(reasons.length > 0),
+    seconds: markOf(wrong.seconds),
+    minutes: markOf(wrong.minutes),
+    run: markOf(wrong.run),
     benchmark: benchmarkMark,
     base: 'done',
     ...(dte ? { dte: dteMark(dte) } : {}),

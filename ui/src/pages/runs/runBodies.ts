@@ -1,6 +1,6 @@
 import type { Range } from '../../api/queries/strategies'
 import type { RunFieldsBody } from '../../api/types/runs'
-import { type CandleForm, type DataChoice, candlesOf, candlesUntouched, timeframeOf } from './dataChoice'
+import { type CandleForm, type DataChoice, candlesOf, timeframeOf } from './dataChoice'
 import { type RunForm, fieldsOf } from './setup'
 
 export interface RunPart {
@@ -16,7 +16,15 @@ export function minutesOf<T extends Fields>(seconds: T, form: CandleForm, oneMin
   if (candles === null || timeframe === '') {
     return null
   }
-  return { ...seconds, data_mode: 'ohlc', bar_timeframe: timeframe, fill_model: 'next_bar_open', fill_delay_seconds: null, candles }
+  return {
+    ...seconds,
+    data_mode: 'ohlc',
+    bar_timeframe: timeframe,
+    fill_model: 'next_bar_open',
+    fill_delay_seconds: null,
+    include_untrusted_days: false,
+    candles,
+  }
 }
 
 export function firstOf<T extends Fields>(seconds: T, minutes: T, prefer: 'seconds' | 'minutes'): T {
@@ -27,23 +35,20 @@ interface Settings {
   range: Range
   capital: number | null
   oneMinuteOnly: string | null | undefined
-  fills?: boolean
+  hybrid: boolean
 }
 
-export function runParts(data: DataChoice | null, form: RunForm, { range, capital, oneMinuteOnly, fills = false }: Settings): RunPart[] {
+export function runParts(data: DataChoice | null, form: RunForm, { range, capital, oneMinuteOnly, hybrid }: Settings): RunPart[] {
   const seconds = fieldsOf(form, range, capital)
   const minutes = minutesOf(seconds, form, oneMinuteOnly)
-  if (data === 'seconds') {
-    if (!fills || candlesUntouched(form)) {
-      return [{ suffix: null, fields: seconds }]
-    }
-    return minutes === null ? [] : [{ suffix: null, fields: firstOf(seconds, minutes, 'seconds') }]
+  if (data === 'seconds' && !hybrid) {
+    return [{ suffix: null, fields: seconds }]
   }
   if (minutes === null) {
     return []
   }
-  if (data === 'minutes') {
-    return [{ suffix: null, fields: fills ? firstOf(seconds, minutes, 'minutes') : minutes }]
+  if (data === 'seconds' || data === 'minutes') {
+    return [{ suffix: null, fields: hybrid ? firstOf(seconds, minutes, data) : minutes }]
   }
   return data === 'both'
     ? [

@@ -60,8 +60,11 @@ Common fields come first, and the rest sit under **More options**. **Validate** 
 
 **New run** (or Set up a run on the strategy's page) has these sections:
 
-- **The range:** the days to test, with calendars of the days the archive holds for every instrument the strategy trades. **Start** stays off, with the reason, while the range cannot be backtested. **Special sessions** includes or leaves out the days the admin entered with hours of their own, such as the Muhurat session: included (the default), such a day is traded in its own hours; left out, it is a filtered day named `special_sessions`. A sweep and a hold-out's spend offer the same choice.
-- **The run:** the fill model and the fill delay (below); the capital, which the ratios are worked out on; and a brokerage plan, or none.
+- **The data:** first, the data the run reads: **Seconds** (the archive, per second), **Minutes** (FYERS candles) or **Both** (a seconds run and a minutes run side by side), each offered only where the range holds it. Only the chosen type's fields follow. Where the range holds both, Seconds offers to run the days only the candles hold too, and Minutes the days only the archive holds; ticked, the other type's fields join the page under a heading naming those days.
+- **The range:** the days to test. **Start** stays off, with the reason, while the range cannot be backtested. **Special sessions** includes or leaves out the days the admin entered with hours of their own, such as the Muhurat session: included (the default), such a day is traded in its own hours; left out, it is a filtered day named `special_sessions`. A sweep and a hold-out's spend offer the same choice.
+- **Per second** (Seconds): each traded instrument's days in the archive, the calendars of those days, the days left out because their strike axis may be wrong with **Include them**, and the fill model and the fill delay (below).
+- **On minute candles** (Minutes): the candles' days in the range, the bar timeframe, the candle path, the candle slippage and the IV form, none chosen for you. A minutes run fills at the next bar's open, with no delay, so it asks no fill model.
+- **The run:** its name; the capital, which the ratios are worked out on; and a brokerage plan, or none.
 - **The benchmark:** an optional annual Sharpe ratio to measure the result against.
 - **The base view:** the strategy's own filters and slippage percentage, shown read-only.
 

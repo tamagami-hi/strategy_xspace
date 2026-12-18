@@ -28,7 +28,9 @@ describe('run setup: the section index', () => {
     Element.prototype.scrollIntoView = scrolled
     const index = await opened()
     expect(index.getAllByRole('button').map((each) => each.getAttribute('aria-label'))).toEqual([
+      'The data, done',
       'The range, done',
+      'Per second, done',
       'The run, done',
       'The benchmark, nothing set',
       'The base view, done',
@@ -52,10 +54,10 @@ describe('run setup: the section index', () => {
   })
 })
 
-describe("run setup: the range's calendar", () => {
+describe("run setup: the archive's calendar", () => {
   it('keeps the month calendars folded under Show the calendar, the day count in view', async () => {
     await opened()
-    const range = within(screen.getByRole('group', { name: 'The range' }))
+    const range = within(screen.getByRole('group', { name: 'Per second' }))
     expect(await range.findByText(/^INDICES\/NIFTY: 1 day/)).toBeVisible()
     const fold = range.getByRole('button', { name: 'Show the calendar' })
     expect(fold).toHaveAttribute('aria-expanded', 'false')

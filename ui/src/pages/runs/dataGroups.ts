@@ -1,0 +1,70 @@
+import type { DataChoice } from './dataChoice'
+
+export type DataSide = 'seconds' | 'minutes'
+
+export interface DataGroup {
+  side: DataSide
+  title: string
+}
+
+const ALONE: Record<DataSide, string> = { seconds: 'Per second', minutes: 'On minute candles' }
+
+const FIRST: Record<DataSide, string> = {
+  seconds: 'Per second: the days the archive holds',
+  minutes: 'On minute candles: the days the candles hold',
+}
+
+const AFTER: Record<DataSide, string> = {
+  seconds: 'Per second: the days only the archive holds',
+  minutes: 'On minute candles: the days only the candles hold',
+}
+
+const PAIRED: readonly DataGroup[] = [
+  { side: 'seconds', title: 'The seconds run: the days the archive holds' },
+  { side: 'minutes', title: 'The minutes run: the days the candles hold' },
+]
+
+export const OTHER_DAYS: Record<DataSide, string> = {
+  seconds: 'Run the days only the candles hold too, on minute candles',
+  minutes: 'Run the days only the archive holds too, per second',
+}
+
+export const MINUTES_FILL = "A minutes run fills at the next bar's open (next_bar_open), with no delay."
+export const CANDLE_DAYS_FILL = "These days fill at the next bar's open (next_bar_open), with no delay."
+
+function otherSide(side: DataSide): DataSide {
+  return side === 'seconds' ? 'minutes' : 'seconds'
+}
+
+export function sideOf(data: DataChoice | null): DataSide | null {
+  return data === 'seconds' || data === 'minutes' ? data : null
+}
+
+export function isHybrid(data: DataChoice | null, fills: boolean, otherDays: boolean | undefined) {
+  return fills && otherDays === true && sideOf(data) !== null
+}
+
+export function dataGroups(data: DataChoice | null, hybrid: boolean): readonly DataGroup[] {
+  if (data === 'both') {
+    return PAIRED
+  }
+  const side = sideOf(data)
+  if (side === null) {
+    return []
+  }
+  if (!hybrid) {
+    return [{ side, title: ALONE[side] }]
+  }
+  return [
+    { side, title: FIRST[side] },
+    { side: otherSide(side), title: AFTER[otherSide(side)] },
+  ]
+}
+
+export function shows(groups: readonly DataGroup[], side: DataSide) {
+  return groups.some((group) => group.side === side)
+}
+
+export function candleNote(data: DataChoice | null) {
+  return data === 'seconds' ? CANDLE_DAYS_FILL : MINUTES_FILL
+}

@@ -20,6 +20,7 @@ for (const viewport of [
   test(`run setup's index jumps and marks, and its calendar folds, at ${viewport.width} wide`, async ({ page }) => {
     await page.setViewportSize(viewport)
     const index = await saveAndSetUp(page, `the set-up straddle at ${viewport.width}`)
+    await expect(index.getByRole('button').first()).toHaveAccessibleName('The data, done')
     await expect(index.getByRole('button', { name: 'The benchmark, nothing set' })).toBeVisible()
     await index.getByRole('button', { name: 'The base view, done' }).click()
     await expect(page.getByRole('group', { name: 'The base view' })).toBeInViewport()
@@ -31,8 +32,8 @@ for (const viewport of [
     await expect(page.getByRole('button', { name: 'Start' })).toBeDisabled()
     await page.getByLabel('Capital, ₹').fill('')
 
-    await index.getByRole('button', { name: 'The range, done' }).click()
-    const range = page.getByRole('group', { name: 'The range' })
+    await index.getByRole('button', { name: 'Per second, done' }).click()
+    const range = page.getByRole('group', { name: 'Per second' })
     await expect(range.getByText(/^INDICES\/NIFTY: \d+ days in the archive in this range$/)).toBeVisible()
     await expect(range.getByRole('table', { name: 'October 2026' })).toBeHidden()
     await range.getByRole('button', { name: 'Show the calendar' }).click()

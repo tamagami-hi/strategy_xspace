@@ -243,12 +243,24 @@ describe('the hold-out', () => {
     expect(changes(sent)[0].body).toMatchObject({ special_sessions: 'leave_out' })
   })
 
-  it('spends Minutes as a hybrid run, minutes first, where both hold the dates, and offers no Both', async () => {
+  it('spends Minutes on candles alone where both hold the dates, with no fill model, and offers no Both', async () => {
     const { sent, panel } = await opened(spendRoutes(BOTH_HELD))
     await userEvent.click(await panel.findByRole('radio', { name: 'Minutes: FYERS candles' }))
     expect(panel.queryByRole('radio', { name: /^Both/ })).not.toBeInTheDocument()
-    expect(panel.getByText(/Minutes come first/)).toBeInTheDocument()
-    expect(panel.getByRole('radiogroup', { name: 'Fill model' })).toBeInTheDocument()
+    expect(panel.queryByRole('radiogroup', { name: 'Fill model' })).not.toBeInTheDocument()
+    expect(panel.getByText('One run over 2026-10-01 to 2026-10-28, on minute candles.')).toBeInTheDocument()
+    await chooseCandles(panel)
+    await spent(panel)
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject({ data_mode: 'ohlc', fill_model: 'next_bar_open', fill_delay_seconds: null })
+  })
+
+  it('spends Minutes as a hybrid run, minutes first, when asked to run the archive\'s own days too', async () => {
+    const { sent, panel } = await opened(spendRoutes(BOTH_HELD))
+    await userEvent.click(await panel.findByRole('radio', { name: 'Minutes: FYERS candles' }))
+    await userEvent.click(panel.getByRole('checkbox', { name: 'Run the days only the archive holds too, per second' }))
+    const seconds = within(panel.getByRole('group', { name: 'Per second: the days only the archive holds' }))
+    expect(seconds.getByRole('radiogroup', { name: 'Fill model' })).toBeInTheDocument()
     expect(
       panel.getByText('One run over 2026-10-01 to 2026-10-28, on minute candles where they hold a day, and per second on the days only the archive holds.'),
     ).toBeInTheDocument()
@@ -266,10 +278,10 @@ describe('the hold-out', () => {
     })
   })
 
-  it('spends Seconds per second while its candle fields are empty where both hold the dates', async () => {
+  it('spends Seconds per second, asking no candle field, where both hold the dates', async () => {
     const { sent, panel } = await opened(spendRoutes(BOTH_HELD))
-    expect(await panel.findByText(/Seconds come first/)).toBeInTheDocument()
-    expect(panel.getByLabelText('Bar timeframe')).toBeInTheDocument()
+    expect(await panel.findByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' })).not.toBeChecked()
+    expect(panel.queryByLabelText('Bar timeframe')).not.toBeInTheDocument()
     expect(panel.getByText('One run over 2026-10-01 to 2026-10-28, per second.')).toBeInTheDocument()
     await spent(panel)
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
@@ -277,9 +289,11 @@ describe('the hold-out', () => {
     expect(changes(sent)[0].body).not.toHaveProperty('candles')
   })
 
-  it('spends Seconds as a hybrid run, seconds first, once its candle fields are chosen', async () => {
+  it('spends Seconds as a hybrid run, seconds first, once asked and its candle fields are chosen', async () => {
     const { sent, panel } = await opened(spendRoutes(BOTH_HELD))
-    await panel.findByText(/Seconds come first/)
+    await userEvent.click(await panel.findByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' }))
+    expect(panel.getByRole('group', { name: 'On minute candles: the days only the candles hold' })).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: 'Spend the hold-out' })).toBeDisabled()
     await chooseCandles(panel)
     expect(
       panel.getByText('One run over 2026-10-01 to 2026-10-28, per second where the archive holds a day, and on minute candles on the days only they hold.'),
