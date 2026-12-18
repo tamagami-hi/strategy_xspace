@@ -1,5 +1,6 @@
+use crate::replay::candle_bars::{PATH_ORDER, atm_closes, bars, straddle_points};
 use crate::replay::grid::MILLIS;
-use crate::replay::series::{Of, Refused, asked_of, series_view};
+use crate::replay::series::{Of, Refused, asked_of};
 use crate::replay::stock::ONLY_ITS_SPOT;
 use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::Side;
@@ -12,6 +13,7 @@ use ssp_core::greeks::Unknown;
 use ssp_core::instrument::key::InstrumentKey;
 use ssp_core::instrument::of_day::option_key;
 use ssp_core::market_table::minutes::Pricing;
+use ssp_core::view::straddle::StraddlePick;
 use time::Date;
 
 const CANDLES: &str = "candles";
@@ -36,21 +38,25 @@ pub(crate) fn sourced(mut answer: Value, day: &CandleReplayDay) -> Value {
     answer
 }
 
+pub(crate) fn stamped(day: &CandleReplayDay, mut answer: Value) -> Value {
+    let first = (!day.is_empty()).then(|| day.second(0));
+    let after: Vec<u64> = (0..day.len())
+        .map(|frame| day.second(frame) - first.unwrap_or_default())
+        .collect();
+    answer["from_ts"] = json!(first.map(|second| second * MILLIS));
+    answer["after"] = json!(after);
+    sourced(answer, day)
+}
+
 pub(crate) fn cells_view(
     day: &CandleReplayDay,
     cell_at: impl Fn(usize) -> Cell,
     symbol: Option<&str>,
 ) -> Value {
     let cells: Vec<Cell> = (0..day.len()).map(cell_at).collect();
-    let first = (!day.is_empty()).then(|| day.second(0));
-    let after: Vec<u64> = (0..day.len())
-        .map(|frame| day.second(frame) - first.unwrap_or_default())
-        .collect();
     let prices = |price: fn(&Cell) -> Option<i64>| cells.iter().map(price).collect::<Vec<_>>();
     let counts = |count: fn(&Cell) -> Option<u64>| cells.iter().map(count).collect::<Vec<_>>();
     let answer = json!({
-        "from_ts": first.map(|second| second * MILLIS),
-        "after": after,
         "value": prices(Cell::close),
         "open": prices(Cell::open),
         "high": prices(Cell::high),
@@ -59,7 +65,7 @@ pub(crate) fn cells_view(
         "oi": counts(Cell::oi),
         "symbol": symbol,
     });
-    sourced(answer, day)
+    stamped(day, answer)
 }
 
 pub(crate) fn is_stock(day: &CandleReplayDay) -> bool {
@@ -87,8 +93,18 @@ fn chain_series(day: &CandleReplayDay, of: &str, strike: Option<i64>) -> Result<
             };
             cells_view(day, leg, None)
         }
-        Of::Straddle { .. } | Of::AtmStraddle => sourced(series_view(chain, &asked), day),
+        Of::Straddle { strike } => straddle_view(day, StraddlePick::Strike(strike))?,
+        Of::AtmStraddle => straddle_view(day, StraddlePick::Atm(0))?,
     })
+}
+
+fn straddle_view(day: &CandleReplayDay, pick: StraddlePick) -> Result<Value, Refused> {
+    let path = day.path_columns(PATH_ORDER).ok_or(NO_CHAIN_FILE)?;
+    let mut answer = bars(&straddle_points(&path, pick));
+    if matches!(pick, StraddlePick::Atm(_)) {
+        answer["strike"] = json!(atm_closes(&path));
+    }
+    Ok(stamped(day, answer))
 }
 
 pub fn candle_series(

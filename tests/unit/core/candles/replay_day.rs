@@ -3,7 +3,10 @@ use super::*;
 use crate::archive::chain::columns::QuantityField;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
-use crate::candles::support::{candle_fixtures, ohlc};
+use crate::candles::path::PathOrder;
+use crate::candles::path_day::path_columns;
+use crate::candles::read::read_chain;
+use crate::candles::support::{candle_fixtures, ohlc, path_week, place};
 use crate::clock::replay::Replay;
 use crate::clock::unix_second;
 use crate::view::View;
@@ -320,4 +323,23 @@ fn what_candles_do_not_carry_is_refused_by_name() {
         unclassified,
         Err(CandleDayError::Unclassified { .. })
     ));
+}
+
+#[test]
+fn a_chain_days_four_points_a_minute_are_the_ones_its_ohlc_run_walks() {
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    for date in [date!(2026 - 08 - 31), date!(2026 - 09 - 02)] {
+        let day = CandleReplayDay::open_index(&path_week(), nifty, date, &[LTP]).unwrap();
+        let relative = format!("1MIN/CHAIN/NSE/NIFTY/2026/{date}.bin.zst");
+        let chain = read_chain(&path_week(), &place(&relative)).unwrap();
+        let walked = path_columns(&chain, nifty, PathOrder::LowFirst);
+        assert_eq!(walked.len(), 4 * day.len(), "{date}");
+        assert_eq!(
+            day.path_columns(PathOrder::LowFirst),
+            Some(walked),
+            "{date}"
+        );
+    }
+    let spot_only = nifty_on(date!(2018 - 03 - 01));
+    assert_eq!(spot_only.path_columns(PathOrder::LowFirst), None);
 }

@@ -3,6 +3,7 @@ use crate::archive::chain::columns::{Column, PriceField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::candles::chain::ChainFrame;
+use crate::candles::frame::Cell;
 use crate::candles::names::Timeframe;
 use crate::candles::path::{POINTS, PathOrder, Point, price_at};
 use crate::candles::read::ChainDay;
@@ -126,6 +127,27 @@ pub fn path_columns(day: &ChainDay, underlying: Underlying, order: PathOrder) ->
     walked_columns(day, underlying, order, FrameGrid::of(day.place.timeframe))
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct MinuteCells<'a> {
+    pub start_ms: u64,
+    pub spot: Cell,
+    pub vix: Cell,
+    pub calls: &'a [Cell],
+    pub puts: &'a [Cell],
+}
+
+impl<'a> MinuteCells<'a> {
+    fn of(frame: &'a ChainFrame) -> Self {
+        Self {
+            start_ms: frame.timestamp_ms,
+            spot: frame.spot,
+            vix: frame.vix,
+            calls: &frame.calls,
+            puts: &frame.puts,
+        }
+    }
+}
+
 pub fn walked_columns(
     day: &ChainDay,
     underlying: Underlying,
@@ -141,29 +163,42 @@ pub fn walked_columns(
         duplicates: 0,
         refused_frames: day.reading.refused_frames(),
     };
-    let axis = frames
-        .first()
-        .map(|frame| frame.strikes.clone())
-        .unwrap_or_default();
-    let stamps = frames
+    let axis = frames.first().map_or(&[][..], |frame| &frame.strikes);
+    let minutes: Vec<MinuteCells<'_>> = frames.iter().map(MinuteCells::of).collect();
+    walked_minutes(identity, axis, &minutes, order, grid)
+}
+
+pub fn walked_minutes(
+    identity: ChainIdentity,
+    axis: &[i64],
+    minutes: &[MinuteCells<'_>],
+    order: PathOrder,
+    grid: FrameGrid,
+) -> DayColumns {
+    let stamps = minutes
         .iter()
-        .flat_map(|frame| grid.stamps(frame.timestamp_ms))
+        .flat_map(|minute| grid.stamps(minute.start_ms))
         .map(|stamp| (stamp, 0));
     let columns = path_columns_of(order);
-    let mut assembly = DayAssembly::new(identity, columns, stamps, &[&axis]);
+    let mut assembly = DayAssembly::new(identity, columns, stamps, &[axis]);
     assembly.allocate();
-    for (minute, frame) in frames.iter().enumerate() {
-        walk_minute(&mut assembly, minute * POINTS, frame, order);
+    for (at, minute) in minutes.iter().enumerate() {
+        walk_minute(&mut assembly, at * POINTS, minute, order);
     }
     assembly.finish()
 }
 
-fn walk_minute(assembly: &mut DayAssembly, first: usize, frame: &ChainFrame, order: PathOrder) {
+fn walk_minute(
+    assembly: &mut DayAssembly,
+    first: usize,
+    minute: &MinuteCells<'_>,
+    order: PathOrder,
+) {
     let walk = order.walk();
     for (point, at) in (first..first + POINTS).enumerate() {
-        assembly.set_spot(at, walk[point].and_then(|p| p.price(&frame.spot)));
-        assembly.set_vix(at, walk[point].and_then(|p| p.price(&frame.vix)));
-        for (side, cells) in [(Side::Call, &frame.calls), (Side::Put, &frame.puts)] {
+        assembly.set_spot(at, walk[point].and_then(|p| p.price(&minute.spot)));
+        assembly.set_vix(at, walk[point].and_then(|p| p.price(&minute.vix)));
+        for (side, cells) in [(Side::Call, minute.calls), (Side::Put, minute.puts)] {
             for (position, cell) in cells.iter().enumerate() {
                 let price = price_at(cell, walk[point], side);
                 assembly.set_price(at, side, PriceField::Ltp, position, price);

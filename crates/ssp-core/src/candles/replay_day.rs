@@ -1,5 +1,6 @@
 mod build;
 mod futures;
+mod path;
 
 pub use futures::{CandleFutures, NoCandleFutures};
 

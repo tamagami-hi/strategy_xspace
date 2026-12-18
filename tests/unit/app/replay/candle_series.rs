@@ -1,4 +1,5 @@
 use super::*;
+use crate::replay::series::series_view;
 use serde_json::json;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
@@ -131,8 +132,12 @@ fn a_leg_is_null_where_it_has_no_candle_or_its_flag_is_off() {
     assert_eq!(put["value"][3], json!(put_open(3, 4) + CLOSE_OVER_OPEN));
 }
 
+fn bar_at(answer: &Value, minute: usize) -> [Value; 4] {
+    ["open", "high", "low", "value"].map(|field| answer[field][minute].clone())
+}
+
 #[test]
-fn a_straddle_is_both_closes_and_null_when_either_is() {
+fn a_straddle_is_a_candle_of_both_legs_paired_point_by_point_and_null_when_either_is() {
     let day = opened("NIFTY", OVERLAP);
     let straddle = candle_series(&day, "straddle", Some(STRIKES[0])).unwrap();
     let both = |m: u64| call_open(m, 0) + put_open(m, 0) + 2 * CLOSE_OVER_OPEN;
@@ -140,7 +145,15 @@ fn a_straddle_is_both_closes_and_null_when_either_is() {
     assert_eq!(straddle["value"][2], Value::Null);
     assert_eq!(straddle["source"], "candles");
     assert_eq!(straddle["step_seconds"], 60);
-    assert!(straddle.get("open").is_none());
+    let opened_at = call_open(0, 0) + put_open(0, 0);
+    assert_eq!(
+        bar_at(&straddle, 0),
+        [opened_at, both(0), opened_at, both(0)].map(|paise| json!(paise))
+    );
+    assert_eq!(
+        bar_at(&straddle, 2),
+        [Value::Null, Value::Null, Value::Null, Value::Null]
+    );
     let atm = candle_series(&day, "atm_straddle", None).unwrap();
     let strikes: Vec<i64> = MINUTES
         .iter()
@@ -157,6 +170,32 @@ fn a_straddle_is_both_closes_and_null_when_either_is() {
         .unwrap();
     let atm_close = call_open(0, k) + put_open(0, k) + 2 * CLOSE_OVER_OPEN;
     assert_eq!(atm["value"][0], json!(atm_close));
+    let atm_open = call_open(0, k) + put_open(0, k);
+    assert_eq!(
+        bar_at(&atm, 0),
+        [atm_open, atm_close, atm_open, atm_close].map(|paise| json!(paise))
+    );
+}
+
+#[test]
+fn a_straddles_closes_and_strikes_are_what_they_were_byte_for_byte() {
+    let day = opened("NIFTY", OVERLAP);
+    let days = day.days();
+    let chain = days.chain().unwrap();
+    let mut asked: Vec<(&str, Option<i64>, Of)> = STRIKES
+        .iter()
+        .map(|strike| ("straddle", Some(*strike), Of::Straddle { strike: *strike }))
+        .collect();
+    asked.push(("atm_straddle", None, Of::AtmStraddle));
+    for (of, strike, before) in asked {
+        let now = candle_series(&day, of, strike).unwrap();
+        let was = series_view(chain, &before);
+        assert!(was["value"].as_array().unwrap().iter().any(Value::is_i64));
+        for field in ["from_ts", "after", "value", "strike"] {
+            let (now, was) = (now[field].to_string(), was[field].to_string());
+            assert_eq!(now, was, "{of} {strike:?} {field}");
+        }
+    }
 }
 
 #[test]

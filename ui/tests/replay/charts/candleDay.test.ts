@@ -66,6 +66,33 @@ describe('one-minute bars on a candle day', () => {
   })
 })
 
+describe("a candle day's straddle", () => {
+  function straddle() {
+    return daySeries({
+      from_ts: T0,
+      after: [MINUTE, 2 * MINUTE],
+      value: [11_200, 18_000],
+      open: [11_000, null],
+      high: [11_400, null],
+      low: [10_800, null],
+      strike: [2_415_000, 2_415_000],
+      source: 'candles',
+      step_seconds: MINUTE,
+    })
+  }
+
+  it('draws each minute as a candle from its own open, high, low and close, its high above its low', () => {
+    const [candle] = bars(advanceCandles(straddle(), MINUTE, NINE_FIFTEEN, NOTHING_DRAWN, at(60)).changed)
+    expect(candle).toEqual([0, 110, 114, 108, 112, 60, undefined])
+    expect(candle[2]).toBeGreaterThan(candle[3] as number)
+  })
+
+  it('draws a minute whose bar is unknown at its close alone', () => {
+    const drawn = bars(advanceCandles(straddle(), MINUTE, NINE_FIFTEEN, NOTHING_DRAWN, at(120)).changed)
+    expect(drawn[1]).toEqual([60, 180, 180, 180, 180, 60, undefined])
+  })
+})
+
 describe('wider bars on a candle day', () => {
   it('merge their minutes: the first open, the highest high, the lowest low, the last close and the volumes summed', () => {
     expect(bars(upTo(360, 300))).toEqual([
