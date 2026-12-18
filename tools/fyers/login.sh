@@ -6,7 +6,7 @@ port="${FYERS_LOGIN_PORT:-45896}"
 folder="${FYERS_VPS_FOLDER:-/srv/dev_stack/HISTORICAL_DATA}"
 limit_seconds=330
 address_prefix="https://api-t1.fyers.in/api/v3/generate-authcode"
-remote="bash -lc 'cd ${folder} && python3 -u -m tools.fyers login --listen ${port} && bash tools/fyers/after-login.sh start'"
+remote="bash -lc 'cd ${folder} && exec python3 -u -m tools.fyers login --listen ${port}'"
 
 open_address() {
   if command -v xdg-open >/dev/null 2>&1; then

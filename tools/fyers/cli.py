@@ -33,7 +33,6 @@ from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import PER_MINUTE, DayBlocked
 from tools.fyers.login import LoginError
 from tools.fyers.rawstore import Codec, RawError, Zstd
-from tools.fyers.seconds_command import do_seconds
 from tools.fyers.sources import MasterError, RunDateError
 from tools.fyers.transport import NetworkError
 
@@ -52,7 +51,6 @@ COMMANDS = {
     "daily": do_daily,
     "greeks-again": do_greeks_again,
     "check": do_check,
-    "seconds": do_seconds,
 }
 ARCHIVE = "/srv/data/DATA_DOWNLOADER/ARCHIVE"
 
@@ -131,17 +129,6 @@ def parser() -> argparse.ArgumentParser:
         help="with --dry-run, save the requests in this file; without, ask the "
         "requests a dry run saved there, walking nothing again",
     )
-    seconds = commands.add_parser(
-        "seconds",
-        help="fetch the 5-second candles of NIFTY and SENSEX for every past day "
-        "FYERS keeps (SRC-21)",
-    )
-    paced(seconds)
-    seconds.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="count the requests, asking FYERS nothing",
-    )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
     frames = commands.add_parser(
@@ -177,18 +164,7 @@ def parser() -> argparse.ArgumentParser:
         "--underlying", required=True, help="the archive's folder: NIFTY, SENSEX, ..."
     )
     check.add_argument("--archive", default=ARCHIVE)
-    for command in (
-        masters,
-        plan,
-        download,
-        daily,
-        again,
-        seconds,
-        state,
-        frames,
-        days,
-        check,
-    ):
+    for command in (masters, plan, download, daily, again, state, frames, days, check):
         command.add_argument(
             "--out", help="FYERS_OUT: where _raw, _coverage and _state live"
         )
