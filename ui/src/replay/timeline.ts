@@ -35,6 +35,7 @@ const SENTENCES: Record<string, string> = {
   decisions_held_to_close: 'Decisions waited until the close',
   decisions_resumed: 'A fresh frame: decisions go on',
   entry_delayed: 'Entry later than its time',
+  floor_wait_ended: "A leg's wait for its minimum premium ended unopened",
   lazy_armed: 'A lazy leg is armed',
   level_unknown: 'A stop or target level is not known',
   lot_disagreement: 'Two lot sizes disagree',

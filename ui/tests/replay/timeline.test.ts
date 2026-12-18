@@ -80,6 +80,7 @@ describe('what happened', () => {
     ['skip_day', 'The strategy stays out today', 'alert'],
     ['unresolved_leg', 'A leg could not be chosen', 'alert'],
     ['under_min_premium', 'A leg is priced under its minimum premium: it waits', 'plain'],
+    ['floor_wait_ended', "A leg's wait for its minimum premium ended unopened", 'plain'],
     ['level_unknown', 'A stop or target level is not known', 'alert'],
     ['entry_missed', 'Entry missed', 'alert'],
     ['square_off', 'Squared off', 'plain'],

@@ -127,6 +127,18 @@ It is `E_TYPE` with:
 - strategy-spec: a new subsection beside §7;
 - the manual's builder page.
 
+## Task 5 (`deltafloor`, after task 4): the review's fixes to the floor (SPEC-41)
+
+The operator answered Q-313 on 2026-12-18 ("Keep waiting", SPEC-41), and an independent review of tasks 2 and 4 found the rest.
+
+- **(a) A floor wait outlasts a moment it cannot price.** While a leg with a floor waits, for its first entry or any re-entry, a decision at which its rule cannot price at all (`no_spot`, `price_unknown`, `delta_unknown`, `no_risk_free_rate`) is passed over and the wait goes on. Only `no_reentry_after`, the exit, or a structural reason (no contract key, no lot size, a strike not listed) ends it. A leg whose floor is None keeps today's give-up behaviour; the goldens are unchanged.
+- **(b) A condition's waiting entry is counted when a leg opens.** In `spec/conditions.rs`, a condition entry whose legs all start a floor wait counted `max_entries`, the side's count and `entered_at` at its edge, so later edges burned entries. Count only when a leg actually opens. Under `condition_sides` a waiting leg never opens beside another side's position: a side enters only while every leg is flat and no leg outside it waits.
+- **(c) The rate a candle run names.** `spec/contracts.rs` named the rate in force for any delta rule on candles, even when every delta came from FYERS. Name it only when a computed delta used it (`CloseDeltas::risk_free_rate`).
+- **(d) A wait that ends without opening says so:** one `floor_wait_ended` event (`{"reason":"no_reentry_after"|"exit"|"session_end"}`).
+- **(e) Docs:** a `re_cost` re-entry reopens the same contract, so the floor does not apply to it; strategy-spec §4 and §7 and the manual.
+
+**Tests,** each with a failing control: (a) on candles (a minute with no candle for the chosen strikes during a wait) and per second (a spot of 0, for a first-entry wait and a re-entry), a leg without a floor still giving up, and a strike not listed ending a wait; (b) a condition whose legs all wait at two edges still enters at a third under `max_entries` 2, and under sides the other side's edge never opens beside a waiting leg; (c) a candle run with FYERS' delta everywhere names no rate, one with a computed gap names it; (d) the event at `no_reentry_after` and at the exit, and none when the wait opens.
+
 ## Task 3 (main session): the delta-sell study
 
 1. Land both, run local CI, release and deploy to the test stack.

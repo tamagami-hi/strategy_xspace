@@ -1,5 +1,5 @@
 use super::document::{Action, Leg, ReentryKind, ReentryOn};
-use super::floor::UNDER_MIN_PREMIUM;
+use super::floor::{UNDER_MIN_PREMIUM, ends_wait, has_floor};
 use super::levels::{came_back, moved};
 use super::recheck::{Recheck, Trigger};
 use super::strategy::{Moment, Strategy};
@@ -57,6 +57,10 @@ impl Armed {
         self.by == ArmedBy::Floor
     }
 
+    pub(super) fn under_floor(self) -> bool {
+        self.floored
+    }
+
     pub(super) fn floor_wait_from(self, second: u64) -> bool {
         self.waits_for_floor() && self.from == second
     }
@@ -94,6 +98,9 @@ impl Strategy<'_> {
         now: Moment,
     ) {
         let late = self.late(now);
+        if late {
+            self.end_floor_waits(now.second, "no_reentry_after");
+        }
         let document = self.rules.document;
         for (index, leg) in document.every_leg().enumerate() {
             let Some(armed) = self.legs[index].armed else {
@@ -213,6 +220,7 @@ impl Strategy<'_> {
                 });
                 None
             }
+            Err(why) if has_floor(leg) && !ends_wait(why) => None,
             Err(why) => {
                 self.legs[index].armed = None;
                 self.report_unresolved(now.second, index, why);
@@ -240,6 +248,9 @@ impl Strategy<'_> {
         };
         if self.open(view, sim, now, index, reason, armed.action(leg)) {
             self.legs[index].armed = None;
+            if armed.waits_for_floor() {
+                self.count_waited_entry(sim, now.second);
+            }
             if let ArmedBy::Lazy { by, on } = armed.by {
                 self.adjusted(index, by, on, now.second);
             }

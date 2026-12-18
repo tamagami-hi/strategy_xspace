@@ -258,6 +258,25 @@ fn a_floor_wait_ends_at_no_reentry_after_or_else_at_the_exit() {
 }
 
 #[test]
+fn a_floor_wait_that_ends_without_opening_says_so_once_and_one_that_opens_does_not() {
+    let bench = Bench::examples();
+    let ended = |document: &Document| {
+        let (folder, _) = bench.run(document, fields(DAY_1, DAY_1));
+        events_of(folder.path(), "floor_wait_ended")
+    };
+    let at = ms(time!(11:42:16));
+    assert_eq!(
+        ended(&waiting_call(json!("11:00:00"), "15:15:00")),
+        [(at, Some(0), json!({ "reason": "no_reentry_after" }))]
+    );
+    assert_eq!(
+        ended(&waiting_call(Value::Null, "11:00:00")),
+        [(at, Some(0), json!({ "reason": "exit" }))]
+    );
+    assert_eq!(ended(&waiting_call(json!("12:00:00"), "15:15:00")), []);
+}
+
+#[test]
 fn a_null_floor_runs_byte_for_byte_as_a_strategy_written_before_it() {
     let bench = Bench::examples();
     let written = |document: &Document| {

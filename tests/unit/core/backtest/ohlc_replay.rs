@@ -2,7 +2,7 @@
 mod golden_candle_replay;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_replay::{MinuteAsk, MinuteDay, minute_day};
-use crate::backtest::day::{DayRun, DaySetup, Start};
+use crate::backtest::day::{DayOutcome, DayRun, DaySetup, Start};
 use crate::backtest::input::{AdminRows, FillModel, RunError, RunFields};
 use crate::backtest::ohlc_support::{
     OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week, spiked,
@@ -83,6 +83,18 @@ pub(super) fn stepped(
     minute: &MinuteDay,
     bar: BarTimeframe,
 ) -> Ran {
+    let outcome = stepped_outcome(bench, document, minute, bar);
+    let mut events = minute.events.clone();
+    events.extend(outcome.events);
+    (outcome.fills, events, vec![outcome.row])
+}
+
+pub(super) fn stepped_outcome(
+    bench: &OhlcBench,
+    document: &Document,
+    minute: &MinuteDay,
+    bar: BarTimeframe,
+) -> DayOutcome {
     let state = Expressions::of_run(document, (DataMode::Ohlc, Some(bar)))
         .unwrap()
         .map(Mutex::new);
@@ -120,10 +132,7 @@ pub(super) fn stepped(
     for second in minutes_of(minute) {
         run.step_to(second, &quiet).unwrap();
     }
-    let outcome = run.finish(&quiet).unwrap();
-    let mut events = minute.events.clone();
-    events.extend(outcome.events);
-    (outcome.fills, events, vec![outcome.row])
+    run.finish(&quiet).unwrap()
 }
 
 type At = (Date, BarTimeframe);

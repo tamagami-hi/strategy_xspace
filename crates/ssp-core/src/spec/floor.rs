@@ -1,8 +1,21 @@
-use super::document::LegStrike;
+use super::document::{Leg, LegStrike};
 use super::strike::Unresolved;
 use serde_json::{Value, json};
 
 pub const UNDER_MIN_PREMIUM: &str = "under_min_premium";
+pub const FLOOR_WAIT_ENDED: &str = "floor_wait_ended";
+
+pub fn has_floor(leg: &Leg) -> bool {
+    let strike = leg.strike.as_ref();
+    strike.is_some_and(|strike| strike.min_premium_paise.is_some())
+}
+
+pub fn ends_wait(why: Unresolved) -> bool {
+    matches!(
+        why,
+        Unresolved::Key(_) | Unresolved::NoLotSize | Unresolved::NotListed
+    )
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Floor {

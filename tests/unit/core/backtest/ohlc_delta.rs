@@ -25,20 +25,20 @@ use time::macros::{date, time};
 
 const BASE: i64 = 2_500_000;
 const STEP: i64 = 5_000;
-const CENTRE: usize = 5;
+pub(super) const CENTRE: usize = 5;
 const TARGET: f64 = 0.32;
 const BETWEEN: f64 = 0.295;
-const CE: u16 = 0;
-const PE: u16 = 1;
+pub(super) const CE: u16 = 0;
+pub(super) const PE: u16 = 1;
 const ENTERED: i64 = 4_800 - 50;
-const RATE: RiskFreeRateRow = RiskFreeRateRow {
+pub(super) const RATE: RiskFreeRateRow = RiskFreeRateRow {
     id: 7,
     effective_from: date!(2026 - 01 - 01),
     rate_ppb: 55_000_000,
 };
 const NO_RATE: &str = "no_risk_free_rate";
 
-type Seen = (i64, i64, u16, u32, Side, FillReason);
+pub(super) type Seen = (i64, i64, u16, u32, Side, FillReason);
 
 fn strike(k: usize) -> u32 {
     (BASE + STEP * (k as i64 - CENTRE as i64)) as u32
@@ -48,7 +48,7 @@ fn at(clock: Time) -> i64 {
     (unix_second(WEDNESDAY, clock) * 1_000) as i64
 }
 
-fn delta_sell(edit: impl FnOnce(&mut Value)) -> Document {
+pub(super) fn delta_sell(edit: impl FnOnce(&mut Value)) -> Document {
     let mut json = put_credit();
     let by_delta = json!({ "type": "closest_delta", "target": TARGET });
     let option = |side: &str| json!({ "type": "option", "side": side });
@@ -65,7 +65,7 @@ fn delta_level(value: f64) -> Value {
     json!({ "type": "delta", "value": value })
 }
 
-fn seen(fills: &[Fill]) -> Vec<Seen> {
+pub(super) fn seen(fills: &[Fill]) -> Vec<Seen> {
     fills
         .iter()
         .filter(|fill| fill.reason != FillReason::TimeExit)
@@ -77,7 +77,7 @@ fn seen(fills: &[Fill]) -> Vec<Seen> {
         .collect()
 }
 
-fn sold(decided: Time, filled: Time, leg: u16, k: usize, reason: FillReason) -> Seen {
+pub(super) fn sold(decided: Time, filled: Time, leg: u16, k: usize, reason: FillReason) -> Seen {
     (at(decided), at(filled), leg, strike(k), Side::Sell, reason)
 }
 
@@ -85,7 +85,7 @@ fn bought(decided: Time, filled: Time, leg: u16, k: usize, reason: FillReason) -
     (at(decided), at(filled), leg, strike(k), Side::Buy, reason)
 }
 
-fn entries(call: usize, put: usize) -> Vec<Seen> {
+pub(super) fn entries(call: usize, put: usize) -> Vec<Seen> {
     let (decided, filled) = (time!(09:20:00), time!(09:20:15));
     vec![
         sold(decided, filled, CE, call, FillReason::Entry),
@@ -93,16 +93,16 @@ fn entries(call: usize, put: usize) -> Vec<Seen> {
     ]
 }
 
-fn kinds(events: &[Event], kind: &str) -> usize {
+pub(super) fn kinds(events: &[Event], kind: &str) -> usize {
     events.iter().filter(|event| event.kind == kind).count()
 }
 
-fn set_delta(cell: &mut Cell, delta: f64) {
+pub(super) fn set_delta(cell: &mut Cell, delta: f64) {
     cell.greeks[1] = delta;
     cell.flags |= DELTA;
 }
 
-fn edited_day(
+pub(super) fn edited_day(
     bench: &OhlcBench,
     document: &Document,
     edit: impl Fn(usize, usize, bool, &mut Cell),
@@ -136,7 +136,7 @@ fn edited_day(
     }
 }
 
-fn stepped_on(
+pub(super) fn stepped_on(
     rates: &[RiskFreeRateRow],
     document: &Document,
     edit: impl Fn(usize, usize, bool, &mut Cell),

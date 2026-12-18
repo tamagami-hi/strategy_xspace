@@ -181,11 +181,17 @@ mod overall_reentry;
 #[path = "../../../../tests/unit/core/backtest/premium_floor.rs"]
 mod premium_floor;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/premium_floor_conditions.rs"]
+mod premium_floor_conditions;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/premium_floor_cycles.rs"]
 mod premium_floor_cycles;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/premium_floor_entries.rs"]
 mod premium_floor_entries;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/premium_floor_waits.rs"]
+mod premium_floor_waits;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/prior_range.rs"]
 mod prior_range;

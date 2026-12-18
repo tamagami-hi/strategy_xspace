@@ -99,7 +99,7 @@ impl Strategy<'_> {
                     candle: self.candle_read(view),
                 };
                 let position = strike_position(&snapshot, &strike.rule, side, &selecting)?;
-                if strike.reads_delta() {
+                if strike.reads_delta() && selecting.candle.is_none() {
                     let used = rate_in_force(selecting.rates, self.rules.date);
                     self.risk_free_rate.set(used.map(|row| row.id));
                 }

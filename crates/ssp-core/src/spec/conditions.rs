@@ -1,5 +1,5 @@
 use super::crossing_walk::crossings;
-use super::document::{Entry, LegLevel, OnUnresolvedLeg};
+use super::document::{Entry, LegLevel};
 use super::expressions::{Condition, Expressions, WarmTracks, Warming};
 use super::levels::Bound;
 use super::regimes::regime_labels;
@@ -33,6 +33,7 @@ pub(super) struct ConditionDay {
     pub(super) exit: Option<usize>,
     pub(super) entered_at: Option<u64>,
     pub(super) momentum: Option<(u64, i64, i64)>,
+    pub(super) waiting: Option<usize>,
 }
 
 impl ConditionDay {
@@ -40,7 +41,7 @@ impl ConditionDay {
         self.side_entries.get(side).copied().unwrap_or(0)
     }
 
-    fn count(&mut self, side: usize) {
+    pub(super) fn count(&mut self, side: usize) {
         if self.side_entries.len() <= side {
             self.side_entries.resize(side + 1, 0);
         }
@@ -274,17 +275,11 @@ impl Strategy<'_> {
             return;
         };
         let (found, crossing) = self.resolve_crossed(view, side, t, &opening);
-        if found.is_empty() && !self.floor_waits_from(&opening, t) {
-            if document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
-                self.close_all();
-            }
+        if found.is_empty() {
+            self.no_leg_opened(side, &opening, t);
             return;
         }
-        self.condition_day.entries += 1;
-        self.condition_day.count(side);
-        self.start_book(sim);
-        self.condition_day.side = Some(side);
-        self.condition_day.entered_at = Some(t);
+        self.count_condition_entry(sim, side, t);
         self.open_entry(view, sim, now, (side, found), crossing);
     }
 

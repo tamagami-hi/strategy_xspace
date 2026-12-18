@@ -16,6 +16,7 @@ pub struct CandleRead<'a> {
     pub grid: FrameGrid,
     pub fyers: Option<SeenDelta<'a>>,
     pub rate_unknown: &'a Cell<bool>,
+    pub rate_used: &'a Cell<Option<i64>>,
 }
 
 fn known(read: Result<f64, Unknown>, rate_unknown: &Cell<bool>) -> Option<f64> {
@@ -46,6 +47,9 @@ pub(super) fn candle_deltas(
     if unrated.get() {
         read.rate_unknown.set(true);
     }
+    if let Some(id) = deltas.risk_free_rate() {
+        read.rate_used.set(Some(id));
+    }
     match (found.is_empty(), unrated.get()) {
         (false, _) => Ok(found),
         (true, true) => Err(Unresolved::NoRiskFreeRate),
@@ -59,6 +63,7 @@ impl Strategy<'_> {
             grid,
             fyers: view.candle_delta(),
             rate_unknown: &self.rate_unknown,
+            rate_used: &self.risk_free_rate,
         })
     }
 }

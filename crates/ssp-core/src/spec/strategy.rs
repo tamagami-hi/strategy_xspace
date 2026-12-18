@@ -238,6 +238,7 @@ impl<'a> Strategy<'a> {
             self.entries(view, sim, now);
         }
         if now.second >= self.exit {
+            self.end_floor_waits(now.second, "exit");
             self.time_exited = true;
             sim.square_off(view, now.second, FillReason::TimeExit);
         }
@@ -262,6 +263,7 @@ impl<'a> Strategy<'a> {
             self.missed();
         }
         self.exit_late(view, sim);
+        self.end_floor_waits(now.second, "session_end");
         self.close_held_decisions(now.second);
         self.close_expressions(view, sim, now);
         self.note_crosses();
@@ -281,6 +283,7 @@ impl<'a> Strategy<'a> {
 
     pub fn exit_late<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>) {
         if !self.time_exited && self.exit < self.rules.session_end {
+            self.end_floor_waits(self.exit, "exit");
             view.advance(self.exit);
             sim.square_off(view, self.exit, FillReason::TimeExit);
             self.time_exited = true;
