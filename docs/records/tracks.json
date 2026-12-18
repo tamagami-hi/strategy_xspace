@@ -3617,6 +3617,101 @@
       "keptFolders": [
         ".temp/closed/deltafloor"
       ]
+    },
+    {
+      "name": "trialcurve",
+      "branch": "track/trialcurve",
+      "worktree": ".temp/worktrees/trialcurve",
+      "purpose": "E20 T6: a sweep trial's result page reads whole (equity by day, plain notes)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T09:41:39.875Z",
+      "closedAt": "2026-12-18T10:36:51.820Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/trialcurve"
+      ]
+    },
+    {
+      "name": "secondbars",
+      "branch": "track/secondbars",
+      "worktree": ".temp/worktrees/secondbars",
+      "purpose": "E20 T7: a per-second strategy decides its entries on its own bars (SPEC-42)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T11:18:56.946Z",
+      "closedAt": "2026-12-18T12:13:17.913Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/secondbars"
+      ]
+    },
+    {
+      "name": "jobnames",
+      "branch": "track/jobnames",
+      "worktree": ".temp/worktrees/jobnames",
+      "purpose": "E20 T8: the Jobs list names each follow-up job",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T11:39:54.271Z",
+      "closedAt": "2026-12-18T12:56:31.066Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/jobnames"
+      ]
+    },
+    {
+      "name": "formlevels",
+      "branch": "track/formlevels",
+      "worktree": ".temp/worktrees/formlevels",
+      "purpose": "E20 T9: the builder form edits delta and underlying levels, and a JSON fallback",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T11:40:40.002Z",
+      "closedAt": "2026-12-18T12:44:07.402Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/formlevels"
+      ]
+    },
+    {
+      "name": "barclose",
+      "branch": "track/barclose",
+      "worktree": ".temp/worktrees/barclose",
+      "purpose": "E20 T11: a bar close never reads a stale price (T7 review)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T12:16:34.365Z",
+      "closedAt": "2026-12-18T12:40:33.054Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/barclose"
+      ]
     }
   ]
 }

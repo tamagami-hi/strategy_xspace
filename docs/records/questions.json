@@ -1,7 +1,17 @@
 {
   "schema": 1,
-  "nextRow": 314,
-  "open": [],
+  "nextRow": 315,
+  "open": [
+    {
+      "row": 314,
+      "group": "plans",
+      "question": "Run setup now asks the data type first (E20 T10). Where a range is held by both the archive and the candles, should Seconds and Minutes stay single-source unless the user ticks \"Run the days only the candles hold too, on minute candles\" (under Seconds) or \"Run the days only the archive holds too, per second\" (under Minutes)? Before this, Minutes sent a hybrid run by default, minutes first, with the fill model's default for the archive-only days (Q199), and Seconds became hybrid once its candle fields were filled. The same applies to sweep setup and the hold-out form.",
+      "meanwhile": "Both boxes are off by default. Unticked, Seconds sends a per_second run and Minutes sends an ohlc run with next_bar_open and no delay, and the other source's days are left out. Ticked, the run is hybrid with the chosen type first (Q199), and the other type's fields appear under a heading naming the days they apply to. This follows the coordinator's brief for the operator's ask of 2026-12-18: Minutes shows no fill model or delay, and hidden fields are not sent.",
+      "asked": "2026-12-18T12:50:47.539Z",
+      "by": "claude-opus-5-5 (jobnames)",
+      "track": "jobnames"
+    }
+  ],
   "answered": [
     {
       "row": 1,

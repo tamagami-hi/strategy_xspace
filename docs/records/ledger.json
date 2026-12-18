@@ -13267,6 +13267,106 @@
             "a wait that ends unopened leaves an event"
           ],
           "landedAt": "2026-12-18T05:59:28.768Z"
+        },
+        {
+          "id": "6 a sweep trial's result page reads whole",
+          "track": "trialcurve",
+          "status": "landed",
+          "commit": "9989676",
+          "also": [],
+          "brief": "GET /runs/{id}/equity for a trial (no adjustment, no date) answers the base view's curve at resolution \"day\" from the view's daily rows, which a trial keeps, as day_curve already does for an adjustment; with ?date a trial still answers 404 (no equity.json), and /events still 404. The dashboard shows a trial's missing event log and per-day intraday equity as a plain note naming why (a sweep's trial keeps no event log or intraday equity; run these parameters as a single run to see them), never a red read error. Update tests/integration/app/sweep_job.rs (equity 200 with resolution day for a trial, date and events still 404), a Vitest test, http-api.md's equity row and data-model.md's 'A trial run's files'.",
+          "accept": [
+            "a trial's equity reads 200 with resolution day, equal to the view's daily cumulative net",
+            "a trial's equity with date and its events still answer 404",
+            "the run page of a trial shows the equity chart and a plain note for events, no red error",
+            "a non-trial run's equity is unchanged"
+          ],
+          "landedAt": "2026-12-18T10:36:20.695Z"
+        },
+        {
+          "id": "7 a per-second strategy decides its entries on its own bars",
+          "track": "secondbars",
+          "status": "landed",
+          "commit": "782b56b",
+          "also": [],
+          "brief": "SPEC-42. An optional strategy field (the builder names it; e.g. timing.decide_on_bars: \"1m\"|\"3m\"|\"5m\"|..., absent/null = today's behaviour, rule 9) makes a per-second run build bars of that timeframe from its own seconds (BAR-3 derived bars) and take every entry decision only at a bar's close: the first entry (an at-time entry waits for the first bar close at or after it), re-entries, lazy legs, SPEC-39 floor waits and SPEC-40's one_at_a_time pick. At that close the strike rules read each strike's bar close (LTP close; a strike with no trade in the bar keeps today's unpriced rules) and greeks/delta come from Black-76 on the closes (PriceBasis::Close, the forward from close prices, as candles::close_greeks computes), never FYERS. Orders then fill per second exactly as now (next touch with the run's fill delay from the decision second); stop/target/trailing stay per second. On an ohlc run the field must equal the run's bar_timeframe or be absent (refuse a mismatch with a clear code). Builder UI: a 'Decide entries on bars' choice (None default, or a timeframe). Tests with failing controls: decision at bar close with the bar's close prices, Black-76-on-close delta differs from mid-based delta where it should, fills still per second, absent field leaves every per-second golden byte-identical. Docs: strategy-spec, simulator, manual.",
+          "cites": [
+            "SPEC-42"
+          ],
+          "accept": [
+            "with the field a per-second run decides entries only at bar closes on bar-close prices and Black-76-on-close delta",
+            "fills, stops and targets unchanged per second",
+            "absent: goldens byte-identical",
+            "builder offers the field"
+          ],
+          "landedAt": "2026-12-18T12:12:45.901Z"
+        },
+        {
+          "id": "8 the Jobs list names each follow-up job",
+          "track": "jobnames",
+          "status": "landed",
+          "commit": "7bcb45e",
+          "also": [],
+          "brief": "The operator, 2026-12-18: a run is followed by 2 market reads and 3 analyses, all listed as 'Analysis of <run>', which is confusing. Name each job by what it does, from its analysis row's kind and whether it is a market read or the worker step after one: e.g. 'Full analysis of <run>', 'Greek attribution of <run>' (market read), 'Margin of <run>' (market read), 'Charts of the Greek attribution of <run>' / 'Charts of the margin of <run>' (the worker step a market read queues, jobs/market_read.rs queue_worker), and the same for every other analysis/read kind (smile, etc.), adjustments named as today. Server: the job list's name field (GET /api/v1/jobs and /admin/jobs), wherever 'Analysis of' is built; the dashboard's Jobs page, job indicator and home Activity read it. Tests first with failing controls (Rust integration on the job names, Vitest if the UI builds names), docs (http-api job routes, dashboard.md).",
+          "accept": [
+            "each follow-up job of a run shows what it does",
+            "full analysis, attribution, margin and their chart steps are told apart",
+            "other job names unchanged"
+          ],
+          "landedAt": "2026-12-18T12:31:54.315Z"
+        },
+        {
+          "id": "9 the builder form edits delta and underlying levels",
+          "track": "formlevels",
+          "status": "landed",
+          "commit": "0c01f64",
+          "also": [],
+          "brief": "The operator, 2026-12-18, on live: a strategy whose legs carry a `delta` stop/target cannot be edited: Definition.tsx opens it as JSON ('This version holds what the form cannot show ... /legs/0/risk/stop_loss ...') and offers no Edit button, because ui/src/builder/LegRisk.tsx knows only pct, points and premium levels. SPEC-37 (decisions.json) says the builder and the simulator's manual legs read the same rules through the same code (PRJ-22); the simulator's ui/src/simulator/legRules.ts already has 'underlying' and 'delta' units with their rules (a delta level takes no trailing or lock; an underlying stop's trailing steps are underlying points). Make the builder form read, show, edit and save `underlying` (value_paise, ₹ of the underlying) and `delta` (value 0<v≤1) stops and targets, in plain words too (plainLeg/plainParts), reusing the simulator's rule code where it fits; trailing/lock offered only where the spec allows. Also: when a version still holds something the form cannot show, offer 'Edit as JSON' (a textarea of the document, Validate, save as the next version) so a version is never stuck. Vitest tests first with failing controls (read/save round-trip of delta and underlying levels, a delta-level version opens in the form with Edit, the JSON fallback saves a new version), a journey if the builder journeys cover leg risk. Docs: dashboard.md builder, docs/manual builder page.",
+          "cites": [
+            "SPEC-37"
+          ],
+          "accept": [
+            "a version with delta or underlying stops/targets opens in the form and can be edited and saved as a new version",
+            "plain words describe them",
+            "a version the form cannot show offers Edit as JSON",
+            "existing levels unchanged"
+          ],
+          "landedAt": "2026-12-18T12:43:42.525Z"
+        },
+        {
+          "id": "10 run setup asks the data type first",
+          "track": "jobnames",
+          "status": "landed",
+          "commit": "1d3040f",
+          "also": [],
+          "brief": "The operator, 2026-12-18, on live's run setup (/runs/new): 'this page is confusing, first choice should be to select the data type (seconds or minutes) then according to that the other options should appear. not everything at once.' Today the page shows the range with the archive's per-second facts (trusted axis, left-out untrusted days), then Data (Seconds / Minutes / Both), then the candle fields AND the per-second fill model and fill delay together, whatever is chosen. Make the data type the first choice of the form, before the range: Seconds shows the archive's range facts, the untrusted-days choice, the fill model and the fill delay; Minutes shows the candle calendar's range facts, bar timeframe, candle path, candle slippage and IV form, and no fill model or delay (a minutes run fills at the next bar's open with delay 0, said in one line); Both (hybrid) shows both groups, each headed by which days it applies to. Fields hidden by the choice are not sent. Apply the same order to every form that shares these fields (sweep setup, walk-forward, hold-out spend, the replay picker if it shares them), so they stay one component. Keep the section index and the kept-state behaviour (D21) working. Vitest tests first with failing controls (Minutes hides fill model and delay and sends none; Seconds hides candle fields; Both shows both labelled; switching keeps the other fields' values), update the journeys that fill these forms. Docs: dashboard.md run setup, docs/manual runs page.",
+          "under": [
+            "Q-314"
+          ],
+          "accept": [
+            "the data type is the first choice",
+            "only the chosen data type's fields show and are sent",
+            "Both shows both groups, each labelled",
+            "the sweep, walk-forward and hold-out forms follow the same order"
+          ],
+          "landedAt": "2026-12-18T12:56:04.900Z"
+        },
+        {
+          "id": "11 a bar close never reads a stale price",
+          "track": "barclose",
+          "status": "landed",
+          "commit": "465e79d",
+          "also": [],
+          "brief": "Review of 782b56be (T7). crates/ssp-core/src/spec/bar_close.rs `untraded`/`close_of`: a strike counts as untraded only when both volumes are known and equal; when the day holds no volume (held_quantity None) or there is no frame at or before the bar start (before None: a late capture start, a capture gap), untraded is false and close_of returns the window's last LTP, which may be a carried-forward trade from an earlier bar (rule 5: no forward fill). Fix: a strike is priced at a bar close only when a trade inside the bar is shown (volume rose within the window, or against the frame at or before the start); otherwise unpriced. A day with no volume column: refuse decide_on_bars with a clear reason or treat every strike as unpriced (choose, record in one line). Also doc notes (strategy-spec SPEC-42 As built): an `at` entry decides at the first close after it with the bar as its window (stricter than ENTRY_AT_MAX_DELAY's 60 s on capture gaps), and on a 10m/30m/60m grid the session's last partial bar is never judged. Tests first with failing controls: late capture start, a capture gap bar, a volume-less day.",
+          "cites": [
+            "SPEC-42"
+          ],
+          "accept": [
+            "a strike with no trade shown in the bar is unpriced at its close, whatever the capture",
+            "the two doc notes are written",
+            "absent field: goldens unchanged"
+          ],
+          "landedAt": "2026-12-18T12:40:05.555Z"
         }
       ]
     }
@@ -13999,6 +14099,10 @@
     {
       "commit": "2753997",
       "note": "E20 task 2's plan widened: the premium floor on any option leg, with None (SPEC-39 as replaced)"
+    },
+    {
+      "commit": "9eb4983",
+      "note": "release v1.1.0 (E20 and E19 T1)"
     }
   ]
 }

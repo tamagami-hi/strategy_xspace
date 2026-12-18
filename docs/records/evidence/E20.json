@@ -1579,6 +1579,1470 @@
       "note": "every ssp-core lib test, goldens included",
       "head": "d432ba012fbc9b64817d28f03e45d66f1f32765c",
       "dirty": true
+    },
+    {
+      "id": "e77e19f5-9f20-48e0-b650-910837d506a5",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && nice -n 15 ionice -c 3 uv run pytest -q ../tests/python/ssp_worker/analyses/test_variance_premium.py ../tests/python/ssp_worker/test_entry_iv_inputs.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T09:53:27Z",
+      "seconds": 12,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T095327Z-4075741-red.log",
+        "sha256": "dbe040d512951a2f7322fa50c32619c35c7e0a55c7392d0f54f91a79dd1fc0f5",
+        "bytes": 20817
+      },
+      "summary": {
+        "passed": 16,
+        "failed": 17,
+        "ignored": 0
+      },
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "284aaefb-ec49-4afd-984e-696582fe12da",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "other",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && nice -n 15 ionice -c 3 uv run pytest -q ../tests/python/ssp_worker/analyses/test_variance_premium.py ../tests/python/ssp_worker/test_entry_iv_inputs.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T09:55:09Z",
+      "seconds": 6,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T095509Z-4094033-green.log",
+        "sha256": "7b977b231f92155e002a15577e9f676f157880ccc7183d9df8d5a3ce1373375f",
+        "bytes": 3143
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 1",
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "1160402d-f357-47c6-8338-5dfb2c00c330",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "red",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && nice -n 15 ionice -c 3 uv run pytest -q ../tests/python/ssp_worker/test_entry_iv_inputs.py -k supervisor_tells"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T09:55:29Z",
+      "seconds": 3,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T095529Z-4099055-red.log",
+        "sha256": "c05c9acd9a3a4caaad469b043850b8b491cefb04e7e6d4c79c94a8263f82f363",
+        "bytes": 1879
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "b682fe7b-8de3-4c18-a37d-bf59e72a5a68",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "other",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && nice -n 15 ionice -c 3 uv run pytest -q ../tests/python/ssp_worker/analyses/test_variance_premium.py ../tests/python/ssp_worker/test_entry_iv_inputs.py ../tests/python/ssp_worker/analyses/test_decisions_described.py ../tests/python/ssp_worker/analyses/test_options.py ../tests/python/ssp_worker/analyses/test_variance_clock.py ../tests/python/ssp_worker/test_unknown_items.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T09:55:36Z",
+      "seconds": 8,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T095536Z-4100681-green.log",
+        "sha256": "0ed3eb560339ae4d3efb88be838fc6f5dd03049c6de7259c6fdb0fd342ac7aca",
+        "bytes": 3307
+      },
+      "summary": {
+        "passed": 87,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 1",
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "8ca97423-307c-4b9c-8d48-3cce83c4b078",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "green",
+      "command": [
+        "bash",
+        "-c",
+        "cd python && nice -n 15 ionice -c 3 uv run ruff check && nice -n 15 ionice -c 3 uv run pytest -q --cov=ssp_worker --cov-report=term ../tests/python"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T09:56:11Z",
+      "seconds": 280,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T095611Z-4112523-green.log",
+        "sha256": "fa58a0717274b834bc76eda7d7dafefcae898d71ebe7759252db8f81069e92ff",
+        "bytes": 12005
+      },
+      "summary": {
+        "passed": 1679,
+        "failed": 0,
+        "ignored": 8
+      },
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "f947bfe8-9a86-4c59-b4c2-3fef881ecfc7",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "every_route_of_a_run_reads_a_trial_adjustments_included",
+        "an_ohlc_sweeps_trial_reads_its_equity_and_events_as_its_single_run_does"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T10:06:54Z",
+      "seconds": 2,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T100654Z-38906-red.log",
+        "sha256": "2ec5ad1b034f0da157f5ae34e0b4a5be4e783320a29f801eb53e0cefe79dab72",
+        "bytes": 7311
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "adf8b5b8-d142-4687-810d-ac2e06885dfa",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "--",
+        "every_route_of_a_run_reads_a_trial_adjustments_included"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T10:07:03Z",
+      "seconds": 18,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T100703Z-41562-red.log",
+        "sha256": "4e79eab423f674e4aeb34bc0fdd3de3e9f6cf4561ae6545bc46ee24371815d36",
+        "bytes": 1111
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "runs.rs's sweep_id applied, equity fix not",
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "ae04cb64-4284-4b34-9a21-9297076453ac",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "a_trial_that_keeps_its_events_reads_their_cancels"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T10:07:25Z",
+      "seconds": 10,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T100725Z-47649-red.log",
+        "sha256": "b501ced1cd5ae7ffb9c69f6e6df21b61f16b9c0bcd0a4040dc2b79fe01244af8",
+        "bytes": 1203
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "d43bb8d0-5ba7-4905-ada9-8e88ef2fae9f",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "vitest",
+        "run",
+        "tests/results/TrialRun.test.tsx",
+        "tests/results/AttributionGroup.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve/ui",
+      "started": "2026-12-18T10:08:04Z",
+      "seconds": 25,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T100804Z-62133-red.log",
+        "sha256": "9f56ba7966b5ae18ed229ff8499f2f3768421b240b688432920f8d55005c4ce0",
+        "bytes": 81857
+      },
+      "summary": {
+        "passed": 12,
+        "failed": 7,
+        "ignored": 0
+      },
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "e72d67b4-0e80-4866-9046-620cb105e495",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "vitest",
+        "run",
+        "tests/results/TrialRun.test.tsx",
+        "tests/results/AttributionGroup.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve/ui",
+      "started": "2026-12-18T10:08:44Z",
+      "seconds": 3,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T100844Z-70673-green.log",
+        "sha256": "237ad67b927f9f872f996e397f24cf2fa8e91cdfd1587a1fcef5b15fbeb8e3c8",
+        "bytes": 383
+      },
+      "summary": {
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "553116f0-e0ad-4b44-88ec-5a812f94b0d6",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "flock /home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock nice -n 15 ionice -c 3 cargo test -j 4 -p ssp-app --lib -- a_trial_that_keeps_its_events_reads_their_cancels && flock /home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock nice -n 15 ionice -c 3 cargo test -j 4 -p ssp-app --test app -- every_route_of_a_run_reads_a_trial_adjustments_included an_ohlc_sweeps_trial_reads_its_equity_and_events_as_its_single_run_does"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T10:08:51Z",
+      "seconds": 167,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T100851Z-74499-green.log",
+        "sha256": "21cfe816b7598076b7b2a5aa2d7382d57b029b49c94709404a932aa5da3d7915",
+        "bytes": 10305
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true
+    },
+    {
+      "id": "f669d927-52c9-44d7-8d8e-fdcccab8e43d",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "evidence",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve/ui",
+      "started": "2026-12-18T10:14:29Z",
+      "seconds": 95,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T101429Z-131942-test.log",
+        "sha256": "51e46ecbf237d1cc62d426a6592ec819248609a240de1a491789bb480bd37582",
+        "bytes": 1577
+      },
+      "summary": {
+        "passed": 3062,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite",
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "a5484321-ee3c-4f49-ac3e-4bd37a11fb27",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "evidence",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve/ui",
+      "started": "2026-12-18T10:16:40Z",
+      "seconds": 94,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T101640Z-150542-test.log",
+        "sha256": "c6bb42fef1595be9218922a3b2f330332a45e3a9391277ced1447ec047a76404",
+        "bytes": 521
+      },
+      "summary": {
+        "passed": 3063,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the whole Vitest suite, with the Why column gated on the trial",
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "74335563-c916-4806-bec5-037c3313ff51",
+      "task": "6 a sweep trial's result page reads whole",
+      "track": "trialcurve",
+      "agent": "claude-opus-5-5 (trialcurve)",
+      "kind": "evidence",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "--locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/trialcurve",
+      "started": "2026-12-18T10:14:18Z",
+      "seconds": 530,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/trialcurve/20261218T101418Z-128377-test.log",
+        "sha256": "e4b0065bc8996c0b73c5c64effa0b160aefecb3f0ab290ce77973409c2b88f8c",
+        "bytes": 442030
+      },
+      "summary": {
+        "passed": 4575,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "cargo test --locked, the whole workspace",
+      "head": "9eb4983378c2fd33ee4b9ca826efe2034091c6c7",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "b730eb65-22df-4257-b53d-f4a32936f531",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "bar_close",
+        "bar_decisions",
+        "decide_on_bars"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars",
+      "started": "2026-12-18T11:35:27Z",
+      "seconds": 1,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T113527Z-568283-red.log",
+        "sha256": "f1a235b1e2d4ca079f40f4e688c98fdf518d9ad35ed859de9b70a5ffda23a792",
+        "bytes": 9376
+      },
+      "summary": {
+        "passed": 18,
+        "failed": 10,
+        "ignored": 0
+      },
+      "note": "new tests against stubs: bar_close returns None, with_decision_bars is a no-op, no validation rules",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "eb21461d-f836-4379-ba68-f562194e6e58",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "bar_close",
+        "bar_decisions",
+        "decide_on_bars"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars",
+      "started": "2026-12-18T11:39:36Z",
+      "seconds": 15,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T113936Z-604445-red.log",
+        "sha256": "ac3f613e85d6e73b4aa7dd688a10336a56c9ce0b63d9555865e701a62b24bf9d",
+        "bytes": 11177
+      },
+      "summary": {
+        "passed": 14,
+        "failed": 14,
+        "ignored": 0
+      },
+      "note": "controls broken by hand for the tests that passed against the stubs: null serialised, 1d accepted, unknown value read as 1m, DecisionBars not param-capable in the schema, bar window reaching one second past its end, a 1m grid without the field",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "dfb49a37-34c4-415b-86af-10d3169f801a",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "a_null_decide_on_bars"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars",
+      "started": "2026-12-18T11:40:04Z",
+      "seconds": 16,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T114004Z-611072-red.log",
+        "sha256": "4f03d6e74b9d6fe9d2e5a75135479b4a89fed79391cce1f2770c2f27691743cb",
+        "bytes": 1144
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "control broken by hand: a null decide_on_bars read as 1m",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "3848e6e5-2de5-4b41-806c-aaf41e1307ea",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "decide_on_bars"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars",
+      "started": "2026-12-18T11:41:14Z",
+      "seconds": 13,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T114114Z-646900-red.log",
+        "sha256": "df4d3c8d2b4474d4d96a9fb5c82bd4f7c2e1e166c91890723f868aa2c60708d9",
+        "bytes": 1971
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "control broken by hand: resolve reads the decision second's frame instead of the bar close",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "d0d90710-563f-42b5-b504-ceed65b1ce33",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "npx",
+        "vitest",
+        "run",
+        "tests/builder/decideOnBars.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars/ui",
+      "started": "2026-12-18T11:42:55Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T114255Z-684624-red.log",
+        "sha256": "d0693f4f357ed397f99e9c517077d0ea0b0ce25bed9c39406a26b21ac579cec1",
+        "bytes": 18952
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "builder controls broken by hand: the key never written or read, the help line changed",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "c77a3f9a-b23e-4b23-98ad-506d4404b954",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "npx",
+        "vitest",
+        "run",
+        "tests/builder/plainEvery.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars/ui",
+      "started": "2026-12-18T11:45:22Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T114522Z-727964-red.log",
+        "sha256": "3818a9d1f1b09b9a1834acc530b343cc6b1e6b8051a981820386f7e43efe12a2",
+        "bytes": 1590
+      },
+      "summary": {
+        "passed": 94,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "plain words broken by hand: the bars phrase never said",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "3baa7616-d9af-4b6b-815a-63f99c28a9ec",
+      "task": "8 the Jobs list names each follow-up job",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/jobs/JobsPage.test.tsx",
+        "tests/pages/home/HomePage.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames/ui",
+      "started": "2026-12-18T11:46:04Z",
+      "seconds": 12,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T114604Z-740731-red.log",
+        "sha256": "0eca758cd3d7ea601923fa7083f4a4103a36c5635587438107729d235b15eab4",
+        "bytes": 16592
+      },
+      "summary": {
+        "passed": 33,
+        "failed": 2,
+        "ignored": 0
+      },
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "f30ea542-65be-4897-a13a-a139f8e83f39",
+      "task": "9 the builder form edits delta and underlying levels",
+      "track": "formlevels",
+      "agent": "claude-opus-5-5 (formlevels)",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "vitest",
+        "run",
+        "tests/builder/levelKinds.test.ts",
+        "tests/builder/levelChoices.test.tsx",
+        "tests/pages/strategies/versionEdits.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/formlevels/ui",
+      "started": "2026-12-18T11:46:55Z",
+      "seconds": 5,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/formlevels/20261218T114655Z-765000-red.log",
+        "sha256": "ff8b993e2f0db155bcf876ad921d21bff1482f8190f276e3d787ac9f761a6763",
+        "bytes": 109719
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 23,
+        "ignored": 0
+      },
+      "note": "new tests before the fix: round trip, plain words, form choices, Edit as JSON",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "8e5743cc-4bc3-4628-bc45-ab2d89305da9",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 npm run typecheck && nice -n 15 npx vitest run && nice -n 15 npm run build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars/ui",
+      "started": "2026-12-18T11:48:05Z",
+      "seconds": 161,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T114805Z-795524-green.log",
+        "sha256": "a8d05f5a777a7c1d9167238e41c2be4564ca095037ff253d87fded6fd54a3cb9",
+        "bytes": 60258
+      },
+      "summary": {
+        "passed": 3055,
+        "failed": 13,
+        "ignored": 0
+      },
+      "note": "recorded as other, not green: it exited 1; dashboard: typecheck, the whole Vitest suite, build",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "cf3cb173-0ee8-4ff2-a62f-ad0d01f02e3a",
+      "task": "8 the Jobs list names each follow-up job",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "other",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "jobs_named"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames",
+      "started": "2026-12-18T11:46:23Z",
+      "seconds": 285,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T114623Z-748378-red.log",
+        "sha256": "794fff32822e0d6930832427deff31c52c3304365e639e252cfc1a192a367c3e",
+        "bytes": 10089
+      },
+      "note": "recorded as other, not red: it exited 101 with no failed test, such as a compile or usage error",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "b71117dc-eca9-4126-924a-f625d2af2e1b",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        ".temp/secondbars/green.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars",
+      "started": "2026-12-18T11:47:24Z",
+      "seconds": 802,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T114724Z-776780-green.log",
+        "sha256": "dd126e9b9f6edc33ba2bd0f0e86edc1420f3fc8af40ba960b2fac4e75b1bba39",
+        "bytes": 447759
+      },
+      "summary": {
+        "passed": 4592,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "fmt, clippy --all-targets -D warnings, cargo test --locked (workspace)",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "8325e750-4891-4732-823a-182d91a6bbb7",
+      "task": "7 a per-second strategy decides its entries on its own bars",
+      "track": "secondbars",
+      "agent": "claude-opus-5-5 (secondbars)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "nice -n 15 npm run typecheck && nice -n 15 npx vitest run && nice -n 15 npm run build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/secondbars/ui",
+      "started": "2026-12-18T12:01:01Z",
+      "seconds": 99,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/secondbars/20261218T120101Z-944575-green.log",
+        "sha256": "19cef9d361f730883f53a2dd836cb340279568041aafe46900fb0b40af5a239c",
+        "bytes": 2917
+      },
+      "summary": {
+        "passed": 3068,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "dashboard: typecheck, the whole Vitest suite, build",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "f51925a0-1885-4d2f-862e-e21fbaec69b6",
+      "task": "8 the Jobs list names each follow-up job",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--test",
+        "app",
+        "jobs_named"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames",
+      "started": "2026-12-18T11:51:23Z",
+      "seconds": 696,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T115123Z-832524-red.log",
+        "sha256": "c5151a08618dc5cc54a2a29ae774d8f2d74804509329d6f0fc235967046ffc65",
+        "bytes": 2218
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "d9488620-3e5c-401e-8883-fcdda8048468",
+      "task": "9 the builder form edits delta and underlying levels",
+      "track": "formlevels",
+      "agent": "claude-opus-5-5 (formlevels)",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "vitest",
+        "run",
+        "tests/builder/levelKinds.test.ts",
+        "tests/builder/levelChoices.test.tsx",
+        "tests/pages/strategies/versionEdits.test.tsx",
+        "tests/pages/strategies/StrategyPage.test.tsx",
+        "tests/simulator/legRules.test.ts",
+        "tests/builder/trailChecks.test.ts",
+        "tests/builder/ProtectProfit.test.tsx",
+        "tests/builder/roundTrip.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/formlevels/ui",
+      "started": "2026-12-18T12:04:32Z",
+      "seconds": 12,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/formlevels/20261218T120432Z-985898-green.log",
+        "sha256": "ce9666187f6bf7bb2acf98a187b137a838d54de639eb6945e8de73037cb159d8",
+        "bytes": 609
+      },
+      "summary": {
+        "passed": 170,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the new tests after the fix, with the leg rules, trail and strategy page tests they touch; tsc -b passed and the whole suite 322 files, 3090 tests",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "83e4564f-29de-4454-b228-00a3e8a9250f",
+      "task": "8 the Jobs list names each follow-up job",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cargo test -j 4 -p ssp-app --lib titles && cargo test -j 4 -p ssp-app --test app -- jobs_named admin_jobs"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames",
+      "started": "2026-12-18T12:03:32Z",
+      "seconds": 635,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T120332Z-974169-green.log",
+        "sha256": "ffff093c94ad95efc2330ea8279023582c927850ffbfbe0210cdc2079a65e309",
+        "bytes": 1847
+      },
+      "summary": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "3c3570c0-cf40-4d9e-bc2b-01096ec4359d",
+      "task": "8 the Jobs list names each follow-up job",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "npx tsc -b && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames/ui",
+      "started": "2026-12-18T12:03:39Z",
+      "seconds": 749,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T120339Z-976233-green.log",
+        "sha256": "f748cc895760ed076bf746955dab9483f97dd70ccb0db8d2c62f6dbc186dbbca",
+        "bytes": 577
+      },
+      "summary": {
+        "passed": 3065,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "26791287-40fa-44be-b93a-761ea2d4e65e",
+      "task": "9 the builder form edits delta and underlying levels",
+      "track": "formlevels",
+      "agent": "claude-opus-5-5 (formlevels)",
+      "kind": "evidence",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "npx tsc -b && npx vitest run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/formlevels/ui",
+      "started": "2026-12-18T12:04:52Z",
+      "seconds": 776,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/formlevels/20261218T120452Z-988567-test.log",
+        "sha256": "797988a26637c6d17862de41bd067dbc7413582c4d4e687de063022921226af6",
+        "bytes": 577
+      },
+      "summary": {
+        "passed": 3095,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "the dashboard's typecheck and whole Vitest suite",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "0e30c638-9850-40ab-bb71-da6ae148078d",
+      "task": "8 the Jobs list names each follow-up job",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "clippy",
+        "-j",
+        "4",
+        "-p",
+        "ssp-app",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames",
+      "started": "2026-12-18T12:14:15Z",
+      "seconds": 409,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T121415Z-1081539-green.log",
+        "sha256": "0a2f4eec888fc992193aa3f9005da7d72a9a3538890b7fb2fbfc32116059ea18",
+        "bytes": 9409
+      },
+      "note": "clippy --all-targets -D warnings",
+      "head": "9989676056d5b1c82ac93d6a7258ee8c628c155c",
+      "dirty": true
+    },
+    {
+      "id": "8f519e5c-e9f1-4a1d-a3c9-f7470f5b9562",
+      "task": "11 a bar close never reads a stale price",
+      "track": "barclose",
+      "agent": "claude-opus-5-5 (barclose)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-j",
+        "4",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "spec::bar_close"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/barclose",
+      "started": "2026-12-18T12:18:28Z",
+      "seconds": 246,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/barclose/20261218T121828Z-1137053-red.log",
+        "sha256": "9dc9ec60caa516c0310d3c171171e2db0eb08e8470b04693aeb05cc9aa44bdb1",
+        "bytes": 7219
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 3,
+        "ignored": 0
+      },
+      "note": "new tests against 782b56be's bar_close: late capture start, a capture-gap bar, a day without volume",
+      "head": "782b56be6fe62296f8080d90cc56ea6ceeec9e15",
+      "dirty": true
+    },
+    {
+      "id": "431dd1c5-759a-47cd-87ad-3a5d07869560",
+      "task": "9 the builder form edits delta and underlying levels",
+      "track": "formlevels",
+      "agent": "claude-opus-5-5 (formlevels)",
+      "kind": "evidence",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/legLevels.spec.ts",
+        "tests/e2e/builder.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/formlevels/ui",
+      "started": "2026-12-18T12:20:01Z",
+      "seconds": 167,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/formlevels/20261218T122001Z-1148901-e2e.log",
+        "sha256": "867d49f64a123c904ee41b41ff56df55f77a1a2ad4c14ccf14d1393c2ec69ff2",
+        "bytes": 3689
+      },
+      "note": "the delta journey on the real app at 62bb5bf4 rebased on 782b56be",
+      "head": "62bb5bf483b74440c6d8ca23ee42378498d30f33",
+      "dirty": false,
+      "label": "e2e"
+    },
+    {
+      "id": "ae9dd266-09d5-46f6-834c-52c43e3733d8",
+      "task": "11 a bar close never reads a stale price",
+      "track": "barclose",
+      "agent": "claude-opus-5-5 (barclose)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cargo fmt --check && cargo clippy -j 4 -p ssp-core --all-targets --locked -- -D warnings && cargo test -j 4 -p ssp-core --lib --locked"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/barclose",
+      "started": "2026-12-18T12:22:51Z",
+      "seconds": 614,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/barclose/20261218T122251Z-1187921-green.log",
+        "sha256": "160ba1a2f5003b5a53855ac4bbb2d9040aa09c326a2a07a2dd9e7282f2c35d3a",
+        "bytes": 299874
+      },
+      "summary": {
+        "passed": 3059,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "fmt check, clippy -p ssp-core --all-targets -D warnings, ssp-core lib tests (goldens included)",
+      "head": "782b56be6fe62296f8080d90cc56ea6ceeec9e15",
+      "dirty": true
+    },
+    {
+      "id": "a6e71c99-1b5b-48c1-8a91-ab2b631ec543",
+      "task": "9 the builder form edits delta and underlying levels",
+      "track": "formlevels",
+      "agent": "claude-opus-5-5 (formlevels)",
+      "kind": "other",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/legLevels.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/formlevels/ui",
+      "started": "2026-12-18T12:33:09Z",
+      "seconds": 10,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/formlevels/20261218T123309Z-1291215-red.log",
+        "sha256": "3bb2f5226af7d93b260b4c5f0f35a113a69d3c19079abc288b18a67d902e6ba8",
+        "bytes": 5442
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error; the delta journey with the delta plain words broken by hand (at -> on), dist rebuilt",
+      "head": "62bb5bf483b74440c6d8ca23ee42378498d30f33",
+      "dirty": true
+    },
+    {
+      "id": "5b6da073-3802-442e-8a1a-84e5c1425e4e",
+      "task": "9 the builder form edits delta and underlying levels",
+      "track": "formlevels",
+      "agent": "claude-opus-5-5 (formlevels)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/legLevels.spec.ts",
+        "tests/e2e/builder.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/formlevels/ui",
+      "started": "2026-12-18T12:34:01Z",
+      "seconds": 380,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/formlevels/20261218T123401Z-1314661-green.log",
+        "sha256": "6429fe570b9831c05bed607bb371f90543236f1310c3574c90a7a21afc598eed",
+        "bytes": 4206
+      },
+      "note": "the delta journey with the words restored, at d220ae34 on 7bcb45e1",
+      "head": "d220ae3423c62cdba1497b6c9fc8cca2a8110b9a",
+      "dirty": false
+    },
+    {
+      "id": "a20497cc-b38b-48f5-abb3-6fb4d165ea96",
+      "task": "10 run setup asks the data type first",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "npx",
+        "vitest",
+        "run",
+        "tests/pages/runs/RunSetupOrder.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames/ui",
+      "started": "2026-12-18T12:34:03Z",
+      "seconds": 391,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T123403Z-1315975-red.log",
+        "sha256": "8296198dfb6406adb068a75dffc3951daad7e76f5b61e4e23044c0f539946a40",
+        "bytes": 127337
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 6,
+        "ignored": 0
+      },
+      "head": "7bcb45e139760a874907af3c9e6306a36b7d1266",
+      "dirty": true
+    },
+    {
+      "id": "583ac6c7-7d44-4ba2-a29a-c2947831c0b9",
+      "task": "10 run setup asks the data type first",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "npx tsc -b && npx vitest run --maxWorkers=4 && npm run build"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames/ui",
+      "started": "2026-12-18T12:47:39Z",
+      "seconds": 164,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T124739Z-1501129-green.log",
+        "sha256": "fc0dd2c1ced72761c616755454580a3e6d09a042a419f9d3285cc181feed3a4a",
+        "bytes": 3027
+      },
+      "summary": {
+        "passed": 3085,
+        "failed": 0,
+        "ignored": 0
+      },
+      "note": "typecheck, the whole Vitest suite, build",
+      "head": "7bcb45e139760a874907af3c9e6306a36b7d1266",
+      "dirty": true
+    },
+    {
+      "id": "a32124fa-dfaa-4079-9833-f7878371151a",
+      "task": "10 run setup asks the data type first",
+      "track": "jobnames",
+      "agent": "claude-opus-5-5 (jobnames)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "env",
+        "SSP_E2E_PORT=31500",
+        "npx",
+        "playwright",
+        "test",
+        "tests/e2e/runSetup.spec.ts",
+        "tests/e2e/sweepSetup.spec.ts",
+        "tests/e2e/look-setups.spec.ts",
+        "tests/e2e/arriving.spec.ts",
+        "-g",
+        "index jumps|fill delay|new look|look journey|hold-out locks"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/jobnames/ui",
+      "started": "2026-12-18T12:52:29Z",
+      "seconds": 25,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/jobnames/20261218T125229Z-1531950-green.log",
+        "sha256": "5441c819a0c0d897f70bbb9075dd6209d8bd690f22b84aec2aa3685dc2f19b94",
+        "bytes": 11605
+      },
+      "note": "the journeys that fill the setup forms: runSetup, sweepSetup, look-setups, the hold-out of arriving",
+      "head": "7bcb45e139760a874907af3c9e6306a36b7d1266",
+      "dirty": true
     }
   ]
 }

@@ -77,6 +77,17 @@
         "agent": "claude-opus-5-5"
       },
       "notes": "A patch on the operator's report of 2026-12-18: E19 T1, the simulator's Legs tab at the panel's height with its body scrolling, each leg's settings folded behind Settings, a saved trail named under the leg, and None first in Stop in, Target in and Steps in. Also E17 T4 (tools/fyers only, not in the images): greeks-again's dry run saves its list for the real run. Local checks: dashboard job passed; journeys 225 of 226 in 4 shards, the one failure (steady.spec 375 wide, a layout shift on /jobs under shard load) passed alone with its file's 18. Tag v1.0.1 on b08755d0, pushed with main on the operator's word (58c344f). Bundle 1.0.1-20261218T025241Z. Test stack on 1.0.1 at 08:25 IST, health ok, serving index-CujFtP2c.js. Live deployed about 08:30 IST, health ok, dump 20261218T025903Z-before-1.0.1.dump, rollback 1.0.0 archived. Walked live: NIFTY 2026-10-14 in the simulator, a sold ATM CE's Settings closed at first then open, the three unit choices start at None, the analysis panel 1056.8 px as the chain's, its body overflow auto."
+    },
+    {
+      "version": "1.1.0",
+      "commit": "9eb4983",
+      "at": "2026-12-18T07:06:59.794Z",
+      "by": {
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "Minor: E20, delta strategies on candles (SRC-16 as replaced, SPEC-38), a premium floor on any option leg that waits (SPEC-39, SPEC-41), one position at a time with the richer premium (SPEC-40), and E19 T1's Legs tab. No schema change (migrations to 0024). Deployed to live 2026-12-18 with the admin rows backfilled to 2018-10 for NIFTY index options."
     }
   ]
 }

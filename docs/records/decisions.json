@@ -6169,6 +6169,36 @@
       "paths": [
         "crates/ssp-core/src/spec"
       ]
+    },
+    {
+      "id": "SPEC-42",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A per-second strategy may decide its entries on bars it builds from its own seconds** (2026-12-18): when the strategy asks for it, a per-second run builds bars of the strategy's timeframe from the archive's seconds (BAR-3's derived bars) and makes its entry decisions only at each bar's close, from that bar's values. These decisions are the first entry, each re-entry, a lazy leg, SPEC-39's floor wait and SPEC-40's pick. The strike rules and the richer-premium pick read each strike's close price, and delta and IV are worked out on the close with our own Black-76 (FYERS is never read in a per-second run). The order then fills per second as now, and stops and targets stay judged per second. Without the setting, nothing changes.",
+      "since": "2026-12-18",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-18T11:18:53.826Z",
+      "said": "Told that candle and per-second runs of the delta-sell strategy pick strikes one apart because their deltas come from different models, and asked whether the per-second prior-minute decision should use FYERS' candle delta or our own from the close: \"do one thing in seconds data, for the minute prior to the entry time whatever the ohlc will appear atm to be calculated on that specific strike not at the entry second.\" Then: \"seconds should make its own ohlc if the strategy requires it, then calculate the required parameters on it and then make the entry decisions based on it.\"",
+      "via": {
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-18T11:44:51.786Z"
+      },
+      "accept": [
+        "with the setting, a per-second run decides entries and re-entries only at bar closes, on that bar's close prices and Black-76 delta from them",
+        "fills, stops and targets stay per second",
+        "without the setting every per-second golden is unchanged",
+        "the builder offers the setting"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec",
+        "ui/src/builder"
+      ]
     }
   ],
   "replaced": [
