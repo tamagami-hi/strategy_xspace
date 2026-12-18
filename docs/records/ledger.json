@@ -13531,7 +13531,9 @@
           "track": "main",
           "status": "landed",
           "commit": "9b96e06",
-          "also": [],
+          "also": [
+            "047e067"
+          ],
           "brief": "sweep_threads_candles and sweep_threads_seconds admin settings, read at each wave and cut to the app's cores; candle and hybrid trials one a thread; operator 2026-12-19: candle sweeps used one core",
           "paths": [
             "crates/ssp-core/src/backtest/candle_trials.rs",
@@ -13552,6 +13554,38 @@
           "status": "planned",
           "also": [],
           "brief": "the app's memory at 1 and N candle threads on the v4 sweep; the most threads memory and cores allow"
+        },
+        {
+          "id": "3 eight malloc arenas on the test stack",
+          "track": "main",
+          "status": "landed",
+          "commit": "3d8f9da",
+          "also": [],
+          "brief": "glibc on one arena made six candle threads 1.3x one thread (36,000 lock waits/s each); the test stack's app keeps eight",
+          "landedAt": "2026-12-18T20:30:29.992Z"
+        },
+        {
+          "id": "4 a mimalloc build beside jemalloc, to measure",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Cargo feature mimalloc, exclusive with jemalloc; Admin Storage names it; CI lints both"
+        },
+        {
+          "id": "5 a job's row drawn once its name is read",
+          "track": "main",
+          "status": "landed",
+          "commit": "c52680b",
+          "also": [],
+          "brief": "/jobs rows grew 38 to 80 px when names arrived after the first draw; the steady journey failed at 0.1066",
+          "landedAt": "2026-12-18T20:30:30.359Z"
+        },
+        {
+          "id": "6 the allocator bake-off and live's allocator",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "glibc 1 and 8 arenas, jemalloc, mimalloc on the same 18-trial candle and 9-trial per-second sweeps on the test stack; live takes the winner (operator 2026-12-19)"
         }
       ]
     }
