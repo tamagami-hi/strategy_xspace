@@ -50,14 +50,14 @@ That is `candles::close_greeks::side_greeks`, without its `COMPUTED_FROM` date l
 
 **Docs:** strategy-spec §4 and the E16 T2 "As built" note, the simulator's §8 and its `ohlc` refusals list, `docs/manual/expressions.md` if it names the refusal, and http-api's `greeks_source`.
 
-## Task 2 (`deltafloor`): a delta strike rule's premium floor that waits (SPEC-39)
+## Task 2 (`deltafloor`): a premium floor on any option leg, that waits (SPEC-39)
 
-**The field:** `closest_delta` and `delta_range` take an optional `min_premium_paise` (an integer ≥ 1, or a `{"param"}` like the other paise fields).
-- Absent, or `null`, the rule behaves exactly as before. Rule 9: documents saved before it still read.
-- On any other strike rule it is `E_UNKNOWN_FIELD`.
+**The field:** every option strike rule takes an optional `min_premium_paise` (an integer ≥ 1, or a `{"param"}` like the other paise fields). The operator widened it on 2026-12-18: "the floor filter should be available for all strategies but must have a none option".
+- Absent, or `null`, is None: the rule behaves exactly as before the change, and every golden is unchanged. Rule 9: documents saved before it still read.
+- A future or equity leg has no strike rule, so no floor.
 - Parse it (`spec/read_strike.rs`), validate it (`spec/validate.rs`), resolve parameters (`spec/resolve.rs`), add it to the JSON Schema of `GET /strategies/schema` (`spec/schema.rs`) and to the sweep checks.
 
-**The rule:** the strike chosen by delta, as today, then its price at `selection_price`. Under the floor, the rule answers a new `Unresolved` reason, `under_min_premium`. Exactly at the floor sells.
+**The rule:** the strike chosen by the leg's rule, as today, then its price at `selection_price`. Under the floor, the rule answers a new `Unresolved` reason, `under_min_premium`. Exactly at the floor sells.
 
 **Waiting, not giving up:**
 - **The first entry:** a leg left `under_min_premium` at the strategy's entry (`at_time`, a range, a condition, a side) is not sold. It is not `skip_day` and not `skip_leg`, whatever `on_unresolved_leg` says. The other legs enter as normal.
@@ -67,7 +67,11 @@ That is `candles::close_greeks::side_greeks`, without its `COMPUTED_FROM` date l
 - **One position at a time:** a leg never opens while it holds a position or a pending order. Re-entries already check this; the waiting first entry must too.
 - **Events:** the day's events record `under_min_premium` once per wait, when it starts (`{"strike_paise","price_paise","min_premium_paise"}`), and the open when it ends. No event at every frame.
 
-**The builder** (`ui/src/builder`): for `closest_delta` and `delta_range`, add a "Minimum premium (₹)" input, empty meaning none. It is saved as paise, like the other premium inputs, and read back when a strategy loads. Add a Vitest test for save and load, and a test that it is absent for the other rules.
+**The builder** (`ui/src/builder`): every option leg gets a "Minimum premium" control, whatever its strike rule:
+- a choice of None (the default) or ₹, with an amount box shown for ₹;
+- saved as paise, like the other premium inputs, or `null` for None, and read back when a strategy loads.
+
+Add Vitest tests for None and an amount through a save and a load, under several strike rules.
 
 **Tests** (Rust, each with a failing control):
 - under the floor at 09:20, the leg opens at the first later second whose delta strike is at or above it, and the other leg opens at 09:20;
