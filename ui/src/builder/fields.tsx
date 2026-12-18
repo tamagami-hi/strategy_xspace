@@ -227,6 +227,7 @@ export function Choose<T extends string>({
   onChange,
   path,
   wrong,
+  disabled = false,
 }: {
   label: string
   value: T
@@ -234,11 +235,12 @@ export function Choose<T extends string>({
   onChange: (value: T) => void
   path?: string
   wrong?: boolean
+  disabled?: boolean
 }) {
   return (
     <label>
       {label}
-      <select value={value} aria-invalid={useMarked(path, wrong)} onChange={(event) => onChange(event.target.value as T)}>
+      <select value={value} disabled={disabled} aria-invalid={useMarked(path, wrong)} onChange={(event) => onChange(event.target.value as T)}>
         {options.map(([option, text, disabled]) => (
           <option key={option} value={option} disabled={disabled}>
             {text}

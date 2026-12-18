@@ -92,6 +92,7 @@ const WHOLE: readonly Row<Draft>[] = [
   [{ ...RANGE, breakout: { ...BREAKOUT, onHigh: ['ce_short'] } }, 'the high opening ce_short'],
   [{ ...RANGE, breakout: { ...BREAKOUT, onLow: ['pe_short'] } }, 'the low opening pe_short'],
   [{ ...RANGE, breakout: { ...BREAKOUT, stopAtRange: true } }, 'a stop at the opposite end of the range'],
+  [{ oneAtATime: true, onePick: 'highest_premium', oneMaxEntries: '10' }, 'one position at a time, the richest premium first, up to 10 entries'],
   [{ exits: [{ expr: 'mtm < 0', exit: 'all' }] }, 'or when mtm < 0 holds'],
   [{ legs: [leg('only', 'CE')] }, 'Sell 1 lot ATM CE on NIFTY'],
   [{ lazyLegs: [{ ...leg('lazy_1', 'PE'), action: 'buy', targetKind: 'pct', targetValue: '50' }] }, 'Lazy leg lazy_1: buy 1 lot ATM PE, a 25% stop and a 50% target'],

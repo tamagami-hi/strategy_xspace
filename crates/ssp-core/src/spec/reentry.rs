@@ -82,7 +82,7 @@ struct Waiting<'l> {
 }
 
 impl Strategy<'_> {
-    fn late(&self, now: Moment) -> bool {
+    pub(super) fn late(&self, now: Moment) -> bool {
         self.no_reentry_after
             .is_some_and(|after| now.second > after)
     }

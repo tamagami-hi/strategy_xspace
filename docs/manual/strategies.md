@@ -218,6 +218,12 @@ Each new entry fill resets the leg's stop. A stop moved this second counts from 
 
 **Lazy legs** have the shape of `legs` and are not entered at the start. A leg's `on_stop_loss.open_lazy` or `on_target.open_lazy` opens them at the next captured second; one with a `momentum` then waits for it, and one already open is left as it is.
 
+### One position at a time
+
+`"one_at_a_time": {"pick":"highest_premium","max_entries":10}` at the top level holds one position in total across the legs (SPEC-40); absent or `null`, nothing changes. While any leg holds a position or a pending order, no leg opens. From the entry time, whenever the strategy is flat (at its entry, and after each leg's stop or target), every leg is chosen by its own strike rule and minimum premium, and the one priced highest at `selection_price` opens, a tie going to the first listed; the first open is an `entry`, the later ones `re_entry`. With none qualifying it checks again at each later decision until `no_reentry_after`, or the exit. `max_entries` (from 1, or a parameter) caps the day's opens across all legs. A time exit, an overall exit, a daily limit or a complete square-off opens nothing more. Each open records `one_at_a_time_pick`, naming every leg's strike and price, or why it could not be chosen. A leg's `reentry` or `momentum`, a lazy leg, an entry other than `at_time`, or an `overall_reentry` beside it is `E_TYPE`. With a `between` entry the first open must come inside the range, else the day records `entry_missed`.
+
+- **In the builder:** under an *Immediate at the entry time* entry, tick *One position at a time*, then *When flat, open* (*the richest premium*) and *Max entries*. While it is on, each leg's *Re-entry*, its lazy-leg links and *Add a lazy leg* are disabled, with a line saying why.
+
 ## Overall risk and overall re-entry
 
 `overall_risk` judges the strategy's MTM: the day's realised and unrealised gross P&L of every leg (since entry for a holding strategy), on the `check_on` prices, unknown when any position's price is. Nothing fires until a leg has filled.

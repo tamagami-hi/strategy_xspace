@@ -197,6 +197,10 @@ function unfilledCancelOf({ unfilledCancel }: Draft) {
   return isBlank(unfilledCancel) ? {} : { unfilled_entry_cancel_seconds: numberOr(unfilledCancel) }
 }
 
+function oneAtATimeOf({ oneAtATime, onePick, oneMaxEntries }: Draft) {
+  return oneAtATime ? { one_at_a_time: { pick: onePick, max_entries: numberOr(oneMaxEntries) } } : {}
+}
+
 function ruinLevelOf({ ruinLevel }: Draft) {
   const fraction = fractionOfPercent(ruinLevel)
   return fraction === null ? {} : { ruin_level: fraction }
@@ -242,5 +246,6 @@ export function toDocument(draft: Draft) {
     slippage: { pct_of_premium: numberOr(draft.slippage) },
     ...ruinLevelOf(draft),
     ...(draft.dteBasis === 'session' ? { dte_basis: 'session' } : {}),
+    ...oneAtATimeOf(draft),
   }
 }

@@ -17,7 +17,7 @@ export interface BuilderSection {
 export const SECTIONS: readonly BuilderSection[] = [
   { key: 'basics', title: 'Basics and instrument', prefixes: ['/name', '/description', '/underlying'] },
   { key: 'timing', title: 'Timing', prefixes: ['/timing', '/session', '/strategy_type'] },
-  { key: 'entry', title: 'Entry', prefixes: ['/entry'] },
+  { key: 'entry', title: 'Entry', prefixes: ['/entry', '/one_at_a_time'] },
   { key: 'legs', title: 'Legs', prefixes: ['/legs', '/lazy_legs'] },
   { key: 'exits', title: 'Exits and risk', prefixes: ['/overall_risk', '/overall_reentry', '/leg_settings', '/exit_conditions'] },
   { key: 'filters', title: 'Filters', prefixes: ['/filters', '/dte_basis'] },

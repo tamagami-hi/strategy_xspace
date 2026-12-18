@@ -267,6 +267,21 @@ The range is the high and low of `source` over the captured seconds in **[`range
 
 **LTP or candle close.** With `check_on` `{"type":"ltp"}`, a stop, target, momentum or breakout counts on the second the price crosses. With `{"type":"candle_close","timeframe":"1m"}`, it counts only when the bar containing the crossing closes beyond the level, and is decided at the second the bar ends, when it becomes visible (RULES.md rule 6; the simulator's §3: the 09:15 `1m` bar at 09:16:00, on the frame stamped then), so it fills one second later than AlgoTest's candle-close rule would. Only bars ending after the position's fill count, and a crossing whose bar closes back inside the level is no breach. The overall MTM reads each open leg's last closed bar, unknown unless every leg's bar ends together, and is judged once per bar end. A held position keeps the bars that closed after its last step, so a `1d` bar is judged at the next session's first second. Bars are BAR-3's derived bars in per-second mode. The broker's candles in OHLC mode wait for C1, and until then a `candle_close` in an `ohlc` run is `E_SERIES_FOR_MODE`.
 
+### 7a. One position at a time across the legs (SPEC-40)
+
+`"one_at_a_time": {"pick":"highest_premium","max_entries":10}`, top level and optional; absent or `null` changes nothing. `pick` has one value, `highest_premium`, read as an enum (so a `{"param"}` may name it); `max_entries` is an integer ≥ 1 or a `{"param"}`.
+
+- **One position at all:** while any leg holds a position or a pending order, no leg opens.
+- **When flat, the richer premium:** from the entry time, at each decision at which the strategy is flat, every leg of `legs` is resolved by its own strike rule and premium floor (§4); among those that resolve, the one whose contract is priced highest at `selection_price` opens, a tie taking the first listed. The day's first open has the reason `entry`, each later one `re_entry`.
+- **None qualifying:** it checks again at each later decision until `no_reentry_after`, or the exit when that is unset. On candles a strategy that reads delta decides only at closes, as for any entry.
+- **The cap:** `max_entries` counts the day's opens across all legs; at it, checking stops.
+- **What ends it:** a time exit, an overall exit, a daily limit or a complete square-off opens nothing more.
+- **Events:** `one_at_a_time_pick` at each open: `{"leg", "candidates": [{"leg","strike_paise","price_paise"} | {"leg","reason"}]}`, every leg with the strike and price it was chosen at or the reason it could not be.
+
+It is `E_TYPE` beside a leg's `reentry` or `momentum`, any lazy leg, an entry other than `at_time` (`at` or `between`), or an `overall_reentry`: the strategy chooses every open itself.
+
+**As built (E20, `spec::one_at_a_time`).** A leg under its floor is a candidate that does not qualify, named `under_min_premium`; it is not armed to wait as §7's floor wait is, since the strategy itself checks again. Under `between`, the first open must come inside the range, or the day records `entry_missed` and opens nothing; later opens follow the stops and targets until `no_reentry_after` or the exit. The opens are counted from the day's opening fills, so an order refused or never filled is not one. A leg's own `re_entry_count` counts its own later opens.
+
 ## 8. The expression language
 
 Conditions a menu cannot express are expressions: `"entry": {"type":"condition","expr":"…"}` and `"exit_conditions": [{"expr":"…","exit":"all"}]`. The `expr` module parses them once, type-checks them against the run's data mode, and evaluates them each second.

@@ -163,6 +163,12 @@ mod models;
 #[path = "../../../../tests/unit/core/backtest/named_reads.rs"]
 mod named_reads;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/one_at_a_time.rs"]
+mod one_at_a_time;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/one_at_a_time_cycles.rs"]
+mod one_at_a_time_cycles;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/overall.rs"]
 mod overall;
 #[cfg(test)]

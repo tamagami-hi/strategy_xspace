@@ -1,15 +1,16 @@
 use super::document::{
-    Buffer, ChainPick, DailyLimits, Document, Entry, EntrySide, EntryTime, HybridStopLoss, Leg,
-    LegLevel, LegStrike, LockAndTrail, Momentum, OverallLevel, OverallRisk, OverallTrailing,
-    Reentry, StrategyType, StrikeRule, TimedTrailing, TrailStep, Trailing,
+    Buffer, DailyLimits, Document, Entry, EntrySide, EntryTime, HybridStopLoss, Leg, LegLevel,
+    LegStrike, LockAndTrail, Momentum, OneAtATime, OverallLevel, OverallRisk, OverallTrailing,
+    Reentry, StrategyType, TimedTrailing, TrailStep, Trailing,
 };
 use super::params::{clock_of, integer_of, percent_of, ratio_of, span_of};
 use super::read::Reader;
 use super::read_document::document as read_document;
 use super::read_filters::MAX_DTE;
+use super::resolve_strike::resolve_strike;
 use super::values::{Clock, ParamOr, ParamValue, ParamValues, Percent, Ratio, Span};
 
-fn fixed<T: Copy>(
+pub(super) fn fixed<T: Copy>(
     value: &ParamOr<T>,
     values: &ParamValues,
     read: fn(&ParamValue) -> Option<T>,
@@ -29,11 +30,11 @@ fn span(value: &ParamValue) -> Option<Span> {
     span_of(value)
 }
 
-fn ratio(value: &ParamValue) -> Option<Ratio> {
+pub(super) fn ratio(value: &ParamValue) -> Option<Ratio> {
     ratio_of(value)
 }
 
-fn paise(value: &ParamValue) -> Option<i64> {
+pub(super) fn paise(value: &ParamValue) -> Option<i64> {
     integer_of(value, i64::MIN, i64::MAX)
 }
 
@@ -45,7 +46,7 @@ fn dte(value: &ParamValue) -> Option<i16> {
     integer_of(value, 0, MAX_DTE).and_then(|value| i16::try_from(value).ok())
 }
 
-fn optional<T: Copy>(
+pub(super) fn optional<T: Copy>(
     value: &Option<ParamOr<T>>,
     values: &ParamValues,
     read: fn(&ParamValue) -> Option<T>,
@@ -124,6 +125,13 @@ fn fix_numbers(document: &Document, values: &ParamValues) -> Option<Document> {
     resolved.ruin_level = optional(&document.ruin_level, values, ratio)?;
     resolved.unfilled_entry_cancel_seconds =
         optional(&document.unfilled_entry_cancel_seconds, values, count)?;
+    resolved.one_at_a_time = match &document.one_at_a_time {
+        None => None,
+        Some(rule) => Some(OneAtATime {
+            max_entries: fixed(&rule.max_entries, values, count)?,
+            ..rule.clone()
+        }),
+    };
     resolved.slippage.pct_of_premium =
         optional(&document.slippage.pct_of_premium, values, percent)?;
     Some(resolved)
@@ -331,64 +339,6 @@ fn resolve_lock(lock: &LockAndTrail, values: &ParamValues) -> Option<LockAndTrai
         lock_profit_paise: fixed(&lock.lock_profit_paise, values, paise)?,
         trail_every_paise: fixed(&lock.trail_every_paise, values, paise)?,
         trail_by_paise: fixed(&lock.trail_by_paise, values, paise)?,
-    })
-}
-
-fn resolve_strike(rule: &StrikeRule, values: &ParamValues) -> Option<StrikeRule> {
-    let money = |value: &ParamOr<i64>| fixed(value, values, paise);
-    let number = |value: &ParamOr<Ratio>| fixed(value, values, ratio);
-    Some(match rule {
-        StrikeRule::StrikeType { selection } => StrikeRule::StrikeType {
-            selection: *selection,
-        },
-        StrikeRule::PremiumRange {
-            lower_paise,
-            upper_paise,
-        } => StrikeRule::PremiumRange {
-            lower_paise: money(lower_paise)?,
-            upper_paise: money(upper_paise)?,
-        },
-        StrikeRule::ClosestPremium {
-            target_paise,
-            max_deviation_paise,
-        } => StrikeRule::ClosestPremium {
-            target_paise: money(target_paise)?,
-            max_deviation_paise: optional(max_deviation_paise, values, paise)?,
-        },
-        StrikeRule::PremiumGte { threshold_paise } => StrikeRule::PremiumGte {
-            threshold_paise: money(threshold_paise)?,
-        },
-        StrikeRule::PremiumLte { threshold_paise } => StrikeRule::PremiumLte {
-            threshold_paise: money(threshold_paise)?,
-        },
-        StrikeRule::StraddleWidth {
-            multiplier,
-            direction,
-        } => StrikeRule::StraddleWidth {
-            multiplier: number(multiplier)?,
-            direction: *direction,
-        },
-        StrikeRule::ClosestDelta { target } => StrikeRule::ClosestDelta {
-            target: number(target)?,
-        },
-        StrikeRule::DeltaRange { lower, upper } => StrikeRule::DeltaRange {
-            lower: number(lower)?,
-            upper: number(upper)?,
-        },
-        StrikeRule::ExactStrike { strike_paise } => StrikeRule::ExactStrike {
-            strike_paise: money(strike_paise)?,
-        },
-        StrikeRule::ChainPick { pick, picked_on } => StrikeRule::ChainPick {
-            pick: match pick {
-                ChainPick::Offset { steps } => ChainPick::Offset {
-                    steps: money(steps)?,
-                },
-                ChainPick::Exact { strike_paise } => ChainPick::Exact {
-                    strike_paise: money(strike_paise)?,
-                },
-            },
-            picked_on: picked_on.clone(),
-        },
     })
 }
 

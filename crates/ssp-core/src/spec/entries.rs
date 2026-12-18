@@ -23,7 +23,12 @@ impl Strategy<'_> {
         {
             return;
         }
-        if let Entry::RangeBreakout(rule) = &self.rules.document.entry {
+        let document = self.rules.document;
+        if let Some(rule) = &document.one_at_a_time {
+            self.one_at_a_time(view, sim, now, rule);
+            return;
+        }
+        if let Entry::RangeBreakout(rule) = &document.entry {
             self.breakout_entry(view, sim, now, rule);
             return;
         }

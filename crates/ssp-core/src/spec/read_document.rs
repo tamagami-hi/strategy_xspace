@@ -1,6 +1,6 @@
 use super::document::{
-    Capital, CapitalSource, Document, DteBasis, EntryTime, Kind, OnUnresolvedLeg, SCHEMA_VERSION,
-    SelectionPrice, Session, Slippage, Timing, Underlying,
+    Capital, CapitalSource, Document, DteBasis, EntryTime, Kind, OnUnresolvedLeg, OneAtATime,
+    OneAtATimePick, SCHEMA_VERSION, SelectionPrice, Session, Slippage, Timing, Underlying,
 };
 use super::holding::read as strategy_type;
 use super::issue::{Code, Pointer};
@@ -15,7 +15,7 @@ use super::read_strike::ratio;
 use crate::archive::layout::Underlying as UnderlyingName;
 use std::sync::Arc;
 
-pub const DOCUMENT_KEYS: [&str; 24] = [
+pub const DOCUMENT_KEYS: [&str; 25] = [
     "schema_version",
     "name",
     "description",
@@ -40,6 +40,7 @@ pub const DOCUMENT_KEYS: [&str; 24] = [
     "slippage",
     "ruin_level",
     "dte_basis",
+    "one_at_a_time",
 ];
 pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
     let root = Pointer::root();
@@ -98,6 +99,7 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
             ],
         )
     });
+    let one_at_a_time = reader.optional(&fields, "one_at_a_time", one_at_a_time);
     Some(Document {
         schema_version: schema_version?,
         name: name?,
@@ -123,7 +125,21 @@ pub fn document(reader: &mut Reader, json: &Json) -> Option<Document> {
         slippage: slippage?,
         ruin_level: ruin_level?,
         dte_basis: dte_basis?,
+        one_at_a_time: one_at_a_time?,
         enum_source: (!reader.choices.is_empty()).then(|| Arc::new(json.clone())),
+    })
+}
+
+fn one_at_a_time(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<OneAtATime> {
+    let fields = reader.object(json, path, &["pick", "max_entries"], &[])?;
+    let pick = reader.field(&fields, "pick", |reader, value, path| {
+        let picks = [("highest_premium", OneAtATimePick::HighestPremium)];
+        reader.choice(value, path, &picks)
+    });
+    let max_entries = reader.field(&fields, "max_entries", count);
+    Some(OneAtATime {
+        pick: pick?,
+        max_entries: max_entries?,
     })
 }
 

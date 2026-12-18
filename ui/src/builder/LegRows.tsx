@@ -6,6 +6,7 @@ import styles from '../styles/builder.module.css'
 import { type Draft, type LegDraft, boundName, leg, nextLegId, withoutLeg } from './draft'
 import { SectionFor } from './fields'
 import { LegRow } from './LegRow'
+import { ALONE_WHY } from './OneAtATimeFields'
 
 function changedLegs(list: LegDraft[], index: number, patch: Partial<LegDraft>) {
   return list.map((each, at) => (at === index ? { ...each, ...patch } : each))
@@ -47,6 +48,7 @@ export function LegRows({
       lazyIds={lazyIds}
       entry={entry}
       momentumAsked={draft.entryKind === 'momentum'}
+      alone={draft.oneAtATime}
       change={(patch) =>
         update({
           ...waitPatch(draft, patch),
@@ -65,7 +67,11 @@ export function LegRows({
             <button type="button" onClick={() => update({ legs: [...draft.legs, leg(nextLegId(draft, 'leg'), 'CE')] })}>
               Add a leg
             </button>
-            <button type="button" onClick={() => update({ lazyLegs: [...draft.lazyLegs, leg(nextLegId(draft, 'lazy'), 'CE')] })}>
+            <button
+              type="button"
+              disabled={draft.oneAtATime}
+              onClick={() => update({ lazyLegs: [...draft.lazyLegs, leg(nextLegId(draft, 'lazy'), 'CE')] })}
+            >
               Add a lazy leg
             </button>
             {hasChain && (
@@ -74,6 +80,7 @@ export function LegRows({
               </button>
             )}
           </div>
+          {draft.oneAtATime && <p className={styles.note}>{ALONE_WHY}</p>}
           {draft.lazyLegs.length > 0 && <p className={styles.note}>Lazy legs wait for a leg's stop-loss or target to open them.</p>}
           {draft.lazyLegs.map((each, index) => row(each, index, true))}
         </div>

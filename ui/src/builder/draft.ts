@@ -195,6 +195,9 @@ export interface Draft {
   onUnresolved: 'skip_day' | 'skip_leg'
   unfilledCancel: string
   squareOff: 'partial' | 'complete'
+  oneAtATime: boolean
+  onePick: 'highest_premium'
+  oneMaxEntries: string
 }
 
 export function leg(id: string, side: 'CE' | 'PE'): LegDraft {
@@ -342,6 +345,9 @@ export function straddle(): Draft {
     selectionPrice: 'ltp',
     onUnresolved: 'skip_day',
     unfilledCancel: '',
+    oneAtATime: false,
+    onePick: 'highest_premium',
+    oneMaxEntries: '',
     squareOff: 'partial',
   }
 }

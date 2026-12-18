@@ -4,6 +4,7 @@ import { BreakoutFields } from './BreakoutFields'
 import { type Draft, type EntryKind, type LegDraft, toDocument } from './draft'
 import { ExpressionField } from './ExpressionField'
 import { Choose, FieldContext, Numeric, SectionFor } from './fields'
+import { OneAtATimeFields } from './OneAtATimeFields'
 import { ExpressionHelp, SidesFields, blankSide } from './SidesFields'
 import type { FormProps } from './TimingSection'
 
@@ -64,6 +65,7 @@ export function EntrySection({ draft, update, issues }: FormProps) {
           </label>
         ))}
       </div>
+      {draft.entryKind === 'at_time' && <OneAtATimeFields draft={draft} update={update} />}
       {draft.entryKind === 'momentum' && <p className={styles.note}>Each leg's momentum is set on its row in Legs.</p>}
       {draft.entryKind === 'overall_momentum' && (
         <div className={styles.row}>

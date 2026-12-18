@@ -6,6 +6,7 @@ import type { LegDraft, ReentryKind } from './draft'
 import { Chips, Choose, FieldContext, Numeric } from './fields'
 import { LegRisk } from './LegRisk'
 import { LegStrike } from './LegStrike'
+import { ALONE_WHY } from './OneAtATimeFields'
 import { legHolds } from './plainLeg'
 
 const MOMENTA = [
@@ -46,6 +47,7 @@ export interface RowProps {
   lazyIds: string[]
   entry: UnderlyingEntry | undefined
   momentumAsked: boolean
+  alone: boolean
   change: (patch: Partial<LegDraft>) => void
   remove: () => void
 }
@@ -70,7 +72,7 @@ function Instrument({ draft, entry, change, path }: Pick<RowProps, 'draft' | 'en
   )
 }
 
-function Reentry({ draft, change, path }: Pick<RowProps, 'draft' | 'change' | 'path'>) {
+function Reentry({ draft, change, path, alone }: Pick<RowProps, 'draft' | 'change' | 'path' | 'alone'>) {
   const words = REENTRIES.find(([kind]) => kind === draft.reentryKind)?.[1]
   return (
     <>
@@ -80,6 +82,7 @@ function Reentry({ draft, change, path }: Pick<RowProps, 'draft' | 'change' | 'p
         options={[['none', 'none'], ...REENTRIES]}
         onChange={(reentryKind) => change({ reentryKind })}
         path={`${path}/reentry/type`}
+        disabled={alone}
       />
       {draft.reentryKind !== 'none' && (
         <>
@@ -91,13 +94,13 @@ function Reentry({ draft, change, path }: Pick<RowProps, 'draft' | 'change' | 'p
   )
 }
 
-function Opened({ draft, path, lazyIds, change }: Pick<RowProps, 'draft' | 'path' | 'lazyIds' | 'change'>) {
+function Opened({ draft, path, lazyIds, change, alone }: Pick<RowProps, 'draft' | 'path' | 'lazyIds' | 'change' | 'alone'>) {
   const links = lazyIds.filter((id) => id !== draft.id)
   return (
     <>
       <LegRisk draft={draft} change={change} path={`${path}/risk`} />
       <div className={styles.row}>
-        <Reentry draft={draft} change={change} path={path} />
+        <Reentry draft={draft} change={change} path={path} alone={alone} />
         <Choose label="Momentum" value={draft.momentum} options={MOMENTA} onChange={(momentum) => change({ momentum })} path={`${path}/momentum`} />
         {draft.momentum !== 'none' && (
           <Numeric label="Momentum value" value={draft.momentumValue} onChange={(momentumValue) => change({ momentumValue })} path={`${path}/momentum/value`} />
@@ -105,10 +108,11 @@ function Opened({ draft, path, lazyIds, change }: Pick<RowProps, 'draft' | 'path
       </div>
       {links.length > 0 && (
         <div className={styles.row}>
-          <Chips label="On stop-loss, opens" all={links} chosen={draft.onStopLazy} onChange={(onStopLazy) => change({ onStopLazy })} />
-          <Chips label="On target, opens" all={links} chosen={draft.onTargetLazy} onChange={(onTargetLazy) => change({ onTargetLazy })} />
+          <Chips label="On stop-loss, opens" all={links} chosen={draft.onStopLazy} onChange={(onStopLazy) => change({ onStopLazy })} disabled={alone} />
+          <Chips label="On target, opens" all={links} chosen={draft.onTargetLazy} onChange={(onTargetLazy) => change({ onTargetLazy })} disabled={alone} />
         </div>
       )}
+      {alone && <p className={styles.note}>{ALONE_WHY}</p>}
     </>
   )
 }
@@ -118,7 +122,7 @@ function useRefusedHere(path: string) {
   return issues.some((issue) => OPENED_BY.some((part) => issue.path?.startsWith(`${path}/${part}`)))
 }
 
-export function LegRow({ draft, title, path, lazyIds, entry, momentumAsked, change, remove }: RowProps) {
+export function LegRow({ draft, title, path, lazyIds, entry, momentumAsked, alone, change, remove }: RowProps) {
   const [chosen, setChosen] = useState<boolean | null>(null)
   const refused = useRefusedHere(path)
   const open = chosen ?? (refused || momentumAsked)
@@ -142,7 +146,7 @@ export function LegRow({ draft, title, path, lazyIds, entry, momentumAsked, chan
         </button>
       </div>
       <div id={id} className={styles.legBody} hidden={!open}>
-        <Opened draft={draft} path={path} lazyIds={lazyIds} change={change} />
+        <Opened draft={draft} path={path} lazyIds={lazyIds} change={change} alone={alone} />
       </div>
     </div>
   )

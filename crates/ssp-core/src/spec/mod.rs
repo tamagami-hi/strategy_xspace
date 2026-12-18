@@ -33,6 +33,7 @@ mod ohlc;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/ohlc_bench.rs"]
 pub(crate) mod ohlc_bench;
+mod one_at_a_time;
 mod overall;
 mod overall_book;
 pub mod params;
@@ -51,6 +52,7 @@ mod recheck;
 mod reentry;
 pub mod regimes;
 pub mod resolve;
+mod resolve_strike;
 mod risk;
 mod run_market;
 pub mod schema;
@@ -66,6 +68,7 @@ pub mod underlying;
 mod unfilled;
 pub mod validate;
 mod validate_entry;
+mod validate_one;
 mod validate_risk;
 mod validate_sweep;
 pub mod values;

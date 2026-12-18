@@ -3,7 +3,7 @@ use super::read_filters::MAX_DTE;
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-const CHOICES: [&str; 15] = [
+const CHOICES: [&str; 16] = [
     "Action",
     "BreakevenMode",
     "BreakoutKind",
@@ -14,13 +14,14 @@ const CHOICES: [&str; 15] = [
     "HybridMode",
     "MomentumMove",
     "OnUnresolvedLeg",
+    "OneAtATimePick",
     "OptionSide",
     "ReentryOn",
     "Selection",
     "SelectionPrice",
     "SquareOff",
 ];
-pub const OPTIONAL_KEYS: [&str; 21] = [
+pub const OPTIONAL_KEYS: [&str; 22] = [
     "origin",
     "unfilled_entry_cancel_seconds",
     "max_deviation_paise",
@@ -42,6 +43,7 @@ pub const OPTIONAL_KEYS: [&str; 21] = [
     "overall_reentry",
     "range_days",
     "regimes",
+    "one_at_a_time",
 ];
 
 pub fn schema() -> Value {

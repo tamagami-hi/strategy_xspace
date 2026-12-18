@@ -139,3 +139,16 @@ pub struct BreakoutOpen {
 pub enum RangeStop {
     OppositeEnd,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OneAtATime {
+    pub pick: OneAtATimePick,
+    pub max_entries: ParamOr<u32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum OneAtATimePick {
+    HighestPremium,
+}

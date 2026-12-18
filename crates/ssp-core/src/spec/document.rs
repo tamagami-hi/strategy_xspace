@@ -15,7 +15,8 @@ mod strikes;
 
 pub use entry::{
     Books, BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, EntrySide,
-    ExitCondition, ExitScope, MomentumMove, MomentumOn, RangeBreakout, RangeStop,
+    ExitCondition, ExitScope, MomentumMove, MomentumOn, OneAtATime, OneAtATimePick, RangeBreakout,
+    RangeStop,
 };
 pub use overall::{
     DailyLimits, HybridMode, HybridStopLoss, OverallLevel, OverallRisk, OverallTrailing,
@@ -61,6 +62,8 @@ pub struct Document {
     pub ruin_level: Option<ParamOr<Ratio>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dte_basis: Option<DteBasis>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub one_at_a_time: Option<OneAtATime>,
     #[serde(skip)]
     pub enum_source: Option<Arc<Json>>,
 }

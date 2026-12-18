@@ -36,6 +36,7 @@ fn the_document_s_schema_lists_every_key_the_reader_knows_and_refuses_others() {
         "lazy_legs",
         "overall_reentry",
         "unfilled_entry_cancel_seconds",
+        "one_at_a_time",
     ] {
         known.remove(optional);
     }

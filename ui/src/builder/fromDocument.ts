@@ -248,6 +248,14 @@ function parameterFrom([name, value]: [string, unknown]): ParameterDraft {
   return { ...base, sweep: 'none' }
 }
 
+function oneAtATimeFrom(value: unknown): Partial<Draft> {
+  if (value === null || value === undefined) {
+    return { oneAtATime: false, onePick: 'highest_premium', oneMaxEntries: '' }
+  }
+  const rule = record(value)
+  return { oneAtATime: true, onePick: choice(rule.pick, ['highest_premium'], 'highest_premium'), oneMaxEntries: text(rule.max_entries) }
+}
+
 function exitsFrom(value: unknown) {
   return list(value).map((each) => {
     const exit = record(each)
@@ -287,6 +295,7 @@ export function fromDocument(document: unknown): Draft {
     selectionPrice: choice(stored.selection_price, ['ltp', 'mid'], 'ltp'),
     onUnresolved: choice(stored.on_unresolved_leg, ['skip_day', 'skip_leg'], 'skip_day'),
     unfilledCancel: text(stored.unfilled_entry_cancel_seconds),
+    ...oneAtATimeFrom(stored.one_at_a_time),
   }
 }
 

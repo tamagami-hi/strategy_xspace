@@ -1,4 +1,5 @@
 use super::*;
+use crate::spec::document::StrikeRule;
 use crate::spec::read_params::defaults;
 use crate::spec::support::edited;
 use crate::spec::values::ParamOr;

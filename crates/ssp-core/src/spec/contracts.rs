@@ -10,12 +10,23 @@ use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg as MatrixLeg;
 use crate::costs::lots::{Lot, lot_size};
 use crate::instrument::{InstrumentKey, KeyError};
-use crate::sim::quote::{Instrument as Resolved, Quotes};
+use crate::sim::quote::{Instrument as Resolved, Quote, Quotes};
 use crate::tables::{InstrumentKind, rate_in_force};
 use crate::view::{Holds, View};
 use time::Date;
 
 pub(super) type Found = (Resolved, Lot, Option<i64>, Option<u32>);
+
+pub(super) fn selected(quote: &Quote, price: SelectionPrice) -> Option<i64> {
+    match price {
+        SelectionPrice::Ltp => quote.ltp,
+        SelectionPrice::Mid => quote
+            .bid
+            .zip(quote.ask)
+            .filter(|(bid, ask)| ask >= bid)
+            .and_then(|(bid, ask)| bid.checked_add(ask).map(|sum| sum / 2)),
+    }
+}
 
 pub(super) fn fresh<D: Holds>(view: &View<D>, document: &Document, second: u64) -> bool {
     let needs = |matrix: bool| {
@@ -141,15 +152,7 @@ impl Strategy<'_> {
         };
         let quote = Quotes::held_at(view, &contract, second, side_of(action));
         let quote = quote.ok_or(Unresolved::NoPrice)?;
-        let selected = match self.rules.document.selection_price {
-            SelectionPrice::Ltp => quote.ltp,
-            SelectionPrice::Mid => quote
-                .bid
-                .zip(quote.ask)
-                .filter(|(bid, ask)| ask >= bid)
-                .and_then(|(bid, ask)| bid.checked_add(ask).map(|sum| sum / 2)),
-        };
-        selected.ok_or(Unresolved::NoPrice)?;
+        selected(&quote, self.rules.document.selection_price).ok_or(Unresolved::NoPrice)?;
         leg.lots
             .literal()
             .and_then(|lots| i32::try_from(lots).ok())
