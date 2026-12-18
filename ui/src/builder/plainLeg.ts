@@ -56,9 +56,13 @@ function strikeRule(each: LegDraft) {
   }
 }
 
+function floorWords({ instrument, floorKind, floorRupees }: LegDraft) {
+  return instrument === 'option' && floorKind === 'rupees' ? `, waiting while it is priced under ${rupees(floorRupees)}` : ''
+}
+
 export function legWords(each: LegDraft) {
   const what = each.instrument === 'option' ? strikeRule(each) : each.instrument === 'future' ? `of the ${each.slot} future` : 'of the equity'
-  return `${each.action} ${lots(each.lots)} ${what}`
+  return `${each.action} ${lots(each.lots)} ${what}${floorWords(each)}`
 }
 
 function level(kind: LevelKind, text: string, what: 'stop' | 'target') {

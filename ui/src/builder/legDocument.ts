@@ -97,6 +97,10 @@ const STRIKE_RULES: Record<StrikeKind, (draft: LegDraft) => object> = {
   chain: chainRule,
 }
 
+function floorOf(draft: LegDraft) {
+  return draft.floorKind === 'rupees' ? { min_premium_paise: paiseOr(draft.floorRupees) ?? '' } : {}
+}
+
 function instrumentOf(draft: LegDraft) {
   if (draft.instrument === 'future') {
     return { type: 'future', slot: draft.slot }
@@ -125,7 +129,7 @@ export function legOf(draft: LegDraft) {
     instrument: instrumentOf(draft),
     action: draft.action,
     lots: numberOr(draft.lots),
-    strike: draft.instrument === 'option' ? STRIKE_RULES[draft.strike](draft) : null,
+    strike: draft.instrument === 'option' ? { ...STRIKE_RULES[draft.strike](draft), ...floorOf(draft) } : null,
     risk: {
       stop_loss: level(draft.stopKind, draft.stopValue),
       target: level(draft.targetKind, draft.targetValue),

@@ -24,7 +24,9 @@ pub use risk::{
     BreakevenMode, CheckOn, LegLevel, LegRisk, LevelUnit, LockAndTrail, TimedTrailing, TrailStep,
     TrailToBreakeven, Trailing,
 };
-pub use strikes::{ChainPick, Direction, MAX_STRIKES_AWAY, Selection, StrikeRule};
+pub use strikes::{
+    ChainPick, Direction, LegStrike, MAX_STRIKES_AWAY, MIN_PREMIUM, Selection, StrikeRule,
+};
 
 pub const SCHEMA_VERSION: u32 = 1;
 pub const MAX_LEGS: usize = 10;
@@ -213,7 +215,7 @@ pub struct Leg {
     pub instrument: Instrument,
     pub action: Action,
     pub lots: ParamOr<u32>,
-    pub strike: Option<StrikeRule>,
+    pub strike: Option<LegStrike>,
     pub risk: LegRisk,
     pub reentry: Option<Reentry>,
     pub momentum: Option<Momentum>,

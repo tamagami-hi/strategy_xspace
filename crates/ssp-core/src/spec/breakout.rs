@@ -1,6 +1,6 @@
 use super::document::{
-    BreakoutKind, BreakoutSide, BreakoutSource, Buffer, CheckOn, Document, Entry, RangeBreakout,
-    RangeStop, Underlying,
+    BreakoutKind, BreakoutSide, BreakoutSource, Buffer, CheckOn, Document, Entry, Leg, LegStrike,
+    RangeBreakout, RangeStop, Underlying,
 };
 use super::levels::ONE;
 use super::recheck::Recheck;
@@ -175,7 +175,11 @@ impl Strategy<'_> {
             }
             BreakoutSource::Leg(id) => {
                 let leg = document.every_leg().find(|leg| leg.id == *id)?;
-                self.resolve(view, leg, leg.action, t)
+                let followed = Leg {
+                    strike: leg.strike.as_ref().map(LegStrike::unfloored),
+                    ..leg.clone()
+                };
+                self.resolve(view, &followed, leg.action, t)
                     .map(|(found, _, _, _)| found)
             }
         };

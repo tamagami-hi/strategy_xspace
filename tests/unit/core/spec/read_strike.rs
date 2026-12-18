@@ -15,7 +15,7 @@ fn rule_of(validation: &Validation) -> StrikeRule {
     let found = validation.document.as_ref().unwrap_or_else(|| {
         panic!("{:?}", validation.issues);
     });
-    found.legs[0].strike.clone().unwrap()
+    found.legs[0].strike.clone().unwrap().rule
 }
 
 fn issue(validation: &Validation, code: &str, path: &str) -> bool {

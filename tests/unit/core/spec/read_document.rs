@@ -64,8 +64,8 @@ fn example_a_reads_to_its_values_exactly() {
     assert_eq!(leg.action, Action::Sell);
     assert_eq!(leg.lots, ParamOr::Literal(1));
     assert_eq!(
-        leg.strike,
-        Some(StrikeRule::StrikeType {
+        leg.strike.as_ref().map(|strike| &strike.rule),
+        Some(&StrikeRule::StrikeType {
             selection: Selection::Atm
         })
     );

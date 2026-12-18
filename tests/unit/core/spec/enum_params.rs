@@ -54,7 +54,7 @@ fn a_leg_s_action_and_its_strike_take_a_parameter() {
     values.insert("strike".to_string(), text("ITM1"));
     let trial = resolve(&document, &values).unwrap();
     assert_eq!(trial.legs[0].action, Action::Buy);
-    let rule = trial.legs[0].strike.as_ref().unwrap();
+    let rule = &trial.legs[0].strike.as_ref().unwrap().rule;
     assert!(matches!(rule, StrikeRule::StrikeType { selection } if selection.text() == "ITM1"));
 }
 

@@ -1,4 +1,4 @@
-use crate::spec::document::{LegLevel, Momentum, Selection, StrikeRule};
+use crate::spec::document::{LegLevel, LegStrike, Momentum, Selection, StrikeRule};
 use crate::spec::support::{edited, found};
 use crate::spec::values::{ParamOr, Percent};
 use serde_json::json;
@@ -18,8 +18,11 @@ fn a_leg_takes_an_exact_strike_points_levels_a_target_and_momentum() {
     let leg = &validation.document.unwrap().legs[0];
     assert_eq!(
         leg.strike,
-        Some(StrikeRule::ExactStrike {
-            strike_paise: ParamOr::Literal(2_500_000)
+        Some(LegStrike {
+            rule: StrikeRule::ExactStrike {
+                strike_paise: ParamOr::Literal(2_500_000)
+            },
+            min_premium_paise: None,
         })
     );
     assert_eq!(

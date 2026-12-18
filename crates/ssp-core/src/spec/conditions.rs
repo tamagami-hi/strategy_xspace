@@ -274,7 +274,7 @@ impl Strategy<'_> {
             return;
         };
         let (found, crossing) = self.resolve_crossed(view, side, t, &opening);
-        if found.is_empty() {
+        if found.is_empty() && !self.floor_waits_from(&opening, t) {
             if document.on_unresolved_leg == OnUnresolvedLeg::SkipDay {
                 self.close_all();
             }

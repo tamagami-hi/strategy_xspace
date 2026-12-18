@@ -28,6 +28,7 @@ const LEGS: readonly Row<LegDraft>[] = [
   [{ strike: 'exact', strikeRupees: '25000' }, '₹25000 CE'],
   [{ strike: 'chain', chainMode: 'offset', offset: '2' }, 'ATM + 2 CE picked on the chain'],
   [{ strike: 'chain', chainMode: 'exact', strikeRupees: '25100' }, '₹25100 CE picked on the chain'],
+  [{ floorKind: 'rupees', floorRupees: '30' }, 'waiting while it is priced under ₹30'],
   [{ stopKind: 'points', stopValue: '20' }, 'a ₹20 stop'],
   [{ targetKind: 'pct', targetValue: '50' }, 'a 50% target'],
   [{ trailXKind: 'pct', trailX: '10', trailYKind: 'points', trailY: '5' }, 'a stop trailing ₹5 a unit for every 10% move'],

@@ -1,7 +1,10 @@
 use crate::spec::values::{ParamOr, Ratio};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Serialize, Serializer};
+use serde_json::Value;
 use std::borrow::Cow;
+
+pub const MIN_PREMIUM: &str = "min_premium_paise";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -48,6 +51,46 @@ pub enum StrikeRule {
 impl StrikeRule {
     pub fn reads_delta(&self) -> bool {
         matches!(self, Self::ClosestDelta { .. } | Self::DeltaRange { .. })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LegStrike {
+    #[serde(flatten)]
+    pub rule: StrikeRule,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_premium_paise: Option<ParamOr<i64>>,
+}
+
+impl LegStrike {
+    pub fn reads_delta(&self) -> bool {
+        self.rule.reads_delta()
+    }
+
+    pub fn unfloored(&self) -> Self {
+        Self {
+            rule: self.rule.clone(),
+            min_premium_paise: None,
+        }
+    }
+}
+
+impl JsonSchema for LegStrike {
+    fn schema_name() -> Cow<'static, str> {
+        "StrikeRule".into()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        let floor = generator.subschema_for::<Option<ParamOr<i64>>>().to_value();
+        let mut schema = StrikeRule::json_schema(generator);
+        let variants = schema.get_mut("oneOf").and_then(Value::as_array_mut);
+        for variant in variants.into_iter().flatten() {
+            let properties = variant.get_mut("properties").and_then(Value::as_object_mut);
+            if let Some(properties) = properties {
+                properties.insert(MIN_PREMIUM.to_string(), floor.clone());
+            }
+        }
+        schema
     }
 }
 

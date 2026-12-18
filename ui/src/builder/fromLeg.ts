@@ -72,6 +72,11 @@ function strikeFrom(value: unknown): Partial<LegDraft> {
   }
 }
 
+function floorFrom(value: unknown): Partial<LegDraft> {
+  const floor = record(value).min_premium_paise
+  return floor === null || floor === undefined ? { floorKind: 'none', floorRupees: '' } : { floorKind: 'rupees', floorRupees: rupees(floor) }
+}
+
 function levelFrom(value: unknown): { kind: LevelKind; value: string } {
   const level = record(value)
   switch (level.type) {
@@ -164,6 +169,7 @@ export function legFrom(value: unknown): LegDraft {
     action: choice(stored.action, ['sell', 'buy'], 'sell'),
     lots: text(stored.lots),
     ...strikeFrom(stored.strike),
+    ...floorFrom(stored.strike),
     ...riskFrom(stored.risk),
     ...reentryFrom(stored.reentry),
     ...momentumFrom(stored.momentum),

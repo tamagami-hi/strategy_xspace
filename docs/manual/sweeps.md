@@ -29,7 +29,7 @@ A plain run uses each `value`. **A value is a JSON number or a string, and its u
 
 | Kind | Written as | Used where |
 | --- | --- | --- |
-| a whole number: a count or paise | `3`, or `4000` for ₹40 | counts: lots, `max_count`, `max_entries`, `range_days`, a positional DTE (0 to 40), `chain_pick` steps, an expression's lengths; paise: every `_paise` field (points stops and targets, premium levels, trailing points, the lock's four amounts, strike-rule premiums, `exact_strike`, overall MTM levels and limits, the hybrid stop, breakout buffers), and momentum points. A count and paise are one kind, so one parameter may set both; only each field's own range is checked |
+| a whole number: a count or paise | `3`, or `4000` for ₹40 | counts: lots, `max_count`, `max_entries`, `range_days`, a positional DTE (0 to 40), `chain_pick` steps, an expression's lengths; paise: every `_paise` field (points stops and targets, premium levels, trailing points, the lock's four amounts, strike-rule premiums, a strike's `min_premium_paise`, `exact_strike`, overall MTM levels and limits, the hybrid stop, breakout buffers), and momentum points. A count and paise are one kind, so one parameter may set both; only each field's own range is checked |
 | a percentage | `25` (25%) | `pct` stops, targets, trailing and momentum, `premium_pct`, `activation_decay_percent`, a breakout's `pct` buffer, `slippage.pct_of_premium` |
 | a ratio | `0.25` | `straddle_width`'s multiplier, `closest_delta`'s target, `delta_range`, `ruin_level` |
 | a time | `"09:20:00"`, with seconds | `timing.entry`'s `at` or `between`, `exit_time`, `no_reentry_after`, `exit_next_day_at`, `exit_at`, `range_start`, `range_end`, and an expression's times |

@@ -1,5 +1,5 @@
 import styles from '../styles/builder.module.css'
-import type { LegDraft, StrikeKind } from './draft'
+import type { FloorKind, LegDraft, StrikeKind } from './draft'
 import { Choose, Numeric, Text } from './fields'
 
 const STRIKES: readonly (readonly [StrikeKind, string])[] = [
@@ -18,6 +18,11 @@ const STRIKES: readonly (readonly [StrikeKind, string])[] = [
 ]
 
 const PICKED = ['chain', 'picked on the chain'] as const
+
+const FLOORS: readonly (readonly [FloorKind, string])[] = [
+  ['none', 'None'],
+  ['rupees', '₹'],
+]
 
 const DIRECTIONS = [
   ['up', 'up'],
@@ -108,6 +113,15 @@ export function LegStrike({ draft, change, path }: StrikeProps) {
     <>
       <Choose label="Strike" value={draft.strike} options={strikes} onChange={(strike) => change({ strike })} path={path} />
       <Rule draft={draft} change={change} path={path} />
+      <Choose label="Minimum premium" value={draft.floorKind} options={FLOORS} onChange={(floorKind) => change({ floorKind })} />
+      {draft.floorKind === 'rupees' && (
+        <Numeric
+          label="Minimum premium, ₹"
+          value={draft.floorRupees}
+          onChange={(floorRupees) => change({ floorRupees })}
+          path={`${path}/min_premium_paise`}
+        />
+      )}
     </>
   )
 }

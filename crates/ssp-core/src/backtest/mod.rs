@@ -172,6 +172,15 @@ mod overall_momentum;
 #[path = "../../../../tests/unit/core/backtest/overall_reentry.rs"]
 mod overall_reentry;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/premium_floor.rs"]
+mod premium_floor;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/premium_floor_cycles.rs"]
+mod premium_floor_cycles;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/premium_floor_entries.rs"]
+mod premium_floor_entries;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/prior_range.rs"]
 mod prior_range;
 #[cfg(test)]

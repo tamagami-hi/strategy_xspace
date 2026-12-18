@@ -21,7 +21,7 @@ use time::macros::date;
 const DAY: Date = date!(2026 - 10 - 29);
 const BIG: usize = 64 * 1024 * 1024;
 
-fn files_under(root: &Path, at: &Path, found: &mut BTreeMap<PathBuf, Vec<u8>>) {
+pub(super) fn files_under(root: &Path, at: &Path, found: &mut BTreeMap<PathBuf, Vec<u8>>) {
     for entry in fs::read_dir(at).unwrap() {
         let path = entry.unwrap().path();
         if path.is_dir() {

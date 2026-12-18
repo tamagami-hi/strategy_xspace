@@ -1,7 +1,9 @@
 use super::document::{Action, Leg, ReentryKind, ReentryOn};
+use super::floor::UNDER_MIN_PREMIUM;
 use super::levels::{came_back, moved};
 use super::recheck::{Recheck, Trigger};
 use super::strategy::{Moment, Strategy};
+use super::strike::Unresolved;
 use super::watch::Watch;
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
@@ -13,6 +15,7 @@ enum ArmedBy {
     Leg,
     Overall,
     Lazy { by: usize, on: ReentryOn },
+    Floor,
 }
 
 fn on_name(on: ReentryOn) -> &'static str {
@@ -29,6 +32,7 @@ pub(super) struct Armed {
     by: ArmedBy,
     from: u64,
     noted: bool,
+    floored: bool,
 }
 
 impl Armed {
@@ -38,7 +42,23 @@ impl Armed {
             by,
             from,
             noted: false,
+            floored: false,
         }
+    }
+
+    pub(super) fn floor_wait(kind: ReentryKind, from: u64) -> Self {
+        Self {
+            floored: true,
+            ..Self::new(kind, ArmedBy::Floor, from)
+        }
+    }
+
+    pub(super) fn waits_for_floor(self) -> bool {
+        self.by == ArmedBy::Floor
+    }
+
+    pub(super) fn floor_wait_from(self, second: u64) -> bool {
+        self.waits_for_floor() && self.from == second
     }
 
     pub(super) fn kind(self) -> ReentryKind {
@@ -99,6 +119,9 @@ impl Strategy<'_> {
         waiting: Waiting<'_>,
     ) {
         let Waiting { index, leg, armed } = waiting;
+        if armed.waits_for_floor() && self.before_combined_move() {
+            return;
+        }
         match armed.kind {
             ReentryKind::ReCost | ReentryKind::ReCostReverse => {
                 let (Some(contract), Some(first)) = (
@@ -180,6 +203,16 @@ impl Strategy<'_> {
         let Waiting { index, leg, armed } = waiting;
         match self.resolve(view, leg, armed.action(leg), now.second) {
             Ok(found) => Some(self.adopt(index, found, now.second)),
+            Err(Unresolved::UnderMinPremium(floor)) => {
+                if !armed.floored {
+                    self.event(now.second, UNDER_MIN_PREMIUM, Some(index), floor.detail());
+                }
+                self.legs[index].armed = Some(Armed {
+                    floored: true,
+                    ..armed
+                });
+                None
+            }
             Err(why) => {
                 self.legs[index].armed = None;
                 self.report_unresolved(now.second, index, why);
@@ -200,7 +233,7 @@ impl Strategy<'_> {
         if counted {
             self.legs[index].reentries += 1;
         }
-        let reason = if matches!(armed.by, ArmedBy::Lazy { .. }) {
+        let reason = if matches!(armed.by, ArmedBy::Lazy { .. } | ArmedBy::Floor) {
             FillReason::Entry
         } else {
             FillReason::ReEntry

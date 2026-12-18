@@ -47,6 +47,7 @@ const SENTENCES: Record<string, string> = {
   skip_day: 'The strategy stays out today',
   square_off: 'Squared off',
   trail_to_breakeven: 'The stop moved to the entry price',
+  under_min_premium: 'A leg is priced under its minimum premium: it waits',
   unresolved_leg: 'A leg could not be chosen',
 }
 const ALERTS: readonly string[] = [

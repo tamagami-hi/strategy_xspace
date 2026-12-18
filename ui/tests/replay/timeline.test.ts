@@ -79,6 +79,7 @@ describe('what happened', () => {
     ['adjustment', 'A stop or target opened a lazy leg', 'plain'],
     ['skip_day', 'The strategy stays out today', 'alert'],
     ['unresolved_leg', 'A leg could not be chosen', 'alert'],
+    ['under_min_premium', 'A leg is priced under its minimum premium: it waits', 'plain'],
     ['level_unknown', 'A stop or target level is not known', 'alert'],
     ['entry_missed', 'Entry missed', 'alert'],
     ['square_off', 'Squared off', 'plain'],

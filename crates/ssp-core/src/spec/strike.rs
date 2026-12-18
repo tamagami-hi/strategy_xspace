@@ -1,5 +1,6 @@
 use super::decimal::PPB_OF_ONE;
 use super::document::{ChainPick, Direction, OptionSide, Selection, SelectionPrice, StrikeRule};
+use super::floor::{Floor, UNDER_MIN_PREMIUM};
 use super::values::{ParamOr, Ratio};
 use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::greeks::{Unknown, frame_pricing};
@@ -29,6 +30,7 @@ pub enum Unresolved {
     NoRiskFreeRate,
     NoDelta,
     LevelUnknown,
+    UnderMinPremium(Floor),
 }
 
 impl Unresolved {
@@ -45,6 +47,7 @@ impl Unresolved {
             Self::NoRiskFreeRate => "no_risk_free_rate",
             Self::NoDelta => "delta_unknown",
             Self::LevelUnknown => "level_unknown",
+            Self::UnderMinPremium(_) => UNDER_MIN_PREMIUM,
         }
     }
 }

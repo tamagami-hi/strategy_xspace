@@ -292,6 +292,8 @@ impl Strategy<'_> {
             Ok(()) => {
                 self.begin_holding(contract.expiry(), sim);
                 self.legs[index].entered = true;
+                let armed = self.legs[index].armed;
+                self.legs[index].armed = armed.filter(|armed| !armed.waits_for_floor());
                 if reason == FillReason::Entry {
                     self.note_entered(now.second, index);
                 }

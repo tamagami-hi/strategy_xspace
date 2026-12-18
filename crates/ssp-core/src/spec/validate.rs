@@ -1,7 +1,7 @@
 use super::decimal::{PPB_OF_ONE, PPB_PER_PERCENT};
 use super::document::{
-    Document, EntryTime, HybridMode, Instrument, Leg, MAX_LEGS, Momentum, OverallLevel,
-    OverallRisk, StrikeRule, Underlying,
+    Document, EntryTime, HybridMode, Instrument, Leg, LegStrike, MAX_LEGS, MIN_PREMIUM, Momentum,
+    OverallLevel, OverallRisk, StrikeRule, Underlying,
 };
 use super::expr_texts::{expression_issues, sweep_issues};
 use super::holding;
@@ -221,8 +221,9 @@ fn leg_rules(
             Instrument::Option { .. } => {}
         }
     }
-    if let Some(rule) = &leg.strike {
-        strike_rule(rule, &at.key("strike"), error);
+    if let Some(strike) = &leg.strike {
+        strike_rule(&strike.rule, &at.key("strike"), error);
+        floor_rule(strike, &at.key("strike"), error);
     }
     leg_risk(leg, &at.key("risk"), error);
     let momentum = match &leg.momentum {
@@ -319,6 +320,32 @@ fn strike_rule(rule: &StrikeRule, at: &Pointer, error: &mut impl FnMut(Code, Poi
             }
         }
         _ => {}
+    }
+}
+
+fn floor_rule(strike: &LegStrike, at: &Pointer, error: &mut impl FnMut(Code, Pointer, &str)) {
+    let Some(floor) = strike.min_premium_paise.as_ref().and_then(literal) else {
+        return;
+    };
+    if floor < 1 {
+        let message = "a minimum premium is at least one paisa";
+        error(Code::Type, at.key(MIN_PREMIUM), message);
+        return;
+    }
+    let highest = match &strike.rule {
+        StrikeRule::PremiumLte { threshold_paise } => literal(threshold_paise),
+        StrikeRule::PremiumRange { upper_paise, .. } => literal(upper_paise),
+        StrikeRule::ClosestPremium {
+            target_paise,
+            max_deviation_paise: Some(deviation),
+        } => literal(target_paise)
+            .zip(literal(deviation))
+            .and_then(|(target, deviation)| target.checked_add(deviation)),
+        _ => None,
+    };
+    if highest.is_some_and(|highest| highest < floor) {
+        let message = "the minimum premium is above every price this rule can choose, so the leg would never open";
+        error(Code::Type, at.key(MIN_PREMIUM), message);
     }
 }
 

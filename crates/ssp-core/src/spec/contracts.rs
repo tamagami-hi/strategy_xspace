@@ -1,6 +1,7 @@
 use super::document::{
     Action, Document, Entry, FutureSlot, Instrument, Leg, SelectionPrice, StrategyType, Underlying,
 };
+use super::floor::above_floor;
 use super::hedge::is_hedge;
 use super::levels::{side_of, watched};
 use super::strategy::Strategy;
@@ -78,26 +79,27 @@ impl Strategy<'_> {
             Instrument::Option { side } => {
                 let snapshot = view.at(second).ok_or(Unresolved::NoPrice)?;
                 let snapshot = snapshot.with_atm_spot(self.atm_spot);
-                let rule = leg.strike.as_ref().ok_or(Unresolved::NoStrike)?;
+                let strike = leg.strike.as_ref().ok_or(Unresolved::NoStrike)?;
                 let selecting = Selecting {
                     price: self.rules.document.selection_price,
                     rates: self.rules.risk_free_rates,
                     sessions: self.rules.sessions,
                     wing: is_hedge(self.rules.document, &leg.id),
                 };
-                let position = strike_position(&snapshot, rule, side, &selecting)?;
-                if rule.reads_delta() {
+                let position = strike_position(&snapshot, &strike.rule, side, &selecting)?;
+                if strike.reads_delta() {
                     let used = rate_in_force(selecting.rates, self.rules.date);
                     self.risk_free_rate.set(used.map(|row| row.id));
                 }
                 let chain = chain_side(side);
-                selection_price(
+                let price = selection_price(
                     &snapshot,
                     chain,
                     position,
                     self.rules.document.selection_price,
                 )
                 .ok_or(Unresolved::NoPrice)?;
+                above_floor(strike, snapshot.strikes()[position], price)?;
                 let resolved = self.instrument(snapshot.key(chain, position), false)?;
                 (resolved, self.rules.lot.ok_or(Unresolved::NoLotSize)?, None)
             }

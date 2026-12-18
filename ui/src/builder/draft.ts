@@ -25,6 +25,7 @@ export type LegInstrument = 'option' | 'future' | 'equity'
 export type FutureSlot = 'current' | 'mid' | 'far'
 export type CheckKind = 'ltp' | 'touch' | 'candle_close'
 export type TrailKind = 'none' | 'pct' | 'points'
+export type FloorKind = 'none' | 'rupees'
 export type ReentryKind = 're_asap' | 're_asap_reverse' | 're_cost' | 're_cost_reverse' | 're_momentum' | 're_momentum_reverse'
 export type ReentryOn = 'stop_loss' | 'target' | 'both'
 export type Holding = 'intraday' | 'btst' | 'positional'
@@ -54,6 +55,8 @@ export interface LegDraft {
   deltaTo: string
   chainMode: 'offset' | 'exact'
   pickedOn: string
+  floorKind: FloorKind
+  floorRupees: string
   stopKind: LevelKind
   stopValue: string
   targetKind: LevelKind
@@ -217,6 +220,8 @@ export function leg(id: string, side: 'CE' | 'PE'): LegDraft {
     deltaTo: '',
     chainMode: 'offset',
     pickedOn: '',
+    floorKind: 'none',
+    floorRupees: '',
     stopKind: 'pct',
     stopValue: '25',
     targetKind: 'none',

@@ -1,7 +1,7 @@
 use super::document::{
     Buffer, ChainPick, DailyLimits, Document, Entry, EntrySide, EntryTime, HybridStopLoss, Leg,
-    LegLevel, LockAndTrail, Momentum, OverallLevel, OverallRisk, OverallTrailing, Reentry,
-    StrategyType, StrikeRule, TimedTrailing, TrailStep, Trailing,
+    LegLevel, LegStrike, LockAndTrail, Momentum, OverallLevel, OverallRisk, OverallTrailing,
+    Reentry, StrategyType, StrikeRule, TimedTrailing, TrailStep, Trailing,
 };
 use super::params::{clock_of, integer_of, percent_of, ratio_of, span_of};
 use super::read::Reader;
@@ -170,7 +170,10 @@ fn resolve_leg(leg: &Leg, values: &ParamValues) -> Option<Leg> {
     let mut resolved = leg.clone();
     resolved.lots = fixed(&leg.lots, values, count)?;
     resolved.strike = match &leg.strike {
-        Some(rule) => Some(resolve_strike(rule, values)?),
+        Some(strike) => Some(LegStrike {
+            rule: resolve_strike(&strike.rule, values)?,
+            min_premium_paise: optional(&strike.min_premium_paise, values, paise)?,
+        }),
         None => None,
     };
     resolved.risk.stop_loss = level(&leg.risk.stop_loss)?;

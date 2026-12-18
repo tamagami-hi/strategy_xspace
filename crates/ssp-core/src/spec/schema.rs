@@ -20,10 +20,11 @@ const CHOICES: [&str; 15] = [
     "SelectionPrice",
     "SquareOff",
 ];
-pub const OPTIONAL_KEYS: [&str; 20] = [
+pub const OPTIONAL_KEYS: [&str; 21] = [
     "origin",
     "unfilled_entry_cancel_seconds",
     "max_deviation_paise",
+    "min_premium_paise",
     "books",
     "ruin_level",
     "dte_basis",

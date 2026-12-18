@@ -68,8 +68,8 @@ fn every_kind_of_reference_resolves() {
     let leg = &resolved.legs[0];
     assert_eq!(leg.lots, ParamOr::Literal(2));
     assert_eq!(
-        leg.strike,
-        Some(StrikeRule::ExactStrike {
+        leg.strike.as_ref().map(|strike| &strike.rule),
+        Some(&StrikeRule::ExactStrike {
             strike_paise: ParamOr::Literal(2_500_000)
         })
     );

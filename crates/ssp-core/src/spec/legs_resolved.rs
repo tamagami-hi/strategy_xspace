@@ -56,9 +56,11 @@ impl Strategy<'_> {
     pub(super) fn settle_legs(&mut self, second: u64, tried: Tried) -> Vec<(usize, Found)> {
         let mut resolved = Vec::new();
         let mut unresolved = Vec::new();
+        let mut floored = Vec::new();
         for (index, found) in tried {
             match found {
                 Ok(found) => resolved.push((index, found)),
+                Err(Unresolved::UnderMinPremium(floor)) => floored.push((index, floor)),
                 Err(why) => {
                     unresolved.push(index);
                     self.report_unresolved(second, index, why);
@@ -72,6 +74,9 @@ impl Strategy<'_> {
         }
         for index in unresolved {
             self.note_skipped(second, index);
+        }
+        for (index, floor) in floored {
+            self.wait_for_floor(index, floor, second);
         }
         resolved
     }
