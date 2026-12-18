@@ -3,7 +3,16 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from tools.fyers.again import GreeksAgain, NoSuchChain, asked_line, asks_of, chains_of
+from tools.fyers.again import (
+    GreeksAgain,
+    NoSuchChain,
+    NotAList,
+    asked_line,
+    asks_of,
+    chains_of,
+    read_list,
+    save_list,
+)
 from tools.fyers.backfill import Backfill
 from tools.fyers.check import check_day, summary
 from tools.fyers.client import FyersClient
@@ -221,16 +230,44 @@ def again_asks(options, world: World, raw: Raw, masters: dict) -> list:
     return asks_of(raw, chains, span, world.today(), world.write)
 
 
-def do_greeks_again(options, world: World) -> int:
-    if options.dry_run:
-        out = world.path(options.out, "FYERS_OUT", "out")
-        raw = Raw(out, world.codec())
-        asks = again_asks(options, world, raw, masters_for(raw, out))
+def again_dry_run(options, world: World) -> int:
+    out = world.path(options.out, "FYERS_OUT", "out")
+    raw = Raw(out, world.codec())
+    asks = again_asks(options, world, raw, masters_for(raw, out))
+    if options.list is None:
         world.write(f"{asked_line(asks)} Nothing was called.")
         return 0
+    save_list(Path(options.list), asks, world.now())
+    world.write(
+        f"{asked_line(asks)} Nothing was called. The list is saved in {options.list}."
+    )
+    return 0
+
+
+def saved_asks(options) -> tuple[str, list]:
+    narrowed = (options.stage, options.underlying, options.start, options.end)
+    if any(given is not None for given in narrowed):
+        raise Usage(
+            "--list asks the requests a dry run saved: "
+            "give --stage, --underlying, --from and --to to the dry run"
+        )
+    try:
+        return read_list(Path(options.list))
+    except NotAList as error:
+        raise Usage(str(error)) from None
+
+
+def do_greeks_again(options, world: World) -> int:
+    if options.dry_run:
+        return again_dry_run(options, world)
+    saved = None if options.list is None else saved_asks(options)
     backfill, _ = started(options, world, GreeksAgain)
-    asks = again_asks(options, world, backfill.raw, backfill.masters)
-    backfill.say(asked_line(asks))
+    if saved is None:
+        asks = again_asks(options, world, backfill.raw, backfill.masters)
+        backfill.say(asked_line(asks))
+    else:
+        saved_at, asks = saved
+        backfill.say(f"{asked_line(asks)} From the list saved at {saved_at}.")
     backfill.run_again(asks)
     backfill.say(done_line(backfill))
     return 0

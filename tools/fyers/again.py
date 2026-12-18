@@ -1,11 +1,14 @@
+import json
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import date
+from dataclasses import asdict, dataclass
+from datetime import date, datetime
+from pathlib import Path
 
 from tools.fyers.backfill import Backfill
 from tools.fyers.chain import is_option
 from tools.fyers.client import RETRIES
 from tools.fyers.coverage import LIVE_ENDPOINTS
+from tools.fyers.dayfile import write_bytes
 from tools.fyers.fetching import Summary, candles_in, key_of
 from tools.fyers.greeks import AGAIN, GREEKS
 from tools.fyers.groups import CHAIN, Group, groups
@@ -18,6 +21,10 @@ MINUTE = STEPS[0]
 
 
 class NoSuchChain(Exception):
+    pass
+
+
+class NotAList(Exception):
     pass
 
 
@@ -77,6 +84,34 @@ def asks_of(
             continue
         found.append(Ask(key, item.symbol, item.start, item.end, live))
     return found
+
+
+def save_list(path: Path, asks: list[Ask], at: datetime) -> None:
+    saved = {"saved_at": at.isoformat(), "requests": [asdict(ask) for ask in asks]}
+    write_bytes(path, json.dumps(saved, indent=1).encode())
+
+
+def listed_ask(request: dict) -> Ask:
+    ask = Ask(
+        str(request["key"]),
+        str(request["symbol"]),
+        int(request["start"]),
+        int(request["end"]),
+        bool(request["live"]),
+    )
+    if not ask.key.startswith(f"{MINUTE.name}/{AGAIN}/"):
+        raise ValueError(f"{ask.key} is not a Greeks re-ask")
+    return ask
+
+
+def read_list(path: Path) -> tuple[str, list[Ask]]:
+    try:
+        saved = json.loads(path.read_text())
+        return str(saved["saved_at"]), [listed_ask(r) for r in saved["requests"]]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise NotAList(
+            f"{path}: not a list greeks-again --dry-run saved ({error})"
+        ) from None
 
 
 def asked_line(asks: list[Ask]) -> str:

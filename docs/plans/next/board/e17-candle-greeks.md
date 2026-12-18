@@ -44,6 +44,6 @@ The candle chain view (the replay's and the simulator's chain, the leg Greeks of
 
 ## Task 3 (main session, `beonedge`): run, reconvert, swap
 
-1. `greeks-again` over every chain the survey names, with the day's token.
+1. `greeks-again --dry-run --list FILE` over every chain the survey names, then `greeks-again --list FILE` with the day's token (task 4, the operator's ask of 2026-12-18: the scan of the kept answers outlasts a token, so the real run asks the saved list).
 2. Reconvert those chain days in a trial under `/srv/backup`, compare with live (only IV and Greek fields may change), back up, swap in, and stamp `candles.changed.json`.
 3. Report how many candles hold FYERS' Greeks before and after.

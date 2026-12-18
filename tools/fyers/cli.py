@@ -124,6 +124,11 @@ def parser() -> argparse.ArgumentParser:
     again.add_argument(
         "--dry-run", action="store_true", help="count the requests, calling nothing"
     )
+    again.add_argument(
+        "--list",
+        help="with --dry-run, save the requests in this file; without, ask the "
+        "requests a dry run saved there, walking nothing again",
+    )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
     frames = commands.add_parser(
