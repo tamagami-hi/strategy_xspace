@@ -18,24 +18,23 @@ fn volume_of(frame: &Snapshot<'_>, side: Side, strike: i64) -> Option<u64> {
     frame.held_quantity(side, QuantityField::Volume, position)
 }
 
-fn untraded(last: &Snapshot<'_>, before: Option<&Snapshot<'_>>, side: Side, strike: i64) -> bool {
-    let base = before.and_then(|before| volume_of(before, side, strike));
-    base.is_some() && volume_of(last, side, strike) == base
-}
-
 fn close_of(
     window: &[Snapshot<'_>],
-    before: Option<&Snapshot<'_>>,
+    start: Option<&Snapshot<'_>>,
     side: Side,
     strike: i64,
 ) -> Option<i64> {
-    let last = window.last()?;
-    if untraded(last, before, side, strike) {
-        return None;
-    }
-    window.iter().rev().find_map(|frame| {
+    let (base, later) = match start {
+        Some(start) => (start, window),
+        None => window.split_first()?,
+    };
+    let before = volume_of(base, side, strike)?;
+    later.iter().rev().find_map(|frame| {
         let position = frame.position_of(strike)?;
-        frame.price(side, PriceField::Ltp, position)
+        let volume = frame.held_quantity(side, QuantityField::Volume, position)?;
+        (volume > before)
+            .then(|| frame.price(side, PriceField::Ltp, position))
+            .flatten()
     })
 }
 
@@ -47,7 +46,7 @@ pub fn bar_close<D: Holds>(
     let start = end.checked_sub(seconds)?;
     let window: Vec<Snapshot<'_>> = view.captured_in(start + 1, end + 1).collect();
     let last = *window.last()?;
-    let before = view.captured_in(0, start + 1).next_back();
+    let opening = view.at(start);
     let holds_oi = last.columns().holds(OI);
     let held_oi = holds_oi.then_some(OI);
     let columns: Vec<Column> = PRICES.into_iter().chain(held_oi).collect();
@@ -66,7 +65,7 @@ pub fn bar_close<D: Holds>(
     assembly.set_spot(0, window.iter().rev().find_map(|frame| frame.spot()));
     for side in SIDES {
         for (position, strike) in axis.iter().enumerate() {
-            let close = close_of(&window, before.as_ref(), side, *strike);
+            let close = close_of(&window, opening.as_ref(), side, *strike);
             assembly.set_price(0, side, PriceField::Ltp, position, close);
             if holds_oi {
                 let oi = last.quantity(side, QuantityField::Oi, position);

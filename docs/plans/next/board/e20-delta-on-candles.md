@@ -171,6 +171,10 @@ The operator answered Q-313 on 2026-12-18 ("Keep waiting", SPEC-41), and an inde
 - the reading, parameters, schema, the `mid` refusal and the candle-run refusal;
 - on candles, entry at a close.
 
+## Task 11 (`barclose`): a bar close never reads a stale price
+
+An independent review of task 7 found that a strike's close could be an LTP carried from an earlier bar. That happened when the day held no volume, when the capture started inside the bar, or when a gap left only a frame from before the bar's start. Now a strike is priced only when its volume rose within the bar: against the frame stamped at the bar's start, else against the bar's first frame. A day without a volume column prices no strike, which leaves an entry unresolved rather than refusing the field. Strategy-spec §3a also notes that an `at` entry tries only closes within its one-bar window, and that a `10m`, `30m` or `60m` grid's last, cut bar is never judged.
+
 ## Task 3 (main session): the delta-sell study
 
 1. Land both, run local CI, release and deploy to the test stack.

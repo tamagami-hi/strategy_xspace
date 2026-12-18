@@ -61,6 +61,10 @@ fn frames() -> [Frame; 4] {
 }
 
 fn day(columns: &[Column]) -> View<Arc<DayColumns>> {
+    day_of(columns, &frames())
+}
+
+fn day_of(columns: &[Column], frames: &[Frame]) -> View<Arc<DayColumns>> {
     let identity = ChainIdentity {
         underlying: named("NIFTY"),
         date: date!(2026 - 10 - 28),
@@ -69,7 +73,6 @@ fn day(columns: &[Column]) -> View<Arc<DayColumns>> {
         duplicates: 0,
         refused_frames: 0,
     };
-    let frames = frames();
     let stamps = frames.iter().map(|frame| (second(frame.at) * 1_000, 0));
     let mut assembly = DayAssembly::new(identity, columns, stamps, &[&STRIKES]);
     assembly.allocate();
@@ -134,12 +137,13 @@ fn a_bar_s_close_is_each_strike_s_last_known_price_in_its_window_and_nothing_aft
 }
 
 #[test]
-fn a_strike_whose_volume_did_not_move_in_the_bar_is_unpriced_unless_volume_is_not_held() {
+fn a_strike_whose_volume_did_not_move_in_the_bar_is_unpriced_and_a_day_without_volume_prices_none()
+{
     let traded = bar_close(&day(&FILL), second(time!(09:20)), 60).unwrap();
     assert_eq!(closes(&traded)[1], None);
     let unheld = [FILL[0], FILL[3]];
     let unknown = bar_close(&day(&unheld), second(time!(09:20)), 60).unwrap();
-    assert_eq!(closes(&unknown), [Some(9_100), Some(5_000), Some(2_300)]);
+    assert_eq!(closes(&unknown), [None, None, None]);
     assert_eq!(
         unknown
             .latest()
@@ -153,14 +157,80 @@ fn a_strike_whose_volume_did_not_move_in_the_bar_is_unpriced_unless_volume_is_no
         snapshot.held_quantity(Side::Call, QuantityField::Oi, 0),
         None
     );
+    assert_eq!(closes(&no_oi), [None, None, None]);
+}
+
+fn late_start() -> [Frame; 4] {
+    [
+        Frame {
+            at: time!(09:19:40),
+            spot: 2_500_100,
+            ltp: [4_000, 3_000, 2_000],
+            volume: [30, 30, 30],
+            oi: 700,
+        },
+        Frame {
+            at: time!(09:19:50),
+            spot: 2_500_200,
+            ltp: [4_000, 3_100, 2_000],
+            volume: [30, 31, 30],
+            oi: 800,
+        },
+        Frame {
+            at: time!(09:20:00),
+            spot: 2_500_300,
+            ltp: [4_000, 3_100, 0],
+            volume: [30, 31, 32],
+            oi: 900,
+        },
+        Frame {
+            at: time!(09:20:02),
+            spot: 2_500_400,
+            ltp: [4_500, 3_500, 2_500],
+            volume: [35, 35, 35],
+            oi: 1_000,
+        },
+    ]
 }
 
 #[test]
-fn the_first_bar_with_no_frame_before_it_has_unknown_volume_so_its_strikes_are_priced() {
-    let view = day(&FILL);
-    let closed = bar_close(&view, second(time!(09:19)), 60).unwrap();
-    assert_eq!(closes(&closed), [Some(9_000), Some(5_000), Some(2_000)]);
-    assert_eq!(closed.latest().unwrap().spot(), Some(2_500_100));
+fn a_capture_that_starts_inside_the_bar_prices_only_a_trade_seen_after_its_first_frame() {
+    let view = day_of(&FILL, &late_start());
+    let closed = bar_close(&view, second(time!(09:20)), 60).unwrap();
+    assert_eq!(closes(&closed), [None, Some(3_100), None]);
+    assert_eq!(closed.latest().unwrap().spot(), Some(2_500_300));
+}
+
+#[test]
+fn after_a_capture_gap_a_rise_since_a_frame_before_the_bar_s_start_is_no_trade_in_the_bar() {
+    let gapped = [
+        Frame {
+            at: time!(09:17),
+            spot: 2_500_000,
+            ltp: [3_900, 2_900, 1_900],
+            volume: [10, 10, 10],
+            oi: 700,
+        },
+        Frame {
+            at: time!(09:19:40),
+            spot: 2_500_100,
+            ltp: [4_000, 3_000, 2_000],
+            volume: [15, 15, 15],
+            oi: 800,
+        },
+        Frame {
+            at: time!(09:20:00),
+            spot: 2_500_300,
+            ltp: [4_000, 3_100, 2_000],
+            volume: [15, 16, 15],
+            oi: 900,
+        },
+    ];
+    let view = day_of(&FILL, &gapped);
+    let closed = bar_close(&view, second(time!(09:20)), 60).unwrap();
+    assert_eq!(closes(&closed), [None, Some(3_100), None]);
+    let started = bar_close(&view, second(time!(09:17)), 60).unwrap();
+    assert_eq!(closes(&started), [None, None, None]);
 }
 
 #[test]
