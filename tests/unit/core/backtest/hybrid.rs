@@ -120,8 +120,8 @@ impl HybridBench {
                 hybrid,
                 extras,
                 trials,
-                &mut |_| {},
-                &mut done,
+                1,
+                (&mut |_| {}, &mut done),
                 &quiet,
             )
         });

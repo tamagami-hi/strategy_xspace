@@ -69,6 +69,12 @@ The objectives, each with its direction: **maximise** `net_pnl`, `gross_pnl`, `n
 
 **The trial cap** is the admin's setting `max_trials_per_sweep`, 5,000 unless set otherwise; a sweep or walk-forward above it answers `413 too_large`. A range or a draw that cannot be expanded answers `422 validation_failed`, whose `details[].problem` is `E_SWEEP`. While the admin's market-hours hold is on, a sweep waits for the close and resumes without rerunning a finished trial.
 
+**Threads** are the admin's settings `sweep_threads_candles` and `sweep_threads_seconds`, read when each wave starts.
+- A sweep or walk-forward on candles, or hybrid, runs `sweep_threads_candles` trials at once, each on its own thread. Unset, it is 1.
+- A per-second one steps `sweep_threads_seconds` threads through each day's trials, reading the day once. Unset, it is 2.
+- Each count runs from 1 to 64 and is cut to the cores the app has at that moment.
+- A trial's files are the same on any count of threads.
+
 **Every trial is a run** (`kind: "trial"`) with its fills, daily table, trades, path, `metrics.json` and base view, but a per-second trial keeps no second-by-second equity and no events: its page draws the equity day by day, and its Events tab and each trade's why say that a trial keeps no event log. A trial on candles keeps its single run's files, those included. A trial gets no analysis, attribution or margin when its sweep ends; its page says so, and the owner can ask for each there, or run the trial's parameters as a single run. The sweep page lists them (`GET /api/v1/sweeps/{id}/trials`), draws a heatmap over any two parameters with the others held at the best trial's values (`…/surface`), and opens each trial like a run. You can adjust a trial's result (a VIX threshold, the DTE set, the slippage percentage) as you adjust a run's, and each new adjustment counts as one more trial.
 
 ## Walk-forward

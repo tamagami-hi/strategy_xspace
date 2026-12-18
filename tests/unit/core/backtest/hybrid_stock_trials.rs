@@ -63,7 +63,15 @@ fn each_stock_hybrid_trial_writes_byte_for_byte_the_hybrid_run_of_its_own_values
                 };
                 let quiet = AtomicBool::new(false);
                 let told = &mut done;
-                run_trials_hybrid(input, hybrid, extras, &trials, &mut |_| {}, told, &quiet)
+                run_trials_hybrid(
+                    input,
+                    hybrid,
+                    extras,
+                    &trials,
+                    1,
+                    (&mut |_| {}, told),
+                    &quiet,
+                )
             })
             .unwrap();
         assert_eq!(seen, [(0, 2), (1, 2)], "{prefer:?}");

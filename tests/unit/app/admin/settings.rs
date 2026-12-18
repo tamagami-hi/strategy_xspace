@@ -143,3 +143,23 @@ fn the_test_stacks_profile_frees_its_counts_of_the_live_stacks_figures() {
         assert_eq!(refused.unwrap_err().code, "not_found", "{key}");
     }
 }
+
+#[test]
+fn sweep_threads_take_null_or_one_through_sixty_four() {
+    for key in ["sweep_threads_candles", "sweep_threads_seconds"] {
+        for value in [Value::Null, json!(1), json!(7), json!(64)] {
+            assert_eq!(check(key, value.clone()).unwrap(), value, "{key} {value}");
+        }
+        for value in [
+            json!(0),
+            json!(65),
+            json!(-1),
+            json!("7"),
+            json!(7.5),
+            json!(true),
+        ] {
+            let error = check(key, value.clone()).unwrap_err();
+            assert_eq!(error.code, "validation_failed", "{key} {value}");
+        }
+    }
+}

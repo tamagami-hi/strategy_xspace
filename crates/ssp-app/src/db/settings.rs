@@ -25,9 +25,13 @@ pub const NSE_FREEZES_READ: &str = "nse_freezes_read";
 pub const NSE_TICKS_READ: &str = "nse_ticks_read";
 pub const JOB_ROOM: &str = "job_room";
 pub const BUILDER_MEMORY: &str = "builder_job_memory_mib";
+pub const SWEEP_THREADS_CANDLES: &str = "sweep_threads_candles";
+pub const SWEEP_THREADS_SECONDS: &str = "sweep_threads_seconds";
+pub const THREAD_KEYS: [&str; 2] = [SWEEP_THREADS_CANDLES, SWEEP_THREADS_SECONDS];
+pub const MOST_THREADS: i64 = 64;
 pub const PROFILE_KEYS: [&str; 2] = [BUILDER_MEMORY, JOB_ROOM];
 pub const DEFAULT_QUEUED: i64 = 50;
-pub const KEYS: [&str; 9] = [
+pub const KEYS: [&str; 11] = [
     CACHE_BUDGET,
     DEFAULT_QUOTA,
     MARKET_HOURS_HOLD,
@@ -37,12 +41,18 @@ pub const KEYS: [&str; 9] = [
     MAX_QUEUED,
     MAX_REPLAYS,
     MAX_TRIALS,
+    SWEEP_THREADS_CANDLES,
+    SWEEP_THREADS_SECONDS,
 ];
 
 pub async fn cache_budget_gib<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<Option<i64>> {
+    count(executor, CACHE_BUDGET).await
+}
+
+pub async fn count<'e>(executor: impl PgExecutor<'e>, key: &str) -> sqlx::Result<Option<i64>> {
     let value: Option<Json<Value>> =
         sqlx::query_scalar("select value from settings where key = $1")
-            .bind(CACHE_BUDGET)
+            .bind(key)
             .fetch_optional(executor)
             .await?;
     Ok(value.and_then(|value| value.0.as_i64()))

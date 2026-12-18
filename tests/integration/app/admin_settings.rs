@@ -61,9 +61,11 @@ async fn settings_list_only_known_keys_and_planned_defaults_with_no_invented_quo
             ("max_queued_jobs_per_user", json!(50)),
             ("max_replays_per_user", json!(1)),
             ("max_trials_per_sweep", json!(5000)),
+            ("sweep_threads_candles", Value::Null),
+            ("sweep_threads_seconds", Value::Null),
         ]
     );
-    assert_eq!(reply.body["total"], 9);
+    assert_eq!(reply.body["total"], 11);
     assert!(reply.body["next_cursor"].is_null());
     assert!(
         rows(&app)
@@ -84,14 +86,14 @@ async fn settings_list_only_known_keys_and_planned_defaults_with_no_invented_quo
     let second = app
         .call(
             Method::GET,
-            &format!("{SETTINGS}?limit=6&cursor={cursor}"),
+            &format!("{SETTINGS}?limit=8&cursor={cursor}"),
             &admin,
             None,
         )
         .await;
-    assert_eq!(second.body["items"].as_array().unwrap().len(), 6);
+    assert_eq!(second.body["items"].as_array().unwrap().len(), 8);
     assert!(second.body["next_cursor"].is_null());
-    assert_eq!(second.body["total"], 9);
+    assert_eq!(second.body["total"], 11);
     for query in ["limit=0", "limit=501", "cursor=bad"] {
         let bad = app
             .call(Method::GET, &format!("{SETTINGS}?{query}"), &admin, None)
@@ -344,9 +346,11 @@ async fn the_test_stacks_profile_rows_show_read_only_and_free_its_counts_of_the_
             ("cache_budget_gib", Value::Null),
             ("job_room", json!(true)),
             ("market_hours_hold", Value::Null),
+            ("sweep_threads_candles", Value::Null),
+            ("sweep_threads_seconds", Value::Null),
         ]
     );
-    assert_eq!(listed.body["total"], 11);
+    assert_eq!(listed.body["total"], 13);
     let paged = app
         .call(Method::GET, &format!("{SETTINGS}?limit=1"), &admin, None)
         .await;
@@ -360,7 +364,7 @@ async fn the_test_stacks_profile_rows_show_read_only_and_free_its_counts_of_the_
         )
         .await;
     assert_eq!(rest.status, 200, "{}", rest.text);
-    assert_eq!(rest.body["items"].as_array().unwrap().len(), 10);
+    assert_eq!(rest.body["items"].as_array().unwrap().len(), 12);
     for key in ["job_room", "builder_job_memory_mib"] {
         let refused = put(&app, &admin, key, json!(false)).await;
         assert_eq!(code(&refused), (404, Some("not_found")), "{key}");

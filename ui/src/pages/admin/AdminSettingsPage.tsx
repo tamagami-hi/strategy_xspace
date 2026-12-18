@@ -18,6 +18,9 @@ const ROOM = 'job_room'
 const BUILDER_MEMORY = 'builder_job_memory_mib'
 const PROFILE = new Set([ROOM, BUILDER_MEMORY])
 const COUNTED_BY_ROOM = new Set(['max_builder_jobs', 'max_jobs_per_user'])
+const CANDLE_THREADS = 'sweep_threads_candles'
+const SECONDS_THREADS = 'sweep_threads_seconds'
+const NULLABLE = new Set([QUOTA, CANDLE_THREADS, SECONDS_THREADS])
 const WHOLE = '[0-9]{1,15}'
 const MEANINGS: Record<string, string> = {
   [BUDGET]: "The replay store's budget, in GiB",
@@ -34,6 +37,10 @@ const MEANINGS: Record<string, string> = {
   max_queued_jobs_per_user: 'Jobs a user may have queued at once',
   max_replays_per_user: 'Live replay sessions per user',
   max_trials_per_sweep: 'Trials in one sweep or walk-forward',
+  [CANDLE_THREADS]:
+    "Threads a sweep or walk-forward on candles (or hybrid) runs its trials on, each thread a trial at a time; at most the app's cores; empty means 1",
+  [SECONDS_THREADS]:
+    "Threads a per-second sweep or walk-forward steps its trials on, each day read once; at most the app's cores; empty means 2",
 }
 
 type Value = SettingRow['value']
@@ -84,7 +91,7 @@ function ChangeForm({ row, onChange }: { row: SettingRow; onChange: (value: numb
         <input
           inputMode="numeric"
           pattern={WHOLE}
-          required={row.key !== QUOTA}
+          required={!NULLABLE.has(row.key)}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
         />

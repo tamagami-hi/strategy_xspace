@@ -1,8 +1,10 @@
 use crate::db::runs::RunRow;
-use crate::jobs::builder::{Builder, Tables};
+use crate::db::settings;
+use crate::jobs::builder::{Builder, Tables, text};
 use crate::jobs::builder_work::{OnArchive, OnCandles, Source, candle_catalogue_of};
 use crate::jobs::lot_refresh::KEPT_FOLDER;
 use crate::run_candles::RunCandles;
+use sqlx::PgPool;
 use ssp_core::backtest::HybridRun;
 use ssp_core::backtest::candle_trials::{run_trials_hybrid, run_trials_on_candles};
 use ssp_core::backtest::input::RunFields;
@@ -12,8 +14,12 @@ use ssp_core::catalogue::object::Catalogue;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::series::DataMode;
 use ssp_core::store::day_source::StoreAccess;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
+
+pub(crate) const SECONDS_THREADS: usize = 2;
+pub(crate) const CANDLE_THREADS: usize = 1;
 
 enum Walked {
     Seconds,
@@ -28,9 +34,37 @@ pub(crate) struct TrialSource {
     dhan: PathBuf,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Threads {
+    pub(crate) seconds: usize,
+    pub(crate) candles: usize,
+}
+
+impl Threads {
+    pub(crate) fn of(seconds: Option<i64>, candles: Option<i64>, cores: usize) -> Self {
+        let one = |set: Option<i64>, unset: usize| {
+            let asked = set.and_then(|count| usize::try_from(count).ok());
+            asked.unwrap_or(unset).clamp(1, cores.max(1))
+        };
+        Self {
+            seconds: one(seconds, SECONDS_THREADS),
+            candles: one(candles, CANDLE_THREADS),
+        }
+    }
+
+    pub(crate) async fn read(pool: &PgPool) -> Result<Self, String> {
+        let seconds = settings::count(pool, settings::SWEEP_THREADS_SECONDS);
+        let seconds = seconds.await.map_err(text)?;
+        let candles = settings::count(pool, settings::SWEEP_THREADS_CANDLES);
+        let candles = candles.await.map_err(text)?;
+        let cores = std::thread::available_parallelism().map_or(1, NonZeroUsize::get);
+        Ok(Self::of(seconds, candles, cores))
+    }
+}
+
 pub(crate) struct Waved<'a> {
     pub(crate) trials: &'a [Trial<'a>],
-    pub(crate) threads: usize,
+    pub(crate) threads: Threads,
     pub(crate) progress: &'a mut dyn FnMut(&TrialProgress),
     pub(crate) done: &'a mut dyn FnMut(usize, &RunSummary),
     pub(crate) stop: &'a AtomicBool,
@@ -101,7 +135,8 @@ impl TrialSource {
         match &self.walked {
             Walked::Candles(root, candles) => {
                 let on = candles.on(root, Some(&self.dhan));
-                run_trials_on_candles(input, &on, extras, trials, progress, done, stop)
+                let told = (progress, done);
+                run_trials_on_candles(input, &on, extras, trials, threads.candles, told, stop)
             }
             Walked::Hybrid(root, candles, on_candles) => {
                 let hybrid = HybridRun {
@@ -109,9 +144,16 @@ impl TrialSource {
                     candle_catalogue: on_candles,
                     prefer: candles.first(),
                 };
-                run_trials_hybrid(input, &hybrid, extras, trials, progress, done, stop)
+                let told = (progress, done);
+                run_trials_hybrid(input, &hybrid, extras, trials, threads.candles, told, stop)
             }
-            Walked::Seconds => run_trials(input, extras, trials, threads, progress, done, stop),
+            Walked::Seconds => {
+                run_trials(input, extras, trials, threads.seconds, progress, done, stop)
+            }
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/jobs/sweep_source.rs"]
+mod tests;

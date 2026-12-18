@@ -327,7 +327,10 @@ settings         key text primary key, value jsonb, updated_by uuid, updated_at
                  -- 'job_room' and 'builder_job_memory_mib' (the test stack's alone, written each minute by its profile,
                  -- DEP-20: true after hours, when a builder job starts by the app's free room and the count rows are
                  -- not read, with that budget in MiB, null until measured; listed read-only by Admin → Settings where
-                 -- present, never changed there; the live stack has neither, so its claim counts as before)
+                 -- present, never changed there; the live stack has neither, so its claim counts as before),
+                 -- 'sweep_threads_candles' and 'sweep_threads_seconds' (E24: a sweep's threads, read at each wave;
+                 -- candle and hybrid trials one a thread, per-second trials stepped together through each day; null or
+                 -- absent is 1 and 2, as before; 1 to 64, cut to the app's cores; listed and changed by Admin → Settings)
 ```
 
 Rates are integers in **parts per billion** (`rate_ppb`): 0.1% is `1000000`, and NSE's IPFT of ₹0.01 a crore is `1`, which parts per million could not hold; no float touches a charge. A rate, session or brokerage row applies from its `effective_from` until the next row of the same key: a charge by the fill's IST date, a session by the trading date, a lot size by the **contract's expiry**, a risk-free rate by the trading date. Brokerage is a plan a run chooses (`runs.brokerage_plan_id`), or none, in which case net P&L is labelled **"excl. brokerage"** everywhere it is shown (rule 7).

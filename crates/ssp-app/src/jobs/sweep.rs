@@ -9,7 +9,7 @@ use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
 use crate::jobs::sweep_files::{counted, finish_trial, keep_rows, report_of, write_summary};
 use crate::jobs::sweep_plan::{Search, combinations, declared_values};
-use crate::jobs::sweep_source::Waved;
+use crate::jobs::sweep_source::{Threads, Waved};
 use crate::uncommitted::Uncommitted;
 use serde_json::{Value, json};
 use ssp_core::backtest::input::AdminRows;
@@ -31,7 +31,6 @@ use tokio::sync::{mpsc, watch};
 use uuid::Uuid;
 
 pub const WALK_FORWARD: &str = "walk_forward";
-const TRIAL_THREADS: usize = 2;
 const FINISHED_HELD: usize = 64;
 
 pub struct Sweeper {
@@ -139,6 +138,8 @@ impl Sweeper {
         let builder = &self.builder;
         let fields = fields_of(run)?;
         let source = builder.trial_source(run, &fields, document, tables)?;
+        let threads = Threads::read(&builder.pool).await?;
+        tracing::info!("sweep {}: trials on {threads:?}", sweep.id);
         let stop = Arc::new(AtomicBool::new(false));
         let _stop_on_drop = StopOnDrop(stop.clone());
         let (progress, mut reported) = watch::channel(None::<TrialProgress>);
@@ -217,7 +218,7 @@ impl Sweeper {
             };
             let waved = Waved {
                 trials: &trials,
-                threads: TRIAL_THREADS,
+                threads,
                 progress: &mut report,
                 done: &mut done,
                 stop: &stop,

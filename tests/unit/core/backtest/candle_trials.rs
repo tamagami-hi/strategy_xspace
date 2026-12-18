@@ -57,6 +57,15 @@ fn run(
     picks: &[ParamValues],
     embargo: Option<usize>,
 ) -> Ran {
+    run_on(bench, document, picks, (embargo, 1))
+}
+
+fn run_on(
+    bench: &OhlcBench,
+    document: &Document,
+    picks: &[ParamValues],
+    (embargo, threads): (Option<usize>, usize),
+) -> Ran {
     let root = run_week();
     let fields = ohlc_fields(WEDNESDAY, THURSDAY);
     let catalogue = bench.catalogue(&root, &fields);
@@ -98,8 +107,10 @@ fn run(
         &candles(&root, PathOrder::Adverse),
         &extras,
         &trials,
-        &mut |_| {},
-        &mut |index, summary| seen.push((index, summary.days_total)),
+        threads,
+        (&mut |_| {}, &mut |index, summary| {
+            seen.push((index, summary.days_total))
+        }),
         &AtomicBool::new(false),
     );
     Ran {
@@ -189,4 +200,32 @@ fn a_hold_past_the_window_on_candles_is_purged_and_counted_as_per_second() {
 
 fn sl_lots() -> ParamValues {
     BTreeMap::from([("lots".to_string(), ParamValue::Number("1".to_string()))])
+}
+
+#[test]
+fn candle_trials_on_three_threads_write_what_one_thread_writes() {
+    let bench = OhlcBench::new();
+    let document = swept();
+    let picks = ["10", "20", "30"].map(number);
+    let alone = run_on(&bench, &document, &picks, (None, 1));
+    let shared = run_on(&bench, &document, &picks, (None, 3));
+    alone.result.unwrap();
+    shared.result.unwrap();
+    let mut seen = shared.seen.clone();
+    seen.sort_unstable();
+    assert_eq!(seen, alone.seen);
+    for (one, three) in alone.folders.iter().zip(&shared.folders) {
+        let written = bytes_of(three.path());
+        assert!(!written.is_empty());
+        assert_eq!(written, bytes_of(one.path()));
+    }
+}
+
+#[test]
+fn more_threads_than_trials_run_each_trial_once() {
+    let bench = OhlcBench::new();
+    let document = swept();
+    let ran = run_on(&bench, &document, &[number("30")], (None, 8));
+    ran.result.unwrap();
+    assert_eq!(ran.seen, [(0, 2)]);
 }

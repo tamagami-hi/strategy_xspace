@@ -31,7 +31,7 @@ pub(super) fn each<T: Send>(
     })
 }
 
-fn panicked(payload: &(dyn Any + Send)) -> RunError {
+pub(super) fn panicked(payload: &(dyn Any + Send)) -> RunError {
     RunError::Unsupported(format!("the engine panicked: {}", panic_text(payload)))
 }
 

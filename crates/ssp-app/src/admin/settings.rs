@@ -48,6 +48,16 @@ fn checked(
             "null for no quota, or a whole byte count from 0 through int64",
         ));
     }
+    if settings::THREAD_KEYS.contains(&key) {
+        let threads = 1..=settings::MOST_THREADS;
+        if value.is_null() || value.as_i64().is_some_and(|count| threads.contains(&count)) {
+            return Ok(value);
+        }
+        return Err(invalid(&format!(
+            "null for the built-in count, or a whole number of threads from 1 through {}",
+            settings::MOST_THREADS
+        )));
+    }
     let count = value
         .as_i64()
         .filter(|count| (1..=i64::from(i32::MAX)).contains(count))
