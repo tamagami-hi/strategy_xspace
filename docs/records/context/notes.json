@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 188,
+  "nextNumber": 189,
   "notes": [
     {
       "id": "note-1",
@@ -3333,6 +3333,23 @@
       "kind": "heads-up",
       "text": "the run 20261218T023035Z-1492912 (red: uv run --locked pytest ../tests/python/fyers/test_fyers_greeks_list.py -q -p no:cacheprovider) was not recorded: '3' is not planned in E17; its tasks: '1 the downloader asks Greeks again', '2 computed IV and Greeks from 2026-09-01'; the result is kept in /home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/results/refused/20261218T023035Z-1492912 and tried again when the ledger changes",
       "at": "2026-12-18T02:30:45.301Z",
+      "replies": []
+    },
+    {
+      "id": "note-188",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-313 is answered by SPEC-41: check the work built under its meanwhile against the answer: E20 '2 a delta strike rule's premium floor that waits'",
+      "about": {
+        "record": "Q-313"
+      },
+      "at": "2026-12-18T05:30:57.890Z",
       "replies": []
     }
   ]

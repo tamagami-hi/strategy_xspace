@@ -66,6 +66,17 @@
         "agent": "claude-opus-5-5"
       },
       "notes": "The first release under SemVer from 1.0.0 (REL-6; the operator, 2026-12-17: v0.2.0 stays, the next release is 1.0.0). Carries E14 T3, E16 (the simulator's legs and layout), E17 T1-T2 (greeks-again, computed IV and Greeks on candle days from 2026-09-01) and E18 T1 (a stock's spot without a cash candle says why). Local CI on ec419b7b: 225 journeys in 6 shards. Tag v1.0.0 on c1e8efca8, pushed with main (records 68e4be1). Bundle 1.0.0-20261218T014410Z (379 MB). Test stack up on 1.0.0 at 07:20 IST, health ok; checked through its API: NIFTY 2026-10-14 on candles 33 of 202 chain sides with computed IV, 2026-08-14 none; three stocks' spot held on every day. Live deployed 07:24 IST, health ok, dump 20261218T015358Z-before-1.0.0.dump, rollback 0.2.0 archived; the simulator opens NIFTY 2026-10-14 with its Legs tab. Retention left one old-copy folder (market/span/nse/.last-failure, uid 1000)."
+    },
+    {
+      "version": "1.0.1",
+      "commit": "b08755d",
+      "at": "2026-12-18T03:01:48.017Z",
+      "by": {
+        "session": "250f387f-b97a-4fc3-8d8e-3d7131aa716d",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "A patch on the operator's report of 2026-12-18: E19 T1, the simulator's Legs tab at the panel's height with its body scrolling, each leg's settings folded behind Settings, a saved trail named under the leg, and None first in Stop in, Target in and Steps in. Also E17 T4 (tools/fyers only, not in the images): greeks-again's dry run saves its list for the real run. Local checks: dashboard job passed; journeys 225 of 226 in 4 shards, the one failure (steady.spec 375 wide, a layout shift on /jobs under shard load) passed alone with its file's 18. Tag v1.0.1 on b08755d0, pushed with main on the operator's word (58c344f). Bundle 1.0.1-20261218T025241Z. Test stack on 1.0.1 at 08:25 IST, health ok, serving index-CujFtP2c.js. Live deployed about 08:30 IST, health ok, dump 20261218T025903Z-before-1.0.1.dump, rollback 1.0.0 archived. Walked live: NIFTY 2026-10-14 in the simulator, a sold ATM CE's Settings closed at first then open, the three unit choices start at None, the analysis panel 1056.8 px as the chain's, its body overflow auto."
     }
   ]
 }

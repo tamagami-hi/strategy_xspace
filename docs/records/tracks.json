@@ -3579,6 +3579,44 @@
         "agent": "claude-opus-5-5"
       },
       "openedAt": "2026-12-17T16:59:52.020Z"
+    },
+    {
+      "name": "candledelta",
+      "branch": "track/candledelta",
+      "worktree": ".temp/worktrees/candledelta",
+      "purpose": "E20 T1: candle runs read an option's delta (SRC-16, SPEC-38)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T04:11:53.649Z",
+      "closedAt": "2026-12-18T07:03:33.633Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/candledelta"
+      ]
+    },
+    {
+      "name": "deltafloor",
+      "branch": "track/deltafloor",
+      "worktree": ".temp/worktrees/deltafloor",
+      "purpose": "E20 T2: a delta strike rule's premium floor that waits (SPEC-39)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T04:11:54.488Z",
+      "closedAt": "2026-12-18T07:03:34.402Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/deltafloor"
+      ]
     }
   ]
 }

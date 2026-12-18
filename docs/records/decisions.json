@@ -5894,25 +5894,31 @@
       "id": "SRC-16",
       "group": "market_data",
       "section": "Decided",
-      "text": "**The candle chain's IV and Greeks: FYERS asked again where they are missing, and computed from 2026-09-01 where FYERS still has none** (2026-12-17): options whose kept Greek answers are null, and options that were live at the download's run date (so asked without Greeks), are asked again from FYERS' expired endpoint with Greeks; a probe that evening returned them for NIFTY's 17 Nov and 8 Dec near-the-money contracts and not for a deep out-of-the-money one. Where FYERS still has none, from 2026-09-01 on, the IV and Greeks are computed (Black-76, from the candle's close, the future and the repo rate) and shown as computed; before 2026-09-01 they stay unknown.",
-      "since": "2026-12-17",
+      "text": "**The candle chain's IV and Greeks: FYERS' own where the candle carries them, computed only in the gaps** (2026-12-17, replaced 2026-12-18): options whose kept Greek answers are null, and options that were live at the download's run date, are asked again from FYERS' expired endpoint with Greeks (E17 T1, T3). Where a minute's candle carries FYERS' IV or delta, that value is used and nothing is computed. Where it has none, on any date, the value is computed (Black-76, from the candle's close, the future and the repo rate in force) and shown as computed; with no rate in force or no forward it stays unknown with its reason.",
+      "since": "2026-12-18",
       "status": "decided, not built",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-17T16:51:26.949Z",
-      "said": "\"since bid and ask are not in candles, that is ok, but iv and greeks should be in the downloaded ohlc candles from fyers should have that dad\", then \"i would prefer to ask fyers again but check if previous dates have any missing iv and greeks. if not then from 1sep 2026 moving forward you know we have resources to calculate them, so anything from 1st sep to moving forward we calculate.\"",
+      "on": "2026-12-18T04:11:02.632Z",
+      "said": "2026-12-17: \"i would prefer to ask fyers again but check if previous dates have any missing iv and greeks. if not then from 1sep 2026 moving forward ... we calculate.\" 2026-12-18, asked whether a candle run's delta should be Black-76 from each close or FYERS' own: \"for the gaps the engine should calculate and for the data that is present there should not be any calculations.\"",
       "via": {
-        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
         "track": "main",
         "agent": "claude-opus-5-5"
       },
       "confirmed": {
-        "at": "2026-12-17T16:51:45.316Z"
+        "at": "2026-12-18T05:04:12.625Z"
       },
+      "accept": [
+        "a candle carrying FYERS' delta reads exactly that delta, never a computed one",
+        "a candle without FYERS' delta reads Black-76's from its close on any date with a rate in force, marked computed",
+        "with no rate in force it stays unknown, naming no_risk_free_rate"
+      ],
       "paths": [
         "tools/fyers",
         "crates/ssp-app/src/replay",
-        "crates/ssp-core/src/candles"
+        "crates/ssp-core/src/candles",
+        "crates/ssp-core/src/spec"
       ]
     },
     {
@@ -6044,6 +6050,124 @@
       "paths": [
         "release_manager/**",
         "Cargo.toml"
+      ]
+    },
+    {
+      "id": "SPEC-38",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Candle runs read an option's delta** (2026-12-18): a `closest_delta` or `delta_range` strike rule, and a leg's `delta` stop or target (SPEC-37), run on candles. The delta is SRC-16's: FYERS' own where the minute's candle carries it, Black-76 from the candle's close only where it does not. It is known at the candle's close, so a strategy that reads delta decides its entries and re-entries, and judges its delta levels, at closes. The engine stays frozen otherwise; this change is approved for the delta-sell study.",
+      "since": "2026-12-18",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-18T04:11:02.939Z",
+      "said": "Told that candle runs refuse a delta strike rule and never fire a delta stop or target, and asked \"Shall I change the frozen engine so candle runs price delta and take a ₹30 floor?\": \"yes change.\" On the source of delta: \"for the gaps the engine should calculate and for the data that is present there should not be any calculations.\"",
+      "via": {
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-18T05:04:13.504Z"
+      },
+      "accept": [
+        "an ohlc run with a closest_delta leg is no longer refused and sells the strike whose close-time delta is nearest the target",
+        "a delta stop and a delta target fire on candles at the first close that reaches them",
+        "a per-second run's results are unchanged"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec",
+        "crates/ssp-core/src/candles"
+      ]
+    },
+    {
+      "id": "SPEC-39",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Any option leg's strike rule may carry a premium floor that waits** (2026-12-18): every option strike rule takes an optional `min_premium_paise`, shown in the builder with a None choice. None (absent or `null`) is the engine's behaviour before the change. With a floor, when the strike the rule chooses is priced under it, the leg is not sold then and keeps checking at each later decision, the first entry and each re-entry alike, until a strike qualifies, `no_reentry_after` or the exit. A check that sells nothing is not an entry and uses none of the leg's re-entries. A leg holds one position at a time: it never opens a second while one is open or pending.",
+      "since": "2026-12-18",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-18T04:17:32.833Z",
+      "said": "Asked whether a 0.3-delta option under ₹30 should be skipped for that entry or the leg should keep checking: \"yes any premium under 30 despite delta 0.3 should skip. not for the day, cause we are checking actively for a trade, but one thing there should be no two trades at once, one trade at a time.\" Then: \"also the floor filter should be available for all strategies but must have a none option such that it can be turned off to give the current engine behaviour, i mean before this change.\"",
+      "via": {
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-18T05:04:14.378Z"
+      },
+      "accept": [
+        "every option strike rule accepts min_premium_paise; the builder offers it on every option leg with None",
+        "under the floor the leg opens at the first later decision whose strike is at or above it",
+        "a re-entry under the floor stays armed and does not count against max_count until it opens",
+        "a leg never holds two positions at once",
+        "None: every document runs exactly as before, goldens unchanged"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec",
+        "ui/src/builder"
+      ]
+    },
+    {
+      "id": "SPEC-40",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A strategy may hold one position at a time across its legs, the richer premium chosen** (2026-12-18): an optional `one_at_a_time` (`{\"pick\":\"highest_premium\",\"max_entries\":N}`). While any leg holds a position or a pending order, no leg opens. Whenever the strategy is flat (at its entry, and after each stop or target), every leg is resolved by its own strike rule and premium floor (SPEC-39). Among those that qualify, the one whose price at `selection_price` is highest is sold, a tie taking the first listed. With none qualifying, it keeps checking at each later decision until `no_reentry_after` or the exit. `max_entries` caps the day's opens across all legs. Under it, a leg's own `reentry` and lazy legs are not used.",
+      "since": "2026-12-18",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-18T04:16:23.423Z",
+      "said": "Asked whether \"one trade at a time\" meant per side or one in total: \"lets do it 2 variations with CE and PE both allowed together and then only one in total.\" Asked which side variant B sells when flat (alternate starting with the CE, or the richer premium): \"The richer premium\".",
+      "via": {
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-18T05:04:15.385Z"
+      },
+      "accept": [
+        "with one_at_a_time, never two legs hold positions at once",
+        "when flat, the qualifying leg with the highest premium is sold, ties to the first listed",
+        "no leg qualifying keeps checking each later decision",
+        "max_entries caps the day's opens across legs",
+        "a document without it runs exactly as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec",
+        "ui/src/builder"
+      ]
+    },
+    {
+      "id": "SPEC-41",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A floor wait outlasts a moment it cannot price** (2026-12-18, Q-313): while a leg with a premium floor (SPEC-39) waits, whether for its first entry or a re-entry, a decision at which its rule cannot price at all (`no_spot`, `price_unknown`, `delta_unknown`, `no_risk_free_rate`) is passed over and the wait goes on to the next decision. Only `no_reentry_after`, the exit, or a structural reason (no contract key, no lot size, a strike not listed for the day) ends it. A leg whose floor is None keeps today's behaviour: an unresolved re-entry is given up.",
+      "since": "2026-12-18",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-18T05:30:40.739Z",
+      "said": "Asked \"While a leg waits for its floor, should a minute that can't be priced keep the wait going (my recommendation) or end it for the day?\": \"Keep waiting\".",
+      "via": {
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-18T05:57:32.909Z"
+      },
+      "accept": [
+        "a floored leg whose rule cannot price at one decision opens at a later decision that qualifies",
+        "a leg without a floor gives up an unresolved re-entry as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec"
       ]
     }
   ],
@@ -6362,6 +6486,20 @@
       "was": "**The day candles of the indices and stocks are built from their minute candles, one file a year** (2026-12-17): `1DAY` holds each index's days in `1DAY/INDEX/<exchange>/<name>/<year>.bin` and every NSE stock's in `1DAY/EQUITY/NSE/<year>.bin`, in BAR-5's candle schema, worked out from the `1MIN` day files and never downloaded from FYERS. No F&O: no chain, futures or option has a day file. A day's open is its first minute's open, its high and low its minutes' extremes, its close its last minute's close (not the exchange's published close), its volume the minutes' sum when every minute's is known. A year whose file already holds every day of its minutes is not built again. This replaces the plan's one 1DAY file per instrument, and for the day the ladder's rule that a coarser step covers only the time before the finer one.",
       "replaced": "2026-12-17, by SRC-15",
       "why": "the operator, the same evening: with the day's FYERS login, what the minutes miss or do not match is taken from FYERS' daily candles"
+    },
+    {
+      "id": "SRC-16",
+      "group": "market_data",
+      "was": "**The candle chain's IV and Greeks: FYERS asked again where they are missing, and computed from 2026-09-01 where FYERS still has none** (2026-12-17): options whose kept Greek answers are null, and options that were live at the download's run date (so asked without Greeks), are asked again from FYERS' expired endpoint with Greeks; a probe that evening returned them for NIFTY's 17 Nov and 8 Dec near-the-money contracts and not for a deep out-of-the-money one. Where FYERS still has none, from 2026-09-01 on, the IV and Greeks are computed (Black-76, from the candle's close, the future and the repo rate) and shown as computed; before 2026-09-01 they stay unknown.",
+      "replaced": "2026-12-18, by SRC-16",
+      "why": "2026-12-18: the operator's rule for a strategy reading delta on candles is FYERS' own values where present and computed values only in the gaps, with no date limit; the chain view follows it so a replay shows the delta a run used."
+    },
+    {
+      "id": "SPEC-39",
+      "group": "engine",
+      "was": "**A delta strike rule may carry a premium floor that waits** (2026-12-18): `closest_delta` and `delta_range` take an optional `min_premium_paise`. When the strike the rule chooses is priced under it, the leg is not sold then and keeps checking at each later decision, the first entry and each re-entry alike, until a strike qualifies, `no_reentry_after` or the exit. A check that sells nothing is not an entry and uses none of the leg's re-entries. A leg holds one position at a time: it never opens a second while one is open or pending. Absent, the rule behaves as before.",
+      "replaced": "2026-12-18, by SPEC-39",
+      "why": "2026-12-18, the operator: the floor is for every strategy, not only delta strike rules, with a None option that keeps the engine's behaviour before the change."
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 313,
+  "nextRow": 314,
   "open": [],
   "answered": [
     {
@@ -1841,6 +1841,23 @@
       "said": "go with your suggestions for all five questions",
       "via": {
         "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 313,
+      "group": "engine",
+      "question": "SPEC-39's premium floor waits until a strike qualifies, no_reentry_after or the exit. While a leg waits, should a frame at which its rule cannot price at all (no_spot, price_unknown, delta_unknown: one bad tick) also be waited through, or end the wait for the day as an unresolved re-entry does today? A floor wait can last hours, so on per-second data one bad tick in that time would end it.",
+      "meanwhile": "Built as the plan words it: only under_min_premium keeps a wait armed; any other unresolved reason during the wait gives it up with one unresolved_leg, exactly as an ordinary re-entry or lazy leg does (spec::reentry re_resolve). On candles, task 1's guard tries a delta leg only at closes, so delta_unknown between closes never ends it.",
+      "asked": "2026-12-18T04:51:42.715Z",
+      "by": "claude-opus-5-5 (deltafloor)",
+      "track": "deltafloor",
+      "answeredAt": "2026-12-18T05:30:57.890Z",
+      "decision": "SPEC-41",
+      "said": "\"Keep waiting\"",
+      "via": {
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
         "track": "main",
         "agent": "claude-opus-5-5"
       }

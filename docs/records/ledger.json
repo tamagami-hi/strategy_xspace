@@ -13130,6 +13130,145 @@
           "landedAt": "2026-12-18T02:28:02.872Z"
         }
       ]
+    },
+    {
+      "id": "E20",
+      "stage": "E",
+      "group": "engine",
+      "name": "delta strategies on candles, and a premium floor that waits",
+      "track": "candledelta+deltafloor+main",
+      "weight": 1,
+      "delivers": [
+        {
+          "id": "candle-delta",
+          "what": "candle runs read an option's delta, FYERS' own or Black-76 from the close in the gaps (SRC-16, SPEC-38)",
+          "paths": [
+            "crates/ssp-core/src/spec",
+            "crates/ssp-core/src/candles"
+          ]
+        },
+        {
+          "id": "delta-floor",
+          "what": "a delta strike rule's min_premium_paise whose leg waits (SPEC-39)",
+          "paths": [
+            "crates/ssp-core/src/spec",
+            "ui/src/builder"
+          ]
+        },
+        {
+          "id": "delta-sell-study",
+          "what": "the delta-sell strategy run on NIFTY candles to 2026-08-31 on the test stack"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 candle runs read an option's delta",
+          "track": "candledelta",
+          "status": "landed",
+          "commit": "ece1574",
+          "also": [],
+          "brief": "docs/plans/next/board/e20-delta-on-candles.md, Task 1",
+          "covers": [
+            "candle-delta"
+          ],
+          "cites": [
+            "SRC-16",
+            "SPEC-38"
+          ],
+          "accept": [
+            "an ohlc run with a closest_delta leg sells the strike nearest the target at a close",
+            "a delta stop and target fire on candles at the first close that reaches them",
+            "FYERS' delta used where present, Black-76 from the close only in gaps, any date",
+            "per-second goldens unchanged"
+          ],
+          "landedAt": "2026-12-18T05:22:11.866Z"
+        },
+        {
+          "id": "2 a delta strike rule's premium floor that waits",
+          "track": "deltafloor",
+          "status": "landed",
+          "commit": "17d0d74",
+          "also": [],
+          "brief": "docs/plans/next/board/e20-delta-on-candles.md, Task 2",
+          "covers": [
+            "delta-floor"
+          ],
+          "cites": [
+            "SPEC-39"
+          ],
+          "under": [
+            "Q-313"
+          ],
+          "accept": [
+            "under the floor the leg opens at the first later decision at or above it",
+            "a re-entry under the floor stays armed and counts once when it opens",
+            "one position per leg at a time",
+            "no floor: goldens unchanged",
+            "the builder edits and reloads the field"
+          ],
+          "landedAt": "2026-12-18T05:04:25.260Z"
+        },
+        {
+          "id": "3 the delta-sell study on candles",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "docs/plans/next/board/e20-delta-on-candles.md, Task 3",
+          "covers": [
+            "delta-sell-study"
+          ],
+          "accept": [
+            "delta-sell run on NIFTY 1m candles 2020-05-22 to 2026-08-31 on the test stack, with the Rs 30 floor",
+            "the seconds days from 2026-09-01 untouched as the hold-out"
+          ]
+        },
+        {
+          "id": "4 one position at a time across the legs, the richer premium chosen",
+          "track": "deltafloor",
+          "status": "landed",
+          "commit": "d432ba0",
+          "also": [],
+          "brief": "docs/plans/next/board/e20-delta-on-candles.md, Task 4",
+          "covers": [
+            "delta-floor"
+          ],
+          "cites": [
+            "SPEC-40",
+            "SPEC-39"
+          ],
+          "accept": [
+            "never two legs hold positions at once under one_at_a_time",
+            "when flat the qualifying leg with the highest premium opens, ties to the first listed",
+            "none qualifying keeps checking",
+            "max_entries caps opens across legs",
+            "absent: goldens unchanged"
+          ],
+          "landedAt": "2026-12-18T05:40:26.248Z"
+        },
+        {
+          "id": "5 the review's fixes to the floor",
+          "track": "deltafloor",
+          "status": "landed",
+          "commit": "668e0bf",
+          "also": [],
+          "brief": "After task 4. (a) SPEC-41 (Q-313 answered 'Keep waiting'): while a floored leg waits (first entry or re-entry), no_spot, price_unknown, delta_unknown and no_risk_free_rate pass over that decision and the wait goes on; structural reasons, no_reentry_after and the exit end it; a leg with floor None gives up an unresolved re-entry as before. (b) A condition or condition_sides entry whose legs wait on the floor counts toward max_entries (and the side's count, entered_at) only when a leg opens, and a waiting side never lets its leg open beside another side's position. (c) run.json names the risk_free_rate row only when a computed (Black-76) delta used it, not when every delta came from FYERS. (d) An event when a floor wait ends without opening (no_reentry_after or the exit). (e) Docs: re_cost re-entries reopen the same contract and the floor does not apply; add a Task 5 section to docs/plans/next/board/e20-delta-on-candles.md in this task's commit.",
+          "covers": [
+            "delta-floor"
+          ],
+          "cites": [
+            "SPEC-39",
+            "SPEC-41"
+          ],
+          "accept": [
+            "a floored leg passes over an unpriceable decision and opens later",
+            "no floor: unresolved re-entry given up as before",
+            "condition entries counted only on an open",
+            "risk_free_rate named only when used",
+            "a wait that ends unopened leaves an event"
+          ],
+          "landedAt": "2026-12-18T05:59:28.768Z"
+        }
+      ]
     }
   ],
   "other": [
@@ -13848,6 +13987,18 @@
     {
       "commit": "b08755d",
       "note": "release 1.0.1: Cargo.toml and Cargo.lock from 1.0.0 to 1.0.1, tagged v1.0.1 (not pushed)"
+    },
+    {
+      "commit": "2960355",
+      "note": "E20's plan: delta strategies on candles and a premium floor that waits"
+    },
+    {
+      "commit": "45cdbeb",
+      "note": "E20 task 4's plan: one position at a time across the legs (SPEC-40)"
+    },
+    {
+      "commit": "2753997",
+      "note": "E20 task 2's plan widened: the premium floor on any option leg, with None (SPEC-39 as replaced)"
     }
   ]
 }
