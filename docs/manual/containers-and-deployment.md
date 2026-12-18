@@ -410,7 +410,10 @@ The download is queued from 09:00 IST on each market day (a weekday that is not 
 
 ## Memory: the allocator, its arenas and the figures (E9 T10)
 
-**`MALLOC_ARENA_MAX=1` on `ssp-app`.** Both compose files set it on `ssp-app` (and the feed's image and compose set it on `ssp-feed`), because glibc otherwise keeps memory a thread freed in that thread's own arena (D4). It changes no result. A jemalloc image ignores it.
+**`MALLOC_ARENA_MAX` on `ssp-app`.**
+- The live compose sets 1 on `ssp-app`, and the feed's image and compose set 1 on `ssp-feed`, because glibc otherwise keeps memory a thread freed in that thread's own arena (D4).
+- The test stack sets 8 (E24), so that each of a sweep's trial threads (`sweep_threads_candles`, `sweep_threads_seconds`) allocates without waiting. On one arena, 6 candle threads ran only 1.3 times as fast as one.
+- It changes no result. A jemalloc image ignores it.
 
 **The jemalloc image.** `ssp-app` is built with the system allocator. The Cargo feature `jemalloc` builds it with jemalloc instead, through the image's build argument `SSP_APP_FEATURES`; the release scripts never pass it, so a jemalloc image is built by hand, to measure:
 

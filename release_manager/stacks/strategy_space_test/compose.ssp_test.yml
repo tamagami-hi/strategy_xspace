@@ -115,9 +115,11 @@ services:
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "false"
       TZ: Asia/Kolkata
-      # Freed memory otherwise stays in each thread's arena (D4, E9); jemalloc
-      # ignores it.
-      MALLOC_ARENA_MAX: "1"
+      # Eight arenas, not live's one (E24): a sweep's trial threads each
+      # allocate, and on one arena six candle threads waited on its lock about
+      # 36,000 times a second each and ran 1.3 times one thread's pace. Freed
+      # memory stays in each thread's arena (D4, E9); jemalloc ignores it.
+      MALLOC_ARENA_MAX: "8"
       SSP_LOG: info
       # No builder or per-user count: ssp-test-profile writes the settings in
       # force every minute (DEP-17, DEP-20), so the start has nothing of the

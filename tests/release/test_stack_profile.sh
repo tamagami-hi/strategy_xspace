@@ -103,8 +103,8 @@ check "reading its profile folder read-only" "$(profile '.volumes[0] | "\(.sourc
 holds "every minute" "$(profile '.command[2]')" "sleep 60"
 holds "with now() as the moment" "$(profile '.command[2]')" "-v now='now()' -f /etc/ssp-test/profile/profile.sql"
 check "the worker runs up to two analyses" "$(jq -r '.services.worker.environment.SSP_MAX_ANALYSIS_JOBS' "$WORK/config.json")" "2"
-check "the app keeps one malloc arena" \
-    "$(jq -r '.services.app.environment.MALLOC_ARENA_MAX' "$WORK/config.json")" "1"
+check "the app keeps eight malloc arenas, one for each sweep thread" \
+    "$(jq -r '.services.app.environment.MALLOC_ARENA_MAX' "$WORK/config.json")" "8"
 check "the app is given no builder or per-user count to hold to the live figure" \
     "$(jq -r '.services.app.environment | [has("SSP_MAX_BUILDER_JOBS"), has("SSP_MAX_JOBS_PER_USER")] | join(" ")' "$WORK/config.json")" \
     "false false"
