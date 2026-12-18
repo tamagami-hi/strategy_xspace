@@ -15,7 +15,7 @@ export interface JobProgress {
   trials_running?: number
   trials_total?: number
 }
-export type JobAnalysis = Pick<AnalysisListItem, 'subject_kind' | 'subjects'>
+export type JobAnalysis = Pick<AnalysisListItem, 'subject_kind' | 'subjects'> & { title?: string }
 export interface JobRow extends Omit<Job, 'target' | 'progress'> {
   target: JobTarget
   progress: JobProgress | null

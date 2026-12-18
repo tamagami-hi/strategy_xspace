@@ -14,6 +14,7 @@ use crate::jobs::builder::{self, RunEnd};
 use crate::jobs::hold::{self, Hold};
 use crate::jobs::sweep::sweep_of;
 use crate::jobs::sweep_end::{self, SweepEnd};
+use crate::jobs::titles::named;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -29,6 +30,13 @@ pub struct EveryQuery {
     pub cursor: Option<String>,
 }
 
+fn name_of(row: &EveryJob) -> Option<String> {
+    match (&row.analysis_kind, &row.name) {
+        (Some(kind), Some(name)) => Some(named(&row.job.kind, kind, name)),
+        _ => row.name.clone(),
+    }
+}
+
 fn every_view(row: &EveryJob, hold: &Hold) -> Value {
     let mut job = view(&row.job, hold);
     let owner = match (row.owner_id, &row.owner_username) {
@@ -36,7 +44,7 @@ fn every_view(row: &EveryJob, hold: &Hold) -> Value {
         _ => Value::Null,
     };
     job["owner"] = owner;
-    job["name"] = json!(row.name);
+    job["name"] = json!(name_of(row));
     job
 }
 

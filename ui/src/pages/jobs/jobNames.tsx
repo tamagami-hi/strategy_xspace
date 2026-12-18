@@ -11,6 +11,8 @@ import { sweepName } from '../sweeps/sweepName'
 
 type Subject = keyof typeof REMOVED
 
+const UNTITLED = 'Analysis'
+
 export interface JobNames {
   of: ReadonlyMap<string, string>
   isGone: (id: string, subject: Subject) => boolean
@@ -115,6 +117,10 @@ function Unnamed({ job }: { job: JobRow }) {
   ) : null
 }
 
+export function jobTitle(job: JobRow): string {
+  return job.analysis?.title ?? UNTITLED
+}
+
 export function JobSubject({ job, names }: { job: JobRow; names: JobNames }) {
   const { run_id: run, sweep_id: sweep, analysis_id: analysis } = job.target
   const name = [run, sweep, analysis].map((id) => id && names.of.get(id)).find(Boolean)
@@ -135,7 +141,7 @@ export function JobSubject({ job, names }: { job: JobRow; names: JobNames }) {
   if (analysis && name) {
     return (
       <Link to="/analyses/$id" params={{ id: analysis }}>
-        Analysis of {name}
+        {jobTitle(job)} of {name}
       </Link>
     )
   }

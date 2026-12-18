@@ -110,6 +110,35 @@ describe('the jobs list', () => {
     expect(screen.queryByText('a run since removed')).not.toBeInTheDocument()
   })
 
+  it('names each job that follows a run by what it does, and finds it by that', async () => {
+    const subjects = [{ id: 'run-4', name: 'the NIFTY straddle' }]
+    const follow = (id: string, kind: string, title: string) =>
+      job(id, { kind, target: { analysis_id: `a${id}` }, status: 'done', analysis: { subject_kind: 'run', subjects, title } })
+    renderAt('/jobs', {
+      [JOBS_PATH]: json(
+        page([
+          follow('1', 'analysis', 'Full analysis'),
+          follow('2', 'market_read', 'Greek attribution'),
+          follow('3', 'analysis', 'Charts of the Greek attribution'),
+        ]),
+      ),
+      'GET /api/v1/runs?limit=500': json(page([{ id: 'run-4', name: 'the NIFTY straddle' }])),
+      'GET /api/v1/analyses?limit=500': json(page(['a1', 'a2', 'a3'].map((id) => ({ id, subject_kind: 'run', subjects })))),
+      'GET /api/v1/sweeps?limit=500': json(page([])),
+    })
+    const named = [
+      ['Full analysis of the NIFTY straddle', '/analyses/a1'],
+      ['Greek attribution of the NIFTY straddle', '/analyses/a2'],
+      ['Charts of the Greek attribution of the NIFTY straddle', '/analyses/a3'],
+    ]
+    await screen.findByRole('link', { name: named[0][0] })
+    for (const [name, href] of named) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+    }
+    await userEvent.type(screen.getByRole('searchbox', { name: /Search/ }), 'charts')
+    expect(screen.getAllByRole('link', { name: /NIFTY straddle/ }).map((link) => link.textContent)).toEqual([named[2][0]])
+  })
+
   it('reads the lists again before it calls a job\'s sweep removed, so a new sweep is named', async () => {
     const reads: number[] = []
     const sweeps = () => {

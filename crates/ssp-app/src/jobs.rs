@@ -31,6 +31,7 @@ pub mod sweep_files;
 pub mod sweep_plan;
 pub mod sweep_source;
 pub mod sweep_validation;
+pub mod titles;
 pub mod transcode;
 pub mod walk_forward;
 pub mod watch;

@@ -44,6 +44,7 @@ impl ListOrder {
 pub struct ListedJob {
     #[sqlx(flatten)]
     pub job: JobRow,
+    pub analysis_kind: Option<String>,
     pub subject_kind: Option<String>,
     pub subject_ids: Option<Vec<Uuid>>,
     pub subject_names: Vec<Option<String>>,
@@ -53,7 +54,8 @@ macro_rules! owned_jobs {
     () => {
         concat!(
             "select j.id, j.kind, j.target, j.status, j.last_reason, j.progress, j.error, \
-             j.created_at, j.started_at, j.finished_at, a.subject_kind, a.subject_ids, ",
+             j.created_at, j.started_at, j.finished_at, a.kind as analysis_kind, \
+             a.subject_kind, a.subject_ids, ",
             subject_names!(),
             " as subject_names from jobs j left join analyses a \
              on a.id = case when j.kind in ('analysis', 'market_read') \

@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-const RUN_KINDS: [&str; 7] = [
+pub(crate) const RUN_KINDS: [&str; 7] = [
     "full",
     "validation",
     "monte_carlo",

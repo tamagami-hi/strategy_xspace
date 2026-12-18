@@ -117,7 +117,11 @@ async fn with_the_hold_on_the_admin_lists_every_users_jobs_with_their_owner_and_
     );
     assert_eq!(
         names(&all, "/name"),
-        [json!("October"), json!("October"), Value::Null]
+        [
+            json!("October"),
+            json!("Full analysis of October"),
+            Value::Null
+        ]
     );
     let close = (CLOSE.unix_timestamp_nanos() / 1_000_000) as i64;
     assert_eq!(

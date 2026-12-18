@@ -11,7 +11,7 @@ import styles from '../../styles/admin.module.css'
 import { Problems } from '../admin/Problems'
 import { PageHeader } from '../shell/PageHeader'
 import { ReadFailure } from '../../components/ReadFailure'
-import { type JobNames, JobSubject, subjectOf, useJobNames } from './jobNames'
+import { type JobNames, JobSubject, jobTitle, subjectOf, useJobNames } from './jobNames'
 
 const MS_PER_SECOND = 1_000
 const NO_JOBS: JobRow[] = []
@@ -86,7 +86,8 @@ function nameOf(job: JobRow, names: JobNames) {
 }
 
 function searchText(job: JobRow, names: JobNames) {
-  return [kindName(job.kind), nameOf(job, names), job.status, noteOf(job)].join(' ')
+  const title = job.target.analysis_id === undefined ? '' : jobTitle(job)
+  return [kindName(job.kind), title, nameOf(job, names), job.status, noteOf(job)].join(' ')
 }
 
 export function JobsPage() {

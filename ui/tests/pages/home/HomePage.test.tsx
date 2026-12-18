@@ -190,6 +190,28 @@ describe('the home', () => {
     expect(sent.filter((each) => each.path.startsWith('/api/v1/analyses'))).toEqual([])
   })
 
+  it('names a market read and the charts after it by what each does', async () => {
+    const subjects = [{ id: 'r1', name: 'the straddle' }]
+    const follow = (id: string, kind: string, title: string, finished: number) =>
+      job(id, {
+        kind,
+        status: 'done',
+        target: { analysis_id: `a${id}` },
+        analysis: { subject_kind: 'run', subjects, title },
+        finished_ts: finished,
+      })
+    renderHome({
+      [FINISHED_JOBS_PATH]: json(
+        page([follow('2', 'analysis', 'Charts of the margin', CLOSE_1540), follow('1', 'market_read', 'Margin', CLOSE_1540 - 60_000)]),
+      ),
+    })
+    const finished = within(await screen.findByRole('list', { name: 'Finished lately' }))
+    expect(finished.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Charts of the margin of the straddle',
+      'Margin of the straddle',
+    ])
+  })
+
   it('names an analysis job an older server sends without its analysis as the analysis, never as removed', async () => {
     const older = job('5', { status: 'done', kind: 'analysis', target: { analysis_id: 'a5' }, finished_ts: CLOSE_1540 })
     renderHome({ [FINISHED_JOBS_PATH]: json(page([older])) })

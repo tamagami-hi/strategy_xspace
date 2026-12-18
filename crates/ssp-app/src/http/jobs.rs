@@ -12,6 +12,7 @@ use crate::http::extract::Params;
 use crate::http::limits::GuardedStream;
 use crate::jobs::hold::{self, Hold};
 use crate::jobs::queue::{self, JobRow};
+use crate::jobs::titles::title;
 use axum::Json;
 use axum::extract::State;
 use axum::response::sse::{Event, KeepAlive, Sse};
@@ -115,10 +116,17 @@ pub async fn list(
 }
 
 fn listed(row: &ListedJob, hold: &Hold) -> Value {
-    let analysis = row.subject_kind.as_ref().map_or(Value::Null, |kind| {
-        let ids = row.subject_ids.as_deref().unwrap_or_default();
-        json!({ "subject_kind": kind, "subjects": subjects(ids, &row.subject_names) })
-    });
+    let analysis = match (&row.subject_kind, &row.analysis_kind) {
+        (Some(subject_kind), Some(kind)) => {
+            let ids = row.subject_ids.as_deref().unwrap_or_default();
+            json!({
+                "subject_kind": subject_kind,
+                "subjects": subjects(ids, &row.subject_names),
+                "title": title(&row.job.kind, kind),
+            })
+        }
+        _ => Value::Null,
+    };
     let mut job = view(&row.job, hold);
     job["analysis"] = analysis;
     job
