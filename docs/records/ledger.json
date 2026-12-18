@@ -13844,6 +13844,10 @@
     {
       "commit": "c1e8efc",
       "note": "release 1.0.0: Cargo.toml and Cargo.lock from 0.2.0 to 1.0.0, tagged v1.0.0 (REL-6)"
+    },
+    {
+      "commit": "b08755d",
+      "note": "release 1.0.1: Cargo.toml and Cargo.lock from 1.0.0 to 1.0.1, tagged v1.0.1 (not pushed)"
     }
   ]
 }
