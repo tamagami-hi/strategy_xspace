@@ -62,9 +62,9 @@ class Kept:
 
 
 class Raw:
-    def __init__(self, out: Path, codec: Codec) -> None:
+    def __init__(self, out: Path, codec: Codec, log: Path | None = None) -> None:
         self.root = out / "_raw"
-        self.log = out / "_state" / "checkpoints.jsonl"
+        self.log = log or out / "_state" / "checkpoints.jsonl"
         self.codec = codec
         self.done = {
             e["key"]: e for e in read_lines(self.log) if "key" in e and "file" in e

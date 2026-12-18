@@ -211,6 +211,94 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 - **The bar:** requests kept of planned, overall and per stage. Planned is kept plus what is still to ask: each spot back to 2017-07-03 until its walk ends, one request per listed contract not yet asked and one more window for a walk still going, and, for an expiry whose contract list is not fetched yet, the mean of that underlying's fetched lists (today's master only before any is fetched; `plan --dry-run` estimates the same way). A `~` marks a count that holds such a guess; stage 5 is "at least". Each stage names how many of its listed expiries have their contract lists fetched, and the requests FYERS refused that the next download asks again, by the rule `status` uses ("Failing is what the next download asks again" above; the fyersfollow track). A refusal the walk will not ask again is no part of the plan: the windows before a series' first day on FYERS, refused at an oldest edge whose walk ended `start`, are not planned at all, at 1 minute or in stage 5, and a refusal on an endpoint the series is no longer walked on is dropped. Until then each was counted as refused and asked again each run, and the days before a series' first day stayed purple. A Greeks window kept as `refused` is no such request: it counts once, by its plain answer (D69 close).
 - **The calendar:** one month grid per month, Monday to Friday, for the stage chosen (the first one with work left) or all of them. A day is complete (green) when every request planned to cover it is kept, partial (amber) when some are, and not started (grey) when none are. It is marked "only FYERS fails" (purple, `0e3a776`) when every request still missing for it is one FYERS refused or errored on when last asked (from `_state/errors.jsonl`) and that the next download asks again, as for the 75 SENSEX weekly futures FYERS answers -99 for, whether or not anything on the day is kept. A weekday without NIFTY candles is struck out, and a dot marks a gap logged in a spot, future or stock (options without a trade miss minutes, so they are counted in the day's tooltip only). A live contract is walked last for each underlying, so until it is, only its newest window is planned. A contract the masters list as expiring on the run date is planned as the download walks it, on the expired endpoint through its expiry day, and counts where it is kept, under `expired-greeks` or `expired`; its old -300 `history-oi` refusals count for nothing (the fyersfollow track). Until then the page planned the SENSEX contracts of 2026-12-03 as live and counted each one's refusal as a request asked again each run. An expiry's contracts are counted once each: FYERS's lists can name a contract twice (NIFTY's 2022-12-29 list has 495 entries, 487 contracts) or under two expiries (28 and 29 June 2023), and the download asks each contract once per expiry it is listed under, so the page counts the distinct contracts of the saved list and a contract under every expiry it was asked for.
 
+## 5-second candles (SRC-21)
+
+The operator, 2026-12-18: "set everything up such that once i login with the scripts the download starts automatically", for 5-second candles "only specific to NIFTY and SENSEX". FYERS keeps seconds for the last 30 trading days only, rolling, and only on Prime, so a day not fetched within about six weeks is gone for good. The research is `.temp/data/fyers-5s/findings.md`.
+
+**The scope.** Every past trading day inside FYERS' window not yet kept, never today's unfinished day, at `5S`, one request per contract per IST day, with OI:
+- the spots `NSE:NIFTY50-INDEX` and `BSE:SENSEX-INDEX`;
+- each future on the days between its listing and its expiry (the month's expiry three months back, `chain.py`'s rule);
+- every listed strike, CE and PE, of the day's nearest expiry (the first on or after the day).
+
+**The command:** `python3 -m tools.fyers seconds [--workers N] [--per-minute N] [--dry-run]`.
+- **The masters:** today's, fetched first when missing (public, no login).
+- **The trading days** come from the spots' own answers. Each spot is walked back day by day from yesterday:
+  - a day with candles is a trading day; a day without is a weekend or a holiday (weekdays without candles are named in the run log);
+  - a refusal after a trading day is the window's edge, and ends the walk;
+  - three refusals before any trading day end it as `outright`: the log says Prime may have ended, nothing more is asked for that spot, and the command still exits 0, so the loop goes on;
+  - seven days in a row without candles, or 75 days back, also end it.
+
+  Each walk's end is appended to `_state/5SEC/edges.jsonl` (`on`, `spot`, `how`, `day`, `oldest`, `trading_days`, and FYERS' `code` and `message` when refused).
+- **The contracts:**
+  - A **live expiry** (today or later) and its contracts come from today's masters, asked on `/data/history` with `oi_flag=1`.
+  - An **expired expiry** comes from FYERS' expiry list and that expiry's contract list, asked on the expired endpoint with `include_oi=1`. The expiry list is one request per underlying per run, from 100 days before the oldest trading day to yesterday, so the futures' listing months are known.
+  - An **expired option** is asked first with `include_greeks=1`. If FYERS refuses that, the refusal is kept as a `refused` marker, the option is asked without Greeks, and the rest of that run asks expired options without them. The next run tries once more.
+- **The order:** the oldest day first, since it leaves FYERS' window first. A kept answer is never asked again. A refusal or an error is asked again on the next run, so the edge costs each spot one request a run.
+- **The exits,** as every other command's: 0 done (an outright refusal included), 3 log in, 4 a rate-limit breach or the daily stop, 5 the network.
+- **`--dry-run`** asks FYERS nothing (beyond the public masters, when today's are missing). For each spot it counts:
+  - the days back to the last recorded edge, or, before any, back to the 30th weekday;
+  - the spot days not kept;
+  - the trading days, which are the kept days with candles and the unkept weekdays;
+  - for each, today's masters' nearest expiry and futures, less what is kept;
+  - one expiry list.
+
+  FYERS alone lists an expired expiry's contracts, so the masters' count stands in for them, and each of those lists is one more request.
+
+**The keys and files.**
+- `_raw/5SEC/history/<spot>/<from>-<to>` for the spots.
+- `_raw/5SEC/<history-oi|expired|expired-greeks>/<underlying>/<expiry>/<symbol>/<from>-<to>` for the contracts. The window is one IST day in epoch seconds.
+- `_raw/5SEC/lists/expiries/<underlying>/<first>_<last>` and `_raw/5SEC/lists/contracts/<underlying>/<expiry>` for the lists.
+- The checkpoints, errors and edges are in `_state/5SEC/` (`checkpoints.jsonl`, `errors.jsonl`, `edges.jsonl`), apart from the 1-minute run's. That way `greeks-again`, `status`, `frames` and the progress page never read a 5-second key, and a run does not load the 1-minute log.
+- The limiter's `_state/limits.json` and `_state/requests.json` are shared, because FYERS counts every call against one limit.
+- No script deletes any of it.
+
+**The after-login loop:** `tools/fyers/after-login.sh`, shipped with the tool.
+- **The lock and the log:** it takes the old `loop.sh`'s lock, `$OUT/_state/loop.lock`, waiting for it while another loop holds it. It logs to `$OUT/_state/after-login.log`.
+- **The paths:**
+  - `OUT` is `FYERS_OUT`, by default `/srv/data/DATA_DOWNLOADER/OHLC`.
+  - The token is `FYERS_TOKEN`, by default `/home/beonedge/.config/fyers/token.json`. Only its mtime is read.
+  - The Greek lists' folder is `FYERS_GREEKS_LISTS`, by default `/srv/backup/STRATEGY_SPACE/fyers-check`.
+- **The wait:** every 30 s it checks whether the token's mtime is newer than the one in `$OUT/_state/after-login.last`.
+  - A token written from 06:00 to 06:30 IST dies at 06:30, as `loop.sh` treats it: it is logged, marked handled, and not used.
+  - A login whose 06:00 stop has passed is not used either.
+- **A round,** each step under `timeout -s INT -k 300` until the first 06:00 IST after the login:
+  1. `python3 -B -u -m tools.fyers masters --out $OUT`;
+  2. `python3 -B -u -m tools.fyers seconds --workers 3 --per-minute 300 --out $OUT --token $TOKEN`;
+  3. `greeks-again --list <file> --out $OUT --token $TOKEN --workers 3 --per-minute 300` for `greeks-again-list-2026-11.json`, then `-2023-05`, then `-2020-03`.
+
+  A list that ends with exit 0 gets a marker, `$OUT/_state/after-login/greeks-again-list-<name>.done`, and is skipped from then on. A missing list is skipped without a marker. The lists are paced as `seconds` is (the builder's choice), since 400 a minute drew two rate-limit answers on 2026-12-04.
+- **The exits:**
+  - 3 ends the round and waits for a newer token.
+  - 4 holds the downloads until the next IST day, then runs the round again, when that is before the 06:00 stop.
+  - 5 runs the same step again after a minute.
+  - 124 and 137 are the 06:00 stop, which ends the round.
+  - Any other code, 130 from an INT sent to the Python included, is logged, and the round goes on to the next step.
+
+  A round's login is marked handled once the round ends, so a loop restarted in the middle of a round runs it again with the same token.
+- **Shipping a new copy while it runs** cannot break it: the whole body is functions, called by the last line, `main "$@"; exit`, which bash has read before it runs.
+- `bash tools/fyers/after-login.sh --once` handles at most one login and exits.
+- **To stop it:** on `beonedge`, `tmux kill-session -t fyers-daily`.
+
+**The login hook.** `login.sh`'s remote command is now `cd /srv/dev_stack/HISTORICAL_DATA && python3 -u -m tools.fyers login --listen 45896 && bash tools/fyers/after-login.sh start`, under `bash -lc`. The login is no longer `exec`'d; its listener still ends itself after 5 minutes.
+- After a login that saved the token, `start` checks `tmux has-session -t =fyers-daily`.
+- If the session is there, it prints `tmux session fyers-daily already runs`. If not, it runs `tmux new-session -d -s fyers-daily "bash -l '/srv/dev_stack/HISTORICAL_DATA/tools/fyers/after-login.sh'"` and prints `tmux session fyers-daily started`.
+- `bash -l` gives the loop `~/.profile`'s `FYERS_*` exports, as the login has them.
+- A failed login starts nothing.
+- The copy on the VPS must hold `after-login.sh` (`ship.sh`) before the first login that uses it.
+
+**A reboot.** Nothing restarts by itself: there is no linger and no crontab. The next `login.sh` starts the session, and the loop finds the new token newer than the one handled and runs a round. A round cut short by the reboot is run again by that login, asking nothing kept.
+
+**Not built.**
+- No `.bin` conversion of the 5-second answers: no `frames --step 5SEC`, no gap check on a 5-second grid.
+- The Rust candle reader counts whole minutes only (`Timeframe { minutes }`, `CandleRefusal::OffMinute`; the findings' §7).
+
+**Open until the first live run:**
+- whether FYERS refuses past the window's edge or answers empty;
+- whether SENSEX and its options are served at 5S;
+- whether a long 5S day comes back cut short;
+- whether the expired endpoint gives Greeks at 5S;
+- what an answer looks like once Prime has ended.
+
 ## The research
 
 What follows records what the Fyers API v3 documentation and its community forum said on 2026-12-03, read by a research agent at the operator's request ("check fyers api docs and endpoints and what does it says about historical data"). The aim was to find data before 2026-09-01, where this project's own archive begins.
