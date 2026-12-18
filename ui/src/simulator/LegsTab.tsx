@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useClearLegRules, useSetLegRules } from '../api/queries/book'
 import type { BookLeg, LegRulesAsked, LegRuleState, LevelAsked, ManualBook } from '../api/types/book'
+import { ChevronDownIcon } from '../components/icons'
 import { Problems } from '../pages/admin/Problems'
 import styles from '../styles/simulatorLegs.module.css'
 import { bookName } from './bookNames'
 import { LegRulesForm } from './LegRulesForm'
-import { READINGS_WHY, actedWords, closeWords, distanceWords, eventWords, reentryWords, stopWords, targetWords } from './legWords'
+import { READINGS_WHY, actedWords, closeWords, distanceWords, eventWords, reentryWords, stopWords, targetWords, trailWords } from './legWords'
 import { NOTHING_PLACED } from './PayoffTab'
 
 interface LegsTabProps {
@@ -55,6 +56,8 @@ interface LegCardProps {
 
 function LegCard({ id, underlying, leg, chain, spot }: LegCardProps) {
   const [problem, setProblem] = useState<Error | null>(null)
+  const [open, setOpen] = useState(false)
+  const settings = useId()
   const set = useSetLegRules()
   const clear = useClearLegRules()
   const rules: LegRulesAsked | null = leg.risk ?? null
@@ -79,6 +82,7 @@ function LegCard({ id, underlying, leg, chain, spot }: LegCardProps) {
         <div className={styles.state} aria-label={`State of leg ${leg.id}`}>
           <span>{[stopWords(state), away(rules.risk.stop_loss, state, held, spot, true)].filter(Boolean).join(', ')}</span>
           <span>{[targetWords(state), away(rules.risk.target, state, held, spot, false)].filter(Boolean).join(', ')}</span>
+          <span>{trailWords(rules.risk)}</span>
           <span>{reentryWords(state)}</span>
           {state.events.length > 0 && (
             <ul aria-label={`Rule exits and re-entries of leg ${leg.id}`}>
@@ -92,8 +96,22 @@ function LegCard({ id, underlying, leg, chain, spot }: LegCardProps) {
       {shown.map((each) => (
         <Readings key={each.id} leg={each} />
       ))}
-      <LegRulesForm key={JSON.stringify(rules)} leg={leg.id} rules={rules} pending={set.isPending || clear.isPending} onSave={saved} onClear={cleared} />
-      <Problems error={problem} />
+      <button
+        type="button"
+        data-variant="ghost"
+        className={styles.fold}
+        aria-label={`Settings of leg ${leg.id}`}
+        aria-expanded={open}
+        aria-controls={settings}
+        onClick={() => setOpen(!open)}
+      >
+        Settings
+        <ChevronDownIcon />
+      </button>
+      <div id={settings} hidden={!open}>
+        <LegRulesForm key={JSON.stringify(rules)} leg={leg.id} rules={rules} pending={set.isPending || clear.isPending} onSave={saved} onClear={cleared} />
+        <Problems error={problem} />
+      </div>
     </li>
   )
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LegRulesAsked } from '../../src/api/types/book'
 import { EMPTY_DRAFT, askedOf, draftOf, stepUnits, withStopUnit } from '../../src/simulator/legRules'
 import { activityOf } from '../../src/simulator/activity'
-import { READINGS_WHY, actedWords, closeWords, distanceWords } from '../../src/simulator/legWords'
+import { READINGS_WHY, actedWords, closeWords, distanceWords, trailWords } from '../../src/simulator/legWords'
 import { at } from '../replay/fixtures'
 import { bookOf, leg } from './page'
 
@@ -41,13 +41,31 @@ describe('a leg rules draft', () => {
   })
 
   it('offers delta for stop and target only, and trails a stop only in its own unit', () => {
-    expect(stepUnits('underlying').map(([unit]) => unit)).toEqual(['underlying'])
-    expect(stepUnits('pct').map(([unit]) => unit)).toEqual(['pct', 'points'])
+    expect(stepUnits('underlying').map(([unit]) => unit)).toEqual(['none', 'underlying'])
+    expect(stepUnits('pct').map(([unit]) => unit)).toEqual(['none', 'pct', 'points'])
+    expect(stepUnits('none').map(([unit]) => unit)).toEqual(['none'])
     expect(stepUnits('delta')).toEqual([])
     const trailed = { ...draftOf(RULES), lockAt: '20', lockProfit: '5', trailEvery: '10', trailBy: '5' }
     const delta = withStopUnit(trailed, 'delta')
     expect([delta.trailX, delta.trailY, delta.trailAfter, delta.lockAt]).toEqual(['', '', '', ''])
     expect(withStopUnit(draftOf(RULES), 'points').trailUnit).toBe('pct')
+  })
+
+  it('starts with None in each dropdown, and None sends no stop, target or trail', () => {
+    expect([EMPTY_DRAFT.stopUnit, EMPTY_DRAFT.targetUnit, EMPTY_DRAFT.trailUnit]).toEqual(['none', 'none', 'none'])
+    const asked = askedOf({ ...EMPTY_DRAFT, stop: '25', target: '40', trailX: '10', trailY: '5' })
+    expect(asked).toEqual({ value: { risk: { stop_loss: null, target: null, trailing: null, timed_trailing: null, lock_and_trail: null, check_on: { type: 'ltp' } }, reentry: null } })
+    const none = draftOf({ ...RULES, risk: { ...RULES.risk, target: null, trailing: null } })
+    expect([none.targetUnit, none.trailUnit]).toEqual(['none', 'none'])
+  })
+
+  it('asks for an amount once a unit is chosen, and a stop to trail', () => {
+    const problem = (patch: Partial<typeof EMPTY_DRAFT>) => ('problem' in askedOf({ ...EMPTY_DRAFT, ...patch }) ? askedOf({ ...EMPTY_DRAFT, ...patch }) : null)
+    expect(problem({ stopUnit: 'pct' })).toEqual({ problem: 'Enter the stop, or choose None.' })
+    expect(problem({ targetUnit: 'points' })).toEqual({ problem: 'Enter the target, or choose None.' })
+    expect(problem({ stopUnit: 'pct', stop: '25', trailUnit: 'pct' })).toEqual({ problem: 'Trailing takes both steps, each above 0.' })
+    expect(withStopUnit({ ...draftOf(RULES) }, 'none').trailUnit).toBe('none')
+    expect(withStopUnit({ ...EMPTY_DRAFT }, 'pct').trailUnit).toBe('none')
   })
 
   it('refuses a delta outside 0 to 1, a half-filled lock, or re-entries without a count', () => {
@@ -58,6 +76,17 @@ describe('a leg rules draft', () => {
     expect(problem({ lockAt: '20' })).toBe(true)
     expect(problem({ reentryOn: 'target', reentryMost: '' })).toBe(true)
     expect(problem({ trailAfter: '5 minutes' })).toBe(true)
+  })
+})
+
+describe('the words of a leg’s trail', () => {
+  it('names the trailing step, when it starts and the lock, or says there is none', () => {
+    expect(trailWords(RULES.risk)).toBe('Trail: each underlying ₹20.00 in its favour moves the stop underlying ₹10.00, from 5m after entry')
+    const pct = { ...RULES.risk, trailing: { x: { type: 'pct' as const, value: 10 }, y: { type: 'pct' as const, value: 5 } }, timed_trailing: null }
+    expect(trailWords(pct)).toBe('Trail: each 10% of premium in its favour moves the stop 5% of premium')
+    const locked = { ...pct, trailing: null, lock_and_trail: { lock_at_paise: 100_000, lock_profit_paise: 50_000, trail_every_paise: 20_000, trail_by_paise: 10_000 } }
+    expect(trailWords(locked)).toBe('Trail: once the premium is ₹1,000.00 in its favour the stop keeps ₹500.00 a unit, then ₹100.00 more for each further ₹200.00')
+    expect(trailWords({ ...RULES.risk, trailing: null, timed_trailing: null })).toBe('No trail')
   })
 })
 

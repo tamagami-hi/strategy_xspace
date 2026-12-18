@@ -84,3 +84,33 @@ for (const size of SPLITS) {
     await expect.poll(() => scroller.evaluate((table) => table.scrollWidth - table.clientWidth)).toBe(0)
   })
 }
+
+const ANALYSIS_TABS = ['Payoff', 'Legs', 'Greeks', 'Charts', 'Alerts', 'Activity'] as const
+const HEIGHT_SLACK = 1
+
+test('the analysis panel keeps one height on every tab, and a long Legs tab scrolls inside it, at 1920 by 1080', async ({ page }) => {
+  test.setTimeout(120_000)
+  await openTheDay(page, { width: 1920, height: 1080 })
+  const chain = page.getByRole('table', { name: 'Option chain' })
+  for (const near of ['tr[data-atm="true"]', 'tr[data-atm="true"] + tr', 'tr[data-atm="true"] + tr + tr']) {
+    const row = chain.locator(`tbody ${near}`)
+    await row.getByRole('button', { name: /^Sell .* CE$/ }).click()
+    await row.getByRole('button', { name: /^Sell .* PE$/ }).click()
+  }
+  const analysis = page.getByRole('region', { name: 'Payoff and analysis' })
+  await page.getByRole('tab', { name: 'Legs' }).click()
+  for (const id of [1, 2, 3, 4, 5, 6]) {
+    await page.getByRole('button', { name: `Settings of leg ${id}` }).click()
+  }
+  const legs = analysis.getByRole('tabpanel')
+  await expect.poll(() => legs.evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeGreaterThan(0)
+  const heights: number[] = []
+  for (const name of ANALYSIS_TABS) {
+    await analysis.getByRole('tab', { name }).click()
+    heights.push((await box(analysis)).height)
+  }
+  const chainHeight = (await box(page.getByRole('region', { name: 'Chain and positions' }))).height
+  for (const [at, height] of heights.entries()) {
+    expect(Math.abs(height - chainHeight), `${ANALYSIS_TABS[at]}: ${height} beside the chain's ${chainHeight}`).toBeLessThanOrEqual(HEIGHT_SLACK)
+  }
+})

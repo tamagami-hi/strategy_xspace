@@ -31,12 +31,17 @@
 .filling {
   gap: var(--space-snug);
 }
-.bookPanel > .filling {
+.analysisPanel {
+  display: flex;
+  flex-direction: column;
+  height: var(--work-height);
+}
+:is(.bookPanel, .analysisPanel) > .filling {
   flex: 1 1 0;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
 }
-.bookPanel > .filling > [role='tabpanel'] {
+:is(.bookPanel, .analysisPanel) > .filling > [role='tabpanel'] {
   min-height: 0;
   overflow-y: auto;
 }
@@ -62,9 +67,5 @@
 @container (min-width: 87.25rem) {
   .sides {
     grid-template-columns: minmax(60.5rem, 65fr) minmax(26rem, 35fr);
-  }
-  .analysisPanel {
-    align-content: start;
-    min-height: var(--work-height);
   }
 }

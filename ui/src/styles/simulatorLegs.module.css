@@ -73,3 +73,19 @@
   display: flex;
   gap: var(--space-2);
 }
+.fold {
+  justify-self: start;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) 0 0;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+.fold > svg {
+  transition: transform var(--motion);
+}
+.fold[aria-expanded='true'] {
+  color: var(--color-text-2);
+}
+.fold[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}

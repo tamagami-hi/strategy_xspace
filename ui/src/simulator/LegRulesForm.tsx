@@ -79,17 +79,22 @@ export function LegRulesForm({ leg, rules, pending, onSave, onClear }: LegRulesF
     <form aria-label={`Rules of leg ${leg}`} className={styles.form} onSubmit={sent}>
       <Part title="Stop">
         <Choose<LevelUnit> label="Stop in" value={draft.stopUnit} options={LEVEL_UNITS} onChange={(unit) => setDraft(withStopUnit(draft, unit))} />
-        <Amount label="Stop" value={draft.stop} onChange={(stop) => change({ stop })} />
+        {draft.stopUnit !== 'none' && <Amount label="Stop" value={draft.stop} onChange={(stop) => change({ stop })} />}
       </Part>
       <Part title="Target">
         <Choose<LevelUnit> label="Target in" value={draft.targetUnit} options={LEVEL_UNITS} onChange={(targetUnit) => change({ targetUnit })} />
-        <Amount label="Target" value={draft.target} onChange={(target) => change({ target })} />
+        {draft.targetUnit !== 'none' && <Amount label="Target" value={draft.target} onChange={(target) => change({ target })} />}
       </Part>
       {trails(draft.stopUnit) ? (
         <Part title="Trailing">
           <Choose<StepUnit> label="Steps in" value={draft.trailUnit} options={steps} onChange={(trailUnit) => change({ trailUnit })} />
-          <Amount label="Each move in my favour of" value={draft.trailX} onChange={(trailX) => change({ trailX })} />
-          <Amount label="moves the stop by" value={draft.trailY} onChange={(trailY) => change({ trailY })} />
+          {draft.stopUnit === 'none' && <p className={styles.note}>Trailing steps move the stop: choose a stop to trail it.</p>}
+          {draft.trailUnit !== 'none' && (
+            <>
+              <Amount label="Each move in my favour of" value={draft.trailX} onChange={(trailX) => change({ trailX })} />
+              <Amount label="moves the stop by" value={draft.trailY} onChange={(trailY) => change({ trailY })} />
+            </>
+          )}
           <Amount label="Start after (90s, 5m)" value={draft.trailAfter} onChange={(trailAfter) => change({ trailAfter })} />
           <Amount label="Lock at ₹" value={draft.lockAt} onChange={(lockAt) => change({ lockAt })} />
           <Amount label="keeping ₹" value={draft.lockProfit} onChange={(lockProfit) => change({ lockProfit })} />

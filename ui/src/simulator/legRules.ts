@@ -1,7 +1,7 @@
 import type { LegRulesAsked, LevelAsked, ReentryOn, ReentryType, StepAsked } from '../api/types/book'
 
-export type LevelUnit = 'pct' | 'points' | 'underlying' | 'delta'
-export type StepUnit = 'pct' | 'points' | 'underlying'
+export type LevelUnit = 'none' | 'pct' | 'points' | 'underlying' | 'delta'
+export type StepUnit = 'none' | 'pct' | 'points' | 'underlying'
 export type ReentryChoice = ReentryOn | 'none'
 
 export interface RulesDraft {
@@ -23,17 +23,21 @@ export interface RulesDraft {
 }
 
 export const LEVEL_UNITS: readonly (readonly [LevelUnit, string])[] = [
+  ['none', 'None'],
   ['pct', '% of premium'],
   ['points', 'premium points'],
   ['underlying', 'underlying points'],
   ['delta', 'delta'],
 ]
 
+const NO_STEP = ['none', 'None'] as const
 const PREMIUM_STEPS: readonly (readonly [StepUnit, string])[] = [
+  NO_STEP,
   ['pct', '% of premium'],
   ['points', 'premium points'],
 ]
-const UNDERLYING_STEPS: readonly (readonly [StepUnit, string])[] = [['underlying', 'underlying points']]
+const UNDERLYING_STEPS: readonly (readonly [StepUnit, string])[] = [NO_STEP, ['underlying', 'underlying points']]
+const NO_STEPS: readonly (readonly [StepUnit, string])[] = [NO_STEP]
 
 export const REENTRY_ON: readonly (readonly [ReentryChoice, string])[] = [
   ['none', 'No re-entry'],
@@ -50,11 +54,11 @@ export const REENTRY_TYPES: readonly (readonly [ReentryType, string])[] = [
 ]
 
 export const EMPTY_DRAFT: RulesDraft = {
-  stopUnit: 'pct',
+  stopUnit: 'none',
   stop: '',
-  targetUnit: 'pct',
+  targetUnit: 'none',
   target: '',
-  trailUnit: 'pct',
+  trailUnit: 'none',
   trailX: '',
   trailY: '',
   trailAfter: '',
@@ -76,6 +80,9 @@ export function stepUnits(stop: LevelUnit) {
   if (stop === 'delta') {
     return []
   }
+  if (stop === 'none') {
+    return NO_STEPS
+  }
   return stop === 'underlying' ? UNDERLYING_STEPS : PREMIUM_STEPS
 }
 
@@ -95,8 +102,11 @@ type Read<T> = { value: T } | { problem: string }
 
 function level(unit: LevelUnit, text: string, name: string): Read<LevelAsked | null> {
   const typed = text.trim()
-  if (typed === '') {
+  if (unit === 'none') {
     return { value: null }
+  }
+  if (typed === '') {
+    return { problem: `Enter the ${name}, or choose None.` }
   }
   if (unit === 'delta') {
     const delta = Number(typed)
@@ -111,7 +121,7 @@ function level(unit: LevelUnit, text: string, name: string): Read<LevelAsked | n
   return { value: { type: unit, value_paise: paise(typed) } }
 }
 
-function step(unit: StepUnit, text: string): StepAsked | null {
+function step(unit: Exclude<StepUnit, 'none'>, text: string): StepAsked | null {
   const typed = text.trim()
   if (unit === 'pct') {
     return AMOUNT.test(typed) && Number(typed) > 0 ? { type: 'pct', value: Number(typed) } : null
@@ -132,10 +142,11 @@ function lockOf(draft: RulesDraft): Read<LegRulesAsked['risk']['lock_and_trail']
 }
 
 function trailingOf(draft: RulesDraft): Read<LegRulesAsked['risk']['trailing']> {
-  if (draft.trailX.trim() === '' && draft.trailY.trim() === '') {
+  const unit = draft.trailUnit
+  if (unit === 'none') {
     return { value: null }
   }
-  const [x, y] = [step(draft.trailUnit, draft.trailX), step(draft.trailUnit, draft.trailY)]
+  const [x, y] = [step(unit, draft.trailX), step(unit, draft.trailY)]
   return x === null || y === null ? { problem: 'Trailing takes both steps, each above 0.' } : { value: { x, y } }
 }
 
@@ -198,11 +209,11 @@ export function draftOf(rules: LegRulesAsked | null | undefined): RulesDraft {
   const target = levelText(risk.target)
   const lock = risk.lock_and_trail
   return {
-    stopUnit: stop?.[0] ?? 'pct',
+    stopUnit: stop?.[0] ?? 'none',
     stop: stop?.[1] ?? '',
-    targetUnit: target?.[0] ?? 'pct',
+    targetUnit: target?.[0] ?? 'none',
     target: target?.[1] ?? '',
-    trailUnit: risk.trailing?.x.type ?? (stop?.[0] === 'underlying' ? 'underlying' : 'pct'),
+    trailUnit: risk.trailing?.x.type ?? 'none',
     trailX: risk.trailing ? stepText(risk.trailing.x) : '',
     trailY: risk.trailing ? stepText(risk.trailing.y) : '',
     trailAfter: risk.timed_trailing?.start_after ?? '',
@@ -219,7 +230,8 @@ export function draftOf(rules: LegRulesAsked | null | undefined): RulesDraft {
 export function withStopUnit(draft: RulesDraft, stopUnit: LevelUnit): RulesDraft {
   const units = stepUnits(stopUnit)
   const kept = units.some(([unit]) => unit === draft.trailUnit)
-  const trailUnit = kept || units.length === 0 ? draft.trailUnit : units[0][0]
+  const first = units.find(([unit]) => unit !== 'none')?.[0] ?? 'none'
+  const trailUnit = kept ? draft.trailUnit : first
   const cleared = trails(stopUnit) ? {} : { trailX: '', trailY: '', trailAfter: '', lockAt: '', lockProfit: '', trailEvery: '', trailBy: '' }
   return { ...draft, ...cleared, stopUnit, trailUnit }
 }

@@ -1,4 +1,4 @@
-import type { LegReading, LegRuleEvent, LegRuleState } from '../api/types/book'
+import type { LegReading, LegRuleEvent, LegRuleState, LegRulesAsked, LockAsked, StepAsked } from '../api/types/book'
 import { formatRupees } from '../format/rupees'
 import { istSeconds, istTime } from '../format/time'
 import type { LevelUnit } from './legRules'
@@ -44,6 +44,30 @@ export function targetWords(state: LegRuleState) {
     return `Target at premium ${money(state.target_paise)}`
   }
   return state.target_underlying_paise === null ? 'No target' : `Target at underlying ${money(state.target_underlying_paise)}`
+}
+
+function stepWords(step: StepAsked) {
+  if (step.type === 'pct') {
+    return `${step.value}% of premium`
+  }
+  return `${step.type === 'points' ? 'premium' : 'underlying'} ${money(step.value_paise)}`
+}
+
+function lockWords(lock: LockAsked) {
+  const kept = `once the premium is ${money(lock.lock_at_paise)} in its favour the stop keeps ${money(lock.lock_profit_paise)} a unit`
+  return `${kept}, then ${money(lock.trail_by_paise)} more for each further ${money(lock.trail_every_paise)}`
+}
+
+export function trailWords(risk: LegRulesAsked['risk']) {
+  const parts = [
+    risk.trailing === null ? null : `each ${stepWords(risk.trailing.x)} in its favour moves the stop ${stepWords(risk.trailing.y)}`,
+    risk.lock_and_trail === null ? null : lockWords(risk.lock_and_trail),
+  ].filter((part) => part !== null)
+  if (parts.length === 0) {
+    return 'No trail'
+  }
+  const start = risk.timed_trailing === null ? '' : `, from ${risk.timed_trailing.start_after} after entry`
+  return `Trail: ${parts.join('; ')}${start}`
 }
 
 export function distanceWords(unit: LevelUnit, level: number | null, now: number | null, entry: number) {

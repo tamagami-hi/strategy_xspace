@@ -55,7 +55,9 @@ describe('the simulator Legs tab', () => {
     })
     const { sent } = await simulate(routes, simState(90, book))
     await showLegs()
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings of leg 1' }))
     const form = await screen.findByRole('form', { name: 'Rules of leg 1' })
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Stop in' }), '% of premium')
     await userEvent.type(within(form).getByRole('textbox', { name: 'Stop' }), '25')
     await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Re-enter' }), 'After a stop')
     await userEvent.type(within(form).getByRole('textbox', { name: 'At most' }), '1')
@@ -75,8 +77,10 @@ describe('the simulator Legs tab', () => {
     await showLegs()
     const shown = await screen.findByLabelText('State of leg 1')
     expect(shown).toHaveTextContent('Stop at premium ₹127.13, 36.50% of premium away')
+    expect(shown).toHaveTextContent('No trail')
     expect(shown).toHaveTextContent('0 re-entries, 1 left')
     expect(within(shown).getByRole('list', { name: 'Rule exits and re-entries of leg 1' })).toHaveTextContent('leg 1 exited by its stop at ₹128.00')
+    await userEvent.click(screen.getByRole('button', { name: 'Settings of leg 1' }))
     const form = screen.getByRole('form', { name: 'Rules of leg 1' })
     expect(within(form).getByRole('textbox', { name: 'Stop' })).toHaveValue('25')
     await userEvent.click(within(form).getByRole('button', { name: 'Clear' }))
@@ -93,6 +97,47 @@ function shown(legs: BookLeg[], candles: boolean) {
     </QueryClientProvider>,
   )
 }
+
+const TRAILED: LegRulesAsked = {
+  ...RULES,
+  risk: { ...RULES.risk, trailing: { x: { type: 'pct', value: 10 }, y: { type: 'pct', value: 5 } }, timed_trailing: { start_after: '5m' } },
+}
+
+describe('each leg in the Legs tab', () => {
+  it('folds its settings, closed at first, and keeps a draft through a fold', async () => {
+    shown([leg({ risk: RULES, rules: STATE }), leg({ id: 2 })], false)
+    const settings = screen.getByRole('button', { name: 'Settings of leg 1' })
+    expect(settings).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('form', { name: 'Rules of leg 1' })).not.toBeInTheDocument()
+    await userEvent.click(settings)
+    expect(settings).toHaveAttribute('aria-expanded', 'true')
+    const form = screen.getByRole('form', { name: 'Rules of leg 1' })
+    await userEvent.clear(within(form).getByRole('textbox', { name: 'Stop' }))
+    await userEvent.type(within(form).getByRole('textbox', { name: 'Stop' }), '30')
+    await userEvent.click(settings)
+    await userEvent.click(settings)
+    expect(within(screen.getByRole('form', { name: 'Rules of leg 1' })).getByRole('textbox', { name: 'Stop' })).toHaveValue('30')
+    expect(screen.queryByRole('form', { name: 'Rules of leg 2' })).not.toBeInTheDocument()
+  })
+
+  it('names a saved trail under the leg, with when it starts', () => {
+    shown([leg({ risk: TRAILED, rules: STATE })], false)
+    expect(screen.getByLabelText('State of leg 1')).toHaveTextContent('Trail: each 10% of premium in its favour moves the stop 5% of premium, from 5m after entry')
+  })
+
+  it('offers None first in Stop in, Target in and Steps in', async () => {
+    shown([leg()], false)
+    await userEvent.click(screen.getByRole('button', { name: 'Settings of leg 1' }))
+    const form = screen.getByRole('form', { name: 'Rules of leg 1' })
+    for (const name of ['Stop in', 'Target in', 'Steps in']) {
+      const choice = within(form).getByRole('combobox', { name })
+      expect(within(choice).getAllByRole('option')[0]).toHaveTextContent('None')
+      expect(choice).toHaveValue('none')
+    }
+    expect(within(form).queryByRole('textbox', { name: 'Stop' })).not.toBeInTheDocument()
+    expect(within(form).queryByRole('textbox', { name: 'Each move in my favour of' })).not.toBeInTheDocument()
+  })
+})
 
 describe('the Legs tab on a candle day', () => {
   it('shows both readings of each level side by side with why both are shown', () => {
