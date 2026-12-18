@@ -216,6 +216,7 @@ job_rust() {
     run cargo fmt --check
     run cargo clippy --all-targets --locked -- -D warnings
     run cargo clippy -p ssp-app --features jemalloc --all-targets --locked -- -D warnings
+    run cargo clippy -p ssp-app --features mimalloc --all-targets --locked -- -D warnings
     if [[ "$COVERAGE" == true ]]; then
         cargo llvm-cov --version >/dev/null 2>&1 || die "cargo-llvm-cov is not installed; install it or pass --plain"
         run cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --fail-under-lines 80

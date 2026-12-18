@@ -415,13 +415,13 @@ The download is queued from 09:00 IST on each market day (a weekday that is not 
 - The test stack sets 8 (E24), so that each of a sweep's trial threads (`sweep_threads_candles`, `sweep_threads_seconds`) allocates without waiting. On one arena, 6 candle threads ran only 1.3 times as fast as one.
 - It changes no result. A jemalloc image ignores it.
 
-**The jemalloc image.** `ssp-app` is built with the system allocator. The Cargo feature `jemalloc` builds it with jemalloc instead, through the image's build argument `SSP_APP_FEATURES`; the release scripts never pass it, so a jemalloc image is built by hand, to measure:
+**The jemalloc and mimalloc images.** `ssp-app` is built with the system allocator. The Cargo feature `jemalloc` or `mimalloc` (E24) builds it with that allocator instead, through the image's build argument `SSP_APP_FEATURES`; the two cannot be built together. The release scripts never pass either, so such an image is built by hand, to measure:
 
 ```bash
 docker build --build-arg SSP_APP_FEATURES=jemalloc -f docker/app.Dockerfile -t ssp-app:<tag>-jemalloc .
 ```
 
-CI runs clippy over `ssp-app` with the feature too (`cargo clippy -p ssp-app --features jemalloc --all-targets --locked -- -D warnings`), so it keeps building.
+CI runs clippy over `ssp-app` with each feature too (`cargo clippy -p ssp-app --features jemalloc --all-targets --locked -- -D warnings`, and the same with `mimalloc`), so both keep building.
 
 **The figures on Admin → Storage.** `GET /api/v1/admin/storage` carries `memory`, and the Storage page's Memory panel shows it: `current_bytes` and `peak_bytes`, read from the container's cgroup v2 files `memory.current` and `memory.peak`; `allocator`, `system` or `jemalloc`; and, for a jemalloc build only, `allocated_bytes` and `resident_bytes` from jemalloc's own statistics. A figure that cannot be read is null beside its reason, never 0: `current_unknown` and `peak_unknown` are `cgroup_v1` (the host has cgroup v1), `no_cgroup`, `no_container_cgroup` (no `memory.current`, outside a container), `no_memory_peak` (a kernel before `memory.peak`) or `unreadable`, and `allocator_unknown` is `jemalloc_unread`. The system allocator has no figures of its own, so those two stay null.
 

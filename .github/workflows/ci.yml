@@ -95,6 +95,9 @@ jobs:
         name: Clippy with the jemalloc allocator
         run: cargo clippy -p ssp-app --features jemalloc --all-targets --locked -- -D warnings
       - if: steps.crate.outputs.present == 'true'
+        name: Clippy with the mimalloc allocator
+        run: cargo clippy -p ssp-app --features mimalloc --all-targets --locked -- -D warnings
+      - if: steps.crate.outputs.present == 'true'
         name: Tests, at least 80% of lines covered
         run: cargo llvm-cov --workspace --locked --ignore-filename-regex '/tests/' --fail-under-lines 80
       - if: steps.crate.outputs.present == 'true'

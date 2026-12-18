@@ -222,7 +222,7 @@ export interface MemoryFigures {
   current_unknown: MemoryUnknown | null
   peak_bytes: number | null
   peak_unknown: MemoryUnknown | null
-  allocator: 'system' | 'jemalloc'
+  allocator: 'system' | 'jemalloc' | 'mimalloc'
   allocated_bytes: number | null
   resident_bytes: number | null
   allocator_unknown: MemoryUnknown | null

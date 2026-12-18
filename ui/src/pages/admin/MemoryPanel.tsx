@@ -30,8 +30,15 @@ function Row({ label, value }: { label: string; value: Value }) {
   )
 }
 
+const ALLOCATORS: Record<MemoryFigures['allocator'], string> = {
+  system: "the system's (glibc)",
+  jemalloc: 'jemalloc',
+  mimalloc: 'mimalloc',
+}
+
 export function MemoryPanel({ memory }: { memory: MemoryFigures }) {
   const jemalloc = memory.allocator === 'jemalloc'
+  const named = ALLOCATORS[memory.allocator]
   return (
     <fieldset className={styles.panel}>
       <legend>Memory</legend>
@@ -44,7 +51,7 @@ export function MemoryPanel({ memory }: { memory: MemoryFigures }) {
           />
           <Row
             label="Allocator"
-            value={{ text: jemalloc ? 'jemalloc' : "the system's (glibc)", measured: false }}
+            value={{ text: named, measured: false }}
           />
           {jemalloc && (
             <>

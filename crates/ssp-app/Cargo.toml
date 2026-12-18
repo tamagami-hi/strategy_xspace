@@ -15,6 +15,7 @@ path = "../../tests/integration/app/main.rs"
 
 [features]
 jemalloc = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-ctl"]
+mimalloc = ["dep:mimalloc"]
 
 [dependencies]
 anyhow.workspace = true
@@ -32,6 +33,7 @@ serde_json.workspace = true
 sqlx.workspace = true
 ssp-core.workspace = true
 thiserror.workspace = true
+mimalloc = { workspace = true, optional = true }
 tikv-jemalloc-ctl = { workspace = true, optional = true }
 tikv-jemallocator = { workspace = true, optional = true }
 time.workspace = true

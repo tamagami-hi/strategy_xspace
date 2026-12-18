@@ -37,6 +37,13 @@ describe('MemoryPanel', () => {
     expect(value('Resident')).toBe('250.00 MiB')
   })
 
+  it('names mimalloc and shows no allocator figures of its own', () => {
+    render(<MemoryPanel memory={{ ...known, allocator: 'mimalloc' }} />)
+    expect(value('Allocator')).toBe('mimalloc')
+    expect(screen.queryByText('Allocated')).toBeNull()
+    expect(screen.queryByText('Resident')).toBeNull()
+  })
+
   it.each([
     ['cgroup_v1', 'unknown: the host runs cgroup v1'],
     ['no_cgroup', 'unknown: no cgroup is mounted'],

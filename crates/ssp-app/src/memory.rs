@@ -19,6 +19,7 @@ pub enum Figure {
 pub enum Allocator {
     System,
     Jemalloc { allocated: Figure, resident: Figure },
+    Mimalloc,
 }
 
 pub fn cgroup_figures(root: &Path) -> (Figure, Figure) {
@@ -67,7 +68,12 @@ pub fn allocator_figures() -> Allocator {
     }
 }
 
-#[cfg(not(feature = "jemalloc"))]
+#[cfg(feature = "mimalloc")]
+pub fn allocator_figures() -> Allocator {
+    Allocator::Mimalloc
+}
+
+#[cfg(not(any(feature = "jemalloc", feature = "mimalloc")))]
 pub fn allocator_figures() -> Allocator {
     Allocator::System
 }
@@ -85,6 +91,7 @@ pub fn memory_view(root: &Path) -> Value {
         (split(current), split(peak));
     let (name, allocated, resident) = match allocator_figures() {
         Allocator::System => ("system", None, None),
+        Allocator::Mimalloc => ("mimalloc", None, None),
         Allocator::Jemalloc {
             allocated,
             resident,
