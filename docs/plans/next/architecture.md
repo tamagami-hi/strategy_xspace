@@ -200,7 +200,7 @@ DEP-6 caps the stack at 7.5 cores and 9.25 GiB, raised by the operator on 2026-1
 | `ssp-feed` | 0.5 | 256 MiB | stateless reads |
 | `ssp-postgres` | 1 | 1 GiB | small tables; the bulk is Parquet |
 
-**What `ssp-app` holds is shown** on Admin → Storage (E9 T10, [http-api](http-api.md) §9's `memory`): the container's cgroup `memory.current` and `memory.peak`, and with the `jemalloc` feature (an image built with `--build-arg SSP_APP_FEATURES=jemalloc`) the allocator's own allocated and resident bytes; the live compose sets `MALLOC_ARENA_MAX=1` on `ssp-app` and the test stack 8, for its sweep threads (E24), which a jemalloc image ignores.
+**What `ssp-app` holds is shown** on Admin → Storage (E9 T10, [http-api](http-api.md) §9's `memory`): the container's cgroup `memory.current` and `memory.peak`, and with the `jemalloc` feature (an image built with `--build-arg SSP_APP_FEATURES=jemalloc`) the allocator's own allocated and resident bytes. The app image is built with mimalloc (E24 T6: `SSP_APP_FEATURES` defaults to `mimalloc`), which ignores the `MALLOC_ARENA_MAX` the compose files still set on `ssp-app` (1 live, 8 on the test stack) for an app built with glibc's allocator by hand.
 
 **Inside `ssp-app`'s 3 GiB** (3,072 MiB), the memory is budgeted per job, so the concurrency below fits it by construction ([simulator](../../engine/next/simulator.md) §2):
 

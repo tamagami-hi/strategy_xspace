@@ -8,7 +8,7 @@ RUN npm run build
 
 FROM rust:1.98-trixie AS build
 ARG CARGO_BUILD_JOBS=8
-ARG SSP_APP_FEATURES=""
+ARG SSP_APP_FEATURES="mimalloc"
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates

@@ -413,9 +413,27 @@ The download is queued from 09:00 IST on each market day (a weekday that is not 
 **`MALLOC_ARENA_MAX` on `ssp-app`.**
 - The live compose sets 1 on `ssp-app`, and the feed's image and compose set 1 on `ssp-feed`, because glibc otherwise keeps memory a thread freed in that thread's own arena (D4).
 - The test stack sets 8 (E24), so that each of a sweep's trial threads (`sweep_threads_candles`, `sweep_threads_seconds`) allocates without waiting. On one arena, 6 candle threads ran only 1.3 times as fast as one.
-- It changes no result. A jemalloc image ignores it.
+- It changes no result. The mimalloc image that ships ignores it, as a jemalloc image does; it is kept for an app built with glibc's allocator by hand.
 
-**The jemalloc and mimalloc images.** `ssp-app` is built with the system allocator. The Cargo feature `jemalloc` or `mimalloc` (E24) builds it with that allocator instead, through the image's build argument `SSP_APP_FEATURES`; the two cannot be built together. The release scripts never pass either, so such an image is built by hand, to measure:
+**The app's allocator is mimalloc** (E24 T6, the operator's choice of 2026-12-19 after the bake-off below).
+- `docker/app.Dockerfile`'s build argument `SSP_APP_FEATURES` defaults to `mimalloc`, so every export, and CI's image, builds `ssp-app` with the Cargo feature `mimalloc`. `tests/release/app_allocator.sh` checks it.
+- `cargo build`, `cargo test` and the journeys keep the system allocator.
+- The feature `jemalloc` builds it with jemalloc instead, and `SSP_APP_FEATURES=""` with glibc's; the two features cannot be built together.
+
+**The bake-off** (2026-12-19, the test stack on `beonedge`, 1.4.0's code, `.temp/studies/alloc-bench/`): the same sweep under each allocator, on a copy of the delta-sell strategy.
+- The candle sweep was 18 trials over 2019 to 2025 on 6 threads; the per-second sweep was 9 trials over 1 September to 12 December on 5 threads.
+- mimalloc and glibc on 8 arenas ran twice; the figures are their means.
+
+| Allocator | Candle sweep | Per-second sweep | Peak anonymous memory (candle / per-second) | Kernel CPU, candle |
+| --- | --- | --- | --- | --- |
+| glibc, `MALLOC_ARENA_MAX=1` | 446.5 s | 262.8 s | 629 / 669 MiB | 569 s |
+| glibc, `MALLOC_ARENA_MAX=8` | 205.9 s | 53.6 s | 828 / 888 MiB | 20 s |
+| jemalloc | 236.4 s | 45.8 s | 534 / 434 MiB | 173 s |
+| mimalloc | 202.9 s | 41.8 s | 690 / 540 MiB | 24 s |
+
+On one arena every thread waits on glibc's arena lock. jemalloc gives memory back to the kernel so often that a fifth of its candle sweep's CPU was the kernel's. mimalloc was the fastest on both sweeps and used less memory than glibc on 8 arenas.
+
+An image with another allocator is built by hand, to measure:
 
 ```bash
 docker build --build-arg SSP_APP_FEATURES=jemalloc -f docker/app.Dockerfile -t ssp-app:<tag>-jemalloc .
@@ -423,7 +441,7 @@ docker build --build-arg SSP_APP_FEATURES=jemalloc -f docker/app.Dockerfile -t s
 
 CI runs clippy over `ssp-app` with each feature too (`cargo clippy -p ssp-app --features jemalloc --all-targets --locked -- -D warnings`, and the same with `mimalloc`), so both keep building.
 
-**The figures on Admin → Storage.** `GET /api/v1/admin/storage` carries `memory`, and the Storage page's Memory panel shows it: `current_bytes` and `peak_bytes`, read from the container's cgroup v2 files `memory.current` and `memory.peak`; `allocator`, `system` or `jemalloc`; and, for a jemalloc build only, `allocated_bytes` and `resident_bytes` from jemalloc's own statistics. A figure that cannot be read is null beside its reason, never 0: `current_unknown` and `peak_unknown` are `cgroup_v1` (the host has cgroup v1), `no_cgroup`, `no_container_cgroup` (no `memory.current`, outside a container), `no_memory_peak` (a kernel before `memory.peak`) or `unreadable`, and `allocator_unknown` is `jemalloc_unread`. The system allocator has no figures of its own, so those two stay null.
+**The figures on Admin → Storage.** `GET /api/v1/admin/storage` carries `memory`, and the Storage page's Memory panel shows it: `current_bytes` and `peak_bytes`, read from the container's cgroup v2 files `memory.current` and `memory.peak`; `allocator`, `system`, `jemalloc` or `mimalloc`; and, for a jemalloc build only, `allocated_bytes` and `resident_bytes` from jemalloc's own statistics. A figure that cannot be read is null beside its reason, never 0: `current_unknown` and `peak_unknown` are `cgroup_v1` (the host has cgroup v1), `no_cgroup`, `no_container_cgroup` (no `memory.current`, outside a container), `no_memory_peak` (a kernel before `memory.peak`) or `unreadable`, and `allocator_unknown` is `jemalloc_unread`. The system allocator has no figures of its own, so those two stay null.
 
 **Measuring a scan or a run.** `ssp-app check scan` reports `vm_hwm_kib`, the process's peak resident memory once the scan and the catalogue build are done; `check run` reports `peak_rss_kib`, `largest_day` and `days_opened_cold`. No process holds a table of every contract any more, so a scan's peak does not grow with the contracts the archive holds (`tests/integration/app/scan_memory.rs`).
 
