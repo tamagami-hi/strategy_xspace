@@ -38,7 +38,7 @@ pub(crate) fn swept() -> Value {
     spec
 }
 
-fn on_candles(mut body: Value, from: &str, to: &str) -> Value {
+pub(crate) fn on_candles(mut body: Value, from: &str, to: &str) -> Value {
     body["date_from"] = json!(from);
     body["date_to"] = json!(to);
     body["data_mode"] = json!("ohlc");

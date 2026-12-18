@@ -111,6 +111,10 @@ describe('the data and run fields', () => {
     ])
     await userEvent.selectOptions(delta, 'fyers')
     expect(delta).toHaveValue('fyers')
+    expect(
+      screen.getByText(/These three are not chosen for you\. The delta, which delta strikes, stops and targets read, starts as ours: Black-76 on each close\.$/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/None of these is chosen/)).not.toBeInTheDocument()
   })
 
   it('names a candle slippage that is not a whole number of paise', async () => {

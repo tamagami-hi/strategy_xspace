@@ -47,12 +47,12 @@ pub(crate) fn candles_asked(
     let (given, mode) = match (given, mode) {
         (Some(given), Some(mode)) => (given, mode),
         (None, Some(DataMode::Ohlc)) => {
-            let problem = "an ohlc run takes candles: path, slippage_paise and iv";
+            let problem = "an ohlc run takes candles: path, slippage_paise, iv and delta";
             problems.push(detail(CANDLES, problem));
             return None;
         }
         (None, Some(DataMode::Hybrid)) => {
-            let problem = "a hybrid run takes candles for the days the archive lacks: path, slippage_paise and iv";
+            let problem = "a hybrid run takes candles for the days the archive lacks: path, slippage_paise, iv and delta";
             problems.push(detail(CANDLES, problem));
             return None;
         }
@@ -193,3 +193,7 @@ pub(crate) async fn hybrid_backed(
         None => minutes.await,
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/http/run_ohlc.rs"]
+mod tests;

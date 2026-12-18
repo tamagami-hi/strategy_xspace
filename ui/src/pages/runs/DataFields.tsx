@@ -108,7 +108,7 @@ export function CandleFields({ form, onChange, choice, note = MINUTES_FILL }: Om
       </div>
       {refused && <p className={styles.note}>{refused}</p>}
       <p className={styles.note}>
-        The path orders each minute's high and low; the slippage moves every fill against the trader, per unit; the IV form is the one atm_iv takes. None of these is chosen for you. The delta that delta strikes, stops and targets read is ours unless you choose FYERS' own.
+        The path orders each minute's high and low; the slippage moves every fill against the trader, per unit; the IV form is the one atm_iv takes. These three are not chosen for you. The delta, which delta strikes, stops and targets read, starts as ours: Black-76 on each close.
       </p>
       {slippage && <p className={styles.problem}>The candle slippage is a whole number of paise, 0 or more</p>}
       <p className={styles.note}>{note}</p>

@@ -192,6 +192,7 @@ An independent review of task 7 found that a strike's close could be an LTP carr
 - **Replays:** a day replayed from a run reads the run's candles through `parse_stored` (`http/replays/run_day.rs`), so an older run replays on `fyers`. `ssp-app check run` takes `--delta`, `black76` when left out.
 - **`run.json`** writes `candles.delta` only for `black76`; under `fyers` it is absent, as before, so a rerun of an older run writes the same bytes.
 - **Unchanged:** `candles.iv`, the chain view's FYERS values, the run's labels, and every candle golden and test under `fyers`.
+- **A rollback to 1.2.0** ignores `candles.delta` and reruns `black76` runs and sweep trials as `fyers`, without warning.
 - **The dashboard:** run setup, sweep setup, the hold-out form and the replay's strategy row show a **Delta** select, ours first and chosen. A replay opened from a run sends the run's delta, or `fyers` when the run stored none. The run result names the delta under its labels, FYERS' for a run stored without it.
 
 **Tests,** each seen failing (tally red, then green):
@@ -199,3 +200,11 @@ An independent review of task 7 found that a strike's close could be an LTP carr
 - `tests/unit/app/run_candles.rs` and `cli_run.rs`: the two defaults, the refusal and the stored value.
 - Vitest: every form sends `delta`. The Delta select, the replay of an older run and the result's line are tested too (`tests/results/RunDelta.test.tsx`).
 - No journey covers candle run setup, so none was added.
+
+## Task 13 (`owndelta`): the review's fixes to own delta
+
+**As built.**
+- `tests/unit/core/backtest/ohlc_own_delta.rs` opens an INFY stock-chain day through `stock_walker_on`. FYERS' delta is held beside it for a `fyers` run and never for a `black76` one. The test fails with the walker's line reverted.
+- `tests/integration/app/runs_own_delta.rs` posts a sweep and a hold-out spend over 2026-07-29 whose candles name no delta. Every trial and the spend sell CE 25,100 and PE 24,900 at a 0.295 target, and their `run.json` names `black76`. A run naming `fyers` sells 25,150 and 24,850.
+- The `ohlc` and hybrid refusals for missing candles name `delta` with the other members (`tests/unit/app/http/run_ohlc.rs`).
+- The candle fields' note says the path, slippage and IV form are not chosen for you, and the delta starts as ours.

@@ -4,20 +4,23 @@ use super::delta_tests::{
 };
 use crate::archive::chain::columns::Side;
 use crate::backtest::candle::CandleRun;
+use crate::backtest::candle_stock::stock_walker_on;
+use crate::backtest::ohlc_stock_support::{DAY as STOCK_DAY, sids, stock_bench};
 use crate::backtest::ohlc_support::{
-    OhlcBench, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
+    OhlcBench, WEDNESDAY, candles, leg, ohlc_fields, on_a_stock, put_credit, run_week,
 };
 use crate::backtest::record::RUN_FILE;
 use crate::backtest::support::read_only;
 use crate::candles::close_greeks::CloseGreeks;
 use crate::candles::delta::DeltaForm;
 use crate::candles::path::PathOrder;
-use crate::clock::unix_second;
+use crate::clock::{Opens, unix_second};
 use crate::market_table::minutes::Pricing;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::table::read_table;
 use crate::spec::document::Document;
+use crate::spec::series::BarTimeframe;
 use serde_json::{Value, json};
 use std::fs;
 use std::sync::Arc;
@@ -157,4 +160,31 @@ fn a_delta_form_is_named_black76_or_fyers_and_nothing_else() {
     assert_eq!(DeltaForm::Fyers.name(), "fyers");
     assert_eq!(DeltaForm::from_name("black76_frames"), None);
     assert_eq!(DeltaForm::from_name("ours"), None);
+}
+
+#[test]
+fn a_stock_s_chain_holds_fyers_delta_only_for_a_fyers_run_that_reads_delta() {
+    let bench = stock_bench();
+    let root = sids();
+    let by_delta = json!({ "type": "closest_delta", "target": 0.3 });
+    let put = json!({ "type": "option", "side": "PE" });
+    let document = read_only(&on_a_stock(
+        "INFY",
+        json!([leg("pe", put, "sell", by_delta)]),
+    ));
+    assert!(document.reads_delta());
+    let held = |delta| {
+        let on = CandleRun {
+            delta,
+            ..candles(&root, PathOrder::Adverse)
+        };
+        let walked = (Some(BarTimeframe::M1), bench.sessions.as_slice());
+        let walker = stock_walker_on((&document, "INFY"), &on, walked).unwrap();
+        walker.open(STOCK_DAY).unwrap().candle_delta().is_some()
+    };
+    assert!(
+        held(DeltaForm::Fyers),
+        "a fyers run holds FYERS' delta beside the chain"
+    );
+    assert!(!held(DeltaForm::Black76), "a black76 run never reads it");
 }

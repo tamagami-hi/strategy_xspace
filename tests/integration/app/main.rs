@@ -135,6 +135,7 @@ mod runs_ohlc_holds;
 mod runs_ohlc_refused;
 mod runs_ohlc_sweeps;
 mod runs_ohlc_trades;
+mod runs_own_delta;
 mod runs_pair;
 mod runs_reads;
 mod scan_gates;
