@@ -225,6 +225,7 @@ export function toDocument(draft: Draft) {
       entry,
       exit_time: draft.holding === 'intraday' ? timeOr(draft.exitTime) : null,
       no_reentry_after: isBlank(draft.noReentryAfter) ? null : timeOr(draft.noReentryAfter),
+      ...(draft.decideOnBars === 'none' ? {} : { decide_on_bars: draft.decideOnBars }),
     },
     filters: {
       dte: dteOf(draft),

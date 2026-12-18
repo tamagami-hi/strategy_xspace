@@ -9,6 +9,7 @@ import {
   straddle,
   toDocument,
 } from './draft'
+import { DECISION_BAR_CHOICES } from './decisionBars'
 import { REENTRY_ON, checkFrom, legsFrom, lockFrom, reentryKind } from './fromLeg'
 import { type Json, choice, list, record, rupees, rupeesText, strings, text } from './reading'
 import { percentOfFraction } from './values'
@@ -46,7 +47,8 @@ function timingFrom(value: unknown): Partial<Draft> {
   const entry = record(timing.entry)
   const window = list(entry.between)
   const times = window.length > 0 ? { entry: 'between' as const, from: text(window[0]), to: text(window[1]) } : { entry: 'at' as const, at: text(entry.at) }
-  return { ...times, exitTime: text(timing.exit_time), noReentryAfter: text(timing.no_reentry_after) }
+  const decideOnBars = choice(timing.decide_on_bars, DECISION_BAR_CHOICES, 'none')
+  return { ...times, exitTime: text(timing.exit_time), noReentryAfter: text(timing.no_reentry_after), decideOnBars }
 }
 
 function dteFrom(value: unknown): Partial<Draft> {

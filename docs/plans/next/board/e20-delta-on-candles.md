@@ -139,6 +139,38 @@ The operator answered Q-313 on 2026-12-18 ("Keep waiting", SPEC-41), and an inde
 
 **Tests,** each with a failing control: (a) on candles (a minute with no candle for the chosen strikes during a wait) and per second (a spot of 0, for a first-entry wait and a re-entry), a leg without a floor still giving up, and a strike not listed ending a wait; (b) a condition whose legs all wait at two edges still enters at a third under `max_entries` 2, and under sides the other side's edge never opens beside a waiting leg; (c) a candle run with FYERS' delta everywhere names no rate, one with a computed gap names it; (d) the event at `no_reentry_after` and at the exit, and none when the wait opens.
 
+## Task 7 (`secondbars`): a per-second strategy decides its entries on its own bars (SPEC-42)
+
+**Why:** the study's hold-out (`.temp/studies/delta-sell/report.md`) found candle and per-second days of the delta-sell strategy uncorrelated (−0.14). A candle run decides at a minute's close on that minute's candle, and a per-second run decides at the entry second on mid quotes. So they picked strikes 50 points apart and then flipped sides. The operator: "seconds should make its own ohlc if the strategy requires it, then calculate the required parameters on it and then make the entry decisions based on it."
+
+**The field:** `timing.decide_on_bars`: `"1m"`, `"3m"`, `"5m"`, `"10m"`, `"15m"`, `"30m"` or `"60m"` (no `1d`: a session bar closes when nothing more can enter), or an enum `{"param"}`. Absent or `null` changes nothing (rule 9); the previous release refuses it, `E_UNKNOWN_FIELD` at `/timing/decide_on_bars`.
+
+**As built (strategy-spec §3a, the simulator's §3):**
+- **When:** on a per-second day, entries are judged only at bar closes on BAR-3's grid from 09:15. This covers the first entry, re-entries, lazy legs, SPEC-39's floor waits, a condition's edge, momentum, breakouts and SPEC-40's pick.
+  - The first fresh step at or after a bar's end judges that bar, once. An `at` 09:20:00 entry decides at 09:20:00 on the 09:19 bar; `09:20:30` decides at 09:21:00.
+- **On what:** the strike rules read a one-frame chain built from the bar (`spec::bar_close`):
+  - each strike's last captured LTP in the bar;
+  - no price for a strike whose volume did not move in the bar;
+  - the spot's last known value;
+  - no bid or ask.
+- **Delta:** Black-76 on the closes through the candle path's `CloseDeltas`, with no FYERS source.
+- **The floor and the pick:** both compare those close prices.
+- **Still per second:** fills under the run's model and delay from the decision second; stops, targets, trails and exits.
+- **`selection_price`:** `mid` is `E_TYPE` beside the field.
+- **On candles:** an `ohlc` or `hybrid` run whose `bar_timeframe` differs is `E_BAR_TIMEFRAME` at `/timing/decide_on_bars`. With the field, candle days judge entries at closes only.
+- **Builder:** Timing, *Decide entries on bars* (None, or a bar length).
+- **Not covered:** expressions, momentum, a re-entry at cost and a breakout's level read their values at the decision second, the bar's close second when captured, not a separate bar series.
+
+**Tests** (`tests/unit/core/backtest/decide_on_bars.rs` on a written day, `tests/unit/core/spec/decide_on_bars.rs`, `tests/unit/core/spec/bar_close.rs`, `ui/tests/builder/decideOnBars.test.tsx`), each seen failing:
+- the 0.25-delta put: 24,800 on the bar's close, where the entry second's mids sell 24,700;
+- an entry at the first close at or after its time, filled per second with the fill delay;
+- a close the capture missed, judged at the next second on the bar's closes, with the pick following those closes;
+- a stop judged per second, and its re-entry at the next close;
+- a floor wait tried only at closes;
+- `null` byte for byte as absent;
+- the reading, parameters, schema, the `mid` refusal and the candle-run refusal;
+- on candles, entry at a close.
+
 ## Task 3 (main session): the delta-sell study
 
 1. Land both, run local CI, release and deploy to the test stack.

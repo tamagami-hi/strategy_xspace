@@ -88,7 +88,12 @@ impl Strategy<'_> {
     ) -> Result<Found, Unresolved> {
         let (contract, lot, header_lot) = match leg.instrument {
             Instrument::Option { side } => {
-                let snapshot = view.at(second).ok_or(Unresolved::NoPrice)?;
+                self.open_bar_close(view);
+                let snapshot = match self.bar_close_snapshot() {
+                    Some(closed) => closed,
+                    None => view.at(second),
+                };
+                let snapshot = snapshot.ok_or(Unresolved::NoPrice)?;
                 let snapshot = snapshot.with_atm_spot(self.atm_spot);
                 let strike = leg.strike.as_ref().ok_or(Unresolved::NoStrike)?;
                 let selecting = Selecting {

@@ -59,9 +59,13 @@ pub(super) fn candle_deltas(
 
 impl Strategy<'_> {
     pub(super) fn candle_read<'s, D: Holds>(&'s self, view: &'s View<D>) -> Option<CandleRead<'s>> {
-        self.candle_frames.map(|grid| CandleRead {
+        let (grid, fyers) = match self.closing_grid() {
+            Some(grid) => (grid, None),
+            None => (self.candle_frames?, view.candle_delta()),
+        };
+        Some(CandleRead {
             grid,
-            fyers: view.candle_delta(),
+            fyers,
             rate_unknown: &self.rate_unknown,
             rate_used: &self.risk_free_rate,
         })

@@ -1,6 +1,7 @@
 use super::document::{
-    Capital, CapitalSource, Document, DteBasis, EntryTime, Kind, OnUnresolvedLeg, OneAtATime,
-    OneAtATimePick, SCHEMA_VERSION, SelectionPrice, Session, Slippage, Timing, Underlying,
+    Capital, CapitalSource, DecisionBars, Document, DteBasis, EntryTime, Kind, OnUnresolvedLeg,
+    OneAtATime, OneAtATimePick, SCHEMA_VERSION, SelectionPrice, Session, Slippage, Timing,
+    Underlying,
 };
 use super::holding::read as strategy_type;
 use super::issue::{Code, Pointer};
@@ -214,7 +215,8 @@ fn capital(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Capital> 
 }
 
 fn timing(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Timing> {
-    let fields = reader.object(json, path, &["entry", "exit_time", "no_reentry_after"], &[])?;
+    let keys = ["entry", "exit_time", "no_reentry_after", "decide_on_bars"];
+    let fields = reader.object(json, path, &keys, &[])?;
     let entry = reader.required(&fields, "entry");
     let entry = entry.and_then(|value| entry_time(reader, value, &fields.at("entry")));
     let time = |reader: &mut Reader, key: &str| match reader.nullable(&fields, key)? {
@@ -225,10 +227,14 @@ fn timing(reader: &mut Reader, json: &Json, path: &Pointer) -> Option<Timing> {
     };
     let exit_time = time(reader, "exit_time");
     let no_reentry_after = time(reader, "no_reentry_after");
+    let decide_on_bars = reader.optional(&fields, "decide_on_bars", |reader, value, path| {
+        reader.choice(value, path, &DecisionBars::CHOICES)
+    });
     Some(Timing {
         entry: entry?,
         exit_time: exit_time?,
         no_reentry_after: no_reentry_after?,
+        decide_on_bars: decide_on_bars?,
     })
 }
 

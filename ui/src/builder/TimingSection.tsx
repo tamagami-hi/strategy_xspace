@@ -1,6 +1,7 @@
 import { useContext } from 'react'
 import type { Problem } from '../api/types'
 import styles from '../styles/builder.module.css'
+import { DecisionBarsField } from './DecisionBarsField'
 import { HelpLine, MoreOptions } from './Disclosure'
 import { type Draft, straddle, waits } from './draft'
 import { Choose, FieldContext, Numeric, SectionFor, Text } from './fields'
@@ -135,6 +136,7 @@ export function TimingSection({ draft, update, issues }: FormProps) {
         )}
       </div>
       <EntryHelp draft={draft} />
+      <DecisionBarsField draft={draft} update={update} />
       <MoreOptions holds="the session's hours, no re-entry after" isSet={sessionChanged(draft)} says={said([sessionWords(draft), lastReentry(draft)])}>
         <div className={styles.row}>
           <Text

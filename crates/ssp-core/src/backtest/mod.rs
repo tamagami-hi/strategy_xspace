@@ -130,6 +130,12 @@ mod day_failures;
 mod entry;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/bars_day.rs"]
+mod bars_day;
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/decide_on_bars.rs"]
+mod decide_on_bars;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/example_a.rs"]
 mod example_a;
 #[cfg(test)]

@@ -111,13 +111,15 @@ impl Strategy<'_> {
         let document = self.rules.document;
         let every: Vec<usize> = (0..document.legs.len()).collect();
         let price = document.selection_price;
+        let tried = self.try_legs(view, t, &every);
         let priced = |index: usize, found: Found| {
-            let held = side_of(document.legs[index].action);
-            let quote = Quotes::held_at(view, &found.0, t, held);
-            let paid = quote.and_then(|quote| selected(&quote, price));
+            let leg = &document.legs[index];
+            let paid = self.bar_price(leg, &found.0).unwrap_or_else(|| {
+                let quote = Quotes::held_at(view, &found.0, t, side_of(leg.action));
+                quote.and_then(|quote| selected(&quote, price))
+            });
             Ok((found, paid.ok_or(Unresolved::NoPrice)?))
         };
-        let tried = self.try_legs(view, t, &every);
         tried
             .into_iter()
             .map(|(index, found)| (index, found.and_then(|found| priced(index, found))))

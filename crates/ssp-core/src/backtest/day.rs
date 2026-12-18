@@ -205,7 +205,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let strategy = Strategy::new(rules).with_holding_days(Arc::new(BTreeSet::from([date])));
         let mut strategy = match day.walked() {
             Some(walked) => walked_strategy(strategy, walked),
-            None => strategy,
+            None => strategy.with_decision_bars(),
         };
         strategy.open_expressions(&mut view);
         if let Some(Err(missing)) = &sessions {

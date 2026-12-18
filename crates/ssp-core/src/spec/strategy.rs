@@ -145,6 +145,7 @@ pub struct Strategy<'a> {
     pub(super) side_risks: Vec<Option<OverallRisk>>,
     pub(super) candle_frames: Option<FrameGrid>,
     pub(super) candle_iv: Option<IvForm>,
+    pub(super) decision_bars: Option<super::bar_decisions::BarDecisions>,
     pub(super) rate_unknown: Cell<bool>,
     pub(super) atm_spot: Option<i64>,
     pub(super) risk_suspended: Option<u64>,
@@ -202,6 +203,7 @@ impl<'a> Strategy<'a> {
             side_risks: side_risks(rules.document),
             candle_frames: None,
             candle_iv: None,
+            decision_bars: None,
             rate_unknown: Cell::new(false),
             atm_spot: None,
             risk_suspended: None,
@@ -211,10 +213,12 @@ impl<'a> Strategy<'a> {
     }
 
     pub fn step<D: Holds>(&mut self, view: &mut View<D>, sim: &mut Sim<'_>, now: Moment) {
+        self.leave_bar_close();
         self.track_range(view, now.second);
         if !self.decides(view, now.second, now.vix_second) {
             return;
         }
+        self.reach_bar_close(now.second);
         self.bars.stepped = now.second;
         self.check_source(view, now.second);
         self.restart_after_held_exit(sim);

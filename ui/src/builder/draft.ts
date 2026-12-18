@@ -1,3 +1,5 @@
+import type { DecisionBars } from './decisionBars'
+
 export { bound, boundName, notDates, number, paise, seconds } from './values'
 export { toDocument } from './toDocument'
 
@@ -142,6 +144,7 @@ export interface Draft {
   to: string
   exitTime: string
   noReentryAfter: string
+  decideOnBars: DecisionBars
   dte: number[]
   dteEvery: boolean
   dteMore: string
@@ -293,6 +296,7 @@ export function straddle(): Draft {
     to: '09:30:00',
     exitTime: '15:15:00',
     noReentryAfter: '',
+    decideOnBars: 'none',
     dte: [...DTES],
     dteEvery: false,
     dteMore: '',

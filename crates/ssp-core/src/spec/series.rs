@@ -234,6 +234,7 @@ pub fn check_run(
         )),
         _ => {}
     }
+    issues.extend(decision_bars(document, mode, timeframe));
     issues.extend(check_series(&run_series(document, mode), mode));
     match mode {
         DataMode::Ohlc => issues.extend(candle_refusals(document, timeframe)),
@@ -244,6 +245,27 @@ pub fn check_run(
         }
     }
     issues
+}
+
+fn decision_bars(
+    document: &Document,
+    mode: DataMode,
+    timeframe: Option<BarTimeframe>,
+) -> Option<Issue> {
+    let bars = document.timing.decide_on_bars?.bar();
+    let run = timeframe.filter(|_| mode != DataMode::PerSecond)?;
+    (run != bars).then(|| {
+        Issue::new(
+            Code::BarTimeframe,
+            &Pointer::root().key("timing").key("decide_on_bars"),
+            format!(
+                "a strategy deciding on {} bars runs on candles only at bar_timeframe {}, not {}",
+                bars.name(),
+                bars.name(),
+                run.name()
+            ),
+        )
+    })
 }
 
 fn stock_options(document: &Document) -> Vec<Issue> {

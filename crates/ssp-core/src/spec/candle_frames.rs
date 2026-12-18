@@ -14,10 +14,16 @@ impl Strategy<'_> {
     }
 
     pub(super) fn judges_entries(&self, second: u64) -> bool {
+        if let Some(judging) = self.judging_bar() {
+            return judging;
+        }
         self.judges_every_frame() || self.at_close(second)
     }
 
     pub(super) fn entry_window(&self) -> u64 {
+        if let Some(grid) = self.bar_grid() {
+            return grid.bar_seconds();
+        }
         self.candle_frames.map_or(ENTRY_AT_MAX_DELAY, |grid| {
             if self.judges_every_frame() {
                 grid.point_seconds()
@@ -33,6 +39,8 @@ impl Strategy<'_> {
 
     fn judges_every_frame(&self) -> bool {
         let iv_every_frame = self.candle_iv.is_none_or(IvForm::at_every_frame);
-        iv_every_frame && !self.rules.document.strikes_by_delta()
+        let document = self.rules.document;
+        let on_bars = document.timing.decide_on_bars.is_some();
+        iv_every_frame && !document.strikes_by_delta() && !on_bars
     }
 }

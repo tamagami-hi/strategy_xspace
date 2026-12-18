@@ -91,6 +91,7 @@ pub(super) fn field_rules(document: &Document) -> Vec<Issue> {
         overall_risk(risk, &root.key("overall_risk"), &mut error);
     }
     super::validate_entry::entry_rules(document, &mut error);
+    super::validate_entry::decision_bar_rules(document, &mut error);
     super::validate_one::one_at_a_time_rules(document, &mut error);
     super::validate_entry::skip_leg_hedges(document, &mut error);
     if document.overall_reentry.is_some() && document.overall_risk.is_none() {

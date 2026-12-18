@@ -1,6 +1,6 @@
 use super::document::{
     BreakoutKind, BreakoutSide, BreakoutSource, Buffer, CheckOn, Document, Entry, EntrySide,
-    EntryTime, OnUnresolvedLeg, RangeBreakout,
+    EntryTime, OnUnresolvedLeg, RangeBreakout, SelectionPrice,
 };
 use super::hedge::hedges;
 use super::issue::{Code, Pointer};
@@ -227,6 +227,15 @@ mod book_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/read_side_stop.rs"]
 mod side_stop_tests;
+
+pub(super) fn decision_bar_rules(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
+    let on_bars = document.timing.decide_on_bars.is_some();
+    if on_bars && document.selection_price != SelectionPrice::Ltp {
+        let path = Pointer::root().key("timing").key("decide_on_bars");
+        let message = "a decision on bars reads each strike's bar close, a traded price, so selection_price is ltp";
+        error(Code::Type, path, message);
+    }
+}
 
 pub(super) fn skip_leg_hedges(document: &Document, error: &mut impl FnMut(Code, Pointer, &str)) {
     let hedges = hedges(document);

@@ -54,6 +54,7 @@ const WHOLE: readonly Row<Draft>[] = [
   [{ entry: 'at', at: '09:25:00' }, 'at 09:25'],
   [{ entry: 'between', from: '09:20:00', to: '10:00:00' }, 'between 09:20 and 10:00'],
   [{ exitTime: '15:00:00' }, 'Exits at 15:00'],
+  [{ decideOnBars: '5m' }, "deciding each entry at a 5m bar's close on its close prices"],
   [{ noReentryAfter: '14:30:00', legs: [{ ...leg('a', 'CE'), reentryKind: 're_cost', reentries: '1' }] }, 'no re-entry after 14:30'],
   [{ noReentryAfter: '14:40:00', overallReentryKind: 're_asap', overallReentries: '1' }, 'no re-entry after 14:40'],
   [{ noReentryAfter: '14:50:00', lazyLegs: [leg('lazy_1', 'PE')] }, 'no re-entry after 14:50'],

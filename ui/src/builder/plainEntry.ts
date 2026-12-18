@@ -105,9 +105,13 @@ function oneWords({ oneAtATime, oneMaxEntries }: Draft) {
   return oneAtATime ? `one position at a time, the richest premium first, up to ${plain(oneMaxEntries)} entries` : null
 }
 
+function barWords({ decideOnBars }: Draft) {
+  return decideOnBars === 'none' ? null : `deciding each entry at a ${decideOnBars} bar's close on its close prices`
+}
+
 export function entrySentence(draft: Draft) {
   const legs = draft.legs.length === 0 ? 'trade no leg' : listed(draft.legs.map(legWords))
   const when = draft.entry === 'at' ? `at ${time(draft.at)}` : `between ${time(draft.from)} and ${time(draft.to)}`
   const underlying = draft.underlying === '' ? 'an underlying not chosen yet' : draft.underlying
-  return sentence(said([`${legs} on ${underlying} ${when}`, entryWait(draft), oneWords(draft)]).join(', '))
+  return sentence(said([`${legs} on ${underlying} ${when}`, entryWait(draft), oneWords(draft), barWords(draft)]).join(', '))
 }

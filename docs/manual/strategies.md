@@ -129,8 +129,16 @@ DTE counts calendar days to the chain's expiry, 0 on expiry day, unless `dte_bas
 | `entry` | `{"at":"09:20:00"}` or `{"between":["09:20:00","15:00:00"]}` | **`at`:** decided at that second, or at the first captured second within 60 s after it (`entry_delayed`), on candles within one frame of the run (a quarter of its bar, or a whole bar where entries are judged only at closes); with none, the day records `entry_missed`. **`between`:** decided at the first captured second in the range at which the entry's rule holds; the end is the last second a first entry may be decided. A waiting entry (a condition, a leg's momentum, overall momentum, a breakout) needs `between` (`E_ENTRY_WINDOW`) |
 | `exit_time` | a time, or `null` | intraday: required, every open leg exits at the first captured second at or after it, and no entry or re-entry is decided from then on. A holding strategy: `null` |
 | `no_reentry_after` | a time, or `null` | stops re-entries and lazy legs; `null` lets them run to `exit_time` |
+| `decide_on_bars` | `"1m"`, `"3m"`, `"5m"`, `"10m"`, `"15m"`, `"30m"`, `"60m"`, a parameter, or `null`; optional | every entry decision waits for a bar of that length to close and reads its close prices (below); absent or `null`, decisions are at the entry second as before |
 
-All three times may be a parameter. An entry time or a range's end at or after `exit_time`, a range whose start is not before its end, or a time outside the session is `E_TIME_ORDER`.
+All three times may be a parameter.
+
+**Deciding entries on bars** (SPEC-42): with `"decide_on_bars": "1m"`, a per-second run builds one-minute bars from its own seconds, on the grid from 09:15, and decides only when one closes.
+- **What waits for a close:** the first entry, every re-entry, a lazy leg, a minimum premium's wait, a condition's rising edge, momentum, a breakout and one position at a time's pick. An entry at 09:20:00 is decided at 09:20:00 on the 09:19 bar; one at 09:20:30 waits for 09:21:00.
+- **The prices it reads:** each strike's last traded price in the bar. A strike that did not trade in the bar has no price. Delta is Black-76 on those closes, never FYERS'. The minimum premium and the richer-premium pick compare the same close prices, so `selection_price` must be `ltp`.
+- **What stays per second:** the order fills under the run's fill model and delay from the decision second, and stops, targets, trails, exits and the overall risk are judged every second.
+- **On candles:** an `ohlc` or `hybrid` run takes the field only at its own `bar_timeframe` (`E_BAR_TIMEFRAME` otherwise), and then decides entries at candle closes only.
+- **In the builder:** Timing, *Decide entries on bars*: *None* (the default) or a bar length. An entry time or a range's end at or after `exit_time`, a range whose start is not before its end, or a time outside the session is `E_TIME_ORDER`.
 
 ## Filters
 
@@ -362,7 +370,7 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `W_NOT_BACKTESTABLE` | an instrument the legs trade cannot be backtested (no lot size, no charge rate, unclassified…); a run is refused with `422 not_backtestable` |
 | `E_PARAM_UNKNOWN`, `E_PARAM_TYPE`, `E_SWEEP` | a parameter naming nothing; a value that does not fit its use; a sweep that cannot be expanded |
 | `E_EXPR_PARSE`, `E_EXPR_TYPE`, `E_INDICATOR_INPUT` | an expression that does not parse, does not type-check, or gives an indicator a wrong input |
-| `E_SERIES_FOR_MODE`, `E_BAR_TIMEFRAME` | at run creation: a series the data mode lacks; a `bar_timeframe` missing or given for the wrong mode |
+| `E_SERIES_FOR_MODE`, `E_BAR_TIMEFRAME` | at run creation: a series the data mode lacks; a `bar_timeframe` missing or given for the wrong mode, or a `timing.decide_on_bars` other than an `ohlc` or `hybrid` run's `bar_timeframe` |
 | `E_DTE` | a DTE outside 0 to 40, or `entry_dte` below `exit_dte` |
 | `E_FILTER` | a VIX filter with a negative value or an unknown `op`, `at` or `origin`; an unknown regime or label; a weekday or date that is not one |
 | `E_SLIPPAGE`, `W_SLIPPAGE_UNSET` | a negative slippage percentage; no percentage set |

@@ -8,11 +8,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use time::Date;
 
+mod decision;
 mod entry;
 mod overall;
 mod risk;
 mod strikes;
 
+pub use decision::DecisionBars;
 pub use entry::{
     Books, BreakoutKind, BreakoutOpen, BreakoutSide, BreakoutSource, Buffer, Entry, EntrySide,
     ExitCondition, ExitScope, MomentumMove, MomentumOn, OneAtATime, OneAtATimePick, RangeBreakout,
@@ -199,6 +201,8 @@ pub struct Timing {
     pub entry: EntryTime,
     pub exit_time: Option<ParamOr<Clock>>,
     pub no_reentry_after: Option<ParamOr<Clock>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decide_on_bars: Option<DecisionBars>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
