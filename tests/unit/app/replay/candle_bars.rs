@@ -213,7 +213,7 @@ fn at_point(ohlc: Ohlc, point: usize, side: Side) -> f64 {
     ohlc[field] as f64
 }
 
-fn black76_by_hand(point: usize, side: Side, k: usize) -> i64 {
+fn black76_iv(point: usize, side: Side, k: usize) -> f64 {
     let stamp = start_ms(0) + POINT_MS * (point as u64 + 1);
     let expiry = unix_second(date!(2026 - 11 - 03), time!(15:30)) * MILLIS;
     let years = (expiry - stamp) as f64 / MS_PER_YEAR;
@@ -238,7 +238,20 @@ fn black76_by_hand(point: usize, side: Side, k: usize) -> i64 {
         RATE,
         price / PAISE,
     );
-    (iv.unwrap() * HUNDREDTHS_OF_A_PERCENT).round() as i64
+    iv.unwrap()
+}
+
+fn hundredths(iv: f64) -> i64 {
+    (iv * HUNDREDTHS_OF_A_PERCENT).round() as i64
+}
+
+fn black76_by_hand(point: usize, side: Side, k: usize) -> i64 {
+    hundredths(black76_iv(point, side, k))
+}
+
+fn atm_iv_by_hand(point: usize, k: usize) -> Option<i64> {
+    let mean = (black76_iv(point, Side::Call, k) + black76_iv(point, Side::Put, k)) / 2.0;
+    Some(hundredths(mean))
 }
 
 #[test]
@@ -274,16 +287,37 @@ fn each_iv_point_is_black76_on_that_points_own_prices_and_forward() {
         );
     }
     let atm = iv_points(written(&[priced_minute()]), IvOf::Atm, pricing);
-    let mean = |point| {
-        (black76_by_hand(point, Side::Call, 1) + black76_by_hand(point, Side::Put, 1)) as f64 / 2.0
-    };
     for (point, (iv, strike)) in atm.iter().enumerate() {
         assert_eq!(*strike, Some(STRIKES[1]), "{point}");
-        assert!(
-            (iv.unwrap() as f64 - mean(point)).abs() <= 1.0,
-            "{point}: {iv:?}"
-        );
+        assert_eq!(iv.ok(), atm_iv_by_hand(point, 1), "{point}");
     }
+}
+
+fn moving_minute() -> Minute {
+    Minute {
+        spot: [2_415_000, 2_418_000, 2_412_000, 2_416_000],
+        ..priced_minute()
+    }
+}
+
+#[test]
+fn the_atm_iv_takes_each_points_strike_from_that_points_spot() {
+    let (rates, sessions) = rows();
+    let pricing = Pricing {
+        rates: &rates,
+        sessions: &sessions,
+    };
+    let atm = [1, 0, 2, 1];
+    let points = iv_points(written(&[moving_minute()]), IvOf::Atm, pricing);
+    let ivs: Vec<Option<i64>> = points.iter().map(|(iv, _)| iv.ok()).collect();
+    let by_hand: Vec<Option<i64>> = atm
+        .iter()
+        .enumerate()
+        .map(|(point, k)| atm_iv_by_hand(point, *k))
+        .collect();
+    assert_eq!(ivs, by_hand);
+    let strikes: Vec<Option<i64>> = points.iter().map(|(_, strike)| *strike).collect();
+    assert_eq!(strikes, atm.map(|k| Some(STRIKES[k])));
 }
 
 #[test]
