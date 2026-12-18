@@ -88,6 +88,17 @@
         "agent": "claude-opus-5-5"
       },
       "notes": "Minor: E20, delta strategies on candles (SRC-16 as replaced, SPEC-38), a premium floor on any option leg that waits (SPEC-39, SPEC-41), one position at a time with the richer premium (SPEC-40), and E19 T1's Legs tab. No schema change (migrations to 0024). Deployed to live 2026-12-18 with the admin rows backfilled to 2018-10 for NIFTY index options."
+    },
+    {
+      "version": "1.2.0",
+      "commit": "39ffe3d",
+      "at": "2026-12-18T13:23:58.405Z",
+      "by": {
+        "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "Minor: E20 T6 (a sweep trial's result page reads whole), T7 (SPEC-42, a per-second strategy decides entries on its own bars), T8 (the Jobs list names each follow-up job), T9 (the builder edits delta and underlying levels, Edit as JSON), T10 (run setup asks the data type first; Q-314 hybrid as an opt-in checkbox) and T11 (a bar close never reads a stale price). No schema change. Deployed to live 2026-12-18 ~18:55 IST after local CI (227 journeys) passed."
     }
   ]
 }

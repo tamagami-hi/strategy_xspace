@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "milestone": "E21",
+  "records": [
+    {
+      "id": "63e118c1-c9f1-4f1c-b691-07167421afa7",
+      "task": "1 the 5-second job and the after-login loop",
+      "track": "fyers5s",
+      "agent": "claude-opus-5-5 (fyers5s)",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "python3",
+        "-m",
+        "pytest",
+        "tests/python/fyers/test_fyers_seconds.py",
+        "tests/python/fyers/test_fyers_seconds_runs.py",
+        "tests/python/fyers/test_fyers_after_login_sh.py",
+        "tests/python/fyers/test_fyers_login_daily_sh.py",
+        "-q",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers5s",
+      "started": "2026-12-18T15:44:43Z",
+      "seconds": 11,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers5s/20261218T154443Z-2511655-red.log",
+        "sha256": "f7a6fcd7cd78372af22e68083a0862a2919aa12edf51c65c7058162e6a3b7ef4",
+        "bytes": 30971
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 29,
+        "ignored": 1
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "07a5b46f-e725-438b-a318-2ddb79f7bbd5",
+      "task": "1 the 5-second job and the after-login loop",
+      "track": "fyers5s",
+      "agent": "claude-opus-5-5 (fyers5s)",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "python3",
+        "-m",
+        "pytest",
+        "tests/python/fyers",
+        "-q",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/fyers5s",
+      "started": "2026-12-18T15:49:58Z",
+      "seconds": 141,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/fyers5s/20261218T154958Z-2576786-green.log",
+        "sha256": "d9576784e0675fc09b9f80c7d0e6cd0f8931c150b8a435b8fac1db06f9e6b408",
+        "bytes": 603
+      },
+      "summary": {
+        "passed": 460,
+        "failed": 0,
+        "ignored": 9
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    }
+  ]
+}

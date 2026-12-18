@@ -3712,6 +3712,129 @@
       "keptFolders": [
         ".temp/closed/barclose"
       ]
+    },
+    {
+      "name": "owndelta",
+      "branch": "track/owndelta",
+      "worktree": ".temp/worktrees/owndelta",
+      "purpose": "E20 T12: candle runs decide on our own Black-76 delta by default, FYERS' delta an opt-in (SRC-20)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T14:34:59.574Z",
+      "closedAt": "2026-12-18T16:28:48.111Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/owndelta"
+      ]
+    },
+    {
+      "name": "fyers5s",
+      "branch": "track/fyers5s",
+      "worktree": ".temp/worktrees/fyers5s",
+      "purpose": "E21: FYERS 5-second candles for NIFTY and SENSEX, downloaded by an after-login loop that login.sh starts (SRC-21)",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs/market_data/reference/fyers-historical-data.md",
+        "docs/plans/next/board"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T15:24:36.164Z",
+      "closedAt": "2026-12-18T15:59:01.550Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/fyers5s"
+      ]
+    },
+    {
+      "name": "no5s",
+      "branch": "track/no5s",
+      "worktree": ".temp/worktrees/no5s",
+      "purpose": "E21 T2: the 5-second job and the login hook withdrawn on the operator's word (SRC-21 withdrawn)",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs/market_data/reference/fyers-historical-data.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T16:18:13.716Z",
+      "closedAt": "2026-12-18T16:28:42.765Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": []
+    },
+    {
+      "name": "expirymark",
+      "branch": "track/expirymark",
+      "worktree": ".temp/worktrees/expirymark",
+      "purpose": "E22: a colour mark for expiry days in the replay and every other day picker built from the data we hold",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T16:22:35.490Z",
+      "closedAt": "2026-12-18T17:25:08.975Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/expirymark"
+      ]
+    },
+    {
+      "name": "candleohlc",
+      "branch": "track/candleohlc",
+      "worktree": ".temp/worktrees/candleohlc",
+      "purpose": "E23: candle-day straddle and IV lines as minute OHLC, walked as candle runs walk a minute (BAR-9)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T16:33:31.635Z",
+      "closedAt": "2026-12-18T17:09:27.300Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/candleohlc"
+      ]
+    },
+    {
+      "name": "candleohlc2",
+      "branch": "track/candleohlc2",
+      "worktree": ".temp/worktrees/candleohlc2",
+      "purpose": "E23 T2: the review's fixes to the candle-day OHLC (an IV test with ATM moving inside the minute; wider timeframes)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-18T17:12:48.832Z",
+      "closedAt": "2026-12-18T17:30:47.775Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "keptFolders": [
+        ".temp/closed/candleohlc2"
+      ]
     }
   ]
 }

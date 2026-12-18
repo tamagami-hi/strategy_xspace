@@ -1,0 +1,345 @@
+{
+  "schema": 1,
+  "milestone": "E22",
+  "records": [
+    {
+      "id": "fe99b9da-41ea-4e48-a553-74cecf27c7f7",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cargo test --locked -j 8 -p ssp-core --lib a_chain_day_names_the_expiry; cargo test --locked -j 8 -p ssp-app --test app market_candle"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T16:35:28Z",
+      "seconds": 56,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T163528Z-3216231-red.log",
+        "sha256": "9068fef0d779f563aebcd8f2160304b6ac488dab05bc0331a8b404aa00ff1c4d",
+        "bytes": 8328
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 5,
+        "ignored": 0
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    },
+    {
+      "id": "8e17ac2f-046f-41b7-8370-84f08521a8c6",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cargo test --locked -j 8 -p ssp-core --lib candles::calendar && cargo test --locked -j 8 -p ssp-app --test app market_candle && cargo test --locked -j 8 -p ssp-app --test app market_stock_minutes"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T16:37:00Z",
+      "seconds": 160,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T163700Z-3240754-green.log",
+        "sha256": "3334c83f0b74428b9d0b0adf95872c513bd8d7ed5bd483444da0aa62cafee24f",
+        "bytes": 14314
+      },
+      "summary": {
+        "passed": 30,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    },
+    {
+      "id": "b5406b14-d6ff-42ce-adaf-e877077a0891",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/ReplayExpiry.test.tsx tests/simulator/SimulatorExpiry.test.tsx tests/pages/runs/DayCalendar.test.tsx tests/pages/home tests/chain/OptionChainPanel.test.tsx tests/styles/tokens.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T16:40:23Z",
+      "seconds": 16,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T164023Z-3282784-red.log",
+        "sha256": "fe8f814afb16a85cd50e23c4dc7b5b33776eb3a7ef6db76c6bb0bb502f3e845e",
+        "bytes": 204123
+      },
+      "summary": {
+        "passed": 70,
+        "failed": 18,
+        "ignored": 0
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    },
+    {
+      "id": "9aad842f-8b73-44e9-a15b-a2051054ca7c",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/replay/ReplayExpiry.test.tsx tests/simulator/SimulatorExpiry.test.tsx tests/pages/runs/DayCalendar.test.tsx tests/pages/home tests/chain/OptionChainPanel.test.tsx tests/styles"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T16:43:10Z",
+      "seconds": 8,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T164310Z-3339298-green.log",
+        "sha256": "ad41dbcbe74247cfb0055c28948398f9758f17dc477f29c98842ec130309880a",
+        "bytes": 497
+      },
+      "summary": {
+        "passed": 109,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    },
+    {
+      "id": "15045377-036a-4f03-bb34-c06422bbb1ec",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cargo test --locked -j 8 -p ssp-app --lib chain_expiries; cargo test --locked -j 8 -p ssp-app --test app -- market_candle_expiry::the_days_answer market_data::an_index_with_no_chain"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T16:52:57Z",
+      "seconds": 488,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T165257Z-3483876-red.log",
+        "sha256": "a39bd1bbd8f810f4031cd8306ed7fb8770a2de3f14ea55752f500ee00c820d80",
+        "bytes": 3460
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    },
+    {
+      "id": "3538b70e-dfcb-490d-acc2-2c8b381ae4d2",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "sh",
+        "-c",
+        "cd ui && npx vitest run tests/pages/home/DataCalendarExpiry.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T17:03:21Z",
+      "seconds": 5,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T170321Z-3631761-red.log",
+        "sha256": "5bd621b4650ee79a731928ecb552fa0330df908d14fa6c04a7d943ba9b4298d5",
+        "bytes": 23894
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "minute_expiries ignored by hand: the reworked home test fails on its assertion",
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    },
+    {
+      "id": "a7895630-bf57-4e98-8d1d-82f74de7436a",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cargo test --locked -j 8 -p ssp-core --lib candles::calendar && cargo test --locked -j 8 -p ssp-app --lib chain_expiries && cargo test --locked -j 8 -p ssp-app --test app -- market_candle market_data market_minutes market_stock_minutes market_days"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T17:02:36Z",
+      "seconds": 326,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T170236Z-3619797-green.log",
+        "sha256": "70f4d2acfb9940cb4b1741e561db36a040fbb7170ef4b75d4f3c74a504d59681",
+        "bytes": 16609
+      },
+      "summary": {
+        "passed": 56,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    },
+    {
+      "id": "d82cad78-cd83-4f65-ab3e-68cd7f842fd9",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "clippy",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cargo fmt --check -p ssp-core -p ssp-app && cargo clippy --locked -j 8 -p ssp-core -p ssp-app --all-targets -- -D warnings && cargo build --locked -j 8 -p ssp-app"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T17:08:10Z",
+      "seconds": 158,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T170810Z-3698038-clippy.log",
+        "sha256": "a96cff26a23b3ed8c500ecba177499a4edc69f79cd3ddbae114497769550de4b",
+        "bytes": 17703
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    },
+    {
+      "id": "d24ab0df-6592-48d9-a6d3-8077534953cb",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "evidence",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "npx",
+        "playwright",
+        "test",
+        "homeCalendar.spec.ts",
+        "runSetup.spec.ts",
+        "--reporter=line"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark/ui",
+      "started": "2026-12-18T17:11:00Z",
+      "seconds": 14,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T171100Z-3744018-e2e.log",
+        "sha256": "6f9773da91aefe379a6769a05217639c893d7a99a0e9f4ecb7e3d6a760c0bb9f",
+        "bytes": 4102
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "726d0095-be4b-47eb-b7bc-06d34b66df43",
+      "task": "1 expiry days marked in the day pickers",
+      "track": "expirymark",
+      "agent": "claude-opus-5-5 (expirymark)",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "sh",
+        "-c",
+        "cd ui && npm run typecheck && npx vitest run --maxWorkers=4"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/expirymark",
+      "started": "2026-12-18T17:11:22Z",
+      "seconds": 173,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/expirymark/20261218T171122Z-3748262-green.log",
+        "sha256": "47d4a7d574c55b14cb38e872403cca406f9f7c54ee2dd46b8401588bd4006fb6",
+        "bytes": 697
+      },
+      "summary": {
+        "passed": 3126,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "5457d8d9dbfeeb9cbc5444ee24d0c0e1a3b9c86b",
+      "dirty": true
+    }
+  ]
+}

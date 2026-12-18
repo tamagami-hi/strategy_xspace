@@ -13367,6 +13367,154 @@
             "absent field: goldens unchanged"
           ],
           "landedAt": "2026-12-18T12:40:05.555Z"
+        },
+        {
+          "id": "12 candle runs decide on our own delta by default",
+          "track": "owndelta",
+          "status": "landed",
+          "commit": "8f240e8",
+          "also": [],
+          "brief": "SRC-20: a run setting candles.delta, black76 (default for every new run, sweep, walk-forward, hold-out, replay) or fyers (SRC-16); a stored run without it reads as fyers. With black76 the candle path attaches no FYERS delta, so CloseDeltas computes Black-76 on every close.",
+          "cites": [
+            "SRC-20",
+            "SRC-16",
+            "SPEC-38"
+          ],
+          "accept": [
+            "with black76 a closest_delta rule and a delta stop read Black-76 on the close where the candle carries FYERS' delta",
+            "a new run without the setting stores and runs black76; a stored run without it reruns as fyers byte for byte",
+            "run setup, sweep setup and the hold-out form offer it, ours first",
+            "every existing candle golden unchanged under fyers"
+          ],
+          "landedAt": "2026-12-18T15:53:09.196Z"
+        },
+        {
+          "id": "13 the review's fixes to own delta",
+          "track": "owndelta",
+          "status": "landed",
+          "commit": "5457d8d",
+          "also": [],
+          "brief": "An independent review of 8f240e8 found no SRC-20 defect, and four low fixes. (a) The stock chain walker has no black76-versus-fyers test: add one, seen failing with stock_walker_on reverted. (b) Add an end-to-end test that a new sweep's trials and a new hold-out run as black76 when the request names no delta. (c) DataFields.tsx says 'None of these is chosen for you' while Delta is preselected: fix the copy. (d) The hybrid refusal text in run_ohlc.rs names only path, slippage_paise and iv. Note in the E20 plan that a rollback to 1.2.0 reruns black76 runs as fyers silently.",
+          "cites": [
+            "SRC-20"
+          ],
+          "accept": [
+            "a stock-chain test distinguishes black76 from fyers and fails with the walker change reverted",
+            "a sweep trial and a hold-out default to black76 end to end",
+            "the run setup copy and the hybrid refusal text name the delta setting correctly"
+          ],
+          "landedAt": "2026-12-18T16:22:16.481Z"
+        }
+      ]
+    },
+    {
+      "id": "E21",
+      "stage": "E",
+      "group": "market_data",
+      "name": "FYERS 5-second candles for NIFTY and SENSEX, after every login",
+      "track": "fyers5s",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 the 5-second job and the after-login loop",
+          "track": "fyers5s",
+          "status": "landed",
+          "commit": "8bc6ee7",
+          "also": [],
+          "brief": "SRC-21: a `seconds` command fetching NIFTY and SENSEX 5S candles (spot, futures, the nearest expiry's every strike) for each missing past trading day in FYERS' 30-day window; an after-login loop script; login.sh starts it on the VPS when absent.",
+          "cites": [
+            "SRC-21",
+            "SRC-10"
+          ],
+          "accept": [
+            "seconds asks nothing kept again and keeps raw answers under _raw/5SEC",
+            "the after-login loop runs seconds then the waiting greeks-again lists once per new token, stopping at 06:00",
+            "login.sh starts the loop's tmux session on the VPS when it is not running",
+            "tests with a fake transport, each seen failing first"
+          ],
+          "landedAt": "2026-12-18T15:57:45.828Z"
+        },
+        {
+          "id": "2 the 5-second job withdrawn",
+          "track": "no5s",
+          "status": "landed",
+          "commit": "57a0388",
+          "also": [],
+          "brief": "The operator, 2026-12-18: \"i don't need fyers 5 sec data cause i have 1 sec data available from tickvaults daily saves and from 1sep 2026 ... stop all the jobs relared to the download.\" Revert 8bc6ee75 (seconds, after-login.sh, the login.sh hook, the Raw log path) and leave one line in the reference doc saying why.",
+          "accept": [
+            "login.sh starts nothing after a login",
+            "tools/fyers has no seconds command or after-login.sh",
+            "pytest tests/python/fyers passes"
+          ],
+          "landedAt": "2026-12-18T16:28:32.559Z"
+        }
+      ]
+    },
+    {
+      "id": "E22",
+      "stage": "E",
+      "group": "plans",
+      "name": "Expiry days marked in every day picker",
+      "track": "expirymark",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 expiry days marked in the day pickers",
+          "track": "expirymark",
+          "status": "landed",
+          "commit": "c4b386b",
+          "also": [],
+          "brief": "The operator, 2026-12-18: \"in the replay or any other day selection based on the data the we have make a color indicator for the expiry days.\" Mark each day whose underlying's nearest expiry is that day, in the replay's day choice, run setup's day calendar, the home data calendar, the hold-out panel and the simulator's day picker, with one shared style and a legend entry.",
+          "accept": [
+            "an expiry day is marked in every day picker that lists the data's days",
+            "the mark comes from the data (the day's own nearest expiry), per underlying, never guessed from weekdays",
+            "one shared component or style, a legend entry, not colour alone, no px (UI-1), both themes"
+          ],
+          "landedAt": "2026-12-18T17:23:59.372Z"
+        }
+      ]
+    },
+    {
+      "id": "E23",
+      "stage": "E",
+      "group": "market_data",
+      "name": "Straddle and IV candles on candle days",
+      "track": "candleohlc",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 straddle and IV candles on candle days",
+          "track": "candleohlc",
+          "status": "landed",
+          "commit": "4a69d9a",
+          "also": [],
+          "brief": "BAR-9: the replay's candle-day straddle (ATM, fixed strike) and IV (ATM, CE, PE) series get open, high, low and close per minute from the four paired points of the engine's candle path; value stays the close; the chart draws real candles.",
+          "cites": [
+            "BAR-9"
+          ],
+          "accept": [
+            "hand-worked straddle and IV bars on a written candle day",
+            "ATM per point from that point's spot",
+            "a minute with a missing leg unknown",
+            "the chart draws non-flat candles for these sources"
+          ],
+          "landedAt": "2026-12-18T17:09:00.536Z"
+        },
+        {
+          "id": "2 the review's fixes to the candle OHLC",
+          "track": "candleohlc2",
+          "status": "landed",
+          "commit": "c75cf9b",
+          "also": [],
+          "brief": "Review of 4a69d9a: (a) the IV bar test keeps ATM fixed at all four points, so taking ATM from the close's strike would pass; add an ATM IV test where the ATM moves inside the minute, seen failing with ATM forced to the close's strike. (b) CandleReplayDay::path_columns uses FrameGrid::of(timeframe) without closing_at: confirm whether a candle replay day wider than one minute reaches this path; if so align stamps (closing_at) with a test, if not say so in the E23 plan.",
+          "cites": [
+            "BAR-9"
+          ],
+          "accept": [
+            "an ATM IV test with ATM moving between points fails when ATM is taken from the close",
+            "wider candle timeframes either aligned with a test or shown unreachable in the plan"
+          ],
+          "landedAt": "2026-12-18T17:30:26.960Z"
         }
       ]
     }
@@ -14103,6 +14251,10 @@
     {
       "commit": "9eb4983",
       "note": "release v1.1.0 (E20 and E19 T1)"
+    },
+    {
+      "commit": "39ffe3d",
+      "note": "release v1.2.0 (E20 T6 to T11)"
     }
   ]
 }

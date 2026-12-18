@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "milestone": "E23",
+  "records": [
+    {
+      "id": "f6ecb310-97c9-4f8c-9009-216995a593fd",
+      "task": "1 straddle and IV candles on candle days",
+      "track": "candleohlc",
+      "agent": "claude-opus-5-5 (candleohlc)",
+      "kind": "red",
+      "command": [
+        ".temp/candleohlc/new-tests.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candleohlc",
+      "started": "2026-12-18T16:46:05Z",
+      "seconds": 51,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candleohlc/20261218T164605Z-3378666-red.log",
+        "sha256": "2d19d73244f9ed8c7542209529da64116fa033ad87a3c09fdab5667ba4398f16",
+        "bytes": 365136
+      },
+      "summary": {
+        "passed": 12,
+        "failed": 9,
+        "ignored": 0
+      },
+      "head": "57a0388627bbd53d8ef3936d00aae3ae337a680d",
+      "dirty": true
+    },
+    {
+      "id": "f9df54d8-464e-4cc0-b269-dca1b6c224ff",
+      "task": "1 straddle and IV candles on candle days",
+      "track": "candleohlc",
+      "agent": "claude-opus-5-5 (candleohlc)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "what_they_were_byte_for_byte"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candleohlc",
+      "started": "2026-12-18T16:49:48Z",
+      "seconds": 12,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candleohlc/20261218T164948Z-3421335-red.log",
+        "sha256": "4e716bd0b0733e9ff66fe1f9447f508183c7ee1ac218d30301ee8e6c084358fe",
+        "bytes": 1972
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "the byte-for-byte guards, with closes() broken by hand to take the third point",
+      "head": "57a0388627bbd53d8ef3936d00aae3ae337a680d",
+      "dirty": true
+    },
+    {
+      "id": "132fe1ef-4241-46ca-81c7-3d2e60876224",
+      "task": "1 straddle and IV candles on candle days",
+      "track": "candleohlc",
+      "agent": "claude-opus-5-5 (candleohlc)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && nice -n 15 npx vitest run tests/replay/charts/candleDay.test.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candleohlc",
+      "started": "2026-12-18T16:50:23Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candleohlc/20261218T165023Z-3431628-red.log",
+        "sha256": "7ad3c4494f5b6bd46d2d998c480160e4de974e392dd4d245238371525db12ac4",
+        "bytes": 4623
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 4,
+        "ignored": 0
+      },
+      "note": "the Vitest straddle candle, with candleDay minuteAt's high broken by hand to the close",
+      "head": "57a0388627bbd53d8ef3936d00aae3ae337a680d",
+      "dirty": true
+    },
+    {
+      "id": "d6dd5f2d-4d3d-4ca2-8d76-3b113a061e3d",
+      "task": "1 straddle and IV candles on candle days",
+      "track": "candleohlc",
+      "agent": "claude-opus-5-5 (candleohlc)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && nice -n 15 npx vitest run tests/replay/charts/candleDay.test.ts -t \"straddle\""
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candleohlc",
+      "started": "2026-12-18T16:50:35Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candleohlc/20261218T165035Z-3436584-red.log",
+        "sha256": "485848ae504c9369efdabf86d3884c9ca5c1d39adaaaa1525c218626ca7194f7",
+        "bytes": 1553
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 1,
+        "ignored": 8
+      },
+      "note": "the Vitest straddle candle (open 110, high 114, low 108, close 112), with candleDay minuteAt's high broken by hand to the close",
+      "head": "57a0388627bbd53d8ef3936d00aae3ae337a680d",
+      "dirty": true
+    },
+    {
+      "id": "7981f716-90ac-4bb4-b398-882541ae0566",
+      "task": "1 straddle and IV candles on candle days",
+      "track": "candleohlc",
+      "agent": "claude-opus-5-5 (candleohlc)",
+      "kind": "green",
+      "command": [
+        ".temp/candleohlc/green.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candleohlc",
+      "started": "2026-12-18T16:50:43Z",
+      "seconds": 9,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candleohlc/20261218T165043Z-3439294-green.log",
+        "sha256": "7881aa895f7a2882e2100d9ac0afaf834e87d6e760ad1a5a454f5318f77b0302",
+        "bytes": 3198
+      },
+      "summary": {
+        "passed": 31,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "57a0388627bbd53d8ef3936d00aae3ae337a680d",
+      "dirty": true
+    },
+    {
+      "id": "a11f2c33-25b8-4ffd-88fe-74fda0a3555b",
+      "task": "2 the review's fixes to the candle OHLC",
+      "track": "candleohlc2",
+      "agent": "claude-opus-5-5 (candleohlc2)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "replay::candle_bars"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candleohlc2",
+      "started": "2026-12-18T17:14:13Z",
+      "seconds": 87,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candleohlc2/20261218T171413Z-3777018-red.log",
+        "sha256": "aab59ef9dfcaa9eba26e5c9208c76df25c563f6a9f9d0e3d14cbe453a06a468f",
+        "bytes": 11063
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 1,
+        "ignored": 0
+      },
+      "note": "ATM IV with the ATM forced by hand to the close's strike (iv_points: snapshot.with_atm_spot of the minute's close spot)",
+      "head": "4a69d9afb9c9b56ac495097e1ff0d9b69c1d1e55",
+      "dirty": true
+    },
+    {
+      "id": "c3d086d2-301a-4628-821e-0496cf2df6b1",
+      "task": "2 the review's fixes to the candle OHLC",
+      "track": "candleohlc2",
+      "agent": "claude-opus-5-5 (candleohlc2)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "replay::candle_bars"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candleohlc2",
+      "started": "2026-12-18T17:15:44Z",
+      "seconds": 509,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candleohlc2/20261218T171544Z-3806241-green.log",
+        "sha256": "3c1988b0211d44542b34a39360646c1cde11ee64e446f1241289c62c97b8ae21",
+        "bytes": 1134
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "4a69d9afb9c9b56ac495097e1ff0d9b69c1d1e55",
+      "dirty": true
+    }
+  ]
+}

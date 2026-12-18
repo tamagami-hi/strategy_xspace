@@ -3043,6 +3043,669 @@
       "note": "the journeys that fill the setup forms: runSetup, sweepSetup, look-setups, the hold-out of arriving",
       "head": "7bcb45e139760a874907af3c9e6306a36b7d1266",
       "dirty": true
+    },
+    {
+      "id": "f609894a-cc77-4500-bd9f-ee8a36895acf",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "own_delta_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:18:33Z",
+      "seconds": 1,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T151833Z-2167830-red.log",
+        "sha256": "038e8d81d3f1303bd0cfaf1a38a6cdeb88b99e41da1668849e068b89c792e4e3",
+        "bytes": 3232
+      },
+      "summary": {
+        "passed": 1,
+        "failed": 3,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "6ac32192-e136-4f15-b7c8-b1fb38662aca",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "own_delta_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:18:39Z",
+      "seconds": 15,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T151839Z-2169398-green.log",
+        "sha256": "4a2c814a355ff80a5ee4d592f949c9049280b026cae71a7f6faefcf7683dc408",
+        "bytes": 898
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "5b2e8c73-0281-4290-b2f2-3d7871d4f0a6",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "other",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "run_candles",
+        "cli_run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:21:08Z",
+      "seconds": 0,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T152108Z-2196078-red.log",
+        "sha256": "1d32e94133c70aed7fecfa6a012a7f8621cf26f28cbacaf3bc263630f09a531a",
+        "bytes": 135
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "fbc9176c-3678-4823-9a38-93a2ff6c6a3c",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "run_candles::",
+        "cli::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:21:13Z",
+      "seconds": 1,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T152113Z-2197779-red.log",
+        "sha256": "1b840bf1edd766346e1df89afbc8fb549d21336ae696b810e07046db4c0ce8f8",
+        "bytes": 8013
+      },
+      "summary": {
+        "passed": 32,
+        "failed": 8,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "c0d5e9d9-cac7-4b27-8ba7-f92d5e5fd15e",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--lib",
+        "--",
+        "run_candles::",
+        "cli::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:22:59Z",
+      "seconds": 1,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T152259Z-2218123-green.log",
+        "sha256": "088b12677ce892f1a9345971b2392651dc650332b31a541de8c700c321235103",
+        "bytes": 3456
+      },
+      "summary": {
+        "passed": 40,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "1a43d2cb-0ec9-4666-9671-68cf1c424d41",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "other",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && nice -n 15 ionice -c 3 npx vitest run tests/pages/runs tests/pages/sweeps/SweepSetupPage.test.tsx tests/pages/strategies/Holdout.test.tsx tests/replay/ReplayCandleDay.test.tsx tests/results/RunDelta.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:27:00Z",
+      "seconds": 1,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T152700Z-2289998-red.log",
+        "sha256": "4b41d8d54583bfffd6a9a29cd6cbd176d05afc769022eed8658ace93fbb143e8",
+        "bytes": 2649
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "b47e0632-77ff-4a1d-a417-0fedc942d3b3",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && nice -n 15 ionice -c 3 npx vitest run tests/pages/runs tests/pages/sweeps/SweepSetupPage.test.tsx tests/pages/strategies/Holdout.test.tsx tests/replay/ReplayCandleDay.test.tsx tests/results/RunDelta.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:27:18Z",
+      "seconds": 15,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T152718Z-2295259-red.log",
+        "sha256": "2d0123c34a697d176e9d24ab1c2cfb978607cc0a113c78134e837e073fde5b84",
+        "bytes": 62191
+      },
+      "summary": {
+        "passed": 212,
+        "failed": 21,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "bb3c97f8-e098-42c4-95e8-fb64c86521dd",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && nice -n 15 ionice -c 3 npx vitest run tests/pages/runs tests/pages/sweeps/SweepSetupPage.test.tsx tests/pages/strategies/Holdout.test.tsx tests/replay/ReplayCandleDay.test.tsx tests/results/RunDelta.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:28:04Z",
+      "seconds": 8,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T152804Z-2304123-green.log",
+        "sha256": "448f6fb8b401ddb8461e094276b3b3a3977b9aa5fdf4f6d68dfd8e0c932be10a",
+        "bytes": 483
+      },
+      "summary": {
+        "passed": 233,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "b2e8d880-9c12-4e09-8a82-064c2385d875",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "evidence",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:30:11Z",
+      "seconds": 296,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T153011Z-2342599-test.log",
+        "sha256": "c0c3cbb6a4d726ad909107b305250a1dcf83ee13ea465ba31651219294494bdc",
+        "bytes": 136399
+      },
+      "summary": {
+        "passed": 1433,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "285fe7c4-fbd3-4359-aab2-8b6a9417bb80",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "own_delta_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:36:21Z",
+      "seconds": 66,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T153621Z-2404605-red.log",
+        "sha256": "aea82be46b06e80fb1cb60caa213eb82eea7ffdbf054e2ec65e9852192633e1a",
+        "bytes": 6268
+      },
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "62fd258c-dd24-4bc1-af14-9ce76b2e6544",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "--",
+        "own_delta_tests",
+        "ohlc"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:37:35Z",
+      "seconds": 20,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T153735Z-2417223-green.log",
+        "sha256": "f5e33fc6693bf2234651bcb583a6c4f21718973a0c444bb501c83181771c9ac0",
+        "bytes": 7408
+      },
+      "summary": {
+        "passed": 63,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true
+    },
+    {
+      "id": "3c98c254-94c6-4b34-b642-450d8894278f",
+      "task": "12 candle runs decide on our own delta by default",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "evidence",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "ssp-core",
+        "-p",
+        "ssp-app"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:39:09Z",
+      "seconds": 294,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T153909Z-2436014-test.log",
+        "sha256": "aa395adeaeedd7240cbca97b2d1a5ebdbf32e193a83ede77923a7e4271de43c6",
+        "bytes": 432554
+      },
+      "summary": {
+        "passed": 4498,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "39ffe3df5203fd06fb472700adfc53aab43ca3aa",
+      "dirty": true,
+      "label": "test"
+    },
+    {
+      "id": "1f62e83c-1aae-483f-acb1-feac96992e9d",
+      "task": "13 the review's fixes to own delta",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "other",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "own_delta_tests::a_stock_s_chain"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:58:11Z",
+      "seconds": 44,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T155811Z-2726988-red.log",
+        "sha256": "9336847062c8c1aa8e5a98239b525d89387c05203523850bf7e51646e82e23f6",
+        "bytes": 6705
+      },
+      "note": "recorded as other, not red: it exited 101 with no failed test, such as a compile or usage error",
+      "head": "8f240e8bf8f1a507a62e3020f2397d482a197a73",
+      "dirty": true
+    },
+    {
+      "id": "fdab1c14-0a44-4b5c-83b1-ac498ca457f3",
+      "task": "13 the review's fixes to own delta",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "own_delta_tests::a_stock_s_chain"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:59:05Z",
+      "seconds": 43,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T155905Z-2747971-red.log",
+        "sha256": "8a89e09877248ced004bae796bb47bcf00260ac77fb0091f95f1369bad26dc23",
+        "bytes": 1189
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "8f240e8bf8f1a507a62e3020f2397d482a197a73",
+      "dirty": true
+    },
+    {
+      "id": "6fdf9747-ed37-47c1-aecf-4626bb39fe6f",
+      "task": "13 the review's fixes to own delta",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "green",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--lib",
+        "own_delta_tests"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T15:59:53Z",
+      "seconds": 11,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T155953Z-2757669-green.log",
+        "sha256": "a3c3fcb413c4005e8447017bcf5cb12c14e2bcc48363e3b63cb04352adeebbed",
+        "bytes": 1152
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "8f240e8bf8f1a507a62e3020f2397d482a197a73",
+      "dirty": true
+    },
+    {
+      "id": "87d0ea12-d38d-4359-bf9f-c5d361d84fa4",
+      "task": "13 the review's fixes to own delta",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "flock /home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock nice -n 15 ionice -c 3 cargo test -p ssp-app --lib http::run_ohlc; flock /home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock nice -n 15 ionice -c 3 cargo test -p ssp-app --test app runs_own_delta"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T16:00:12Z",
+      "seconds": 128,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T160012Z-2763448-red.log",
+        "sha256": "74d7b8e92797cb73ff37987f15267a62ff982c875548d9a83341965e3a64f216",
+        "bytes": 8774
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 3,
+        "ignored": 0
+      },
+      "head": "8f240e8bf8f1a507a62e3020f2397d482a197a73",
+      "dirty": true
+    },
+    {
+      "id": "373ff5a8-39a4-4740-b22e-f100c022d628",
+      "task": "13 the review's fixes to own delta",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "flock /home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock nice -n 15 ionice -c 3 cargo test -p ssp-app --lib http::run_ohlc && flock /home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock nice -n 15 ionice -c 3 cargo test -p ssp-app --test app runs_own_delta"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T16:02:32Z",
+      "seconds": 18,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T160232Z-2780687-green.log",
+        "sha256": "f3d4a4cb0a84777b9fc2294fd1134c83c07e327f85bf3255423c89adf1cd40a2",
+        "bytes": 1055
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "8f240e8bf8f1a507a62e3020f2397d482a197a73",
+      "dirty": true
+    },
+    {
+      "id": "a627e055-0286-4422-bc43-6f01673d8744",
+      "task": "13 the review's fixes to own delta",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "red",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && nice -n 15 ionice -c 3 npx vitest run tests/pages/runs/RunFields.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T16:02:55Z",
+      "seconds": 2,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T160255Z-2787727-red.log",
+        "sha256": "1bc84a8a28d2f275a0d254ad760566d67124ac111fc47c78670b9edcda0cdc48",
+        "bytes": 10832
+      },
+      "summary": {
+        "passed": 9,
+        "failed": 1,
+        "ignored": 0
+      },
+      "head": "8f240e8bf8f1a507a62e3020f2397d482a197a73",
+      "dirty": true
+    },
+    {
+      "id": "c2a0b85c-9995-4963-b3e1-db28711c3648",
+      "task": "13 the review's fixes to own delta",
+      "track": "owndelta",
+      "agent": "claude-opus-5-5 (owndelta)",
+      "kind": "green",
+      "command": [
+        "sh",
+        "-c",
+        "cd ui && nice -n 15 ionice -c 3 npx vitest run tests/pages/runs/RunFields.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/owndelta",
+      "started": "2026-12-18T16:02:57Z",
+      "seconds": 2,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/owndelta/20261218T160257Z-2788461-green.log",
+        "sha256": "0d36dba5dc1920140722dc928e84d8da5c569f080e290fd26270b73697a4518e",
+        "bytes": 343
+      },
+      "summary": {
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "8f240e8bf8f1a507a62e3020f2397d482a197a73",
+      "dirty": true
     }
   ]
 }

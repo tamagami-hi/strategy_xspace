@@ -6199,6 +6199,98 @@
         "crates/ssp-core/src/spec",
         "ui/src/builder"
       ]
+    },
+    {
+      "id": "SRC-20",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**A candle run decides on our own delta by default; FYERS' delta is an opt-in** (2026-12-18): a run's `candles.delta` setting is `black76` or `fyers`. `black76` is Black-76 on each strike's candle close at close frames, with the forward from the closes and the repo rate in force; FYERS' delta is never read. `fyers` is SRC-16: FYERS' own where the minute's candle carries it, and Black-76 only in the gaps. A new run, sweep, walk-forward, hold-out or candle replay that does not name it takes `black76` and stores the value it used. A stored run without it reads as `fyers`, so every earlier run reproduces. The chain view keeps showing FYERS' values where present (SRC-16).",
+      "since": "2026-12-18",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-18T14:34:06.760Z",
+      "said": "After the three-delta comparison (.temp/studies/delta-compare/report.md: the 0.25-delta strike differs from a per-second run on bars in 5.6% of minutes on FYERS' delta, 0.8% on our own), asked \"what do you think we should do, should we calculate our own delta or use fyers data\", told my recommendation, and asked \"Should candle runs default to our own delta, keeping FYERS as an opt-in?\": \"Yes, own delta default\". Earlier the same day: \"you can add it, but lets check one thing first.\"",
+      "via": {
+        "session": "cb5b602d-f408-4a80-8c36-019927a1b0ee",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-18T14:35:29.886Z"
+      },
+      "accept": [
+        "a candle run with candles.delta black76 picks strikes and judges delta stops and targets on Black-76 from the closes even where the candle carries FYERS' delta",
+        "a new run, sweep, walk-forward, hold-out or replay without the setting runs as black76 and stores black76",
+        "a stored run without the setting reads and reruns as fyers, byte for byte as before",
+        "run setup, sweep setup and the hold-out form offer the setting, black76 first"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec",
+        "crates/ssp-core/src/candles",
+        "crates/ssp-core/src/backtest",
+        "crates/ssp-app/src/run_candles.rs",
+        "ui/src"
+      ]
+    },
+    {
+      "id": "SRC-21",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**No FYERS 5-second candles are downloaded** (2026-12-18, replacing the same evening's decision to download them after every login). Tickvault's daily 1-second saves, from 2026-09-01, are the sub-minute source. The 5-second job and its login hook (E21 T1) are withdrawn (E21 T2). Nothing was downloaded.",
+      "since": "2026-12-18",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-18T16:21:17.773Z",
+      "said": "\"ok i don't need fyers 5 sec data cause i have 1 sec data available from tickvaults daily saves and from 1sep 2026. 5sec data will be of no use to me. stop all the jobs relared to the download.\"",
+      "via": {
+        "session": "cb5b602d-f408-4a80-8c36-019927a1b0ee",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-18T16:33:05.650Z"
+      },
+      "accept": [
+        "after the operator's login.sh, the VPS runs the 5-second job without another command, even after a reboot",
+        "each run fetches every missing past trading day in FYERS' window for NIFTY and SENSEX spot, futures and the nearest expiry's options, and asks nothing kept again",
+        "raw answers are kept under _raw/5SEC and never deleted"
+      ],
+      "paths": [
+        "tools/fyers"
+      ]
+    },
+    {
+      "id": "BAR-9",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**On candle days, the straddle and IV lines are minute candles, walked as candle runs walk a minute** (2026-12-18). The lines are the ATM straddle, a fixed-strike straddle, ATM IV, CE IV and PE IV. Each minute is taken at four points, from FYERS' candles of the legs and the spot:\n1. the open;\n2. the spot's low, with CE at its low and PE at its high;\n3. the spot's high, with CE at its high and PE at its low;\n4. the close.\n\nThis is the pairing the engine's candle path already uses. At each point, ATM is taken from that point's spot, the straddle is CE plus PE at that strike, and IV is Black-76 on the point's prices, with the forward from parity. A bar's open is its first point, its close its last, and its high and low the largest and smallest of the four. A minute where a needed leg has no candle stays unknown (rule 5). The line's single value per minute stays its close.",
+      "since": "2026-12-18",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-18T16:33:24.789Z",
+      "said": "\"atm straddle and atm iv are not calculated proper and displayed in the chart, only dots appears, whereas they should have also made ohlc for the straddle, and iv.\" Then \"make ohlc for straddle and IV as well.\" Asked whether a straddle's high and low should pair the legs as candle runs do or simply add the legs' highs and lows: \"yes as you suggested.\"",
+      "via": {
+        "session": "cb5b602d-f408-4a80-8c36-019927a1b0ee",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-18T16:33:43.611Z"
+      },
+      "accept": [
+        "a candle day's straddle and IV series carry open, high, low and close per minute, built from the four paired points",
+        "the chart draws them as real candles, not flat ones",
+        "ATM is taken at each point from that point's spot",
+        "a minute with a missing leg stays unknown"
+      ],
+      "paths": [
+        "crates/ssp-app/src/replay",
+        "crates/ssp-core/src/candles",
+        "ui/src/replay/charts"
+      ]
     }
   ],
   "replaced": [
@@ -6530,6 +6622,13 @@
       "was": "**A delta strike rule may carry a premium floor that waits** (2026-12-18): `closest_delta` and `delta_range` take an optional `min_premium_paise`. When the strike the rule chooses is priced under it, the leg is not sold then and keeps checking at each later decision, the first entry and each re-entry alike, until a strike qualifies, `no_reentry_after` or the exit. A check that sells nothing is not an entry and uses none of the leg's re-entries. A leg holds one position at a time: it never opens a second while one is open or pending. Absent, the rule behaves as before.",
       "replaced": "2026-12-18, by SPEC-39",
       "why": "2026-12-18, the operator: the floor is for every strategy, not only delta strike rules, with a None option that keeps the engine's behaviour before the change."
+    },
+    {
+      "id": "SRC-21",
+      "group": "market_data",
+      "was": "**FYERS' 5-second candles for NIFTY and SENSEX are downloaded after every login, automatically** (2026-12-18). FYERS keeps seconds history for the last 30 trading days only, on Prime.\n\n**What each run fetches** with the day's token: every past trading day in that window not yet kept, at `5S`, for:\n- the NIFTY and SENSEX spots;\n- their futures;\n- every listed strike of that day's nearest expiry.\n\n**How it works:**\n- One request per contract per day, with OI.\n- Raw answers are kept under `_raw/5SEC/` and never deleted by a script; nothing is converted to day files yet.\n- The laptop's `login.sh` starts the after-login loop on the VPS when it is not running. The loop runs the 5-second job first, then any other download waiting for a login, and stops at 06:00 IST.",
+      "replaced": "2026-12-18, by SRC-21",
+      "why": "The operator withdrew the 5-second download the same evening: tickvault's 1-second archive from 2026-09-01 already covers it."
     }
   ]
 }
