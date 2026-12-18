@@ -2779,7 +2779,7 @@ dependencies = [
 
 [[package]]
 name = "ssp-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "argon2",
@@ -2812,7 +2812,7 @@ dependencies = [
 
 [[package]]
 name = "ssp-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "arrow",
  "aws-lc-rs",
@@ -2838,7 +2838,7 @@ dependencies = [
 
 [[package]]
 name = "ssp-feed"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "arrow",
