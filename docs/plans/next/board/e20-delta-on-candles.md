@@ -1,6 +1,6 @@
 # E20: delta strategies on candles, and a premium floor that waits
 
-The operator's decisions of 2026-12-18: SRC-16 (as replaced), SPEC-38 and SPEC-39 (`docs/records/decisions.json`). Track `candledelta` builds task 1, track `deltafloor` task 2. Task 3 is the main session's.
+The operator's decisions of 2026-12-18: SRC-16 (as replaced), SPEC-38 and SPEC-39 (`docs/records/decisions.json`). SPEC-40 followed the same day. Track `candledelta` builds task 1, and track `deltafloor` builds tasks 2 and 4. Task 3 is the main session's.
 
 ## Why
 
@@ -82,8 +82,51 @@ That is `candles::close_greeks::side_greeks`, without its `COMPUTED_FROM` date l
 - §7's re-entry "As built", the new waiting rule;
 - `docs/manual` for the builder's field.
 
+## Task 4 (`deltafloor`, after task 2): one position at a time across the legs, the richer premium chosen (SPEC-40)
+
+The operator wants a second variant of the study: one position in total, not one per side.
+
+**The field:** an optional top-level `one_at_a_time`: `{"pick":"highest_premium","max_entries":N}`.
+- `pick` has one value today, `highest_premium`, read as an enum.
+- `max_entries` is an integer ≥ 1, or a `{"param"}`.
+- Absent, or `null`, nothing changes (rule 9).
+
+It is `E_TYPE` with:
+- a leg's `reentry` that is not null;
+- any lazy leg;
+- an entry other than `at_time` or a range;
+- an `overall_reentry`.
+
+**The rule:**
+- **One position at all:** while any leg holds a position or a pending order, no leg opens.
+- **When flat, choose the richer premium:** whenever the strategy is flat, at its entry and after each stop or target of a leg, every leg is resolved by its own strike rule and floor (SPEC-39). Among those that qualify, the one whose chosen strike has the highest price at `selection_price` opens. A tie takes the first listed. A first open has `FillReason::Entry`, a later one `ReEntry`.
+- **None qualifying:** the strategy keeps checking at each later decision until `no_reentry_after`, or the exit if that is null. On candles, decisions are at closes when a leg reads delta, as task 1 sets.
+- **The cap:** `max_entries` counts the day's opens across all legs, and the checking stops when it is reached.
+- **What does not re-open:** a time exit, an overall exit or a daily limit opens nothing more.
+- **Events:** `one_at_a_time_pick` at each open, naming each candidate leg with its strike and price, or its unresolved reason.
+
+**The builder:**
+- a strategy-level "One position at a time" switch, with the pick (one option) and a "Max entries" box;
+- while it is on, the per-leg re-entry and lazy-leg controls are disabled, with a line saying why;
+- Vitest tests for saving, loading and the disabled controls.
+
+**Tests,** each with a failing control:
+- at 09:20 with both legs qualifying, only the richer one opens;
+- after its stop, the richer one at that later decision opens, which can be the other side;
+- never two positions at once;
+- with no leg qualifying, it opens at the first later decision where one does;
+- the cap stops the day at N opens;
+- the field absent: every golden is unchanged;
+- each `E_TYPE` combination is refused.
+
+**Docs:**
+- strategy-spec: a new subsection beside §7;
+- the manual's builder page.
+
 ## Task 3 (main session): the delta-sell study
 
 1. Land both, run local CI, release and deploy to the test stack.
-2. Run `.temp/strategies/delta-sell/` on NIFTY candles at 1m, from the first rate row (2020-05-22) to 2026-08-31, 3 lots, with the floor at ₹30.
+2. Run `.temp/strategies/delta-sell/` on NIFTY candles at 1m, from the first rate row (2020-05-22) to 2026-08-31, 3 lots, with the floor at ₹30, in two variants:
+   - **A:** CE and PE each one position at a time, 10 entries a side;
+   - **B:** `one_at_a_time` with `highest_premium`, 10 entries in total.
 3. Report the result. Plan the parameter sweep on candles, holding 2026-09-01 to 2026-12-17's seconds days out as the hold-out.
