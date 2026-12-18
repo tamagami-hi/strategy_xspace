@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "milestone": "E19",
+  "records": [
+    {
+      "id": "5bf68cf4-1cd1-45b5-b16a-9cb63f5c8727",
+      "task": "1 the Legs tab at the panel's height, settings folded, trail words, None",
+      "track": "main",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/simulator/legRules.test.ts",
+        "tests/simulator/SimulatorLegs.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-12-18T02:21:39Z",
+      "seconds": 8,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/main/20261218T022139Z-1374935-red.log",
+        "sha256": "fc1174c8b2a020dfbbd3906fe0a42ba968a4d7faaf3117fba88c6b4f1717022c",
+        "bytes": 64814
+      },
+      "summary": {
+        "passed": 3,
+        "failed": 5,
+        "ignored": 0
+      },
+      "head": "c1e8efca8087907a65390c75f4a51a2d3ee56036",
+      "dirty": true
+    },
+    {
+      "id": "134a599b-7c04-481a-ab66-76558482a263",
+      "task": "1 the Legs tab at the panel's height, settings folded, trail words, None",
+      "track": "main",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/simulator/legRules.test.ts",
+        "tests/simulator/SimulatorLegs.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-12-18T02:23:05Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/main/20261218T022305Z-1398456-red.log",
+        "sha256": "1536794d04a556c1e3cc8f77b36996230434dc32ff651775a64223f215a0f22c",
+        "bytes": 66577
+      },
+      "summary": {
+        "passed": 9,
+        "failed": 9,
+        "ignored": 0
+      },
+      "head": "c1e8efca8087907a65390c75f4a51a2d3ee56036",
+      "dirty": true
+    },
+    {
+      "id": "1d1405cf-d06a-4a49-8372-b6c1e98eecec",
+      "task": "1 the Legs tab at the panel's height, settings folded, trail words, None",
+      "track": "main",
+      "agent": "claude-opus-5-5",
+      "kind": "green",
+      "command": [
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/ui",
+      "started": "2026-12-18T02:23:18Z",
+      "seconds": 76,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/main/20261218T022318Z-1403613-green.log",
+        "sha256": "6ec6f5332d263aea22ba851d84d90f490131bf84a7362db9b0441d84dd7b5fd8",
+        "bytes": 494
+      },
+      "summary": {
+        "passed": 3031,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c1e8efca8087907a65390c75f4a51a2d3ee56036",
+      "dirty": true
+    },
+    {
+      "id": "4f45aa5e-dd87-40fa-80c4-039edb792129",
+      "task": "1 the Legs tab at the panel's height, settings folded, trail words, None",
+      "track": "main",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        ".temp/main/e19/journeys.sh",
+        "tests/e2e/simulatorLegs.spec.ts",
+        "tests/e2e/simulatorLayout.spec.ts",
+        "tests/e2e/simulator.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-12-18T02:25:06Z",
+      "seconds": 107,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/main/20261218T022506Z-1421500-e2e.log",
+        "sha256": "7d9c21ca6646e847e60dac86ef21b0f55444f6056c126381037bc8db8b9251d4",
+        "bytes": 14739
+      },
+      "head": "c1e8efca8087907a65390c75f4a51a2d3ee56036",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "10eefd76-e32d-448a-bc78-1572b271b2e1",
+      "task": "1 the Legs tab at the panel's height, settings folded, trail words, None",
+      "track": "main",
+      "agent": "claude-opus-5-5",
+      "kind": "other",
+      "command": [
+        ".temp/main/e19/journeys.sh",
+        "tests/e2e/simulatorLayout.spec.ts",
+        "-g",
+        "keeps one height"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-12-18T02:27:02Z",
+      "seconds": 17,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/main/20261218T022702Z-1445473-red.log",
+        "sha256": "6f47467be0ef7acd9a9e7b4b3ac68aaf5931ad4fa97f4084760a84a5c85db2fd",
+        "bytes": 5015
+      },
+      "note": "recorded as other, not red: it exited 1 with no failed test, such as a compile or usage error",
+      "head": "c1e8efca8087907a65390c75f4a51a2d3ee56036",
+      "dirty": true
+    },
+    {
+      "id": "0067c089-2459-43ef-8cbb-a6c193b55dfe",
+      "task": "1 the Legs tab at the panel's height, settings folded, trail words, None",
+      "track": "main",
+      "agent": "runner",
+      "kind": "evidence",
+      "command": [
+        "./tools/ci/local.sh",
+        "--only",
+        "dashboard,e2e",
+        "--e2e"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-12-18T02:28:48Z",
+      "seconds": 751,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/main/20261218T022848Z-1473392-e2e.log",
+        "sha256": "ee14dc2081d2e276c9e2bd033c5680c954fd5c3b961251675a100fc52b3dfbd8",
+        "bytes": 3755
+      },
+      "head": "30a4d1286c8ce5eecf6dda78bcf3f3887da28b3c",
+      "dirty": true,
+      "label": "e2e"
+    },
+    {
+      "id": "64c2641e-b6b1-4da1-9f66-94c2e4ff60ba",
+      "task": "1 the Legs tab at the panel's height, settings folded, trail words, None",
+      "track": "main",
+      "agent": "runner",
+      "kind": "evidence",
+      "command": [
+        ".temp/main/e19/journeys.sh",
+        "tests/e2e/steady.spec.ts"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-12-18T02:41:30Z",
+      "seconds": 466,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/main/20261218T024130Z-1589554-e2e.log",
+        "sha256": "9d04d2cdd93d2d90804bfb4eadde51c1ec650904004528af96aada2854c57373",
+        "bytes": 35694
+      },
+      "head": "fb6a1bcb731751b86e034226862dd5ba090144e8",
+      "dirty": true,
+      "label": "e2e"
+    }
+  ]
+}

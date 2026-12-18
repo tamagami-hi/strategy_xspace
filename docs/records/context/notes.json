@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 187,
+  "nextNumber": 188,
   "notes": [
     {
       "id": "note-1",
@@ -3319,6 +3319,20 @@
       "kind": "heads-up",
       "text": "track simlegs was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/simlegs. The temporary folder .temp/simlegs/tmp (commands.tmpdir) was left out.",
       "at": "2026-12-17T23:56:38.812Z",
+      "replies": []
+    },
+    {
+      "id": "note-187",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "the run 20261218T023035Z-1492912 (red: uv run --locked pytest ../tests/python/fyers/test_fyers_greeks_list.py -q -p no:cacheprovider) was not recorded: '3' is not planned in E17; its tasks: '1 the downloader asks Greeks again', '2 computed IV and Greeks from 2026-09-01'; the result is kept in /home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/results/refused/20261218T023035Z-1492912 and tried again when the ledger changes",
+      "at": "2026-12-18T02:30:45.301Z",
       "replies": []
     }
   ]

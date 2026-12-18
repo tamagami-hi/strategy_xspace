@@ -13041,6 +13041,25 @@
             "SRC-16"
           ],
           "landedAt": "2026-12-17T18:23:06.688Z"
+        },
+        {
+          "id": "4 the dry run saves its list for the real run",
+          "track": "main",
+          "status": "landed",
+          "commit": "fb6a1bc",
+          "also": [],
+          "brief": "The operator, 2026-12-18: the greeks-again scan of the kept answers takes most of a day and a FYERS login lasts to 06:30, so the dry run saves its requests (--list FILE) and the real run asks exactly that list without scanning again.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers",
+            "docs/plans/next/board/e17-candle-greeks.md"
+          ],
+          "accept": [
+            "greeks-again --dry-run --list FILE writes each request it counted with when it was saved",
+            "greeks-again --list FILE asks those requests only, skipping any answered since, without walking the kept answers",
+            "a list beside --stage, --underlying, --from or --to, or a file a dry run did not write, is refused"
+          ],
+          "landedAt": "2026-12-18T02:33:52.216Z"
         }
       ]
     },
@@ -13078,6 +13097,37 @@
           "cites": [
             "SRC-18"
           ]
+        }
+      ]
+    },
+    {
+      "id": "E19",
+      "stage": "E",
+      "group": "plans",
+      "name": "the simulator's Legs tab scrolls, folds and names its trail",
+      "track": "main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 the Legs tab at the panel's height, settings folded, trail words, None",
+          "track": "main",
+          "status": "landed",
+          "commit": "30a4d12",
+          "also": [],
+          "brief": "The operator, 2026-12-18: the Legs tab stretches the analysis panel; make it scroll at the same height as Payoff and Greeks, fold each leg's settings, show a set trail as text under the leg, and offer None in the dropdowns.",
+          "paths": [
+            "ui/src/simulator",
+            "ui/src/styles",
+            "ui/tests",
+            "docs/manual"
+          ],
+          "accept": [
+            "the analysis panel is the work height on every tab and its tab panel scrolls",
+            "each leg's settings fold behind a Settings button, closed at first",
+            "a set trailing step, its start and lock and trail read as a line in the leg's state",
+            "Stop in, Target in and Steps in offer None"
+          ],
+          "landedAt": "2026-12-18T02:28:02.872Z"
         }
       ]
     }
@@ -13790,6 +13840,10 @@
     {
       "commit": "337d12c",
       "note": "The exposure golden test pins ssp_core_version to the version it was hashed at (0.1.0); it had failed on main since the v0.2.0 release bumped the version. Found by the spotreason landing."
+    },
+    {
+      "commit": "c1e8efc",
+      "note": "release 1.0.0: Cargo.toml and Cargo.lock from 0.2.0 to 1.0.0, tagged v1.0.0 (REL-6)"
     }
   ]
 }

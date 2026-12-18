@@ -55,6 +55,17 @@
         "agent": "claude-opus-5-5"
       },
       "notes": "The first stable release (the operator, 2026-12-17: \"export a fresh image both for the live and the test stack deploy and call it a stable release and all the previous images will be discarded, this one is going to be kept long as an initial stable release\"; \"tag this version 0.2.0\"). Tag v0.2.0 on 4d9d26c6, pushed with main. Local CI on e5449faf (tools/ci/local.sh side by side): rust 96.49% lines, python 1650 passed 97%, dashboard 3002 tests 98%, release passed, 222 journeys passed (shard 6 rerun alone after one layout shift under 6-shard load). Bundle 0.2.0-20261217T161905Z (379 MB). Test stack up on 0.2.0 at 21:55 IST, health ok; live deployed 22:00 IST, health ok, migration 24, 102 archive days, 91 store days. Older images discarded after both stacks ran 0.2.0."
+    },
+    {
+      "version": "1.0.0",
+      "commit": "c1e8efc",
+      "at": "2026-12-18T01:57:38.597Z",
+      "by": {
+        "session": "496366ad-06c9-4577-9a47-80e3df86e7ce",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "The first release under SemVer from 1.0.0 (REL-6; the operator, 2026-12-17: v0.2.0 stays, the next release is 1.0.0). Carries E14 T3, E16 (the simulator's legs and layout), E17 T1-T2 (greeks-again, computed IV and Greeks on candle days from 2026-09-01) and E18 T1 (a stock's spot without a cash candle says why). Local CI on ec419b7b: 225 journeys in 6 shards. Tag v1.0.0 on c1e8efca8, pushed with main (records 68e4be1). Bundle 1.0.0-20261218T014410Z (379 MB). Test stack up on 1.0.0 at 07:20 IST, health ok; checked through its API: NIFTY 2026-10-14 on candles 33 of 202 chain sides with computed IV, 2026-08-14 none; three stocks' spot held on every day. Live deployed 07:24 IST, health ok, dump 20261218T015358Z-before-1.0.0.dump, rollback 0.2.0 archived; the simulator opens NIFTY 2026-10-14 with its Legs tab. Retention left one old-copy folder (market/span/nse/.last-failure, uid 1000)."
     }
   ]
 }

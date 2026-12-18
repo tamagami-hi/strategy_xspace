@@ -6034,6 +6034,9 @@
         "track": "main",
         "agent": "claude-opus main session"
       },
+      "confirmed": {
+        "at": "2026-12-18T01:58:01.689Z"
+      },
       "accept": [
         "The next release is tagged v1.0.0 and its images are named 1.0.0",
         "release_manager's docs say how major, minor and patch are chosen"
