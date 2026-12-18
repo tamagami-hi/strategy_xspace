@@ -27,13 +27,20 @@ function level(kind: LevelKind, value: string) {
       return { type: 'premium', level_paise: paiseOr(value) }
     case 'expr':
       return { type: 'expr_at_entry', expr: value, as: 'points' }
+    case 'underlying':
+      return { type: 'underlying', value_paise: paiseOr(value) }
+    case 'delta':
+      return { type: 'delta', value: numberOr(value) }
     default:
       return null
   }
 }
 
 function step(kind: TrailKind, value: string) {
-  return kind === 'pct' ? { type: 'pct', value: numberOr(value) } : { type: 'points', value_paise: paiseOr(value) }
+  if (kind === 'pct') {
+    return { type: 'pct', value: numberOr(value) }
+  }
+  return { type: kind === 'underlying' ? 'underlying' : 'points', value_paise: paiseOr(value) }
 }
 
 function trailingOf(draft: LegDraft) {

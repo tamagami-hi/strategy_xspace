@@ -144,12 +144,13 @@ describe('a strategy version', () => {
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
   })
 
-  it('shows what the form cannot hold as JSON, read-only, naming it and offering no edit', async () => {
+  it('shows what the form cannot hold as JSON, naming it and offering no edit in the form', async () => {
     const spec = { ...DOCUMENT, overall_risk: { ...DOCUMENT.overall_risk, hybrid_stop_loss: { mode: 'x' } } }
     await opened({ [`GET ${STRATEGY}/versions/2`]: stored(2, spec) })
     expect(screen.getByText('This version holds what the form cannot show, so it opens as JSON: /overall_risk/hybrid_stop_loss')).toBeInTheDocument()
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Edit as version/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit as JSON' })).toBeInTheDocument()
     expect(preview()).toEqual(spec)
     expect(screen.getByRole('link', { name: 'Set up a run' })).toBeInTheDocument()
   })

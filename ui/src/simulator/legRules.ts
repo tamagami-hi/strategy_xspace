@@ -1,4 +1,7 @@
 import type { LegRulesAsked, LevelAsked, ReentryOn, ReentryType, StepAsked } from '../api/types/book'
+import { type StepKind, stepKinds, trails } from '../builder/levelRules'
+
+export { trails }
 
 export type LevelUnit = 'none' | 'pct' | 'points' | 'underlying' | 'delta'
 export type StepUnit = 'none' | 'pct' | 'points' | 'underlying'
@@ -31,12 +34,7 @@ export const LEVEL_UNITS: readonly (readonly [LevelUnit, string])[] = [
 ]
 
 const NO_STEP = ['none', 'None'] as const
-const PREMIUM_STEPS: readonly (readonly [StepUnit, string])[] = [
-  NO_STEP,
-  ['pct', '% of premium'],
-  ['points', 'premium points'],
-]
-const UNDERLYING_STEPS: readonly (readonly [StepUnit, string])[] = [NO_STEP, ['underlying', 'underlying points']]
+const STEP_WORDS: Record<StepKind, string> = { pct: '% of premium', points: 'premium points', underlying: 'underlying points' }
 const NO_STEPS: readonly (readonly [StepUnit, string])[] = [NO_STEP]
 
 export const REENTRY_ON: readonly (readonly [ReentryChoice, string])[] = [
@@ -76,18 +74,14 @@ const RUPEES = /^\d+(\.\d{1,2})?$/
 const WHOLE = /^[1-9]\d*$/
 const SPAN = /^\d+[smh]$/
 
-export function stepUnits(stop: LevelUnit) {
-  if (stop === 'delta') {
+export function stepUnits(stop: LevelUnit): readonly (readonly [StepUnit, string])[] {
+  if (!trails(stop)) {
     return []
   }
   if (stop === 'none') {
     return NO_STEPS
   }
-  return stop === 'underlying' ? UNDERLYING_STEPS : PREMIUM_STEPS
-}
-
-export function trails(stop: LevelUnit) {
-  return stop !== 'delta'
+  return [NO_STEP, ...stepKinds(stop).map((unit) => [unit, STEP_WORDS[unit]] as const)]
 }
 
 function paise(rupees: string) {

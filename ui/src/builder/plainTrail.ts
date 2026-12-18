@@ -53,7 +53,11 @@ export function legTrailSentence(each: LegDraft, mode: ProtectMode): string | nu
   const side = SIDES[each.action]
   const xKind = each.trailXKind === 'none' ? each.trailYKind : each.trailXKind
   const x = stepAmount(xKind, each.trailX)
-  const steps = `each time the premium ${side.moves} a further ${x}, the stop moves ${stepAmount(each.trailYKind, each.trailY)} ${side.stop}`
+  const y = stepAmount(each.trailYKind, each.trailY)
+  const steps =
+    xKind === 'underlying'
+      ? `each time the underlying moves a further ${x} in the leg's favour, the stop on the underlying moves ${y} closer`
+      : `each time the premium ${side.moves} a further ${x}, the stop moves ${y} ${side.stop}`
   const reached = `once the premium is ${rupeeAmount(each.lockAt)} ${side.from} entry`
   const lock = lockWords(reached, { profit: each.lockProfit, every: each.trailEvery, by: each.trailBy, unit: ' a unit' })
   const inRupees = hasLock(mode) || xKind === 'points' || each.trailYKind === 'points'

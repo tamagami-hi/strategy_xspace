@@ -1,4 +1,5 @@
-import type { Draft, LegDraft, TrailKind } from './draft'
+import type { Draft, LegDraft, LevelKind, TrailKind } from './draft'
+import { type StepKind, stepKinds, trails } from './levelRules'
 import { hasOverallStop } from './overallSet'
 import { boundName, isBlank, number, paise } from './values'
 
@@ -137,11 +138,29 @@ export function legMode(each: LegDraft): ProtectMode {
   return modeOf(each.trailXKind !== 'none', !isBlank(lockAt, lockProfit, trailEvery, trailBy))
 }
 
+function fitted(stop: LevelKind, kind: StepKind): StepKind {
+  const kinds = stepKinds(stop)
+  return kinds.length === 0 || kinds.includes(kind) ? kind : kinds[0]
+}
+
+function fittedY(each: LegDraft, stop: LevelKind): Partial<LegDraft> {
+  const trailYKind = fitted(stop, each.trailYKind)
+  return trailYKind === each.trailYKind ? {} : { trailYKind }
+}
+
 export function legModePatch(each: LegDraft, mode: ProtectMode): Partial<LegDraft> {
-  const kind = each.trailXKind === 'none' ? each.trailYKind : each.trailXKind
-  const steps = hasSteps(mode) ? { trailXKind: kind } : NO_STEPS
+  const kind = fitted(each.stopKind, each.trailXKind === 'none' ? each.trailYKind : each.trailXKind)
+  const steps = hasSteps(mode) ? { trailXKind: kind, ...fittedY(each, each.stopKind) } : NO_STEPS
   const lock = hasLock(mode) ? {} : NO_LOCK
   return mode === 'none' ? { ...steps, ...lock, timedAfter: '' } : { ...steps, ...lock }
+}
+
+export function stopKindPatch(each: LegDraft, stopKind: LevelKind): Partial<LegDraft> {
+  if (!trails(stopKind)) {
+    return { stopKind, ...NO_STEPS, ...NO_LOCK, timedAfter: '' }
+  }
+  const trailXKind = each.trailXKind === 'none' ? 'none' : fitted(stopKind, each.trailXKind)
+  return { stopKind, trailXKind, ...fittedY(each, stopKind) }
 }
 
 function delayProblem(text: string): TrailProblem[] {

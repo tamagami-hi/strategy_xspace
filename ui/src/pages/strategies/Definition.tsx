@@ -10,6 +10,7 @@ import styles from '../../styles/builder.module.css'
 import layout from '../../styles/builderLayout.module.css'
 import { ReadAgain } from '../../components/ReadAgain'
 import { useKept } from '../shell/kept'
+import { JsonEdit } from './JsonEdit'
 
 interface Props {
   detail: StrategyFull
@@ -18,7 +19,13 @@ interface Props {
   canEdit: boolean
 }
 
-function Read({ detail, stored, shown, canEdit, onEdit, validate }: Props & { onEdit: (draft: Draft) => void; validate: ReturnType<typeof useValidate> }) {
+interface ReadProps extends Props {
+  onEdit: (draft: Draft) => void
+  onJson: (text: string) => void
+  validate: ReturnType<typeof useValidate>
+}
+
+function Read({ detail, stored, shown, canEdit, onEdit, onJson, validate }: ReadProps) {
   const read = useMemo(() => readDocument(stored.spec), [stored.spec])
   const whole = read.unread.length === 0
   const title = useId()
@@ -39,6 +46,11 @@ function Read({ detail, stored, shown, canEdit, onEdit, validate }: Props & { on
             Edit as version {detail.latest_version + 1}
           </button>
         )}
+        {canEdit && !whole && (
+          <button type="button" data-variant="primary" onClick={() => onJson(JSON.stringify(stored.spec, null, 2))}>
+            Edit as JSON
+          </button>
+        )}
       </div>
       <Refusal error={validate.error} />
       {validate.data && <Valid validated={validate.data} />}
@@ -50,13 +62,17 @@ function Read({ detail, stored, shown, canEdit, onEdit, validate }: Props & { on
 function Definition(props: Props) {
   const { detail, shown } = props
   const [draft, setDraft] = useKept<Draft | null>(`strategy:${detail.id}:v${shown}:draft`, null)
+  const [json, setJson] = useKept<string | null>(`strategy:${detail.id}:v${shown}:json`, null)
   const validate = useValidate()
   const save = useAddVersion(detail.id)
   const navigate = useNavigate()
   const failed = save.error ?? validate.error
   const issues = useMemo(() => [...refusals(failed), ...(validate.data?.warnings ?? [])], [failed, validate.data])
+  if (json !== null) {
+    return <JsonEdit detail={detail} text={json} onText={setJson} onDone={() => setJson(null)} />
+  }
   if (draft === null) {
-    return <Read {...props} onEdit={setDraft} validate={validate} />
+    return <Read {...props} onEdit={setDraft} onJson={setJson} validate={validate} />
   }
   const update = (patch: Partial<Draft>) => {
     validate.reset()

@@ -1,4 +1,4 @@
-import { type LegDraft, type LevelKind, type ReentryKind, leg } from './draft'
+import { type LegDraft, type LevelKind, type ReentryKind, type TrailKind, leg } from './draft'
 import { type Json, choice, list, record, rupees, strings, text } from './reading'
 
 const REENTRY_KINDS: readonly ReentryKind[] = ['re_asap', 're_asap_reverse', 're_cost', 're_cost_reverse', 're_momentum', 're_momentum_reverse']
@@ -88,14 +88,21 @@ function levelFrom(value: unknown): { kind: LevelKind; value: string } {
       return { kind: 'premium', value: rupees(level.level_paise) }
     case 'expr_at_entry':
       return { kind: 'expr', value: text(level.expr) }
+    case 'underlying':
+      return { kind: 'underlying', value: rupees(level.value_paise) }
+    case 'delta':
+      return { kind: 'delta', value: text(level.value) }
     default:
       return { kind: 'none', value: '' }
   }
 }
 
-function stepFrom(value: unknown) {
+function stepFrom(value: unknown): { kind: Exclude<TrailKind, 'none'>; value: string } {
   const step = record(value)
-  return step.type === 'pct' ? { kind: 'pct' as const, value: text(step.value) } : { kind: 'points' as const, value: rupees(step.value_paise) }
+  if (step.type === 'pct') {
+    return { kind: 'pct', value: text(step.value) }
+  }
+  return { kind: step.type === 'underlying' ? 'underlying' : 'points', value: rupees(step.value_paise) }
 }
 
 function trailingFrom(value: unknown): Partial<LegDraft> {

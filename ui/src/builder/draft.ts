@@ -7,7 +7,7 @@ export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
 export const WEEKDAYS: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri']
 export const DTES = [0, 1, 2, 3, 4, 5, 6]
 
-export type LevelKind = 'none' | 'pct' | 'points' | 'premium' | 'expr'
+export type LevelKind = 'none' | 'pct' | 'points' | 'premium' | 'expr' | 'underlying' | 'delta'
 export type StrikeKind =
   | 'ATM'
   | 'ITM'
@@ -26,7 +26,7 @@ export type MomentumKind = 'none' | 'pct_up' | 'pct_down' | 'points_up' | 'point
 export type LegInstrument = 'option' | 'future' | 'equity'
 export type FutureSlot = 'current' | 'mid' | 'far'
 export type CheckKind = 'ltp' | 'touch' | 'candle_close'
-export type TrailKind = 'none' | 'pct' | 'points'
+export type TrailKind = 'none' | 'pct' | 'points' | 'underlying'
 export type FloorKind = 'none' | 'rupees'
 export type ReentryKind = 're_asap' | 're_asap_reverse' | 're_cost' | 're_cost_reverse' | 're_momentum' | 're_momentum_reverse'
 export type ReentryOn = 'stop_loss' | 'target' | 'both'

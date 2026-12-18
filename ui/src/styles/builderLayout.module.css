@@ -115,6 +115,29 @@
   padding: 0;
   border: 0;
 }
+.jsonEdit {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-2);
+  font-weight: 600;
+}
+.jsonEdit textarea {
+  width: 100%;
+  min-height: 24rem;
+  padding: var(--space-snug) var(--space-3);
+  background: var(--color-bg);
+  border: var(--hairline) solid var(--color-rule);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.55;
+  resize: vertical;
+}
+.jsonEdit textarea[aria-invalid='true'] {
+  border-color: var(--color-problem);
+}
 @media (min-width: 48rem) {
   .builder {
     grid-template-columns: 12rem minmax(0, 1fr);

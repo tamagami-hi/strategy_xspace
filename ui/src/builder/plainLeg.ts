@@ -1,4 +1,5 @@
 import { type LegDraft, type LevelKind, boundName } from './draft'
+import type { StepKind } from './levelRules'
 import { amount, checkWords, isUnset, listed, lockWords, plain, reentryWords, rupees, said } from './plainParts'
 import { legMode } from './trail'
 
@@ -81,18 +82,24 @@ function level(kind: LevelKind, text: string, what: 'stop' | 'target') {
     points: `a ₹${text} ${what}`,
     premium: `a ${what} at ₹${text} premium`,
     expr: `a ${what} at ${text}`,
+    underlying: `a ${what} on a ₹${text} move of the underlying ${what === 'stop' ? 'against it' : 'in its favour'}`,
+    delta: `a ${what} at delta ${text}`,
   }
   return amounts[kind]
 }
 
-function perUnit(kind: 'pct' | 'points', text: string) {
+function perUnit(kind: StepKind, text: string) {
   return kind === 'pct' ? amount(kind, text) : `${amount(kind, text)} a unit`
 }
 
 function trailing(each: LegDraft) {
-  return each.trailXKind === 'none'
-    ? null
-    : `a stop trailing ${perUnit(each.trailYKind, each.trailY)} for every ${amount(each.trailXKind, each.trailX)} move`
+  if (each.trailXKind === 'none') {
+    return null
+  }
+  if (each.trailXKind === 'underlying') {
+    return `a stop trailing ${rupees(each.trailY)} for every ${rupees(each.trailX)} move of the underlying`
+  }
+  return `a stop trailing ${perUnit(each.trailYKind, each.trailY)} for every ${amount(each.trailXKind, each.trailX)} move`
 }
 
 export function legRisk(each: LegDraft) {

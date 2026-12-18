@@ -1,20 +1,20 @@
 import { useState } from 'react'
 import styles from '../styles/builder.module.css'
-import type { LegDraft, TrailKind } from './draft'
+import type { LegDraft } from './draft'
 import { Choose, Numeric } from './fields'
+import { type StepKind, stepKinds } from './levelRules'
 import { legTrailSentence } from './plainTrail'
 import { Amount, ProtectGroup, isWrong } from './ProtectParts'
 import { type ProtectMode, type TrailProblem, hasLock, hasSteps, legMode, legModePatch, legProblems } from './trail'
 
-type StepKind = Exclude<TrailKind, 'none'>
-
-const UNITS: readonly (readonly [StepKind, string])[] = [
-  ['points', '₹ a unit'],
-  ['pct', '% of entry'],
-]
-
-const UNIT_WORDS: Record<StepKind, string> = { points: '₹ a unit', pct: '% of entry' }
+const UNIT_ORDER: readonly StepKind[] = ['points', 'pct', 'underlying']
+const UNIT_WORDS: Record<StepKind, string> = { points: '₹ a unit', pct: '% of entry', underlying: 'underlying points' }
 const PER_UNIT = '₹ a unit'
+
+function unitsOf(draft: LegDraft) {
+  const kinds = stepKinds(draft.stopKind)
+  return UNIT_ORDER.filter((kind) => kinds.includes(kind)).map((kind) => [kind, UNIT_WORDS[kind]] as const)
+}
 
 interface PartProps {
   draft: LegDraft
@@ -32,13 +32,13 @@ function Steps({ draft, change, path, problems }: PartProps) {
         <Choose
           label="Steps measured in"
           value={xKind}
-          options={UNITS}
+          options={unitsOf(draft)}
           onChange={(kind) => change({ trailXKind: kind, trailYKind: kind })}
           path={`${at}/x/type`}
         />
         <Amount>
           <Numeric
-            label="Each time the premium moves in my favour by"
+            label={`Each time the ${xKind === 'underlying' ? 'underlying' : 'premium'} moves in my favour by`}
             unit={UNIT_WORDS[xKind]}
             value={draft.trailX}
             onChange={(trailX) => change({ trailX })}
