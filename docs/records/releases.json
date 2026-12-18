@@ -99,6 +99,17 @@
         "agent": "claude-opus-5-5"
       },
       "notes": "Minor: E20 T6 (a sweep trial's result page reads whole), T7 (SPEC-42, a per-second strategy decides entries on its own bars), T8 (the Jobs list names each follow-up job), T9 (the builder edits delta and underlying levels, Edit as JSON), T10 (run setup asks the data type first; Q-314 hybrid as an opt-in checkbox) and T11 (a bar close never reads a stale price). No schema change. Deployed to live 2026-12-18 ~18:55 IST after local CI (227 journeys) passed."
+    },
+    {
+      "version": "1.3.0",
+      "commit": "78d270f",
+      "at": "2026-12-18T18:27:19.861Z",
+      "by": {
+        "session": "cb5b602d-f408-4a80-8c36-019927a1b0ee",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "E20 T12/T13 (SRC-20: candle runs decide on our own Black-76 delta by default, candles.delta black76|fyers, stored runs without it read fyers); E21 (5-second job built then withdrawn, SRC-21 replaced); E22 (expiry days marked in every day picker); E23 (BAR-9: candle-day straddle and IV OHLC). Local CI on c75cf9b: Rust, dashboard, release passed; Python passed on rerun (one memory-limit test flaked on a zstd allocation message); 227 journeys passed. Deployed to live 2026-12-18 ~23:57 IST, bundle 1.3.0-20261218T181947Z, dump 20261218T182444Z-before-1.3.0.dump; rollback 1.2.0. Rollback note: 1.2.0 ignores candles.delta and reruns black76 runs as fyers silently."
     }
   ]
 }

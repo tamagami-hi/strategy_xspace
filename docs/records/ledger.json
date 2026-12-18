@@ -13517,6 +13517,43 @@
           "landedAt": "2026-12-18T17:30:26.960Z"
         }
       ]
+    },
+    {
+      "id": "E24",
+      "stage": "E",
+      "group": "engine",
+      "name": "a sweep's trials on the admin's thread counts",
+      "track": "main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 thread settings and a parallel candle trial walk",
+          "track": "main",
+          "status": "landed",
+          "commit": "9b96e06",
+          "also": [],
+          "brief": "sweep_threads_candles and sweep_threads_seconds admin settings, read at each wave and cut to the app's cores; candle and hybrid trials one a thread; operator 2026-12-19: candle sweeps used one core",
+          "paths": [
+            "crates/ssp-core/src/backtest/candle_trials.rs",
+            "crates/ssp-app/src/jobs/sweep_source.rs",
+            "crates/ssp-app/src/jobs/sweep.rs",
+            "crates/ssp-app/src/admin/settings.rs",
+            "crates/ssp-app/src/db/settings.rs"
+          ],
+          "accept": [
+            "three candle trials on three threads write byte for byte what one thread writes",
+            "unset counts keep 1 and 2"
+          ],
+          "landedAt": "2026-12-18T19:19:37.765Z"
+        },
+        {
+          "id": "2 memory per thread measured on the test stack",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "the app's memory at 1 and N candle threads on the v4 sweep; the most threads memory and cores allow"
+        }
+      ]
     }
   ],
   "other": [
@@ -14255,6 +14292,10 @@
     {
       "commit": "39ffe3d",
       "note": "release v1.2.0 (E20 T6 to T11)"
+    },
+    {
+      "commit": "78d270f",
+      "note": "chore(release): v1.3.0"
     }
   ]
 }
