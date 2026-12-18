@@ -1,0 +1,622 @@
+{
+  "schema": 1,
+  "milestone": "E17",
+  "records": [
+    {
+      "id": "e344a34b-2e47-48aa-91f3-3916db44fcfd",
+      "task": "1 the downloader asks Greeks again",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "../tests/python/fyers/test_fyers_greeks_again.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks/python",
+      "started": "2026-12-17T17:04:15Z",
+      "seconds": 13,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T170415Z-2402214-red.log",
+        "sha256": "da6cbdee013b5b09bc21a3972c786aba4339050b7a0459b89acb119365dd43ad",
+        "bytes": 9967
+      },
+      "summary": {
+        "passed": 0,
+        "failed": 9,
+        "ignored": 0
+      },
+      "head": "da8b9ef26bd44d5ad5d24613af654bdb00d3d159",
+      "dirty": true
+    },
+    {
+      "id": "b5f43563-39d7-474f-bd13-a302eb527218",
+      "task": "1 the downloader asks Greeks again",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks/python",
+      "started": "2026-12-17T17:07:26Z",
+      "seconds": 168,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T170726Z-2470789-green.log",
+        "sha256": "ca2b3703dc2150a886057294f7642d6d71688446b0f985cf5d81577e9e7d27a4",
+        "bytes": 523
+      },
+      "summary": {
+        "passed": 422,
+        "failed": 0,
+        "ignored": 8
+      },
+      "head": "da8b9ef26bd44d5ad5d24613af654bdb00d3d159",
+      "dirty": true
+    },
+    {
+      "id": "f4924c5c-687d-4a16-8d7c-73c4d030df65",
+      "task": "1 the downloader asks Greeks again",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "../tests/python/fyers/test_fyers_greeks_again.py",
+        "../tests/python/fyers/test_fyers_client.py",
+        "../tests/python/fyers/test_fyers_greeks.py",
+        "../tests/python/fyers/test_fyers_chain_world.py",
+        "../tests/python/fyers/test_fyers_cli.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks/python",
+      "started": "2026-12-17T17:11:16Z",
+      "seconds": 36,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T171116Z-2538772-green.log",
+        "sha256": "b5ba55994df29cad40c2468dcaf6b23183a8f75fe51afdb874d62a65efbf6d9d",
+        "bytes": 100
+      },
+      "summary": {
+        "passed": 70,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "da8b9ef26bd44d5ad5d24613af654bdb00d3d159",
+      "dirty": true
+    },
+    {
+      "id": "23711d24-5dac-433f-b3c8-d42e3e051a43",
+      "task": "1 the downloader asks Greeks again",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "../tests/python/fyers"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks/python",
+      "started": "2026-12-17T17:12:09Z",
+      "seconds": 110,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T171209Z-2557021-green.log",
+        "sha256": "556444754246d8d7a2017d89ea2d0be92b0e193addd8b337c2829fa09a2a57d3",
+        "bytes": 523
+      },
+      "summary": {
+        "passed": 423,
+        "failed": 0,
+        "ignored": 8
+      },
+      "head": "d4b33797d68b112b4b09b48dd7b40c7eef9c6c7b",
+      "dirty": false
+    },
+    {
+      "id": "452245c1-c286-4d32-a777-f3b4cb0299ec",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "claude-opus-5-5",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "candles::close_greeks"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:21:55Z",
+      "seconds": 17,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/main/20261217T172155Z-2746077-red.log",
+        "sha256": "c67ad7e3012985ff8a4ac8f45efdcf95fcaa892ea00915580c5e4ac1c5e400b7",
+        "bytes": 3196
+      },
+      "summary": {
+        "passed": 2,
+        "failed": 4,
+        "ignored": 0
+      },
+      "head": "06450f76fb203025b6d3257383cf70d410dac0cf",
+      "dirty": true
+    },
+    {
+      "id": "2b84057a-63e0-4180-b320-221fac188a36",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "red",
+      "command": [
+        "flock",
+        "/home/nethunter07/PROJECTS/strategy_xspace/.temp/rust-build.lock",
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--lib",
+        "--",
+        "replay::candle_series",
+        "replay::payoff_market"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:22:23Z",
+      "seconds": 81,
+      "exit": 101,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T172223Z-2760336-red.log",
+        "sha256": "e45248ae16e20fbbb5b432b13cce92058887a45381a24e5d81aa010a107d30d9",
+        "bytes": 10658
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 5,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true
+    },
+    {
+      "id": "8a1e3524-31b6-4def-98c1-8b628c615096",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "red",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "npx",
+        "vitest",
+        "run",
+        "tests/chain/ChainComputed.test.tsx",
+        "tests/simulator/SimulatorPayoff.test.tsx"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks/ui",
+      "started": "2026-12-17T17:23:50Z",
+      "seconds": 7,
+      "exit": 1,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T172350Z-2793109-red.log",
+        "sha256": "7370919585841af92c00590496f1566dec5620196aa7356e953b05ccd2cb4922",
+        "bytes": 19094
+      },
+      "summary": {
+        "passed": 11,
+        "failed": 3,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true
+    },
+    {
+      "id": "4dcd8587-7995-4e1b-99d5-36968ff75c66",
+      "task": "1 the downloader asks Greeks again",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        ".temp/candlegreeks/breaks.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:06:00Z",
+      "seconds": 60,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks/.temp/candlegreeks/t1-breaks.log",
+        "sha256": "d43c7d31701dfe8d3013e5e7023dc71c66c0b89cb8c921b0e358341ea6da8052",
+        "bytes": 509
+      },
+      "summary": {
+        "passed": 18,
+        "failed": 2,
+        "ignored": 0
+      },
+      "note": "Hand breaks of task 1's code: the walked-since rule, the still-null drop and the older answer's drop in preferred() each failed their test; the client's '&' encoding test failed with the parameters joined unencoded (1 failed, 12 passed)."
+    },
+    {
+      "id": "a43e670b-b366-4b55-be6b-8cdb189c4207",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "npx",
+        "vitest",
+        "run"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks/ui",
+      "started": "2026-12-17T17:31:00Z",
+      "seconds": 114,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T173100Z-2902230-green.log",
+        "sha256": "4fa41ac8c95e682405e684c382e62e06ec2170544f71b2edf8562170e3aabe2e",
+        "bytes": 525
+      },
+      "summary": {
+        "passed": 3006,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true
+    },
+    {
+      "id": "40a81774-0e17-43d0-9ede-ec2e16f33adb",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "candles::close_greeks"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:34:54Z",
+      "seconds": 33,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T173454Z-2994404-green.log",
+        "sha256": "f649d211bb404f2ad49ab8476c69512c3bbc331576d582bcd763901e6f68ed3a",
+        "bytes": 1112
+      },
+      "summary": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true
+    },
+    {
+      "id": "6f1a28dc-9121-423e-9513-b930c2dcca7c",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--lib",
+        "--",
+        "replay::candle_series",
+        "replay::payoff_market"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:35:27Z",
+      "seconds": 47,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T173527Z-3005843-green.log",
+        "sha256": "89cf7d8a1cafbf5382afd0e0f78aeef01e886f29c8fa46783cfb47ea86f55d50",
+        "bytes": 1818
+      },
+      "summary": {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true
+    },
+    {
+      "id": "c86c343a-4495-4b62-ac62-56856cdb4812",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "evidence",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "--",
+        "replays::candles_series",
+        "replays::book_candles"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:36:14Z",
+      "seconds": 66,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T173614Z-3014347-integration.log",
+        "sha256": "84584d47703afc17251676d3cad9d761d8a26cd4c625bdad0f2cf22362dd49bc",
+        "bytes": 1157
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true,
+      "label": "integration"
+    },
+    {
+      "id": "2ae9f613-46e8-49e3-bd08-14adb608720f",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "clippy",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:37:20Z",
+      "seconds": 56,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T173720Z-3028039-clippy.log",
+        "sha256": "eb425bc6eb084bfda7dcca57e77984fd12507fa43bc2cbb20703b418ef939611",
+        "bytes": 8472
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true
+    },
+    {
+      "id": "a47303d5-3564-43d0-a3f3-c1cfa6fc87ba",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "evidence",
+      "command": [
+        "python3",
+        ".temp/candlegreeks/t2-breaks2.py"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:38:30Z",
+      "seconds": 300,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks/.temp/candlegreeks/t2-breaks.log",
+        "sha256": "2ba09fce4646c71d3fe375a4e2257c4b803e3d874d03eede8286851717c9e394",
+        "bytes": 2077
+      },
+      "summary": {
+        "passed": 28,
+        "failed": 7,
+        "ignored": 0
+      },
+      "note": "Hand breaks: the date gate always computing failed the four before-the-cut tests (core, chain, payoff); a FYERS candle recomputed failed the FYERS-kept test; the gate never computing failed both integration tests; three UI breaks each failed their Vitest test."
+    },
+    {
+      "id": "65a0c32f-b428-4f2e-9157-497502553947",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-core",
+        "--locked",
+        "--lib",
+        "candles::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:52:49Z",
+      "seconds": 72,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T175249Z-3221368-green.log",
+        "sha256": "795a635a7f7f2edd5a4dcee204129a1a730b0523141c55fe53b5d6294db4e428",
+        "bytes": 19858
+      },
+      "summary": {
+        "passed": 154,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true
+    },
+    {
+      "id": "14f5ac2a-2e88-476b-9b54-411b887c0e62",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "green",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--lib",
+        "--",
+        "replay::"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:54:01Z",
+      "seconds": 75,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T175401Z-3243158-green.log",
+        "sha256": "6d9e4a80597083def5428420c488afd408de67dcbdb9992e754f3b6f8e34dd74",
+        "bytes": 15320
+      },
+      "summary": {
+        "passed": 93,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true
+    },
+    {
+      "id": "bcea97a3-4247-42e0-8472-f2d0c887727f",
+      "task": "2 computed IV and Greeks from 2026-09-01",
+      "track": "candlegreeks",
+      "agent": "subagent-candlegreeks",
+      "kind": "evidence",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "cargo",
+        "test",
+        "-p",
+        "ssp-app",
+        "--locked",
+        "--test",
+        "app",
+        "--",
+        "replays::",
+        "market_candle_days"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/worktrees/candlegreeks",
+      "started": "2026-12-17T17:55:16Z",
+      "seconds": 103,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/tally/logs/candlegreeks/20261217T175516Z-3265959-integration.log",
+        "sha256": "d022cdac4f9167ed6b0745ed5dc9564395d669369d0322fc51422916b9903eaf",
+        "bytes": 18107
+      },
+      "summary": {
+        "passed": 187,
+        "failed": 0,
+        "ignored": 0
+      },
+      "head": "c379d88a8096add86533dd99b4ccf4f7429dfe3f",
+      "dirty": true,
+      "label": "integration"
+    }
+  ]
+}

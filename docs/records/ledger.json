@@ -12842,6 +12842,55 @@
           "cites": [
             "SRC-15"
           ]
+        },
+        {
+          "id": "3 an impossible daily bar gives way to the minutes",
+          "track": "main",
+          "status": "landed",
+          "commit": "ef9dcad",
+          "also": [],
+          "brief": "days drops a FYERS daily row whose low is negative or above its open or close, or whose high is below them (472 such rows across 1998-2026, mostly stocks in 2000 and 2018). The day's minutes stand in where held; otherwise the instrument is absent that day. A zero low that agrees with its open and close (NIFTY50 dividend points) stays. Each dropped row is named in the log. The affected years are rebuilt in a trial, compared and placed in live 1DAY.",
+          "paths": [
+            "tools/fyers/daybars.py",
+            "tests/python/fyers/test_fyers_daybars.py"
+          ],
+          "covers": [
+            "day-files"
+          ],
+          "cites": [
+            "SRC-15"
+          ],
+          "deferred": [
+            {
+              "what": "the skip rule misses a stock's bar dropped on a held day; the five equity years were rebuilt with --again by hand (the commit body's claim that no change was needed is wrong for multi-instrument files)",
+              "to": "E14:4 the skip rule sees a stock's bar added or dropped on a held day"
+            },
+            {
+              "what": "day bars built from FYERS minutes can be impossible too (349 stock bars 2017-2026, e.g. RAJTV 2017-12-12 high below open; GUJRAFFIA all-zero days), and a stock's all-zero bar passes the check",
+              "parked": {
+                "why": "awaiting the operator: leave out minute-built impossible bars and zero-priced stock bars too, or keep them as the minutes give them",
+                "owner": "operator"
+              }
+            }
+          ],
+          "landedAt": "2026-12-17T19:13:22.775Z"
+        },
+        {
+          "id": "4 the skip rule sees a stock's bar added or dropped on a held day",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "days keeps a year file when its days and source match. One file holds many instruments (EQUITY/NSE), so a stock's daily rows arriving for days the file already holds, or a row dropped as impossible, leave the day set unchanged: the file is kept and the change is never written. E14 T3 needed a one-time --again for EQUITY 1998-2001 and 2013 because of this. The skip rule should compare which instruments have a bar each day where the daily rows say so, without reading minute frames.",
+          "paths": [
+            "tools/fyers/daybars.py",
+            "tests/python/fyers/test_fyers_daybars.py"
+          ],
+          "covers": [
+            "day-files"
+          ],
+          "cites": [
+            "SRC-15"
+          ]
         }
       ]
     },
@@ -12877,6 +12926,157 @@
             "every finding of the 2026-12-15 inventory re-checked or marked gone",
             "the new inventory read-only, each claim with its command",
             "a plan of what ssp-feed serves, for the operator"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E16",
+      "stage": "E",
+      "group": "plans",
+      "name": "the simulator's chain at 65:35, and its legs with stops, targets, trailing and re-entries",
+      "track": "simchain+simlegs",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 the chain at 65:35 and a dash where candles hold no price",
+          "track": "simchain",
+          "status": "landed",
+          "commit": "06450f7",
+          "also": [],
+          "brief": "docs/plans/next/board/e16-sim-legs.md, task 1",
+          "cites": [
+            "UI-23"
+          ],
+          "accept": [
+            "the chain takes 65% and the right panel 35% of the desk at 1280 and 1900 wide, with minimums",
+            "a candle day's bid and ask read a dash with the reason in its accessible name",
+            "every simulator journey passes"
+          ],
+          "deferred": [
+            {
+              "what": "docs: dashboard.md lines 268 and 301 and http-api.md line 290 still say 'not in candles' and '26 to 40rem'",
+              "to": "E16:5 the docs and the close"
+            }
+          ],
+          "landedAt": "2026-12-17T17:10:43.656Z"
+        },
+        {
+          "id": "2 underlying and delta stops and targets",
+          "track": "simlegs",
+          "status": "landed",
+          "commit": "9a011d2",
+          "also": [],
+          "brief": "docs/plans/next/board/e16-sim-legs.md, task 2",
+          "cites": [
+            "SPEC-37"
+          ],
+          "landedAt": "2026-12-17T18:56:46.391Z"
+        },
+        {
+          "id": "3 the manual book acts on each leg's rules",
+          "track": "simlegs",
+          "status": "landed",
+          "commit": "a77824f",
+          "also": [],
+          "brief": "docs/plans/next/board/e16-sim-legs.md, task 3",
+          "cites": [
+            "PRJ-22",
+            "SIM-39"
+          ],
+          "landedAt": "2026-12-17T18:56:46.748Z"
+        },
+        {
+          "id": "4 the Legs tab",
+          "track": "simlegs",
+          "status": "landed",
+          "commit": "a116973",
+          "also": [],
+          "brief": "docs/plans/next/board/e16-sim-legs.md, task 4",
+          "cites": [
+            "PRJ-22",
+            "SIM-39"
+          ],
+          "landedAt": "2026-12-17T18:56:47.125Z"
+        },
+        {
+          "id": "5 the docs and the close",
+          "track": "simlegs",
+          "status": "landed",
+          "commit": "ec419b7",
+          "also": [],
+          "brief": "docs/plans/next/board/e16-sim-legs.md, task 5",
+          "landedAt": "2026-12-17T19:17:04.503Z"
+        }
+      ]
+    },
+    {
+      "id": "E17",
+      "stage": "E",
+      "group": "market_data",
+      "name": "the candle chain's IV and Greeks, from FYERS again and computed from 2026-09-01",
+      "track": "candlegreeks+main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 the downloader asks Greeks again",
+          "track": "candlegreeks",
+          "status": "landed",
+          "commit": "81eca5e",
+          "also": [],
+          "brief": "docs/plans/next/board/e17-candle-greeks.md, task 1",
+          "cites": [
+            "SRC-16"
+          ],
+          "landedAt": "2026-12-17T18:23:05.911Z"
+        },
+        {
+          "id": "2 computed IV and Greeks from 2026-09-01",
+          "track": "candlegreeks",
+          "status": "landed",
+          "commit": "9311140",
+          "also": [],
+          "brief": "docs/plans/next/board/e17-candle-greeks.md, task 2",
+          "cites": [
+            "SRC-16"
+          ],
+          "landedAt": "2026-12-17T18:23:06.688Z"
+        }
+      ]
+    },
+    {
+      "id": "E18",
+      "stage": "E",
+      "group": "market_data",
+      "name": "the answers to E9's questions built",
+      "track": "main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 a stock's spot without a cash candle says why",
+          "track": "main",
+          "status": "landed",
+          "commit": "46c9c0d",
+          "also": [],
+          "brief": "SRC-17 (Q-308): a candle day with no EQUITY record for a stock keeps its spot unknown, shown with the reason \"no cash candle that day\", and counts such days apart from the underlying's unread_days (the underlyings route, the catalogue, the dashboard's pickers and the replay).",
+          "cites": [
+            "SRC-17"
+          ],
+          "accept": [
+            "such a day reads the spot unknown with its reason",
+            "the count of those days is separate from unread_days",
+            "a test with its control"
+          ],
+          "landedAt": "2026-12-17T18:06:37.366Z"
+        },
+        {
+          "id": "2 candle-only indices as spot-only underlyings",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "SRC-18 (Q-309): NIFTY100 and the like, found only in the candle files, join the pickable underlyings as spot-only ones once the builder takes a spot-only underlying. Waits for that builder feature.",
+          "cites": [
+            "SRC-18"
           ]
         }
       ]
@@ -13578,6 +13778,18 @@
     {
       "commit": "4d9d26c",
       "note": "chore(release): v0.2.0, the first stable release (the operator, 2026-12-17)"
+    },
+    {
+      "commit": "da8b9ef",
+      "note": "the E16 and E17 plans on the board (the operator's decisions of 2026-12-17)"
+    },
+    {
+      "commit": "e92a8dd",
+      "note": "RULES.md rule 12 names the instrument keys (PRJ-23, Q-312)"
+    },
+    {
+      "commit": "337d12c",
+      "note": "The exposure golden test pins ssp_core_version to the version it was hashed at (0.1.0); it had failed on main since the v0.2.0 release bumped the version. Found by the spotreason landing."
     }
   ]
 }

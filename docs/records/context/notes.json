@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 184,
+  "nextNumber": 187,
   "notes": [
     {
       "id": "note-1",
@@ -3277,6 +3277,48 @@
         "record": "Q-129"
       },
       "at": "2026-12-15T13:47:04.174Z",
+      "replies": []
+    },
+    {
+      "id": "note-184",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track simchain was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/simchain. The temporary folder .temp/simchain/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-17T22:10:54.096Z",
+      "replies": []
+    },
+    {
+      "id": "note-185",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track candlegreeks was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/candlegreeks. The temporary folder .temp/candlegreeks/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-17T23:22:57.976Z",
+      "replies": []
+    },
+    {
+      "id": "note-186",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track simlegs was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/simlegs. The temporary folder .temp/simlegs/tmp (commands.tmpdir) was left out.",
+      "at": "2026-12-17T23:56:38.812Z",
       "replies": []
     }
   ]

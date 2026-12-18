@@ -1,53 +1,7 @@
 {
   "schema": 1,
   "nextRow": 313,
-  "open": [
-    {
-      "row": 308,
-      "group": "market_data",
-      "question": "E9 (the cloud's question 3): a candle day with no EQUITY record shows the stock's spot as null and is counted in the underlyings' unread_days. Is that what you want a user to see for such a day, or should it read differently?",
-      "meanwhile": "As built in E9 T6b: spot null, the day counted in unread_days.",
-      "asked": "2026-12-16T16:16:26.995Z",
-      "by": "claude-opus",
-      "track": "main"
-    },
-    {
-      "row": 309,
-      "group": "market_data",
-      "question": "E9 (the cloud's question 4): index folders that exist only in the candle files (NIFTY100 and the like, with no classifier row and no chain) are left out of the underlyings a user can pick. Should they be listed?",
-      "meanwhile": "Left out, as built in E9 T6b; the scan names each with its reason.",
-      "asked": "2026-12-16T16:16:27.226Z",
-      "by": "claude-opus",
-      "track": "main"
-    },
-    {
-      "row": 310,
-      "group": "plans",
-      "question": "E9 (the cloud's question 5): the home page card that showed registration now reads \"Market scan\", and the admin page \"Archive and scans\". Are those the words you want?",
-      "meanwhile": "\"Market scan\" on the home card, \"Archive and scans\" for the admin page.",
-      "asked": "2026-12-16T16:16:27.537Z",
-      "by": "claude-opus",
-      "track": "main"
-    },
-    {
-      "row": 311,
-      "group": "market_data",
-      "question": "E9 (the cloud's question 6): a stock's candle chain file whose spot symbol names another stock is refused, and the run leaves that day out as refused_candle_file with the detail not_a_tradingsymbol. Should that case get a status of its own?",
-      "meanwhile": "refused_candle_file with the detail not_a_tradingsymbol.",
-      "asked": "2026-12-16T16:16:27.817Z",
-      "by": "claude-opus",
-      "track": "main"
-    },
-    {
-      "row": 312,
-      "group": "plans",
-      "question": "E9 (the cloud's question 16): RULES.md rule 12 still names \"the security-id mapping\" among the places tests are required. The registry is gone; should the rule read \"the instrument keys\"? RULES.md is yours to change.",
-      "meanwhile": "RULES.md unchanged.",
-      "asked": "2026-12-16T16:16:28.150Z",
-      "by": "claude-opus",
-      "track": "main"
-    }
-  ],
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -1804,6 +1758,91 @@
         "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
         "track": "main",
         "agent": "claude-opus"
+      }
+    },
+    {
+      "row": 308,
+      "group": "market_data",
+      "question": "E9 (the cloud's question 3): a candle day with no EQUITY record shows the stock's spot as null and is counted in the underlyings' unread_days. Is that what you want a user to see for such a day, or should it read differently?",
+      "meanwhile": "As built in E9 T6b: spot null, the day counted in unread_days.",
+      "asked": "2026-12-16T16:16:26.995Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-17T16:56:38.163Z",
+      "decision": "SRC-17",
+      "said": "go with your suggestions for all five questions",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 309,
+      "group": "market_data",
+      "question": "E9 (the cloud's question 4): index folders that exist only in the candle files (NIFTY100 and the like, with no classifier row and no chain) are left out of the underlyings a user can pick. Should they be listed?",
+      "meanwhile": "Left out, as built in E9 T6b; the scan names each with its reason.",
+      "asked": "2026-12-16T16:16:27.226Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-17T16:56:38.497Z",
+      "decision": "SRC-18",
+      "said": "go with your suggestions for all five questions",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 310,
+      "group": "plans",
+      "question": "E9 (the cloud's question 5): the home page card that showed registration now reads \"Market scan\", and the admin page \"Archive and scans\". Are those the words you want?",
+      "meanwhile": "\"Market scan\" on the home card, \"Archive and scans\" for the admin page.",
+      "asked": "2026-12-16T16:16:27.537Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-17T16:56:38.834Z",
+      "decision": "UI-24",
+      "said": "go with your suggestions for all five questions",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 311,
+      "group": "market_data",
+      "question": "E9 (the cloud's question 6): a stock's candle chain file whose spot symbol names another stock is refused, and the run leaves that day out as refused_candle_file with the detail not_a_tradingsymbol. Should that case get a status of its own?",
+      "meanwhile": "refused_candle_file with the detail not_a_tradingsymbol.",
+      "asked": "2026-12-16T16:16:27.817Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-17T16:56:39.211Z",
+      "decision": "SRC-19",
+      "said": "go with your suggestions for all five questions",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 312,
+      "group": "plans",
+      "question": "E9 (the cloud's question 16): RULES.md rule 12 still names \"the security-id mapping\" among the places tests are required. The registry is gone; should the rule read \"the instrument keys\"? RULES.md is yours to change.",
+      "meanwhile": "RULES.md unchanged.",
+      "asked": "2026-12-16T16:16:28.150Z",
+      "by": "claude-opus",
+      "track": "main",
+      "answeredAt": "2026-12-17T16:56:39.529Z",
+      "decision": "PRJ-23",
+      "said": "go with your suggestions for all five questions",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
       }
     }
   ]

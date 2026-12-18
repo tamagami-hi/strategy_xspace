@@ -5750,6 +5750,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-12-17T16:51:32.428Z"
+      },
       "accept": [
         "every index and NSE stock has its 1DAY year files on beonedge",
         "a day FYERS has a daily candle for is that candle",
@@ -5777,12 +5780,267 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-12-17T16:51:33.719Z"
+      },
       "accept": [
         "no live future has a row before its listing in 1MIN/FUTURES on beonedge",
         "every expired contract's rows unchanged"
       ],
       "paths": [
         "tools/fyers/chain.py"
+      ]
+    },
+    {
+      "id": "SPEC-37",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A leg's stop and target may also be set on the underlying or on delta** (2026-12-17): beside `pct` of the entry premium, `points` of premium and a `premium` level, a leg's `stop_loss` and `target` take `underlying` (a move of the underlying, in paise, from its price at the leg's entry fill, against the leg for a stop and with it for a target) and `delta` (the leg's absolute delta reaching a level). The builder and the simulator's manual legs read the same rules through the same code (PRJ-22).",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T16:51:25.678Z",
+      "said": "\"can you add another page just between payoff and Greeks as Legs, where we can set stop losses and targets and as well as reentries, also enter trailing logic as well, and include % of premium, points in premium value, underlying and delta.\" Asked whether to reuse the builder's rules with underlying and delta added for both, or simulator-only rules: \"1a\".",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T16:51:40.544Z"
+      },
+      "accept": [
+        "a leg's stop or target of type underlying or delta parses, validates and fires in a backtest and in the simulator",
+        "every existing stop and target type behaves as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec"
+      ]
+    },
+    {
+      "id": "PRJ-22",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The simulator's legs carry the builder's leg risk, set on a Legs tab** (2026-12-17): a Legs tab between Payoff and Greeks sets, for each manual leg, a stop, a target, trailing (whole steps, timed start, lock and trail) and re-entries, each in % of premium, premium points, the underlying or delta (SPEC-37). They are run by the same code as a backtest's legs (`ssp-core::spec`), so a leg exits and re-enters in the simulator as it would in a run. A seek back shows the book as those rules leave it at that second.",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T16:51:25.979Z",
+      "said": "\"can you add another page just between payoff and Greeks as Legs, where we can set stop losses and targets and as well as reentries, also enter trailing logic as well, and include % of premium, points in premium value, underlying and delta.\" Then \"1a\" (reuse the builder's rules).",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T16:51:41.703Z"
+      },
+      "paths": [
+        "crates/ssp-app/src/replay",
+        "ui/src/simulator"
+      ]
+    },
+    {
+      "id": "SIM-39",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**On minute candles a leg's stop or target is hit on the candle's high and low, the adverse extreme first; the close's reading is shown beside it** (2026-12-17): the simulator acts on the candle's extremes, the adverse one judged first as SIM-33 walks a run's candle, so a minute that touches both the stop and the target counts as the stop. The Legs tab also shows what a close-only rule would read, with a plain explanation of why both are shown and why they can differ (a candle holds only open, high, low and close, so a price can cross a level inside the minute and come back by its close).",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T16:51:26.297Z",
+      "said": "\"1a, 2a and 3a. but for 2, i would like to display both and a proper explaination for why both.\"",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T16:51:43.225Z"
+      },
+      "paths": [
+        "crates/ssp-app/src/replay",
+        "ui/src/simulator"
+      ]
+    },
+    {
+      "id": "UI-23",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The simulator gives the option chain 65% of the width and the right panel 35%, and a price candles do not hold reads \"—\"** (2026-12-17): on a candle day the chain's bid and ask, which candles do not carry, show a short dash, not a sentence.",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T16:51:26.649Z",
+      "said": "\"for bid and ask you should simply represent it with --- not a complete message.\" and \"currently option table is taking majority of percentage of the space on the screen, how about the ratio of 65%:30% or you suggest otherwise.\" Offered 65:35 to fill the width: \"3a\".",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T16:51:44.170Z"
+      },
+      "paths": [
+        "ui/src/simulator",
+        "ui/src/chain"
+      ]
+    },
+    {
+      "id": "SRC-16",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The candle chain's IV and Greeks: FYERS asked again where they are missing, and computed from 2026-09-01 where FYERS still has none** (2026-12-17): options whose kept Greek answers are null, and options that were live at the download's run date (so asked without Greeks), are asked again from FYERS' expired endpoint with Greeks; a probe that evening returned them for NIFTY's 17 Nov and 8 Dec near-the-money contracts and not for a deep out-of-the-money one. Where FYERS still has none, from 2026-09-01 on, the IV and Greeks are computed (Black-76, from the candle's close, the future and the repo rate) and shown as computed; before 2026-09-01 they stay unknown.",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T16:51:26.949Z",
+      "said": "\"since bid and ask are not in candles, that is ok, but iv and greeks should be in the downloaded ohlc candles from fyers should have that dad\", then \"i would prefer to ask fyers again but check if previous dates have any missing iv and greeks. if not then from 1sep 2026 moving forward you know we have resources to calculate them, so anything from 1st sep to moving forward we calculate.\"",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T16:51:45.316Z"
+      },
+      "paths": [
+        "tools/fyers",
+        "crates/ssp-app/src/replay",
+        "crates/ssp-core/src/candles"
+      ]
+    },
+    {
+      "id": "SRC-17",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**A candle day with no cash candle for a stock reads its spot unknown and says why** (2026-12-17, Q-308): the stock's spot stays unknown (rule 5), shown with the reason \"no cash candle that day\", and such days are counted apart from the underlying's unread days.",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T16:56:29.740Z",
+      "said": "\"go with your suggestions for all five questions\" (the suggestion for Q-308: keep the spot unknown, but show why, \"no cash candle that day\", and count those days separately from unread ones).",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T17:06:30.811Z"
+      }
+    },
+    {
+      "id": "SRC-18",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**Indices found only in the candle files are listed later as spot-only underlyings** (2026-12-17, Q-309): NIFTY100 and the like, with no classifier row and no chain, join the underlyings a user can pick once the builder takes a spot-only underlying (their 1DAY and 1MIN files exist); until then they stay left out, the scan naming each with its reason.",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T16:56:30.036Z",
+      "said": "\"go with your suggestions for all five questions\" (the suggestion for Q-309: list them later as spot-only underlyings, now that the day files exist; it needs a builder change first).",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T17:06:35.912Z"
+      }
+    },
+    {
+      "id": "UI-24",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The home card reads \"Market scan\" and the admin page \"Archive and scans\"** (2026-12-17, Q-310), as built in E9.",
+      "since": "2026-12-17",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-17T16:56:30.326Z",
+      "said": "\"go with your suggestions for all five questions\" (the suggestion for Q-310: keep those words).",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T17:06:32.160Z"
+      }
+    },
+    {
+      "id": "SRC-19",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**A stock's candle chain file whose spot names another stock stays refused_candle_file, detail not_a_tradingsymbol** (2026-12-17, Q-311): no status of its own; the detail names the case.",
+      "since": "2026-12-17",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-17T16:56:30.655Z",
+      "said": "\"go with your suggestions for all five questions\" (the suggestion for Q-311: keep it as is; the detail already says what went wrong).",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T17:06:33.449Z"
+      }
+    },
+    {
+      "id": "PRJ-23",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**RULES.md rule 12 names \"the instrument keys\" where it named \"the security-id mapping\"** (2026-12-17, Q-312): the registry is gone since E9, so the place tests are required is the instrument keys.",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T16:56:30.949Z",
+      "said": "\"go with your suggestions for all five questions\" (the suggestion for Q-312: change it to \"the instrument keys\").",
+      "via": {
+        "session": "ed1c0540-95b8-4144-9548-181f83608f91",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "confirmed": {
+        "at": "2026-12-17T17:06:34.609Z"
+      },
+      "paths": [
+        "RULES.md"
+      ]
+    },
+    {
+      "id": "REL-6",
+      "group": "plans",
+      "section": "Releases",
+      "text": "Release numbers follow SemVer from 1.0.0. v0.2.0 stays as tagged and deployed: it is the first stable release and is not retagged. The next release, with E16, E17 and E18, is 1.0.0. After that:\n- major (2.0.0) for a breaking change: a stored format the previous release cannot read (rule 9), a fresh start like REL-5, or a migration with no rollback;\n- minor (1.1.0) for new features;\n- patch (1.0.1) for fixes.",
+      "since": "2026-12-17",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-17T17:32:58.022Z",
+      "said": "\"technically for the versions this should have been 1.0.0 (the one with the release on live now, because it was major breaking change) and following with the new additional feature this should have gone to 1.x.y where x is as per the features added, and y are patches.\" Then: \"ok go with your proposed versionings.\"",
+      "via": {
+        "session": "279d5a2d-1bb4-4026-be58-22e21c1d39ac",
+        "track": "main",
+        "agent": "claude-opus main session"
+      },
+      "accept": [
+        "The next release is tagged v1.0.0 and its images are named 1.0.0",
+        "release_manager's docs say how major, minor and patch are chosen"
+      ],
+      "paths": [
+        "release_manager/**",
+        "Cargo.toml"
       ]
     }
   ],

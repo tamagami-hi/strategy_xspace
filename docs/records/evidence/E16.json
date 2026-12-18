@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "milestone": "E16",
+  "records": [
+    {
+      "id": "8235718d-4ae6-4e5d-a61d-5893b327a4dd",
+      "task": "5 the docs and the close",
+      "track": "simlegs",
+      "agent": "claude-opus main session",
+      "kind": "evidence",
+      "command": [
+        "nice",
+        "-n",
+        "15",
+        "ionice",
+        "-c",
+        "3",
+        "flock",
+        ".temp/rust-build.lock",
+        "tools/ci/local.sh",
+        "--e2e"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-12-18T00:26:55+05:30",
+      "seconds": 1195,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/main/ci-local-e2e-20261218-0026.log",
+        "sha256": "d0ab0bfb6c1bcc7ab6966bf89435938d9ca3de268a3cf3d2cfdc66bf5b92fde7",
+        "bytes": 4351
+      },
+      "summary": {
+        "journeys_passed": 225,
+        "journeys_failed": 0,
+        "shards": 6,
+        "rust": "passed",
+        "python": "passed",
+        "dashboard": "passed",
+        "release": "passed",
+        "commit": "ec419b7b"
+      },
+      "note": "Main with E16 T1-T5, E17 T1-T2, E18 T1, E14 T3 and the golden test fix: every check passed in 19m55s.",
+      "label": "e2e"
+    }
+  ]
+}

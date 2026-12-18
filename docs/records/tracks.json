@@ -3467,6 +3467,118 @@
           "at": "2026-12-17T11:56:17.352Z"
         }
       ]
+    },
+    {
+      "name": "simchain",
+      "branch": "track/simchain",
+      "worktree": ".temp/worktrees/simchain",
+      "purpose": "E16 T1: the simulator's chain at 65% and the right panel at 35%, a dash where candles hold no bid or ask (UI-23)",
+      "paths": [
+        "ui"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-17T16:53:48.680Z",
+      "closedAt": "2026-12-17T22:10:54.096Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-17T21:10:52.521Z",
+      "keptFolders": [
+        ".temp/closed/simchain"
+      ]
+    },
+    {
+      "name": "simlegs",
+      "branch": "track/simlegs",
+      "worktree": ".temp/worktrees/simlegs",
+      "purpose": "E16 T2-T5: underlying and delta stops and targets (SPEC-37), the manual book acting on each leg's rules with both candle readings (PRJ-22, SIM-39), the Legs tab, the docs",
+      "paths": [
+        "crates",
+        "ui",
+        "tests",
+        "docs"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-17T16:53:49.345Z",
+      "closedAt": "2026-12-17T23:56:38.812Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-17T22:56:37.274Z",
+      "keptFolders": [
+        ".temp/closed/simlegs"
+      ]
+    },
+    {
+      "name": "candlegreeks",
+      "branch": "track/candlegreeks",
+      "worktree": ".temp/worktrees/candlegreeks",
+      "purpose": "E17 T1-T2: tools/fyers asks FYERS again for missing Greeks, and the candle chain computes IV and Greeks from 2026-09-01 where FYERS has none (SRC-16)",
+      "paths": [
+        "tools/fyers",
+        "tests",
+        "crates",
+        "ui/src/chain",
+        "ui/src/replay",
+        "ui/src/simulator",
+        "docs",
+        "ui/src/api/types",
+        "ui/src/styles",
+        "ui/tests"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-17T16:53:49.914Z",
+      "closedAt": "2026-12-17T23:22:57.976Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-17T22:22:56.372Z",
+      "keptFolders": [
+        ".temp/closed/candlegreeks"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "ui/src/api/types",
+            "ui/src/styles",
+            "ui/tests"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus main session"
+          },
+          "at": "2026-12-17T18:10:31.743Z"
+        }
+      ]
+    },
+    {
+      "name": "spotreason",
+      "branch": "track/spotreason",
+      "worktree": ".temp/worktrees/spotreason",
+      "purpose": "E18 T1: a stock's spot on a candle day without a cash candle stays unknown with the reason \"no cash candle that day\", counted apart from unread days (SRC-17, Q-308)",
+      "paths": [
+        "crates",
+        "ui",
+        "tests",
+        "docs"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "openedAt": "2026-12-17T16:59:52.020Z"
     }
   ]
 }
