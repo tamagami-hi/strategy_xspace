@@ -3,7 +3,7 @@ import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import type { MarketStatus } from '../../src/api/types'
 import { createAppRouter } from '../../src/router'
-import { type Route, json, me, serve } from '../pages/admin/serve'
+import { type Later, type Route, json, me, serve } from '../pages/admin/serve'
 
 export const CLOSED: MarketStatus = {
   trading_day: false,
@@ -35,7 +35,7 @@ function testClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
 }
 
-export function renderAt(path: string, routes: Record<string, Route>, client: QueryClient = testClient()) {
+export function renderAt(path: string, routes: Record<string, Route | Later>, client: QueryClient = testClient()) {
   const sent = serve({
     'GET /api/v1/auth/me': me(),
     'GET /api/v1/market/status': json(CLOSED),

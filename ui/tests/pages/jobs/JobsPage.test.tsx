@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { durationText, noteOf, progressText } from '../../../src/pages/jobs/JobsPage'
-import { changes, json } from '../admin/serve'
+import { changes, held, json } from '../admin/serve'
 import { CLOSE_1540, JOBS_PATH, job, page } from '../runs/fixtures'
 import { renderAt } from '../../support/routed'
 
@@ -108,6 +108,21 @@ describe('the jobs list', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: /Search/ }), 'straddle')
     expect(screen.getAllByRole('link', { name: /straddle/ })).toHaveLength(2)
     expect(screen.queryByText('a run since removed')).not.toBeInTheDocument()
+  })
+
+  it('draws no row until its name is read, so a name never makes a drawn row taller', async () => {
+    const runs = held()
+    renderAt('/jobs', {
+      [JOBS_PATH]: json(page([JOBS[3]])),
+      'GET /api/v1/runs?limit=500': runs.route,
+      'GET /api/v1/analyses?limit=500': json(page([])),
+      'GET /api/v1/sweeps?limit=500': json(page([])),
+    })
+    expect(await screen.findByText('Reading the jobs…')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Results' })).not.toBeInTheDocument()
+    runs.answer(page([{ id: 'run-4', name: 'the NIFTY straddle' }]))
+    expect(await screen.findByRole('link', { name: 'the NIFTY straddle' })).toHaveAttribute('href', '/runs/run-4')
+    expect(screen.queryByText('Reading the jobs…')).not.toBeInTheDocument()
   })
 
   it('names each job that follows a run by what it does, and finds it by that', async () => {

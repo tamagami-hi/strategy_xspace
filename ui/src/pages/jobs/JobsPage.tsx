@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { cancelPath, useCancelJob, useJobs } from '../../api/queries/runs'
 import type { JobRow } from '../../api/types/runs'
 import { type ListFilter, ListView } from '../../components/ListView'
@@ -93,8 +94,17 @@ function searchText(job: JobRow, names: JobNames) {
 export function JobsPage() {
   const jobs = useJobs()
   const cancel = useCancelJob()
-  const rows = jobs.data?.items ?? NO_JOBS
-  const names = useJobNames(rows)
+  const read = jobs.data?.items ?? NO_JOBS
+  const names = useJobNames(read)
+  const ready = jobs.data !== undefined && names.settled
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (ready) {
+      setShown(true)
+    }
+  }, [ready])
+  const showing = shown || ready
+  const rows = showing ? read : NO_JOBS
   const actions: Column<JobRow> = {
     key: 'actions',
     header: '',
@@ -139,7 +149,7 @@ export function JobsPage() {
           rowKey={(job) => job.job_id}
           searchText={(job) => searchText(job, names)}
           filters={FILTERS}
-          empty="No job yet"
+          empty={showing || jobs.isError ? 'No job yet' : 'Reading the jobs…'}
         />
       </div>
     </section>

@@ -16,6 +16,7 @@ const UNTITLED = 'Analysis'
 export interface JobNames {
   of: ReadonlyMap<string, string>
   isGone: (id: string, subject: Subject) => boolean
+  settled: boolean
 }
 
 type NamedAnalysis = Pick<AnalysisListItem, 'id' | 'subject_kind' | 'subjects'>
@@ -44,7 +45,7 @@ function namesOf({ runs, sweeps, analyses }: Lists): ReadonlyMap<string, string>
 
 export function jobNames(lists: Lists): JobNames {
   const read = { run: lists.runs, sweep: lists.sweeps, analysis: lists.analyses }
-  return { of: namesOf(lists), isGone: (_, subject) => read[subject] !== undefined }
+  return { of: namesOf(lists), isGone: (_, subject) => read[subject] !== undefined, settled: true }
 }
 
 export function namesFromJobs(lists: Omit<Lists, 'analyses'>, jobs: readonly JobRow[] | undefined): JobNames {
@@ -53,6 +54,7 @@ export function namesFromJobs(lists: Omit<Lists, 'analyses'>, jobs: readonly Job
   return {
     of: listed.of,
     isGone: (id, subject) => (subject === 'analysis' ? removed.has(id) : listed.isGone(id, subject)),
+    settled: true,
   }
 }
 
@@ -86,7 +88,8 @@ export function useJobNames(jobs: readonly JobRow[]): JobNames {
       setAsked((held) => new Map([...held, ...key.split(' ').map((id) => [id, whole] as const)]))
     })
   }, [key, reading])
-  return { of, isGone: (id) => asked.get(id) === true }
+  const settled = unasked.length === 0 && !lists.some((list) => list.isPending)
+  return { of, isGone: (id) => asked.get(id) === true, settled }
 }
 
 function removedText(job: JobRow, { isGone }: JobNames) {
