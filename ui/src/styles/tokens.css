@@ -58,6 +58,7 @@
   --color-put: var(--color-loss);
   --color-put-tint: var(--color-surface);
   --color-put-itm: #fbe2df;
+  --color-expiry: #6250d6;
   --shadow: 0 0.75rem 2rem -0.75rem rgb(15 23 42 / 0.2), 0 0.0625rem 0.25rem rgb(15 23 42 / 0.06);
 }
 
@@ -98,6 +99,7 @@
     --color-put: var(--color-loss);
     --color-put-tint: var(--color-surface);
     --color-put-itm: #3b1820;
+    --color-expiry: #9085e9;
     --shadow: 0 0.75rem 2rem -0.75rem rgb(0 0 0 / 0.7), 0 0.0625rem 0.25rem rgb(0 0 0 / 0.5);
   }
 }
@@ -135,6 +137,7 @@
   --color-put: var(--color-loss);
   --color-put-tint: var(--color-surface);
   --color-put-itm: #3b1820;
+  --color-expiry: #9085e9;
   --shadow: 0 0.75rem 2rem -0.75rem rgb(0 0 0 / 0.7), 0 0.0625rem 0.25rem rgb(0 0 0 / 0.5);
 }
 

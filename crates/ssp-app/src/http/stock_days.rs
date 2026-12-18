@@ -1,11 +1,13 @@
 use crate::http::AppState;
-use crate::http::candle_days::{STOCK, answer, hidden_message, listed_kinds, reason};
+use crate::http::candle_days::{STOCK, answer, hidden_message, listed_kinds, reason, with_expiry};
+use crate::http::chain_expiries::ChainExpiries;
 use crate::http::error::ApiError;
 use crate::http::stock_lists::{StockLists, stock_exchange};
 use axum::Json;
 use serde_json::{Value, json};
-use ssp_core::candles::calendar::{Calendar, stock_days};
+use ssp_core::candles::calendar::{Calendar, chain_dates, stock_days};
 use ssp_core::candles::equity::{EquityLists, Held, equity_place};
+use ssp_core::exchange::UnderlyingKind;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -59,9 +61,15 @@ impl Spot {
     }
 }
 
-fn read_stock(lists: &StockLists, root: &std::path::Path, name: &str) -> Option<StockRead> {
+fn read_stock(
+    (lists, kept): (&StockLists, &ChainExpiries),
+    root: &std::path::Path,
+    name: &str,
+) -> Option<StockRead> {
     let exchange = stock_exchange()?;
     let mut calendar = stock_days(root, name).ok()?;
+    let dates = chain_dates(&calendar.days);
+    let expiries = kept.of(root, UnderlyingKind::Stock, name, &dates);
     let lists = lists.read();
     let (mut unread, mut no_cash) = (0, 0);
     let mut days = Vec::new();
@@ -77,13 +85,14 @@ fn read_stock(lists: &StockLists, root: &std::path::Path, name: &str) -> Option<
             }
             Spot::Held => {}
         }
-        days.push(json!({
+        let view = json!({
             "date": day.date.to_string(),
             "spot": spot.shown(),
             "spot_unknown": spot.unknown(),
             "chain": day.chain,
             "futures": day.futures,
-        }));
+        });
+        days.push(with_expiry(view, expiries.get(&day.date)));
     }
     Some(StockRead {
         calendar,
@@ -102,8 +111,9 @@ pub(crate) async fn stock_answer(
     state.stock_lists.fill(state.db.clone());
     let listed = listed_kinds(state, name)?.contains(&STOCK);
     let lists = Arc::clone(&state.stock_lists);
+    let kept = Arc::clone(&state.chain_expiries);
     let named = name.to_string();
-    let read = tokio::task::spawn_blocking(move || read_stock(&lists, &root, &named));
+    let read = tokio::task::spawn_blocking(move || read_stock((&lists, &kept), &root, &named));
     let read = read.await.map_err(ApiError::internal)?;
     let Some(read) = read else {
         return Ok(Json(answer(source, &Calendar::default(), Vec::new(), None)));

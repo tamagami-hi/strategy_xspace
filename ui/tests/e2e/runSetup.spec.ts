@@ -38,6 +38,9 @@ for (const viewport of [
     await expect(range.getByRole('table', { name: 'October 2026' })).toBeHidden()
     await range.getByRole('button', { name: 'Show the calendar' }).click()
     await expect(range.getByRole('table', { name: 'October 2026' })).toBeVisible()
+    const expiry = range.getByRole('cell', { name: '2026-10-20, in the archive, expiry day', exact: true })
+    await expect(expiry.getByTitle('Expiry day')).toBeVisible()
+    await expect(range.getByText(/the underlying's nearest options expire that day/)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
     await roomForJobs(page, RUN_JOBS)

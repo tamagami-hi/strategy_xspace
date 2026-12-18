@@ -1,6 +1,7 @@
 import type { DaySource } from '../api/types/replay'
+import { DayOption } from '../components/ExpiryMark'
 import styles from '../styles/replay.module.css'
-import { byYear, dayText, sourcesOf } from './pickerDays'
+import { byYear, dayText, expiryOf, sourcesOf } from './pickerDays'
 import type { DayChoice } from './useDayChoice'
 
 const SOURCE_WORDS: Record<DaySource, string> = {
@@ -19,9 +20,13 @@ export function DaySelect({ choice }: { choice: DayChoice }) {
         {byYear(days).map(([year, held]) => (
           <optgroup key={year} label={year}>
             {held.map((day) => (
-              <option key={day.date} value={day.date} disabled={sourcesOf(day).length === 0}>
-                {dayText(day, labelled, stock)}
-              </option>
+              <DayOption
+                key={day.date}
+                date={day.date}
+                expiry={expiryOf(day)}
+                text={dayText(day, labelled, stock)}
+                disabled={sourcesOf(day).length === 0}
+              />
             ))}
           </optgroup>
         ))}

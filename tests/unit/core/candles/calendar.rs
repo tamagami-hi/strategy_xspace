@@ -176,3 +176,45 @@ fn an_unreadable_folder_is_named_and_its_days_are_missing() {
         vec![day(date!(2026 - 10 - 29), true, false, false)]
     );
 }
+
+#[test]
+fn a_chain_day_names_the_expiry_its_header_holds_and_a_day_without_a_readable_chain_none() {
+    let root = tempfile::tempdir().unwrap();
+    let year = root.path().join("1MIN/CHAIN/NSE/NIFTY/2026");
+    fs::create_dir_all(&year).unwrap();
+    fs::copy(
+        ohlc().join("1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst"),
+        year.join("2026-10-29.bin.zst"),
+    )
+    .unwrap();
+    fs::write(year.join("2026-10-30.bin.zst"), b"").unwrap();
+    touch(root.path(), "1MIN/INDEX/NSE/NIFTY", &["2026-10-28"]);
+    let nifty = index_days(root.path(), "NIFTY").unwrap();
+    assert_eq!(nifty.days.len(), 3);
+    assert_eq!(
+        chain_dates(&nifty.days),
+        [date!(2026 - 10 - 29), date!(2026 - 10 - 30)]
+    );
+    let expiries = chain_expiries(
+        root.path(),
+        UnderlyingKind::Index,
+        "NIFTY",
+        &chain_dates(&nifty.days),
+    );
+    assert_eq!(
+        expiries,
+        BTreeMap::from([(date!(2026 - 10 - 29), date!(2026 - 11 - 03))])
+    );
+    let sensex = index_days(&ohlc(), "SENSEX").unwrap();
+    assert_eq!(
+        chain_expiries(
+            &ohlc(),
+            UnderlyingKind::Index,
+            "SENSEX",
+            &chain_dates(&sensex.days)
+        ),
+        BTreeMap::from([(date!(2024 - 03 - 28), date!(2024 - 04 - 05))])
+    );
+    let unclassified = [date!(2026 - 10 - 29)];
+    assert!(chain_expiries(&ohlc(), UnderlyingKind::Index, "NIFTYNXT50", &unclassified).is_empty());
+}

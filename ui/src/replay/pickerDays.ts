@@ -42,6 +42,10 @@ export function mergedDays(seconds: readonly MarketDay[], candles: readonly Cand
     }))
 }
 
+export function expiryOf({ seconds, candles }: PickerDay): string | null {
+  return seconds?.expiry ?? candles?.expiry ?? null
+}
+
 export function sourcesOf({ seconds, candles }: PickerDay): DaySource[] {
   const usable: DaySource[] = seconds?.axis_trusted ? ['seconds'] : []
   return candles === null ? usable : [...usable, 'candles']

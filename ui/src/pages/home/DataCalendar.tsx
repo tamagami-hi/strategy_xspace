@@ -3,6 +3,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { useIndexDays } from '../../api/queries/market'
 import { useUnderlyings } from '../../api/queries/strategies'
 import { Card } from '../../components/Card'
+import { ExpiryMark } from '../../components/ExpiryMark'
 import { type DayCell, MonthTable } from '../../components/MonthTable'
 import { monthOf, shiftMonth } from '../../format/months'
 import styles from '../../styles/calendar.module.css'
@@ -20,7 +21,6 @@ import {
   chainNames,
   dayOf,
   dayText,
-  minutesOf,
   opens,
   unreadableNote,
 } from './calendarDays'
@@ -61,9 +61,13 @@ function DayFace({ day }: { day: CalendarDay }) {
         </span>
       )}
       {day.stored && <span className={styles.stored} aria-hidden="true" />}
-      {day.expiry && <span className={styles.expiry} aria-hidden="true" />}
+      {day.expiry && <ExpiryMark className={styles.expiry} />}
     </>
   )
+}
+
+function toneOf(day: CalendarDay) {
+  return day.expiry ? `${TONES[day.state]} ${styles.expiryDay}` : TONES[day.state]
 }
 
 function cellsOf(archive: ArchiveDays, underlying: string) {
@@ -71,10 +75,10 @@ function cellsOf(archive: ArchiveDays, underlying: string) {
     const day = dayOf(archive, date)
     const text = dayText(day)
     if (!opens(day)) {
-      return { label: text, className: TONES[day.state], content: <DayFace day={day} /> }
+      return { label: text, className: toneOf(day), content: <DayFace day={day} /> }
     }
     return {
-      className: TONES[day.state],
+      className: toneOf(day),
       content: (
         <Link to="/replay" search={{ date, underlying }} aria-label={`${text}. Replay ${underlying} on this day`} title={text}>
           <DayFace day={day} />
@@ -111,7 +115,7 @@ function ShownMonth({
   onMonth: (month: string) => void
 }) {
   const days = useIndexDays(underlying)
-  const archive = useMemo(() => (days.data === undefined ? null : archiveOf(days.data.days, minutesOf(days.data))), [days.data])
+  const archive = useMemo(() => (days.data === undefined ? null : archiveOf(days.data)), [days.data])
   const note = unreadableNote(days.data)
   const reading = !days.isError && days.data === undefined
   const failure = (

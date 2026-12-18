@@ -7,6 +7,7 @@ pub mod arrow;
 pub mod breakdown;
 mod cancelled;
 pub mod candle_days;
+pub mod chain_expiries;
 pub mod compare;
 pub mod copies;
 mod dashboard;
@@ -86,6 +87,7 @@ pub struct AppState {
     pub replays: Arc<Replays>,
     pub limits: Arc<limits::Limits>,
     pub stock_lists: Arc<stock_lists::StockLists>,
+    pub chain_expiries: Arc<chain_expiries::ChainExpiries>,
 }
 
 impl AppState {

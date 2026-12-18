@@ -9,11 +9,13 @@ use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use ssp_core::candles::calendar::{Calendar, CandleDate, holds_chain, index_days};
+use ssp_core::candles::calendar::{Calendar, CandleDate, chain_dates, holds_chain, index_days};
 use ssp_core::candles::names::{Skip, Timeframe};
 use ssp_core::catalogue::build::Query;
-use std::collections::BTreeSet;
+use ssp_core::exchange::UnderlyingKind;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 use time::Date;
 
 pub(crate) const INDEX: &str = "index";
@@ -83,15 +85,23 @@ fn source_of(asked: Option<&str>) -> Result<(&'static str, &str), ApiError> {
     Ok((kind, name))
 }
 
-fn day_view(day: &CandleDate, seconds: &BTreeSet<Date>) -> Value {
-    json!({
+pub(crate) fn with_expiry(mut view: Value, expiry: Option<&Date>) -> Value {
+    if let Some(expiry) = expiry {
+        view["expiry"] = json!(expiry.to_string());
+    }
+    view
+}
+
+fn day_view(day: &CandleDate, seconds: &BTreeSet<Date>, expiries: &BTreeMap<Date, Date>) -> Value {
+    let view = json!({
         "date": day.date.to_string(),
         "spot": day.spot,
         "chain": day.chain,
         "vix": day.vix,
         "futures": day.futures,
         "seconds": seconds.contains(&day.date),
-    })
+    });
+    with_expiry(view, expiries.get(&day.date))
 }
 
 pub(crate) fn answer(
@@ -146,17 +156,22 @@ pub async fn days(
     }
     let named = name.to_string();
     let archive = archive_of(&state);
+    let kept = Arc::clone(&state.chain_expiries);
     let read = tokio::task::spawn_blocking(move || {
-        index_days(&root, &named)
-            .map(|calendar| (calendar, second_dates(archive.as_deref(), &named)))
+        index_days(&root, &named).map(|calendar| {
+            let dates = chain_dates(&calendar.days);
+            let expiries = kept.of(&root, UnderlyingKind::Index, &named, &dates);
+            let seconds = second_dates(archive.as_deref(), &named);
+            (calendar, seconds, expiries)
+        })
     });
     let read = read.await.map_err(ApiError::internal)?;
     Ok(Json(match read {
-        Ok((calendar, seconds)) => {
+        Ok((calendar, seconds, expiries)) => {
             let days = calendar
                 .days
                 .iter()
-                .map(|day| day_view(day, &seconds))
+                .map(|day| day_view(day, &seconds, &expiries))
                 .collect();
             answer(source, &calendar, days, None)
         }

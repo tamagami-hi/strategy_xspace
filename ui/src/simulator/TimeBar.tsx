@@ -6,7 +6,8 @@ import { SPEEDS } from '../replay/speeds'
 import { SeekSlider } from '../replay/Transport'
 import type { ReplayMoves } from '../replay/useReplayMoves'
 import type { ReplaySession } from '../replay/useReplaySession'
-import type { PickerDay } from '../replay/pickerDays'
+import { DayOption } from '../components/ExpiryMark'
+import { type PickerDay, expiryOf } from '../replay/pickerDays'
 import styles from '../styles/simulator.module.css'
 import { neighbour, openable, typedSecond } from './days'
 
@@ -65,9 +66,7 @@ function DatePicker({ date, days, onDay }: { date: string; days: readonly Picker
       <span>Date</span>
       <select value={date} onChange={(event) => onDay(event.target.value)}>
         {shown.map((day) => (
-          <option key={day.date} value={day.date}>
-            {day.date}
-          </option>
+          <DayOption key={day.date} date={day.date} expiry={expiryOf(day)} text={day.date} />
         ))}
       </select>
     </label>

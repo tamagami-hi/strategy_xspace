@@ -29,14 +29,14 @@ describe('the data calendar on the home', () => {
     withDays()
     const box = await calendar()
     const november = within(box).getByRole('table', { name: 'November 2026' })
-    expect(within(november).getByRole('link', { name: '2026-11-03: data, seconds, in the replay store, expiry. Replay NIFTY on this day' })).toHaveTextContent('3')
+    expect(within(november).getByRole('link', { name: '2026-11-03: data, seconds, in the replay store, expiry day. Replay NIFTY on this day' })).toHaveTextContent('3')
     expect(within(november).getByRole('cell', { name: '2026-11-04: outside the archive' })).toHaveTextContent('4')
     const beyond = within(november).getByRole('cell', { name: '2026-11-10: outside the archive' })
     expect(beyond.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0)
     await step(box, 'Previous month')
     const october = within(box).getByRole('table', { name: 'October 2026' })
     expect(within(october).getByRole('link', { name: '2026-10-19: data, seconds, in the replay store. Replay NIFTY on this day' })).toHaveTextContent('19')
-    const untrusted = within(october).getByRole('cell', { name: '2026-10-20: axis untrusted, seconds, expiry' })
+    const untrusted = within(october).getByRole('cell', { name: '2026-10-20: axis untrusted, seconds, expiry day' })
     expect(untrusted).toHaveTextContent('20')
     expect(within(untrusted).getByText('!')).toHaveAttribute('aria-hidden', 'true')
     const trusted = within(october).getByRole('link', { name: '2026-10-21: data, seconds. Replay NIFTY on this day' })
@@ -44,12 +44,12 @@ describe('the data calendar on the home', () => {
     expect(within(trusted).queryByText('!')).toBeNull()
     expect(within(october).getByRole('cell', { name: `2026-10-22: ${NO_FILE}` })).toHaveTextContent('22')
     expect(within(october).getByRole('cell', { name: '2026-10-24: weekend' })).toHaveTextContent('24')
-    expect(within(october).getByRole('cell', { name: `2026-10-27: ${NO_FILE}, expiry` })).toHaveTextContent('27')
+    expect(within(october).getByRole('cell', { name: `2026-10-27: ${NO_FILE}` })).toHaveTextContent('27')
     expect(within(october).getAllByRole('link')).toHaveLength(2)
     await step(box, 'Previous month')
     const september = within(box).getByRole('table', { name: 'September 2026' })
     expect(within(september).getByRole('cell', { name: '2026-09-29: outside the archive' })).toHaveTextContent('29')
-    expect(within(september).getByRole('link', { name: '2026-09-30: data, seconds, expiry. Replay NIFTY on this day' })).toHaveTextContent('30')
+    expect(within(september).getByRole('link', { name: '2026-09-30: data, seconds, expiry day. Replay NIFTY on this day' })).toHaveTextContent('30')
   })
 
   it('keys every colour and mark in a legend, in words', async () => {
@@ -63,7 +63,7 @@ describe('the data calendar on the home', () => {
       "Minutes: FYERS's stored 1-minute candles hold the day; the replay opens it as minutes",
       'Axis untrusted: a schema-1 day whose strikes may be wrong, so runs leave it out unless asked and the replay does not open its seconds',
       'In the replay store: replays and runs read it from the store, faster than from the archive',
-      "Expiry: an expiry date the archive's option chains name",
+      "Expiry day: the underlying's nearest options expire that day, as that day's own option chain names them",
       'No file (a holiday or not saved): a weekday within the range held that neither the archive nor the minute candles hold',
     ])
     expect(items[3].firstElementChild).toHaveAttribute('aria-hidden', 'true')
@@ -75,7 +75,7 @@ describe('the data calendar on the home', () => {
     const box = await calendar()
     await step(box, 'Previous month')
     const october = within(box).getByRole('table', { name: 'October 2026' })
-    expect(within(within(october).getByRole('cell', { name: '2026-10-20: axis untrusted, seconds, expiry' })).queryByRole('link')).toBeNull()
+    expect(within(within(october).getByRole('cell', { name: '2026-10-20: axis untrusted, seconds, expiry day' })).queryByRole('link')).toBeNull()
     await userEvent.click(within(october).getByRole('link', { name: '2026-10-19: data, seconds, in the replay store. Replay NIFTY on this day' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
     expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY' })

@@ -1,4 +1,5 @@
-use crate::candles::names::{Segment, Skip, Timeframe, day_of, folder_name};
+use crate::candles::names::{Place, Segment, Skip, Timeframe, day_of, folder_name};
+use crate::candles::read::chain_header;
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -133,6 +134,38 @@ pub fn equity_days(root: &Path, exchange: Exchange) -> Calendar {
         })
         .collect();
     walk.into_calendar(days)
+}
+
+pub fn chain_expiries(
+    root: &Path,
+    kind: UnderlyingKind,
+    name: &str,
+    dates: &[Date],
+) -> BTreeMap<Date, Date> {
+    let Some(exchange) = exchange_of(kind, name) else {
+        return BTreeMap::new();
+    };
+    let place = |date| Place {
+        timeframe: Timeframe::MINUTE,
+        segment: Segment::Chain,
+        exchange,
+        folder: Some(folder_name(name)),
+        date,
+    };
+    dates
+        .iter()
+        .filter_map(|date| {
+            let header = chain_header(root, &place(*date)).ok()?;
+            Some((*date, header.expiry_date))
+        })
+        .collect()
+}
+
+pub fn chain_dates(days: &[CandleDate]) -> Vec<Date> {
+    days.iter()
+        .filter(|day| day.chain)
+        .map(|day| day.date)
+        .collect()
 }
 
 pub fn chain_underlyings(root: &Path) -> Vec<String> {

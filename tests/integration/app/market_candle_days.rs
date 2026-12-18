@@ -100,13 +100,13 @@ async fn an_index_lists_its_spot_chain_and_vix_days_and_counts_the_files_it_skip
     let expected = json!([
         {"date": "2018-03-01", "spot": true, "chain": false, "vix": true, "futures": false, "seconds": false},
         {"date": "2018-03-02", "spot": true, "chain": false, "vix": false, "futures": false, "seconds": false},
-        {"date": "2026-10-29", "spot": true, "chain": true, "vix": true, "futures": true, "seconds": true},
+        {"date": "2026-10-29", "spot": true, "chain": true, "vix": true, "futures": true, "seconds": true, "expiry": "2026-11-03"},
     ]);
     let skips = skipped(1, 2, 1);
     assert_eq!(nifty.body, listed("index:NIFTY", expected, skips));
     let sensex = days(&held, "index:SENSEX").await;
     let expected = json!([
-        {"date": "2024-03-28", "spot": true, "chain": true, "vix": true, "futures": true, "seconds": false}
+        {"date": "2024-03-28", "spot": true, "chain": true, "vix": true, "futures": true, "seconds": false, "expiry": "2024-04-05"}
     ]);
     assert_eq!(sensex.body, listed("index:SENSEX", expected, NO_SKIPS));
     held.app.stop().await;

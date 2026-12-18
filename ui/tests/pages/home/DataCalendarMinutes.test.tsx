@@ -25,7 +25,7 @@ describe('the data calendar shows minutes beside seconds (UI-16)', () => {
     expect(glyphs(alone)).toEqual([MINUTES_GLYPH])
     expect(within(alone).getByText(MINUTES_GLYPH)).toHaveAttribute('aria-hidden', 'true')
     const both = within(november).getByRole('link', {
-      name: '2026-11-03: data, seconds and minutes, in the replay store, expiry. Replay NIFTY on this day',
+      name: '2026-11-03: data, seconds and minutes, in the replay store, expiry day. Replay NIFTY on this day',
     })
     expect(glyphs(both)).toEqual([SECONDS_GLYPH, MINUTES_GLYPH])
     const seconds = within(november).getByRole('link', { name: '2026-11-02: data, seconds. Replay NIFTY on this day' })
@@ -35,7 +35,7 @@ describe('the data calendar shows minutes beside seconds (UI-16)', () => {
     await step(box, 'Previous month')
     const october = within(box).getByRole('table', { name: 'October 2026' })
     const untrusted = within(october).getByRole('link', {
-      name: '2026-10-20: axis untrusted, seconds and minutes, expiry. Replay NIFTY on this day',
+      name: '2026-10-20: axis untrusted, seconds and minutes, expiry day. Replay NIFTY on this day',
     })
     expect(glyphs(untrusted)).toEqual([SECONDS_GLYPH, MINUTES_GLYPH])
   })

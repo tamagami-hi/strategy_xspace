@@ -83,6 +83,22 @@ describe('the option chain panel', () => {
     expect(screen.getByLabelText('Second')).toHaveValue('09:20:00')
   })
 
+  it('marks the day whose own chain expires that day, and no other', async () => {
+    const days = [
+      { ...DAY, date: '2026-10-30' },
+      { ...DAY, date: '2026-10-29', expiry: null },
+      { ...DAY, date: '2026-10-28', expiry: '2026-10-28' },
+    ]
+    await open({ [`GET ${DAYS}`]: json({ days }) })
+    await screen.findByRole('table', { name: 'Option chain' })
+    const options = within(screen.getByLabelText('Day')).getAllByRole('option')
+    expect(options.map((each) => [each.textContent, each.getAttribute('title')])).toEqual([
+      ['2026-10-30, 23,140 seconds, expiry 2026-11-03', null],
+      ['2026-10-29, 23,140 seconds, expiry unknown', null],
+      ['2026-10-28 ◆ expiry day, 23,140 seconds, expiry 2026-10-28', 'Expiry day'],
+    ])
+  })
+
   it('reads another day and second, and the chain says which second it is', async () => {
     const later = { ...CHAIN, ts: Date.UTC(2026, 9, 29, 4, 0, 3) }
     await open({ 'GET /api/v1/market/chain?underlying=NIFTY&date=2026-10-29&time=09:20:00': json(later) })

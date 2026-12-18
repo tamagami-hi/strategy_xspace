@@ -112,12 +112,13 @@
 }
 .expiry {
   position: absolute;
-  right: 25%;
-  bottom: 0.25rem;
-  left: 25%;
-  height: 0.1875rem;
-  border-radius: var(--radius-chip);
-  background: currentColor;
+  bottom: 0.125rem;
+  left: 50%;
+  translate: -50% 0;
+}
+.month td.expiryDay,
+.swatch.expiryDay {
+  box-shadow: inset 0 0 0 0.125rem var(--color-expiry);
 }
 .legend {
   display: grid;

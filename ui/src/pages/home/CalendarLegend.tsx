@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import { EXPIRY_DAY, EXPIRY_SAYS, ExpiryMark } from '../../components/ExpiryMark'
 import styles from '../../styles/calendar.module.css'
 import { MINUTES_GLYPH, SECONDS_GLYPH, UNTRUSTED_GLYPH } from './calendarDays'
 
@@ -7,6 +9,7 @@ interface LegendEntry {
   swatch: string | undefined
   mark?: string
   glyph?: { text: string; className: string | undefined }
+  drawn?: ReactNode
 }
 
 const ENTRIES: LegendEntry[] = [
@@ -39,7 +42,7 @@ const ENTRIES: LegendEntry[] = [
     swatch: styles.plain,
     mark: styles.stored,
   },
-  { name: 'Expiry', says: "an expiry date the archive's option chains name", swatch: styles.plain, mark: styles.expiry },
+  { name: EXPIRY_DAY, says: EXPIRY_SAYS, swatch: `${styles.plain} ${styles.expiryDay}`, drawn: <ExpiryMark className={styles.expiry} /> },
   {
     name: 'No file (a holiday or not saved)',
     says: 'a weekday within the range held that neither the archive nor the minute candles hold',
@@ -50,11 +53,12 @@ const ENTRIES: LegendEntry[] = [
 export function CalendarLegend() {
   return (
     <ul className={styles.legend} aria-label="Legend">
-      {ENTRIES.map(({ name, says, swatch, mark, glyph }) => (
+      {ENTRIES.map(({ name, says, swatch, mark, glyph, drawn }) => (
         <li key={name}>
           <span className={`${styles.swatch} ${swatch}`} aria-hidden="true">
             {mark && <span className={mark} />}
             {glyph && <span className={glyph.className}>{glyph.text}</span>}
+            {drawn}
           </span>
           <span>
             <strong>{name}</strong>: {says}

@@ -198,6 +198,7 @@ pub async fn run_with(
         replays: Arc::new(replay::Replays::default()),
         limits: Arc::new(http::limits::Limits::default()),
         stock_lists: Arc::default(),
+        chain_expiries: Arc::default(),
     };
     state.stock_lists.fill(state.db.clone());
     let app = http::router(state, &config.ui_dir);

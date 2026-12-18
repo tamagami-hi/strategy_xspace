@@ -43,6 +43,7 @@ fn state_with(configured: bool, gate: AccessGate) -> AppState {
         replays: Arc::default(),
         limits: Arc::new(limits::Limits::default()),
         stock_lists: Arc::default(),
+        chain_expiries: Arc::default(),
     }
 }
 

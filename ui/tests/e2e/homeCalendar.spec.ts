@@ -7,7 +7,7 @@ const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/homecal/shots/', import.
 const VIEWPORT = { width: 1280, height: 800 }
 const THEMES = ['dark', 'light'] as const
 const NO_FILE = 'no file (a holiday or not saved)'
-const LEGEND = ['Data', 'Seconds', 'Minutes', 'Axis untrusted', 'In the replay store', 'Expiry', 'No file (a holiday or not saved)']
+const LEGEND = ['Data', 'Seconds', 'Minutes', 'Axis untrusted', 'In the replay store', 'Expiry day', 'No file (a holiday or not saved)']
 
 type Theme = (typeof THEMES)[number]
 
@@ -54,8 +54,12 @@ for (const theme of THEMES) {
     for (const date of ['2026-10-19', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-26', '2026-10-28']) {
       await expect(october.getByRole('link', { name: `${date}: data, seconds. Replay NIFTY on this day`, exact: true })).toBeVisible()
     }
-    await expect(october.getByRole('link', { name: '2026-10-20: data, seconds, expiry. Replay NIFTY on this day', exact: true })).toBeVisible()
-    const missing = october.getByRole('cell', { name: `2026-10-27: ${NO_FILE}, expiry`, exact: true })
+    const expiry = october.getByRole('link', { name: '2026-10-20: data, seconds, expiry day. Replay NIFTY on this day', exact: true })
+    await expect(expiry).toBeVisible()
+    const mark = expiry.getByTitle('Expiry day')
+    await expect(mark).toBeVisible()
+    expect(await styleOf(mark, 'color')).toBe(await token(page, '--color-expiry'))
+    const missing = october.getByRole('cell', { name: `2026-10-27: ${NO_FILE}`, exact: true })
     await expect(missing).toHaveText('27')
     await expect(october.getByRole('cell', { name: '2026-10-24: weekend', exact: true })).toHaveText('24')
     const minutes = october.getByRole('link', { name: '2026-10-29: data, minutes. Replay NIFTY on this day', exact: true })

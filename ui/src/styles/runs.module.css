@@ -86,6 +86,19 @@
   border-radius: var(--radius-chip);
   text-align: center;
 }
+.month td {
+  position: relative;
+}
+.month td.expiryDay {
+  outline: 0.125rem solid var(--color-expiry);
+}
+.month .expiry {
+  position: absolute;
+  top: 0.0625rem;
+  right: 0.125rem;
+  color: inherit;
+  font-size: 0.5rem;
+}
 .outside {
   color: var(--color-muted);
   opacity: 0.5;

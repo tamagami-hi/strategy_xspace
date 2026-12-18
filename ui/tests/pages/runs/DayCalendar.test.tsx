@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { MarketDay } from '../../../src/api/types/runs'
 import { DayCalendar } from '../../../src/pages/runs/DayCalendar'
 
-function day(date: string, trusted = true): MarketDay {
-  return { date, in_store: false, seconds: 23140, expiry: null, schema_version: trusted ? 2 : 1, axis_trusted: trusted }
+function day(date: string, trusted = true, expiry: string | null = null): MarketDay {
+  return { date, in_store: false, seconds: 23140, expiry, schema_version: trusted ? 2 : 1, axis_trusted: trusted }
 }
 
 const DAYS = [day('2026-09-30'), day('2026-10-19'), day('2026-10-20', false), day('2026-11-02')]
@@ -54,5 +54,17 @@ describe('the day calendar', () => {
     render(<DayCalendar label="stocks" days={DAYS} from="2020-01-01" to="2020-12-31" />)
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.getByText('stocks: no day in the archive in this range')).toBeInTheDocument()
+  })
+
+  it("marks a day whose own chain expires that day, and no day whose expiry is later or unknown, with a key", () => {
+    const days = [day('2026-10-19', true, '2026-10-20'), day('2026-10-20', true, '2026-10-20'), day('2026-10-21')]
+    render(<DayCalendar label="INDICES/NIFTY" days={days} from="2026-10-19" to="2026-10-28" />)
+    const october = screen.getByRole('table', { name: 'October 2026' })
+    const expiry = within(october).getByRole('cell', { name: '2026-10-20, in the archive, expiry day' })
+    expect(within(expiry).getByTitle('Expiry day')).toHaveTextContent('◆')
+    for (const name of ['2026-10-19, in the archive', '2026-10-21, in the archive']) {
+      expect(within(within(october).getByRole('cell', { name })).queryByTitle('Expiry day')).toBeNull()
+    }
+    expect(screen.getByText(/the underlying's nearest options expire that day/)).toHaveTextContent('◆ Expiry day:')
   })
 })

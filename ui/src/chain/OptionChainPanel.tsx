@@ -3,7 +3,8 @@ import { useChain, useIndexDays } from '../api/queries/market'
 import type { Chain, MarketDay } from '../api/types/market'
 import { Refusal } from '../builder/DocumentParts'
 import { type Draft, type LegDraft, seconds } from '../builder/draft'
-import { Choose, Text } from '../builder/fields'
+import { Text } from '../builder/fields'
+import { DayOption } from '../components/ExpiryMark'
 import { counted } from '../format/counts'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
@@ -153,12 +154,14 @@ export function OptionChainPanel({
     <div className={styles.chainPanel}>
       <ReadAgain what="The days" query={days} />
       <p className={styles.note}>Click a price to add a leg. Premiums read at the strategy's {selection === 'ltp' ? 'LTP' : 'mid'}.</p>
-      <Choose
-        label="Day"
-        value={date}
-        options={listed.map((day) => [day.date, dayText(day), !day.axis_trusted] as const)}
-        onChange={setChosen}
-      />
+      <label>
+        Day
+        <select value={date} onChange={(event) => setChosen(event.target.value)}>
+          {listed.map((day) => (
+            <DayOption key={day.date} date={day.date} expiry={day.expiry} text={dayText(day)} disabled={!day.axis_trusted} />
+          ))}
+        </select>
+      </label>
       <ChainAt key={date} underlying={underlying} date={date} second={second} selection={selection} pickSecond={setSecond} onLeg={onLeg} />
     </div>
   )

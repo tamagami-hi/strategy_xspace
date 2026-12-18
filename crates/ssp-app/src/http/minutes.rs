@@ -1,9 +1,11 @@
 use crate::http::AppState;
+use crate::http::chain_expiries::ChainExpiries;
 use crate::http::error::ApiError;
 use ssp_core::archive::layout::{Underlying, list_chain_days};
 use ssp_core::candles::calendar::{chain_underlyings, index_days};
 use ssp_core::catalogue::build::Query;
-use std::collections::BTreeSet;
+use ssp_core::exchange::UnderlyingKind;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use time::Date;
 
@@ -12,6 +14,20 @@ pub(crate) struct MinuteDays {
     pub chain: BTreeSet<Date>,
     pub held: BTreeSet<Date>,
     pub unreadable: Vec<String>,
+    pub expiries: BTreeMap<Date, Date>,
+}
+
+impl MinuteDays {
+    pub(crate) fn with_expiries(
+        self,
+        (root, name): (&Path, &str),
+        seconds: &BTreeSet<Date>,
+        kept: &ChainExpiries,
+    ) -> Self {
+        let only: Vec<Date> = self.chain.difference(seconds).copied().collect();
+        let expiries = kept.of(root, UnderlyingKind::Index, name, &only);
+        Self { expiries, ..self }
+    }
 }
 
 pub(crate) fn minute_days(root: &Path, name: &str) -> MinuteDays {
@@ -26,6 +42,7 @@ pub(crate) fn minute_days(root: &Path, name: &str) -> MinuteDays {
         chain: chain.map(|day| day.date).collect(),
         held: calendar.days.iter().map(|day| day.date).collect(),
         unreadable,
+        expiries: BTreeMap::new(),
     }
 }
 

@@ -1,6 +1,7 @@
 import { hasOptionChain, minutesOnly, underlyingLabel } from '../../api/catalogue'
 import type { Catalogue } from '../../api/types'
 import type { MarketDay, MarketDays } from '../../api/types/market'
+import { EXPIRY_WORDS, isExpiryDay } from '../../components/ExpiryMark'
 
 export type DayState = 'data' | 'untrusted' | 'none' | 'weekend' | 'outside'
 
@@ -50,7 +51,7 @@ export function chainNames(catalogue: Catalogue | undefined): ChainName[] {
   return [...names.filter(first), ...names.filter((each) => !first(each))]
 }
 
-export function minutesOf(read: MarketDays): string[] {
+function minutesOf(read: MarketDays): string[] {
   const held = read.days.filter((day) => day.minutes === true).map((day) => day.date)
   return [...held, ...(read.minute_days ?? [])]
 }
@@ -60,7 +61,15 @@ export function unreadableNote(read: MarketDays | undefined): string | null {
   return unreadable.length === 0 ? null : `These candle folders could not be read, so their days are missing: ${unreadable.join(', ')}.`
 }
 
-export function archiveOf(days: readonly MarketDay[], minutes: readonly string[]): ArchiveDays | null {
+function expiryDays(read: MarketDays): string[] {
+  const named = Object.entries(read.minute_expiries ?? {})
+  const seconds = read.days.filter((day) => isExpiryDay(day.date, day.expiry)).map((day) => day.date)
+  return [...seconds, ...named.filter(([date, expiry]) => isExpiryDay(date, expiry)).map(([date]) => date)]
+}
+
+export function archiveOf(read: MarketDays): ArchiveDays | null {
+  const days = read.days
+  const minutes = minutesOf(read)
   const dates = [...days.map((day) => day.date), ...minutes].toSorted()
   if (dates.length === 0) {
     return null
@@ -70,7 +79,7 @@ export function archiveOf(days: readonly MarketDay[], minutes: readonly string[]
     newest: dates[dates.length - 1],
     held: new Map(days.map((day) => [day.date, day])),
     minutes: new Set(minutes),
-    expiries: new Set(days.flatMap((day) => (day.expiry === null ? [] : [day.expiry]))),
+    expiries: new Set(expiryDays(read)),
   }
 }
 
@@ -101,7 +110,7 @@ export function dayOf(archive: ArchiveDays, date: string): CalendarDay {
     seconds: archive.held.has(date),
     minutes: archive.minutes.has(date),
     stored: archive.held.get(date)?.in_store ?? false,
-    expiry: state !== 'outside' && archive.expiries.has(date),
+    expiry: archive.expiries.has(date),
   }
 }
 
@@ -116,6 +125,6 @@ export function opens(day: CalendarDay): boolean {
 
 export function dayText(day: CalendarDay): string {
   const { date, state, stored, expiry } = day
-  const words = [STATE_WORDS[state], ...heldWords(day), ...(stored ? ['in the replay store'] : []), ...(expiry ? ['expiry'] : [])]
+  const words = [STATE_WORDS[state], ...heldWords(day), ...(stored ? ['in the replay store'] : []), ...(expiry ? [EXPIRY_WORDS] : [])]
   return `${date}: ${words.join(', ')}`
 }

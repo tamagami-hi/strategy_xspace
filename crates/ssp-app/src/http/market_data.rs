@@ -3,6 +3,7 @@ use crate::auth::login::detail;
 use crate::auth::session::SignedIn;
 use crate::db::holdings;
 use crate::http::AppState;
+use crate::http::chain_expiries::ChainExpiries;
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
 use crate::http::minutes::{MinuteDays, minute_days};
@@ -20,6 +21,8 @@ use ssp_core::feed::{Feed, FeedError};
 use ssp_core::instrument::{InstrumentKey, OptionSide};
 use ssp_core::store::day_source::StoreAccess;
 use std::collections::BTreeSet;
+use std::path::Path;
+use std::sync::Arc;
 use time::Date;
 
 const DEFAULT_LIMIT: usize = 50;
@@ -92,6 +95,28 @@ fn origin_of(source: &str) -> Result<Origin, FeedError> {
     }
 }
 
+fn minutes_of(
+    origin: Origin,
+    candles: Option<&Path>,
+    seconds: &BTreeSet<Date>,
+    kept: &ChainExpiries,
+) -> Option<MinuteDays> {
+    match (origin, candles) {
+        (Origin::Chain(underlying), Some(root)) => {
+            let name = underlying.name();
+            Some(minute_days(root, name).with_expiries((root, name), seconds, kept))
+        }
+        (Origin::Chain(_), None) => Some(MinuteDays::default()),
+        _ => None,
+    }
+}
+
+fn expiries_view(minutes: &MinuteDays) -> Value {
+    let named = minutes.expiries.iter();
+    let named = named.map(|(date, expiry)| (date.to_string(), json!(expiry.to_string())));
+    Value::Object(named.collect())
+}
+
 pub async fn days(
     State(state): State<AppState>,
     _: SignedIn,
@@ -100,21 +125,18 @@ pub async fn days(
     let feed = feed_of(&state)?;
     let origin = origin_of(&asked.source).map_err(ApiError::from_feed)?;
     let candles = state.candles_dir.clone();
+    let kept = Arc::clone(&state.chain_expiries);
     let read = move || {
         let rows = feed.days(origin, Date::MIN, Date::MAX)?;
-        let minutes = match (origin, candles) {
-            (Origin::Chain(underlying), Some(root)) => Some(minute_days(&root, underlying.name())),
-            (Origin::Chain(_), None) => Some(MinuteDays::default()),
-            _ => None,
-        };
-        Ok::<_, FeedError>((rows, minutes))
+        let seconds: BTreeSet<Date> = rows.iter().map(|day| day.date).collect();
+        let minutes = minutes_of(origin, candles.as_deref(), &seconds, &kept);
+        Ok::<_, FeedError>((rows, seconds, minutes))
     };
-    let (rows, minutes) = tokio::task::spawn_blocking(read)
+    let (rows, held, minutes) = tokio::task::spawn_blocking(read)
         .await
         .map_err(ApiError::internal)?
         .map_err(ApiError::from_feed)?;
     let chain = matches!(origin, Origin::Chain(_));
-    let held: BTreeSet<Date> = rows.iter().map(|day| day.date).collect();
     let days: Vec<Value> = rows
         .iter()
         .map(|day| {
@@ -141,10 +163,12 @@ pub async fn days(
             .map(Date::to_string)
             .collect::<Vec<String>>()
     });
+    let minute_expiries = minutes.as_ref().map(expiries_view);
     let unreadable = minutes.map(|minutes| minutes.unreadable);
     Ok(Json(json!({
         "days": days,
         "minute_days": minute_days,
+        "minute_expiries": minute_expiries,
         "minutes_unreadable": unreadable,
     })))
 }

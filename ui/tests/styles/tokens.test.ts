@@ -98,6 +98,7 @@ const TEXTS = [
   '--color-unknown',
   '--color-call',
   '--color-put',
+  '--color-expiry',
 ]
 const CHAIN_TINTS = ['--color-call-tint', '--color-call-itm', '--color-put-tint', '--color-put-itm']
 const ON_CHAIN_TINTS = ['--color-text', '--color-muted', '--color-accent', '--color-unknown'].flatMap((text) =>
