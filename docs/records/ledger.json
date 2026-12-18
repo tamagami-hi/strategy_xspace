@@ -13567,9 +13567,11 @@
         {
           "id": "4 a mimalloc build beside jemalloc, to measure",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "d19fc75",
           "also": [],
-          "brief": "Cargo feature mimalloc, exclusive with jemalloc; Admin Storage names it; CI lints both"
+          "brief": "Cargo feature mimalloc, exclusive with jemalloc; Admin Storage names it; CI lints both",
+          "landedAt": "2026-12-18T21:13:52.463Z"
         },
         {
           "id": "5 a job's row drawn once its name is read",
@@ -13583,9 +13585,11 @@
         {
           "id": "6 the allocator bake-off and live's allocator",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "93b4ff9",
           "also": [],
-          "brief": "glibc 1 and 8 arenas, jemalloc, mimalloc on the same 18-trial candle and 9-trial per-second sweeps on the test stack; live takes the winner (operator 2026-12-19)"
+          "brief": "glibc 1 and 8 arenas, jemalloc, mimalloc on the same 18-trial candle and 9-trial per-second sweeps on the test stack; live takes the winner (operator 2026-12-19)",
+          "landedAt": "2026-12-18T21:13:52.875Z"
         }
       ]
     }
@@ -14330,6 +14334,10 @@
     {
       "commit": "78d270f",
       "note": "chore(release): v1.3.0"
+    },
+    {
+      "commit": "37f114f",
+      "note": "chore(release): v1.4.0, pushed with main; deployed to live 2026-12-19"
     }
   ]
 }
