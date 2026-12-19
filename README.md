@@ -1,5 +1,16 @@
 # StrategySpace
 
+[![Rust 1.98](https://img.shields.io/badge/Rust-1.98-CE422B?logo=rust&logoColor=white)](rust-toolchain.toml)
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](python/pyproject.toml)
+[![TypeScript 7.0](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)](ui/package.json)
+[![React 19](https://img.shields.io/badge/React-19-087EA4?logo=react&logoColor=white)](ui/package.json)
+[![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](migrations/)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker/)
+[![Cloudflare Access](https://img.shields.io/badge/Cloudflare-Access-F38020?logo=cloudflare&logoColor=white)](docs/manual/containers-and-deployment.md)
+[![Coverage gate 80%](https://img.shields.io/badge/coverage%20gate-80%25-2EA44F)](tools/ci/local.sh)
+[![Status: in production](https://img.shields.io/badge/status-in%20production-2EA44F)](#deployment)
+[![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)](#license)
+
 StrategySpace is a Rust backtester for Indian options and futures. Build a strategy visually, replay it against one-second market snapshots or historical candles, then inspect the fills, costs and drawdowns behind the result.
 
 It has been in production for a small team since November 2026, on the team's own server behind Cloudflare Access. It simulates orders against recorded data and never sends an order to a broker.
@@ -86,16 +97,35 @@ Rust writes [run results](crates/ssp-core/src/results/) to Parquet. The [Python 
 - **No orders.** There are no broker credentials or order placement anywhere in the code.
 - **Bounded jobs.** Every run and analysis works inside its container's CPU and memory caps, so the server's live data capture is never disturbed.
 
-## Tech stack
+## Languages and frameworks
 
-| Layer | Choice |
+### Languages
+
+Non-blank lines of every file in the repository, counted on 2026-12-19 (version 1.4.1). More than half of the code is tests.
+
+| Language | Share | Code | Tests | Where it is used |
+| --- | ---: | ---: | ---: | --- |
+| **Rust** 1.98, edition 2024 | 61.5% | 107,793 | 140,453 | The engine (`ssp-core`), the application service (`ssp-app`) and the Feed API (`ssp-feed`) |
+| **TypeScript** 7.0 | 22.2% | 40,837 | 48,626 | The dashboard (`ui/`), its unit tests and its Playwright journeys |
+| **Python** 3.13 | 11.3% | 17,842 | 27,581 | The analytics worker, the FYERS downloader, the test-stack driver and the fixture generators |
+| **CSS** | 1.8% | 7,079 | 0 | The dashboard's styles, in its dark and light themes |
+| **Shell** (Bash) | 1.7% | 5,003 | 1,981 | The release pipeline and local CI |
+| **JavaScript** (Node 24) | 1.2% | 2,671 | 1,981 | The SPAN-file and RBI repo-rate fetchers, and one-off study scripts in `docs/` |
+| **SQL** | 0.2% | 909 | 85 | The PostgreSQL migrations |
+| **HTML** | 0.2% | 831 | 0 | The dashboard shell and saved report pages |
+
+### Frameworks and libraries
+
+Versions are the ones locked in `Cargo.lock`, `python/uv.lock` and `ui/package-lock.json`.
+
+| Part | Built with |
 | --- | --- |
-| Engine, simulator, services | **Rust** 1.98 (edition 2024): axum, tokio, sqlx, Arrow and Parquet, Black-76 Greeks with `blackscholes`, the mimalloc allocator |
-| Analytics and charts | **Python** 3.13 with uv: NumPy, Polars, PyArrow, SciPy, Plotly |
-| Dashboard | **React** 19, Vite, TypeScript; lightweight-charts and Plotly |
-| Database | **PostgreSQL** 17 for accounts, jobs and metadata; Parquet files for results |
-| Hosting | Docker Compose on the team's server, reached through Cloudflare Tunnel and Cloudflare Access |
-| Checks | GitHub Actions, and [`tools/ci/local.sh`](tools/ci/local.sh) to run the same checks side by side on one machine |
+| **Engine and services** (Rust) | [axum](https://github.com/tokio-rs/axum) 0.8 and tower-http on [tokio](https://tokio.rs) 1.54; [sqlx](https://github.com/launchbadge/sqlx) 0.9 for PostgreSQL and migrations; [Apache Arrow and Parquet](https://github.com/apache/arrow-rs) 60 for results; zstd and lz4 for the archive and the replay store; scoped threads for parallel sweeps; [blackscholes](https://crates.io/crates/blackscholes) 0.24 for Black-76 IV and Greeks; argon2 for passwords and jsonwebtoken for the Cloudflare Access check; tracing for logs; [mimalloc](https://github.com/purpleKarrot/mimalloc-rs) as the app image's allocator |
+| **Analytics worker** (Python) | [NumPy](https://numpy.org) 2.5, [Polars](https://pola.rs) 2.1, [PyArrow](https://arrow.apache.org/docs/python/) 26, [SciPy](https://scipy.org) 1.18, [statsmodels](https://www.statsmodels.org) 0.15 and [arch](https://github.com/bashtage/arch) 8.0 for the statistics; [Plotly](https://plotly.com/python/) 7.1 for charts; psycopg 3.3 for the job queue; managed with [uv](https://github.com/astral-sh/uv) |
+| **Dashboard** (TypeScript) | [React](https://react.dev) 19.3 with [TanStack](https://tanstack.com) Router, Query and Virtual; [lightweight-charts](https://github.com/tradingview/lightweight-charts) 5.2 for price charts and [Plotly.js](https://plotly.com/javascript/) 4.2 for analytics; marked for the in-app manuals; built with [Vite](https://vite.dev) 8.3 |
+| **Tests** | `cargo test` with cargo-llvm-cov; [pytest](https://pytest.org) 9.2 and [Ruff](https://github.com/astral-sh/ruff) 0.17; [Vitest](https://vitest.dev) 5.0 with Testing Library; [Playwright](https://playwright.dev) 1.64 for the end-to-end journeys; an 80% line-coverage gate on each language |
+| **Tools** | Node 24 with Playwright 1.63 for the SPAN and repo-rate fetchers; Python for the one-time FYERS backfill |
+| **Data and hosting** | [PostgreSQL](https://www.postgresql.org) 17 for accounts, jobs and metadata; Parquet files for results; Docker Compose on the team's server, reached through Cloudflare Tunnel and Cloudflare Access; GitHub Actions, and [`tools/ci/local.sh`](tools/ci/local.sh) to run the same checks side by side on one machine |
 
 ## Repository layout
 
