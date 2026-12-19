@@ -13590,6 +13590,23 @@
           "also": [],
           "brief": "glibc 1 and 8 arenas, jemalloc, mimalloc on the same 18-trial candle and 9-trial per-second sweeps on the test stack; live takes the winner (operator 2026-12-19)",
           "landedAt": "2026-12-18T21:13:52.875Z"
+        },
+        {
+          "id": "7 a candle day knows its DTE on every day, not only at expiry",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Not an engine fault: exchange_holidays was empty on both stacks, so session-basis DTE was unknown on every non-expiry day (rule 5). NSE and BSE F&O weekday holidays 2019-2026 (236 rows, .temp/studies/delta-sell-v4/holidays/nse-bse-2019-2026.json, checked against the NIFTY candle days) entered on the test stack through the admin route and on live 2026-12-19 by direct SQL on the operator's word, with entered_by the admin and a holiday_entered audit row each; the two stacks' rows are identical. Probe 4-7 Mar 2024 reads DTE 3, 2, 1, 0. 2027 holidays to be added when NSE and BSE publish them.",
+          "accept": [
+            "the v4 sweep rerun on the test stack records session DTE on every day"
+          ]
+        },
+        {
+          "id": "8 an adjustment never answers 404 while its run's analyses run",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "432 v4 adjustments: 43 answered 404 not_found on runs that exist, one view of a run failing while the other passed; 34 passed on a retry and the last 9 after a minute's pause. A race with the previous adjustment's analysis, market_read or charts jobs of the same run."
         }
       ]
     }
@@ -14338,6 +14355,10 @@
     {
       "commit": "37f114f",
       "note": "chore(release): v1.4.0, pushed with main; deployed to live 2026-12-19"
+    },
+    {
+      "commit": "ff960e1",
+      "note": "chore(release): v1.4.1 (mimalloc), pushed with main; deployed to live 2026-12-19"
     }
   ]
 }
