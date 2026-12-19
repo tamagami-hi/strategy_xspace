@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 315,
+  "nextRow": 316,
   "open": [
     {
       "row": 314,
@@ -10,6 +10,15 @@
       "asked": "2026-12-18T12:50:47.539Z",
       "by": "claude-opus-5-5 (jobnames)",
       "track": "jobnames"
+    },
+    {
+      "row": 315,
+      "group": "plans",
+      "question": "The repository is public on GitHub (the operator's answer of 2026-12-19), but REL-4 said that making it public would first move the hostname out of git, as env_home's A10 does. Should the hostname, the server's name and the company's Access account now move out of the tracked files (and, if so, out of the history too), or stay as written?",
+      "meanwhile": "They stay as written in the tracked files and the history; nothing is rewritten. No secret has ever been committed, and none will be.",
+      "asked": "2026-12-19T15:27:17.251Z",
+      "by": "claude-opus-5-5 (coordinator)",
+      "track": "main"
     }
   ],
   "answered": [

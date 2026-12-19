@@ -14359,6 +14359,18 @@
     {
       "commit": "ff960e1",
       "note": "chore(release): v1.4.1 (mimalloc), pushed with main; deployed to live 2026-12-19"
+    },
+    {
+      "commit": "2ba7b0a",
+      "note": "the README rewritten for GitHub readers (the operator's version, with sections added and checked against 1.4.1)"
+    },
+    {
+      "commit": "46e4e05",
+      "note": "the README's languages and frameworks, measured, and its badge header"
+    },
+    {
+      "commit": "fb2a6c9",
+      "note": "CLAUDE.md: the remote is public (REL-4 replaced, Q-315 asked), and the standing block regenerated"
     }
   ]
 }

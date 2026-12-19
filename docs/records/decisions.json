@@ -358,10 +358,18 @@
       "id": "REL-4",
       "group": "platform",
       "section": "5. Releases and CI",
-      "text": "**The remote is `tamagami-hi/strategy_xspace` on GitHub, and the local folder is `~/PROJECTS/strategy_xspace`** (it was `stream_and_test`). The repository is **private** and stays so for now (was row 1), so the hostname may be written in the docs and the edge templates. Making it public is a new decision, and would first move the hostname out of git, as env_home's A10 does.",
-      "since": "the operator, 2026-10-28 (was row 5); private: the operator, 2026-10-29 (was row 1)",
-      "status": "in force: <https://github.com/tamagami-hi/strategy_xspace>",
-      "state": "in force"
+      "text": "**The remote is `tamagami-hi/strategy_xspace` on GitHub, and the local folder is `~/PROJECTS/strategy_xspace`** (it was `stream_and_test`). The repository is **public** and stays so (the operator, 2026-12-19); it was private from 2026-10-29. Whether the hostname, the server's name and the Access account move out of git is Q-315; until it is answered they stay as written, and no secret is ever committed.",
+      "since": "2026-12-19",
+      "status": "in force: <https://github.com/tamagami-hi/strategy_xspace>, public",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-19T15:27:22.374Z",
+      "said": "\"Yes, keep it public\" (asked: \"Is strategy_xspace meant to be public on GitHub?\")",
+      "via": {
+        "session": "5aaaabdc-b188-42bc-b3e9-c4a4bdec7533",
+        "track": "main",
+        "agent": "claude-opus-5-5 (coordinator)"
+      }
     },
     {
       "id": "DOC-1",
@@ -6629,6 +6637,13 @@
       "was": "**FYERS' 5-second candles for NIFTY and SENSEX are downloaded after every login, automatically** (2026-12-18). FYERS keeps seconds history for the last 30 trading days only, on Prime.\n\n**What each run fetches** with the day's token: every past trading day in that window not yet kept, at `5S`, for:\n- the NIFTY and SENSEX spots;\n- their futures;\n- every listed strike of that day's nearest expiry.\n\n**How it works:**\n- One request per contract per day, with OI.\n- Raw answers are kept under `_raw/5SEC/` and never deleted by a script; nothing is converted to day files yet.\n- The laptop's `login.sh` starts the after-login loop on the VPS when it is not running. The loop runs the 5-second job first, then any other download waiting for a login, and stops at 06:00 IST.",
       "replaced": "2026-12-18, by SRC-21",
       "why": "The operator withdrew the 5-second download the same evening: tickvault's 1-second archive from 2026-09-01 already covers it."
+    },
+    {
+      "id": "REL-4",
+      "group": "platform",
+      "was": "**The remote is `tamagami-hi/strategy_xspace` on GitHub, and the local folder is `~/PROJECTS/strategy_xspace`** (it was `stream_and_test`). The repository is **private** and stays so for now (was row 1), so the hostname may be written in the docs and the edge templates. Making it public is a new decision, and would first move the hostname out of git, as env_home's A10 does.",
+      "replaced": "2026-12-19, by REL-4",
+      "why": "The operator keeps the repository public: asked on 2026-12-19 whether strategy_xspace was meant to be public on GitHub, where it was found public, they answered yes. REL-4 had it private."
     }
   ]
 }
