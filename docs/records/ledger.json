@@ -14371,6 +14371,10 @@
     {
       "commit": "fb2a6c9",
       "note": "CLAUDE.md: the remote is public (REL-4 replaced, Q-315 asked), and the standing block regenerated"
+    },
+    {
+      "commit": "d64a333",
+      "note": "the README says what StrategySpace answers (docs, the operator's request)"
     }
   ]
 }
