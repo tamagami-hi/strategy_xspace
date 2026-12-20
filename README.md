@@ -13,6 +13,8 @@
 
 StrategySpace is a Rust backtester for Indian options and futures. Build a strategy visually, replay it against one-second market snapshots or historical candles, then inspect the fills, costs and drawdowns behind the result.
 
+**What it answers:** when one candle touches both the stop and the target, which came first? The same four prices fit two different paths, so every candle run names the path it assumed. [See the example](#which-price-came-first).
+
 It has been in production for a small team since November 2026, on the team's own server behind Cloudflare Access. It simulates orders against recorded data and never sends an order to a broker.
 
 [Build a first strategy](docs/manual/getting-started.md) · [Explore the simulator](docs/manual/simulator.md) · [Compare parameter sets](docs/manual/sweeps.md) · [Run a focused test](#getting-started)
