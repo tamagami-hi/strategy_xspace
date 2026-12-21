@@ -167,6 +167,8 @@ check "test: no other service mounts it" \
 check "test: the compose file refuses to start without it" \
     "$(grep -c 'SSP_RATES_ROOT:?' "$TEST_STACK/compose.ssp_test.yml")" 1
 
+BEONEDGE_CORES=8
+BEONEDGE_MEMORY=$((14917 * 1048576))
 gated() {
     bash -c '
         set -euo pipefail
@@ -177,10 +179,10 @@ gated() {
         SSP_ARCHIVE_ROOT="$3/archive" SSP_SPAN_ROOT="$3/span" SSP_CANDLES_ROOT="$3/ohlc"
         SSP_RATES_ROOT="$3/rates"
         SSP_MARKET_ROOT="$3/home/market" SSP_REGISTRY_ROOT="$3/home/registry" SSP_LOTS_ROOT="$3/home/lots"
-        CONFIG="$2"
+        SSP_GATE_NPROC="$4" SSP_GATE_MEM_BYTES="$5" CONFIG="$2"
         compose() { cat "$CONFIG"; }
         gate
-    ' _ "$TEST_STACK" "$1" "$WORK" 2>&1
+    ' _ "$TEST_STACK" "$1" "$WORK" "$BEONEDGE_CORES" "$BEONEDGE_MEMORY" 2>&1
     printf 'status %s\n' "$?"
 }
 altered() {
