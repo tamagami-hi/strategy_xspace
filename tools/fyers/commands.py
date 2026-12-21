@@ -228,18 +228,19 @@ def topup_span(out: Path, raw: Raw, world: World) -> tuple[Span, dict]:
             f"the newest symbol masters are of {listed}, before {last}: "
             "run python -m tools.fyers masters"
         )
-    return Span(first, last), masters
+    return Span(first, last, world.today()), masters
 
 
 def do_topup(options, world: World) -> int:
     out = world.path(options.out, "FYERS_OUT", "out")
-    raw = Raw(out, world.codec())
-    span, masters = topup_span(out, raw, world)
     numbers = tuple(sorted(set(options.stage or FINEST_STAGES)))
     if options.dry_run:
+        raw = Raw(out, world.codec())
+        span, masters = topup_span(out, raw, world)
         world.write(expected_text(masters, raw, numbers, span))
         return 0
     backfill, _ = started(options, world, TopUp)
+    span, masters = topup_span(out, backfill.raw, world)
     backfill.run_topup(numbers, masters, span)
     backfill.say(done_line(backfill))
     return 0

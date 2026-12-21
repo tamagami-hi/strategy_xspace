@@ -21,6 +21,7 @@ Series = tuple[str, date | None, str]
 class Span:
     first: date
     last: date
+    today: date
 
 
 def last_day(now: datetime) -> date:
@@ -110,6 +111,8 @@ class TopUp(Backfill):
             return []
         jobs = []
         for expiry in self.expiries(underlying, span.first):
+            if expiry > span.last:
+                continue
             for symbol, kind in self.contract_list(underlying, expiry):
                 window = missing(held, (underlying, expiry, symbol), span, expiry)
                 endpoint = GREEKS if kind == "option" else "expired"
@@ -121,7 +124,7 @@ class TopUp(Backfill):
         self, numbers: tuple[int, ...], masters: dict[str, Master], span: Span
     ) -> Summary:
         self.masters = masters
-        self.today = span.last + ONE_DAY
+        self.today = span.today
         self.failed_before = frozenset(
             e["key"] for e in self.errors.entries() if "key" in e
         )

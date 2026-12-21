@@ -7,6 +7,7 @@ from tools.fyers.ist import IST, day_end, day_start
 from tools.fyers.rawstore import Raw
 
 EXPIRED = "/data/history/fno/expired/historical-data"
+EXPIRIES = "/data/history/fno/expired/expiry-dates"
 HISTORY = "/data/history"
 NIFTY = "NSE:NIFTY50-INDEX"
 WEEKLY = ("NSE:NIFTY2612925000CE", "NSE:NIFTY2612925000PE")
@@ -153,3 +154,10 @@ def test_greeks_again_still_asks_the_older_windows_of_a_topped_contract(tmp_path
     run.lines.clear()
     assert run("greeks-again", "--stage", "1", "--dry-run") == 0
     assert "2 for contracts kept live" in run.text
+
+
+def test_expired_dates_are_asked_only_up_to_yesterday_as_fyers_takes_them(tmp_path):
+    run = downloaded(tmp_path)
+    wide = topped(run)
+    ranges = {(q["range_from"], q["range_to"]) for p, q in wide.calls if p == EXPIRIES}
+    assert ranges == {("2026-12-03", "2026-12-10")}
