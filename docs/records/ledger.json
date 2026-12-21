@@ -13637,6 +13637,41 @@
           "landedAt": "2026-12-21T12:53:34.808Z"
         }
       ]
+    },
+    {
+      "id": "E26",
+      "stage": "E",
+      "group": "market_data",
+      "name": "FYERS 1-minute candles after 2 December",
+      "track": "main",
+      "weight": 1,
+      "waits": "the operator's FYERS login, for task 2",
+      "tasks": [
+        {
+          "id": "1 a topup command from the run date",
+          "track": "main",
+          "status": "landed",
+          "commit": "55cfaa2",
+          "also": [],
+          "brief": "The operator, 2026-12-21: \"I would like to now download the data after 2nd December\". topup asks the 1MIN candles since the backfill's pinned run date, each instrument from the second after its last kept answer.",
+          "paths": [
+            "tools/fyers/**",
+            "tests/python/fyers/**"
+          ],
+          "landedAt": "2026-12-21T14:19:58.552Z"
+        },
+        {
+          "id": "2 the days from 3 December downloaded, converted and checked",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "After the operator's login: stages 1 to 4 from 2026-12-03, their day files and 2026's 1DAY files, checked, and seen by both stacks.",
+          "accept": [
+            "NIFTY and SENSEX hold every session from 2026-12-03 to the last day asked, index days whole",
+            "one day of each checked against the per-second archive"
+          ]
+        }
+      ]
     }
   ],
   "other": [

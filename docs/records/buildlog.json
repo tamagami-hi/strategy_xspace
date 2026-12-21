@@ -4684,7 +4684,8 @@
       "markdown": "",
       "commits": [
         "8871e3ed",
-        "ba701a8f"
+        "ba701a8f",
+        "dd0f1a88"
       ],
       "built": "SPEC-43: bar(spot, \"1d\") on candles holds an index's earlier sessions, each from its own 1-minute spot file; ln(x) and stdev(s, n) in every mode. Released as 1.5.0 to the test stack and live on 2026-12-21, with the four full weekend sessions entered on both.",
       "verified": [
@@ -4716,6 +4717,9 @@
             "differences": 0
           }
         }
+      ],
+      "corrected": [
+        "The CI fix dd0f1a88 was pushed the same evening with 890d139, and GitHub's run 50811181353 on it is green. The 1.5.0 run's one browser failure was a speed limit on GitHub's runner: steady.spec.ts:267, a 275 ms task against 200; 226 journeys passed."
       ],
       "open": [
         "GitHub's release job failed on ba701a8f: two release tests read the machine they ran on. Fixed in dd0f1a88, not pushed yet."
