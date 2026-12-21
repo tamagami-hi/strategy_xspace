@@ -6305,10 +6305,10 @@
       "group": "engine",
       "text": "A candle run reads earlier sessions' daily bars of an index's spot. In an ohlc run, a sweep's trial, a walk-forward's window, a hold-out's spend and a candle replay, `bar(spot, \"1d\")` holds the earlier sessions, each built from that day's 1-minute spot candles, so a condition can read the previous day's range. Two functions, `ln(x)` and `stdev(s, n)` (the sample standard deviation), work in every mode, so a strategy can write its own daily volatility. This extends SPEC-26, whose bars held the current day alone, and changes no document that ran before: a daily bar on candles was refused. A daily bar of anything but an index's spot, and any daily bar in a hybrid run, stay refused.",
       "since": "2026-12-21",
-      "status": "built in E25 T1 (8871e3ed); on no stack until the next release",
+      "status": "built in E25 T1 (8871e3ed); on the test stack and live since 1.5.0, 2026-12-21",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-21T12:53:35.090Z",
+      "on": "2026-12-21T13:23:09.815Z",
       "said": "Asked \"Should I build the previous-day range filter into the engine, or not now?\", the operator answered: \"Yes, build it\"",
       "via": {
         "session": "f7ebe561-8111-4542-bd9d-42d1be37a883",
@@ -6323,10 +6323,10 @@
         "SENSEX DTE1 Volatility Recovery written as one condition trades the same 61 days as its date list"
       ],
       "statusVia": {
-        "session": "a733bfd9-d43f-4c81-a3bc-cf1e6c8820af",
+        "session": "c1b3bcce-0259-41c0-8e30-0a1deca5d08a",
         "track": "main",
         "agent": "claude-opus-5-5",
-        "at": "2026-12-21T12:53:35.090Z"
+        "at": "2026-12-21T13:23:09.815Z"
       }
     }
   ],

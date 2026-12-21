@@ -14407,6 +14407,18 @@
     {
       "commit": "0ffacca",
       "note": "the test stack's builder budget is its measured 1024 MiB in profile.sql (E2 T14's open part), shipped to the test stack"
+    },
+    {
+      "commit": "664c1f8",
+      "note": "CI: the release scripts pass ShellCheck, which GitHub's release job had failed on at every push since at least 17 Dec"
+    },
+    {
+      "commit": "ba701a8",
+      "note": "The 1.5.0 release commit: Cargo.toml and Cargo.lock"
+    },
+    {
+      "commit": "dd0f1a8",
+      "note": "CI: candle_mount.sh and rates_folder.sh give the test stack's gate beonedge's size, so they pass on a 4-core runner; after v1.5.0, tests only"
     }
   ]
 }

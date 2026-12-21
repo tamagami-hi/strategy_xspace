@@ -4675,6 +4675,51 @@
       "open": [
         "the old FUTURES files stay in /srv/backup/STRATEGY_SPACE/fyers-check/futures-before-fixA until the operator removes them"
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E25",
+      "title": "E25: a candle run reads an index's earlier sessions (SPEC-43), released as 1.5.0",
+      "date": "2026-12-21",
+      "markdown": "",
+      "commits": [
+        "8871e3ed",
+        "ba701a8f"
+      ],
+      "built": "SPEC-43: bar(spot, \"1d\") on candles holds an index's earlier sessions, each from its own 1-minute spot file; ln(x) and stdev(s, n) in every mode. Released as 1.5.0 to the test stack and live on 2026-12-21, with the four full weekend sessions entered on both.",
+      "verified": [
+        {
+          "what": "local checks before the push",
+          "check": "tools/ci/local.sh, then --only e2e,images",
+          "totals": {
+            "rust_passed": 4656,
+            "python_passed": 1679,
+            "dashboard_passed": 3130,
+            "journeys_passed": 227
+          }
+        },
+        {
+          "what": "the native SENSEX DTE1 document on the test stack's 1.5.0, candles 2023-08-07 to 2026-12-02, against 1.4.1's date-list run",
+          "check": "runs 01a298bd-666d-776d-8691-4f891f1d693a and 01a2984b-71f5-77d1-839d-1cd84fe4f7a7 compared trade by trade on times, contract, quantity, prices, exit reason, gross and net",
+          "totals": {
+            "days": 824,
+            "trades": 61,
+            "differences": 0
+          }
+        },
+        {
+          "what": "the same document per second, 2026-09-01 to 2026-12-18",
+          "check": "run 01a298bd-66b8-73ea-b077-50e4cde7fbc5 against 01a2984b-775e-72c9-91f5-09e189a70202. The missing 2 Sep is the warm-up: every SENSEX archive day before 2026-09-01 is schema 1, so 6 daily bars were missing; with include_untrusted_days the trade returns identical (run 01a298c1-de98-75ad-bdc1-8acfb312427d)",
+          "totals": {
+            "trades": 3,
+            "reference": 4,
+            "differences": 0
+          }
+        }
+      ],
+      "open": [
+        "GitHub's release job failed on ba701a8f: two release tests read the machine they ran on. Fixed in dd0f1a88, not pushed yet."
+      ]
     }
   ]
 }

@@ -132,6 +132,17 @@
         "agent": "claude-opus-5-5"
       },
       "notes": "E24 T4 and T6: the app image is built with mimalloc after the allocator bake-off (candle 18 trials / per-second 9 trials: glibc 1 arena 446.5 s / 262.8 s, 8 arenas 205.9 / 53.6, jemalloc 236.4 / 45.8, mimalloc 202.9 / 41.8). Live deployed 2026-12-19 ~03:10 IST from bundle 1.4.1-20261218T213643Z; thread settings unset (1 and 2). Rollback 1.4.0."
+    },
+    {
+      "version": "1.5.0",
+      "commit": "ba701a8",
+      "at": "2026-12-21T13:23:09.520Z",
+      "by": {
+        "session": "c1b3bcce-0259-41c0-8e30-0a1deca5d08a",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "notes": "E25, SPEC-43: a candle run reads an index's earlier sessions through bar(spot, \"1d\"); ln(x) and stdev(s, n) work in every mode. No migration. On the test stack 2026-12-21 18:44 IST and live 18:52 IST, from bundle 1.5.0-20261221T130943Z. The four full weekend sessions (2020-02-01, 2024-01-20, 2025-02-01, 2026-02-01; NSE and BSE) were entered on both stacks that evening, on live by direct SQL with an audit row each. Rollback 1.4.1, dump 20261221T132034Z-before-1.5.0.dump."
     }
   ]
 }
