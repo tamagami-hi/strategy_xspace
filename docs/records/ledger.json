@@ -14375,6 +14375,10 @@
     {
       "commit": "d64a333",
       "note": "the README says what StrategySpace answers (docs, the operator's request)"
+    },
+    {
+      "commit": "0ffacca",
+      "note": "the test stack's builder budget is its measured 1024 MiB in profile.sql (E2 T14's open part), shipped to the test stack"
     }
   ]
 }
