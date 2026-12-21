@@ -44,7 +44,7 @@ status_of() { sed -n 's/^status //p' <<<"$1"; }
 # ── the container's command, run here as this user over real folders ────────
 
 old_app_data() {
-    rm -rf "$WORK/old" "$WORK/home" "$WORK/bin"
+    rm -rf "${WORK:?}/old" "${WORK:?}/home" "${WORK:?}/bin"
     mkdir -p "$WORK/old/market/daily" "$WORK/old/market/minutes" "$WORK/old/market/span/nse" \
              "$WORK/old/registry" "$WORK/old/users/1" "$WORK/home" "$WORK/bin"
     printf 'nifty rows' > "$WORK/old/market/daily/NIFTY.parquet"
@@ -193,8 +193,9 @@ EOF
     rm -f "$WORK/stack/docker.args"*
 }
 
-moves() { ls "$WORK/stack" | grep -c '^docker.args.ssp-move-[a-z]*$' || true; }
-checks() { ls "$WORK/stack" | grep -c '^docker.args.ssp-move-check-' || true; }
+stack_files() { find "$WORK/stack" -mindepth 1 -maxdepth 1 -printf '%f\n'; }
+moves() { stack_files | grep -c '^docker.args.ssp-move-[a-z]*$' || true; }
+checks() { stack_files | grep -c '^docker.args.ssp-move-check-' || true; }
 
 run() {
     bash -c '

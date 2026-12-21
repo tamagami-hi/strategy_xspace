@@ -123,7 +123,7 @@ shipped() {
 }
 SHIP="$WORK/ship/strategy_space_test"
 mkdir -p "$WORK/ship/strategy_space" "$WORK/ship/_shared"
-cp -r "$TEST_STACK" "$SHIP"
+cp -R "$TEST_STACK" "$SHIP"
 cp "$TEST_STACK/../strategy_space/paths.json" "$WORK/ship/strategy_space/"
 cp "$TEST_STACK/../_shared/_ssp_data_home.sh" "$WORK/ship/_shared/"
 shipped "$SHIP"

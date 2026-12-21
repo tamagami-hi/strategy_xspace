@@ -235,7 +235,7 @@ check "the deploy script loads the check" \
 check "every bundle ships it" \
     "$(grep -c '^SSP_SHARED_SCRIPTS=(.*_ssp_candles\.sh' "$ROOT/release_manager/lib/stacks.sh")" 1
 check "_ssp_candles.sh is under 400 lines" \
-    "$(lines="$(wc -l < "$SHARED/_ssp_candles.sh" 2>/dev/null || echo 9999)"; ((lines < 400)) && echo yes || echo "no: $lines")" yes
+    "$(length="$(wc -l < "$SHARED/_ssp_candles.sh" 2>/dev/null || echo 9999)"; ((length < 400)) && echo yes || echo "no: $length")" yes
 
 printf '#!/usr/bin/env bash\nenv | grep "^SSP_" > "%s/stack/docker.env"\n' "$WORK" > "$WORK/stack/docker"
 chmod +x "$WORK/stack/docker"
