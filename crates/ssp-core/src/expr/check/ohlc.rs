@@ -1,7 +1,8 @@
 use super::Checker;
 use crate::expr::ast::Expr;
-use crate::expr::env::DataMode;
+use crate::expr::env::{DataMode, Underlying};
 use crate::expr::error::ExprError;
+use crate::expr::market::Source;
 use crate::expr::program::Timeframe;
 
 const FRAMES_PER_CANDLE: u32 = 4;
@@ -59,8 +60,8 @@ impl Checker<'_> {
     pub(super) fn bar_on_candles(
         &mut self,
         offset: usize,
-        text: &str,
-        span: Timeframe,
+        (text, span): (&str, Timeframe),
+        source: Source,
     ) -> Option<()> {
         let run = self.env.candle_seconds;
         if !self.on_candles() || run == 0 {
@@ -71,7 +72,14 @@ impl Checker<'_> {
             run / 60
         );
         let message = match span {
-            Timeframe::Day => format!("{bars}: a session's length changes with its close"),
+            Timeframe::Day
+                if source == Source::Spot && self.env.underlying == Underlying::Index =>
+            {
+                return Some(());
+            }
+            Timeframe::Day => format!(
+                "bar(…, \"{text}\"): on candles a daily bar is an index's spot alone (SPEC-43)"
+            ),
             Timeframe::Minutes(minutes) if (u32::from(minutes) * 60).is_multiple_of(run) => {
                 return Some(());
             }

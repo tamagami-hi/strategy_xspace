@@ -6,8 +6,8 @@ use crate::http::run_setup::backed_by;
 use crate::run_candles::{IV, IV_NAMES, PREFER, RunCandles};
 use serde_json::{Value, json};
 use ssp_core::backtest::{
-    candle_timeframe, refused_at_timeframe, refused_on_candle_files, refused_on_its_underlying,
-    stock_candle_dates,
+    candle_timeframe, refused_at_timeframe, refused_in_hybrid, refused_on_candle_files,
+    refused_on_its_underlying, stock_candle_dates,
 };
 use ssp_core::candles::calendar::index_days_at;
 use ssp_core::candles::names::Timeframe;
@@ -109,8 +109,10 @@ pub(crate) fn refused_on_candles(
     if let Some(refusal) = refused_at_timeframe(document, timeframe) {
         return Err(ApiError::unconfigured(refusal));
     }
-    let refused =
-        refused_on_its_underlying(document).or_else(|| refused_on_candle_files(&root, document));
+    let hybrid = candles.prefer.is_some();
+    let refused = refused_on_its_underlying(document)
+        .or_else(|| refused_on_candle_files(&root, document))
+        .or_else(|| hybrid.then(|| refused_in_hybrid(document)).flatten());
     match refused {
         Some(refusal) => Err(ApiError::unconfigured(refusal)),
         None => Ok(()),

@@ -10,7 +10,7 @@ use crate::backtest::input::{
     AdminRows, Extras, FillModel, RunError, RunFields, RunInput, RunSummary,
 };
 use crate::backtest::ohlc_support::{
-    FRIDAY, MONDAY, OhlcBench, candles, ohlc_fields, put_credit, run_week,
+    FRIDAY, MONDAY, OhlcBench, candles, entering_on, ohlc_fields, put_credit, run_week,
 };
 use crate::backtest::support::{Bench, fields, read_only, strategy};
 use crate::backtest::trials::Trial;
@@ -338,4 +338,15 @@ fn a_hybrid_run_fills_its_per_second_days_by_its_own_fill_model_and_refuses_next
         matches!(result, Err(RunError::Unsupported(_))),
         "{result:?}"
     );
+}
+
+#[test]
+fn a_daily_bar_is_refused_in_a_hybrid_run_naming_its_two_sources() {
+    let daily = r#"spot > 0 and bar(spot, "1d").high > 0"#;
+    let document = read_only(&entering_on(daily));
+    let (_, result) = HybridBench::new().run(&document, hybrid_fields(MONDAY, LAST_SECOND_DAY));
+    let Err(RunError::Unsupported(words)) = result else {
+        panic!("{result:?}");
+    };
+    assert!(words.contains("SPEC-43"), "{words}");
 }

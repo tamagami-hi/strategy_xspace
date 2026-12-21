@@ -2,6 +2,7 @@ use super::candle::{CandleRun, Profile, sale_ticks};
 use super::candle_refusals::refuse_document;
 use super::candle_run::{CandleRan, candle_timeframe, finished, minute_reads, path_source};
 use super::candle_stock::{Walker, stock_walker};
+use super::daily::refused_in_hybrid;
 use super::days::Wave;
 use super::expressions::named_sources;
 pub use super::hybrid_days::Prefer;
@@ -108,6 +109,7 @@ pub(super) fn simulated(
             minute_rows: std::mem::take(&mut split.survey.minute_rows),
         }),
         days: split.days,
+        daily: None,
     };
     let wave = Wave {
         documents,
@@ -183,6 +185,9 @@ pub(super) fn refused(
     let document = checked(input, accepted)
         .or_else(|seconds| checked(&on_candles, accepted).map_err(|_| seconds))?;
     refuse_document(&document, &hybrid.candles, fields.bar_timeframe)?;
+    if let Some(refusal) = refused_in_hybrid(&document) {
+        return Err(RunError::Unsupported(refusal));
+    }
     backtestable(input, &document)
         .or_else(|seconds| backtestable(&on_candles, &document).map_err(|_| seconds))?;
     Ok(document)

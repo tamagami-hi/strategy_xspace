@@ -1,7 +1,7 @@
 use super::*;
 use crate::backtest::input::{AdminRows, Extras, RunError, RunInput};
 use crate::backtest::ohlc_support::{
-    OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
+    OhlcBench, THURSDAY, WEDNESDAY, candles, entering_on, ohlc_fields, put_credit, run_week,
 };
 use crate::backtest::support::{files_in, read_only, strategy};
 use crate::backtest::trials::{Trial, trial_document};
@@ -138,6 +138,37 @@ fn each_candle_trial_writes_byte_for_byte_the_ohlc_run_of_its_own_values() {
         assert!(!written.is_empty());
         assert_eq!(written, bytes_of(own.path()), "{values:?}");
     }
+}
+
+#[test]
+fn a_trial_reads_the_earlier_sessions_as_its_own_run_does() {
+    let bench = OhlcBench::new();
+    let mut spec = entering_on(
+        r#"time >= 09:30:00 and spot > 0 and bar(spot, "1d").high - bar(spot, "1d").low > param("range")"#,
+    );
+    spec["parameters"] = json!({
+        "range": { "value": 300, "sweep": { "values": [300, 400] } }
+    });
+    let document = read_only(&spec);
+    let range = |rupees: &str| {
+        let value = ParamValue::Number(rupees.to_string());
+        BTreeMap::from([("range".to_string(), value)])
+    };
+    let picks = ["300", "400"].map(range);
+    let ran = run_on(&bench, &document, &picks, (None, 2));
+    ran.result.unwrap();
+    let root = run_week();
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let mut fills = Vec::new();
+    for (values, folder) in picks.iter().zip(&ran.folders) {
+        let alone = trial_document(&document, values).unwrap();
+        let on = candles(&root, PathOrder::Adverse);
+        let (own, result) = bench.run(&alone, fields, &on);
+        result.unwrap();
+        assert_eq!(bytes_of(folder.path()), bytes_of(own.path()), "{values:?}");
+        fills.push(bench.fills(&alone, fields, &on).len());
+    }
+    assert_eq!(fills, [2, 0]);
 }
 
 #[test]

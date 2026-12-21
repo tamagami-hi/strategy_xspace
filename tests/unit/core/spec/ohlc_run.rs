@@ -132,12 +132,15 @@ fn a_bar_at_a_whole_number_of_the_runs_bars_passes_an_ohlc_run_and_another_is_re
             ),
         ]
     );
-    let daily = edited(on_condition(r#"bar(spot, "1d").close > 1"#, "spot < 1"));
+    let daily = edited(on_condition(
+        r#"bar(option("strike:25000", "CE"), "1d").close > 1"#,
+        r#"spot < bar(spot, "1d").low"#,
+    ));
     assert_eq!(
         at(&daily, BarTimeframe::M1),
         [row(
             "/entry/expr",
-            "at 0: bar(…, \"1d\") is not a whole number of an ohlc run's 1m bars: a session's length changes with its close"
+            "at 0: bar(…, \"1d\"): on candles a daily bar is an index's spot alone (SPEC-43)"
         )]
     );
 }

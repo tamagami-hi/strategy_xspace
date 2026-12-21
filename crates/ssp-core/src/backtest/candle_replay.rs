@@ -3,8 +3,10 @@ use super::candle_bars::with_bar_events;
 use super::candle_refusals::refuse_document;
 use super::candle_run::{ONE_FRAME, candle_labels, candle_timeframe, minute_reads, path_source_on};
 use super::candle_stock::{Walker, stock_run_days, stock_survey, stock_walker_on};
+use super::daily::daily_spots;
 use super::input::{FillModel, LeftOut, RunError};
 use super::session::RunDays;
+use crate::candles::daily::DailySpots;
 use crate::clock::Opens;
 use crate::clock::sources::SourceDays;
 use crate::costs::ticks::{SaleTicks, TickRow};
@@ -13,7 +15,7 @@ use crate::results::events::Event;
 use crate::sim::fill::Model;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::series::BarTimeframe;
-use crate::tables::{RiskFreeRateRow, SessionRow};
+use crate::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -29,6 +31,7 @@ pub struct MinuteAsk<'a> {
     pub risk_free_rates: &'a [RiskFreeRateRow],
     pub date: Date,
     pub ticks: &'a [TickRow],
+    pub holidays: &'a [HolidayRow],
 }
 
 #[derive(Debug)]
@@ -40,6 +43,7 @@ pub struct MinuteDay {
     pub archived_dates: BTreeSet<Date>,
     pub labels: Vec<String>,
     pub events: Vec<Event>,
+    pub daily: Option<DailySpots>,
 }
 
 fn kept(days: &mut RunDays, date: Date) -> Result<(), RunError> {
@@ -73,6 +77,8 @@ pub fn minute_day(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<MinuteDay, R
     let date = ask.date;
     kept(&mut days, date)?;
     let ticks = sale_ticks(candles, document, &[date], ask.ticks)?;
+    let earlier = (candles.root, ask.holidays);
+    let daily = daily_spots(document, earlier, &[date], stop)?;
     let day = match source.open(date) {
         Ok(day) => day,
         Err(error) => {
@@ -83,14 +89,17 @@ pub fn minute_day(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<MinuteDay, R
     let bar_seconds = source.grid().bar_seconds();
     let mut events = Vec::new();
     with_bar_events(&mut events, bar_seconds / 60, &surveyed.bars);
+    let mut labels = candle_labels(candles, document, bar_seconds, &surveyed.bars);
+    labels.extend(daily.as_ref().and_then(DailySpots::label));
     Ok(MinuteDay {
         day: Arc::new(day),
         model,
         ticks,
         minute_rows: surveyed.minute_rows,
         archived_dates: days.archived_dates,
-        labels: candle_labels(candles, document, bar_seconds, &surveyed.bars),
+        labels,
         events,
+        daily,
     })
 }
 

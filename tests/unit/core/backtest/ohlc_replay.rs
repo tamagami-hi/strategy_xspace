@@ -2,10 +2,12 @@
 mod golden_candle_replay;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_replay::{MinuteAsk, MinuteDay, minute_day};
+use crate::backtest::daily::seed_day;
 use crate::backtest::day::{DayOutcome, DayRun, DaySetup, Start};
 use crate::backtest::input::{AdminRows, FillModel, RunError, RunFields};
 use crate::backtest::ohlc_support::{
-    OhlcBench, THURSDAY, WEDNESDAY, candles, ohlc_fields, put_credit, run_week, spiked,
+    MONDAY, OhlcBench, THURSDAY, WEDNESDAY, candles, entering_on, ohlc_fields, put_credit,
+    run_week, spiked,
 };
 use crate::backtest::support::read_only;
 use crate::backtest::vix::VixDay;
@@ -43,6 +45,7 @@ fn ask<'a>(
         risk_free_rates: &bench.rates,
         date,
         ticks: &[],
+        holidays: &bench.holidays,
     }
 }
 
@@ -128,6 +131,9 @@ pub(super) fn stepped_outcome(
     let dates = Arc::new(minute.archived_dates.clone());
     let day = Arc::clone(&minute.day);
     let mut run = DayRun::open_with_days(&setup, day, vix, Start::DAY, dates).unwrap();
+    if let Some(daily) = &minute.daily {
+        seed_day(&mut run, daily);
+    }
     let quiet = AtomicBool::new(false);
     for second in minutes_of(minute) {
         run.step_to(second, &quiet).unwrap();
@@ -166,6 +172,19 @@ fn a_candle_day_stepped_gives_its_minutes_run_s_fills_events_and_day() {
 fn a_spike_reads_the_earlier_days_minutes_as_its_run_does() {
     let (fills, _, _) = the_same(&spiked(0), THURSDAY);
     assert!(!fills.is_empty());
+}
+
+#[test]
+fn a_daily_bar_reads_the_earlier_sessions_as_its_run_does() {
+    let wide = read_only(&entering_on(
+        r#"time >= 09:30:00 and spot > 0 and bar(spot, "1d").high - bar(spot, "1d").low > 300"#,
+    ));
+    let (fills, events, _) = the_same(&wide, THURSDAY);
+    assert_eq!(fills.len(), 2, "{fills:?}");
+    assert!(events.iter().all(|event| event.kind != "warm_up_short"));
+    let (fills, events, _) = the_same(&wide, MONDAY);
+    assert!(fills.is_empty());
+    assert!(events.iter().any(|event| event.kind == "warm_up_short"));
 }
 
 #[test]

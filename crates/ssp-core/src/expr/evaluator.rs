@@ -193,6 +193,17 @@ impl Evaluator {
         }
     }
 
+    pub fn seed(&mut self, feed: usize, bars: &[Bar]) {
+        for position in 0..self.feeds[feed].slots.len() {
+            let index = self.feeds[feed].slots[position];
+            self.slots[index] = self.initial[index].clone();
+            self.values[index] = Value::Unknown;
+        }
+        for bar in bars {
+            self.tick(feed, None, bar);
+        }
+    }
+
     pub fn step(&mut self, market: &dyn Market, second: u64) -> Value {
         self.fresh.fill(false);
         for position in 0..self.scalars.len() {

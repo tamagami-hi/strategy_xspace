@@ -4,6 +4,7 @@ use super::candle_fills::fill_candles;
 use super::candle_fills_stock::stock_fill_candles;
 use super::candle_refusals::refuse_document;
 use super::candle_stock::{Walker, simulate_stock};
+use super::daily::daily_spots;
 use super::days::{Simulated, Wave};
 use super::hybrid::{Prefer, hybrid_label};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary, refused_candles};
@@ -13,6 +14,7 @@ use super::session::traded_underlying;
 use super::vix::{VixSource, reads_india_vix_file};
 use super::walk::{Feed, walk_wave};
 use super::write::write_run;
+use crate::candles::daily::DailySpots;
 use crate::candles::names::Timeframe;
 use crate::candles::path_source::PathSource;
 use crate::clock::Clock;
@@ -126,6 +128,7 @@ pub(super) fn finished(
     base.metrics
         .labels
         .extend(candle_labels(candles, &applied, bar_seconds, &survey.bars));
+    base.metrics.labels.extend(survey.daily.clone());
     if let Some(prefer) = hybrid {
         base.metrics
             .labels
@@ -289,7 +292,7 @@ fn simulate_on_candles(
             sessions: input.tables.sessions,
         },
     });
-    let surveyed = survey(source, &mut days, profile, stop)?;
+    let mut surveyed = survey(source, &mut days, profile, stop)?;
     let ticks = sale_ticks(candles, document, &days.run_dates(), input.tables.ticks)?;
     let wave = Wave {
         documents: std::slice::from_ref(document),
@@ -302,11 +305,15 @@ fn simulate_on_candles(
         entries_end: std::slice::from_ref(&run.entries_end),
         ticks: ticks.as_ref(),
     };
+    let earlier = (candles.root, input.tables.holidays);
+    let daily = daily_spots(document, earlier, &days.run_dates(), stop)?;
+    surveyed.daily = daily.as_ref().and_then(DailySpots::label);
     let feed = Feed {
         clock: Clock::new(source.clone(), days.run_dates()),
         vix: VixSource::Own,
         named: Vec::new(),
         model: fields.fill_model.on_candles(candles.slippage_paise)?,
+        daily,
         days,
         candle: None,
     };

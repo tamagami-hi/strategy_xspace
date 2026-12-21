@@ -4,7 +4,7 @@ use crate::expr::ast::{Expr, Kind};
 use crate::expr::env::{ParamValue, Underlying};
 use crate::expr::error::ExprError;
 use crate::expr::indicators::{
-    Atr, BarIndicator, Indicator, PcrScope, RealisedVol, Rsi, Seeded, Sma, Wma,
+    Atr, BarIndicator, Deviation, Indicator, PcrScope, RealisedVol, Rsi, Seeded, Sma, Wma,
 };
 use crate::expr::market::{Greek, QuantityField, Since, Source};
 use crate::expr::op::{Clock, Op};
@@ -146,9 +146,22 @@ impl Checker<'_> {
             "sma" => (Indicator::Sma(Sma::new(period)), period),
             "ema" => (Indicator::Ema(Seeded::ema(period)), period),
             "wma" => (Indicator::Wma(Wma::new(period)), period),
+            "stdev" if period < 2 => {
+                return self.refuse_input(length.offset, "a sample deviation needs 2 values");
+            }
+            "stdev" => (Indicator::Deviation(Deviation::new(period)), period),
             _ => (Indicator::Rsi(Rsi::new(period)), period + 1),
         };
         Some(self.indicator_on(&input, state, known_from))
+    }
+
+    fn ln(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
+        let [value] = self.arity("ln", arguments, offset)?;
+        let input = self.value(value)?;
+        if !input.is_numeric() {
+            return self.refuse_input(value.offset, "ln reads a price or a number");
+        }
+        Some(self.derived(Op::Ln(input.slot), ValueType::Number, &[&input]))
     }
 
     fn vwap(&mut self, arguments: &[Expr], offset: usize) -> Option<Scalar> {
@@ -281,7 +294,8 @@ impl Checker<'_> {
         offset: usize,
     ) -> Option<Typed> {
         let scalar = match name {
-            "sma" | "ema" | "wma" | "rsi" => self.average(name, arguments, offset)?,
+            "sma" | "ema" | "wma" | "rsi" | "stdev" => self.average(name, arguments, offset)?,
+            "ln" => self.ln(arguments, offset)?,
             "vwap" => self.vwap(arguments, offset)?,
             "atr" => self.atr(arguments, offset)?,
             "realised_vol" => self.realised_vol(arguments, offset)?,

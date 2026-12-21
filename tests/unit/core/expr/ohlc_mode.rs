@@ -226,12 +226,13 @@ fn a_bar_compiles_on_candles_at_a_whole_number_of_the_runs_bars_and_is_refused_o
                 .to_string()
         )]
     );
+    assert_eq!(refused_at(r#"bar(spot, "1d").close > 1"#, 60), []);
+    assert_eq!(refused_at(r#"bar(spot, "1d").close > 1"#, 300), []);
     assert_eq!(
-        refused_at(r#"bar(spot, "1d").close > 1"#, 60),
+        refused_at(r#"bar(straddle("atm"), "1d").close > 1"#, 60),
         [(
             "E_SERIES_FOR_MODE",
-            "bar(…, \"1d\") is not a whole number of an ohlc run's 1m bars: a session's length changes with its close"
-                .to_string()
+            "bar(…, \"1d\"): on candles a daily bar is an index's spot alone (SPEC-43)".to_string()
         )]
     );
     assert_eq!(refused_at(r#"bar(spot, "3m").close > 1"#, 0).len(), 0);

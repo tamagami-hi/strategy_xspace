@@ -10,7 +10,7 @@ mod window;
 
 use crate::expr::market::Bar;
 
-pub(crate) use averages::{Seeded, Sma, Wma};
+pub(crate) use averages::{Deviation, Seeded, Sma, Wma};
 pub(crate) use chain::{
     PcrScope, PivotKind, PivotLevel, atm_iv, iv_rank, oi_change, pivot, put_call_ratio,
 };
@@ -29,6 +29,7 @@ pub(crate) enum Indicator {
     Rsi(Rsi),
     Macd(Macd),
     Bollinger(Bollinger),
+    Deviation(Deviation),
 }
 
 impl Indicator {
@@ -40,6 +41,7 @@ impl Indicator {
             Self::Rsi(state) => state.push(sample),
             Self::Macd(state) => state.push(sample),
             Self::Bollinger(state) => state.push(sample),
+            Self::Deviation(state) => state.push(sample),
         }
     }
 }
@@ -88,3 +90,7 @@ mod lookback_tests;
 #[cfg(test)]
 #[path = "../../../../../tests/unit/core/expr/indicators/memory.rs"]
 mod memory_tests;
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/core/expr/indicators/deviation.rs"]
+mod deviation_tests;

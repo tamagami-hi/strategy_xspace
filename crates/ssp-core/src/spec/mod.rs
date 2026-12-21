@@ -12,6 +12,7 @@ pub mod cross_events;
 mod crossed_entry;
 mod crossing;
 mod crossing_walk;
+mod daily;
 pub mod decimal;
 pub mod document;
 mod entries;

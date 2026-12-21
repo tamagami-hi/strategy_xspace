@@ -19,6 +19,26 @@ impl Sma {
 }
 
 #[derive(Debug, Clone)]
+pub(crate) struct Deviation {
+    period: usize,
+    window: Window,
+}
+
+impl Deviation {
+    pub(crate) fn new(period: usize) -> Self {
+        Self {
+            period,
+            window: Window::new(period),
+        }
+    }
+
+    pub(crate) fn push(&mut self, sample: Option<f64>) -> Option<f64> {
+        self.window.push(sample);
+        self.window.deviation((self.period - 1) as f64)
+    }
+}
+
+#[derive(Debug, Clone)]
 pub(crate) struct Wma {
     period: usize,
     window: Window,

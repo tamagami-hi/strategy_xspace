@@ -114,6 +114,16 @@ async fn a_hybrid_run_takes_candles_a_per_second_fill_model_and_a_remembering_ex
     assert!(text.contains("\"fill_model\""), "{text}");
     let mut spec = put_credit();
     spec["timing"]["entry"] = json!({ "between": ["09:20:00", "15:00:00"] });
+    let daily = r#"spot > 0 and bar(spot, "1d").high > 0"#;
+    spec["entry"] = json!({ "type": "condition", "expr": daily, "max_entries": 1 });
+    let reads_days = strategy_of(&app, &admin, spec.clone()).await;
+    let (status, found, text) = refused(&app, &admin, hybrid_body(reads_days, adverse())).await;
+    assert_eq!(
+        (status, found.as_deref()),
+        (422, Some("unconfigured")),
+        "{text}"
+    );
+    assert!(text.contains("SPEC-43"), "{text}");
     spec["entry"] = json!({ "type": "condition", "expr": "ema(spot, 4) > 0", "max_entries": 1 });
     assert_eq!(builder_jobs(&app).await, 0);
     let remembering = strategy_of(&app, &admin, spec).await;

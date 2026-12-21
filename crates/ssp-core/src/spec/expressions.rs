@@ -34,7 +34,7 @@ pub(super) struct Condition {
     pub(super) evaluator: Evaluator,
     pub(super) tracks: Vec<Option<usize>>,
     pub(super) compared: Vec<Compared>,
-    feeds: Vec<BarFeed>,
+    pub(super) feeds: Vec<BarFeed>,
     pub(super) last: Option<Sampled>,
 }
 
@@ -283,7 +283,7 @@ impl Expressions {
         self.entries.iter().chain(&self.exits).chain(levels)
     }
 
-    fn every_mut(&mut self) -> impl Iterator<Item = &mut Condition> {
+    pub(super) fn every_mut(&mut self) -> impl Iterator<Item = &mut Condition> {
         let levels = self.levels.iter_mut().map(|level| &mut level.condition);
         self.entries.iter_mut().chain(&mut self.exits).chain(levels)
     }

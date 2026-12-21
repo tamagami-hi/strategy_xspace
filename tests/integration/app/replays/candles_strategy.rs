@@ -89,17 +89,36 @@ async fn day_run(app: &TestApp, auth: &Auth, strategy: Uuid) -> DayRun {
 }
 
 async fn ready() -> (TestApp, Auth, Uuid) {
+    ready_with(put_credit()).await
+}
+
+async fn ready_with(spec: Value) -> (TestApp, Auth, Uuid) {
     let app = candle_app(Some(&candle_week())).await;
     scans_seen(&app).await;
     let admin = app.admin().await;
     let ann = app.user(&admin, "ann").await;
-    let strategy = strategy_of(&app, &ann, put_credit()).await;
+    let strategy = strategy_of(&app, &ann, spec).await;
     (app, ann, strategy)
 }
 
 #[tokio::test]
 async fn a_candle_day_s_replay_gives_its_minutes_run_s_fills_and_every_figure() {
-    let (app, ann, strategy) = ready().await;
+    replays_as_its_run(put_credit()).await;
+}
+
+#[tokio::test]
+async fn a_candle_day_s_replay_reads_the_earlier_sessions_as_its_minutes_run_does() {
+    let mut spec = put_credit();
+    spec["timing"]["entry"] = json!({ "between": ["09:20:00", "15:00:00"] });
+    spec["entry"] = json!({
+        "type": "condition", "max_entries": 1,
+        "expr": r#"time >= 09:30:00 and spot > 0 and bar(spot, "1d").high - bar(spot, "1d").low < 3"#,
+    });
+    replays_as_its_run(spec).await;
+}
+
+async fn replays_as_its_run(spec: Value) {
+    let (app, ann, strategy) = ready_with(spec).await;
     let (wanted, metrics, events) = day_run(&app, &ann, strategy).await;
     assert!(!wanted.is_empty());
     let reply = post(&app, &ann, on_candles(strategy, with_iv())).await;

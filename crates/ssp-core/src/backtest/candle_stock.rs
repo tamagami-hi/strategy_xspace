@@ -84,6 +84,7 @@ pub(super) fn simulate_stock(
         model: input.fields.fill_model.on_candles(candles.slippage_paise)?,
         days,
         candle: None,
+        daily: None,
     };
     let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
     Ok((source, simulated.swap_remove(0), survey))

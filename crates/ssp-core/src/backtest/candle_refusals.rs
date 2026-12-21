@@ -108,3 +108,7 @@ fn unsupported(message: String) -> RunError {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_stock_refusals.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_daily.rs"]
+mod daily_tests;

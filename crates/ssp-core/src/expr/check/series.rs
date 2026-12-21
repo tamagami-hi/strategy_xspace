@@ -214,7 +214,7 @@ impl Checker<'_> {
             _ => FeedKind::Candle,
         };
         if kind == FeedKind::Derived {
-            self.bar_on_candles(offset, &text, span)?;
+            self.bar_on_candles(offset, (&text, span), source)?;
         }
         Some(Typed::Bars {
             feed: self.feed(source, span, kind),

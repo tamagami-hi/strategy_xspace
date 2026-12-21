@@ -95,6 +95,7 @@ pub(super) enum Op {
     Mtm,
     BarField(BarPart),
     Negate(usize),
+    Ln(usize),
     Arith(Arith, usize, usize),
     Compare(Comparison, usize, usize),
     Logic(Logic, usize, usize),
@@ -209,6 +210,7 @@ impl Op {
     pub(super) fn inputs(&self) -> Vec<usize> {
         match self {
             Self::Negate(input)
+            | Self::Ln(input)
             | Self::Not(input)
             | Self::Lookback(input, _)
             | Self::Indicator(input, _)
@@ -251,6 +253,7 @@ impl Op {
         let at = |slot: usize| to[slot];
         match self {
             Self::Negate(input) => Self::Negate(at(input)),
+            Self::Ln(input) => Self::Ln(at(input)),
             Self::Not(input) => Self::Not(at(input)),
             Self::Arith(op, left, right) => Self::Arith(op, at(left), at(right)),
             Self::Compare(op, left, right) => Self::Compare(op, at(left), at(right)),
@@ -302,6 +305,10 @@ impl Op {
             Self::Constant(value) => value.clone(),
             Self::BarField(part) => frame.bar.map_or(Value::Unknown, |bar| part.of(bar)),
             Self::Negate(input) => value::negate(&values[*input]),
+            Self::Ln(input) => {
+                let positive = values[*input].number().filter(|number| *number > 0.0);
+                Value::from_number(positive.map(f64::ln))
+            }
             Self::Arith(op, left, right) => value::arithmetic(*op, &values[*left], &values[*right]),
             Self::Compare(op, left, right) => value::compare(*op, &values[*left], &values[*right]),
             Self::Logic(Logic::And, left, right) => value::and(&values[*left], &values[*right]),

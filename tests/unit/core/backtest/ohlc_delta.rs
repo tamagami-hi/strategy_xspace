@@ -132,6 +132,7 @@ pub(super) fn edited_day_by(
         risk_free_rates: &bench.rates,
         date: WEDNESDAY,
         ticks: &[],
+        holidays: &bench.holidays,
     };
     let minute = minute_day(&ask, &AtomicBool::new(false)).unwrap();
     let source = path_source_on(document, &on, Some(BarTimeframe::M1), &bench.sessions).unwrap();

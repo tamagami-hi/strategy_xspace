@@ -1,4 +1,5 @@
 use super::carry::Holding;
+use super::daily::seed_day;
 use super::day::{DayRun, DaySetup, Start};
 use super::days::{Simulated, annualised_on};
 use super::expressions::{Warm, WarmStart, warm_begin, warm_end, warm_take};
@@ -8,6 +9,7 @@ use super::source_switch::{SourceSwitch, restarted};
 use super::vix::VixDay;
 use super::warm::Warms;
 use crate::calendar::days::IndexDay;
+use crate::candles::daily::DailySpots;
 use crate::clock::sources::SourceDays;
 use crate::costs::ticks::SaleTicks;
 use crate::market_table::minutes::MinuteRow;
@@ -54,6 +56,7 @@ pub(super) struct Runner<'a> {
     pub(super) ticks: Option<&'a SaleTicks>,
     pub(super) model: Model,
     pub(super) today: Option<Today<'a>>,
+    pub(super) daily: Option<&'a DailySpots>,
 }
 
 impl<'a> Runner<'a> {
@@ -155,6 +158,9 @@ impl<'a> Runner<'a> {
             self.held.take(),
         )?;
         run.note_refused(&self.past.refused_within(&self.window(date)));
+        if let Some(daily) = self.daily {
+            seed_day(&mut run, daily);
+        }
         let on_candles = self.switch.as_ref().and_then(|switch| switch.last) == Some(true);
         let warm = match (self.warmed, self.warm) {
             (false, Some(warm)) if !on_candles => {

@@ -5,7 +5,7 @@ use crate::http::error::{ApiError, Detail};
 use crate::jobs::lot_refresh::KEPT_FOLDER;
 use crate::replay::attach::AttachBody;
 use crate::replay::attached::Attached;
-use crate::replay::step_day::CandleStep;
+use crate::replay::step_day::{CandleStep, Warm};
 use crate::run_candles::{PREFER, RunCandles};
 use ssp_core::backtest::RunError;
 use ssp_core::backtest::candle_replay::{MinuteAsk, minute_day};
@@ -144,6 +144,7 @@ pub(crate) async fn minute_attached(
             risk_free_rates: &attached.risk_free_rates,
             date,
             ticks: &attached.ticks,
+            holidays: &attached.holidays,
         };
         let minute = minute_day(&ask, &AtomicBool::new(false));
         (attached, minute)
@@ -154,6 +155,7 @@ pub(crate) async fn minute_attached(
     held.minute_rows = minute.minute_rows;
     held.archived_dates = Arc::new(minute.archived_dates);
     held.labels.extend(minute.labels);
+    held.warm = minute.daily.map(Warm::Daily);
     held.candle = Some(CandleStep {
         day: minute.day,
         bar,

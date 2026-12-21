@@ -1,7 +1,9 @@
 use ssp_core::archive::chain::day::DayColumns;
+use ssp_core::backtest::daily::seed_day;
 use ssp_core::backtest::day::{DayRun, DaySetup};
 use ssp_core::backtest::expressions::{ChainWarm, warm_day};
 use ssp_core::backtest::vix::VixDay;
+use ssp_core::candles::daily::DailySpots;
 use ssp_core::clock::sources::{SourceDays, Sources};
 use ssp_core::costs::ticks::SaleTicks;
 use ssp_core::results::events::Event;
@@ -33,6 +35,7 @@ impl CandleStep {
 pub enum Warm {
     Chain(ChainWarm),
     Sources { source: Sources, dates: Vec<Date> },
+    Daily(DailySpots),
 }
 
 pub trait StepDay: Holds + Clone {
@@ -73,8 +76,12 @@ impl StepDay for Arc<SourceDays> {
         warm: &Warm,
         archived: &BTreeSet<Date>,
     ) {
-        if let Warm::Sources { source, dates } = warm {
-            warm_day(run, setup, source, dates, archived);
+        match warm {
+            Warm::Sources { source, dates } => {
+                warm_day(run, setup, source, dates, archived);
+            }
+            Warm::Daily(daily) => seed_day(run, daily),
+            Warm::Chain(_) => {}
         }
     }
 }
