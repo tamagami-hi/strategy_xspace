@@ -4,6 +4,10 @@ Status: audit only, read from `main` at `c19568b`. No code was changed, built or
 
 **The answer.** Yes, the same files are read more than once. The biggest waste is in **sweeps**: each wave of per-second trials, and each single trial on candles, decodes every day of the range again. In a **single run**, a candle chain day is decoded three times, a matrix day twice, and in `ssp-app check run` one NIFTY chain file is opened five times (two full decodes and three header reads), which is most likely what showed up in testing. Every fix below keeps the results the same; the first five remove most of the repeated decode time.
 
+**Memory (section 8).** Most fixes keep nothing new in RAM: they reuse data that is already open at that moment, or they read less, so peak memory stays the same or drops. Only four need a limit: a results cache in the app, holding several decoded days at once, running every sweep trial over one day without writing finished rows out, and per-day checkpoints for walk-forward. Section 8 gives the safe way to do each inside the 384 MiB a backtest job has today.
+
+**Postgres and IV (sections 9 and 10).** Caching market data in Postgres would be slower than the files and far too large for its 1 GiB container; the replay store is already the right on-disk cache for per-second days. IV and Greeks are cheap to work out (0.35 µs an IV solve, measured), so storing them is not worth it; only candle sweep trials should share them per day, as per-second waves already do.
+
 Cost figures come from the repo's own measurements:
 
 - Index chain day: about 26 MB compressed, 585 MB raw, about 0.3 s to decompress on one core ([replay-store-plan](../../../market_data/completed/replay-store/replay-store-plan.md) §2); a full NIFTY day open with decode about 0.43 s (27.3 s for 63 days, [d62-after-fixes](../2026-12-03/d62-after-fixes.md)).
@@ -18,7 +22,7 @@ Ranked by time saved on a typical job. "Blast radius" is how much code and how m
 
 | # | What is read again | Where | How often | Time it costs | Fix (same results) | Blast radius |
 |---|---|---|---|---|---|---|
-| 1 | Every day of the range, per sweep wave (per-second) | `backtest/trials.rs:116` calls `simulate_wave` once per wave | waves = ⌈T / wave size⌉; wave size from `WAVE_BUDGET_BYTES` 64 MiB (`trials.rs:15-49`); e.g. 4 legs over a year gives 19 trials a wave | 200 trials, 250 days: about 10 extra waves × 250 × 0.43 s ≈ 18 min | Short term: measure the real per-trial state and raise the wave budget or tighten `STATE_ROW_BYTES`. Long term: loop days outside, open each day once and step every trial on it | Medium to high |
+| 1 | Every day of the range, per sweep wave (per-second) | `backtest/trials.rs:116` calls `simulate_wave` once per wave | waves = ⌈T / wave size⌉; wave size = 64 MiB (`WAVE_BUDGET_BYTES`) ÷ days × (fills a day + 1) × 1 KiB (`trials.rs:15-49`); 4 legs, no re-entry, 250 days gives 29 trials a wave | 200 trials, 250 days: 7 waves, so 6 extra passes × 250 × 0.43 s ≈ 11 min (corrected 2026-12-21 from 18 min, which assumed fewer trials a wave) | Short term: measure the real per-trial state and raise the wave budget or tighten `STATE_ROW_BYTES`. Long term: loop days outside, open each day once and step every trial on it | Medium to high |
 | 2 | Every day of the range, per candle trial | `backtest/candle_trials.rs:126`, again per embargo pass at `:131` | T trials × (survey + Clock + fill reads) × D days | 100 trials over 500 days ≈ 25 to 40 min, against seconds if shared | Run candle trials in waves like the per-second path (`walk_wave` with document slices), grouping trials by `PathSource` settings; read Dhan ticks once per sweep (`Arc`); re-simulate only trials an embargo changes | Medium to high |
 | 3 | Each candle run day's chain file, three times | survey `backtest/candle.rs:163`, Clock `candles/path_source.rs:302`, fill candles `backtest/candle_fills.rs:46`; stocks the same for EQUITY, futures and chain (`candle_stock.rs:191,194`, `stock_source.rs`, `candle_fills_stock.rs:39,42`) | 3 × D per run (plus `built_bars` each time for bars other than 1m) | 2 × D extra decodes, about 15 s over 500 days; more for stocks, since EQUITY holds every stock | (a) take each fill's candle while the day is open in the walk; (b) with no indicator profile, drop the survey and take expiries and bars from the Clock's day, refused opens becoming left-out days through `LeftOut::of_failed_open`; (c) with a profile, hand the survey's decoded day to the Clock through a one-day `Arc<ChainDay>` | Medium |
 | 4 | Every matrix day, decoded twice | `archive/matrix/plan.rs:79` `scan_matrix_day`, then `build` (`:36-58`); also on the store fallback (`store/day_source.rs:126,153`), warm-ups and windows | per day × matrix source | STOCKS +2.5 s a day (5 s instead of 2.5 s); INDICES_FnO about +0.06 to 0.1 s | Do what the chain's `once.rs` does: a run asks for one symbol (`backtest/matrix.rs:211`), so project its cells during the scan and build in one pass; keep plan + build only when the projection would go over budget | Low to medium |
@@ -115,3 +119,169 @@ A test that proves each fix: a `cfg(test)` open counter in `candles/read.rs::fir
 - One heavy per-second backtest and one candle backtest on `beonedge`, timed before and after, with opens per file counted (`strace -c -e openat` or the counter above).
 - A single CHAIN candle day's decode time and an EQUITY candle file's size and decode time (never measured).
 - The real per-trial state of a sweep wave, before touching `WAVE_BUDGET_BYTES`.
+
+## 8. Memory: what each fix costs in RAM
+
+Asked by the operator, 2026-12-21: if a file is read once and kept, it stays in RAM instead of being dropped, so would the fixes spike memory or blow it up?
+
+**Short answer.** Most fixes keep nothing new. They reuse something already open at that moment, or read less, so peak memory stays as it is today or drops. Four of them could raise memory and need a limit (8.4). The rule that keeps the rest safe: **no fix keeps a decoded day after the walk has finished with it.** Days are still loaded, shared while they are in use, and dropped, exactly as now.
+
+Nothing here was measured; the build was not run. Sizes come from the repo's own measured numbers (cited) and from struct layouts, and are marked as estimates.
+
+### 8.1 The limits today
+
+| Limit | Value | Where |
+| --- | --- | --- |
+| `beonedge` | 8 cores, 14.9 GiB RAM, 3 GiB swap, shared with the live trading stack and the capture | [containers-and-deployment](../../../manual/containers-and-deployment.md) |
+| Live stack, all containers | 9.25 GiB: `ssp-app` 3 GiB, `ssp-worker` 5 GiB, `ssp-postgres` 1 GiB, `ssp-feed` 256 MiB | DEP-6 |
+| A backtest job (run, sweep, walk-forward) | 384 MiB: two open days of at most 160 MiB each (the day and the prefetched next one) plus 64 MiB for everything else, including a sweep wave's trial state | [simulator](../../next/simulator.md) "Memory", `config/resources.rs` |
+| Backtest jobs at once | 4: (3,072 − 96 − 96 − 384 pool − 6 replays × 160) ÷ 384 | `config/resources.rs:14-22` |
+| A replay | 160 MiB | same |
+| An analysis child | 2,048 MiB, two at once in the worker | same |
+| Measured: largest NIFTY chain day with all 14 columns | 117.9 MiB held; `check run` peak (`VmHWM`) 176.3 MiB | D5 in [simulator](../../next/simulator.md) |
+
+So a heavy NIFTY job sits at about 2 × 118 + 64 + process ≈ 330 MiB of its 384 MiB worst case. There is about 50 MiB of headroom inside a job, and no spare budget in `ssp-app` outside the jobs.
+
+**On "Rust frees it when it is dropped".** That is right, and the fixes keep that pattern. Two details matter. First, what the container is judged on is the peak (`VmHWM`), not the average, so a re-read that allocates and frees again does not raise the peak; it costs CPU, not RAM. Second, the compressed files are already kept by the Linux page cache after the first read, so the second read rarely touches the disk; the time goes on zstd decompression and building columns. That is why caching decoded days looks tempting, and why it is the one thing to avoid: a decoded day is 90 to 131 MiB, against 26 MB compressed.
+
+**Why a day cache does not help sweeps.** A sweep wave walks every day of the range in order, then the next wave walks them all again. A cache smaller than the whole range (250 days × ~118 MiB ≈ 29 GiB) gets no hits on a sequential scan: each day is pushed out before the next wave comes back to it. The fix for sweeps is to change the order (each day opened once for all trials), not to cache.
+
+**On mmap.** The archive and candle files are zstd-compressed, so mapping them saves nothing: every reader still decompresses into its own buffers. mmap only helps uncompressed files, and none on the hot path is.
+
+### 8.2 Memory per fix
+
+"Peak" compares the fix with today. Sizes marked ≈ are estimates.
+
+| # | What the fix keeps | How long | Size | Peak vs today | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Short term (raise the wave budget): more trial state per wave. Long term (days outside trials): one day shared by all trials, plus every trial's open state | the wave / the whole sweep | today 64 MiB of state; all 200 trials of a 4-leg, 250-day sweep keeping every row in memory ≈ 200 × 2.2 MiB = 440 MiB | Short term: up by whatever the budget is raised. Long term: same as today **only if** finished rows are written out per day | **Needs a cap** (8.4) |
+| 2 | One candle day shared by a wave of candle trials | one day | candle CHAIN day ≈ 2 to 15 MiB decoded (≈ 375 one-minute frames × strikes × 200 bytes, `candles/chain.rs`, `frame.rs`) | Up a little: trial state now in waves under the same 64 MiB rule; the day is far smaller than a per-second day | Safe with the existing wave budget. Share Dhan ticks per date, not for the whole sweep |
+| 3 | (a) a fill's candle taken while the day is open: a few numbers per fill. (b) no survey: nothing. (c) survey hand-off | (a) the run; (c) see verdict | (a) bytes per fill | (a), (b) same or lower. (c) the survey walks **all** days before the Clock starts, so handing its days on means holding every candle day of the range (≈ 500 × 10 MiB = 5 GiB) | (a), (b) **safe**. (c) **only** if the survey is folded into the walk (load, use, drop each day); never as a hand-off across the range |
+| 4 | Matrix symbol projected during the scan | one day | same cells `build` keeps today | Same; the over-budget path stays as plan + build | Safe |
+| 5 | Scan records on disk for `check run` | on disk | KB per source-day | Lower (no second decode, matrix scanned only when needed) | Safe |
+| 6 | VIX read from the NIFTY day already open | one day | nothing new | **Lower**: today a second NIFTY day is open beside the run's day | Safe |
+| 7 | A ring of the last K days' tracked bars, per series and timeframe | K days | ≈ 375 one-minute bars × 5 numbers × 8 bytes ≈ 15 KB a series-day; K × series is well under 1 MiB | Same: bars instead of reopening whole days | Safe. Share the window's `Arc<SourceDays>` with the first warm-up only while both use it at the same moment, never kept for later |
+| 8 | Day-start checkpoints of each trial | per trial per day | trial state × days × trials: can pass the 64 MiB quickly | Up | **Needs a cap** (8.4) |
+| 9 | NIFTY's VIX series per date, shared by the other underlyings; scan rows collected before one merge | one date; one chunk | VIX ≈ 22,500 seconds × 8 bytes ≈ 180 KB; minute rows ≈ 37 KB a day | Lower: NIFTY opened once a date | Safe if merged per chunk of dates (for example 30), not the whole history at once |
+| 10 | Grouped feed read: one day's walk for every instrument of an origin; a stream's cursor kept across pages | one day; the stream | same output rows as today; a kept zstd window ≈ 2 to 8 MiB per open stream | Same for grouped reads; up by one cursor per open stream | Safe, with a cap on streams open at once inside the feed's 256 MiB |
+| 11 | A date → files map and the catalogue's day headers | the run | well under 1 MiB (≈ 70 files × a few folders, headers a few KB each) | Same | Safe |
+| 12 | Chain expiries per candle file, in the existing `ChainExpiries` cache | the app's life | ≈ 2,000 NIFTY + 800 SENSEX entries × ~100 bytes ≈ 0.3 MiB | Same | Safe; key by path + mtime + size |
+| 13 | (a) each run file once per request. (b) parsed run files kept across requests | (a) one request; (b) the app's life | (a) nothing new; (b) a large run's fills, trades and daily tables, several MiB each | (a) same. (b) up, inside `ssp-app`'s 3 GiB, which has no spare budget | (a) **safe**. (b) **needs a cap** (8.4) |
+| 14 | Nothing: names checked against the database row | none | none | Same | Safe |
+| 15 | `manifest.json` once per run, each day's manifest once per date | run / day | KB | Same | Safe |
+| 16 | The replay's decoded day reused for its strategy | the replay | the same day, once instead of twice | Lower | Safe |
+| 17 | One stock's closes for a date | the order's date | ≈ 375 × 8 bytes = 3 KB; never the whole EQUITY day | Same | Safe |
+| Small ones | Python: `job.json` bytes, CSCV/CPCV bytes until parsed; Rust: run record passed to attribution; trades passed to margin; each trial's daily series kept for validation | the job | KB to a few MiB; validation ≈ 250 × 16 bytes ≈ 4 KB a trial, 20 MiB for 5,000 trials (the code already holds a scope's "others" together) | Same or lower | Safe |
+| Writes | Hard links instead of copies; one `metrics.json` | on disk | none in RAM | Same | Safe |
+
+### 8.3 Safe to build as they are
+
+1, 2 and 13 aside, every fix above keeps peak memory the same or lowers it: 3(a), 3(b), 4, 5, 6, 7, 9 (chunked), 10 (stream cap), 11, 12, 14 to 17, the small ones and the writes. Three of them **lower** the peak: 6 (no second NIFTY day open beside the run's), 5 and 16 (one decode where there were two).
+
+### 8.4 The four that need a limit, and the safe way to do each
+
+**Sweep waves (1, and 2 for candles).**
+- Raising `WAVE_BUDGET_BYTES` takes RAM from a job that has about 50 MiB of headroom on a heavy NIFTY day. Raising the job's 384 MiB instead lowers the number of jobs at once (at 512 MiB, 3 instead of 4), because `ssp-app` stays at 3 GiB.
+- The safe first step costs no RAM: measure a trial's real state. `STATE_ROW_BYTES` is a flat 1 KiB a fill-row estimate. If the real figure is smaller, the same 64 MiB fits more trials a wave and there are fewer passes.
+- The real fix: open each day once and step every trial on it, **and** write each trial's finished rows out at the end of each day. Then a trial keeps only its open positions and indicator state in RAM, not a year of rows. Keep waves, but size them by that live state, still inside 64 MiB. Peak stays at two days plus 64 MiB, as now. Without the per-day write-out, 200 trials would need about 440 MiB of rows and would break the job's cap.
+- Per-second indicator windows can be large per trial (a day of seconds is 22,500 values, ≈ 180 KB a series), so this live state must be measured before choosing the wave size.
+
+**Walk-forward checkpoints (8).** Do not keep a checkpoint for every trial and every day. Keep at most one per trial, at the point an embargo rerun starts, and count it in the 64 MiB. If that does not fit, keep today's full rerun: it costs time, not memory.
+
+**Results cache in the app (13b).** Build the per-request read (13a) first; it needs no memory. Add a cache across requests only with a byte limit (for example 32 to 64 MiB, LRU, keyed by path + mtime + size) and the same amount taken out of another line in `config/resources.rs`, so `max_builder_jobs` still adds up.
+
+**Survey hand-off (3c).** Never hold decoded candle days across the range. Fold the survey into the walk so each day is loaded, used and dropped once.
+
+### 8.5 To measure before building
+
+- `VmHWM` of one heavy NIFTY run, one SENSEX run and one STOCKS matrix run on `beonedge`, before and after each change (`check run` already prints it).
+- A sweep trial's real live state with all rows kept and with rows written per day, on a 4-leg strategy over 250 days, before choosing a wave size.
+- A CHAIN candle day's decoded size (the 2 to 15 MiB here is from the struct layout, never measured).
+- A job's peak while a second job and a replay run beside it, to confirm the 4-job sum still holds on the live caps.
+
+## 9. Caching in Postgres across runs, sweeps and strategies
+
+Asked by the operator, 2026-12-21: could the decoded data be cached in the Postgres database, so runs, sweeps and different strategies don't read and decode the files every time?
+
+**Short answer.** No for market data: Postgres would be slower than the files and would put hundreds of gigabytes into a 1 GiB database container. The repo already has the right on-disk cache for per-second days, the replay store. Postgres fits only small things: the summaries it already holds, and possibly one table that remembers finished trial results so an identical trial is not run twice.
+
+### 9.1 What the time actually goes on
+
+- A per-second NIFTY day: 26 MB compressed becomes 90 to 131 MiB of columns. Opening it from the archive takes about 0.43 s (0.64 s measured on a first replay); from the replay store, 0.285 s ([b2-store](../../../market_data/reports/2026-11-04/b2-store.md)). The page cache already keeps the compressed files, so this is CPU work (decompress and build columns), not disk.
+- A candle CHAIN day: about 17 ms a file under load, a few MiB decoded.
+- The big waste is the repeats of section 1, not one read being slow.
+
+### 9.2 Options compared
+
+| Option | What it holds | Speed for one NIFTY day | Size | Fits the box | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Postgres, decoded day columns as `bytea` | 90 to 131 MiB a day | Estimate 0.3 to 0.6 s just to move the bytes out over the socket (binary `COPY` at a few hundred MB/s), then rebuild `DayColumns`: no faster than the archive, slower than the store | ≈ 118 MiB × 2,000+ days ≈ 230 GB a column set; a strategy that reads other columns needs another copy | No: `ssp-postgres` is capped at 1 GiB and also serves sessions, jobs and results | **No** |
+| Postgres, one row per instrument per second | same data, row form | Much slower: per-row overhead (~24 bytes of header a row) and millions of rows a day | Several times the column form | No | **No** |
+| Replay store (exists, B2) | columnar blocks, zstd level 1, per source-day | 0.285 s open measured, seek 1.3 ms | ≈ 0.35 GB a date for every source (≈ 25 GB for 72 dates) | Yes, on the backup HDD | **Use it**: check that runs read from it and how many days it holds |
+| In-process cache, bounded by bytes | decoded days | instant on a hit | each day 90 to 131 MiB | No: the 384 MiB job holds 2 days; a sweep's sequential walk gets no hits (section 8.1) | **No** for days; yes for small things (section 8) |
+| Candle files as they are | 1-minute binary files | ≈ 17 ms a file | already on disk | Yes | Fine; fix the repeats instead |
+
+### 9.3 Where Postgres does help
+
+- **What it holds already:** `source_days` (what the scan found), the market table and minute rows (per-day and per-minute summaries such as ATM IV and straddles, read once per job), the admin tables. These are small and fit Postgres well.
+- **A finished-trial memo (optional, later):** one row per finished trial, keyed by a hash of everything that decides its result: the resolved strategy document, the date range, each day's data fingerprint (path, size and mtime, or the scan's record), the admin rows in force (rates, sessions, lots, charges, brokerage), the fill model and delay, and the engine's code fingerprint. The value is the run folder that already holds its results. A sweep or a repeated run that asks for an identical trial would reuse that folder instead of walking the days again.
+  - Size: a few hundred bytes a trial.
+  - Risk: if one input is missing from the key, an old result is shown for a changed input, silently. It needs its own test that changes each input and checks the memo misses. Build it only after the section 1 fixes, and only if the same trials really are rerun often.
+
+### 9.4 Recommended design
+
+1. **Inside a job:** no cache. Open each day once, share it read-only (`Arc`) with everything that reads it, drop it when the walk moves on (sections 1 to 8).
+2. **Across jobs, per-second data:** the replay store, as the precomputed on-disk form. First check how many days it holds on `beonedge` and whether builder jobs take it (`StoredSources`) when it does.
+3. **Across jobs, candles:** keep the files; their decode is small once the repeats are gone.
+4. **Postgres:** small summaries only, plus the optional trial memo of 9.3.
+
+## 10. Caching IV and Greeks
+
+Asked by the operator, 2026-12-21: IV and deltas are worked out again every OHLC minute from the strategy's settings; can they be cached?
+
+**Short answer.** It is not worth a stored cache. One IV solve takes about 0.35 µs (measured, see 10.2), so a typical candle strategy spends about 1 ms a day on IV and Greeks, against about 17 ms to read the day. Storing them would cost gigabytes, and they depend on the admin's rate and session rows, which change. The one gap worth closing: candle sweep trials don't share their pricing the way per-second trials already do.
+
+### 10.1 Where they are worked out and what they depend on
+
+- **The model:** Black-76 on the forward. `greeks::frame_pricing_by` (`greeks.rs:124`) takes, once per frame, the risk-free rate in force for the date (`rate_in_force` over the admin's rate rows), the expiry instant from the session rows, the years to expiry, and the forward from the chain itself (`forward_by`, with the price basis: close for candles). `FramePricing::greeks` (`:148`) then solves IV per strike and side with `blackscholes` 0.24's "Let's be rational" (`implied_volatility`, `:249`) and works out delta, gamma, theta, vega and rho (`black76`, `:273`).
+- **Candle forms:** the strategy picks the form (`candles/iv.rs:12`, `candles/delta.rs:14`).
+  - `fyers` reads the IV or delta FYERS stored in the candle file: nothing is worked out.
+  - `black76` works it out at each bar's close, only when something asks.
+  - `black76_frames` works it out at every frame (a minute bar).
+- **Who asks:** an ATM IV series (2 solves a minute, `candles/iv.rs` `atm_iv`), delta levels on held legs (one per leg a minute), and strike selection by delta (`spec/strike.rs:326` `deltas`), which solves **every** strike of one side when it picks a strike.
+- **What already shares them:**
+  - Per-second sweeps: `WavePricing` (`view/wave_pricing.rs`) prices each frame once per wave and keeps each (side, strike)'s Greeks for every trial of that wave, for one day, then drops them.
+  - Candle deltas: `CloseDeltas` keeps one frame's pricing in a `OnceCell` (`candles/delta.rs`).
+  - Earlier days' ATM IV per minute is already stored in the minutes file the market scan writes (`market_table/minutes.rs`, `atm_iv`).
+
+So the inputs are the candle data (fixed per file), the admin's rate row in force, the session rows (expiry close time, holidays), the price basis and the form. Nothing else in the strategy changes the value. A cache keyed by those would be valid across strategies and runs, but it would have to be thrown away whenever the admin enters or verifies a rate (`rate_import` adds rows after each close) or changes a session or holiday row.
+
+### 10.2 Measured cost
+
+I timed `blackscholes` 0.24's `implied_volatility_from_a_transformed_rational_guess`, the solver the engine calls, in a release build on this cloud box: 2,000,000 solves over 100 NIFTY strikes, both sides, 1 to 7 days to expiry, came to **0.35 µs a solve** (two runs: 0.347 and 0.345 µs). Black-76's Greeks after it are a handful of `exp`, `ln` and normal-CDF calls, ≈ 0.1 µs more (estimate). `beonedge` was not measured; expect the same order.
+
+| Case | Solves a day | Time a day |
+| --- | --- | --- |
+| Candle strategy: ATM IV + 2 delta-level legs, 375 minutes | ≈ 1,500 | ≈ 0.7 ms |
+| Candle strike selection by delta, every minute of a one-hour entry window, 100 strikes | ≈ 6,000 | ≈ 3 ms |
+| Candle `black76_frames` over the whole chain (100 strikes × 2 sides × 375 frames) | 75,000 | ≈ 35 ms |
+| Per-second, whole chain every second (22,500 frames) | 4.5 million | ≈ 2 s (why the per-second path solves only what it is asked, and shares per wave) |
+
+Against that, reading a candle day is about 17 ms and a per-second day about 430 ms.
+
+### 10.3 Cache options for IV and Greeks
+
+| Option | Size | Speed | Invalidation | Verdict |
+| --- | --- | --- | --- | --- |
+| Postgres table, per (day, minute, strike, side) | ≈ 75,000 rows a candle day × ~100 bytes ≈ 7 MB a day, ≈ 14 GB for NIFTY's 2,013 CHAIN days, before indexes | One round trip (≈ 0.1 to 0.5 ms) costs as much as hundreds of solves; a bulk fetch of a day's rows is slower than solving the few a strategy asks for | Every rate or session edit invalidates every later day | **No** |
+| Files beside the candles | ≈ 48 bytes × 75,000 ≈ 3.6 MB a day | A read of the stored values ≈ the cost of reading the candle day again | Same as above | **No** |
+| In memory, one day, shared by a wave (as `WavePricing`) | ≈ 3.6 MB a candle day at most, only what is asked in practice | Free on a hit | None needed: dropped with the day | **Yes**, for candle sweeps once they run in waves (fix 2) |
+| In memory, per frame inside one trial | bytes | Saves one `frame_pricing_by` per extra solve: `close_iv` (`candles/iv.rs`) works out the frame's pricing on every call, so `atm_iv` does it twice a minute | none | Small win, safe |
+
+### 10.4 Recommendation
+
+- Keep IV and Greeks worked out on demand; don't store them in Postgres or files.
+- When candle trials run in waves (fix 2), give them the same per-day, per-wave sharing that `WavePricing` gives per-second waves. That is where repeated IV work multiplies (trials × days).
+- In `close_iv` and `atm_iv`, work out the frame's pricing once per frame (as `CloseDeltas` already does).
+- If a strategy really needs the whole chain's Greeks every minute (`black76_frames`), the measured 35 ms a day is still cheaper than storing and reading them back.
+- Tests: `tests/unit/core/candles/iv.rs`, `candles/delta.rs`, `close_greeks.rs`, `greeks.rs`, `view/wave_pricing.rs`, `spec/strike.rs`; integration `runs_ohlc*.rs`.
