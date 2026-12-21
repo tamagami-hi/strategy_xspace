@@ -14,9 +14,10 @@
 -- 2 GiB an analysis may take. The live stack has no job_room row, so its claim
 -- never judges room.
 --
--- builder_job_memory_mib is the budget each builder job is held to, measured on
--- this stack and set here by the operator. Until it is measured it is null, and
--- while it is null and job_room is true no builder job starts (rule 7).
+-- builder_job_memory_mib is the budget each builder job is held to: 1024,
+-- measured on this stack on 2026-12-19 (1.4.1, mimalloc), where a whole candle
+-- sweep on 6 threads peaked at 688 MiB and a per-second one on 5 at 540. While
+-- it is null and job_room is true no builder job starts (rule 7).
 --
 -- A row is written only when its value changes, and each change is printed.
 with clock as (
@@ -45,7 +46,7 @@ with clock as (
     select w.key, w.value::jsonb as value
     from market, lateral (values
         ('job_room', case when market.open then 'false' else 'true' end),
-        ('builder_job_memory_mib', 'null'),
+        ('builder_job_memory_mib', '1024'),
         ('max_builder_jobs', '2'),
         ('max_jobs_per_user', '2'),
         ('max_analysis_jobs', '2')

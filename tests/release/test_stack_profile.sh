@@ -3,7 +3,7 @@
 # profile/profile.sql writes 2/2/2 job limits with job_room off in market hours
 # on a trading day, and job_room on at every other moment, weekends, the
 # admin's holidays and the evening included, the way the app's calendar names a
-# trading day, with two analyses and the builder budget unset until measured;
+# trading day, with two analyses and the measured builder budget of 1024 MiB;
 # it writes a row only when it changes. The compose file runs it as
 # ssp-test-profile from a mounted folder, so a profile that ssp_test.sh ships
 # again reaches the running container, and the gate holds the caps within 80%
@@ -62,7 +62,7 @@ mode() { printf '%s %s' "$(setting job_room)" "$(limits)"; }
 at "2026-12-09 10:00" >/dev/null
 check "a trading Wednesday at 10:00: job_room off, 2 builder, 2 per user, 2 analysis" "$(mode)" "false 2/2/2"
 check "and no other setting is touched" "$(setting market_hours_hold)" "false"
-check "the builder budget is written unset until it is measured" "$(setting builder_job_memory_mib)" "null"
+check "the builder budget is the measured 1024 MiB" "$(setting builder_job_memory_mib)" "1024"
 check "an unchanged minute writes nothing" "$(at "2026-12-09 10:01")" ""
 at "2026-12-09 08:59" >/dev/null
 check "08:59 is after hours: builder jobs start by room, analyses still 2" "$(mode)" "true 2/2/2"
