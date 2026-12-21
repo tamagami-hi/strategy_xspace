@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 150,
+  "nextId": 151,
   "reviews": [
     {
       "id": "review-1",
@@ -3040,6 +3040,26 @@
         "agent": "claude-reviewer-d67"
       },
       "at": "2026-12-07T13:17:14.241Z"
+    },
+    {
+      "id": "review-150",
+      "milestone": "E25",
+      "task": "1 earlier sessions' daily bars and daily volatility on candles",
+      "track": "main",
+      "commit": "8871e3e",
+      "reviewer": "rust-reviewer subagent",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "medium": 4,
+        "low": 3
+      },
+      "summary": "Read the working tree before the commit, so not the label that names candle days the calendar does not count, added after it. No critical or high finding. Medium: a replay's earlier warm-up overwritten (checked: a candle replay always starts with none); the Dhan folder unread (it holds tick sizes, no candles); calendar sessions only (kept by design, and the added label now names the days left out); files read again by each trial (measured: 11.9 s against the date list's 13.5 s over 5 months, debug build). Low: joined-clock memory restarts daily as it does per second; the short event counts against the longest lookback; ln of a price is in paise (now in the manual).",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "at": "2026-12-21T12:53:35.688Z"
     }
   ]
 }

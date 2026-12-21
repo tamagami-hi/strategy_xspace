@@ -6299,6 +6299,35 @@
         "crates/ssp-core/src/candles",
         "ui/src/replay/charts"
       ]
+    },
+    {
+      "id": "SPEC-43",
+      "group": "engine",
+      "text": "A candle run reads earlier sessions' daily bars of an index's spot. In an ohlc run, a sweep's trial, a walk-forward's window, a hold-out's spend and a candle replay, `bar(spot, \"1d\")` holds the earlier sessions, each built from that day's 1-minute spot candles, so a condition can read the previous day's range. Two functions, `ln(x)` and `stdev(s, n)` (the sample standard deviation), work in every mode, so a strategy can write its own daily volatility. This extends SPEC-26, whose bars held the current day alone, and changes no document that ran before: a daily bar on candles was refused. A daily bar of anything but an index's spot, and any daily bar in a hybrid run, stay refused.",
+      "since": "2026-12-21",
+      "status": "built in E25 T1 (8871e3ed); on no stack until the next release",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-21T12:53:35.090Z",
+      "said": "Asked \"Should I build the previous-day range filter into the engine, or not now?\", the operator answered: \"Yes, build it\"",
+      "via": {
+        "session": "f7ebe561-8111-4542-bd9d-42d1be37a883",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "the previous session's high, low and close are read from its own 1-minute spot candles, and no value of the day itself or later",
+        "holidays and special sessions are no daily bar, and a session with no candle file leaves the days after it unknown, with the reason in the run's events",
+        "a day's answer does not depend on where the run starts",
+        "a sweep trial, a hold-out and a candle replay read what the single run reads",
+        "SENSEX DTE1 Volatility Recovery written as one condition trades the same 61 days as its date list"
+      ],
+      "statusVia": {
+        "session": "a733bfd9-d43f-4c81-a3bc-cf1e6c8820af",
+        "track": "main",
+        "agent": "claude-opus-5-5",
+        "at": "2026-12-21T12:53:35.090Z"
+      }
     }
   ],
   "replaced": [

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "milestone": "E25",
+  "records": [
+    {
+      "id": "73c53be9-5b7e-4336-905e-f5988e47e8eb",
+      "task": "1 earlier sessions' daily bars and daily volatility on candles",
+      "track": "main",
+      "agent": "claude-opus-5-5",
+      "kind": "evidence",
+      "command": [
+        "bash",
+        "tools/ci/local.sh"
+      ],
+      "cwd": "/home/nethunter07/PROJECTS/strategy_xspace",
+      "started": "2026-12-21T11:55:18Z",
+      "seconds": 3371,
+      "exit": 0,
+      "log": {
+        "path": "/home/nethunter07/PROJECTS/strategy_xspace/.temp/ci-and-deploy/localci/20261221-172518-da383fc2/rust.log",
+        "sha256": "21334b4c24973163bb3cdb4d985afbcdb095c9c202fb5a92882b510b8e3a0be4",
+        "bytes": 608602
+      },
+      "summary": {
+        "rust_passed": 4656,
+        "python_passed": 1679,
+        "dashboard_passed": 3130,
+        "failed": 0,
+        "rust_line_coverage": "96.43%"
+      },
+      "note": "run on the working tree that became 8871e3ed; falcon hibernated inside it, so the seconds are not its working time",
+      "label": "check"
+    }
+  ]
+}

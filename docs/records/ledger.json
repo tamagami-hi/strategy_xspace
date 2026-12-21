@@ -13609,6 +13609,34 @@
           "brief": "432 v4 adjustments: 43 answered 404 not_found on runs that exist, one view of a run failing while the other passed; 34 passed on a retry and the last 9 after a minute's pause. A race with the previous adjustment's analysis, market_read or charts jobs of the same run."
         }
       ]
+    },
+    {
+      "id": "E25",
+      "stage": "E",
+      "group": "engine",
+      "name": "Earlier sessions' daily bars on candles",
+      "track": "main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 earlier sessions' daily bars and daily volatility on candles",
+          "track": "main",
+          "status": "landed",
+          "commit": "8871e3e",
+          "also": [],
+          "brief": "SPEC-43: bar(spot, \"1d\") in an ohlc run, its trials, a hold-out and a candle replay holds an index's earlier sessions, from their 1MIN spot files; ln() and stdev() in every mode; other daily bars on candles and any in a hybrid run stay refused.",
+          "cites": [
+            "SPEC-43",
+            "SPEC-26"
+          ],
+          "accept": [
+            "hand-worked previous range and daily volatility on the RUN week",
+            "holidays skipped, a missing session leaves later days unknown and is named in the events",
+            "the SENSEX DTE1 document as one condition trades the same 61 days on the test stack"
+          ],
+          "landedAt": "2026-12-21T12:53:34.808Z"
+        }
+      ]
     }
   ],
   "other": [
