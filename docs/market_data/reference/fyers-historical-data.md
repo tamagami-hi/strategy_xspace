@@ -106,6 +106,10 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
   - **The close is not the exchange's** in a bar built from minutes: the minutes end at 15:29, so NIFTY's bar for 2024-06-04 closes at 21,996.45 where NSE published 21,884.50. Its open, high and low match NSE's for that day.
   - **Gaps:** a day with missing minutes is built from the minutes it has (the gap log names them). A minute file that cannot be read, or holds another day, is named and left out.
   - **Runs:** a year whose file already holds every day, from the same source, is not built again unless `--again` is given; a year built from both is always built again. `--only INDEX/NSE/NIFTY` and `--year 2026` narrow a run.
+  - **The days after the backfill** (the operator, 2026-12-21: "I would like to now download the data after 2nd December"): `python3 -m tools.fyers topup [--stage 1|2|3|4] [--dry-run]` asks for the `1MIN` candles since the download's run date (`_state/run.json`), each instrument from the second after its last kept answer, so nothing held is asked again and the next top-up carries on.
+    - It needs symbol masters of the last day asked (`python3 -m tools.fyers masters`, no login). Today counts from 16:00 IST; before that it stops at yesterday.
+    - Spots and live contracts come from `history` and `history-oi`, contracts expired since the run date from the expired route with Greeks, up to their expiry.
+    - It leaves `run.json` and `_coverage` alone, so `download` still resumes as before. `frames --from <run date> --to <last day>` then writes the new day files. A stock or index listed after the run date's masters is downloaded but has no day file, since `frames` takes its folders from those masters.
   - **The daily candles:** `python3 -m tools.fyers daily [--stage 1|2|3]` asks for them with the day's token, under the same limiter as `download`.
     - For each spot and stock it walks back from its first minute in stage 5's windows, so the daily answers stage 5 kept (283 instruments on `beonedge`, some from 1997) are read again rather than asked.
     - It then asks the span its minutes cover, in windows of 366 days.

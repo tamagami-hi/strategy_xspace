@@ -71,14 +71,19 @@ def asks_of(
         for k in kept_index(raw, MINUTE)
         if is_option(k) and any(g.selects(k) for g in chains)
     ]
-    with_greeks = {series(k) for k in options if k.endpoint == GREEKS}
+    with_greeks: dict[tuple, list[Kept]] = {}
+    for k in options:
+        if k.endpoint == GREEKS:
+            with_greeks.setdefault(series(k), []).append(k)
     found = []
     for item in inside(options, *span) if span else options:
         key = again_key(item)
         if key in raw.done or not raw.done[item.key].get("candles"):
             continue
         live = item.endpoint in LIVE_ENDPOINTS
-        if live and (item.expiry >= today or series(item) in with_greeks):
+        answered = with_greeks.get(series(item), [])
+        reached = any(k.start <= item.end <= k.end for k in answered)
+        if live and (item.expiry >= today or reached):
             continue
         if not live and (item.endpoint != GREEKS or greek_rows(raw, item, say) != 0):
             continue

@@ -1,0 +1,141 @@
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+
+from tools.fyers.backfill import Backfill
+from tools.fyers.fetching import Summary
+from tools.fyers.greeks import GREEKS
+from tools.fyers.ist import IST, day_end, day_start, ist_day, windows
+from tools.fyers.kept import kept_index
+from tools.fyers.ladder import STEPS, Cover
+from tools.fyers.masters import Master
+from tools.fyers.rawstore import Raw
+from tools.fyers.universe import EXPIRED_FROM, active_contracts, exchange_of, stages
+
+MINUTE = STEPS[0]
+DAY_OVER = time(16, 0)
+ONE_DAY = timedelta(days=1)
+Series = tuple[str, date | None, str]
+
+
+@dataclass(frozen=True)
+class Span:
+    first: date
+    last: date
+
+
+def last_day(now: datetime) -> date:
+    local = now.astimezone(IST)
+    return local.date() if local.time() >= DAY_OVER else local.date() - ONE_DAY
+
+
+def held_until(raw: Raw) -> dict[Series, int]:
+    ends: dict[Series, int] = {}
+    for item in kept_index(raw, MINUTE):
+        series = (item.underlying, item.expiry, item.symbol)
+        ends[series] = max(ends.get(series, 0), item.end)
+    return ends
+
+
+def missing(held: dict[Series, int], series: Series, span: Span, last: date) -> tuple:
+    start = max(day_start(span.first), held.get(series, 0) + 1)
+    end = day_end(last)
+    return (start, end) if start <= end else ()
+
+
+def spot_jobs(spots: tuple[str, ...], held: dict[Series, int], span: Span) -> list:
+    found = [(s, missing(held, ("", None, s), span, span.last)) for s in spots]
+    return [(s, "history", "", *window) for s, window in found if window]
+
+
+def live_jobs(
+    masters: dict[str, Master], underlying: str, held: dict[Series, int], span: Span
+) -> list:
+    jobs = []
+    for c in active_contracts(masters, underlying, span.last + ONE_DAY):
+        window = missing(held, (underlying, c.expiry, c.symbol), span, span.last)
+        if window:
+            jobs.append((c.symbol, "history-oi", f"{underlying}/{c.expiry}", *window))
+    return jobs
+
+
+def expected(
+    masters: dict[str, Master], raw: Raw, numbers: tuple[int, ...], span: Span
+) -> dict[int, int]:
+    held = held_until(raw)
+    counts = {}
+    for stage in stages(masters):
+        if stage.number not in numbers:
+            continue
+        jobs = spot_jobs(stage.spots, held, span)
+        for underlying in stage.underlyings:
+            jobs += live_jobs(masters, underlying, held, span)
+        since = [
+            series
+            for series in held
+            if series[0] in stage.underlyings
+            and span.first <= series[1] <= span.last
+            and missing(held, series, span, series[1])
+        ]
+        counts[stage.number] = len(jobs) + len(since)
+    return counts
+
+
+def expected_text(
+    masters: dict[str, Master], raw: Raw, numbers: tuple[int, ...], span: Span
+) -> str:
+    counts = expected(masters, raw, numbers, span)
+    lines = [f"Stage {number}: ~{count} requests" for number, count in counts.items()]
+    total = (
+        f"Top-up of 1MIN from {span.first} to {span.last}: "
+        f"~{sum(counts.values())} requests. Nothing was called."
+    )
+    return "\n".join([*lines, total])
+
+
+class TopUp(Backfill):
+    def instrument(
+        self, symbol: str, endpoint: str, place: str, start: int, end: int
+    ) -> list[Cover]:
+        if not self.readable(symbol, place):
+            return []
+        fetch = self.fetcher(symbol, endpoint, {}, None, place)
+        for first, last in windows(ist_day(start), ist_day(end), MINUTE.span_days):
+            fetch(MINUTE, day_start(first), day_end(last))
+        return []
+
+    def expired_since(
+        self, underlying: str, held: dict[Series, int], span: Span
+    ) -> list:
+        if exchange_of(underlying) not in EXPIRED_FROM:
+            return []
+        jobs = []
+        for expiry in self.expiries(underlying, span.first):
+            for symbol, kind in self.contract_list(underlying, expiry):
+                window = missing(held, (underlying, expiry, symbol), span, expiry)
+                endpoint = GREEKS if kind == "option" else "expired"
+                if window:
+                    jobs.append((symbol, endpoint, f"{underlying}/{expiry}", *window))
+        return jobs
+
+    def run_topup(
+        self, numbers: tuple[int, ...], masters: dict[str, Master], span: Span
+    ) -> Summary:
+        self.masters = masters
+        self.today = span.last + ONE_DAY
+        self.failed_before = frozenset(
+            e["key"] for e in self.errors.entries() if "key" in e
+        )
+        held = held_until(self.raw)
+        for stage in stages(masters):
+            if stage.number not in numbers:
+                continue
+            self.say(f"Stage {stage.number}: {stage.name}, {span.first} to {span.last}")
+            self.each(spot_jobs(stage.spots, held, span))
+            for underlying in stage.underlyings:
+                if not self.readable(underlying):
+                    continue
+                jobs = self.expired_since(underlying, held, span)
+                jobs += live_jobs(masters, underlying, held, span)
+                self.say(f"{underlying}: {len(jobs)} contracts")
+                self.each(jobs)
+        return self.summary

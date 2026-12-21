@@ -25,6 +25,7 @@ from tools.fyers.commands import (
     do_masters,
     do_plan,
     do_status,
+    do_topup,
 )
 from tools.fyers.credentials import REPOSITORY, CredentialError, LoginNeeded
 from tools.fyers.dailyfetch import SPOT_STAGES
@@ -49,6 +50,7 @@ COMMANDS = {
     "frames": do_frames,
     "days": do_days,
     "daily": do_daily,
+    "topup": do_topup,
     "greeks-again": do_greeks_again,
     "check": do_check,
 }
@@ -112,6 +114,16 @@ def parser() -> argparse.ArgumentParser:
     )
     paced(daily)
     daily.add_argument("--stage", type=int, choices=SPOT_STAGES, action="append")
+    topup = commands.add_parser(
+        "topup",
+        help="fetch the 1MIN days since the download's run date, each instrument "
+        "from where its kept answers end",
+    )
+    paced(topup)
+    topup.add_argument("--stage", type=int, choices=FINEST_STAGES, action="append")
+    topup.add_argument(
+        "--dry-run", action="store_true", help="count the requests, calling nothing"
+    )
     again = commands.add_parser(
         "greeks-again",
         help="ask FYERS again for the Greeks of options kept without them (SRC-16)",
@@ -164,7 +176,8 @@ def parser() -> argparse.ArgumentParser:
         "--underlying", required=True, help="the archive's folder: NIFTY, SENSEX, ..."
     )
     check.add_argument("--archive", default=ARCHIVE)
-    for command in (masters, plan, download, daily, again, state, frames, days, check):
+    ours = (masters, plan, download, daily, topup, again, state, frames, days, check)
+    for command in ours:
         command.add_argument(
             "--out", help="FYERS_OUT: where _raw, _coverage and _state live"
         )

@@ -35,6 +35,7 @@ from tools.fyers.login import (
 from tools.fyers.rawstore import Codec, Raw, prepare
 from tools.fyers.report import status
 from tools.fyers.sources import begun_on, fetch_masters, load_masters, pinned, run_date
+from tools.fyers.topup import Span, TopUp, expected_text, last_day
 
 STAGES = (1, 2, 3, 4, 5)
 FINEST_STAGES = (1, 2, 3, 4)
@@ -212,6 +213,34 @@ def do_download(options, world: World) -> int:
 def do_daily(options, world: World) -> int:
     backfill, day = started(options, world, DailyBackfill)
     backfill.run_days(tuple(sorted(set(options.stage or SPOT_STAGES))), day)
+    backfill.say(done_line(backfill))
+    return 0
+
+
+def topup_span(out: Path, raw: Raw, world: World) -> tuple[Span, dict]:
+    first = pinned(out / "_state" / RUN_DATE)
+    if first is None:
+        raise Usage("nothing to top up: run python -m tools.fyers download first")
+    last = last_day(world.now())
+    listed, masters = load_masters(raw)
+    if listed is None or listed < last:
+        raise Usage(
+            f"the newest symbol masters are of {listed}, before {last}: "
+            "run python -m tools.fyers masters"
+        )
+    return Span(first, last), masters
+
+
+def do_topup(options, world: World) -> int:
+    out = world.path(options.out, "FYERS_OUT", "out")
+    raw = Raw(out, world.codec())
+    span, masters = topup_span(out, raw, world)
+    numbers = tuple(sorted(set(options.stage or FINEST_STAGES)))
+    if options.dry_run:
+        world.write(expected_text(masters, raw, numbers, span))
+        return 0
+    backfill, _ = started(options, world, TopUp)
+    backfill.run_topup(numbers, masters, span)
     backfill.say(done_line(backfill))
     return 0
 
