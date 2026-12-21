@@ -285,3 +285,59 @@ Against that, reading a candle day is about 17 ms and a per-second day about 430
 - In `close_iv` and `atm_iv`, work out the frame's pricing once per frame (as `CloseDeltas` already does).
 - If a strategy really needs the whole chain's Greeks every minute (`black76_frames`), the measured 35 ms a day is still cheaper than storing and reading them back.
 - Tests: `tests/unit/core/candles/iv.rs`, `candles/delta.rs`, `close_greeks.rs`, `greeks.rs`, `view/wave_pricing.rs`, `spec/strike.rs`; integration `runs_ohlc*.rs`.
+
+## 11. The borrow-based fix: read once per pass, lend it, drop it
+
+Asked by the operator, 2026-12-21: use Rust's borrowing so that each piece of data is read once in a pass, every consumer takes a reference to it instead of reading the file again, and it is dropped when the pass is done.
+
+**Short answer.** Yes, it works, and it is the right shape for most of the fixes inside one process. Two conditions:
+- **The pass must be one day, not the whole run.** Holding every day until the run ends is the memory blow-up of section 8: about 118 MiB a NIFTY day, so a 250-day run would need about 29 GiB.
+- **The consumers must run while the day is still alive.** Several repeats happen today because a second consumer runs after the first has dropped the day (the candle survey reads every day before the walk starts; the fill candles are read after the walk ends). Those consumers have to be moved into the day loop before they can borrow.
+
+Peak memory with this pattern: one day open plus the prefetched next one, at most 2 × 160 MiB, the same as today.
+
+### 11.1 What the engine already does
+
+- The clock hands out each day as `Arc<D>` (`clock.rs:69`, `Opened<D> = Result<Arc<D>, ClockError>`), because it opens the next day on a background thread (`clock/opening.rs:25`, `thread::spawn`). A value made on another thread and handed back needs `Arc` or a move. A plain `&` cannot cross `thread::spawn`, which requires `'static` data.
+- Trials run on scoped threads (`backtest/threads.rs:16`, `std::thread::scope`). Scoped threads **can** borrow: a `&SourceDays` taken inside the scope is fine, because the scope guarantees the threads end before the day is dropped.
+- So the per-second path already does "read once, lend, drop" **within one wave**: every trial of the wave reads the same `Arc<SourceDays>`, and the day is dropped when the last trial is done with it. The repeat is **across** waves (fix 1).
+
+`Arc` costs one atomic count when it is cloned or dropped, not a copy of the data. It is not a second read.
+
+### 11.2 Each top repeat, checked against the code
+
+| # | Repeat | Can a borrow fix it? | What has to change | Peak memory |
+| --- | --- | --- | --- | --- |
+| 1 | Sweep waves re-read every day | Yes, once days are the outer loop: open a day, step every trial on it with `&SourceDays` inside one `thread::scope`, drop it. The day itself stays an `Arc` from the clock | Reorder `trials::run_trials`/`simulate_wave` so the day loop is outside the wave loop. Finished rows must be written out per day (section 8.4), or trial state grows with trials × days | 2 days + trials' live state, under 64 MiB with rows written out |
+| 2 | Candle trials re-read per trial | Yes, the same way. Today each scoped thread in `candle_trials.rs:153-157` calls the whole `simulated()`, which opens its own days | One walk over the days, trials borrowing each `SourceDays`, as in fix 1 | Same; a candle day is a few MiB |
+| 3 | Candle day decoded 3 times | Partly. The fill-candle read can become a borrow of the walk's day, by taking each fill's candle while that day is open. The survey cannot borrow the walk's days, because it runs over **all** days first (`candle.rs:159`) | Fold the survey's per-day work (expiries, bars, profile rows) into the walk, then everything borrows one day. Keeping the survey's days for the walk would hold the whole range (≈ 5 GiB over 500 days) | One candle day |
+| 4 | Matrix day decoded twice | No. Both passes stream through zstd inside one function (`plan_matrix_day`, then `build`) and keep nothing from the first pass to lend | Project the requested symbol during the first pass (fix 4). This is a single-pass change, not a borrow | Same as today |
+| 5 | `check run` decodes every day for the catalogue, then for the run | No. The catalogue scan runs over the whole range before the run starts, so lending its days would mean holding the range | Keep the scan's small records instead (fix 5) | Lower than today |
+| 6 | NIFTY decoded twice for some NIFTY strategies (VIX) | Yes, a plain borrow. `VixDay::Sources` already reads VIX from `day.chain()` of the run's own day (`vix.rs:115-123`) | Pass the right flag so the run's open day is used (fix 6); no new lifetimes | Lower: one NIFTY day instead of two |
+| 7 | Warm-up reopens earlier days | No, the earlier day is already dropped when the gap appears. A borrow cannot outlive its owner | Keep a small owned copy of the tracked bars (a ring of K days, KB each) | Same |
+| 9 | Market scan opens NIFTY per underlying | Yes, once the scan loops by date: open NIFTY's day, lend it to each underlying's rows, drop it | Group `write_market_days` by date | One NIFTY day |
+| 10 | Feed re-reads per instrument and per page | Per instrument: yes, inside one request (one walk, every instrument borrows the day). Per page: no, each page is a separate HTTP request handled by `async` code, which needs `'static` data; borrows cannot span requests | Keep the cursor in the stream's own state (owned), and cap open streams | One day per open request |
+| 13 | Run page re-reads the run's files per route | Within one request: yes (one `OnceCell` per file, handlers borrow from it). Across routes: no, each is its own request | A shared cache needs `Arc` and a size cap (section 8.4) | Same within a request |
+| Python worker, analyses, feed vs app | Separate processes | No: a borrow lives inside one process. Across processes the options are files (already), shared memory, or mmap of an uncompressed form | Leave as is; each process reads its inputs once already | n/a |
+
+### 11.3 How to write it so it stays simple
+
+- **Keep `Arc` at the day's root, borrow below it.** The clock already returns `Arc<SourceDays>`. Inside the day loop, pass `&SourceDays` (or `&DayColumns`, `&ChainDay`) to every consumer. Do not put a lifetime parameter on long-lived structs such as `Runner` to hold a day across days; that would either fail to compile or keep days alive too long.
+- **Owned copies only for small things that must outlive the day:** warm-up bars, fill marks, a VIX series for the market scan. Each is KB, not MiB.
+- **Scoped threads for parallel consumers** (as `threads.rs` does), so trials can borrow the day without `Arc` clones per trial.
+- **Never across an `.await` or a request:** HTTP handlers and the feed's streams own their data or hold an `Arc`.
+- **Tests that prove one read:** a `cfg(test)` open counter in the archive and candle openers, asserting one open per file per run (sections 6 and 7 of this audit).
+
+### 11.4 Order of work with borrowing
+
+1. Fix 6 (VIX from the open day): a borrow that exists already; smallest change, lowers memory.
+2. Fix 3, fill candles taken during the walk: a borrow of the walk's day.
+3. Fix 2 and then fix 1: days outside the trials, trials borrowing each day on scoped threads, rows written out per day.
+4. Fix 3, survey folded into the walk.
+5. Fixes 9 and 10 (per instrument) where the same pattern fits.
+
+Fixes 4, 5 and 7 are not borrow problems: they need a single-pass read, stored scan records and a small owned ring.
+
+## 12. `main` checked again (2026-12-21, 13:00 UTC)
+
+The operator said `main` had a new engine update. On GitHub, `main` is still `c19568b`, the commit this audit was read against, and no other branch holds new engine code. So `claude/strategy-space-work` already sits on the current `main` and nothing in this audit has moved. If the update is on a local `main` that has not been pushed, push it and the branch can be rebased onto it, then the top findings re-checked against it.
