@@ -76,6 +76,8 @@ pub(super) fn simulate_stock(
         keep_equity: true,
         entries_end: std::slice::from_ref(&entries_end),
         ticks: ticks.as_ref(),
+        days: None,
+        warm_dates: None,
     };
     let feed = Feed {
         clock: Clock::new(source.clone(), days.run_dates()),

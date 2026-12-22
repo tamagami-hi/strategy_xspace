@@ -1,6 +1,6 @@
 use super::expressions::named_sources;
 use super::input::{Extras, HeldDay, LeftOut, Progress, RowsUsed, RunError, RunInput};
-use super::session::{run_days, traded_underlying};
+use super::session::{RunDays, run_days, traded_underlying};
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
 use crate::calendar::market::{Unannualised, sessions_before};
@@ -56,6 +56,8 @@ pub struct Wave<'a> {
     pub keep_equity: bool,
     pub entries_end: &'a [Option<u64>],
     pub ticks: Option<&'a SaleTicks>,
+    pub days: Option<&'a RunDays>,
+    pub warm_dates: Option<&'a [Date]>,
 }
 
 pub fn simulate(
@@ -76,6 +78,8 @@ pub fn simulate(
         keep_equity: true,
         entries_end: &[],
         ticks: None,
+        days: None,
+        warm_dates: None,
     };
     let mut simulated = simulate_wave(input, &wave, progress, stop)?;
     Ok(simulated.swap_remove(0))
@@ -99,9 +103,9 @@ pub fn simulate_wave(
         ticks: wave.ticks.or(owned.as_ref()),
         ..*wave
     };
-    let days = match super::matrix::source_kind(document) {
-        Some(kind) if !super::matrix::trades_options(document) => super::matrix::days(input, kind)?,
-        _ => run_days(input, traded_underlying(document)?.0)?,
+    let days = match wave.days {
+        Some(days) => days.clone(),
+        None => run_days_of(input, document)?,
     };
     let run_dates = days.run_dates();
     let source = super::run_source::run_source(input, wave.documents)?;
@@ -130,6 +134,13 @@ pub fn simulate_wave(
         daily: None,
     };
     walk_wave(input, wave, feed, progress, stop)
+}
+
+pub(super) fn run_days_of(input: &RunInput<'_>, document: &Document) -> Result<RunDays, RunError> {
+    match super::matrix::source_kind(document) {
+        Some(kind) if !super::matrix::trades_options(document) => super::matrix::days(input, kind),
+        _ => run_days(input, traded_underlying(document)?.0),
+    }
 }
 
 pub fn annualised_on(

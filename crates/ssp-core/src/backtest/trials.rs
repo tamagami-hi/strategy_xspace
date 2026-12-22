@@ -1,9 +1,11 @@
-use super::days::{Wave, simulate_wave};
+use super::days::{Wave, run_days_of, simulate_wave};
+use super::expressions::{expression_states, warm_dates};
 use super::input::{
     Extras, Progress, RunError, RunInput, RunSummary, archive_days, refused_candles,
 };
 use super::purge::{Settled, label_of, settled};
 use super::run::{applied, labelled_view, record, refuse};
+use super::session::RunDays;
 use super::write::write_trial;
 use crate::results::daily::DayStatus;
 use crate::spec::document::Document;
@@ -13,6 +15,7 @@ use crate::spec::resolve::resolve;
 use crate::spec::values::ParamValues;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
+use time::Date;
 
 pub const WAVE_BUDGET_BYTES: usize = 64 * 1024 * 1024;
 pub const STATE_ROW_BYTES: usize = 1024;
@@ -51,6 +54,24 @@ pub fn wave_size(document: &Document, days: usize, trials: usize) -> usize {
     (WAVE_BUDGET_BYTES / state_bytes(document, days)).clamp(1, trials.max(1))
 }
 
+fn warm_dates_of(
+    input: &RunInput<'_>,
+    documents: &[Document],
+    run_days: &RunDays,
+) -> Result<Option<Vec<Date>>, RunError> {
+    let applied: Vec<Document> = documents.iter().map(applied).collect();
+    let fields = &input.fields;
+    let states = expression_states(&applied, (fields.data_mode, fields.bar_timeframe))?;
+    let warms = states.iter().flatten().any(|state| {
+        let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
+        held.needs_warm_up()
+    });
+    match (warms, applied.first()) {
+        (true, Some(first)) => Ok(Some(warm_dates(input, first, Some(run_days))?)),
+        _ => Ok(None),
+    }
+}
+
 pub fn trial_document(given: &Document, values: &ParamValues) -> Result<Document, RunError> {
     let mut held = defaults(&given.parameters);
     held.extend(
@@ -86,9 +107,9 @@ pub fn run_trials(
     let Some(first) = documents.first() else {
         return Ok(());
     };
-    let span = input.fields.date_to - input.fields.date_from;
-    let days = usize::try_from(span.whole_days()).unwrap_or(0) + 1;
-    let size = wave_size(first, days, documents.len());
+    let run_days = run_days_of(input, first)?;
+    let warm = warm_dates_of(input, &documents, &run_days)?;
+    let size = wave_size(first, run_days.dates.len(), documents.len());
     let total = documents.len();
     let mut finished = 0;
     for (wave_documents, wave_trials) in documents.chunks(size).zip(trials.chunks(size)) {
@@ -103,6 +124,8 @@ pub fn run_trials(
             keep_equity: false,
             entries_end: &[],
             ticks: None,
+            days: Some(&run_days),
+            warm_dates: warm.as_deref(),
         };
         let mut days = (0, 0);
         let mut report = |day: &Progress| {
@@ -165,6 +188,9 @@ pub fn run_trials(
     Ok(())
 }
 
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/sweep_reads.rs"]
+mod sweep_reads;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/trials.rs"]
 mod tests;

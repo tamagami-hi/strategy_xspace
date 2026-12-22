@@ -132,10 +132,10 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
         held.needs_warm_up()
     });
-    let warm_dates = if warms {
-        warm_dates(input, document)?
-    } else {
-        Vec::new()
+    let warm_dates = match (warms, wave.warm_dates) {
+        (false, _) => Vec::new(),
+        (true, Some(held)) => held.to_vec(),
+        (true, None) => warm_dates(input, document, None)?,
     };
     let pricing = (wave.documents.len() > 1).then(WavePricing::default);
     let mut runners: Vec<Runner<'_>> = wave

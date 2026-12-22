@@ -1,7 +1,7 @@
 use super::day::{DayRun, DaySetup};
 use super::input::{DAY_BUDGET_BYTES, RunError, RunInput};
 use super::matrix::{day_sources, expression_sources, needs_chain, needs_matrix};
-use super::session::{exchange, traded_underlying, window};
+use super::session::{RunDays, exchange, traded_underlying, window};
 use super::vix::{CANONICAL_SOURCE, VixSource};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
 use crate::archive::layout::{Underlying, list_chain_days, list_matrix_days};
@@ -64,6 +64,14 @@ pub(super) fn chain_dates(
     before: Date,
     untrusted: bool,
 ) -> Result<Vec<Date>, RunError> {
+    chain_dates_held(archive, (underlying, before, untrusted), None)
+}
+
+fn chain_dates_held(
+    archive: &Path,
+    (underlying, before, untrusted): (Underlying, Date, bool),
+    held: Option<&RunDays>,
+) -> Result<Vec<Date>, RunError> {
     let listing =
         list_chain_days(archive, None).map_err(|error| RunError::Archive(error.to_string()))?;
     let usable = listing
@@ -72,23 +80,30 @@ pub(super) fn chain_dates(
         .filter(|day| day.underlying == underlying && day.date < before)
         .filter_map(|files| {
             let date = files.date;
-            IndexDay::read(files)
-                .left_out(untrusted)
-                .is_none()
-                .then_some(date)
+            let usable = match held.and_then(|held| held.days.get(&date)) {
+                Some(day) => day.left_out(untrusted).is_none(),
+                None => IndexDay::read(files).left_out(untrusted).is_none(),
+            };
+            usable.then_some(date)
         });
     Ok(usable.collect())
 }
 
-pub(super) fn warm_dates(input: &RunInput<'_>, document: &Document) -> Result<Vec<Date>, RunError> {
+pub(super) fn warm_dates(
+    input: &RunInput<'_>,
+    document: &Document,
+    held: Option<&RunDays>,
+) -> Result<Vec<Date>, RunError> {
     let fields = input.fields;
     let after = fields.date_to.next_day().unwrap_or(Date::MAX);
-    warm_dates_before(
-        input.archive,
-        document,
-        after,
-        fields.include_untrusted_days,
-    )
+    let untrusted = fields.include_untrusted_days;
+    match held {
+        Some(held) if needs_chain(document) => {
+            let underlying = traded_underlying(document)?.0;
+            chain_dates_held(input.archive, (underlying, after, untrusted), Some(held))
+        }
+        _ => warm_dates_before(input.archive, document, after, untrusted),
+    }
 }
 
 pub fn warm_dates_before(

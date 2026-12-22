@@ -305,6 +305,8 @@ fn simulate_on_candles(
         keep_equity: true,
         entries_end: std::slice::from_ref(&run.entries_end),
         ticks: ticks.as_ref(),
+        days: None,
+        warm_dates: None,
     };
     let earlier = (candles.root, input.tables.holidays);
     let daily = daily_spots(document, earlier, &days.run_dates(), stop)?;

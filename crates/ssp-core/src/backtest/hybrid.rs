@@ -121,6 +121,8 @@ pub(super) fn simulated(
         keep_equity: true,
         entries_end: std::slice::from_ref(&entries_end),
         ticks: ticks.as_ref(),
+        days: None,
+        warm_dates: None,
     };
     let simulated = walk_wave(input, &wave, feed, progress, stop)?.swap_remove(0);
     Ok(CandleRan {

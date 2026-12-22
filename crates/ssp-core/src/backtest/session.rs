@@ -12,7 +12,7 @@ use crate::tables::{InstrumentKind, SessionRow, session_for};
 use std::collections::{BTreeMap, BTreeSet};
 use time::{Date, Time};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct RunDays {
     pub archived_dates: BTreeSet<Date>,
     pub dates: BTreeSet<Date>,
