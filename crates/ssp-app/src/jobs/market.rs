@@ -4,10 +4,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use ssp_core::archive::layout::{Underlying, list_chain_days, parse_date};
+use ssp_core::market_table::batch::{CHUNK_DATES, write_market_dates};
 use ssp_core::market_table::minutes::{
     MinuteRow, dates_held, minutes_file, read_minutes, session_minutes,
 };
-use ssp_core::market_table::rows::{MarketRow, market_file, write_market_days};
+use ssp_core::market_table::rows::{MarketRow, market_file};
 use ssp_core::results::table::read_table;
 use ssp_core::scan::ScanIndex;
 use ssp_core::scan::{SourceDay, source_of};
@@ -194,29 +195,28 @@ pub fn write(
     days: &[SourceDay],
     stop: &AtomicBool,
 ) -> Value {
-    let (mut rows, mut minute_rows) = (0, 0);
-    let mut refused = Vec::new();
-    for day in days {
-        if stop.load(Ordering::Relaxed) {
-            break;
-        }
-        let one = std::slice::from_ref(day);
-        match write_market_days(archive, &inputs.data, one, &inputs.sessions, &inputs.rates) {
-            Ok(written) => {
-                rows += written.rows;
-                minute_rows += written.minute_rows;
-            }
-            Err(error) => {
-                tracing::warn!("market_scan: no market row written: {error}");
-                refused.push(json!({
-                    "underlying": day.underlying.name(),
-                    "date": day.date.to_string(),
-                    "error": error.to_string(),
-                }));
-            }
-        }
-    }
-    json!({ "rows": rows, "minute_rows": minute_rows, "refused": refused })
+    let stopped = || stop.load(Ordering::Relaxed);
+    let tables = (inputs.sessions.as_slice(), inputs.rates.as_slice());
+    let paths = (archive, inputs.data.as_path());
+    let batch = write_market_dates(paths, days, tables, &stopped, CHUNK_DATES);
+    let refused: Vec<Value> = batch
+        .refused
+        .iter()
+        .map(|day| {
+            tracing::warn!("market_scan: no market row written: {}", day.error);
+            json!({
+                "underlying": day.underlying,
+                "date": day.date.to_string(),
+                "error": day.error,
+            })
+        })
+        .collect();
+    json!({
+        "rows": batch.rows,
+        "minute_rows": batch.minute_rows,
+        "refused": refused,
+        "merges": batch.merges,
+    })
 }
 
 #[cfg(test)]

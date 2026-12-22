@@ -52,3 +52,29 @@ fn a_span_holds_its_first_and_last_days() {
     let open = Span { to: None, ..span };
     assert!(open.holds(date!(2027 - 01 - 01)));
 }
+
+#[test]
+fn each_underlying_is_merged_once_per_chunk() {
+    let archive = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/archive");
+    let listed = list_chain_days(&archive, None).unwrap();
+    let days: Vec<SourceDay> = listed
+        .days
+        .iter()
+        .map(|day| SourceDay {
+            underlying: day.underlying,
+            date: day.date,
+        })
+        .collect();
+    assert!(days.len() > 2);
+    let data = tempfile::tempdir().unwrap();
+    let inputs = MarketInputs {
+        data: data.path().to_path_buf(),
+        sessions: Vec::new(),
+        rates: Vec::new(),
+        again: None,
+    };
+    let summary = write(&archive, &inputs, &days, &AtomicBool::new(false));
+    let underlyings: BTreeSet<&str> = days.iter().map(|day| day.underlying.name()).collect();
+    assert_eq!(summary["merges"], underlyings.len());
+    assert_eq!(summary["rows"], days.len());
+}

@@ -23,7 +23,8 @@ fn minutes_on(data: &Path, date: Date) -> u64 {
 }
 
 fn written(minute_rows: u64, rows: u64) -> Value {
-    json!({"rows": rows, "minute_rows": minute_rows, "refused": []})
+    let merges = u64::from(rows > 0);
+    json!({"rows": rows, "minute_rows": minute_rows, "refused": [], "merges": merges})
 }
 
 async fn scanned_app() -> (TempDir, TestApp, Auth) {

@@ -143,7 +143,7 @@ async fn market_scan_writes_the_market_row_of_each_day_it_accepts() {
     let first = settled(&app, 1).await;
     assert_eq!(
         market(&first[0]),
-        &json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []})
+        &json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": [], "merges": 2})
     );
     let data = app.data_path();
     let nifty = rows(data, "NIFTY");
@@ -166,7 +166,7 @@ async fn market_scan_writes_the_market_row_of_each_day_it_accepts() {
     let second = settled(&app, 2).await;
     assert_eq!(
         market(&second[1]),
-        &json!({"rows": 0, "minute_rows": 0, "refused": []})
+        &json!({"rows": 0, "minute_rows": 0, "refused": [], "merges": 0})
     );
     assert_eq!(rows(data, "NIFTY"), nifty);
     app.stop().await;
@@ -204,7 +204,7 @@ async fn a_check_stopped_before_its_market_rows_leaves_them_to_the_next_check() 
     }
     assert_eq!(
         next["market"],
-        json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []})
+        json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": [], "merges": 2})
     );
     assert_eq!(dates(&rows(data.path(), "NIFTY")), NIFTY_DAYS);
     assert_eq!(dates(&rows(data.path(), "BANKNIFTY")), [BANKNIFTY_DAY]);
@@ -226,13 +226,13 @@ async fn days_scanned_before_the_minute_table_get_their_minutes_once() {
     let daily = rows(data.path(), "NIFTY");
     std::fs::remove_dir_all(data.path().join("market/minutes")).unwrap();
     let filled = scan().await.unwrap();
-    let every = json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": []});
+    let every = json!({"rows": 6, "minute_rows": 6 * SESSION_MINUTES, "refused": [], "merges": 2});
     assert_eq!(filled["market"], every);
     let held = dates_held(&minutes_file(data.path(), named("NIFTY"))).unwrap();
     assert_eq!(held.into_iter().collect::<Vec<_>>(), NIFTY_DAYS);
     assert_eq!(rows(data.path(), "NIFTY"), daily);
     let again = scan().await.unwrap();
-    let none = json!({"rows": 0, "minute_rows": 0, "refused": []});
+    let none = json!({"rows": 0, "minute_rows": 0, "refused": [], "merges": 0});
     assert_eq!(again["market"], none);
     database.drop(Some(pool)).await;
 }
@@ -253,13 +253,13 @@ async fn a_day_without_a_session_in_force_is_not_reopened_for_minutes_it_cannot_
     let first = scan().await.unwrap();
     assert_eq!(
         first["market"],
-        json!({"rows": 5, "minute_rows": 0, "refused": []})
+        json!({"rows": 5, "minute_rows": 0, "refused": [], "merges": 2})
     );
     assert!(!minutes_file(data.path(), named("NIFTY")).exists());
     let again = scan().await.unwrap();
     assert_eq!(
         again["market"],
-        json!({"rows": 0, "minute_rows": 0, "refused": []})
+        json!({"rows": 0, "minute_rows": 0, "refused": [], "merges": 0})
     );
     database.drop(Some(pool)).await;
 }
@@ -305,7 +305,7 @@ async fn a_rate_entered_or_corrected_writes_the_rows_of_the_days_it_covers_again
     assert_eq!(checks[1].0, open_ended);
     assert_eq!(
         market(&checks[1]),
-        &json!({"rows": 2, "minute_rows": 2 * SESSION_MINUTES, "refused": []})
+        &json!({"rows": 2, "minute_rows": 2 * SESSION_MINUTES, "refused": [], "merges": 1})
     );
     let priced = row(data, "NIFTY", PRICED_DAY);
     let both = near_twelve(priced.atm_iv_open) && near_twelve(priced.atm_iv_close);
@@ -321,7 +321,7 @@ async fn a_rate_entered_or_corrected_writes_the_rows_of_the_days_it_covers_again
     assert_eq!(checks[2].0, bounded);
     assert_eq!(
         market(&checks[2]),
-        &json!({"rows": 2, "minute_rows": 2 * SESSION_MINUTES, "refused": []})
+        &json!({"rows": 2, "minute_rows": 2 * SESSION_MINUTES, "refused": [], "merges": 2})
     );
     let want = expected(&app, archive.path()).await;
     let september = row(want.path(), "NIFTY", SEPTEMBER_1);

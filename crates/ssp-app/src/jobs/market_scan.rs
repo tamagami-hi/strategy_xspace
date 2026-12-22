@@ -145,7 +145,7 @@ pub async fn scan(
     };
     tracing::info!(
         "market_scan: {} source-days scanned on {} dates, {} accepted, {} already, {} refused, \
-         {} left out; {} market rows written",
+         {} left out; {} market rows written in {} merges",
         tally.scanned,
         tally.new_dates.len(),
         tally.accepted,
@@ -153,6 +153,7 @@ pub async fn scan(
         tally.refused.len(),
         tally.left_out.len(),
         market["rows"],
+        market["merges"],
     );
     Ok(tally.summary(listing.indices_found, market, candles))
 }

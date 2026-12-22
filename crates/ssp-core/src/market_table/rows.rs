@@ -23,7 +23,7 @@ use time::Date;
 
 pub const MARKET_FOLDER: &str = "market/daily";
 const NIFTY: &str = "NIFTY";
-const QUOTES: [Column; 3] = [
+pub(crate) const QUOTES: [Column; 3] = [
     Column::Price(PriceField::Ltp),
     Column::Price(PriceField::Bid),
     Column::Price(PriceField::Ask),
