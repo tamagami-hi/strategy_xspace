@@ -118,7 +118,7 @@ pub fn simulate_wave(
             super::matrix::name(document),
             origin,
             &run_dates,
-            super::matrix::trades_options(document),
+            super::vix::vix_from_own_day(document),
         ),
         named: named_sources(input, wave.documents, origin, &run_dates),
         model: input

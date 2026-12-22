@@ -1,7 +1,11 @@
 use super::conditions::condition;
 use crate::archive::layout::Underlying;
+use crate::archive::support::{Cell, fixtures, header_axis_frame, write_day_file_with};
 use crate::backtest::run_source::readable_chain;
+use crate::backtest::support::future_reading;
 use crate::backtest::support::{Bench, fields};
+use crate::candles::support::copied;
+use crate::clock::unix_second;
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::table::read_table;
@@ -9,7 +13,7 @@ use crate::spec::document::Document;
 use std::path::Path;
 use tempfile::TempDir;
 use time::Date;
-use time::macros::date;
+use time::macros::{date, time};
 
 const DAY: Date = date!(2026 - 10 - 26);
 const WINDOW: [&str; 2] = ["09:20:00", "14:20:00"];
@@ -87,4 +91,43 @@ fn a_chain_read_by_name_never_reads_an_untrusted_axis_unless_the_run_asked() {
     assert!(readable_chain(&archive, nifty, schema_one, true));
     assert!(readable_chain(&archive, nifty, trusted, false));
     assert!(!readable_chain(&archive, nifty, absent, true));
+}
+
+fn untrusted_nifty_day(archive: &Path, date: Date) {
+    let strikes = [2_400_000, 2_405_000];
+    let cell = |ltp| Cell {
+        ltp,
+        volume: 1,
+        ..Cell::default()
+    };
+    let frames: Vec<Vec<u8>> = (0..9)
+        .map(|second| {
+            let at = unix_second(date, time!(09:15)) + second;
+            let rows: Vec<(i64, Cell, Cell)> = strikes
+                .iter()
+                .map(|strike| (*strike, cell(10_000), cell(10_000)))
+                .collect();
+            header_axis_frame(at * 1_000, 2_401_000, &rows)
+        })
+        .collect();
+    let frames: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();
+    let named = ("NIFTY", &*date.to_string(), "2026-11-04");
+    write_day_file_with(archive, named, Some(&strikes), &frames);
+}
+
+#[test]
+fn an_optional_chain_keeps_its_vix_on_a_day_whose_axis_is_untrusted() {
+    let day = date!(2026 - 10 - 29);
+    let held = copied(&fixtures().join("examples/matrix-runs/regular"));
+    untrusted_nifty_day(held.path(), day);
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    assert!(!readable_chain(held.path(), nifty, day, false));
+    let bench = Bench::written(held).with_nifty_futures();
+    let document = future_reading("option(\"atm\", \"CE\") > 0");
+    let (folder, summary) = bench.run(&document, fields(day, day));
+    summary.unwrap();
+    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    let row = days.iter().find(|row| row.date == day).unwrap();
+    assert_eq!(row.vix_open, Some(1_234), "{days:?}");
+    assert_eq!(row.vix_close, Some(1_234));
 }

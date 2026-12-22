@@ -95,7 +95,7 @@ pub(super) fn simulated(
             super::matrix::name(&applied),
             origin,
             &seconds,
-            super::matrix::trades_options(&applied),
+            super::vix::vix_from_own_day(&applied),
         ),
         named: named_sources(input, documents, origin, &seconds),
         model: input

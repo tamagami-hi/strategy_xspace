@@ -146,6 +146,18 @@ impl Bench {
         bench
     }
 
+    pub fn with_nifty_futures(mut self) -> Self {
+        self.lot_sizes.push(LotSizeRow {
+            id: 90,
+            underlying: "NIFTY".to_string(),
+            instrument_kind: InstrumentKind::IndexFuture,
+            lot_size: 65,
+            first_expiry: date!(2026 - 01 - 06),
+            verified: false,
+        });
+        self
+    }
+
     fn fixture(archive: PathBuf) -> Self {
         Self {
             archive,
@@ -282,6 +294,24 @@ pub fn fields(from: Date, to: Date) -> RunFields {
         include_untrusted_days: false,
         special_sessions: SpecialSessions::Include,
     }
+}
+
+pub fn future_reading(expr: &str) -> Document {
+    let mut json = example_a();
+    json["underlying"] = serde_json::json!({"type": "index", "name": "NIFTY"});
+    json["legs"].as_array_mut().unwrap().truncate(1);
+    json["legs"][0]["instrument"] = serde_json::json!({"type": "future", "slot": "current"});
+    json["legs"][0]["strike"] = Value::Null;
+    json["legs"][0]["risk"]["stop_loss"] = Value::Null;
+    json["legs"][0]["risk"]["target"] = Value::Null;
+    json["legs"][0]["reentry"] = Value::Null;
+    json["overall_risk"] = Value::Null;
+    json["timing"]["entry"] = serde_json::json!({"between": ["09:15:00", "09:15:04"]});
+    json["timing"]["exit_time"] = serde_json::json!("09:15:06");
+    json["entry"] = serde_json::json!({"type": "condition", "expr": expr, "max_entries": 1});
+    json["filters"]["dte"] = Value::Null;
+    json["filters"]["vix"] = serde_json::json!({"op": "above", "value_x100": 1, "at": "day_open"});
+    read_only(&json)
 }
 
 pub fn read_only(json: &Value) -> Document {

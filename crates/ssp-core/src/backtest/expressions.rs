@@ -290,7 +290,7 @@ pub(super) fn named_sources(
         return Vec::new();
     };
     let traded = super::matrix::name(document);
-    let chain = super::matrix::trades_options(document);
+    let chain = super::vix::vix_from_own_day(document);
     names
         .into_iter()
         .map(|name| {

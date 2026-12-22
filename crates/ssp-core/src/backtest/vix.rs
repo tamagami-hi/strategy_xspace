@@ -153,6 +153,10 @@ impl VixDay {
     }
 }
 
+pub(super) fn vix_from_own_day(document: &Document) -> bool {
+    super::matrix::needs_chain(document)
+}
+
 pub fn reads_vix(document: &Document) -> bool {
     document.filters.vix.is_some()
         || programs(document)

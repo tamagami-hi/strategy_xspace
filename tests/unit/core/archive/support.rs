@@ -15,13 +15,34 @@ pub fn fixtures() -> PathBuf {
 }
 
 pub fn write_day_file(root: &Path, underlying: &str, date: &str, expiry: &str, frames: &[&[u8]]) {
+    write_day_file_with(root, (underlying, date, expiry), None, frames);
+}
+
+pub fn write_day_file_with(
+    root: &Path,
+    (underlying, date, expiry): (&str, &str, &str),
+    header_axis: Option<&[i64]>,
+    frames: &[&[u8]],
+) {
     let mut header = 0u32.to_le_bytes().to_vec();
-    header.extend(2u32.to_le_bytes());
+    header.extend(
+        match header_axis {
+            Some(_) => 1u32,
+            None => 2u32,
+        }
+        .to_le_bytes(),
+    );
     for text in [date, underlying, expiry] {
         header.extend((text.len() as u64).to_le_bytes());
         header.extend(text.as_bytes());
     }
     header.extend(0.052603f64.to_le_bytes());
+    if let Some(axis) = header_axis {
+        header.extend((axis.len() as u64).to_le_bytes());
+        for strike in axis {
+            header.extend(strike.to_le_bytes());
+        }
+    }
     let mut raw = Vec::new();
     for record in std::iter::once(&header[..]).chain(frames.iter().copied()) {
         raw.extend((record.len() as u32).to_le_bytes());
@@ -67,6 +88,14 @@ pub fn ltp_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, i64, i64)]) -> Vec<
 }
 
 pub fn cell_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, Cell, Cell)]) -> Vec<u8> {
+    frame_of(timestamp_ms, spot, rows, true)
+}
+
+pub fn header_axis_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, Cell, Cell)]) -> Vec<u8> {
+    frame_of(timestamp_ms, spot, rows, false)
+}
+
+fn frame_of(timestamp_ms: u64, spot: i64, rows: &[(i64, Cell, Cell)], axis: bool) -> Vec<u8> {
     let mut frame = 1u32.to_le_bytes().to_vec();
     frame.extend(timestamp_ms.to_le_bytes());
     frame.extend(0u64.to_le_bytes());
@@ -88,7 +117,7 @@ pub fn cell_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, Cell, Cell)]) -> V
                 frame.extend(value.to_le_bytes());
             }
         }
-        if side == 0 {
+        if side == 0 && axis {
             frame.extend((rows.len() as u64).to_le_bytes());
             for (strike, _, _) in rows {
                 frame.extend(strike.to_le_bytes());
