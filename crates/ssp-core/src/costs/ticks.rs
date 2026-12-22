@@ -236,16 +236,35 @@ impl SaleTicks {
         exchange: Exchange,
         underlying: &str,
     ) -> Result<Self, TickError> {
+        let (read, mut unread) = Self::read_each(folder, dates, exchange, underlying);
+        match unread.drain(..).next() {
+            Some((_, error)) => Err(error),
+            None => Ok(read),
+        }
+    }
+
+    pub fn read_each(
+        folder: &Path,
+        dates: &[Date],
+        exchange: Exchange,
+        underlying: &str,
+    ) -> (Self, Vec<(Date, TickError)>) {
         let mut days = BTreeMap::new();
+        let mut unread = Vec::new();
         for date in dates {
-            if let Some(held) = read_day(&folder.join(kept_name(*date)), exchange, underlying)? {
-                days.insert(*date, held);
+            match read_day(&folder.join(kept_name(*date)), exchange, underlying) {
+                Ok(Some(held)) => {
+                    days.insert(*date, held);
+                }
+                Ok(None) => {}
+                Err(error) => unread.push((*date, error)),
             }
         }
-        Ok(Self {
+        let read = Self {
             days,
             ..Self::EMPTY
-        })
+        };
+        (read, unread)
     }
 
     pub fn floor(

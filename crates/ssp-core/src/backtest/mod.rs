@@ -7,6 +7,7 @@ pub mod candle_replay;
 mod candle_run;
 mod candle_sources;
 mod candle_stock;
+mod candle_survey;
 pub mod candle_trials;
 mod candle_walk;
 mod carry;

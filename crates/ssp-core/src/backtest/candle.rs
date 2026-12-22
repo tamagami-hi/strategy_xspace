@@ -41,30 +41,49 @@ impl CandleRun<'_> {
     }
 }
 
+pub(super) type Unread = Vec<(Date, RunError)>;
+
 pub(super) fn sale_ticks(
     candles: &CandleRun<'_>,
     document: &Document,
     dates: &[Date],
     nse: &[TickRow],
 ) -> Result<Option<SaleTicks>, RunError> {
+    let (ticks, unread) = sale_ticks_each(candles, document, dates, nse)?;
+    match unread.into_iter().next() {
+        Some((_, error)) => Err(error),
+        None => Ok(ticks),
+    }
+}
+
+pub(super) fn sale_ticks_each(
+    candles: &CandleRun<'_>,
+    document: &Document,
+    dates: &[Date],
+    nse: &[TickRow],
+) -> Result<(Option<SaleTicks>, Unread), RunError> {
     let name = super::matrix::name(document);
     if !super::matrix::trades_options(document) {
-        return Ok(Some(SaleTicks::EMPTY.with_nse(nse, name)));
+        return Ok((Some(SaleTicks::EMPTY.with_nse(nse, name)), Vec::new()));
     }
     let prices = match &document.underlying {
         document::Underlying::Stock { symbol } => StockPrices::of(candles.root, symbol),
         document::Underlying::Index { .. } => None,
     };
     let Some(folder) = candles.dhan else {
-        return Ok(Some(
-            SaleTicks::EMPTY.with_prices(prices).with_nse(nse, name),
-        ));
+        let ticks = SaleTicks::EMPTY.with_prices(prices).with_nse(nse, name);
+        return Ok((Some(ticks), Vec::new()));
     };
     let exchange = super::session::exchange(document)?;
-    let read = SaleTicks::read(folder, dates, exchange, name);
-    let read =
-        read.map_err(|error| RunError::Unsupported(format!("Dhan's tick sizes: {error}")))?;
-    Ok(Some(read.with_prices(prices).with_nse(nse, name)))
+    let (read, unread) = SaleTicks::read_each(folder, dates, exchange, name);
+    let unread = unread
+        .into_iter()
+        .map(|(date, error)| {
+            let error = RunError::Unsupported(format!("Dhan's tick sizes: {error}"));
+            (date, error)
+        })
+        .collect();
+    Ok((Some(read.with_prices(prices).with_nse(nse, name)), unread))
 }
 
 #[derive(Debug, Default)]

@@ -301,6 +301,12 @@ impl Opens for PathSource {
 
     fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
         let day = self.read(date)?;
+        self.opened(date, day)
+    }
+}
+
+impl PathSource {
+    pub fn opened(&self, date: Date, day: ChainDay) -> Result<SourceDays, ClockError> {
         let walked = self.walk(&day);
         let walked = match self.vix {
             true => {

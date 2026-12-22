@@ -2,7 +2,6 @@ use crate::archive::layout::Underlying;
 use crate::archive::matrix::day::MatrixDay;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::built::Built;
-use crate::candles::cells::CandleCells;
 use crate::candles::error::CandleFileError;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
@@ -12,10 +11,8 @@ use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles};
 use crate::candles::replay_day::equity_symbol;
 use crate::candles::stock_bars::stock_bars;
 use crate::candles::stock_matrix::{Minutes, StockMinutes, walked_matrix};
-use crate::candles::stock_traded::StockTraded;
-use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
-use crate::clock::{ClockError, Opens, unix_second, within_budget};
+use crate::clock::unix_second;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::tables::{InstrumentKind, SessionRow, session_for};
 use std::collections::BTreeSet;
@@ -269,76 +266,6 @@ impl StockSource {
             .map(|chain| chain.read(date))
             .transpose()
     }
-
-    fn walked(&self, date: Date) -> Result<SourceDays, PathDayError> {
-        let read = match self.needs.equity || self.needs.futures {
-            true => Some(self.files(date)?),
-            false => None,
-        };
-        let built = read
-            .as_ref()
-            .and_then(|(minutes, held)| self.built(date, minutes, held));
-        let (bars, built) = match built {
-            Some((bars, built)) => (Some(bars), Some(built)),
-            None => (None, None),
-        };
-        let read = read.map(|(minutes, _)| minutes);
-        let matrices = bars
-            .as_ref()
-            .or(read.as_ref())
-            .map(|minutes| self.matrix(date, minutes))
-            .into_iter()
-            .collect();
-        let chain_day = self.read_chain(date)?;
-        let walked = match (&self.chain, &chain_day) {
-            (Some(chain), Some(day)) => chain.walk_beside(day, matrices),
-            _ => {
-                let walked = Walked {
-                    iv: None,
-                    grid: self.grid_on(date),
-                    path: self.order,
-                };
-                let days = SourceDays::new(date, None, matrices).with_walked(walked);
-                match built {
-                    Some(built) => days.with_built(built),
-                    None => days,
-                }
-            }
-        };
-        let walked = match self.traded {
-            true => walked.with_stock_traded(self.traded_on(date, read.as_ref())),
-            false => walked,
-        };
-        let walked = match self.vix {
-            true => walked.with_candle_vix(self.india_vix(date)?),
-            false => walked,
-        };
-        Ok(walked.with_candle_cells(CandleCells::Stock {
-            minutes: bars.or(read),
-            chain: chain_day,
-            grid: self.grid_on(date),
-        }))
-    }
-
-    fn traded_on(&self, date: Date, read: Option<&StockMinutes>) -> StockTraded {
-        let traded = StockTraded::of(&self.symbol, read.unwrap_or(&StockMinutes::default()));
-        if self.needs.equity {
-            return traded;
-        }
-        match self.equity(date, &mut BTreeSet::new()) {
-            Ok(minutes) => traded.with_equity(&minutes),
-            Err(PathDayError::NoEquity { symbol, date }) => traded.with_unread(format!(
-                "no {symbol} candle in the EQUITY file of {date}, whose minute volume a stock's spot VWAP and bar volume read"
-            )),
-            Err(error) => traded.with_unread(error.to_string()),
-        }
-    }
-
-    fn india_vix(&self, date: Date) -> Result<CandleVix, PathDayError> {
-        let read = (self.timeframe, self.close_on(date));
-        let vix = CandleVix::read(&self.root, date, read, self.order)?;
-        Ok(vix.unwrap_or_default())
-    }
 }
 
 fn frames_of(day: &CandleDay) -> impl Iterator<Item = u64> + '_ {
@@ -371,15 +298,9 @@ fn place(segment: Segment, exchange: Exchange, name: Option<&str>, date: Date) -
     }
 }
 
-impl Opens for StockSource {
-    type Day = SourceDays;
-
-    fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
-        let walked = self.walked(date)?;
-        within_budget(walked.heap_bytes(), self.day_budget_bytes)?;
-        Ok(walked)
-    }
-}
+#[path = "stock_open.rs"]
+mod open;
+pub use open::StockRead;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/stock_source.rs"]

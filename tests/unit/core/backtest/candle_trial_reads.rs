@@ -192,7 +192,7 @@ fn a_candle_sweep_decodes_each_chain_file_once_a_wave() {
         let chain = decodes(&swept.read, "1MIN/CHAIN");
         assert!(!chain.is_empty());
         assert!(
-            chain.iter().all(|decodes| *decodes == 2),
+            chain.iter().all(|decodes| *decodes == 1),
             "{threads}: {chain:?}"
         );
     }
@@ -216,7 +216,7 @@ fn an_embargo_pass_rewalks_each_day_once_for_the_trials_it_shortens() {
     );
     let chain = decodes(&swept.read, "1MIN/CHAIN");
     assert!(!chain.is_empty());
-    assert!(chain.iter().all(|decodes| *decodes == 3), "{chain:?}");
+    assert!(chain.iter().all(|decodes| *decodes == 2), "{chain:?}");
 }
 
 fn ranged() -> Document {
@@ -258,7 +258,7 @@ fn trials_on_different_sources_walk_apart_and_write_their_own_runs() {
     }
     let chain = decodes(&walked.read, "1MIN/CHAIN");
     assert!(!chain.is_empty());
-    assert!(chain.iter().all(|decodes| *decodes == 4), "{chain:?}");
+    assert!(chain.iter().all(|decodes| *decodes == 2), "{chain:?}");
 }
 
 #[test]

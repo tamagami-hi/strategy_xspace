@@ -1,7 +1,10 @@
-use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, survey};
+use super::candle::{
+    CandleRun, Profile, Survey, Unread, candle_days, sale_ticks, sale_ticks_each, survey,
+};
 use super::candle_run::{TrialRan, finished, minute_reads};
 use super::candle_sources::{grouped, walker_of};
-use super::candle_stock::{Walker, stock_run_days, stock_survey};
+use super::candle_stock::{Walker, stock_run_days};
+use super::candle_survey::{SurveyBook, Surveying};
 use super::candle_trials::Told;
 use super::daily::{group_spots, lookback};
 use super::days::{Keep, Simulated, Wave};
@@ -22,7 +25,9 @@ use crate::spec::document::Document;
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use time::Date;
 
 pub const CANDLE_DAY_STATE_BYTES: usize = 64 * 1024;
 
@@ -42,7 +47,9 @@ struct CandleWalk {
     source: Walker,
     days: RunDays,
     survey: Survey,
+    book: Option<Arc<SurveyBook>>,
     ticks: Option<SaleTicks>,
+    unread: Unread,
     daily: Option<DailySpots>,
     model: Model,
 }
@@ -72,7 +79,7 @@ fn prepared(
         .first()
         .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
     let range = (input.fields.date_from, input.fields.date_to);
-    let (days, surveyed) = match &source {
+    let (days, surveyed, book) = match &source {
         Walker::Index(path) => {
             let mut days = candle_days(candles.root, path.underlying(), path.timeframe(), range)?;
             let reads: BTreeSet<_> = applied.iter().flat_map(minute_reads).collect();
@@ -84,17 +91,25 @@ fn prepared(
                     sessions: input.tables.sessions,
                 },
             });
-            let surveyed = survey(path, &mut days, profile, stop)?;
-            (days, surveyed)
+            match profile {
+                Some(_) => {
+                    let surveyed = survey(path, &mut days, profile, stop)?;
+                    (days, surveyed, None)
+                }
+                None => (days, Survey::default(), Some(Arc::default())),
+            }
         }
         Walker::Stock(stock) => {
-            let mut days = stock_run_days(candles.root, (first, stock.symbol()), range)?;
-            let surveyed = stock_survey(stock, &mut days, stop)?;
-            (days, surveyed)
+            let days = stock_run_days(candles.root, (first, stock.symbol()), range)?;
+            (days, Survey::default(), Some(Arc::default()))
         }
     };
     let run_dates = days.run_dates();
-    let ticks = sale_ticks(candles, first, &run_dates, input.tables.ticks)?;
+    let nse = input.tables.ticks;
+    let (ticks, unread) = match book {
+        Some(_) => sale_ticks_each(candles, first, &run_dates, nse)?,
+        None => (sale_ticks(candles, first, &run_dates, nse)?, Vec::new()),
+    };
     let daily = match &source {
         Walker::Index(_) => {
             let earlier = (candles.root, input.tables.holidays);
@@ -106,7 +121,9 @@ fn prepared(
         source,
         days,
         survey: surveyed,
+        book,
         ticks,
+        unread,
         daily,
         model: input.fields.fill_model.on_candles(candles.slippage_paise)?,
     })
@@ -141,21 +158,69 @@ impl CandleWalk {
         progress: &mut dyn FnMut(&Progress),
         stop: &AtomicBool,
     ) -> Result<Vec<Simulated>, RunError> {
-        let feed = Feed {
-            clock: Clock::new(self.source.clone(), self.days.run_dates()),
-            vix: VixSource::Own,
-            named: Vec::new(),
-            model: self.model,
-            days: self.days.clone(),
-            candle: None,
-        };
-        walk_wave(input, wave, feed, progress, stop)
+        let dates = self.days.run_dates();
+        let (vix, named, model, days) = (VixSource::Own, Vec::new(), self.model, self.days.clone());
+        match &self.book {
+            Some(book) => {
+                let surveying = Surveying {
+                    walker: self.source.clone(),
+                    book: Arc::clone(book),
+                };
+                let clock = Clock::new(surveying, dates);
+                let feed = Feed {
+                    clock,
+                    vix,
+                    named,
+                    model,
+                    days,
+                    candle: None,
+                };
+                walk_wave(input, wave, feed, progress, stop)
+            }
+            None => {
+                let clock = Clock::new(self.source.clone(), dates);
+                let feed = Feed {
+                    clock,
+                    vix,
+                    named,
+                    model,
+                    days,
+                    candle: None,
+                };
+                walk_wave(input, wave, feed, progress, stop)
+            }
+        }
+    }
+
+    fn refused(&self) -> BTreeSet<Date> {
+        self.book
+            .as_ref()
+            .map(|book| book.refused())
+            .unwrap_or_default()
+    }
+
+    fn unread(&self) -> Result<(), RunError> {
+        let refused = self.refused();
+        let walked = self.unread.iter().find(|(date, _)| !refused.contains(date));
+        match walked {
+            Some((_, error)) => Err(RunError::Unsupported(error.to_string())),
+            None => Ok(()),
+        }
+    }
+
+    fn surveyed(&self) -> Option<Survey> {
+        self.book.as_ref().map(|book| book.survey())
     }
 
     fn label(&self, applied: &Document) -> Option<String> {
         let lookback = lookback(applied);
         let spots = self.daily.as_ref().filter(|_| lookback > 0)?;
-        spots.view(lookback).label()
+        let refused = self.refused();
+        let dates = self.days.run_dates();
+        let mut walked = dates.iter().filter(|date| !refused.contains(date));
+        let first = *walked.next()?;
+        let last = walked.next_back().copied().unwrap_or(first);
+        spots.view(lookback).label_between(first, last)
     }
 }
 
@@ -179,8 +244,10 @@ pub(super) fn walk_group(
         let wave = walk.wave(extras, (wave_applied, &entries_end), threads);
         let running = wave_members.len();
         let results = walk.walked(input, &wave, &mut |day| heard_day(day, running), stop)?;
+        walk.unread()?;
         let mut rewalk = |shorter: &Wave<'_>| walk.walked(input, shorter, &mut |_| {}, stop);
         let results = settled(&wave, results, embargo, &mut rewalk)?;
+        let surveyed = walk.surveyed();
         let mut finishing: Vec<Finishing<'_>> = wave_members
             .iter()
             .zip(wave_applied)
@@ -207,7 +274,7 @@ pub(super) fn walk_group(
                 ..*input
             };
             let rates = extras.risk_free_rates;
-            let shared = (&walk.source, &walk.survey);
+            let shared = (&walk.source, surveyed.as_ref().unwrap_or(&walk.survey));
             bundle.summary = bundle
                 .ran
                 .take()

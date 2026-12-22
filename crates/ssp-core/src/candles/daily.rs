@@ -29,6 +29,7 @@ pub struct DailySpots {
     sessions: BTreeMap<Date, Result<Bar, String>>,
     unlisted: Vec<Date>,
     first: Option<Date>,
+    last: Option<Date>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,6 +77,7 @@ impl DailySpots {
             sessions,
             unlisted,
             first: dates.first().copied(),
+            last: dates.last().copied(),
         })
     }
 
@@ -100,8 +102,7 @@ impl DailySpots {
 }
 
 impl DailyView<'_> {
-    fn first_session(&self) -> Option<Date> {
-        let first = self.spots.first?;
+    fn first_session(&self, first: Date) -> Option<Date> {
         let sessions = &self.spots.sessions;
         match self.lookback.checked_sub(1) {
             Some(back) => sessions.range(..first).rev().nth(back),
@@ -111,12 +112,16 @@ impl DailyView<'_> {
     }
 
     pub fn label(&self) -> Option<String> {
-        let from = self.first_session();
+        self.label_between(self.spots.first?, self.spots.last?)
+    }
+
+    pub fn label_between(&self, first: Date, last: Date) -> Option<String> {
+        let from = self.first_session(first);
         let days: Vec<String> = self
             .spots
             .unlisted
             .iter()
-            .filter(|day| from.is_some_and(|from| **day >= from))
+            .filter(|day| from.is_some_and(|from| **day >= from) && **day < last)
             .map(Date::to_string)
             .collect();
         (!days.is_empty()).then(|| format!(
