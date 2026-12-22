@@ -5,12 +5,13 @@ use super::read_chain::StoredChainPlan;
 use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::once::{ReadDay, open_day};
-use crate::archive::chain::plan::{files_of_day, plan_day};
+use crate::archive::chain::plan::files_of_day;
 use crate::archive::error::DayError;
 use crate::archive::halt;
 use crate::archive::layout::Underlying;
 use crate::archive::matrix::day::MatrixDay;
-use crate::archive::matrix::plan::{MatrixPlan, matrix_files_of_day, plan_matrix_day};
+use crate::archive::matrix::once::{ReadMatrix, open_matrix_day};
+use crate::archive::matrix::plan::matrix_files_of_day;
 use crate::clock::sources::{MatrixSource, SourceDays, Sources};
 use crate::clock::{ClockError, DaySource, Opens, within_budget};
 use crate::scan::source_of;
@@ -86,9 +87,9 @@ impl<'a> ChainPlan<'a> {
     fn build(
         self,
         archive: &Path,
-        underlying: Underlying,
-        date: Date,
+        (underlying, date): (Underlying, Date),
         columns: &[Column],
+        budget: usize,
     ) -> Result<(DayColumns, bool), DayError> {
         match self {
             Self::Archive(plan) => (*plan).build().map(|day| (day, false)),
@@ -96,7 +97,8 @@ impl<'a> ChainPlan<'a> {
                 Ok(day) => Ok((day, true)),
                 Err(error) => {
                     refused(&source_of(underlying), date, &error);
-                    let day = plan_day(files_of_day(archive, underlying, date)?, columns)?.build();
+                    let files = files_of_day(archive, underlying, date)?;
+                    let day = open_day(files, columns, budget)?.build();
                     day.map(|day| (day, false))
                 }
             },
@@ -106,7 +108,7 @@ impl<'a> ChainPlan<'a> {
 
 enum MatrixDayPlan<'a> {
     Stored(Box<StoredMatrixPlan<'a>>),
-    Archive(Box<MatrixPlan>),
+    Archive(Box<ReadMatrix>),
 }
 
 impl<'a> MatrixDayPlan<'a> {
@@ -115,6 +117,7 @@ impl<'a> MatrixDayPlan<'a> {
         archive: &Path,
         source: &MatrixSource,
         date: Date,
+        room: usize,
     ) -> Result<Self, DayError> {
         if let Some(stored) = stored {
             match stored.plan_matrix(&source.symbols, &source.columns) {
@@ -122,11 +125,8 @@ impl<'a> MatrixDayPlan<'a> {
                 Err(error) => refused(source.kind.folder(), date, &error),
             }
         }
-        let files = matrix_files_of_day(archive, source.kind, date)?;
-        Ok(Self::Archive(Box::new(plan_matrix_day(
-            files,
-            &source.symbols,
-            &source.columns,
+        Ok(Self::Archive(Box::new(archive_matrix(
+            archive, source, date, room,
         )?)))
     }
 
@@ -142,6 +142,7 @@ impl<'a> MatrixDayPlan<'a> {
         archive: &Path,
         source: &MatrixSource,
         date: Date,
+        room: usize,
     ) -> Result<(MatrixDay, bool), DayError> {
         match self {
             Self::Archive(plan) => (*plan).build().map(|day| (day, false)),
@@ -149,13 +150,22 @@ impl<'a> MatrixDayPlan<'a> {
                 Ok(day) => Ok((day, true)),
                 Err(error) => {
                     refused(source.kind.folder(), date, &error);
-                    let files = matrix_files_of_day(archive, source.kind, date)?;
-                    let day = plan_matrix_day(files, &source.symbols, &source.columns)?.build();
+                    let day = archive_matrix(archive, source, date, room)?.build();
                     day.map(|day| (day, false))
                 }
             },
         }
     }
+}
+
+fn archive_matrix(
+    archive: &Path,
+    source: &MatrixSource,
+    date: Date,
+    room: usize,
+) -> Result<ReadMatrix, DayError> {
+    let files = matrix_files_of_day(archive, source.kind, date)?;
+    open_matrix_day(files, &source.symbols, &source.columns, room)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -184,7 +194,8 @@ impl Opens for StoredDaySource {
             *day_budget_bytes,
         )?;
         within_budget(plan.heap_bytes(), *day_budget_bytes)?;
-        Ok(plan.build(archive, *underlying, date, columns)?.0)
+        let day = (*underlying, date);
+        Ok(plan.build(archive, day, columns, *day_budget_bytes)?.0)
     }
 }
 
@@ -220,26 +231,29 @@ impl Opens for StoredSources {
             )?),
             None => None,
         };
+        let budget = self.sources.day_budget_bytes;
+        let mut bytes = chain.as_ref().map_or(0, ChainPlan::heap_bytes);
         let mut plans = Vec::with_capacity(stored_matrices.len());
         for (source, stored) in self.sources.matrices.iter().zip(&stored_matrices) {
-            plans.push(MatrixDayPlan::new(stored.as_ref(), archive, source, date)?);
+            let room = budget.saturating_sub(bytes);
+            let plan = MatrixDayPlan::new(stored.as_ref(), archive, source, date, room)?;
+            bytes += plan.heap_bytes();
+            plans.push((plan, room));
         }
-        let bytes = chain.as_ref().map_or(0, ChainPlan::heap_bytes)
-            + plans.iter().map(MatrixDayPlan::heap_bytes).sum::<usize>();
-        within_budget(bytes, self.sources.day_budget_bytes)?;
+        within_budget(bytes, budget)?;
         let mut from_store = true;
         let chain = match (chain, &self.sources.chain) {
             (Some(plan), Some(source)) => {
-                let (day, stored) =
-                    plan.build(archive, source.underlying, date, &source.columns)?;
+                let day = (source.underlying, date);
+                let (day, stored) = plan.build(archive, day, &source.columns, budget)?;
                 from_store &= stored;
                 Some(day)
             }
             _ => None,
         };
         let mut matrices = Vec::with_capacity(plans.len());
-        for (plan, source) in plans.into_iter().zip(&self.sources.matrices) {
-            let (day, stored) = plan.build(archive, source, date)?;
+        for ((plan, room), source) in plans.into_iter().zip(&self.sources.matrices) {
+            let (day, stored) = plan.build(archive, source, date, room)?;
             from_store &= stored;
             matrices.push(day);
         }

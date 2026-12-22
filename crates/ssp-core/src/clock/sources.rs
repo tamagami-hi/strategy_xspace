@@ -1,10 +1,11 @@
 use crate::archive::chain::columns::Column;
 use crate::archive::chain::day::DayColumns;
-use crate::archive::chain::once::open_day;
+use crate::archive::chain::once::{ReadDay, open_day};
 use crate::archive::chain::plan::files_of_day;
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::archive::matrix::day::MatrixDay;
-use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
+use crate::archive::matrix::once::open_matrix_day;
+use crate::archive::matrix::plan::matrix_files_of_day;
 use crate::candles::built::Built;
 use crate::candles::delta::CandleDelta;
 use crate::candles::iv::CandleIv;
@@ -207,13 +208,15 @@ impl Opens for Sources {
             )?),
             None => None,
         };
+        let mut bytes = chain.as_ref().map_or(0, ReadDay::heap_bytes);
         let mut matrices = Vec::with_capacity(self.matrices.len());
         for source in &self.matrices {
             let files = matrix_files_of_day(&self.archive, source.kind, date)?;
-            matrices.push(plan_matrix_day(files, &source.symbols, &source.columns)?);
+            let room = self.day_budget_bytes.saturating_sub(bytes);
+            let read = open_matrix_day(files, &source.symbols, &source.columns, room)?;
+            bytes += read.heap_bytes();
+            matrices.push(read);
         }
-        let bytes = chain.as_ref().map_or(0, |plan| plan.heap_bytes())
-            + matrices.iter().map(|plan| plan.heap_bytes()).sum::<usize>();
         within_budget(bytes, self.day_budget_bytes)?;
         let chain = match chain {
             Some(plan) => Some(plan.build()?),

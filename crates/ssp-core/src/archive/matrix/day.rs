@@ -3,7 +3,8 @@ use crate::archive::error::DayError;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::{LEGS, Leg};
 use crate::archive::matrix::header::MAX_FUTURES;
-use crate::archive::matrix::plan::{matrix_files_of_day, plan_matrix_day};
+use crate::archive::matrix::once::open_matrix_day;
+use crate::archive::matrix::plan::matrix_files_of_day;
 use crate::exchange::Exchange;
 use std::mem::size_of;
 use std::path::Path;
@@ -23,7 +24,7 @@ pub(super) struct RowLegs {
     pub(super) future_lots: [Option<u32>; MAX_FUTURES],
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct MatrixDay {
     pub(super) kind: MatrixKind,
     pub(super) date: Date,
@@ -47,7 +48,8 @@ impl MatrixDay {
         symbols: &[String],
         columns: &[Column],
     ) -> Result<Self, DayError> {
-        plan_matrix_day(matrix_files_of_day(root, kind, date)?, symbols, columns)?.build()
+        let files = matrix_files_of_day(root, kind, date)?;
+        open_matrix_day(files, symbols, columns, usize::MAX)?.build()
     }
 
     pub fn kind(&self) -> MatrixKind {

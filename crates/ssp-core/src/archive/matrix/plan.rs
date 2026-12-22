@@ -36,6 +36,24 @@ impl MatrixPlan {
         self.build_reading(|file| source::open(&file.path).map(|opened| opened.reader))
     }
 
+    pub(super) fn holds_frames(&self, timestamps: &[u64]) -> bool {
+        self.scan.kept.len() == timestamps.len()
+            && self
+                .scan
+                .kept
+                .iter()
+                .zip(timestamps)
+                .all(|(kept, timestamp)| kept.timestamp_ms == *timestamp)
+    }
+
+    pub(super) fn with_cells(self, price_cells: Vec<i64>, quantity_cells: Vec<u64>) -> MatrixDay {
+        MatrixDay {
+            price_cells,
+            quantity_cells,
+            ..self.day
+        }
+    }
+
     pub(crate) fn build_reading<R: Read>(
         self,
         mut reopen: impl FnMut(&SegmentFile) -> io::Result<R>,
@@ -78,6 +96,15 @@ pub fn plan_matrix_day(
     columns: &[Column],
 ) -> Result<MatrixPlan, DayError> {
     let scan = scan_matrix_day(&files);
+    plan_of(files, scan, symbols, columns)
+}
+
+pub(super) fn plan_of(
+    files: MatrixDayFiles,
+    scan: MatrixDayScan,
+    symbols: &[String],
+    columns: &[Column],
+) -> Result<MatrixPlan, DayError> {
     if let Some(error) = &scan.error {
         return Err(error.clone());
     }
@@ -201,7 +228,12 @@ impl MatrixDay {
         Ok(())
     }
 
-    fn project(&mut self, frame: usize, matrix: &MatrixFrame<'_>, positions: &[Option<usize>]) {
+    pub(super) fn project(
+        &mut self,
+        frame: usize,
+        matrix: &MatrixFrame<'_>,
+        positions: &[Option<usize>],
+    ) {
         for (row, position) in positions.iter().enumerate() {
             let Some(position) = *position else {
                 continue;

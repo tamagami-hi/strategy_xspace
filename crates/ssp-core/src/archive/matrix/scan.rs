@@ -48,7 +48,16 @@ pub fn scan_matrix_stream(
 }
 
 pub fn scan_matrix_segment(file: &SegmentFile, kind: MatrixKind, date: Date) -> MatrixSegmentScan {
-    segment::scan_segment_with(file, &MatrixFormat { kind, date }, &mut |_, _, _| {})
+    scan_matrix_segment_with(file, kind, date, &mut |_, _, _| {})
+}
+
+pub fn scan_matrix_segment_with(
+    file: &SegmentFile,
+    kind: MatrixKind,
+    date: Date,
+    visit: &mut impl FnMut(&FrameEntry, &[u8], &MatrixHeader),
+) -> MatrixSegmentScan {
+    segment::scan_segment_with(file, &MatrixFormat { kind, date }, visit)
 }
 
 #[derive(Debug, Clone)]
@@ -100,6 +109,10 @@ pub fn scan_matrix_day(files: &MatrixDayFiles) -> MatrixDayScan {
         .iter()
         .map(|file| scan_matrix_segment(file, files.kind, files.date))
         .collect();
+    day_scan_of(files, segments)
+}
+
+pub fn day_scan_of(files: &MatrixDayFiles, segments: Vec<MatrixSegmentScan>) -> MatrixDayScan {
     let error = segment::first_refused(&segments);
     let merged = match error {
         Some(_) => Merged::default(),

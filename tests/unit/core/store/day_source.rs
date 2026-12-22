@@ -2,6 +2,7 @@ use super::*;
 use crate::archive::chain::columns::{PriceField, QuantityField, Side};
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
+use crate::archive::source::opens::take;
 use crate::archive::support::fixtures;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::clock::Clock;
@@ -283,4 +284,64 @@ fn a_clock_over_the_stored_source_walks_its_days() {
     assert_eq!(date, DATE);
     assert!(!opened.unwrap().is_empty());
     assert!(clock.next_day().is_none());
+}
+
+fn refused_after_built(folder: &str) -> (tempfile::TempDir, tempfile::TempDir, StoredSources) {
+    let (archive, cache) = (archive_of_the_day(), tempfile::tempdir().unwrap());
+    built(cache.path(), archive.path());
+    let store = access(cache.path());
+    let generation = store
+        .open("INDICES/NIFTY", DATE, archive.path())
+        .unwrap()
+        .generation()
+        .to_string();
+    let path = cache
+        .path()
+        .join("v2/2026-10-29")
+        .join(generation)
+        .join(folder)
+        .join("ltp.col");
+    let mut bytes = fs::read(&path).unwrap();
+    bytes[50] ^= 1;
+    fs::write(&path, &bytes).unwrap();
+    let wrapped = StoredSources {
+        sources: sources(archive.path()),
+        store,
+    };
+    (archive, cache, wrapped)
+}
+
+fn decodes_of(root: &Path) -> Vec<(String, u32)> {
+    take(root)
+        .into_iter()
+        .map(|(path, count)| (path.display().to_string(), count.decodes()))
+        .filter(|(_, decodes)| *decodes > 0)
+        .collect()
+}
+
+#[test]
+fn a_stored_matrix_that_fails_reads_the_archive_in_one_pass() {
+    let (archive, _cache, wrapped) = refused_after_built("index_fno");
+    take(archive.path());
+    let read = wrapped.open(DATE).unwrap();
+    assert!(!read.is_from_store());
+    let decoded = decodes_of(archive.path());
+    take(archive.path());
+    assert_same(&read, &sources(archive.path()).open(DATE).unwrap());
+    assert_eq!(decoded, [("INDICES_FnO/2026-10-29.bin.zst".to_string(), 1)]);
+}
+
+#[test]
+fn a_stored_chain_that_fails_reads_the_archive_in_one_pass() {
+    let (archive, _cache, wrapped) = refused_after_built("index/NIFTY");
+    take(archive.path());
+    let read = wrapped.open(DATE).unwrap();
+    assert!(!read.is_from_store());
+    let decoded = decodes_of(archive.path());
+    take(archive.path());
+    assert_same(&read, &sources(archive.path()).open(DATE).unwrap());
+    assert_eq!(
+        decoded,
+        [("INDICES/NIFTY/2026-10-29.bin.zst".to_string(), 1)]
+    );
 }
