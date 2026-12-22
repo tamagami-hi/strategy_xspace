@@ -56,12 +56,22 @@ fn check_run(
 }
 
 pub fn check_run_with(
+    files: [&Path; 3],
+    range: (&str, &str),
+    adjustment: Option<&Path>,
+    flags: &[&str],
+) -> (Option<i32>, Value, String) {
+    check_run_on(&examples(), files, range, adjustment, flags)
+}
+
+fn check_run_on(
+    archive: &Path,
     [admin, strategy, out]: [&Path; 3],
     range: (&str, &str),
     adjustment: Option<&Path>,
     flags: &[&str],
 ) -> (Option<i32>, Value, String) {
-    let examples = text(&examples());
+    let examples = text(archive);
     let (admin, strategy, out) = (text(admin), text(strategy), text(out));
     let mut args = vec![
         "check",
@@ -302,4 +312,22 @@ async fn a_run_over_a_store_missing_a_day_names_it() {
     assert_eq!(archive_days(&["--cache", &cached]), json!(1));
     stored(cache.path(), "2026-10-20");
     assert_eq!(archive_days(&["--cache", &cached]), json!(0));
+}
+
+#[tokio::test]
+async fn an_index_option_run_scans_no_matrix_day() {
+    let app = start(START, &examples()).await;
+    let rows: Value = sqlx::query_scalar(DUMP).fetch_one(&app.pool).await.unwrap();
+    app.stop().await;
+    let files = Files::new();
+    let admin = files.write("admin-rows.json", &rows);
+    let strategy = files.write("example-a.json", &example_a());
+    let out = tempfile::tempdir().unwrap();
+    let archive = examples().join("matrix-runs/regular");
+    let paths = [admin.as_path(), strategy.as_path(), out.path()];
+    let range = ("2026-10-29", "2026-10-30");
+    let (_, report, stderr) = check_run_on(&archive, paths, range, None, &[]);
+    let scanned = &report["scanned"];
+    assert_eq!(scanned["matrix_days"], json!(0), "{report} {stderr}");
+    assert_eq!(scanned["chain_days"], json!(2), "{report} {stderr}");
 }

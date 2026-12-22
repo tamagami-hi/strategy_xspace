@@ -1,7 +1,7 @@
 use super::*;
 use crate::archive::support::write_day_file;
 use crate::archive::support::{ARCHIVE_FILES, archive_copy};
-use crate::calendar::days::index_days;
+use crate::calendar::days::{index_days, index_days_within};
 use crate::scan::support::scanned;
 use crate::tables::{ChargeBasis, ChargeComponent, ChargeSide};
 use serde_json::{Value, json};
@@ -286,4 +286,21 @@ fn a_range_with_no_day_or_no_trusted_day_says_so_with_its_dates() {
         entry(&included, "NIFTY")["untrusted_days"],
         json!(["2026-08-27", "2026-08-31"])
     );
+}
+
+#[test]
+fn a_catalogue_over_the_days_within_its_range_is_the_catalogue_over_every_day() {
+    let mut fixture = fixture();
+    let (from, to) = (date!(2026 - 08 - 31), date!(2026 - 09 - 01));
+    let query = || Query {
+        from: Some(from),
+        to: Some(to),
+        include_untrusted_days: false,
+    };
+    let every = built(&fixture, &lots(), &charges(), &sessions(), query());
+    fixture.days = index_days_within(fixture.archive.path(), from, to).unwrap();
+    let within = built(&fixture, &lots(), &charges(), &sessions(), query());
+    assert_eq!(within, every);
+    assert_eq!(fixture.days.len(), 5);
+    assert_eq!(entry(&within, "SENSEX")["name"], "SENSEX");
 }

@@ -1,14 +1,15 @@
 use crate::catalogue::on_candle_files;
 use crate::check_run::Given;
-use crate::check_run_report::Refused;
+use crate::check_run_report::{Refused, ScannedDays};
 use crate::cli::RunArgs;
 use crate::cli_run::CandleArgs;
 use ssp_core::archive::layout::{INDICES, MatrixKind};
 use ssp_core::backtest::input::{FillModel, Progress, RunFields};
+use ssp_core::backtest::matrix::source_kind;
 use ssp_core::backtest::{
     Extras, HybridRun, RunError, RunInput, RunSummary, run_hybrid, run_on_candles, run_with,
 };
-use ssp_core::calendar::days::index_days;
+use ssp_core::calendar::days::index_days_within;
 use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
 use ssp_core::catalogue::candles::CandleInputs;
@@ -51,6 +52,7 @@ pub(crate) fn fields_of(args: &RunArgs) -> RunFields {
 pub(crate) struct Catalogues {
     pub(crate) run: Catalogue,
     minutes: Option<Catalogue>,
+    pub(crate) scanned: Option<ScannedDays>,
 }
 
 pub(crate) fn catalogues_of(
@@ -63,15 +65,24 @@ pub(crate) fn catalogues_of(
         (DataMode::Ohlc, Some(on)) => Ok(Catalogues {
             run: on_candles(on)?,
             minutes: None,
+            scanned: None,
         }),
-        (DataMode::Hybrid, Some(on)) => Ok(Catalogues {
-            run: archive_catalogue(args, given, query)?,
-            minutes: Some(on_candles(on)?),
-        }),
-        _ => Ok(Catalogues {
-            run: archive_catalogue(args, given, query)?,
-            minutes: None,
-        }),
+        (DataMode::Hybrid, Some(on)) => {
+            let (run, scanned) = archive_catalogue(args, given, query)?;
+            Ok(Catalogues {
+                run,
+                minutes: Some(on_candles(on)?),
+                scanned: Some(scanned),
+            })
+        }
+        _ => {
+            let (run, scanned) = archive_catalogue(args, given, query)?;
+            Ok(Catalogues {
+                run,
+                minutes: None,
+                scanned: Some(scanned),
+            })
+        }
     }
 }
 
@@ -88,14 +99,19 @@ fn candle_catalogue(on: &CandleArgs, given: &Given, query: &Query) -> Result<Cat
         .map_err(|message| Refused::other("unsupported", message))
 }
 
-fn archive_catalogue(args: &RunArgs, given: &Given, query: &Query) -> Result<Catalogue, Refused> {
+fn archive_catalogue(
+    args: &RunArgs,
+    given: &Given,
+    query: &Query,
+) -> Result<(Catalogue, ScannedDays), Refused> {
     let rows = &given.rows;
     let days = if args.archive.join(INDICES).is_dir() {
-        index_days(&args.archive).map_err(|error| Refused::other("archive", error.to_string()))?
+        index_days_within(&args.archive, args.from, args.to)
+            .map_err(|error| Refused::other("archive", error.to_string()))?
     } else {
         Vec::new()
     };
-    let scanned = scanned_for(args, given)?;
+    let (scanned, counted) = scanned_for(args, given)?;
     let inputs = Inputs {
         days: &days,
         scans: &scanned.index,
@@ -104,11 +120,12 @@ fn archive_catalogue(args: &RunArgs, given: &Given, query: &Query) -> Result<Cat
         charges: &rows.charges,
         sessions: &rows.sessions,
     };
-    Ok(build_catalogue(&inputs, query, now_ms()))
+    Ok((build_catalogue(&inputs, query, now_ms()), counted))
 }
 
-fn scanned_for(args: &RunArgs, given: &Given) -> Result<Scanned, Refused> {
+fn scanned_for(args: &RunArgs, given: &Given) -> Result<(Scanned, ScannedDays), Refused> {
     let listing = list_archive(&args.archive).map_err(|error| Refused::other("archive", error))?;
+    let reads_matrix = source_kind(&given.document).is_some();
     let held = |source: &ArchiveSource| {
         let date = source.date();
         let in_range = date >= args.from && date <= args.to;
@@ -124,9 +141,22 @@ fn scanned_for(args: &RunArgs, given: &Given) -> Result<Scanned, Refused> {
             }
             (Traded::Stock { .. }, ArchiveSource::Chain(_)) => false,
         };
-        in_range && underlying
+        let read = reads_matrix || matches!(source, ArchiveSource::Chain(_));
+        in_range && underlying && read
     };
-    Ok(scan_where(&listing, held))
+    let mut counted = ScannedDays::default();
+    for source in listing
+        .by_date
+        .values()
+        .flatten()
+        .filter(|source| held(source))
+    {
+        match source {
+            ArchiveSource::Chain(_) => counted.chain_days += 1,
+            ArchiveSource::Matrix(_) => counted.matrix_days += 1,
+        }
+    }
+    Ok((scan_where(&listing, held), counted))
 }
 
 pub(crate) fn walked(

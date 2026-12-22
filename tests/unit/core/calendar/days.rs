@@ -1,7 +1,9 @@
 use super::*;
 use crate::archive::error::{DayError, FileError};
-use crate::archive::support::{days, fixtures};
+use crate::archive::source::opens::{Count, take};
+use crate::archive::support::{ARCHIVE_FILES, archive_copy, days, fixtures};
 use serde_json::Value;
+use std::path::PathBuf;
 use time::Weekday;
 use time::macros::date;
 
@@ -216,4 +218,34 @@ fn a_day_whose_frames_are_refused_keeps_its_header_s_expiry() {
 fn an_archive_without_indices_is_an_error() {
     let empty = tempfile::tempdir().unwrap();
     assert!(index_days(empty.path()).is_err());
+}
+
+#[test]
+fn index_days_within_reads_only_the_range_and_names_every_underlying() {
+    let archive = archive_copy(&ARCHIVE_FILES);
+    let root = archive.path();
+    take(root);
+    let within = index_days_within(root, date!(2026 - 08 - 31), date!(2026 - 08 - 31)).unwrap();
+    let found: Vec<_> = within.iter().map(identity).collect();
+    assert_eq!(
+        found,
+        [
+            ("BANKNIFTY", date!(2026 - 09 - 01)),
+            ("NIFTY", date!(2026 - 08 - 31)),
+        ]
+    );
+    let header = Count {
+        opened: 1,
+        headers: 1,
+    };
+    let read: Vec<(PathBuf, Count)> = take(root).into_iter().collect();
+    let named = |path: &str| (PathBuf::from(path), header);
+    assert_eq!(
+        read,
+        [
+            named("INDICES/BANKNIFTY/2026-09-01.bin.zst"),
+            named("INDICES/NIFTY/2026-08-31.bin.zst"),
+            named("INDICES/NIFTY/2026-08-31.p2.bin.zst"),
+        ]
+    );
 }

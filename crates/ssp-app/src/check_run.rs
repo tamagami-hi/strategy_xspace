@@ -72,6 +72,7 @@ pub fn run_check(args: &RunArgs, out: &mut impl Write) -> u8 {
         largest_day: None,
         days_opened_cold: None,
         archive_days: None,
+        scanned: None,
         day_budget_bytes: DAY_BUDGET_BYTES,
         timing: Timing::default(),
         peak_rss_kib: None,
@@ -153,7 +154,7 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
     let (underlying, _) = traded_underlying(&given.document).map_err(refused)?;
     report.underlying = Some(underlying.name().to_string());
     let running = Instant::now();
-    let (summary, folder) = ran(args, given)?;
+    let (summary, folder) = ran(args, given, report)?;
     report.timing.run_ms = Some(millis(running.elapsed()));
     report.days_total = Some(summary.days_total);
     report.days_traded = Some(summary.days_traded);
@@ -191,7 +192,11 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
     Ok(())
 }
 
-fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> {
+fn ran(
+    args: &RunArgs,
+    given: &Given,
+    report: &mut Report,
+) -> Result<(RunSummary, PathBuf), Refused> {
     let rows = &given.rows;
     let fields = fields_of(args);
     let query = Query {
@@ -200,6 +205,7 @@ fn ran(args: &RunArgs, given: &Given) -> Result<(RunSummary, PathBuf), Refused> 
         include_untrusted_days: fields.include_untrusted_days,
     };
     let catalogues = catalogues_of(args, given, &query)?;
+    report.scanned = catalogues.scanned;
     let written = |error: io::Error| Refused::other("results", error.to_string());
     let partial = PartialFolder::create(&args.out, RUN_FOLDER).map_err(written)?;
     let underlying = Underlying::from_name(matrix::name(&given.document));

@@ -29,9 +29,16 @@ pub struct Report {
     pub largest_day: Option<HeldDay>,
     pub days_opened_cold: Option<u32>,
     pub archive_days: Option<u32>,
+    pub scanned: Option<ScannedDays>,
     pub day_budget_bytes: usize,
     pub timing: Timing,
     pub peak_rss_kib: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct ScannedDays {
+    pub chain_days: u32,
+    pub matrix_days: u32,
 }
 
 #[derive(Debug, Serialize)]

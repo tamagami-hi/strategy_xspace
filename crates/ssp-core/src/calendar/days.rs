@@ -82,6 +82,22 @@ pub fn index_days(root: &Path) -> io::Result<Vec<IndexDay>> {
     Ok(listing.days.into_iter().map(IndexDay::read).collect())
 }
 
+pub fn index_days_within(root: &Path, from: Date, to: Date) -> io::Result<Vec<IndexDay>> {
+    let listing = list_chain_days(root, None)?;
+    let in_range = |files: &ChainDayFiles| files.date >= from && files.date <= to;
+    let held: BTreeSet<_> = listing
+        .days
+        .iter()
+        .filter(|files| in_range(files))
+        .map(|files| files.underlying)
+        .collect();
+    let mut kept = BTreeSet::new();
+    let read = listing.days.into_iter().filter(|files| {
+        in_range(files) || (!held.contains(&files.underlying) && kept.insert(files.underlying))
+    });
+    Ok(read.map(IndexDay::read).collect())
+}
+
 pub fn trading_dates(days: &[IndexDay]) -> Vec<Date> {
     let dates: BTreeSet<Date> = days.iter().map(|day| day.files.date).collect();
     dates.into_iter().collect()
