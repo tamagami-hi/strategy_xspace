@@ -10,7 +10,7 @@ use crate::archive::matrix::header::MAX_FUTURES;
 use crate::candles::error::{CandleFileError, CandleRefusal};
 use crate::candles::frame::Cell;
 use crate::candles::names::{Place, Segment};
-use crate::candles::read::{CandleDay, Rows, read_candles, read_chain};
+use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles, read_chain};
 use crate::clock::sources::SourceDays;
 use crate::exchange::{INDIA_VIX, UnderlyingKind, exchange_of};
 use std::collections::{BTreeMap, BTreeSet};
@@ -28,7 +28,7 @@ pub(super) fn chain_day(
     columns: &[Column],
     fields: &[PriceField],
     futures: Place,
-) -> Result<CandleReplayDay, CandleDayError> {
+) -> Result<(CandleReplayDay, ChainDay), CandleDayError> {
     let day = read_chain(root, &place).map_err(refused(&place))?;
     let frames = &day.reading.frames;
     let identity = ChainIdentity {
@@ -61,7 +61,7 @@ pub(super) fn chain_day(
     }
     let mut refused_frames = day.reading.refused.clone();
     let futures = read_futures(root, futures, &mut refused_frames);
-    Ok(CandleReplayDay {
+    let replay = CandleReplayDay {
         timeframe: place.timeframe,
         days: Arc::new(SourceDays::new(
             place.date,
@@ -78,7 +78,8 @@ pub(super) fn chain_day(
         refused: refused_frames,
         futures,
         files: vec![place],
-    })
+    };
+    Ok((replay, day))
 }
 
 pub(super) fn spot_day(

@@ -13,9 +13,9 @@ fn nifty() -> Underlying {
 }
 
 async fn opened_within(budget: usize) -> Result<Value, ApiError> {
-    let read = || CandleReplayDay::open_index(&root(), nifty(), DATE, &LAST_PRICES);
+    let read = || CandleReplayDay::open_index_read(&root(), nifty(), DATE, &LAST_PRICES);
     let opened = candle_day(Watched::Index(nifty()), budget, read).await;
-    opened.map(|(_, candles)| candles)
+    opened.map(|(_, candles, _)| candles)
 }
 
 #[tokio::test]

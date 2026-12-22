@@ -10,6 +10,7 @@ use crate::run_candles::{PREFER, RunCandles};
 use ssp_core::backtest::RunError;
 use ssp_core::backtest::candle_replay::{MinuteAsk, minute_day};
 use ssp_core::backtest::input::FillModel;
+use ssp_core::candles::replay_day::ReadChain;
 use ssp_core::sim::fill::Model;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::expressions::Expressions;
@@ -126,7 +127,7 @@ fn run_refused(error: RunError) -> ApiError {
 pub(crate) async fn minute_attached(
     state: &AppState,
     attached: Attached,
-    walked: Walked,
+    (walked, chain): (Walked, Option<ReadChain>),
     date: Date,
 ) -> Result<Attached, ApiError> {
     let Walked::Minutes(bar, candles) = walked else {
@@ -146,7 +147,7 @@ pub(crate) async fn minute_attached(
             ticks: &attached.ticks,
             holidays: &attached.holidays,
         };
-        let minute = minute_day(&ask, &AtomicBool::new(false));
+        let minute = minute_day(&ask, chain, &AtomicBool::new(false));
         (attached, minute)
     });
     let (mut held, minute) = read.await.map_err(ApiError::internal)?;

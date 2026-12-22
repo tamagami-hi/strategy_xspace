@@ -12,7 +12,7 @@ use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::{FrameGrid, off_grid, walked_columns};
 use crate::candles::read::{ChainDay, read_chain};
-use crate::candles::replay_day::equity_symbol;
+use crate::candles::replay_day::{ReadChain, equity_symbol};
 use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, unix_second, within_budget};
@@ -239,6 +239,43 @@ impl PathSource {
         }
     }
 
+    pub fn read_shared(&self, date: Date, read: ReadChain) -> Result<ChainDay, PathDayError> {
+        let place = chain_place_at(Timeframe::MINUTE, self.exchange, self.underlying, date);
+        if read.place != place {
+            return self.read(date);
+        }
+        let minutes = self.checked(
+            read.day,
+            place.relative().display().to_string(),
+            Timeframe::MINUTE,
+        )?;
+        match self.timeframe == Timeframe::MINUTE {
+            true => Ok(minutes),
+            false => {
+                let close = self.close_of(&minutes);
+                Ok(built_bars(&minutes, self.timeframe, close))
+            }
+        }
+    }
+
+    fn checked(
+        &self,
+        day: ChainDay,
+        file: String,
+        timeframe: Timeframe,
+    ) -> Result<ChainDay, PathDayError> {
+        self.spot_named(&day)
+            .map_err(|error| PathDayError::Refused {
+                file: file.clone(),
+                error,
+            })?;
+        if off_grid(&day) {
+            let minutes = timeframe.minutes();
+            return Err(PathDayError::OffGrid { file, minutes });
+        }
+        Ok(day)
+    }
+
     fn read_at(&self, timeframe: Timeframe, date: Date) -> Result<ChainDay, PathDayError> {
         let place = chain_place_at(timeframe, self.exchange, self.underlying, date);
         let relative = place.relative();
@@ -255,12 +292,7 @@ impl PathSource {
             error,
         };
         let day = read_chain(&self.root, &place).map_err(refused)?;
-        self.spot_named(&day).map_err(refused)?;
-        if off_grid(&day) {
-            let minutes = timeframe.minutes();
-            return Err(PathDayError::OffGrid { file, minutes });
-        }
-        Ok(day)
+        self.checked(day, file, timeframe)
     }
 }
 

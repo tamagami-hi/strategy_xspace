@@ -1,4 +1,4 @@
-use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, survey};
+use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, shared_survey, survey};
 use super::candle_bars::with_bar_events;
 use super::candle_refusals::refuse_document;
 use super::candle_run::{ONE_FRAME, candle_labels, candle_timeframe, minute_reads};
@@ -8,6 +8,8 @@ use super::daily::daily_spots;
 use super::input::{FillModel, LeftOut, RunError};
 use super::session::RunDays;
 use crate::candles::daily::DailySpots;
+use crate::candles::read::ChainDay;
+use crate::candles::replay_day::ReadChain;
 use crate::clock::Opens;
 use crate::clock::sources::SourceDays;
 use crate::costs::ticks::{SaleTicks, TickRow};
@@ -57,7 +59,11 @@ fn kept(days: &mut RunDays, date: Date) -> Result<(), RunError> {
     }
 }
 
-pub fn minute_day(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<MinuteDay, RunError> {
+pub fn minute_day(
+    ask: &MinuteAsk<'_>,
+    read: Option<ReadChain>,
+    stop: &AtomicBool,
+) -> Result<MinuteDay, RunError> {
     let (document, candles) = (ask.document, &ask.candles);
     let (fill, delay) = ask.fill;
     candle_timeframe(ask.bar)?;
@@ -68,19 +74,24 @@ pub fn minute_day(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<MinuteDay, R
     refuse_document(document, candles, ask.bar)?;
     let walked = match &document.underlying {
         Underlying::Stock { symbol } => stock_walked(ask, symbol, stop)?,
-        Underlying::Index { .. } => index_walked(ask, stop)?,
+        Underlying::Index { .. } => index_walked(ask, read, stop)?,
     };
     let Walked {
         source,
         mut days,
         surveyed,
+        kept: held,
     } = walked;
     let date = ask.date;
     kept(&mut days, date)?;
     let ticks = sale_ticks(candles, document, &[date], ask.ticks)?;
     let earlier = (candles.root, ask.holidays);
     let daily = daily_spots(document, earlier, &[date], stop)?;
-    let day = match source.open(date) {
+    let opened = match (held, &source) {
+        (Some(day), Walker::Index(path)) => path.opened(date, day),
+        _ => source.open(date),
+    };
+    let day = match opened {
         Ok(day) => day,
         Err(error) => {
             let out = LeftOut::of_failed_open(date, error)?;
@@ -108,6 +119,7 @@ struct Walked {
     source: Walker,
     days: RunDays,
     surveyed: Survey,
+    kept: Option<ChainDay>,
 }
 
 fn stock_walked(ask: &MinuteAsk<'_>, symbol: &str, stop: &AtomicBool) -> Result<Walked, RunError> {
@@ -120,10 +132,15 @@ fn stock_walked(ask: &MinuteAsk<'_>, symbol: &str, stop: &AtomicBool) -> Result<
         source: Walker::Stock(source),
         days,
         surveyed,
+        kept: None,
     })
 }
 
-fn index_walked(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<Walked, RunError> {
+fn index_walked(
+    ask: &MinuteAsk<'_>,
+    read: Option<ReadChain>,
+    stop: &AtomicBool,
+) -> Result<Walked, RunError> {
     let (document, candles) = (ask.document, &ask.candles);
     let source = path_source_on(document, candles, ask.bar, ask.sessions)?;
     let range = (ask.date, ask.date);
@@ -136,11 +153,15 @@ fn index_walked(ask: &MinuteAsk<'_>, stop: &AtomicBool) -> Result<Walked, RunErr
             sessions: ask.sessions,
         },
     });
-    let surveyed = survey(&source, &mut days, profile, stop)?;
+    let (surveyed, kept) = match read {
+        Some(read) => shared_survey(&source, &mut days, (ask.date, read), profile, stop)?,
+        None => (survey(&source, &mut days, profile, stop)?, None),
+    };
     Ok(Walked {
         source: Walker::Index(source),
         days,
         surveyed,
+        kept,
     })
 }
 

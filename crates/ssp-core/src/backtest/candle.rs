@@ -2,16 +2,18 @@ use super::candle_bars::DayBars;
 use super::input::{LeftOut, RunError};
 use super::session::{DayWindow, RunDays};
 use crate::archive::layout::Underlying;
-use crate::candles::calendar::{chain_days_at, index_days_at};
+use crate::candles::calendar::{Unclassified, chain_days_at, classified, index_days_at};
 use crate::candles::delta::DeltaForm;
 use crate::candles::iv::IvForm;
-use crate::candles::names::Timeframe;
+use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_source::{PathDayError, PathSource};
 use crate::candles::read::ChainDay;
+use crate::candles::replay_day::ReadChain;
 use crate::candles::stock_price::StockPrices;
 use crate::clock::ClockError;
 use crate::costs::ticks::{SaleTicks, TickRow};
+use crate::exchange::UnderlyingKind;
 use crate::expr::MinuteSeries;
 use crate::market_table::minutes::{
     MinuteRow, Pricing, earlier_days, path_minute_rows, session_minutes,
@@ -122,8 +124,7 @@ pub(super) fn candle_days(
     timeframe: Timeframe,
     (from, to): (Date, Date),
 ) -> Result<RunDays, RunError> {
-    let unclassified =
-        |error: crate::candles::calendar::Unclassified| RunError::Unsupported(error.to_string());
+    let unclassified = |error: Unclassified| RunError::Unsupported(error.to_string());
     let name = underlying.name();
     let read_from = chain_days_at(root, name, timeframe).map_err(unclassified)?;
     let chain_dates: BTreeSet<Date> = read_from.keys().copied().collect();
@@ -131,10 +132,10 @@ pub(super) fn candle_days(
     let mut held: BTreeMap<Date, Vec<String>> = BTreeMap::new();
     let mut listed: BTreeSet<Date> = BTreeSet::new();
     for other in Timeframe::every() {
-        for day in index_days_at(root, name, other).map_err(unclassified)?.days {
-            listed.insert(day.date);
+        for date in listed_at(root, name, other, (from, to)).map_err(unclassified)? {
+            listed.insert(date);
             if other != timeframe && other != Timeframe::MINUTE {
-                held.entry(day.date).or_default().push(other.folder());
+                held.entry(date).or_default().push(other.folder());
             }
         }
     }
@@ -165,6 +166,58 @@ pub(super) fn candle_days(
         days: BTreeMap::new(),
         left_out,
     })
+}
+
+fn listed_at(
+    root: &Path,
+    name: &str,
+    timeframe: Timeframe,
+    (from, to): (Date, Date),
+) -> Result<Vec<Date>, Unclassified> {
+    if from != to {
+        let days = index_days_at(root, name, timeframe)?.days;
+        return Ok(days.into_iter().map(|day| day.date).collect());
+    }
+    let exchange = classified(UnderlyingKind::Index, name)?;
+    let held = [Segment::Chain, Segment::Index].into_iter().any(|segment| {
+        let place = Place {
+            timeframe,
+            segment,
+            exchange,
+            folder: Some(folder_name(name)),
+            date: from,
+        };
+        root.join(place.relative()).is_file()
+    });
+    Ok(held.then_some(from).into_iter().collect())
+}
+
+pub(super) fn shared_survey(
+    source: &PathSource,
+    days: &mut RunDays,
+    (date, read): (Date, ReadChain),
+    profile: Option<Profile<'_>>,
+    stop: &AtomicBool,
+) -> Result<(Survey, Option<ChainDay>), RunError> {
+    let mut survey = Survey::default();
+    let mut kept = None;
+    let dates = days.run_dates();
+    if dates.contains(&date) {
+        if stop.load(Ordering::Relaxed) {
+            return Err(RunError::Stopped);
+        }
+        if let Some(day) = surveyed(days, date, source.read_shared(date, read))? {
+            survey.expiries.insert(date, day.header.expiry_date);
+            if let Some(bars) = DayBars::of(source, &day) {
+                survey.bars.insert(date, bars);
+            }
+            kept = Some(day);
+        }
+    }
+    if let (Some(profile), Some(first)) = (profile, dates.first().copied()) {
+        survey.minute_rows = earlier_rows(source, (days, first, &BTreeMap::new()), profile, stop)?;
+    }
+    Ok((survey, kept))
 }
 
 pub(super) fn survey(

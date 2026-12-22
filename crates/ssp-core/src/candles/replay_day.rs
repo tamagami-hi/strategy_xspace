@@ -9,6 +9,7 @@ use crate::archive::layout::Underlying;
 use crate::candles::error::{CandleFileError, CandleRefusal};
 use crate::candles::frame::Cell;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
+use crate::candles::read::ChainDay;
 use crate::clock::sources::SourceDays;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use std::collections::BTreeMap;
@@ -37,6 +38,12 @@ pub enum CandleDayError {
 }
 
 #[derive(Debug)]
+pub struct ReadChain {
+    pub place: Place,
+    pub day: ChainDay,
+}
+
+#[derive(Debug)]
 pub struct CandleReplayDay {
     files: Vec<Place>,
     timeframe: Timeframe,
@@ -59,6 +66,15 @@ impl CandleReplayDay {
         date: Date,
         columns: &[Column],
     ) -> Result<Self, CandleDayError> {
+        Self::open_index_read(root, underlying, date, columns).map(|(day, _)| day)
+    }
+
+    pub fn open_index_read(
+        root: &Path,
+        underlying: Underlying,
+        date: Date,
+        columns: &[Column],
+    ) -> Result<(Self, Option<ReadChain>), CandleDayError> {
         let fields = candle_fields(columns)?;
         let name = underlying.name();
         let exchange = classified(UnderlyingKind::Index, name)?;
@@ -66,10 +82,14 @@ impl CandleReplayDay {
         let spot = day_place(Segment::Index, exchange, Some(name), date);
         let futures = day_place(Segment::Futures, exchange, Some(name), date);
         if root.join(chain.relative()).is_file() {
-            return build::chain_day(root, chain, underlying, columns, &fields, futures);
+            let place = chain.clone();
+            let (replay, day) =
+                build::chain_day(root, chain, underlying, columns, &fields, futures)?;
+            return Ok((replay, Some(ReadChain { place, day })));
         }
         if root.join(spot.relative()).is_file() {
-            return build::spot_day(root, spot, name, columns, &fields, futures);
+            let replay = build::spot_day(root, spot, name, columns, &fields, futures)?;
+            return Ok((replay, None));
         }
         Err(CandleDayError::Missing {
             name: name.to_string(),

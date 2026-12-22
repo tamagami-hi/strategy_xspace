@@ -134,7 +134,7 @@ pub(super) fn edited_day_by(
         ticks: &[],
         holidays: &bench.holidays,
     };
-    let minute = minute_day(&ask, &AtomicBool::new(false)).unwrap();
+    let minute = minute_day(&ask, None, &AtomicBool::new(false)).unwrap();
     let source = path_source_on(document, &on, Some(BarTimeframe::M1), &bench.sessions).unwrap();
     let mut chain = source.read(WEDNESDAY).unwrap();
     for (m, frame) in chain.reading.frames.iter_mut().enumerate() {

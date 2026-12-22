@@ -193,7 +193,7 @@ pub fn holds_chain(root: &Path, name: &str) -> bool {
     })
 }
 
-fn classified(kind: UnderlyingKind, name: &str) -> Result<Exchange, Unclassified> {
+pub(crate) fn classified(kind: UnderlyingKind, name: &str) -> Result<Exchange, Unclassified> {
     exchange_of(kind, name).ok_or_else(|| Unclassified {
         name: name.to_string(),
     })

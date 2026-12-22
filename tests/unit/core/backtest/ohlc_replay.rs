@@ -1,5 +1,8 @@
 #[path = "golden_candle_replay.rs"]
 mod golden_candle_replay;
+use crate::archive::chain::columns::{Column, PriceField};
+use crate::archive::layout::Underlying;
+use crate::archive::source::opens::take;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_replay::{MinuteAsk, MinuteDay, minute_day};
 use crate::backtest::daily::seed_day;
@@ -13,7 +16,9 @@ use crate::backtest::support::read_only;
 use crate::backtest::vix::VixDay;
 use crate::calendar::market::sessions_before;
 use crate::candles::path::PathOrder;
+use crate::candles::replay_day::CandleReplayDay;
 use crate::candles::support::candle_fixtures;
+use crate::candles::support::copied;
 use crate::exchange::Exchange;
 use crate::results::daily::{DAILY_FILE, DailyRow};
 use crate::results::events::{EVENTS_FILE, Event};
@@ -152,9 +157,33 @@ fn the_same_on(root: &Path, document: &Document, at: At) -> Ran {
         bar: Some(at.1),
         ..ask(&bench, document, on, at.0)
     };
-    let minute = minute_day(&asked, &quiet).unwrap();
+    let minute = minute_day(&asked, None, &quiet).unwrap();
     assert_eq!(stepped(&bench, document, &minute, at.1), ran);
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    if let Ok((_, read)) = CandleReplayDay::open_index_read(root, nifty, at.0, &LAST) {
+        let shared = minute_day(&asked, read, &quiet).unwrap();
+        assert_eq!(stepped(&bench, document, &shared, at.1), ran);
+    }
     ran
+}
+
+const LAST: [Column; 1] = [Column::Price(PriceField::Ltp)];
+
+#[test]
+fn a_replay_with_a_strategy_decodes_its_chain_file_once() {
+    let bench = OhlcBench::new();
+    let root = copied(&run_week());
+    let document = read_only(&put_credit());
+    let on = candles(root.path(), PathOrder::Adverse);
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    take(root.path());
+    let (_, read) = CandleReplayDay::open_index_read(root.path(), nifty, WEDNESDAY, &LAST).unwrap();
+    let asked = ask(&bench, &document, on, WEDNESDAY);
+    minute_day(&asked, read, &AtomicBool::new(false)).unwrap();
+    let counts = take(root.path());
+    let chain = format!("1MIN/CHAIN/NSE/NIFTY/2026/{WEDNESDAY}.bin.zst");
+    let count = counts.get(Path::new(&chain)).copied().unwrap_or_default();
+    assert_eq!(count.decodes(), 1, "{counts:?}");
 }
 
 pub(super) fn the_same(document: &Document, date: Date) -> Ran {
@@ -194,7 +223,7 @@ fn a_candle_day_takes_the_minutes_run_s_labels() {
     let document = read_only(&put_credit());
     let on = candles(&root, PathOrder::Adverse);
     let quiet = AtomicBool::new(false);
-    let minute = minute_day(&ask(&bench, &document, on, WEDNESDAY), &quiet).unwrap();
+    let minute = minute_day(&ask(&bench, &document, on, WEDNESDAY), None, &quiet).unwrap();
     let (folder, result) = bench.run(&document, ohlc_fields(WEDNESDAY, WEDNESDAY), &on);
     let summary = result.unwrap();
     drop(folder);
@@ -224,13 +253,17 @@ fn a_candle_day_refuses_what_its_minutes_run_refuses() {
         ((FillModel::NextBarOpen, Some(2)), Some(BarTimeframe::M1)),
         ((FillModel::NextBarOpen, None), None),
     ] {
-        let refused = minute_day(&asked(fill, bar), &quiet);
+        let refused = minute_day(&asked(fill, bar), None, &quiet);
         assert!(
             matches!(refused, Err(RunError::Unsupported(_))),
             "{refused:?}"
         );
     }
-    let missing = minute_day(&ask(&bench, &document, on, date_without_candles()), &quiet);
+    let missing = minute_day(
+        &ask(&bench, &document, on, date_without_candles()),
+        None,
+        &quiet,
+    );
     assert!(
         matches!(missing, Err(RunError::Unsupported(ref why)) if why.contains("no candle")),
         "{missing:?}"
@@ -245,6 +278,16 @@ fn a_five_minute_candle_day_stepped_gives_its_five_minute_run() {
         &root,
         &read_only(&put_credit()),
         (five_day, BarTimeframe::M5),
+    );
+    assert!(!fills.is_empty(), "{days:?}");
+}
+
+#[test]
+fn a_five_minute_replay_builds_its_bars_from_the_minutes_it_read() {
+    let (fills, _, days) = the_same_on(
+        &run_week(),
+        &read_only(&put_credit()),
+        (WEDNESDAY, BarTimeframe::M5),
     );
     assert!(!fills.is_empty(), "{days:?}");
 }

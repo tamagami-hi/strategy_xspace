@@ -18,7 +18,7 @@ use ssp_core::backtest::RefusedCandle;
 use ssp_core::backtest::input::DAY_BUDGET_BYTES;
 use ssp_core::candles::error::CandleFileError;
 use ssp_core::candles::names::{Place, Segment};
-use ssp_core::candles::replay_day::{CandleDayError, CandleReplayDay};
+use ssp_core::candles::replay_day::{CandleDayError, CandleReplayDay, ReadChain};
 use ssp_core::clock::ClockError;
 use std::sync::{Arc, Mutex, PoisonError};
 use time::Date;
@@ -76,7 +76,7 @@ fn candles_view(day: &CandleReplayDay, spot_only: bool, no_cash: bool) -> Value 
     })
 }
 
-type Read = Result<CandleReplayDay, CandleDayError>;
+type Read = Result<(CandleReplayDay, Option<ReadChain>), CandleDayError>;
 
 type Noted = Arc<Mutex<Option<RefusedCandle>>>;
 
@@ -111,10 +111,10 @@ async fn candle_day(
     watched: Watched,
     budget: usize,
     read: impl FnOnce() -> Read + Send + 'static,
-) -> Result<(Watching, Value), ApiError> {
+) -> Result<(Watching, Value, Option<ReadChain>), ApiError> {
     let read = tokio::task::spawn_blocking(read);
-    let day = read.await.map_err(ApiError::internal)?;
-    let day = day.map_err(candle_refused)?;
+    let read = read.await.map_err(ApiError::internal)?;
+    let (day, chain) = read.map_err(candle_refused)?;
     if day.is_empty() {
         return Err(ApiError::not_found());
     }
@@ -126,18 +126,18 @@ async fn candle_day(
     let no_cash = matches!(watched, Watched::Stock(_)) && !holds_cash(&day);
     let candles = candles_view(&day, spot_only, no_cash);
     let day = ReplayDay::Candles(Arc::new(day));
-    Ok(((watched, day, None), candles))
+    Ok(((watched, day, None), candles, chain))
 }
 
 async fn minutes_followed(
     state: &AppState,
     signed: &SignedIn,
     (asked, walked): (&AttachBody, Walked),
-    (watched, day, _): Watching,
+    ((watched, day, _), chain): (Watching, Option<ReadChain>),
     date: Date,
 ) -> Result<Watching, ApiError> {
     let attached = attached_of(state, signed, asked, (&watched, &walked), date).await?;
-    let attached = minute_attached(state, attached, walked, date).await?;
+    let attached = minute_attached(state, attached, (walked, chain), date).await?;
     Ok((watched, day, Some(attached)))
 }
 
@@ -155,23 +155,27 @@ pub(super) async fn open_candles(
     let noted = Noted::default();
     let opened = match index {
         Some(underlying) => {
-            let read = move || CandleReplayDay::open_index(&root, underlying, date, &LAST_PRICES);
+            let read =
+                move || CandleReplayDay::open_index_read(&root, underlying, date, &LAST_PRICES);
             let read = noting(date, &noted, read);
             candle_day(Watched::Index(underlying), DAY_BUDGET_BYTES, read).await
         }
         None if kinds.contains(&STOCK) || !state.stock_lists.read().is_read(date) => {
             let symbol = body.underlying.clone();
             let watched = Watched::Stock(symbol.clone());
-            let read = move || CandleReplayDay::open_stock(&root, &symbol, date, &LAST_PRICES);
+            let read = move || {
+                CandleReplayDay::open_stock(&root, &symbol, date, &LAST_PRICES)
+                    .map(|day| (day, None))
+            };
             candle_day(watched, DAY_BUDGET_BYTES, noting(date, &noted, read)).await
         }
         None => return Err(ApiError::not_found()),
     };
     put_noted(state, &noted).await?;
-    let (watching, candles) = opened?;
+    let (watching, candles, chain) = opened?;
     let watching = match (&body.strategy, walked) {
         (Some(asked), Some(walked)) => {
-            minutes_followed(state, signed, (asked, walked), watching, date).await?
+            minutes_followed(state, signed, (asked, walked), (watching, chain), date).await?
         }
         _ => watching,
     };
