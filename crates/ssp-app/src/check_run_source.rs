@@ -12,7 +12,7 @@ use ssp_core::backtest::{
 use ssp_core::calendar::days::index_days_within;
 use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
-use ssp_core::catalogue::candles::CandleInputs;
+use ssp_core::catalogue::candles::{CandleInputs, ReadExpiry};
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::results::settings::SpecialSessions;
 use ssp_core::scan::Scanned;
@@ -94,6 +94,7 @@ fn candle_catalogue(on: &CandleArgs, given: &Given, query: &Query) -> Result<Cat
         lot_sizes: &rows.lot_sizes,
         charges: &rows.charges,
         sessions: &rows.sessions,
+        expiries: &ReadExpiry,
     };
     on_candle_files(&inputs, &given.document.underlying, query, now_ms())
         .map_err(|message| Refused::other("unsupported", message))

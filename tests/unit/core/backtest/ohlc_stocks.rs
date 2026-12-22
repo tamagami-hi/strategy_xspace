@@ -8,7 +8,7 @@ use crate::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
 use crate::catalogue::build::Query;
-use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
+use crate::catalogue::candles::{CandleInputs, ReadExpiry, stock_candle_catalogue};
 use crate::exchange::Exchange;
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::fills::{FILLS_FILE, Fill, Side};
@@ -180,6 +180,7 @@ fn a_stock_option_run_reads_an_indicator_on_its_chain_s_spot() {
         lot_sizes: &bench.lot_sizes,
         charges: &bench.charges,
         sessions: &bench.sessions,
+        expiries: &ReadExpiry,
     };
     let query = Query {
         from: Some(DAY),
@@ -202,6 +203,7 @@ fn a_stock_s_candle_entry_names_every_instrument_its_minutes_hold_in_the_range()
         lot_sizes: &bench.lot_sizes,
         charges: &bench.charges,
         sessions: &bench.sessions,
+        expiries: &ReadExpiry,
     };
     let query = Query {
         from: Some(DAY),

@@ -88,6 +88,7 @@ impl Builder {
             let on = OnCandles {
                 root: &root,
                 as_of_ts,
+                expiries: self.chain_expiries.as_ref(),
             };
             return Ok(TrialSource {
                 catalogue: candle_catalogue_of(tables, fields, document, on)?,
@@ -103,6 +104,7 @@ impl Builder {
                 let on = OnCandles {
                     root: &root,
                     as_of_ts,
+                    expiries: self.chain_expiries.as_ref(),
                 };
                 let on_candles = candle_catalogue_of(tables, fields, document, on)?;
                 Walked::Hybrid(root, candles, Box::new(on_candles))

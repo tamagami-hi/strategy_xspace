@@ -1,6 +1,7 @@
 use crate::auth::login::unix_ms;
 use crate::catalogue::on_candle_files;
 use crate::db::runs::RunRow;
+use crate::http::chain_expiries::ChainExpiries;
 use crate::jobs::builder::Builder;
 use crate::jobs::builder_tables::Tables;
 use crate::run_candles::RunCandles;
@@ -8,13 +9,14 @@ use ssp_core::backtest::input::{AdminRows, Progress, RunFields};
 use ssp_core::backtest::matrix::name;
 use ssp_core::backtest::{self, Accepted, Extras, HybridRun, RunError, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
-use ssp_core::catalogue::candles::CandleInputs;
+use ssp_core::catalogue::candles::{CandleInputs, ChainExpiry};
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::results::view::StrategyVersion;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::series::DataMode;
 use ssp_core::store::day_source::StoreAccess;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 pub const NO_CANDLE_ROOT: &str =
@@ -50,6 +52,7 @@ pub(crate) struct Work {
     pub(crate) accepted: Accepted,
     pub(crate) folder: PathBuf,
     pub(crate) dhan: PathBuf,
+    pub(crate) expiries: Arc<ChainExpiries>,
 }
 
 impl Builder {
@@ -158,7 +161,11 @@ impl Work {
     }
 
     fn candle_catalogue(&self, root: &Path, as_of_ts: u64) -> Result<Catalogue, RunError> {
-        let on = OnCandles { root, as_of_ts };
+        let on = OnCandles {
+            root,
+            as_of_ts,
+            expiries: self.expiries.as_ref(),
+        };
         candle_catalogue_of(&self.tables, &self.fields, &self.document, on)
             .map_err(RunError::Unsupported)
     }
@@ -168,6 +175,7 @@ impl Work {
 pub(crate) struct OnCandles<'a> {
     pub(crate) root: &'a Path,
     pub(crate) as_of_ts: u64,
+    pub(crate) expiries: &'a dyn ChainExpiry,
 }
 
 pub(crate) fn candle_catalogue_of(
@@ -189,6 +197,7 @@ pub(crate) fn candle_catalogue_of(
         lot_sizes: &tables.lot_sizes,
         charges: &tables.charges,
         sessions: &tables.sessions,
+        expiries: on.expiries,
     };
     on_candle_files(&inputs, &document.underlying, &query, on.as_of_ts)
 }

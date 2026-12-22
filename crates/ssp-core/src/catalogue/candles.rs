@@ -1,6 +1,6 @@
 use crate::archive::layout::Underlying;
 use crate::candles::calendar::chain_days_at;
-use crate::candles::names::Timeframe;
+use crate::candles::names::{Place, Timeframe};
 use crate::candles::path_source::chain_place_at;
 use crate::candles::read::chain_header;
 use crate::catalogue::build::Query;
@@ -10,12 +10,28 @@ use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_sessio
 use crate::catalogue::sources::MINUTES;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
+use std::fmt::Debug;
 use std::path::Path;
 use time::Date;
 
 const INDEX: &str = "index";
 const OPTIONS: &str = "options";
 const CHAIN_FOLDER: &str = "CHAIN";
+
+pub trait ChainExpiry: Sync + Debug {
+    fn expiry(&self, root: &Path, place: &Place) -> Option<Date>;
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ReadExpiry;
+
+impl ChainExpiry for ReadExpiry {
+    fn expiry(&self, root: &Path, place: &Place) -> Option<Date> {
+        chain_header(root, place)
+            .ok()
+            .map(|header| header.expiry_date)
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct CandleInputs<'a> {
@@ -24,6 +40,7 @@ pub struct CandleInputs<'a> {
     pub lot_sizes: &'a [LotSizeRow],
     pub charges: &'a [ChargeRow],
     pub sessions: &'a [SessionRow],
+    pub expiries: &'a dyn ChainExpiry,
 }
 
 pub fn candle_catalogue(
@@ -120,9 +137,7 @@ fn option_reasons(
         kind,
         chain_days.iter().filter_map(|(date, folder)| {
             let place = chain_place_at(*folder, exchange, underlying, *date);
-            chain_header(inputs.root, &place)
-                .ok()
-                .map(|header| header.expiry_date)
+            inputs.expiries.expiry(inputs.root, &place)
         }),
         inputs.lot_sizes,
     ));

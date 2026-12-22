@@ -1,6 +1,6 @@
 use crate::candles::calendar::{CandleDate, stock_days};
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
-use crate::candles::read::{candle_header, chain_header};
+use crate::candles::read::candle_header;
 use crate::catalogue::build::{Inputs, Query};
 use crate::catalogue::candles::CandleInputs;
 use crate::catalogue::matrix::{
@@ -109,9 +109,7 @@ fn options_entry(
                     folder: Some(folder_name(symbol)),
                     date: *date,
                 };
-                chain_header(inputs.root, &place)
-                    .ok()
-                    .map(|header| header.expiry_date)
+                inputs.expiries.expiry(inputs.root, &place)
             });
             let date = query.from.unwrap_or(*first);
             let mut reasons = Vec::new();

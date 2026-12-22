@@ -5,7 +5,7 @@ use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
 use crate::candles::support::candle_fixtures;
 use crate::catalogue::build::Query;
-use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
+use crate::catalogue::candles::{CandleInputs, ReadExpiry, stock_candle_catalogue};
 use crate::exchange::Exchange;
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
@@ -118,6 +118,7 @@ pub fn run_document_in(
         lot_sizes: &bench.lot_sizes,
         charges: &bench.charges,
         sessions: &bench.sessions,
+        expiries: &ReadExpiry,
     };
     let query = Query {
         from: Some(fields.date_from),

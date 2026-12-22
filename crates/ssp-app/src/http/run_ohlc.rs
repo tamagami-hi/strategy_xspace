@@ -161,8 +161,9 @@ pub(crate) async fn candle_catalogue(
     let timeframe = timeframe_of(bar)?;
     let catalogues = state.catalogues.clone();
     let traded = document.underlying.clone();
+    let expiries = state.chain_expiries.clone();
     let answered = tokio::task::spawn_blocking(move || {
-        catalogues.on_candles((&root, timeframe), &traded, &query)
+        catalogues.on_candles((&root, timeframe), &traded, (&query, expiries.as_ref()))
     })
     .await
     .map_err(ApiError::internal)?;

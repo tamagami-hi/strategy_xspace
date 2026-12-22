@@ -1,15 +1,24 @@
-use ssp_core::candles::calendar::chain_expiries;
-use ssp_core::exchange::UnderlyingKind;
+use ssp_core::candles::names::{Place, Segment, Timeframe, folder_name};
+use ssp_core::catalogue::candles::{ChainExpiry, ReadExpiry};
+use ssp_core::exchange::{UnderlyingKind, exchange_of};
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::{PoisonError, RwLock};
+use std::time::SystemTime;
 use time::Date;
 
-type Named = (UnderlyingKind, String);
+type Stamp = (u64, Option<SystemTime>);
+
+#[derive(Debug, Clone, Copy)]
+struct Kept {
+    stamp: Stamp,
+    expiry: Date,
+}
 
 #[derive(Debug, Default)]
 pub struct ChainExpiries {
-    read: RwLock<HashMap<Named, BTreeMap<Date, Date>>>,
+    read: RwLock<HashMap<(PathBuf, Place), Kept>>,
 }
 
 impl ChainExpiries {
@@ -20,30 +29,45 @@ impl ChainExpiries {
         name: &str,
         dates: &[Date],
     ) -> BTreeMap<Date, Date> {
-        let named = (kind, name.to_string());
-        let kept = self.kept(&named);
-        let unread: Vec<Date> = dates
-            .iter()
-            .filter(|date| !kept.contains_key(date))
-            .copied()
-            .collect();
-        let found = chain_expiries(root, kind, name, &unread);
-        if !found.is_empty() {
-            let mut read = self.read.write().unwrap_or_else(PoisonError::into_inner);
-            read.entry(named).or_default().extend(&found);
-        }
+        let Some(exchange) = exchange_of(kind, name) else {
+            return BTreeMap::new();
+        };
         dates
             .iter()
             .filter_map(|date| {
-                let expiry = kept.get(date).or_else(|| found.get(date))?;
-                Some((*date, *expiry))
+                let place = Place {
+                    timeframe: Timeframe::MINUTE,
+                    segment: Segment::Chain,
+                    exchange,
+                    folder: Some(folder_name(name)),
+                    date: *date,
+                };
+                Some((*date, self.expiry(root, &place)?))
             })
             .collect()
     }
+}
 
-    fn kept(&self, named: &Named) -> BTreeMap<Date, Date> {
-        let read = self.read.read().unwrap_or_else(PoisonError::into_inner);
-        read.get(named).cloned().unwrap_or_default()
+impl ChainExpiry for ChainExpiries {
+    fn expiry(&self, root: &Path, place: &Place) -> Option<Date> {
+        let key = (root.to_path_buf(), place.clone());
+        let kept = self
+            .read
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&key)
+            .copied();
+        let Ok(file) = fs::metadata(root.join(place.relative())) else {
+            return kept.map(|kept| kept.expiry);
+        };
+        let stamp = (file.len(), file.modified().ok());
+        if let Some(kept) = kept.filter(|kept| kept.stamp == stamp) {
+            return Some(kept.expiry);
+        }
+        let expiry = ReadExpiry.expiry(root, place)?;
+        let mut read = self.read.write().unwrap_or_else(PoisonError::into_inner);
+        read.insert(key, Kept { stamp, expiry });
+        Some(expiry)
     }
 }
 

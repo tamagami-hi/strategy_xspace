@@ -19,6 +19,7 @@ fn entry(lots: &[LotSizeRow], name: &str, from: Date, to: Date) -> UnderlyingEnt
         lot_sizes: lots,
         charges: &charges,
         sessions: &sessions,
+        expiries: &ReadExpiry,
     };
     let query = Query {
         from: Some(from),
@@ -130,6 +131,7 @@ fn a_coarse_timeframe_counts_the_days_held_only_at_one_minute_whose_bars_are_bui
         lot_sizes: &lots,
         charges: &charges,
         sessions: &sessions,
+        expiries: &ReadExpiry,
     };
     let query = Query {
         from: Some(date!(2026 - 07 - 24)),
@@ -156,5 +158,56 @@ fn a_coarse_timeframe_counts_the_days_held_only_at_one_minute_whose_bars_are_bui
     assert_eq!(
         days(1),
         (1, Some("2026-07-27".into()), Some("2026-07-27".into()))
+    );
+}
+
+#[derive(Debug, Default)]
+struct Kept {
+    read: std::sync::Mutex<std::collections::BTreeMap<Place, Option<Date>>>,
+}
+
+impl ChainExpiry for Kept {
+    fn expiry(&self, root: &Path, place: &Place) -> Option<Date> {
+        let mut read = self.read.lock().unwrap();
+        *read
+            .entry(place.clone())
+            .or_insert_with(|| ReadExpiry.expiry(root, place))
+    }
+}
+
+#[test]
+fn a_catalogue_built_twice_with_kept_expiries_reads_each_header_once() {
+    use crate::archive::source::opens::take;
+    use crate::candles::support::copied;
+    let root = copied(&run_week());
+    let (sessions, charges, lots) = (sessions(), seeded_charges().to_vec(), lot_sizes());
+    let kept = Kept::default();
+    let inputs = CandleInputs {
+        root: root.path(),
+        timeframe: Timeframe::MINUTE,
+        lot_sizes: &lots,
+        charges: &charges,
+        sessions: &sessions,
+        expiries: &kept,
+    };
+    let query = Query {
+        from: Some(date!(2026 - 07 - 27)),
+        to: Some(date!(2026 - 07 - 31)),
+        include_untrusted_days: false,
+    };
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    take(root.path());
+    let first = candle_catalogue(&inputs, nifty, &query, 7);
+    let second = candle_catalogue(&inputs, nifty, &query, 7);
+    assert_eq!(first, second);
+    let counts = take(root.path());
+    let chains: Vec<_> = counts
+        .iter()
+        .filter(|(path, _)| path.starts_with("1MIN/CHAIN"))
+        .collect();
+    assert_eq!(chains.len(), 5, "{counts:?}");
+    assert!(
+        chains.iter().all(|(_, count)| count.headers == 1),
+        "{counts:?}"
     );
 }

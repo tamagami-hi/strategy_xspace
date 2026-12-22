@@ -35,6 +35,7 @@ pub mod scan_summary;
 mod signature;
 mod uncommitted;
 
+use crate::http::chain_expiries::ChainExpiries;
 use auth::gate::AccessGate;
 use auth::seed::{Seeded, seed_admin};
 use catalogue::{Catalogues, Sources};
@@ -149,6 +150,7 @@ pub async fn run_with(
         None => (None, None),
     };
     let catalogues = Arc::new(Catalogues::default());
+    let chain_expiries: Arc<ChainExpiries> = Arc::default();
     let sources = match (&config.archive_dir, &config.app_data_dir) {
         (Some(archive), Some(_)) => Some(Sources {
             archive: archive.clone(),
@@ -164,6 +166,7 @@ pub async fn run_with(
                 span: config.span_dir.clone(),
                 rates: config.rates_dir.clone(),
                 candles: config.candles_dir.clone(),
+                chain_expiries: chain_expiries.clone(),
             };
             let started = start_jobs(pool, &runtime, &catalogues, sources, app_data, optional);
             Some(started.await?)
@@ -198,7 +201,7 @@ pub async fn run_with(
         replays: Arc::new(replay::Replays::default()),
         limits: Arc::new(http::limits::Limits::default()),
         stock_lists: Arc::default(),
-        chain_expiries: Arc::default(),
+        chain_expiries,
     };
     state.stock_lists.fill(state.db.clone());
     let app = http::router(state, &config.ui_dir);
@@ -224,6 +227,7 @@ struct Optional {
     span: Option<PathBuf>,
     rates: Option<PathBuf>,
     candles: Option<PathBuf>,
+    chain_expiries: Arc<ChainExpiries>,
 }
 
 async fn start_jobs(
@@ -240,6 +244,7 @@ async fn start_jobs(
         span,
         rates,
         candles,
+        chain_expiries,
     } = optional;
     let archive = &sources.archive;
     if !queue::has_queued(pool, Kind::MarketScan).await? {
@@ -267,6 +272,7 @@ async fn start_jobs(
         candles: candles.clone(),
         catalogues: catalogues.clone(),
         clock: runtime.clock.clone(),
+        chain_expiries,
     });
     let sweeper = Arc::new(Sweeper {
         builder: builder.clone(),

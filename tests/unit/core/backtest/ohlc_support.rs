@@ -11,7 +11,7 @@ use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
 use crate::candles::support::candle_fixtures;
 use crate::catalogue::build::Query;
-use crate::catalogue::candles::{CandleInputs, candle_catalogue};
+use crate::catalogue::candles::{CandleInputs, ReadExpiry, candle_catalogue};
 use crate::catalogue::object::Catalogue;
 use crate::costs::support::seeded_charges;
 use crate::results::fills::{FILLS_FILE, Fill};
@@ -103,6 +103,7 @@ impl OhlcBench {
             lot_sizes: &self.lot_sizes,
             charges: &self.charges,
             sessions: &self.sessions,
+            expiries: &ReadExpiry,
         };
         let query = Query {
             from: Some(fields.date_from),

@@ -2,6 +2,7 @@ use crate::catalogue::Catalogues;
 use crate::clock::Clock;
 use crate::db::runs;
 use crate::db::{source_days, strategies, trials};
+use crate::http::chain_expiries::ChainExpiries;
 use crate::jobs::analysis;
 pub(crate) use crate::jobs::builder_tables::Tables;
 use crate::jobs::builder_tables::summary_of;
@@ -40,6 +41,7 @@ pub struct Builder {
     pub candles: Option<PathBuf>,
     pub catalogues: Arc<Catalogues>,
     pub clock: Arc<dyn Clock>,
+    pub chain_expiries: Arc<ChainExpiries>,
 }
 
 pub enum RunEnd<'a> {
@@ -135,6 +137,7 @@ impl Builder {
             accepted: accepted_of(&job.target.0),
             folder: partial.path().to_path_buf(),
             dhan: self.app_data.join(KEPT_FOLDER),
+            expiries: self.chain_expiries.clone(),
         };
         let mut task = tokio::task::spawn_blocking(move || {
             let mut report = |step: &Progress| {

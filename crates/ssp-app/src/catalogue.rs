@@ -6,7 +6,9 @@ use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
 use ssp_core::candles::calendar::{StockDerivativeDays, chain_underlyings, stock_derivative_days};
 use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
-use ssp_core::catalogue::candles::{CandleInputs, candle_catalogue, stock_candle_catalogue};
+use ssp_core::catalogue::candles::{
+    CandleInputs, ChainExpiry, candle_catalogue, stock_candle_catalogue,
+};
 use ssp_core::catalogue::matrix::MatrixDays;
 use ssp_core::catalogue::object::Catalogue;
 use ssp_core::exchange::INDIA_VIX;
@@ -194,7 +196,7 @@ impl Catalogues {
         &self,
         (root, timeframe): (&Path, Timeframe),
         traded: &Traded,
-        query: &Query,
+        (query, expiries): (&Query, &dyn ChainExpiry),
     ) -> Option<Result<Catalogue, String>> {
         let read = self.read()?;
         let inputs = CandleInputs {
@@ -203,6 +205,7 @@ impl Catalogues {
             lot_sizes: &read.lot_sizes,
             charges: &read.charges,
             sessions: &read.sessions,
+            expiries,
         };
         Some(on_candle_files(&inputs, traded, query, read.built_ts))
     }

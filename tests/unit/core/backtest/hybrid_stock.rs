@@ -10,7 +10,7 @@ use crate::backtest::walk::SOURCE_FALLBACK;
 use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
-use crate::catalogue::candles::{CandleInputs, stock_candle_catalogue};
+use crate::catalogue::candles::{CandleInputs, ReadExpiry, stock_candle_catalogue};
 use crate::catalogue::object::Catalogue;
 use crate::instrument::InstrumentKey;
 use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills};
@@ -88,6 +88,7 @@ impl StockBench {
             lot_sizes: &bench.lot_sizes,
             charges: &bench.charges,
             sessions: &bench.sessions,
+            expiries: &ReadExpiry,
         };
         stock_candle_catalogue(&inputs, "M&M", &query(fields), 0)
     }
