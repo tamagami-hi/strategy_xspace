@@ -13672,6 +13672,191 @@
           ]
         }
       ]
+    },
+    {
+      "id": "E27",
+      "stage": "E",
+      "group": "engine",
+      "name": "Read each file once, and reuse work across similar runs",
+      "track": "main",
+      "weight": 3,
+      "waits": "the push of main, so the cloud agent builds from docs/plans/next/board/e27-read-once/",
+      "tasks": [
+        {
+          "id": "0 the M0 baseline measured on the test stack",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "1 an open counter for tests",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "2 VIX read from the run's own day, at its three sites",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "3 a run that reads the archive while a store is given says so",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "4 check run scans only what its run reads",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "5 a matrix day in one pass, and the chain's store fallback too",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "6 the candle path's small exact fixes",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "7 sweep waves sized by trading days; run days and warm dates once a sweep",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "8 a day's open and close fused when no trial warms",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "9 trials keep only what a trial reads",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 rows spilled per trial per day; one pass a sweep",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "11 fill candles taken while the day is open",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "12 candle trials walked together, in groups",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "13 the candle survey folded into the walk",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "14 Close-basis pricing shared per frame and per wave",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "15 analysis outputs checked against the row's summary",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "16 a run's files read once per request",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "17 the market scan by date",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "18 feed candles grouped by origin",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "19 a feed stream keeps its scan and cursors across pages",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "20 the candle replay reads its day once",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "21 candle catalogue headers from the kept expiries",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "22 only if measured: the minute-profile survey folded",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "23 only if measured: hybrid trials grouped",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "24 only if measured: one listing per run; store metadata once a date",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "25 only if measured: warm-up bars kept after a gap",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "26 only if measured: embargo reruns from a checkpoint",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "27 only if measured: run files kept across requests, under a byte cap",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "28 close",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        }
+      ]
     }
   ],
   "other": [
@@ -14454,6 +14639,38 @@
     {
       "commit": "dd0f1a8",
       "note": "CI: candle_mount.sh and rates_folder.sh give the test stack's gate beonedge's size, so they pass on a 4-core runner; after v1.5.0, tests only"
+    },
+    {
+      "commit": "e9ead92",
+      "note": "E27's plan, docs/plans/next/board/e27-read-once/"
+    },
+    {
+      "commit": "87ec786",
+      "note": "E27's plan names ENG-14, the engine freeze lifted for E27"
+    },
+    {
+      "commit": "2fb176d",
+      "note": "the board's order of work names E27 (row 53)"
+    },
+    {
+      "commit": "dd6e83a",
+      "note": "the cloud agent's I/O audit of 2026-12-21 (its 06e74ace), landed for E27"
+    },
+    {
+      "commit": "304fe66",
+      "note": "the I/O audit's memory, Postgres and IV sections (the cloud's a207cea7)"
+    },
+    {
+      "commit": "f2446ad",
+      "note": "the cloud's trial-result cache plan (its 80a43af3), not built now per E27"
+    },
+    {
+      "commit": "302dfce",
+      "note": "the I/O audit's borrow-based fix section (the cloud's ef32c716)"
+    },
+    {
+      "commit": "c0013af",
+      "note": "the audit and cache plan checked against 1.5.0 (the cloud's d8af74f6, two files only)"
     }
   ]
 }

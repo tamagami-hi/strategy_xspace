@@ -6328,6 +6328,34 @@
         "agent": "claude-opus-5-5",
         "at": "2026-12-21T13:23:09.815Z"
       }
+    },
+    {
+      "id": "ENG-14",
+      "group": "engine",
+      "section": "The engine freeze",
+      "text": "The engine freeze of 2026-12-08 (no engine change unless a fix is needed) is lifted for E27, read each file once, as an upgrade of the engine: its tasks may change ssp-core's backtest, clock, candle and archive code. The freeze stays for any change to what a run computes.",
+      "since": "2026-12-22",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-22T12:18:50.731Z",
+      "said": "\"Yes we can change the frozen rules because this update can actually is an upgrade for the engine don't you think??\" (2026-12-22, in chat, answering whether the go covers E27's engine tasks)",
+      "via": {
+        "session": "4a28cbc0-fb83-4cd0-84ad-ea643b25de8f",
+        "track": "main",
+        "agent": "claude-opus-5-5"
+      },
+      "accept": [
+        "every E27 task keeps every run's and trial's files byte-identical: the golden and determinism tests untouched and green, and the re-measure's sha256 lists equal to the M0 baseline",
+        "T22 to T27 are built only when the re-measure before them shows the repeat still costs time"
+      ],
+      "paths": [
+        "crates/ssp-core/src/backtest/**",
+        "crates/ssp-core/src/clock/**",
+        "crates/ssp-core/src/candles/**",
+        "crates/ssp-core/src/archive/**",
+        "docs/plans/next/board/e27-read-once/**"
+      ]
     }
   ],
   "replaced": [
