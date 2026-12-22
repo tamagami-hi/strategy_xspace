@@ -253,7 +253,7 @@ impl SaleTicks {
         date: Date,
         instrument: &Instrument,
         exchange: Exchange,
-        underlying_paise: Option<i64>,
+        underlying_paise: impl FnOnce() -> Option<i64>,
     ) -> Option<SaleFloor> {
         let kind = instrument.kind();
         if let Some(tick_paise) = self.listed(date, instrument) {
@@ -271,7 +271,7 @@ impl SaleTicks {
         if !kind.is_option() {
             return None;
         }
-        let floor = match nse_rule(kind, exchange, underlying_paise) {
+        let floor = match nse_rule(kind, exchange, underlying_paise()) {
             Some(tick_paise) => SaleFloor {
                 tick_paise,
                 source: TickSource::NseRule,

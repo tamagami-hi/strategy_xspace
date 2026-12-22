@@ -1,5 +1,7 @@
 use super::*;
+use crate::archive::source::opens::take;
 use crate::candles::stock_price::StockPrices;
+use crate::candles::support::{candle_fixtures, copied};
 use crate::costs::ticks::{SaleTicks, TickSource, kept_name};
 use crate::exchange::Exchange;
 use crate::results::floors::FillFloor;
@@ -155,4 +157,22 @@ fn with_no_price_of_the_stock_known_at_all_the_sale_floors_at_1_paisa_flagged() 
     let index = sold_at_30(ce(), context().date, None, None);
     assert_eq!(said(&index)["tick_paise"], 5);
     assert_eq!(said(&index)["tick_source"], "nse_rule");
+}
+
+#[test]
+fn a_futures_order_reads_no_equity_file() {
+    let held = copied(&candle_fixtures().join("SIDS"));
+    let root = held.path();
+    let ticks = SaleTicks::default().with_prices(StockPrices::of(root, "M&M"));
+    let future = crate::sim::support::instrument("FUT:NFO:M&M:2026-11-24");
+    take(root);
+    let day = sold_at_30(future, date!(2026 - 10 - 30), None, Some(&ticks));
+    assert_eq!(day.fills.len(), 2);
+    let read = take(root);
+    let equity: u32 = read
+        .iter()
+        .filter(|(path, _)| path.starts_with("1MIN/EQUITY"))
+        .map(|(_, count)| count.decodes())
+        .sum();
+    assert_eq!(equity, 0, "{read:?}");
 }

@@ -51,12 +51,9 @@ fn a_dhan_file_gives_each_listed_option_its_own_tick_on_its_day() {
     let dates = [LISTED, date!(2026 - 12 - 10)];
     let ticks = SaleTicks::read(folder.path(), &dates, Exchange::Nse, "IDEA").unwrap();
     let floor = |date, strike, side| {
-        ticks.floor(
-            date,
-            &stock_option(strike, side),
-            Exchange::Nse,
-            Some(30_000),
-        )
+        ticks.floor(date, &stock_option(strike, side), Exchange::Nse, || {
+            Some(30_000)
+        })
     };
     let dhan = |tick_paise| {
         Some(SaleFloor {
@@ -78,7 +75,7 @@ fn a_dhan_file_gives_each_listed_option_its_own_tick_on_its_day() {
 fn before_dhan_files_nse_rule_takes_the_underlyings_last_known_price() {
     let ticks = SaleTicks::default();
     let floor = |instrument: &Instrument, exchange, underlying| {
-        ticks.floor(LISTED, instrument, exchange, underlying)
+        ticks.floor(LISTED, instrument, exchange, move || underlying)
     };
     let ruled = |tick_paise| {
         Some(SaleFloor {
@@ -153,12 +150,9 @@ fn a_tick_or_strike_that_is_not_whole_paise_leaves_the_contract_to_the_rule() {
         source: TickSource::NseRule,
     });
     let floor = |strike, side| {
-        ticks.floor(
-            LISTED,
-            &stock_option(strike, side),
-            Exchange::Nse,
-            Some(800),
-        )
+        ticks.floor(LISTED, &stock_option(strike, side), Exchange::Nse, || {
+            Some(800)
+        })
     };
     assert_eq!(floor(800, OptionType::Ce), ruled);
     assert_eq!(floor(812, OptionType::Pe), ruled);
@@ -237,23 +231,23 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
     let index = SaleTicks::default().with_nse(&rows, "BANKNIFTY");
     let banknifty = future("BANKNIFTY", None);
     assert_eq!(
-        index.floor(LISTED, &banknifty, Exchange::Nse, None),
+        index.floor(LISTED, &banknifty, Exchange::Nse, || None),
         nse(10)
     );
     let day_before = date!(2026 - 12 - 10);
     assert_eq!(
-        index.floor(day_before, &banknifty, Exchange::Nse, None),
+        index.floor(day_before, &banknifty, Exchange::Nse, || None),
         nse(20)
     );
     assert_eq!(
-        index.floor(date!(2026 - 11 - 30), &banknifty, Exchange::Nse, None),
+        index.floor(date!(2026 - 11 - 30), &banknifty, Exchange::Nse, || None),
         None
     );
     let put = crate::sim::support::option("NIFTY", OptionType::Pe, 5_000_000, EXPIRY);
-    assert_eq!(index.floor(LISTED, &put, Exchange::Nse, None), nse(5));
+    assert_eq!(index.floor(LISTED, &put, Exchange::Nse, || None), nse(5));
     assert_eq!(
         index
-            .floor(LISTED, &put, Exchange::Bse, None)
+            .floor(LISTED, &put, Exchange::Bse, || None)
             .map(|f| f.source),
         Some(TickSource::NseRule)
     );
@@ -270,7 +264,7 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
             LISTED,
             &stock_option(800, OptionType::Ce),
             Exchange::Nse,
-            Some(30_000)
+            || Some(30_000)
         ),
         dhan
     );
@@ -279,7 +273,7 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
             LISTED,
             &stock_option(950, OptionType::Ce),
             Exchange::Nse,
-            Some(30_000)
+            || Some(30_000)
         ),
         nse(5)
     );
@@ -288,7 +282,7 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
             LISTED,
             &future("IDEA", Some(Exchange::Nse)),
             Exchange::Nse,
-            None
+            || None
         ),
         nse(1)
     );
@@ -297,12 +291,12 @@ fn nse_s_tick_in_force_for_the_underlying_and_kind_stands_after_dhan_s_and_befor
             LISTED,
             &future("IDEA", Some(Exchange::Bse)),
             Exchange::Nse,
-            None
+            || None
         ),
         None
     );
     let equity = Instrument::new(InstrumentKey::parse("EQ:NSE:IDEA").unwrap(), true).unwrap();
-    assert_eq!(stock.floor(LISTED, &equity, Exchange::Nse, None), None);
+    assert_eq!(stock.floor(LISTED, &equity, Exchange::Nse, || None), None);
     assert_eq!(TickSource::Nse.name(), "nse");
     assert_eq!(TickSource::Nse.note(), None);
 }

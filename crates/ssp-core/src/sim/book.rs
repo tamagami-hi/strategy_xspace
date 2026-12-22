@@ -77,7 +77,7 @@ impl<'a> Sim<'a> {
     fn floor_of(&self, quotes: &impl Quotes, now: u64, order: &Order) -> Option<SaleFloor> {
         let context = &self.context;
         let ticks = self.ticks.unwrap_or(&NO_TICKS);
-        let price = ticks.price_of(context.date, now, quotes.spot(now));
+        let price = || ticks.price_of(context.date, now, quotes.spot(now));
         ticks.floor(context.date, &order.instrument, context.exchange, price)
     }
 
