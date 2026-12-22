@@ -284,3 +284,50 @@ async fn a_bad_kind_seed_or_subject_is_refused_and_a_stranger_cannot_ask() {
     assert_eq!(refused.status, 404, "{}", refused.text);
     ready.work.app.stop().await;
 }
+
+async fn summed(ready: &Ready, id: Uuid, summary: Value) {
+    sqlx::query("update analyses set status = 'done', summary = $2 where id = $1")
+        .bind(id)
+        .bind(summary)
+        .execute(&ready.work.app.pool)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_listed_figure_is_served_when_report_json_is_unreadable() {
+    let ready = ready().await;
+    let id = base_of(&ready.work, ready.run).await;
+    finished(&ready, id);
+    summed(
+        &ready,
+        id,
+        json!({"figures": ["permutation"], "tables": ["days"]}),
+    )
+    .await;
+    fs::write(base_folder(&ready).join("report.json"), "{ torn").unwrap();
+    let figure = get(&ready, &format!("{ANALYSES}/{id}/figures/permutation")).await;
+    assert_eq!(figure.status, 200, "{}", figure.text);
+    assert_eq!(figure.body, json!({"data": []}));
+    let table = get(&ready, &format!("{ANALYSES}/{id}/tables/days")).await;
+    assert_eq!(table.status, 200, "{}", table.text);
+    let read = get(&ready, &format!("{ANALYSES}/{id}")).await;
+    assert_eq!(read.body["figures"], json!(["permutation"]));
+    assert_eq!(read.body["tables"], json!(["days"]));
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_figure_the_summary_does_not_list_is_not_found() {
+    let ready = ready().await;
+    let id = base_of(&ready.work, ready.run).await;
+    finished(&ready, id);
+    summed(&ready, id, json!({"figures": [], "tables": []})).await;
+    let figure = get(&ready, &format!("{ANALYSES}/{id}/figures/permutation")).await;
+    assert_eq!(figure.status, 404, "{}", figure.text);
+    let table = get(&ready, &format!("{ANALYSES}/{id}/tables/days")).await;
+    assert_eq!(table.status, 404, "{}", table.text);
+    let read = get(&ready, &format!("{ANALYSES}/{id}")).await;
+    assert_eq!(read.body["figures"], json!([]));
+    ready.work.app.stop().await;
+}

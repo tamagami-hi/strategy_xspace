@@ -97,10 +97,28 @@ async fn readable(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<Analy
     Ok(row)
 }
 
+fn written(folder: &Path, id: Uuid) -> bool {
+    let manifest: Option<Value> = read_json(&folder.join(MANIFEST)).ok();
+    manifest.is_some_and(|manifest| manifest["analysis_id"].as_str() == Some(&id.to_string()))
+}
+
 fn own_report(folder: &Path, id: Uuid) -> Option<Value> {
-    let manifest: Value = read_json(&folder.join(MANIFEST)).ok()?;
-    let written = manifest["analysis_id"].as_str()? == id.to_string();
-    written.then(|| read_json(&folder.join(REPORT)).ok())?
+    written(folder, id).then(|| read_json(&folder.join(REPORT)).ok())?
+}
+
+fn summed(row: &AnalysisRow, key: &str) -> Option<Value> {
+    let listed = &row.summary.as_ref()?.0[key];
+    listed.is_array().then(|| listed.clone())
+}
+
+fn listed(row: &AnalysisRow, folder: &Path, key: &str) -> Option<Value> {
+    if !written(folder, row.id) {
+        return None;
+    }
+    match summed(row, key) {
+        Some(names) => Some(names),
+        None => Some(read_json::<Value>(&folder.join(REPORT)).ok()?[key].clone()),
+    }
 }
 
 fn no_outputs(row: &AnalysisRow) -> ApiError {
@@ -112,20 +130,23 @@ fn no_outputs(row: &AnalysisRow) -> ApiError {
 
 struct Outputs {
     folder: PathBuf,
-    report: Value,
+    row: AnalysisRow,
 }
 
 async fn outputs(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<Outputs, ApiError> {
     let row = readable(state, signed, id).await?;
     let folder = data_of(state)?.join(&row.output_path);
-    let report = own_report(&folder, id).ok_or_else(|| no_outputs(&row))?;
-    Ok(Outputs { folder, report })
+    match written(&folder, id) {
+        true => Ok(Outputs { folder, row }),
+        false => Err(no_outputs(&row)),
+    }
 }
 
 impl Outputs {
     fn lists(&self, key: &str, name: &str) -> Result<(), ApiError> {
-        let names = self.report[key].as_array();
+        let names = listed(&self.row, &self.folder, key).ok_or_else(|| no_outputs(&self.row))?;
         names
+            .as_array()
             .filter(|names| names.iter().any(|listed| listed == name))
             .map(|_| ())
             .ok_or_else(ApiError::not_found)
@@ -138,12 +159,9 @@ pub async fn read(
     Ids(id): Ids<Uuid>,
 ) -> Result<Json<Value>, ApiError> {
     let row = readable(&state, &signed, id).await?;
-    let report = own_report(&data_of(&state)?.join(&row.output_path), id);
-    let listed = |key: &str| {
-        report
-            .as_ref()
-            .map_or(json!([]), |found| found[key].clone())
-    };
+    let folder = data_of(&state)?.join(&row.output_path);
+    let listed = |key: &str| listed(&row, &folder, key).unwrap_or_else(|| json!([]));
+    let (figures, tables) = (listed("figures"), listed("tables"));
     let waiting = row.status == "queued";
     let starts = match waiting {
         true => starts_after(&state, state.clock.now()).await?,
@@ -160,8 +178,8 @@ pub async fn read(
         "seed": row.seed,
         "starts_after_ts": starts,
         "summary": row.summary.map(|summary| summary.0),
-        "figures": listed("figures"),
-        "tables": listed("tables"),
+        "figures": figures,
+        "tables": tables,
     })))
 }
 
@@ -170,8 +188,10 @@ pub async fn report(
     signed: SignedIn,
     Ids(id): Ids<Uuid>,
 ) -> Result<Json<Value>, ApiError> {
-    let outputs = outputs(&state, &signed, id).await?;
-    Ok(Json(outputs.report))
+    let row = readable(&state, &signed, id).await?;
+    let folder = data_of(&state)?.join(&row.output_path);
+    let report = own_report(&folder, id).ok_or_else(|| no_outputs(&row))?;
+    Ok(Json(report))
 }
 
 pub async fn figure(
