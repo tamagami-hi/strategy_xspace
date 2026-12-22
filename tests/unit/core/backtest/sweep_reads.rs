@@ -124,3 +124,55 @@ fn a_trial_writes_every_file_its_own_run_writes_with_the_same_bytes() {
         }
     }
 }
+
+fn depth(n: &str) -> ParamValues {
+    BTreeMap::from([("n".to_string(), ParamValue::Number(n.to_string()))])
+}
+
+#[test]
+fn a_wave_with_one_warming_trial_writes_what_each_own_run_writes() {
+    let level = "sma(bar(spot, \"1d\").close, param(\"n\")) > 0 and spot > 0";
+    let document =
+        crate::backtest::conditions::condition(["09:15:00", "14:20:00"], level, 1, &[], |doc| {
+            doc["parameters"] = json!({ "n": { "value": 1 } });
+        });
+    let bench = Bench::examples();
+    let range = fields(date!(2026 - 10 - 23), date!(2026 - 10 - 23));
+    let values = [depth("1"), depth("5")];
+    let folders: Vec<TempDir> = values.iter().map(|_| tempdir().unwrap()).collect();
+    let trials: Vec<Trial<'_>> = values
+        .iter()
+        .zip(&folders)
+        .map(|(values, folder)| Trial {
+            values,
+            folder: folder.path(),
+        })
+        .collect();
+    let catalogue = bench.catalogue(&range);
+    let scratch = tempdir().unwrap();
+    let input = bench.input(&document, range, &catalogue, scratch.path());
+    let stop = AtomicBool::new(false);
+    run_trials(
+        &input,
+        &Extras::default(),
+        &trials,
+        2,
+        &mut |_| {},
+        &mut |_, _| {},
+        &stop,
+    )
+    .unwrap();
+    for (values, folder) in values.iter().zip(&folders) {
+        let alone = trial_document(&document, values).unwrap();
+        let (own, summary) = bench.run(&alone, range);
+        summary.unwrap();
+        let (mut trial, mut run) = (BTreeMap::new(), BTreeMap::new());
+        files_under(folder.path(), folder.path(), &mut trial);
+        files_under(own.path(), own.path(), &mut run);
+        for (path, bytes) in &trial {
+            assert_eq!(run.get(path), Some(bytes), "{values:?} {}", path.display());
+        }
+    }
+    let filled = |folder: &TempDir| std::fs::read(folder.path().join("fills.parquet")).unwrap();
+    assert_ne!(filled(&folders[0]), filled(&folders[1]));
+}

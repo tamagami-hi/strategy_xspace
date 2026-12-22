@@ -238,17 +238,24 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 match opened {
                     Ok(day) => {
                         let _priced = pricing.as_ref().map(|pricing| pricing.begin(&day));
+                        let fused = !runners.iter().any(Runner::warms_today);
                         each(&mut runners, wave.threads, |runner| {
                             runner.model = today;
                             runner.minute_rows = rows;
                             runner.note_named_vix(&named);
-                            runner.open(Arc::clone(&day), vix_day.clone())
+                            runner.open(Arc::clone(&day), vix_day.clone())?;
+                            match fused {
+                                true => runner.close(stop, final_day),
+                                false => Ok(()),
+                            }
                         })?;
-                        let warm = newest_first(warm_dates.iter().copied(), *date);
-                        walk(&warm_source, &warm, &mut runners, wave.threads, stop)?;
-                        each(&mut runners, wave.threads, |runner| {
-                            runner.close(stop, final_day)
-                        })?
+                        if !fused {
+                            let warm = newest_first(warm_dates.iter().copied(), *date);
+                            walk(&warm_source, &warm, &mut runners, wave.threads, stop)?;
+                            each(&mut runners, wave.threads, |runner| {
+                                runner.close(stop, final_day)
+                            })?
+                        }
                     }
                     Err(error) => {
                         let out = LeftOut::of_failed_open(*date, error)?;

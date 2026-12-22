@@ -161,9 +161,8 @@ impl<'a> Runner<'a> {
         if let Some(daily) = self.daily {
             seed_day(&mut run, daily);
         }
-        let on_candles = self.switch.as_ref().and_then(|switch| switch.last) == Some(true);
         let warm = match (self.warmed, self.warm) {
-            (false, Some(warm)) if !on_candles => {
+            (false, Some(warm)) if self.warms_today() => {
                 warm_begin(&mut run, warm.dates, &self.archived_dates)
             }
             _ => None,
@@ -171,6 +170,11 @@ impl<'a> Runner<'a> {
         self.warmed = true;
         self.today = Some(Today { setup, run, warm });
         Ok(())
+    }
+
+    pub(super) fn warms_today(&self) -> bool {
+        let on_candles = self.switch.as_ref().and_then(|switch| switch.last) == Some(true);
+        !self.warmed && self.warm.is_some() && !on_candles
     }
 
     pub(super) fn close(&mut self, stop: &AtomicBool, final_day: bool) -> Result<(), RunError> {
