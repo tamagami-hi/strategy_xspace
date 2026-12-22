@@ -181,3 +181,53 @@ fn a_read_told_to_stop_ends_before_its_next_day_and_is_refused_as_too_long() {
     );
     assert_eq!(asked.get(), 2);
 }
+
+#[test]
+fn twenty_instruments_of_one_origin_equal_one_at_a_time() {
+    let feed = feed();
+    let date = date!(2026 - 10 - 29);
+    let nifty = Underlying::from_name("NIFTY").unwrap();
+    let day = DayColumns::open(&feed.archive, nifty, date, &[]).unwrap();
+    let mut addresses = vec!["IDX:NSE:NIFTY".to_string(), "IDX:NSE:INDIAVIX".to_string()];
+    for strike in day.strikes(0).iter().take(9) {
+        for side in ["CE", "PE"] {
+            let expiry = day.expiry_date();
+            addresses.push(format!("OPT:NFO:NIFTY:{expiry}:{strike}:{side}"));
+        }
+    }
+    assert_eq!(addresses.len(), 20);
+    let instruments: Vec<(InstrumentKey, Origin)> = addresses
+        .iter()
+        .map(|address| {
+            let key = crate::feed::address::parse_address(address).unwrap();
+            (key, Origin::of(&key, None).unwrap())
+        })
+        .collect();
+    let start = (date.midnight().assume_offset(IST).unix_timestamp() * 1000) as u64;
+    let asked = CandleQuery {
+        allow_untrusted: true,
+        ..query("1m", start, start + DAY_MS - 1)
+    };
+    let together = feed.candles(&instruments, asked, &[session()]).unwrap();
+    let mut alone = Candles::default();
+    for (at, instrument) in instruments.iter().enumerate() {
+        let one = feed
+            .candles(std::slice::from_ref(instrument), asked, &[session()])
+            .unwrap();
+        alone.axis_untrusted |= one.axis_untrusted;
+        alone.rows.extend(one.rows.into_iter().map(|candle| Candle {
+            instrument: at,
+            bar: candle.bar,
+        }));
+    }
+    alone
+        .rows
+        .sort_by_key(|candle| (candle.bar.start, candle.instrument));
+    let named: std::collections::BTreeSet<usize> = together
+        .rows
+        .iter()
+        .map(|candle| candle.instrument)
+        .collect();
+    assert_eq!(named.len(), 20);
+    assert_eq!(together, alone);
+}

@@ -135,14 +135,25 @@ impl Feed {
                 query.frame.span_days
             )));
         }
-        let mut candles = Candles::default();
-        for (at, (key, origin)) in instruments.iter().enumerate() {
-            let asked = Asked {
+        let asked: Vec<Asked> = instruments
+            .iter()
+            .map(|(key, origin)| Asked {
                 key: *key,
                 origin: *origin,
                 fields: fields_of(key, *origin),
-            };
-            for day in self.days(*origin, from, to)? {
+            })
+            .collect();
+        let mut origins: Vec<(Origin, Vec<usize>)> = Vec::new();
+        for (at, (_, origin)) in instruments.iter().enumerate() {
+            match origins.iter_mut().find(|(held, _)| held == origin) {
+                Some((_, members)) => members.push(at),
+                None => origins.push((*origin, vec![at])),
+            }
+        }
+        let mut candles = Candles::default();
+        for (origin, members) in origins {
+            let group: Vec<Asked> = members.iter().map(|at| asked[*at].clone()).collect();
+            for day in self.days(origin, from, to)? {
                 if is_over() {
                     return Err(FeedError::SpanTooLarge(
                         "candles: the read ran out of time, ask for fewer days or securities"
@@ -155,26 +166,24 @@ impl Feed {
                     to_ms: start + DAY_MS - 1,
                     allow_untrusted: query.allow_untrusted,
                 };
-                let read = self.read(std::slice::from_ref(&asked), range)?;
+                let read = self.read(&group, range)?;
                 candles.axis_untrusted |= read.axis_untrusted;
-                let close = close_of(key, day.date, sessions)?;
-                let bars = day_bars(
-                    day.date,
-                    query.frame.timeframe,
-                    close,
-                    read.rows.iter().map(sample_of),
-                );
-                let to_second = query.to_ms / 1000;
-                let from_second = query.from_ms / 1000;
-                candles.rows.extend(
-                    closed_by(&bars, to_second)
-                        .iter()
-                        .filter(|bar| bar.end > from_second)
-                        .map(|bar| Candle {
-                            instrument: at,
-                            bar: *bar,
-                        }),
-                );
+                for (place, at) in members.iter().enumerate() {
+                    let close = close_of(&instruments[*at].0, day.date, sessions)?;
+                    let mine = read.rows.iter().filter(|row| row.instrument == place);
+                    let bars =
+                        day_bars(day.date, query.frame.timeframe, close, mine.map(sample_of));
+                    let (from_second, to_second) = (query.from_ms / 1000, query.to_ms / 1000);
+                    candles.rows.extend(
+                        closed_by(&bars, to_second)
+                            .iter()
+                            .filter(|bar| bar.end > from_second)
+                            .map(|bar| Candle {
+                                instrument: *at,
+                                bar: *bar,
+                            }),
+                    );
+                }
             }
         }
         candles
