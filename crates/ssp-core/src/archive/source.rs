@@ -12,6 +12,8 @@ pub struct Source {
 }
 
 pub fn open(path: &Path) -> io::Result<Source> {
+    #[cfg(test)]
+    opens::note(path);
     let file = File::open(path)?;
     let compressed_bytes = file.metadata()?.len();
     Ok(Source {
@@ -23,3 +25,7 @@ pub fn open(path: &Path) -> io::Result<Source> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/archive/source.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/archive/opens.rs"]
+pub(crate) mod opens;

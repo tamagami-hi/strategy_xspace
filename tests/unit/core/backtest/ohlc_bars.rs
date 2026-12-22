@@ -8,7 +8,7 @@ use crate::backtest::session::DayWindow;
 use crate::backtest::support::{read_only, sessions};
 use crate::candles::path::PathOrder;
 use crate::candles::path_source::PathSource;
-use crate::candles::support::candle_fixtures;
+use crate::candles::support::{candle_fixtures, copied};
 use crate::clock::unix_second;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason, Side};
@@ -246,19 +246,6 @@ fn a_built_bars_missing_minutes_are_counted_in_the_days_gaps() {
     assert_eq!(uncovered(&gapped, window), Some(60));
 }
 
-fn copied(from: &Path, to: &Path) {
-    for entry in fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let target = to.join(entry.file_name());
-        if entry.file_type().unwrap().is_dir() {
-            fs::create_dir_all(&target).unwrap();
-            copied(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), &target).unwrap();
-        }
-    }
-}
-
 fn held_only_at(root: &Path, folder: &str, date: Date) {
     let chain = root.join(folder).join("CHAIN/NSE/NIFTY/2026");
     fs::create_dir_all(&chain).unwrap();
@@ -269,8 +256,7 @@ fn held_only_at(root: &Path, folder: &str, date: Date) {
 #[test]
 fn a_day_held_only_at_a_timeframe_other_than_its_own_or_1min_is_left_out_and_names_the_timeframes_it_holds()
  {
-    let root = tempfile::tempdir().unwrap();
-    copied(&bar_root(), root.path());
+    let root = copied(&bar_root());
     held_only_at(root.path(), "3MIN", THREE_DAY);
     held_only_at(root.path(), "15MIN", FIFTEEN_DAY);
     let document = read_only(&put_credit());

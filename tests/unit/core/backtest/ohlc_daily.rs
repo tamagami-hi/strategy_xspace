@@ -5,6 +5,7 @@ use crate::backtest::ohlc_support::{
 };
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
+use crate::candles::support::copied;
 use crate::exchange::Exchange;
 use crate::exposure::holding::date_of;
 use crate::results::events::{EVENTS_FILE, Event};
@@ -147,24 +148,9 @@ fn a_day_the_calendar_calls_a_holiday_is_no_daily_bar() {
     assert_eq!(named.count(), 1, "{labels:?}");
 }
 
-fn copied(from: &Path, to: &Path) {
-    fs::create_dir_all(to).unwrap();
-    for entry in fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let target = to.join(entry.file_name());
-        match entry.file_type().unwrap().is_dir() {
-            true => copied(&entry.path(), &target),
-            false => {
-                fs::copy(entry.path(), &target).unwrap();
-            }
-        }
-    }
-}
-
 fn week_without_wednesdays_spot() -> (TempDir, PathBuf) {
-    let held = tempfile::tempdir().unwrap();
-    let root = held.path().join("RUN");
-    copied(&run_week(), &root);
+    let held = copied(&run_week());
+    let root = held.path().to_path_buf();
     let lost = format!("1MIN/INDEX/NSE/NIFTY/2026/{WEDNESDAY}.bin.zst");
     fs::remove_file(root.join(lost)).unwrap();
     (held, root)

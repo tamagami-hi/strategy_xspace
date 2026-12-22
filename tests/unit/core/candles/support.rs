@@ -1,8 +1,10 @@
 use crate::candles::frame::Cell;
 use crate::candles::names::Place;
 use serde_json::Value;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use tempfile::TempDir;
 
 pub const OVERLAP_CHAIN: &str = "1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst";
 pub const WIDE_CHAIN: &str = "1MIN/CHAIN/BSE/SENSEX/2024/2024-03-28.bin.zst";
@@ -15,6 +17,25 @@ pub fn candle_fixtures() -> PathBuf {
 
 pub fn ohlc() -> PathBuf {
     candle_fixtures().join("OHLC")
+}
+
+pub fn copied(root: &Path) -> TempDir {
+    let held = tempfile::tempdir().expect("a temporary folder");
+    copy_into(root, held.path());
+    held
+}
+
+fn copy_into(from: &Path, to: &Path) {
+    for entry in fs::read_dir(from).expect("a fixture folder") {
+        let entry = entry.expect("a fixture entry");
+        let target = to.join(entry.file_name());
+        if entry.file_type().expect("a file type").is_dir() {
+            fs::create_dir_all(&target).expect("a copied folder");
+            copy_into(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), &target).expect("a copied file");
+        }
+    }
 }
 
 type Greek = fn(&Cell) -> Option<f64>;

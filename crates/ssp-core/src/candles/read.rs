@@ -124,11 +124,15 @@ pub fn read_chain(root: &Path, place: &Place) -> Result<ChainDay, CandleFileErro
 }
 
 pub fn candle_header(root: &Path, place: &Place) -> Result<CandleHeader, CandleFileError> {
+    #[cfg(test)]
+    crate::archive::source::opens::note_header(&root.join(place.relative()));
     let (_, header) = first_record(root, place, |payload| parse_candle_header(payload, place))?;
     Ok(header)
 }
 
 pub fn chain_header(root: &Path, place: &Place) -> Result<ChainHeader, CandleFileError> {
+    #[cfg(test)]
+    crate::archive::source::opens::note_header(&root.join(place.relative()));
     let (_, header) = first_record(root, place, |payload| parse_chain_header(payload, place))?;
     Ok(header)
 }

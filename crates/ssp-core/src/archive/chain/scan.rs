@@ -72,6 +72,8 @@ pub fn scan_header(
     date: Date,
 ) -> Result<ChainHeader, FileError> {
     let read = |error: std::io::Error| FileError::Read(error.to_string());
+    #[cfg(test)]
+    source::opens::note_header(&file.path);
     let opened = source::open(&file.path).map_err(read)?;
     let mut framer = Framer::new(opened.reader);
     let header = match framer.next_step().map_err(read)? {
