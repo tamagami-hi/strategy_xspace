@@ -1,6 +1,6 @@
 # E27: read each file once, and reuse work across similar runs
 
-**Status:** written 2026-12-22 by the local session for the cloud agent, from `main` at `1239c9b` (release 1.5.0). `git diff --stat 890d139 HEAD -- crates` is empty, so the engine is the one the audit read. **Plan only.** No code, no migration, no decision record and no question row yet. **The engine has been frozen since 2026-12-08, except for changes the operator approves. No task here is built until the operator's go** (decision 1). When the go comes, the local session adds E27 to tally and to the board's order of work.
+**Status:** written 2026-12-22 by the local session for the cloud agent, from `main` at `1239c9b` (release 1.5.0). `git diff --stat 890d139 HEAD -- crates` is empty, so the engine is the one the audit read. **Plan only.** No code, no migration and no question row yet. **The engine freeze of 2026-12-08 is lifted for E27** (ENG-14, the operator, 2026-12-22), because no task changes what a run computes: each keeps every result byte-identical and proves it. The freeze stays for any other engine change. The local session adds E27 to tally and to the board's order of work.
 
 **Read with:** the cloud agent's [I/O audit](../../../../engine/reports/2026-12-21/io-audit.md) and its [trial-result cache plan](../../trial-result-cache.md), which land on `main` with this plan. Three read-only reviews checked the audit against the code at `1239c9b`. Where this plan and the audit differ, this plan wins (the corrections table below).
 
@@ -134,7 +134,7 @@ grep -o '"[^"]*\.bin\.zst"' <run>.strace | sort | uniq -c | sort -rn
 
 ## The order of work
 
-**Engine** marks a task that changes `ssp-core`'s backtest, clock, candle or archive code, so the operator can give the go task by task. **Re-measure** names the M0 runs repeated after it. Every task is built by the cloud agent; the local session runs the full local CI, the re-measure and the landing.
+**Engine** marks a task that changes `ssp-core`'s backtest, clock, candle or archive code, which ENG-14 allows for E27. **Re-measure** names the M0 runs repeated after it. Every task is built by the cloud agent; the local session runs the full local CI, the re-measure and the landing.
 
 | # | Task | Part | Needs first | Engine | Re-measure |
 | --- | --- | --- | --- | --- | --- |
@@ -192,7 +192,7 @@ Tasks with no "needs first" between them can be built in parallel; T15 to T19 an
 
 Rule 10: these are not decided here. Each task builds the meanwhile named.
 
-1. **The engine freeze.** A go for E27's engine tasks, all at once or task by task (the **Engine** column). Meanwhile: nothing is built.
+1. **The engine freeze: decided** (ENG-14, 2026-12-22). It is lifted for E27 as a whole, on two conditions: every task keeps every run's and trial's files byte-identical, and T22 to T27 wait for the re-measure before them.
 2. **A candle day's kept chain cells and the day budget (T11).** Moving the `ChainDay` into the open day adds up to one `ChainDay` a day, about 4 to 11 MiB (estimate), that `SourceDays::heap_bytes` would not count. Leaving it out keeps every refusal and `largest_day` as today; counting it is honest but can refuse a day near the 160 MiB budget that runs today. Meanwhile: left out, and the resident size measured.
 3. **One pass a sweep (T10).** A stop or a deploy (DEP-7) mid-sweep then restarts the whole pass, where today it loses only the current wave (finished trials are kept, `jobs/sweep.rs:302-308`). The progress line counts days, and trials done jump at the end. Accept, or cap the trials a pass (for example 64) for finer resumption. Meanwhile: no cap.
 4. **`metrics.json` at the run's root stays.** Writing it once would break a rollback (rule 9) to save one small file a run. Confirm the audit's single-copy idea is dropped. Meanwhile: both copies.
