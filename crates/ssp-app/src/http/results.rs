@@ -14,8 +14,9 @@ use crate::http::filters::{
 };
 use crate::http::positions::{by_position, positions_of, shown_figures, with_position};
 use crate::http::rows;
-use crate::http::run_days::{Sessions, basis, record_of};
-use crate::http::unknowns::{fills_of, left_out_of, marked, unknowns_of, with_left_out};
+use crate::http::run_days::{Sessions, basis};
+use crate::http::run_files::RunFiles;
+use crate::http::unknowns::{left_out_of, marked, unknowns_of, with_left_out};
 use crate::jobs::builder::run_folder;
 use axum::Json;
 use axum::extract::State;
@@ -24,7 +25,6 @@ use serde_json::{Value, json};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::metrics::report::METRICS_FILE;
 use ssp_core::metrics::unknowns::parts::RowParts;
-use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::events::{EVENTS_FILE, Event};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::json::read_json;
@@ -129,14 +129,15 @@ pub(crate) async fn opened(
     })
 }
 
-pub(crate) async fn metrics_of(state: &AppState, opened: &Opened) -> Result<Value, ApiError> {
+pub(crate) async fn metrics_of(state: &AppState, files: &RunFiles<'_>) -> Result<Value, ApiError> {
+    let opened = files.opened;
     let stored = match opened.view {
         None => read_json(&opened.folder.join(METRICS_FILE)).map_err(ApiError::internal)?,
         Some(adjustment) => runs::adjustment_metrics(state.pool()?, adjustment)
             .await?
             .ok_or_else(ApiError::not_found)?,
     };
-    Ok(by_position(opened, stored))
+    Ok(by_position(files, stored))
 }
 
 pub async fn metrics(
@@ -146,8 +147,9 @@ pub async fn metrics(
     Params(query): Params<ViewQuery>,
 ) -> Result<Json<Value>, ApiError> {
     let opened = opened(&state, &signed, id, query.adjustment.as_deref()).await?;
-    let metrics = metrics_of(&state, &opened).await?;
-    let unknown = unknowns_of(&state, &opened, &metrics).await?;
+    let files = RunFiles::new(&opened);
+    let metrics = metrics_of(&state, &files).await?;
+    let unknown = unknowns_of(&state, &files, &metrics).await?;
     Ok(Json(
         json!({ "view": opened.name(), "metrics": metrics, "unknown": unknown }),
     ))
@@ -171,15 +173,15 @@ pub async fn daily(
     };
     let filter = filters::day_filter(&asked, &mut problems);
     checked(problems)?;
-    let mut days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
-    let record = record_of(&opened)?;
-    let sessions = Sessions::of(record.as_ref());
+    let files = RunFiles::new(&opened);
+    let mut days: Vec<ViewDay> = files.view_days()?.to_vec();
+    let record = files.record()?;
+    let sessions = Sessions::of(record);
     if let Some(sessions) = &sessions {
         sessions.on_days(&mut days);
     }
-    let fills = fills_of(&opened)?;
-    let parts = RowParts::new(&fills);
-    let left_out = left_out_of(record.as_ref());
+    let parts = RowParts::new(files.fills()?);
+    let left_out = left_out_of(record);
     let kept: Vec<Value> = days
         .iter()
         .filter(|viewed| {
@@ -196,8 +198,8 @@ pub async fn daily(
         Format::Json => Ok(Json(json!({
             "view": opened.name(),
             "dte_basis": basis,
-            "crosses_after_gaps": record.as_ref().and_then(|record| record.crosses_after_gaps.as_ref()),
-            "held_decisions": record.as_ref().and_then(|record| record.held_decisions.as_ref()),
+            "crosses_after_gaps": record.and_then(|record| record.crosses_after_gaps.as_ref()),
+            "held_decisions": record.and_then(|record| record.held_decisions.as_ref()),
             "days": kept,
         }))
         .into_response()),
@@ -235,20 +237,21 @@ pub async fn trades(
         filters::sort_of(query.sort.as_deref(), query.order.as_deref(), &mut problems);
     let paged = filters::paged(query.limit, query.cursor.as_deref(), &mut problems);
     checked(problems)?;
-    let mut viewed: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
-    let sessions = Sessions::read(&opened)?;
+    let files = RunFiles::new(&opened);
+    let mut viewed: Vec<ViewTrade> = files.view_trades()?.to_vec();
+    let sessions = Sessions::of(files.record()?);
     if let Some(sessions) = &sessions {
         sessions.on_trades(&mut viewed);
     }
-    let fills = fills_of(&opened)?;
-    Cancelled::read(&opened)?.on_trades(&mut viewed, &fills);
-    let positions = positions_of(&opened, &viewed);
+    let fills = files.fills()?;
+    Cancelled::of(files.events()?.unwrap_or_default()).on_trades(&mut viewed, fills);
+    let positions = positions_of(files.books(), &viewed);
     let mut kept: Vec<ViewTrade> = viewed
         .into_iter()
         .filter(|trade| filter.holds(trade))
         .collect();
     let metrics = shown_figures(&kept, positions.as_ref());
-    let parts = RowParts::new(&fills);
+    let parts = RowParts::new(fills);
     let candles = candles_of(&opened)?;
     let unpriced = kept
         .iter()

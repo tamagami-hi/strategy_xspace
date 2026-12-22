@@ -30,11 +30,22 @@ pub struct StoredView {
     pub slippage_pct_set: bool,
 }
 
-fn document_of(run: &Path) -> Result<Document, StoredError> {
-    let record: RunRecord = read_json(&run.join(RUN_FILE))?;
+pub struct StoredParts<'s> {
+    pub document: &'s Document,
+    pub fills: &'s [Fill],
+    pub days: Vec<ViewDay>,
+    pub trades: &'s [ViewTrade],
+}
+
+pub fn document_in(record: &RunRecord) -> Result<Document, StoredError> {
     read_alone(&record.document.to_string())
         .document
         .ok_or(StoredError::Document)
+}
+
+fn document_of(run: &Path) -> Result<Document, StoredError> {
+    let record: RunRecord = read_json(&run.join(RUN_FILE))?;
+    document_in(&record)
 }
 
 pub fn stored_books(run: &Path) -> Result<Books, StoredError> {
@@ -44,24 +55,38 @@ pub fn stored_books(run: &Path) -> Result<Books, StoredError> {
 pub fn stored_view(run: &Path, view: &Path) -> Result<StoredView, StoredError> {
     let document = document_of(run)?;
     let fills: Vec<Fill> = read_table(&run.join(FILLS_FILE))?;
+    let days: Vec<ViewDay> = read_table(&view.join(DAILY_FILE))?;
+    let trades: Vec<ViewTrade> = read_table(&view.join(TRADES_FILE))?;
+    let parts = StoredParts {
+        document: &document,
+        fills: &fills,
+        days,
+        trades: &trades,
+    };
+    stored_view_of(run, view, parts)
+}
+
+pub fn stored_view_of(
+    run: &Path,
+    view: &Path,
+    parts: StoredParts<'_>,
+) -> Result<StoredView, StoredError> {
     let kept: Vec<Trade> = read_table(&run.join(TRADES_FILE))?;
     let walked = run.join(PATH_FILE);
     let path: Vec<Stretch> = match walked.exists() {
         true => read_table(&walked)?,
         false => Vec::new(),
     };
-    let days: Vec<ViewDay> = read_table(&view.join(DAILY_FILE))?;
-    let trades: Vec<ViewTrade> = read_table(&view.join(TRADES_FILE))?;
     let record: ViewRecord = read_json(&view.join(VIEW_FILE))?;
     let files = RunFiles {
-        fills: &fills,
+        fills: parts.fills,
         trades: &kept,
         path: &path,
-        intraday: document.strategy_type == StrategyType::Intraday,
+        intraday: parts.document.strategy_type == StrategyType::Intraday,
     };
-    let positions = positions(&trades, &Books::of(&document), &files);
+    let positions = positions(parts.trades, &Books::of(parts.document), &files);
     Ok(StoredView {
-        days,
+        days: parts.days,
         positions,
         slippage_pct_set: record.settings.slippage_pct_ppb.is_some(),
     })

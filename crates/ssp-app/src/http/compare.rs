@@ -4,13 +4,14 @@ use crate::db::runs;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
-use crate::http::results::{metrics_of, opened, table};
+use crate::http::results::{metrics_of, opened};
+use crate::http::run_files::RunFiles;
 use crate::http::unknowns::unknowns_of;
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use ssp_core::results::daily::{DAILY_FILE, DayStatus};
+use ssp_core::results::daily::DayStatus;
 use ssp_core::results::view::ViewDay;
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
@@ -129,12 +130,13 @@ pub async fn compare(
         let opened = opened(&state, &signed, *id, asked.as_deref()).await?;
         let run = runs::by_id(state.pool()?, *id).await?;
         let run = run.ok_or_else(ApiError::not_found)?;
-        let metrics = metrics_of(&state, &opened).await?;
-        let unknown = unknowns_of(&state, &opened, &metrics).await?;
-        let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
-        series.push(series_of(&days));
-        held.push(held_of(&days));
-        filtered.insert(id.to_string(), filtered_of(&days));
+        let files = RunFiles::new(&opened);
+        let metrics = metrics_of(&state, &files).await?;
+        let unknown = unknowns_of(&state, &files, &metrics).await?;
+        let days = files.view_days()?;
+        series.push(series_of(days));
+        held.push(held_of(days));
+        filtered.insert(id.to_string(), filtered_of(days));
         listed.push(json!({
             "run_id": id,
             "name": run.name,

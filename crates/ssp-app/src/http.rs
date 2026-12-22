@@ -34,6 +34,7 @@ pub mod results;
 pub mod rows;
 mod run_days;
 pub mod run_delete;
+mod run_files;
 pub mod run_ohlc;
 pub mod run_pair;
 pub mod run_setup;

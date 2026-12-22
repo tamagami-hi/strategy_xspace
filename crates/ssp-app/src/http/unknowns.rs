@@ -2,18 +2,16 @@ use crate::db::tables;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::results::{Opened, table};
+use crate::http::run_files::RunFiles;
 use crate::jobs::charged::run_kind;
 use serde_json::{Value, json};
 use ssp_core::backtest::input::LeftOut;
-use ssp_core::backtest::record::{RUN_FILE, RunRecord};
+use ssp_core::backtest::record::RunRecord;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::freeze::Freezes;
 use ssp_core::metrics::unknowns::{PlanSeen, Sources, unknowns};
-use ssp_core::results::daily::DAILY_FILE;
-use ssp_core::results::events::{EVENTS_FILE, Event};
+use ssp_core::results::events::Event;
 use ssp_core::results::fills::{FILLS_FILE, Fill};
-use ssp_core::results::json::read_json;
-use ssp_core::results::trades::TRADES_FILE;
 use ssp_core::results::view::{ViewDay, ViewTrade};
 use ssp_core::tables::{BrokeragePlanRow, InstrumentKind};
 use std::collections::BTreeMap;
@@ -51,31 +49,28 @@ pub(crate) fn with_left_out(mut row: Value, out: Option<&LeftOut>) -> Value {
     row
 }
 
-fn events_of(
-    opened: &Opened,
+fn events_of<'f>(
+    files: &'f RunFiles<'_>,
     days: &[ViewDay],
     trades: &[ViewTrade],
-) -> Result<Vec<Event>, ApiError> {
-    let path = opened.folder.join(EVENTS_FILE);
+) -> Result<&'f [Event], ApiError> {
     let unpriced = days
         .iter()
         .any(|viewed| viewed.kept && !viewed.day.status.is_gap() && viewed.day.gross_pnl.is_none());
     let unexited = trades
         .iter()
         .any(|viewed| viewed.trade.exit_price.is_none());
-    match (unpriced || unexited) && path.exists() {
-        true => table(&path),
-        false => Ok(Vec::new()),
+    match unpriced || unexited {
+        true => Ok(files.events()?.unwrap_or_default()),
+        false => Ok(&[]),
     }
 }
 
-async fn plan_of(state: &AppState, opened: &Opened) -> Result<Option<Seen>, ApiError> {
-    let path = opened.folder.join(RUN_FILE);
-    if !path.exists() {
+async fn plan_of(state: &AppState, files: &RunFiles<'_>) -> Result<Option<Seen>, ApiError> {
+    let Some(record) = files.record()? else {
         return Ok(None);
-    }
-    let record: RunRecord = read_json(&path).map_err(ApiError::internal)?;
-    let (Some(name), Ok(kind)) = (record.brokerage_plan, run_kind(&record.document)) else {
+    };
+    let (Some(name), Ok(kind)) = (record.brokerage_plan.clone(), run_kind(&record.document)) else {
         return Ok(None);
     };
     let rows = tables::plan_rows(state.pool()?, &name)
@@ -86,14 +81,14 @@ async fn plan_of(state: &AppState, opened: &Opened) -> Result<Option<Seen>, ApiE
 
 pub(crate) async fn unknowns_of(
     state: &AppState,
-    opened: &Opened,
+    files: &RunFiles<'_>,
     metrics: &Value,
 ) -> Result<Value, ApiError> {
-    let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
-    let trades: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
-    let fills = fills_of(opened)?;
-    let events = events_of(opened, &days, &trades)?;
-    let seen = plan_of(state, opened).await?;
+    let days = files.view_days()?;
+    let trades = files.view_trades()?;
+    let fills = files.fills()?;
+    let events = events_of(files, days, trades)?;
+    let seen = plan_of(state, files).await?;
     let plan = seen.as_ref().map(|seen| PlanSeen {
         plan: Plan {
             name: &seen.name,
@@ -103,10 +98,10 @@ pub(crate) async fn unknowns_of(
         run_kind: seen.kind,
     });
     let sources = Sources {
-        days: &days,
-        trades: &trades,
-        fills: &fills,
-        events: &events,
+        days,
+        trades,
+        fills,
+        events,
     };
     serde_json::to_value(unknowns(&sources, plan, metrics)).map_err(ApiError::internal)
 }

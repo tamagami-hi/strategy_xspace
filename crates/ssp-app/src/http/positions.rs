@@ -1,9 +1,10 @@
-use crate::http::results::Opened;
+use crate::http::run_files::RunFiles;
 use serde_json::{Value, json};
 use ssp_core::backtest::record::ANALYSIS_DIR;
 use ssp_core::metrics::counted::{TradeUnit, is_counted, recounted};
+use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::positions::numbered;
-use ssp_core::metrics::stored::{counted_view, stored_books, stored_view};
+use ssp_core::metrics::stored::{StoredParts, counted_view, stored_view, stored_view_of};
 use ssp_core::metrics::trades::{net_metrics, trade_metrics};
 use ssp_core::results::positions::POSITIONS_FILE;
 use ssp_core::results::table::write_table;
@@ -11,12 +12,25 @@ use ssp_core::results::view::{VIEW_DIR, ViewTrade};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub(crate) fn by_position(opened: &Opened, stored: Value) -> Value {
+fn parts_of<'f>(files: &'f RunFiles<'_>) -> Result<StoredParts<'f>, String> {
+    Ok(StoredParts {
+        document: files.document()?,
+        fills: files.kept_fills().as_ref().map_err(Clone::clone)?,
+        days: files.kept_view_days().clone()?,
+        trades: files.kept_view_trades().as_ref().map_err(Clone::clone)?,
+    })
+}
+
+pub(crate) fn by_position(files: &RunFiles<'_>, stored: Value) -> Value {
     if is_counted(&stored) {
         return stored;
     }
-    let read = stored_view(&opened.folder, &opened.view_file(""))
-        .map_err(|error| error.to_string())
+    let opened = files.opened;
+    let view = opened.view_file("");
+    let read = parts_of(files)
+        .and_then(|parts| {
+            stored_view_of(&opened.folder, &view, parts).map_err(|error| error.to_string())
+        })
         .and_then(|view| recounted(&stored, &counted_view(&view)).map_err(|e| e.to_string()));
     match read {
         Ok(read) => read,
@@ -27,15 +41,18 @@ pub(crate) fn by_position(opened: &Opened, stored: Value) -> Value {
     }
 }
 
-pub(crate) fn positions_of(opened: &Opened, trades: &[ViewTrade]) -> Option<BTreeMap<u32, u32>> {
-    let books = match stored_books(&opened.folder) {
+pub(crate) fn positions_of(
+    books: Result<&Books, String>,
+    trades: &[ViewTrade],
+) -> Option<BTreeMap<u32, u32>> {
+    let books = match books {
         Ok(books) => books,
         Err(error) => {
             tracing::warn!("results: the trades are listed without positions: {error}");
             return None;
         }
     };
-    let numbers = numbered(trades, &books);
+    let numbers = numbered(trades, books);
     let ids = trades.iter().map(|viewed| viewed.trade.trade_id);
     Some(ids.zip(numbers).collect())
 }
