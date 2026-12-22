@@ -1,7 +1,8 @@
 use super::candle::CandleRun;
-use super::candle_run::{CandleRan, finished, refused, simulated};
+use super::candle_run::{CandleRan, refused};
+use super::candle_walk::walk_groups;
 use super::hybrid::{self, HybridRun};
-use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
+use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
 use super::purge::spanning;
 use super::threads::panicked;
 use super::trials::{Trial, TrialProgress, trial_document};
@@ -9,50 +10,6 @@ use crate::spec::document::Document;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
-
-#[derive(Debug, Clone, Copy)]
-enum Walked<'a> {
-    Candles(&'a CandleRun<'a>),
-    Hybrid(&'a HybridRun<'a>),
-}
-
-impl Walked<'_> {
-    fn refused(self, input: &RunInput<'_>, accepted: Accepted) -> Result<Document, RunError> {
-        match self {
-            Self::Candles(candles) => refused(input, candles, accepted),
-            Self::Hybrid(run) => hybrid::refused(input, run, accepted),
-        }
-    }
-
-    fn simulated(
-        self,
-        input: &RunInput<'_>,
-        document: (Document, Option<u64>),
-        extras: &Extras<'_>,
-        progress: &mut dyn FnMut(&Progress),
-        stop: &AtomicBool,
-    ) -> Result<CandleRan, RunError> {
-        match self {
-            Self::Candles(candles) => simulated(input, document, candles, extras, progress, stop),
-            Self::Hybrid(run) => hybrid::simulated(input, document, run, extras, progress, stop),
-        }
-    }
-
-    fn finished(
-        self,
-        input: &RunInput<'_>,
-        extras: &Extras<'_>,
-        ran: CandleRan,
-        dropped: Option<usize>,
-    ) -> Result<RunSummary, RunError> {
-        match self {
-            Self::Candles(candles) => {
-                finished(input, candles, extras.risk_free_rates, ran, (dropped, None))
-            }
-            Self::Hybrid(run) => hybrid::hybrid_finished(input, run, extras, ran, dropped),
-        }
-    }
-}
 
 pub fn run_trials_on_candles(
     input: &RunInput<'_>,
@@ -63,8 +20,18 @@ pub fn run_trials_on_candles(
     told: Told<'_>,
     stop: &AtomicBool,
 ) -> Result<(), RunError> {
-    let walked = Walked::Candles(candles);
-    run_walked(input, walked, extras, (trials, threads), told, stop)
+    let documents = checked_documents(input, trials, |checked| {
+        refused(checked, candles, extras.accepted)
+    })?;
+    walk_groups(
+        input,
+        candles,
+        extras,
+        (&documents, trials),
+        threads,
+        told,
+        stop,
+    )
 }
 
 pub fn run_trials_hybrid(
@@ -76,8 +43,7 @@ pub fn run_trials_hybrid(
     told: Told<'_>,
     stop: &AtomicBool,
 ) -> Result<(), RunError> {
-    let walked = Walked::Hybrid(hybrid);
-    run_walked(input, walked, extras, (trials, threads), told, stop)
+    run_walked(input, hybrid, extras, (trials, threads), told, stop)
 }
 
 pub type Told<'a> = (
@@ -92,9 +58,8 @@ enum Heard {
 
 fn checked_documents(
     input: &RunInput<'_>,
-    walked: Walked<'_>,
-    extras: &Extras<'_>,
     trials: &[Trial<'_>],
+    refuse: impl Fn(&RunInput<'_>) -> Result<Document, RunError>,
 ) -> Result<Vec<Document>, RunError> {
     let mut documents = Vec::with_capacity(trials.len());
     for trial in trials {
@@ -104,14 +69,14 @@ fn checked_documents(
             folder: trial.folder,
             ..*input
         };
-        documents.push(walked.refused(&checked, extras.accepted)?);
+        documents.push(refuse(&checked)?);
     }
     Ok(documents)
 }
 
 fn one_trial(
     input: &RunInput<'_>,
-    walked: Walked<'_>,
+    walked: &HybridRun<'_>,
     extras: &Extras<'_>,
     (document, trial): (&Document, &Trial<'_>),
     report: &mut dyn FnMut(&Progress),
@@ -123,28 +88,30 @@ fn one_trial(
         ..*input
     };
     let whole = (document.clone(), None);
-    let mut ran = walked.simulated(&one, whole, extras, report, stop)?;
+    let mut ran: CandleRan = hybrid::simulated(&one, whole, walked, extras, report, stop)?;
     let entered = ran.simulated.trades.len();
     if let Some(embargo) = extras.embargo {
         while let Some(end) = spanning(&ran.simulated, embargo)? {
             let shorter = (document.clone(), Some(end));
-            ran = walked.simulated(&one, shorter, extras, report, stop)?;
+            ran = hybrid::simulated(&one, shorter, walked, extras, report, stop)?;
         }
     }
     let kept = ran.simulated.trades.len();
     let dropped = extras.embargo.map(|_| entered.saturating_sub(kept));
-    walked.finished(&one, extras, ran, dropped)
+    hybrid::hybrid_finished(&one, walked, extras, ran, dropped)
 }
 
 fn run_walked(
     input: &RunInput<'_>,
-    walked: Walked<'_>,
+    walked: &HybridRun<'_>,
     extras: &Extras<'_>,
     (trials, threads): (&[Trial<'_>], usize),
     told: Told<'_>,
     stop: &AtomicBool,
 ) -> Result<(), RunError> {
-    let documents = checked_documents(input, walked, extras, trials)?;
+    let documents = checked_documents(input, trials, |checked| {
+        hybrid::refused(checked, walked, extras.accepted)
+    })?;
     let total = trials.len();
     let workers = threads.clamp(1, total.max(1));
     let next = AtomicUsize::new(0);
@@ -215,3 +182,7 @@ fn listen(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_trials.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/candle_trial_reads.rs"]
+mod read_tests;

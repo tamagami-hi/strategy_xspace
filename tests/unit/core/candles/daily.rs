@@ -102,3 +102,32 @@ fn a_stopped_read_answers_nothing() {
         None
     );
 }
+
+#[test]
+fn a_view_at_a_shorter_lookback_equals_a_read_at_it() {
+    let row = HolidayRow {
+        date: WEDNESDAY,
+        exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
+    };
+    for holidays in [Vec::new(), vec![row]] {
+        let wide = read(&[FRIDAY], 5, &holidays);
+        let narrow = read(&[FRIDAY], 2, &holidays);
+        let view = wide.view(2);
+        assert_eq!(view.lookback(), 2);
+        assert_eq!(view.before(FRIDAY), narrow.before(FRIDAY));
+        assert_eq!(view.label(), narrow.label());
+    }
+    let late = read(&[FRIDAY], 1, &[row_on(date!(2026 - 07 - 28))]);
+    let wider = read(&[FRIDAY], 4, &[row_on(date!(2026 - 07 - 28))]);
+    assert_eq!(wider.view(1).label(), late.label());
+    assert_ne!(wider.label(), late.label());
+}
+
+fn row_on(date: Date) -> HolidayRow {
+    HolidayRow {
+        date,
+        exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
+    }
+}

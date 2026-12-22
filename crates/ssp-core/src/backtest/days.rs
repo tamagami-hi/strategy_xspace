@@ -4,6 +4,7 @@ use super::session::{RunDays, run_days, traded_underlying};
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
 use crate::calendar::market::{Unannualised, sessions_before};
+use crate::candles::daily::DailySpots;
 use crate::clock::Clock;
 use crate::costs::freeze::Slicing;
 use crate::costs::ticks::SaleTicks;
@@ -77,6 +78,7 @@ pub struct Wave<'a> {
     pub entries_end: &'a [Option<u64>],
     pub ticks: Option<&'a SaleTicks>,
     pub prepared: Option<Prepared<'a>>,
+    pub daily: Option<&'a DailySpots>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -105,6 +107,7 @@ pub fn simulate(
         entries_end: &[],
         ticks: None,
         prepared: None,
+        daily: None,
     };
     let mut simulated = simulate_wave(input, &wave, progress, stop)?;
     Ok(simulated.swap_remove(0))
@@ -156,7 +159,6 @@ pub fn simulate_wave(
             .per_second(input.fields.fill_delay_seconds)?,
         days,
         candle: None,
-        daily: None,
     };
     walk_wave(input, wave, feed, progress, stop)
 }

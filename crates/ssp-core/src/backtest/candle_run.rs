@@ -1,30 +1,23 @@
-use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, survey};
+use super::candle::{CandleRun, Survey};
 use super::candle_bars::{DayBars, bar_labels, with_bar_events};
 use super::candle_refusals::refuse_document;
-use super::candle_stock::{Walker, simulate_stock};
-use super::daily::daily_spots;
-use super::days::{Simulated, Wave};
+use super::candle_stock::Walker;
+use super::candle_walk::walk_one;
+use super::days::Simulated;
 use super::hybrid::{Prefer, hybrid_label};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary, refused_candles};
 use super::record::{CandlesRecord, RunRecord};
-use super::run::{applied, backtestable, checked, labelled_view, record};
-use super::session::traded_underlying;
-use super::vix::{VixSource, reads_india_vix_file};
-use super::walk::{Feed, walk_wave};
+use super::run::{backtestable, checked, labelled_view, record};
 use super::write::write_run;
-use crate::candles::daily::DailySpots;
 use crate::candles::names::Timeframe;
-use crate::candles::path_source::PathSource;
-use crate::clock::Clock;
 use crate::expr::{ExtraColumn, Program};
 
-use crate::market_table::minutes::Pricing;
 use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills};
 use crate::results::json::write_json;
-use crate::spec::document::{Document, Underlying};
+use crate::spec::document::Document;
 use crate::spec::expr_texts::programs;
 use crate::spec::series::{BarTimeframe, DataMode};
-use crate::tables::{RiskFreeRateRow, SessionRow};
+use crate::tables::RiskFreeRateRow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::AtomicBool;
 use time::Date;
@@ -41,8 +34,7 @@ pub fn run_on_candles(
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
     let document = refused(input, candles, extras.accepted)?;
-    let ran = simulated(input, (document, None), candles, extras, progress, stop)?;
-    finished(input, candles, extras.risk_free_rates, ran, (None, None))
+    walk_one(input, candles, extras, &document, progress, stop)
 }
 
 pub(super) struct CandleRan {
@@ -51,6 +43,13 @@ pub(super) struct CandleRan {
     pub(super) source: Walker,
     pub(super) simulated: Simulated,
     pub(super) survey: Survey,
+}
+
+pub(super) struct TrialRan {
+    pub(super) document: Document,
+    pub(super) applied: Document,
+    pub(super) simulated: Simulated,
+    pub(super) daily: Option<String>,
 }
 
 pub(super) fn refused(
@@ -65,60 +64,19 @@ pub(super) fn refused(
     Ok(document)
 }
 
-pub(super) fn simulated(
-    input: &RunInput<'_>,
-    (document, entries_end): (Document, Option<u64>),
-    candles: &CandleRun<'_>,
-    extras: &Extras<'_>,
-    progress: &mut dyn FnMut(&Progress),
-    stop: &AtomicBool,
-) -> Result<CandleRan, RunError> {
-    let applied = applied(&document);
-    let (source, simulated, survey) = match &applied.underlying {
-        Underlying::Stock { symbol } => {
-            let (source, simulated, survey) = simulate_stock(
-                input,
-                (&applied, symbol),
-                (candles, entries_end),
-                extras,
-                (progress, stop),
-            )?;
-            (Walker::Stock(source), simulated, survey)
-        }
-        Underlying::Index { .. } => {
-            let source = path_source(input, &applied, candles)?;
-            let run = Walking {
-                source: &source,
-                candles,
-                entries_end,
-            };
-            let (simulated, survey) =
-                simulate_on_candles(input, &applied, &run, extras, stop, progress)?;
-            (Walker::Index(source), simulated, survey)
-        }
-    };
-    Ok(CandleRan {
-        document,
-        applied,
-        source,
-        simulated,
-        survey,
-    })
-}
-
 pub(super) fn finished(
     input: &RunInput<'_>,
     candles: &CandleRun<'_>,
     rates: &[RiskFreeRateRow],
-    ran: CandleRan,
+    (source, survey): (&Walker, &Survey),
+    ran: TrialRan,
     (dropped, hybrid): (Option<usize>, Option<Prefer>),
 ) -> Result<RunSummary, RunError> {
-    let CandleRan {
+    let TrialRan {
         document,
         applied,
-        source,
         mut simulated,
-        survey,
+        daily,
     } = ran;
     let bar_seconds = source.grid().bar_seconds();
     with_bar_events(&mut simulated.events, bar_seconds / 60, &survey.bars);
@@ -126,7 +84,7 @@ pub(super) fn finished(
     base.metrics
         .labels
         .extend(candle_labels(candles, &applied, bar_seconds, &survey.bars));
-    base.metrics.labels.extend(survey.daily.clone());
+    base.metrics.labels.extend(daily);
     if let Some(prefer) = hybrid {
         base.metrics
             .labels
@@ -184,38 +142,6 @@ pub(super) fn candle_labels(
     labels
 }
 
-pub(super) fn path_source(
-    input: &RunInput<'_>,
-    document: &Document,
-    candles: &CandleRun<'_>,
-) -> Result<PathSource, RunError> {
-    path_source_on(
-        document,
-        candles,
-        input.fields.bar_timeframe,
-        input.tables.sessions,
-    )
-}
-
-pub(super) fn path_source_on(
-    document: &Document,
-    candles: &CandleRun<'_>,
-    bar: Option<BarTimeframe>,
-    sessions: &[SessionRow],
-) -> Result<PathSource, RunError> {
-    let timeframe = candle_timeframe(bar)?;
-    let underlying = traded_underlying(document)?.0;
-    let source = PathSource::new(candles.root.to_path_buf(), underlying, candles.path)
-        .map_err(|unclassified| RunError::Unsupported(unclassified.to_string()))?;
-    Ok(source
-        .at(timeframe)
-        .with_sessions(sessions.into())
-        .with_iv(candles.iv)
-        .with_delta(candles.reads_fyers_delta(document))
-        .with_minutes(reads_volume(document))
-        .with_vix(reads_india_vix_file(document)))
-}
-
 pub fn candle_timeframe(bar: Option<BarTimeframe>) -> Result<Timeframe, RunError> {
     let named = bar.map_or("none", BarTimeframe::name);
     bar.and_then(Timeframe::of_bar).ok_or_else(|| {
@@ -253,63 +179,6 @@ pub(super) fn reads_volume(document: &Document) -> bool {
     programs(document).iter().any(|program| {
         program.weighs_volume() || program.extra_columns().contains(&ExtraColumn::Volume)
     })
-}
-
-struct Walking<'a> {
-    source: &'a PathSource,
-    candles: &'a CandleRun<'a>,
-    entries_end: Option<u64>,
-}
-
-fn simulate_on_candles(
-    input: &RunInput<'_>,
-    document: &Document,
-    run: &Walking<'_>,
-    extras: &Extras<'_>,
-    stop: &AtomicBool,
-    progress: &mut dyn FnMut(&Progress),
-) -> Result<(Simulated, Survey), RunError> {
-    let (source, candles) = (run.source, run.candles);
-    let underlying = source.underlying();
-    let fields = input.fields;
-    let range = (fields.date_from, fields.date_to);
-    let mut days = candle_days(candles.root, underlying, source.timeframe(), range)?;
-    let reads = minute_reads(document);
-    let profile = (!reads.is_empty()).then_some(Profile {
-        reads: &reads,
-        pricing: Pricing {
-            rates: extras.risk_free_rates,
-            sessions: input.tables.sessions,
-        },
-    });
-    let mut surveyed = survey(source, &mut days, profile, stop)?;
-    let ticks = sale_ticks(candles, document, &days.run_dates(), input.tables.ticks)?;
-    let wave = Wave {
-        documents: std::slice::from_ref(document),
-        in_run: None,
-        risk_free_rates: extras.risk_free_rates,
-        market_rows: extras.market_rows,
-        minute_rows: &surveyed.minute_rows,
-        threads: 1,
-        keep: super::days::Keep::RUN,
-        entries_end: std::slice::from_ref(&run.entries_end),
-        ticks: ticks.as_ref(),
-        prepared: None,
-    };
-    let earlier = (candles.root, input.tables.holidays);
-    let daily = daily_spots(document, earlier, &days.run_dates(), stop)?;
-    surveyed.daily = daily.as_ref().and_then(DailySpots::label);
-    let feed = Feed {
-        clock: Clock::new(source.clone(), days.run_dates()),
-        vix: VixSource::Own,
-        named: Vec::new(),
-        model: fields.fill_model.on_candles(candles.slippage_paise)?,
-        daily,
-        days,
-        candle: None,
-    };
-    let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
-    Ok((simulated.swap_remove(0), surveyed))
 }
 
 pub(super) fn minute_reads(document: &Document) -> Vec<(crate::expr::MinuteSeries, usize)> {

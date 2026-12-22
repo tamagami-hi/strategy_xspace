@@ -1,7 +1,8 @@
 use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, survey};
 use super::candle_bars::with_bar_events;
 use super::candle_refusals::refuse_document;
-use super::candle_run::{ONE_FRAME, candle_labels, candle_timeframe, minute_reads, path_source_on};
+use super::candle_run::{ONE_FRAME, candle_labels, candle_timeframe, minute_reads};
+use super::candle_sources::path_source_on;
 use super::candle_stock::{Walker, stock_run_days, stock_survey, stock_walker_on};
 use super::daily::daily_spots;
 use super::input::{FillModel, LeftOut, RunError};

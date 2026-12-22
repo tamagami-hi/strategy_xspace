@@ -72,7 +72,6 @@ pub(super) struct Survey {
     pub(super) expiries: BTreeMap<Date, Date>,
     pub(super) minute_rows: Vec<MinuteRow>,
     pub(super) bars: BTreeMap<Date, DayBars>,
-    pub(super) daily: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy)]

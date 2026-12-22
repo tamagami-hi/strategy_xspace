@@ -12,7 +12,6 @@ use super::warm::walk;
 use super::window::warm_windows;
 use crate::adjust::view::run_settings;
 use crate::calendar::market::Unannualised;
-use crate::candles::daily::DailySpots;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, Opens, unix_second};
 use crate::market_table::minutes::MinuteRow;
@@ -43,7 +42,6 @@ pub(super) struct Feed<S: Opens<Day = SourceDays>> {
     pub(super) named: Vec<(String, VixSource)>,
     pub(super) model: Model,
     pub(super) candle: Option<CandleDays>,
-    pub(super) daily: Option<DailySpots>,
 }
 
 #[derive(Debug, Clone)]
@@ -112,7 +110,6 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         named: mut named_vix,
         model,
         candle,
-        daily,
     } = feed;
     let special_sessions = input.fields.special_sessions;
     let settings: Vec<Settings> = wave
@@ -185,7 +182,10 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             ticks: wave.ticks,
             model,
             today: None,
-            daily: daily.as_ref(),
+            daily: wave.daily.and_then(|spots| {
+                let lookback = super::daily::lookback(document);
+                (lookback > 0).then(|| spots.view(lookback))
+            }),
             spill: spills.get_mut(place).and_then(Option::take),
             marks: Default::default(),
         })

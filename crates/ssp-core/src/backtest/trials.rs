@@ -119,6 +119,7 @@ pub fn run_trials(
                 warm_dates: warm.as_deref(),
                 spill: Some(&folders),
             }),
+            daily: None,
         };
         let mut days = (0, 0);
         let mut report = |day: &Progress| {
@@ -132,7 +133,8 @@ pub fn run_trials(
             });
         };
         let results = simulate_wave(input, &wave, &mut report, stop)?;
-        let results = settled(input, &wave, results, extras.embargo, &mut |_| {}, stop)?;
+        let mut rewalk = |shorter: &Wave<'_>| simulate_wave(input, shorter, &mut |_| {}, stop);
+        let results = settled(&wave, results, extras.embargo, &mut rewalk)?;
         for (index, one) in results.into_iter().enumerate() {
             let Settled {
                 mut simulated,

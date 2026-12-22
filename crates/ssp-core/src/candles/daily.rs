@@ -28,6 +28,13 @@ pub struct DailySpots {
     lookback: usize,
     sessions: BTreeMap<Date, Result<Bar, String>>,
     unlisted: Vec<Date>,
+    first: Option<Date>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DailyView<'a> {
+    spots: &'a DailySpots,
+    lookback: usize,
 }
 
 impl DailySpots {
@@ -68,11 +75,50 @@ impl DailySpots {
             lookback,
             sessions,
             unlisted,
+            first: dates.first().copied(),
         })
     }
 
+    pub fn view(&self, lookback: usize) -> DailyView<'_> {
+        DailyView {
+            spots: self,
+            lookback,
+        }
+    }
+
     pub fn label(&self) -> Option<String> {
-        let days: Vec<String> = self.unlisted.iter().map(Date::to_string).collect();
+        self.view(self.lookback).label()
+    }
+
+    pub fn lookback(&self) -> usize {
+        self.lookback
+    }
+
+    pub fn before(&self, date: Date) -> Earlier {
+        self.view(self.lookback).before(date)
+    }
+}
+
+impl DailyView<'_> {
+    fn first_session(&self) -> Option<Date> {
+        let first = self.spots.first?;
+        let sessions = &self.spots.sessions;
+        match self.lookback.checked_sub(1) {
+            Some(back) => sessions.range(..first).rev().nth(back),
+            None => sessions.range(first..).next(),
+        }
+        .map(|(date, _)| *date)
+    }
+
+    pub fn label(&self) -> Option<String> {
+        let from = self.first_session();
+        let days: Vec<String> = self
+            .spots
+            .unlisted
+            .iter()
+            .filter(|day| from.is_some_and(|from| **day >= from))
+            .map(Date::to_string)
+            .collect();
         (!days.is_empty()).then(|| format!(
             "1d bars are the sessions of the exchange's calendar: the candles also hold {}, which it lists as none (Admin → Holidays takes a full weekend session)",
             days.join(", ")
@@ -85,7 +131,8 @@ impl DailySpots {
 
     pub fn before(&self, date: Date) -> Earlier {
         let mut earlier = Earlier::default();
-        for (session, read) in self.sessions.range(..date).rev().take(self.lookback) {
+        let sessions = self.spots.sessions.range(..date).rev();
+        for (session, read) in sessions.take(self.lookback) {
             match read {
                 Ok(bar) => earlier.bars.push(*bar),
                 Err(why) => {

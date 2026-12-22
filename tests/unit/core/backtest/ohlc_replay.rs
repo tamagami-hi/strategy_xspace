@@ -132,7 +132,7 @@ pub(super) fn stepped_outcome(
     let day = Arc::clone(&minute.day);
     let mut run = DayRun::open_with_days(&setup, day, vix, Start::DAY, dates).unwrap();
     if let Some(daily) = &minute.daily {
-        seed_day(&mut run, daily);
+        seed_day(&mut run, daily.view(daily.lookback()));
     }
     let quiet = AtomicBool::new(false);
     for second in minutes_of(minute) {

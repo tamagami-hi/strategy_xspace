@@ -1,5 +1,5 @@
-use super::days::{Prepared, Simulated, Wave, simulate_wave};
-use super::input::{Progress, RunError, RunInput};
+use super::days::{Prepared, Simulated, Wave};
+use super::input::RunError;
 use super::spill::RowSpill;
 use crate::instrument::InstrumentKey;
 use crate::results::fills::Fill;
@@ -9,11 +9,12 @@ use crate::spec::document::Document;
 use crate::sweep::purge::{HoldingSpan, check_embargo, purged};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
 use time::Date;
 
 const MS_PER_SECOND: i64 = 1000;
 const HELD_OUT: &str = "held out from the first spanning trade's decision on";
+
+pub(super) type Rewalk<'r> = dyn FnMut(&Wave<'_>) -> Result<Vec<Simulated>, RunError> + 'r;
 
 pub(super) struct Settled {
     pub(super) simulated: Simulated,
@@ -110,12 +111,10 @@ fn spanned(
 }
 
 fn again(
-    input: &RunInput<'_>,
     wave: &Wave<'_>,
     results: &mut [Simulated],
     shortened: &[(usize, u64)],
-    progress: &mut dyn FnMut(&Progress),
-    stop: &AtomicBool,
+    rewalk: &mut Rewalk<'_>,
 ) -> Result<(), RunError> {
     let documents: Vec<Document> = shortened
         .iter()
@@ -140,7 +139,7 @@ fn again(
         prepared,
         ..*wave
     };
-    let rerun = simulate_wave(input, &shorter, progress, stop)?;
+    let rerun = rewalk(&shorter)?;
     for ((place, _), simulated) in shortened.iter().zip(rerun) {
         results[*place] = simulated;
     }
@@ -148,12 +147,10 @@ fn again(
 }
 
 pub(super) fn settled(
-    input: &RunInput<'_>,
     wave: &Wave<'_>,
     mut results: Vec<Simulated>,
     embargo: Option<usize>,
-    progress: &mut dyn FnMut(&Progress),
-    stop: &AtomicBool,
+    rewalk: &mut Rewalk<'_>,
 ) -> Result<Vec<Settled>, RunError> {
     let (mut entered, mut kept) = (Vec::new(), Vec::new());
     if let Some(embargo) = embargo {
@@ -173,7 +170,7 @@ pub(super) fn settled(
             if shortened.is_empty() {
                 break;
             }
-            again(input, wave, &mut results, &shortened, progress, stop)?;
+            again(wave, &mut results, &shortened, rewalk)?;
         }
     }
     let dropped = |place: usize| {

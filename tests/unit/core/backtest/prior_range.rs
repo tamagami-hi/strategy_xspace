@@ -216,6 +216,7 @@ fn trials_share_a_window_only_when_their_windows_are_the_same() {
             entries_end: &[],
             ticks: None,
             prepared: None,
+            daily: None,
         };
         let stop = AtomicBool::new(false);
         let waved = simulate_wave(&input, &wave, &mut |_| {}, &stop).unwrap();

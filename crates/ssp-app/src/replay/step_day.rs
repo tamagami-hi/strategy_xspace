@@ -80,7 +80,7 @@ impl StepDay for Arc<SourceDays> {
             Warm::Sources { source, dates } => {
                 warm_day(run, setup, source, dates, archived);
             }
-            Warm::Daily(daily) => seed_day(run, daily),
+            Warm::Daily(daily) => seed_day(run, daily.view(daily.lookback())),
             Warm::Chain(_) => {}
         }
     }

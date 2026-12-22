@@ -12,7 +12,7 @@ use super::spill::{DayRows, RowSpill};
 use super::vix::VixDay;
 use super::warm::Warms;
 use crate::calendar::days::IndexDay;
-use crate::candles::daily::DailySpots;
+use crate::candles::daily::DailyView;
 use crate::clock::sources::SourceDays;
 use crate::costs::ticks::SaleTicks;
 use crate::market_table::minutes::MinuteRow;
@@ -60,7 +60,7 @@ pub(super) struct Runner<'a> {
     pub(super) ticks: Option<&'a SaleTicks>,
     pub(super) model: Model,
     pub(super) today: Option<Today<'a>>,
-    pub(super) daily: Option<&'a DailySpots>,
+    pub(super) daily: Option<DailyView<'a>>,
     pub(super) spill: Option<RowSpill>,
     pub(super) marks: FillMarks,
 }

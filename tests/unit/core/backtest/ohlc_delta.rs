@@ -1,7 +1,7 @@
 use super::tests::{Ran, stepped, the_same};
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_replay::{MinuteAsk, MinuteDay, minute_day};
-use crate::backtest::candle_run::path_source_on;
+use crate::backtest::candle_sources::path_source_on;
 use crate::backtest::input::FillModel;
 use crate::backtest::ohlc_support::{
     OhlcBench, WEDNESDAY, candles, leg, ohlc_fields, put_credit, run_week,

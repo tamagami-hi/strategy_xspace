@@ -1,18 +1,16 @@
-use super::candle::{CandleRun, Survey, sale_ticks, surveyed};
+use super::candle::{CandleRun, Survey, surveyed};
 use super::candle_bars::DayBars;
 use super::candle_run::{candle_timeframe, reads_volume};
-use super::days::{Simulated, Wave};
-use super::input::{Extras, Progress, RunError, RunInput};
+use super::input::{RunError, RunInput};
 use super::session::RunDays;
-use super::vix::{VixSource, reads_india_vix_file};
-use super::walk::{Feed, walk_wave};
+use super::vix::reads_india_vix_file;
 use crate::candles::calendar::stock_days;
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
 use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::clock::sources::SourceDays;
-use crate::clock::{Clock, ClockError, Opens};
+use crate::clock::{ClockError, Opens};
 use crate::spec::document::{Document, Instrument};
 use crate::spec::series::BarTimeframe;
 use crate::tables::SessionRow;
@@ -21,7 +19,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use time::Date;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Walker {
     Index(PathSource),
     Stock(StockSource),
@@ -52,43 +50,6 @@ impl Opens for Walker {
             Self::Stock(source) => source.open(date),
         }
     }
-}
-
-pub(super) fn simulate_stock(
-    input: &RunInput<'_>,
-    (document, symbol): (&Document, &str),
-    (candles, entries_end): (&CandleRun<'_>, Option<u64>),
-    extras: &Extras<'_>,
-    (progress, stop): (&mut dyn FnMut(&Progress), &AtomicBool),
-) -> Result<(StockSource, Simulated, Survey), RunError> {
-    let source = stock_walker(input, (document, symbol), candles)?;
-    let range = (input.fields.date_from, input.fields.date_to);
-    let mut days = stock_run_days(candles.root, (document, symbol), range)?;
-    let survey = stock_survey(&source, &mut days, stop)?;
-    let ticks = sale_ticks(candles, document, &days.run_dates(), input.tables.ticks)?;
-    let wave = Wave {
-        documents: std::slice::from_ref(document),
-        in_run: None,
-        risk_free_rates: extras.risk_free_rates,
-        market_rows: extras.market_rows,
-        minute_rows: &[],
-        threads: 1,
-        keep: super::days::Keep::RUN,
-        entries_end: std::slice::from_ref(&entries_end),
-        ticks: ticks.as_ref(),
-        prepared: None,
-    };
-    let feed = Feed {
-        clock: Clock::new(source.clone(), days.run_dates()),
-        vix: VixSource::Own,
-        named: Vec::new(),
-        model: input.fields.fill_model.on_candles(candles.slippage_paise)?,
-        days,
-        candle: None,
-        daily: None,
-    };
-    let mut simulated = walk_wave(input, &wave, feed, progress, stop)?;
-    Ok((source, simulated.swap_remove(0), survey))
 }
 
 pub(super) fn stock_walker(

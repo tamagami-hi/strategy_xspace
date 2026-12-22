@@ -1,6 +1,7 @@
 use super::candle::{CandleRun, Profile, sale_ticks};
 use super::candle_refusals::refuse_document;
-use super::candle_run::{CandleRan, candle_timeframe, finished, minute_reads, path_source};
+use super::candle_run::{CandleRan, TrialRan, candle_timeframe, finished, minute_reads};
+use super::candle_sources::path_source;
 use super::candle_stock::{Walker, stock_walker};
 use super::daily::refused_in_hybrid;
 use super::days::Wave;
@@ -49,11 +50,25 @@ pub(super) fn hybrid_finished(
     dropped: Option<usize>,
 ) -> Result<RunSummary, RunError> {
     let prefer = Some(hybrid.prefer);
+    let CandleRan {
+        document,
+        applied,
+        source,
+        simulated,
+        survey,
+    } = ran;
+    let trial = TrialRan {
+        document,
+        applied,
+        simulated,
+        daily: None,
+    };
     finished(
         input,
         &hybrid.candles,
         extras.risk_free_rates,
-        ran,
+        (&source, &survey),
+        trial,
         (dropped, prefer),
     )
 }
@@ -109,7 +124,6 @@ pub(super) fn simulated(
             minute_rows: std::mem::take(&mut split.survey.minute_rows),
         }),
         days: split.days,
-        daily: None,
     };
     let wave = Wave {
         documents,
@@ -122,6 +136,7 @@ pub(super) fn simulated(
         entries_end: std::slice::from_ref(&entries_end),
         ticks: ticks.as_ref(),
         prepared: None,
+        daily: None,
     };
     let simulated = walk_wave(input, &wave, feed, progress, stop)?.swap_remove(0);
     Ok(CandleRan {

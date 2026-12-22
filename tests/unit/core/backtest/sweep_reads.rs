@@ -209,6 +209,7 @@ fn a_trial_keeps_no_rows_only_a_run_writes() {
             entries_end: &[],
             ticks: None,
             prepared: None,
+            daily: None,
         };
         let stop = AtomicBool::new(false);
         simulate_wave(&input, &wave, &mut |_| {}, &stop)
@@ -259,6 +260,7 @@ fn a_trials_run_record_names_the_crosses_its_run_names() {
             entries_end: &[],
             ticks: None,
             prepared: None,
+            daily: None,
         };
         let stop = AtomicBool::new(false);
         simulate_wave(&input, &wave, &mut |_| {}, &stop)
