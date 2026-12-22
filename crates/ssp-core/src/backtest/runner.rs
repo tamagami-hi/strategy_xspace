@@ -1,10 +1,11 @@
 use super::carry::Holding;
 use super::daily::seed_day;
 use super::day::{DayRun, DaySetup, Start};
-use super::days::{Simulated, annualised_on};
+use super::days::{Keep, Simulated, annualised_on};
 use super::expressions::{Warm, WarmStart, warm_begin, warm_end, warm_take};
 use super::input::{LeftOut, RunError, RunInput};
 use super::prior::Past;
+use super::record::TRIAL_EVENT_KINDS;
 use super::source_switch::{SourceSwitch, restarted};
 use super::vix::VixDay;
 use super::warm::Warms;
@@ -15,6 +16,7 @@ use crate::costs::ticks::SaleTicks;
 use crate::market_table::minutes::MinuteRow;
 use crate::market_table::rows::MarketRow;
 use crate::results::daily::{DailyRow, DayStatus};
+use crate::results::events::Event;
 use crate::results::settings::Settings;
 use crate::sim::fill::Model;
 use crate::spec::breakout::{DayRange, prior_dates, prior_range};
@@ -38,7 +40,7 @@ pub(super) struct Runner<'a> {
     pub(super) document: &'a Document,
     pub(super) in_run: Option<&'a Settings>,
     pub(super) risk_free_rates: &'a [RiskFreeRateRow],
-    pub(super) keep_equity: bool,
+    pub(super) keep: Keep,
     pub(super) out: Simulated,
     pub(super) realised_before: Option<i64>,
     pub(super) held: Option<Holding<'a>>,
@@ -88,8 +90,9 @@ impl<'a> Runner<'a> {
         let on_candles = self.switch.as_ref().and_then(|switch| switch.last);
         let fresh = self.fresh_of(on_candles == Some(true));
         self.with_state(|state| *state = fresh.unwrap_or_default());
-        if let Some(held) = &mut self.held {
-            self.out.events.push(held.gap(date));
+        if let Some(mut held) = self.held.take() {
+            let gap = held.gap(date);
+            self.note_events([gap]);
             if final_day {
                 let (trades, events) = held.end_gap(
                     super::matrix::name(self.document),
@@ -97,8 +100,9 @@ impl<'a> Runner<'a> {
                     self.out.trades.len() as u32 + 1,
                 );
                 self.out.trades.extend(trades);
-                self.out.events.extend(events);
+                self.note_events(events);
             }
+            self.held = Some(held);
         }
         let status = DayStatus::from_name(&out.status).unwrap_or(DayStatus::NoData);
         let dte = day.and_then(|day| day.dte());
@@ -127,7 +131,7 @@ impl<'a> Runner<'a> {
         let fresh = self.fresh_of(on_candles);
         self.with_state(|state| *state = fresh.unwrap_or_default());
         if let (Some(was), true) = (was, remembers) {
-            self.out.events.push(restarted(date, was, on_candles));
+            self.note_events([restarted(date, was, on_candles)]);
         }
     }
 
@@ -172,6 +176,14 @@ impl<'a> Runner<'a> {
         Ok(())
     }
 
+    pub(super) fn note_events(&mut self, events: impl IntoIterator<Item = Event>) {
+        let run_files = self.keep.run_files;
+        let kept = events
+            .into_iter()
+            .filter(|event| run_files || TRIAL_EVENT_KINDS.contains(&event.kind.as_str()));
+        self.out.events.extend(kept);
+    }
+
     pub(super) fn warms_today(&self) -> bool {
         let on_candles = self.switch.as_ref().and_then(|switch| switch.last) == Some(true);
         !self.warmed && self.warm.is_some() && !on_candles
@@ -183,7 +195,8 @@ impl<'a> Runner<'a> {
             .take()
             .expect("a runner closes only the day it opened");
         if let Some(warm) = warm {
-            self.out.events.extend(warm_end(&mut run, warm));
+            let ended = warm_end(&mut run, warm);
+            self.note_events(ended);
         }
         let (outcome, held) = run.finish_session(stop, final_day)?;
         self.note_named_vix(&[]);
@@ -213,16 +226,18 @@ impl<'a> Runner<'a> {
                 .zip(outcome.row.gross_pnl)
                 .and_then(|(sum, day)| sum.checked_add(day));
             self.out.path.extend(outcome.path);
-            if self.keep_equity {
+            if self.keep.equity {
                 self.out.equity.extend(outcome.equity);
             }
         }
         self.out.days.push(outcome.row);
-        self.out.events.extend(outcome.events);
+        self.note_events(outcome.events);
         self.out.fills.extend(outcome.fills);
         self.out.floors.extend(outcome.floors);
-        self.out.brokerage_orders.extend(outcome.brokerage_orders);
-        self.out.entry_ivs.extend(outcome.entry_ivs);
+        if self.keep.run_files {
+            self.out.brokerage_orders.extend(outcome.brokerage_orders);
+            self.out.entry_ivs.extend(outcome.entry_ivs);
+        }
         self.out.trades.extend(outcome.trades);
         Ok(())
     }

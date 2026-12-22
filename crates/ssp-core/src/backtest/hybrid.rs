@@ -118,11 +118,10 @@ pub(super) fn simulated(
         market_rows: extras.market_rows,
         minute_rows: extras.minute_rows,
         threads: 1,
-        keep_equity: true,
+        keep: super::days::Keep::RUN,
         entries_end: std::slice::from_ref(&entries_end),
         ticks: ticks.as_ref(),
-        days: None,
-        warm_dates: None,
+        prepared: None,
     };
     let simulated = walk_wave(input, &wave, feed, progress, stop)?.swap_remove(0);
     Ok(CandleRan {

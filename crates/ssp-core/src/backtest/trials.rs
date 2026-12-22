@@ -1,4 +1,4 @@
-use super::days::{Wave, run_days_of, simulate_wave};
+use super::days::{Keep, Prepared, Wave, run_days_of, simulate_wave};
 use super::expressions::{expression_states, warm_dates};
 use super::input::{
     Extras, Progress, RunError, RunInput, RunSummary, archive_days, refused_candles,
@@ -121,11 +121,13 @@ pub fn run_trials(
             market_rows: extras.market_rows,
             minute_rows: extras.minute_rows,
             threads,
-            keep_equity: false,
+            keep: Keep::TRIAL,
             entries_end: &[],
             ticks: None,
-            days: Some(&run_days),
-            warm_dates: warm.as_deref(),
+            prepared: Some(Prepared {
+                days: &run_days,
+                warm_dates: warm.as_deref(),
+            }),
         };
         let mut days = (0, 0);
         let mut report = |day: &Progress| {

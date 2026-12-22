@@ -45,6 +45,23 @@ pub struct Simulated {
     pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Keep {
+    pub equity: bool,
+    pub run_files: bool,
+}
+
+impl Keep {
+    pub const RUN: Self = Self {
+        equity: true,
+        run_files: true,
+    };
+    pub const TRIAL: Self = Self {
+        equity: false,
+        run_files: false,
+    };
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Wave<'a> {
     pub documents: &'a [Document],
@@ -53,10 +70,15 @@ pub struct Wave<'a> {
     pub market_rows: &'a [MarketRow],
     pub minute_rows: &'a [MinuteRow],
     pub threads: usize,
-    pub keep_equity: bool,
+    pub keep: Keep,
     pub entries_end: &'a [Option<u64>],
     pub ticks: Option<&'a SaleTicks>,
-    pub days: Option<&'a RunDays>,
+    pub prepared: Option<Prepared<'a>>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Prepared<'a> {
+    pub days: &'a RunDays,
     pub warm_dates: Option<&'a [Date]>,
 }
 
@@ -75,11 +97,10 @@ pub fn simulate(
         market_rows: extras.market_rows,
         minute_rows: extras.minute_rows,
         threads: 1,
-        keep_equity: true,
+        keep: Keep::RUN,
         entries_end: &[],
         ticks: None,
-        days: None,
-        warm_dates: None,
+        prepared: None,
     };
     let mut simulated = simulate_wave(input, &wave, progress, stop)?;
     Ok(simulated.swap_remove(0))
@@ -103,8 +124,8 @@ pub fn simulate_wave(
         ticks: wave.ticks.or(owned.as_ref()),
         ..*wave
     };
-    let days = match wave.days {
-        Some(days) => days.clone(),
+    let days = match wave.prepared {
+        Some(prepared) => prepared.days.clone(),
         None => run_days_of(input, document)?,
     };
     let run_dates = days.run_dates();

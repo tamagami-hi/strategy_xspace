@@ -1,6 +1,6 @@
 use super::conditions::condition;
 use super::leg_risk::{Row, bare};
-use crate::backtest::days::{Wave, simulate_wave};
+use crate::backtest::days::{Keep, Wave, simulate_wave};
 use crate::backtest::prior::same_range;
 use crate::backtest::support::{Bench, fields, sessions};
 use crate::clock::unix_second;
@@ -212,11 +212,10 @@ fn trials_share_a_window_only_when_their_windows_are_the_same() {
             market_rows: &[],
             minute_rows: &[],
             threads: 2,
-            keep_equity: true,
+            keep: Keep::RUN,
             entries_end: &[],
             ticks: None,
-            days: None,
-            warm_dates: None,
+            prepared: None,
         };
         let stop = AtomicBool::new(false);
         let waved = simulate_wave(&input, &wave, &mut |_| {}, &stop).unwrap();

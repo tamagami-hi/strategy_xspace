@@ -5,6 +5,7 @@ use crate::results::events::Event;
 use crate::results::settings::{SpecialSessions, iso_date, optional_date_map, optional_dates};
 use crate::results::trades::Trade;
 use crate::results::view::StrategyVersion;
+use crate::sim::carry::HOLDING_UNCLOSED;
 use crate::spec::cross_events::CROSS_FIRED;
 use crate::spec::stale::{DECISIONS_HELD_TO_CLOSE, DECISIONS_RESUMED};
 use crate::tables::HolidayRow;
@@ -13,6 +14,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
 pub const RUN_FILE: &str = "run.json";
+pub const TRIAL_EVENT_KINDS: [&str; 4] = [
+    CROSS_FIRED,
+    DECISIONS_RESUMED,
+    DECISIONS_HELD_TO_CLOSE,
+    HOLDING_UNCLOSED,
+];
 pub const ANALYSIS_DIR: &str = "analysis";
 pub const BASE_VIEW: &str = "base";
 

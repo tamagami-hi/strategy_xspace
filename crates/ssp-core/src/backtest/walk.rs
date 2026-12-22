@@ -132,7 +132,8 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         let held = state.lock().unwrap_or_else(|poison| poison.into_inner());
         held.needs_warm_up()
     });
-    let warm_dates = match (warms, wave.warm_dates) {
+    let held = wave.prepared.and_then(|prepared| prepared.warm_dates);
+    let warm_dates = match (warms, held) {
         (false, _) => Vec::new(),
         (true, Some(held)) => held.to_vec(),
         (true, None) => warm_dates(input, document, None)?,
@@ -153,7 +154,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 Some(settings)
             },
             risk_free_rates: wave.risk_free_rates,
-            keep_equity: wave.keep_equity,
+            keep: wave.keep,
             out: Simulated::default(),
             realised_before: Some(0),
             held: None,
@@ -200,7 +201,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 let why = candle.as_ref().and_then(|days| days.fallbacks.get(date));
                 if let Some(why) = why {
                     for runner in &mut runners {
-                        runner.out.events.push(fallback(*date, why));
+                        runner.note_events([fallback(*date, why)]);
                     }
                 }
                 let (_, opened) = clock
