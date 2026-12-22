@@ -1,5 +1,6 @@
-use super::days::{Simulated, Wave, simulate_wave};
+use super::days::{Prepared, Simulated, Wave, simulate_wave};
 use super::input::{Progress, RunError, RunInput};
+use super::spill::RowSpill;
 use crate::instrument::InstrumentKey;
 use crate::results::fills::Fill;
 use crate::results::trades::Trade;
@@ -7,6 +8,7 @@ use crate::sim::carry::HOLDING_UNCLOSED;
 use crate::spec::document::Document;
 use crate::sweep::purge::{HoldingSpan, check_embargo, purged};
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use time::Date;
 
@@ -87,6 +89,26 @@ pub(super) fn label_of(count: usize) -> Option<String> {
     }
 }
 
+fn spanned(
+    wave: &Wave<'_>,
+    place: usize,
+    simulated: &Simulated,
+    embargo: usize,
+) -> Result<(Option<u64>, usize), RunError> {
+    let folder = wave
+        .prepared
+        .and_then(|prepared| prepared.spill?.get(place));
+    let Some(folder) = folder else {
+        return Ok((spanning(simulated, embargo)?, simulated.trades.len()));
+    };
+    let mut whole = Simulated {
+        events: simulated.events.clone(),
+        ..Simulated::default()
+    };
+    RowSpill::of(folder).rows()?.into(&mut whole);
+    Ok((spanning(&whole, embargo)?, whole.trades.len()))
+}
+
 fn again(
     input: &RunInput<'_>,
     wave: &Wave<'_>,
@@ -103,9 +125,19 @@ fn again(
     for (place, _) in shortened {
         results[*place] = Simulated::default();
     }
+    let spilled = wave.prepared.and_then(|prepared| prepared.spill);
+    let folders: Option<Vec<PathBuf>> = spilled.map(|folders| {
+        let place = |(place, _): &(usize, u64)| folders[*place].clone();
+        shortened.iter().map(place).collect()
+    });
+    let prepared = wave.prepared.map(|prepared| Prepared {
+        spill: folders.as_deref(),
+        ..prepared
+    });
     let shorter = Wave {
         documents: &documents,
         entries_end: &entries_end,
+        prepared,
         ..*wave
     };
     let rerun = simulate_wave(input, &shorter, progress, stop)?;
@@ -123,12 +155,18 @@ pub(super) fn settled(
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<Vec<Settled>, RunError> {
-    let entered: Vec<usize> = results.iter().map(|one| one.trades.len()).collect();
+    let (mut entered, mut kept) = (Vec::new(), Vec::new());
     if let Some(embargo) = embargo {
         loop {
+            kept.clear();
             let mut shortened = Vec::new();
             for (place, simulated) in results.iter().enumerate() {
-                if let Some(first_decision) = spanning(simulated, embargo)? {
+                let (span, trades) = spanned(wave, place, simulated, embargo)?;
+                kept.push(trades);
+                if entered.len() < results.len() {
+                    entered.push(trades);
+                }
+                if let Some(first_decision) = span {
                     shortened.push((place, first_decision));
                 }
             }
@@ -138,12 +176,15 @@ pub(super) fn settled(
             again(input, wave, &mut results, &shortened, progress, stop)?;
         }
     }
-    let settle = |(simulated, entered): (Simulated, usize)| {
-        let kept = simulated.trades.len();
-        let dropped = embargo.map(|_| entered.saturating_sub(kept));
-        Settled { simulated, dropped }
+    let dropped = |place: usize| {
+        let entered = entered.get(place).copied().unwrap_or(0);
+        embargo.map(|_| entered.saturating_sub(kept.get(place).copied().unwrap_or(0)))
     };
-    Ok(results.into_iter().zip(entered).map(settle).collect())
+    let settle = |(place, simulated): (usize, Simulated)| Settled {
+        simulated,
+        dropped: dropped(place),
+    };
+    Ok(results.into_iter().enumerate().map(settle).collect())
 }
 
 #[cfg(test)]

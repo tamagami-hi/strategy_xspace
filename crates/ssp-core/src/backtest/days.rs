@@ -21,6 +21,7 @@ use crate::results::trades::Trade;
 use crate::spec::document::Document;
 use crate::tables::RiskFreeRateRow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use time::Date;
 
@@ -80,6 +81,7 @@ pub struct Wave<'a> {
 pub struct Prepared<'a> {
     pub days: &'a RunDays,
     pub warm_dates: Option<&'a [Date]>,
+    pub spill: Option<&'a [PathBuf]>,
 }
 
 pub fn simulate(

@@ -5,6 +5,7 @@ use super::prior::Past;
 use super::runner::Runner;
 use super::session::RunDays;
 use super::source_switch::SourceSwitch;
+use super::spill::RowSpill;
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use super::warm::walk;
@@ -139,6 +140,12 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         (true, None) => warm_dates(input, document, None)?,
     };
     let pricing = (wave.documents.len() > 1).then(WavePricing::default);
+    let folders = wave.prepared.and_then(|prepared| prepared.spill);
+    let mut spills = Vec::with_capacity(wave.documents.len());
+    for place in 0..wave.documents.len() {
+        let folder = folders.and_then(|folders| folders.get(place));
+        spills.push(folder.map(|folder| RowSpill::create(folder)).transpose()?);
+    }
     let mut runners: Vec<Runner<'_>> = wave
         .documents
         .iter()
@@ -179,6 +186,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             model,
             today: None,
             daily: daily.as_ref(),
+            spill: spills.get_mut(place).and_then(Option::take),
         })
         .collect();
     let windows_cold = warm_windows(input, wave, &mut runners, dates.first().copied(), stop)?;
@@ -266,6 +274,9 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                     }
                 }
             }
+        }
+        for runner in &mut runners {
+            runner.spill_day()?;
         }
         if final_day || reported.is_none_or(|last| last.elapsed() >= PROGRESS_EVERY) {
             reported = Some(Instant::now());

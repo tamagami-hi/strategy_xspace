@@ -257,3 +257,47 @@ fn a_btst_exit_purges_by_leg_and_key() {
     };
     assert_eq!(super::open_at_the_end(&simulated), BTreeSet::from([1]));
 }
+
+#[test]
+fn a_purges_rerun_decodes_each_day_once_per_round() {
+    use crate::archive::source::opens::take;
+    use crate::archive::support::fixtures;
+    use crate::candles::support::copied;
+    let held = copied(&fixtures().join("examples/holds/steady"));
+    let root = held.path().to_path_buf();
+    let mut bench = Bench::written(held);
+    for charge in &mut bench.charges {
+        charge.rate_ppb = 0;
+    }
+    let document = every_day();
+    let fields = fields(FIRST, NEXT);
+    let catalogue = bench.catalogue(&fields);
+    let scratch = tempdir().unwrap();
+    let input = bench.input(&document, fields, &catalogue, scratch.path());
+    let values = ParamValues::new();
+    let folders: Vec<TempDir> = (0..3).map(|_| tempdir().unwrap()).collect();
+    let trials: Vec<Trial<'_>> = folders
+        .iter()
+        .map(|folder| Trial {
+            values: &values,
+            folder: folder.path(),
+        })
+        .collect();
+    let extras = Extras {
+        embargo: Some(1),
+        ..Extras::default()
+    };
+    take(&root);
+    let mut dropped = Vec::new();
+    let stop = AtomicBool::new(false);
+    let mut done = |_, summary: &RunSummary| dropped.push(summary.metrics.trades_dropped);
+    run_trials(&input, &extras, &trials, 1, &mut |_| {}, &mut done, &stop).unwrap();
+    assert_eq!(dropped, [Some(1); 3]);
+    let decodes: Vec<u32> = take(&root)
+        .into_iter()
+        .filter(|(path, _)| path.starts_with("INDICES"))
+        .map(|(_, count)| count.decodes())
+        .collect();
+    assert!(!decodes.is_empty());
+    assert!(decodes.iter().all(|decodes| *decodes == 2), "{decodes:?}");
+}

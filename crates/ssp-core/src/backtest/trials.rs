@@ -6,6 +6,7 @@ use super::input::{
 use super::purge::{Settled, label_of, settled};
 use super::run::{applied, labelled_view, record, refuse};
 use super::session::RunDays;
+use super::spill::RowSpill;
 use super::write::write_trial;
 use crate::results::daily::DayStatus;
 use crate::spec::document::Document;
@@ -13,12 +14,12 @@ use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::read_params::defaults;
 use crate::spec::resolve::resolve;
 use crate::spec::values::ParamValues;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use time::Date;
 
 pub const WAVE_BUDGET_BYTES: usize = 64 * 1024 * 1024;
-pub const STATE_ROW_BYTES: usize = 1024;
+pub const LIVE_TRIAL_BYTES: usize = 1024 * 1024;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Trial<'a> {
@@ -35,23 +36,8 @@ pub struct TrialProgress {
     pub days_total: u32,
 }
 
-fn state_bytes(document: &Document, days: usize) -> usize {
-    let entries = document.every_leg().map(|leg| {
-        let again = leg.reentry.as_ref().map_or(0, |reentry| {
-            reentry.max_count.literal().unwrap_or(0) as usize
-        });
-        1 + again
-    });
-    let cycles = document.overall_reentry.as_ref().map_or(1, |reentry| {
-        1 + reentry.max_count.literal().unwrap_or(0) as usize
-    });
-    let fills_a_day = 2 * cycles * entries.sum::<usize>();
-    days.max(1)
-        .saturating_mul((fills_a_day + 1).saturating_mul(STATE_ROW_BYTES))
-}
-
-pub fn wave_size(document: &Document, days: usize, trials: usize) -> usize {
-    (WAVE_BUDGET_BYTES / state_bytes(document, days)).clamp(1, trials.max(1))
+pub fn pass_size(trials: usize) -> usize {
+    (WAVE_BUDGET_BYTES / LIVE_TRIAL_BYTES).clamp(1, trials.max(1))
 }
 
 fn warm_dates_of(
@@ -109,11 +95,15 @@ pub fn run_trials(
     };
     let run_days = run_days_of(input, first)?;
     let warm = warm_dates_of(input, &documents, &run_days)?;
-    let size = wave_size(first, run_days.dates.len(), documents.len());
+    let size = pass_size(documents.len());
     let total = documents.len();
     let mut finished = 0;
     for (wave_documents, wave_trials) in documents.chunks(size).zip(trials.chunks(size)) {
         let held: Vec<Document> = wave_documents.iter().map(applied).collect();
+        let folders: Vec<PathBuf> = wave_trials
+            .iter()
+            .map(|trial| trial.folder.into())
+            .collect();
         let wave = Wave {
             documents: &held,
             in_run: None,
@@ -127,6 +117,7 @@ pub fn run_trials(
             prepared: Some(Prepared {
                 days: &run_days,
                 warm_dates: warm.as_deref(),
+                spill: Some(&folders),
             }),
         };
         let mut days = (0, 0);
@@ -147,6 +138,7 @@ pub fn run_trials(
                 mut simulated,
                 dropped,
             } = one;
+            RowSpill::of(&folders[index]).read()?.into(&mut simulated);
             let document = &wave_documents[index];
             let mut base = labelled_view(
                 input,

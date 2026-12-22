@@ -93,13 +93,23 @@ fn nifty_decodes(root: &Path) -> Vec<u32> {
 #[test]
 fn a_sweep_sizes_its_waves_by_the_ranges_trading_days() {
     let document = reentering();
-    assert_eq!(wave_size(&document, 7, 5), 5);
-    assert_eq!(wave_size(&document, 10, 5), 3);
+    assert_eq!(pass_size(5), 5);
     let (bench, root) = archive_bench();
     let values: Vec<ParamValues> = [15, 20, 25, 30, 35].map(sl).to_vec();
     let folders: Vec<TempDir> = values.iter().map(|_| tempdir().unwrap()).collect();
     let swept = sweep((&bench, Some(&root)), &document, &values, &folders);
     assert_eq!(swept.running.iter().max(), Some(&5));
+    assert_eq!(nifty_decodes(&root), [1; 7]);
+}
+
+#[test]
+fn a_sweep_of_many_trials_decodes_each_day_file_once() {
+    let document = reentering();
+    let (bench, root) = archive_bench();
+    let values: Vec<ParamValues> = (0..12).map(|step| sl(15 + step)).collect();
+    let folders: Vec<TempDir> = values.iter().map(|_| tempdir().unwrap()).collect();
+    let swept = sweep((&bench, Some(&root)), &document, &values, &folders);
+    assert_eq!(swept.running.iter().max(), Some(&12));
     assert_eq!(nifty_decodes(&root), [1; 7]);
 }
 

@@ -194,16 +194,12 @@ fn a_stopped_sweep_says_so() {
 }
 
 #[test]
-fn a_wave_holds_what_fits_the_budget_and_never_less_than_one_trial() {
-    let document = example();
-    let per_day = (2 * (2 + 2) + 1) * STATE_ROW_BYTES;
-    assert_eq!(
-        wave_size(&document, 300, 5_000),
-        WAVE_BUDGET_BYTES / (300 * per_day)
-    );
-    assert_eq!(wave_size(&document, 1, 3), 3);
-    assert_eq!(wave_size(&document, usize::MAX, 3), 1);
-    assert!(size_of::<Fill>() + size_of::<Trade>() < STATE_ROW_BYTES);
+fn a_pass_holds_what_fits_the_budget_whatever_the_ranges_length() {
+    let fits = WAVE_BUDGET_BYTES / LIVE_TRIAL_BYTES;
+    assert_eq!(pass_size(5_000), fits);
+    assert_eq!(pass_size(3), 3);
+    assert_eq!(pass_size(0), 1);
+    assert!(size_of::<Fill>() + size_of::<Trade>() < LIVE_TRIAL_BYTES);
 }
 
 #[test]

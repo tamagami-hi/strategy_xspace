@@ -39,6 +39,7 @@ pub mod run_source;
 mod runner;
 pub mod session;
 mod source_switch;
+mod spill;
 mod state;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/support.rs"]

@@ -34,6 +34,22 @@ pub async fn swept(ready: &Ready) -> Uuid {
     id
 }
 
+pub(crate) fn spills_under(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut found = Vec::new();
+    let mut folders = vec![root.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if entry.file_name() == ".rows.spill" {
+                found.push(path);
+            }
+        }
+    }
+    found
+}
+
 fn net_of(metrics: &Value) -> i64 {
     metrics["net_pnl"]["value"].as_i64().unwrap()
 }
@@ -100,6 +116,10 @@ async fn a_finished_sweep_records_each_trial_its_ledger_and_its_summary() {
             .await
             .unwrap();
     assert!(known);
+    assert_eq!(
+        spills_under(work.app.data_path()),
+        Vec::<std::path::PathBuf>::new()
+    );
     ready.work.app.stop().await;
 }
 

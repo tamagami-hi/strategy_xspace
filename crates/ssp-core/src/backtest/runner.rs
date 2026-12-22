@@ -7,6 +7,7 @@ use super::input::{LeftOut, RunError, RunInput};
 use super::prior::Past;
 use super::record::TRIAL_EVENT_KINDS;
 use super::source_switch::{SourceSwitch, restarted};
+use super::spill::{DayRows, RowSpill};
 use super::vix::VixDay;
 use super::warm::Warms;
 use crate::calendar::days::IndexDay;
@@ -59,6 +60,7 @@ pub(super) struct Runner<'a> {
     pub(super) model: Model,
     pub(super) today: Option<Today<'a>>,
     pub(super) daily: Option<&'a DailySpots>,
+    pub(super) spill: Option<RowSpill>,
 }
 
 impl<'a> Runner<'a> {
@@ -97,7 +99,7 @@ impl<'a> Runner<'a> {
                 let (trades, events) = held.end_gap(
                     super::matrix::name(self.document),
                     date,
-                    self.out.trades.len() as u32 + 1,
+                    self.trades_so_far() + 1,
                 );
                 self.out.trades.extend(trades);
                 self.note_events(events);
@@ -149,8 +151,8 @@ impl<'a> Runner<'a> {
         let prior = prior_range(self.document, &self.past.ranges);
         let setup = self.setup(expressions, prior)?;
         let start = Start {
-            first_fill: self.out.fills.len() as u32 + 1,
-            first_trade: self.out.trades.len() as u32 + 1,
+            first_fill: self.fills_so_far() + 1,
+            first_trade: self.trades_so_far() + 1,
             realised_before: self.realised_before,
         };
         let mut run = DayRun::open_carried(
@@ -174,6 +176,23 @@ impl<'a> Runner<'a> {
         self.warmed = true;
         self.today = Some(Today { setup, run, warm });
         Ok(())
+    }
+
+    fn fills_so_far(&self) -> u32 {
+        let spilled = self.spill.as_ref().map_or(0, |spill| spill.written().0);
+        spilled + self.out.fills.len() as u32
+    }
+
+    fn trades_so_far(&self) -> u32 {
+        let spilled = self.spill.as_ref().map_or(0, |spill| spill.written().1);
+        spilled + self.out.trades.len() as u32
+    }
+
+    pub(super) fn spill_day(&mut self) -> Result<(), RunError> {
+        match &mut self.spill {
+            Some(spill) => spill.append(DayRows::taken(&mut self.out)),
+            None => Ok(()),
+        }
     }
 
     pub(super) fn note_events(&mut self, events: impl IntoIterator<Item = Event>) {

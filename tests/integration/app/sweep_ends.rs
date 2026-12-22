@@ -2,7 +2,7 @@ use crate::app::START;
 use crate::limits::support::ready;
 use crate::market_read::{ask_for, asked, job};
 use crate::run_delete::analysis;
-use crate::sweep_job::{status_of, swept};
+use crate::sweep_job::{spills_under, status_of, swept};
 use crate::sweeps::{SWEEPS, grid_body, post};
 use reqwest::Method;
 use serde_json::json;
@@ -60,6 +60,10 @@ async fn a_cancelled_sweep_leaves_no_folder_its_rows_do_not_count() {
         let folder = run_folder(work.app.data_path(), work.owner_id, trial);
         assert_eq!(folder.exists(), status == "done", "{trial} {status}");
     }
+    assert_eq!(
+        spills_under(work.app.data_path()),
+        Vec::<std::path::PathBuf>::new()
+    );
     ready.work.app.stop().await;
 }
 
