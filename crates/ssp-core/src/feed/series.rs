@@ -77,6 +77,7 @@ pub(super) struct Walk<'a> {
     pub(super) latest_only: bool,
 }
 
+#[derive(Clone)]
 pub(super) struct Facts {
     pub(super) gaps: Vec<Gap>,
     pub(super) stored: bool,
@@ -283,7 +284,7 @@ impl Feed {
     }
 }
 
-fn groups(asked: &[Asked]) -> impl Iterator<Item = (Origin, Vec<usize>)> {
+pub(super) fn groups(asked: &[Asked]) -> impl Iterator<Item = (Origin, Vec<usize>)> {
     let mut origins: BTreeMap<String, (Origin, Vec<usize>)> = BTreeMap::new();
     for (at, one) in asked.iter().enumerate() {
         origins
@@ -304,6 +305,11 @@ pub(super) fn walk_group(walk: &Walk<'_>, sink: &mut Sink<'_>) -> Result<Facts, 
         Some((stored, members)) => read_store(walk, stored, &members, sink)?,
         None => read_archive(walk, sink)?,
     };
+    untrusted(walk, &facts)?;
+    Ok(facts)
+}
+
+pub(super) fn untrusted(walk: &Walk<'_>, facts: &Facts) -> Result<(), FeedError> {
     if facts.axis_untrusted && !walk.range.allow_untrusted {
         return Err(FeedError::AxisUntrusted(format!(
             "{} {} needs allow_untrusted=1",
@@ -311,7 +317,7 @@ pub(super) fn walk_group(walk: &Walk<'_>, sink: &mut Sink<'_>) -> Result<Facts, 
             walk.origin.name()
         )));
     }
-    Ok(facts)
+    Ok(())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

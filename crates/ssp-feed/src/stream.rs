@@ -14,8 +14,11 @@ use serde_json::json;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::feed::address::Origin;
 use ssp_core::feed::chain::{ChainWalk, Strikes};
-use ssp_core::feed::page::{Page, Position};
-use ssp_core::feed::series::{Asked, Range, Read};
+#[cfg(test)]
+use ssp_core::feed::page::{Position, whole_seconds};
+#[cfg(test)]
+use ssp_core::feed::series::Read;
+use ssp_core::feed::series::{Asked, Range};
 use ssp_core::feed::time::parse_instant;
 use ssp_core::feed::{Feed, FeedError};
 use std::ops::ControlFlow;
@@ -23,16 +26,6 @@ use std::sync::{Arc, PoisonError};
 
 const SECURITIES: usize = 50;
 const LAST_EVENT_ID: &str = "last-event-id";
-
-fn whole_seconds(read: &mut Read) -> Option<Position> {
-    read.next?;
-    let last = read.rows.last()?.timestamp_ms;
-    read.rows.retain(|row| row.timestamp_ms < last);
-    read.rows.last().map(|row| Position {
-        timestamp_ms: row.timestamp_ms,
-        instrument: usize::MAX,
-    })
-}
 
 fn write_keys(
     feed: &Feed,
@@ -43,33 +36,39 @@ fn write_keys(
 ) -> Result<(), Result<Stop, FeedError>> {
     let second: usize = asked.iter().map(Asked::row_bytes).sum();
     let bytes = writer.streams.settings.page_bytes.max(2 * second);
-    let mut after = None;
-    loop {
-        let page = Page {
-            after,
-            rows: usize::MAX,
-            bytes,
-        };
-        let mut read = feed.read_page(asked, range, page).map_err(Err)?;
-        after = whole_seconds(&mut read);
-        let table: Table = read_table(read, asked, names);
-        let mut at = 0;
-        while at < table.rows.len() {
-            let ts_ms = table.rows[at].ts_ms;
-            let end = table.rows[at..].partition_point(|row| row.ts_ms == ts_ms) + at;
-            let group = Table {
-                time_column: table.time_column,
-                columns: table.columns.clone(),
-                rows: table.rows[at..end].to_vec(),
-            };
-            let data = json!({"ts": ts_ms, "rows": group.json_rows()});
-            writer.frame(ts_ms, &data).map_err(Ok)?;
-            at = end;
+    let mut stopped = None;
+    let walked = feed.walk_pages(asked, range, bytes, &mut |read| match write_table(
+        &read_table(read, asked, names),
+        writer,
+    ) {
+        Ok(()) => ControlFlow::Continue(()),
+        Err(stop) => {
+            stopped = Some(stop);
+            ControlFlow::Break(())
         }
-        if after.is_none() {
-            return Ok(());
-        }
+    });
+    match (stopped, walked) {
+        (Some(stop), _) => Err(Ok(stop)),
+        (None, Err(error)) => Err(Err(error)),
+        (None, Ok(())) => Ok(()),
     }
+}
+
+fn write_table(table: &Table, writer: &mut Writer) -> Result<(), Stop> {
+    let mut at = 0;
+    while at < table.rows.len() {
+        let ts_ms = table.rows[at].ts_ms;
+        let end = table.rows[at..].partition_point(|row| row.ts_ms == ts_ms) + at;
+        let group = Table {
+            time_column: table.time_column,
+            columns: table.columns.clone(),
+            rows: table.rows[at..end].to_vec(),
+        };
+        let data = json!({"ts": ts_ms, "rows": group.json_rows()});
+        writer.frame(ts_ms, &data)?;
+        at = end;
+    }
+    Ok(())
 }
 
 fn write_chain(
@@ -219,7 +218,12 @@ pub async fn stream(
         let feed = state.feed()?;
         let checked = Arc::clone(&feed);
         let origins: Vec<Origin> = match &plan {
-            Plan::Keys(asked, _) => asked.iter().map(|one| one.origin).collect(),
+            Plan::Keys(asked, _) => asked.iter().fold(Vec::new(), |mut origins, one| {
+                if !origins.contains(&one.origin) {
+                    origins.push(one.origin);
+                }
+                origins
+            }),
             Plan::Chain(underlying, _) => vec![Origin::Chain(*underlying)],
         };
         crate::http::blocking(move || checked.check_range(&origins, range)).await?;

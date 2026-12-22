@@ -1,6 +1,6 @@
 use super::FeedError;
 use super::field::Field;
-use super::series::{Asked, Level, Row, Value};
+use super::series::{Asked, Level, Read, Row, Value};
 use crate::archive::matrix::columns::DEPTH_LEVELS;
 use std::mem::size_of;
 use std::ops::ControlFlow;
@@ -49,16 +49,29 @@ impl Page {
     }
 
     pub(super) fn cut(&self, rows: &mut Vec<Row>) -> bool {
+        !self.split(rows).is_empty()
+    }
+
+    pub(super) fn split(&self, rows: &mut Vec<Row>) -> Vec<Row> {
         let mut held = 0usize;
         for (at, row) in rows.iter().enumerate() {
             if self.is_full(at, held) {
-                rows.truncate(at);
-                return true;
+                return rows.split_off(at);
             }
             held = held.saturating_add(row.held_bytes());
         }
-        false
+        Vec::new()
     }
+}
+
+pub fn whole_seconds(read: &mut Read) -> Option<Position> {
+    read.next?;
+    let last = read.rows.last()?.timestamp_ms;
+    read.rows.retain(|row| row.timestamp_ms < last);
+    read.rows.last().map(|row| Position {
+        timestamp_ms: row.timestamp_ms,
+        instrument: usize::MAX,
+    })
 }
 
 impl Row {
@@ -114,6 +127,18 @@ impl<'a> Filling<'a> {
 
     pub(super) fn take(&mut self, mut row: Row) -> ControlFlow<()> {
         row.instrument = self.members[row.instrument];
+        self.keep(row)
+    }
+
+    pub(super) fn after(&self) -> Option<Position> {
+        self.page.after
+    }
+
+    pub(super) fn skip_through(&mut self, after: Option<Position>) {
+        self.page.after = after;
+    }
+
+    pub(super) fn keep(&mut self, row: Row) -> ControlFlow<()> {
         if self.page.after.is_some_and(|after| row.position() <= after) {
             return ControlFlow::Continue(());
         }

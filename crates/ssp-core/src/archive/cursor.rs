@@ -32,7 +32,7 @@ impl<'a, F: Format> Cursor<'a, F> {
     }
 
     pub fn frame(&mut self, entry: usize) -> Result<Located<'_, F::Header>, DayError> {
-        if self.framer.is_none() || entry < self.passed {
+        if self.framer.is_none() || entry + 1 < self.passed {
             self.reopen()?;
         }
         let (Some(header), Some(framer), Some(wanted)) = (
