@@ -15,7 +15,7 @@ use crate::jobs::storage;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use ssp_core::backtest::Accepted;
-use ssp_core::backtest::input::{Progress, RunFields};
+use ssp_core::backtest::input::{Progress, RunFields, RunSummary};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::catalogue::build::Query;
 use ssp_core::results::daily::DAILY_FILE;
@@ -159,6 +159,7 @@ impl Builder {
             }
         };
         let (summary, folder) = ran?;
+        log_archive_days("run", id, &summary);
         let relative = relative(run.owner_id, id);
         let bytes = storage::bytes_under(&folder)
             .inspect_err(|error| tracing::warn!("builder_run: {id} not measured: {error}"))
@@ -226,5 +227,14 @@ pub async fn mirror(
             }
             Ok(())
         }
+    }
+}
+
+pub(crate) fn log_archive_days(what: &str, id: Uuid, summary: &RunSummary) {
+    if let Some(read) = summary.archive_days.filter(|read| *read > 0) {
+        tracing::info!(
+            "{what} {id}: {read} of {} per-second days read from the archive; the replay store held none of them",
+            summary.days_total
+        );
     }
 }

@@ -28,6 +28,7 @@ pub struct Report {
     pub unknown_charges: BTreeSet<String>,
     pub largest_day: Option<HeldDay>,
     pub days_opened_cold: Option<u32>,
+    pub archive_days: Option<u32>,
     pub day_budget_bytes: usize,
     pub timing: Timing,
     pub peak_rss_kib: Option<u64>,

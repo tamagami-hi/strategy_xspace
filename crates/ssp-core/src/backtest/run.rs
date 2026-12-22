@@ -1,6 +1,7 @@
 use super::days::{Simulated, simulate};
 use super::input::{
-    Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary, refused_candles,
+    Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary, archive_days,
+    refused_candles,
 };
 use super::record::{RunRecord, crosses_after_gaps, held_decisions, trade_session_dte};
 use super::session::exchange;
@@ -52,6 +53,7 @@ pub fn run_with(
     let record = record(input, &document, &simulated)?;
     write_run(input.folder, &simulated, &record, &base)?;
     Ok(RunSummary {
+        archive_days: archive_days(input.store.is_some(), &simulated.days),
         days_total: record.days_total,
         days_traded: record.days_traded,
         refused_candles: refused_candles(&simulated.left_out),

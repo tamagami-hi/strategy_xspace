@@ -71,6 +71,7 @@ pub fn run_check(args: &RunArgs, out: &mut impl Write) -> u8 {
         unknown_charges: Default::default(),
         largest_day: None,
         days_opened_cold: None,
+        archive_days: None,
         day_budget_bytes: DAY_BUDGET_BYTES,
         timing: Timing::default(),
         peak_rss_kib: None,
@@ -175,6 +176,7 @@ fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Ref
     }
     report.largest_day = summary.largest_day;
     report.days_opened_cold = Some(summary.days_opened_cold);
+    report.archive_days = summary.archive_days;
     report.base = Some(Viewed {
         metrics: summary.metrics,
     });

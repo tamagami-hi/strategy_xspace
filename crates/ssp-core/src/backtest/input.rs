@@ -9,7 +9,7 @@ use crate::market_table::minutes::MinuteRow;
 use crate::market_table::rows::MarketRow;
 use crate::metrics::report::Metrics;
 use crate::results::ResultsError;
-use crate::results::daily::DayStatus;
+use crate::results::daily::{DailyRow, DataSource, DayStatus};
 use crate::results::settings::{SpecialSessions, iso_date};
 use crate::results::view::StrategyVersion;
 use crate::scan::candles::candle_source;
@@ -271,6 +271,14 @@ pub struct RunSummary {
     pub largest_day: Option<HeldDay>,
     pub days_opened_cold: u32,
     pub refused_candles: Vec<RefusedCandle>,
+    pub archive_days: Option<u32>,
+}
+
+pub fn archive_days(stored: bool, days: &[DailyRow]) -> Option<u32> {
+    let read = days
+        .iter()
+        .filter(|day| day.data_source == Some(DataSource::Archive));
+    stored.then(|| read.count() as u32)
 }
 
 pub fn refused_candles(left_out: &[LeftOut]) -> Vec<RefusedCandle> {

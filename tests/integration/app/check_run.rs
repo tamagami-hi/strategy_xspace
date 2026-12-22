@@ -249,3 +249,57 @@ fn a_missing_folder_an_existing_run_and_a_file_that_is_no_document_are_usage_err
     assert!(stderr.contains("is no adjustment's settings"), "{stderr}");
     assert!(!files.out().join("run").exists());
 }
+
+fn stored(cache: &Path, day: &str) {
+    let (archive, cache) = (text(&examples()), text(cache));
+    let args = [
+        "check",
+        "store",
+        "--archive",
+        &archive,
+        "--cache",
+        &cache,
+        "--underlying",
+        "NIFTY",
+        "--from",
+        day,
+        "--to",
+        day,
+        "--capacity",
+        "1024",
+        "--codec",
+        "zstd1",
+        "--orientation",
+        "second",
+        "--limit-mib",
+        "64",
+    ];
+    let output = run_to_exit(BINARY, &args, &[]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "{stderr}");
+}
+
+#[tokio::test]
+async fn a_run_over_a_store_missing_a_day_names_it() {
+    let app = start(START, &examples()).await;
+    let rows: Value = sqlx::query_scalar(DUMP).fetch_one(&app.pool).await.unwrap();
+    app.stop().await;
+    let files = Files::new();
+    let admin = files.write("admin-rows.json", &rows);
+    let strategy = files.write("example-a.json", &example_a());
+    let range = ("2026-10-19", "2026-10-20");
+    let cache = tempfile::tempdir().unwrap();
+    let cached = text(cache.path());
+    let archive_days = |flags: &[&str]| {
+        let out = tempfile::tempdir().unwrap();
+        let paths = [admin.as_path(), strategy.as_path(), out.path()];
+        let (code, report, stderr) = check_run_with(paths, range, None, flags);
+        assert_eq!(code, Some(0), "{stderr}");
+        report["archive_days"].clone()
+    };
+    assert_eq!(archive_days(&[]), Value::Null);
+    stored(cache.path(), "2026-10-19");
+    assert_eq!(archive_days(&["--cache", &cached]), json!(1));
+    stored(cache.path(), "2026-10-20");
+    assert_eq!(archive_days(&["--cache", &cached]), json!(0));
+}

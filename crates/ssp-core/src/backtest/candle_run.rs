@@ -168,6 +168,7 @@ pub(super) fn finished(
     };
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
     Ok(RunSummary {
+        archive_days: super::input::archive_days(input.store.is_some(), &simulated.days),
         days_total: record.days_total,
         days_traded: record.days_traded,
         refused_candles: refused_candles(&simulated.left_out),

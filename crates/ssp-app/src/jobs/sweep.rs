@@ -2,7 +2,8 @@ use crate::db::runs::{self, RunRow};
 use crate::db::sweeps::{self, SweepRow};
 use crate::db::{source_days, strategies, trials};
 use crate::jobs::builder::{
-    AWAITING_SCAN, Builder, Tables, accepted_of, fields_of, relative, runs_folder, text,
+    AWAITING_SCAN, Builder, Tables, accepted_of, fields_of, log_archive_days, relative,
+    runs_folder, text,
 };
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
@@ -153,6 +154,7 @@ impl Sweeper {
         };
         let before = sweep.trials_done as usize;
         let (document, tables) = (document.clone(), tables.clone());
+        let sweep_id = sweep.id;
         let mut task = tokio::task::spawn_blocking(move || {
             let brokerage = tables.plan(name(&document));
             let input = RunInput {
@@ -199,7 +201,12 @@ impl Sweeper {
             let mut report = |step: &TrialProgress| {
                 progress.send_replace(Some(*step));
             };
+            let mut logged = false;
             let mut done = |index: usize, summary: &RunSummary| {
+                if !logged {
+                    log_archive_days("sweep", sweep_id, summary);
+                    logged = true;
+                }
                 let Some(folder) = finish_trial(&mut partials[index], &stop) else {
                     return;
                 };
