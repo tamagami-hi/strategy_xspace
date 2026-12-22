@@ -107,8 +107,23 @@ pub fn atm_iv(
     pricing: Pricing<'_>,
 ) -> Option<f64> {
     let atm = snapshot.atm()?;
-    let call = side_iv(snapshot, (Side::Call, atm), form, seen, pricing)?;
-    let put = side_iv(snapshot, (Side::Put, atm), form, seen, pricing)?;
+    let (call, put) = match form {
+        IvForm::Fyers => (
+            side_iv(snapshot, (Side::Call, atm), form, seen, pricing)?,
+            side_iv(snapshot, (Side::Put, atm), form, seen, pricing)?,
+        ),
+        IvForm::Black76 | IvForm::Black76Frames => {
+            let (rates, sessions) = (pricing.rates, pricing.sessions);
+            let priced = frame_pricing_by(snapshot, rates, sessions, PriceBasis::Close).ok()?;
+            let iv = |side| {
+                priced
+                    .greeks(snapshot, side, atm)
+                    .ok()
+                    .map(|greeks| greeks.iv)
+            };
+            (iv(Side::Call)?, iv(Side::Put)?)
+        }
+    };
     Some((call + put) / 2.0)
 }
 

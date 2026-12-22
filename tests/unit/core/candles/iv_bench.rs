@@ -4,7 +4,7 @@ use crate::archive::layout::parse_date;
 use crate::archive::support::{named, write_day_file};
 use crate::backtest::support::edited;
 use crate::calendar::market::Unannualised;
-use crate::candles::iv::{CandleIv, IvForm};
+use crate::candles::iv::{CandleIv, IvForm, atm_iv};
 use crate::candles::path_day::FrameGrid;
 use crate::clock::sources::SourceDays;
 use crate::clock::unix_second;
@@ -12,6 +12,8 @@ use crate::costs::charges::Tables;
 use crate::exchange::Exchange;
 use crate::expr::{DataMode, Env, Underlying, Value, compile};
 use crate::greeks::priced::{number, reference};
+use crate::greeks::pricings;
+use crate::market_table::minutes::Pricing;
 use crate::results::events::Event;
 use crate::sim::book::Sim;
 use crate::sim::fill::Model;
@@ -235,6 +237,19 @@ impl Bench {
             });
         }
         found
+    }
+
+    pub(super) fn atm_iv_pricings(&self, form: IvForm) -> (Option<f64>, u32) {
+        let mut view = View::new(Arc::clone(&self.days));
+        view.advance(*self.seconds.last().unwrap());
+        let chain = view.latest().unwrap();
+        let pricing = Pricing {
+            rates: &self.rates,
+            sessions: &self.sessions,
+        };
+        pricings::take();
+        let iv = atm_iv(&chain, form, None, pricing);
+        (iv, pricings::take())
     }
 
     pub(super) fn atm_iv(&self, form: IvForm) -> Vec<Option<f64>> {

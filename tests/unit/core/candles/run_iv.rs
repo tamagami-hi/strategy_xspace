@@ -73,3 +73,15 @@ fn black76_and_black76_frames_with_no_rate_in_force_are_unknown_and_said_once_a_
     }
     assert_eq!(fyers_bench().rate_reports(IvForm::Fyers), 0);
 }
+
+#[test]
+fn atm_iv_prices_its_frame_once() {
+    let close = SIX_DAYS_MS / 1000;
+    let bench = Bench::new("2026-10-28", &REFERENCE, &reference_frames(&[close]), None).rated();
+    for form in [IvForm::Black76, IvForm::Black76Frames] {
+        let (iv, pricings) = bench.atm_iv_pricings(form);
+        assert_eq!(pricings, 1, "{form:?}");
+        let iv = iv.unwrap();
+        assert!((iv - TWELVE).abs() < 5e-4, "{form:?} {iv}");
+    }
+}

@@ -127,6 +127,8 @@ pub fn frame_pricing_by(
     sessions: &[SessionRow],
     basis: PriceBasis,
 ) -> Result<FramePricing, Unknown> {
+    #[cfg(test)]
+    pricings::note();
     let row = rate_in_force(rates, chain.date()).ok_or(Unknown::NoRiskFreeRate)?;
     let rate = row.rate_ppb as f64 / PPB;
     let exchange = exchange_of(UnderlyingKind::Index, chain.underlying().name())
@@ -341,6 +343,9 @@ mod candle_tests;
 #[cfg(test)]
 #[path = "../../../tests/unit/core/greeks_priced.rs"]
 pub(crate) mod priced;
+#[cfg(test)]
+#[path = "../../../tests/unit/core/greeks_pricings.rs"]
+pub(crate) mod pricings;
 #[cfg(test)]
 #[path = "../../../tests/unit/core/greeks.rs"]
 mod tests;
