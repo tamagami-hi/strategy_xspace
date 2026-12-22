@@ -1,6 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::candles::close_values::CloseValues;
 use crate::candles::frame::Cell;
+use crate::candles::iv::ClosePriced;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::read::ChainDay;
 use crate::greeks::{FramePricing, PriceBasis, Unknown, frame_pricing_by};
@@ -75,6 +76,7 @@ pub struct CloseDeltas<'a> {
     fyers: Option<SeenDelta<'a>>,
     pricing: Pricing<'a>,
     priced: OnceCell<Result<FramePricing, Unknown>>,
+    pricer: Option<ClosePriced<'a>>,
 }
 
 impl<'a> CloseDeltas<'a> {
@@ -84,6 +86,14 @@ impl<'a> CloseDeltas<'a> {
             fyers,
             pricing,
             priced: OnceCell::new(),
+            pricer: None,
+        }
+    }
+
+    pub fn priced_by(self, pricer: ClosePriced<'a>) -> Self {
+        Self {
+            pricer: Some(pricer),
+            ..self
         }
     }
 
@@ -95,9 +105,10 @@ impl<'a> CloseDeltas<'a> {
             return Ok(delta);
         }
         let (rates, sessions) = (self.pricing.rates, self.pricing.sessions);
-        let priced = self
-            .priced
-            .get_or_init(|| frame_pricing_by(&self.snapshot, rates, sessions, PriceBasis::Close));
+        let priced = self.priced.get_or_init(|| match self.pricer {
+            Some(pricer) => pricer(),
+            None => frame_pricing_by(&self.snapshot, rates, sessions, PriceBasis::Close),
+        });
         Ok(priced
             .as_ref()
             .map_err(|unknown| *unknown)?

@@ -124,3 +124,99 @@ fn another_days_frames_and_a_finished_day_are_never_answered() {
     drop(begun);
     assert!(shared(&wave, &snapshot).is_none());
 }
+
+fn priced_sweep(lots: &[&str]) -> u32 {
+    use crate::backtest::candle::CandleRun;
+    use crate::backtest::candle_trials::run_trials_on_candles;
+    use crate::backtest::input::{AdminRows, Extras, RunInput};
+    use crate::backtest::ohlc_support::{
+        OhlcBench, THURSDAY, WEDNESDAY, candles, leg, ohlc_fields, put_credit, run_week,
+    };
+    use crate::backtest::support::{read_only, strategy};
+    use crate::backtest::trials::Trial;
+    use crate::candles::delta::DeltaForm;
+    use crate::candles::path::PathOrder;
+    use crate::spec::values::{ParamValue, ParamValues};
+    use serde_json::json;
+    use std::sync::atomic::AtomicBool;
+    let mut spec = put_credit();
+    let by_delta = json!({ "type": "closest_delta", "target": 0.32 });
+    let option = |side: &str| json!({ "type": "option", "side": side });
+    spec["legs"] = json!([
+        leg("ce", option("CE"), "sell", by_delta.clone()),
+        leg("pe", option("PE"), "sell", by_delta),
+    ]);
+    spec["legs"][0]["lots"] = json!({ "param": "lots" });
+    spec["overall_risk"] = serde_json::Value::Null;
+    spec["parameters"] =
+        json!({ "lots": { "value": 1, "sweep": { "from": 1, "to": 2, "step": 1 } } });
+    let document = read_only(&spec);
+    let mut bench = OhlcBench::new();
+    bench.rates = rates();
+    let root = run_week();
+    let fields = ohlc_fields(WEDNESDAY, THURSDAY);
+    let catalogue = bench.catalogue(&root, &fields);
+    let on = CandleRun {
+        delta: DeltaForm::Black76,
+        ..candles(&root, PathOrder::Adverse)
+    };
+    let picks: Vec<ParamValues> = lots
+        .iter()
+        .map(|lots| {
+            let value = ParamValue::Number((*lots).to_string());
+            std::collections::BTreeMap::from([("lots".to_string(), value)])
+        })
+        .collect();
+    let folders: Vec<TempDir> = picks.iter().map(|_| tempfile::tempdir().unwrap()).collect();
+    let trials: Vec<Trial<'_>> = picks
+        .iter()
+        .zip(&folders)
+        .map(|(values, folder)| Trial {
+            values,
+            folder: folder.path(),
+        })
+        .collect();
+    let scratch = tempfile::tempdir().unwrap();
+    let input = RunInput {
+        document: &document,
+        strategy: strategy(),
+        fields,
+        brokerage: None,
+        archive: &bench.archive,
+        tables: AdminRows {
+            sessions: &bench.sessions,
+            lot_sizes: &bench.lot_sizes,
+            charges: &bench.charges,
+            holidays: &bench.holidays,
+            ticks: &[],
+        },
+        catalogue: &catalogue,
+        folder: scratch.path(),
+        store: None,
+    };
+    let extras = Extras {
+        risk_free_rates: &bench.rates,
+        ..Extras::default()
+    };
+    crate::greeks::pricings::take();
+    let mut traded = 0;
+    run_trials_on_candles(
+        &input,
+        &on,
+        &extras,
+        &trials,
+        1,
+        (&mut |_| {}, &mut |_, summary| traded += summary.days_traded),
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert!(traded > 0);
+    crate::greeks::pricings::take()
+}
+
+#[test]
+fn two_candle_trials_in_a_wave_price_each_close_once() {
+    let alone = priced_sweep(&["1"]);
+    assert!(alone > 0);
+    assert_eq!(priced_sweep(&["1", "2"]), alone);
+}

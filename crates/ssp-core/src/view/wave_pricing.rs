@@ -1,7 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::archive::chain::day::DayColumns;
 use crate::clock::sources::SourceDays;
-use crate::greeks::{FramePricing, Greeks, Unknown, frame_pricing};
+use crate::greeks::{FramePricing, Greeks, PriceBasis, Unknown, frame_pricing, frame_pricing_by};
 use crate::market_table::minutes::Pricing;
 use crate::view::Snapshot;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -17,12 +17,13 @@ pub struct WavePricing {
 #[derive(Debug)]
 pub struct DayPricing {
     day: Arc<SourceDays>,
-    frames: Vec<OnceLock<FrameMemo>>,
+    frames: Vec<FrameMemo>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 struct FrameMemo {
-    pricing: Priced,
+    mid: OnceLock<Priced>,
+    close: OnceLock<Priced>,
     greeks: Mutex<Vec<(Side, usize, Greeked)>>,
 }
 
@@ -42,7 +43,7 @@ impl WavePricing {
         let frames = day.chain().map_or(0, DayColumns::len);
         let priced = DayPricing {
             day: Arc::clone(day),
-            frames: (0..frames).map(|_| OnceLock::new()).collect(),
+            frames: (0..frames).map(|_| FrameMemo::default()).collect(),
         };
         *self.held() = Some(Arc::new(priced));
         PricedDay { wave: self }
@@ -65,8 +66,17 @@ impl DayPricing {
 
     pub fn pricing(&self, snapshot: &Snapshot<'_>, inputs: Pricing<'_>) -> Priced {
         match self.memo(snapshot, inputs) {
-            Some(memo) => memo.pricing,
+            Some((_, priced)) => priced,
             None => frame_pricing(snapshot, inputs.rates, inputs.sessions),
+        }
+    }
+
+    pub fn close_pricing(&self, snapshot: &Snapshot<'_>, inputs: Pricing<'_>) -> Priced {
+        let (rates, sessions) = (inputs.rates, inputs.sessions);
+        let priced = || frame_pricing_by(snapshot, rates, sessions, PriceBasis::Close);
+        match self.frames.get(snapshot.frame()) {
+            Some(memo) => *memo.close.get_or_init(priced),
+            None => priced(),
         }
     }
 
@@ -77,11 +87,11 @@ impl DayPricing {
         position: usize,
         inputs: Pricing<'_>,
     ) -> Greeked {
-        let Some(memo) = self.memo(snapshot, inputs) else {
+        let Some((memo, pricing)) = self.memo(snapshot, inputs) else {
             let pricing = frame_pricing(snapshot, inputs.rates, inputs.sessions)?;
             return pricing.greeks(snapshot, side, position);
         };
-        let pricing = memo.pricing?;
+        let pricing = pricing?;
         let mut held = memo.greeks.lock().unwrap_or_else(PoisonError::into_inner);
         let kept = held
             .iter()
@@ -94,12 +104,13 @@ impl DayPricing {
         greeks
     }
 
-    fn memo(&self, snapshot: &Snapshot<'_>, inputs: Pricing<'_>) -> Option<&FrameMemo> {
+    fn memo(&self, snapshot: &Snapshot<'_>, inputs: Pricing<'_>) -> Option<(&FrameMemo, Priced)> {
         let slot = self.frames.get(snapshot.frame())?;
-        Some(slot.get_or_init(|| FrameMemo {
-            pricing: frame_pricing(snapshot, inputs.rates, inputs.sessions),
-            greeks: Mutex::default(),
-        }))
+        let (rates, sessions) = (inputs.rates, inputs.sessions);
+        let priced = *slot
+            .mid
+            .get_or_init(|| frame_pricing(snapshot, rates, sessions));
+        Some((slot, priced))
     }
 }
 

@@ -1,8 +1,9 @@
+use super::candle_delta::close_priced;
 use super::expressions::chain_side;
 use super::legs_resolved::NO_RISK_FREE_RATE;
 use super::run_market::{RunMarket, position};
 use super::strategy::Strategy;
-use crate::candles::iv::{IvForm, close_value, side_iv};
+use crate::candles::iv::{IvForm, close_value_priced, side_iv_priced};
 use crate::expr::{Greek, MinuteSeries, OptionRef};
 use crate::tables::rate_in_force;
 use crate::view::Holds;
@@ -27,7 +28,12 @@ impl<D: Holds> RunMarket<'_, '_, '_, D> {
         let at = position(&snapshot, option)?;
         self.rate_for(form)?;
         let side = (chain_side(option.side), at);
-        side_iv(&snapshot, side, form, self.view.candle_iv(), self.inputs())
+        let memo = (
+            &self.strategy.close_pricing,
+            self.view.shared_pricing(&snapshot),
+        );
+        let priced = || close_priced(&snapshot, memo, self.inputs());
+        side_iv_priced(&snapshot, side, (form, self.view.candle_iv()), &priced)
     }
 
     pub(super) fn candle_minute(&self, series: MinuteSeries, start: u64) -> Option<f64> {
@@ -36,13 +42,13 @@ impl<D: Holds> RunMarket<'_, '_, '_, D> {
         if series == MinuteSeries::AtmIv {
             self.rate_for(form?)?;
         }
-        close_value(
-            &snapshot,
-            series,
-            form,
-            self.view.candle_iv(),
-            self.inputs(),
-        )
+        let memo = (
+            &self.strategy.close_pricing,
+            self.view.shared_pricing(&snapshot),
+        );
+        let priced = || close_priced(&snapshot, memo, self.inputs());
+        let seen = (form, self.view.candle_iv());
+        close_value_priced(&snapshot, series, seen, (self.inputs(), &priced))
     }
 
     fn rate_for(&self, form: IvForm) -> Option<()> {

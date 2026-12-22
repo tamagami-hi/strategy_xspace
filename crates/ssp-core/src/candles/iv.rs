@@ -3,7 +3,7 @@ use crate::candles::close_values::CloseValues;
 use crate::candles::frame::Cell;
 use crate::candles::read::ChainDay;
 use crate::expr::MinuteSeries;
-use crate::greeks::{PriceBasis, Unknown, frame_pricing_by};
+use crate::greeks::{FramePricing, PriceBasis, Unknown, frame_pricing_by};
 use crate::market_table::minutes::{Pricing, series_value};
 use crate::view::Snapshot;
 
@@ -76,16 +76,38 @@ impl<'a> SeenIv<'a> {
     }
 }
 
+pub type ClosePriced<'p> = &'p dyn Fn() -> Result<FramePricing, Unknown>;
+
+pub fn close_pricing(
+    snapshot: &Snapshot<'_>,
+    pricing: Pricing<'_>,
+) -> Result<FramePricing, Unknown> {
+    frame_pricing_by(snapshot, pricing.rates, pricing.sessions, PriceBasis::Close)
+}
+
 pub fn side_iv(
     snapshot: &Snapshot<'_>,
-    (side, position): (Side, usize),
+    side: (Side, usize),
     form: IvForm,
     seen: Option<SeenIv<'_>>,
     pricing: Pricing<'_>,
 ) -> Option<f64> {
+    side_iv_priced(snapshot, side, (form, seen), &|| {
+        close_pricing(snapshot, pricing)
+    })
+}
+
+pub fn side_iv_priced(
+    snapshot: &Snapshot<'_>,
+    (side, position): (Side, usize),
+    (form, seen): (IvForm, Option<SeenIv<'_>>),
+    priced: ClosePriced<'_>,
+) -> Option<f64> {
     match form {
         IvForm::Fyers => seen?.at(snapshot.second(), snapshot.strikes()[position], side),
-        IvForm::Black76 | IvForm::Black76Frames => close_iv(snapshot, side, position, pricing).ok(),
+        IvForm::Black76 | IvForm::Black76Frames => {
+            Some(priced().ok()?.greeks(snapshot, side, position).ok()?.iv)
+        }
     }
 }
 
@@ -95,8 +117,7 @@ pub fn close_iv(
     position: usize,
     pricing: Pricing<'_>,
 ) -> Result<f64, Unknown> {
-    let (rates, sessions) = (pricing.rates, pricing.sessions);
-    let priced = frame_pricing_by(snapshot, rates, sessions, PriceBasis::Close)?;
+    let priced = close_pricing(snapshot, pricing)?;
     Ok(priced.greeks(snapshot, side, position)?.iv)
 }
 
@@ -106,15 +127,22 @@ pub fn atm_iv(
     seen: Option<SeenIv<'_>>,
     pricing: Pricing<'_>,
 ) -> Option<f64> {
+    atm_iv_priced(snapshot, (form, seen), &|| close_pricing(snapshot, pricing))
+}
+
+pub fn atm_iv_priced(
+    snapshot: &Snapshot<'_>,
+    (form, seen): (IvForm, Option<SeenIv<'_>>),
+    priced: ClosePriced<'_>,
+) -> Option<f64> {
     let atm = snapshot.atm()?;
     let (call, put) = match form {
         IvForm::Fyers => (
-            side_iv(snapshot, (Side::Call, atm), form, seen, pricing)?,
-            side_iv(snapshot, (Side::Put, atm), form, seen, pricing)?,
+            side_iv_priced(snapshot, (Side::Call, atm), (form, seen), priced)?,
+            side_iv_priced(snapshot, (Side::Put, atm), (form, seen), priced)?,
         ),
         IvForm::Black76 | IvForm::Black76Frames => {
-            let (rates, sessions) = (pricing.rates, pricing.sessions);
-            let priced = frame_pricing_by(snapshot, rates, sessions, PriceBasis::Close).ok()?;
+            let priced = priced().ok()?;
             let iv = |side| {
                 priced
                     .greeks(snapshot, side, atm)
@@ -134,8 +162,18 @@ pub fn close_value(
     seen: Option<SeenIv<'_>>,
     pricing: Pricing<'_>,
 ) -> Option<f64> {
+    let priced = || close_pricing(snapshot, pricing);
+    close_value_priced(snapshot, series, (form, seen), (pricing, &priced))
+}
+
+pub fn close_value_priced(
+    snapshot: &Snapshot<'_>,
+    series: MinuteSeries,
+    (form, seen): (Option<IvForm>, Option<SeenIv<'_>>),
+    (pricing, priced): (Pricing<'_>, ClosePriced<'_>),
+) -> Option<f64> {
     match series {
-        MinuteSeries::AtmIv => atm_iv(snapshot, form?, seen, pricing),
+        MinuteSeries::AtmIv => atm_iv_priced(snapshot, (form?, seen), priced),
         _ => series_value(snapshot, series, pricing),
     }
 }

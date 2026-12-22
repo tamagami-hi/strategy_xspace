@@ -4,12 +4,33 @@ use super::strategy::Strategy;
 use super::strike::{Selecting, Unresolved};
 use crate::archive::chain::columns::Side;
 use crate::candles::delta::{CloseDeltas, SeenDelta};
+use crate::candles::iv::close_pricing;
 use crate::candles::path_day::FrameGrid;
 use crate::expr::OptionRef;
-use crate::greeks::Unknown;
+use crate::greeks::{FramePricing, Unknown};
 use crate::market_table::minutes::Pricing;
+use crate::view::wave_pricing::DayPricing;
 use crate::view::{Holds, Snapshot, View};
 use std::cell::Cell;
+
+pub(super) type CloseMemo = Cell<Option<(u64, Result<FramePricing, Unknown>)>>;
+
+pub(super) fn close_priced(
+    snapshot: &Snapshot<'_>,
+    (memo, shared): (&CloseMemo, Option<&DayPricing>),
+    inputs: Pricing<'_>,
+) -> Result<FramePricing, Unknown> {
+    let stamp = snapshot.timestamp_ms();
+    if let Some((_, priced)) = memo.get().filter(|(at, _)| *at == stamp) {
+        return priced;
+    }
+    let priced = match shared.filter(|day| day.covers(snapshot)) {
+        Some(day) => day.close_pricing(snapshot, inputs),
+        None => close_pricing(snapshot, inputs),
+    };
+    memo.set(Some((stamp, priced)));
+    priced
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct CandleRead<'a> {
@@ -17,6 +38,8 @@ pub struct CandleRead<'a> {
     pub fyers: Option<SeenDelta<'a>>,
     pub rate_unknown: &'a Cell<bool>,
     pub rate_used: &'a Cell<Option<i64>>,
+    pub close: &'a CloseMemo,
+    pub shared: Option<&'a DayPricing>,
 }
 
 fn known(read: Result<f64, Unknown>, rate_unknown: &Cell<bool>) -> Option<f64> {
@@ -39,7 +62,8 @@ pub(super) fn candle_deltas(
         rates: selecting.rates,
         sessions: selecting.sessions,
     };
-    let deltas = CloseDeltas::new(*snapshot, read.fyers, pricing);
+    let priced = || close_priced(snapshot, (read.close, read.shared), pricing);
+    let deltas = CloseDeltas::new(*snapshot, read.fyers, pricing).priced_by(&priced);
     let unrated = Cell::new(false);
     let found: Vec<(usize, f64)> = (0..snapshot.strikes().len())
         .filter_map(|at| Some((at, known(deltas.delta(side, at), &unrated)?.abs())))
@@ -68,6 +92,8 @@ impl Strategy<'_> {
             fyers,
             rate_unknown: &self.rate_unknown,
             rate_used: &self.risk_free_rate,
+            close: &self.close_pricing,
+            shared: view.day_pricing(),
         })
     }
 }
@@ -80,7 +106,13 @@ impl<D: Holds> RunMarket<'_, '_, '_, D> {
         }
         let snapshot = self.view.at(second)?;
         let at = position(&snapshot, option)?;
-        let deltas = CloseDeltas::new(snapshot, self.view.candle_delta(), self.inputs());
+        let memo = (
+            &self.strategy.close_pricing,
+            self.view.shared_pricing(&snapshot),
+        );
+        let priced = || close_priced(&snapshot, memo, self.inputs());
+        let deltas =
+            CloseDeltas::new(snapshot, self.view.candle_delta(), self.inputs()).priced_by(&priced);
         let read = deltas.delta(chain_side(option.side), at);
         if let Some(id) = deltas.risk_free_rate() {
             self.strategy.risk_free_rate.set(Some(id));

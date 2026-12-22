@@ -115,6 +115,10 @@ impl<D: Holds> View<D> {
         self.pricing = pricing;
     }
 
+    pub fn day_pricing(&self) -> Option<&DayPricing> {
+        self.pricing.as_deref()
+    }
+
     pub fn shared_pricing(&self, snapshot: &Snapshot<'_>) -> Option<&DayPricing> {
         self.pricing.as_deref().filter(|day| day.covers(snapshot))
     }
