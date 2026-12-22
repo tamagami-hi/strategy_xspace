@@ -2,6 +2,7 @@
 mod golden_hybrid;
 #[path = "prefetch.rs"]
 mod prefetch;
+use crate::archive::source::opens::take;
 use crate::archive::support::fixtures;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_trials::run_trials_hybrid;
@@ -10,12 +11,13 @@ use crate::backtest::input::{
     AdminRows, Extras, FillModel, RunError, RunFields, RunInput, RunSummary,
 };
 use crate::backtest::ohlc_support::{
-    FRIDAY, MONDAY, OhlcBench, candles, entering_on, ohlc_fields, put_credit, run_week,
+    FRIDAY, MONDAY, OhlcBench, candles, entering_on, ohlc_fields, put_credit, run_week, spiked,
 };
 use crate::backtest::support::{Bench, fields, read_only, strategy};
 use crate::backtest::trials::Trial;
 use crate::calendar::days::index_days;
 use crate::candles::path::PathOrder;
+use crate::candles::support::{candle_fixtures, copied};
 use crate::catalogue::build::{Inputs, Query, build_catalogue};
 use crate::catalogue::object::Catalogue;
 use crate::instrument::InstrumentKey;
@@ -349,4 +351,27 @@ fn a_daily_bar_is_refused_in_a_hybrid_run_naming_its_two_sources() {
         panic!("{result:?}");
     };
     assert!(words.contains("SPEC-43"), "{words}");
+}
+
+#[test]
+fn a_restart_reuses_the_rows_the_survey_read() {
+    let held = copied(&run_week());
+    let root = held.path().to_path_buf();
+    for part in ["CHAIN", "INDEX"] {
+        let day = format!("1MIN/{part}/NSE/NIFTY/2026/2026-10-29.bin.zst");
+        let from = candle_fixtures().join("OHLC").join(&day);
+        std::fs::copy(from, root.join(&day)).unwrap();
+    }
+    let bench = HybridBench::over(root.clone());
+    take(&root);
+    let fields = hybrid_fields(FIRST_SECOND_DAY, date!(2026 - 10 - 29));
+    let (_folder, result) = bench.run(&spiked(8), fields);
+    result.unwrap();
+    let read = take(&root);
+    let chain = |date: &str| {
+        let day = format!("1MIN/CHAIN/NSE/NIFTY/2026/{date}.bin.zst");
+        read.get(Path::new(&day)).map(|count| count.decodes())
+    };
+    assert_eq!(chain("2026-07-30"), Some(1), "{read:?}");
+    assert_eq!(chain("2026-07-31"), Some(1), "{read:?}");
 }

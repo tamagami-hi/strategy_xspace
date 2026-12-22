@@ -173,7 +173,7 @@ pub(super) fn survey(
         }
     }
     if let (Some(profile), Some(first)) = (profile, days.run_dates().first().copied()) {
-        let earlier = earlier_rows(source, days, first, profile, stop)?;
+        let earlier = earlier_rows(source, (days, first, &BTreeMap::new()), profile, stop)?;
         survey.minute_rows = earlier.into_iter().chain(walked_rows).collect();
     }
     Ok(survey)
@@ -213,7 +213,7 @@ pub(super) fn with_earlier(
     }
     for start in starts {
         let mut earlier: BTreeMap<Date, Vec<MinuteRow>> = BTreeMap::new();
-        for row in earlier_rows(source, days, *start, profile, stop)? {
+        for row in earlier_rows(source, (days, *start, &by_day), profile, stop)? {
             earlier.entry(row.date).or_default().push(row);
         }
         for (date, rows) in earlier {
@@ -225,8 +225,7 @@ pub(super) fn with_earlier(
 
 fn earlier_rows(
     source: &PathSource,
-    days: &RunDays,
-    first: Date,
+    (days, first, held): (&RunDays, Date, &BTreeMap<Date, Vec<MinuteRow>>),
     profile: Profile<'_>,
     stop: &AtomicBool,
 ) -> Result<Vec<MinuteRow>, RunError> {
@@ -245,15 +244,22 @@ fn earlier_rows(
         if stop.load(Ordering::Relaxed) {
             return Err(RunError::Stopped);
         }
+        let mut count = |rows: &[MinuteRow]| {
+            for (series, days) in &mut wanted {
+                if earlier_days(rows, first, *series, 1, minutes).is_some() {
+                    *days -= 1;
+                }
+            }
+        };
+        if let Some(rows) = held.get(date) {
+            count(rows);
+            continue;
+        }
         let Ok(day) = source.read(*date) else {
             continue;
         };
         let rows = rows_of(source, &day, profile);
-        for (series, days) in &mut wanted {
-            if earlier_days(&rows, first, *series, 1, minutes).is_some() {
-                *days -= 1;
-            }
-        }
+        count(&rows);
         found.push(rows);
     }
     Ok(found.into_iter().rev().flatten().collect())
