@@ -1,6 +1,6 @@
 # Trial result cache: a plan
 
-**Status: proposed 2026-12-21 by the cloud agent, for the operator and the local agents to review. Plan only: no code, no migration, no decision record and no question row yet; the operator decides how it is built.** Read against `main` at `c19568b`. It follows section 9.3 of the [I/O audit](../../engine/reports/2026-12-21/io-audit.md): the operator asked on 2026-12-21 for a plan of a small Postgres table that remembers finished trials, so a trial whose every input is the same is never run twice.
+**Status: proposed 2026-12-21 by the cloud agent, for the operator and the local agents to review. Plan only: no code, no migration, no decision record and no question row yet; the operator decides how it is built.** Read against `main` at `c19568b`, and checked against `890d139` (engine 1.5.0) the same day: 1.5.0 adds one more set of files a candle run reads (section 2.2), and nothing else here changes. It follows section 9.3 of the [I/O audit](../../engine/reports/2026-12-21/io-audit.md): the operator asked on 2026-12-21 for a plan of a small Postgres table that remembers finished trials, so a trial whose every input is the same is never run twice.
 
 ## 0. The plan in three sentences
 
@@ -33,9 +33,9 @@ Rows are hashed in their primary-key order, each column in a fixed order, with n
 
 ### 2.2 Input manifest: what the run actually opened
 
-The set of files a run reads depends on its document (warm-up days before the range, NIFTY's chain for another index's VIX, matrices, candle trees, Dhan tick files, earlier days for an indicator profile). Predicting that set before the run would duplicate the engine's own logic and could drift from it. So the run **records** it:
+The set of files a run reads depends on its document (warm-up days before the range, earlier sessions' spot files for a daily bar (SPEC-43), NIFTY's chain for another index's VIX, matrices, candle trees, Dhan tick files, earlier days for an indicator profile). Predicting that set before the run would duplicate the engine's own logic and could drift from it. So the run **records** it:
 
-- During the walk, every opener (`archive::once`, the matrix plan, the store's `DaySource`, `candles::read`, `ticks`) adds `(relative path, size, mtime in nanoseconds, content check)` to a per-run list. The content check is the segment's CRC or the store's provenance fingerprint where one exists (`store/provenance.rs:129`); otherwise a SHA-256 of the file taken once at scan time and kept with the scan record.
+- During the walk, every opener (`archive::once`, the matrix plan, the store's `DaySource`, `candles::read`, `ticks`, and since 1.5.0 `candles::daily::DailySpots`, which reads each earlier session's `1MIN/INDEX` spot file for daily bars) adds `(relative path, size, mtime in nanoseconds, content check)` to a per-run list. The content check is the segment's CRC or the store's provenance fingerprint where one exists (`store/provenance.rs:129`); otherwise a SHA-256 of the file taken once at scan time and kept with the scan record.
 - At the end, the list is sorted and hashed. The list goes into the run folder as `inputs.json`; the database keeps its hash.
 - **On a hit,** every listed file is checked against the disk by size and mtime (a stat, about 1 ms or less a file), and against the scan's stored content check. Any difference, or a missing file, is a miss.
 - Manifests repeat across a sweep (every trial of one sweep opens the same files), so they are stored once by hash (section 3).
