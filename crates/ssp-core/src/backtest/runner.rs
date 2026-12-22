@@ -1,3 +1,4 @@
+use super::candle_fills::{FillMarks, day_candles};
 use super::carry::Holding;
 use super::daily::seed_day;
 use super::day::{DayRun, DaySetup, Start};
@@ -16,7 +17,7 @@ use crate::clock::sources::SourceDays;
 use crate::costs::ticks::SaleTicks;
 use crate::market_table::minutes::MinuteRow;
 use crate::market_table::rows::MarketRow;
-use crate::results::daily::{DailyRow, DayStatus};
+use crate::results::daily::{DailyRow, DataSource, DayStatus};
 use crate::results::events::Event;
 use crate::results::settings::Settings;
 use crate::sim::fill::Model;
@@ -61,6 +62,7 @@ pub(super) struct Runner<'a> {
     pub(super) today: Option<Today<'a>>,
     pub(super) daily: Option<&'a DailySpots>,
     pub(super) spill: Option<RowSpill>,
+    pub(super) marks: FillMarks,
 }
 
 impl<'a> Runner<'a> {
@@ -217,7 +219,17 @@ impl<'a> Runner<'a> {
             let ended = warm_end(&mut run, warm);
             self.note_events(ended);
         }
+        let day = Arc::clone(&run.day);
         let (outcome, held) = run.finish_session(stop, final_day)?;
+        if self.switch.is_some() || day.candle_cells().is_some() {
+            self.marks.extend(&outcome.events);
+        }
+        let on_candles = outcome.row.data_source == Some(DataSource::Candles);
+        if let (true, Some(cells), Some(walked)) = (on_candles, day.candle_cells(), day.walked()) {
+            let found = day_candles((cells, walked), &outcome.fills, &self.marks);
+            self.out.candle_fills.extend(found);
+        }
+        drop(day);
         self.note_named_vix(&[]);
         self.held = held;
         self.past.ranges.push(outcome.day_range);

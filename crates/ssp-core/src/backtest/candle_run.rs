@@ -1,7 +1,5 @@
 use super::candle::{CandleRun, Profile, Survey, candle_days, sale_ticks, survey};
 use super::candle_bars::{DayBars, bar_labels, with_bar_events};
-use super::candle_fills::fill_candles;
-use super::candle_fills_stock::stock_fill_candles;
 use super::candle_refusals::refuse_document;
 use super::candle_stock::{Walker, simulate_stock};
 use super::daily::daily_spots;
@@ -21,7 +19,7 @@ use crate::clock::Clock;
 use crate::expr::{ExtraColumn, Program};
 
 use crate::market_table::minutes::Pricing;
-use crate::results::candles::CANDLE_FILLS_FILE;
+use crate::results::candles::{CANDLE_FILLS_FILE, CandleFills};
 use crate::results::json::write_json;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::expr_texts::programs;
@@ -154,17 +152,8 @@ pub(super) fn finished(
         ..shared
     };
     write_run(input.folder, &simulated, &record, &base)?;
-    let filled = match &source {
-        Walker::Index(source) => fill_candles(
-            source,
-            (&simulated.fills, &simulated.days),
-            &simulated.events,
-        ),
-        Walker::Stock(source) => stock_fill_candles(
-            source,
-            (&simulated.fills, &simulated.days),
-            &simulated.events,
-        ),
+    let filled = CandleFills {
+        fills: std::mem::take(&mut simulated.candle_fills),
     };
     write_json(&input.folder.join(CANDLE_FILLS_FILE), &filled)?;
     Ok(RunSummary {

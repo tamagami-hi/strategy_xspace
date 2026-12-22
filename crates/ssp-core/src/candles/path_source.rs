@@ -3,6 +3,7 @@ use crate::archive::matrix::day::MatrixDay;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::built::built_bars;
 use crate::candles::calendar::Unclassified;
+use crate::candles::cells::CandleCells;
 use crate::candles::delta::CandleDelta;
 use crate::candles::error::CandleFileError;
 use crate::candles::iv::{CandleIv, IvForm};
@@ -310,7 +311,7 @@ impl Opens for PathSource {
             false => walked,
         };
         within_budget(walked.heap_bytes(), self.day_budget_bytes)?;
-        Ok(walked)
+        Ok(walked.with_candle_cells(CandleCells::Chain(day)))
     }
 }
 

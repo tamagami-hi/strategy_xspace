@@ -2,6 +2,7 @@ use crate::archive::layout::Underlying;
 use crate::archive::matrix::day::MatrixDay;
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::built::Built;
+use crate::candles::cells::CandleCells;
 use crate::candles::error::CandleFileError;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
@@ -277,14 +278,20 @@ impl StockSource {
         let built = read
             .as_ref()
             .and_then(|(minutes, held)| self.built(date, minutes, held));
-        let walked_bars = built.as_ref().map(|(bars, _)| bars);
-        let matrices = walked_bars
-            .or(read.as_ref().map(|(minutes, _)| minutes))
+        let (bars, built) = match built {
+            Some((bars, built)) => (Some(bars), Some(built)),
+            None => (None, None),
+        };
+        let read = read.map(|(minutes, _)| minutes);
+        let matrices = bars
+            .as_ref()
+            .or(read.as_ref())
             .map(|minutes| self.matrix(date, minutes))
             .into_iter()
             .collect();
-        let walked = match (&self.chain, self.read_chain(date)?) {
-            (Some(chain), Some(day)) => chain.walk_beside(&day, matrices),
+        let chain_day = self.read_chain(date)?;
+        let walked = match (&self.chain, &chain_day) {
+            (Some(chain), Some(day)) => chain.walk_beside(day, matrices),
             _ => {
                 let walked = Walked {
                     iv: None,
@@ -293,25 +300,28 @@ impl StockSource {
                 };
                 let days = SourceDays::new(date, None, matrices).with_walked(walked);
                 match built {
-                    Some((_, built)) => days.with_built(built),
+                    Some(built) => days.with_built(built),
                     None => days,
                 }
             }
         };
         let walked = match self.traded {
-            true => {
-                walked.with_stock_traded(self.traded_on(date, read.map(|(minutes, _)| minutes)))
-            }
+            true => walked.with_stock_traded(self.traded_on(date, read.as_ref())),
             false => walked,
         };
-        Ok(match self.vix {
+        let walked = match self.vix {
             true => walked.with_candle_vix(self.india_vix(date)?),
             false => walked,
-        })
+        };
+        Ok(walked.with_candle_cells(CandleCells::Stock {
+            minutes: bars.or(read),
+            chain: chain_day,
+            grid: self.grid_on(date),
+        }))
     }
 
-    fn traded_on(&self, date: Date, read: Option<StockMinutes>) -> StockTraded {
-        let traded = StockTraded::of(&self.symbol, &read.unwrap_or_default());
+    fn traded_on(&self, date: Date, read: Option<&StockMinutes>) -> StockTraded {
+        let traded = StockTraded::of(&self.symbol, read.unwrap_or(&StockMinutes::default()));
         if self.needs.equity {
             return traded;
         }

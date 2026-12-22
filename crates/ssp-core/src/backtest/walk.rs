@@ -187,6 +187,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             today: None,
             daily: daily.as_ref(),
             spill: spills.get_mut(place).and_then(Option::take),
+            marks: Default::default(),
         })
         .collect();
     let windows_cold = warm_windows(input, wave, &mut runners, dates.first().copied(), stop)?;

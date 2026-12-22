@@ -1,18 +1,18 @@
+use super::candle_fills_stock::candle_of_stock;
 use crate::archive::chain::columns::Side;
+use crate::candles::cells::CandleCells;
 use crate::candles::chain::ChainFrame;
 use crate::candles::frame::Cell;
 use crate::candles::path::{POINTS, PathOrder, Point, held_by};
 use crate::candles::path_day::FrameGrid;
-use crate::candles::path_source::PathSource;
+use crate::candles::path_source::Walked;
 use crate::candles::read::ChainDay;
 use crate::instrument::{InstrumentKey, OptionSide};
-use crate::results::candles::{CandleFills, CandlePoint, FillBetween, FillCandle, FillFrame};
-use crate::results::daily::{DailyRow, DataSource};
+use crate::results::candles::{CandlePoint, FillBetween, FillCandle, FillFrame};
 use crate::results::events::Event;
 use crate::results::fills::Fill;
 use crate::sim::together::LEGS_TOGETHER;
 use std::collections::{BTreeMap, BTreeSet};
-use time::Date;
 
 const MILLIS: i64 = 1_000;
 const FRAMES: [FillFrame; POINTS] = [
@@ -29,48 +29,42 @@ pub(super) type Marks<'a> = (
     &'a BTreeMap<Decided, Point>,
 );
 
-pub(super) fn fill_candles(
-    source: &PathSource,
-    (fills, days): (&[Fill], &[DailyRow]),
-    events: &[Event],
-) -> CandleFills {
-    let crossed = crossings(events);
-    let floored = floors(events);
-    let together = togethers(events);
-    let on_candles = candle_dates(days);
-    let mut found = Vec::new();
-    for (date, day_fills) in by_day(fills) {
-        if !on_candles.contains(&date) {
-            continue;
-        }
-        let Ok(day) = source.read(date) else {
-            continue;
-        };
-        let marks = (&crossed, &floored, &together);
-        found.extend(
-            day_fills
-                .into_iter()
-                .filter_map(|fill| candle_of(source, &day, fill, marks)),
-        );
-    }
-    CandleFills { fills: found }
+#[derive(Debug, Clone, Default)]
+pub(super) struct FillMarks {
+    crossed: BTreeMap<Decided, (i64, f64)>,
+    floored: BTreeSet<u32>,
+    together: BTreeMap<Decided, Point>,
 }
 
-pub(super) fn candle_dates(days: &[DailyRow]) -> BTreeSet<Date> {
-    days.iter()
-        .filter(|day| day.data_source == Some(DataSource::Candles))
-        .map(|day| day.date)
-        .collect()
+impl FillMarks {
+    pub(super) fn extend(&mut self, events: &[Event]) {
+        self.crossed.extend(crossings(events));
+        self.floored.extend(floors(events));
+        self.together.extend(togethers(events));
+    }
+
+    pub(super) fn marks(&self) -> Marks<'_> {
+        (&self.crossed, &self.floored, &self.together)
+    }
 }
 
-pub(super) fn by_day(fills: &[Fill]) -> BTreeMap<Date, Vec<&Fill>> {
-    let mut by_day: BTreeMap<Date, Vec<&Fill>> = BTreeMap::new();
-    for fill in fills {
-        if !fill.unfilled_at_close && !fill.is_settlement() {
-            by_day.entry(fill.date).or_default().push(fill);
-        }
+pub(super) fn day_candles(
+    (cells, walked): (&CandleCells, Walked),
+    fills: &[Fill],
+    marks: &FillMarks,
+) -> Vec<FillCandle> {
+    let kept = fills
+        .iter()
+        .filter(|fill| !fill.unfilled_at_close && !fill.is_settlement());
+    let read = (walked.grid, walked.path);
+    match cells {
+        CandleCells::Chain(day) => kept
+            .filter_map(|fill| candle_of(read, day, fill, marks.marks()))
+            .collect(),
+        CandleCells::Stock { .. } => kept
+            .filter_map(|fill| candle_of_stock((cells, walked), fill, marks.marks()))
+            .collect(),
     }
-    by_day
 }
 
 pub(super) fn floors(events: &[Event]) -> BTreeSet<u32> {
@@ -137,12 +131,11 @@ fn between_of(
 }
 
 pub(super) fn candle_of(
-    source: &PathSource,
+    (grid, order): (FrameGrid, PathOrder),
     day: &ChainDay,
     fill: &Fill,
     marks: Marks<'_>,
 ) -> Option<FillCandle> {
-    let grid = source.grid_of(day);
     let (minute_start, point) = frame_of(grid, fill.ts)?;
     let side = match fill.key.side() {
         OptionSide::Ce => Side::Call,
@@ -158,7 +151,7 @@ pub(super) fn candle_of(
         .ok()?;
     let frame = &frames[at];
     let cell = cell_of(frame, strike_paise, side)?;
-    let used = used_point(source.order(), (point, side), fill, marks.2)?;
+    let used = used_point(order, (point, side), fill, marks.2)?;
     named(grid, fill, (minute_start, point), (cell, used), marks)
 }
 
@@ -218,6 +211,9 @@ fn point_name(point: Point) -> CandlePoint {
     }
 }
 
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_reads.rs"]
+mod read_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_candles.rs"]
 mod tests;

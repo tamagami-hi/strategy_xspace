@@ -1,5 +1,6 @@
 pub mod built;
 pub mod calendar;
+pub mod cells;
 pub mod chain;
 pub mod close_greeks;
 pub mod close_values;

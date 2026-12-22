@@ -7,6 +7,7 @@ use crate::archive::matrix::day::MatrixDay;
 use crate::archive::matrix::once::open_matrix_day;
 use crate::archive::matrix::plan::matrix_files_of_day;
 use crate::candles::built::Built;
+use crate::candles::cells::CandleCells;
 use crate::candles::delta::CandleDelta;
 use crate::candles::iv::CandleIv;
 use crate::candles::minutes::CandleMinutes;
@@ -51,6 +52,7 @@ pub struct SourceDays {
     candle_vix: Option<CandleVix>,
     walked: Option<Walked>,
     built: Option<Built>,
+    candle_cells: Option<CandleCells>,
 }
 
 impl SourceDays {
@@ -67,11 +69,23 @@ impl SourceDays {
             candle_vix: None,
             walked: None,
             built: None,
+            candle_cells: None,
         }
     }
 
     pub(crate) fn with_store(self, from_store: bool) -> Self {
         Self { from_store, ..self }
+    }
+
+    pub fn with_candle_cells(self, cells: CandleCells) -> Self {
+        Self {
+            candle_cells: Some(cells),
+            ..self
+        }
+    }
+
+    pub fn candle_cells(&self) -> Option<&CandleCells> {
+        self.candle_cells.as_ref()
     }
 
     pub fn with_candle_iv(self, iv: CandleIv) -> Self {
@@ -238,6 +252,7 @@ impl Opens for Sources {
             candle_vix: None,
             walked: None,
             built: None,
+            candle_cells: None,
         })
     }
 }

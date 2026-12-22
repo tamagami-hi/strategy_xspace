@@ -9,6 +9,7 @@ use crate::costs::freeze::Slicing;
 use crate::costs::ticks::SaleTicks;
 use crate::market_table::minutes::MinuteRow;
 use crate::market_table::rows::MarketRow;
+use crate::results::candles::FillCandle;
 use crate::results::daily::DailyRow;
 use crate::results::entry_iv::EntryIv;
 use crate::results::equity::EquityPoint;
@@ -44,6 +45,7 @@ pub struct Simulated {
     pub entry_ivs: Vec<EntryIv>,
     pub brokerage_orders: BTreeMap<u32, Slicing>,
     pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
+    pub candle_fills: Vec<FillCandle>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
