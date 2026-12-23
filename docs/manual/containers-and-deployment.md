@@ -82,14 +82,14 @@ Zero Trust → Access controls → Applications → **Create new application →
 | App | Destination | Policy | Sign-in |
 | --- | --- | --- | --- |
 | `strategy-space` | `strategyspace.beonedge.in`, whole host | a policy of its own, **strategy-space team** (Allow, the company's one Google account; ACC-1) | Google only, instant authentication on, 24 h session. **Done 2026-10-29**, the policy admitting `beonedgellp@gmail.com`, the account everyone signs in to Google with (ACC-1, 2026-11-22) |
-| `strategy-space-feed` | `strategyspace.beonedge.in/api/feed` | **feed-clients** (Service Auth; ACC-4, FEED-2) | a service token per consuming application. **Deferred** until the first consuming application connects, since the policy needs a token to name; until then `/api/feed` falls under the team policy, so no application reaches it |
+| `strategy-space-feed` | `strategyspace.beonedge.in/api/feed` | one policy with the action **Service Auth** naming each consuming application's token, not "any service token" (ACC-4, FEED-2) | a service token per consuming application, named after it (`feed-research-scripts`); a token lives one year unless another duration is chosen, and an expired one stops without a word from here. **Deferred** until the operator decides which program connects (FEED-5, E29 T14); until then `/api/feed` falls under the team policy, so no application reaches it, and `ssp-feed` refuses everything but `/health` while `SSP_FEED_ACCESS_AUD` is empty |
 | `strategy-space-mcp` | `strategyspace.beonedge.in/api/mcp` | one policy with the action **Service Auth** naming each Claude connection's token, not "any service token" (E28) | a service token per Claude connection ([claude.md](claude.md)). With any other action Cloudflare asks for a Google sign-in. For claude.ai and the Claude apps, the application's `read_service_tokens_from_header` is set to `Authorization`, through Cloudflare's `cf` command line or API only. **Deferred** until the operator's go (E28 T12); until then `/api/mcp` falls under the team policy, and the app refuses it anyway while `SSP_MCP_ACCESS_AUD` is empty |
 
 **Why a policy of its own:** the reusable **only me** policy also guards the broker login and the `gtsalgoresearch.online` console, so anyone admitted to it would reach those too. Access matches the most specific path first, so the order of the two applications does not matter.
 
 Each application's Overview page shows its *Application Audience (AUD) Tag*: the first is `SSP_ACCESS_AUD`, the second `SSP_FEED_ACCESS_AUD`, the third `SSP_MCP_ACCESS_AUD`. The app refuses to start when the third equals the first, since a person's sign-in would then open the MCP door. `SSP_ACCESS_TEAM_DOMAIN` is `https://summer-wave-bff1.cloudflareaccess.com`, and the dashboard application's AUD tag is `57aa5b1b1a3b97ac51012e688d5596db27a5fd44e5cb91056a7ac570b342ca23` (public: it appears in every login redirect; it goes in the `.env` with the rest). Check from outside that `/` and `/health` redirect to the Access login; once the feed's application exists, that `/api/feed/v1/days` without a service token gets 403 from Cloudflare.
 
-**A service token per application** (when one is connected): Access controls → Service credentials → **Create service token** (e.g. `charts-app`). Cloudflare shows the secret once; it goes straight into that application's own configuration, never into this repository or this stack's `.env`. Add the token to **feed-clients**, and revoke it when the application is retired.
+**A service token per application** (when one is connected): Access controls → Service credentials → **Create service token** (e.g. `charts-app`). Cloudflare shows the secret once; it goes straight into that application's own configuration, never into this repository or this stack's `.env`. Name the token in the feed application's policy, and revoke it when the application is retired: that application stops at once. Emptying `SSP_FEED_ACCESS_AUD` and reloading stops every one.
 
 **After Access, the app's own login** (ACC-1): the admin seeded from the `.env` signs in first and creates each teammate's account by username; a teammate signs in to Google with the same company account, then with their own user id and password. No account holds an email ([accounts-and-access](../completed/accounts/accounts-and-access.md)).
 
@@ -382,7 +382,7 @@ jq -r '.books[] | .file, .tiers[].scenarios[], "SPAN \(.span)  ELM \(.elm)  both
 
 ## Checking the market data API (`ssp-feed check`)
 
-`ssp-feed check` answers a file of request paths through the service's own router, with no database and no listener: [feed-api](feed-api.md) has its flags and its JSON. The admin rows are `check run`'s file, and `--cache` is left out to read every day from the archive.
+`ssp-feed check` answers a file of request paths through the service's own router, with no database and no listener: [feed-api](feed-api.md) has its flags and its JSON. The admin rows are `check run`'s file, `--cache` is left out to read every day from the archive, and `--candles` names the candle root for the requests that read the FYERS files.
 
 **On `beonedge`**, under the same conditions as above, at the feed's own caps, with the store read-only and the requests on stdin:
 
@@ -390,9 +390,10 @@ jq -r '.books[] | .file, .tiers[].scenarios[], "SPAN \(.span)  ELM \(.elm)  both
 docker run -i --rm --pull never --name ssp-check-b10 --user 10001:10001 --network none --read-only --tmpfs /tmp \
   --cap-drop ALL --security-opt no-new-privileges:true --cpus 0.5 --memory 256m \
   -v /srv/data/DATA_DOWNLOADER/ARCHIVE:/data/archive:ro -v /srv/backup/market_data_cache:/data/store:ro \
+  -v /srv/data/DATA_DOWNLOADER/OHLC:/data/candles:ro \
   --entrypoint /bin/sh ssp-feed:<tag> -c 'cat > /tmp/requests.txt && exec ssp-feed check --archive /data/archive \
   --admin /data/store/check-b2/admin-rows.json --requests /tmp/requests.txt \
-  --cache /data/store/check-b2/cache-<encoding>' < requests.txt > feed.json
+  --cache /data/store/check-b2/cache-<encoding> --candles /data/candles' < requests.txt > feed.json
 docker image rm ssp-feed:<tag>
 ```
 
