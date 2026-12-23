@@ -177,6 +177,8 @@ An independent review of task 7 found that a strike's close could be an LTP carr
 
 ## Task 3 (main session): the delta-sell study
 
+**Done on the test stack, 2026-12-18 and 19.** Variants A and B ran on NIFTY 1m candles from 2018-10-10 to 2026-08-31, once the admin rows before 2022 had been entered, with the ₹30 floor and the seconds days from 2026-09-01 left as the hold-out. The sweep that followed (216 trials, 2019 to 2025, its views by DTE) ran again on 2026-12-19 after the exchange holidays were entered (E24 T7): on the trial checked, the engine's session DTE was known on every one of 1,731 days and equalled a count of the data's own trading days on 1,722. The other 9 lie just before a special session and touch only DTE 2 to 4. The study's figures are the operator's and stay out of the repository.
+
 1. Land both, run local CI, release and deploy to the test stack.
 2. Run `.temp/strategies/delta-sell/` on NIFTY candles at 1m, from the first rate row (2020-05-22) to 2026-08-31, 3 lots, with the floor at ₹30, in two variants:
    - **A:** CE and PE each one position at a time, 10 entries a side;
