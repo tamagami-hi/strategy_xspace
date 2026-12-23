@@ -112,7 +112,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 20 | E5 T1: the Fibonacci ladder on every chart (UI-15, Q-117's meanwhile) | cloud | | landed `ddb38cf`; the factor and colours: row 34 | [e5](e5-ladder.md) |
 | 21 | The closes: E1 T6, E3 T6, E4 T4, E5 T2 | cloud docs, local records | each milestone's tasks | E1, E3 and E4's docs landed (`54b80e9`, `f0ffccb`, `8412f4a`), each closed again when its new rows land; E5 T2 left | each plan |
 | 22 | C2 T10: SPAN margin's measured run | local | after 15:45 IST on a trading day | | [c2](c2-margin.md) |
-| 23 | E2 T3: the three strategies proven on the test stack | local | | | [e2](e2-one-strategy.md) |
+| 23 | E2 T3: the three strategies proven on the test stack | local | | landed 2026-12-23, all nine pairs of runs identical ([report](../../../engine/reports/2026-12-23/e2-t3-one-form.md)) | [e2](e2-one-strategy.md) |
 | 24 | The one live deploy (E2 T6 and T7), with E2 T5's 2022 rows in its window | local | every row above landed, the full CI | | [e2](e2-one-strategy.md) |
 | 25 | E2 T8: save the three strategies on live, and close E2 | local | 23, 24 | | [e2](e2-one-strategy.md) |
 | 26 | E2 T10: `vwap()` and `straddle_vwap()` in ohlc runs (SPEC-25) | cloud | | landed `f66dfcb`; F6 (row 28); `vwap(bar())`: row 31 | [e2](e2-one-strategy.md) |
