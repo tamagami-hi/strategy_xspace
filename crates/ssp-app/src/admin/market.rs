@@ -123,6 +123,14 @@ async fn rate_view(pool: &PgPool, now: OffsetDateTime) -> Result<Value, ApiError
     }))
 }
 
+async fn candles_view(root: Option<&Path>) -> Value {
+    let available = match root {
+        Some(root) => tokio::fs::read_dir(root).await.is_ok(),
+        None => false,
+    };
+    json!({ "configured": root.is_some(), "available": available })
+}
+
 pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Value>, ApiError> {
     let pool = state.pool()?;
     let (scan, archive) = match &state.sources {
@@ -138,7 +146,7 @@ pub async fn overview(State(state): State<AppState>, _: Admin) -> Result<Json<Va
         "scan": scan,
         "archive": archive,
         "store": store_view(&state).await?,
-        "candles": { "available": false },
+        "candles": candles_view(state.candles_dir.as_deref()).await,
         "risk_free_rate": rate_view(pool, state.clock.now()).await?,
         "rate_import": {
             "configured": rate_import["configured"],

@@ -7,6 +7,7 @@ import { ReadFailure } from '../../components/ReadFailure'
 import { type Fact, Facts } from './Facts'
 import {
   backtestableText,
+  candlesText,
   holdText,
   newestDay,
   scannedText,
@@ -40,7 +41,7 @@ export function DataAndMarket({ admin }: { admin: boolean }) {
       ? [
           { label: 'Market scan', value: scannedText(market.data) },
           { label: 'Replay store', value: storedDaysText(market.data.store) },
-          { label: 'Candles', value: market.data.candles.available ? 'available' : 'not configured' },
+          { label: 'Candles', value: candlesText(market.data.candles) },
         ]
       : []),
   ]

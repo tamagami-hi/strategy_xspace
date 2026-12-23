@@ -302,10 +302,14 @@ export interface MarketOverview {
   scan: ScanState | null
   archive: { sources: ArchiveSource[] } | null
   store: StoreState
-  candles: { available: boolean }
+  candles: CandleFolder
   risk_free_rate: NewestRate | null
   rate_import: RateImportBrief
   lot_refresh: LotRefresh
+}
+export interface CandleFolder {
+  configured: boolean
+  available: boolean
 }
 export interface RateRowInForce {
   id: number | null

@@ -1,5 +1,5 @@
 import type { Catalogue, Health, MarketStatus } from '../../api/types'
-import type { MarketOverview, RateImportBrief, StoreState, UsageRow } from '../../api/types/admin'
+import type { CandleFolder, MarketOverview, RateImportBrief, StoreState, UsageRow } from '../../api/types/admin'
 import { countText, counted, partOf } from '../../format/counts'
 import { istTime } from '../../format/time'
 import { bytesText } from '../admin/format'
@@ -51,6 +51,13 @@ export function scannedText(market: MarketOverview) {
   const states = Object.values(market.scan.source_days)
   const scanned = states.reduce((sum, state) => sum + state.accepted + state.refused + state.left_out, 0)
   return `${counted(scanned, 'source-days')} scanned`
+}
+
+export function candlesText({ configured, available }: CandleFolder) {
+  if (!configured) {
+    return 'not configured'
+  }
+  return available ? 'available' : 'cannot be read'
 }
 
 export function storedDaysText(store: StoreState) {

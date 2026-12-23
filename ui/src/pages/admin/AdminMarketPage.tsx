@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useMarket } from '../../api/queries/admin'
-import type { ArchiveSource, StoreState } from '../../api/types/admin'
+import type { ArchiveSource, CandleFolder, StoreState } from '../../api/types/admin'
 import { countText } from '../../format/counts'
 import { known } from '../../format/unknown'
 import styles from '../../styles/admin.module.css'
@@ -64,6 +64,13 @@ function ReplayStore({ store }: { store: StoreState }) {
   )
 }
 
+function candleFolderText({ configured, available }: CandleFolder) {
+  if (!configured) {
+    return 'The candle folder is not configured'
+  }
+  return available ? 'Candles are available' : 'The candle folder cannot be read'
+}
+
 export function AdminMarketPage() {
   const market = useMarket()
   const data = market.data
@@ -77,7 +84,7 @@ export function AdminMarketPage() {
           <ReplayStore store={data.store} />
           <fieldset className={styles.panel}>
             <legend>Candles</legend>
-            <p>{data.candles.available ? 'Candles are available' : 'no candle data yet'}</p>
+            <p>{candleFolderText(data.candles)}</p>
           </fieldset>
           <MarketRate rate={data.risk_free_rate} brief={data.rate_import} />
           <fieldset className={styles.panel}>

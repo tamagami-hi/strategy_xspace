@@ -50,12 +50,15 @@ describe('AdminMarketPage', () => {
     expect(await section('Replay store')).toHaveTextContent('No budget is set: every day replays from the archive')
   })
 
-  it('says what candles wait for and when they are there', async () => {
+  it('says whether the candle folder is set, and whether it can be read', async () => {
     const first = renderAt('/admin/market', { [MARKET]: json(overview) })
-    expect(await section('Candles')).toHaveTextContent('no candle data yet')
+    expect(await section('Candles')).toHaveTextContent('The candle folder is not configured')
     first.view.unmount()
-    renderAt('/admin/market', { [MARKET]: json({ ...overview, candles: { available: true } }) })
+    const read = renderAt('/admin/market', { [MARKET]: json({ ...overview, candles: { configured: true, available: true } }) })
     expect(await section('Candles')).toHaveTextContent('Candles are available')
+    read.view.unmount()
+    renderAt('/admin/market', { [MARKET]: json({ ...overview, candles: { configured: true, available: false } }) })
+    expect(await section('Candles')).toHaveTextContent('The candle folder cannot be read')
   })
 
   it('shows the newest rate and its age', async () => {

@@ -70,6 +70,14 @@ describe("the home's data card", () => {
     ])
     expect(within(data).getByRole('link', { name: 'Archive and scans' })).toHaveAttribute('href', '/admin/market')
   })
+
+  it.each([
+    [{ configured: true, available: true }, 'available'],
+    [{ configured: true, available: false }, 'cannot be read'],
+  ])('says the candle folder is %o as "%s"', async (candles, said) => {
+    renderHome({ [STATUS_PATH]: json(OPEN), [ADMIN_MARKET_PATH]: json(overview({ candles })) })
+    expect(pairs(await card('Data and market')).at(-1)).toEqual(['Candles', said])
+  })
 })
 
 describe("the home's admin card", () => {

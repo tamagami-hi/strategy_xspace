@@ -111,7 +111,29 @@ async fn the_page_counts_the_scan_records_and_each_source_s_days_from_the_archiv
     );
     assert_eq!(body["scan"]["last_scan"]["status"], "done");
     assert!(body["scan"]["last_scan"]["finished_ts"].is_i64());
-    assert_eq!(body["candles"], json!({"available": false}));
+    assert_eq!(
+        body["candles"],
+        json!({"configured": false, "available": false})
+    );
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn the_page_says_whether_the_candle_folder_is_set_and_can_be_read() {
+    let candles = tempfile::tempdir().unwrap();
+    let app = TestApp::start_with(&[("SSP_CANDLES_DIR", candles.path().to_str())]).await;
+    let admin = app.admin().await;
+    let read = page(&app, &admin).await;
+    assert_eq!(
+        read["candles"],
+        json!({"configured": true, "available": true})
+    );
+    candles.close().unwrap();
+    let gone = page(&app, &admin).await;
+    assert_eq!(
+        gone["candles"],
+        json!({"configured": true, "available": false})
+    );
     app.stop().await;
 }
 
