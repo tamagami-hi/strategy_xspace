@@ -1,6 +1,6 @@
 # I/O audit: duplicate reads and redundant writes (2026-12-21)
 
-Status: audit only, read from `main` at `c19568b` (engine 1.4.1) and re-checked against `890d139` (engine 1.5.0) the same day (section 12). No code was changed, built or timed. Fixes below are proposals for the operator and the local agents to review before any build.
+Status: audit only, read from `main` at `c19568b` (engine 1.4.1) and re-checked against `890d139` (engine 1.5.0) the same day (section 12). No code was changed, built or timed. Fixes below are proposals for the operator and the local agents to review before any build. **Built since:** the [E27 read-once plan](../../../plans/next/board/e27-read-once/README.md) turned these findings into tasks; T1 to T21 are on `claude/strategy-space-work` at `52ac513` (2026-12-22), and T22 to T27 wait for the re-measure.
 
 **The answer.** Yes, the same files are read more than once. The biggest waste is in **sweeps**: each wave of per-second trials, and each single trial on candles, decodes every day of the range again. In a **single run**, a candle chain day is decoded three times, a matrix day twice, and in `ssp-app check run` one NIFTY chain file is opened five times (two full decodes and three header reads), which is most likely what showed up in testing. Every fix below keeps the results the same; the first five remove most of the repeated decode time.
 

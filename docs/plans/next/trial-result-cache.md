@@ -1,5 +1,7 @@
 # Trial result cache: a plan
 
+**Not built now** (2026-12-22): the [E27 read-once plan](board/e27-read-once/README.md) decides against a trial memo for now and keeps the corrected key for later in its [cache.md](board/e27-read-once/cache.md) (b).
+
 **Status: proposed 2026-12-21 by the cloud agent, for the operator and the local agents to review. Plan only: no code, no migration, no decision record and no question row yet; the operator decides how it is built.** Read against `main` at `c19568b`, and checked against `890d139` (engine 1.5.0) the same day: 1.5.0 adds one more set of files a candle run reads (section 2.2), and nothing else here changes. It follows section 9.3 of the [I/O audit](../../engine/reports/2026-12-21/io-audit.md): the operator asked on 2026-12-21 for a plan of a small Postgres table that remembers finished trials, so a trial whose every input is the same is never run twice.
 
 ## 0. The plan in three sentences
