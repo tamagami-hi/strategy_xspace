@@ -1,7 +1,13 @@
 use super::*;
+use crate::db::job_list::ListOrder;
 use crate::http::filters::{DayAsked, TradeAsked, day_filter, sort_of, trade_filter};
+use ssp_core::catalogue::object::Catalogue;
+use ssp_core::catalogue::sources::{
+    MINUTES, SECONDS, StockMinutes, with_minutes, with_stock_minutes,
+};
 use ssp_core::feed::candles::CandleFrame;
 use ssp_core::feed::instruments::kind_named;
+use ssp_core::results::settings::DayOfWeek;
 
 const TABLES: &str = include_str!("../../../../migrations/0001_init.sql");
 
@@ -54,6 +60,34 @@ fn every_word_offered_is_one_the_routes_read() {
     }
     for kind in instrument_kinds() {
         assert!(kind_named(kind).is_ok(), "{kind}");
+    }
+}
+
+#[test]
+fn the_weekdays_kinds_and_sources_are_all_the_code_has_and_each_job_order_is_one_it_reads() {
+    assert_eq!(WEEKDAYS, DayOfWeek::ALL.map(DayOfWeek::name));
+    assert_eq!(SOURCES, [SECONDS, MINUTES]);
+    let mut catalogue = Catalogue {
+        as_of_ts: 0,
+        range: None,
+        include_untrusted_days: false,
+        underlyings: Vec::new(),
+    };
+    with_minutes(&mut catalogue, &["NIFTY".to_string()]);
+    let stock = StockMinutes {
+        name: "RELIANCE".to_string(),
+        derivatives: Vec::new(),
+    };
+    with_stock_minutes(&mut catalogue, &[stock]);
+    let kinds: Vec<&str> = catalogue
+        .underlyings
+        .iter()
+        .map(|entry| entry.kind)
+        .collect();
+    assert_eq!(kinds, UNDERLYING_KINDS);
+    for order in JOB_ORDERS {
+        let read = serde_json::from_value::<ListOrder>(order.into());
+        assert!(read.is_ok(), "{order}");
     }
 }
 

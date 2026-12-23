@@ -20,8 +20,8 @@ const PROGRESS: [&str; 6] = [
     "trials_total",
     "trials_running",
 ];
-const JOBS_LEFT_OUT: &str = "the rest of each job's progress, such as the rows it read: get_run \
-                             gives a run's, with its results";
+const JOBS_LEFT_OUT: &str = "the rest of each job's progress: get_run gives a run's, the rows it \
+                             read counted";
 
 fn analysis_path(analysis_id: &str, tail: &str) -> Result<String, ToolError> {
     let id = uuid_text("analysis_id", analysis_id)?;

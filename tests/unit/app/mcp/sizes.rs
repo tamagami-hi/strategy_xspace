@@ -90,13 +90,22 @@ fn a_sweep_s_row_names_its_objective_s_value_and_a_job_s_its_progress() {
     assert_eq!(best["run_id"], ID);
     assert_eq!(item["run_fields"]["date_from"], "2019-02-15");
     assert_eq!(item["run_fields"]["data_mode"], "ohlc");
-    assert!(sweeps["left_out"].as_str().unwrap().contains("get_sweep"));
+    let left_out = sweeps["left_out"].as_str().unwrap();
+    assert!(
+        left_out.contains("why a null figure is unknown: get_run_metrics")
+            && left_out.contains("validation: get_sweep"),
+        "{left_out}"
+    );
     let jobs = cut("list_jobs", page(&job_row(), 1), &json!({}));
     let progress = &jobs["items"][0]["progress"];
     assert_eq!(progress["days_total"], 2019);
     assert_eq!(progress["days_traded"], 384);
     assert!(progress.get("metrics").is_none() && progress.get("left_out").is_none());
-    assert!(jobs["left_out"].as_str().unwrap().contains("get_run"));
+    let left_out = jobs["left_out"].as_str().unwrap();
+    assert!(
+        left_out.contains("get_run gives a run's") && left_out.contains("counted"),
+        "{left_out}"
+    );
 }
 
 #[test]

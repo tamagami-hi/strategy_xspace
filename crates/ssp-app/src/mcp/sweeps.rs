@@ -25,15 +25,18 @@ const WINDOW_FIGURES: [(&str, &str, &str); 4] = [
     ("out_of_sample_loss", "out_of_sample_loss", ""),
     ("degradation_slope", "degradation", "/slope"),
 ];
-const SWEEPS_LEFT_OUT: &str = "each best trial's other metrics, how each sweep was run and its \
+const SWEEPS_LEFT_OUT: &str = "each best trial's other metrics, and why a null figure is unknown: \
+                               get_run_metrics with its run_id; how each sweep was run and its \
                                validation: get_sweep";
 const TRIALS_LEFT_OUT: &str = "each trial's other metrics, and why a null figure is unknown: \
                                get_run_metrics with its run_id. A metric in sort is in every row";
-const SWEEP_LEFT_OUT: &str = "the best trial's other metrics: get_run_metrics with its run_id; \
-                              the other trials' adjusted p-values: this tool with p_values true";
-const WINDOWS_LEFT_OUT: &str = "the best trial's other metrics: get_run_metrics with its run_id; \
-                                a window's other figures: this tool with window; its trials' \
-                                adjusted p-values: window with p_values true";
+const SWEEP_LEFT_OUT: &str = "the best trial's other metrics, and why a null figure is unknown: \
+                              get_run_metrics with its run_id; the other trials' adjusted \
+                              p-values: this tool with p_values true";
+const WINDOWS_LEFT_OUT: &str = "the best trial's other metrics, and why a null figure is unknown: \
+                                get_run_metrics with its run_id; a window's other figures: this \
+                                tool with window; its trials' adjusted p-values: window with \
+                                p_values true";
 const NO_FIGURES: &str = "this sweep has no validation figures: they are worked out when it ends";
 
 fn sweep_path(sweep_id: &str, tail: &str) -> Result<String, ToolError> {

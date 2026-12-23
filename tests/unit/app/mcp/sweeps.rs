@@ -94,7 +94,8 @@ fn a_sweep_of_216_trials_fits_the_cap_with_the_best_trial_s_p_values_and_a_way_t
     assert_eq!(shown["parameters"], route["parameters"]);
     let left_out = shown["left_out"].as_str().unwrap();
     assert!(
-        left_out.contains("p_values") && left_out.contains("get_run_metrics"),
+        left_out.contains("p_values")
+            && left_out.contains("why a null figure is unknown: get_run_metrics"),
         "{left_out}"
     );
     let asked = json!({"sweep_id": ID, "p_values": true, "offset": 200});
@@ -132,7 +133,12 @@ fn a_walk_forward_of_many_windows_fits_the_cap_and_gives_one_window_whole() {
     );
     assert!(cell("pbo").is_null());
     assert_eq!(cell("unknown"), json!({"pbo": "too_few_sessions"}));
-    assert!(shown["left_out"].as_str().unwrap().contains("window"));
+    let left_out = shown["left_out"].as_str().unwrap();
+    assert!(
+        left_out.contains("this tool with window")
+            && left_out.contains("why a null figure is unknown: get_run_metrics"),
+        "{left_out}"
+    );
     let one = cut(
         "get_sweep",
         sweep(scopes()),
