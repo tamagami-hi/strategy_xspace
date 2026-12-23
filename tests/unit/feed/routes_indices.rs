@@ -72,7 +72,7 @@ async fn a_listed_index_s_candles_are_answered_and_its_seconds_and_options_are_n
     let chain =
         "/api/feed/v1/chain?source=candles&underlying=NIFTY100&ts=2024-03-28T10:00:00%2B05:30";
     let (status, body) = fetch(state, chain).await;
-    assert_ne!(status, StatusCode::OK, "{body}");
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
 }
 
 #[tokio::test]
@@ -97,4 +97,61 @@ async fn a_listed_index_is_found_by_its_key_and_its_days_hold_its_spot_alone() {
         body["data"],
         json!([{"date": "2024-03-27", "spot": true}, {"date": "2024-03-28", "spot": true}])
     );
+}
+
+#[tokio::test]
+async fn an_index_the_classifier_knows_keeps_its_chain_and_contracts_once_the_indices_are_listed() {
+    let state = over("OHLC", true);
+    let archive = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/archive");
+    let listing = crate::refresh::listing_of(&archive, 0).unwrap();
+    *state.listing.write().unwrap() = Some(Arc::new(listing));
+    let days = "/api/feed/v1/days?source=candles&underlying=NIFTY&from=2026-10-29&to=2026-10-29";
+    let (status, body) = fetch(state.clone(), days).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body["data"],
+        json!([{"date": "2026-10-29", "spot": true, "chain": true, "vix": true, "futures": true, "expiry": "2026-11-03"}])
+    );
+    let listed = "/api/feed/v1/instruments?underlying=SENSEX&date=2024-03-28";
+    let (status, body) = fetch(state, listed).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let held = |kind: &str| {
+        let rows = body["data"].as_array().unwrap();
+        rows.iter().filter(|row| row["kind"] == kind).count()
+    };
+    assert_eq!((held("IDX"), held("FUT"), held("OPT")), (1, 1, 202));
+}
+
+#[tokio::test]
+async fn a_listed_index_s_contracts_are_never_served_as_a_stock_s() {
+    let state = over("SIDS", false);
+    let held = CandleFiles {
+        root: candles("SIDS"),
+    };
+    let place = ssp_core::candles::names::Place {
+        timeframe: ssp_core::candles::names::Timeframe::MINUTE,
+        segment: ssp_core::candles::names::Segment::Futures,
+        exchange: ssp_core::exchange::Exchange::Nse,
+        folder: Some("NIFTYNXT50".to_string()),
+        date: time::macros::date!(2026 - 10 - 29),
+    };
+    let header = ssp_core::candles::read::candle_header(&held.root, &place).unwrap();
+    let expiry = header.instruments[0].expiry.unwrap();
+    let named = InstrumentKey::parse("IDX:NSE:NIFTYNXT50").unwrap();
+    let row = IndexRow {
+        name: "NIFTYNXT50".to_string(),
+        exchange: place.exchange,
+        key: Some(named),
+        first_date: place.date,
+        last_date: place.date,
+    };
+    *state.lists.indices.write().unwrap() = Some(Arc::new(vec![row]));
+    let path = format!(
+        "/api/feed/v1/candles?key=SFUT:NFO:NIFTYNXT50:{expiry}&timeframe=1m&from=2026-10-29&to=2026-10-30"
+    );
+    let (status, body) = fetch(state.clone(), &path).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["error"]["code"], "key_kind_mismatch");
+    let (status, body) = fetch(state, &path.replace("NIFTYNXT50", "M%26M")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
 }

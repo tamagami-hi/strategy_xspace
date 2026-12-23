@@ -71,6 +71,23 @@ pub struct CandleLists {
     pub expiries: ChainExpiries,
     pub indices: RwLock<Option<Arc<Vec<IndexRow>>>>,
     pub minutes: RwLock<Option<Arc<MinuteSources>>>,
+    pub listed_at: RwLock<Option<Mark>>,
+}
+
+impl CandleLists {
+    pub(crate) fn listed_at(&self) -> Option<Mark> {
+        *self
+            .listed_at
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn set_listed_at(&self, mark: Option<Mark>) {
+        *self
+            .listed_at
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = mark;
+    }
 }
 
 impl FeedState {

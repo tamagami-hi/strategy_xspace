@@ -221,3 +221,45 @@ async fn a_span_over_366_days_and_a_name_with_no_candles_are_refused() {
     assert_eq!(unconfigured["error"]["code"], "unconfigured");
     database.drop(Some(pool)).await;
 }
+
+#[tokio::test]
+async fn a_scan_whose_listing_failed_is_listed_at_the_next_reload() {
+    use ssp_feed::config::FeedConfig;
+    use ssp_feed::refresh::keep_fresh;
+    let (database, pool) = TestDatabase::migrated().await;
+    let scanned = datetime!(2026-12-23 10:00:00 UTC);
+    put(&pool, &equity_record(&candle_root(), LATER), scanned).await;
+    let state = state_of(&pool, true).await;
+    assert!(state.tables.read().unwrap().scan_mark.is_some());
+    let config = FeedConfig::from_lookup(|name| match name {
+        "SSP_ARCHIVE_DIR" => Some(fixtures().join("archive").display().to_string()),
+        "SSP_CANDLES_DIR" => Some(candle_root().display().to_string()),
+        "SSP_REQUIRE_ACCESS" => Some("false".to_string()),
+        "SSP_FEED_BIND" => Some("127.0.0.1:0".to_string()),
+        _ => None,
+    })
+    .unwrap();
+    let refreshing = tokio::spawn(keep_fresh(state.clone(), config));
+    let mut marked = Value::Null;
+    for _ in 0..200 {
+        let (_, body) = fetch(&state, "underlyings?from=2026-10-29&to=2026-10-29").await;
+        let entries = body["data"]["underlyings"].as_array().cloned();
+        marked = entries
+            .unwrap_or_default()
+            .iter()
+            .find(|entry| entry["name"] == "NIFTY")
+            .map_or(Value::Null, |entry| entry["minute_instruments"].clone());
+        if marked.as_array().is_some_and(|held| !held.is_empty()) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    refreshing.abort();
+    assert!(
+        marked.as_array().is_some_and(|held| !held.is_empty()),
+        "the minutes were never marked: {marked}"
+    );
+    let (status, indices) = fetch(&state, "indices").await;
+    assert_eq!(status, StatusCode::OK, "{indices}");
+    database.drop(Some(pool)).await;
+}

@@ -1,5 +1,6 @@
 use super::FeedError;
 use super::candle_files::CandleFiles;
+use crate::candles::equity::{equity_place, equity_stocks};
 use crate::candles::error::CandleFileError;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::read::{candle_header, chain_header, read_chain};
@@ -89,7 +90,7 @@ impl CandleFiles {
         match asked {
             Asked::Day(date) => {
                 let spot = match under.index {
-                    true => self.exists(&under.place(Segment::Index, date)),
+                    true => self.is_held(&under.place(Segment::Index, date).relative())?,
                     false => stock_listed(date),
                 };
                 let kind = if under.index { Kind::Idx } else { Kind::Eq };
@@ -114,8 +115,12 @@ impl CandleFiles {
     }
 
     pub fn holds_key(&self, key: &InstrumentKey, stock_known: bool) -> Result<bool, FeedError> {
-        let Some(under) = Underlier::of(key.name()) else {
+        let Some(known) = Underlier::of(key.name()) else {
             return Ok(false);
+        };
+        let under = Underlier {
+            venue: key.venue(),
+            ..known
         };
         match key.kind() {
             Kind::Idx => {
@@ -127,7 +132,7 @@ impl CandleFiles {
                     .join(folder_name(under.name));
                 Ok(under.index && group.is_dir())
             }
-            Kind::Eq => Ok(!under.index && stock_known),
+            Kind::Eq => Ok(!under.index && under.venue == known.venue && stock_known),
             _ => {
                 let Some(expiry) = key.expiry() else {
                     return Ok(false);
@@ -137,7 +142,7 @@ impl CandleFiles {
                     match key.kind().is_option() {
                         true => {
                             let place = under.place(Segment::Chain, date);
-                            if !self.exists(&place) {
+                            if !self.is_held(&place.relative())? {
                                 continue;
                             }
                             let header = chain_header(&self.root, &place)
@@ -164,7 +169,7 @@ impl CandleFiles {
         let mut misses = 0;
         while misses < LOOK_BACK_DAYS {
             let place = under.place(Segment::Chain, date);
-            if self.exists(&place) {
+            if self.is_held(&place.relative())? {
                 let header = chain_header(&self.root, &place).map_err(|e| refused(&place, &e))?;
                 if header.expiry_date < expiry {
                     break;
@@ -194,7 +199,7 @@ impl CandleFiles {
         keys: &mut BTreeSet<InstrumentKey>,
     ) -> Result<(), FeedError> {
         let place = under.place(Segment::Futures, date);
-        if !self.exists(&place) {
+        if !self.is_held(&place.relative())? {
             return Ok(());
         }
         let header = candle_header(&self.root, &place).map_err(|e| refused(&place, &e))?;
@@ -218,7 +223,7 @@ impl CandleFiles {
         keys: &mut BTreeSet<InstrumentKey>,
     ) -> Result<(), FeedError> {
         let place = under.place(Segment::Chain, date);
-        if !self.exists(&place) {
+        if !self.is_held(&place.relative())? {
             return Ok(());
         }
         let header = chain_header(&self.root, &place).map_err(|e| refused(&place, &e))?;
@@ -237,8 +242,17 @@ impl CandleFiles {
         Ok(())
     }
 
-    fn exists(&self, place: &Place) -> bool {
-        self.root.join(place.relative()).is_file()
+    pub fn lists_stock(&self, name: &str, date: Date) -> Result<bool, FeedError> {
+        let Some(under) = Underlier::of(name).filter(|under| !under.index) else {
+            return Ok(false);
+        };
+        let place = equity_place(under.venue, date);
+        if !self.is_held(&place.relative())? {
+            return Ok(false);
+        }
+        let stocks =
+            equity_stocks(&self.root, under.venue, date).map_err(|e| refused(&place, &e))?;
+        Ok(stocks.iter().any(|stock| stock == name))
     }
 }
 

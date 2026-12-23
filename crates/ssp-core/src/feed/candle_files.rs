@@ -8,7 +8,8 @@ use crate::candles::read::{CandleDay, Rows, chain_header, read_candles, read_cha
 use crate::candles::replay_day::equity_symbol;
 use crate::instrument::{InstrumentKey, Kind, OptionSide};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use time::Date;
 
 const MINUTE_FOLDER: &str = "1MIN";
@@ -42,6 +43,21 @@ impl CandleFiles {
         }
     }
 
+    pub(super) fn is_held(&self, relative: &Path) -> Result<bool, FeedError> {
+        match std::fs::metadata(self.root.join(relative)) {
+            Ok(found) => Ok(found.is_file()),
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
+            {
+                Ok(false)
+            }
+            Err(error) => Err(FeedError::SourceRefused(format!(
+                "{} could not be read: {error}",
+                relative.display()
+            ))),
+        }
+    }
+
     pub fn minutes(&self, keys: &[InstrumentKey], date: Date) -> Result<DayMinutes, FeedError> {
         let mut grouped: BTreeMap<Place, Vec<usize>> = BTreeMap::new();
         for (at, key) in keys.iter().enumerate() {
@@ -49,7 +65,7 @@ impl CandleFiles {
         }
         let mut day = DayMinutes::default();
         for (place, members) in grouped {
-            if !self.root.join(place.relative()).is_file() {
+            if !self.is_held(&place.relative())? {
                 continue;
             }
             let refused = |error| refusal(&place, &error);

@@ -152,6 +152,12 @@ async fn candle_chain(
         .candles
         .clone()
         .ok_or_else(|| FeedError::Unconfigured("no candle data".to_string()))?;
+    if state.lists.is_index_alone(&query.underlying) {
+        return Err(FeedError::BadRequest(format!(
+            "{} is an index served by its spot alone: its chain is not served",
+            query.underlying
+        )));
+    }
     let ask = ChainAsk {
         ts_ms: parse_instant(&query.ts)?,
         strikes: Strikes::parse(query.strikes.as_deref().unwrap_or("all"))?,

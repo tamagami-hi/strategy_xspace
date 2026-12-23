@@ -145,3 +145,30 @@ fn a_key_is_held_when_a_file_on_or_before_its_expiry_lists_it() {
             .unwrap()
     );
 }
+
+#[test]
+fn a_key_is_looked_for_on_its_own_exchange() {
+    let root = files("SIDS");
+    let listed = crate::candles::read::candle_header(
+        &candle_fixtures().join("SIDS"),
+        &place("1MIN/FUTURES/BSE/INFY/2026/2026-10-29.bin.zst"),
+    )
+    .unwrap();
+    let expiry = listed.instruments[0].expiry.unwrap();
+    let on = |venue: &str| key(&format!("SFUT:{venue}:INFY:{expiry}"));
+    assert!(root.holds_key(&on("BFO"), true).unwrap());
+    assert!(!root.holds_key(&on("NFO"), true).unwrap());
+    let ohlc_files = CandleFiles { root: ohlc() };
+    assert!(!ohlc_files.holds_key(&key("IDX:BSE:NIFTY"), true).unwrap());
+    assert!(!ohlc_files.holds_key(&key("EQ:BSE:TCS"), true).unwrap());
+}
+
+#[test]
+fn a_day_s_own_file_says_whether_it_lists_a_stock() {
+    let root = files("OHLC");
+    let day = date!(2024 - 03 - 28);
+    assert!(root.lists_stock("M&M", day).unwrap());
+    assert!(!root.lists_stock("NOSUCH", day).unwrap());
+    assert!(!root.lists_stock("NIFTY", day).unwrap());
+    assert!(!root.lists_stock("M&M", date!(2024 - 03 - 30)).unwrap());
+}

@@ -3,6 +3,7 @@ use crate::gate::Gate;
 use crate::http::{FeedState, Tables, router};
 use crate::limits::{LimitSettings, Limits, TARGETS};
 use crate::refresh::listing_of;
+use crate::routes_indices::list_indices;
 use crate::stream_channel::{STREAM_TARGETS, Streams};
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
@@ -93,7 +94,7 @@ fn state_of(args: &CheckArgs) -> Result<FeedState, String> {
         ..Tables::default()
     };
     let listing = listing_of(&args.archive, 0).map_err(|error| failed(&error))?;
-    Ok(FeedState {
+    let state = FeedState {
         configured: true,
         gate: Arc::new(Gate::Development("check".to_string())),
         limits: Arc::new(Limits::new(NO_LIMIT)),
@@ -107,7 +108,9 @@ fn state_of(args: &CheckArgs) -> Result<FeedState, String> {
             .clone()
             .map(|root| Arc::new(CandleFiles { root })),
         lists: Arc::default(),
-    })
+    };
+    list_indices(&state);
+    Ok(state)
 }
 
 async fn answered(state: &FeedState, path: &str) -> Result<Answered, String> {

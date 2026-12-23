@@ -72,7 +72,7 @@ impl CandleFiles {
         keys: &[InstrumentKey],
         year: i32,
     ) -> Result<Option<YearCandles>, FeedError> {
-        if !self.root.join(place.relative()).is_file() {
+        if !self.is_held(&place.relative())? {
             return Ok(None);
         }
         let symbols: Vec<String> = keys

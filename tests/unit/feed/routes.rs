@@ -321,7 +321,17 @@ async fn candles_are_unconfigured_until_tickvault_writes_them_and_derived_says_s
 #[tokio::test]
 async fn every_data_route_refuses_a_request_without_a_token() {
     let closed = crate::http::tests::state(Gate::Closed, crate::limits::TARGETS);
-    for path in ["seconds", "candles", "chain", "snapshot", "instruments"] {
+    for path in [
+        "seconds",
+        "candles",
+        "chain",
+        "snapshot",
+        "instruments",
+        "days",
+        "underlyings",
+        "indices",
+        "stream",
+    ] {
         let (status, body) = fetch(closed.clone(), &v1(path)).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
         assert_eq!(body["error"]["code"], "access_required");

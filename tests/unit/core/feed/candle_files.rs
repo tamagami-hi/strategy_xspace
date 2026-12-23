@@ -314,3 +314,31 @@ mod minutes {
         assert_eq!(day.refused_frames, 1);
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_folder_that_cannot_be_entered_is_refused_and_never_read_as_a_day_without_a_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = crate::candles::support::copied(&candle_root());
+    let files = CandleFiles {
+        root: root.path().to_path_buf(),
+    };
+    let shut = root.path().join("1MIN/INDEX/NSE/NIFTY/2026");
+    let mode = |bits| std::fs::set_permissions(&shut, PermissionsExt::from_mode(bits)).unwrap();
+    let keys = [InstrumentKey::parse("IDX:NSE:NIFTY").unwrap()];
+    mode(0o000);
+    let is_root = std::fs::read_dir(&shut).is_ok();
+    let read = files.minutes(&keys, time::macros::date!(2026 - 10 - 29));
+    mode(0o755);
+    if is_root {
+        return;
+    }
+    let error = read.unwrap_err();
+    assert_eq!(error.code(), "source_refused");
+    assert!(
+        error
+            .to_string()
+            .contains("1MIN/INDEX/NSE/NIFTY/2026/2026-10-29.bin.zst"),
+        "{error}"
+    );
+}

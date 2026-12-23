@@ -285,4 +285,19 @@ mod with_candles {
         assert_eq!(body["error"]["code"], "unknown_security");
         database.drop(Some(pool)).await;
     }
+
+    #[tokio::test]
+    async fn a_stock_s_spot_is_listed_on_a_day_whose_list_no_scan_has_read_yet() {
+        let (database, pool) = TestDatabase::migrated().await;
+        let state = with(&pool, Some("OHLC")).await;
+        let asked = "instruments?underlying=M%26M&date=2024-03-28";
+        assert!(!state.lists.stocks.read().is_read(date!(2024 - 03 - 28)));
+        let rows = every_row(&state, asked, 1_000).await;
+        assert_eq!(keys(&rows), ["EQ:NSE:M&M"]);
+        assert_eq!(rows[0]["has_seconds"], false);
+        assert_eq!(rows[0]["candle_timeframes"].as_array().unwrap().len(), 8);
+        let absent = asked.replace("M%26M", "NOSUCH");
+        assert!(every_row(&state, &absent, 1_000).await.is_empty());
+        database.drop(Some(pool)).await;
+    }
 }

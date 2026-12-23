@@ -118,7 +118,7 @@ async fn candle_answer(
         )));
     }
     let lists = Arc::clone(&state.lists);
-    let read = match lists.index_named(&name) {
+    let read = match lists.unclassified_index(&name) {
         Some(index) => {
             blocking(move || {
                 let rows = files

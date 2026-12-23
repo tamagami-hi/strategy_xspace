@@ -146,7 +146,7 @@ impl CandleFiles {
         let exchange = exchange_of(UnderlyingKind::Stock, name)
             .ok_or_else(|| FeedError::UnknownSecurity(format!("{name} is no underlying")))?;
         let place = chain_place(exchange, name, date);
-        if !self.root.join(place.relative()).is_file() {
+        if !self.is_held(&place.relative())? {
             return Err(no_file(name, date));
         }
         let chain = read_chain(&self.root, &place).map_err(|error| {

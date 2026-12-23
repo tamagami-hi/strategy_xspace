@@ -216,7 +216,7 @@ async fn candle_keys(
         (None, Some(expiry)) => Asked::Expiry(expiry),
         (None, None) => return Ok(BTreeSet::new()),
     };
-    if let Some(index) = state.lists.index_named(&asked.underlying) {
+    if let Some(index) = state.lists.unclassified_index(&asked.underlying) {
         let Asked::Day(date) = wanted else {
             return Ok(BTreeSet::new());
         };
@@ -231,9 +231,21 @@ async fn candle_keys(
     let lists = Arc::clone(&state.lists);
     let name = asked.underlying.clone();
     blocking(move || {
-        let stocks = lists.stocks.read();
-        let listed = |date| stocks.held(date, &name) == Held::Listed;
-        files.listed_keys(&name, wanted, &listed)
+        let listed = match wanted {
+            Asked::Day(date) => {
+                let read = match lists.stocks.read().held(date, &name) {
+                    Held::Listed => Some(true),
+                    Held::NotListed => Some(false),
+                    Held::Unread | Held::Refused(_) => None,
+                };
+                match read {
+                    Some(listed) => listed,
+                    None => files.lists_stock(&name, date)?,
+                }
+            }
+            Asked::Expiry(_) => false,
+        };
+        files.listed_keys(&name, wanted, &|_| listed)
     })
     .await
 }

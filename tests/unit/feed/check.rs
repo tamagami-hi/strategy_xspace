@@ -56,7 +56,8 @@ async fn each_request_is_answered_through_the_router_with_its_status_and_source(
         "/api/feed/v1/days?source=index:NIFTY&from=2026-10-29&to=2026-10-29\n\n\
          /api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1m&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T15:30:00%2B05:30&source=derived\n\
          /api/feed/v1/underlyings\n\
-         /api/feed/v1/days?source=nothing&from=2026-10-29&to=2026-10-29\n",
+         /api/feed/v1/days?source=nothing&from=2026-10-29&to=2026-10-29\n\
+         /api/feed/v1/indices\n",
     )
     .unwrap();
     let args = CheckArgs {
@@ -64,13 +65,13 @@ async fn each_request_is_answered_through_the_router_with_its_status_and_source(
         admin,
         requests,
         cache: None,
-        candles: None,
+        candles: Some(fixtures().join("candles/OHLC")),
     };
     let mut out = Vec::new();
     run_check(&args, &mut out).await.unwrap();
     let report: Value = serde_json::from_slice(&out).unwrap();
     let rows = report.as_array().unwrap();
-    assert_eq!(rows.len(), 4);
+    assert_eq!(rows.len(), 5);
     assert_eq!(rows[0]["status"], 200);
     assert_eq!(rows[0]["source"], "archive");
     assert_eq!(rows[1]["status"], 200);
@@ -78,5 +79,7 @@ async fn each_request_is_answered_through_the_router_with_its_status_and_source(
     assert_eq!(rows[2]["status"], 200);
     assert_eq!(rows[3]["status"], 400);
     assert_eq!(rows[3]["error"], "bad_request");
+    assert_eq!(rows[4]["status"], 200);
+    assert_eq!(rows[4]["source"], "candles");
     assert!(rows[0]["millis"].as_f64().unwrap() >= 0.0);
 }

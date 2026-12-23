@@ -75,21 +75,28 @@ async fn reload(
         .listing
         .write()
         .unwrap_or_else(PoisonError::into_inner) = listing.map(Arc::new);
-    let mut marked = false;
     if let Some(pool) = pool {
-        let previous = state.tables();
-        let read = tables_of(pool, &previous).await?;
-        marked = previous.scan_mark != read.scan_mark;
+        let read = tables_of(pool, &state.tables()).await?;
         *state.tables.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(read);
-        if marked && state.candles.is_some() {
-            state.lists.stocks.fill(Some(pool.clone()));
-            refresh_minutes(state, pool).await?;
-        }
     }
-    if state.candles.is_some() && (marked || state.lists.indices().is_none()) {
-        let listing = state.clone();
-        tokio::task::spawn_blocking(move || list_indices(&listing)).await?;
+    relist_candles(state, pool).await
+}
+
+async fn relist_candles(state: &FeedState, pool: Option<&PgPool>) -> anyhow::Result<()> {
+    if state.candles.is_none() {
+        return Ok(());
     }
+    state.lists.stocks.fill(pool.cloned());
+    let mark = state.tables().scan_mark;
+    if state.lists.indices().is_some() && state.lists.listed_at() == mark {
+        return Ok(());
+    }
+    let listing = state.clone();
+    tokio::task::spawn_blocking(move || list_indices(&listing)).await?;
+    if let Some(pool) = pool {
+        refresh_minutes(state, pool).await?;
+    }
+    state.lists.set_listed_at(mark);
     Ok(())
 }
 
