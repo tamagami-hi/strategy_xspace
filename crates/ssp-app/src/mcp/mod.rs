@@ -1,13 +1,18 @@
 pub mod call;
 pub mod cut;
+pub mod headline;
 pub mod instructions;
 pub mod manuals;
 pub mod market;
 pub mod research;
+pub mod results;
 pub mod runs;
 pub mod strategies;
+pub mod sweeps;
 pub mod tools;
 pub mod turns;
+pub mod underlyings;
+pub mod words;
 
 use crate::auth::mcp::McpCaller;
 use crate::http::{AppState, BODY_LIMIT};
@@ -150,3 +155,7 @@ impl ServerHandler for Server {
         Ok(result.into())
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/mcp/support.rs"]
+mod support;

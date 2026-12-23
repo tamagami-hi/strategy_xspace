@@ -34,31 +34,42 @@ pub const MANUALS: [(&str, &str); 8] = [
 
 pub struct Section<'a> {
     pub heading: &'a str,
+    pub parts: Vec<&'a str>,
     pub text: &'a str,
 }
 
-pub fn sections(text: &str) -> (&str, Vec<Section<'_>>) {
-    let mut starts = Vec::new();
+const FENCE: &str = "```";
+const SECTION: &str = "## ";
+const PART: &str = "### ";
+
+fn headed_lines<'a>(text: &'a str, mark: &str) -> Vec<(usize, &'a str)> {
+    let mut found = Vec::new();
     let mut fenced = false;
     let mut at = 0;
     for line in text.split_inclusive('\n') {
-        if line.trim_start().starts_with("```") {
+        if line.trim_start().starts_with(FENCE) {
             fenced = !fenced;
-        } else if !fenced && line.starts_with("## ") {
-            starts.push(at);
+        } else if !fenced && let Some(heading) = line.strip_prefix(mark) {
+            found.push((at, heading.trim()));
         }
         at += line.len();
     }
-    let lead = &text[..starts.first().copied().unwrap_or(text.len())];
+    found
+}
+
+pub fn sections(text: &str) -> (&str, Vec<Section<'_>>) {
+    let starts = headed_lines(text, SECTION);
+    let lead = &text[..starts.first().map_or(text.len(), |(at, _)| *at)];
     let found = starts
         .iter()
         .enumerate()
-        .map(|(index, &start)| {
-            let end = starts.get(index + 1).copied().unwrap_or(text.len());
+        .map(|(index, &(start, heading))| {
+            let end = starts.get(index + 1).map_or(text.len(), |(at, _)| *at);
             let body = &text[start..end];
-            let heading = body.lines().next().unwrap_or("")[3..].trim();
+            let parts = headed_lines(body, PART).into_iter();
             Section {
                 heading,
+                parts: parts.map(|(_, part)| part).collect(),
                 text: body,
             }
         })
@@ -66,18 +77,24 @@ pub fn sections(text: &str) -> (&str, Vec<Section<'_>>) {
     (lead, found)
 }
 
-fn names() -> String {
-    MANUALS
-        .iter()
-        .map(|(name, _)| *name)
-        .collect::<Vec<_>>()
-        .join(", ")
+fn asked_for<'a, 'b>(found: &'b [Section<'a>], asked: &str) -> Option<&'b Section<'a>> {
+    let named = found.iter().find(|section| section.heading == asked);
+    named.or_else(|| found.iter().find(|section| section.parts.contains(&asked)))
+}
+
+fn manual_names() -> Vec<&'static str> {
+    MANUALS.iter().map(|(name, _)| *name).collect()
 }
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ManualArguments {
+    #[schemars(description = "The manual's name.", extend("enum" = manual_names()))]
     pub manual: String,
+    #[schemars(
+        description = "One of the manual's headings as the call without section lists them; a \
+                       heading in parts gives the section that holds it."
+    )]
     pub section: Option<String>,
 }
 
@@ -86,7 +103,7 @@ pub fn manual_ask(value: Value) -> Result<Ask, ToolError> {
     let Some((name, text)) = MANUALS.iter().find(|(name, _)| *name == given.manual) else {
         return Err(ToolError::BadArguments(format!(
             "manual is one of {}",
-            names()
+            manual_names().join(", ")
         )));
     };
     let (lead, found) = sections(text);
@@ -95,12 +112,18 @@ pub fn manual_ask(value: Value) -> Result<Ask, ToolError> {
             "manual": name,
             "sections": found
                 .iter()
-                .map(|section| json!({"heading": section.heading, "bytes": section.text.len()}))
+                .map(|section| {
+                    json!({
+                        "heading": section.heading,
+                        "parts": section.parts,
+                        "bytes": section.text.len(),
+                    })
+                })
                 .collect::<Vec<_>>(),
             "text": lead,
         }),
         Some(asked) => {
-            let Some(section) = found.iter().find(|section| section.heading == asked) else {
+            let Some(section) = asked_for(&found, &asked) else {
                 let headings: Vec<&str> = found.iter().map(|section| section.heading).collect();
                 return Err(ToolError::BadArguments(format!(
                     "section is one of the manual's headings: {}",
@@ -119,8 +142,8 @@ pub const READ_MANUAL: Tool = Tool {
     description: "StrategySpace's manuals: getting-started, strategies, expressions, sweeps, \
                   simulator, underlyings, feed-api and claude (what this connection can do). \
                   Without section it lists the manual's \
-                  sections with their sizes and gives its opening; with one it gives that \
-                  section. Read strategies and expressions before writing or judging a strategy.",
+                  sections with the headings in each and their sizes, and gives its opening; \
+                  with one it gives that section. Read strategies and expressions before writing or judging a strategy.",
     less: "pass one section of the manual",
     route: None,
     example: r#"{"manual":"strategies"}"#,

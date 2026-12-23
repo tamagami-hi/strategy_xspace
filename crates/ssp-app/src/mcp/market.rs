@@ -2,13 +2,13 @@ use crate::mcp::cut::{between, between_keys, columns, list};
 use crate::mcp::tools::{
     Answer, Ask, Tool, ToolError, arguments, checked_date, checked_range, limited, plain, schema,
 };
+use crate::mcp::words::{CURSOR, TIMEFRAMES, instrument_kinds, one_of};
 use axum::http::Method;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 const MOST_DAYS: i64 = 366;
-const MOST_NAMES: usize = 10;
 const MOST_INSTRUMENTS: u32 = 200;
 const MOST_STRIKES: u32 = 15;
 
@@ -23,106 +23,23 @@ fn route(path: &str, query: Vec<(&'static str, String)>) -> Ask {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct UnderlyingsArguments {
-    pub names: Option<Vec<String>>,
-    pub from: Option<String>,
-    pub to: Option<String>,
-    pub include_untrusted_days: Option<bool>,
+pub struct DaysArguments {
+    #[schemars(description = "index:<NAME>, such as index:NIFTY, stocks or index_fno.")]
+    pub source: String,
+    #[schemars(description = "The first day, YYYY-MM-DD, IST.")]
+    pub from: String,
+    #[schemars(description = "The last day, YYYY-MM-DD, IST, at most 366 days after from.")]
+    pub to: String,
 }
-
-fn underlyings_ask(value: Value) -> Result<Ask, ToolError> {
-    let asked: UnderlyingsArguments = arguments(value)?;
-    if let Some(names) = &asked.names
-        && !(1..=MOST_NAMES).contains(&names.len())
-    {
-        return Err(ToolError::BadArguments(format!(
-            "names takes 1 to {MOST_NAMES} names"
-        )));
-    }
-    let mut query = Vec::new();
-    if let Some(from) = &asked.from {
-        query.push(("from", checked_date("from", from)?.to_string()));
-    }
-    if let Some(to) = &asked.to {
-        query.push(("to", checked_date("to", to)?.to_string()));
-    }
-    if let Some(untrusted) = asked.include_untrusted_days {
-        query.push(("include_untrusted_days", untrusted.to_string()));
-    }
-    Ok(route("/api/v1/market/underlyings", query))
-}
-
-const SUMMARY: [&str; 6] = [
-    "name",
-    "kind",
-    "exchange",
-    "backtestable",
-    "sources",
-    "minute_instruments",
-];
-
-fn underlyings_cut(answer: Answer, asked: &Value) -> Result<Value, ToolError> {
-    let mut body = plain(answer, asked)?;
-    let all = list(&body, "underlyings").to_vec();
-    let names: Vec<&str> = asked["names"]
-        .as_array()
-        .map(|names| names.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
-    if names.is_empty() {
-        let rows: Vec<Value> = all
-            .iter()
-            .map(|entry| {
-                Value::Object(
-                    SUMMARY
-                        .iter()
-                        .map(|key| (key.to_string(), entry[*key].clone()))
-                        .collect(),
-                )
-            })
-            .collect();
-        body["underlyings"] = columns(&rows);
-        body["left_out"] =
-            json!("each underlying's instruments, days and reasons: name it in names");
-        return Ok(body);
-    }
-    let found: Vec<Value> = all
-        .iter()
-        .filter(|entry| {
-            entry["name"]
-                .as_str()
-                .is_some_and(|name| names.contains(&name))
-        })
-        .cloned()
-        .collect();
-    let missing: Vec<&str> = names
-        .iter()
-        .filter(|name| !found.iter().any(|entry| entry["name"] == **name))
-        .copied()
-        .collect();
-    body["underlyings"] = Value::Array(found);
-    body["not_found"] = json!(missing);
-    Ok(body)
-}
-
-pub const LIST_UNDERLYINGS: Tool = Tool {
-    name: "list_underlyings",
-    title: "What can be backtested",
-    description: "The underlyings the saved data holds and whether each can be backtested. \
-                  Without names, one row each; with up to 10 names, those entries whole, with \
-                  their instruments, days and the reasons one is not backtestable. Dates are IST.",
-    less: "pass names, up to 10, to read those underlyings whole",
-    route: Some(("GET", "/api/v1/market/underlyings")),
-    example: r#"{"names":["NIFTY"],"from":"2026-10-01","to":"2026-10-31"}"#,
-    input: schema::<UnderlyingsArguments>,
-    ask: underlyings_ask,
-    cut: underlyings_cut,
-};
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct DaysArguments {
+pub struct CandleDaysArguments {
+    #[schemars(description = "index:<NAME> or stock:<SYMBOL>, such as stock:RELIANCE.")]
     pub source: String,
+    #[schemars(description = "The first day, YYYY-MM-DD, IST.")]
     pub from: String,
+    #[schemars(description = "The last day, YYYY-MM-DD, IST, at most 366 days after from.")]
     pub to: String,
 }
 
@@ -171,7 +88,7 @@ pub const LIST_MARKET_DAYS: Tool = Tool {
 };
 
 fn candle_days_ask(value: Value) -> Result<Ask, ToolError> {
-    let asked: DaysArguments = arguments(value)?;
+    let asked: CandleDaysArguments = arguments(value)?;
     checked_range(&asked.from, &asked.to, MOST_DAYS)?;
     Ok(route(
         "/api/v1/market/candle-days",
@@ -200,7 +117,7 @@ pub const LIST_CANDLE_DAYS: Tool = Tool {
     less: "ask for a shorter range between from and to",
     route: Some(("GET", "/api/v1/market/candle-days")),
     example: r#"{"source":"index:NIFTY","from":"2026-10-01","to":"2026-10-31"}"#,
-    input: schema::<DaysArguments>,
+    input: schema::<CandleDaysArguments>,
     ask: candle_days_ask,
     cut: candle_days_cut,
 };
@@ -208,13 +125,33 @@ pub const LIST_CANDLE_DAYS: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct InstrumentsArguments {
+    #[schemars(
+        description = "One instrument's key, such as OPT:NFO:NIFTY:2026-11-03:2420000:CE; the \
+                       other arguments are then ignored."
+    )]
     pub key: Option<String>,
+    #[schemars(description = "The underlying's name, such as NIFTY; needed without key.")]
     pub underlying: Option<String>,
+    #[schemars(
+        description = "The day held on, YYYY-MM-DD, IST; date or expiry is needed without key."
+    )]
     pub date: Option<String>,
+    #[schemars(description = "Only this expiry, YYYY-MM-DD.")]
     pub expiry: Option<String>,
+    #[schemars(
+        description = "Only this kind: index, share, index future or option, stock future or \
+                       option.",
+        extend("enum" = instrument_kinds())
+    )]
     pub kind: Option<String>,
+    #[schemars(description = "Words each instrument must match, such as 24200 CE.")]
     pub q: Option<String>,
+    #[schemars(
+        range(min = 1, max = MOST_INSTRUMENTS),
+        description = "Instruments in the page, 1 to 200; 20 when left out."
+    )]
     pub limit: Option<u32>,
+    #[schemars(description = CURSOR)]
     pub cursor: Option<String>,
 }
 
@@ -223,6 +160,7 @@ fn instruments_ask(value: Value) -> Result<Ask, ToolError> {
     if let Some(key) = asked.key {
         return Ok(route("/api/v1/market/instruments", vec![("key", key)]));
     }
+    one_of("kind", asked.kind.as_deref(), &instrument_kinds())?;
     let mut query = vec![("limit", limited(asked.limit, MOST_INSTRUMENTS)?.to_string())];
     for (name, given) in [
         ("underlying", asked.underlying),
@@ -267,9 +205,16 @@ pub const FIND_INSTRUMENTS: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ChainArguments {
+    #[schemars(description = "The underlying's name, such as NIFTY.")]
     pub underlying: String,
+    #[schemars(description = "The day, YYYY-MM-DD, IST.")]
     pub date: String,
+    #[schemars(description = "The second, HH:MM:SS, IST, in the session.")]
     pub time: String,
+    #[schemars(
+        range(min = 1, max = MOST_STRIKES),
+        description = "Strikes to give on each side of the spot, 1 to 15."
+    )]
     pub strikes_each_side: u32,
 }
 
@@ -340,13 +285,17 @@ pub const GET_CHAIN: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BarsArguments {
+    #[schemars(description = "The instrument's key, from find_instruments.")]
     pub key: String,
+    #[schemars(description = "The day, YYYY-MM-DD, IST.")]
     pub date: String,
+    #[schemars(description = "Each bar's length.", extend("enum" = TIMEFRAMES))]
     pub timeframe: String,
 }
 
 fn bars_ask(value: Value) -> Result<Ask, ToolError> {
     let asked: BarsArguments = arguments(value)?;
+    one_of("timeframe", Some(&asked.timeframe), &TIMEFRAMES)?;
     Ok(route(
         "/api/v1/market/bars",
         vec![
@@ -366,8 +315,8 @@ fn bars_cut(answer: Answer, asked: &Value) -> Result<Value, ToolError> {
 pub const GET_BARS: Tool = Tool {
     name: "get_bars",
     title: "One day's bars",
-    description: "One instrument's bars for one IST day at a timeframe (1m, 3m, 5m, 15m and \
-                  longer), derived from the per-second archive. Prices in paise; ts is Unix ms.",
+    description: "One instrument's bars for one IST day at a timeframe from 1m to 1d, \
+                  derived from the per-second archive. Prices in paise; ts is Unix ms.",
     less: "ask for a longer timeframe, such as 15m",
     route: Some(("GET", "/api/v1/market/bars")),
     example: r#"{"key":"IDX:NSE:NIFTY","date":"2026-10-29","timeframe":"5m"}"#,

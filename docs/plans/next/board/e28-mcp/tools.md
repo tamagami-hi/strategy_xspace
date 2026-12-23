@@ -8,38 +8,51 @@ Every route below starts with `/api/v1`. Its answer is described in [http-api](.
 
 - **Arguments** are named as here. Anything else is refused by name. `?` marks an optional one.
 - **`view?`** on a run's tools is `base` or an adjustment's id, sent as the route's `adjustment`. Absent, it is the run's current view, as on the results page.
-- **`limit?`** has the most a tool takes in the table, below the route's 500. The tool sends its own default, 20, when it is absent, and `cursor?` takes the `next_cursor` of the page before.
+- **`limit?`** has the most a tool takes in the table, below the route's 500. The tool sends its own default, 20, when it is absent, and `cursor?` takes the `next_cursor` of the page before. A tool over a route without pages takes `offset?` instead and answers `total` and `next_offset`.
+- **Every argument has a description** with its form, its words and its most (`mcp/words.rs`), and `tools/list` gives the words as `enum` and the most as `maximum`. A word a filter does not know is `bad_arguments` naming the ones it does, also where the route would answer an empty page (a run's or a job's `status`). `tests/unit/app/mcp/arguments.rs` walks every argument of every tool and fails when one lacks this.
+- **Newest first** is asked of the route as `order=newest` ([http-api](../../http-api.md) §1).
 - **Dates** are `YYYY-MM-DD`, IST. Times are `HH:MM:SS`, IST.
 - **The description** says in one or two plain sentences what the tool gives and when to use another one. It names the unit of the numbers where they are not in the field's name.
 - **Errors** are [server.md](server.md#t4-the-endpoint)'s table. The ones a tool commonly meets are the route's own: `not_found` (also for another user's id), `conflict` (a run not done has no results), `validation_failed`, `scan_unread`.
 
 ## Cutting an answer to size
 
-The most is 49,152 bytes, `MOST_BYTES` in `mcp/call.rs`. Three helpers in `mcp/cut.rs` do all of it, each tested alone:
+The most is 49,152 bytes, `MOST_BYTES` in `mcp/call.rs`. These helpers in `mcp/cut.rs` and `mcp/headline.rs` do all of it, each tested alone:
 
 | Helper | Does |
 | --- | --- |
 | `columns` | turns a list of objects into `{"columns":[…],"rows":[[…],…]}`, the columns in first-seen order. A key an object lacks is null in its row. It is the same data at about a third of the bytes (estimate) |
 | `between` | keeps the entries of a dated list from `from` to `to`, and adds `{"kept","of"}` |
 | `counted` | replaces a list by `{"count": n}` |
+| `only` | keeps the named fields of an object as they are; null stays null |
+| `step` | gives a list's rows from `offset`, with `total` and `next_offset` |
+| `headline` | keeps, of a run's metrics, the headline below |
 
-A cut never rounds, fills or drops a value without saying so: what it leaves out is named in the answer.
+A cut never rounds, fills or drops a value without saying so: what it leaves out is named in the answer, in `left_out`, with the tool that gives it.
+
+**The headline of a run in a list.** A run's metrics are about 7 KB and a trial's 14 KB, so a page of twenty cannot carry them ([the trial](../../../../engine/reports/2026-12-24/e28-mcp-test-stack.md) §5). A row keeps:
+
+- its identity, times, status, range and data mode, as the route gives them;
+- `net_pnl`, `trades`, `win_rate`, `max_drawdown`, `labels` and `trades_counted`, what the dashboard's own lists show, and `sharpe`, which a question about the best run asks for first. Each is the route's own object, so an unknown one stays null with its `n` and any `cause` or `needs` it has. `labels` says what a figure leaves out, such as brokerage;
+- in a sweep's trials, also the metric they are sorted by; in `list_sweeps`, only the best trial's value of the sweep's objective, as the dashboard's list has it.
+
+Why a null figure is unknown is worked out from the run's files, so it is in `get_run_metrics` alone, and `left_out` says so. `tests/unit/app/mcp/sizes.rs` holds every list to the cap at its default page and at its most, over rows with 14 KB of metrics and 25 KB of a job's progress.
 
 ## T5: market data and strategies
 
-`mcp/market.rs` and `mcp/strategies.rs`.
+`mcp/market.rs`, `mcp/underlyings.rs` and `mcp/strategies.rs`.
 
 | Tool | Arguments | Route | Cut |
 | --- | --- | --- | --- |
 | `market_status` | none (built in T4) | `GET /market/status` | |
-| `list_underlyings` | `names?` (1 to 10), `from?`, `to?`, `include_untrusted_days?` | `GET /market/underlyings` | without `names`: each underlying's `name`, `kind`, `exchange`, `backtestable`, `sources` and `minute_instruments`, by `columns`. With them: those entries whole, and any name not found under `not_found` |
+| `list_underlyings` | `names?` (1 to 10), or `kind?` (`index`, `stock`), `source?` (`seconds`, `minutes`), `limit?` (500; 200 when absent) and `offset?`; `from?`, `to?`, `include_untrusted_days?` | `GET /market/underlyings` | without `names`: `counts`, how many of each kind there are and hold each source; then each underlying's `name`, `kind`, `exchange`, `backtestable`, `sources` and `minute_instruments`, by `columns` and `step`. With `names`: those entries whole, and any name not found under `not_found` |
 | `list_market_days` | `source` (`index:<NAME>`, `stocks` or `index_fno`), `from`, `to` (at most 366 days) | `GET /market/days` | `days` by `between` and `columns`; `minute_days` and `minute_expiries` by `between` |
 | `list_candle_days` | `source` (`index:<NAME>` or `stock:<SYMBOL>`), `from`, `to` (at most 366 days) | `GET /market/candle-days` | `days` by `between` and `columns` |
-| `find_instruments` | `key` alone, or `underlying` with `date` or `expiry`, and `kind?`, `q?`, `limit?` (200), `cursor?` | `GET /market/instruments` | the page's items by `columns` |
+| `find_instruments` | `key` alone, or `underlying` with `date` or `expiry`, and `kind?` (`IDX`, `EQ`, `FUT`, `OPT`, `SFUT`, `SOPT`), `q?`, `limit?` (200), `cursor?` | `GET /market/instruments` | the page's items by `columns` |
 | `get_chain` | `underlying`, `date`, `time`, `strikes_each_side` (1 to 15) | `GET /market/chain` | the strikes nearest the spot, that many on each side, and `strikes_left_out`. With the spot unknown it refuses and says so, since "nearest" has no meaning then |
 | `get_bars` | `key`, `date`, `timeframe` | `GET /market/bars` | `bars` by `columns` |
-| `list_strategies` | `archived?`, `limit?` (100), `cursor?` | `GET /strategies` | |
-| `get_strategy` | `strategy_id` | `GET /strategies/{id}` | |
+| `list_strategies` | `archived?`, `q?` (a part of a name), `limit?` (100), `cursor?` | `GET /strategies`, newest first | |
+| `get_strategy` | `strategy_id` | `GET /strategies/{id}`: its versions' list, not their documents | |
 | `get_strategy_version` | `strategy_id`, `version` | `GET /strategies/{id}/versions/{version}` | |
 | `validate_strategy` | `spec`, the document as an object | `POST /strategies/validate` | a `400 validation_failed` becomes the normal answer `{"valid":false,"issues":[…]}` from its `details`. Any other refusal stays an error. It saves nothing |
 | `get_holdout` | `strategy_id` | `GET /strategies/{id}/holdout` | a `404` becomes `{"holdout":null,"note":"this strategy has no hold-out, or there is no such strategy of yours"}`, since the route gives both the same answer |
@@ -57,29 +70,29 @@ A cut never rounds, fills or drops a value without saying so: what it leaves out
 
 ## T6: runs, sweeps, analyses and jobs
 
-`mcp/runs.rs` and `mcp/research.rs`.
+`mcp/runs.rs` (the lists, one run, its adjustments, the comparison), `mcp/results.rs` (a run's results), `mcp/sweeps.rs` and `mcp/research.rs` (analyses and jobs).
 
 | Tool | Arguments | Route | Cut |
 | --- | --- | --- | --- |
-| `list_runs` | `strategy_id?`, `status?`, `limit?` (25), `cursor?` | `GET /runs` | |
-| `list_shared_runs` | `limit?` (25), `cursor?` | `GET /shared` | |
-| `get_run` | `run_id` | `GET /runs/{id}` | in `job.progress`, `charge_rows`, `brokerage_rows`, `lot_size_rows` and `freeze_rows` by `counted` |
+| `list_runs` | `strategy_id?`, `status?`, `q?` (a part of the run's or its strategy's name), `limit?` (25), `cursor?` | `GET /runs`, newest first | each run's `metrics` by `headline` |
+| `list_shared_runs` | `limit?` (25), `cursor?` | `GET /shared`, newest first | as `list_runs` |
+| `get_run` | `run_id` | `GET /runs/{id}` | in `job.progress`, `charge_rows`, `brokerage_rows`, `lot_size_rows`, `freeze_rows`, `left_out` and `refused_candles` by `counted`, and `metrics` dropped, which the run's own `metrics` repeats |
 | `get_run_metrics` | `run_id`, `view?` | `GET /runs/{id}/metrics` | |
 | `get_run_daily` | `run_id`, `view?`, `date_from`, `date_to`, `dte?`, `weekday?` | `GET /runs/{id}/daily` | `days` by `columns` |
-| `get_run_trades` | `run_id`, `view?`, `date_from?`, `date_to?`, `dte?`, `weekday?`, `month?`, `side?`, `leg?`, `exit_reason?`, `result?`, `sort?`, `order?`, `limit?` (100), `cursor?` | `GET /runs/{id}/trades` | `items` by `columns` |
+| `get_run_trades` | `run_id`, `view?`, `date_from?`, `date_to?`, `dte?`, `weekday?`, `month?`, `side?`, `leg?`, `exit_reason?`, `result?`, `sort?`, `order?`, `limit?` (80, about 41 KB), `cursor?` | `GET /runs/{id}/trades` | `items` by `columns` |
 | `get_run_breakdown` | `run_id`, `by`, and `get_run_trades`' filters | `GET /runs/{id}/breakdown` | |
 | `get_run_slippage` | `run_id`, `view?` | `GET /runs/{id}/slippage` | |
-| `list_run_adjustments` | `run_id` | `GET /runs/{id}/adjustments` | |
-| `compare_runs` | `run_ids` (1 to 6), `views?` (run id to view id) | `POST /runs/compare`, `views` as `adjustments` | `dates`, `daily`, `filtered` and `only_in` by `counted`; the metrics, the unknowns and the correlations stay. It writes nothing |
-| `list_sweeps` | `strategy_id?`, `limit?` (25), `cursor?` | `GET /sweeps` | |
-| `get_sweep` | `sweep_id` | `GET /sweeps/{id}` | |
-| `get_sweep_trials` | `sweep_id`, `sort?`, `order?`, `limit?` (25), `cursor?` | `GET /sweeps/{id}/trials` | |
+| `list_run_adjustments` | `run_id`, `limit?` (25), `offset?` | `GET /runs/{id}/adjustments`, oldest first | the items by `step`, each one's `metrics` by `headline` |
+| `compare_runs` | `run_ids` (1 to 6), `views?` (run id to `base` or an adjustment's id) | `POST /runs/compare`, `views` as `adjustments` | `dates`, `daily`, `filtered`, `only_in` and each run's weeks, months and five deepest drawdowns by `counted`; the other metrics, which cover each run's own whole range, the unknowns and the correlations, over the days both hold, stay. It writes nothing |
+| `list_sweeps` | `strategy_id?`, `limit?` (25), `cursor?` | `GET /sweeps`, newest first | `run_fields` to its name, range, mode and timeframe; the best trial's metrics to the objective |
+| `get_sweep` | `sweep_id`, `window?`, or `p_values` with `window?`, `limit?` (200) and `offset?` | `GET /sweeps/{id}` | the best trial's metrics by `headline`, with the objective. `validation`: the only scope, or `window`'s, whole but for `adjusted_p_values.value`, which becomes its count and the best trial's row; a walk-forward's several scopes become one row a window by `columns`. With `p_values`, the trials' adjusted p-values alone, by `step` and `columns` |
+| `get_sweep_trials` | `sweep_id`, `sort?`, `order?`, `limit?` (25), `cursor?` | `GET /sweeps/{id}/trials` | each trial's `metrics` by `headline`, with the one in `sort` |
 | `get_sweep_surface` | `sweep_id`, `x`, `y`, `metric` | `GET /sweeps/{id}/surface` | |
 | `list_analyses` | `limit?` (50), `cursor?` | `GET /analyses` | |
 | `get_analysis` | `analysis_id` | `GET /analyses/{id}` | |
 | `get_analysis_report` | `analysis_id` | `GET /analyses/{id}/report` | |
 | `get_analysis_table` | `analysis_id`, `name`, `offset?`, `limit?` (200) | `GET /analyses/{id}/tables/{name}` | rows `offset` to `offset + limit` by `columns`, with `total` and `next_offset`: the route has no pages |
-| `list_jobs` | `status?`, `order?` (`oldest`, `newest`, `finished`), `limit?` (50), `cursor?` | `GET /jobs` | |
+| `list_jobs` | `status?` (one or several), `order?` (`oldest`, `newest`, `finished`), `limit?` (50), `cursor?` | `GET /jobs` | `progress` to its days and trials, done and in all |
 
 **Left out, and why:** `fills` (a trade's row has its prices, and slippage has its own tool), `equity` (a day's net is in `daily`), `events` (large, and a sweep's trial keeps none), an analysis's `figures` (Plotly JSON for a page), every replay route and both streams. A later task can add one as a row when somebody misses it.
 
@@ -97,8 +110,8 @@ A cut never rounds, fills or drops a value without saying so: what it leaves out
 
 **`read_manual`**, `manual`, `section?`. The manuals are `getting-started`, `strategies`, `expressions`, `sweeps`, `simulator`, `underlyings` and `feed-api`, from `docs/manual/`, embedded with `include_str!` (`mcp/manuals.rs`).
 
-- Without `section` it lists the manual's `##` headings, each with its size, and gives the text before the first.
-- With one it gives that section. The largest today is 12,879 bytes (`expressions`), so each fits.
+- Without `section` it lists the manual's `##` headings, each with its size and the `###` headings inside it (`parts`), and gives the text before the first.
+- With one it gives that section; a `###` heading gives the section that holds it. The largest today is 12,879 bytes (`expressions`), so each fits.
 - `feed-api` tells Claude how an application pulls market data in bulk, which no tool here does.
 
 The image and the checks must learn of it:

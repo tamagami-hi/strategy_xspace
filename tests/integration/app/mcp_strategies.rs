@@ -13,7 +13,12 @@ async fn the_strategy_tools_answer_as_their_routes_and_a_wrong_document_is_not_a
     let id = made.body["id"].as_str().unwrap().to_string();
     let client = connect_as(&app, "ann", "ann.access").await;
     let listed = app
-        .call(Method::GET, &format!("{STRATEGIES}?limit=20"), &ann, None)
+        .call(
+            Method::GET,
+            &format!("{STRATEGIES}?order=newest&limit=20"),
+            &ann,
+            None,
+        )
         .await;
     assert_eq!(
         answer(&client, "list_strategies", json!({})).await,

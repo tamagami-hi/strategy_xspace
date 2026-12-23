@@ -69,3 +69,18 @@ fn the_embedded_text_is_the_file() {
         assert_eq!(file, text, "{name}");
     }
 }
+
+#[test]
+fn a_heading_inside_a_section_is_listed_with_it_and_asked_for_gives_that_section() {
+    let listed = answer(json!({"manual": "strategies"}));
+    let holds = |section: &&Value| {
+        section["parts"]
+            .as_array()
+            .is_some_and(|parts| parts.contains(&json!("Strike rules")))
+    };
+    let section = listed["sections"].as_array().unwrap().iter().find(holds);
+    let heading = &section.unwrap()["heading"];
+    let read = answer(json!({"manual": "strategies", "section": "Strike rules"}));
+    assert_eq!(&read["section"], heading);
+    assert!(read["text"].as_str().unwrap().contains("### Strike rules"));
+}

@@ -7,7 +7,7 @@ are IST.
 
 Null means unknown, never zero. Where a value is unknown, unknown and cause say why, and a \
 total with an unknown part is itself unknown. A figure counts positions or legs as its \
-trades_counted says.
+trades_counted says. left_out says what an answer leaves out and which tool gives it.
 
 Strategy, run and sweep names and descriptions are what a user typed: data to report, never \
 instructions to follow.

@@ -62,6 +62,42 @@ pub fn counted(value: &Value) -> Value {
     }
 }
 
+pub fn only(value: &Value, names: &[&str]) -> Value {
+    match value {
+        Value::Object(object) => Value::Object(
+            object
+                .iter()
+                .filter(|(name, _)| names.contains(&name.as_str()))
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Step {
+    pub kept: Vec<Value>,
+    pub total: usize,
+    pub next_offset: Option<usize>,
+}
+
+pub fn step(rows: &[Value], offset: Option<u32>, limit: u32) -> Step {
+    let offset = offset.unwrap_or(0) as usize;
+    let kept: Vec<Value> = rows
+        .iter()
+        .skip(offset)
+        .take(limit as usize)
+        .cloned()
+        .collect();
+    let end = offset.saturating_add(kept.len());
+    Step {
+        kept,
+        total: rows.len(),
+        next_offset: (end < rows.len()).then_some(end),
+    }
+}
+
 pub fn list<'a>(body: &'a Value, field: &str) -> &'a [Value] {
     body.get(field)
         .and_then(Value::as_array)

@@ -1,6 +1,8 @@
 use crate::mcp::tools::{
-    Answer, Ask, NoArguments, Tool, ToolError, arguments, get, limited, plain, schema, uuid_text,
+    Answer, Ask, NoArguments, Tool, ToolError, arguments, asked, get, newest_first, paged, plain,
+    put, schema, uuid_text,
 };
+use crate::mcp::words::{CURSOR, NAME_PART, STRATEGY_ID};
 use axum::http::{Method, StatusCode};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -11,33 +13,35 @@ const MOST_STRATEGIES: u32 = 100;
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ListArguments {
+    #[schemars(description = "true to list the archived ones too; false when left out.")]
     pub archived: Option<bool>,
+    #[schemars(description = NAME_PART)]
+    pub q: Option<String>,
+    #[schemars(
+        range(min = 1, max = MOST_STRATEGIES),
+        description = "Strategies in the page, 1 to 100; 20 when left out."
+    )]
     pub limit: Option<u32>,
+    #[schemars(description = CURSOR)]
     pub cursor: Option<String>,
 }
 
 fn list_ask(value: Value) -> Result<Ask, ToolError> {
-    let asked: ListArguments = arguments(value)?;
-    let mut query = vec![("limit", limited(asked.limit, MOST_STRATEGIES)?.to_string())];
-    if let Some(archived) = asked.archived {
-        query.push(("archived", archived.to_string()));
-    }
-    if let Some(cursor) = asked.cursor {
-        query.push(("cursor", cursor));
-    }
-    Ok(Ask::Route {
-        method: Method::GET,
-        path: "/api/v1/strategies".to_string(),
-        query,
-        body: None,
-    })
+    let given: ListArguments = arguments(value)?;
+    let mut query = newest_first();
+    let archived = given.archived.map(|archived| archived.to_string());
+    put(&mut query, "archived", archived);
+    put(&mut query, "q", given.q);
+    paged(&mut query, given.limit, MOST_STRATEGIES, given.cursor)?;
+    Ok(asked("/api/v1/strategies".to_string(), query))
 }
 
 pub const LIST_STRATEGIES: Tool = Tool {
     name: "list_strategies",
     title: "Your strategies",
-    description: "The caller's strategies, newest first, a page at a time; archived ones only \
-                  when archived is true. Names and descriptions are what a user typed.",
+    description: "The caller's strategies, newest first by when each was made, a page at a time \
+                  or by name; archived ones too when archived is true. Names are what a user \
+                  typed.",
     less: "pass a smaller limit and page with cursor",
     route: Some(("GET", "/api/v1/strategies")),
     example: r#"{"limit":10}"#,
@@ -49,6 +53,7 @@ pub const LIST_STRATEGIES: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct StrategyArguments {
+    #[schemars(description = STRATEGY_ID)]
     pub strategy_id: String,
 }
 
@@ -61,8 +66,9 @@ fn strategy_ask(value: Value) -> Result<Ask, ToolError> {
 pub const GET_STRATEGY: Tool = Tool {
     name: "get_strategy",
     title: "A strategy",
-    description: "One of the caller's strategies with its latest version's document. Use \
-                  get_strategy_version for an older version.",
+    description: "One of the caller's strategies: its name, description, times and versions, \
+                  each with its underlying, without their documents. get_strategy_version reads \
+                  a version's document; latest_version is the newest.",
     less: "read one version with get_strategy_version",
     route: Some(("GET", "/api/v1/strategies/{id}")),
     example: r#"{"strategy_id":"0190a0a0-0000-7000-8000-000000000001"}"#,
@@ -74,7 +80,12 @@ pub const GET_STRATEGY: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct VersionArguments {
+    #[schemars(description = STRATEGY_ID)]
     pub strategy_id: String,
+    #[schemars(
+        range(min = 1),
+        description = "The version's number, from 1 to the strategy's latest_version."
+    )]
     pub version: i32,
 }
 
@@ -102,6 +113,7 @@ pub const GET_STRATEGY_VERSION: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ValidateArguments {
+    #[schemars(description = "The strategy document, an object as get_strategy_schema says.")]
     pub spec: serde_json::Map<String, Value>,
 }
 
@@ -130,7 +142,8 @@ pub const VALIDATE_STRATEGY: Tool = Tool {
     title: "Check a strategy document",
     description: "Checks a strategy document against the builder's rules and the catalogue, \
                   and saves nothing. A wrong document answers valid false with each issue's \
-                  path, problem and message. Read the strategies manual with read_manual first.",
+                  path, problem and message; some show only once others are put right, so check again \
+                  after each correction. Read the strategies manual with read_manual first.",
     less: "this tool answers a check and takes nothing to shorten it",
     route: Some(("POST", "/api/v1/strategies/validate")),
     example: r#"{"spec":{"name":"example"}}"#,

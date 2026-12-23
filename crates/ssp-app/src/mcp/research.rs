@@ -1,22 +1,27 @@
-use crate::mcp::cut::{columns, list};
+use crate::mcp::cut::{columns, list, only, step};
+use crate::mcp::headline::each_item;
 use crate::mcp::tools::{
     Answer, Ask, Query, Tool, ToolError, arguments, asked, limited, paged, plain, put, schema,
     uuid_text,
 };
+use crate::mcp::words::{ANALYSIS_ID, CURSOR, JOB_ORDERS, JOB_STATUSES, each_of, one_of};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const MOST_SWEEPS: u32 = 25;
 const MOST_ANALYSES: u32 = 50;
 const MOST_JOBS: u32 = 50;
 const MOST_TABLE_ROWS: u32 = 200;
-const ORDERS: [&str; 3] = ["oldest", "newest", "finished"];
-
-fn sweep_path(sweep_id: &str, tail: &str) -> Result<String, ToolError> {
-    let id = uuid_text("sweep_id", sweep_id)?;
-    Ok(format!("/api/v1/sweeps/{id}{tail}"))
-}
+const PROGRESS: [&str; 6] = [
+    "days_done",
+    "days_total",
+    "days_traded",
+    "trials_done",
+    "trials_total",
+    "trials_running",
+];
+const JOBS_LEFT_OUT: &str = "the rest of each job's progress, such as the rows it read: get_run \
+                             gives a run's, with its results";
 
 fn analysis_path(analysis_id: &str, tail: &str) -> Result<String, ToolError> {
     let id = uuid_text("analysis_id", analysis_id)?;
@@ -25,123 +30,13 @@ fn analysis_path(analysis_id: &str, tail: &str) -> Result<String, ToolError> {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct SweepsArguments {
-    pub strategy_id: Option<String>,
-    pub limit: Option<u32>,
-    pub cursor: Option<String>,
-}
-
-fn sweeps_ask(value: Value) -> Result<Ask, ToolError> {
-    let given: SweepsArguments = arguments(value)?;
-    let mut query = Vec::new();
-    if let Some(id) = given.strategy_id {
-        query.push(("strategy_id", uuid_text("strategy_id", &id)?));
-    }
-    paged(&mut query, given.limit, MOST_SWEEPS, given.cursor)?;
-    Ok(asked("/api/v1/sweeps".to_string(), query))
-}
-
-pub const LIST_SWEEPS: Tool = Tool {
-    name: "list_sweeps",
-    title: "Your sweeps",
-    description: "The caller's parameter sweeps, newest first, a page at a time, optionally of \
-                  one strategy. Each trial of a sweep is a run the run tools read.",
-    less: "pass a smaller limit and page with cursor",
-    route: Some(("GET", "/api/v1/sweeps")),
-    example: r#"{"limit":10}"#,
-    input: schema::<SweepsArguments>,
-    ask: sweeps_ask,
-    cut: plain,
-};
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SweepArguments {
-    pub sweep_id: String,
-}
-
-fn sweep_ask(value: Value) -> Result<Ask, ToolError> {
-    let given: SweepArguments = arguments(value)?;
-    Ok(asked(sweep_path(&given.sweep_id, "")?, Vec::new()))
-}
-
-pub const GET_SWEEP: Tool = Tool {
-    name: "get_sweep",
-    title: "A sweep",
-    description: "One of the caller's sweeps: its parameters, objective, progress and best \
-                  trial. Its trials are in get_sweep_trials.",
-    less: "this tool reads one sweep and takes nothing to shorten it",
-    route: Some(("GET", "/api/v1/sweeps/{id}")),
-    example: r#"{"sweep_id":"0190a0a0-0000-7000-8000-000000000001"}"#,
-    input: schema::<SweepArguments>,
-    ask: sweep_ask,
-    cut: plain,
-};
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct TrialsArguments {
-    pub sweep_id: String,
-    pub sort: Option<String>,
-    pub order: Option<String>,
-    pub limit: Option<u32>,
-    pub cursor: Option<String>,
-}
-
-fn trials_ask(value: Value) -> Result<Ask, ToolError> {
-    let given: TrialsArguments = arguments(value)?;
-    let mut query = Vec::new();
-    put(&mut query, "sort", given.sort);
-    put(&mut query, "order", given.order);
-    paged(&mut query, given.limit, MOST_SWEEPS, given.cursor)?;
-    Ok(asked(sweep_path(&given.sweep_id, "/trials")?, query))
-}
-
-pub const GET_SWEEP_TRIALS: Tool = Tool {
-    name: "get_sweep_trials",
-    title: "A sweep's trials",
-    description: "A sweep's trials with their parameters and metrics, sorted by a metric, a page \
-                  at a time. Each trial's run_id reads with the run tools.",
-    less: "pass a smaller limit and page with cursor",
-    route: Some(("GET", "/api/v1/sweeps/{id}/trials")),
-    example: r#"{"sweep_id":"0190a0a0-0000-7000-8000-000000000001","sort":"net_pnl","order":"desc"}"#,
-    input: schema::<TrialsArguments>,
-    ask: trials_ask,
-    cut: plain,
-};
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SurfaceArguments {
-    pub sweep_id: String,
-    pub x: String,
-    pub y: String,
-    pub metric: String,
-}
-
-fn surface_ask(value: Value) -> Result<Ask, ToolError> {
-    let given: SurfaceArguments = arguments(value)?;
-    let query = vec![("x", given.x), ("y", given.y), ("metric", given.metric)];
-    Ok(asked(sweep_path(&given.sweep_id, "/surface")?, query))
-}
-
-pub const GET_SWEEP_SURFACE: Tool = Tool {
-    name: "get_sweep_surface",
-    title: "A sweep's surface",
-    description: "One metric of a sweep over two of its parameters, x and y: the grid of values \
-                  a heat map would draw.",
-    less: "choose x and y with fewer values",
-    route: Some(("GET", "/api/v1/sweeps/{id}/surface")),
-    example: r#"{"sweep_id":"0190a0a0-0000-7000-8000-000000000001","x":"stop","y":"target","metric":"net_pnl"}"#,
-    input: schema::<SurfaceArguments>,
-    ask: surface_ask,
-    cut: plain,
-};
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub struct AnalysesArguments {
+    #[schemars(
+        range(min = 1, max = MOST_ANALYSES),
+        description = "Analyses in the page, 1 to 50; 20 when left out."
+    )]
     pub limit: Option<u32>,
+    #[schemars(description = CURSOR)]
     pub cursor: Option<String>,
 }
 
@@ -168,6 +63,7 @@ pub const LIST_ANALYSES: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AnalysisArguments {
+    #[schemars(description = ANALYSIS_ID)]
     pub analysis_id: String,
 }
 
@@ -213,9 +109,19 @@ pub const GET_ANALYSIS_REPORT: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TableArguments {
+    #[schemars(description = ANALYSIS_ID)]
     pub analysis_id: String,
+    #[schemars(description = "The table's name, one get_analysis lists in tables.")]
     pub name: String,
+    #[schemars(
+        range(min = 0),
+        description = "Rows to skip: next_offset of the page before."
+    )]
     pub offset: Option<u32>,
+    #[schemars(
+        range(min = 1, max = MOST_TABLE_ROWS),
+        description = "Rows to give, 1 to 200; 20 when left out."
+    )]
     pub limit: Option<u32>,
 }
 
@@ -238,18 +144,14 @@ fn table_ask(value: Value) -> Result<Ask, ToolError> {
 
 fn table_cut(answer: Answer, asked: &Value) -> Result<Value, ToolError> {
     let body = plain(answer, asked)?;
-    let rows = list(&body, "rows");
     let given: TableArguments = arguments(asked.clone())?;
-    let offset = given.offset.unwrap_or(0) as usize;
-    let limit = limited(given.limit, MOST_TABLE_ROWS)? as usize;
-    let kept: Vec<Value> = rows.iter().skip(offset).take(limit).cloned().collect();
-    let end = offset.saturating_add(kept.len());
-    let next = (end < rows.len()).then_some(end);
+    let limit = limited(given.limit, MOST_TABLE_ROWS)?;
+    let page = step(list(&body, "rows"), given.offset, limit);
     Ok(json!({
         "name": body["name"],
-        "rows": columns(&kept),
-        "total": rows.len(),
-        "next_offset": next,
+        "rows": columns(&page.kept),
+        "total": page.total,
+        "next_offset": page.next_offset,
     }))
 }
 
@@ -269,21 +171,30 @@ pub const GET_ANALYSIS_TABLE: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct JobsArguments {
+    #[schemars(
+        description = "Only jobs in these statuses, comma-separated: queued, claimed, running, \
+                       done, failed, cancelled."
+    )]
     pub status: Option<String>,
+    #[schemars(
+        description = "oldest, when left out, or newest, by when each job was made; finished \
+                       gives the last to finish first.",
+        extend("enum" = JOB_ORDERS)
+    )]
     pub order: Option<String>,
+    #[schemars(
+        range(min = 1, max = MOST_JOBS),
+        description = "Jobs in the page, 1 to 50; 20 when left out."
+    )]
     pub limit: Option<u32>,
+    #[schemars(description = CURSOR)]
     pub cursor: Option<String>,
 }
 
 fn jobs_ask(value: Value) -> Result<Ask, ToolError> {
     let given: JobsArguments = arguments(value)?;
-    if let Some(order) = &given.order
-        && !ORDERS.contains(&order.as_str())
-    {
-        return Err(ToolError::BadArguments(
-            "order is oldest, newest or finished".to_string(),
-        ));
-    }
+    each_of("status", given.status.as_deref(), &JOB_STATUSES)?;
+    one_of("order", given.order.as_deref(), &JOB_ORDERS)?;
     let mut query: Query = Vec::new();
     put(&mut query, "status", given.status);
     put(&mut query, "order", given.order);
@@ -291,17 +202,25 @@ fn jobs_ask(value: Value) -> Result<Ask, ToolError> {
     Ok(asked("/api/v1/jobs".to_string(), query))
 }
 
+fn jobs_cut(answer: Answer, asked: &Value) -> Result<Value, ToolError> {
+    let body = plain(answer, asked)?;
+    Ok(each_item(body, JOBS_LEFT_OUT, |job| {
+        job["progress"] = only(&job["progress"], &PROGRESS);
+    }))
+}
+
 pub const LIST_JOBS: Tool = Tool {
     name: "list_jobs",
     title: "Your jobs",
     description: "The caller's queued, running and finished jobs (runs, sweeps, analyses), a \
-                  page at a time, oldest, newest or most recently finished first.",
+                  page at a time, oldest first unless order says otherwise: each with what it is of, \
+                  its status, its times, how far it is and why it failed.",
     less: "pass a smaller limit, a status, and page with cursor",
     route: Some(("GET", "/api/v1/jobs")),
     example: r#"{"status":"running"}"#,
     input: schema::<JobsArguments>,
     ask: jobs_ask,
-    cut: plain,
+    cut: jobs_cut,
 };
 
 #[cfg(test)]

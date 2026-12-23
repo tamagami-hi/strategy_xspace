@@ -150,3 +150,45 @@ pub async fn refusal(client: &Client, name: &'static str, arguments: Value) -> V
     assert_eq!(result.is_error, Some(true), "{name}: {result:?}");
     text_of(&result)
 }
+
+const HEADLINE: [&str; 7] = [
+    "net_pnl",
+    "trades",
+    "win_rate",
+    "max_drawdown",
+    "sharpe",
+    "trades_counted",
+    "labels",
+];
+
+pub fn kept(value: &Value, names: &[&str]) -> Value {
+    let Some(object) = value.as_object() else {
+        return value.clone();
+    };
+    let named = object
+        .iter()
+        .filter(|(name, _)| names.contains(&name.as_str()));
+    Value::Object(
+        named
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect(),
+    )
+}
+
+pub fn headline_of(metrics: &Value, also: &[&str]) -> Value {
+    kept(metrics, &[&HEADLINE[..], also].concat())
+}
+
+pub fn headed(mut page: Value) -> Value {
+    for item in page["items"].as_array_mut().unwrap() {
+        item["metrics"] = headline_of(&item["metrics"], &[]);
+    }
+    page
+}
+
+pub fn without_left_out(mut answer: Value) -> Value {
+    let left_out = answer.as_object_mut().unwrap().remove("left_out");
+    let words = left_out.unwrap_or_else(|| panic!("{answer} says nothing it left out"));
+    assert!(words.as_str().unwrap().contains("get_"), "{words}");
+    answer
+}

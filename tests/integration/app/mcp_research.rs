@@ -1,6 +1,6 @@
 use crate::analysis_delete::done_base;
 use crate::limits::support::{Ready, ready};
-use crate::mcp::{answer, connect_as, refusal};
+use crate::mcp::{answer, connect_as, headline_of, kept, refusal, without_left_out};
 use crate::sweep_trials::swept_two;
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -26,22 +26,63 @@ async fn every_research_tool_answers_as_its_route_and_another_user_sees_none_of_
         answer(&client, "get_run_slippage", json!({"run_id": run})).await,
         slippage
     );
+    let mut listed = route(&ready, "/api/v1/sweeps?order=newest&limit=20").await;
+    for item in listed["items"].as_array_mut().unwrap() {
+        let objective = item["objective"].as_str().unwrap().to_string();
+        let shown = [objective.as_str(), "trades_counted", "labels"];
+        item["best_trial"]["metrics"] = kept(&item["best_trial"]["metrics"], &shown);
+        let range = ["name", "date_from", "date_to", "data_mode", "bar_timeframe"];
+        item["run_fields"] = kept(&item["run_fields"], &range);
+    }
+    assert!(listed["items"][0]["best_trial"]["run_id"].is_string());
+    assert_eq!(
+        without_left_out(answer(&client, "list_sweeps", json!({})).await),
+        listed
+    );
+    let mut whole = route(&ready, &format!("/api/v1/sweeps/{sweep}")).await;
+    let objective = whole["objective"].as_str().unwrap().to_string();
+    let best = headline_of(&whole["best_trial"]["metrics"], &[&objective]);
+    whole["best_trial"]["metrics"] = best;
+    if let Some(scope) = whole["validation"]["scopes"].get_mut(0) {
+        let tested = scope["adjusted_p_values"]["value"].clone();
+        if let Some(rows) = tested.as_array().filter(|rows| !rows.is_empty()) {
+            let of_best = |row: &&Value| row["trial_index"] == scope["best"]["trial_index"];
+            let best = rows.iter().find(of_best).cloned();
+            scope["adjusted_p_values"]["value"] = json!({"count": rows.len(), "best_trial": best});
+        }
+    }
+    let given = json!({"sweep_id": sweep});
+    assert_eq!(
+        without_left_out(answer(&client, "get_sweep", given).await),
+        whole
+    );
+    let path = format!("/api/v1/sweeps/{sweep}/trials?sort=calmar&order=desc&limit=5");
+    let mut trials = route(&ready, &path).await;
+    for item in trials["items"].as_array_mut().unwrap() {
+        item["metrics"] = headline_of(&item["metrics"], &["calmar"]);
+    }
+    let given = json!({"sweep_id": sweep, "sort": "calmar", "order": "desc", "limit": 5});
+    assert_eq!(
+        without_left_out(answer(&client, "get_sweep_trials", given).await),
+        trials
+    );
+    let mut jobs = route(&ready, "/api/v1/jobs?order=newest&limit=20").await;
+    for item in jobs["items"].as_array_mut().unwrap() {
+        let counted = [
+            "days_done",
+            "days_total",
+            "days_traded",
+            "trials_done",
+            "trials_total",
+            "trials_running",
+        ];
+        item["progress"] = kept(&item["progress"], &counted);
+    }
+    assert_eq!(
+        without_left_out(answer(&client, "list_jobs", json!({"order": "newest"})).await),
+        jobs
+    );
     let plain = [
-        (
-            "list_sweeps",
-            "/api/v1/sweeps?limit=20".to_string(),
-            json!({}),
-        ),
-        (
-            "get_sweep",
-            format!("/api/v1/sweeps/{sweep}"),
-            json!({"sweep_id": sweep}),
-        ),
-        (
-            "get_sweep_trials",
-            format!("/api/v1/sweeps/{sweep}/trials?sort=net_pnl&order=desc&limit=5"),
-            json!({"sweep_id": sweep, "sort": "net_pnl", "order": "desc", "limit": 5}),
-        ),
         (
             "get_sweep_surface",
             format!("/api/v1/sweeps/{sweep}/surface?x=sl_pct&y=reentries&metric=net_pnl"),
@@ -61,11 +102,6 @@ async fn every_research_tool_answers_as_its_route_and_another_user_sees_none_of_
             "get_analysis_report",
             format!("/api/v1/analyses/{analysis}/report"),
             json!({"analysis_id": analysis}),
-        ),
-        (
-            "list_jobs",
-            "/api/v1/jobs?order=newest&limit=20".to_string(),
-            json!({"order": "newest"}),
         ),
     ];
     for (name, path, given) in plain {

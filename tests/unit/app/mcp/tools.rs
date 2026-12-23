@@ -116,3 +116,56 @@ fn a_too_large_hint_names_an_argument_or_another_tool_or_says_there_is_none() {
         );
     }
 }
+
+#[test]
+fn the_lists_said_to_be_newest_first_ask_their_routes_for_that_order() {
+    for name in [
+        "list_runs",
+        "list_shared_runs",
+        "list_sweeps",
+        "list_strategies",
+    ] {
+        let tool = find(name).unwrap();
+        assert!(tool.description.contains("newest first"), "{name}");
+        let Ask::Route { query, .. } = (tool.ask)(json!({})).unwrap() else {
+            panic!("{name} asks no route");
+        };
+        let newest = ("order", "newest".to_string());
+        assert!(query.contains(&newest), "{name}: {query:?}");
+    }
+}
+
+#[test]
+fn the_lists_of_named_things_search_by_name() {
+    for name in ["list_runs", "list_strategies"] {
+        let tool = find(name).unwrap();
+        let Ok(Ask::Route { query, .. }) = (tool.ask)(json!({"q": "strangle"})) else {
+            panic!("{name} takes no q");
+        };
+        assert!(query.contains(&("q", "strangle".to_string())), "{name}");
+    }
+}
+
+#[test]
+fn the_descriptions_say_what_an_answer_holds_and_where_the_rest_is() {
+    for (name, words) in [
+        ("get_strategy", "without their documents"),
+        ("get_run", "get_run_metrics"),
+        ("get_run_metrics", "why each unknown figure is unknown"),
+        ("get_run_breakdown", "counts legs"),
+        ("compare_runs", "whole range"),
+        ("compare_runs", "base"),
+        ("list_underlyings", "limit"),
+        ("validate_strategy", "check again"),
+        ("list_runs", "headline"),
+    ] {
+        let description = find(name).unwrap().description;
+        assert!(description.contains(words), "{name}: {description}");
+    }
+    assert!(
+        !find("get_strategy")
+            .unwrap()
+            .description
+            .contains("latest version's document")
+    );
+}

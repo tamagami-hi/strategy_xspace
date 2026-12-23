@@ -1,5 +1,5 @@
 use crate::app::Auth;
-use crate::mcp::{Client, answer, connect_as, refusal};
+use crate::mcp::{Client, answer, connect_as, headed, refusal, without_left_out};
 use crate::results::{Done, done_run};
 use crate::runs::RUNS;
 use reqwest::Method;
@@ -59,19 +59,25 @@ async fn every_run_tool_answers_as_its_route_with_its_cut() {
     let done = done_run().await;
     let (owner, run) = (&done.owner, done.run.to_string());
     let client = connect_as(&done.app, "ann", "ann.access").await;
-    let listed = route(&done, owner, "?limit=20").await;
-    assert_eq!(answer(&client, "list_runs", json!({})).await, listed);
+    let listed = route(&done, owner, "?order=newest&limit=20").await;
+    assert_eq!(
+        without_left_out(answer(&client, "list_runs", json!({})).await),
+        headed(listed)
+    );
     let mut read = route(&done, owner, &format!("/{run}")).await;
     if let Some(progress) = read
         .get_mut("job")
         .and_then(|job| job.get_mut("progress"))
         .and_then(Value::as_object_mut)
     {
+        progress.remove("metrics");
         for name in [
             "charge_rows",
             "brokerage_rows",
             "lot_size_rows",
             "freeze_rows",
+            "left_out",
+            "refused_candles",
         ] {
             if let Some(rows) = progress.get_mut(name) {
                 *rows = counted(rows);
@@ -79,8 +85,15 @@ async fn every_run_tool_answers_as_its_route_with_its_cut() {
         }
     }
     assert_eq!(
-        answer(&client, "get_run", json!({"run_id": run})).await,
+        without_left_out(answer(&client, "get_run", json!({"run_id": run})).await),
         read
+    );
+    let mut adjustments = route(&done, owner, &format!("/{run}/adjustments")).await;
+    adjustments["total"] = json!(0);
+    adjustments["next_offset"] = Value::Null;
+    assert_eq!(
+        without_left_out(answer(&client, "list_run_adjustments", json!({"run_id": run})).await),
+        headed(adjustments)
     );
     let plain = [
         (
@@ -88,7 +101,6 @@ async fn every_run_tool_answers_as_its_route_with_its_cut() {
             "metrics?adjustment=base",
             json!({"view": "base"}),
         ),
-        ("list_run_adjustments", "adjustments", json!({})),
         (
             "get_run_breakdown",
             "breakdown?by=weekday&side=sell",
@@ -132,8 +144,12 @@ async fn every_run_tool_answers_as_its_route_with_its_cut() {
             *found = counted(found);
         }
     }
+    for name in ["pnl_by_week", "pnl_by_month", "drawdowns_top5"] {
+        let value = &mut expected["runs"][0]["metrics"][name]["value"];
+        *value = counted(value);
+    }
     assert_eq!(
-        answer(&client, "compare_runs", json!({"run_ids": [run]})).await,
+        without_left_out(answer(&client, "compare_runs", json!({"run_ids": [run]})).await),
         expected
     );
     done.app.stop().await;

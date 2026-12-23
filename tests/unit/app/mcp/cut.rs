@@ -43,3 +43,25 @@ fn counted_replaces_a_list_or_an_object_by_its_size() {
     assert_eq!(counted(&json!([])), json!({"count": 0}));
     assert_eq!(counted(&Value::Null), Value::Null);
 }
+
+#[test]
+fn a_step_takes_its_rows_from_offset_with_the_total_and_where_the_next_begins() {
+    let rows: Vec<Value> = (0..5).map(|row| json!(row)).collect();
+    let first = step(&rows, None, 2);
+    assert_eq!(first.kept, [json!(0), json!(1)]);
+    assert_eq!((first.total, first.next_offset), (5, Some(2)));
+    let last = step(&rows, Some(3), 2);
+    assert_eq!((last.kept.len(), last.next_offset), (2, None));
+    let past = step(&rows, Some(9), 2);
+    assert_eq!((past.kept.len(), past.next_offset), (0, None));
+}
+
+#[test]
+fn only_keeps_the_named_fields_as_they_were_and_a_null_stays_null() {
+    let value = json!({"a": null, "b": {"c": 1}, "d": 2});
+    assert_eq!(
+        only(&value, &["a", "b", "e"]),
+        json!({"a": null, "b": {"c": 1}})
+    );
+    assert_eq!(only(&Value::Null, &["a"]), Value::Null);
+}

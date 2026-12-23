@@ -1,10 +1,10 @@
 use crate::mcp::cut::{columns, list};
-use crate::mcp::{manuals, market, research, runs, strategies};
+use crate::mcp::{manuals, market, research, results, runs, strategies, sweeps, underlyings};
 use axum::http::{Method, StatusCode};
 use schemars::{JsonSchema, Schema, schema_for};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 pub struct Tool {
     pub name: &'static str,
@@ -76,9 +76,15 @@ pub fn arguments<T: DeserializeOwned>(value: Value) -> Result<T, ToolError> {
 }
 
 pub const DEFAULT_LIMIT: u32 = 20;
+const NULL_TYPE: &str = "null";
+const UNSAID: [&str; 2] = ["$schema", "title"];
 
 pub fn limited(limit: Option<u32>, most: u32) -> Result<u32, ToolError> {
-    let limit = limit.unwrap_or(DEFAULT_LIMIT.min(most));
+    limited_or(limit, DEFAULT_LIMIT.min(most), most)
+}
+
+pub fn limited_or(limit: Option<u32>, absent: u32, most: u32) -> Result<u32, ToolError> {
+    let limit = limit.unwrap_or(absent);
     if !(1..=most).contains(&limit) {
         return Err(ToolError::BadArguments(format!(
             "limit is from 1 to {most}"
@@ -139,6 +145,10 @@ pub fn plain(answer: Answer, _: &Value) -> Result<Value, ToolError> {
 
 pub type Query = Vec<(&'static str, String)>;
 
+pub fn newest_first() -> Query {
+    vec![("order", "newest".to_string())]
+}
+
 pub fn put(query: &mut Query, name: &'static str, value: Option<String>) {
     if let Some(value) = value {
         query.push((name, value));
@@ -193,7 +203,7 @@ pub const MARKET_STATUS: Tool = Tool {
 pub fn all() -> Vec<&'static Tool> {
     vec![
         &MARKET_STATUS,
-        &market::LIST_UNDERLYINGS,
+        &underlyings::LIST_UNDERLYINGS,
         &market::LIST_MARKET_DAYS,
         &market::LIST_CANDLE_DAYS,
         &market::FIND_INSTRUMENTS,
@@ -207,17 +217,17 @@ pub fn all() -> Vec<&'static Tool> {
         &runs::LIST_RUNS,
         &runs::LIST_SHARED_RUNS,
         &runs::GET_RUN,
-        &runs::GET_RUN_METRICS,
-        &runs::GET_RUN_DAILY,
-        &runs::GET_RUN_TRADES,
-        &runs::GET_RUN_BREAKDOWN,
-        &runs::GET_RUN_SLIPPAGE,
+        &results::GET_RUN_METRICS,
+        &results::GET_RUN_DAILY,
+        &results::GET_RUN_TRADES,
+        &results::GET_RUN_BREAKDOWN,
+        &results::GET_RUN_SLIPPAGE,
         &runs::LIST_RUN_ADJUSTMENTS,
         &runs::COMPARE_RUNS,
-        &research::LIST_SWEEPS,
-        &research::GET_SWEEP,
-        &research::GET_SWEEP_TRIALS,
-        &research::GET_SWEEP_SURFACE,
+        &sweeps::LIST_SWEEPS,
+        &sweeps::GET_SWEEP,
+        &sweeps::GET_SWEEP_TRIALS,
+        &sweeps::GET_SWEEP_SURFACE,
         &research::LIST_ANALYSES,
         &research::GET_ANALYSIS,
         &research::GET_ANALYSIS_REPORT,
@@ -232,13 +242,55 @@ pub fn find(name: &str) -> Option<&'static Tool> {
     all().into_iter().find(|tool| tool.name == name)
 }
 
+fn shown_type(kinds: &Value) -> Value {
+    let kept: Vec<&Value> = list_of(kinds).filter(|kind| *kind != NULL_TYPE).collect();
+    match kept.as_slice() {
+        [one] => (*one).clone(),
+        _ => json!(kept),
+    }
+}
+
+fn list_of(kinds: &Value) -> impl Iterator<Item = &Value> {
+    kinds
+        .as_array()
+        .map_or(std::slice::from_ref(kinds), Vec::as_slice)
+        .iter()
+}
+
+fn shown_property(property: &Value) -> Value {
+    let Value::Object(property) = property else {
+        return property.clone();
+    };
+    let kept = property.iter().filter(|(name, _)| *name != "format");
+    let shown = kept.map(|(name, value)| match name.as_str() {
+        "type" => (name.clone(), shown_type(value)),
+        _ => (name.clone(), value.clone()),
+    });
+    Value::Object(shown.collect())
+}
+
+fn shown_schema(schema: &Value) -> Map<String, Value> {
+    let Value::Object(schema) = schema else {
+        return Map::new();
+    };
+    let kept = schema
+        .iter()
+        .filter(|(name, _)| !UNSAID.contains(&name.as_str()));
+    let shown = kept.map(|(name, value)| match (name.as_str(), value) {
+        ("properties", Value::Object(properties)) => {
+            let shown = properties
+                .iter()
+                .map(|(name, property)| (name.clone(), shown_property(property)));
+            (name.clone(), Value::Object(shown.collect()))
+        }
+        _ => (name.clone(), value.clone()),
+    });
+    shown.collect()
+}
+
 pub fn listed(tool: &Tool) -> rmcp::model::Tool {
     let schema = serde_json::to_value((tool.input)()).unwrap_or_else(|_| json!({}));
-    let object = match schema {
-        Value::Object(object) => object,
-        _ => serde_json::Map::new(),
-    };
-    rmcp::model::Tool::new(tool.name, tool.description, object)
+    rmcp::model::Tool::new(tool.name, tool.description, shown_schema(&schema))
         .with_title(tool.title)
         .with_annotations(
             rmcp::model::ToolAnnotations::with_title(tool.title)
@@ -250,3 +302,11 @@ pub fn listed(tool: &Tool) -> rmcp::model::Tool {
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/mcp/tools.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/mcp/arguments.rs"]
+mod argument_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/mcp/sizes.rs"]
+mod size_tests;
