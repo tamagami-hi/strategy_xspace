@@ -213,3 +213,50 @@ With `ALL` at 2 one connection can hold both places. That is fine for one or two
 - A 3-CPU app, and calls beside running backtests other than the few marked "under load".
 
 **Left as it was found:** both connections are revoked, `mcp_enabled` is off and the tunnel is closed. The setting was unset before and is now stored as `false`, which means the same; no route can unset it. Two revoked connections and about 1,300 `mcp_called` rows stay in the test stack's audit log.
+
+## 9. Fixed since
+
+Added later the same day; nothing above is changed. Each fix has a test seen failing without it. **None of it has been asked on the test stack yet:** the sizes below are measured on rows built to this report's largest, 14 KB of metrics a row and 25 KB of a job's progress.
+
+| §7 | What changed | Commit |
+| --- | --- | --- |
+| 1, 9 | `order=newest` and, on runs and strategies, `q` on the routes; without them the routes answer as before. Claude's lists ask for the newest first, and every row has its times | 1, 4 |
+| 2 | Rows carry the headline: net profit, trades, win rate, maximum drawdown, Sharpe and the notes | 4 |
+| 3 | `get_sweep` gives the best trial's adjusted p-values and their count, the rest by `p_values`, a walk-forward one row a window. `list_underlyings` counts by kind and source, then gives pages | 4 |
+| 4, 6 | Every argument has its words and its most in `tools/list`, which grew from 20,036 bytes to 28,892, without the few of its envelope. A word a filter does not know is refused with those it does | 4 |
+| 5 | §6's false statements put right; `compare_runs` takes `base` | 2, 4 |
+| 7 | Two calls at a time over every connection; a route's answer is read up to 8 MiB | 5 |
+| 8 | `spans` reads each day's holdings once. On `falcon`, over 200 made-up days of 892 holdings, 200 keys take 0.14 s where they took 2.8 (and 0.11 where option keys no day holds took 4.5); one key takes 0.06 s where it took 0.01 | 3 |
+| 10 | The refusal at the door says "the request carries no valid service token"; the manual explains `needs-auth`; `read_manual` lists the `###` headings and answers to them | 6, 4 |
+
+The commits, by subject, since a rebase changes their hashes:
+
+1. `feat(http): four lists newest first and searched by name on request (E28)`
+2. `fix(http): a comparison takes base as a view, as every other run route does`
+3. `perf(db): an instrument's first and last day in one pass over the holdings`
+4. `feat(mcp): lists that fit, and arguments that say what they take (E28)`
+5. `fix(mcp): two calls at a time in all, and a route's answer read to 8 MiB`
+6. `fix(mcp): the door says what a request lacks, and the manual what needs-auth means`
+
+| Bytes on the largest rows | No `limit`: before | No `limit`: now | At its most: now |
+| --- | --- | --- | --- |
+| `list_runs` | 290,350 | 20,497 | 25,562 at 25 |
+| `list_shared_runs` | 286,110 | 16,257 | 20,262 at 25 |
+| `list_sweeps` | 308,930 | 29,529 | 36,859 at 25 |
+| `get_sweep_trials` | 284,950 | 16,451 | 20,501 at 25 |
+| `list_jobs` | 512,130 | 12,042 | 29,772 at 50 |
+| `list_run_adjustments` | 286,870 | 17,029 | 21,224 at 25 |
+| `list_strategies`, `list_analyses` | 5,670 and 7,950 | the same | 27,910 at 100, 19,710 at 50 |
+| `list_underlyings`, 2,429 of them | 201,211 | 18,595 | 43,195 at 500 |
+| `get_sweep`, 216 trials | 54,876 | 4,743 | 13,344 for 90 windows |
+| `compare_runs`, 6 runs | 85,298 | 30,314 | |
+
+**Also changed, not in §7:** six runs of this size could never be compared, so their weeks, months and deepest drawdowns are counted now; `get_run_trades` takes at most 80 rows, since 100 failed; `get_run` leaves out its second copy of the metrics; `views` naming a run that is not compared is refused.
+
+**Left as it was:**
+
+- a refusal at the door writes no row in the audit log;
+- `validate_strategy` still says "type is required" for `{"percent": 25}`, and shows some problems only once others are put right, which its description says now;
+- a view's results are still decoded on the threads that serve pages;
+- `get_sweep_surface` names no parameter when `x` or `y` is wrong;
+- the first `list_underlyings` after a restart, and `list_market_days` under load.
