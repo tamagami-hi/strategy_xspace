@@ -13943,6 +13943,114 @@
           "landedAt": "2026-12-23T13:53:20.677Z"
         }
       ]
+    },
+    {
+      "id": "E28",
+      "stage": "E",
+      "group": "plans",
+      "name": "An MCP server, so Claude can read StrategySpace",
+      "track": "main",
+      "weight": 2,
+      "waits": "the push of main, so the cloud agent builds from docs/plans/next/board/e28-mcp/; T12 and W1 to W4 wait on the operator's five decisions",
+      "tasks": [
+        {
+          "id": "0 the plan for the cloud agent",
+          "track": "main",
+          "status": "landed",
+          "commit": "c9bb18b",
+          "also": [],
+          "brief": "The operator, 2026-12-23: \"make a subagent to work on the mcp plans and docs such that we can let the cloud session handle the build\". docs/plans/next/board/e28-mcp/.",
+          "landedAt": "2026-12-23T14:09:26.522Z"
+        },
+        {
+          "id": "1 the API's routes as one inner router",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "2 migration 0025: mcp_clients, and the settings mcp_enabled and mcp_max_clients",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "3 the sign-in: a service token to a registered connection to a user",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "4 the endpoint: rmcp, stateless, one tool, limits, the log",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "5 the market and strategy tools",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "6 the run, sweep, analysis and job tools",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "7 read_manual, the schema tool and the server's instructions",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "8 the admin's routes for connections",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "9 the admin's page, Claude connections",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 the manual and the plans' docs",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "11 the full local CI, then Claude Code against the test stack",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local"
+        },
+        {
+          "id": "12 Cloudflare, the live release, the first real connection",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local, with the operator; needs decisions 2 to 5 and their go"
+        },
+        {
+          "id": "W1 to W4 tools that change something",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "only if the operator answers decision 1 with yes"
+        },
+        {
+          "id": "13 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local"
+        }
+      ]
     }
   ],
   "other": [
@@ -14761,6 +14869,10 @@
     {
       "commit": "18d920d",
       "note": "a live MCX future carries older contracts' candles, noted in the FYERS reference"
+    },
+    {
+      "commit": "9bcba8e",
+      "note": "release 1.6.0, on the test stack and live 2026-12-23"
     }
   ]
 }

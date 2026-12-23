@@ -3578,7 +3578,15 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-17T16:59:52.020Z"
+      "openedAt": "2026-12-17T16:59:52.020Z",
+      "closedAt": "2026-12-23T14:07:56.956Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/spotreason"
+      ]
     },
     {
       "name": "candledelta",

@@ -143,6 +143,17 @@
         "agent": "claude-opus-5-5"
       },
       "notes": "E25, SPEC-43: a candle run reads an index's earlier sessions through bar(spot, \"1d\"); ln(x) and stdev(s, n) work in every mode. No migration. On the test stack 2026-12-21 18:44 IST and live 18:52 IST, from bundle 1.5.0-20261221T130943Z. The four full weekend sessions (2020-02-01, 2024-01-20, 2025-02-01, 2026-02-01; NSE and BSE) were entered on both stacks that evening, on live by direct SQL with an audit row each. Rollback 1.4.1, dump 20261221T132034Z-before-1.5.0.dump."
+    },
+    {
+      "version": "1.6.0",
+      "commit": "9bcba8e",
+      "at": "2026-12-23T14:07:30.077Z",
+      "by": {
+        "session": "629d47d0-b447-490f-8bfc-b41275606009",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "notes": "E27: each day of market data is opened once and shared by a sweep's trials. Results are the same as 1.5.0's: 541,180 trades matched one by one. Minute-data sweeps are about 4 times faster (216 trials over seven years: 43.5 to 10.6 minutes), a stock run per second takes half the time, a per-second sweep with re-entries 9% less; small per-second sweeps gain nothing. No migration and no dashboard change. On the test stack 2026-12-23 19:30, live 19:36 IST; rollback 1.5.0. Also in the repository, not in the images: the FYERS downloader takes MCX since 2018."
     }
   ]
 }
