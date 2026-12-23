@@ -96,6 +96,7 @@ pub fn weight_of(uri: &Uri) -> usize {
         ("/seconds" | "/candles" | "/chain" | "/snapshot", Err(_)) => usize::MAX,
         ("/seconds", Ok(shape)) => shape.seconds_bytes(),
         ("/candles", Ok(shape)) => shape.candles_bytes(),
+        ("/chain", Ok(shape)) if shape.source.as_deref() == Some("candles") => FILES_BYTES,
         ("/chain" | "/snapshot", Ok(_)) => READER_BYTES,
         ("/instruments", _) => READER_BYTES,
         _ => 0,
