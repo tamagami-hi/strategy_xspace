@@ -144,8 +144,8 @@ The archive holds tickvault's seconds; the candle files hold FYERS' minutes. The
 - **An option has candles only while its expiry is the nearest one,** and only within about 50 strikes of that morning's spot: a weekly has about five days of candles, a stock's monthly about a month.
 - **An option that has not traded that day** keeps an unchanging last price in the archive, equal to its `ohlc_close`, an earlier day's, with `volume` 0; it has no candles.
 - **A stock is its `-EQ` series:** a key spells the tradingsymbol, and the reader takes `NSE:<name>-EQ` alone. A stock moved to `-BE` for a while has no `-EQ` row on those days, so its candles stop and start again; the `-SM`, `-BE` and `-ST` series are not served.
-- **A day candle built from minutes does not close at the exchange's price:** the minutes end at 15:29 (F&O at 15:39 from 2026-08-03 and 15:44 from 2026-12-07), so NIFTY's built day for 2024-06-04 closes at 21,996.45 where the NSE published 21,884.50. Its open, high and low match.
-- **Splits and bonuses:** nobody here knows whether FYERS adjusts its stock candles for them.
+- **A day candle built from minutes does not close at the exchange's price:** the minutes end at 15:29 (from 2026-12-07 at 15:39 for NIFTY, BANKNIFTY, SENSEX and the stocks; F&O at 15:39 from 2026-08-03 and 15:44 from 2026-12-07), so NIFTY's built day for 2024-06-04 closes at 21,996.45 where the NSE published 21,884.50. Its open, high and low match.
+- **Splits and bonuses: FYERS adjusts a stock's cash candles for them, and not its futures or options** ([measured](../market_data/reports/2026-12-24/e29-feed.md#fyers-adjusts-the-cash-candles-alone)). RELIANCE's cash candles before its price halved on 2024-10-28 are half its future's. So before a split a stock's `EQ` candles and its chain's `spot_paise` are on another scale than its strikes, and `atm±N` can answer `404 no_data`. The minute files keep the scale of the day they were downloaded, so a later split leaves a step in `1m`, and `1m` and `1d` can differ by its factor.
 
 ## Archived availability and streams (FEED-3, FEED-4)
 

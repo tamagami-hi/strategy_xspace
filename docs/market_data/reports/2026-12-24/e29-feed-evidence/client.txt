@@ -1,0 +1,17 @@
+the manual's client, unchanged: 18,504 rows in 0.58s
+ts_open: uint64 not null
+key: string not null
+ts_close: uint64
+open_paise: int64
+high_paise: int64
+low_paise: int64
+close_paise: int64
+volume: uint64
+oi: uint64
+gapped: uint64
+partial: uint64
+[{'ts_open': 1704080700000, 'key': 'IDX:NSE:NIFTY', 'ts_close': 1704081000000, 'open_paise': 2172780, 'high_paise': 2173730, 'low_paise': 2169360, 'close_paise': 2169380, 'volume': 0, 'oi': None, 'gapped': 0, 'partial': None}, {'ts_open': 1704081000000, 'key': 'IDX:NSE:NIFTY', 'ts_close': 1704081300000, 'open_paise': 2169390, 'high_paise': 2170110, 'low_paise': 2168480, 'close_paise': 2169570, 'volume': 0, 'oi': None, 'gapped': 0, 'partial': None}]
+[{'ts_open': 1735638900000, 'key': 'IDX:NSE:NIFTY', 'ts_close': 1735639200000, 'open_paise': 2364870, 'high_paise': 2366940, 'low_paise': 2364650, 'close_paise': 2366880, 'volume': 0, 'oi': None, 'gapped': 0, 'partial': None}]
+two keys, half a year of minutes: 91,170 rows, 16.0s, in order True each once True
+Arrow equals JSON: True 18504
+CSV columns ['ts_open', 'ist', 'key', 'ts_close', 'open_paise', 'high_paise', 'low_paise', 'close_paise', 'volume', 'oi', 'gapped', 'partial'] equal True {'ts_open': '1704080700000', 'ist': '2024-01-01T09:15:00+05:30', 'key': 'IDX:NSE:NIFTY', 'ts_close': '1704081000000', 'open_paise': '2172780', 'high_paise': '2173730', 'low_paise': '2169360', 'close_paise': '2169380', 'volume': '0', 'oi': '', 'gapped': '0', 'partial': ''}

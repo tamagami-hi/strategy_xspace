@@ -1,0 +1,15 @@
+ready after seconds: {'indices': 5.6, 'underlyings': 5.6, 'minutes marked': 8.3} VmHWM MiB 27.5
+[available 8184] instruments NIFTY date 2026-12-18 [json gzip, warm] | pages 1 | first byte: first page 5.85s, slowest 5.85s | all 5.8s | cpu 0.0s | rows 206 (page 206..206) | plain 61,221 wire 2,267 | VmHWM 37.2 MiB
+[available 8383] instruments NIFTY expiry 2024-06-06 [json gzip, warm] | pages 1 | first byte: first page 0.17s, slowest 0.17s | all 0.2s | cpu 0.1s | rows 196 (page 196..196) | plain 48,594 wire 1,870 | VmHWM 37.2 MiB
+[available 8385] instruments NIFTY expiry 2026-12-15 [json gzip, warm] | pages 1 | first byte: first page 6.57s, slowest 6.57s | all 6.6s | cpu 0.1s | rows 218 (page 218..218) | plain 64,928 wire 2,240 | VmHWM 37.4 MiB
+[available 8336] underlyings, all [json gzip, warm] | pages 1 | first byte: first page 0.17s, slowest 0.17s | all 0.2s | cpu 0.1s | rows -1 (page -1..-1) | plain 2,215,263 wire 133,144 | VmHWM 40.2 MiB
+[available 8314] NIFTY 1m 2018 to 2026 [arrow gzip, cold] | pages 31 | first byte: first page 0.10s, slowest 0.31s | all 3.2s | cpu 1.4s | rows 0 (page 0..0) | plain 80,668,088 wire 15,617,334 | VmHWM 40.7 MiB
+[available 8286] NIFTY 1m 2018 to 2026 [arrow gzip, warm] | pages 31 | first byte: first page 0.05s, slowest 0.10s | all 2.8s | cpu 1.5s | rows 0 (page 0..0) | plain 80,668,088 wire 15,617,334 | VmHWM 40.7 MiB
+[available 8112] one stock 1m 2024 [arrow gzip, cold] | pages 4 | first byte: first page 9.84s, slowest 11.11s | all 36.5s | cpu 17.0s | rows 0 (page 0..0) | plain 8,716,192 wire 1,809,722 | VmHWM 43.8 MiB
+[available 7835] one stock 1m 2024 [arrow gzip, warm] | pages 4 | first byte: first page 11.01s, slowest 11.13s | all 36.9s | cpu 16.9s | rows 0 (page 0..0) | plain 8,716,192 wire 1,809,722 | VmHWM 43.8 MiB
+[available 7798] stock 1d 1997-2026 [arrow gzip, cold] | pages 1 | first byte: first page 5.16s, slowest 5.16s | all 5.2s | cpu 2.1s | rows 0 (page 0..0) | plain 740,424 wire 170,448 | VmHWM 43.8 MiB
+[available 7776] stock 1d 1997-2026 [arrow gzip, warm] | pages 1 | first byte: first page 3.88s, slowest 3.88s | all 3.9s | cpu 1.9s | rows 0 (page 0..0) | plain 740,424 wire 170,448 | VmHWM 43.8 MiB
+[available 7799] 100 stocks 1m Nov 2026 [arrow gzip, cold] | pages 27 | first byte: first page 0.23s, slowest 0.50s | all 10.2s | cpu 5.1s | rows 0 (page 0..0) | plain 71,043,288 wire 11,172,991 | VmHWM 45.8 MiB
+[available 7670] 100 stocks 1m Nov 2026 [arrow gzip, warm] | pages 27 | first byte: first page 0.20s, slowest 0.59s | all 10.5s | cpu 5.3s | rows 0 (page 0..0) | plain 71,043,288 wire 11,172,991 | VmHWM 45.9 MiB
+two 100-stock months at once, JSON: wall 26.0s cpu 13.0s VmHWM 57.3 MiB [(27, 1.1, 136614308), (29, 1.2, 142267463)]
+available at the end (7832, 422)

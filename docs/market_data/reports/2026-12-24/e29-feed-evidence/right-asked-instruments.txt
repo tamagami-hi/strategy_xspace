@@ -1,0 +1,37 @@
+2019-10-17 1m pages 1 rows 5,248 values 61,343 absences 22,625 WRONG 0 | keys with rows 14 of 14 
+      {'IDX:NSE:NIFTY': 375, 'IDX:BSE:SENSEX': 375, 'IDX:NSE:INDIAVIX': 375, 'EQ:NSE:M&M': 375, 'EQ:NSE:RELIANCE': 375, 'EQ:NSE:INFY': 375, 'EQ:NSE:TCS': 375, 'EQ:NSE:BAJAJ-AUTO': 375, 'FUT:NFO:NIFTY:2019-10-31': 375, 'SFUT:NFO:RELIANCE:2019-11-28': 375, 'OPT:NFO:NIFTY:2019-10-17:1150000:CE': 375, 'OPT:NFO:NIFTY:2019-10-17:1100000:PE': 373, 'OPT:NFO:BANKNIFTY:2019-10-17:2520000:PE': 375, 'SOPT:NFO:RELIANCE:2019-10-31:140000:CE': 375}
+2019-10-17 3m pages 1 rows 1,750 values 19,465 absences 8,535 WRONG 0 | keys with rows 14 of 14 
+2019-10-17 5m pages 1 rows 1,050 values 11,680 absences 5,120 WRONG 0 | keys with rows 14 of 14 
+2019-10-17 10m pages 1 rows 532 values 5,924 absences 2,588 WRONG 0 | keys with rows 14 of 14 
+2019-10-17 15m pages 1 rows 350 values 3,895 absences 1,705 WRONG 0 | keys with rows 14 of 14 
+2019-10-17 30m pages 1 rows 182 values 2,029 absences 883 WRONG 0 | keys with rows 14 of 14 
+2019-10-17 60m pages 1 rows 98 values 1,096 absences 472 WRONG 0 | keys with rows 14 of 14 
+2019-10-17 1d pages 1 rows 14 values 152 absences 86 WRONG 0 | keys with rows 14 of 14 ['fyers 1D', 'fyers 1D+1MIN']
+2022-06-14 1m pages 1 rows 4,866 values 56,106 absences 21,750 WRONG 0 | keys with rows 13 of 14 
+      {'IDX:NSE:NIFTY': 375, 'IDX:BSE:SENSEX': 375, 'IDX:NSE:INDIAVIX': 375, 'EQ:NSE:M&M': 375, 'EQ:NSE:RELIANCE': 375, 'EQ:NSE:INFY': 375, 'EQ:NSE:TCS': 375, 'EQ:NSE:BAJAJ-AUTO': 375, 'FUT:NFO:NIFTY:2022-06-30': 375, 'SFUT:NFO:RELIANCE:2022-08-25': 375, 'OPT:NFO:NIFTY:2022-06-16:1570000:CE': 375, 'OPT:NFO:NIFTY:2022-06-16:1430000:CE': 366, 'SOPT:NFO:M&M:2022-06-30:100000:CE': 375}
+2022-06-14 3m pages 1 rows 1,622 values 17,702 absences 8,250 WRONG 0 | keys with rows 13 of 14 
+2022-06-14 5m pages 1 rows 974 values 10,634 absences 4,950 WRONG 0 | keys with rows 13 of 14 
+2022-06-14 10m pages 1 rows 493 values 5,380 absences 2,508 WRONG 0 | keys with rows 13 of 14 
+2022-06-14 15m pages 1 rows 325 values 3,550 absences 1,650 WRONG 0 | keys with rows 13 of 14 
+2022-06-14 30m pages 1 rows 169 values 1,846 absences 858 WRONG 0 | keys with rows 13 of 14 
+2022-06-14 60m pages 1 rows 91 values 994 absences 462 WRONG 0 | keys with rows 13 of 14 
+2022-06-14 1d pages 1 rows 13 values 137 absences 84 WRONG 0 | keys with rows 13 of 14 ['fyers 1D', 'fyers 1D+1MIN']
+2024-06-04 1m pages 1 rows 4,511 values 52,181 absences 19,995 WRONG 0 | keys with rows 13 of 14 
+      {'IDX:NSE:NIFTY': 375, 'IDX:BSE:SENSEX': 375, 'IDX:NSE:INDIAVIX': 375, 'EQ:NSE:M&M': 375, 'EQ:NSE:RELIANCE': 375, 'EQ:NSE:INFY': 375, 'EQ:NSE:TCS': 375, 'EQ:NSE:BAJAJ-AUTO': 375, 'OPT:NFO:NIFTY:2024-06-06:2200000:PE': 375, 'SOPT:NFO:M&M:2024-06-27:264000:PE': 371, 'OPT:BFO:SENSEX:2024-06-07:7300000:PE': 373, 'FUT:BFO:SENSEX:2024-07-26': 370, 'SFUT:NFO:M&M:2024-08-29': 22}
+2024-06-04 3m pages 1 rows 1,517 values 16,542 absences 7,730 WRONG 0 | keys with rows 13 of 14 
+2024-06-04 5m pages 1 rows 920 values 10,040 absences 4,680 WRONG 0 | keys with rows 13 of 14 
+2024-06-04 10m pages 1 rows 473 values 5,165 absences 2,403 WRONG 0 | keys with rows 13 of 14 
+2024-06-04 15m pages 1 rows 315 values 3,440 absences 1,600 WRONG 0 | keys with rows 13 of 14 
+2024-06-04 30m pages 1 rows 167 values 1,824 absences 848 WRONG 0 | keys with rows 13 of 14 
+2024-06-04 60m pages 1 rows 90 values 983 absences 457 WRONG 0 | keys with rows 13 of 14 
+2024-06-04 1d pages 1 rows 13 values 137 absences 84 WRONG 0 | keys with rows 13 of 14 ['fyers 1D', 'fyers 1D+1MIN']
+2026-12-18 1m pages 1 rows 5,020 values 52,150 absences 28,170 WRONG 0 | keys with rows 13 of 14 
+      {'IDX:NSE:NIFTY': 385, 'IDX:BSE:SENSEX': 385, 'IDX:NSE:INDIAVIX': 375, 'EQ:NSE:M&M': 385, 'EQ:NSE:RELIANCE': 385, 'EQ:NSE:INFY': 385, 'EQ:NSE:TCS': 385, 'EQ:NSE:BAJAJ-AUTO': 385, 'FUT:NFO:NIFTY:2027-02-23': 390, 'SFUT:NFO:M&M:2026-12-29': 390, 'OPT:NFO:NIFTY:2026-12-22:2570000:CE': 390, 'OPT:NFO:BANKNIFTY:2026-12-29:6370000:PE': 390, 'SOPT:NFO:M&M:2026-12-29:345000:CE': 390}
+2026-12-18 3m pages 1 rows 1,678 values 16,402 absences 10,446 WRONG 0 | keys with rows 13 of 14 
+2026-12-18 5m pages 1 rows 1,004 values 9,816 absences 6,248 WRONG 0 | keys with rows 13 of 14 
+2026-12-18 10m pages 1 rows 506 values 4,944 absences 3,152 WRONG 0 | keys with rows 13 of 14 
+2026-12-18 15m pages 1 rows 337 values 3,293 absences 2,099 WRONG 0 | keys with rows 13 of 14 
+2026-12-18 30m pages 1 rows 169 values 1,651 absences 1,053 WRONG 0 | keys with rows 13 of 14 
+2026-12-18 60m pages 1 rows 91 values 889 absences 567 WRONG 0 | keys with rows 13 of 14 
+2026-12-18 1d pages 1 rows 13 values 122 absences 99 WRONG 0 | keys with rows 13 of 14 []
+TOTAL {'rows': 34601, 'values': 381512, 'absent': 172157, 'badn': 0} files moved under us []

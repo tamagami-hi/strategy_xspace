@@ -69,7 +69,7 @@ One file of each kind unpacked once on the server (Python's zstd, one core, the 
 
 - **The reader never holds an `EQUITY` file whole.** `read_candles` streams it, one minute (about 270 KB) at a time, and keeps the rows asked for. A 100-key day is about 3.6 MB of cells (375 minutes × 100 × 96 bytes).
 - **A chain day held whole** is about 7.3 MB (375 × 203 × 96 bytes).
-- **One stock's year of minutes** unpacks about 25 GB, so about 20 s of processor for unpacking alone, 40 s at half a core, and more for checking each cell (estimate). That is why T3 bounds a page by time, and why asking 100 stocks at once costs little more than one.
+- **One stock's year of minutes** unpacks about 25 GB: 14 to 17 s of processor, 29 to 37 s at half a core, in four pages ([measured](../../../../market_data/reports/2026-12-24/e29-feed.md)). That is why T3 bounds a page by time, and why asking 100 stocks at once costs little more than one.
 
 ## The two sources differ
 
@@ -78,7 +78,7 @@ For NIFTY options on 2026-11-27 the 15 December check found: open interest ident
 Also for the manual (T12):
 
 - **An option that has not traded that day** shows an unchanging last price in the archive, equal to `ohlc_close`, which is an earlier day's. Its `volume` is 0. Its candles are absent.
-- F&O minutes run to 15:39 on late-2026 days (15:29 before), index and stock minutes to 15:29.
+- F&O minutes run to 15:39 from 2026-08-03 and 15:44 from 2026-12-07 (15:29 before). Index and stock minutes run to 15:29, and from 2026-12-07 to 15:39 for NIFTY, BANKNIFTY, SENSEX and the stocks.
 - A day candle built from minutes does not close at the exchange's price: NIFTY's for 2024-06-04 is 21,996.45 where the NSE published 21,884.50 ([fyers-historical-data](../../../../market_data/reference/fyers-historical-data.md)).
 
 ## Not re-checked

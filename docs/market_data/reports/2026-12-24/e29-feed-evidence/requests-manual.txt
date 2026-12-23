@@ -1,0 +1,17 @@
+/api/feed/v1/days?source=index:NIFTY&from=2026-10-01&to=2026-10-28
+/api/feed/v1/instruments?underlying=NIFTY&q=25000%20CE&date=2026-10-27
+/api/feed/v1/instruments?key=EQ:NSE:M%26M
+/api/feed/v1/candles?key=IDX:NSE:NIFTY&key=EQ:NSE:M%26M&timeframe=15m&from=2024-03-01&to=2024-04-01
+/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=5m&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T11:42:00%2B05:30&source=derived
+/api/feed/v1/days?source=candles&underlying=NIFTY&from=2024-01-01&to=2024-12-31
+/api/feed/v1/chain?source=candles&underlying=NIFTY&ts=2024-03-28T10:00:00%2B05:30&strikes=atm%C2%B15&greeks=1
+/api/feed/v1/indices
+/api/feed/v1/seconds?key=OPT:NFO:NIFTY:2026-10-28:2500000:CE&fields=ltp,bid,ask&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T09:30:00%2B05:30&format=csv
+/api/feed/v1/chain?underlying=NIFTY&ts=2026-10-27T11:42:00%2B05:30&strikes=atm%C2%B110&greeks=1
+/api/feed/v1/stream?underlying=NIFTY&strikes=atm%C2%B15&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T09:30:00%2B05:30
+/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=5m&from=2024-01-01&to=2025-01-01&format=arrow
+/api/feed/v1/seconds?key=OPT:NFO:NIFTY:2026-12-22:2570000:CE&fields=ltp,bid,ask&from=2026-12-18T09:15:00%2B05:30&to=2026-12-18T09:30:00%2B05:30&format=csv
+/api/feed/v1/seconds?key=OPT:NFO:NIFTY:2026-12-22:2570000:CE&fields=ltp,bid,ask&from=2026-12-18T09:15:00%2B05:30&to=2026-12-18T09:30:00%2B05:30
+/api/feed/v1/snapshot?key=IDX:NSE:NIFTY&fields=spot_price&ts=2026-12-18T15:29:00%2B05:30
+/api/feed/v1/seconds?key=IDX:NSE:NIFTY&fields=spot_price&from=2026-12-20&to=2026-12-20T15:30:00%2B05:30
+/api/feed/v1/chain?source=candles&underlying=M%26M&ts=2024-06-04T13:07:00%2B05:30&greeks=1

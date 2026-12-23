@@ -90,7 +90,7 @@ The folders are walked in the background when the scan records' mark changes, ne
 
 ## T11: answers leave compressed
 
-A year of one index's minutes is about 15 MB of JSON (estimate). Cloudflare compresses JSON for the client, never CSV or Arrow, and the server's own upload to Cloudflare is not compressed at all. E13 did this for the dashboard.
+A year of one index's minutes is about 18 MB of JSON. Cloudflare compresses JSON for the client, never CSV or Arrow, and the server's own upload to Cloudflare is not compressed at all. E13 did this for the dashboard.
 
 - `tower_http::compression::CompressionLayer`, already in the workspace, at its fastest level, outside `tagged` and `held`, on every route but `/stream` (its default rule leaves server-sent events alone; a test holds it to that).
 - The `ETag` becomes weak (`W/"…"`), since two encodings now share it, and `If-None-Match` compares weakly. `Vary` names `accept` and `accept-encoding`.

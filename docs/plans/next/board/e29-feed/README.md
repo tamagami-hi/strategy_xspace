@@ -137,8 +137,8 @@ Read on 2026-12-23.
 | A request line over 8 KB is refused with 414 by default | [nginx, `large_client_header_buffers`](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers) |
 | `application/vnd.apache.arrow.stream` is the registered type | [IANA](https://www.iana.org/assignments/media-types/application/vnd.apache.arrow.stream) |
 
+**Confirmed by T13** ([the report](../../../../market_data/reports/2026-12-24/e29-feed.md)): how long a real request takes at half a core and its memory; and that FYERS adjusts a stock's cash candles for splits and bonuses, and not its futures or options, which its documents do not say.
+
 **Not confirmed:**
 
-- how long a real request takes at half a core, and the memory at its peak (T13);
-- whether FYERS adjusts prices for splits and bonuses: its documents do not say ([fyers-historical-data](../../../../market_data/reference/fyers-historical-data.md)). The manual must say "not known", not "unadjusted";
 - a service token reaching this server from outside: E28's T12 or T14 here is the first time, whichever comes first.

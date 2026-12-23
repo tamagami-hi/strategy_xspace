@@ -1,0 +1,89 @@
+== 2026-12-15
+NIFTY expiry 2026-12-15 option candles by minute from 15:27: {'15:27': 174, '15:28': 174, '15:29': 174}
+  NIFTY 1m rows 64,595 values 961,810 absences 71,710 WRONG 0
+  NIFTY 3m rows 21,545 values 320,747 absences 23,973 WRONG 0
+  NIFTY 5m rows 12,937 values 192,663 absences 14,329 WRONG 0
+  NIFTY 10m rows 6,563 values 97,805 absences 7,203 WRONG 0
+      FUT 15:15-15:25 partial=0: 3; FUT 15:25-15:35 partial=0: 3; FUT 15:35-15:45 partial=0: 3; IDX 15:15-15:25 partial=absent: 1; IDX 15:25-15:35 partial=absent: 1; IDX 15:35-15:45 partial=absent: 1; OPT* 15:15-15:25 partial=0: 174; OPT* 15:25-15:30 partial=1: 174
+  NIFTY 15m rows 4,324 values 64,462 absences 4,722 WRONG 0
+      FUT 15:15-15:30 partial=0: 3; FUT 15:30-15:45 partial=0: 3; IDX 15:15-15:30 partial=absent: 1; IDX 15:30-15:45 partial=absent: 1; OPT* 15:15-15:30 partial=0: 174
+  NIFTY 30m rows 2,256 values 33,700 absences 2,396 WRONG 0
+      FUT 15:15-15:45 partial=0: 3; IDX 15:15-15:45 partial=absent: 1; OPT* 15:15-15:30 partial=1: 174
+  NIFTY 60m rows 1,220 values 18,256 absences 1,264 WRONG 0
+      FUT 15:15-15:45 partial=1: 3; IDX 15:15-16:15 partial=absent: 1; OPT* 15:15-15:30 partial=1: 174
+  NIFTY 1d rows 178 values 2,509 absences 517 WRONG 0
+SENSEX expiry 2026-12-17 option candles by minute from 15:27: {'15:27': 152, '15:28': 152, '15:29': 152, '15:30': 152, '15:31': 152, '15:32': 152, '15:33': 152, '15:34': 152, '15:35': 152, '15:36': 152, '15:37': 152, '15:38': 152, '15:39': 152, '15:40': 152, '15:41': 152, '15:42': 152, '15:43': 152, '15:44': 152}
+  SENSEX 1m rows 59,240 values 839,760 absences 108,080 WRONG 0
+  SENSEX 3m rows 19,754 values 279,941 absences 36,123 WRONG 0
+  SENSEX 5m rows 11,856 values 168,047 absences 21,649 WRONG 0
+  SENSEX 10m rows 5,933 values 84,125 absences 10,803 WRONG 0
+      FUT 15:15-15:25 partial=0: 2; FUT 15:25-15:35 partial=0: 2; FUT 15:35-15:45 partial=0: 2; IDX 15:15-15:25 partial=absent: 1; IDX 15:25-15:35 partial=absent: 1; IDX 15:35-15:45 partial=absent: 1; OPT 15:15-15:25 partial=0: 152; OPT 15:25-15:35 partial=0: 152; OPT 15:35-15:45 partial=0: 152
+  SENSEX 15m rows 3,956 values 56,099 absences 7,197 WRONG 0
+      FUT 15:15-15:30 partial=0: 2; FUT 15:30-15:45 partial=0: 2; IDX 15:15-15:30 partial=absent: 1; IDX 15:30-15:45 partial=absent: 1; OPT 15:15-15:30 partial=0: 152; OPT 15:30-15:45 partial=0: 152
+  SENSEX 30m rows 1,982 values 28,136 absences 3,576 WRONG 0
+      FUT 15:15-15:45 partial=0: 2; IDX 15:15-15:45 partial=absent: 1; OPT 15:15-15:45 partial=0: 152
+  SENSEX 60m rows 1,071 values 15,232 absences 1,904 WRONG 0
+      FUT 15:15-15:45 partial=1: 2; IDX 15:15-16:15 partial=absent: 1; OPT 15:15-15:45 partial=1: 152
+  SENSEX 1d rows 155 values 2,064 absences 571 WRONG 0
+M&M expiry 2026-12-29 option candles by minute from 15:27: {'15:27': 44, '15:28': 44, '15:29': 44, '15:30': 44, '15:31': 44, '15:32': 44, '15:33': 44, '15:34': 44, '15:35': 44, '15:36': 44, '15:37': 44, '15:38': 44, '15:39': 44, '15:40': 44, '15:41': 44, '15:42': 44, '15:43': 44, '15:44': 44}
+  M&M 1m rows 17,640 values 193,655 absences 88,585 WRONG 0
+  M&M 3m rows 5,886 values 64,488 absences 29,688 WRONG 0
+  M&M 5m rows 3,538 values 38,764 absences 17,844 WRONG 0
+  M&M 10m rows 1,776 values 19,458 absences 8,958 WRONG 0
+      EQ 15:15-15:25 partial=absent: 1; EQ 15:25-15:35 partial=absent: 1; EQ 15:35-15:45 partial=absent: 1; SFUT 15:15-15:25 partial=0: 3; SFUT 15:25-15:35 partial=0: 3; SFUT 15:35-15:45 partial=0: 3; SOPT 15:15-15:25 partial=0: 44; SOPT 15:25-15:35 partial=0: 44; SOPT 15:35-15:45 partial=0: 44
+  M&M 15m rows 1,188 values 13,016 absences 5,992 WRONG 0
+      EQ 15:15-15:30 partial=absent: 1; EQ 15:30-15:45 partial=absent: 1; SFUT 15:15-15:30 partial=0: 3; SFUT 15:30-15:45 partial=0: 3; SOPT 15:15-15:30 partial=0: 44; SOPT 15:30-15:45 partial=0: 44
+  M&M 30m rows 597 values 6,541 absences 3,011 WRONG 0
+      EQ 15:15-15:45 partial=absent: 1; SFUT 15:15-15:45 partial=0: 3; SOPT 15:15-15:45 partial=0: 44
+  M&M 60m rows 327 values 3,583 absences 1,649 WRONG 0
+      EQ 15:15-16:15 partial=absent: 1; SFUT 15:15-15:45 partial=1: 3; SOPT 15:15-15:45 partial=1: 44
+  M&M 1d rows 48 values 479 absences 337 WRONG 0
+== 2026-12-17
+SENSEX expiry 2026-12-17 option candles by minute from 15:27: {'15:27': 158, '15:28': 158, '15:29': 158}
+  SENSEX 1m rows 59,028 values 851,498 absences 92,950 WRONG 0
+  SENSEX 3m rows 19,684 values 283,841 absences 31,103 WRONG 0
+  SENSEX 5m rows 11,817 values 170,448 absences 18,624 WRONG 0
+  SENSEX 10m rows 5,990 values 86,432 absences 9,408 WRONG 0
+      FUT 15:15-15:25 partial=0: 3; FUT 15:25-15:35 partial=0: 3; FUT 15:35-15:45 partial=0: 3; IDX 15:15-15:25 partial=absent: 1; IDX 15:25-15:35 partial=absent: 1; IDX 15:35-15:45 partial=absent: 1; OPT* 15:15-15:25 partial=0: 158; OPT* 15:25-15:30 partial=1: 158
+  SENSEX 15m rows 3,945 values 56,938 absences 6,182 WRONG 0
+      FUT 15:15-15:30 partial=0: 3; FUT 15:30-15:45 partial=0: 3; IDX 15:15-15:30 partial=absent: 1; IDX 15:30-15:45 partial=absent: 1; OPT* 15:15-15:30 partial=0: 158
+  SENSEX 30m rows 2,053 values 29,667 absences 3,181 WRONG 0
+      FUT 15:15-15:45 partial=0: 3; IDX 15:15-15:45 partial=absent: 1; OPT* 15:15-15:30 partial=1: 158
+  SENSEX 60m rows 1,109 values 16,055 absences 1,689 WRONG 0
+      FUT 15:15-15:45 partial=1: 3; IDX 15:15-16:15 partial=absent: 1; OPT* 15:15-15:30 partial=1: 158
+  SENSEX 1d rows 162 values 2,209 absences 545 WRONG 0
+NIFTY expiry 2026-12-22 option candles by minute from 15:27: {'15:27': 164, '15:28': 164, '15:29': 164, '15:30': 164, '15:31': 164, '15:32': 164, '15:33': 164, '15:34': 164, '15:35': 164, '15:36': 164, '15:37': 164, '15:38': 164, '15:39': 164, '15:40': 164, '15:41': 164, '15:42': 164, '15:43': 164, '15:44': 164}
+  NIFTY 1m rows 63,753 values 700,898 absences 319,150 WRONG 0
+  NIFTY 3m rows 21,261 values 233,613 absences 106,563 WRONG 0
+  NIFTY 5m rows 12,762 values 140,228 absences 63,964 WRONG 0
+  NIFTY 10m rows 6,387 values 70,179 absences 32,013 WRONG 0
+      FUT 15:15-15:25 partial=0: 3; FUT 15:25-15:35 partial=0: 3; FUT 15:35-15:45 partial=0: 3; IDX 15:15-15:25 partial=absent: 1; IDX 15:25-15:35 partial=absent: 1; IDX 15:35-15:45 partial=absent: 1; OPT 15:15-15:25 partial=0: 163; OPT 15:25-15:35 partial=0: 164; OPT 15:35-15:45 partial=0: 164
+  NIFTY 15m rows 4,260 values 46,808 absences 21,352 WRONG 0
+      FUT 15:15-15:30 partial=0: 3; FUT 15:30-15:45 partial=0: 3; IDX 15:15-15:30 partial=absent: 1; IDX 15:30-15:45 partial=absent: 1; OPT 15:15-15:30 partial=0: 164; OPT 15:30-15:45 partial=0: 164
+  NIFTY 30m rows 2,134 values 23,448 absences 10,696 WRONG 0
+      FUT 15:15-15:45 partial=0: 3; IDX 15:15-15:45 partial=absent: 1; OPT 15:15-15:45 partial=0: 164
+  NIFTY 60m rows 1,155 values 12,691 absences 5,789 WRONG 0
+      FUT 15:15-15:45 partial=1: 3; IDX 15:15-16:15 partial=absent: 1; OPT 15:15-15:45 partial=1: 164
+  NIFTY 1d rows 168 values 1,679 absences 1,177 WRONG 0
+  RELIANCE 1m rows 661 values 6,886 absences 3,690 WRONG 0
+  RELIANCE 3m rows 221 values 2,173 absences 1,363 WRONG 0
+  RELIANCE 5m rows 133 values 1,309 absences 819 WRONG 0
+  RELIANCE 10m rows 67 values 659 absences 413 WRONG 0
+      EQ 15:15-15:25 partial=absent: 1; EQ 15:25-15:35 partial=absent: 1; EQ 15:35-15:45 partial=absent: 1; SFUT 15:15-15:25 partial=0: 1; SFUT 15:25-15:35 partial=0: 1; SFUT 15:35-15:45 partial=0: 1
+  RELIANCE 15m rows 45 values 443 absences 277 WRONG 0
+      EQ 15:15-15:30 partial=absent: 1; EQ 15:30-15:45 partial=absent: 1; SFUT 15:15-15:30 partial=0: 1; SFUT 15:30-15:45 partial=0: 1
+  RELIANCE 30m rows 23 values 227 absences 141 WRONG 0
+      EQ 15:15-15:45 partial=absent: 1; SFUT 15:15-15:45 partial=0: 1
+  RELIANCE 60m rows 13 values 129 absences 79 WRONG 0
+      EQ 15:15-16:15 partial=absent: 1; SFUT 15:15-15:45 partial=1: 1
+  RELIANCE 1d rows 2 values 19 absences 15 WRONG 0
+{'rows': 465398, 'values': 6243817, 'absent': 1203264, 'badn': 0}
+{'ts_open': 1797324300000, 'key': 'IDX:NSE:NIFTY', 'ts_close': 1797327900000, 'open_paise': 2594050, 'high_paise': 2596185, 'low_paise': 2589140, 'close_paise': 2591195, 'volume': 48175038, 'gapped': 0}
+{'ts_open': 1797324300000, 'key': 'IDX:NSE:INDIAVIX', 'ts_close': 1797327900000, 'open_paise': 1440, 'high_paise': 1446, 'low_paise': 1432, 'close_paise': 1436, 'volume': 0, 'gapped': 0}
+{'ts_open': 1797327900000, 'key': 'IDX:NSE:NIFTY', 'ts_close': 1797331500000, 'open_paise': 2591255, 'high_paise': 2594535, 'low_paise': 2590000, 'close_paise': 2590060, 'volume': 22869081, 'gapped': 2100}
+{'ts_open': 1797327900000, 'key': 'IDX:NSE:INDIAVIX', 'ts_close': 1797331500000, 'open_paise': 1435, 'high_paise': 1436, 'low_paise': 1419, 'close_paise': 1420, 'volume': 0, 'gapped': 2700}
+(15, 40) [('2026-12-18 13:15', '2026-12-18 14:15', 0, 0), ('2026-12-18 14:15', '2026-12-18 15:15', 0, 0)]
+(15, 45) [('2026-12-18 13:15', '2026-12-18 14:15', 0, 0), ('2026-12-18 14:15', '2026-12-18 15:15', 0, 0), ('2026-12-18 15:15', '2026-12-18 15:45', 0, 1)]
+(16, 15) [('2026-12-18 13:15', '2026-12-18 14:15', 0, 0), ('2026-12-18 14:15', '2026-12-18 15:15', 0, 0), ('2026-12-18 15:15', '2026-12-18 15:45', 0, 1)]
+NIFTY spot's first and last minutes in 2026: {('09:15', '15:29'): (225, '2026-01-01', '2026-12-04'), ('09:10', '15:29'): (2, '2026-09-07', '2026-09-08'), ('09:08', '15:29'): (1, '2026-09-09', '2026-09-09'), ('14:20', '15:29'): (1, '2026-11-08', '2026-11-08'), ('09:15', '15:39'): (11, '2026-12-07', '2026-12-21')}
+EQUITY in the last 100 days: {('09:15', '15:29'): (86, '2026-07-29', '2026-12-04'), ('09:10', '15:29'): (1, '2026-09-07', '2026-09-07'), ('09:08', '15:29'): (1, '2026-09-09', '2026-09-09'), ('14:20', '15:29'): (1, '2026-11-08', '2026-11-08'), ('09:15', '15:39'): (11, '2026-12-07', '2026-12-21')}

@@ -1,0 +1,35 @@
+   NIFTY 2026-12-18 rows 206 both 206 seconds only 0 candles only 0 {'IDX': 1, 'FUT': 3, 'OPT': 202}
+   BANKNIFTY 2026-12-18 rows 206 both 206 seconds only 0 candles only 0 {'IDX': 1, 'FUT': 3, 'OPT': 202}
+   SENSEX 2026-12-18 rows 206 both 206 seconds only 0 candles only 0 {'IDX': 1, 'FUT': 3, 'OPT': 202}
+   INDIAVIX 2026-12-18 rows 1 both 1 seconds only 0 candles only 0 {'IDX': 1}
+   M&M 2026-12-18 rows 70 both 4 seconds only 0 candles only 66 {'EQ': 1, 'SFUT': 3, 'SOPT': 66}
+   RELIANCE 2026-12-18 rows 116 both 4 seconds only 0 candles only 112 {'EQ': 1, 'SFUT': 3, 'SOPT': 112}
+   20MICRONS 2026-12-18 rows 1 both 0 seconds only 0 candles only 1 {'EQ': 1}
+   expiry NIFTY 2019-10-17 days 5 contracts 148 rows 148 0.02s
+   expiry NIFTY 2024-06-06 days 5 contracts 196 rows 196 0.05s
+   expiry NIFTY 2026-12-15 days 5 contracts 218 rows 218 6.31s
+   expiry SENSEX 2024-06-07 days 5 contracts 238 rows 238 0.04s
+   expiry BANKNIFTY 2024-06-26 days 5 contracts 207 rows 207 0.07s
+   expiry M&M 2022-06-30 days 25 contracts 96 rows 96 0.06s
+   expiry RELIANCE 2024-06-27 days 19 contracts 103 rows 103 0.07s
+   days NIFTY 2017-12-01 2018-11-30 242 rows, spot 242 0.30s {'unread_days': 0, 'unreadable': []}
+   days NIFTY 2022-01-01 2022-12-31 248 rows, spot 248 1.69s {'unread_days': 0, 'unreadable': []}
+   days NIFTY 2026-01-01 2026-12-31 240 rows, spot 240 1.93s {'unread_days': 0, 'unreadable': []}
+   days SENSEX 2023-01-01 2023-12-31 246 rows, spot 246 0.95s {'unread_days': 0, 'unreadable': []}
+   days SENSEX 2026-01-01 2026-12-31 240 rows, spot 240 2.60s {'unread_days': 0, 'unreadable': []}
+   days INDIAVIX 2026-01-01 2026-12-31 240 rows, spot 240 0.00s {'unread_days': 0, 'unreadable': []}
+   days M&M 2024-01-01 2024-12-31 249 rows, spot 249 0.70s {'unread_days': 0, 'unreadable': []}
+   days RELIANCE 2026-01-01 2026-12-31 242 rows, spot 240 0.76s {'unread_days': 0, 'unreadable': []}
+   days 20MICRONS 2020-01-01 2020-12-31 252 rows, spot 252 0.00s {'unread_days': 0, 'unreadable': []}
+   days SUZLON 2020-01-01 2020-12-31 252 rows, spot 252 0.07s {'unread_days': 0, 'unreadable': []}
+   indices 194 Counter({'NSE': 129, 'BSE': 65}) with a key 117 names of 15 or fewer 117
+   short names with no key: []
+   stocks ever listed -EQ 2423 over 2239 days
+   names held by an index and a stock: []
+   index names on both exchanges: []
+   index folder names among F&O folders: {'BANKEX': ['CHAIN/BSE', 'FUTURES/BSE'], 'FOCIT': ['CHAIN/BSE', 'FUTURES/BSE'], 'SENSEX': ['CHAIN/BSE', 'FUTURES/BSE'], 'BANKNIFTY': ['CHAIN/NSE', 'FUTURES/NSE'], 'FINNIFTY': ['CHAIN/NSE', 'FUTURES/NSE'], 'MIDCPNIFTY': ['CHAIN/NSE', 'FUTURES/NSE'], 'NIFTY': ['CHAIN/NSE', 'FUTURES/NSE'], 'NIFTYFPI': ['CHAIN/NSE', 'FUTURES/NSE'], 'NIFTYNXT50': ['CHAIN/NSE', 'FUTURES/NSE']}
+   stock names over 15: [] folder clashes: []
+   underlyings 2026-12-14 2026-12-18 entries 2401 with minutes 2399 unread 0 0.05s
+   underlyings 2019-10-14 2019-10-18 entries 1320 with minutes 1276 unread 0 0.04s
+   underlyings 2017-12-01 2026-12-31 entries 2431 with minutes 2429 unread 0 0.19s
+{'checks': 53, 'instruments compared': 3669, 'day rows': 2451, 'underlyings compared': 6104, 'lookups': 10} FAILS 0

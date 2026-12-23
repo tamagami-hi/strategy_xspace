@@ -1,0 +1,46 @@
+2019-10-17 1m NIFTY chain: 148 keys, 2 pages, 0s, rows 21,195 values 312,665 absences 26,455 WRONG 0
+2019-10-17 15m NIFTY chain: 148 keys, 2 pages, 0s, rows 1,452 values 21,322 absences 1,910 WRONG 0
+2019-10-17 1m BANKNIFTY chain: 142 keys, 3 pages, 1s, rows 36,131 values 514,461 absences 63,635 WRONG 0
+2019-10-17 1m RELIANCE chain: 70 keys, 1 pages, 0s, rows 15,598 values 230,128 absences 19,440 WRONG 0
+2019-10-17 1m every indexed index: 117 keys, 2 pages, 1s, rows 23,625 values 236,250 absences 141,750 WRONG 0
+2019-10-17 1m every future: 276 keys, 6 pages, 3s, rows 91,185 values 1,003,035 absences 455,925 WRONG 0
+2019-10-17 60m every future: 276 keys, 3 pages, 1s, rows 1,743 values 19,173 absences 8,715 WRONG 0
+2019-10-17 1m every -EQ stock: 1272 keys, 24 pages, 5s, rows 301,622 values 3,016,220 absences 1,809,732 WRONG 0
+2019-10-17 1d every -EQ stock: 1272 keys, 13 pages, 1s, rows 1,272 values 11,448 absences 10,176 WRONG 0
+2022-06-14 1m NIFTY chain: 156 keys, 3 pages, 1s, rows 48,706 values 730,616 absences 48,680 WRONG 0
+2022-06-14 15m NIFTY chain: 156 keys, 2 pages, 0s, rows 3,268 values 48,978 absences 3,310 WRONG 0
+2022-06-14 1m BANKNIFTY chain: 184 keys, 4 pages, 1s, rows 54,126 values 791,801 absences 74,215 WRONG 0
+2022-06-14 1m RELIANCE chain: 102 keys, 3 pages, 0s, rows 25,735 values 366,280 absences 45,480 WRONG 0
+2022-06-14 1m M&M chain: 90 keys, 1 pages, 0s, rows 18,929 values 259,919 absences 42,945 WRONG 0
+2022-06-14 1m every indexed index: 117 keys, 3 pages, 2s, rows 27,750 values 277,500 absences 166,500 WRONG 0
+2022-06-14 1m every future: 394 keys, 8 pages, 4s, rows 136,405 values 1,500,455 absences 682,025 WRONG 0
+2022-06-14 60m every future: 394 keys, 4 pages, 1s, rows 2,587 values 28,457 absences 12,935 WRONG 0
+2022-06-14 1m every -EQ stock: 1512 keys, 31 pages, 9s, rows 486,800 values 4,868,000 absences 2,920,800 WRONG 0
+2022-06-14 1d every -EQ stock: 1512 keys, 16 pages, 2s, rows 1,512 values 13,608 absences 12,096 WRONG 0
+2024-06-04 1m NIFTY chain: 164 keys, 4 pages, 1s, rows 60,571 values 966,671 absences 2,465 WRONG 0
+2024-06-04 15m NIFTY chain: 164 keys, 2 pages, 0s, rows 4,046 values 64,601 absences 135 WRONG 0
+2024-06-04 1m BANKNIFTY chain: 170 keys, 4 pages, 1s, rows 59,619 values 937,684 absences 16,220 WRONG 0
+2024-06-04 1m SENSEX chain: 190 keys, 4 pages, 1s, rows 49,090 values 721,675 absences 63,765 WRONG 0
+2024-06-04 15m SENSEX chain: 190 keys, 2 pages, 0s, rows 3,293 values 48,468 absences 4,220 WRONG 0
+2024-06-04 1m RELIANCE chain: 100 keys, 2 pages, 0s, rows 27,099 values 382,134 absences 51,450 WRONG 0
+2024-06-04 1m M&M chain: 88 keys, 1 pages, 0s, rows 17,517 values 238,557 absences 41,715 WRONG 0
+2024-06-04 1m every indexed index: 117 keys, 3 pages, 2s, rows 29,997 values 299,970 absences 179,982 WRONG 0
+2024-06-04 1m every future: 404 keys, 9 pages, 4s, rows 148,936 values 1,638,296 absences 744,680 WRONG 0
+2024-06-04 60m every future: 404 keys, 5 pages, 1s, rows 2,810 values 30,910 absences 14,050 WRONG 0
+2024-06-04 1m every -EQ stock: 1774 keys, 36 pages, 13s, rows 660,914 values 6,609,140 absences 3,965,484 WRONG 0
+2024-06-04 1d every -EQ stock: 1774 keys, 18 pages, 3s, rows 1,774 values 15,966 absences 14,192 WRONG 0
+2026-12-18 1m NIFTY chain: 202 keys, 5 pages, 1s, rows 63,305 values 696,355 absences 316,525 WRONG 0
+2026-12-18 15m NIFTY chain: 202 keys, 3 pages, 0s, rows 4,234 values 46,574 absences 21,170 WRONG 0
+2026-12-18 1m BANKNIFTY chain: 202 keys, 5 pages, 1s, rows 64,078 values 704,858 absences 320,390 WRONG 0
+2026-12-18 1m SENSEX chain: 202 keys, 5 pages, 1s, rows 55,350 values 608,850 absences 276,750 WRONG 0
+2026-12-18 15m SENSEX chain: 202 keys, 3 pages, 0s, rows 3,696 values 40,656 absences 18,480 WRONG 0
+2026-12-18 1m RELIANCE chain: 112 keys, 3 pages, 0s, rows 34,313 values 377,443 absences 171,565 WRONG 0
+2026-12-18 1m M&M chain: 66 keys, 1 pages, 0s, rows 14,798 values 162,778 absences 73,990 WRONG 0
+2026-12-18 1m every indexed index: 117 keys, 3 pages, 2s, rows 39,090 values 390,900 absences 234,540 WRONG 0
+2026-12-18 1m every future: 658 keys, 14 pages, 4s, rows 248,559 values 2,734,149 absences 1,242,795 WRONG 0
+2026-12-18 60m every future: 658 keys, 7 pages, 2s, rows 4,520 values 49,720 absences 22,600 WRONG 0
+2026-12-18 1m every -EQ stock: 2385 keys, 48 pages, 16s, rows 880,522 values 8,805,220 absences 5,283,132 WRONG 0
+2026-12-18 1d every -EQ stock: 2385 keys, 24 pages, 9s, rows 2,385 values 21,465 absences 19,080 WRONG 0
+GRAND {'rows': 3780157, 'values': 40843356, 'absent': 19646099, 'badn': 0} moved []
+CONTROL one paise off: rows 375 values 3,750 absences 2,250 WRONG 1
+      ('', {'ts_open': 1717473120000, 'key': 'IDX:NSE:NIFTY', 'ts_close': 1717473180000, 'open_paise': 2274895, 'high_paise': 2274895, 'low_paise': 2263865, 'close_paise': 2263906, 'volume': 0, 'gapped': 0, 'partial': 0}, {'ts_open': 1717473120000, 'key': 'IDX:NSE:NIFTY', 'ts_close': 1717473180000, 'open_paise': 2274895, 'high_paise': 2274895, 'low_paise': 2263865, 'close_paise': 2263905, 'volume': 0, 'gapped': 0, 'partial': 0})

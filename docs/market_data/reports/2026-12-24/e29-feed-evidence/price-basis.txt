@@ -1,0 +1,21 @@
+2019-10-17 F&O stocks 103 | future over cash outside 0.9 to 1.1: 33 | of them with the chain's own spot outside its strikes: 28
+2020-09-16 F&O stocks 103 | future over cash outside 0.9 to 1.1: 30 | of them with the chain's own spot outside its strikes: 27
+2021-09-15 F&O stocks 122 | future over cash outside 0.9 to 1.1: 37 | of them with the chain's own spot outside its strikes: 30
+2022-06-14 F&O stocks 132 | future over cash outside 0.9 to 1.1: 36 | of them with the chain's own spot outside its strikes: 33
+2023-06-14 F&O stocks 130 | future over cash outside 0.9 to 1.1: 28 | of them with the chain's own spot outside its strikes: 27
+2024-06-04 F&O stocks 134 | future over cash outside 0.9 to 1.1: 24 | of them with the chain's own spot outside its strikes: 22
+2025-03-12 F&O stocks 171 | future over cash outside 0.9 to 1.1: 21 | of them with the chain's own spot outside its strikes: 20
+2025-09-17 F&O stocks 188 | future over cash outside 0.9 to 1.1: 9 | of them with the chain's own spot outside its strikes: 9
+2026-06-10 F&O stocks 202 | future over cash outside 0.9 to 1.1: 1 | of them with the chain's own spot outside its strikes: 1
+2026-12-18 F&O stocks 218 | future over cash outside 0.9 to 1.1: 0 | of them with the chain's own spot outside its strikes: 0
+Mem:           14917        6966        1385         609        7510        7950
+2388 stocks on 2026-12-03; first minute over the last minute of 12-02, outside 0.75 to 1.34: {'CHOICEIN': 0.504, 'SPAL': 0.203}
+day candle of 12-02 over its last minute, outside 0.9 to 1.1: {'SPAL': 0.2}
+SPAL {'2026-11-30': (982.95, 193.92), '2026-12-01': (961.0, 192.0), '2026-12-02': (993.0, 198.86), '2026-12-03': (199.4, 199.4), '2026-12-04': (193.0, 193.0), '2026-12-07': (199.0, 199.0)} (last minute, day candle)
+CHOICEIN {'2026-11-30': (770.0, 772.9), '2026-12-01': (773.0, 772.9), '2026-12-02': (765.0, 766.4), '2026-12-03': (385.5, 385.5), '2026-12-04': (385.5, 385.5), '2026-12-07': (385.48, 385.48)} (last minute, day candle)
+RELIANCE {'2026-11-30': (1383.4, 1383.4), '2026-12-01': (1369.1, 1369.1), '2026-12-02': (1349.1, 1349.1), '2026-12-03': (1335.7, 1335.7), '2026-12-04': (1341.6, 1341.6), '2026-12-07': (1339.0, 1339.0)} (last minute, day candle)
+RELIANCE 2024-10-24 cash 1338.98 future 2688.75
+RELIANCE 2024-10-25 cash 1328.0 future 2656.85
+RELIANCE 2024-10-28 cash 1334.15 future 1333.55
+RELIANCE 2024-10-29 cash 1340.0 future 1338.95
+available 7800

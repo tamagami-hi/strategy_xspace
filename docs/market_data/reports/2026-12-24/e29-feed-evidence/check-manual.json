@@ -1,0 +1,138 @@
+[
+  {
+    "path": "/api/feed/v1/days?source=index:NIFTY&from=2026-10-01&to=2026-10-28",
+    "status": 200,
+    "millis": 7.473361000000001,
+    "bytes": 1703,
+    "source": "archive",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/instruments?underlying=NIFTY&q=25000%20CE&date=2026-10-27",
+    "status": 200,
+    "millis": 674.985123,
+    "bytes": 428,
+    "source": "archive",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/instruments?key=EQ:NSE:M%26M",
+    "status": 404,
+    "millis": 0.39892099999999997,
+    "bytes": 148,
+    "source": null,
+    "error": "unknown_security"
+  },
+  {
+    "path": "/api/feed/v1/candles?key=IDX:NSE:NIFTY&key=EQ:NSE:M%26M&timeframe=15m&from=2024-03-01&to=2024-04-01",
+    "status": 200,
+    "millis": 2615.183066,
+    "bytes": 162637,
+    "source": "candles",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=5m&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T11:42:00%2B05:30&source=derived",
+    "status": 200,
+    "millis": 1188.9276340000001,
+    "bytes": 5420,
+    "source": "derived",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/days?source=candles&underlying=NIFTY&from=2024-01-01&to=2024-12-31",
+    "status": 200,
+    "millis": 1888.474758,
+    "bytes": 23869,
+    "source": "candles",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/chain?source=candles&underlying=NIFTY&ts=2024-03-28T10:00:00%2B05:30&strikes=atm%C2%B15&greeks=1",
+    "status": 200,
+    "millis": 67.89826599999999,
+    "bytes": 3925,
+    "source": "candles",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/indices",
+    "status": 200,
+    "millis": 1.173209,
+    "bytes": 21021,
+    "source": "candles",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/seconds?key=OPT:NFO:NIFTY:2026-10-28:2500000:CE&fields=ltp,bid,ask&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T09:30:00%2B05:30&format=csv",
+    "status": 200,
+    "millis": 844.604021,
+    "bytes": 23,
+    "source": null,
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/chain?underlying=NIFTY&ts=2026-10-27T11:42:00%2B05:30&strikes=atm%C2%B110&greeks=1",
+    "status": 200,
+    "millis": 1003.33235,
+    "bytes": 18598,
+    "source": "archive",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/stream?underlying=NIFTY&strikes=atm%C2%B15&from=2026-10-27T09:15:00%2B05:30&to=2026-10-27T09:30:00%2B05:30",
+    "status": 200,
+    "millis": 1427.731018,
+    "bytes": 5530384,
+    "source": null,
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=5m&from=2024-01-01&to=2025-01-01&format=arrow",
+    "status": 200,
+    "millis": 374.990817,
+    "bytes": 1801032,
+    "source": null,
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/seconds?key=OPT:NFO:NIFTY:2026-12-22:2570000:CE&fields=ltp,bid,ask&from=2026-12-18T09:15:00%2B05:30&to=2026-12-18T09:30:00%2B05:30&format=csv",
+    "status": 200,
+    "millis": 891.821501,
+    "bytes": 83855,
+    "source": null,
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/seconds?key=OPT:NFO:NIFTY:2026-12-22:2570000:CE&fields=ltp,bid,ask&from=2026-12-18T09:15:00%2B05:30&to=2026-12-18T09:30:00%2B05:30",
+    "status": 200,
+    "millis": 806.761563,
+    "bytes": 90344,
+    "source": "archive",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/snapshot?key=IDX:NSE:NIFTY&fields=spot_price&ts=2026-12-18T15:29:00%2B05:30",
+    "status": 200,
+    "millis": 1404.7961,
+    "bytes": 291,
+    "source": "archive",
+    "error": null
+  },
+  {
+    "path": "/api/feed/v1/seconds?key=IDX:NSE:NIFTY&fields=spot_price&from=2026-12-20&to=2026-12-20T15:30:00%2B05:30",
+    "status": 404,
+    "millis": 0.964495,
+    "bytes": 131,
+    "source": null,
+    "error": "no_data"
+  },
+  {
+    "path": "/api/feed/v1/chain?source=candles&underlying=M%26M&ts=2024-06-04T13:07:00%2B05:30&greeks=1",
+    "status": 200,
+    "millis": 111.994699,
+    "bytes": 7989,
+    "source": "candles",
+    "error": null
+  }
+]
