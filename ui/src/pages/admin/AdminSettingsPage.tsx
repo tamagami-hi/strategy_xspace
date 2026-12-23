@@ -20,7 +20,9 @@ const PROFILE = new Set([ROOM, BUILDER_MEMORY])
 const COUNTED_BY_ROOM = new Set(['max_builder_jobs', 'max_jobs_per_user'])
 const CANDLE_THREADS = 'sweep_threads_candles'
 const SECONDS_THREADS = 'sweep_threads_seconds'
-const NULLABLE = new Set([QUOTA, CANDLE_THREADS, SECONDS_THREADS])
+const MCP_ON = 'mcp_enabled'
+const MCP_MOST = 'mcp_max_clients'
+const NULLABLE = new Set([QUOTA, CANDLE_THREADS, SECONDS_THREADS, MCP_MOST])
 const WHOLE = '[0-9]{1,15}'
 const MEANINGS: Record<string, string> = {
   [BUDGET]: "The replay store's budget, in GiB",
@@ -41,12 +43,14 @@ const MEANINGS: Record<string, string> = {
     "Threads a sweep or walk-forward on candles (or hybrid) runs its trials on, each thread a trial at a time; at most the app's cores; empty means one",
   [SECONDS_THREADS]:
     "Threads a per-second sweep or walk-forward steps its trials on, each day read once; at most the app's cores; empty means two",
+  [MCP_ON]: 'Whether Claude may connect at all; off, every connection is refused',
+  [MCP_MOST]: 'Claude connections live at once; empty means no limit',
 }
 
 type Value = SettingRow['value']
 
 function valueText(key: string, value: Value, byRoom = false) {
-  if (key === HOLD || key === ROOM) {
+  if (key === HOLD || key === ROOM || key === MCP_ON) {
     return value === true ? 'on' : 'off'
   }
   if (key === BUILDER_MEMORY && typeof value === 'number') {
@@ -139,9 +143,10 @@ export function AdminSettingsPage() {
                 <td>{valueText(row.key, row.value, byRoom)}</td>
                 <td>
                   {row.key === BUDGET && <Link to="/admin/storage">Change it on the storage page</Link>}
+                  {row.key === MCP_ON && <Link to="/admin/claude">Change it on the Claude connections page</Link>}
                   {row.key === HOLD && <HoldSwitch row={row} onChange={(value) => asked(row, value)} />}
                   {PROFILE.has(row.key) && "Written by the test stack's profile"}
-                  {row.key !== BUDGET && row.key !== HOLD && !PROFILE.has(row.key) && (
+                  {row.key !== BUDGET && row.key !== HOLD && row.key !== MCP_ON && !PROFILE.has(row.key) && (
                     <ChangeForm key={String(row.value)} row={row} onChange={(value) => asked(row, value)} />
                   )}
                 </td>

@@ -1,4 +1,4 @@
-import type { Account, Job, Problem, StrategySummary } from '../types'
+import type { Account, Job, Page, Problem, StrategySummary } from '../types'
 export interface CostRow {
   id: number
   source: string
@@ -352,4 +352,27 @@ export interface RateImportState extends RateImportBrief {
   waiting: boolean
   disagreements: RateDisagreement[]
   undated: RateUndated[]
+}
+export interface McpClientRow {
+  id: string
+  name: string
+  user: UserName
+  client_id: string
+  created_ts: number
+  created_by: UserName
+  last_used_ts: number | null
+  last_address: string | null
+  calls_24h: number
+  revoked_ts: number | null
+}
+export interface McpClients extends Page<McpClientRow> {
+  configured: boolean
+  enabled: boolean
+  most: number | null
+  active: number
+}
+export interface NewMcpClient {
+  name: string
+  user_id: string
+  client_id: string
 }

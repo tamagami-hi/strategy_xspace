@@ -13,7 +13,7 @@ const ADMIN = {
   People: ['Users', 'Usage', 'Audit'],
   'Market data': ['Archive and scans', 'Lots by day', 'Store', 'Holidays', 'Special sessions', 'Events'],
   'Costs and rates': ['Lot sizes', 'Charges', 'Sessions', 'Brokerage plans', 'Freeze quantities', 'Repo rate'],
-  System: ['All jobs', 'Settings', 'Service health'],
+  System: ['All jobs', 'Settings', 'Claude connections', 'Service health'],
 }
 const HELP = { Help: ['Docs'] }
 const ACCOUNT = { Account: ['Change password'] }
@@ -37,6 +37,7 @@ const ADMIN_PATHS = {
   'Repo rate': '/admin/rates',
   'All jobs': '/admin/jobs',
   Settings: '/admin/settings',
+  'Claude connections': '/admin/claude',
   'Service health': '/admin/health',
 }
 

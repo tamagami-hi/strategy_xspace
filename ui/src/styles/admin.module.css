@@ -293,3 +293,22 @@
   margin: 0;
   padding-left: var(--space-3);
 }
+
+.command {
+  margin: 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.fieldProblem {
+  margin: 0;
+  color: var(--color-problem);
+  font-size: var(--text-sm);
+}

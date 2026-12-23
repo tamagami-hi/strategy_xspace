@@ -1,7 +1,15 @@
 import { type InfiniteData, keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, type Change, getJson, sendFile, sendJson } from '../client'
 import type { HolidayRow, Items, Me, Page, RateRow, SpecialSessionRow } from '../types'
-import type { AdminAccount, AuditRow, LotsImported, MarketOverview, RateImportState, StorageOverview } from '../types/admin'
+import type {
+  AdminAccount,
+  AuditRow,
+  LotsImported,
+  MarketOverview,
+  McpClients,
+  RateImportState,
+  StorageOverview,
+} from '../types/admin'
 import { forgetKept, keptFor } from '../../pages/shell/kept'
 export const meKey = ['auth', 'me']
 export const usersKey = ['admin', 'users']
@@ -23,6 +31,7 @@ export const eventSpansKey = ['admin', 'event-spans']
 export const settingsKey = ['admin', 'settings']
 export const marketKey = ['admin', 'market']
 export const storageKey = ['admin', 'storage']
+export const mcpClientsKey = ['admin', 'mcp-clients']
 const SIGN_INS_SHOWN = 20
 const SIGNED_OUT = 401
 export type Pages<Row> = InfiniteData<Page<Row>, string | null>
@@ -74,6 +83,12 @@ export function useMarket() {
 }
 export function useStorage() {
   return useQuery({ queryKey: storageKey, queryFn: () => getJson<StorageOverview>('/api/v1/admin/storage') })
+}
+export function useMcpClients() {
+  return useQuery({
+    queryKey: mcpClientsKey,
+    queryFn: () => getJson<McpClients>('/api/v1/admin/mcp-clients?limit=500'),
+  })
 }
 export function rowsOf<Row>(pages: Pages<Row> | undefined) {
   return pages?.pages.flatMap((page) => page.items) ?? []

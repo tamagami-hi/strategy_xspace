@@ -72,10 +72,11 @@ test('a plain user sees no admin menu, no admin page and no admin reminder', asy
   expect(await menuGroups(page)).toEqual(PLAIN_GROUPS)
   await expect(page.getByRole('link', { name: 'Users', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Brokerage plans', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Claude connections', exact: true })).toHaveCount(0)
   await expect(page.getByText(/repo rate/)).toHaveCount(0)
   await expect(page.getByText(/lot refresh/i)).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Service health' })).toHaveCount(0)
-  for (const path of ['/admin/users', '/admin/costs', '/admin/health']) {
+  for (const path of ['/admin/users', '/admin/costs', '/admin/health', '/admin/claude']) {
     await page.waitForTimeout(BELOW_THE_RATE_LIMIT_MS)
     await page.goto(path)
     await expect(page, path).toHaveURL(/\/$/)

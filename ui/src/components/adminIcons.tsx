@@ -98,3 +98,11 @@ export const HealthIcon = () => (
     <path d="M3 12h4l2-5 4 10 2-5h6" />
   </Icon>
 )
+
+export const ConnectionsIcon = () => (
+  <Icon>
+    <path d="M9 7H7a5 5 0 0 0 0 10h2" />
+    <path d="M15 7h2a5 5 0 0 1 0 10h-2" />
+    <path d="M8 12h8" />
+  </Icon>
+)

@@ -1,4 +1,5 @@
 import { AdminAuditPage } from './AdminAuditPage'
+import { AdminClaudePage } from './AdminClaudePage'
 import { AdminChargesPage, AdminFreezesPage, AdminLotsPage, AdminPlansPage, AdminSessionsPage } from './AdminCostsPage'
 import { AdminEventsPage } from './AdminEventsPage'
 import { AdminHolidaysPage } from './AdminHolidaysPage'
@@ -53,6 +54,7 @@ export const ADMIN_GROUPS = [
     pages: [
       ['/admin/jobs', 'All jobs', AdminJobsPage],
       ['/admin/settings', 'Settings', AdminSettingsPage],
+      ['/admin/claude', 'Claude connections', AdminClaudePage],
       ['/admin/health', 'Service health', ServiceHealth],
     ],
   },

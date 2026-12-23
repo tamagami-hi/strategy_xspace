@@ -172,3 +172,17 @@ describe('AdminSettingsPage', () => {
     expect(screen.queryByLabelText('cache_budget_gib')).not.toBeInTheDocument()
   })
 })
+
+describe('AdminSettingsPage, the Claude settings', () => {
+  it('describes both and sends the switch to its own page', async () => {
+    open({}, [...ALL, setting('mcp_enabled', false), setting('mcp_max_clients', null)])
+    const on = (await screen.findByText(/Whether Claude may connect at all/)).closest('tr') as HTMLElement
+    expect(within(on).getByText('off')).toBeInTheDocument()
+    expect(within(on).getByRole('link', { name: 'Change it on the Claude connections page' })).toHaveAttribute(
+      'href',
+      '/admin/claude',
+    )
+    const most = screen.getByText('Claude connections live at once; empty means no limit').closest('tr') as HTMLElement
+    expect(within(most).getByLabelText('mcp_max_clients')).not.toBeRequired()
+  })
+})

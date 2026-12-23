@@ -21,6 +21,7 @@ import {
   RunsIcon,
   SessionsIcon,
   SettingsIcon,
+  ConnectionsIcon,
   SharedIcon,
   SimulatorIcon,
   ShareIcon,
@@ -82,6 +83,7 @@ const ADMIN_ICONS: Record<AdminPath, ReactNode> = {
   '/admin/rates': <RateIcon />,
   '/admin/jobs': <SystemIcon />,
   '/admin/settings': <SettingsIcon />,
+  '/admin/claude': <ConnectionsIcon />,
   '/admin/health': <HealthIcon />,
 }
 

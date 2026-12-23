@@ -29,6 +29,7 @@ const GROUPS = {
   System: [
     ['/admin/jobs', 'All jobs'],
     ['/admin/settings', 'Settings'],
+    ['/admin/claude', 'Claude connections'],
     ['/admin/health', 'Service health'],
   ],
 } as const
