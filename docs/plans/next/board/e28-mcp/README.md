@@ -2,7 +2,7 @@
 
 **Status:** written 2026-12-23 by the local session for the cloud agent, from `main` plus E27 at `7644252`. **Plan only:** no code, no migration, no question row yet. It replaces the cloud agent's draft of 2026-12-21 (its branch's `docs/plans/next/mcp-server-plan.md`, which does not land). Where the two differ, this plan wins: the corrections are [below](#where-this-plan-corrects-the-draft).
 
-**What waits:** the operator has not answered the [decisions](#decisions-for-the-operator) yet. Tasks T1 to T10 build the meanwhile named beside each and can start now. W1 to W4 (tools that change something) are not built until decision 1 is answered yes.
+**Answered 2026-12-23:** the operator took all five [decisions](#decisions-for-the-operator) as recommended (PRJ-24, ACC-8): read only first, one Cloudflare service token a connection, the public address behind its own Access application, the operator's account alone at first, Claude Code first and claude.ai after it. T1 to T10 are built as written. W1 to W4 (tools that change something) are not built until the operator asks for them.
 
 | File | Holds |
 | --- | --- |
@@ -105,7 +105,7 @@ T1 and T2 can be built side by side, and so can T5, T6 and T7. Push once, after 
 
 ## Decisions for the operator
 
-Rule 10: not decided here. The local session puts these to the operator and records the answers in tally; the cloud agent builds the meanwhile.
+All five were answered on 2026-12-23 as recommended (PRJ-24, ACC-8). They stay here as they were put.
 
 1. **May Claude only read, or also start backtests and save strategies?** Recommended: read only first, then add starting a run and saving a strategy version once the reading has been used for a while. Meanwhile: read only. Waits: W1 to W4.
 2. **How does a connection sign in?** Recommended: one Cloudflare service token a connection, made by the operator in Cloudflare and registered on the admin page. The alternative is Cloudflare's Google sign-in for MCP clients, which needs a person at a browser and makes every connection the same company account. Meanwhile: the service token. Waits: T12.
