@@ -6,7 +6,7 @@ It connects through StrategySpace's MCP server at `/api/mcp`. MCP is the protoco
 
 ## What Claude can and cannot do
 
-Claude reads as you, never as an admin. It sees what you see on the dashboard and nothing more: another user's run is "not found" to it until that user shares it with you, even when your account is the admin's.
+Claude reads as you, never as an admin. It sees what you see on the dashboard and nothing more: another user's run does not exist for it until that user shares it with you, even when your account is the admin's.
 
 It **reads only**. It cannot start, cancel or delete a run, a sweep or an analysis, save or change a strategy, share anything, or lock or spend a hold-out. It can check a strategy document you are writing with `validate_strategy`, which saves nothing, and compare runs, which writes nothing.
 
@@ -79,6 +79,7 @@ A tool that runs can still answer with an error, which Claude reads and can act 
 - **`not_found`:** there is no such item of yours, or it was not shared with you. The two read the same on purpose.
 - **`conflict`:** the run is not done yet, so it has no results.
 - **`validation_failed`:** the route refused what was asked, with each problem.
+- **`spot_unknown`:** the spot is unknown at the second an option chain was asked for, so no strike is nearest it; another time may have one.
 - **`busy`:** too many calls at once; it says how many seconds to wait.
 - **`too_large`:** the answer is over 48 KiB; the message says how to ask for less, such as a shorter date range.
 - **`timed_out`:** the call took over 50 seconds.

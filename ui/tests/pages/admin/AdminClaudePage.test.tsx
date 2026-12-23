@@ -5,7 +5,7 @@ import { mcpClientsKey } from '../../../src/api/queries/admin'
 import type { McpClientRow, McpClients } from '../../../src/api/types/admin'
 import { connectCommand } from '../../../src/pages/admin/ClaudeParts'
 import { renderAt } from '../../support/routed'
-import { type Route, changes, confirmChange, json } from './serve'
+import { type Later, type Route, changes, confirmChange, held, json } from './serve'
 
 const CLIENTS = '/api/v1/admin/mcp-clients'
 const LIST = `GET ${CLIENTS}?limit=500`
@@ -48,7 +48,7 @@ function listed(items: McpClientRow[], more: Partial<McpClients> = {}): McpClien
   }
 }
 
-function open(list: McpClients, routes: Record<string, Route> = {}) {
+function open(list: McpClients, routes: Record<string, Route | Later> = {}) {
   return renderAt('/admin/claude', {
     [LIST]: json(list),
     'GET /api/v1/admin/users?limit=500': json(ACCOUNTS),
@@ -156,6 +156,17 @@ describe('AdminClaudePage', () => {
     await confirmChange('Revoke Laptop')
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: `${CLIENTS}/c-Laptop/revoke` })
+  })
+
+  it('draws its panels only once the connections are read, so nothing shifts below them', async () => {
+    const later = held()
+    open(listed([]), { [LIST]: later.route })
+    expect(await screen.findByText(/It changes nothing\./)).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Add a connection' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Connections' })).not.toBeInTheDocument()
+    later.answer(listed([]))
+    expect(await screen.findByRole('form', { name: 'Add a connection' })).toBeInTheDocument()
+    expect(screen.getByText(/Claude may connect: on\./)).toBeInTheDocument()
   })
 
   it('keeps what was shown when a later read fails', async () => {

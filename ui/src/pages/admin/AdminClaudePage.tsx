@@ -64,9 +64,13 @@ export function AdminClaudePage() {
         never as an admin. It changes nothing.
       </p>
       <Problems error={setting.error ?? revoke.error ?? withoutDetails(add.error)} />
-      {data && <Access key={`${data.enabled}-${data.most}`} clients={data} onSwitch={onSwitch} onMost={onMost} />}
-      <Connections rows={rows} read={data !== undefined} onRevoke={onRevoke} />
-      <AddConnection accounts={accounts.data?.items ?? []} error={add.error} onAdd={onAdd} />
+      {!clients.isPending && (
+        <>
+          {data && <Access key={`${data.enabled}-${data.most}`} clients={data} onSwitch={onSwitch} onMost={onMost} />}
+          <Connections rows={rows} read={data !== undefined} onRevoke={onRevoke} />
+          <AddConnection accounts={accounts.data?.items ?? []} error={add.error} onAdd={onAdd} />
+        </>
+      )}
       {added && <HowToConnect row={added} origin={window.location.origin} />}
       {question}
     </section>
