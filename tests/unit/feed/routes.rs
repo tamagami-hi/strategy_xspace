@@ -244,7 +244,7 @@ async fn the_tag_and_vary_keep_the_json_and_the_arrow_of_one_url_apart() {
         "seconds?key=IDX:NSE:NIFTY&fields=spot_price&from={OPEN}&to={LATE}"
     ));
     let (_, headers, _) = raw(open(), &path, None).await;
-    assert_eq!(headers[header::VARY], "accept");
+    assert_eq!(headers[header::VARY], "accept, accept-encoding");
     let json_tag = headers[header::ETAG].to_str().unwrap().to_string();
     let (status, headers) = asking_arrow(&path, &json_tag).await;
     assert_eq!(status, StatusCode::OK);
@@ -253,7 +253,7 @@ async fn the_tag_and_vary_keep_the_json_and_the_arrow_of_one_url_apart() {
     assert_ne!(arrow_tag, json_tag);
     let (status, headers) = asking_arrow(&path, &arrow_tag).await;
     assert_eq!(status, StatusCode::NOT_MODIFIED);
-    assert_eq!(headers[header::VARY], "accept");
+    assert_eq!(headers[header::VARY], "accept, accept-encoding");
 }
 
 #[tokio::test]

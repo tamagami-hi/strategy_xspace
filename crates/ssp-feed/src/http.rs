@@ -34,6 +34,8 @@ use ssp_core::tables::{ChargeRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Instant;
 use time::{Date, OffsetDateTime};
+use tower_http::CompressionLevel;
+use tower_http::compression::CompressionLayer;
 
 const FINISHED_DAY: &str = "private, max-age=86400";
 const LISTING: &str = "private, max-age=60";
@@ -119,6 +121,7 @@ pub fn router(state: FeedState) -> Router {
     Router::new()
         .route("/health", get(health))
         .nest("/api/feed/v1", api)
+        .layer(CompressionLayer::new().quality(CompressionLevel::Fastest))
         .with_state(state)
 }
 
@@ -173,7 +176,18 @@ fn tag_of(request: &Request) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    format!("\"{hash}\"")
+    format!("W/\"{hash}\"")
+}
+
+fn opaque(tag: &str) -> &str {
+    let tag = tag.trim();
+    tag.strip_prefix("W/").unwrap_or(tag)
+}
+
+fn weakly_matches(given: &HeaderValue, tag: &str) -> bool {
+    given
+        .to_str()
+        .is_ok_and(|given| given.split(',').any(|one| opaque(one) == opaque(tag)))
 }
 
 fn reads_files(request: &Request) -> bool {
@@ -204,7 +218,7 @@ async fn tagged(request: Request, next: Next) -> Response {
     let matched = request
         .headers()
         .get(header::IF_NONE_MATCH)
-        .is_some_and(|given| given.as_bytes() == tag.as_bytes());
+        .is_some_and(|given| weakly_matches(given, &tag));
     let mut response = if matched {
         StatusCode::NOT_MODIFIED.into_response()
     } else {
@@ -216,7 +230,10 @@ async fn tagged(request: Request, next: Next) -> Response {
             header::CACHE_CONTROL,
             HeaderValue::from_static(FINISHED_DAY),
         );
-        headers.insert(header::VARY, HeaderValue::from_static("accept"));
+        headers.insert(
+            header::VARY,
+            HeaderValue::from_static("accept, accept-encoding"),
+        );
         if let Ok(value) = HeaderValue::from_str(&tag) {
             headers.insert(header::ETAG, value);
         }
@@ -250,3 +267,7 @@ pub(crate) fn date_of(text: &str) -> Result<Date, FeedError> {
 #[cfg(test)]
 #[path = "../../../tests/unit/feed/http.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/feed/compressed.rs"]
+mod compressed;
