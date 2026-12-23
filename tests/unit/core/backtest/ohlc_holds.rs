@@ -1,19 +1,20 @@
 #[path = "golden_candles.rs"]
 mod golden_candles;
 use crate::backtest::ohlc_support::{
-    LOT, MONDAY, OhlcBench, candles, ohlc_fields, put_credit, run_week,
+    FRIDAY, LOT, MONDAY, OhlcBench, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
 };
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
-use crate::candles::support::candle_fixtures;
+use crate::candles::support::{candle_fixtures, copied, copy_into};
 use crate::clock::unix_second;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason, Side};
 use crate::results::table::read_table;
 use crate::spec::document::Document;
 use crate::spec::series::BarTimeframe;
+use crate::tables::RiskFreeRateRow;
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use time::macros::{date, time};
 use time::{Date, Time};
 
@@ -165,6 +166,68 @@ fn an_intraday_run_on_candles_still_squares_off_the_same_day() {
             (TUESDAY, FillReason::Entry),
             (TUESDAY, FillReason::TimeExit),
             (TUESDAY, FillReason::TimeExit),
+        ]
+    );
+}
+
+fn entered(root: &Path, document: &Document, (from, to): (Date, Date)) -> Vec<(i64, FillReason)> {
+    let run = candles(root, PathOrder::Adverse);
+    let mut bench = OhlcBench::new();
+    bench.rates = vec![RiskFreeRateRow {
+        id: 7,
+        effective_from: date!(2026 - 01 - 01),
+        rate_ppb: 55_000_000,
+    }];
+    let fills = bench.fills(document, ohlc_fields(from, to), &run);
+    let sold = fills.iter().filter(|fill| fill.leg == 0);
+    sold.map(|fill| (fill.decision_ts, fill.reason)).collect()
+}
+
+#[test]
+fn a_btst_run_on_candles_enters_again_on_the_day_after_each_it_missed() {
+    let document = held(
+        json!({ "type": "btst", "exit_next_day_at": "09:20:00" }),
+        |document| document["timing"]["entry"] = json!({ "at": "09:16:00" }),
+    );
+    let thursday = WEDNESDAY.next_day().unwrap();
+    assert_eq!(
+        entered(&run_week(), &document, (MONDAY, FRIDAY)),
+        [
+            (at(MONDAY, time!(09:16)), FillReason::Entry),
+            (at(TUESDAY, time!(09:20)), FillReason::TimeExit),
+            (at(WEDNESDAY, time!(09:16)), FillReason::Entry),
+            (at(thursday, time!(09:20)), FillReason::TimeExit),
+            (at(FRIDAY, time!(09:16)), FillReason::Entry),
+        ]
+    );
+}
+
+#[test]
+fn a_btst_run_on_candles_enters_after_the_days_its_filters_removed() {
+    let document = held(
+        json!({ "type": "btst", "exit_next_day_at": "09:16:00" }),
+        |document| document["filters"]["weekdays"] = json!(["wed"]),
+    );
+    assert_eq!(
+        entered(&run_week(), &document, (MONDAY, WEDNESDAY)),
+        [(at(WEDNESDAY, time!(09:20)), FillReason::Entry)]
+    );
+}
+
+#[test]
+fn a_positional_run_on_candles_enters_the_cycle_after_one_it_missed() {
+    let root = copied(&run_week());
+    copy_into(&candle_fixtures().join("RUN_CAS"), root.path());
+    let (august, expiry) = (date!(2026 - 08 - 10), date!(2026 - 08 - 11));
+    let document = held(
+        json!({ "type": "positional", "entry_dte": 1, "exit_dte": 0, "exit_at": "09:30:00" }),
+        |document| document["filters"]["excluded_dates"] = json!([MONDAY.to_string()]),
+    );
+    assert_eq!(
+        entered(root.path(), &document, (MONDAY, expiry)),
+        [
+            (at(august, time!(09:20)), FillReason::Entry),
+            (at(expiry, time!(09:30)), FillReason::TimeExit),
         ]
     );
 }

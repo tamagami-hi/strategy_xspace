@@ -298,6 +298,25 @@ fn a_stock_position_opened_on_candles_exits_at_the_archive_s_price_the_next_day(
 }
 
 #[test]
+fn a_stock_strategy_filtered_out_on_the_candle_day_enters_on_the_archive_s_next_day() {
+    let bench = StockBench::both_days();
+    let mut json = held_overnight();
+    json["filters"]["weekdays"] = json!(["fri"]);
+    let document = read_only(&json);
+    let entries = |from: Date, prefer: Prefer| {
+        let (folder, result) = bench.hybrid(&document, (from, SECOND_DAY), prefer);
+        result.unwrap();
+        fills_of(folder.path())
+    };
+    let alone = entries(SECOND_DAY, Prefer::Seconds);
+    assert_eq!(alone.len(), 2);
+    assert!(alone.iter().all(|fill| fill.opens));
+    for prefer in Prefer::ALL {
+        assert_eq!(entries(CANDLE_DAY, prefer), alone, "{prefer:?}");
+    }
+}
+
+#[test]
 fn a_seconds_first_stock_run_takes_candles_only_where_the_archive_holds_no_stocks_day() {
     let bench = StockBench::second_day_only();
     let document = read_only(&opening_at_0915());

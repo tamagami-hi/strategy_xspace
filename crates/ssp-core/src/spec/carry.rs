@@ -33,12 +33,11 @@ impl<'a> Strategy<'a> {
         let Some(holding) = &self.holding else {
             return fresh;
         };
-        if sim.positions().is_empty()
-            && (self.time_exited
-                || self.closed_all
-                || self.side_book.ended
-                || holding.expiry.is_some_and(|expiry| expiry < rules.date))
-        {
+        let ended = self.time_exited
+            || self.closed_all
+            || self.side_book.ended
+            || holding.expiry.is_some_and(|expiry| expiry < rules.date);
+        if sim.positions().is_empty() && (ended || !self.has_opened()) {
             return fresh.with_holding_days(Arc::clone(&holding.dates));
         }
         self.entry = fresh.entry;
@@ -55,6 +54,10 @@ impl<'a> Strategy<'a> {
             self.exit = self.exit.min(rules.session_end.saturating_sub(1));
         }
         self
+    }
+
+    fn has_opened(&self) -> bool {
+        self.legs.iter().any(|leg| leg.first_fill.is_some())
     }
 
     pub(super) fn entry_day(&self) -> bool {

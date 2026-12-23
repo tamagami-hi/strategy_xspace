@@ -122,6 +122,8 @@ For each captured second *t* of the strategy's session, in this order (a second 
 
 DTE counts calendar days to the chain's expiry, 0 on expiry day, unless `dte_basis` is `session`. A calendar DTE that falls on a weekend matches no session: `W_DTE_NO_SESSION` says in how many of the expiries the archive holds it does, each expiry counted from its own date. Under `session`, `entry_dte` and `exit_dte` count trading sessions, so a holiday moves the exit to the session before it, and no warning is given. An option strategy whose hold could reach its expiry warns `W_ONE_EXPIRY`.
 
+A BTST or positional strategy that is flat and has filled nothing in its current hold starts each day afresh: a day it could not enter (it still held at the entry time, a filter set the day aside, its order never filled) does not hold back the next day it may enter. One that entered and was stopped out waits for its exit time before it enters anew.
+
 ## Timing
 
 | Field | Values | Meaning |

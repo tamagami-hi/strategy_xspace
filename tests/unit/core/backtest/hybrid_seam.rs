@@ -128,3 +128,20 @@ fn a_position_opened_on_the_candle_day_exits_at_the_archive_s_price_the_next_day
             .collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn an_overnight_strategy_filtered_out_on_the_candle_day_enters_on_the_archive_s_next_day() {
+    let bench = HybridBench::over(hybrid_seam());
+    let mut json = held_over_the_weekend();
+    json["filters"]["weekdays"] = json!(["mon"]);
+    let document = read_only(&json);
+    let entries = |from: Date| {
+        let (folder, result) = bench.run(&document, hybrid_fields(from, FIRST_SECOND_DAY));
+        result.unwrap();
+        fills_of(folder.path())
+    };
+    let fills = entries(CANDLE_DAY);
+    let decided: Vec<i64> = fills.iter().map(|fill| fill.decision_ts).collect();
+    assert_eq!(decided, [at(FIRST_SECOND_DAY, time!(09:20)); 2]);
+    assert_eq!(fills, entries(FIRST_SECOND_DAY));
+}

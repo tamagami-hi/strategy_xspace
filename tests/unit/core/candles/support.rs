@@ -25,7 +25,7 @@ pub fn copied(root: &Path) -> TempDir {
     held
 }
 
-fn copy_into(from: &Path, to: &Path) {
+pub fn copy_into(from: &Path, to: &Path) {
     for entry in fs::read_dir(from).expect("a fixture folder") {
         let entry = entry.expect("a fixture entry");
         let target = to.join(entry.file_name());

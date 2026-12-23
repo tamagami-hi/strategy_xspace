@@ -8,6 +8,8 @@ mod first_trade;
 mod gaps;
 #[path = "holds/golden.rs"]
 mod golden_holds;
+#[path = "holds/next_day.rs"]
+mod next_day;
 #[path = "holds/risk.rs"]
 mod risk;
 #[path = "holds/sessions.rs"]
