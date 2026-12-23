@@ -14873,6 +14873,14 @@
     {
       "commit": "9bcba8e",
       "note": "release 1.6.0, on the test stack and live 2026-12-23"
+    },
+    {
+      "commit": "9f8088c",
+      "note": "E27's report gains a status line: live as 1.6.0, the same engine code as the measured build"
+    },
+    {
+      "commit": "e186b27",
+      "note": "E28's five decisions answered as recommended (PRJ-24, ACC-8), written into its plan"
     }
   ]
 }

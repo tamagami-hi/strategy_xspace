@@ -6388,6 +6388,47 @@
       "paths": [
         "tools/fyers/**"
       ]
+    },
+    {
+      "id": "PRJ-24",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**Claude reads StrategySpace over MCP, and only reads at first** (2026-12-23): E28's tools read; none starts a run or saves a strategy. Tools that change something (E28's W1 to W4) are taken up only when the operator asks for them, once the reading has been used for a while: a run Claude starts counts as a trial (VAL-1).",
+      "since": "2026-12-23",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-23T14:15:27.544Z",
+      "said": "\"all as recommended\", to the question \"Should Claude only read, or also start backtests and save strategies?\" with the suggestion to start with reading only.",
+      "via": {
+        "session": "629d47d0-b447-490f-8bfc-b41275606009",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "crates/ssp-app/src/mcp/**"
+      ]
+    },
+    {
+      "id": "ACC-8",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**How Claude connects** (2026-12-23), four answers in one:\n- each connection signs in with its own Cloudflare Access service token, which the operator creates, registers on the admin page and can cancel;\n- it is reached at `/api/mcp` on the site's public address, behind its own Access application that admits only those tokens;\n- only the operator's own account gets a connection at first;\n- Claude Code connects first; claude.ai and the Claude apps follow once that works, with the token then stored in the operator's Claude account.",
+      "since": "2026-12-23",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-23T14:15:27.964Z",
+      "said": "\"all as recommended\", to questions 2 to 5 of E28's plan as put to the operator the same evening.",
+      "via": {
+        "session": "629d47d0-b447-490f-8bfc-b41275606009",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "crates/ssp-app/src/auth/**",
+        "docs/plans/next/board/e28-mcp/**"
+      ]
     }
   ],
   "replaced": [
