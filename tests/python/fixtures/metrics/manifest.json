@@ -31,7 +31,7 @@
     "crates/ssp-core/src/metrics/stats/streaks.rs": "3434e5d685b0cfd8f5de5bf612cda3fb4c1dea782d2df64ceca7b91aadd77608",
     "crates/ssp-core/src/metrics/stats/tail.rs": "03591ad6d5e8533c51960678a77f008ca2ea1f3dd9fd6844df823be1659e0f25",
     "crates/ssp-core/src/metrics/stats/trade_edge.rs": "b1a00b5f5228e20708baedcdb9d3feadbe54ce4da42237f8c0fd633ba0fba400",
-    "crates/ssp-core/src/metrics/stored.rs": "362763ef978f215841d60df45a44557b7e229128b6e3ba90d875aa6b1a098cc5",
+    "crates/ssp-core/src/metrics/stored.rs": "0b375601f20a013da51970351d66497cb52f329402bfa3848a2c0ffe76604c5b",
     "crates/ssp-core/src/metrics/trade_figures.rs": "1d82bdc2e68aef4c3cb77b38d66ddbecd7ef144e6e31ca722df008b87d7d405b",
     "crates/ssp-core/src/metrics/trades.rs": "0fc976e7e123038dd118aac9460d6ad6f330f2d884104610498d16b78e531c44",
     "crates/ssp-core/src/metrics/unknowns/basis.rs": "1eb1f9d5ce275db00f880193808aaead8cfece1e82e385080732fdd14ad4313f",
