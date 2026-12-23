@@ -1,7 +1,8 @@
 use super::*;
 use crate::app::Reply;
-use crate::commit_races::{AT_THE_GATE, closed_gate, until, watcher};
+use crate::commit_races::{AT_THE_GATE, BEHIND_A_ROW, closed_gate, until, watcher};
 use ssp_app::clock::Clock;
+use ssp_app::db::run_delete;
 use ssp_app::jobs::market_read::{self, ReadEnd};
 use uuid::Uuid;
 
@@ -71,6 +72,26 @@ async fn a_market_read_ending_during_an_adjustment_may_take_the_last_queue_slot(
         409,
         "limit_reached",
     );
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn an_adjustment_of_a_run_deleted_meanwhile_is_not_found_and_leaves_nothing() {
+    let ready = quiet().await;
+    let work = &ready.work;
+    let pool = watcher(&work.app).await;
+    let mut deleting = pool.begin().await.unwrap();
+    run_delete::remove(&mut deleting, ready.run, work.app.clock.now())
+        .await
+        .unwrap();
+    let (reply, ()) = tokio::join!(send(adjustment(&ready, &work.owner, 1)), async {
+        until(&pool, BEHIND_A_ROW).await;
+        deleting.commit().await.unwrap();
+    });
+    error(&reply, 404, "not_found");
+    let (runs, _, adjustments, trials) = counts(work).await;
+    assert_eq!((runs, adjustments, trials), (0, 0, 1));
+    assert_eq!(views(&ready).len(), 2);
     ready.work.app.stop().await;
 }
 

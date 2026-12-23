@@ -157,8 +157,11 @@ pub async fn apply(
         ApiError::unconfigured("SSP_APP_DATA_DIR is unset, so no results are kept")
     })?;
     let folder: PathBuf = run_folder(data, run.owner_id, id);
-    let context = context_of(pool, id, &folder).await?;
     let mut transaction = pool.begin().await?;
+    if !runs::still_there(&mut transaction, id).await? {
+        return Err(ApiError::not_found());
+    }
+    let context = context_of(&mut transaction, id, &folder).await?;
     crate::db::settings::lock(&mut transaction).await?;
     if let Some(row) = adjustments::by_hash(&mut *transaction, id, &hash).await? {
         transaction.commit().await?;

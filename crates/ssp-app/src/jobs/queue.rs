@@ -306,7 +306,7 @@ pub async fn changed_since(
     .await
 }
 
-pub async fn for_run(pool: &PgPool, run: Uuid) -> sqlx::Result<Option<JobRow>> {
+pub async fn for_run<'e>(executor: impl PgExecutor<'e>, run: Uuid) -> sqlx::Result<Option<JobRow>> {
     sqlx::query_as(concat!(
         "select ",
         job_columns!(),
@@ -314,7 +314,7 @@ pub async fn for_run(pool: &PgPool, run: Uuid) -> sqlx::Result<Option<JobRow>> {
          order by created_at desc, id desc limit 1"
     ))
     .bind(run.to_string())
-    .fetch_optional(pool)
+    .fetch_optional(executor)
     .await
 }
 

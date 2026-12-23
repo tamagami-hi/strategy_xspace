@@ -246,10 +246,10 @@ pub async fn owner_of(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<O
         .await
 }
 
-pub async fn of_run(pool: &PgPool, run: Uuid) -> sqlx::Result<Option<Uuid>> {
+pub async fn of_run(connection: &mut PgConnection, run: Uuid) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar("select sweep_id from runs where id = $1")
         .bind(run)
-        .fetch_optional(pool)
+        .fetch_optional(connection)
         .await
         .map(Option::flatten)
 }

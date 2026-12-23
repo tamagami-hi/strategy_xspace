@@ -5,7 +5,7 @@ use crate::jobs::{charged, queue};
 use crate::uncommitted::Uncommitted;
 use serde::Deserialize;
 use serde_json::Value;
-use sqlx::PgPool;
+use sqlx::PgConnection;
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
@@ -54,8 +54,12 @@ pub(super) struct Written {
     pub folder: Uncommitted,
 }
 
-async fn rows_of(pool: &PgPool, run: Uuid, folder: &Path) -> Result<Value, ApiError> {
-    if let Some(sweep) = sweeps::of_run(pool, run).await? {
+async fn rows_of(
+    connection: &mut PgConnection,
+    run: Uuid,
+    folder: &Path,
+) -> Result<Value, ApiError> {
+    if let Some(sweep) = sweeps::of_run(connection, run).await? {
         let user = folder.parent().and_then(Path::parent);
         let user = user.ok_or_else(|| ApiError::internal("a trial has no user folder"))?;
         let kept = user
@@ -64,14 +68,14 @@ async fn rows_of(pool: &PgPool, run: Uuid, folder: &Path) -> Result<Value, ApiEr
             .join(CHARGED_FILE);
         return read_json(&kept).map_err(ApiError::internal);
     }
-    let job = queue::for_run(pool, run)
+    let job = queue::for_run(connection, run)
         .await?
         .ok_or_else(|| ApiError::internal("the run has no builder job"))?;
     Ok(job.progress.map(|progress| progress.0).unwrap_or_default())
 }
 
 pub(super) async fn context_of(
-    pool: &PgPool,
+    connection: &mut PgConnection,
     run: Uuid,
     folder: &Path,
 ) -> Result<Context, ApiError> {
@@ -79,7 +83,7 @@ pub(super) async fn context_of(
     let base: StoredLabels = read_json(&folder.join(METRICS_FILE)).map_err(ApiError::internal)?;
     let view = folder.join(ANALYSIS_DIR).join(BASE_VIEW).join(VIEW_DIR);
     let viewed: StoredRates = read_json(&view.join(VIEW_FILE)).map_err(ApiError::internal)?;
-    let summary = rows_of(pool, run, folder).await?;
+    let summary = rows_of(connection, run, folder).await?;
     let charges = charged::charges_of(&summary).map_err(ApiError::internal)?;
     let plan = match &record.brokerage_plan {
         None => None,

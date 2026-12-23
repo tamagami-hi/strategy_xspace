@@ -128,6 +128,14 @@ pub async fn by_id(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<RunRow>> {
         .await
 }
 
+pub async fn still_there(connection: &mut PgConnection, id: Uuid) -> sqlx::Result<bool> {
+    let found: Option<Uuid> = sqlx::query_scalar("select id from runs where id = $1 for key share")
+        .bind(id)
+        .fetch_optional(connection)
+        .await?;
+    Ok(found.is_some())
+}
+
 pub async fn list(
     pool: &PgPool,
     owner: Uuid,
