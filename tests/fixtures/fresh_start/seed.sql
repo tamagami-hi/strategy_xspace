@@ -32,6 +32,9 @@ insert into lot_files (source, day, file_name, read_at, lots) values
 insert into lot_days (day, source, underlying, instrument_kind, lot_size, file_name, file_sha256) values
     ('2026-12-01', 'dhan', 'RELIANCE', 'equity', 1, '2026-12-01.csv.zst', 'sha');
 insert into settings (key, value) values ('seeded_by_the_test', 'true');
+insert into mcp_clients (id, name, user_id, client_id, created_by, created_at) values
+    ('00000000-0000-7000-8000-000000000009', 'Laptop', '00000000-0000-7000-8000-000000000001',
+     'seeded.access', '00000000-0000-7000-8000-000000000001', now());
 insert into source_days (date, source, kind, state, scanned_at, frames, duplicates, refused_frames) values
     ('2026-10-28', 'INDICES/NIFTY', 'archive_chain', 'accepted', now(), 1, 0, 0);
 insert into sweeps (id, owner_id, strategy_id, strategy_version, kind, search, parameters, objective,

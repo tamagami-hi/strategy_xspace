@@ -19,6 +19,8 @@ pub const MAX_REPLAYS: &str = "max_replays_per_user";
 pub const MAX_TRIALS: &str = "max_trials_per_sweep";
 pub const MAX_QUEUED: &str = "max_queued_jobs_per_user";
 pub const MARKET_HOURS_HOLD: &str = "market_hours_hold";
+pub const MCP_ENABLED: &str = "mcp_enabled";
+pub const MCP_MAX_CLIENTS: &str = "mcp_max_clients";
 pub const STOCK_OPTION_ROWS: &str = "stock_option_rows_seeded";
 pub const NSE_LOTS_REREAD: &str = "nse_lots_reread";
 pub const NSE_FREEZES_READ: &str = "nse_freezes_read";
@@ -31,7 +33,7 @@ pub const THREAD_KEYS: [&str; 2] = [SWEEP_THREADS_CANDLES, SWEEP_THREADS_SECONDS
 pub const MOST_THREADS: i64 = 64;
 pub const PROFILE_KEYS: [&str; 2] = [BUILDER_MEMORY, JOB_ROOM];
 pub const DEFAULT_QUEUED: i64 = 50;
-pub const KEYS: [&str; 11] = [
+pub const KEYS: [&str; 13] = [
     CACHE_BUDGET,
     DEFAULT_QUOTA,
     MARKET_HOURS_HOLD,
@@ -41,6 +43,8 @@ pub const KEYS: [&str; 11] = [
     MAX_QUEUED,
     MAX_REPLAYS,
     MAX_TRIALS,
+    MCP_ENABLED,
+    MCP_MAX_CLIENTS,
     SWEEP_THREADS_CANDLES,
     SWEEP_THREADS_SECONDS,
 ];
@@ -69,6 +73,14 @@ async fn is_true<'e>(executor: impl PgExecutor<'e>, key: &str) -> sqlx::Result<b
 
 pub async fn market_hours_hold<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {
     is_true(executor, MARKET_HOURS_HOLD).await
+}
+
+pub async fn mcp_enabled<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {
+    is_true(executor, MCP_ENABLED).await
+}
+
+pub async fn mcp_max_clients<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<Option<i64>> {
+    count(executor, MCP_MAX_CLIENTS).await
 }
 
 pub async fn stock_option_rows_seeded<'e>(executor: impl PgExecutor<'e>) -> sqlx::Result<bool> {

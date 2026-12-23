@@ -163,3 +163,36 @@ fn sweep_threads_take_null_or_one_through_sixty_four() {
         }
     }
 }
+
+#[test]
+fn mcp_enabled_takes_true_or_false_only() {
+    for value in [json!(true), json!(false)] {
+        assert_eq!(check("mcp_enabled", value.clone()).unwrap(), value);
+    }
+    for value in [Value::Null, json!(1), json!("true"), json!(0)] {
+        let error = check("mcp_enabled", value.clone()).unwrap_err();
+        assert_eq!(error.code, "validation_failed", "{value}");
+    }
+}
+
+#[test]
+fn mcp_max_clients_takes_null_or_a_whole_number_from_one() {
+    for value in [Value::Null, json!(1), json!(5), json!(i32::MAX)] {
+        assert_eq!(
+            check("mcp_max_clients", value.clone()).unwrap(),
+            value,
+            "{value}"
+        );
+    }
+    for value in [
+        json!(0),
+        json!(-1),
+        json!(2.5),
+        json!("3"),
+        json!(true),
+        json!(i64::from(i32::MAX) + 1),
+    ] {
+        let error = check("mcp_max_clients", value.clone()).unwrap_err();
+        assert_eq!(error.code, "validation_failed", "{value}");
+    }
+}

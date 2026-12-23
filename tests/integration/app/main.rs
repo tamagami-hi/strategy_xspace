@@ -107,6 +107,7 @@ mod market_read_smile;
 mod market_scan;
 mod market_series;
 mod market_stock_minutes;
+mod mcp_clients_table;
 mod migrations;
 mod no_candle_reads;
 mod open;

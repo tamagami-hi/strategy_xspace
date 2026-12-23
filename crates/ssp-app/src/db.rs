@@ -22,6 +22,7 @@ pub mod lot_lists;
 pub mod lot_refresh;
 pub mod market_event_spans;
 pub mod market_events;
+pub mod mcp_clients;
 pub mod notifications;
 pub mod page;
 pub mod rate_rows;

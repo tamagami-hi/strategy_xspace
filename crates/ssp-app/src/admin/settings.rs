@@ -40,6 +40,24 @@ fn checked(
             "true to hold work through the market's session, or false",
         ));
     }
+    if key == settings::MCP_ENABLED {
+        if value.is_boolean() {
+            return Ok(value);
+        }
+        return Err(invalid("true to let Claude connect, or false"));
+    }
+    if key == settings::MCP_MAX_CLIENTS {
+        if value.is_null()
+            || value
+                .as_i64()
+                .is_some_and(|count| (1..=i64::from(i32::MAX)).contains(&count))
+        {
+            return Ok(value);
+        }
+        return Err(invalid(
+            "null for no limit, or a positive whole number of connections fitting int32",
+        ));
+    }
     if key == settings::DEFAULT_QUOTA {
         if settings::quota_bytes(&value).is_some() {
             return Ok(value);
