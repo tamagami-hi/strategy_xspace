@@ -91,3 +91,28 @@ fn a_listed_tool_only_reads_and_says_so() {
         Some(&serde_json::json!("object"))
     );
 }
+
+#[test]
+fn a_too_large_hint_names_an_argument_or_another_tool_or_says_there_is_none() {
+    for tool in all() {
+        let schema = serde_json::to_value((tool.input)()).unwrap();
+        let names: Vec<String> = schema["properties"]
+            .as_object()
+            .map(|properties| properties.keys().cloned().collect())
+            .unwrap_or_default();
+        let named = names.iter().any(|name| {
+            tool.less
+                .split(|each: char| !each.is_ascii_alphanumeric() && each != '_')
+                .any(|word| word == name)
+        });
+        let elsewhere = all()
+            .iter()
+            .any(|other| other.name != tool.name && tool.less.contains(other.name));
+        assert!(
+            named || elsewhere || tool.less.ends_with("takes nothing to shorten it"),
+            "{}: {}",
+            tool.name,
+            tool.less
+        );
+    }
+}

@@ -1,4 +1,5 @@
-use crate::mcp::{market, strategies};
+use crate::mcp::cut::{columns, list};
+use crate::mcp::{market, research, runs, strategies};
 use axum::http::{Method, StatusCode};
 use schemars::{JsonSchema, Schema, schema_for};
 use serde::Deserialize;
@@ -22,6 +23,7 @@ pub struct Answer {
     pub body: Value,
 }
 
+#[derive(Debug)]
 pub enum Ask {
     Route {
         method: Method,
@@ -135,6 +137,41 @@ pub fn plain(answer: Answer, _: &Value) -> Result<Value, ToolError> {
     })
 }
 
+pub type Query = Vec<(&'static str, String)>;
+
+pub fn put(query: &mut Query, name: &'static str, value: Option<String>) {
+    if let Some(value) = value {
+        query.push((name, value));
+    }
+}
+
+pub fn paged(
+    query: &mut Query,
+    limit: Option<u32>,
+    most: u32,
+    cursor: Option<String>,
+) -> Result<(), ToolError> {
+    query.push(("limit", limited(limit, most)?.to_string()));
+    put(query, "cursor", cursor);
+    Ok(())
+}
+
+pub fn asked(path: String, query: Query) -> Ask {
+    Ask::Route {
+        method: Method::GET,
+        path,
+        query,
+        body: None,
+    }
+}
+
+pub fn listed_by_columns(answer: Answer, field: &str) -> Result<Value, ToolError> {
+    let mut body = plain(answer, &Value::Null)?;
+    let table = columns(list(&body, field));
+    body[field] = table;
+    Ok(body)
+}
+
 fn market_status(value: Value) -> Result<Ask, ToolError> {
     arguments::<NoArguments>(value)?;
     Ok(get("/api/v1/market/status"))
@@ -145,7 +182,7 @@ pub const MARKET_STATUS: Tool = Tool {
     title: "Market status",
     description: "Whether NSE and BSE are open now, the next session, and whether the \
                   market-hours hold is holding backtests. Times are IST.",
-    less: "this tool takes no arguments",
+    less: "this tool reads the market's status and takes nothing to shorten it",
     route: Some(("GET", "/api/v1/market/status")),
     example: "{}",
     input: schema::<NoArguments>,
@@ -167,6 +204,25 @@ pub fn all() -> Vec<&'static Tool> {
         &strategies::GET_STRATEGY_VERSION,
         &strategies::VALIDATE_STRATEGY,
         &strategies::GET_HOLDOUT,
+        &runs::LIST_RUNS,
+        &runs::LIST_SHARED_RUNS,
+        &runs::GET_RUN,
+        &runs::GET_RUN_METRICS,
+        &runs::GET_RUN_DAILY,
+        &runs::GET_RUN_TRADES,
+        &runs::GET_RUN_BREAKDOWN,
+        &runs::GET_RUN_SLIPPAGE,
+        &runs::LIST_RUN_ADJUSTMENTS,
+        &runs::COMPARE_RUNS,
+        &research::LIST_SWEEPS,
+        &research::GET_SWEEP,
+        &research::GET_SWEEP_TRIALS,
+        &research::GET_SWEEP_SURFACE,
+        &research::LIST_ANALYSES,
+        &research::GET_ANALYSIS,
+        &research::GET_ANALYSIS_REPORT,
+        &research::GET_ANALYSIS_TABLE,
+        &research::LIST_JOBS,
     ]
 }
 

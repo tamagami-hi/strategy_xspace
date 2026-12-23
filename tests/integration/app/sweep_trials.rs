@@ -32,7 +32,7 @@ fn two_parameters(spec: &mut Value) {
     spec["parameters"]["other"] = json!({"value": 5, "sweep": {"values": [5, 6]}});
 }
 
-async fn swept_two(work: &crate::limits::support::Work) -> (String, Value) {
+pub(crate) async fn swept_two(work: &crate::limits::support::Work) -> (String, Value) {
     let spec = edited(two_parameters);
     let made = create(&work.app, &work.owner, "two", spec).await;
     assert_eq!(made.status, 201, "{}", made.text);

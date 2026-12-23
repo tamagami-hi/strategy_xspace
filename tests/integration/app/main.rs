@@ -114,6 +114,8 @@ mod mcp_calls;
 mod mcp_clients_table;
 mod mcp_market;
 mod mcp_protocol;
+mod mcp_research;
+mod mcp_runs;
 mod mcp_strategies;
 mod migrations;
 mod no_candle_reads;

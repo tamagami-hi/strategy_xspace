@@ -162,7 +162,7 @@ pub const LIST_MARKET_DAYS: Tool = Tool {
     description: "The days the per-second archive holds for a source (index:<NAME>, stocks or \
                   index_fno) from one date to another, at most 366 days, and the days only the \
                   minute candles hold. Dates are IST.",
-    less: "ask for a shorter range of dates",
+    less: "ask for a shorter range between from and to",
     route: Some(("GET", "/api/v1/market/days")),
     example: r#"{"source":"index:NIFTY","from":"2026-10-01","to":"2026-10-31"}"#,
     input: schema::<DaysArguments>,
@@ -197,7 +197,7 @@ pub const LIST_CANDLE_DAYS: Tool = Tool {
     description: "The days the FYERS one-minute candle files hold for index:<NAME> or \
                   stock:<SYMBOL>, from one date to another, at most 366 days, with which of \
                   spot, chain, VIX and futures each day has. Dates are IST.",
-    less: "ask for a shorter range of dates",
+    less: "ask for a shorter range between from and to",
     route: Some(("GET", "/api/v1/market/candle-days")),
     example: r#"{"source":"index:NIFTY","from":"2026-10-01","to":"2026-10-31"}"#,
     input: schema::<DaysArguments>,
@@ -256,7 +256,7 @@ pub const FIND_INSTRUMENTS: Tool = Tool {
     description: "One instrument by its key, with its attributes; or a page of an underlying's \
                   instruments on a date or an expiry, narrowed by kind (IDX, EQ, FUT, OPT, \
                   SFUT, SOPT) or a search. Strikes are in paise.",
-    less: "pass a smaller limit, a kind or a search",
+    less: "pass a smaller limit, a kind or q",
     route: Some(("GET", "/api/v1/market/instruments")),
     example: r#"{"underlying":"NIFTY","date":"2026-10-29","kind":"FUT"}"#,
     input: schema::<InstrumentsArguments>,
