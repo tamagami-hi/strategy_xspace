@@ -3985,6 +3985,36 @@
         "agent": "claude (operator session)"
       },
       "openedAt": "2026-12-23T20:03:41.595Z"
+    },
+    {
+      "name": "feedland",
+      "branch": "track/feedland",
+      "worktree": ".temp/worktrees/feedland",
+      "purpose": "E29 T1 to T12: the cloud's market data API commits, reviewed, through the full local CI and landed",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "openedAt": "2026-12-23T20:42:20.979Z",
+      "closedAt": "2026-12-23T21:53:10.122Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/feedland"
+      ]
+    },
+    {
+      "name": "mcpfix",
+      "branch": "track/mcpfix",
+      "worktree": ".temp/worktrees/mcpfix",
+      "purpose": "E28 T11's findings: list tools that fit and come newest first, true descriptions, argument descriptions, two calls at once",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "openedAt": "2026-12-23T21:07:57.591Z"
     }
   ]
 }

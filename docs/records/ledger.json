@@ -14083,6 +14083,23 @@
           "brief": "only if the operator answers decision 1 with yes"
         },
         {
+          "id": "11a what the test stack trial found",
+          "track": "mcpfix",
+          "status": "planned",
+          "also": [],
+          "brief": "docs/engine/reports/2026-12-24/e28-mcp-test-stack.md: lists oldest first though described newest first; list_runs and get_sweep_trials too large at the default page; two dead ends; an unknown status answered with an empty list; four false descriptions; no argument described; four calls at once take 3.4 cores where live has 3; find_instruments' spans query.",
+          "cites": [
+            "PRJ-24",
+            "ACC-8"
+          ],
+          "accept": [
+            "every list tool's default page fits its cap on the test stack's real rows",
+            "a list described as newest first is",
+            "an unknown filter value is refused, naming the values",
+            "every argument has a description"
+          ]
+        },
+        {
           "id": "13 close",
           "track": "main",
           "status": "planned",
@@ -14112,75 +14129,107 @@
         {
           "id": "1 the candle files mounted, named and checked",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "c5e7c0d",
+          "also": [
+            "2857b05"
+          ],
+          "landedAt": "2026-12-23T21:53:02.271Z"
         },
         {
           "id": "2 one day's 1-minute candles of up to 100 keys",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "426ec8d",
+          "also": [],
+          "landedAt": "2026-12-23T21:53:02.963Z"
         },
         {
           "id": "3 GET /candles answers from the files by default",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "19d67ce",
+          "also": [
+            "654e508"
+          ],
+          "landedAt": "2026-12-23T21:53:03.455Z"
         },
         {
           "id": "4 longer bars built from the minutes",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "4e50e5e",
+          "also": [
+            "9a3a5b7"
+          ],
+          "landedAt": "2026-12-23T21:53:04.016Z"
         },
         {
           "id": "5 day candles from the year files, back to 1997",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "3176cca",
           "also": [],
-          "brief": "waits for the operator's decision 3 (ENG-14)"
+          "brief": "waits for the operator's decision 3 (ENG-14)",
+          "landedAt": "2026-12-23T21:53:04.557Z"
         },
         {
           "id": "6 which stocks each day lists, and GET /days",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "0673527",
+          "also": [
+            "295d540"
+          ],
+          "landedAt": "2026-12-23T21:53:05.112Z"
         },
         {
           "id": "7 GET /instruments lists both sources",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "b91668e",
+          "also": [],
+          "landedAt": "2026-12-23T21:53:05.653Z"
         },
         {
           "id": "8 the option chain at a minute",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "fc83a89",
+          "also": [],
+          "landedAt": "2026-12-23T21:53:06.212Z"
         },
         {
           "id": "9 the other indices",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "418b9da",
+          "also": [],
+          "landedAt": "2026-12-23T21:53:06.792Z"
         },
         {
           "id": "10 the catalogue says what has minutes",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "d872eab",
+          "also": [],
+          "landedAt": "2026-12-23T21:53:07.380Z"
         },
         {
           "id": "11 answers leave compressed",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "686db0b",
+          "also": [],
+          "landedAt": "2026-12-23T21:53:07.937Z"
         },
         {
           "id": "12 the manual and the plans, with a client example",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "5173fe6",
+          "also": [],
+          "landedAt": "2026-12-23T21:53:08.499Z"
         },
         {
           "id": "13 the full local CI, then measured on the server's real files",
@@ -15167,6 +15216,10 @@
     {
       "commit": "dabd2f6",
       "note": "E8's documents corrected; E8's close itself waits for the stage E report and the run of each kind"
+    },
+    {
+      "commit": "13e9b74",
+      "note": "E8 T3's report of one real-data run of each kind; the task lands with the stage E report"
     }
   ]
 }

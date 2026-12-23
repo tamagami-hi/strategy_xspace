@@ -6592,10 +6592,10 @@
       "section": "Decided",
       "text": "**The engine freeze lets one new file in for the feed** (2026-12-23): `ssp-core/src/candles/year.rs`, which reads the day candles' year files, with its line in `candles/mod.rs` and six private helpers of `candles/header.rs` (`instrument`, `check`, `finished`, `text`, `date`, `field`) made visible to it. No body of an existing function changes and no run calls it, so no result can change. If one has to change, the work stops and asks. The freeze stands for everything else.",
       "since": "2026-12-23",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E29 T5 (3176cca4); the review proved from the diff that no existing body changed and no run calls it",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-23T14:36:03.214Z",
+      "on": "2026-12-23T21:53:09.596Z",
       "said": "\"Yes, allow it\", to \"Shall I allow that one new file, or leave it out for now?\"",
       "via": {
         "session": "629d47d0-b447-490f-8bfc-b41275606009",
@@ -6607,7 +6607,13 @@
       },
       "paths": [
         "crates/ssp-core/src/candles/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T21:53:09.596Z"
+      }
     },
     {
       "id": "ENG-16",
