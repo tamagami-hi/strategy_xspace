@@ -15,6 +15,7 @@ pub const CALL_TIME: Duration = Duration::from_secs(50);
 const LOGGED_BYTES: usize = 2048;
 const ROUTE_BYTES: usize = 64 * 1024 * 1024;
 const DOCUMENT_KEYS: [&str; 1] = ["spec"];
+const LONGEST_NAME: usize = 128;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum CallError {
@@ -185,6 +186,13 @@ pub fn logged_arguments(arguments: &Value) -> Value {
         ),
         other => other.clone(),
     }
+}
+
+pub fn logged_name(name: &str) -> String {
+    if name.len() > LONGEST_NAME {
+        return format!("a name of {} bytes", name.len());
+    }
+    name.to_string()
 }
 
 pub struct Logged<'a> {

@@ -26,6 +26,7 @@ use std::time::Instant;
 use turns::Turns;
 
 pub const NAME: &str = "strategyspace";
+const UNKNOWN_TOOL: &str = "unknown_tool";
 
 #[derive(Clone)]
 pub struct Server {
@@ -34,6 +35,17 @@ pub struct Server {
 }
 
 pub type Service = StreamableHttpService<Server, NeverSessionManager>;
+
+impl Server {
+    async fn log(&self, caller: &McpCaller, logged: Logged<'_>) -> Result<(), ErrorData> {
+        call::log(&self.state, caller, logged)
+            .await
+            .map_err(|error| {
+                tracing::error!("an MCP call could not be written to the audit log: {error}");
+                ErrorData::internal_error("the call could not be logged", None)
+            })
+    }
+}
 
 pub fn service(state: AppState, turns: Arc<Turns>) -> Service {
     let public = matches!(&*state.mcp_gate, crate::auth::mcp::McpGate::Jwt(_));
@@ -94,6 +106,14 @@ impl ServerHandler for Server {
             .ok_or_else(|| ErrorData::internal_error("no connection signed in", None))?;
         let arguments = request.arguments.map(Value::Object).unwrap_or(Value::Null);
         let Some(tool) = tools::find(&request.name) else {
+            let logged = Logged {
+                tool: &call::logged_name(&request.name),
+                arguments: &arguments,
+                code: Some(UNKNOWN_TOOL.to_string()),
+                bytes: 0,
+                started,
+            };
+            self.log(&caller, logged).await?;
             return Err(ErrorData::invalid_params(
                 format!("no tool is named {}", request.name),
                 None,
@@ -126,12 +146,7 @@ impl ServerHandler for Server {
             bytes,
             started,
         };
-        call::log(&self.state, &caller, logged)
-            .await
-            .map_err(|error| {
-                tracing::error!("an MCP call could not be written to the audit log: {error}");
-                ErrorData::internal_error("the call could not be logged", None)
-            })?;
+        self.log(&caller, logged).await?;
         Ok(result.into())
     }
 }

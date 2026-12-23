@@ -39,8 +39,8 @@ fn jwt_gate(app: &TestApp) -> McpGate {
     McpGate::from_config(&AccessMode::Required(None), Some(&settings)).unwrap()
 }
 
-fn guarded(app: &TestApp, gate: McpGate) -> Router {
-    let state = AppState {
+pub fn state_of(app: &TestApp, gate: McpGate) -> AppState {
+    AppState {
         configured: true,
         db: Some(app.pool.clone()),
         gate: Arc::new(AccessGate::Closed),
@@ -59,7 +59,11 @@ fn guarded(app: &TestApp, gate: McpGate) -> Router {
         limits: Arc::default(),
         stock_lists: Arc::default(),
         chain_expiries: Arc::default(),
-    };
+    }
+}
+
+fn guarded(app: &TestApp, gate: McpGate) -> Router {
+    let state = state_of(app, gate);
     Router::new()
         .route("/api/mcp", post(stand_in))
         .layer(middleware::from_fn_with_state(
