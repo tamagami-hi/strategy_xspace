@@ -180,7 +180,7 @@ pub(super) fn parse_chain_header(
     Ok(header)
 }
 
-fn instrument(wire: &mut Wire<'_>) -> Result<Instrument, CandleFileError> {
+pub(super) fn instrument(wire: &mut Wire<'_>) -> Result<Instrument, CandleFileError> {
     let symbol = text(wire, "instrument symbol")?;
     let kind = text(wire, "instrument kind")?;
     let expiry = match field(wire.string(), "instrument expiry")? {
@@ -196,7 +196,7 @@ fn instrument(wire: &mut Wire<'_>) -> Result<Instrument, CandleFileError> {
     })
 }
 
-fn check<T: PartialEq + ToString>(
+pub(super) fn check<T: PartialEq + ToString>(
     name: &'static str,
     found: &T,
     expected: &T,
@@ -211,21 +211,24 @@ fn check<T: PartialEq + ToString>(
     })
 }
 
-fn finished(wire: &Wire<'_>) -> Result<(), CandleFileError> {
+pub(super) fn finished(wire: &Wire<'_>) -> Result<(), CandleFileError> {
     match wire.remaining() {
         0 => Ok(()),
         _ => Err(CandleFileError::BadHeader("trailing bytes")),
     }
 }
 
-fn text(wire: &mut Wire<'_>, name: &'static str) -> Result<String, CandleFileError> {
+pub(super) fn text(wire: &mut Wire<'_>, name: &'static str) -> Result<String, CandleFileError> {
     field(wire.string(), name).map(str::to_string)
 }
 
-fn date(wire: &mut Wire<'_>, name: &'static str) -> Result<Date, CandleFileError> {
+pub(super) fn date(wire: &mut Wire<'_>, name: &'static str) -> Result<Date, CandleFileError> {
     parse_date(field(wire.string(), name)?).ok_or(CandleFileError::BadHeader(name))
 }
 
-fn field<T>(value: Result<T, WireError>, name: &'static str) -> Result<T, CandleFileError> {
+pub(super) fn field<T>(
+    value: Result<T, WireError>,
+    name: &'static str,
+) -> Result<T, CandleFileError> {
     value.map_err(|_| CandleFileError::BadHeader(name))
 }

@@ -13,6 +13,7 @@ use ssp_core::feed::FeedError;
 use ssp_core::feed::address::{Origin, parse_address};
 use ssp_core::feed::candle_bars::FileFrame;
 use ssp_core::feed::candle_pages::{CandlePage, CandleRow, Cut, PageAsk, walk};
+use ssp_core::feed::candle_years::Years;
 use ssp_core::feed::candles::{CandleFrame, CandleQuery};
 use ssp_core::feed::page::Position;
 use ssp_core::feed::time::parse_instant;
@@ -241,13 +242,16 @@ pub async fn candles(
                 let sizes = sizes_of(&keys);
                 let page = blocking(move || {
                     let bytes = |row: &CandleRow| sizes[row.instrument];
+                    let mut years = Years::default();
                     walk(&dates, ask, &bytes, &|| reading.is_over(), |date| {
-                        files.rows(&instruments, date, frame, &sessions.sessions)
+                        files.rows(&instruments, date, frame, &sessions.sessions, &mut years)
                     })
                 })
                 .await?;
                 let mut meta = Meta::new("candles", &id);
                 meta.refused_frames = Some(page.refused_frames);
+                meta.day_files =
+                    (frame == FileFrame::Day).then(|| page.day_files.iter().cloned().collect());
                 (meta, page, keys)
             }
         };

@@ -1,6 +1,7 @@
 use super::FeedError;
 use super::page::Position;
 use crate::archive::chain::header::IST;
+use std::collections::BTreeSet;
 use time::Date;
 
 pub const DAY_MS: u64 = 86_400_000;
@@ -36,6 +37,7 @@ pub struct DayRows {
     pub rows: Vec<CandleRow>,
     pub refused_frames: u64,
     pub axis_untrusted: bool,
+    pub day_files: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +71,7 @@ pub struct CandlePage {
     pub cut: Option<Cut>,
     pub refused_frames: u64,
     pub axis_untrusted: bool,
+    pub day_files: BTreeSet<String>,
 }
 
 pub fn day_start_ms(date: Date) -> u64 {
@@ -99,6 +102,7 @@ pub fn walk(
         let read = day(*date)?;
         page.refused_frames += read.refused_frames;
         page.axis_untrusted |= read.axis_untrusted;
+        page.day_files.extend(read.day_files);
         let mut today = false;
         for row in read.rows {
             let closed = row.ts_close_ms > ask.from_ms && row.ts_close_ms <= ask.to_ms;

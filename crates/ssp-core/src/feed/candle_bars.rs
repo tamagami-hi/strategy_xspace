@@ -1,6 +1,7 @@
 use super::FeedError;
 use super::candle_files::{CandleFiles, Minute, minute_row};
 use super::candle_pages::{CandleRow, DAY_MS, DayRows, day_start_ms};
+use super::candle_years::Years;
 use crate::candles::built::merged;
 use crate::candles::frame::Cell;
 use crate::candles::names::Timeframe;
@@ -53,16 +54,15 @@ impl CandleFiles {
         date: Date,
         frame: FileFrame,
         sessions: &[SessionRow],
+        years: &mut Years,
     ) -> Result<DayRows, FeedError> {
-        let day = self.minutes(keys, date)?;
-        let mut by_key: BTreeMap<usize, Vec<&Minute>> = BTreeMap::new();
-        for minute in &day.rows {
-            by_key.entry(minute.instrument).or_default().push(minute);
+        if frame == FileFrame::Day {
+            return self.day_rows(keys, date, years);
         }
+        let day = self.minutes(keys, date)?;
         let rows = match frame {
-            FileFrame::Minute => day.rows.iter().filter_map(minute_row).collect(),
             FileFrame::Bars(timeframe) => {
-                let mut rows: Vec<CandleRow> = by_key
+                let mut rows: Vec<CandleRow> = by_key(&day.rows)
                     .iter()
                     .flat_map(|(at, minutes)| {
                         let close = session_close(&keys[*at], date, sessions);
@@ -73,17 +73,43 @@ impl CandleFiles {
                 rows.sort_by_key(CandleRow::position);
                 rows
             }
-            FileFrame::Day => by_key
-                .iter()
-                .filter_map(|(at, minutes)| day_bar(*at, minutes, date))
-                .collect(),
+            _ => day.rows.iter().filter_map(minute_row).collect(),
         };
         Ok(DayRows {
             rows,
             refused_frames: day.refused_frames,
-            axis_untrusted: false,
+            ..DayRows::default()
         })
     }
+
+    fn day_rows(
+        &self,
+        keys: &[InstrumentKey],
+        date: Date,
+        years: &mut Years,
+    ) -> Result<DayRows, FeedError> {
+        let year = self.year_day(keys, date, years)?;
+        let mut rows = year.rows;
+        let open: Vec<usize> = (0..keys.len()).filter(|at| !year.settled[*at]).collect();
+        if !open.is_empty() {
+            let asked: Vec<InstrumentKey> = open.iter().map(|at| keys[*at]).collect();
+            let day = self.minutes(&asked, date)?;
+            rows.refused_frames += day.refused_frames;
+            for (at, minutes) in by_key(&day.rows) {
+                rows.rows.extend(day_bar(open[at], &minutes, date));
+            }
+        }
+        rows.rows.sort_by_key(CandleRow::position);
+        Ok(rows)
+    }
+}
+
+fn by_key(minutes: &[Minute]) -> BTreeMap<usize, Vec<&Minute>> {
+    let mut grouped: BTreeMap<usize, Vec<&Minute>> = BTreeMap::new();
+    for minute in minutes {
+        grouped.entry(minute.instrument).or_default().push(minute);
+    }
+    grouped
 }
 
 fn session_close(key: &InstrumentKey, date: Date, sessions: &[SessionRow]) -> Option<u64> {
@@ -124,7 +150,7 @@ fn day_bar(at: usize, minutes: &[&Minute], date: Date) -> Option<CandleRow> {
     Some(row)
 }
 
-fn row_of(at: usize, open_ms: u64, close_ms: u64, cell: &Cell) -> Option<CandleRow> {
+pub(super) fn row_of(at: usize, open_ms: u64, close_ms: u64, cell: &Cell) -> Option<CandleRow> {
     Some(CandleRow {
         instrument: at,
         ts_open_ms: open_ms,

@@ -224,6 +224,7 @@ async fn no_source_answers_the_candle_files_where_it_once_answered_422() {
         time::macros::date!(2026 - 10 - 29),
         ssp_core::feed::candle_bars::FileFrame::Minute,
         &[],
+        &mut ssp_core::feed::candle_years::Years::default(),
     )
     .unwrap();
     assert_eq!(rows.len(), expected.rows.len());
@@ -389,4 +390,28 @@ async fn a_day_candle_is_known_only_from_the_next_midnight() {
     assert!(rows[0].get("gapped").is_none());
     let (_, five) = fetch(files(), &at("2024-03-29").replace("1d", "5m")).await;
     assert_eq!(five["data"].as_array().unwrap().len(), 75);
+}
+
+#[tokio::test]
+async fn day_candles_name_the_year_files_they_came_from() {
+    let mut state = files();
+    state.candles = Some(Arc::new(CandleFiles {
+        root: candle_root().with_file_name("YEAR"),
+    }));
+    let at = |frame: &str| {
+        format!(
+            "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe={frame}&from=2024-12-30&to=2025-01-04"
+        )
+    };
+    let (status, days) = fetch(state.clone(), &at("1d")).await;
+    assert_eq!(status, StatusCode::OK, "{days}");
+    assert_eq!(
+        days["meta"]["day_files"],
+        json!(["fyers 1D", "fyers 1D+1MIN"])
+    );
+    let rows = days["data"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    assert!(rows.iter().all(|row| row["built"] == 0));
+    let (_, minutes) = fetch(state, &at("1m")).await;
+    assert!(minutes["meta"].get("day_files").is_none());
 }

@@ -2,6 +2,7 @@ pub mod address;
 pub mod candle_bars;
 pub mod candle_files;
 pub mod candle_pages;
+pub mod candle_years;
 pub mod candles;
 pub mod chain;
 pub mod days;

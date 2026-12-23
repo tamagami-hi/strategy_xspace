@@ -1,0 +1,184 @@
+{
+ "files": {
+  "1DAY/INDEX/NSE/NIFTY/2024.bin.zst": {
+   "source": "fyers 1D",
+   "instruments": [
+    "NSE:NIFTY50-INDEX"
+   ],
+   "frames": [
+    {
+     "stamp_ms": 1711391400000,
+     "cells": [
+      [
+       1,
+       2247100,
+       2262100,
+       2238100,
+       2251100,
+       0
+      ]
+     ]
+    },
+    {
+     "stamp_ms": 1711477800000,
+     "cells": [
+      [
+       1,
+       2247200,
+       2262200,
+       2238200,
+       2251200,
+       0
+      ]
+     ]
+    },
+    {
+     "stamp_ms": 1735583400000,
+     "cells": [
+      [
+       1,
+       2225100,
+       2240100,
+       2216100,
+       2229100,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  "1DAY/INDEX/NSE/NIFTY/2025.bin.zst": {
+   "source": "fyers 1D+1MIN",
+   "instruments": [
+    "NSE:NIFTY50-INDEX"
+   ],
+   "frames": [
+    {
+     "stamp_ms": 1735669800000,
+     "cells": [
+      [
+       1,
+       2225200,
+       2240200,
+       2216200,
+       2229200,
+       0
+      ]
+     ]
+    },
+    {
+     "stamp_ms": 1735756200000,
+     "cells": [
+      [
+       1,
+       2225300,
+       2240300,
+       2216300,
+       2229300,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  "1DAY/EQUITY/NSE/2024.bin.zst": {
+   "source": "fyers 1D",
+   "instruments": [
+    "NSE:M&M-EQ",
+    "NSE:RELIANCE-EQ",
+    "NSE:TCS-EQ"
+   ],
+   "frames": [
+    {
+     "stamp_ms": 1711391400000,
+     "cells": [
+      [
+       3,
+       213200,
+       215700,
+       211400,
+       214100,
+       10026
+      ],
+      [
+       3,
+       316200,
+       318700,
+       314400,
+       317100,
+       20026
+      ],
+      [
+       3,
+       408200,
+       410700,
+       406400,
+       409100,
+       30026
+      ]
+     ]
+    },
+    {
+     "stamp_ms": 1711477800000,
+     "cells": [
+      [
+       3,
+       213900,
+       216400,
+       212100,
+       214800,
+       10027
+      ],
+      [
+       3,
+       316900,
+       319400,
+       315100,
+       317800,
+       20027
+      ],
+      [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "broken": {
+  "wrong_year": {
+   "file": "1DAY/INDEX/NSE/NIFTY/2024.bin.zst",
+   "refused": "header_mismatch"
+  },
+  "not_a_year": {
+   "file": "1DAY/INDEX/NSE/NIFTY/2024.bin.zst",
+   "refused": "bad_header"
+  },
+  "minute_file": {
+   "file": "1DAY/INDEX/NSE/NIFTY/2024.bin.zst",
+   "refused": "header_mismatch"
+  },
+  "torn_tail": {
+   "file": "1DAY/INDEX/NSE/NIFTY/2024.bin.zst",
+   "refused": "torn_tail"
+  },
+  "frames": {
+   "file": "1DAY/INDEX/NSE/NIFTY/2024.bin.zst",
+   "kept": [
+    1711391400000,
+    1711564200000
+   ],
+   "refused": {
+    "off_minute": 1,
+    "off_date": 1,
+    "stamp_repeated": 1,
+    "stamp_descending": 1
+   }
+  }
+ }
+}

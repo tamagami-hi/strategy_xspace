@@ -31,15 +31,17 @@ def readers: ["app", "feed"];
 ssp_mounts_candles() { [[ -f "$1" ]] && grep -q 'SSP_CANDLES_ROOT' "$1"; }
 
 # ssp_candle_modes <root> — the first folder or day file the app cannot read as
-# other, with its mode, or nothing. Only 1MIN is walked, and only .bin.zst files
-# are asked of: a .partial or the downloader's own folders are never read. A
-# cold walk of beonedge's 1MIN took 78 s on 2026-12-07, a warm one 1 s.
+# other, with its mode, or nothing. 1MIN is walked, and 1DAY's year files when
+# that folder exists (E29 T5), and only .bin.zst files are asked of: a .partial
+# or the downloader's own folders are never read. A cold walk of beonedge's
+# 1MIN took 78 s on 2026-12-07, a warm one 1 s.
 ssp_candle_modes() {
-    local root="$1" found
+    local root="$1" found folders=("$1/1MIN")
+    [[ -d "$root/1DAY" ]] && folders+=("$root/1DAY")
     found="$(find "$root" -maxdepth 0 ! -perm -005 -printf '%p is mode %m' -quit)"
-    [[ -n "$found" ]] || found="$(find "$root/1MIN" \( -type d ! -perm -005 -printf '%p is mode %m' -quit \) \
+    [[ -n "$found" ]] || found="$(find "${folders[@]}" \( -type d ! -perm -005 -printf '%p is mode %m' -quit \) \
         -o \( -type f -name '*.bin.zst' ! -perm -004 -printf '%p is mode %m' -quit \))" \
-        || die "could not walk the candle files under $root/1MIN"
+        || die "could not walk the candle files under $root"
     printf '%s' "$found"
 }
 

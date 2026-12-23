@@ -18,6 +18,8 @@ pub struct Meta {
     pub next_cursor: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub refused_frames: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub day_files: Option<Vec<String>>,
     pub request_id: String,
 }
 
@@ -31,6 +33,7 @@ impl Meta {
             truncated_at: None,
             next_cursor: None,
             refused_frames: None,
+            day_files: None,
             request_id: request_id.0.clone(),
         }
     }

@@ -40,7 +40,10 @@ fn sessions() -> Vec<SessionRow> {
 
 fn rows(keys: &[InstrumentKey], date: Date, frame: &str) -> Vec<CandleRow> {
     let frame = FileFrame::parse(frame).unwrap();
-    files().rows(keys, date, frame, &sessions()).unwrap().rows
+    files()
+        .rows(keys, date, frame, &sessions(), &mut Years::default())
+        .unwrap()
+        .rows
 }
 
 #[test]

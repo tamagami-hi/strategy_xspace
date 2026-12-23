@@ -184,6 +184,32 @@ chmod 600 "$WORK/ohlc/1MIN/CHAIN/NSE/NIFTY/2024/2024-03-29.bin.zst.partial"
 found="$(run "$WORK/ohlc" "$WORK/config.json" ssp_assert_candles)"
 check "the downloader's own folders and a .partial are no refusal" "$(status_of "$found")" 0
 
+# daytree — tree, with the year files tools/fyers writes under 1DAY (E29 T5).
+daytree() {
+    tree
+    mkdir -p "$WORK/ohlc/1DAY/INDEX/NSE/NIFTY" "$WORK/ohlc/1DAY/EQUITY/NSE"
+    printf 'x' > "$WORK/ohlc/1DAY/INDEX/NSE/NIFTY/2024.bin.zst"
+    printf 'x' > "$WORK/ohlc/1DAY/EQUITY/NSE/2024.bin.zst"
+    find "$WORK/ohlc/1DAY" -type d -exec chmod 775 {} +
+    find "$WORK/ohlc/1DAY" -type f -exec chmod 664 {} +
+}
+
+daytree
+found="$(run "$WORK/ohlc" "$WORK/config.json" ssp_assert_candles)"
+check "a root with readable year files under 1DAY passes" "$(status_of "$found")" 0
+
+daytree
+chmod 770 "$WORK/ohlc/1DAY/INDEX/NSE/NIFTY"
+found="$(run "$WORK/ohlc" "$WORK/config.json" ssp_assert_candles)"
+check "a deploy refuses a 1DAY folder the app cannot read" "$(status_of "$found")" 1
+holds "naming it" "$found" "$WORK/ohlc/1DAY/INDEX/NSE/NIFTY is mode 770"
+
+daytree
+chmod 660 "$WORK/ohlc/1DAY/EQUITY/NSE/2024.bin.zst"
+found="$(run "$WORK/ohlc" "$WORK/config.json" ssp_assert_candles)"
+check "a deploy refuses a year file the app cannot read" "$(status_of "$found")" 1
+holds "naming it" "$found" "1DAY/EQUITY/NSE/2024.bin.zst is mode 660"
+
 # altered <jq filter> — the deploy's gate over the configuration, changed.
 tree
 altered() {

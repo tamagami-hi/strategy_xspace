@@ -24,6 +24,7 @@ pub mod stock_price;
 pub mod stock_source;
 pub mod stock_traded;
 pub mod stock_vix;
+pub mod year;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/support.rs"]

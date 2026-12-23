@@ -38,6 +38,7 @@ fn day_of(date: Date) -> DayRows {
         rows,
         refused_frames: u64::from(date.day() == 29),
         axis_untrusted: false,
+        day_files: Default::default(),
     }
 }
 
