@@ -241,6 +241,9 @@ holds "and says the feed's" "$found" "feed: SSP_CANDLES_DIR"
 found="$(altered 'del(.services.feed.volumes[] | select(.target == "/data/candles"))')"
 check "the gate refuses a feed with no candle mount" "$(status_of "$found")" 1
 
+found="$(altered 'del(.services.feed.volumes[] | select(.target == "/data/candles")) | del(.services.feed.environment.SSP_CANDLES_DIR)')"
+check "a reload after a rollback to a release whose feed reads no candles passes" "$(status_of "$found")" 0
+
 found="$(altered '.services.postgres.volumes += [{"type": "bind", "source": ($w + "/ohlc"), "target": "/data/candles", "read_only": true, "bind": {}}] | .services.postgres.environment.SSP_CANDLES_DIR = "/data/candles"')"
 check "the gate refuses a third service, mounted as the two are" "$(status_of "$found")" 1
 holds "naming it" "$found" "postgres:"

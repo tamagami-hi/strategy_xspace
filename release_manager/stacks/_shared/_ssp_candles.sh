@@ -5,11 +5,15 @@
 #
 # The files are tools/fyers's, beonedge's own (folders 775, files 664), so the
 # app and the feed read them as other, read-only at /data/candles (E29 T1).
-# Nothing here writes or makes them. A rollback never checks them: the release it restores may mount
-# none, and an older release must always roll back.
+# Nothing here writes or makes them. A rollback never checks them: the release
+# it restores may mount none, and an older release must always roll back. A
+# reload after one reads that release's compose file, and the feed of a release
+# before E29 T1 neither mounts the files nor names them, so it is asked nothing.
 # ─────────────────────────────────────────────────────────────────────────────
 
 SSP_CANDLES_GATE='def target: "/data/candles";
+def reads_none: ((.volumes // []) | any(.target == target or .source == $candles) | not)
+  and ((.environment // {}) | has("SSP_CANDLES_DIR") | not);
 def readers: ["app", "feed"];
 [
   (.services | to_entries[] | .key as $name | .value.volumes // [] | .[]
@@ -17,7 +21,7 @@ def readers: ["app", "feed"];
     | if ($name | IN(readers[])) and .type == "bind" and .source == $candles and .target == target
          and .read_only == true and (.bind.create_host_path // false) == false then empty
       else "\($name): \(.source) is mounted at \(.target), and only the app and the feed may mount the candle root, read-only at \(target), never made by docker" end),
-  (readers[] as $name
+  (readers[] as $name | select($name == "app" or (.services[$name] | reads_none | not))
     | (if ([.services[$name].volumes[]? | select(.target == target)] | length) == 1 then empty
        else "\($name): the candle files are not mounted once at \(target)" end),
       (if .services[$name].environment.SSP_CANDLES_DIR == target then empty
