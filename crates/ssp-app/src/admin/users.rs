@@ -3,7 +3,7 @@ use crate::auth::password;
 use crate::auth::rules::valid_username;
 use crate::auth::session::{Admin, SignedIn};
 use crate::db::audit;
-use crate::db::page::{Page, PageQuery, PageRequest};
+use crate::db::page::{Order, Page, PageError, PageQuery, PageRequest};
 use crate::db::sessions;
 use crate::db::settings::quota_bytes;
 use crate::db::users::{self, InsertError, NewUser, USER, UserRow};
@@ -62,13 +62,22 @@ impl AccountView {
     }
 }
 
+pub fn page_refused(error: PageError) -> ApiError {
+    ApiError::validation(
+        error.to_string(),
+        vec![detail("limit or cursor", "invalid")],
+    )
+}
+
 pub fn page_request(query: &PageQuery) -> Result<PageRequest, ApiError> {
-    PageRequest::parse(query).map_err(|error| {
-        ApiError::validation(
-            error.to_string(),
-            vec![detail("limit or cursor", "invalid")],
-        )
-    })
+    PageRequest::parse(query).map_err(page_refused)
+}
+
+pub fn ordered_request(query: PageQuery, order: Order) -> Result<PageRequest, ApiError> {
+    let cursor = order
+        .untagged(query.cursor.as_deref())
+        .map_err(page_refused)?;
+    page_request(&PageQuery { cursor, ..query })
 }
 
 pub async fn list(

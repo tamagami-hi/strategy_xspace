@@ -1,10 +1,10 @@
-use crate::admin::users::page_request;
+use crate::admin::users::ordered_request;
 use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
 use crate::db::admin_rows::RowError;
 use crate::db::caller::{self, Caller};
-use crate::db::page::{Page, PageQuery};
-use crate::db::strategies::{self, Change, NewStrategy, StrategyRow};
+use crate::db::page::{Order, Page, PageQuery};
+use crate::db::strategies::{self, Change, Listed, NewStrategy, StrategyRow};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
@@ -49,6 +49,8 @@ pub struct ChangeBody {
 pub struct ListQuery {
     pub archived: Option<bool>,
     pub owner_id: Option<Uuid>,
+    pub q: Option<String>,
+    pub order: Option<Order>,
     pub limit: Option<i64>,
     pub cursor: Option<String>,
 }
@@ -116,6 +118,12 @@ fn summary(row: &StrategyRow) -> Value {
     })
 }
 
+fn dated(row: &StrategyRow) -> Value {
+    let mut strategy = summary(row);
+    strategy["created_ts"] = json!(unix_ms(row.created_at));
+    strategy
+}
+
 async fn detailed(state: &AppState, id: Uuid) -> Result<Value, ApiError> {
     let pool = state.pool()?;
     let row = strategies::by_id(pool, id)
@@ -165,9 +173,17 @@ pub async fn list(
         limit: query.limit,
         cursor: query.cursor,
     };
-    let with_archived = query.archived.unwrap_or(false);
-    let rows = strategies::list(state.pool()?, owner, with_archived, &page_request(&page)?).await?;
-    Ok(Json(rows.map(|row| summary(&row))))
+    let order = query.order.unwrap_or_default();
+    let request = ordered_request(page, order)?;
+    let listed = Listed {
+        with_archived: query.archived.unwrap_or(false),
+        named: query.q.as_deref(),
+    };
+    let rows = strategies::list(state.pool()?, owner, listed, order, &request).await?;
+    let shown = query
+        .order
+        .map_or(summary as fn(&StrategyRow) -> Value, |_| dated);
+    Ok(Json(rows.map(|row| shown(&row))))
 }
 
 pub async fn create(

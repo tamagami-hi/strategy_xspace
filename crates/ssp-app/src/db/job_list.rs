@@ -1,5 +1,5 @@
 use crate::db::analysis_list::subject_names;
-use crate::db::page::{Cursor, Page, PageError, PageRequest};
+use crate::db::page::{self, Cursor, NEWEST_TAG, Page, PageError, PageRequest};
 use crate::jobs::queue::JobRow;
 use serde::Deserialize;
 use sqlx::{FromRow, PgPool};
@@ -18,7 +18,7 @@ impl ListOrder {
     fn tag(self) -> &'static str {
         match self {
             Self::Oldest => "",
-            Self::Newest => "newest.",
+            Self::Newest => NEWEST_TAG,
             Self::Finished => "finished.",
         }
     }
@@ -85,23 +85,7 @@ const FINISHED_FIRST: &str = concat!(
 );
 
 pub fn untagged(order: ListOrder, cursor: Option<&str>) -> Result<Option<String>, PageError> {
-    let Some(text) = cursor else {
-        return Ok(None);
-    };
-    let rest = text.strip_prefix(order.tag()).ok_or(PageError::Cursor)?;
-    match rest.contains('.') {
-        true => Err(PageError::Cursor),
-        false => Ok(Some(rest.to_string())),
-    }
-}
-
-fn tagged<T>(order: ListOrder, page: Page<T>) -> Page<T> {
-    Page {
-        next_cursor: page
-            .next_cursor
-            .map(|cursor| format!("{}{cursor}", order.tag())),
-        ..page
-    }
+    page::untagged(order.tag(), cursor)
 }
 
 pub async fn owned(
@@ -130,5 +114,5 @@ pub async fn owned(
     .fetch_one(pool)
     .await?;
     let page = Page::from_rows(rows, request, total, |row| order.cursor_of(&row.job));
-    Ok(tagged(order, page))
+    Ok(page.tagged(order.tag()))
 }

@@ -1,8 +1,9 @@
-use crate::admin::users::page_request;
+use crate::admin::users::ordered_request;
 use crate::auth::login::unix_ms;
 use crate::auth::session::SignedIn;
 use crate::db::caller::{self, Caller, ReadAs};
-use crate::db::page::{Page, PageQuery};
+use crate::db::page::{Order, Page, PageQuery};
+use crate::db::run_list::{self, Listed};
 use crate::db::runs::{self, Cancelled, RunRow};
 use crate::db::strategies;
 use crate::http::AppState;
@@ -27,6 +28,8 @@ pub struct ListQuery {
     pub strategy_id: Option<Uuid>,
     pub status: Option<String>,
     pub owner_id: Option<Uuid>,
+    pub q: Option<String>,
+    pub order: Option<Order>,
     pub limit: Option<i64>,
     pub cursor: Option<String>,
 }
@@ -101,6 +104,16 @@ fn summary(row: &RunRow) -> Value {
     })
 }
 
+fn dated(row: &RunRow) -> Value {
+    let mut run = summary(row);
+    run["data_mode"] = json!(row.data_mode);
+    run["bar_timeframe"] = json!(row.bar_timeframe);
+    run["created_ts"] = json!(unix_ms(row.created_at));
+    run["started_ts"] = json!(row.started_at.map(unix_ms));
+    run["finished_ts"] = json!(row.finished_at.map(unix_ms));
+    run
+}
+
 pub async fn list(
     State(state): State<AppState>,
     signed: SignedIn,
@@ -112,10 +125,18 @@ pub async fn list(
         limit: query.limit,
         cursor: query.cursor,
     };
-    let status = query.status.as_deref();
-    let request = page_request(&page)?;
-    let rows = runs::list(state.pool()?, owner, query.strategy_id, status, &request).await?;
-    Ok(Json(rows.map(|row| summary(&row))))
+    let order = query.order.unwrap_or_default();
+    let request = ordered_request(page, order)?;
+    let listed = Listed {
+        strategy: query.strategy_id,
+        status: query.status.as_deref(),
+        named: query.q.as_deref(),
+    };
+    let rows = run_list::list(state.pool()?, owner, listed, order, &request).await?;
+    let shown = query
+        .order
+        .map_or(summary as fn(&RunRow) -> Value, |_| dated);
+    Ok(Json(rows.map(|row| shown(&row))))
 }
 
 pub async fn read(

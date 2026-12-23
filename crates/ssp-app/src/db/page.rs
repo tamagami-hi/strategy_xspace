@@ -7,6 +7,8 @@ use uuid::Uuid;
 pub const DEFAULT_LIMIT: i64 = 50;
 pub const MAX_LIMIT: i64 = 500;
 pub const EXACT_TOTAL_BELOW: i64 = 10_000;
+pub const NEWEST_TAG: &str = "newest.";
+const TAG_END: char = '.';
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cursor {
@@ -28,6 +30,49 @@ impl Cursor {
             at: OffsetDateTime::from_unix_timestamp_nanos(nanos.parse().ok()?).ok()?,
             id: Uuid::try_parse(id).ok()?,
         })
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Order {
+    #[default]
+    Oldest,
+    Newest,
+}
+
+impl Order {
+    fn tag(self) -> &'static str {
+        match self {
+            Self::Oldest => "",
+            Self::Newest => NEWEST_TAG,
+        }
+    }
+
+    pub fn either<T>(self, oldest: T, newest: T) -> T {
+        match self {
+            Self::Oldest => oldest,
+            Self::Newest => newest,
+        }
+    }
+
+    pub fn untagged(self, cursor: Option<&str>) -> Result<Option<String>, PageError> {
+        untagged(self.tag(), cursor)
+    }
+
+    pub fn tagged<T>(self, page: Page<T>) -> Page<T> {
+        page.tagged(self.tag())
+    }
+}
+
+pub fn untagged(tag: &str, cursor: Option<&str>) -> Result<Option<String>, PageError> {
+    let Some(text) = cursor else {
+        return Ok(None);
+    };
+    let rest = text.strip_prefix(tag).ok_or(PageError::Cursor)?;
+    match rest.contains(TAG_END) {
+        true => Err(PageError::Cursor),
+        false => Ok(Some(rest.to_string())),
     }
 }
 
@@ -101,6 +146,13 @@ impl<T> Page<T> {
             items: rows,
             next_cursor,
             total: (total < EXACT_TOTAL_BELOW).then_some(total),
+        }
+    }
+
+    pub fn tagged(self, tag: &str) -> Self {
+        Self {
+            next_cursor: self.next_cursor.map(|cursor| format!("{tag}{cursor}")),
+            ..self
         }
     }
 

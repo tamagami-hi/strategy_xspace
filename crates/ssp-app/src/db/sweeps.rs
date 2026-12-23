@@ -1,5 +1,5 @@
 use crate::db::jobs;
-use crate::db::page::{Cursor, Page, PageRequest};
+use crate::db::page::{Cursor, Order, Page, PageRequest};
 use crate::db::runs::{Cancelled, NewRun};
 use serde_json::Value;
 use sqlx::types::Json;
@@ -187,25 +187,35 @@ pub async fn by_id(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<SweepRow>> {
         .await
 }
 
+const OLDEST_FIRST: &str = concat!(
+    sweep_select!(),
+    " where w.owner_id = $1 and ($2::uuid is null or w.strategy_id = $2) \
+     and ($3::timestamptz is null or (w.created_at, w.id) > ($3, $4::uuid)) \
+     order by w.created_at, w.id limit $5"
+);
+
+const NEWEST_FIRST: &str = concat!(
+    sweep_select!(),
+    " where w.owner_id = $1 and ($2::uuid is null or w.strategy_id = $2) \
+     and ($3::timestamptz is null or (w.created_at, w.id) < ($3, $4::uuid)) \
+     order by w.created_at desc, w.id desc limit $5"
+);
+
 pub async fn list(
     pool: &PgPool,
     owner: Uuid,
     strategy: Option<Uuid>,
+    order: Order,
     request: &PageRequest,
 ) -> sqlx::Result<Page<SweepRow>> {
-    let (after_at, after_id) = request.after();
-    let rows: Vec<SweepRow> = sqlx::query_as(concat!(
-        sweep_select!(),
-        " where w.owner_id = $1 and ($2::uuid is null or w.strategy_id = $2) \
-         and (w.created_at, w.id) > ($3, $4) order by w.created_at, w.id limit $5"
-    ))
-    .bind(owner)
-    .bind(strategy)
-    .bind(after_at)
-    .bind(after_id)
-    .bind(request.fetch_limit())
-    .fetch_all(pool)
-    .await?;
+    let rows: Vec<SweepRow> = sqlx::query_as(order.either(OLDEST_FIRST, NEWEST_FIRST))
+        .bind(owner)
+        .bind(strategy)
+        .bind(request.cursor.map(|cursor| cursor.at))
+        .bind(request.cursor.map(|cursor| cursor.id))
+        .bind(request.fetch_limit())
+        .fetch_all(pool)
+        .await?;
     let total: i64 = sqlx::query_scalar(
         "select count(*) from sweeps where owner_id = $1 \
          and ($2::uuid is null or strategy_id = $2)",
@@ -214,10 +224,11 @@ pub async fn list(
     .bind(strategy)
     .fetch_one(pool)
     .await?;
-    Ok(Page::from_rows(rows, request, total, |row| Cursor {
+    let page = Page::from_rows(rows, request, total, |row| Cursor {
         at: row.created_at,
         id: row.id,
-    }))
+    });
+    Ok(order.tagged(page))
 }
 
 pub async fn trials(pool: &PgPool, sweep: Uuid) -> sqlx::Result<Vec<TrialRow>> {

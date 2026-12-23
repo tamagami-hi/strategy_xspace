@@ -1,5 +1,4 @@
 use crate::db::jobs;
-use crate::db::page::{Cursor, Page, PageRequest};
 use serde_json::Value;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgPool};
@@ -84,6 +83,8 @@ macro_rules! run_select {
     };
 }
 
+pub(crate) use run_select;
+
 pub async fn insert(
     connection: &mut PgConnection,
     run: &NewRun<'_>,
@@ -134,43 +135,6 @@ pub async fn still_there(connection: &mut PgConnection, id: Uuid) -> sqlx::Resul
         .fetch_optional(connection)
         .await?;
     Ok(found.is_some())
-}
-
-pub async fn list(
-    pool: &PgPool,
-    owner: Uuid,
-    strategy: Option<Uuid>,
-    status: Option<&str>,
-    request: &PageRequest,
-) -> sqlx::Result<Page<RunRow>> {
-    let (after_at, after_id) = request.after();
-    let rows: Vec<RunRow> = sqlx::query_as(concat!(
-        run_select!(),
-        " where r.owner_id = $1 and r.kind = 'run' and ($2::uuid is null or r.strategy_id = $2) \
-         and ($3::text is null or r.status = $3) and (r.created_at, r.id) > ($4, $5) \
-         order by r.created_at, r.id limit $6"
-    ))
-    .bind(owner)
-    .bind(strategy)
-    .bind(status)
-    .bind(after_at)
-    .bind(after_id)
-    .bind(request.fetch_limit())
-    .fetch_all(pool)
-    .await?;
-    let total: i64 = sqlx::query_scalar(
-        "select count(*) from runs where owner_id = $1 and kind = 'run' \
-         and ($2::uuid is null or strategy_id = $2) and ($3::text is null or status = $3)",
-    )
-    .bind(owner)
-    .bind(strategy)
-    .bind(status)
-    .fetch_one(pool)
-    .await?;
-    Ok(Page::from_rows(rows, request, total, |row| Cursor {
-        at: row.created_at,
-        id: row.id,
-    }))
 }
 
 pub async fn holdout_touching<'e>(

@@ -1,7 +1,7 @@
 pub mod copies;
 
 use crate::db::admin_rows::RowError;
-use crate::db::page::{Cursor, Page, PageRequest};
+use crate::db::page::{Cursor, Order, Page, PageRequest};
 use serde_json::Value;
 use sqlx::types::Json;
 use sqlx::{FromRow, PgConnection, PgPool};
@@ -110,37 +110,63 @@ pub async fn still_there(connection: &mut PgConnection, id: Uuid) -> sqlx::Resul
     Ok(found.is_some())
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Listed<'a> {
+    pub with_archived: bool,
+    pub named: Option<&'a str>,
+}
+
+macro_rules! listed_strategies {
+    () => {
+        " where s.owner_id = $1 and s.removed_at is null and ($2 or not s.archived) \
+         and ($3::text is null or strpos(lower(s.name), lower($3)) > 0)"
+    };
+}
+
+const OLDEST_FIRST: &str = concat!(
+    strategy_select!(),
+    listed_strategies!(),
+    " and ($4::timestamptz is null or (s.created_at, s.id) > ($4, $5::uuid)) \
+     order by s.created_at, s.id limit $6"
+);
+
+const NEWEST_FIRST: &str = concat!(
+    strategy_select!(),
+    listed_strategies!(),
+    " and ($4::timestamptz is null or (s.created_at, s.id) < ($4, $5::uuid)) \
+     order by s.created_at desc, s.id desc limit $6"
+);
+
 pub async fn list(
     pool: &PgPool,
     owner: Uuid,
-    with_archived: bool,
+    listed: Listed<'_>,
+    order: Order,
     request: &PageRequest,
 ) -> sqlx::Result<Page<StrategyRow>> {
-    let (after_at, after_id) = request.after();
-    let rows: Vec<StrategyRow> = sqlx::query_as(concat!(
-        strategy_select!(),
-        " where s.owner_id = $1 and s.removed_at is null and ($2 or not s.archived) \
-         and (s.created_at, s.id) > ($3, $4) order by s.created_at, s.id limit $5"
+    let rows: Vec<StrategyRow> = sqlx::query_as(order.either(OLDEST_FIRST, NEWEST_FIRST))
+        .bind(owner)
+        .bind(listed.with_archived)
+        .bind(listed.named)
+        .bind(request.cursor.map(|cursor| cursor.at))
+        .bind(request.cursor.map(|cursor| cursor.id))
+        .bind(request.fetch_limit())
+        .fetch_all(pool)
+        .await?;
+    let total: i64 = sqlx::query_scalar(concat!(
+        "select count(*) from strategies s",
+        listed_strategies!()
     ))
     .bind(owner)
-    .bind(with_archived)
-    .bind(after_at)
-    .bind(after_id)
-    .bind(request.fetch_limit())
-    .fetch_all(pool)
-    .await?;
-    let total: i64 = sqlx::query_scalar(
-        "select count(*) from strategies where owner_id = $1 and removed_at is null \
-         and ($2 or not archived)",
-    )
-    .bind(owner)
-    .bind(with_archived)
+    .bind(listed.with_archived)
+    .bind(listed.named)
     .fetch_one(pool)
     .await?;
-    Ok(Page::from_rows(rows, request, total, |row| Cursor {
+    let page = Page::from_rows(rows, request, total, |row| Cursor {
         at: row.created_at,
         id: row.id,
-    }))
+    });
+    Ok(order.tagged(page))
 }
 
 pub async fn versions(pool: &PgPool, id: Uuid) -> sqlx::Result<Vec<VersionNamed>> {

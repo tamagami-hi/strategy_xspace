@@ -1,8 +1,8 @@
-use crate::admin::users::page_request;
+use crate::admin::users::ordered_request;
 use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
 use crate::db::caller::Caller;
-use crate::db::page::{Page, PageQuery};
+use crate::db::page::{Order, Page, PageQuery};
 use crate::db::shares::{self, ShareError, ShareRow, Shared, SharedRun};
 use crate::http::AppState;
 use crate::http::error::ApiError;
@@ -27,6 +27,13 @@ pub struct SharedRunView {
     pub strategy_name: String,
     pub shared_ts: i64,
     pub metrics: Value,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct SharedQuery {
+    pub order: Option<Order>,
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 
 fn share_view(row: &ShareRow) -> Value {
@@ -97,9 +104,15 @@ pub async fn withdraw(
 pub async fn shared_with_me(
     State(state): State<AppState>,
     signed: SignedIn,
-    Params(query): Params<PageQuery>,
+    Params(query): Params<SharedQuery>,
 ) -> Result<Json<Page<SharedRunView>>, ApiError> {
     let caller = Caller::of(&signed);
-    let page = shares::shared_with(state.pool()?, &caller, &page_request(&query)?).await?;
+    let order = query.order.unwrap_or_default();
+    let page = PageQuery {
+        limit: query.limit,
+        cursor: query.cursor,
+    };
+    let request = ordered_request(page, order)?;
+    let page = shares::shared_with(state.pool()?, &caller, order, &request).await?;
     Ok(Json(page.map(shared_view)))
 }

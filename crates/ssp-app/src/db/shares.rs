@@ -1,6 +1,6 @@
 use crate::db::caller::{self, Caller};
 use crate::db::notifications::Party;
-use crate::db::page::{Cursor, Page, PageRequest};
+use crate::db::page::{Cursor, Order, Page, PageRequest};
 use crate::db::share_events::{
     self, RUN_SHARED, SHARE_STOPPED, ShareEvent, Subject, Target, actor,
 };
@@ -223,32 +223,47 @@ pub async fn stop_any(
     stop(pool, caller, run_id, grantee_id, None, now).await
 }
 
-pub async fn shared_with(
-    pool: &PgPool,
-    caller: &Caller,
-    request: &PageRequest,
-) -> sqlx::Result<Page<SharedRun>> {
-    let (after_at, after_id) = request.after();
-    let rows: Vec<SharedRun> = sqlx::query_as(
+macro_rules! shared_with {
+    () => {
         "select s.id as share_id, r.id as run_id, r.name, o.username as owner_username, \
          st.name as strategy_name, s.created_at as shared_at, r.metrics from shares s \
          join runs r on r.id = s.run_id join users o on o.id = s.owner_id \
-         join strategies st on st.id = r.strategy_id \
-         where s.grantee_id = $1 and (s.created_at, s.id) > ($2, $3) \
-         order by s.created_at, s.id limit $4",
-    )
-    .bind(caller.id)
-    .bind(after_at)
-    .bind(after_id)
-    .bind(request.fetch_limit())
-    .fetch_all(pool)
-    .await?;
+         join strategies st on st.id = r.strategy_id where s.grantee_id = $1"
+    };
+}
+
+const OLDEST_FIRST: &str = concat!(
+    shared_with!(),
+    " and ($2::timestamptz is null or (s.created_at, s.id) > ($2, $3::uuid)) \
+     order by s.created_at, s.id limit $4"
+);
+
+const NEWEST_FIRST: &str = concat!(
+    shared_with!(),
+    " and ($2::timestamptz is null or (s.created_at, s.id) < ($2, $3::uuid)) \
+     order by s.created_at desc, s.id desc limit $4"
+);
+
+pub async fn shared_with(
+    pool: &PgPool,
+    caller: &Caller,
+    order: Order,
+    request: &PageRequest,
+) -> sqlx::Result<Page<SharedRun>> {
+    let rows: Vec<SharedRun> = sqlx::query_as(order.either(OLDEST_FIRST, NEWEST_FIRST))
+        .bind(caller.id)
+        .bind(request.cursor.map(|cursor| cursor.at))
+        .bind(request.cursor.map(|cursor| cursor.id))
+        .bind(request.fetch_limit())
+        .fetch_all(pool)
+        .await?;
     let total: i64 = sqlx::query_scalar("select count(*) from shares where grantee_id = $1")
         .bind(caller.id)
         .fetch_one(pool)
         .await?;
-    Ok(Page::from_rows(rows, request, total, |row| Cursor {
+    let page = Page::from_rows(rows, request, total, |row| Cursor {
         at: row.shared_at,
         id: row.share_id,
-    }))
+    });
+    Ok(order.tagged(page))
 }

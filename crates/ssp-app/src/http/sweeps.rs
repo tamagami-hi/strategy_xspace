@@ -1,8 +1,8 @@
-use crate::admin::users::page_request;
+use crate::admin::users::ordered_request;
 use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
 use crate::db::caller::{self, Caller};
-use crate::db::page::{Page, PageQuery};
+use crate::db::page::{Order, Page, PageQuery};
 use crate::db::runs::Cancelled;
 use crate::db::settings;
 use crate::db::sweep_best;
@@ -47,6 +47,7 @@ pub struct SweepBody {
 #[derive(Debug, Default, Deserialize)]
 pub struct SweepsQuery {
     pub strategy_id: Option<Uuid>,
+    pub order: Option<Order>,
     pub limit: Option<i64>,
     pub cursor: Option<String>,
 }
@@ -302,9 +303,10 @@ pub async fn list(
         limit: query.limit,
         cursor: query.cursor,
     };
-    let request = page_request(&page)?;
+    let order = query.order.unwrap_or_default();
+    let request = ordered_request(page, order)?;
     let owner = signed.user.id;
-    let rows = sweeps::list(state.pool()?, owner, query.strategy_id, &request).await?;
+    let rows = sweeps::list(state.pool()?, owner, query.strategy_id, order, &request).await?;
     let asked: Vec<(Uuid, String)> = rows
         .items
         .iter()

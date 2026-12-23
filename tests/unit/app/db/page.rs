@@ -72,3 +72,25 @@ fn the_total_is_exact_below_10000_rows_and_null_above() {
         None
     );
 }
+
+#[test]
+fn a_cursor_is_read_back_only_by_the_order_that_gave_it() {
+    let given = cursor().encode();
+    let page = |order: Order| {
+        let page = Page {
+            items: Vec::<Cursor>::new(),
+            next_cursor: Some(given.clone()),
+            total: None,
+        };
+        order.tagged(page).next_cursor.unwrap()
+    };
+    for (order, other) in [
+        (Order::Oldest, Order::Newest),
+        (Order::Newest, Order::Oldest),
+    ] {
+        let tagged = page(order);
+        assert_eq!(order.untagged(Some(&tagged)), Ok(Some(given.clone())));
+        assert_eq!(other.untagged(Some(&tagged)), Err(PageError::Cursor));
+        assert_eq!(order.untagged(None), Ok(None));
+    }
+}

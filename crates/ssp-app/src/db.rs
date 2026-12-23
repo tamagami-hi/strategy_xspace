@@ -27,6 +27,7 @@ pub mod notifications;
 pub mod page;
 pub mod rate_rows;
 pub mod run_delete;
+pub mod run_list;
 pub mod runs;
 pub mod serving;
 pub mod sessions;
