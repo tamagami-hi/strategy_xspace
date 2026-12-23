@@ -1,3 +1,6 @@
+#[path = "seed_rows.rs"]
+pub mod seed_rows;
+
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::{Tables, Trade};
 use crate::costs::freeze::{FreezeRow, Freezes};

@@ -1,8 +1,8 @@
 use crate::catalogue::object::Reason;
 use crate::exchange::Exchange;
 use crate::tables::{
-    ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment, SessionRow,
-    charge_in_force, lot_size_in_force, session_in_force,
+    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment,
+    SessionRow, charge_in_force, lot_size_in_force, session_in_force,
 };
 use std::collections::BTreeSet;
 use time::Date;
@@ -59,24 +59,32 @@ pub(crate) fn no_charge_rates(
     kind: InstrumentKind,
     date: Date,
 ) -> Vec<Reason> {
-    let held: BTreeSet<(ChargeComponent, ChargeSide)> = charges
-        .iter()
-        .filter(|row| row.exchange == exchange && row.instrument_kind == kind)
-        .map(|row| (row.component, row.side))
-        .collect();
-    if held.is_empty() {
+    let of_kind = |row: &&ChargeRow| row.exchange == exchange && row.instrument_kind == kind;
+    let settles = |row: &ChargeRow| row.basis == ChargeBasis::SettlementValue;
+    let (settling, trading): (Vec<ChargeRow>, Vec<ChargeRow>) =
+        charges.iter().filter(of_kind).cloned().partition(settles);
+    if trading.is_empty() {
         let message = format!("{} has no {} charge rates", exchange.name(), kind.name());
         let reason = Reason::new("no_charge_rate", Some(instrument), message)
             .with("exchange", exchange.name())
             .with("kind", kind.name());
         return vec![reason];
     }
-    let mut reasons = Vec::new();
-    for (component, side) in held {
-        if charge_in_force(charges, exchange, kind, component, side, date).is_none() {
+    let held: BTreeSet<(ChargeComponent, ChargeSide, bool)> = trading
+        .iter()
+        .chain(&settling)
+        .map(|row| (row.component, row.side, settles(row)))
+        .collect();
+    let missing = held.into_iter().filter(|(component, side, settled)| {
+        let rows = if *settled { &settling } else { &trading };
+        charge_in_force(rows, exchange, kind, *component, *side, date).is_none()
+    });
+    missing
+        .map(|(component, side, settled)| {
             let message = format!(
-                "no {} rate for {} on {} {} is in force on {date}",
+                "no {}{} rate for {} on {} {} is in force on {date}",
                 component.name(),
+                if settled { " settlement" } else { "" },
                 side.name(),
                 exchange.name(),
                 kind.name()
@@ -87,10 +95,12 @@ pub(crate) fn no_charge_rates(
                 .with("component", component.name())
                 .with("side", side.name())
                 .with("date", date);
-            reasons.push(reason);
-        }
-    }
-    reasons
+            match settled {
+                true => reason.with("basis", ChargeBasis::SettlementValue.name()),
+                false => reason,
+            }
+        })
+        .collect()
 }
 
 pub(crate) fn no_session(
@@ -114,3 +124,7 @@ pub(crate) fn no_session(
         .with("date", date);
     Some(reason)
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/catalogue/reasons.rs"]
+mod tests;

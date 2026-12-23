@@ -9,6 +9,7 @@ use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
 use crate::catalogue::build::Query;
 use crate::catalogue::candles::{CandleInputs, ReadExpiry, stock_candle_catalogue};
+use crate::costs::support::seed_rows::stock_seed_rows;
 use crate::exchange::Exchange;
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::fills::{FILLS_FILE, Fill, Side};
@@ -126,6 +127,24 @@ fn a_stock_s_options_fill_on_its_candle_chain_by_its_own_lot_and_keys() {
         summary.rows.lot_sizes.iter().copied().collect::<Vec<_>>(),
         [904]
     );
+}
+
+#[test]
+fn a_stock_run_is_accepted_on_the_seeded_rows_and_pays_the_trading_stamp_duty() {
+    let mut bench = stock_bench();
+    bench.charges = stock_seed_rows();
+    for (symbol, leg, stamp_ppb) in [
+        ("M&M", future(), 20_000),
+        ("INFY", future(), 20_000),
+        ("INFY", option("pe", "PE", "buy"), 30_000),
+    ] {
+        let (folder, result) = run(&bench, symbol, json!([leg]), ohlc_fields(DAY, DAY));
+        assert!(result.is_ok(), "{symbol} {result:?}");
+        let fills = read_table::<Fill>(&folder.path().join(FILLS_FILE)).unwrap();
+        let bought = fills.iter().find(|fill| fill.side == Side::Buy).unwrap();
+        let turnover = i128::from(bought.fill_price * bought.quantity);
+        assert_eq!(bought.charges.stamp_duty, Some(turnover * stamp_ppb));
+    }
 }
 
 #[test]
