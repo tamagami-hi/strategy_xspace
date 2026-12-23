@@ -1,6 +1,6 @@
 # Strategy space: the second analytics review
 
-The operator's copy of the second review another session wrote in his Google Drive, as a new section of "Strategy space: analytics and CI review" (the first is [analytics-and-ci-review.md](../2026-12-11/analytics-and-ci-review.md)), committed as he asked on 2026-12-14 so that the plans and tally can cite it. The text is the review's own, unchanged, under its own heading; what was built from it is R7-R1 to R7-A6, and the questions it raised are [round-7-questions.md](round-7-questions.md).
+The second independent review of the engine's analytics (the first is [analytics-and-ci-review.md](../2026-12-11/analytics-and-ci-review.md)), committed on 2026-12-14 so that the plans and tally can cite it. The text is the review's own, unchanged, under its own heading; what was built from it is R7-R1 to R7-A6, and the questions it raised are [round-7-questions.md](round-7-questions.md).
 
 ## Second review, December 14 2026 (main at ddd08a3, after rounds 5 and 6)
 

@@ -1,6 +1,6 @@
 # Strategy space: analytics and CI review
 
-The operator's copy of the review another session wrote in his Google Drive ("Strategy space: analytics and CI review (Dec 11 2026)"), committed as he asked on 2026-12-11 so that his local session can check it against the server. The text is the review's own, unchanged; what was built from it is in the commits that cite it.
+An independent review of the engine's analytics and the CI, committed on 2026-12-11 so that it can be checked against the server. The text is the review's own, unchanged; what was built from it is in the commits that cite it.
 
 Repo tamagami-hi/strategy_xspace, main at c99fe38. Read-only review, December 11 2026. Draft for discussion; the repo copy follows after we go through it.
 

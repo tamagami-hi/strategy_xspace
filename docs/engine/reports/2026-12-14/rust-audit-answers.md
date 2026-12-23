@@ -1,6 +1,6 @@
 # Answers to the Rust audit's questions (rows 244 to 248)
 
-The answers to the questions from the Duet Rust audit (review only, `claude/strategy-space-work` at `9b4fd5d`, paths under `crates/ssp-core/src`), from the operator with the local session on 2026-12-14.
+The answers to the questions from the Rust audit (review only, `claude/strategy-space-work` at `9b4fd5d`, paths under `crates/ssp-core/src`), from the operator with the local session on 2026-12-14.
 - **The operator answered every row.**
 - **Rules:**
   - SPEC-27, SPEC-28, SIM-29 and PRJ-19 are new.
