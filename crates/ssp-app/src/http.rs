@@ -54,10 +54,11 @@ mod view_metrics;
 pub mod walk_forward;
 
 use crate::auth::gate::{AccessGate, require_access};
-use crate::auth::mcp::McpGate;
+use crate::auth::mcp::{McpGate, require_mcp_client};
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::http::error::ApiError;
+use crate::mcp;
 use crate::replay::Replays;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{any, get};
@@ -113,8 +114,15 @@ pub fn router(state: AppState, ui_dir: &Path) -> Router {
             state.clone(),
             require_access,
         ));
+    let mcp = Router::new()
+        .route_service("/api/mcp", mcp::service(state.clone(), Arc::default()))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            require_mcp_client,
+        ));
     Router::new()
         .route("/health", get(health::health))
+        .merge(mcp)
         .merge(api)
         .layer(CompressionLayer::new())
         .with_state(state)

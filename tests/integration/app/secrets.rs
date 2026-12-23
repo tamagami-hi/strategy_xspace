@@ -1,6 +1,7 @@
 use crate::app::{ACCESS_EMAIL, ADMIN_PASSWORD, ADMIN_USERNAME, base_vars, session_cookie};
 use crate::db::TestDatabase;
 use crate::keys::{Jwks, other_pair, sign};
+use crate::mcp::{CLIENT_ID, enable, register, service_token, user_id};
 use crate::process::{Service, free_address};
 use serde_json::{Value, json};
 use std::net::SocketAddr;
@@ -8,6 +9,7 @@ use std::net::SocketAddr;
 const BINARY: &str = env!("CARGO_BIN_EXE_ssp-app");
 const NEW_PASSWORD: &str = "the admin's next password";
 const WRONG_PASSWORD: &str = "a password typed wrong";
+const SERVICE_SECRET: &str = "the service token's secret, 64 characters long, never logged";
 
 struct Script {
     addr: SocketAddr,
@@ -111,6 +113,35 @@ async fn no_log_line_or_row_holds_a_password_a_hash_a_token_or_a_jwt() {
         .send("/api/v1/auth/change-password", Some(change), session)
         .await;
     assert_eq!(changed.status(), 204);
+    let setup = sqlx::postgres::PgPoolOptions::new()
+        .connect(&database.url)
+        .await
+        .unwrap();
+    let admin_id = user_id(&setup, ADMIN_USERNAME).await;
+    register(&setup, admin_id, "Laptop", CLIENT_ID).await;
+    enable(&setup, true).await;
+    setup.close().await;
+    let service = service_token(
+        &script.jwks,
+        CLIENT_ID,
+        time::OffsetDateTime::now_utc().unix_timestamp(),
+    );
+    let called = script
+        .http
+        .post(format!("http://{addr}/api/mcp"))
+        .header("cf-access-jwt-assertion", &service)
+        .header("cf-access-client-id", CLIENT_ID)
+        .header("cf-access-client-secret", SERVICE_SECRET)
+        .header("authorization", format!("Bearer {SERVICE_SECRET}"))
+        .header("accept", "application/json, text/event-stream")
+        .json(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "market_status", "arguments": {}}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(called.status(), 200);
+    assert!(called.text().await.unwrap().contains("result"));
+    script.jwts.push(service);
     assert_eq!(
         script
             .send("/api/v1/auth/logout", Some(json!({})), session)
@@ -158,6 +189,7 @@ async fn no_log_line_or_row_holds_a_password_a_hash_a_token_or_a_jwt() {
         csrf.clone(),
         hash.clone(),
         hash.rsplit('$').next().unwrap().to_string(),
+        SERVICE_SECRET.to_string(),
     ];
     secrets.extend(script.jwts.iter().cloned());
     for secret in &secrets {

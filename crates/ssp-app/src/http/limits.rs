@@ -33,7 +33,7 @@ pub struct Limits {
 }
 
 impl Limits {
-    fn request(&self, signed: &SignedIn, now: OffsetDateTime) -> Result<(), ApiError> {
+    pub(crate) fn request(&self, signed: &SignedIn, now: OffsetDateTime) -> Result<(), ApiError> {
         let mut buckets = self.requests.lock().map_err(ApiError::internal)?;
         buckets.retain(|_, bucket| now < bucket.expires);
         let bucket = buckets

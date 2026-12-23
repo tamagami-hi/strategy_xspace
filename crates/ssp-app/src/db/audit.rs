@@ -55,6 +55,7 @@ pub async fn list(
          when 'job' then (select kind from jobs where id::text = target_id) \
          when 'brokerage_plan' then (select name from brokerage_plans \
          where id::text = target_id) \
+         when 'mcp_client' then (select name from mcp_clients where id::text = target_id) \
          end as target_name, \
          access_email, host(address) as address, detail from audit_events \
          where ($1::bigint is null or id < $1) and ($2::text is null or action = $2) \

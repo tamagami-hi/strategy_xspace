@@ -71,3 +71,63 @@ pub async fn reader(app: &TestApp, username: &str) -> (Auth, Uuid) {
     let auth = app.user(&admin, username).await;
     (auth, user_id(&app.pool, username).await)
 }
+
+pub fn service_jwt(app: &TestApp, client_id: &str) -> String {
+    use ssp_app::clock::Clock;
+    service_token(&app.jwks, client_id, app.clock.now().unix_timestamp())
+}
+
+pub async fn connected(app: &TestApp) -> (Auth, Uuid) {
+    let (auth, owner) = reader(app, "reader").await;
+    let row = register(&app.pool, owner, "Laptop", CLIENT_ID).await;
+    enable(&app.pool, true).await;
+    (auth, row)
+}
+
+pub type Client = rmcp::service::RunningService<rmcp::RoleClient, rmcp::model::ClientConfig>;
+
+pub async fn client(app: &TestApp, lifecycle: rmcp::ClientLifecycleMode) -> Client {
+    client_for(app, CLIENT_ID, lifecycle).await
+}
+
+pub async fn client_for(
+    app: &TestApp,
+    client_id: &str,
+    lifecycle: rmcp::ClientLifecycleMode,
+) -> Client {
+    use rmcp::ClientServiceExt;
+    use rmcp::transport::StreamableHttpClientTransport;
+    use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
+    let headers = std::collections::HashMap::from([(
+        axum::http::HeaderName::from_static("cf-access-jwt-assertion"),
+        axum::http::HeaderValue::from_str(&service_jwt(app, client_id)).unwrap(),
+    )]);
+    let config =
+        StreamableHttpClientTransportConfig::with_uri(app.url("/api/mcp")).custom_headers(headers);
+    rmcp::model::ClientConfig::default()
+        .serve_with_lifecycle(
+            StreamableHttpClientTransport::from_config(config),
+            lifecycle,
+        )
+        .await
+        .unwrap()
+}
+
+pub fn text_of(result: &rmcp::model::CallToolResult) -> Value {
+    match result.content.as_slice() {
+        [rmcp::model::ContentBlock::Text(text)] => serde_json::from_str(&text.text).unwrap(),
+        other => panic!("not one text block: {other:?}"),
+    }
+}
+
+pub async fn tool(
+    client: &Client,
+    name: &'static str,
+    arguments: Value,
+) -> rmcp::model::CallToolResult {
+    let mut params = rmcp::model::CallToolRequestParams::new(name);
+    if let Value::Object(object) = arguments {
+        params = params.with_arguments(object);
+    }
+    client.call_tool(params).await.unwrap()
+}
