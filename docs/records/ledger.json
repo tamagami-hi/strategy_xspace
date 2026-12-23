@@ -13652,7 +13652,9 @@
           "track": "main",
           "status": "landed",
           "commit": "55cfaa2",
-          "also": [],
+          "also": [
+            "1239c9b"
+          ],
           "brief": "The operator, 2026-12-21: \"I would like to now download the data after 2nd December\". topup asks the 1MIN candles since the backfill's pinned run date, each instrument from the second after its last kept answer.",
           "paths": [
             "tools/fyers/**",
@@ -13670,6 +13672,35 @@
             "NIFTY and SENSEX hold every session from 2026-12-03 to the last day asked, index days whole",
             "one day of each checked against the per-second archive"
           ]
+        },
+        {
+          "id": "3 MCX futures and options in the top-up",
+          "track": "main",
+          "status": "landed",
+          "commit": "ce5edf2",
+          "also": [],
+          "brief": "The operator, 2026-12-23: MCX joins the running download, from when FYERS starts. topup --stage 6 (futures) and --stage 7 (options), 1MIN with open interest since 2018-10-11.",
+          "paths": [
+            "tools/fyers/**",
+            "tests/python/fyers/**"
+          ],
+          "cites": [
+            "SRC-22"
+          ],
+          "landedAt": "2026-12-23T12:42:00.762Z"
+        },
+        {
+          "id": "4 the MCX history downloaded and counted",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The queue on beonedge works through stages 6 and 7, a login a day; then the answers are counted per commodity and year, with what FYERS does not hold named.",
+          "cites": [
+            "SRC-22"
+          ],
+          "accept": [
+            "every expired contract FYERS lists since 2018-10-11 is kept or named as refused"
+          ]
         }
       ]
     },
@@ -13685,134 +13716,183 @@
         {
           "id": "0 the M0 baseline measured on the test stack",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "7644252",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:20.286Z"
         },
         {
           "id": "1 an open counter for tests",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "27e0365",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:11.679Z"
         },
         {
           "id": "2 VIX read from the run's own day, at its three sites",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "64e0c0c",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:12.212Z"
         },
         {
           "id": "3 a run that reads the archive while a store is given says so",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "6398ab5",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:12.655Z"
         },
         {
           "id": "4 check run scans only what its run reads",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "4d18121",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:12.981Z"
         },
         {
           "id": "5 a matrix day in one pass, and the chain's store fallback too",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "fd0f63f",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:13.372Z"
         },
         {
           "id": "6 the candle path's small exact fixes",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "136ebc2",
+          "also": [
+            "2dccc6b",
+            "cadecb4"
+          ],
+          "landedAt": "2026-12-23T13:53:13.756Z"
         },
         {
           "id": "7 sweep waves sized by trading days; run days and warm dates once a sweep",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "c413f78",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:14.179Z"
         },
         {
           "id": "8 a day's open and close fused when no trial warms",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "925bf73",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:14.567Z"
         },
         {
           "id": "9 trials keep only what a trial reads",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "ce264b1",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:14.923Z"
         },
         {
           "id": "10 rows spilled per trial per day; one pass a sweep",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "c619e25",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:15.386Z"
         },
         {
           "id": "11 fill candles taken while the day is open",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "16f8113",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:15.825Z"
         },
         {
           "id": "12 candle trials walked together, in groups",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "8652a01",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:16.208Z"
         },
         {
           "id": "13 the candle survey folded into the walk",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "daaf361",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:16.606Z"
         },
         {
           "id": "14 Close-basis pricing shared per frame and per wave",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "d5674af",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:17.033Z"
         },
         {
           "id": "15 analysis outputs checked against the row's summary",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "718189e",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:17.397Z"
         },
         {
           "id": "16 a run's files read once per request",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "64c571f",
+          "also": [
+            "c687876"
+          ],
+          "landedAt": "2026-12-23T13:53:17.760Z"
         },
         {
           "id": "17 the market scan by date",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "b5a476e",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:18.149Z"
         },
         {
           "id": "18 feed candles grouped by origin",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "84d3a0c",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:18.563Z"
         },
         {
           "id": "19 a feed stream keeps its scan and cursors across pages",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "8047807",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:19.005Z"
         },
         {
           "id": "20 the candle replay reads its day once",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "b476a11",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:19.438Z"
         },
         {
           "id": "21 candle catalogue headers from the kept expiries",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "9c7adf4",
+          "also": [],
+          "landedAt": "2026-12-23T13:53:19.874Z"
         },
         {
           "id": "22 only if measured: the minute-profile survey folded",
@@ -13853,8 +13933,14 @@
         {
           "id": "28 close",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "fc2e81d",
+          "also": [
+            "62f9a9a",
+            "7644252",
+            "7d01eaa"
+          ],
+          "landedAt": "2026-12-23T13:53:20.677Z"
         }
       ]
     }
@@ -14671,6 +14757,10 @@
     {
       "commit": "c0013af",
       "note": "the audit and cache plan checked against 1.5.0 (the cloud's d8af74f6, two files only)"
+    },
+    {
+      "commit": "18d920d",
+      "note": "a live MCX future carries older contracts' candles, noted in the FYERS reference"
     }
   ]
 }

@@ -369,6 +369,9 @@
         "session": "5aaaabdc-b188-42bc-b3e9-c4a4bdec7533",
         "track": "main",
         "agent": "claude-opus-5-5 (coordinator)"
+      },
+      "confirmed": {
+        "at": "2026-12-23T13:53:42.855Z"
       }
     },
     {
@@ -6315,6 +6318,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-12-23T13:53:44.001Z"
+      },
       "accept": [
         "the previous session's high, low and close are read from its own 1-minute spot candles, and no value of the day itself or later",
         "holidays and special sessions are no daily bar, and a session with no candle file leaves the days after it unknown, with the reason in the run's events",
@@ -6345,6 +6351,9 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
+      "confirmed": {
+        "at": "2026-12-23T13:53:44.937Z"
+      },
       "accept": [
         "every E27 task keeps every run's and trial's files byte-identical: the golden and determinism tests untouched and green, and the re-measure's sha256 lists equal to the M0 baseline",
         "T22 to T27 are built only when the re-measure before them shows the repeat still costs time"
@@ -6355,6 +6364,29 @@
         "crates/ssp-core/src/candles/**",
         "crates/ssp-core/src/archive/**",
         "docs/plans/next/board/e27-read-once/**"
+      ]
+    },
+    {
+      "id": "SRC-22",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The FYERS download takes MCX commodities too, from when FYERS starts** (2026-12-23): every MCX future and option, 1-minute candles with open interest since 2018-10-11, in the same top-up queue as the NSE and BSE stages (`topup --stage 6` and `7`), kept up to the current day until the operator stops the download. The answers are kept raw; reading MCX in StrategySpace is not decided.",
+      "since": "2026-12-23",
+      "status": "the downloader is built (ce5edf28) and running; the history is still being fetched",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-23T12:41:34.181Z",
+      "said": "\"ok add this to the downloader job which is currently handling the download, from 2 dec to current, unless i stop the download.\" Then: \"MCX should also contain historical data from when the broker provides, like 2018 till present.\"",
+      "via": {
+        "session": "629d47d0-b447-490f-8bfc-b41275606009",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-23T13:53:46.039Z"
+      },
+      "paths": [
+        "tools/fyers/**"
       ]
     }
   ],
