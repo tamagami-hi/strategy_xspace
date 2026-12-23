@@ -76,3 +76,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_trial_reads.rs"]
 mod read_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/candle_minute_reads.rs"]
+mod minute_read_tests;

@@ -64,8 +64,7 @@ fn prepared(
     let (days, surveyed, book) = match &source {
         Walker::Index(path) => {
             let mut days = candle_days(candles.root, path.underlying(), path.timeframe(), range)?;
-            let reads: BTreeSet<_> = applied.iter().flat_map(minute_reads).collect();
-            let reads: Vec<_> = reads.into_iter().collect();
+            let reads = minute_reads(first);
             let profile = (!reads.is_empty()).then_some(Profile {
                 reads: &reads,
                 pricing: Pricing {

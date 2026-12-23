@@ -1,11 +1,12 @@
 use super::candle::CandleRun;
-use super::candle_run::{candle_timeframe, reads_volume};
+use super::candle_run::{candle_timeframe, minute_reads, reads_volume};
 use super::candle_stock::{Walker, stock_walker_on};
 use super::groups::{Groups, grouped_by};
 use super::input::RunError;
 use super::session::traded_underlying;
 use super::vix::reads_india_vix_file;
 use crate::candles::path_source::PathSource;
+use crate::expr::MinuteSeries;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::series::BarTimeframe;
 use crate::tables::SessionRow;
@@ -13,6 +14,7 @@ use crate::tables::SessionRow;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct CandleKey {
     pub(super) walker: Walker,
+    pub(super) reads: Vec<(MinuteSeries, usize)>,
     options: bool,
 }
 
@@ -58,6 +60,7 @@ pub(super) fn candle_key(
 ) -> Result<CandleKey, RunError> {
     Ok(CandleKey {
         walker: walker_of(candles, applied, walked)?,
+        reads: minute_reads(applied),
         options: super::matrix::trades_options(applied),
     })
 }

@@ -1,5 +1,4 @@
 use super::candle::{Profile, sale_ticks};
-use super::candle_run::minute_reads;
 use super::candle_sources::{CandleKey, candle_key};
 use super::candle_stock::Walker;
 use super::candle_walk::CandleWalk;
@@ -12,7 +11,6 @@ use super::run_source::{RunSource, run_source};
 use super::vix::{VixSource, vix_from_own_day, vix_origin};
 use super::walk::{CandleDays, Feed};
 use crate::clock::sources::Sources;
-use crate::expr::MinuteSeries;
 use crate::market_table::minutes::Pricing;
 use crate::spec::document::Document;
 use std::collections::BTreeSet;
@@ -26,7 +24,6 @@ pub(super) struct HybridKey {
     warm: Sources,
     vix: Option<String>,
     named: BTreeSet<String>,
-    reads: Vec<(MinuteSeries, usize)>,
 }
 
 #[derive(Debug)]
@@ -49,7 +46,6 @@ pub(super) fn hybrid_key(
         warm: warm_sources(input, documents)?,
         vix: origin.map(str::to_string),
         named: named_vix(documents, origin),
-        reads: minute_reads(applied),
     })
 }
 
@@ -64,15 +60,15 @@ pub(super) fn prepared(
         .first()
         .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
     let candles = &hybrid.candles;
-    let source = key.candles.walker;
+    let (source, reads) = (key.candles.walker, key.candles.reads);
     let mut split = match &source {
         Walker::Stock(stock) => {
             let traded = (first, stock.symbol(), hybrid.prefer);
             stock_hybrid_days(input, traded, (stock, candles.root), stop)?
         }
         Walker::Index(path) => {
-            let profile = (!key.reads.is_empty()).then_some(Profile {
-                reads: &key.reads,
+            let profile = (!reads.is_empty()).then_some(Profile {
+                reads: &reads,
                 pricing: Pricing {
                     rates: extras.risk_free_rates,
                     sessions: input.tables.sessions,
