@@ -20,8 +20,8 @@ NONE='rust=false python=false dashboard=false e2e=false image_app=false image_fe
 
 expect 'nothing changed runs nothing' push '' "$NONE"
 expect 'the plans and the top-level notes run nothing' push $'docs/plans/next/dashboard.md\nREADME.md\nCLAUDE.md\nRULES.md\n.gitignore\n' "$NONE"
-expect 'the manuals are the dashboard'"'"'s docs page and its image' push $'docs/manual/feed-api.md\n' \
-    'rust=false python=false dashboard=true e2e=true image_app=true image_feed=false image_worker=false images=true '
+expect 'the manuals are the dashboard'"'"'s docs page, the MCP server'"'"'s read_manual and the app image' push $'docs/manual/feed-api.md\n' \
+    'rust=true python=false dashboard=true e2e=true image_app=true image_feed=false image_worker=false images=true '
 expect 'a crate runs Rust, the journeys and the app and feed images' push $'crates/ssp-core/src/lib.rs\n' \
     'rust=true python=false dashboard=false e2e=true image_app=true image_feed=true image_worker=false images=true '
 expect 'a Rust test runs Rust alone' push $'tests/unit/ssp-core/archive.rs\ntests/integration/ssp-app/http.rs\n' \

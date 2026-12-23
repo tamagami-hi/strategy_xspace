@@ -112,6 +112,7 @@ mod market_stock_minutes;
 mod mcp_access;
 mod mcp_calls;
 mod mcp_clients_table;
+mod mcp_manuals;
 mod mcp_market;
 mod mcp_protocol;
 mod mcp_research;

@@ -1,5 +1,5 @@
 use crate::mcp::cut::{columns, list};
-use crate::mcp::{market, research, runs, strategies};
+use crate::mcp::{manuals, market, research, runs, strategies};
 use axum::http::{Method, StatusCode};
 use schemars::{JsonSchema, Schema, schema_for};
 use serde::Deserialize;
@@ -223,6 +223,8 @@ pub fn all() -> Vec<&'static Tool> {
         &research::GET_ANALYSIS_REPORT,
         &research::GET_ANALYSIS_TABLE,
         &research::LIST_JOBS,
+        &manuals::READ_MANUAL,
+        &strategies::GET_STRATEGY_SCHEMA,
     ]
 }
 

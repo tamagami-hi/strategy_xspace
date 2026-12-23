@@ -1,5 +1,5 @@
 use crate::mcp::tools::{
-    Answer, Ask, Tool, ToolError, arguments, get, limited, plain, schema, uuid_text,
+    Answer, Ask, NoArguments, Tool, ToolError, arguments, get, limited, plain, schema, uuid_text,
 };
 use axum::http::{Method, StatusCode};
 use schemars::JsonSchema;
@@ -166,4 +166,22 @@ pub const GET_HOLDOUT: Tool = Tool {
     input: schema::<StrategyArguments>,
     ask: holdout_ask,
     cut: holdout_cut,
+};
+
+fn schema_ask(value: Value) -> Result<Ask, ToolError> {
+    arguments::<NoArguments>(value)?;
+    Ok(get("/api/v1/strategies/schema"))
+}
+
+pub const GET_STRATEGY_SCHEMA: Tool = Tool {
+    name: "get_strategy_schema",
+    title: "The strategy document's schema",
+    description: "The JSON Schema every strategy document follows, whole: its fields, their \
+                  types and the definitions they refer to. The strategies manual explains it.",
+    less: "this tool reads the whole schema and takes nothing to shorten it",
+    route: Some(("GET", "/api/v1/strategies/schema")),
+    example: "{}",
+    input: schema::<NoArguments>,
+    ask: schema_ask,
+    cut: plain,
 };

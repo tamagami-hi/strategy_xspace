@@ -21,7 +21,8 @@ in_group() {
         docs:docs/* | docs:.gitignore) return 0 ;;
         docs:*/*) return 1 ;;
         docs:*.md) return 0 ;;
-        ui:ui/* | ui:.nvmrc | ui:docs/manual/*) return 0 ;;
+        ui:ui/* | ui:.nvmrc) return 0 ;;
+        manual:docs/manual/*) return 0 ;;
         python:python/* | python:tests/python/*) return 0 ;;
         release:release_manager/* | release:tests/release/*) return 0 ;;
         rust:crates/* | rust:Cargo.toml | rust:Cargo.lock | rust:rust-toolchain.toml) return 0 ;;
@@ -71,7 +72,7 @@ while IFS= read -r path; do
         continue
     fi
     runs_unless rust "$path" docs ui python release docker
-    runs_unless python "$path" docs ui release rust docker
+    runs_unless python "$path" docs ui manual release rust docker
     runs_unless dashboard "$path" docs python release rust docker
     runs_unless e2e "$path" docs release docker tests
     image app "$path"
