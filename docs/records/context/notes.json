@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 189,
+  "nextNumber": 190,
   "notes": [
     {
       "id": "note-1",
@@ -3350,6 +3350,20 @@
         "record": "Q-313"
       },
       "at": "2026-12-18T05:30:57.890Z",
+      "replies": []
+    },
+    {
+      "id": "note-189",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track oneform was closed: its work is on main and it sat idle for 11798 minutes. Its notes are in .temp/closed/oneform.",
+      "at": "2026-12-23T18:03:58.537Z",
       "replies": []
     }
   ]

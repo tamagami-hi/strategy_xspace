@@ -10452,7 +10452,8 @@
         {
           "id": "5 the 2022 rows on live",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "862c993",
           "also": [],
           "brief": "ENG-11 in the deploy window, after the pre-deploy dump: the test stack's 2022+ lots, sessions, repo rates and charges/brokerage entered on live as unverified rows naming their source; no row live held is changed.",
           "covers": [
@@ -10464,12 +10465,14 @@
           "accept": [
             "a 2022 NIFTY candle run on live knows its charges and lots",
             "every earlier live row unchanged"
-          ]
+          ],
+          "landedAt": "2026-12-23T18:09:36.039Z"
         },
         {
           "id": "6 full local CI and the push",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "9bcba8e",
           "also": [],
           "brief": "Rust, Python, Vitest and every journey on the release commit, niced, one run at a time; the records commit; the push the deploy needs (DEP-7).",
           "covers": [
@@ -10477,12 +10480,14 @@
           ],
           "accept": [
             "every check green on the commit that ships"
-          ]
+          ],
+          "landedAt": "2026-12-23T18:09:36.479Z"
         },
         {
           "id": "7 the live deploy",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "9bcba8e",
           "also": [],
           "brief": "Deploy main to live (migrations 0012-0014, the candle mount), the slow uplink's timeout 7200; health; walk the live site in the browser (DEP-9); one short per_second and one ohlc run in the admin's account.",
           "covers": [
@@ -10491,7 +10496,8 @@
           "accept": [
             "live answers its health with the new version",
             "both runs finish on live"
-          ]
+          ],
+          "landedAt": "2026-12-23T18:09:36.941Z"
         },
         {
           "id": "9 a candle sale floors at 5 paise",
@@ -10577,8 +10583,11 @@
         {
           "id": "3 the three strategies written once",
           "track": "oneform",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "34db271",
+          "also": [
+            "c767894"
+          ],
           "brief": "held3, lock 50 and trail 50/75 from .temp/strategies/spike-held3/ in the one form (EMA lengths 89m..8m, last_when 1s, premium[1]); on the test stack each per_second run equals the .per-second.json run and each ohlc run the .candles.json run, trade for trade (Sep-Dec 2026 per second; 2022-2025 and 2026 on candles).",
           "covers": [
             "E2-strategies"
@@ -10591,7 +10600,8 @@
             "each per_second one-form run equals its .per-second.json run trade for trade, Sep to Dec 2026",
             "each ohlc one-form run equals its .candles.json run trade for trade, 2022 to 2025 and 2026",
             "a report in docs/engine/reports with the run ids and every difference explained"
-          ]
+          ],
+          "landedAt": "2026-12-23T18:03:48.654Z"
         },
         {
           "id": "12 the candle VWAP's first minute unweighted",
@@ -15011,6 +15021,10 @@
     {
       "commit": "f0f82bf",
       "note": "FEED-5 written into E29's plan and the board"
+    },
+    {
+      "commit": "85cc4a1",
+      "note": "ENG-15 written into E29's plan: T5 is built with the rest"
     }
   ]
 }

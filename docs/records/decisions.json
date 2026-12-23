@@ -3832,10 +3832,10 @@
       "section": "1. The engine",
       "text": "Live takes the test stack's 2022+ admin rows so candle runs from 2022 work there: NIFTY's lots as NSE set them by expiry (50, 25 from the 2024-05-02 expiry, 75, then 65), NSE F&O sessions 09:15–15:30 from 2022, RBI's repo rates, and today's charges and brokerage applied back to 2022 (exact past charges are not needed). They are entered as unverified rows in the deploy window, after the pre-deploy dump, and never change a row live already holds.",
       "since": "2026-12-08",
-      "status": "decided, not done; in the live deploy window",
-      "state": "decided, not built",
+      "status": "built: entered on live on 2026-12-18 as unverified rows naming the test stack, in force from 2018-10-01 instead of 2022; a NIFTY candle run from 2019 on live has charges on every fill (E2 T5)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-08T17:17:45.624Z",
+      "on": "2026-12-23T18:09:37.751Z",
       "said": "Asked whether live should get the 2022+ admin rows the test stack holds: \"copy the 2022 rows\". Earlier, 2026-12-08: exact past charges are not needed (saved2022/frozen.md).",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3849,7 +3849,13 @@
         "a 2022 NIFTY candle run on live is accepted and knows its charges and lots",
         "every row live held before is unchanged",
         "the copied rows are unverified and name their source"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T18:09:37.751Z"
+      }
     },
     {
       "id": "PRJ-11",
@@ -6476,9 +6482,35 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-23T14:36:29.717Z"
+      },
       "paths": [
         "crates/ssp-feed/**",
         "docs/plans/next/board/e29-feed/**"
+      ]
+    },
+    {
+      "id": "ENG-15",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze lets one new file in for the feed** (2026-12-23): `ssp-core/src/candles/year.rs`, which reads the day candles' year files, with its line in `candles/mod.rs` and six private helpers of `candles/header.rs` (`instrument`, `check`, `finished`, `text`, `date`, `field`) made visible to it. No body of an existing function changes and no run calls it, so no result can change. If one has to change, the work stops and asks. The freeze stands for everything else.",
+      "since": "2026-12-23",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-23T14:36:03.214Z",
+      "said": "\"Yes, allow it\", to \"Shall I allow that one new file, or leave it out for now?\"",
+      "via": {
+        "session": "629d47d0-b447-490f-8bfc-b41275606009",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-23T14:36:30.667Z"
+      },
+      "paths": [
+        "crates/ssp-core/src/candles/**"
       ]
     }
   ],

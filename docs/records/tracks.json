@@ -3204,7 +3204,16 @@
         "track": "main",
         "agent": "claude-opus-5-5"
       },
-      "openedAt": "2026-12-15T09:24:15.774Z"
+      "openedAt": "2026-12-15T09:24:15.774Z",
+      "closedAt": "2026-12-23T18:03:58.537Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-15T13:25:50.847Z",
+      "keptFolders": [
+        ".temp/closed/oneform"
+      ]
     },
     {
       "name": "firstmin",
