@@ -14,6 +14,7 @@ pub mod lot_days;
 pub mod lot_import;
 pub mod lots;
 pub mod market;
+pub mod mcp_clients;
 pub mod mktlots;
 pub mod percent;
 pub mod plans;

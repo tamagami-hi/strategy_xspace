@@ -16,6 +16,9 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v1/admin/jobs"),
     ("POST", "/api/v1/admin/jobs/{id}/cancel"),
     ("GET", "/api/v1/admin/audit"),
+    ("GET", "/api/v1/admin/mcp-clients"),
+    ("POST", "/api/v1/admin/mcp-clients"),
+    ("POST", "/api/v1/admin/mcp-clients/{id}/revoke"),
     ("GET", "/api/v1/admin/market-events"),
     ("POST", "/api/v1/admin/market-events"),
     ("DELETE", "/api/v1/admin/market-events/{id}"),
@@ -179,6 +182,7 @@ pub fn filled(template: &str) -> String {
         STRATEGY
     } else if template.starts_with("/api/v1/admin/users")
         || template.starts_with("/api/v1/admin/jobs")
+        || template.starts_with("/api/v1/admin/mcp-clients")
     {
         USER
     } else {

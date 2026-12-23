@@ -26,6 +26,14 @@ pub(crate) fn routes() -> Router<AppState> {
         .route("/api/v1/admin/jobs/{id}/cancel", post(admin::jobs::cancel))
         .route("/api/v1/admin/audit", get(admin::audit::list))
         .route(
+            "/api/v1/admin/mcp-clients",
+            get(admin::mcp_clients::list).post(admin::mcp_clients::add),
+        )
+        .route(
+            "/api/v1/admin/mcp-clients/{id}/revoke",
+            post(admin::mcp_clients::revoke),
+        )
+        .route(
             "/api/v1/admin/market-events",
             get(admin::events::list).post(admin::events::add),
         )
