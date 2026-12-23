@@ -60,11 +60,11 @@ Only documents that describe this project as it is, or that it was verified agai
 
 ## manual/: operating
 
-The dashboard also serves `getting-started.md`, `strategies.md`, `expressions.md`, `sweeps.md` and `simulator.md` at `/docs`, read whole into its build, for anyone who passes Cloudflare Access, with no app account, and with a Copy all button (the operator, 2026-11-30).
+The dashboard also serves `getting-started.md`, `strategies.md`, `expressions.md`, `sweeps.md`, `simulator.md` and `claude.md` at `/docs`, read whole into its build, for anyone who passes Cloudflare Access, with no app account, and with a Copy all button (the operator, 2026-11-30).
 
 | document | what it covers |
 | --- | --- |
-| [containers-and-deployment.md](manual/containers-and-deployment.md) | The box as verified on 2026-10-28, the directories that need sudo, the tunnel rule, DNS, the nginx site, the two Cloudflare Access applications and the service tokens, and the first deploy. |
+| [containers-and-deployment.md](manual/containers-and-deployment.md) | The box as verified on 2026-10-28, the directories that need sudo, the tunnel rule, DNS, the nginx site, the three Cloudflare Access applications and the service tokens, and the first deploy. |
 | [underlyings.md](manual/underlyings.md) | What can be backtested (PRJ-9): the catalogue of underlyings that both APIs answer, its reasons and what the operator does about each, and how a new index tickvault saves shows up. Served by A6 (the dashboard's API) and B10 (the market data API). |
 | [feed-api.md](manual/feed-api.md) | The market data API as built: authentication, routes, formats, limits, `ssp-feed check` and every documented example. |
 | [test-stack.md](manual/test-stack.md) | The test stack on `beonedge` (DEP-10, DEP-11, DEP-12): compose project `ssp_test` beside the live stack and apart from it, its gate, loading a build, driving its API from its worker, what it reads of the live stack, and what it was proven to do. Built in D46. |
@@ -73,5 +73,6 @@ The dashboard also serves `getting-started.md`, `strategies.md`, `expressions.md
 | [expressions.md](manual/expressions.md) | The expression language of condition entries and exit conditions: syntax, types and units, every variable and contract field, every indicator and function the engine accepts (the spike score among them), which arguments a parameter may set, general worked examples (a premium-jump straddle, a future EMA crossover with an ATR stop, an opening-range breakout, an RSI condition with a VWAP filter, a `first_known` ladder) and what it cannot express. |
 | [sweeps.md](manual/sweeps.md) | Parameters and sweeps: declaring them, grid and random sweeps, objectives, walk-forward and the hold-out, the trial ledger, every validation figure and how to read it, and a worked example from a sweep to a hold-out, with a random-entry null built by hand. |
 | [simulator.md](manual/simulator.md) | The option simulator page (E3) for every user: opening a day, moving through it, orders and exits at the day's prices, positions, export and import, the payoff, POP and Greeks and how each is worked out, the charts, alerts and activity. |
+| [claude.md](manual/claude.md) | Connect Claude (E28), for every user: what the MCP server at `/api/mcp` lets Claude read and what it cannot do, asking the admin for a connection, connecting Claude Code, claude.ai and the Claude apps, what each refusal means, and stopping a connection. |
 | [../release_manager/README.md](../release_manager/README.md) | The release pipeline and `status.sh`. |
 | [../release_manager/stacks/strategy_space/APP_GUIDE.md](../release_manager/stacks/strategy_space/APP_GUIDE.md) | Operating the stack on the VPS by hand: what runs, its mounts, rebuilding the replay store. |
