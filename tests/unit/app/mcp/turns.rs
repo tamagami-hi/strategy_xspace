@@ -12,14 +12,12 @@ async fn a_third_call_for_one_connection_waits_and_gives_up_after_its_wait() {
 }
 
 #[tokio::test]
-async fn all_connections_share_four_places() {
+async fn all_connections_share_two_places_so_a_third_call_of_any_of_them_waits() {
     let turns = Turns::waiting(Duration::from_millis(20));
-    let mut held = Vec::new();
-    for _ in 0..ALL {
-        held.push(turns.take(Uuid::now_v7()).await.unwrap());
-    }
+    let first = turns.take(Uuid::now_v7()).await.unwrap();
+    let _second = turns.take(Uuid::now_v7()).await.unwrap();
     assert!(turns.take(Uuid::now_v7()).await.is_none());
-    held.pop();
+    drop(first);
     assert!(turns.take(Uuid::now_v7()).await.is_some());
 }
 

@@ -170,10 +170,10 @@ T4 builds this with one row, `market_status`. T5 to T7 add rows.
 **A call** (`mcp/call.rs`):
 
 1. The `McpCaller` comes from the call's context: `context.extensions.get::<http::request::Parts>()`, then its own `extensions`.
-2. Its turn: `state.limits.request` (20 a second, burst 40, made `pub(crate)`), then a place among 2 calls at once for this connection and 4 for all of them (`mcp/turns.rs`, two semaphores). A call waits up to 30 seconds for its place, since Claude sends several at once. Run results are decoded on the async workers, so this bounds how many it can hold.
+2. Its turn: `state.limits.request` (20 a second, burst 40, made `pub(crate)`), then a place among 2 calls at once for this connection and 2 for all of them (`mcp/turns.rs`, two semaphores). A call waits up to 30 seconds for its place, since Claude sends several at once. Run results are decoded on the async workers, so this bounds how many it can hold: live has 3 CPUs and as many of those threads, and four calls that decode results used 3.4 cores in [the trial](../../../../engine/reports/2026-12-24/e28-mcp-test-stack.md) §5. One connection can hold both places.
 3. The request goes to `routes().with_state(state)` by `oneshot`, with `Authentication(Ok(caller.signed))` in its extensions. No cookie, no CSRF header: `authenticate` returns the extension's caller at once (`auth/session.rs:118`).
 4. The whole call, its wait included, has 50 seconds. Claude Code gives a server 60 to start answering.
-5. The answer becomes the tool's result, one text block of compact JSON. No `structuredContent`, which would send the same bytes twice.
+5. The route's body is read up to 8 MiB (`ROUTE_BYTES` in `mcp/call.rs`), seven times the largest a tool met in the trial, and cut to size ([tools.md](tools.md#cutting-an-answer-to-size)). The answer becomes the tool's result, one text block of compact JSON. No `structuredContent`, which would send the same bytes twice.
 
 **Errors.** Only an unknown tool is a protocol error (`-32602`). Everything else is a result with `isError: true`, which the specification says a client should show the model, so it can correct itself:
 
@@ -183,6 +183,7 @@ T4 builds this with one row, `market_status`. T5 to T7 add rows.
 | The route answered 4xx | its own envelope, unchanged: `not_found`, `conflict`, `validation_failed` with its `details`, `scan_unread`, … |
 | `429` from the limit, or no place in 30 seconds | `{"error":{"code":"busy","message":"… try again in N seconds"}}` |
 | The answer is over 48 KiB after its cut | `{"error":{"code":"too_large","message":"the answer is N bytes and the most is 49152: <this tool's own way to ask for less>"}}` |
+| The route's body is over 8 MiB | `{"error":{"code":"too_large","message":"the answer is over 8388608 bytes before it is cut, the most a tool reads: <this tool's own way to ask for less>"}}` |
 | Over 50 seconds | `{"error":{"code":"timed_out",…}}` |
 | 5xx | `{"error":{"code":"internal","request_id":…}}`; the cause is in the app's log only |
 

@@ -76,3 +76,20 @@ fn an_answer_over_the_most_is_refused_with_its_size() {
     );
     assert!(sized("x".repeat(MOST_BYTES), &crate::mcp::tools::MARKET_STATUS).is_ok());
 }
+
+#[tokio::test]
+async fn a_routes_answer_past_eight_mib_is_refused_with_what_to_narrow() {
+    const EIGHT_MIB: usize = 8 * 1024 * 1024;
+    let tool = &crate::mcp::results::GET_RUN_DAILY;
+    let body = |bytes: usize| Body::from(vec![b' '; bytes]);
+    assert_eq!(
+        read_whole(body(EIGHT_MIB), tool).await.unwrap().len(),
+        EIGHT_MIB
+    );
+    let refused = read_whole(body(EIGHT_MIB + 1), tool).await.unwrap_err();
+    assert_eq!(refused.code(), "too_large");
+    let shown = refused.body();
+    let message = shown["error"]["message"].as_str().unwrap();
+    assert!(message.contains("8388608"), "{message}");
+    assert!(message.ends_with(tool.less), "{message}");
+}

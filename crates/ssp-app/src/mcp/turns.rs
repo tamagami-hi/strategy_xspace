@@ -5,7 +5,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use uuid::Uuid;
 
 pub const EACH: usize = 2;
-pub const ALL: usize = 4;
+pub const ALL: usize = 2;
 pub const WAIT: Duration = Duration::from_secs(30);
 
 pub struct Turns {

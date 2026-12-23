@@ -4,7 +4,7 @@ use crate::db::audit::{self, AuditEvent};
 use crate::http::{AppState, routes};
 use crate::mcp::tools::{Answer, Ask, Tool, ToolError};
 use crate::mcp::turns::Turns;
-use axum::body::{Body, to_bytes};
+use axum::body::{Body, Bytes, to_bytes};
 use axum::http::{Request, StatusCode, header};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
@@ -13,7 +13,7 @@ use tower::ServiceExt;
 pub const MOST_BYTES: usize = 49_152;
 pub const CALL_TIME: Duration = Duration::from_secs(50);
 const LOGGED_BYTES: usize = 2048;
-const ROUTE_BYTES: usize = 64 * 1024 * 1024;
+const ROUTE_BYTES: usize = 8 * 1024 * 1024;
 const DOCUMENT_KEYS: [&str; 1] = ["spec"];
 const LONGEST_NAME: usize = 128;
 
@@ -22,6 +22,7 @@ pub enum CallError {
     Tool(ToolError),
     Busy(u64),
     TooLarge { bytes: usize, less: &'static str },
+    RouteTooLarge { less: &'static str },
     TimedOut,
     Internal(Option<String>),
 }
@@ -37,7 +38,7 @@ impl CallError {
         match self {
             Self::Tool(error) => error.code(),
             Self::Busy(_) => "busy".to_string(),
-            Self::TooLarge { .. } => "too_large".to_string(),
+            Self::TooLarge { .. } | Self::RouteTooLarge { .. } => "too_large".to_string(),
             Self::TimedOut => "timed_out".to_string(),
             Self::Internal(_) => "internal".to_string(),
         }
@@ -53,6 +54,12 @@ impl CallError {
             Self::TooLarge { bytes, less } => json!({"error": {
                 "code": "too_large",
                 "message": format!("the answer is {bytes} bytes and the most is {MOST_BYTES}: {less}"),
+            }}),
+            Self::RouteTooLarge { less } => json!({"error": {
+                "code": "too_large",
+                "message": format!(
+                    "the answer is over {ROUTE_BYTES} bytes before it is cut, the most a tool reads: {less}"
+                ),
             }}),
             Self::TimedOut => json!({"error": {
                 "code": "timed_out",
@@ -84,6 +91,12 @@ pub async fn call(
     })
     .await;
     answered.unwrap_or(Err(CallError::TimedOut))
+}
+
+async fn read_whole(body: Body, tool: &Tool) -> Result<Bytes, CallError> {
+    to_bytes(body, ROUTE_BYTES)
+        .await
+        .map_err(|_| CallError::RouteTooLarge { less: tool.less })
 }
 
 async fn answer(
@@ -134,12 +147,7 @@ async fn answer(
         .get(header::RETRY_AFTER)
         .and_then(|value| value.to_str().ok())
         .and_then(|text| text.parse().ok());
-    let bytes = to_bytes(response.into_body(), ROUTE_BYTES)
-        .await
-        .map_err(|_| CallError::TooLarge {
-            bytes: ROUTE_BYTES,
-            less: tool.less,
-        })?;
+    let bytes = read_whole(response.into_body(), tool).await?;
     let body: Value = if bytes.is_empty() {
         Value::Null
     } else {
