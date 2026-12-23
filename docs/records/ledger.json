@@ -14051,6 +14051,120 @@
           "brief": "local"
         }
       ]
+    },
+    {
+      "id": "E29",
+      "stage": "E",
+      "group": "market_data",
+      "name": "The market data API serves the candles, and goes live",
+      "track": "main",
+      "weight": 2,
+      "waits": "E28's build by the cloud agent, and the push of main; T5 and T14 wait on the operator's decisions",
+      "tasks": [
+        {
+          "id": "0 the plan for the cloud agent",
+          "track": "main",
+          "status": "landed",
+          "commit": "a1425b3",
+          "also": [],
+          "brief": "The operator, 2026-12-23: \"now start the plan for the feed\". docs/plans/next/board/e29-feed/.",
+          "landedAt": "2026-12-23T14:32:27.903Z"
+        },
+        {
+          "id": "1 the candle files mounted, named and checked",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "2 one day's 1-minute candles of up to 100 keys",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "3 GET /candles answers from the files by default",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "4 longer bars built from the minutes",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "5 day candles from the year files, back to 1997",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "waits for the operator's decision 3 (ENG-14)"
+        },
+        {
+          "id": "6 which stocks each day lists, and GET /days",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "7 GET /instruments lists both sources",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "8 the option chain at a minute",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "9 the other indices",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 the catalogue says what has minutes",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "11 answers leave compressed",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "12 the manual and the plans, with a client example",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "13 the full local CI, then measured on the server's real files",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local"
+        },
+        {
+          "id": "14 Cloudflare, the release, the first application",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local, with the operator; decisions 2 and 4 and their go"
+        },
+        {
+          "id": "15 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local; closes E15's re-audit too"
+        }
+      ]
     }
   ],
   "other": [
@@ -14889,6 +15003,14 @@
     {
       "commit": "48d84f0",
       "note": "two review reports and the Rust audit named by what they are"
+    },
+    {
+      "commit": "8182149",
+      "note": "DEP-21: the first chart's long-task limit is 300 ms on GitHub's runners, 200 elsewhere"
+    },
+    {
+      "commit": "f0f82bf",
+      "note": "FEED-5 written into E29's plan and the board"
     }
   ]
 }

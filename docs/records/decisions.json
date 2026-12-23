@@ -6435,6 +6435,51 @@
         "crates/ssp-app/src/auth/**",
         "docs/plans/next/board/e28-mcp/**"
       ]
+    },
+    {
+      "id": "DEP-21",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**On GitHub's runners alone, a page's first chart may hold the browser for up to 300 ms** (2026-12-23). The limit stays 200 ms everywhere else, `tools/ci/local.sh` included, which decides every release.",
+      "since": "2026-12-23",
+      "status": "built",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-23T14:30:08.359Z",
+      "said": "\"Yes, GitHub only\", to \"Shall I set 300 ms for GitHub only, or leave it as it is?\"",
+      "via": {
+        "session": "629d47d0-b447-490f-8bfc-b41275606009",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-23T14:32:23.416Z"
+      },
+      "paths": [
+        ".github/workflows/ci.yml",
+        "ui/tests/e2e/steady.spec.ts"
+      ]
+    },
+    {
+      "id": "FEED-5",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The market data API is built first; who uses it is decided after** (2026-12-23): E29 is built as planned and connected to no program. Which application connects first, and who may use the data, are the operator's to decide once it is built, before anything is connected (E29's T14).",
+      "since": "2026-12-23",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-23T14:35:30.219Z",
+      "said": "\"ok about the usages and connections to the programs, we will decide and change that later, and as well as who can use the data, first i need this built and then we can decide upon this.\"",
+      "via": {
+        "session": "629d47d0-b447-490f-8bfc-b41275606009",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "crates/ssp-feed/**",
+        "docs/plans/next/board/e29-feed/**"
+      ]
     }
   ],
   "replaced": [
