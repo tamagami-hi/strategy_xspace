@@ -109,3 +109,13 @@ fn a_bind_that_is_not_an_address_is_refused() {
         "SSP_FEED_BIND is not an address: nowhere"
     );
 }
+
+#[test]
+fn the_candle_folder_is_read_and_unset_is_not_a_missing_setting() {
+    let unset = FeedConfig::from_lookup(lookup(&[])).unwrap();
+    assert_eq!(unset.candles, None);
+    assert!(!unset.missing.contains(&"SSP_CANDLES_DIR"));
+    let set = FeedConfig::from_lookup(lookup(&[("SSP_CANDLES_DIR", " /data/candles ")])).unwrap();
+    assert_eq!(set.candles, Some(PathBuf::from("/data/candles")));
+    assert_eq!(set.missing, unset.missing);
+}

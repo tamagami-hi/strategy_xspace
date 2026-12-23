@@ -4,24 +4,26 @@
 # before a deploy or a reload, sourced after _ssp_lib.sh.
 #
 # The files are tools/fyers's, beonedge's own (folders 775, files 664), so the
-# app reads them as other, read-only at /data/candles. Nothing here writes or
-# makes them. A rollback never checks them: the release it restores may mount
+# app and the feed read them as other, read-only at /data/candles (E29 T1).
+# Nothing here writes or makes them. A rollback never checks them: the release it restores may mount
 # none, and an older release must always roll back.
 # ─────────────────────────────────────────────────────────────────────────────
 
 SSP_CANDLES_GATE='def target: "/data/candles";
+def readers: ["app", "feed"];
 [
   (.services | to_entries[] | .key as $name | .value.volumes // [] | .[]
     | select(.source == $candles or .target == target)
-    | if $name == "app" and .type == "bind" and .source == $candles and .target == target
+    | if ($name | IN(readers[])) and .type == "bind" and .source == $candles and .target == target
          and .read_only == true and (.bind.create_host_path // false) == false then empty
-      else "\($name): \(.source) is mounted at \(.target), and only the app may mount the candle root, read-only at \(target), never made by docker" end),
-  (if ([.services.app.volumes[]? | select(.target == target)] | length) == 1 then empty
-   else "app: the candle files are not mounted once at \(target)" end),
-  (if .services.app.environment.SSP_CANDLES_DIR == target then empty
-   else "app: SSP_CANDLES_DIR is not \(target), where the candle files are mounted" end),
-  (.services | to_entries[] | select(.key != "app") | select(.value.environment // {} | has("SSP_CANDLES_DIR"))
-    | "\(.key): names SSP_CANDLES_DIR, which the app alone reads")
+      else "\($name): \(.source) is mounted at \(.target), and only the app and the feed may mount the candle root, read-only at \(target), never made by docker" end),
+  (readers[] as $name
+    | (if ([.services[$name].volumes[]? | select(.target == target)] | length) == 1 then empty
+       else "\($name): the candle files are not mounted once at \(target)" end),
+      (if .services[$name].environment.SSP_CANDLES_DIR == target then empty
+       else "\($name): SSP_CANDLES_DIR is not \(target), where the candle files are mounted" end)),
+  (.services | to_entries[] | select(.key | IN(readers[]) | not) | select(.value.environment // {} | has("SSP_CANDLES_DIR"))
+    | "\(.key): names SSP_CANDLES_DIR, which the app and the feed alone read")
 ] | join("; ")'
 
 # ssp_mounts_candles <compose file> — whether that release mounts the candle
@@ -43,7 +45,8 @@ ssp_candle_modes() {
 
 # ssp_assert_candles — before a deploy or a reload: the contract names the root,
 # it holds 1MIN, the app can read every folder and day file in it, and compose's
-# reading of this release's file mounts it as the app alone, read-only.
+# reading of this release's file mounts it in the app and the feed alone,
+# each once and read-only.
 ssp_assert_candles() {
     local root="${P[data_candles]:-}" found problems
     ssp_mounts_candles "${P[compose_file]}" || return 0
@@ -56,5 +59,5 @@ ssp_assert_candles() {
     problems="$(compose config --format json | jq -r --arg candles "$root" "$SSP_CANDLES_GATE" 2>/dev/null)" \
         || die "the candle gate could not read the compose file"
     [[ -z "$problems" ]] || die "refusing the candle mount: $problems"
-    ok "candle files: $root readable by the app as other, read-only at /data/candles in the app alone"
+    ok "candle files: $root readable as other, read-only at /data/candles in the app and the feed alone"
 }

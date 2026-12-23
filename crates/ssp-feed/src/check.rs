@@ -9,6 +9,7 @@ use axum::http::Request;
 use serde::Serialize;
 use serde_json::Value;
 use ssp_core::feed::Feed;
+use ssp_core::feed::candle_files::CandleFiles;
 use ssp_core::store::day_source::StoreAccess;
 use std::fs;
 use std::io::Write;
@@ -18,7 +19,7 @@ use std::time::{Duration, Instant};
 use tower::ServiceExt;
 
 const STORE_READ_BYTES: usize = 64 << 20;
-const FLAGS: [&str; 4] = ["--archive", "--admin", "--requests", "--cache"];
+const FLAGS: [&str; 5] = ["--archive", "--admin", "--requests", "--cache", "--candles"];
 const NO_LIMIT: LimitSettings = LimitSettings {
     rate_per_second: 1e9,
     burst: 1e9,
@@ -33,6 +34,7 @@ pub struct CheckArgs {
     pub admin: PathBuf,
     pub requests: PathBuf,
     pub cache: Option<PathBuf>,
+    pub candles: Option<PathBuf>,
 }
 
 #[derive(Debug, Serialize)]
@@ -60,7 +62,7 @@ pub fn parse(args: &[String]) -> Result<CheckArgs, String> {
             return Err(format!("{flag} is given twice"));
         }
     }
-    let [archive, admin, requests, cache] = given;
+    let [archive, admin, requests, cache, candles] = given;
     let needed =
         |path: Option<PathBuf>, at: usize| path.ok_or_else(|| format!("check needs {}", FLAGS[at]));
     Ok(CheckArgs {
@@ -68,6 +70,7 @@ pub fn parse(args: &[String]) -> Result<CheckArgs, String> {
         admin: needed(admin, 1)?,
         requests: needed(requests, 2)?,
         cache,
+        candles,
     })
 }
 
@@ -99,6 +102,10 @@ fn state_of(args: &CheckArgs) -> Result<FeedState, String> {
         listing: Arc::new(RwLock::new(Some(Arc::new(listing)))),
         streams: Streams::new(STREAM_TARGETS),
         pool: None,
+        candles: args
+            .candles
+            .clone()
+            .map(|root| Arc::new(CandleFiles { root })),
     })
 }
 

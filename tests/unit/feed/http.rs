@@ -27,6 +27,7 @@ pub(crate) fn state(gate: Gate, limits: LimitSettings) -> FeedState {
         listing: Arc::default(),
         streams: crate::stream_channel::Streams::new(crate::stream_channel::STREAM_TARGETS),
         pool: None,
+        candles: None,
     }
 }
 
@@ -90,6 +91,25 @@ async fn health_counts_the_archived_days_once_they_are_listed() {
     let (_, body) = fetch(listed, "/health").await;
     assert_eq!(body["archive_days"], days);
     assert!(body.get("store_days").is_none());
+}
+
+#[tokio::test]
+async fn health_names_the_candle_files_ok_unreadable_or_unconfigured() {
+    let (_, unset) = fetch(open(), "/health").await;
+    assert_eq!(unset["candles"], "unconfigured");
+    let mut readable = open();
+    readable.candles = Some(Arc::new(CandleFiles {
+        root: fixtures().join("candles/OHLC"),
+    }));
+    let (_, ok) = fetch(readable, "/health").await;
+    assert_eq!(ok["candles"], "ok");
+    let mut missing = open();
+    missing.candles = Some(Arc::new(CandleFiles {
+        root: fixtures().join("candles/no-such-root"),
+    }));
+    let (status, unreadable) = fetch(missing, "/health").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(unreadable["candles"], "unreadable");
 }
 
 #[tokio::test]

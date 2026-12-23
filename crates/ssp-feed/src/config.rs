@@ -25,6 +25,7 @@ pub struct FeedConfig {
     pub archive: Option<PathBuf>,
     pub cache: Option<PathBuf>,
     pub database_url: Option<String>,
+    pub candles: Option<PathBuf>,
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -82,6 +83,7 @@ impl FeedConfig {
             archive: get("SSP_ARCHIVE_DIR").map(PathBuf::from),
             cache: get("SSP_CACHE_DIR").map(PathBuf::from),
             database_url: get("SSP_FEED_DATABASE_URL"),
+            candles: get("SSP_CANDLES_DIR").map(PathBuf::from),
         })
     }
 

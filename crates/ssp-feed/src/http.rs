@@ -22,6 +22,7 @@ use ssp_core::archive::chain::header::ist_date;
 use ssp_core::archive::layout::{MatrixKind, Underlying};
 use ssp_core::calendar::days::trading_dates;
 use ssp_core::feed::address::Origin;
+use ssp_core::feed::candle_files::CandleFiles;
 use ssp_core::feed::days::DayRow;
 use ssp_core::feed::time::parse_instant;
 use ssp_core::feed::{Feed, FeedError};
@@ -54,6 +55,7 @@ pub struct FeedState {
     pub listing: Arc<RwLock<Option<Arc<Listing>>>>,
     pub streams: Arc<Streams>,
     pub pool: Option<PgPool>,
+    pub candles: Option<Arc<CandleFiles>>,
 }
 
 impl FeedState {
@@ -112,10 +114,16 @@ async fn health(State(state): State<FeedState>) -> Json<Value> {
     } else {
         "unconfigured"
     };
+    let candles = match state.candles.clone() {
+        Some(files) => blocking(move || Ok(files.health()))
+            .await
+            .unwrap_or("unreadable"),
+        None => "unconfigured",
+    };
     let mut body = json!({
         "status": status,
         "version": env!("CARGO_PKG_VERSION"),
-        "candles": "unconfigured",
+        "candles": candles,
     });
     if let Ok(listing) = state.listing() {
         body["archive_days"] = json!(trading_dates(&listing.days).len());

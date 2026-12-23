@@ -21,6 +21,7 @@ use gate::Gate;
 use http::FeedState;
 use limits::{Limits, TARGETS};
 use ssp_core::feed::Feed;
+use ssp_core::feed::candle_files::CandleFiles;
 use ssp_core::store::day_source::StoreAccess;
 use stall::StallLimit;
 use std::future::Future;
@@ -65,6 +66,10 @@ pub async fn run(
         listing: Arc::default(),
         streams: Streams::new(STREAM_TARGETS),
         pool: refresh::pool_of(&config),
+        candles: config
+            .candles
+            .clone()
+            .map(|root| Arc::new(CandleFiles { root })),
     };
     let streams = Arc::clone(&state.streams);
     let refreshing = tokio::spawn(refresh::keep_fresh(state.clone(), config));

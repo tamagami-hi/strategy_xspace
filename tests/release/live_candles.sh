@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The live stack's candle files (E2 T4): paths.json names the FYERS OHLC root,
-# the app alone binds it read-only at /data/candles, never made by docker, with
-# SSP_CANDLES_DIR naming it; a deploy or a reload refuses a missing, unreadable
+# The live stack's candle files (E2 T4, the feed since E29 T1): paths.json names
+# the FYERS OHLC root, the app and the feed alone each bind it once, read-only at
+# /data/candles, never made by docker, with SSP_CANDLES_DIR naming it; a deploy or a reload refuses a missing, unreadable
 # or wrongly mounted root and a rollback never checks it; the readiness check
 # reports it; and DEP-6's caps and every other setting stay as they were.
 set -u
@@ -87,11 +87,18 @@ check "as a bind" "$(jq -r '.[0].type' <<<"$candles")" bind
 check "read-only" "$(jq -r '.[0].read_only' <<<"$candles")" true
 check "never made by docker" "$(jq -r '.[0].bind.create_host_path // false' <<<"$candles")" false
 check "the app reads it as SSP_CANDLES_DIR" "$(jq -r '.services.app.environment.SSP_CANDLES_DIR' "$WORK/config.json")" /data/candles
-check "no other service mounts it" \
-    "$(jq '[.services | to_entries[] | select(.key != "app") | .value.volumes[]? | select(.source == $c or .target == "/data/candles")] | length' \
+feed="$(jq -c '[.services.feed.volumes[]? | select(.target == "/data/candles")]' "$WORK/config.json")"
+check "the feed mounts the candle root once" "$(jq length <<<"$feed")" 1
+check "the feed's mount is the contract's root" "$(jq -r '.[0].source' <<<"$feed")" "$WORK/ohlc"
+check "the feed's mount is read-only" "$(jq -r '.[0].read_only' <<<"$feed")" true
+check "the feed's mount is never made by docker" "$(jq -r '.[0].bind.create_host_path // false' <<<"$feed")" false
+check "the feed reads it as SSP_CANDLES_DIR" "$(jq -r '.services.feed.environment.SSP_CANDLES_DIR' "$WORK/config.json")" /data/candles
+# E29 T1 changed these two on purpose: they said "the app alone".
+check "no service but the app and the feed mounts it" \
+    "$(jq '[.services | to_entries[] | select(.key != "app" and .key != "feed") | .value.volumes[]? | select(.source == $c or .target == "/data/candles")] | length' \
         --arg c "$WORK/ohlc" "$WORK/config.json")" 0
-check "no other service names SSP_CANDLES_DIR" \
-    "$(jq '[.services | to_entries[] | select(.key != "app") | .value.environment // {} | has("SSP_CANDLES_DIR") | select(.)] | length' \
+check "no service but the app and the feed names SSP_CANDLES_DIR" \
+    "$(jq '[.services | to_entries[] | select(.key != "app" and .key != "feed") | .value.environment // {} | has("SSP_CANDLES_DIR") | select(.)] | length' \
         "$WORK/config.json")" 0
 config SSP_CANDLES_ROOT= > /dev/null 2> "$WORK/unset.err"
 check "the compose file refuses to start without the root" "$?" 1
@@ -194,7 +201,23 @@ check "the gate refuses the candle root in the worker" "$(status_of "$found")" 1
 holds "naming the worker" "$found" "worker"
 
 found="$(altered '.services.feed.volumes += [{"type": "bind", "source": ($w + "/ohlc"), "target": "/data/ohlc", "read_only": true, "bind": {}}]')"
-check "the gate refuses the candle root in the feed" "$(status_of "$found")" 1
+check "the gate refuses the candle root at another place in the feed" "$(status_of "$found")" 1
+
+feedmount='(.services.feed.volumes[] | select(.target == "/data/candles"))'
+found="$(altered "$feedmount.read_only = false")"
+check "the gate refuses a writable feed mount" "$(status_of "$found")" 1
+holds "naming the feed" "$found" "feed:"
+
+found="$(altered '.services.feed.environment.SSP_CANDLES_DIR = "/data/archive"')"
+check "the gate refuses a feed whose setting names another folder" "$(status_of "$found")" 1
+holds "and says the feed's" "$found" "feed: SSP_CANDLES_DIR"
+
+found="$(altered 'del(.services.feed.volumes[] | select(.target == "/data/candles"))')"
+check "the gate refuses a feed with no candle mount" "$(status_of "$found")" 1
+
+found="$(altered '.services.postgres.volumes += [{"type": "bind", "source": ($w + "/ohlc"), "target": "/data/candles", "read_only": true, "bind": {}}] | .services.postgres.environment.SSP_CANDLES_DIR = "/data/candles"')"
+check "the gate refuses a third service, mounted as the two are" "$(status_of "$found")" 1
+holds "naming it" "$found" "postgres:"
 
 found="$(altered '.services.app.environment.SSP_CANDLES_DIR = "/data/archive"')"
 check "the gate refuses an SSP_CANDLES_DIR that is not the mount" "$(status_of "$found")" 1

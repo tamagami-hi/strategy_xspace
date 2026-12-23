@@ -132,7 +132,7 @@ services:
       # The FYERS candle files, the OHLC root tools/fyers writes as beonedge
       # (folders 775, files 664), read as other: read-only, never made by docker,
       # and checked by the deploy and the reload (_ssp_candles.sh), never by a
-      # rollback. The app alone reads them.
+      # rollback. The app and the feed alone read them.
       - type: bind
         source: ${SSP_CANDLES_ROOT:?SSP_CANDLES_ROOT must be set by the deploy script}
         target: /data/candles
@@ -221,6 +221,7 @@ services:
       SSP_CACHE_DIR: /data/store
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "true"
+      SSP_CANDLES_DIR: /data/candles
       TZ: Asia/Kolkata
       # Freed memory otherwise stays in each thread's arena, and the 256 MiB below
       # was measured with these two (B10).
@@ -235,6 +236,14 @@ services:
     volumes:
       - ${SSP_ARCHIVE_ROOT}:/data/archive:ro
       - ${SSP_CACHE_ROOT}:/data/store:ro
+      # The FYERS candle files, read-only and never made by docker, as the app
+      # mounts them (E29 T1); _ssp_candles.sh checks both.
+      - type: bind
+        source: ${SSP_CANDLES_ROOT}
+        target: /data/candles
+        read_only: true
+        bind:
+          create_host_path: false
       # The security ids, read-only: ssp-app alone writes them.
       - type: bind
         source: ${SSP_REGISTRY_ROOT}

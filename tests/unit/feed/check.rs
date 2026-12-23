@@ -15,6 +15,10 @@ fn every_flag_is_named_and_only_the_store_may_be_left_out() {
     assert_eq!(whole.cache, Some(PathBuf::from("/c")));
     let bare = parse(&words("--archive /a --admin /m --requests /q")).unwrap();
     assert_eq!(bare.cache, None);
+    assert_eq!(bare.candles, None);
+    let candles = parse(&words("--archive /a --admin /m --requests /q --candles /k")).unwrap();
+    assert_eq!(candles.candles, Some(PathBuf::from("/k")));
+    assert_eq!(candles.cache, None);
     assert_eq!(
         parse(&words("--archive /a --admin /m")).unwrap_err(),
         "check needs --requests"
@@ -60,6 +64,7 @@ async fn each_request_is_answered_through_the_router_with_its_status_and_source(
         admin,
         requests,
         cache: None,
+        candles: None,
     };
     let mut out = Vec::new();
     run_check(&args, &mut out).await.unwrap();
