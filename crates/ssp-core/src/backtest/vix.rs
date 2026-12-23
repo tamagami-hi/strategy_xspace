@@ -157,6 +157,10 @@ pub(super) fn vix_from_own_day(document: &Document) -> bool {
     super::matrix::needs_chain(document)
 }
 
+pub(super) fn vix_origin(document: &Document) -> Option<&str> {
+    document.filters.vix.as_ref()?.origin.as_deref()
+}
+
 pub fn reads_vix(document: &Document) -> bool {
     document.filters.vix.is_some()
         || programs(document)

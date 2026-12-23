@@ -35,16 +35,16 @@ use time::{Date, Time};
 const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 pub const SOURCE_FALLBACK: &str = "source_fallback";
 
-pub(super) struct Feed<S: Opens<Day = SourceDays>> {
+pub(super) struct Feed<'f, S: Opens<Day = SourceDays>> {
     pub(super) days: RunDays,
     pub(super) clock: Clock<S>,
     pub(super) vix: VixSource,
     pub(super) named: Vec<(String, VixSource)>,
     pub(super) model: Model,
-    pub(super) candle: Option<CandleDays>,
+    pub(super) candle: Option<&'f CandleDays>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub(super) struct CandleDays {
     pub(super) dates: BTreeSet<Date>,
     pub(super) model: Model,
@@ -89,7 +89,7 @@ fn fallback(date: Date, why: &str) -> Event {
 pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
     input: &RunInput<'_>,
     wave: &Wave<'_>,
-    feed: Feed<S>,
+    feed: Feed<'_, S>,
     progress: &mut dyn FnMut(&Progress),
     stop: &AtomicBool,
 ) -> Result<Vec<Simulated>, RunError> {
@@ -123,7 +123,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
     let mut switched = switches(
         wave.documents,
         (fields.data_mode, fields.bar_timeframe),
-        candle.as_ref(),
+        candle,
     )?;
     let warm_source = warm_sources(input, wave.documents)?;
     let warms = states.iter().flatten().any(|state| {
@@ -207,7 +207,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 }
             }
             None => {
-                let why = candle.as_ref().and_then(|days| days.fallbacks.get(date));
+                let why = candle.and_then(|days| days.fallbacks.get(date));
                 if let Some(why) = why {
                     for runner in &mut runners {
                         runner.note_events([fallback(*date, why)]);
@@ -219,7 +219,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                 if stop.load(Ordering::Relaxed) {
                     return Err(RunError::Stopped);
                 }
-                let walked = candle.as_ref().filter(|days| days.dates.contains(date));
+                let walked = candle.filter(|days| days.dates.contains(date));
                 let today = walked.map_or(model, |days| days.model);
                 let rows: &[MinuteRow] = walked.map_or(wave.minute_rows, |days| &days.minute_rows);
                 for runner in &mut runners {

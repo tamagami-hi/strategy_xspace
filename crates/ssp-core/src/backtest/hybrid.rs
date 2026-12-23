@@ -1,27 +1,19 @@
-use super::candle::{CandleRun, Profile, sale_ticks};
+use super::candle::CandleRun;
 use super::candle_refusals::refuse_document;
-use super::candle_run::{CandleRan, TrialRan, candle_timeframe, finished, minute_reads};
-use super::candle_sources::path_source;
-use super::candle_stock::{Walker, stock_walker};
+use super::candle_run::candle_timeframe;
+use super::candle_trials::Told;
 use super::daily::refused_in_hybrid;
-use super::days::Wave;
-use super::expressions::named_sources;
+use super::groups::{Walking, grouped_by, walk_alone, walk_trials};
 pub use super::hybrid_days::Prefer;
-use super::hybrid_days::{HybridSource, Split, hybrid_days};
-use super::hybrid_stock::stock_hybrid_days;
-use super::input::{Accepted, Extras, FillModel, Progress, RunError, RunInput, RunSummary};
+use super::hybrid_walk::{hybrid_key, prepared};
+use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
 use super::run::{applied, backtestable, checked};
-use super::run_source::run_source;
-use super::vix::VixSource;
-use super::walk::{CandleDays, Feed, walk_wave};
+use super::trials::Trial;
 use crate::catalogue::object::Catalogue;
-use crate::clock::Clock;
-use crate::market_table::minutes::Pricing;
 use crate::results::daily::{DailyRow, DataSource};
-use crate::spec::document::{Document, Underlying};
+use crate::spec::document::Document;
 use crate::spec::series::DataMode;
 use std::sync::atomic::AtomicBool;
-use time::Date;
 
 #[derive(Debug, Clone, Copy)]
 pub struct HybridRun<'a> {
@@ -38,146 +30,46 @@ pub fn run_hybrid(
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
     let document = refused(input, hybrid, extras.accepted)?;
-    let ran = simulated(input, (document, None), hybrid, extras, progress, stop)?;
-    hybrid_finished(input, hybrid, extras, ran, None)
-}
-
-pub(super) fn hybrid_finished(
-    input: &RunInput<'_>,
-    hybrid: &HybridRun<'_>,
-    extras: &Extras<'_>,
-    ran: CandleRan,
-    dropped: Option<usize>,
-) -> Result<RunSummary, RunError> {
-    let prefer = Some(hybrid.prefer);
-    let CandleRan {
-        document,
-        applied,
-        source,
-        simulated,
-        survey,
-    } = ran;
-    let trial = TrialRan {
-        document,
-        applied,
-        simulated,
-        daily: None,
-    };
-    finished(
+    let key = hybrid_key(input, hybrid, &applied(&document))?;
+    let walking = Walking {
         input,
-        &hybrid.candles,
-        extras.risk_free_rates,
-        (&source, &survey),
-        trial,
-        (dropped, prefer),
+        candles: &hybrid.candles,
+        extras,
+        threads: 1,
+        stop,
+    };
+    walk_alone(
+        &walking,
+        &document,
+        |applied| prepared(input, hybrid, extras, (key, applied), stop),
+        progress,
     )
 }
 
-pub(super) fn simulated(
+pub(super) fn walk_groups(
     input: &RunInput<'_>,
-    (document, entries_end): (Document, Option<u64>),
     hybrid: &HybridRun<'_>,
     extras: &Extras<'_>,
-    progress: &mut dyn FnMut(&Progress),
+    trials: (&[Document], &[Trial<'_>]),
+    threads: usize,
+    told: Told<'_>,
     stop: &AtomicBool,
-) -> Result<CandleRan, RunError> {
-    let applied = applied(&document);
-    let candles = &hybrid.candles;
-    let (source, mut split) = walked(input, &applied, hybrid, extras, stop)?;
-    let run_dates = split.days.run_dates();
-    let seconds: Vec<Date> = run_dates
-        .iter()
-        .filter(|date| !split.on_candles.contains(date))
-        .copied()
-        .collect();
-    let ticks = sale_ticks(candles, &applied, &run_dates, input.tables.ticks)?;
-    let documents = std::slice::from_ref(&applied);
-    let origin = applied
-        .filters
-        .vix
-        .as_ref()
-        .and_then(|vix| vix.origin.as_deref());
-    let walking = HybridSource {
-        seconds: run_source(input, documents)?,
-        candles: source.clone(),
-        on_candles: split.on_candles.clone(),
-    };
-    let feed = Feed {
-        clock: Clock::new(walking, run_dates),
-        vix: VixSource::new(
-            input.archive,
-            input.store,
-            super::matrix::name(&applied),
-            origin,
-            &seconds,
-            super::vix::vix_from_own_day(&applied),
-        ),
-        named: named_sources(input, documents, origin, &seconds),
-        model: input
-            .fields
-            .fill_model
-            .per_second(input.fields.fill_delay_seconds)?,
-        candle: Some(CandleDays {
-            dates: split.on_candles,
-            model: FillModel::NextBarOpen.on_candles(candles.slippage_paise)?,
-            fallbacks: split.fallbacks,
-            minute_rows: std::mem::take(&mut split.survey.minute_rows),
-        }),
-        days: split.days,
-    };
-    let wave = Wave {
-        documents,
-        in_run: None,
-        risk_free_rates: extras.risk_free_rates,
-        market_rows: extras.market_rows,
-        minute_rows: extras.minute_rows,
-        threads: 1,
-        keep: super::days::Keep::RUN,
-        entries_end: std::slice::from_ref(&entries_end),
-        ticks: ticks.as_ref(),
-        prepared: None,
-        daily: None,
-    };
-    let simulated = walk_wave(input, &wave, feed, progress, stop)?.swap_remove(0);
-    Ok(CandleRan {
-        document,
-        applied,
-        source,
-        simulated,
-        survey: split.survey,
-    })
-}
-
-fn walked(
-    input: &RunInput<'_>,
-    applied: &Document,
-    hybrid: &HybridRun<'_>,
-    extras: &Extras<'_>,
-    stop: &AtomicBool,
-) -> Result<(Walker, Split), RunError> {
-    let candles = &hybrid.candles;
-    if let Underlying::Stock { symbol } = &applied.underlying {
-        let source = stock_walker(input, (applied, symbol), candles)?;
-        let traded = (applied, symbol.as_str(), hybrid.prefer);
-        let split = stock_hybrid_days(input, traded, (&source, candles.root), stop)?;
-        return Ok((Walker::Stock(source), split));
-    }
-    let source = path_source(input, applied, candles)?;
-    let reads = minute_reads(applied);
-    let profile = (!reads.is_empty()).then_some(Profile {
-        reads: &reads,
-        pricing: Pricing {
-            rates: extras.risk_free_rates,
-            sessions: input.tables.sessions,
-        },
-    });
-    let split = hybrid_days(
+) -> Result<(), RunError> {
+    let groups = grouped_by(trials.0, |applied| hybrid_key(input, hybrid, applied))?;
+    let walking = Walking {
         input,
-        (applied, hybrid.prefer),
-        (&source, candles.root, profile),
+        candles: &hybrid.candles,
+        extras,
+        threads,
         stop,
-    )?;
-    Ok((Walker::Index(source), split))
+    };
+    walk_trials(
+        &walking,
+        trials,
+        groups,
+        |key, applied| prepared(input, hybrid, extras, (key, applied), stop),
+        told,
+    )
 }
 
 pub(super) fn refused(
@@ -254,3 +146,15 @@ mod stock_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/hybrid_stock_trials.rs"]
 mod stock_trial_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_ground.rs"]
+mod ground;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_groups.rs"]
+mod group_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_apart.rs"]
+mod apart_tests;

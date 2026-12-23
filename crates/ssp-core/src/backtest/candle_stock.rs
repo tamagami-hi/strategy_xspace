@@ -1,7 +1,7 @@
 use super::candle::{CandleRun, Survey, surveyed};
 use super::candle_bars::DayBars;
 use super::candle_run::{candle_timeframe, reads_volume};
-use super::input::{RunError, RunInput};
+use super::input::RunError;
 use super::session::RunDays;
 use super::vix::reads_india_vix_file;
 use crate::candles::calendar::stock_days;
@@ -50,15 +50,6 @@ impl Opens for Walker {
             Self::Stock(source) => source.open(date),
         }
     }
-}
-
-pub(super) fn stock_walker(
-    input: &RunInput<'_>,
-    (document, symbol): (&Document, &str),
-    candles: &CandleRun<'_>,
-) -> Result<StockSource, RunError> {
-    let walked = (input.fields.bar_timeframe, input.tables.sessions);
-    stock_walker_on((document, symbol), candles, walked)
 }
 
 pub(super) fn stock_walker_on(

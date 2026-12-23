@@ -9,7 +9,7 @@ use crate::store::day_source::{StoreAccess, StoredSources};
 use std::path::Path;
 use time::Date;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub(super) struct RunSource {
     sources: Sources,
     store: Option<StoreAccess>,

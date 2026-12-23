@@ -1,8 +1,8 @@
 use super::candle::CandleRun;
 use super::candle_run::{candle_timeframe, reads_volume};
 use super::candle_stock::{Walker, stock_walker_on};
-use super::input::{RunError, RunInput};
-use super::run::applied;
+use super::groups::{Groups, grouped_by};
+use super::input::RunError;
 use super::session::traded_underlying;
 use super::vix::reads_india_vix_file;
 use crate::candles::path_source::PathSource;
@@ -14,19 +14,6 @@ use crate::tables::SessionRow;
 pub(super) struct CandleKey {
     pub(super) walker: Walker,
     options: bool,
-}
-
-pub(super) fn path_source(
-    input: &RunInput<'_>,
-    document: &Document,
-    candles: &CandleRun<'_>,
-) -> Result<PathSource, RunError> {
-    path_source_on(
-        document,
-        candles,
-        input.fields.bar_timeframe,
-        input.tables.sessions,
-    )
 }
 
 pub(super) fn path_source_on(
@@ -64,23 +51,24 @@ pub(super) fn walker_of(
     }
 }
 
+pub(super) fn candle_key(
+    candles: &CandleRun<'_>,
+    applied: &Document,
+    walked: (Option<BarTimeframe>, &[SessionRow]),
+) -> Result<CandleKey, RunError> {
+    Ok(CandleKey {
+        walker: walker_of(candles, applied, walked)?,
+        options: super::matrix::trades_options(applied),
+    })
+}
+
 pub(super) fn grouped(
     candles: &CandleRun<'_>,
     documents: &[Document],
     bar: Option<BarTimeframe>,
     sessions: &[SessionRow],
-) -> Result<Vec<(CandleKey, Vec<usize>)>, RunError> {
-    let mut groups: Vec<(CandleKey, Vec<usize>)> = Vec::new();
-    for (place, document) in documents.iter().enumerate() {
-        let applied = applied(document);
-        let key = CandleKey {
-            walker: walker_of(candles, &applied, (bar, sessions))?,
-            options: super::matrix::trades_options(&applied),
-        };
-        match groups.iter_mut().find(|(held, _)| *held == key) {
-            Some((_, places)) => places.push(place),
-            None => groups.push((key, vec![place])),
-        }
-    }
-    Ok(groups)
+) -> Result<Groups<CandleKey>, RunError> {
+    grouped_by(documents, |applied| {
+        candle_key(candles, applied, (bar, sessions))
+    })
 }

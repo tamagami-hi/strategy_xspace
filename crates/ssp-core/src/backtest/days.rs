@@ -137,11 +137,7 @@ pub fn simulate_wave(
     };
     let run_dates = days.run_dates();
     let source = super::run_source::run_source(input, wave.documents)?;
-    let origin = document
-        .filters
-        .vix
-        .as_ref()
-        .and_then(|vix| vix.origin.as_deref());
+    let origin = super::vix::vix_origin(document);
     let feed = Feed {
         clock: Clock::new(source, run_dates.iter().copied()),
         vix: VixSource::new(

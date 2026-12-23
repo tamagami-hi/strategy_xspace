@@ -37,14 +37,6 @@ pub fn run_on_candles(
     walk_one(input, candles, extras, &document, progress, stop)
 }
 
-pub(super) struct CandleRan {
-    pub(super) document: Document,
-    pub(super) applied: Document,
-    pub(super) source: Walker,
-    pub(super) simulated: Simulated,
-    pub(super) survey: Survey,
-}
-
 pub(super) struct TrialRan {
     pub(super) document: Document,
     pub(super) applied: Document,

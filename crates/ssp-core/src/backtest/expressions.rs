@@ -287,26 +287,29 @@ pub(super) fn expression_states(
         .collect()
 }
 
+pub(super) fn named_vix(documents: &[Document], own: Option<&str>) -> BTreeSet<String> {
+    let own = own.unwrap_or(CANONICAL_SOURCE);
+    documents
+        .iter()
+        .flat_map(programs)
+        .flat_map(|program| program.vix_origins().to_vec())
+        .map(|origin| origin.unwrap_or_else(|| CANONICAL_SOURCE.to_string()))
+        .filter(|name| name != own)
+        .collect()
+}
+
 pub(super) fn named_sources(
     input: &RunInput<'_>,
     documents: &[Document],
     own: Option<&str>,
     dates: &[Date],
 ) -> Vec<(String, VixSource)> {
-    let own = own.unwrap_or(CANONICAL_SOURCE);
-    let names: BTreeSet<String> = documents
-        .iter()
-        .flat_map(programs)
-        .flat_map(|program| program.vix_origins().to_vec())
-        .map(|origin| origin.unwrap_or_else(|| CANONICAL_SOURCE.to_string()))
-        .filter(|name| name != own)
-        .collect();
     let Some(document) = documents.first() else {
         return Vec::new();
     };
     let traded = super::matrix::name(document);
     let chain = super::vix::vix_from_own_day(document);
-    names
+    named_vix(documents, own)
         .into_iter()
         .map(|name| {
             let source = VixSource::new(

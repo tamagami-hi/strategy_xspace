@@ -70,7 +70,7 @@ The objectives, each with its direction: **maximise** `net_pnl`, `gross_pnl`, `n
 **The trial cap** is the admin's setting `max_trials_per_sweep`, 5,000 unless set otherwise; a sweep or walk-forward above it answers `413 too_large`. A range or a draw that cannot be expanded answers `422 validation_failed`, whose `details[].problem` is `E_SWEEP`. While the admin's market-hours hold is on, a sweep waits for the close and resumes without rerunning a finished trial.
 
 **Threads** are the admin's settings `sweep_threads_candles` and `sweep_threads_seconds`, read when each wave starts.
-- A sweep or walk-forward on candles, or hybrid, runs `sweep_threads_candles` trials at once, each on its own thread. Unset, it is 1.
+- A sweep or walk-forward on candles, or hybrid, steps its trials through each day together on `sweep_threads_candles` threads, reading the day once for the trials it walks at once. Unset, it is 1.
 - A per-second one steps `sweep_threads_seconds` threads through each day's trials, reading the day once. Unset, it is 2.
 - Each count runs from 1 to 64 and is cut to the cores the app has at that moment.
 - A trial's files are the same on any count of threads.
