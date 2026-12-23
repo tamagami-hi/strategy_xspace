@@ -131,7 +131,7 @@ Control: match a future by its place in the header instead of its expiry.
 
 ## T5: day candles from the year files
 
-**Waits for decision 3.** Until then `1d` is T4's.
+**Allowed by the operator** (ENG-15, 2026-12-23), for this file and the six helpers below and nothing else in the engine. Until this task lands, `1d` is T4's.
 
 `ssp-core/src/candles/year.rs`, new: `read_year(root, &YearPlace, rows) -> Result<YearCandles, CandleFileError>`, for `1DAY/INDEX/<exchange>/<name>/<year>.bin.zst` and `1DAY/EQUITY/NSE/<year>.bin.zst`.
 

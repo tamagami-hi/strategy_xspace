@@ -1,6 +1,6 @@
 # E29: the market data API serves the candles, and goes live
 
-**Status:** written 2026-12-23 by the local session for the cloud agent, against the code at release 1.6.0. **Plan only:** no code yet. It comes after [E28](../e28-mcp/README.md) (row 54). **The operator, 2026-12-23: build it first, and decide afterwards which program connects and who may use the data** (FEED-5; decisions 2 and 4 [below](#decisions-for-the-operator)). So T1 to T4 and T6 to T12 are built as written, connected to nobody. T5 still waits for decision 3.
+**Status:** written 2026-12-23 by the local session for the cloud agent, against the code at release 1.6.0. **Plan only:** no code yet. It comes after [E28](../e28-mcp/README.md) (row 54). **The operator, 2026-12-23: build it first, and decide afterwards which program connects and who may use the data** (FEED-5; decisions 2 and 4 [below](#decisions-for-the-operator)). So T1 to T12 are built as written, connected to nobody. Decision 3 is answered yes (ENG-15), so T5 is built with the rest.
 
 | File | Holds |
 | --- | --- |
@@ -54,7 +54,7 @@ Paths without a crate are under `crates/ssp-feed/src/`. `ssp-core/src/` and `ssp
 - write anything: the archive, the candle files, the store and the database are all read-only to it;
 - mix the two sources in one answer. Candles come from FYERS' files, seconds from tickvault's archive, and `meta.source` says which. The two differ slightly on purpose ([data.md](data.md#the-two-sources-differ));
 - serve MCX: only raw answers exist, and reading them is not decided (SRC-22);
-- change what a run computes. **No engine file is edited by T1 to T4 or T6 to T12.** `ssp-core/src/feed/` is the API's own module, which no run uses. T5 alone adds a file beside the engine's readers and waits for decision 3.
+- change what a run computes. **No engine file is edited by T1 to T4 or T6 to T12.** `ssp-core/src/feed/` is the API's own module, which no run uses. T5 alone adds a file beside the engine's readers, which the operator allowed (ENG-15).
 
 ## The order of work
 
@@ -66,7 +66,7 @@ Paths without a crate are under `crates/ssp-feed/src/`. `ssp-core/src/` and `ssp
 | T2 | One day's 1-minute candles of up to 100 keys, from the files | [candles](candles.md) | cloud | T1 |
 | T3 | `GET /candles` answers from them by default; pages by position, within 60 s, never cached | [candles](candles.md) | cloud | T2 |
 | T4 | 3-minute to 60-minute and day bars, built from the minutes | [candles](candles.md) | cloud | T3 |
-| T5 | Day candles from the year files, back to 1997 | [candles](candles.md) | cloud | T4, decision 3 answered yes |
+| T5 | Day candles from the year files, back to 1997 | [candles](candles.md) | cloud | T4 |
 | T6 | Which stocks each day lists, held in memory; `GET /days?source=candles` | [listings](listings-and-chain.md) | cloud | T1 |
 | T7 | `GET /instruments` lists both sources, truthfully | [listings](listings-and-chain.md) | cloud | T2, T6 |
 | T8 | `GET /chain?source=candles`: the chain at a minute | [listings](listings-and-chain.md) | cloud | T2 |
@@ -78,7 +78,7 @@ Paths without a crate are under `crates/ssp-feed/src/`. `ssp-core/src/` and `ssp
 | T14 | Cloudflare, the release, the first application | [live](live.md) | local, with the operator | T13, decisions 2 and 4, the operator's go |
 | T15 | The close; E15's audit closed by it | [live](live.md) | local | T14 |
 
-T6 can be built beside T2. **Push once, after T12.** If decision 3 is not answered by then, push without T5 and say so.
+T6 can be built beside T2. **Push once, after T12.**
 
 ## How each task is built and proven
 
@@ -97,7 +97,7 @@ T6 can be built beside T2. **Push once, after T12.** If decision 3 is not answer
 
 ## Decisions for the operator
 
-Put to the operator on 2026-12-23, who asked for the plan to be built first. **2 and 4 are decided after it is built** (FEED-5). **1 and 5** are built as written. **3 is open,** so T5 waits.
+Put to the operator on 2026-12-23, who asked for the plan to be built first. **2 and 4 are decided after it is built** (FEED-5). **1 and 5** are built as written. **3: yes** (ENG-15).
 
 1. **Is this the whole of the feed work?** This plan makes the API serve everything saved under `DATA_DOWNLOADER` for NSE and BSE, history only, and connects a first application. Recommended: yes. Anything the cloud agent's own plan of 15 December holds beyond it comes back as a question. Meanwhile: as written.
 2. **Which application connects first?** Recommended: your own research scripts on your own computer, which Claude Code can run too. It proves the sign-in with no screen to build, and the example in the manual is that script. Meanwhile: built, and connected to nobody. Waits: T14.
