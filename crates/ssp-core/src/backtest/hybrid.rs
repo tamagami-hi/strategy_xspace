@@ -162,3 +162,7 @@ mod apart_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/group_panics.rs"]
 mod panic_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_warm.rs"]
+mod warm_tests;
