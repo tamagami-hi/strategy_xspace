@@ -14,7 +14,7 @@ A strategy is one JSON document. The New strategy page writes it for you: its me
 | a duration | digits, then `s`, `m` or `h` | `"90s"`, `"5m"`, `"2h"` |
 | a date | `"YYYY-MM-DD"` | `"2026-08-15"` |
 
-Every key is required, `null` where a value may be absent, except those a document saved before them may leave out: `lazy_legs`, `overall_reentry`, `exit_conditions`, `ruin_level`, `unfilled_entry_cancel_seconds`, `dte_basis`, `regimes`, `vix.origin`, a leg's `on_stop_loss`, `on_target`, `trailing`, `timed_trailing` and `lock_and_trail`, `trail_to_breakeven`, and the overall `target`, `trailing`, `lock_and_trail`, `daily_limits` and `hybrid_stop_loss`. A key the document does not know is `E_UNKNOWN_FIELD`. A strategy's id, version and owner live beside the document, never in it.
+Every key is required, `null` where a value may be absent, except those a document saved before them may leave out: `lazy_legs`, `overall_reentry`, `exit_conditions`, `ruin_level`, `unfilled_entry_cancel_seconds`, `dte_basis`, `one_at_a_time`, `timing.decide_on_bars`, a strike's `min_premium_paise` and `max_deviation_paise`, `books`, a side's `max_entries`, `exit_conditions` and `stop_loss`, `regimes`, `vix.origin`, a leg's `on_stop_loss`, `on_target`, `trailing`, `timed_trailing` and `lock_and_trail`, `trail_to_breakeven`, and the overall `target`, `trailing`, `lock_and_trail`, `daily_limits` and `hybrid_stop_loss`. A key the document does not know is `E_UNKNOWN_FIELD`. A strategy's id, version and owner live beside the document, never in it.
 
 ## A whole document
 
