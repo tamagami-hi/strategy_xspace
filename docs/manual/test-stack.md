@@ -186,6 +186,15 @@ $T drive --file my_study.py -- study my_study.py <its arguments>
 
 A run's settings are the driver's arguments: `--capital-paise`, `--fill-model` (`next_touch` unless given), `--fill-delay`, `--plan` (a brokerage plan's id), `--untrusted`, `--accept CODE`. One left out is left to the app, which applies its own or refuses the run, naming the field; the driver invents none.
 
+## Claude through MCP
+
+The MCP server works here without Cloudflare (E28). Access is off on the test stack, so the app takes the connection's Client ID from the request's `CF-Access-Client-Id` header, unchecked, and needs no `SSP_MCP_ACCESS_AUD`.
+
+1. As the admin, on Admin, Claude connections: turn "Claude may connect" on and add a connection for the test user, with any Client ID that looks like one (`ssp-test-laptop.access`).
+2. Reach the app through the SSH tunnel, as for the dashboard, and point Claude Code at `http://127.0.0.1:47460/api/mcp` with the header `CF-Access-Client-Id` set to that Client ID. No secret is checked here.
+
+**What that means:** a registered Client ID alone opens the MCP server to anyone with a login on the box, as that connection's user. That is accepted for test data. Turn the switch off, or revoke the connection, when the session ends. The live stack is different: there Cloudflare checks the token's secret before a request reaches the app ([claude.md](claude.md)).
+
 ## Proven on 2026-11-30
 
 On `beonedge`, with the live release's images (`0.1.1-dev.1075.g1eac4dce4.dirty`):

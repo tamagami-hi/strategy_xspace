@@ -145,17 +145,18 @@ describe('the rest of the Markdown', () => {
   })
 })
 
-describe('the five manuals as served', () => {
+describe('the six manuals as served', () => {
   const all = MANUALS.map((manual) => renderManual(manual, MANUAL_IDS))
   const ids = new Set(all.flatMap((manual) => manual.headings.map((heading) => heading.id)))
 
-  it('are the getting started, strategies, expressions, sweeps and simulator manuals, in that order, each under its own title', () => {
+  it('are the getting started, strategies, expressions, sweeps, simulator and Claude manuals, in that order, each under its own title', () => {
     expect(MANUALS.map((manual) => [manual.id, manual.file])).toEqual([
       ['getting-started', 'getting-started.md'],
       ['strategies', 'strategies.md'],
       ['expressions', 'expressions.md'],
       ['sweeps', 'sweeps.md'],
       ['simulator', 'simulator.md'],
+      ['claude', 'claude.md'],
     ])
     expect(all.map((manual) => manual.title)).toEqual([
       'Getting started with StrategySpace',
@@ -163,6 +164,7 @@ describe('the five manuals as served', () => {
       'The expression language',
       'Parameters, sweeps and telling a real edge from a lucky one',
       'Trading a day by hand: the option simulator',
+      'Connect Claude',
     ])
   })
 

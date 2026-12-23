@@ -38,6 +38,10 @@ audit_events     id bigserial, at, actor_id null, actor_username text, action te
 shares           id, run_id references runs(id) on delete cascade, owner_id, grantee_id references users(id),
                  created_at, unique (run_id, grantee_id)            -- ACC-5: a result shared read-only
                  index (grantee_id, created_at desc)
+mcp_clients      id uuid, name text, user_id references users(id), client_id text,  -- E28 (migration 0025): Claude's connections
+                 created_by references users(id), created_at, last_used_at null, last_address inet null,
+                 revoked_at null, revoked_by references users(id) null
+                 unique (lower(name)) where revoked_at is null, unique (client_id) where revoked_at is null
 notifications    id, user_id references users(id),                  -- ACC-7 (migration 0010): who reads it
                  kind text check (kind in ('run_shared','strategy_copied','share_stopped')),
                  actor_id references users(id), actor_username text, owner_username text, receiver_username text,
@@ -47,6 +51,8 @@ notifications    id, user_id references users(id),                  -- ACC-7 (mi
 ```
 
 A strategy is never shared in place: a copy given to a user is a new strategy of theirs (below), so `shares` holds results only. The copies a user gave are read from the strategies themselves: a strategy with `copied_from_strategy_id` whose version 1 was `created_by` another user, its giver (`GET /shares/given`, [http-api](http-api.md) §4).
+
+**Claude's connections** (E28, `mcp_clients`): one row a Cloudflare service token the admin registered for a user, by its Client ID; the secret is never stored. A connection reads as its user, never as an admin; its calls are `audit_events` rows with action `mcp_called`, target kind `mcp_client` and target id the row's id, so the admin's page counts the last 24 hours' calls from there (`audit_events (target_id, at) where action = 'mcp_called'`, an index of 0025). Revoking sets `revoked_at` and keeps the row; a name or Client ID is free again once revoked. The release before 0025 reads none of it (rule 9).
 
 **Notifications** (ACC-7, D57) tell a user in the app what was shared with them: a share (`run_shared`, its subject the run), a copy (`strategy_copied`, its subject the copy, the receiver's own strategy) and a stopped share (`share_stopped`, its subject the run). Each is written in the transaction of its change, beside that change's audit event, to the owner and to the receiver, leaving out the actor, and holds the usernames and the subject's name as they were, so it reads the same after a rename or a removal; `subject_id` has no foreign key, since the run or the copy may go and the notice stays, its link then finding nothing. `read_at` is set once, by its reader. The release before 0010 never reads the table (rule 9).
 
@@ -370,7 +376,7 @@ Rows that name no exchange (STT, the SEBI fee, stamp duty and GST, identical on 
 
 ### Migrations
 
-Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_seed_costs.sql` (the seeds), then one file per later change, never edited once released. They are embedded in `ssp-app` with `sqlx::migrate!` and applied at start under its advisory lock; the schema version is sqlx's `_sqlx_migrations` table. `ssp-worker` only checks that the newest applied version is one it knows and refuses to start otherwise. **Every migration is readable by the previous release** (RULES.md rule 9): add a column in one release, start using it in the same one, drop the old one a release later; never rename in place. The deploy dumps the database first ([architecture](architecture.md) §7). **The one exception** is `0024_fresh_start.sql` (REL-5, E9, this release only): with `0023_source_days.sql` it retires the registry's job kind, and it deletes every run, adjustment, hold-out, analysis, sweep, share, run notification and result job, keeping every other table, `trial_ledger` and `family_trial_counts` among them (VAL-1). The release before cannot start on it; a rollback is the dump taken before the upgrade. `ssp-app admin fresh-start` removes the result files that no longer have a row ([containers-and-deployment](../../manual/containers-and-deployment.md#the-fresh-start-ssp-app-admin-fresh-start-rel-5)).
+Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_seed_costs.sql` (the seeds), then one file per later change, never edited once released, the newest `0025_mcp_clients.sql` (E28). They are embedded in `ssp-app` with `sqlx::migrate!` and applied at start under its advisory lock; the schema version is sqlx's `_sqlx_migrations` table. `ssp-worker` only checks that the newest applied version is one it knows and refuses to start otherwise. **Every migration is readable by the previous release** (RULES.md rule 9): add a column in one release, start using it in the same one, drop the old one a release later; never rename in place. The deploy dumps the database first ([architecture](architecture.md) §7). **The one exception** is `0024_fresh_start.sql` (REL-5, E9, this release only): with `0023_source_days.sql` it retires the registry's job kind, and it deletes every run, adjustment, hold-out, analysis, sweep, share, run notification and result job, keeping every other table, `trial_ledger` and `family_trial_counts` among them (VAL-1). The release before cannot start on it; a rollback is the dump taken before the upgrade. `ssp-app admin fresh-start` removes the result files that no longer have a row ([containers-and-deployment](../../manual/containers-and-deployment.md#the-fresh-start-ssp-app-admin-fresh-start-rel-5)).
 
 ## 3. Files under `/app/data`
 
@@ -560,6 +566,8 @@ The decision second's mid is not stored: it is `(decision_bid + decision_ask) / 
 | `max_queued_jobs_per_user` (a `settings` row only) | jobs a user may have queued at once; above it `409 limit_reached` | 50 |
 | `market_hours_hold` (a `settings` row only) | the market-hours hold (PRJ-6): true holds every job kind through either exchange's session; false or absent lets them run | absent: off (D8) |
 | `SSP_AUDIT_DAYS` | audit retention | 365 |
+| `mcp_enabled` (a `settings` row only) | whether Claude may connect at all (E28): `true` or `false`; off, every MCP call is `403 mcp_off` | absent: off |
+| `mcp_max_clients` (a `settings` row only) | Claude connections live at once; a new one past it is `409 limit_reached`, and lowering it revokes none | absent or null: no limit |
 
 Operational limits are configuration with these values, not market defaults; RULES.md rule 7 forbids inventing market values (charges, lot sizes, slippage, the risk-free rate, holidays), and none appears here. The admin changes the `settings` rows on the admin pages; the env values seed them only when a row is absent.
 

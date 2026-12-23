@@ -3,7 +3,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-pub const MANUALS: [(&str, &str); 7] = [
+pub const MANUALS: [(&str, &str); 8] = [
     (
         "getting-started",
         include_str!("../../../../docs/manual/getting-started.md"),
@@ -29,6 +29,7 @@ pub const MANUALS: [(&str, &str); 7] = [
         "feed-api",
         include_str!("../../../../docs/manual/feed-api.md"),
     ),
+    ("claude", include_str!("../../../../docs/manual/claude.md")),
 ];
 
 pub struct Section<'a> {
@@ -116,7 +117,8 @@ pub const READ_MANUAL: Tool = Tool {
     name: "read_manual",
     title: "Read a manual",
     description: "StrategySpace's manuals: getting-started, strategies, expressions, sweeps, \
-                  simulator, underlyings and feed-api. Without section it lists the manual's \
+                  simulator, underlyings, feed-api and claude (what this connection can do). \
+                  Without section it lists the manual's \
                   sections with their sizes and gives its opening; with one it gives that \
                   section. Read strategies and expressions before writing or judging a strategy.",
     less: "pass one section of the manual",
