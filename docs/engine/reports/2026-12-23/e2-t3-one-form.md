@@ -51,3 +51,19 @@ Each pair is the one form against the document it replaces. The counts are the s
 ## 5. Next
 
 The three one-form documents replace the six older ones. Saving them in the operator's account on the live stack is E2 T8.
+
+## 6. The runs
+
+All on the test stack, each named `E2T3 <strategy> <form> <range>`.
+
+| data | strategy | the one form | the document it replaces |
+|---|---|---|---|
+| per second | `held3` | `01a2a33c-c36d-71cb-816e-6072fa259225` | `01a2a33c-c5fa-74d1-907f-11a9d502e291` |
+| per second | lock 50 | `01a2a33c-c917-7438-b109-7326977e6489` | `01a2a348-dd7a-757c-bad0-d7ddd89dc10a` |
+| per second | trail 50/75 | `01a2a348-e127-768c-9e7c-fd691eab3c08` | `01a2a34c-77c1-70e1-8158-80bf30942c4a` |
+| candles, 2022 to 2025 | `held3` | `01a2a40e-bb0b-75a2-a050-fa3d7b05e6b9` | `01a2a40e-bd1c-750f-acf4-5008fedc32fa` |
+| candles, 2022 to 2025 | lock 50 | `01a2a40e-bfbf-730c-b461-ae5a39e592ee` | `01a2a40f-812e-7280-bdd4-e1af9a5a8ac4` |
+| candles, 2022 to 2025 | trail 50/75 | `01a2a40f-8345-70f6-8523-51d4743b04ed` | `01a2a410-49d2-76b6-9254-ac05fc1fb022` |
+| candles, 2026 | `held3` | `01a2a40d-1431-712a-ada0-6d152efa8619` | `01a2a40d-1623-72f5-8875-499e5c6c3afb` |
+| candles, 2026 | lock 50 | `01a2a40d-1818-74d9-9069-68b1b5f9d947` | `01a2a40d-d9c9-770f-9e8b-d1150942a363` |
+| candles, 2026 | trail 50/75 | `01a2a40d-dc7e-74fc-b7ac-6ff6d037c8a1` | `01a2a40d-dc97-7500-96b7-502086e43ed9` |
