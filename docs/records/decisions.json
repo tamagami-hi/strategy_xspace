@@ -3801,10 +3801,10 @@
       "section": "Decided",
       "text": "One strategy document runs alike on per-second data and on candles. (1) An indicator's length may be written as a duration, counted in the run's own samples: `ema(straddle(\"atm\"), 89m)` is 5,340 samples in a per_second run and 356 frames in an ohlc run; the duration must be a whole number of samples, and a plain number keeps today's meaning (samples). (2) In an ohlc run a window shorter than 15 s reads as the previous frame, so `last_when(c, 1, 1s)` and `ago(x, 1s)` are accepted there; a window of 15 s or more must still be a whole multiple of 15 s. Per-second runs and every existing document give the same results as before.",
       "since": "2026-12-08",
-      "status": "partly built in E2 T1 (6ca6fb2), T2 (24935a8) and T10 (f66dfcb); the three strategies written once and proven in both modes wait for E2 T3 (track oneform)",
-      "state": "partly built",
+      "status": "built in E2 (24935a8); three strategies written once equal both their documents (34db271)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T09:32:22.558Z",
+      "on": "2026-12-23T19:20:28.467Z",
       "said": "\"The engine change and as well as the deploy of the latest version of engine on the live stack.\" Asked whether the two rules (a length written as a duration, counted in the run's samples; a window under 15 s read as the previous frame on candles) read right as written: \"yes the rules as written\".",
       "via": {
         "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
@@ -3820,10 +3820,10 @@
         "every existing document's per-second and ohlc results are unchanged"
       ],
       "statusVia": {
-        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
         "track": "main",
-        "agent": "claude-opus",
-        "at": "2026-12-15T09:32:22.558Z"
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:28.467Z"
       }
     },
     {
@@ -5647,10 +5647,10 @@
       "section": "The id",
       "text": "The global security-id registry is retired (it replaces SID-2's dense u32 ids from a durable registry). An instrument's key, spelled as SID-3 says, is its identity everywhere: in memory as a packed fixed-width key, and as text in stored files, the API, the feed and the dashboard. Each day numbers its own contracts for the run's inner loop. No process holds a global key table, and registration assigns no ids. The market data stays where it is on the VPS and is read in place.",
       "since": "2026-12-15",
-      "status": "decided, not built: plan in docs/plans/next/board/e9-keys/ (E9), for the cloud agent; reviewed independently before handover.\n- The operator approved on 2026-12-16 (\"Approve both\"): the accept line \"the candle header pass is gone\" reads as \"registration's decode of every candle file is gone; market_scan reads one 1MIN EQUITY header per new date, the only list of a day's stocks (about 2,227 on a first scan, then one a day)\".\n- In the same answer, the operator approved T11's edit of RULES.md rule 9's wording: its examples move from the security-id registry to keys; the rule itself is unchanged.",
-      "state": "decided, not built",
+      "status": "built in E9 (926ffb3 to 60713d6); live since 2026-12-17. It replaces SID-1, SID-2, SID-4, SID-6 and SID-7",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T19:22:40.453Z",
+      "on": "2026-12-23T19:20:18.156Z",
       "said": "\"we can hold onto live and change the design, currently the startegyspace backtest engine is maturing, and i don't want to keep anything that is going to be a problem in future with this kind of design. i would go with the redesign\" (2026-12-15); \"and i would not change the storage space for where its currently located with the market data, on my vps.\"",
       "via": {
         "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
@@ -5669,10 +5669,10 @@
         "the archive and candle folders are read where they are; nothing moves"
       ],
       "statusVia": {
-        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
         "track": "main",
-        "agent": "claude-opus-5-5",
-        "at": "2026-12-15T19:22:40.453Z"
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:18.156Z"
       }
     },
     {
@@ -5681,10 +5681,10 @@
       "section": "Releases",
       "text": "The release that retires the registry (SID-8) is a fresh start. Every run and its details are removed, and the rest of the stack's data is kept. This release need not read what the release before wrote, nor be read by it: rule 9 does not apply to it, this time only.",
       "since": "2026-12-15",
-      "status": "decided, not built.\n- Removed, as the operator confirmed 2026-12-15 (\"yes that's right and everything related to backtest and analysis even replay as well goes\"): everything related to backtests and analysis. That means runs with their results, views and adjustments, analyses, sweeps, walk-forwards, hold-outs and replays, together with their shares, notifications, jobs and stored files.\n- Kept: users, strategies and their versions, admin tables (lots, charges, rates, holidays, brokerage plans), settings, the market table, the market data and audit rows.\n- Also kept, by the operator 2026-12-16 (\"Keep the counts\"): the trial ledger and family trial counts (VAL-1), so that later significance figures still count every variant tried before the fresh start.\n- A database backup is taken before the upgrade, so a rollback is the backup plus the old image.",
-      "state": "decided, not built",
+      "status": "built in E9 T9 (f1242bc) and run on both stacks, live on 2026-12-17",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T18:40:13.736Z",
+      "on": "2026-12-23T19:20:19.365Z",
       "said": "\"no we can do a fresh start so no need for backward compatibility, at least for this time. and just remember that every run and other details can go and be removed. the other data for the current stack is what to keep.\" (2026-12-15)",
       "via": {
         "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
@@ -5695,10 +5695,10 @@
         "at": "2026-12-15T16:58:18.090Z"
       },
       "statusVia": {
-        "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
         "track": "main",
-        "agent": "claude-opus-5-5",
-        "at": "2026-12-15T18:40:13.736Z"
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:19.365Z"
       }
     },
     {
@@ -5707,10 +5707,10 @@
       "section": "The key",
       "text": "From SID-8's release, a key names its kind explicitly, so it reads the same without the exchange classifier: a stock option is `SOPT:<exchange>:<tradingsymbol>:<expiry>:<strike paise>:<CE|PE>` and a stock future `SFUT:<exchange>:<tradingsymbol>:<expiry>`. `OPT` and `FUT` are index options and index futures only; `IDX` (index spots and India VIX) and `EQ` (stocks) are as SID-3 spells them. Every other part of SID-3's spelling stands. It is permanent again once the release is deployed.",
       "since": "2026-12-15",
-      "status": "decided, not built: with SID-8 and REL-5, in the registry redesign plan.",
-      "state": "decided, not built",
+      "status": "built in E9 (T2, T8)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T17:10:04.909Z",
+      "on": "2026-12-23T19:20:18.527Z",
       "said": "\"Yes, explicit kind\" (2026-12-15), to: make the instrument kind explicit in the text key, stock options and futures getting their own prefix (for example SOPT: and SFUT:), with the fresh start (REL-5).",
       "via": {
         "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
@@ -5724,7 +5724,13 @@
         "a stored text key parses to the same packed key whatever the classifier holds",
         "stock options are SOPT and stock futures SFUT; OPT and FUT are index-only",
         "a key with an unknown kind prefix is refused, naming it"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:18.527Z"
+      }
     },
     {
       "id": "SID-10",
@@ -5732,10 +5738,10 @@
       "section": "The key",
       "text": "A stock option's key spells its tradingsymbol exactly as the stock's own EQ and SFUT keys do, `&` and `-` included. Under SID-9: `SOPT:NFO:M&M:2026-12-29:350000:CE`, `SOPT:NFO:BAJAJ-AUTO:…`, `SOPT:NFO:GVT&D:…`, `SOPT:NFO:NAM-INDIA:…`. A tradingsymbol is any non-empty text without `:`, so these four stocks' options can be backtested. No other key changes.",
       "since": "2026-12-15",
-      "status": "decided, not built: with SID-8 and SID-9 in the registry redesign (docs/plans/next/board/e9-keys/).",
-      "state": "decided, not built",
+      "status": "built in E9 (T2, T6c)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T17:48:29.814Z",
+      "on": "2026-12-23T19:20:18.917Z",
       "said": "\"i agree with the recommended idea, for Q307\" (2026-12-15), to the proposal in docs/market_data/reports/2026-12-15/q307-stock-option-keys.md, as SID-9 spells it: SOPT:NFO:M&M:…",
       "via": {
         "session": "ebca44d9-2253-4f4f-a2b4-4552357548e7",
@@ -5749,7 +5755,13 @@
         "SOPT keys for M&M, BAJAJ-AUTO, GVT&D and NAM-INDIA parse, print and round-trip",
         "a strategy with an option leg on any of the four runs on candles instead of being refused as no_key",
         "a tradingsymbol that is empty or holds ':' is refused by name"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:18.917Z"
+      }
     },
     {
       "id": "SRC-15",
@@ -5757,10 +5769,10 @@
       "section": "Decided",
       "text": "**The day candles of the indices and stocks, one file a year** (2026-12-17): `1DAY` holds each index's days in `1DAY/INDEX/<exchange>/<name>/<year>.bin` and every NSE stock's in `1DAY/EQUITY/NSE/<year>.bin`, in BAR-5's candle schema. No F&O: no chain, futures or option has a day file. A day is FYERS' own daily candle wherever a kept `1DAY` answer has it, so its close is the exchange's. Otherwise it is built from the `1MIN` day file: its first minute's open, its minutes' high and low, its last minute's close (not the exchange's), and its minutes' volume. FYERS' daily candles are asked once with the day's token; any stage 5 already kept are read again, never asked. A minute file is read only for what the daily answers lack, and a year whose file already holds every day from the same source is not built again. This replaces the plan's one 1DAY file per instrument, and for the day the ladder's rule that a coarser step covers only the time before the finer one.",
       "since": "2026-12-17",
-      "status": "partly built",
-      "state": "partly built",
+      "status": "built in E14 (1dafedb, af62995, ef9dcad, 8bbaebe); every index and stock's days checked on 2026-12-24",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-17T14:02:27.313Z",
+      "on": "2026-12-23T19:20:20.218Z",
       "said": "\"i need the days wise data for at least NIFTY asap and if they require redownload, then don't cause we can make them from the ohlc of 1 min, also how to save and prepare the day wise ohlc data. each year is going to be one .bin file with all the days in that year. this will be only for the spots and equity no fno chains are required here.\" Then: \"if nifty already has the day wise ohlc data or any other underling if they have all the data then no need to process the 1min files and creating one.\" Then: \"you beonedge has todays login access, if anything is missing or unmatched we can add to the 1day data.\"",
       "via": {
         "session": "ed1c0540-95b8-4144-9548-181f83608f91",
@@ -5779,7 +5791,13 @@
       "paths": [
         "tools/fyers/daybars.py",
         "tools/fyers/dailyfetch.py"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:20.218Z"
+      }
     },
     {
       "id": "SRC-14",
@@ -5814,10 +5832,10 @@
       "section": "Decided",
       "text": "**A leg's stop and target may also be set on the underlying or on delta** (2026-12-17): beside `pct` of the entry premium, `points` of premium and a `premium` level, a leg's `stop_loss` and `target` take `underlying` (a move of the underlying, in paise, from its price at the leg's entry fill, against the leg for a stop and with it for a target) and `delta` (the leg's absolute delta reaching a level). The builder and the simulator's manual legs read the same rules through the same code (PRJ-22).",
       "since": "2026-12-17",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E16 T2 (9a011d2) and E20 T9 (0c01f64)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-17T16:51:25.678Z",
+      "on": "2026-12-23T19:20:22.268Z",
       "said": "\"can you add another page just between payoff and Greeks as Legs, where we can set stop losses and targets and as well as reentries, also enter trailing logic as well, and include % of premium, points in premium value, underlying and delta.\" Asked whether to reuse the builder's rules with underlying and delta added for both, or simulator-only rules: \"1a\".",
       "via": {
         "session": "ed1c0540-95b8-4144-9548-181f83608f91",
@@ -5833,7 +5851,13 @@
       ],
       "paths": [
         "crates/ssp-core/src/spec"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:22.268Z"
+      }
     },
     {
       "id": "PRJ-22",
@@ -5841,10 +5865,10 @@
       "section": "Decided",
       "text": "**The simulator's legs carry the builder's leg risk, set on a Legs tab** (2026-12-17): a Legs tab between Payoff and Greeks sets, for each manual leg, a stop, a target, trailing (whole steps, timed start, lock and trail) and re-entries, each in % of premium, premium points, the underlying or delta (SPEC-37). They are run by the same code as a backtest's legs (`ssp-core::spec`), so a leg exits and re-enters in the simulator as it would in a run. A seek back shows the book as those rules leave it at that second.",
       "since": "2026-12-17",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E16 (a77824f, a116973)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-17T16:51:25.979Z",
+      "on": "2026-12-23T19:20:26.068Z",
       "said": "\"can you add another page just between payoff and Greeks as Legs, where we can set stop losses and targets and as well as reentries, also enter trailing logic as well, and include % of premium, points in premium value, underlying and delta.\" Then \"1a\" (reuse the builder's rules).",
       "via": {
         "session": "ed1c0540-95b8-4144-9548-181f83608f91",
@@ -5857,7 +5881,13 @@
       "paths": [
         "crates/ssp-app/src/replay",
         "ui/src/simulator"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:26.068Z"
+      }
     },
     {
       "id": "SIM-39",
@@ -5865,10 +5895,10 @@
       "section": "Decided",
       "text": "**On minute candles a leg's stop or target is hit on the candle's high and low, the adverse extreme first; the close's reading is shown beside it** (2026-12-17): the simulator acts on the candle's extremes, the adverse one judged first as SIM-33 walks a run's candle, so a minute that touches both the stop and the target counts as the stop. The Legs tab also shows what a close-only rule would read, with a plain explanation of why both are shown and why they can differ (a candle holds only open, high, low and close, so a price can cross a level inside the minute and come back by its close).",
       "since": "2026-12-17",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E16 (a77824f, a116973)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-17T16:51:26.297Z",
+      "on": "2026-12-23T19:20:25.509Z",
       "said": "\"1a, 2a and 3a. but for 2, i would like to display both and a proper explaination for why both.\"",
       "via": {
         "session": "ed1c0540-95b8-4144-9548-181f83608f91",
@@ -5881,7 +5911,13 @@
       "paths": [
         "crates/ssp-app/src/replay",
         "ui/src/simulator"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:25.509Z"
+      }
     },
     {
       "id": "UI-23",
@@ -5889,10 +5925,10 @@
       "section": "Decided",
       "text": "**The simulator gives the option chain 65% of the width and the right panel 35%, and a price candles do not hold reads \"—\"** (2026-12-17): on a candle day the chain's bid and ask, which candles do not carry, show a short dash, not a sentence.",
       "since": "2026-12-17",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E16 T1 (06450f7)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-17T16:51:26.649Z",
+      "on": "2026-12-23T19:20:26.814Z",
       "said": "\"for bid and ask you should simply represent it with --- not a complete message.\" and \"currently option table is taking majority of percentage of the space on the screen, how about the ratio of 65%:30% or you suggest otherwise.\" Offered 65:35 to fill the width: \"3a\".",
       "via": {
         "session": "ed1c0540-95b8-4144-9548-181f83608f91",
@@ -5905,7 +5941,13 @@
       "paths": [
         "ui/src/simulator",
         "ui/src/chain"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:26.814Z"
+      }
     },
     {
       "id": "SRC-16",
@@ -5913,10 +5955,10 @@
       "section": "Decided",
       "text": "**The candle chain's IV and Greeks: FYERS' own where the candle carries them, computed only in the gaps** (2026-12-17, replaced 2026-12-18): options whose kept Greek answers are null, and options that were live at the download's run date, are asked again from FYERS' expired endpoint with Greeks (E17 T1, T3). Where a minute's candle carries FYERS' IV or delta, that value is used and nothing is computed. Where it has none, on any date, the value is computed (Black-76, from the candle's close, the future and the repo rate in force) and shown as computed; with no rate in force or no forward it stays unknown with its reason.",
       "since": "2026-12-18",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "partly built: E17 and E20 (81eca5e, fb6a1bc, 9311140, ece1574); a stock's chain is not priced (greeks.rs looks up an index only), which waits for the operator",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-18T04:11:02.632Z",
+      "on": "2026-12-23T19:20:20.733Z",
       "said": "2026-12-17: \"i would prefer to ask fyers again but check if previous dates have any missing iv and greeks. if not then from 1sep 2026 moving forward ... we calculate.\" 2026-12-18, asked whether a candle run's delta should be Black-76 from each close or FYERS' own: \"for the gaps the engine should calculate and for the data that is present there should not be any calculations.\"",
       "via": {
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
@@ -5936,7 +5978,13 @@
         "crates/ssp-app/src/replay",
         "crates/ssp-core/src/candles",
         "crates/ssp-core/src/spec"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:20.733Z"
+      }
     },
     {
       "id": "SRC-17",
@@ -5944,10 +5992,10 @@
       "section": "Decided",
       "text": "**A candle day with no cash candle for a stock reads its spot unknown and says why** (2026-12-17, Q-308): the stock's spot stays unknown (rule 5), shown with the reason \"no cash candle that day\", and such days are counted apart from the underlying's unread days.",
       "since": "2026-12-17",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E18 T1 (46c9c0d)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-17T16:56:29.740Z",
+      "on": "2026-12-23T19:20:19.790Z",
       "said": "\"go with your suggestions for all five questions\" (the suggestion for Q-308: keep the spot unknown, but show why, \"no cash candle that day\", and count those days separately from unread ones).",
       "via": {
         "session": "ed1c0540-95b8-4144-9548-181f83608f91",
@@ -5956,6 +6004,12 @@
       },
       "confirmed": {
         "at": "2026-12-17T17:06:30.811Z"
+      },
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:19.790Z"
       }
     },
     {
@@ -6075,10 +6129,10 @@
       "section": "Decided",
       "text": "**Candle runs read an option's delta** (2026-12-18): a `closest_delta` or `delta_range` strike rule, and a leg's `delta` stop or target (SPEC-37), run on candles. The delta is SRC-16's: FYERS' own where the minute's candle carries it, Black-76 from the candle's close only where it does not. It is known at the candle's close, so a strategy that reads delta decides its entries and re-entries, and judges its delta levels, at closes. The engine stays frozen otherwise; this change is approved for the delta-sell study.",
       "since": "2026-12-18",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "partly built: for indices in E20 T1 (ece1574); a stock's delta reads unknown, which waits for the operator",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-18T04:11:02.939Z",
+      "on": "2026-12-23T19:20:21.768Z",
       "said": "Told that candle runs refuse a delta strike rule and never fire a delta stop or target, and asked \"Shall I change the frozen engine so candle runs price delta and take a ₹30 floor?\": \"yes change.\" On the source of delta: \"for the gaps the engine should calculate and for the data that is present there should not be any calculations.\"",
       "via": {
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
@@ -6096,7 +6150,13 @@
       "paths": [
         "crates/ssp-core/src/spec",
         "crates/ssp-core/src/candles"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:21.768Z"
+      }
     },
     {
       "id": "SPEC-39",
@@ -6104,10 +6164,10 @@
       "section": "Decided",
       "text": "**Any option leg's strike rule may carry a premium floor that waits** (2026-12-18): every option strike rule takes an optional `min_premium_paise`, shown in the builder with a None choice. None (absent or `null`) is the engine's behaviour before the change. With a floor, when the strike the rule chooses is priced under it, the leg is not sold then and keeps checking at each later decision, the first entry and each re-entry alike, until a strike qualifies, `no_reentry_after` or the exit. A check that sells nothing is not an entry and uses none of the leg's re-entries. A leg holds one position at a time: it never opens a second while one is open or pending.",
       "since": "2026-12-18",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E20 (17d0d74, 668e0bf)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-18T04:17:32.833Z",
+      "on": "2026-12-23T19:20:22.776Z",
       "said": "Asked whether a 0.3-delta option under ₹30 should be skipped for that entry or the leg should keep checking: \"yes any premium under 30 despite delta 0.3 should skip. not for the day, cause we are checking actively for a trade, but one thing there should be no two trades at once, one trade at a time.\" Then: \"also the floor filter should be available for all strategies but must have a none option such that it can be turned off to give the current engine behaviour, i mean before this change.\"",
       "via": {
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
@@ -6127,7 +6187,13 @@
       "paths": [
         "crates/ssp-core/src/spec",
         "ui/src/builder"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:22.776Z"
+      }
     },
     {
       "id": "SPEC-40",
@@ -6135,10 +6201,10 @@
       "section": "Decided",
       "text": "**A strategy may hold one position at a time across its legs, the richer premium chosen** (2026-12-18): an optional `one_at_a_time` (`{\"pick\":\"highest_premium\",\"max_entries\":N}`). While any leg holds a position or a pending order, no leg opens. Whenever the strategy is flat (at its entry, and after each stop or target), every leg is resolved by its own strike rule and premium floor (SPEC-39). Among those that qualify, the one whose price at `selection_price` is highest is sold, a tie taking the first listed. With none qualifying, it keeps checking at each later decision until `no_reentry_after` or the exit. `max_entries` caps the day's opens across all legs. Under it, a leg's own `reentry` and lazy legs are not used.",
       "since": "2026-12-18",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E20 T4 (d432ba0)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-18T04:16:23.423Z",
+      "on": "2026-12-23T19:20:23.208Z",
       "said": "Asked whether \"one trade at a time\" meant per side or one in total: \"lets do it 2 variations with CE and PE both allowed together and then only one in total.\" Asked which side variant B sells when flat (alternate starting with the CE, or the richer premium): \"The richer premium\".",
       "via": {
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
@@ -6158,7 +6224,13 @@
       "paths": [
         "crates/ssp-core/src/spec",
         "ui/src/builder"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:23.208Z"
+      }
     },
     {
       "id": "SPEC-41",
@@ -6166,10 +6238,10 @@
       "section": "Decided",
       "text": "**A floor wait outlasts a moment it cannot price** (2026-12-18, Q-313): while a leg with a premium floor (SPEC-39) waits, whether for its first entry or a re-entry, a decision at which its rule cannot price at all (`no_spot`, `price_unknown`, `delta_unknown`, `no_risk_free_rate`) is passed over and the wait goes on to the next decision. Only `no_reentry_after`, the exit, or a structural reason (no contract key, no lot size, a strike not listed for the day) ends it. A leg whose floor is None keeps today's behaviour: an unresolved re-entry is given up.",
       "since": "2026-12-18",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E20 T5 (668e0bf)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-18T05:30:40.739Z",
+      "on": "2026-12-23T19:20:23.751Z",
       "said": "Asked \"While a leg waits for its floor, should a minute that can't be priced keep the wait going (my recommendation) or end it for the day?\": \"Keep waiting\".",
       "via": {
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
@@ -6185,7 +6257,13 @@
       ],
       "paths": [
         "crates/ssp-core/src/spec"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:23.751Z"
+      }
     },
     {
       "id": "SPEC-42",
@@ -6193,10 +6271,10 @@
       "section": "Decided",
       "text": "**A per-second strategy may decide its entries on bars it builds from its own seconds** (2026-12-18): when the strategy asks for it, a per-second run builds bars of the strategy's timeframe from the archive's seconds (BAR-3's derived bars) and makes its entry decisions only at each bar's close, from that bar's values. These decisions are the first entry, each re-entry, a lazy leg, SPEC-39's floor wait and SPEC-40's pick. The strike rules and the richer-premium pick read each strike's close price, and delta and IV are worked out on the close with our own Black-76 (FYERS is never read in a per-second run). The order then fills per second as now, and stops and targets stay judged per second. Without the setting, nothing changes.",
       "since": "2026-12-18",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E20 T7 and T11 (782b56b, 465e79d)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-18T11:18:53.826Z",
+      "on": "2026-12-23T19:20:24.628Z",
       "said": "Told that candle and per-second runs of the delta-sell strategy pick strikes one apart because their deltas come from different models, and asked whether the per-second prior-minute decision should use FYERS' candle delta or our own from the close: \"do one thing in seconds data, for the minute prior to the entry time whatever the ohlc will appear atm to be calculated on that specific strike not at the entry second.\" Then: \"seconds should make its own ohlc if the strategy requires it, then calculate the required parameters on it and then make the entry decisions based on it.\"",
       "via": {
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
@@ -6215,7 +6293,13 @@
       "paths": [
         "crates/ssp-core/src/spec",
         "ui/src/builder"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:24.628Z"
+      }
     },
     {
       "id": "SRC-20",
@@ -6223,10 +6307,10 @@
       "section": "Decided",
       "text": "**A candle run decides on our own delta by default; FYERS' delta is an opt-in** (2026-12-18): a run's `candles.delta` setting is `black76` or `fyers`. `black76` is Black-76 on each strike's candle close at close frames, with the forward from the closes and the repo rate in force; FYERS' delta is never read. `fyers` is SRC-16: FYERS' own where the minute's candle carries it, and Black-76 only in the gaps. A new run, sweep, walk-forward, hold-out or candle replay that does not name it takes `black76` and stores the value it used. A stored run without it reads as `fyers`, so every earlier run reproduces. The chain view keeps showing FYERS' values where present (SRC-16).",
       "since": "2026-12-18",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "partly built: for indices in E20 T12 and T13 (8f240e8); a stock's own delta reads unknown, which waits for the operator",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-18T14:34:06.760Z",
+      "on": "2026-12-23T19:20:21.294Z",
       "said": "After the three-delta comparison (.temp/studies/delta-compare/report.md: the 0.25-delta strike differs from a per-second run on bars in 5.6% of minutes on FYERS' delta, 0.8% on our own), asked \"what do you think we should do, should we calculate our own delta or use fyers data\", told my recommendation, and asked \"Should candle runs default to our own delta, keeping FYERS as an opt-in?\": \"Yes, own delta default\". Earlier the same day: \"you can add it, but lets check one thing first.\"",
       "via": {
         "session": "cb5b602d-f408-4a80-8c36-019927a1b0ee",
@@ -6248,7 +6332,13 @@
         "crates/ssp-core/src/backtest",
         "crates/ssp-app/src/run_candles.rs",
         "ui/src"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:21.294Z"
+      }
     },
     {
       "id": "SRC-21",
@@ -6284,10 +6374,10 @@
       "section": "Decided",
       "text": "**On candle days, the straddle and IV lines are minute candles, walked as candle runs walk a minute** (2026-12-18). The lines are the ATM straddle, a fixed-strike straddle, ATM IV, CE IV and PE IV. Each minute is taken at four points, from FYERS' candles of the legs and the spot:\n1. the open;\n2. the spot's low, with CE at its low and PE at its high;\n3. the spot's high, with CE at its high and PE at its low;\n4. the close.\n\nThis is the pairing the engine's candle path already uses. At each point, ATM is taken from that point's spot, the straddle is CE plus PE at that strike, and IV is Black-76 on the point's prices, with the forward from parity. A bar's open is its first point, its close its last, and its high and low the largest and smallest of the four. A minute where a needed leg has no candle stays unknown (rule 5). The line's single value per minute stays its close.",
       "since": "2026-12-18",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built in E23 (4a69d9a, c75cf9b)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-18T16:33:24.789Z",
+      "on": "2026-12-23T19:20:27.564Z",
       "said": "\"atm straddle and atm iv are not calculated proper and displayed in the chart, only dots appears, whereas they should have also made ohlc for the straddle, and iv.\" Then \"make ohlc for straddle and IV as well.\" Asked whether a straddle's high and low should pair the legs as candle runs do or simply add the legs' highs and lows: \"yes as you suggested.\"",
       "via": {
         "session": "cb5b602d-f408-4a80-8c36-019927a1b0ee",
@@ -6307,7 +6397,13 @@
         "crates/ssp-app/src/replay",
         "crates/ssp-core/src/candles",
         "ui/src/replay/charts"
-      ]
+      ],
+      "statusVia": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)",
+        "at": "2026-12-23T19:20:27.564Z"
+      }
     },
     {
       "id": "SPEC-43",
@@ -6511,6 +6607,57 @@
       },
       "paths": [
         "crates/ssp-core/src/candles/**"
+      ]
+    },
+    {
+      "id": "ENG-16",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for one fix: an overnight strategy enters again after a day it missed its entry** (2026-12-24). A BTST or positional strategy that is flat at a new day's start and has filled nothing in its current cycle begins that day as a fresh one, so a missed, filtered or unfilled entry no longer blocks every later day. One that did open and was stopped out keeps its cycle to its exit day, as before. Results change only for BTST and positional strategies that met the fault; every intraday run, sweep and replay stays byte-identical. The freeze stands for everything else.",
+      "since": "2026-12-23",
+      "status": "built in E30 T1",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-23T20:09:38.135Z",
+      "said": "\"Yes, fix it\", to \"Shall I fix the overnight-entry fault in the engine: yes, fix it, or not now?\"",
+      "via": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "accept": [
+        "a BTST and a positional strategy enter on the next day they may after a missed entry, per second and on candles (control: before, never again)",
+        "a cycle that opened and was stopped out is unchanged",
+        "every intraday golden and every existing test's results are unchanged"
+      ],
+      "paths": [
+        "crates/ssp-core/src/spec/**"
+      ]
+    },
+    {
+      "id": "ENG-17",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for two more fixes** (2026-12-24). (1) The catalogue's check that a charge rate is in force judges settlement rates apart from trading rates, so a delivery rate beside a trading rate of the same component, side and date is no tie (ENG-13's rows). It only decides whether a run may start. (2) A strategy held over the close reads each new day in that day's own form: its candle frames, its IV form and its decision bars. Before, they were lost at a held exit or kept from the day before, so an overnight strategy on candles crashed, ignored `decide_on_bars` after a held exit, and a hybrid one read a seconds day as candles. No intraday run, sweep or replay changes. The freeze stands for everything else.",
+      "since": "2026-12-23",
+      "status": "built in E30 T3 and T4",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-23T20:09:38.635Z",
+      "said": "\"fix both for the engines.\", to \"Shall I allow both engine fixes: yes, both, or not now?\"",
+      "via": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "accept": [
+        "a stock future and a stock option run are accepted with ENG-13's rows entered (control: before, refused with no stamp_duty rate)",
+        "a BTST and a positional candle run held over the close finish (control: before, a panic)",
+        "every intraday golden unchanged"
+      ],
+      "paths": [
+        "crates/ssp-core/src/catalogue/**",
+        "crates/ssp-core/src/spec/**"
       ]
     }
   ],
@@ -6857,6 +7004,20 @@
       "was": "**The remote is `tamagami-hi/strategy_xspace` on GitHub, and the local folder is `~/PROJECTS/strategy_xspace`** (it was `stream_and_test`). The repository is **private** and stays so for now (was row 1), so the hostname may be written in the docs and the edge templates. Making it public is a new decision, and would first move the hostname out of git, as env_home's A10 does.",
       "replaced": "2026-12-19, by REL-4",
       "why": "The operator keeps the repository public: asked on 2026-12-19 whether strategy_xspace was meant to be public on GitHub, where it was found public, they answered yes. REL-4 had it private."
+    },
+    {
+      "id": "ENG-16",
+      "group": "engine",
+      "was": "**The engine freeze is lifted for one fix: an overnight strategy enters again after a day it missed its entry** (2026-12-24). A BTST or positional strategy that is flat at a new day's start begins that day as a fresh one, so one missed or unfilled entry no longer blocks every later day. Results change only for BTST and positional strategies that met the fault; every intraday run, sweep and replay stays byte-identical. The freeze stands for everything else.",
+      "replaced": "2026-12-23, by ENG-16",
+      "why": "the first text said any flat strategy starts afresh; one that opened in its cycle and was stopped out keeps its cycle, as before"
+    },
+    {
+      "id": "ENG-17",
+      "group": "engine",
+      "was": "**The engine freeze is lifted for two more fixes** (2026-12-24). (1) The catalogue's check that a charge rate is in force tells rates apart by what they apply to, so a delivery rate beside a trading rate of the same component, side and date is no tie (ENG-13's rows). It only decides whether a run may start. (2) On a candle day, a position held over the close is priced at the close and never at a bid and ask the candles do not hold, so an overnight strategy on candles no longer crashes. No intraday run, sweep or replay changes. The freeze stands for everything else.",
+      "replaced": "2026-12-23, by ENG-17",
+      "why": "the crash's cause was the day's form lost at a held exit, not the choice of price alone"
     }
   ]
 }

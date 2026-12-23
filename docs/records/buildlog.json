@@ -4724,6 +4724,103 @@
       "open": [
         "GitHub's release job failed on ba701a8f: two release tests read the machine they ran on. Fixed in dd0f1a88, not pushed yet."
       ]
+    },
+    {
+      "group": "market_data",
+      "milestone": "E4",
+      "title": "E4, candle data on a par with seconds",
+      "date": "2026-12-24",
+      "markdown": "",
+      "commits": [
+        "be59a572",
+        "b3019b3b",
+        "8b3795f"
+      ],
+      "built": "A candle day's replay draws every VWAP line and the IV lines from its minute bars, labelled so (T1, T6; ANA-38). One catalogue serves both sources: the pickers offer Seconds or Minutes for a day either holds, minutes-only underlyings included (T2, T8; SRC-13), and the home calendar marks each day's seconds and minutes (T5; UI-16). T3, T7 and T9 gave candle instruments registry ids, which E9 replaced with keys the day after. T8 landed the review's fixes F1 to F7, a candle day's enforced memory budget among them.",
+      "verified": [
+        {
+          "what": "every E4 commit, at d167625a",
+          "check": "the full local CI, run cw14",
+          "totals": {
+            "rust_passed": 4528,
+            "python_passed": 1619,
+            "dashboard_passed": 2987,
+            "journeys_passed": 219
+          }
+        }
+      ],
+      "corrected": [
+        "Documents that still called ohlc and hybrid runs unbuilt, a bar's state on candles fresh each day, and a stock strategy's replay refused (8b3795f)."
+      ],
+      "open": [
+        "Not built: bars() across days, and GET /market/bars?source=candles."
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E7",
+      "title": "E7, the second analytics review of 2026-12-14",
+      "date": "2026-12-24",
+      "markdown": "",
+      "commits": [
+        "f841ad51",
+        "a5b63202",
+        "10cf29d"
+      ],
+      "built": "The last day's IV and VIX rank items dropped, the walk-forward efficiency moved to the window table, and what is known only after the entry moved out of the filters (T1). A hold's implied variance on a trading-time clock measured up to each entry, the VIX percentile at entry, the stop and target sweep with slippage and split halves, and a volatility-targeted size capped at twice the run's, in whole lots (T2, T4). The scorecard, the Sharpe on the peak margin, the edge's stability by exit day, and breakdowns by side, time held and weekday (T3, T4). Each adjustment scored against holding on (T6, T7; ANA-42, ANA-43).",
+      "verified": [
+        {
+          "what": "T1 to T3 at 52f24e2, all of it at d167625a",
+          "check": "the full local CI, runs cw8 and cw14",
+          "totals": {
+            "python_passed": 1619,
+            "worker_line_coverage_percent": 97,
+            "journeys_passed": 219
+          }
+        }
+      ],
+      "corrected": [
+        "The analytics plan said cost_sensitivity had no ticks; it reads the view's (10cf29d)."
+      ],
+      "open": [
+        "A stock option's Greeks: greeks.rs prices an index's chain alone, so a stock's attribution reads unknown (ANA-39). It waits for the operator, as the engine is frozen."
+      ]
+    },
+    {
+      "group": "market_data",
+      "milestone": "E9",
+      "title": "E9, instruments by key, the registry retired",
+      "date": "2026-12-24",
+      "markdown": "",
+      "commits": [
+        "926ffb3f",
+        "60713d62",
+        "a83f580"
+      ],
+      "built": "An instrument's key, 24 bytes in memory and text everywhere else, is its identity (T2 to T4, T7, T8; SID-8 to SID-10). Run files are at ssp_schema 2, the replay store at v2 with each day's own key table (T4, T5). market_scan keeps a scan record per source-day in place of registration and opens no candle file but one EQUITY header a day (T6). The fresh start removed every result and kept strategies, tables and trial counts (T9; REL-5). Next-day reads for every source, and the memory figures (T10, T13).",
+      "verified": [
+        {
+          "what": "sixteen golden runs reproduced; 8 documents on the test stack, the longest over 1,153 candle days, matched the release before figure by figure",
+          "check": "T1's goldens; the board README, row 52"
+        },
+        {
+          "what": "the first scan 21 min 52 s against over 2 h; the app's memory peak 544 MiB against 2,100; a named VIX's cold days 0 of 18 against 16",
+          "check": "measured on the test stack (row 52; T13)"
+        },
+        {
+          "what": "the milestone at 60713d62",
+          "check": "the full local CI, run cw17",
+          "totals": {
+            "rust_passed": 4472,
+            "python_passed": 1622,
+            "dashboard_passed": 2992,
+            "journeys_passed": 219
+          }
+        }
+      ],
+      "open": [
+        "The unread registry/ folder on the server, and the keys plan's move to completed/."
+      ]
     }
   ]
 }

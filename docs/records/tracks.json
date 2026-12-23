@@ -3852,6 +3852,139 @@
       "keptFolders": [
         ".temp/closed/candleohlc2"
       ]
+    },
+    {
+      "name": "adjust404",
+      "branch": "track/adjust404",
+      "worktree": ".temp/worktrees/adjust404",
+      "purpose": "E24 T8: an adjustment never answers 404 for a run that exists while the run's own jobs are working",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "openedAt": "2026-12-23T18:45:43.097Z",
+      "closedAt": "2026-12-23T20:30:42.932Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/adjust404"
+      ]
+    },
+    {
+      "name": "barskip",
+      "branch": "track/barskip",
+      "worktree": ".temp/worktrees/barskip",
+      "purpose": "E14 T4: the 1DAY builder's skip rule sees a stock's bar added or dropped on a day the year file already holds",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs/market_data"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "openedAt": "2026-12-23T18:45:43.729Z",
+      "closedAt": "2026-12-23T20:30:31.875Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/barskip"
+      ]
+    },
+    {
+      "name": "closes2",
+      "branch": "track/closes2",
+      "worktree": ".temp/worktrees/closes2",
+      "purpose": "The closes of E4, E7, E8 and E9: the docs checked against the code and corrected, docs only",
+      "paths": [
+        "docs",
+        "README.md",
+        "CLAUDE.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "openedAt": "2026-12-23T18:45:44.295Z",
+      "closedAt": "2026-12-23T20:30:41.969Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/closes2"
+      ]
+    },
+    {
+      "name": "mcpland",
+      "branch": "track/mcpland",
+      "worktree": ".temp/worktrees/mcpland",
+      "purpose": "E28 T1 to T10: the cloud's MCP server commits, reviewed, through the full local CI and landed",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "openedAt": "2026-12-23T18:50:12.943Z",
+      "closedAt": "2026-12-23T20:30:44.015Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "keptFolders": [
+        ".temp/closed/mcpland"
+      ]
+    },
+    {
+      "name": "overnight",
+      "branch": "track/overnight",
+      "worktree": ".temp/worktrees/overnight",
+      "purpose": "ENG-16 and ENG-17: overnight strategies enter again and do not crash on candles; a charge rate is looked up by what it applies to",
+      "paths": [
+        "crates/ssp-core/src/spec",
+        "tests",
+        "docs/engine",
+        "docs/manual",
+        "crates/ssp-core/src"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "openedAt": "2026-12-23T18:53:05.332Z",
+      "closedAt": "2026-12-23T20:30:49.874Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "keptFolders": [],
+      "widened": [
+        {
+          "paths": [
+            "crates/ssp-core/src"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude (operator session)"
+          },
+          "at": "2026-12-23T19:14:40.209Z"
+        }
+      ]
+    },
+    {
+      "name": "hybridgroup",
+      "branch": "track/hybridgroup",
+      "worktree": ".temp/worktrees/hybridgroup",
+      "purpose": "E27 T23: a hybrid sweep's trials walk each day together, every result byte-identical (ENG-14)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "openedAt": "2026-12-23T20:03:41.595Z"
     }
   ]
 }

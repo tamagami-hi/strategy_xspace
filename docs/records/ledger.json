@@ -674,12 +674,23 @@
         {
           "id": "10 evidence and close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a1beb48",
           "also": [],
           "brief": "plan §11 tasks 10 and 11 short of the operator's own calculator reading and gate. Moved from track margin to main on 2026-12-08 when the track closed; its code is all on main.",
           "cites": [
             "ANA-15"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "the comparison with a broker's margin calculator, and the gate",
+              "parked": {
+                "why": "both are the operator's: their own calculator reading, then the gate",
+                "owner": "operator"
+              }
+            }
+          ],
+          "landedAt": "2026-12-23T20:30:29.284Z"
         }
       ]
     },
@@ -11351,9 +11362,11 @@
         {
           "id": "4 close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "8b3795f",
           "also": [],
-          "brief": "Mon 15 Dec. The docs, the build log record, the checks; deployed with E1 and E3."
+          "brief": "Mon 15 Dec. The docs, the build log record, the checks; deployed with E1 and E3.",
+          "landedAt": "2026-12-23T19:19:36.758Z"
         }
       ]
     },
@@ -11795,9 +11808,11 @@
         {
           "id": "5",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "10cf29d",
           "also": [],
-          "brief": "close"
+          "brief": "close",
+          "landedAt": "2026-12-23T19:19:37.173Z"
         },
         {
           "id": "6 the holding-on counterfactual",
@@ -12496,9 +12511,11 @@
         {
           "id": "12 close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a83f580",
           "also": [],
-          "brief": "Local CI on the cloud's push, the VPS checks (goldens on real data, memory, the fresh start on the test stack), the build log record, then the bug-fix round."
+          "brief": "Local CI on the cloud's push, the VPS checks (goldens on real data, memory, the fresh start on the test stack), the build log record, then the bug-fix round.",
+          "landedAt": "2026-12-23T19:19:37.625Z"
         }
       ]
     },
@@ -12843,7 +12860,8 @@
         {
           "id": "2 close: every index and stock's days on beonedge",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "8bbaebe",
           "also": [],
           "brief": "the trial under /srv/backup verified against the minutes, copied into /srv/data/DATA_DOWNLOADER/OHLC/1DAY, the tool shipped, a second run keeping every year",
           "covers": [
@@ -12851,7 +12869,8 @@
           ],
           "cites": [
             "SRC-15"
-          ]
+          ],
+          "landedAt": "2026-12-23T19:18:55.498Z"
         },
         {
           "id": "3 an impossible daily bar gives way to the minutes",
@@ -12888,7 +12907,8 @@
         {
           "id": "4 the skip rule sees a stock's bar added or dropped on a held day",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "8bbaebe",
           "also": [],
           "brief": "days keeps a year file when its days and source match. One file holds many instruments (EQUITY/NSE), so a stock's daily rows arriving for days the file already holds, or a row dropped as impossible, leave the day set unchanged: the file is kept and the change is never written. E14 T3 needed a one-time --again for EQUITY 1998-2001 and 2013 because of this. The skip rule should compare which instruments have a bar each day where the daily rows say so, without reading minute frames.",
           "paths": [
@@ -12900,7 +12920,8 @@
           ],
           "cites": [
             "SRC-15"
-          ]
+          ],
+          "landedAt": "2026-12-23T19:18:55.093Z"
         }
       ]
     },
@@ -13221,7 +13242,8 @@
         {
           "id": "3 the delta-sell study on candles",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0b6bfb4",
           "also": [],
           "brief": "docs/plans/next/board/e20-delta-on-candles.md, Task 3",
           "covers": [
@@ -13230,7 +13252,8 @@
           "accept": [
             "delta-sell run on NIFTY 1m candles 2020-05-22 to 2026-08-31 on the test stack, with the Rs 30 floor",
             "the seconds days from 2026-09-01 untouched as the hold-out"
-          ]
+          ],
+          "landedAt": "2026-12-23T19:20:17.212Z"
         },
         {
           "id": "4 one position at a time across the legs, the richer premium chosen",
@@ -13561,9 +13584,11 @@
         {
           "id": "2 memory per thread measured on the test stack",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "a8bc023",
           "also": [],
-          "brief": "the app's memory at 1 and N candle threads on the v4 sweep; the most threads memory and cores allow"
+          "brief": "the app's memory at 1 and N candle threads on the v4 sweep; the most threads memory and cores allow",
+          "landedAt": "2026-12-23T20:30:28.874Z"
         },
         {
           "id": "3 eight malloc arenas on the test stack",
@@ -13604,19 +13629,25 @@
         {
           "id": "7 a candle day knows its DTE on every day, not only at expiry",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0b6bfb4",
           "also": [],
           "brief": "Not an engine fault: exchange_holidays was empty on both stacks, so session-basis DTE was unknown on every non-expiry day (rule 5). NSE and BSE F&O weekday holidays 2019-2026 (236 rows, .temp/studies/delta-sell-v4/holidays/nse-bse-2019-2026.json, checked against the NIFTY candle days) entered on the test stack through the admin route and on live 2026-12-19 by direct SQL on the operator's word, with entered_by the admin and a holiday_entered audit row each; the two stacks' rows are identical. Probe 4-7 Mar 2024 reads DTE 3, 2, 1, 0. 2027 holidays to be added when NSE and BSE publish them.",
           "accept": [
             "the v4 sweep rerun on the test stack records session DTE on every day"
-          ]
+          ],
+          "landedAt": "2026-12-23T19:20:17.698Z"
         },
         {
           "id": "8 an adjustment never answers 404 while its run's analyses run",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "432 v4 adjustments: 43 answered 404 not_found on runs that exist, one view of a run failing while the other passed; 34 passed on a retry and the last 9 after a minute's pause. A race with the previous adjustment's analysis, market_read or charts jobs of the same run."
+          "status": "landed",
+          "commit": "7009a8e",
+          "also": [
+            "7233384"
+          ],
+          "brief": "432 v4 adjustments: 43 answered 404 not_found on runs that exist, one view of a run failing while the other passed; 34 passed on a retry and the last 9 after a minute's pause. A race with the previous adjustment's analysis, market_read or charts jobs of the same run.",
+          "landedAt": "2026-12-23T20:23:14.060Z"
         }
       ]
     },
@@ -13905,37 +13936,7 @@
           "landedAt": "2026-12-23T13:53:19.874Z"
         },
         {
-          "id": "22 only if measured: the minute-profile survey folded",
-          "track": "main",
-          "status": "planned",
-          "also": []
-        },
-        {
           "id": "23 only if measured: hybrid trials grouped",
-          "track": "main",
-          "status": "planned",
-          "also": []
-        },
-        {
-          "id": "24 only if measured: one listing per run; store metadata once a date",
-          "track": "main",
-          "status": "planned",
-          "also": []
-        },
-        {
-          "id": "25 only if measured: warm-up bars kept after a gap",
-          "track": "main",
-          "status": "planned",
-          "also": []
-        },
-        {
-          "id": "26 only if measured: embargo reruns from a checkpoint",
-          "track": "main",
-          "status": "planned",
-          "also": []
-        },
-        {
-          "id": "27 only if measured: run files kept across requests, under a byte cap",
           "track": "main",
           "status": "planned",
           "also": []
@@ -13975,62 +13976,90 @@
         {
           "id": "1 the API's routes as one inner router",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "29fae2c",
+          "also": [],
+          "landedAt": "2026-12-23T20:23:09.579Z"
         },
         {
           "id": "2 migration 0025: mcp_clients, and the settings mcp_enabled and mcp_max_clients",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "5997623",
+          "also": [],
+          "landedAt": "2026-12-23T20:23:10.285Z"
         },
         {
           "id": "3 the sign-in: a service token to a registered connection to a user",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "33ad522",
+          "also": [
+            "756b4ae"
+          ],
+          "landedAt": "2026-12-23T20:23:10.735Z"
         },
         {
           "id": "4 the endpoint: rmcp, stateless, one tool, limits, the log",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "2bde6fa",
+          "also": [
+            "b146ed7"
+          ],
+          "landedAt": "2026-12-23T20:23:11.164Z"
         },
         {
           "id": "5 the market and strategy tools",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "608ba7a",
+          "also": [],
+          "landedAt": "2026-12-23T20:23:11.583Z"
         },
         {
           "id": "6 the run, sweep, analysis and job tools",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "7e402b7",
+          "also": [],
+          "landedAt": "2026-12-23T20:23:12.014Z"
         },
         {
           "id": "7 read_manual, the schema tool and the server's instructions",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "298ead7",
+          "also": [],
+          "landedAt": "2026-12-23T20:23:12.374Z"
         },
         {
           "id": "8 the admin's routes for connections",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "5ccffd4",
+          "also": [],
+          "landedAt": "2026-12-23T20:23:12.789Z"
         },
         {
           "id": "9 the admin's page, Claude connections",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "98ab817",
+          "also": [
+            "fc52ce4"
+          ],
+          "landedAt": "2026-12-23T20:23:13.217Z"
         },
         {
           "id": "10 the manual and the plans' docs",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "ae6a53e",
+          "also": [
+            "a78ce70"
+          ],
+          "landedAt": "2026-12-23T20:23:13.637Z"
         },
         {
           "id": "11 the full local CI, then Claude Code against the test stack",
@@ -14173,6 +14202,115 @@
           "status": "planned",
           "also": [],
           "brief": "local; closes E15's re-audit too"
+        }
+      ]
+    },
+    {
+      "id": "E30",
+      "stage": "E",
+      "group": "engine",
+      "name": "What the closing real-data runs found",
+      "track": "main",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 an overnight strategy enters again after a missed entry",
+          "track": "overnight",
+          "status": "landed",
+          "commit": "b45a6b9",
+          "also": [],
+          "brief": "ENG-16. spec/carry.rs resume_day returns a fresh strategy only when flat and time_exited, closed_all, ended or past its expiry; after a missed entry (or an entry order that never filled) `started` stays true and no later day enters. Found on the test stack on 2026-12-24: a NIFTY BTST straddle entering 09:16 and leaving next day 09:20 traded 1 day of 2024.",
+          "paths": [
+            "crates/ssp-core/src/spec/**",
+            "tests/unit/core/**"
+          ],
+          "cites": [
+            "ENG-16"
+          ],
+          "accept": [
+            "a BTST and a positional strategy enter on the next day they may after a missed or unfilled entry, per second and on candles (control: before, never again)",
+            "every intraday golden and every existing test unchanged"
+          ],
+          "landedAt": "2026-12-23T20:30:27.717Z"
+        },
+        {
+          "id": "2 the stock option rows entered on both stacks",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-13's seed step (ssp-app admin seed-stock-options) was never run on the test stack or on live, so no stock option strategy can be backtested. The test stack first, with a RELIANCE options run on candles and per second; then live on the operator's word.",
+          "cites": [
+            "ENG-13"
+          ],
+          "accept": [
+            "a stock option run on each stack has its lots and charges"
+          ]
+        },
+        {
+          "id": "3 a charge rate is looked up by what it applies to",
+          "track": "overnight",
+          "status": "landed",
+          "commit": "e3c104c",
+          "also": [],
+          "brief": "ENG-17 (1). catalogue/reasons.rs no_charge_rates and tables.rs charge_in_force ignore the basis, so ENG-13's settlement_value stamp duty row ties with the turnover one from 2020-07-01 and every stock future and option run is refused.",
+          "paths": [
+            "crates/ssp-core/src/catalogue/**",
+            "crates/ssp-core/src/tables.rs",
+            "tests/unit/core/**"
+          ],
+          "cites": [
+            "ENG-17",
+            "ENG-13"
+          ],
+          "accept": [
+            "with both rows in force the catalogue backs the run (control: before, no_charge_rate)",
+            "a missing rate is still refused, for a trading and for a settlement rate"
+          ],
+          "landedAt": "2026-12-23T20:30:28.389Z"
+        },
+        {
+          "id": "5 the closing audit's small app fixes",
+          "track": "main",
+          "status": "landed",
+          "commit": "ae3d422",
+          "also": [
+            "034ce86",
+            "08d30ff",
+            "482d40d",
+            "89ab9fe"
+          ],
+          "brief": "A sweep trial's slippage answered 500; the Market page always said candles were unavailable; the Jobs page had no name for rate_import; 38 event kinds missing from the Events filter; the equity ladder's tooltip.",
+          "landedAt": "2026-12-23T20:23:14.988Z"
+        },
+        {
+          "id": "6 a long run's equity curve sent at the chart's size",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Found on 2026-12-24: GET /runs/{id}/equity answers 90 MiB in 2.4 to 3.1 s for a seven-year candle run with no slippage percentage, and the result page asks for it whole. Waits for the operator's word on how far to thin it."
+        },
+        {
+          "id": "4 an overnight strategy on candles does not crash at the close",
+          "track": "overnight",
+          "status": "landed",
+          "commit": "72b2e79",
+          "also": [
+            "72b2e79",
+            "a1beb48",
+            "b45a6b9",
+            "e3c104c"
+          ],
+          "brief": "ENG-17 (2). Found on the test stack on 2026-12-24, on 1.5.0 and 1.6.0: archive/chain/day.rs:179 panics as a frame of a candle day is priced at the mid.",
+          "cites": [
+            "ENG-17",
+            "SRC-20"
+          ],
+          "checked": "tip",
+          "accept": [
+            "a BTST entering at 15:00 and a positional straddle run over candle days (control: before, a panic)",
+            "every intraday golden unchanged"
+          ],
+          "landedAt": "2026-12-23T20:30:00.227Z"
         }
       ]
     }
@@ -15025,6 +15163,10 @@
     {
       "commit": "85cc4a1",
       "note": "ENG-15 written into E29's plan: T5 is built with the rest"
+    },
+    {
+      "commit": "dabd2f6",
+      "note": "E8's documents corrected; E8's close itself waits for the stage E report and the run of each kind"
     }
   ]
 }

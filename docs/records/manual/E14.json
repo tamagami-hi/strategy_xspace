@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "milestone": "E14",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "2 close: every index and stock's days on beonedge",
+      "who": "a subagent, read-only on beonedge, its script's output reviewed by the coordinator",
+      "device": "beonedge, /srv/data/DATA_DOWNLOADER/OHLC",
+      "steps": [
+        "197 index folders, 2,035 year files, 237,847 minute days: none missing from 1DAY up to each file's last day (compared by file name)",
+        "EQUITY/NSE, 30 year files 1997 to 2026: all 4,043,807 stock-days of the minute headers up to 2026-12-02 are in 1DAY",
+        "OHLC worked again from the minutes for 325 index-days and 35,061 stock-days: 0 mismatches",
+        "the files end on 2026-12-02; the 13 sessions from 3 to 21 December come with the top-up round's next days run"
+      ],
+      "result": "pass",
+      "attachments": [],
+      "by": {
+        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "track": "main",
+        "agent": "claude (operator session)"
+      },
+      "at": "2026-12-23T19:18:55.948Z"
+    }
+  ]
+}
