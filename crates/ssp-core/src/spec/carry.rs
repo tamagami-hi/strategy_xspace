@@ -45,6 +45,9 @@ impl<'a> Strategy<'a> {
         self.bars.new_day();
         self.breakout.new_day();
         self.rules = rules;
+        self.candle_frames = fresh.candle_frames;
+        self.candle_iv = fresh.candle_iv;
+        self.decision_bars = fresh.decision_bars;
         self.aside = None;
         self.entered_any = false;
         self.vix_entry = None;
@@ -131,7 +134,13 @@ impl<'a> Strategy<'a> {
             let dates = Arc::clone(&holding.dates);
             let events = std::mem::take(&mut self.events);
             let watch = std::mem::take(&mut self.breakout);
+            let reads = (
+                self.candle_frames,
+                self.candle_iv,
+                self.decision_bars.take(),
+            );
             *self = Self::new(self.rules).with_holding_days(dates);
+            (self.candle_frames, self.candle_iv, self.decision_bars) = reads;
             self.events = events;
             self.breakout = watch.after_held_exit();
         }

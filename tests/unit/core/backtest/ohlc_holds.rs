@@ -1,5 +1,7 @@
 #[path = "golden_candles.rs"]
 mod golden_candles;
+#[path = "ohlc_restarts.rs"]
+mod restarts;
 use crate::backtest::ohlc_support::{
     FRIDAY, LOT, MONDAY, OhlcBench, WEDNESDAY, candles, ohlc_fields, put_credit, run_week,
 };

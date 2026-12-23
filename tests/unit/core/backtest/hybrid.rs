@@ -1,5 +1,7 @@
 #[path = "golden_hybrid.rs"]
 mod golden_hybrid;
+#[path = "hybrid_held.rs"]
+mod held;
 #[path = "prefetch.rs"]
 mod prefetch;
 use crate::archive::source::opens::take;
