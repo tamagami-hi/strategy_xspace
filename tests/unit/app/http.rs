@@ -161,3 +161,60 @@ async fn without_a_database_an_api_route_is_unconfigured() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert!(body.contains(r#""code":"unconfigured""#), "{body}");
 }
+
+fn signed_in() -> crate::auth::session::SignedIn {
+    let now = time::OffsetDateTime::now_utc();
+    let id = uuid::Uuid::now_v7();
+    crate::auth::session::SignedIn {
+        user: crate::db::users::UserRow {
+            id,
+            username: "reader".to_string(),
+            role: "user".to_string(),
+            password_hash: String::new(),
+            must_change_password: false,
+            active: true,
+            storage_quota_bytes: None,
+            created_at: now,
+            last_login_at: None,
+        },
+        session: crate::db::sessions::SessionRow {
+            id_hash: vec![0; 32],
+            user_id: id,
+            csrf_token: String::new(),
+            expires_at: now + time::Duration::hours(1),
+            revoked_at: None,
+        },
+        access_email: "reader@example.com".to_string(),
+        client: crate::auth::session::Client::default(),
+    }
+}
+
+async fn inner_get(request: Request<Body>) -> StatusCode {
+    let mut state = state(true);
+    state.db = Some(
+        PgPoolOptions::new()
+            .connect_lazy("postgres://u:p@127.0.0.1:1/x")
+            .unwrap(),
+    );
+    routes()
+        .with_state(state)
+        .oneshot(request)
+        .await
+        .unwrap()
+        .status()
+}
+
+#[tokio::test]
+async fn the_inner_routes_answer_a_caller_already_signed_in() {
+    let mut request = Request::get("/api/v1/strategies/schema")
+        .body(Body::empty())
+        .unwrap();
+    request
+        .extensions_mut()
+        .insert(crate::auth::session::Authentication(Ok(signed_in())));
+    assert_eq!(inner_get(request).await, StatusCode::OK);
+    let bare = Request::get("/api/v1/strategies/schema")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(inner_get(bare).await, StatusCode::UNAUTHORIZED);
+}

@@ -201,7 +201,7 @@ pub fn routes() -> Vec<(&'static str, String)> {
 }
 
 fn served_paths() -> Vec<String> {
-    let source = include_str!("../../../crates/ssp-app/src/http.rs");
+    let source = include_str!("../../../crates/ssp-app/src/http/routes.rs");
     let mut paths: Vec<String> = source
         .split('"')
         .filter(|text| text.starts_with("/api/v1/"))
