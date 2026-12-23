@@ -19,6 +19,7 @@ export const SLOTS: Record<IndicatorKey, number> = { ema9: 1, ema21: 2, vwap: 3,
 export const VWAP_TITLE = 'VWAP'
 export const LADDER_TITLE = 'Fibonacci ladder'
 export const LADDER_LENGTHS = [8, 13, 21, 34, 55, 89] as const
+export const CURVE_LADDER_NOTE = 'Fibonacci ladder: EMAs of 8, 13, 21, 34, 55 and 89 points of this curve, and a line on the longest one known.'
 export const LADDER_NOTE = 'Fibonacci ladder: EMAs of 8, 13, 21, 34, 55 and 89 bars of this timeframe, and a line on the longest one known, times the factor set below.'
 export const LADDER_FACTOR = 1
 const LADDER_EMA = 'Ladder EMA '

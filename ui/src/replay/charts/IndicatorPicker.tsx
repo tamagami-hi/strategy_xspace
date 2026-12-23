@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { type ChartTheme, useChartTheme } from '../../charts/chartTheme'
 import styles from '../../styles/replayCharts.module.css'
-import { INDICATORS, type IndicatorKey, LADDER_FACTOR, LADDER_NOTE, SLOTS, isLadderFactor } from './indicatorLines'
+import { CURVE_LADDER_NOTE, INDICATORS, type IndicatorKey, LADDER_FACTOR, LADDER_NOTE, SLOTS, isLadderFactor } from './indicatorLines'
 import { LineChoices, linesTicked } from './LineChoices'
 import type { LineChoice } from './strategyLines'
 import { useOpenMenu } from './useOpenMenu'
@@ -68,6 +68,7 @@ export function IndicatorPicker({
 }: PickerProps) {
   const { open, setOpen, held } = useOpenMenu()
   const theme = useChartTheme()
+  const ladderNote = onLadderFactor ? LADDER_NOTE : CURVE_LADDER_NOTE
   const shown = chosen.filter((key) => unavailable[key] === undefined).length + linesTicked(lines, linesOn)
 
   return (
@@ -80,7 +81,7 @@ export function IndicatorPicker({
           {INDICATORS.filter(([key]) => offered.includes(key)).map(([key, label]) => {
             const reason = unavailable[key]
             return (
-              <label key={key} title={reason ?? (key === 'ladder' ? LADDER_NOTE : undefined)}>
+              <label key={key} title={reason ?? (key === 'ladder' ? ladderNote : undefined)}>
                 <input
                   type="checkbox"
                   checked={chosen.includes(key) && reason === undefined}

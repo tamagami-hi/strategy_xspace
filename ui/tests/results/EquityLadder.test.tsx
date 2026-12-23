@@ -85,6 +85,10 @@ describe("the Fibonacci ladder on the results' equity chart (UI-22)", () => {
     expect(menu.getAllByRole('checkbox').map((box) => box.closest('label')?.textContent)).toEqual([LADDER])
     expect(menu.getByRole('checkbox', { name: LADDER })).not.toBeChecked()
     expect(menu.queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(menu.getByRole('checkbox', { name: LADDER }).closest('label')).toHaveAttribute(
+      'title',
+      'Fibonacci ladder: EMAs of 8, 13, 21, 34, 55 and 89 points of this curve, and a line on the longest one known.',
+    )
     TITLES.forEach((title) => expect(chartOf('Equity').line(title)).toBeUndefined())
   })
 
