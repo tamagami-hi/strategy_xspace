@@ -2,9 +2,12 @@ use crate::app::{Auth, Reply, TestApp};
 use crate::mcp::{reader, service_jwt};
 use reqwest::Method;
 use serde_json::{Value, json};
+use ssp_app::jobs::queue::CLAIM_LOCK;
+use std::time::Duration;
 use uuid::Uuid;
 
 const CLIENTS: &str = "/api/v1/admin/mcp-clients";
+const HELD: Duration = Duration::from_millis(500);
 
 async fn add(app: &TestApp, admin: &Auth, body: Value) -> Reply {
     app.call(Method::POST, CLIENTS, admin, Some(body)).await
@@ -196,6 +199,38 @@ async fn adds_at_once_against_a_limit_of_one_let_exactly_one_through() {
     let listed = app.call(Method::GET, CLIENTS, &admin, None).await;
     assert_eq!(listed.body["most"], 1);
     assert_eq!(listed.body["active"], 1);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn an_add_waits_for_the_settings_lock_and_counts_what_landed_meanwhile() {
+    let app = TestApp::start().await;
+    let (_, ann) = reader(&app, "ann").await;
+    let admin = app.admin().await;
+    set(&app, &admin, "mcp_max_clients", json!(1)).await;
+    let mut holder = app.pool.begin().await.unwrap();
+    sqlx::query("select pg_advisory_xact_lock($1)")
+        .bind(CLAIM_LOCK)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    sqlx::query(
+        "insert into mcp_clients (id, name, user_id, client_id, created_by, created_at) \
+         values ($1, 'Desktop', $2, 'first.access', $2, now())",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ann)
+    .execute(&mut *holder)
+    .await
+    .unwrap();
+    let landing = async {
+        tokio::time::sleep(HELD).await;
+        holder.commit().await.unwrap();
+    };
+    let second = add(&app, &admin, new_one("Laptop", ann, "second.access"));
+    let (reply, ()) = tokio::join!(second, landing);
+    assert_eq!(reply.status, 409, "{}", reply.text);
+    assert_eq!(reply.body["error"]["code"], "limit_reached");
     app.stop().await;
 }
 

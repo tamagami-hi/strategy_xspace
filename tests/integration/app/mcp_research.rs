@@ -117,5 +117,38 @@ async fn every_research_tool_answers_as_its_route_and_another_user_sees_none_of_
             assert!(!listed.contains(id.as_str()), "{name}: {listed}");
         }
     }
+    let shared = work
+        .app
+        .call(
+            Method::POST,
+            &format!("/api/v1/runs/{run}/shares"),
+            &work.owner,
+            Some(json!({"grantee_username": "bob"})),
+        )
+        .await;
+    assert_eq!(shared.status, 201, "{}", shared.text);
+    for name in ["get_analysis", "get_analysis_report"] {
+        let given = json!({"analysis_id": analysis});
+        assert_eq!(
+            answer(&bob, name, given.clone()).await["id"],
+            answer(&client, name, given).await["id"],
+            "{name}"
+        );
+    }
+    let table = answer(
+        &bob,
+        "get_analysis_table",
+        json!({"analysis_id": analysis, "name": "days"}),
+    )
+    .await;
+    assert_eq!(table["total"], rows.len());
+    for (name, given) in [
+        ("get_strategy", json!({"strategy_id": strategy})),
+        ("get_sweep", json!({"sweep_id": sweep})),
+        ("get_sweep_trials", json!({"sweep_id": sweep})),
+    ] {
+        let refused = refusal(&bob, name, given).await;
+        assert_eq!(refused["error"]["code"], "not_found", "{name}: {refused}");
+    }
     ready.work.app.stop().await;
 }
