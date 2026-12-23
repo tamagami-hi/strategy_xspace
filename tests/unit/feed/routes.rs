@@ -328,14 +328,10 @@ async fn every_data_route_refuses_a_request_without_a_token() {
     }
 }
 
-#[test]
-fn paging_returns_every_row_once_and_a_cursor_that_is_no_number_is_refused() {
-    let rows: Vec<u32> = (0..5).collect();
-    let (first, next) = page(rows.clone(), None, 2).unwrap();
-    assert_eq!((first, next.as_deref()), (vec![0, 1], Some("2")));
-    let (second, next) = page(rows.clone(), Some("2"), 2).unwrap();
-    assert_eq!((second, next.as_deref()), (vec![2, 3], Some("4")));
-    let (last, next) = page(rows.clone(), Some("4"), 2).unwrap();
-    assert_eq!((last, next), (vec![4], None));
-    assert_eq!(page(rows, Some("x"), 2).unwrap_err().code(), "bad_request");
+#[tokio::test]
+async fn a_candle_cursor_that_is_no_position_is_refused() {
+    let path = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1d&from=2026-08-27&to=2026-10-30&source=derived&cursor=2";
+    let (status, body) = fetch(crate::http::tests::with_session(open()), path).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"]["code"], "bad_request");
 }

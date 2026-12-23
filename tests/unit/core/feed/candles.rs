@@ -1,8 +1,10 @@
 use super::*;
 use crate::archive::chain::day::DayColumns;
+use crate::archive::chain::header::IST;
 use crate::archive::layout::Underlying;
 use crate::archive::support::fixtures;
 use crate::exchange::Exchange;
+use crate::feed::candle_pages::{Cut, PageAsk, walk};
 use std::cell::Cell;
 use time::macros::{date, time};
 
@@ -151,7 +153,7 @@ fn an_option_reads_its_ltp_and_volume_and_the_untrusted_day_is_refused() {
 }
 
 #[test]
-fn a_read_told_to_stop_ends_before_its_next_day_and_is_refused_as_too_long() {
+fn a_late_derived_page_ends_after_its_first_day_with_its_cursor() {
     let feed = feed();
     let start = (date!(2026 - 08 - 31)
         .midnight()
@@ -167,19 +169,28 @@ fn a_read_told_to_stop_ends_before_its_next_day_and_is_refused_as_too_long() {
     let asked = Cell::new(0);
     let once_past_the_first_day = || {
         asked.set(asked.get() + 1);
-        asked.get() > 1
+        asked.get() >= 1
     };
-    let stopped = feed.candles_until(
-        &spot(&feed),
-        two_days,
-        &[session()],
+    let instruments = spot(&feed);
+    let plan = feed.derived_plan(&instruments, two_days).unwrap();
+    let ask = PageAsk {
+        from_ms: two_days.from_ms,
+        to_ms: two_days.to_ms,
+        after: None,
+        rows: usize::MAX,
+        bytes: usize::MAX,
+    };
+    let page = walk(
+        &plan.dates(),
+        ask,
+        &|_| 1,
         &once_past_the_first_day,
-    );
-    assert_eq!(
-        stopped.map(|_| ()).map_err(|error| error.code()),
-        Err("span_too_large")
-    );
-    assert_eq!(asked.get(), 2);
+        |date| feed.derived_day(&instruments, &plan, date, two_days, &[session()]),
+    )
+    .unwrap();
+    assert_eq!(page.cut, Some(Cut::Time));
+    assert_eq!(page.rows.len(), 1);
+    assert_eq!(asked.get(), 1);
 }
 
 #[test]

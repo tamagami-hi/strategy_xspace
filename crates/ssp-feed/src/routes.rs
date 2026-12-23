@@ -119,28 +119,6 @@ fn cell_of(value: Option<&FeedValue>) -> Cell {
     }
 }
 
-pub(crate) fn page<T>(
-    rows: Vec<T>,
-    cursor: Option<&str>,
-    limit: usize,
-) -> Result<(Vec<T>, Option<String>), FeedError> {
-    let start: usize = match cursor {
-        Some(text) => text
-            .parse()
-            .map_err(|_| FeedError::BadRequest(format!("{text} is not a cursor")))?,
-        None => 0,
-    };
-    let end = start.saturating_add(limit).min(rows.len());
-    let next = (end < rows.len()).then(|| end.to_string());
-    Ok((
-        rows.into_iter()
-            .skip(start)
-            .take(end.saturating_sub(start))
-            .collect(),
-        next,
-    ))
-}
-
 pub(crate) fn read_table(read: Read, asked: &[Asked], names: &[String]) -> Table {
     let columns = names
         .iter()

@@ -3,13 +3,17 @@ use crate::gate::Gate;
 use crate::http::tests::{fetch, open, state, with_session};
 use crate::http::{FeedState, router};
 use crate::limits::{LimitSettings, TARGETS};
+use arrow::array::Float64Array;
 use arrow::array::{Array, Int64Array, StringArray, UInt64Array};
 use arrow::ipc::reader::StreamReader;
 use arrow::record_batch::RecordBatch;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode, header};
 use serde_json::{Value, json};
+use ssp_core::feed::candle_files::CandleFiles;
 use std::io::Cursor;
+use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 use tower::ServiceExt;
 
@@ -144,13 +148,226 @@ async fn derived_candles_carry_the_same_bars_in_json_and_arrow() {
 }
 
 #[tokio::test]
-async fn a_read_past_its_time_answers_span_too_large() {
+async fn a_late_derived_page_ends_after_its_day_and_says_time() {
     let gate = Gate::Development("consumer".to_string());
     let hurried = LimitSettings {
-        read_limit: Duration::ZERO,
+        page_time: Duration::ZERO,
         ..TARGETS
     };
-    let (status, body) = fetch(with_session(state(gate, hurried)), CANDLES).await;
-    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
-    assert_eq!(body["error"]["code"], "span_too_large");
+    let days = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1d&from=2026-08-27T09:15:00%2B05:30&to=2026-10-30T15:30:00%2B05:30&source=derived&allow_untrusted=1";
+    let (status, body) = fetch(with_session(state(gate, hurried)), days).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["meta"]["truncated_at"], "time");
+    assert!(body["meta"]["next_cursor"].is_string());
+}
+
+const NIFTY_DAY: &str = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1m&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T15:30:00%2B05:30";
+const TWO_DAYS: &str = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&key=IDX:NSE:INDIAVIX&timeframe=1m&from=2018-03-01&to=2018-03-03";
+const OPTION: &str = "/api/feed/v1/candles?key=OPT:NFO:NIFTY:2026-11-03:2420000:CE&key=IDX:NSE:NIFTY&timeframe=1m&from=2026-10-29&to=2026-10-30&greeks=1";
+
+fn candle_root() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles/OHLC")
+}
+
+fn with_files(state: FeedState) -> FeedState {
+    let mut held = with_session(state);
+    held.candles = Some(Arc::new(CandleFiles {
+        root: candle_root(),
+    }));
+    held
+}
+
+fn files() -> FeedState {
+    with_files(open())
+}
+
+fn limited(settings: LimitSettings) -> FeedState {
+    let unrated = LimitSettings {
+        rate_per_second: 1e9,
+        burst: 1e9,
+        ..settings
+    };
+    with_files(state(Gate::Development("consumer".to_string()), unrated))
+}
+
+async fn joined(state: FeedState, path: &str) -> (Vec<Value>, Vec<Value>) {
+    let (mut rows, mut metas) = (Vec::new(), Vec::new());
+    let mut next = path.to_string();
+    loop {
+        let (status, body) = fetch(state.clone(), &next).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        rows.extend(body["data"].as_array().unwrap().clone());
+        metas.push(body["meta"].clone());
+        let Some(cursor) = body["meta"]["next_cursor"].as_str() else {
+            return (rows, metas);
+        };
+        next = format!("{path}&cursor={cursor}");
+    }
+}
+
+#[tokio::test]
+async fn no_source_answers_the_candle_files_where_it_once_answered_422() {
+    let (status, unset) = fetch(with_session(open()), NIFTY_DAY).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(unset["error"]["code"], "unconfigured");
+    let (status, body) = fetch(files(), NIFTY_DAY).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["meta"]["source"], "candles");
+    assert_eq!(body["meta"]["origin"], Value::Null);
+    assert_eq!(body["meta"]["refused_frames"], 0);
+    let rows = body["data"].as_array().unwrap();
+    let expected = CandleFiles {
+        root: candle_root(),
+    }
+    .minute_rows(
+        &[ssp_core::instrument::InstrumentKey::parse("IDX:NSE:NIFTY").unwrap()],
+        time::macros::date!(2026 - 10 - 29),
+    )
+    .unwrap();
+    assert_eq!(rows.len(), expected.rows.len());
+    for (row, held) in rows.iter().zip(&expected.rows) {
+        assert_eq!(row["ts_open"], held.ts_open_ms);
+        assert_eq!(row["ts_close"], held.ts_open_ms + 60_000);
+        assert_eq!(row["open_paise"], held.open);
+        assert_eq!(row["close_paise"], held.close);
+        assert_eq!(row["gapped"], 0);
+        assert_eq!(row["partial"], 0);
+        assert_eq!(row["key"], "IDX:NSE:NIFTY");
+        assert!(row.get("oi").is_none());
+    }
+}
+
+#[tokio::test]
+async fn a_candle_closed_at_to_is_answered_and_the_next_is_not() {
+    let path = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1m&from=2026-10-29T09:15:00%2B05:30&to=2026-10-29T09:20:00%2B05:30";
+    let (_, body) = fetch(files(), path).await;
+    let rows = body["data"].as_array().unwrap();
+    let last = rows.last().unwrap();
+    assert_eq!(last["ts_close"], 1_793_245_800_000u64);
+    assert!(
+        rows.iter()
+            .all(|row| row["ts_close"].as_u64().unwrap() <= 1_793_245_800_000)
+    );
+}
+
+#[tokio::test]
+async fn the_pages_join_to_the_whole_for_both_sources() {
+    let derived = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&key=IDX:NSE:INDIAVIX&timeframe=1d&from=2026-08-27T09:15:00%2B05:30&to=2026-10-30T15:30:00%2B05:30&source=derived&allow_untrusted=1";
+    for path in [TWO_DAYS, derived] {
+        let (whole, metas) = joined(files(), path).await;
+        assert_eq!(metas.len(), 1, "{path}");
+        assert!(whole.len() > 2, "{path}");
+        let tiny = limited(LimitSettings {
+            page_bytes: 1,
+            ..TARGETS
+        });
+        let (paged, metas) = joined(tiny, path).await;
+        assert_eq!(paged, whole, "{path}");
+        assert!(metas.len() >= whole.len());
+        assert!(
+            metas
+                .iter()
+                .rev()
+                .skip(1)
+                .all(|meta| meta["truncated_at"] == "limit")
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_page_past_its_time_ends_after_its_day_and_the_pages_still_join() {
+    let (whole, _) = joined(files(), TWO_DAYS).await;
+    let hurried = limited(LimitSettings {
+        page_time: Duration::ZERO,
+        ..TARGETS
+    });
+    let (status, first) = fetch(hurried.clone(), TWO_DAYS).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(first["meta"]["truncated_at"], "time");
+    let (paged, _) = joined(hurried, TWO_DAYS).await;
+    assert_eq!(paged, whole);
+}
+
+#[tokio::test]
+async fn a_range_with_nothing_in_it_ends_with_no_cursor() {
+    let path = "/api/feed/v1/candles?key=IDX:NSE:NIFTY&timeframe=1m&from=2026-10-30&to=2026-10-31";
+    let (status, body) = fetch(files(), path).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["data"], json!([]));
+    assert_eq!(body["meta"]["next_cursor"], Value::Null);
+}
+
+#[tokio::test]
+async fn json_csv_and_arrow_hold_the_same_candles_greeks_included() {
+    let (status, body) = fetch(files(), OPTION).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let rows = body["data"].as_array().unwrap();
+    assert!(rows.iter().any(|row| row.get("iv").is_some()));
+    assert!(rows.iter().any(|row| row.get("iv").is_none()));
+    let (_, arrow) = bytes_of(files(), &format!("{OPTION}&format=arrow"), None).await;
+    let batch = batch_of(arrow);
+    assert_eq!(batch.num_rows(), rows.len());
+    let ivs = batch.column_by_name("iv").unwrap();
+    let ivs = ivs.as_any().downcast_ref::<Float64Array>().unwrap();
+    let (_, csv) = bytes_of(files(), &format!("{OPTION}&format=csv"), None).await;
+    let csv = String::from_utf8(csv).unwrap();
+    let header: Vec<&str> = csv.lines().next().unwrap().split(',').collect();
+    let iv_at = header.iter().position(|name| *name == "iv").unwrap();
+    for (at, (row, line)) in rows.iter().zip(csv.lines().skip(1)).enumerate() {
+        assert_identity(&batch, at, row);
+        assert_eq!(json!(unsigned(&batch, "ts_open", at)), row["ts_open"]);
+        assert_eq!(json!(signed(&batch, "close_paise", at)), row["close_paise"]);
+        assert_eq!(
+            unsigned(&batch, "oi", at),
+            row.get("oi").and_then(Value::as_u64)
+        );
+        let iv = ivs.is_valid(at).then(|| ivs.value(at));
+        assert_eq!(iv, row.get("iv").and_then(Value::as_f64));
+        let cell = line.split(',').nth(iv_at).unwrap();
+        assert_eq!(cell.parse::<f64>().ok(), iv);
+        if let Some(iv) = iv {
+            assert!(iv < 5.0, "iv is a fraction, not a percent: {iv}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_answer_from_the_files_is_never_cached_and_a_derived_one_still_is() {
+    let from_files = Request::get(NIFTY_DAY)
+        .header(header::IF_NONE_MATCH, "*")
+        .body(Body::empty())
+        .unwrap();
+    let response = router(files()).oneshot(from_files).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    assert!(response.headers().get(header::ETAG).is_none());
+    let plain = Request::get(CANDLES).body(Body::empty()).unwrap();
+    let response = router(files()).oneshot(plain).await.unwrap();
+    let tag = response.headers()[header::ETAG].clone();
+    let again = Request::get(CANDLES)
+        .header(header::IF_NONE_MATCH, tag)
+        .body(Body::empty())
+        .unwrap();
+    let response = router(files()).oneshot(again).await.unwrap();
+    assert_eq!(response.status(), StatusCode::NOT_MODIFIED);
+}
+
+#[tokio::test]
+async fn too_many_keys_an_origin_beside_the_files_and_an_unknown_source_are_refused() {
+    let many: String = (0..101)
+        .map(|at| format!("&key=EQ:NSE:STOCK{at}"))
+        .collect();
+    let path = format!("/api/feed/v1/candles?timeframe=1m&from=2024-03-28&to=2024-03-29{many}");
+    let (status, body) = fetch(files(), &path).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE, "{body}");
+    let (status, body) = fetch(files(), &format!("{NIFTY_DAY}&origin=index_fno")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["error"]["message"],
+        "origin chooses among archived seconds"
+    );
+    let (status, _) = fetch(files(), &format!("{NIFTY_DAY}&source=ticks")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _) = fetch(files(), &format!("{CANDLES}&greeks=1")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }

@@ -25,6 +25,7 @@ const DAY_SECONDS: usize = 23_400;
 const DAY_MS: usize = 86_400_000;
 const POOL_SECURITY_DAYS: usize = 32;
 const FRAME_BYTES: usize = 64 << 10;
+const FILES_BYTES: usize = 32 << 20;
 
 #[derive(Debug, Deserialize)]
 struct Shape {
@@ -32,6 +33,7 @@ struct Shape {
     keys: usize,
     fields: Option<String>,
     timeframe: Option<String>,
+    source: Option<String>,
     from: Option<String>,
     to: Option<String>,
 }
@@ -62,6 +64,9 @@ impl Shape {
     }
 
     fn candles_bytes(&self) -> usize {
+        if self.source.as_deref() != Some("derived") {
+            return FILES_BYTES;
+        }
         let frame = self.timeframe.as_deref().map(CandleFrame::parse);
         let Some(Ok(frame)) = frame else {
             return READER_BYTES;
@@ -166,7 +171,7 @@ pub async fn held(State(state): State<FeedState>, mut request: Request, next: Ne
     let _leaving = Leaving(Arc::clone(&client_left));
     request.extensions_mut().insert(Reading {
         client_left,
-        until: Instant::now() + state.limits.read_limit(),
+        until: Instant::now() + state.limits.page_time(),
     });
     let serving = tokio::spawn(async move {
         let response = next.run(request).await;

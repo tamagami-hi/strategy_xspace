@@ -1,4 +1,5 @@
 use super::FeedError;
+use super::candle_pages::{CandleRow, DayRows};
 use crate::candles::error::CandleFileError;
 use crate::candles::frame::Cell;
 use crate::candles::header::Instrument;
@@ -12,6 +13,8 @@ use time::Date;
 
 const MINUTE_FOLDER: &str = "1MIN";
 const FUTURE_KIND: &str = "future";
+const MINUTE_MS: u64 = 60_000;
+const PERCENT: f64 = 100.0;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CandleFiles {
@@ -58,6 +61,15 @@ impl CandleFiles {
         day.rows
             .sort_unstable_by_key(|minute| (minute.start_ms, minute.instrument));
         Ok(day)
+    }
+
+    pub fn minute_rows(&self, keys: &[InstrumentKey], date: Date) -> Result<DayRows, FeedError> {
+        let day = self.minutes(keys, date)?;
+        Ok(DayRows {
+            rows: day.rows.iter().filter_map(minute_row).collect(),
+            refused_frames: day.refused_frames,
+            axis_untrusted: false,
+        })
     }
 
     fn candle_rows(
@@ -127,6 +139,31 @@ impl CandleFiles {
         }
         Ok(())
     }
+}
+
+pub fn minute_row(minute: &Minute) -> Option<CandleRow> {
+    let cell = &minute.cell;
+    Some(CandleRow {
+        instrument: minute.instrument,
+        ts_open_ms: minute.start_ms,
+        ts_close_ms: minute.start_ms + MINUTE_MS,
+        open: cell.open()?,
+        high: cell.high()?,
+        low: cell.low()?,
+        close: cell.close()?,
+        volume: cell.volume(),
+        oi: cell.oi(),
+        gapped: Some(0),
+        partial: Some(false),
+        built: None,
+        greeks: [
+            cell.iv().map(|percent| percent / PERCENT),
+            cell.delta(),
+            cell.gamma(),
+            cell.theta(),
+            cell.vega(),
+        ],
+    })
 }
 
 fn place_of(key: &InstrumentKey, date: Date) -> Place {

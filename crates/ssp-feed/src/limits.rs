@@ -12,7 +12,7 @@ pub struct LimitSettings {
     pub page_bytes: usize,
     pub shared_bytes: usize,
     pub shared_most: usize,
-    pub read_limit: Duration,
+    pub page_time: Duration,
     pub write_stall: Duration,
 }
 
@@ -26,7 +26,7 @@ pub const TARGETS: LimitSettings = LimitSettings {
     page_bytes: 12 << 20,
     shared_bytes: 64 << 20,
     shared_most: 32 << 20,
-    read_limit: Duration::from_secs(900),
+    page_time: Duration::from_secs(60),
     write_stall: Duration::from_secs(30),
 };
 
@@ -70,8 +70,8 @@ impl Limits {
         self.settings.page_bytes
     }
 
-    pub fn read_limit(&self) -> Duration {
-        self.settings.read_limit
+    pub fn page_time(&self) -> Duration {
+        self.settings.page_time
     }
 
     pub fn write_stall(&self) -> Duration {

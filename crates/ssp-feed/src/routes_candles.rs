@@ -2,20 +2,27 @@ use crate::envelope::{Keys, Meta, Params, RequestId};
 use crate::format::{Cell, ColumnKind, Format, Table, TableRow};
 use crate::held::Reading;
 use crate::http::{FeedState, blocking};
-use crate::routes::{page, resolved, respond, untrusted_allowed};
+use crate::routes::{resolved, respond, untrusted_allowed};
 use axum::Extension;
 use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::response::Response;
 use serde::Deserialize;
+use ssp_core::archive::chain::header::ist_date;
 use ssp_core::feed::FeedError;
-use ssp_core::feed::address::Origin;
-use ssp_core::feed::candles::{Candle, CandleFrame, CandleQuery};
+use ssp_core::feed::address::{Origin, parse_address};
+use ssp_core::feed::candle_pages::{CandlePage, CandleRow, Cut, PageAsk, walk};
+use ssp_core::feed::candles::{CandleFrame, CandleQuery};
+use ssp_core::feed::page::Position;
 use ssp_core::feed::time::parse_instant;
 use ssp_core::instrument::InstrumentKey;
+use std::mem::size_of;
+use time::Date;
 
-const CANDLE_SECURITIES: usize = 20;
-const CANDLE_HELD_BYTES: usize = 160;
+const DERIVED_SECURITIES: usize = 20;
+const FILE_SECURITIES: usize = 100;
+const MINUTE: &str = "1m";
+const GREEKS: [&str; 5] = ["iv", "delta", "gamma", "theta", "vega"];
 
 #[derive(Debug, Deserialize)]
 pub struct CandlesParams {
@@ -27,47 +34,125 @@ pub struct CandlesParams {
     format: Option<String>,
     allow_untrusted: Option<String>,
     cursor: Option<String>,
+    greeks: Option<String>,
 }
 
-fn candle_table(candles: &[Candle], instruments: &[(InstrumentKey, Origin)]) -> Table {
-    let columns = [
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Source {
+    Files,
+    Derived,
+}
+
+impl Source {
+    fn of(text: Option<&str>) -> Result<Self, FeedError> {
+        match text {
+            None | Some("candles") => Ok(Self::Files),
+            Some("derived") => Ok(Self::Derived),
+            Some(other) => Err(FeedError::BadRequest(format!(
+                "{other} is neither candles nor derived"
+            ))),
+        }
+    }
+}
+
+struct Shape {
+    files: bool,
+    greeks: bool,
+}
+
+fn columns(shape: &Shape) -> Vec<(String, ColumnKind)> {
+    let mut columns = vec![
         ("ts_close", ColumnKind::Unsigned),
         ("open_paise", ColumnKind::Signed),
         ("high_paise", ColumnKind::Signed),
         ("low_paise", ColumnKind::Signed),
         ("close_paise", ColumnKind::Signed),
         ("volume", ColumnKind::Unsigned),
+    ];
+    if shape.files {
+        columns.push(("oi", ColumnKind::Unsigned));
+    }
+    columns.extend([
         ("gapped", ColumnKind::Unsigned),
         ("partial", ColumnKind::Unsigned),
-    ]
-    .map(|(name, kind)| (name.to_string(), kind))
-    .to_vec();
-    let rows = candles
+    ]);
+    if shape.greeks {
+        columns.extend(GREEKS.map(|name| (name, ColumnKind::Float)));
+    }
+    columns
+        .into_iter()
+        .map(|(name, kind)| (name.to_string(), kind))
+        .collect()
+}
+
+fn cells(row: &CandleRow, shape: &Shape) -> Vec<Cell> {
+    let flag = |held: Option<bool>| held.map_or(Cell::Absent, |on| Cell::Unsigned(u64::from(on)));
+    let mut cells = vec![
+        Cell::Unsigned(row.ts_close_ms),
+        Cell::Signed(row.open),
+        Cell::Signed(row.high),
+        Cell::Signed(row.low),
+        Cell::Signed(row.close),
+        row.volume.map_or(Cell::Absent, Cell::Unsigned),
+    ];
+    if shape.files {
+        cells.push(row.oi.map_or(Cell::Absent, Cell::Unsigned));
+    }
+    cells.extend([
+        row.gapped
+            .map_or(Cell::Absent, |gapped| Cell::Unsigned(u64::from(gapped))),
+        flag(row.partial),
+    ]);
+    if shape.greeks {
+        cells.extend(
+            row.greeks
+                .map(|greek| greek.map_or(Cell::Absent, Cell::Float)),
+        );
+    }
+    cells
+}
+
+fn table_of(page: &CandlePage, keys: &[String], shape: &Shape) -> Table {
+    let rows = page
+        .rows
         .iter()
-        .map(|candle| {
-            let (key, _) = &instruments[candle.instrument];
-            let bar = candle.bar;
-            TableRow {
-                ts_ms: bar.start * 1000,
-                key: key.to_string(),
-                cells: vec![
-                    Cell::Unsigned(bar.end * 1000),
-                    Cell::Signed(bar.open),
-                    Cell::Signed(bar.high),
-                    Cell::Signed(bar.low),
-                    Cell::Signed(bar.close),
-                    bar.volume.map_or(Cell::Absent, Cell::Unsigned),
-                    Cell::Unsigned(u64::from(bar.gapped)),
-                    Cell::Unsigned(u64::from(bar.partial)),
-                ],
-            }
+        .map(|row| TableRow {
+            ts_ms: row.ts_open_ms,
+            key: keys[row.instrument].clone(),
+            cells: cells(row, shape),
         })
         .collect();
     Table {
         time_column: "ts_open",
-        columns,
+        columns: columns(shape),
         rows,
     }
+}
+
+fn dates_between(from_ms: u64, to_ms: u64) -> Result<Vec<Date>, FeedError> {
+    let date = |ms| ist_date(ms).ok_or_else(|| FeedError::BadTime(format!("{ms} is out of range")));
+    if from_ms >= to_ms {
+        return Err(FeedError::BadTime("from is not before to".to_string()));
+    }
+    let (mut at, last) = (date(from_ms)?, date(to_ms)?);
+    let mut dates = vec![at];
+    while at < last {
+        at = at.next_day().unwrap_or(last);
+        dates.push(at);
+    }
+    Ok(dates)
+}
+
+fn file_keys(given: &[String]) -> Result<Vec<InstrumentKey>, FeedError> {
+    if given.is_empty() {
+        return Err(FeedError::BadRequest("key is required".to_string()));
+    }
+    if given.len() > FILE_SECURITIES {
+        return Err(FeedError::SpanTooLarge(format!(
+            "at most {FILE_SECURITIES} securities per request"
+        )));
+    }
+    given.iter().map(|text| parse_address(text)).collect()
 }
 
 pub async fn candles(
@@ -79,47 +164,100 @@ pub async fn candles(
     Params(query): Params<CandlesParams>,
 ) -> Response {
     let answered = async {
-        match query.source.as_deref() {
-            Some("derived") => {}
-            None | Some("candles") => {
-                return Err(FeedError::Unconfigured("no candle data".to_string()));
-            }
-            Some(other) => {
-                return Err(FeedError::BadRequest(format!(
-                    "{other} is neither candles nor derived"
-                )));
-            }
-        }
+        let source = Source::of(query.source.as_deref())?;
         let format = Format::of(query.format.as_deref(), &headers)?;
-        let instruments = resolved(&given, query.origin.as_deref(), CANDLE_SECURITIES)?;
-        let asked = CandleQuery {
-            frame: CandleFrame::parse(&query.timeframe)?,
+        let greeks = query.greeks.as_deref() == Some("1");
+        let frame = CandleFrame::parse(&query.timeframe)?;
+        let ask = PageAsk {
             from_ms: parse_instant(&query.from)?,
             to_ms: parse_instant(&query.to)?,
-            allow_untrusted: untrusted_allowed(query.allow_untrusted.as_deref()),
+            after: query.cursor.as_deref().map(Position::parse).transpose()?,
+            rows: format.row_limit(),
+            bytes: state.limits.page_bytes(),
         };
-        let (feed, tables) = (state.feed()?, state.tables());
-        let (candles, instruments) = blocking(move || {
-            let is_over = || reading.is_over();
-            let candles = feed.candles_until(&instruments, asked, &tables.sessions, &is_over)?;
-            Ok((candles, instruments))
-        })
-        .await?;
-        let mut meta = Meta::new("derived", &id);
-        let first = instruments.first().map(|(_, origin)| *origin);
-        meta.origin = first
-            .filter(|first| instruments.iter().all(|(_, origin)| origin == first))
-            .map(Origin::name);
-        meta.axis_untrusted = candles.axis_untrusted;
-        meta.as_of_ts = Some(asked.to_ms);
-        let held_rows = state.limits.page_bytes() / CANDLE_HELD_BYTES;
-        let limit = held_rows.clamp(1, format.row_limit());
-        let (rows, next) = page(candles.rows, query.cursor.as_deref(), limit)?;
-        meta.truncated_at = next.is_some().then_some("limit");
-        meta.next_cursor = next;
-        candle_table(&rows, &instruments).response(format, &meta)
+        let shape = Shape {
+            files: source == Source::Files,
+            greeks,
+        };
+        let (mut meta, page, keys) = match source {
+            Source::Derived => {
+                if greeks {
+                    return Err(FeedError::BadRequest(
+                        "greeks come from the candle files alone".to_string(),
+                    ));
+                }
+                let instruments = resolved(&given, query.origin.as_deref(), DERIVED_SECURITIES)?;
+                let asked = CandleQuery {
+                    frame,
+                    from_ms: ask.from_ms,
+                    to_ms: ask.to_ms,
+                    allow_untrusted: untrusted_allowed(query.allow_untrusted.as_deref()),
+                };
+                let (feed, tables) = (state.feed()?, state.tables());
+                let keys: Vec<String> =
+                    instruments.iter().map(|(key, _)| key.to_string()).collect();
+                let sizes = sizes_of(&keys);
+                let held = instruments.clone();
+                let page = blocking(move || {
+                    let plan = feed.derived_plan(&held, asked)?;
+                    let bytes = |row: &CandleRow| sizes[row.instrument];
+                    walk(&plan.dates(), ask, &bytes, &|| reading.is_over(), |date| {
+                        feed.derived_day(&held, &plan, date, asked, &tables.sessions)
+                    })
+                })
+                .await?;
+                let mut meta = Meta::new("derived", &id);
+                let first = instruments.first().map(|(_, origin)| *origin);
+                meta.origin = first
+                    .filter(|first| instruments.iter().all(|(_, origin)| origin == first))
+                    .map(Origin::name);
+                meta.axis_untrusted = page.axis_untrusted;
+                (meta, page, keys)
+            }
+            Source::Files => {
+                if query.origin.is_some() {
+                    return Err(FeedError::BadRequest(
+                        "origin chooses among archived seconds".to_string(),
+                    ));
+                }
+                let instruments = file_keys(&given)?;
+                let files = state
+                    .candles
+                    .clone()
+                    .ok_or_else(|| FeedError::Unconfigured("no candle data".to_string()))?;
+                if query.timeframe != MINUTE {
+                    return Err(FeedError::Unconfigured(format!(
+                        "{} candles from the files are not built",
+                        query.timeframe
+                    )));
+                }
+                let dates = dates_between(ask.from_ms, ask.to_ms)?;
+                let keys: Vec<String> = instruments.iter().map(ToString::to_string).collect();
+                let sizes = sizes_of(&keys);
+                let page = blocking(move || {
+                    let bytes = |row: &CandleRow| sizes[row.instrument];
+                    walk(&dates, ask, &bytes, &|| reading.is_over(), |date| {
+                        files.minute_rows(&instruments, date)
+                    })
+                })
+                .await?;
+                let mut meta = Meta::new("candles", &id);
+                meta.refused_frames = Some(page.refused_frames);
+                (meta, page, keys)
+            }
+        };
+        meta.as_of_ts = Some(ask.to_ms);
+        meta.truncated_at = page.cut.map(Cut::name);
+        meta.next_cursor = page.next.map(Position::cursor);
+        table_of(&page, &keys, &shape).response(format, &meta)
     };
     respond(&id, answered.await)
+}
+
+fn sizes_of(keys: &[String]) -> Vec<usize> {
+    keys.iter()
+        .map(|key| size_of::<CandleRow>() + key.len())
+        .collect()
 }
 
 #[cfg(test)]

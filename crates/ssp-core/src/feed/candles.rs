@@ -1,13 +1,15 @@
 use super::address::{Origin, is_india_vix};
+use super::candle_pages::{CandleRow, DayRows, day_start_ms};
 use super::field::Field;
 use super::series::{Asked, Range, Row, Value};
 use super::{Feed, FeedError};
 use crate::archive::chain::columns::{Column, PriceField, QuantityField};
-use crate::archive::chain::header::{IST, ist_date};
+use crate::archive::chain::header::ist_date;
 use crate::clock::unix_second;
 use crate::instrument::{InstrumentKey, Kind};
 use crate::tables::{Segment, SessionRow, session_in_force};
-use crate::view::bars::{Bar, Sample, Timeframe, closed_by, day_bars};
+use crate::view::bars::{Bar, Sample, Timeframe, day_bars};
+use std::collections::BTreeSet;
 use std::num::NonZeroU16;
 use time::Date;
 
@@ -111,23 +113,46 @@ fn close_of(key: &InstrumentKey, date: Date, sessions: &[SessionRow]) -> Result<
     Ok(unix_second(date, row.close))
 }
 
-impl Feed {
-    pub fn candles(
-        &self,
-        instruments: &[(InstrumentKey, Origin)],
-        query: CandleQuery,
-        sessions: &[SessionRow],
-    ) -> Result<Candles, FeedError> {
-        self.candles_until(instruments, query, sessions, &|| false)
-    }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DerivedPlan {
+    groups: Vec<(Origin, Vec<usize>, BTreeSet<Date>)>,
+}
 
-    pub fn candles_until(
+impl DerivedPlan {
+    pub fn dates(&self) -> Vec<Date> {
+        let all: BTreeSet<Date> = self
+            .groups
+            .iter()
+            .flat_map(|(_, _, dates)| dates.iter().copied())
+            .collect();
+        all.into_iter().collect()
+    }
+}
+
+fn row_of(instrument: usize, bar: &Bar) -> CandleRow {
+    CandleRow {
+        instrument,
+        ts_open_ms: bar.start * 1000,
+        ts_close_ms: bar.end * 1000,
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+        volume: bar.volume,
+        oi: None,
+        gapped: Some(bar.gapped),
+        partial: Some(bar.partial),
+        built: None,
+        greeks: [None; 5],
+    }
+}
+
+impl Feed {
+    pub fn derived_plan(
         &self,
         instruments: &[(InstrumentKey, Origin)],
         query: CandleQuery,
-        sessions: &[SessionRow],
-        is_over: &dyn Fn() -> bool,
-    ) -> Result<Candles, FeedError> {
+    ) -> Result<DerivedPlan, FeedError> {
         let (from, to) = dates_of(query.from_ms, query.to_ms)?;
         if (to - from).whole_days() >= query.frame.span_days {
             return Err(FeedError::SpanTooLarge(format!(
@@ -135,56 +160,92 @@ impl Feed {
                 query.frame.span_days
             )));
         }
-        let asked: Vec<Asked> = instruments
-            .iter()
-            .map(|(key, origin)| Asked {
-                key: *key,
-                origin: *origin,
-                fields: fields_of(key, *origin),
-            })
-            .collect();
-        let mut origins: Vec<(Origin, Vec<usize>)> = Vec::new();
+        let mut groups: Vec<(Origin, Vec<usize>, BTreeSet<Date>)> = Vec::new();
         for (at, (_, origin)) in instruments.iter().enumerate() {
-            match origins.iter_mut().find(|(held, _)| held == origin) {
-                Some((_, members)) => members.push(at),
-                None => origins.push((*origin, vec![at])),
+            match groups.iter_mut().find(|(held, _, _)| held == origin) {
+                Some((_, members, _)) => members.push(at),
+                None => {
+                    let days = self.days(*origin, from, to)?;
+                    let dates = days.into_iter().map(|day| day.date).collect();
+                    groups.push((*origin, vec![at], dates));
+                }
             }
         }
-        let mut candles = Candles::default();
-        for (origin, members) in origins {
-            let group: Vec<Asked> = members.iter().map(|at| asked[*at].clone()).collect();
-            for day in self.days(origin, from, to)? {
-                if is_over() {
-                    return Err(FeedError::SpanTooLarge(
-                        "candles: the read ran out of time, ask for fewer days or securities"
-                            .to_string(),
-                    ));
-                }
-                let start = (day.date.midnight().assume_offset(IST).unix_timestamp() * 1000) as u64;
-                let range = Range {
-                    from_ms: start,
-                    to_ms: start + DAY_MS - 1,
-                    allow_untrusted: query.allow_untrusted,
-                };
-                let read = self.read(&group, range)?;
-                candles.axis_untrusted |= read.axis_untrusted;
-                for (place, at) in members.iter().enumerate() {
-                    let close = close_of(&instruments[*at].0, day.date, sessions)?;
-                    let mine = read.rows.iter().filter(|row| row.instrument == place);
-                    let bars =
-                        day_bars(day.date, query.frame.timeframe, close, mine.map(sample_of));
-                    let (from_second, to_second) = (query.from_ms / 1000, query.to_ms / 1000);
-                    candles.rows.extend(
-                        closed_by(&bars, to_second)
-                            .iter()
-                            .filter(|bar| bar.end > from_second)
-                            .map(|bar| Candle {
-                                instrument: *at,
-                                bar: *bar,
-                            }),
-                    );
-                }
+        Ok(DerivedPlan { groups })
+    }
+
+    pub fn derived_day(
+        &self,
+        instruments: &[(InstrumentKey, Origin)],
+        plan: &DerivedPlan,
+        date: Date,
+        query: CandleQuery,
+        sessions: &[SessionRow],
+    ) -> Result<DayRows, FeedError> {
+        let mut day = DayRows::default();
+        let start = day_start_ms(date);
+        let range = Range {
+            from_ms: start,
+            to_ms: start + DAY_MS - 1,
+            allow_untrusted: query.allow_untrusted,
+        };
+        for (origin, members, dates) in &plan.groups {
+            if !dates.contains(&date) {
+                continue;
             }
+            let group: Vec<Asked> = members
+                .iter()
+                .map(|at| {
+                    let key = instruments[*at].0;
+                    Asked {
+                        key,
+                        origin: *origin,
+                        fields: fields_of(&key, *origin),
+                    }
+                })
+                .collect();
+            let read = self.read(&group, range)?;
+            day.axis_untrusted |= read.axis_untrusted;
+            for (place, at) in members.iter().enumerate() {
+                let close = close_of(&instruments[*at].0, date, sessions)?;
+                let mine = read.rows.iter().filter(|row| row.instrument == place);
+                let bars = day_bars(date, query.frame.timeframe, close, mine.map(sample_of));
+                day.rows.extend(bars.iter().map(|bar| row_of(*at, bar)));
+            }
+        }
+        day.rows.sort_by_key(CandleRow::position);
+        Ok(day)
+    }
+
+    pub fn candles(
+        &self,
+        instruments: &[(InstrumentKey, Origin)],
+        query: CandleQuery,
+        sessions: &[SessionRow],
+    ) -> Result<Candles, FeedError> {
+        let plan = self.derived_plan(instruments, query)?;
+        let mut candles = Candles::default();
+        for date in plan.dates() {
+            let day = self.derived_day(instruments, &plan, date, query, sessions)?;
+            candles.axis_untrusted |= day.axis_untrusted;
+            let (from_second, to_second) = (query.from_ms / 1000, query.to_ms / 1000);
+            let bars = day.rows.iter().map(|row| Candle {
+                instrument: row.instrument,
+                bar: Bar {
+                    start: row.ts_open_ms / 1000,
+                    end: row.ts_close_ms / 1000,
+                    open: row.open,
+                    high: row.high,
+                    low: row.low,
+                    close: row.close,
+                    volume: row.volume,
+                    gapped: row.gapped.unwrap_or_default(),
+                    partial: row.partial.unwrap_or_default(),
+                },
+            });
+            candles.rows.extend(
+                bars.filter(|candle| candle.bar.end > from_second && candle.bar.end <= to_second),
+            );
         }
         candles
             .rows

@@ -206,7 +206,12 @@ fn candles_weigh_by_their_security_days_and_a_chain_or_a_listing_by_what_it_read
     let weight = |path: &str| weight_of(&path.parse().unwrap());
     let most = TARGETS.shared_most;
     let month = "from=2026-10-01T09:15:00%2B05:30&to=2026-10-31T15:30:00%2B05:30";
-    let of = |count, frame| format!("/candles?key={}&timeframe={frame}&{month}", ids(count));
+    let of = |count, frame| {
+        format!(
+            "/candles?key={}&timeframe={frame}&{month}&source=derived",
+            ids(count)
+        )
+    };
     assert!(weight(&of(20, "1m")) > most);
     assert!(weight(&of(1, "1m")) <= most);
     assert!(weight(&of(1, "1d")) <= most);
@@ -280,11 +285,18 @@ fn a_candle_read_of_many_security_days_takes_the_large_lane_however_few_its_bars
     let weight = |path: String| weight_of(&path.parse().unwrap());
     let most = TARGETS.shared_most;
     let year = "from=2025-10-01T09:15:00%2B05:30&to=2026-10-31T15:30:00%2B05:30";
-    let of = |count| format!("/candles?key={}&timeframe=1d&{year}", ids(count));
+    let of = |count| {
+        format!(
+            "/candles?key={}&timeframe=1d&{year}&source=derived",
+            ids(count)
+        )
+    };
     assert!(weight(of(20)) > most);
     assert!(weight(of(1)) > most);
     let week = "from=2026-10-01T09:15:00%2B05:30&to=2026-10-07T15:30:00%2B05:30";
-    assert!(weight(format!("/candles?key=1&timeframe=1d&{week}")) <= most);
+    assert!(weight(format!("/candles?key=1&timeframe=1d&{week}&source=derived")) <= most);
+    let files = format!("/candles?key={}&timeframe=1m&{year}", ids(100));
+    assert_eq!(weight(files), 32 << 20);
 }
 
 fn reading_app(served: &FeedState, started: Arc<Semaphore>) -> Router {
@@ -330,7 +342,7 @@ async fn a_read_is_told_to_stop_when_its_client_leaves_and_gives_back_its_hold()
 #[tokio::test]
 async fn a_read_past_its_time_is_told_to_stop_with_its_client_still_there() {
     let served = feed_with(LimitSettings {
-        read_limit: Duration::from_millis(20),
+        page_time: Duration::from_millis(20),
         ..TARGETS
     });
     let app = reading_app(&served, Arc::new(Semaphore::new(0)));

@@ -1,5 +1,5 @@
 use crate::envelope::{Meta, answer};
-use arrow::array::{ArrayRef, Int64Array, StringArray, UInt64Array};
+use arrow::array::{ArrayRef, Float64Array, Int64Array, StringArray, UInt64Array};
 use arrow::datatypes::{DataType, Field as ArrowField, Schema};
 use arrow::ipc::writer::StreamWriter;
 use arrow::record_batch::RecordBatch;
@@ -17,6 +17,7 @@ pub const ARROW_TYPE: &str = "application/vnd.apache.arrow.stream";
 pub const JSON_ROWS: usize = 100_000;
 pub const ARROW_ROWS: usize = 1_000_000;
 pub const NEXT_CURSOR: &str = "x-next-cursor";
+pub const REFUSED_FRAMES: &str = "x-refused-frames";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -50,11 +51,12 @@ impl Format {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Cell {
     Absent,
     Signed(i64),
     Unsigned(u64),
+    Float(f64),
     Text(String),
 }
 
@@ -64,6 +66,7 @@ impl Cell {
             Self::Absent => None,
             Self::Signed(value) => Some(json!(value)),
             Self::Unsigned(value) => Some(json!(value)),
+            Self::Float(value) => Some(json!(value)),
             Self::Text(value) => Some(serde_json::from_str(value).unwrap_or_else(|_| json!(value))),
         }
     }
@@ -73,6 +76,7 @@ impl Cell {
             Self::Absent => String::new(),
             Self::Signed(value) => value.to_string(),
             Self::Unsigned(value) => value.to_string(),
+            Self::Float(value) => value.to_string(),
             Self::Text(value) => format!("\"{}\"", value.replace('"', "\"\"")),
         }
     }
@@ -82,17 +86,18 @@ impl Cell {
 pub enum ColumnKind {
     Signed,
     Unsigned,
+    Float,
     Text,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TableRow {
     pub ts_ms: u64,
     pub key: String,
     pub cells: Vec<Cell>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Table {
     pub time_column: &'static str,
     pub columns: Vec<(String, ColumnKind)>,
@@ -169,6 +174,10 @@ impl Table {
                     _ => None,
                 })))
             }
+            ColumnKind::Float => Arc::new(Float64Array::from_iter(cells.map(|cell| match cell {
+                Cell::Float(value) => Some(*value),
+                _ => None,
+            }))),
             ColumnKind::Text => Arc::new(StringArray::from_iter(cells.map(|cell| match cell {
                 Cell::Text(value) => Some(value.clone()),
                 _ => None,
@@ -194,6 +203,7 @@ impl Table {
             let data_type = match kind {
                 ColumnKind::Signed => DataType::Int64,
                 ColumnKind::Unsigned => DataType::UInt64,
+                ColumnKind::Float => DataType::Float64,
                 ColumnKind::Text => DataType::Utf8,
             };
             fields.push(ArrowField::new(name, data_type, true));
@@ -218,6 +228,11 @@ impl Table {
         let mut response = (StatusCode::OK, [(header::CONTENT_TYPE, kind)], body).into_response();
         if let Some(Ok(cursor)) = meta.next_cursor.as_deref().map(HeaderValue::from_str) {
             response.headers_mut().insert(NEXT_CURSOR, cursor);
+        }
+        if let Some(refused) = meta.refused_frames.filter(|refused| *refused > 0) {
+            response
+                .headers_mut()
+                .insert(REFUSED_FRAMES, HeaderValue::from(refused));
         }
         Ok(response)
     }

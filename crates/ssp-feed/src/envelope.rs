@@ -16,6 +16,8 @@ pub struct Meta {
     pub as_of_ts: Option<u64>,
     pub truncated_at: Option<&'static str>,
     pub next_cursor: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refused_frames: Option<u64>,
     pub request_id: String,
 }
 
@@ -28,6 +30,7 @@ impl Meta {
             as_of_ts: None,
             truncated_at: None,
             next_cursor: None,
+            refused_frames: None,
             request_id: request_id.0.clone(),
         }
     }

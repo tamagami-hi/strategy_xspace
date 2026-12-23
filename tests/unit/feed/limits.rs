@@ -8,7 +8,7 @@ const SETTINGS: LimitSettings = LimitSettings {
     page_bytes: 1024,
     shared_bytes: 4 << 20,
     shared_most: 2 << 20,
-    read_limit: Duration::from_secs(60),
+    page_time: Duration::from_secs(60),
     write_stall: Duration::from_secs(60),
 };
 

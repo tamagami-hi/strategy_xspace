@@ -1,5 +1,5 @@
 use crate::db::source_days::Mark;
-use crate::envelope::{Failure, Meta, Params, RequestId, answer};
+use crate::envelope::{Failure, Meta, Pairs, Params, RequestId, answer};
 use crate::format::Format;
 use crate::gate::Gate;
 use crate::held::held;
@@ -9,7 +9,7 @@ use crate::stream::stream;
 use crate::stream_channel::{Consumer, Streams};
 use crate::{routes, routes_candles, routes_chain, routes_listings};
 use aws_lc_rs::digest::{SHA256, digest};
-use axum::extract::{Request, State};
+use axum::extract::{Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -34,6 +34,7 @@ use time::{Date, OffsetDateTime};
 
 const FINISHED_DAY: &str = "private, max-age=86400";
 const LISTING: &str = "private, max-age=60";
+const NO_STORE: &str = "no-store";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tables {
@@ -162,7 +163,30 @@ fn tag_of(request: &Request) -> String {
     format!("\"{hash}\"")
 }
 
+fn reads_files(request: &Request) -> bool {
+    let source = Query::<Pairs>::try_from_uri(request.uri())
+        .ok()
+        .and_then(|query| {
+            let named = query.0.into_iter().find(|(name, _)| name == "source");
+            named.map(|(_, value)| value)
+        });
+    match request.uri().path() {
+        "/candles" => source.as_deref().is_none_or(|source| source == "candles"),
+        "/chain" => source.as_deref() == Some("candles"),
+        _ => false,
+    }
+}
+
 async fn tagged(request: Request, next: Next) -> Response {
+    if reads_files(&request) {
+        let mut response = next.run(request).await;
+        if response.status().is_success() {
+            response
+                .headers_mut()
+                .insert(header::CACHE_CONTROL, HeaderValue::from_static(NO_STORE));
+        }
+        return response;
+    }
     let tag = tag_of(&request);
     let matched = request
         .headers()
