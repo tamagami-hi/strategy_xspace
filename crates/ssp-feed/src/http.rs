@@ -9,7 +9,7 @@ use crate::refresh::Listing;
 use crate::stock_lists::StockLists;
 use crate::stream::stream;
 use crate::stream_channel::{Consumer, Streams};
-use crate::{routes, routes_candles, routes_chain, routes_days, routes_listings};
+use crate::{routes, routes_candles, routes_chain, routes_days, routes_indices, routes_listings};
 use aws_lc_rs::digest::{SHA256, digest};
 use axum::extract::{Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
@@ -22,6 +22,7 @@ use sqlx::PgPool;
 use ssp_core::archive::chain::header::ist_date;
 use ssp_core::calendar::days::trading_dates;
 use ssp_core::feed::candle_files::CandleFiles;
+use ssp_core::feed::candle_indices::IndexRow;
 use ssp_core::feed::time::parse_instant;
 use ssp_core::feed::{Feed, FeedError};
 use ssp_core::scan::Scanned;
@@ -62,6 +63,7 @@ pub struct FeedState {
 pub struct CandleLists {
     pub stocks: Arc<StockLists>,
     pub expiries: ChainExpiries,
+    pub indices: RwLock<Option<Arc<Vec<IndexRow>>>>,
 }
 
 impl FeedState {
@@ -101,6 +103,7 @@ pub fn router(state: FeedState) -> Router {
     let listings = Router::new()
         .route("/days", get(routes_days::days))
         .route("/underlyings", get(routes_listings::underlyings))
+        .route("/indices", get(routes_indices::indices))
         .route("/instruments", get(routes_listings::instruments))
         .layer(middleware::from_fn(listed))
         .layer(holding);

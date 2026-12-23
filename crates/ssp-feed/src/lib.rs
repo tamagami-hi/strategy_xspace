@@ -14,6 +14,7 @@ pub mod routes;
 pub mod routes_candles;
 pub mod routes_chain;
 pub mod routes_days;
+pub mod routes_indices;
 pub mod routes_listings;
 pub mod stall;
 #[path = "../../ssp-app/src/http/stock_lists.rs"]

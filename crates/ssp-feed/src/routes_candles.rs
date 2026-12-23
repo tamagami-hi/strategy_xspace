@@ -3,6 +3,7 @@ use crate::format::{Cell, ColumnKind, Format, Table, TableRow};
 use crate::held::Reading;
 use crate::http::{FeedState, blocking};
 use crate::routes::{resolved, respond, untrusted_allowed};
+use crate::routes_indices::file_address;
 use axum::Extension;
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -10,7 +11,7 @@ use axum::response::Response;
 use serde::Deserialize;
 use ssp_core::archive::chain::header::ist_date;
 use ssp_core::feed::FeedError;
-use ssp_core::feed::address::{Origin, parse_address};
+use ssp_core::feed::address::Origin;
 use ssp_core::feed::candle_bars::FileFrame;
 use ssp_core::feed::candle_pages::{CandlePage, CandleRow, Cut, PageAsk, walk};
 use ssp_core::feed::candle_years::Years;
@@ -152,7 +153,7 @@ fn dates_between(from_ms: u64, to_ms: u64) -> Result<Vec<Date>, FeedError> {
     Ok(dates)
 }
 
-fn file_keys(given: &[String]) -> Result<Vec<InstrumentKey>, FeedError> {
+fn file_keys(state: &FeedState, given: &[String]) -> Result<Vec<InstrumentKey>, FeedError> {
     if given.is_empty() {
         return Err(FeedError::BadRequest("key is required".to_string()));
     }
@@ -161,7 +162,7 @@ fn file_keys(given: &[String]) -> Result<Vec<InstrumentKey>, FeedError> {
             "at most {FILE_SECURITIES} securities per request"
         )));
     }
-    given.iter().map(|text| parse_address(text)).collect()
+    given.iter().map(|text| file_address(state, text)).collect()
 }
 
 pub async fn candles(
@@ -230,7 +231,7 @@ pub async fn candles(
                         "origin chooses among archived seconds".to_string(),
                     ));
                 }
-                let instruments = file_keys(&given)?;
+                let instruments = file_keys(&state, &given)?;
                 let files = state
                     .candles
                     .clone()

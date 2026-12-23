@@ -3,6 +3,7 @@ use crate::envelope::{Keys, Meta, Params, RequestId, answer};
 use crate::http::{FeedState, blocking, date_of};
 use crate::refresh::catalogue;
 use crate::routes::{respond, untrusted_allowed};
+use crate::routes_indices::file_address;
 use axum::Extension;
 use axum::extract::State;
 use axum::response::Response;
@@ -246,6 +247,18 @@ async fn candle_keys(
         (None, Some(expiry)) => Asked::Expiry(expiry),
         (None, None) => return Ok(BTreeSet::new()),
     };
+    if let Some(index) = state.lists.index_named(&asked.underlying) {
+        let Asked::Day(date) = wanted else {
+            return Ok(BTreeSet::new());
+        };
+        return blocking(move || {
+            let held = files
+                .index_dates(index.exchange, &index.name)
+                .contains(&date);
+            Ok(index.key.into_iter().filter(|_| held).collect())
+        })
+        .await;
+    }
     let lists = Arc::clone(&state.lists);
     let name = asked.underlying.clone();
     blocking(move || {
@@ -260,6 +273,9 @@ async fn holds_candles(state: &FeedState, key: InstrumentKey) -> Result<bool, Fe
     let Some(files) = state.candles.clone() else {
         return Ok(false);
     };
+    if state.lists.listed_index(&key) {
+        return Ok(true);
+    }
     let known = state.lists.stocks.read().knows(key.name());
     blocking(move || files.holds_key(&key, known)).await
 }
@@ -326,10 +342,13 @@ async fn lookup(
             "one key is asked at a time".to_string(),
         ));
     };
-    let key = parse_address(text)?;
-    let feed = state.feed()?;
-    let archived = found(state, feed, key).await?;
+    let key = file_address(state, text)?;
     let candles = holds_candles(state, key).await?;
+    let archived = match (state.feed(), state.listing()) {
+        (Ok(feed), Ok(_)) => found(state, feed, key).await?,
+        (Err(error), _) | (_, Err(error)) if !candles => return Err(error),
+        _ => None,
+    };
     let shown = match archived {
         Some(row) => Shown {
             row,

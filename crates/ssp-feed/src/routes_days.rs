@@ -118,7 +118,25 @@ async fn candle_answer(
         )));
     }
     let lists = Arc::clone(&state.lists);
-    let read = blocking(move || candle_days(&files.root, &lists, &name, (from, to))).await?;
+    let read = match lists.index_named(&name) {
+        Some(index) => {
+            blocking(move || {
+                let rows = files
+                    .index_dates(index.exchange, &index.name)
+                    .into_iter()
+                    .filter(|date| (from..=to).contains(date))
+                    .map(|date| json!({"date": date.to_string(), "spot": true}))
+                    .collect();
+                Ok(CandleDays {
+                    rows,
+                    unread: 0,
+                    unreadable: Vec::new(),
+                })
+            })
+            .await?
+        }
+        None => blocking(move || candle_days(&files.root, &lists, &name, (from, to))).await?,
+    };
     let mut meta = Meta::new(CANDLES, id);
     meta.unread_days = Some(read.unread);
     meta.unreadable = Some(read.unreadable);

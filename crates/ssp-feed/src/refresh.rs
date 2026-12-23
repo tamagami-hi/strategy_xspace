@@ -2,6 +2,7 @@ use crate::config::FeedConfig;
 use crate::db::{source_days, tables};
 use crate::feed_of;
 use crate::http::{FeedState, Tables};
+use crate::routes_indices::list_indices;
 use serde_json::Value;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
@@ -72,14 +73,19 @@ async fn reload(
         .listing
         .write()
         .unwrap_or_else(PoisonError::into_inner) = listing.map(Arc::new);
+    let mut marked = false;
     if let Some(pool) = pool {
         let previous = state.tables();
         let read = tables_of(pool, &previous).await?;
-        let marked = previous.scan_mark != read.scan_mark;
+        marked = previous.scan_mark != read.scan_mark;
         *state.tables.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(read);
         if marked && state.candles.is_some() {
             state.lists.stocks.fill(Some(pool.clone()));
         }
+    }
+    if state.candles.is_some() && (marked || state.lists.indices().is_none()) {
+        let listing = state.clone();
+        tokio::task::spawn_blocking(move || list_indices(&listing)).await?;
     }
     Ok(())
 }
