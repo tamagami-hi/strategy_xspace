@@ -1,4 +1,5 @@
 mod candles;
+mod lists;
 
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection, PgPool};
 use ssp_app::check_store::run_store;

@@ -1,3 +1,5 @@
+#[path = "../../ssp-app/src/http/chain_expiries.rs"]
+pub mod chain_expiries;
 pub mod check;
 pub mod config;
 pub mod db;
@@ -11,8 +13,11 @@ pub mod refresh;
 pub mod routes;
 pub mod routes_candles;
 pub mod routes_chain;
+pub mod routes_days;
 pub mod routes_listings;
 pub mod stall;
+#[path = "../../ssp-app/src/http/stock_lists.rs"]
+pub mod stock_lists;
 pub mod stream;
 pub mod stream_channel;
 
@@ -70,6 +75,7 @@ pub async fn run(
             .candles
             .clone()
             .map(|root| Arc::new(CandleFiles { root })),
+        lists: Arc::default(),
     };
     let streams = Arc::clone(&state.streams);
     let refreshing = tokio::spawn(refresh::keep_fresh(state.clone(), config));

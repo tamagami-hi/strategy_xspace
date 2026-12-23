@@ -1,4 +1,4 @@
-use crate::db::source_days::equity_records_after;
+use crate::db::source_days::fold_equity;
 use sqlx::PgPool;
 use ssp_core::candles::calendar::equity_days;
 use ssp_core::candles::equity::EquityLists;
@@ -52,19 +52,19 @@ impl StockLists {
             .read_from
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let records = match equity_records_after(pool, from).await {
-            Ok(records) => records,
-            Err(error) => {
-                tracing::warn!("the EQUITY scan records were not read: {error}");
-                return;
-            }
-        };
-        let newest = records.iter().map(|(_, _, scanned_at)| *scanned_at).max();
-        let mut lists = self.lists.write().unwrap_or_else(PoisonError::into_inner);
-        for (date, listed, _) in records {
-            lists.record(date, listed);
+        let mut newest = None;
+        let folded = fold_equity(pool, from, |(date, listed, scanned_at)| {
+            newest = newest.max(Some(scanned_at));
+            self.lists
+                .write()
+                .unwrap_or_else(PoisonError::into_inner)
+                .record(date, listed);
+        })
+        .await;
+        if let Err(error) = folded {
+            tracing::warn!("the EQUITY scan records were not read: {error}");
+            return;
         }
-        drop(lists);
         if let Some(newest) = newest {
             *self
                 .read_from

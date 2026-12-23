@@ -47,6 +47,7 @@ fn state_of(config: &FeedConfig) -> FeedState {
         streams: Streams::new(STREAM_TARGETS),
         pool: None,
         candles: None,
+        lists: Default::default(),
     }
 }
 

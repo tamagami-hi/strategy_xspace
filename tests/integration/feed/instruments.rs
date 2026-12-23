@@ -64,6 +64,7 @@ async fn state_of(pool: &PgPool) -> FeedState {
         streams: Streams::new(STREAM_TARGETS),
         pool: Some(pool.clone()),
         candles: None,
+        lists: Default::default(),
     }
 }
 

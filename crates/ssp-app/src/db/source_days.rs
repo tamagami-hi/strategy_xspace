@@ -225,10 +225,11 @@ pub async fn every_equity_stock(pool: &PgPool) -> Result<BTreeSet<String>, sqlx:
 
 pub type EquityRecord = (Date, Result<Vec<String>, String>, OffsetDateTime);
 
-pub async fn equity_records_after(
+pub async fn fold_equity(
     pool: &PgPool,
     after: Option<OffsetDateTime>,
-) -> Result<Vec<EquityRecord>, sqlx::Error> {
+    mut each: impl FnMut(EquityRecord),
+) -> Result<(), sqlx::Error> {
     type Row = (
         Date,
         String,
@@ -236,28 +237,26 @@ pub async fn equity_records_after(
         Option<Json<Vec<Holding>>>,
         OffsetDateTime,
     );
-    let rows: Vec<Row> = sqlx::query_as(
+    let mut rows = sqlx::query_as::<_, Row>(
         "select date, state, reason, holdings, scanned_at from source_days \
          where kind = 'candle' and source = $1 and state in ('accepted', 'refused') \
          and ($2::timestamptz is null or scanned_at > $2) order by scanned_at, date",
     )
     .bind(equity_source())
     .bind(after)
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|(date, state, reason, holdings, scanned_at)| {
-            let listed = match (state.as_str(), holdings) {
-                ("accepted", Some(Json(holdings))) => Ok(holdings
-                    .iter()
-                    .map(|held| held.key.name().to_string())
-                    .collect()),
-                _ => Err(reason.unwrap_or_default()),
-            };
-            (date, listed, scanned_at)
-        })
-        .collect())
+    .fetch(pool);
+    while let Some(row) = rows.next().await {
+        let (date, state, reason, holdings, scanned_at) = row?;
+        let listed = match (state.as_str(), holdings) {
+            ("accepted", Some(Json(holdings))) => Ok(holdings
+                .iter()
+                .map(|held| held.key.name().to_string())
+                .collect()),
+            _ => Err(reason.unwrap_or_default()),
+        };
+        each((date, listed, scanned_at));
+    }
+    Ok(())
 }
 
 pub async fn candle_dates(pool: &PgPool, source: &str) -> Result<BTreeSet<Date>, sqlx::Error> {

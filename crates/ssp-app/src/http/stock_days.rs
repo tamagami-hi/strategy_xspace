@@ -6,59 +6,17 @@ use crate::http::stock_lists::{StockLists, stock_exchange};
 use axum::Json;
 use serde_json::{Value, json};
 use ssp_core::candles::calendar::{Calendar, chain_dates, stock_days};
-use ssp_core::candles::equity::{EquityLists, Held, equity_place};
+use ssp_core::candles::equity::equity_place;
 use ssp_core::exchange::UnderlyingKind;
+use ssp_core::feed::stock_spot::StockSpot as Spot;
 use std::path::PathBuf;
 use std::sync::Arc;
-
-const NO_CASH_CANDLE: &str = "no_cash_candle";
-const UNREAD: &str = "unread";
-const REFUSED: &str = "refused";
 
 struct StockRead {
     calendar: Calendar,
     days: Vec<Value>,
     unread: u64,
     no_cash: u64,
-}
-
-#[derive(Clone, Copy)]
-enum Spot {
-    Held,
-    NoCash,
-    Unread,
-    Refused,
-}
-
-impl Spot {
-    fn of(lists: &EquityLists, file: bool, name: &str, day: time::Date) -> Self {
-        if !file {
-            return Self::NoCash;
-        }
-        match lists.held(day, name) {
-            Held::Listed => Self::Held,
-            Held::NotListed => Self::NoCash,
-            Held::Refused(_) => Self::Refused,
-            Held::Unread => Self::Unread,
-        }
-    }
-
-    fn shown(self) -> Value {
-        match self {
-            Self::Held => json!(true),
-            Self::NoCash => json!(false),
-            Self::Unread | Self::Refused => Value::Null,
-        }
-    }
-
-    fn unknown(self) -> Option<&'static str> {
-        match self {
-            Self::Held => None,
-            Self::NoCash => Some(NO_CASH_CANDLE),
-            Self::Unread => Some(UNREAD),
-            Self::Refused => Some(REFUSED),
-        }
-    }
 }
 
 fn read_stock(

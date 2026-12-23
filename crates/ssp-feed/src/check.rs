@@ -106,6 +106,7 @@ fn state_of(args: &CheckArgs) -> Result<FeedState, String> {
             .candles
             .clone()
             .map(|root| Arc::new(CandleFiles { root })),
+        lists: Arc::default(),
     })
 }
 

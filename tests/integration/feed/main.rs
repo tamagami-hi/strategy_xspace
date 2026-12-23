@@ -8,6 +8,7 @@ mod keys;
 mod process;
 
 mod binary;
+mod days;
 mod gate;
 mod instruments;
 mod server;

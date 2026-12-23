@@ -28,6 +28,7 @@ pub(crate) fn state(gate: Gate, limits: LimitSettings) -> FeedState {
         streams: crate::stream_channel::Streams::new(crate::stream_channel::STREAM_TARGETS),
         pool: None,
         candles: None,
+        lists: Default::default(),
     }
 }
 
@@ -151,7 +152,7 @@ async fn days_answer_in_the_envelope_with_the_fields_a_day_has() {
 async fn each_refusal_carries_its_code_and_status() {
     for (path, status, code) in [
         (
-            "/api/feed/v1/days?source=candles&from=2026-08-27&to=2026-09-01",
+            "/api/feed/v1/days?source=candles&underlying=NIFTY&from=2026-08-27&to=2026-09-01",
             StatusCode::UNPROCESSABLE_ENTITY,
             "unconfigured",
         ),

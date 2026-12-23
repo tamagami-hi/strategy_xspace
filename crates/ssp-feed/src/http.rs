@@ -1,29 +1,27 @@
+use crate::chain_expiries::ChainExpiries;
 use crate::db::source_days::Mark;
-use crate::envelope::{Failure, Meta, Pairs, Params, RequestId, answer};
+use crate::envelope::{Failure, Pairs, RequestId};
 use crate::format::Format;
 use crate::gate::Gate;
 use crate::held::held;
 use crate::limits::Limits;
 use crate::refresh::Listing;
+use crate::stock_lists::StockLists;
 use crate::stream::stream;
 use crate::stream_channel::{Consumer, Streams};
-use crate::{routes, routes_candles, routes_chain, routes_listings};
+use crate::{routes, routes_candles, routes_chain, routes_days, routes_listings};
 use aws_lc_rs::digest::{SHA256, digest};
 use axum::extract::{Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::{Extension, Json, Router};
-use serde::Deserialize;
+use axum::{Json, Router};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_core::archive::chain::header::ist_date;
-use ssp_core::archive::layout::{MatrixKind, Underlying};
 use ssp_core::calendar::days::trading_dates;
-use ssp_core::feed::address::Origin;
 use ssp_core::feed::candle_files::CandleFiles;
-use ssp_core::feed::days::DayRow;
 use ssp_core::feed::time::parse_instant;
 use ssp_core::feed::{Feed, FeedError};
 use ssp_core::scan::Scanned;
@@ -57,6 +55,13 @@ pub struct FeedState {
     pub streams: Arc<Streams>,
     pub pool: Option<PgPool>,
     pub candles: Option<Arc<CandleFiles>>,
+    pub lists: Arc<CandleLists>,
+}
+
+#[derive(Debug, Default)]
+pub struct CandleLists {
+    pub stocks: Arc<StockLists>,
+    pub expiries: ChainExpiries,
 }
 
 impl FeedState {
@@ -94,7 +99,7 @@ pub fn router(state: FeedState) -> Router {
         .layer(holding.clone())
         .layer(middleware::from_fn(tagged));
     let listings = Router::new()
-        .route("/days", get(days))
+        .route("/days", get(routes_days::days))
         .route("/underlyings", get(routes_listings::underlyings))
         .route("/instruments", get(routes_listings::instruments))
         .layer(middleware::from_fn(listed))
@@ -232,67 +237,6 @@ pub(crate) async fn blocking<T: Send + 'static>(
 pub(crate) fn date_of(text: &str) -> Result<Date, FeedError> {
     let instant = parse_instant(text)?;
     ist_date(instant).ok_or_else(|| FeedError::BadTime(format!("{text} is out of range")))
-}
-
-#[derive(Debug, Deserialize)]
-struct DaysQuery {
-    source: String,
-    from: String,
-    to: String,
-}
-
-fn day_source(text: &str) -> Result<Origin, FeedError> {
-    if text == "candles" {
-        return Err(FeedError::Unconfigured("no candle data".to_string()));
-    }
-    let bad = || FeedError::BadRequest(format!("{text} is not a source"));
-    match text {
-        "stocks" => Ok(Origin::Matrix(MatrixKind::Stocks)),
-        "index_fno" => Ok(Origin::Matrix(MatrixKind::IndexFno)),
-        _ => text
-            .strip_prefix("index:")
-            .and_then(Underlying::from_name)
-            .map(Origin::Chain)
-            .ok_or_else(bad),
-    }
-}
-
-fn day_json(row: &DayRow) -> Value {
-    let mut day = json!({
-        "date": row.date.to_string(),
-        "in_store": row.in_store,
-        "axis_untrusted": row.axis_untrusted,
-    });
-    if let Some(seconds) = row.seconds {
-        day["seconds"] = json!(seconds);
-    }
-    if let Some(expiry) = row.expiry {
-        day["expiry"] = json!(expiry.to_string());
-    }
-    day
-}
-
-async fn days(
-    State(state): State<FeedState>,
-    Extension(id): Extension<RequestId>,
-    Params(query): Params<DaysQuery>,
-) -> Response {
-    let answered = async {
-        let feed = state.feed()?;
-        let origin = day_source(&query.source)?;
-        let (from, to) = (date_of(&query.from)?, date_of(&query.to)?);
-        let rows = blocking(move || feed.days(origin, from, to)).await?;
-        let mut meta = Meta::new("archive", &id);
-        meta.origin = Some(origin.name());
-        Ok::<_, FeedError>(answer(
-            Value::Array(rows.iter().map(day_json).collect()),
-            &meta,
-        ))
-    };
-    match answered.await {
-        Ok(response) => response,
-        Err(error) => Failure::of(&error, &id).into_response(),
-    }
 }
 
 #[cfg(test)]

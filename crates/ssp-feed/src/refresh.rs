@@ -73,8 +73,13 @@ async fn reload(
         .write()
         .unwrap_or_else(PoisonError::into_inner) = listing.map(Arc::new);
     if let Some(pool) = pool {
-        let read = tables_of(pool, &state.tables()).await?;
+        let previous = state.tables();
+        let read = tables_of(pool, &previous).await?;
+        let marked = previous.scan_mark != read.scan_mark;
         *state.tables.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(read);
+        if marked && state.candles.is_some() {
+            state.lists.stocks.fill(Some(pool.clone()));
+        }
     }
     Ok(())
 }

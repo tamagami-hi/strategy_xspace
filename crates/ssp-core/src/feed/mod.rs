@@ -13,6 +13,7 @@ mod pages;
 mod read_archive;
 mod read_store;
 pub mod series;
+pub mod stock_spot;
 pub mod time;
 
 use crate::instrument::KeyError;

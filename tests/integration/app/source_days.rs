@@ -136,22 +136,34 @@ async fn spans_give_each_held_key_its_first_and_last_day_and_holding_the_asked_o
 }
 
 #[tokio::test]
-async fn equity_records_after_a_scan_s_time_hold_only_later_scans() {
+async fn equity_records_folded_after_a_scan_s_time_hold_only_later_scans() {
     use crate::market_candle_days::candle_root;
-    use ssp_app::db::source_days::{equity_records_after, put};
+    use ssp_app::db::source_days::{EquityRecord, fold_equity, put};
     use ssp_core::scan::candles::equity_record;
     use time::macros::{date, datetime};
     let (database, pool) = TestDatabase::migrated().await;
+    let folded = |after| {
+        let pool = pool.clone();
+        async move {
+            let mut held: Vec<EquityRecord> = Vec::new();
+            fold_equity(&pool, after, |record| held.push(record))
+                .await
+                .unwrap();
+            held
+        }
+    };
     let scanned = datetime!(2026-12-16 19:45:31 UTC);
     for date in [date!(2024 - 03 - 27), date!(2024 - 03 - 28)] {
         let record = equity_record(&candle_root(), date);
         put(&pool, &record, scanned).await.unwrap();
     }
-    let first = equity_records_after(&pool, None).await.unwrap();
+    let first = folded(None).await;
     assert_eq!(first.len(), 2);
+    let dates: Vec<_> = first.iter().map(|(date, _, _)| *date).collect();
+    assert_eq!(dates, vec![date!(2024 - 03 - 27), date!(2024 - 03 - 28)]);
     let newest = first.iter().map(|(_, _, at)| *at).max();
     assert_eq!(newest, Some(scanned));
-    let again = equity_records_after(&pool, newest).await.unwrap();
+    let again = folded(newest).await;
     assert!(
         again.is_empty(),
         "the scan read before is read again: {again:?}"
@@ -159,7 +171,7 @@ async fn equity_records_after_a_scan_s_time_hold_only_later_scans() {
     let later = scanned + time::Duration::seconds(1);
     let record = equity_record(&candle_root(), date!(2024 - 03 - 28));
     put(&pool, &record, later).await.unwrap();
-    let next = equity_records_after(&pool, newest).await.unwrap();
+    let next = folded(newest).await;
     assert_eq!(next.len(), 1, "{next:?}");
     assert_eq!(next[0].2, later);
     database.drop(Some(pool)).await;
