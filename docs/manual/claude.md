@@ -12,11 +12,15 @@ It **reads only**. It cannot start, cancel or delete a run, a sweep or an analys
 
 What it reads, by tool:
 
-- **The market:** whether the market is open, the underlyings and their days, minute and candle days, instruments, an option chain around the spot, and one instrument's bars.
-- **Strategies:** yours, each version, a document checked against the rules, a strategy's hold-out dates, and the document's schema.
-- **Runs:** yours and those shared with you, with their metrics, days, trades, breakdowns, slippage and adjustments, and up to six compared.
+- **The market:** whether the market is open, how many underlyings hold per-second and minute data and which, their days, minute and candle days, instruments, an option chain around the spot, and one instrument's bars.
+- **Strategies:** yours, newest first or by a part of the name, each version, a document checked against the rules, a strategy's hold-out dates, and the document's schema.
+- **Runs:** yours, newest first, by status, strategy or a part of the name, and those shared with you, with their metrics, days, trades, breakdowns, slippage and adjustments, and up to six compared.
 - **Research:** your sweeps with their trials and surfaces, analyses with their reports and tables, and your jobs.
 - **The manuals:** this one and getting started, strategies, expressions, sweeps, the simulator, the underlyings and the feed API.
+
+**A list gives each run's headline:** net profit, trades, win rate, maximum drawdown and Sharpe of its base view, with its notes. Everything else, and why a figure is unknown, comes when Claude reads that run by itself. A question about another metric over many runs therefore takes one call a run; in a sweep, Claude can sort the trials by any metric a sweep may optimise.
+
+**A comparison reads each run over its own whole range.** Two runs of different dates are not like for like; ask for the days or trades of one period to compare that period.
 
 It does not pull market data in bulk. An application does that through the feed API.
 
@@ -68,6 +72,7 @@ Another MCP client works if it speaks Streamable HTTP and can send fixed headers
 A refusal before Claude reaches a tool comes from the door:
 
 - **Cloudflare's own page, a 401 or 403 from Cloudflare:** the token is wrong, expired or not on the application. Ask the admin.
+- **Claude Code says `needs-auth` and shows no tools:** that is how it shows a refusal at this door, and signing in there does not help. Claude may be switched off for everyone, the connection revoked or never registered, or your account disabled: the reasons below. Ask the admin, whose Claude connections page shows the switch and each connection.
 - **`access_required`:** the request carried no valid service token.
 - **`mcp_off`:** the admin has switched Claude off for everyone.
 - **`mcp_unknown_client`:** this Client ID is not registered, or the connection was revoked.
@@ -75,12 +80,12 @@ A refusal before Claude reaches a tool comes from the door:
 
 A tool that runs can still answer with an error, which Claude reads and can act on:
 
-- **`bad_arguments`:** Claude asked wrongly; the message names the argument.
+- **`bad_arguments`:** Claude asked wrongly; the message names the argument and, for a word it does not know, the words it does.
 - **`not_found`:** there is no such item of yours, or it was not shared with you. The two read the same on purpose.
 - **`conflict`:** the run is not done yet, so it has no results.
 - **`validation_failed`:** the route refused what was asked, with each problem.
 - **`spot_unknown`:** the spot is unknown at the second an option chain was asked for, so no strike is nearest it; another time may have one.
-- **`busy`:** too many calls at once; it says how many seconds to wait.
+- **`busy`:** too many calls at once; it says how many seconds to wait. Two calls run at a time, over every connection together, and the others wait their turn for up to 30 seconds.
 - **`too_large`:** the answer is over 48 KiB; the message says how to ask for less, such as a shorter date range.
 - **`timed_out`:** the call took over 50 seconds.
 - **`internal`:** the server failed; the request id lets the admin find the cause in its log.

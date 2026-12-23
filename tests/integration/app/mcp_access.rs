@@ -189,6 +189,8 @@ async fn a_registered_service_token_passes_as_its_user_and_every_other_jwt_is_re
         let (status, body) = call(&router, &headers).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{case}: {body}");
         assert_eq!(body["error"]["code"], "access_required", "{case}");
+        let message = body["error"]["message"].as_str().unwrap();
+        assert!(message.contains("service token"), "{case}: {body}");
     }
     app.stop().await;
 }

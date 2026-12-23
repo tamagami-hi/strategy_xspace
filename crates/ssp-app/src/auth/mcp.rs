@@ -16,6 +16,7 @@ use ssp_core::access::token::verify_service;
 pub const CLIENT_ID_HEADER: &str = "cf-access-client-id";
 pub const STRIPPED: [&str; 3] = ["authorization", CLIENT_ID_HEADER, "cf-access-client-secret"];
 const SESSION_HOURS: i64 = 1;
+const NO_SERVICE_TOKEN: &str = "the request carries no valid service token";
 
 pub enum McpGate {
     Jwt(Box<JwtGate>),
@@ -92,7 +93,10 @@ async fn admit(
     client: Client,
     now: time::OffsetDateTime,
 ) -> Result<McpCaller, ApiError> {
-    let client_id = client_id.ok_or_else(ApiError::access_required)?;
+    let client_id = client_id.ok_or_else(|| ApiError {
+        message: NO_SERVICE_TOKEN.to_string(),
+        ..ApiError::access_required()
+    })?;
     let pool = state.pool()?;
     if !settings::mcp_enabled(pool).await? {
         return Err(ApiError::mcp_off());
