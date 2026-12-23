@@ -28,7 +28,7 @@
                                                         worker)
 ```
 
-`ssp-feed` also reaches `ssp-postgres` on the internal network, as the role `ssp_feed`, which can only read four admin tables (§5, §7).
+`ssp-feed` also reaches `ssp-postgres` on the internal network, as the role `ssp_feed`, which can only read five admin tables and the scan records (§5, §7).
 
 | Container | Image | Language | Owns | Port (loopback) |
 | --- | --- | --- | --- | --- |
@@ -183,9 +183,9 @@ The names below are the ones every plan uses. Each is a directory of files of 20
 
 The full plan is [accounts-and-access](../../completed/accounts/accounts-and-access.md).
 
-- **People:** Cloudflare Access (Google, the company's one account, ACC-1) → nginx (loopback peers only) → `ssp-app`, which verifies the Access JWT (`Cf-Access-Jwt-Assertion`: signature against the team's keys, audience, expiry) and then its own session cookie, whose account must be bound to the same email (ACC-1). Passwords are Argon2id; sessions are server-side rows, cookie `HttpOnly; Secure; SameSite=Strict`; state-changing requests also need a CSRF header; failed logins are rate-limited per account and per address.
+- **People:** Cloudflare Access (Google, the company's one account, ACC-1) → nginx (loopback peers only) → `ssp-app`, which verifies the Access JWT (`Cf-Access-Jwt-Assertion`: signature against the team's keys, audience, expiry) and then its own session cookie; no email is bound to an account (ACC-1, D1). Passwords are Argon2id; sessions are server-side rows, cookie `HttpOnly; Secure; SameSite=Strict`; state-changing requests also need a CSRF header; failed logins are rate-limited per account and per address.
 - **Ownership and sharing:** every user-owned row and file belongs to its owner; a result shared read-only with a named user, a copy of a strategy given to one, and the admin's read-only view of everyone's strategies and results (ACC-5) are the only ways across.
-- **Applications:** Access with a service token on `/api/feed` (ACC-4) → nginx → `ssp-feed`, which verifies the Access JWT of the feed's own Access application. Its database role `ssp_feed` has `SELECT` on four admin tables, `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates`, and nothing else, so a fault in the feed can neither read users' data nor write anything. (It read two until 2026-10-30; the catalogue of what can be backtested needs the lot sizes and the charges, and they are no user's data.)
+- **Applications:** Access with a service token on `/api/feed` (ACC-4) → nginx → `ssp-feed`, which verifies the Access JWT of the feed's own Access application. Its database role `ssp_feed` has `SELECT` on five admin tables, `risk_free_rates`, `market_sessions`, `special_sessions`, `lot_sizes` and `charge_rates`, and on the scan records `source_days`, and nothing else, so a fault in the feed can neither read users' data nor write anything. (It read two until 2026-10-30; the catalogue of what can be backtested needs the lot sizes and the charges, and they are no user's data.)
 - **No user code:** users write strategies only in the builder (ENG-2); the worker runs only the project's own analyses on stored results, as uid 10001 with the hardening of §1, so no per-run sandbox is needed.
 - **No order path anywhere** (rule 1): no crate depends on a broker client.
 
@@ -224,7 +224,7 @@ Concurrency, counted per kind: a user may run all four `builder_run`, `sweep`, `
 Phase 0 built it for one image and no database. C3 extended it, and its README, `APP_GUIDE.md` and `paths.json` with it:
 
 - `images`: `app`, `worker`, `feed`; each with its own acceptance run in the export (the log lines each prints when started unconfigured, uid not root, and for the worker one copy of `ssp_worker`, the tree's, because its analysis child runs the installed one);
-- `database`: enabled, container `ssp-postgres`, dump before every deploy, `keep_dumps` as env_home's 14. The feed's role `ssp_feed` is made by `ssp-app` at start, idempotently: `CREATE ROLE ssp_feed LOGIN` (the user `SSP_FEED_DATABASE_URL` names: `ssp_feed` in production, a name of its own in each test, since roles are shared by the whole Postgres cluster) with the password in `SSP_FEED_DATABASE_URL`, `GRANT SELECT` on `risk_free_rates`, `market_sessions`, `lot_sizes` and `charge_rates` only, nothing else granted (§5);
+- `database`: enabled, container `ssp-postgres`, dump before every deploy, `keep_dumps` as env_home's 14. The feed's role `ssp_feed` is made by `ssp-app` at start, idempotently: `CREATE ROLE ssp_feed LOGIN` (the user `SSP_FEED_DATABASE_URL` names: `ssp_feed` in production, a name of its own in each test, since roles are shared by the whole Postgres cluster) with the password in `SSP_FEED_DATABASE_URL`, `GRANT SELECT` on `risk_free_rates`, `market_sessions`, `special_sessions`, `lot_sizes`, `charge_rates` and `source_days` only, nothing else granted (§5);
 - `paths.json`: in `data`, `span_root` (`/srv/data/STRATEGY_SPACE/span`, C2), `rates_root` (`/srv/data/STRATEGY_SPACE/rates/repo`, D76: bound `:ro` at `/data/rates`; a deploy refuses a missing folder, a rollback only warns), `candles_root` (`/srv/data/DATA_DOWNLOADER/OHLC`, bound read-only at `/data/candles` since E2 T4; the test stack binds its own `SSP_CANDLES_ROOT`, the same root, from D73), `app_data` (`/srv/dev_stack/STRATEGY_SPACE/data`), and since D59 `market_root`, `registry_root` and `lots_root` (`/srv/data/STRATEGY_SPACE/{market,registry,lots}`, DEP-12), which `paths_validate` keeps apart from each other and from every other data path; no capture-folder path or mount is planned (FEED-3, FEED-4);
 - `health`: both `http://127.0.0.1:47450/health` and `http://127.0.0.1:47451/health` (`http_urls`), then all four containers running;
 - `edge/nginx-strategy-space.conf`: done 2026-10-29: `location /api/feed/` to 47451 and server-sent events unbuffered on both; the unused `/ws/` block removed;
@@ -272,7 +272,7 @@ Every variable is in `config/env.example` and `release_manager/stacks/strategy_s
 
 A service started without a variable it requires logs its `configuration incomplete` line naming the missing ones and stays up (§2); a variable that is set but malformed (an address or URL that does not parse, a database that refuses the connection or a migration) stops it with the error.
 
-Phase 0's `SSP_ADMIN_EMAILS` is replaced by the three `SSP_ADMIN_*` variables above; A0 changed both `.env.example` files together, and CI keeps comparing them.
+Phase 0's `SSP_ADMIN_EMAILS` is replaced by the `SSP_ADMIN_*` variables above; A0 changed both `.env.example` files together, and CI keeps comparing them.
 
 ## 9. What this plan does not decide
 

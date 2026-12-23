@@ -186,7 +186,7 @@ The prefetched day and the store's next blocks are held where the view cannot re
 
 **As built (D5, `ssp-core::sim`).** A quote carries the leg's `oi` (an option's, from the chain) and its day `volume` (every leg's), each `None` when the day was not opened with the column. `intent::evaluate` prices no opening order on a quote whose OI is 0, under every model and intent. `Sim::place` marks a decision whose quote shows volume 0 as waiting for its seen price and keeps its `decision_ltp` null; `fill_pending` first sets each waiting fill's seen price from the instrument's frame at that second when its volume is above 0, then gives each pending order its own frame the same way before pricing it. The example and hold fixture days carry OI 4,000 and volume 900 on every strike (D5), so every fill worked out by hand before D5 stands; the hold scenario `first_trade` shows both rules over a BTST.
 
-**A future or an equity** is one fixed contract: its source, symbol, B3 id and, for a future, exact expiry, checked in each visible header, so a slot's roll never retargets an open position. A decision needs a captured frame of each source the legs trade at that second, so a chain tick cannot use up a future's entry window.
+**A future or an equity** is one fixed contract: its source, symbol, key and, for a future, exact expiry, checked in each visible header, so a slot's roll never retargets an open position. A decision needs a captured frame of each source the legs trade at that second, so a chain tick cannot use up a future's entry window.
 
 ## 5. Slippage
 

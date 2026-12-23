@@ -40,15 +40,15 @@ Each reason names what is missing. Nothing is filled in (RULES.md rule 7).
 
 | reason | what it means | what to do |
 | --- | --- | --- |
-| `unclassified` | tickvault saves an index the classifier has no row for | confirm its exchange to the build (a question row); a release adds its row, and its days are registered after the existing ids |
+| `unclassified` | tickvault saves an index the classifier has no row for | confirm its exchange to the build (a question row); a release adds its row, and the next market scan reads its days |
 | `minutes_only` | the archive holds no day of it, and FYERS' minute candles do | run it on minutes, or open one of its candle days in the replay or the simulator |
 | `no_tradable_instrument` | the archive holds no option, future or equity of it (India VIX) | nothing: strategies read India VIX as a filter |
 | `no_days` | the range holds no day of that instrument | choose a range the archive holds |
 | `no_trusted_days` | every options day in the range has an untrusted strike axis (row 28) | choose later days, or ask for untrusted days explicitly |
 | `no_lot_size` | no lot size applies to a contract the range's days trade, whether or not it expires in the range (each options day's own expiry, and from B3 each future listed on those days) | enter it on the admin's costs page (`/admin/costs`) |
-| `no_charge_rate` | a charge the table levies for that exchange and kind has no rate in force on the range's first day, or the table has no rows of that kind at all | enter or verify the rate on `/admin/costs` |
-| `no_session` | no F&O (or cash, for equity) session of that exchange is in force on the range's first day | enter the session on `/admin/costs` |
+| `no_charge_rate` | a charge the table levies for that exchange and kind has no rate in force on the range's first day, or the table has no rows of that kind at all | enter or verify the rate on `/admin/costs/charges` |
+| `no_session` | no F&O (or cash, for equity) session of that exchange is in force on the range's first day | enter the session on `/admin/costs/sessions` |
 
 ## A new underlying
 
-When tickvault starts saving an index, its folder appears under the archive's `INDICES/`, and the catalogue lists it on its next build with its days and the reason `unclassified`. Nothing is registered or run for it until a release adds its classifier row, once the operator has confirmed its exchange, because its keys are kept for good (SID-3). Its days are then registered after the existing ids, and it can be backtested once its lot sizes are entered; the charges and sessions are already per exchange.
+When tickvault starts saving an index, its folder appears under the archive's `INDICES/`, and the catalogue lists it on its next build with its days and the reason `unclassified`. Nothing is run for it until a release adds its classifier row, once the operator has confirmed its exchange, because its keys are kept for good (SID-3). The next market scan then reads its days, and it can be backtested once its lot sizes are entered; the charges and sessions are already per exchange.

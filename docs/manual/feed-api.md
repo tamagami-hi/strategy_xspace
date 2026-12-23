@@ -17,7 +17,7 @@ Broker candles are not built: `source=candles` answers `422 unconfigured` and ev
 | `SSP_REQUIRE_ACCESS=false`, `SSP_DEV_ACCESS_EMAIL` | development on a loopback bind only: the name logged for each request |
 | `SSP_LOG` | the log filter, `info` when unset |
 
-With a required variable unset it logs `feed configuration incomplete` and serves `/health` as `unconfigured`; data routes answer `401` until the gate has its settings. The day listing and the four admin tables are reloaded every minute. The scan records (`source_days`, read through `ssp_feed`) are checked every minute and read again only when their count or newest `scanned_at` has changed. A database that is down keeps the last rows read in force.
+With a required variable unset it logs `feed configuration incomplete` and serves `/health` as `unconfigured`; data routes answer `401` until the gate has its settings. The day listing and the five admin tables (the rates, the sessions, the special sessions, the lot sizes and the charges) are reloaded every minute. The scan records (`source_days`, read through `ssp_feed`) are checked every minute and read again only when their count or newest `scanned_at` has changed. A database that is down keeps the last rows read in force.
 
 ## Checking it with no network
 

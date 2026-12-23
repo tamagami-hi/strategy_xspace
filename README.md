@@ -85,7 +85,6 @@ flowchart TD
     H --> I["Python analytics worker"]
     I --> J["Reports and charts"]
     B --> K["Feed API"]
-    D --> K
 ```
 
 The [replay store](crates/ssp-core/src/store/) trades extra preparation and disk space for smaller reads on repeated runs. A strategy can read the instruments it needs without decoding the entire option chain for every trial.
@@ -122,7 +121,7 @@ Versions are the ones locked in `Cargo.lock`, `python/uv.lock` and `ui/package-l
 
 | Part | Built with |
 | --- | --- |
-| **Engine and services** (Rust) | [axum](https://github.com/tokio-rs/axum) 0.8 and tower-http on [tokio](https://tokio.rs) 1.54; [sqlx](https://github.com/launchbadge/sqlx) 0.9 for PostgreSQL and migrations; [Apache Arrow and Parquet](https://github.com/apache/arrow-rs) 60 for results; zstd and lz4 for the archive and the replay store; scoped threads for parallel sweeps; [blackscholes](https://crates.io/crates/blackscholes) 0.24 for Black-76 IV and Greeks; argon2 for passwords and jsonwebtoken for the Cloudflare Access check; tracing for logs; [mimalloc](https://github.com/purpleKarrot/mimalloc-rs) as the app image's allocator |
+| **Engine and services** (Rust) | [axum](https://github.com/tokio-rs/axum) 0.8 and tower-http on [tokio](https://tokio.rs) 1.54; [sqlx](https://github.com/launchbadge/sqlx) 0.9 for PostgreSQL and migrations; [Apache Arrow and Parquet](https://github.com/apache/arrow-rs) 60 for results; zstd and lz4 for the archive and the replay store; scoped threads for parallel sweeps; [blackscholes](https://crates.io/crates/blackscholes) 0.24 for its IV solver; argon2 for passwords and jsonwebtoken for the Cloudflare Access check; tracing for logs; [mimalloc](https://github.com/purpleKarrot/mimalloc-rs) as the app image's allocator |
 | **Analytics worker** (Python) | [NumPy](https://numpy.org) 2.5, [Polars](https://pola.rs) 2.1, [PyArrow](https://arrow.apache.org/docs/python/) 26, [SciPy](https://scipy.org) 1.18, [statsmodels](https://www.statsmodels.org) 0.15 and [arch](https://github.com/bashtage/arch) 8.0 for the statistics; [Plotly](https://plotly.com/python/) 7.1 for charts; psycopg 3.3 for the job queue; managed with [uv](https://github.com/astral-sh/uv) |
 | **Dashboard** (TypeScript) | [React](https://react.dev) 19.3 with [TanStack](https://tanstack.com) Router, Query and Virtual; [lightweight-charts](https://github.com/tradingview/lightweight-charts) 5.2 for price charts and [Plotly.js](https://plotly.com/javascript/) 4.2 for analytics; marked for the in-app manuals; built with [Vite](https://vite.dev) 8.3 |
 | **Tests** | `cargo test` with cargo-llvm-cov; [pytest](https://pytest.org) 9.2 and [Ruff](https://github.com/astral-sh/ruff) 0.17; [Vitest](https://vitest.dev) 5.0 with Testing Library; [Playwright](https://playwright.dev) 1.64 for the end-to-end journeys; an 80% line-coverage gate on each language |

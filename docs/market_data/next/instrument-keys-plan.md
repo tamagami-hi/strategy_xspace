@@ -1,6 +1,6 @@
 # Instrument keys: a plan
 
-**Status:** built in E9 (SID-8 to SID-10, REL-5), from the board's [e9-keys](../../plans/next/board/e9-keys/README.md) plan, T1 `1104721b` to T10 `6a939672`; written from the code as built. It replaces the [security-id plan](../completed/security-id/security-id-plan.md), whose registry the code no longer has. It moves to `completed/` at E9's close.
+**Status:** built in E9 (SID-8 to SID-10, REL-5), from the board's [e9-keys](../../plans/next/board/e9-keys/README.md) plan, T1 `926ffb3f` to T10 `487116b0`, with T13 `d6ded8fb`; written from the code as built. It replaces the [security-id plan](../completed/security-id/security-id-plan.md), whose registry the code no longer has. It moves to `completed/` at E9's close.
 
 An instrument's **key** is its identity everywhere: a packed fixed-width value in memory, and text in stored files, the API, the feed and the dashboard (SID-8). Each day numbers its own contracts where it needs numbers. No process holds a global key table, and nothing assigns ids.
 
