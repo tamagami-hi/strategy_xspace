@@ -1,5 +1,7 @@
 # E27: read each file once, the evidence (2026-12-23)
 
+**Status, added later on 2026-12-23:** the new engine has been live as release 1.6.0 since 19:36 IST that day, so the recommendation below is carried out and "not yet on the live stack" no longer holds. Release 1.6.0 (`9bcba8e2`) runs the same engine code as the build measured here, `1.5.1-dev.1952.g6575f564b`: between the two commits no file differs under `crates`, `migrations`, `docker`, `ui`, `python` or `config`, and `Cargo.toml` and `Cargo.lock` differ only in the version number of the project's own three crates. Two sweeps were run again on the 1.6.0 image itself, the 64-trial one on 1m candles and the 8-trial one per second. Every file matched 1.5.0's except each trial's `run.json` and `view.json`, which hold that version number and differ in nothing else. Everything below is as it was written before the release, and no figure is changed.
+
 **Recommendation: take the new engine live.** Every result is the same, minute-data sweeps are about 4 times faster, and no job measured took more than 4% longer.
 
 **What this records:** the re-measure of [E27](../../../plans/next/board/e27-read-once/README.md)'s T1 to T21 against release 1.5.0, on `beonedge`: whether every result stayed byte-identical (ENG-14's condition), and what changed in time, CPU, bytes read and memory. It was measured on its branch and landed on `main` the same day. It is not yet on the live stack.
