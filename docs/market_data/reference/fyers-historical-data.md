@@ -115,6 +115,7 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
     - A live contract is walked back to its first candle, then topped up by day; once expired it is asked whole from the expired route. MCX trades to 23:30 or 23:55, so the last day asked is always yesterday. The newest expiries come first, and crude oil, natural gas, gold and silver before the rest of the live contracts.
     - FYERS gives no IV or Greeks for MCX, so none are asked. A commodity with no contract listed today cannot be asked for its expired ones, so any that MCX has dropped since 2018 are missing.
     - The answers are kept raw (`_raw/`). No `.bin` day files are written from them: StrategySpace knows NSE and BSE only, and nothing reads MCX yet.
+    - **A live MCX future's candles start before its own listing**, as SRC-14 found for NSE: `CRUDEOIL27FEBFUT` answers from 2018-06-28, so its early days are other contracts' candles. Only the days after its real listing are its own; the expired route gives each older contract by itself.
     - Tested on FYERS on 2026-12-23: 414 options and one future listed for crude oil's December 2026 expiries; `CRUDEOIL26DECFUT` gave 11,635 candles for 2 to 18 December, 09:00 to 23:54.
   - `topup --to <day>` caps the last day asked.
   - **The daily candles:** `python3 -m tools.fyers daily [--stage 1|2|3]` asks for them with the day's token, under the same limiter as `download`.
