@@ -5,8 +5,11 @@ from datetime import date
 from pathlib import Path
 
 from tools.fyers.candles import (
+    COUNTS,
     FLAG_PRESENT,
     FLAG_VOLUME,
+    GREEKS,
+    PRICES,
     U32,
     CandleError,
     CandleFrame,
@@ -33,6 +36,7 @@ SPOTS = {"INDEX": "*/*/[0-9][0-9][0-9][0-9]", "EQUITY": "*/[0-9][0-9][0-9][0-9]"
 FROM_DAYS, FROM_MINUTES, MIXED = "fyers 1D", "fyers 1MIN", "fyers 1D+1MIN"
 DAY_NAME = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
 BAR_FIELDS = 6
+CELL_FIELDS = ("flags", *PRICES, *COUNTS, *GREEKS)
 Say = Callable[[str], None]
 Bars = dict[str, dict[date, list]]
 
@@ -132,14 +136,39 @@ def day_of(path: Path) -> date:
     return date.fromisoformat(path.name[: len("YYYY-MM-DD")])
 
 
-def held(target: Path, codec: Codec) -> tuple[set[date], str]:
+def bars_in(header: CandleHeader, frames: Iterable[CandleFrame]) -> Bars:
+    bars: Bars = {}
+    for frame in frames:
+        day = ist_day(frame.timestamp_unix_ms // 1000)
+        cells = zip(*(getattr(frame, name) for name in CELL_FIELDS))
+        for item, cell in zip(header.instruments, cells):
+            if cell[0] & FLAG_PRESENT:
+                bars.setdefault(item.symbol, {})[day] = list(cell)
+    return bars
+
+
+def held(target: Path, codec: Codec) -> tuple[Bars, str]:
     if not target.is_file():
-        return set(), ""
+        return {}, ""
     try:
         header, frames = decode(target.read_bytes(), codec)
     except CandleError:
-        return set(), ""
-    return {ist_day(f.timestamp_unix_ms // 1000) for f in frames}, header.source
+        return {}, ""
+    return bars_in(header, frames), header.source
+
+
+def days_in(bars: Bars) -> set[date]:
+    return {day for days in bars.values() for day in days}
+
+
+def up_to_date(target: Path, folder: Path, daily: Bars, codec: Codec) -> bool:
+    minute_days = {day_of(path) for path in day_files(folder, codec)}
+    if daily and not minute_days <= days_in(daily):
+        return False
+    bars, source = held(target, codec)
+    if daily:
+        return source == FROM_DAYS and bars == daily
+    return source == FROM_MINUTES and days_in(bars) == minute_days
 
 
 def opened(
@@ -232,18 +261,7 @@ def year_of(place: Place, folder: Path, daily: Bars, codec: Codec, say: Say) -> 
     return Year(bars, listed, source, name)
 
 
-def expected(folder: Path, daily: Bars, codec: Codec) -> tuple[set[date], str]:
-    daily_days = {day for days in daily.values() for day in days}
-    minute_days = {day_of(path) for path in day_files(folder, codec)}
-    if not daily_days:
-        return minute_days, FROM_MINUTES
-    source = FROM_DAYS if minute_days <= daily_days else MIXED
-    return minute_days | daily_days, source
-
-
-def write_year(
-    place: Place, year: Year, number: int, target: Path, codec: Codec
-) -> int:
+def encoded(place: Place, year: Year, number: int, codec: Codec) -> bytes:
     order = sorted(year.listed)
     header = CandleHeader(
         DAYS,
@@ -258,9 +276,7 @@ def write_year(
         symbol: {day_start(day): cell for day, cell in year.bars[symbol].items()}
         for symbol in order
     }
-    frames = frames_of(table, order)
-    write_bytes(target, encode(header, frames, codec))
-    return len(frames)
+    return encode(header, frames_of(table, order), codec)
 
 
 def place_years(
@@ -299,16 +315,18 @@ def write_days(
             folder = out / MINUTES / place.folder / str(number)
             target = out / DAYS / place.folder / f"{number}.bin{codec.suffix}"
             daily = daily_bars(raw, items, number, say)
-            days, source = expected(folder, daily, codec)
-            if not days:
-                continue
-            if not again and source != MIXED and held(target, codec) == (days, source):
+            if not again and up_to_date(target, folder, daily, codec):
                 kept += 1
                 continue
             year = year_of(place, folder, daily, codec, say)
             if not year.listed:
                 continue
-            count = write_year(place, year, number, target, codec)
+            data = encoded(place, year, number, codec)
+            if not again and target.is_file() and target.read_bytes() == data:
+                kept += 1
+                continue
+            write_bytes(target, data)
+            count = len(days_in(year.bars))
             say(f"{target.relative_to(out).as_posix()}: {count} days, {year.source}")
             written += 1
     return Outcome(written, kept)
