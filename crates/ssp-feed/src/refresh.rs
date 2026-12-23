@@ -2,6 +2,7 @@ use crate::config::FeedConfig;
 use crate::db::{source_days, tables};
 use crate::feed_of;
 use crate::http::{FeedState, Tables};
+use crate::minute_sources::refresh_minutes;
 use crate::routes_indices::list_indices;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -9,6 +10,7 @@ use sqlx::postgres::PgPoolOptions;
 use ssp_core::archive::layout::INDICES;
 use ssp_core::calendar::days::{IndexDay, index_days};
 use ssp_core::catalogue::build::{Inputs, Query, build_catalogue};
+use ssp_core::catalogue::object::Catalogue;
 use ssp_core::feed::FeedError;
 use std::path::Path;
 use std::sync::{Arc, PoisonError};
@@ -81,6 +83,7 @@ async fn reload(
         *state.tables.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(read);
         if marked && state.candles.is_some() {
             state.lists.stocks.fill(Some(pool.clone()));
+            refresh_minutes(state, pool).await?;
         }
     }
     if state.candles.is_some() && (marked || state.lists.indices().is_none()) {
@@ -109,7 +112,7 @@ pub async fn keep_fresh(state: FeedState, config: FeedConfig) {
     }
 }
 
-pub fn catalogue(listing: &Listing, tables: &Tables, query: &Query) -> Result<Value, FeedError> {
+pub fn catalogue_object(listing: &Listing, tables: &Tables, query: &Query) -> Catalogue {
     let inputs = Inputs {
         days: &listing.days,
         scans: &tables.scanned.index,
@@ -118,7 +121,11 @@ pub fn catalogue(listing: &Listing, tables: &Tables, query: &Query) -> Result<Va
         charges: &tables.charges,
         sessions: &tables.sessions,
     };
-    let built = build_catalogue(&inputs, query, listing.built_ts);
+    build_catalogue(&inputs, query, listing.built_ts)
+}
+
+pub fn catalogue(listing: &Listing, tables: &Tables, query: &Query) -> Result<Value, FeedError> {
+    let built = catalogue_object(listing, tables, query);
     serde_json::to_value(built).map_err(|error| FeedError::Internal(error.to_string()))
 }
 

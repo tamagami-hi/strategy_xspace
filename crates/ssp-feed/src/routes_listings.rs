@@ -1,8 +1,7 @@
 use crate::db::holdings;
 use crate::envelope::{Keys, Meta, Params, RequestId, answer};
 use crate::http::{FeedState, blocking, date_of};
-use crate::refresh::catalogue;
-use crate::routes::{respond, untrusted_allowed};
+use crate::routes::respond;
 use crate::routes_indices::file_address;
 use axum::Extension;
 use axum::extract::State;
@@ -10,7 +9,6 @@ use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::candles::equity::Held;
-use ssp_core::catalogue::build::Query as CatalogueQuery;
 use ssp_core::feed::Feed;
 use ssp_core::feed::FeedError;
 use ssp_core::feed::address::parse_address;
@@ -22,35 +20,6 @@ use std::sync::Arc;
 
 const LIST_LIMIT: usize = 1_000;
 const CANDLE_TIMEFRAMES: [&str; 8] = ["1m", "3m", "5m", "10m", "15m", "30m", "60m", "1d"];
-
-#[derive(Debug, Deserialize)]
-pub struct UnderlyingsParams {
-    from: Option<String>,
-    to: Option<String>,
-    allow_untrusted: Option<String>,
-}
-
-pub async fn underlyings(
-    State(state): State<FeedState>,
-    Extension(id): Extension<RequestId>,
-    Params(query): Params<UnderlyingsParams>,
-) -> Response {
-    let answered = async {
-        let asked = CatalogueQuery {
-            from: query.from.as_deref().map(date_of).transpose()?,
-            to: query.to.as_deref().map(date_of).transpose()?,
-            include_untrusted_days: untrusted_allowed(query.allow_untrusted.as_deref()),
-        };
-        if asked.from.zip(asked.to).is_some_and(|(from, to)| from > to) {
-            return Err(FeedError::BadTime("from is after to".to_string()));
-        }
-        state.feed()?;
-        let (listing, tables) = (state.listing()?, state.tables());
-        let data = blocking(move || catalogue(&listing, &tables, &asked)).await?;
-        Ok(answer(data, &Meta::new("archive", &id)))
-    };
-    respond(&id, answered.await)
-}
 
 #[derive(Debug, Deserialize)]
 pub struct InstrumentsParams {

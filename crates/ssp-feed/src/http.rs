@@ -5,11 +5,15 @@ use crate::format::Format;
 use crate::gate::Gate;
 use crate::held::held;
 use crate::limits::Limits;
+use crate::minute_sources::MinuteSources;
 use crate::refresh::Listing;
 use crate::stock_lists::StockLists;
 use crate::stream::stream;
 use crate::stream_channel::{Consumer, Streams};
-use crate::{routes, routes_candles, routes_chain, routes_days, routes_indices, routes_listings};
+use crate::{
+    routes, routes_candles, routes_chain, routes_days, routes_indices, routes_listings,
+    routes_underlyings,
+};
 use aws_lc_rs::digest::{SHA256, digest};
 use axum::extract::{Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
@@ -64,6 +68,7 @@ pub struct CandleLists {
     pub stocks: Arc<StockLists>,
     pub expiries: ChainExpiries,
     pub indices: RwLock<Option<Arc<Vec<IndexRow>>>>,
+    pub minutes: RwLock<Option<Arc<MinuteSources>>>,
 }
 
 impl FeedState {
@@ -102,7 +107,7 @@ pub fn router(state: FeedState) -> Router {
         .layer(middleware::from_fn(tagged));
     let listings = Router::new()
         .route("/days", get(routes_days::days))
-        .route("/underlyings", get(routes_listings::underlyings))
+        .route("/underlyings", get(routes_underlyings::underlyings))
         .route("/indices", get(routes_indices::indices))
         .route("/instruments", get(routes_listings::instruments))
         .layer(middleware::from_fn(listed))
