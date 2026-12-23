@@ -77,6 +77,7 @@ mod freeze_runs;
 mod fresh_start;
 mod fresh_start_files;
 mod hold;
+mod holding_spans;
 mod holdouts;
 mod holdouts_in_flight;
 mod isolation;

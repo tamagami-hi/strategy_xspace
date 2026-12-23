@@ -11,9 +11,9 @@ pub async fn spans(pool: &PgPool, keys: &[InstrumentKey]) -> sqlx::Result<Spans>
     }
     let texts: Vec<String> = keys.iter().map(ToString::to_string).collect();
     let rows: Vec<(String, Date, Date)> = sqlx::query_as(
-        "select asked.key, min(days.date), max(days.date) \
-         from unnest($1::text[]) as asked(key) join source_days days \
-         on days.holdings @> jsonb_build_array(jsonb_build_object('key', asked.key)) \
+        "select asked.key, min(days.date), max(days.date) from source_days days \
+         cross join lateral jsonb_array_elements(days.holdings) as held \
+         join unnest($1::text[]) as asked(key) on asked.key = held ->> 'key' \
          where days.kind = 'archive_matrix' and days.state = 'accepted' group by asked.key",
     )
     .bind(&texts)
