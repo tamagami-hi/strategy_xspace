@@ -133,7 +133,6 @@ async fn automatic_followup_jobs_also_count_in_the_users_creation_window() {
     ssp_app::jobs::analysis::queue_full(
         &mut transaction,
         completed,
-        None,
         "stored/base",
         ssp_app::clock::Clock::now(&*work.app.clock),
     )

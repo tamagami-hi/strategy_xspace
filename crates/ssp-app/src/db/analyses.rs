@@ -17,19 +17,14 @@ pub struct Automatic<'a> {
     pub output_path: &'a str,
 }
 
-pub async fn full(
-    connection: &mut PgConnection,
-    run: Uuid,
-    adjustment: Option<Uuid>,
-) -> sqlx::Result<Option<Intent>> {
+pub async fn full(connection: &mut PgConnection, run: Uuid) -> sqlx::Result<Option<Intent>> {
     sqlx::query_as(
         "select id, owner_id, status, kind from analyses where subject_kind = 'run' \
-         and subject_ids = array[$1] and adjustment_id is not distinct from $2 \
+         and subject_ids = array[$1] and adjustment_id is null \
          and kind = 'full' and automatic and owner_id = (select owner_id from runs where id = $1) \
          order by created_at, id limit 1",
     )
     .bind(run)
-    .bind(adjustment)
     .fetch_optional(connection)
     .await
 }

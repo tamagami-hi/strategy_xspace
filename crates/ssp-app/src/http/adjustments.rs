@@ -204,10 +204,9 @@ pub async fn apply(
         }
         Err(RowError::Database(error)) => return Err(error.into()),
     }
-    let (analysis_id, _) =
-        analysis::queue_full(&mut transaction, id, Some(adjustment), &relative, now)
-            .await?
-            .ok_or_else(ApiError::not_found)?;
+    let analysis_id = analysis::queue_admitted(&mut transaction, id, adjustment, &relative, now)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
     if state.span_dir.is_some() {
         analysis::queue_read(
             &mut transaction,

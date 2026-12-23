@@ -36,7 +36,7 @@ pub async fn stored(pool: &PgPool, owner: Uuid, strategy: Uuid) -> Uuid {
 
 pub async fn follow(pool: &PgPool, run: Uuid, now: time::OffsetDateTime) -> Option<(Uuid, Uuid)> {
     let mut connection = pool.acquire().await.unwrap();
-    analysis::queue_full(&mut connection, run, None, "stored/base", now)
+    analysis::queue_full(&mut connection, run, "stored/base", now)
         .await
         .unwrap()
 }

@@ -89,22 +89,41 @@ pub fn seed(run: Uuid, adjustment: Option<Uuid>, analysis: &str) -> u64 {
 pub async fn queue_full(
     connection: &mut PgConnection,
     run: Uuid,
-    adjustment: Option<Uuid>,
     output_path: &str,
     now: OffsetDateTime,
 ) -> sqlx::Result<Option<(Uuid, Uuid)>> {
     let mut transaction = connection.begin().await?;
     settings::lock(&mut transaction).await?;
-    let found = analyses::full(&mut transaction, run, adjustment).await?;
+    let found = analyses::full(&mut transaction, run).await?;
     let wanted = Automatic {
         run,
-        adjustment,
+        adjustment: None,
         kind: FULL,
         output_path,
     };
     let queued = follow_up(&mut transaction, found, &wanted, now).await?;
     transaction.commit().await?;
     Ok(queued)
+}
+
+pub async fn queue_admitted(
+    connection: &mut PgConnection,
+    run: Uuid,
+    adjustment: Uuid,
+    output_path: &str,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<Uuid>> {
+    let wanted = Automatic {
+        run,
+        adjustment: Some(adjustment),
+        kind: FULL,
+        output_path,
+    };
+    let Some(intent) = registered(connection, &wanted, now).await? else {
+        return Ok(None);
+    };
+    enqueue_intent(connection, &intent, now).await?;
+    Ok(Some(intent.id))
 }
 
 pub async fn queue_read(
@@ -154,6 +173,15 @@ async fn register_read(
     follow_up(transaction, None, &wanted, now).await
 }
 
+async fn registered(
+    connection: &mut PgConnection,
+    wanted: &Automatic<'_>,
+    now: OffsetDateTime,
+) -> sqlx::Result<Option<Intent>> {
+    let seed = seed(wanted.run, wanted.adjustment, wanted.kind).to_string();
+    analyses::register(connection, wanted, &seed, now).await
+}
+
 async fn follow_up(
     connection: &mut PgConnection,
     found: Option<Intent>,
@@ -162,10 +190,7 @@ async fn follow_up(
 ) -> sqlx::Result<Option<(Uuid, Uuid)>> {
     let intent = match found {
         Some(intent) => Some(intent),
-        None => {
-            let seed = seed(wanted.run, wanted.adjustment, wanted.kind).to_string();
-            analyses::register(connection, wanted, &seed, now).await?
-        }
+        None => registered(connection, wanted, now).await?,
     };
     let Some(intent) = intent else {
         return Ok(None);
@@ -209,13 +234,21 @@ async fn queue_intent(
     if admission::check(&snapshot, now).is_err() {
         return Ok(None);
     }
+    enqueue_intent(connection, intent, now).await.map(Some)
+}
+
+async fn enqueue_intent(
+    connection: &mut PgConnection,
+    intent: &Intent,
+    now: OffsetDateTime,
+) -> sqlx::Result<Uuid> {
     let target = json!({ "analysis_id": intent.id });
     let kind = match reads_market(&intent.kind) {
         true => Kind::MarketRead,
         false => Kind::Analysis,
     };
     let job = queue::enqueue(connection, Some(intent.owner_id), kind, &target, now).await?;
-    Ok(Some(job.id))
+    Ok(job.id)
 }
 
 async fn defer_intent(

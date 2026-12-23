@@ -223,7 +223,7 @@ pub async fn mirror(
             let base = format!("{folder}/{ANALYSIS_DIR}/{BASE_VIEW}");
             let daily = format!("{base}/{VIEW_DIR}/{DAILY_FILE}");
             trials::record(connection, run, trials::FROM_RUN, None, &daily, now).await?;
-            analysis::queue_full(connection, run, None, &base, now).await?;
+            analysis::queue_full(connection, run, &base, now).await?;
             analysis::queue_read(connection, ATTRIBUTION, run, None, &base, now).await?;
             if margin {
                 analysis::queue_read(connection, MARGIN, run, None, &base, now).await?;

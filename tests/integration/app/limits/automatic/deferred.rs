@@ -135,7 +135,7 @@ async fn an_automatic_job_insert_failure_keeps_one_intent_for_retry() {
     .await
     .unwrap();
     let mut connection = app.pool.acquire().await.unwrap();
-    let result = analysis::queue_full(&mut connection, run, None, "stored/base", START).await;
+    let result = analysis::queue_full(&mut connection, run, "stored/base", START).await;
     assert!(
         result.is_ok(),
         "the completed result must not fail: {result:?}"

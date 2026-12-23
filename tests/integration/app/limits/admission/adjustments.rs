@@ -1,4 +1,78 @@
 use super::*;
+use crate::app::Reply;
+use crate::commit_races::{AT_THE_GATE, closed_gate, until, watcher};
+use ssp_app::clock::Clock;
+use ssp_app::jobs::market_read::{self, ReadEnd};
+use uuid::Uuid;
+
+async fn adjusted_as_a_market_read_ends(ready: &Ready) -> Reply {
+    let work = &ready.work;
+    let pool = watcher(&work.app).await;
+    let read: Uuid = sqlx::query_scalar(
+        "select id from analyses where kind = 'attribution' and subject_ids = array[$1]",
+    )
+    .bind(ready.run)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let gate = closed_gate(&pool, "not deferrable").await;
+    let (reply, ()) = tokio::join!(send(adjustment(ready, &work.owner, 1)), async {
+        until(&pool, AT_THE_GATE).await;
+        let now = work.app.clock.now();
+        let mut ending = pool.begin().await.unwrap();
+        market_read::mirror(&mut ending, None, read, ReadEnd::Done, now)
+            .await
+            .unwrap();
+        ending.commit().await.unwrap();
+        gate.commit().await.unwrap();
+    });
+    reply
+}
+
+async fn assert_adjusted_with_its_analysis(ready: &Ready, reply: &Reply) {
+    let work = &ready.work;
+    assert_eq!(reply.status, 201, "{}", reply.text);
+    let jobs: Vec<(String, String)> = sqlx::query_as(
+        "select kind, status from jobs where owner_id = $1 and target->>'analysis_id' = $2",
+    )
+    .bind(work.owner_id)
+    .bind(reply.body["analysis_id"].as_str().unwrap())
+    .fetch_all(&work.app.pool)
+    .await
+    .unwrap();
+    assert_eq!(jobs, [("analysis".to_string(), "queued".to_string())]);
+    assert_eq!(views(ready).len(), 3);
+}
+
+#[tokio::test]
+async fn a_market_read_ending_during_an_adjustment_may_take_the_last_creation_of_the_minute() {
+    let ready = quiet().await;
+    let work = &ready.work;
+    seed_jobs(work, work.owner_id, 29, "done").await;
+    let reply = adjusted_as_a_market_read_ends(&ready).await;
+    assert_adjusted_with_its_analysis(&ready, &reply).await;
+    error(
+        &send(adjustment(&ready, &work.owner, 2)).await,
+        429,
+        "rate_limited",
+    );
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_market_read_ending_during_an_adjustment_may_take_the_last_queue_slot() {
+    let ready = quiet().await;
+    let work = &ready.work;
+    setting(work, "max_queued_jobs_per_user", json!(2)).await;
+    let reply = adjusted_as_a_market_read_ends(&ready).await;
+    assert_adjusted_with_its_analysis(&ready, &reply).await;
+    error(
+        &send(adjustment(&ready, &work.owner, 2)).await,
+        409,
+        "limit_reached",
+    );
+    ready.work.app.stop().await;
+}
 
 #[tokio::test]
 async fn repeated_adjustments_reuse_their_trial_job_and_bytes_at_full_rate_queue_and_quota() {

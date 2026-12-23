@@ -119,7 +119,7 @@ async fn an_analysis_whose_job_lapses_is_queued_again_and_fails_with_its_job() {
     let (run, _) = run_and_its_job(&pool, owner).await;
     let mut connection = pool.acquire().await.unwrap();
     let base = format!("users/{owner}/runs/{run}/analysis/base");
-    let (analysis, job) = analysis::queue_full(&mut connection, run, None, &base, START)
+    let (analysis, job) = analysis::queue_full(&mut connection, run, &base, START)
         .await
         .unwrap()
         .unwrap();
@@ -292,7 +292,7 @@ async fn bytes_after_lapsing(data: Option<&Path>, folder: &Path) -> (String, Opt
     let (run, _) = run_and_its_job(&pool, owner).await;
     let mut connection = pool.acquire().await.unwrap();
     let output = folder.file_name().unwrap().to_str().unwrap();
-    let (analysis, job) = analysis::queue_full(&mut connection, run, None, output, START)
+    let (analysis, job) = analysis::queue_full(&mut connection, run, output, START)
         .await
         .unwrap()
         .unwrap();
