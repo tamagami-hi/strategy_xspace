@@ -25,7 +25,6 @@ from tools.fyers.commands import (
     do_masters,
     do_plan,
     do_status,
-    do_topup,
 )
 from tools.fyers.credentials import REPOSITORY, CredentialError, LoginNeeded
 from tools.fyers.dailyfetch import SPOT_STAGES
@@ -35,6 +34,7 @@ from tools.fyers.limiter import PER_MINUTE, DayBlocked
 from tools.fyers.login import LoginError
 from tools.fyers.rawstore import Codec, RawError, Zstd
 from tools.fyers.sources import MasterError, RunDateError
+from tools.fyers.topup_command import TOPUP_STAGES, do_topup
 from tools.fyers.transport import NetworkError
 
 FAILED = 1
@@ -120,7 +120,19 @@ def parser() -> argparse.ArgumentParser:
         "from where its kept answers end",
     )
     paced(topup)
-    topup.add_argument("--stage", type=int, choices=FINEST_STAGES, action="append")
+    topup.add_argument(
+        "--stage",
+        type=int,
+        choices=TOPUP_STAGES,
+        action="append",
+        help="1 to 4 as in download, 6 the MCX futures and 7 the MCX options, "
+        "each since October 2018",
+    )
+    topup.add_argument(
+        "--to",
+        type=date.fromisoformat,
+        help="the last day asked, when it is before the last finished one",
+    )
     topup.add_argument(
         "--dry-run", action="store_true", help="count the requests, calling nothing"
     )

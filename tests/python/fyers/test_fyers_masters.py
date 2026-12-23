@@ -15,6 +15,7 @@ def test_the_masters_are_fyers_public_csvs_per_segment():
         "https://public.fyers.in/sym_details/BSE_CM.csv",
         "https://public.fyers.in/sym_details/NSE_FO.csv",
         "https://public.fyers.in/sym_details/BSE_FO.csv",
+        "https://public.fyers.in/sym_details/MCX_COM.csv",
     ]
 
 

@@ -33,6 +33,8 @@ REFERENCE_KIND = "index"
 
 
 class Backfill(Fetching):
+    gap_steps: tuple[str, ...] = GAP_STEPS
+
     def __init__(
         self,
         client: FyersClient,
@@ -154,7 +156,7 @@ class Backfill(Fetching):
         kept = record.get("gaps", {}) if isinstance(record, dict) else {}
         entries = []
         for at, cover in enumerate(covers):
-            if cover.step not in GAP_STEPS:
+            if cover.step not in self.gap_steps:
                 continue
             if at < len(held) and held[at] == cover:
                 entries += [kept[cover.step]] if cover.step in kept else []
@@ -177,12 +179,17 @@ class Backfill(Fetching):
         reference = None if own else self.reference_days(exchange, step)
         return gap_entry(symbol, kind, step, times, reference)
 
+    def asked_as(self, underlying: str) -> str:
+        return underlying
+
     def expiries(self, underlying: str, floor: date) -> list[date]:
         found: set[date] = set()
         for first, last in windows(floor, self.today - ONE_DAY, 366):
             body = self.ask(
                 f"lists/expiries/{underlying}/{first}_{last}",
-                lambda a=first, b=last: self.client.expiry_dates(underlying, a, b),
+                lambda a=first, b=last: self.client.expiry_dates(
+                    self.asked_as(underlying), a, b
+                ),
                 lambda answer: sum(map(len, expiry_lists(answer))),
             )
             if body is not None:
@@ -193,7 +200,7 @@ class Backfill(Fetching):
     def contract_list(self, underlying: str, expiry: date) -> list[tuple[str, str]]:
         body = self.ask(
             f"lists/contracts/{underlying}/{expiry}",
-            lambda: self.client.contracts(underlying, expiry),
+            lambda: self.client.contracts(self.asked_as(underlying), expiry),
             lambda answer: sum(map(len, contract_lists(answer))),
         )
         if body is None:

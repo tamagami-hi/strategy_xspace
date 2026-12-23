@@ -7,7 +7,8 @@ from decimal import Decimal, InvalidOperation
 from tools.fyers.ist import ist_day
 
 BASE = "https://public.fyers.in/sym_details"
-NAMES = ("NSE_CM", "BSE_CM", "NSE_FO", "BSE_FO")
+MCX = "MCX_COM"
+NAMES = ("NSE_CM", "BSE_CM", "NSE_FO", "BSE_FO", MCX)
 WIDTH = 18
 EQUITY, INDEX = 0, 10
 FUTIDX, FUTSTK, OPTIDX, OPTSTK = 11, 13, 14, 15

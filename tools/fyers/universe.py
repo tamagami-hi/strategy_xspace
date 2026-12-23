@@ -19,8 +19,9 @@ VIX = "NSE:INDIAVIX-INDEX"
 FIRST_SPOTS = (NIFTY, SENSEX, VIX)
 FIRST_UNDERLYINGS = (NIFTY, SENSEX)
 REFERENCE = {"NSE": NIFTY, "BSE": SENSEX}
+OPTION_SIDES = frozenset({"CE", "PE"})
 EXPIRED_FROM = {"NSE": date(2018, 10, 10), "BSE": date(2023, 8, 7)}
-SYMBOL = re.compile(r"^(NSE|BSE):[A-Z0-9&_-]+(?:\.[0-9]+)?[A-Z]*$")
+SYMBOL = re.compile(r"^(NSE|BSE|MCX):[A-Z0-9&_-]+(?:\.[0-9]+)?[A-Z]*$")
 
 
 @dataclass(frozen=True)
