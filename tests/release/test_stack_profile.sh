@@ -41,7 +41,7 @@ status_of() { sed -n 's/^status //p' <<<"$1"; }
 # ── profile.sql against the pinned Postgres ─────────────────────────────────
 
 docker run -d -q --rm --name "$PG" -e POSTGRES_PASSWORD=check "$PG_IMAGE" >/dev/null
-for _ in $(seq 60); do docker exec "$PG" pg_isready -q -U postgres 2>/dev/null && break; sleep 1; done
+for _ in $(seq 60); do docker exec "$PG" pg_isready -q -h 127.0.0.1 -U postgres 2>/dev/null && break; sleep 1; done
 sql() { docker exec -i "$PG" psql -X -q -t -A -v ON_ERROR_STOP=1 -U postgres "$@"; }
 sql >/dev/null <<'EOF'
 create table settings (key text primary key, value jsonb not null, updated_by uuid null,

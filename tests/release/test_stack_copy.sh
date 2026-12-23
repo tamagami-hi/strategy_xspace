@@ -79,7 +79,7 @@ cp "$TEST_STACK/admin_tables_before.sql" "$TEST_STACK/admin_tables_after.sql" "$
 
 command docker run -d -q --rm --name "$PG" -e POSTGRES_PASSWORD=check -e POSTGRES_USER=postgres \
     -e POSTGRES_DB=postgres "$PG_IMAGE" >/dev/null
-for _ in $(seq 60); do command docker exec "$PG" pg_isready -q -U postgres 2>/dev/null && break; sleep 1; done
+for _ in $(seq 60); do command docker exec "$PG" pg_isready -q -h 127.0.0.1 -U postgres 2>/dev/null && break; sleep 1; done
 sleep 2
 
 migrated old_live 0014_rate_import.sql

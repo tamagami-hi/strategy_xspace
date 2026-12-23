@@ -58,7 +58,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U ssp_test -d postgres"
+          --health-cmd "pg_isready -h 127.0.0.1 -U ssp_test -d postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
@@ -120,7 +120,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U ssp_test -d postgres"
+          --health-cmd "pg_isready -h 127.0.0.1 -U ssp_test -d postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
@@ -200,7 +200,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U ssp_test -d strategy_space"
+          --health-cmd "pg_isready -h 127.0.0.1 -U ssp_test -d strategy_space"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
