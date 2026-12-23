@@ -26,6 +26,7 @@ const KINDS: Record<string, string> = {
   walk_forward: 'Walk-forward',
   transcode: 'Transcode',
   lot_refresh: 'Lot refresh',
+  rate_import: 'Rate import',
 }
 
 const REASONS: Record<string, string> = {

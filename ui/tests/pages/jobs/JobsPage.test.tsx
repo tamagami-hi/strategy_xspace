@@ -1,12 +1,15 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { durationText, noteOf, progressText } from '../../../src/pages/jobs/JobsPage'
+import { durationText, kindName, noteOf, progressText } from '../../../src/pages/jobs/JobsPage'
 import { changes, held, json } from '../admin/serve'
 import { CLOSE_1540, JOBS_PATH, job, page } from '../runs/fixtures'
 import { renderAt } from '../../support/routed'
 
 const START = Date.UTC(2026, 9, 30, 4, 0, 0)
+const KINDS_SENT = join(process.cwd(), '..', 'crates', 'ssp-app', 'src', 'jobs', 'kind.rs')
 
 const JOBS = [
   job('1', { starts_after_ts: CLOSE_1540 }),
@@ -32,6 +35,12 @@ function cellsOf(rows: HTMLElement[]) {
 }
 
 describe('the jobs list', () => {
+  it('names every kind of job the server sends in plain words', () => {
+    const sent = [...readFileSync(KINDS_SENT, 'utf8').matchAll(/Self::\w+ => "([a-z_]+)"/g)].map(([, kind]) => kind)
+    expect(sent).toContain('rate_import')
+    expect(sent.filter((kind) => kindName(kind) === kind)).toEqual([])
+  })
+
   it('names a market read in plain words', async () => {
     renderAt('/jobs', { [JOBS_PATH]: json(page([job('7', { kind: 'market_read', target: {} })])) })
     expect(await screen.findByRole('cell', { name: 'Market read' })).toBeInTheDocument()
