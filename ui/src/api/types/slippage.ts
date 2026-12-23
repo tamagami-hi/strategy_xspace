@@ -87,6 +87,6 @@ export interface SlippageAnalysis {
   worst: SlippageWorst[]
   fill_delays: { seconds: number; fills: number }[]
   past_displayed: Metric
-  crossed_touches: number
+  crossed_touches: number | null
   labels: string[]
 }

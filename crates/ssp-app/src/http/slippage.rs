@@ -3,7 +3,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::filters::ViewQuery;
-use crate::http::results::{opened, table};
+use crate::http::results::{opened, table, unless_trial_lacks};
 use axum::Json;
 use axum::extract::State;
 use serde_json::{Value, json};
@@ -22,6 +22,9 @@ use std::collections::BTreeSet;
 use time::Date;
 use uuid::Uuid;
 
+const NO_EVENT_LOG: &str = "a sweep's trial keeps no event log, so how many orders met a crossed \
+                            touch (ask under bid) is unknown";
+
 pub async fn slippage(
     State(state): State<AppState>,
     signed: SignedIn,
@@ -33,7 +36,7 @@ pub async fn slippage(
     let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
     let trades: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
     let fills: Vec<Fill> = table(&opened.folder.join(FILLS_FILE))?;
-    let events: Vec<Event> = table(&opened.folder.join(EVENTS_FILE))?;
+    let events = unless_trial_lacks::<Event>(&opened, EVENTS_FILE)?;
     let floors = SaleFloors::read(&opened.folder).map_err(ApiError::internal)?;
     let run: RunRecord = read_json(&opened.folder.join(RUN_FILE)).map_err(ApiError::internal)?;
     let kind = run
@@ -56,7 +59,12 @@ pub async fn slippage(
         kept: &kept,
         percentage,
         floors: &floors,
-        events: &events,
+        events: events.as_deref().unwrap_or_default(),
     });
-    Ok(Json(json!({ "view": opened.name(), "slippage": analysis })))
+    let mut shown = json!(analysis);
+    if events.is_none() {
+        shown["crossed_touches"] = Value::Null;
+        shown["labels"] = json!([analysis.labels, vec![NO_EVENT_LOG.to_string()]].concat());
+    }
+    Ok(Json(json!({ "view": opened.name(), "slippage": shown })))
 }

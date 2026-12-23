@@ -85,3 +85,26 @@ async fn every_route_of_a_run_reads_a_trial_adjustments_included() {
     );
     ready.work.app.stop().await;
 }
+
+#[tokio::test]
+async fn a_trial_s_slippage_is_read_from_its_fills_and_its_crossed_touches_are_unknown() {
+    let ready = ready().await;
+    let id = swept(&ready).await;
+    let work = &ready.work;
+    let (trial, metrics) = trial_metrics(&ready, id).await.remove(2);
+    let path = format!("/api/v1/runs/{trial}/slippage?adjustment=base");
+    let reply = work.app.call(Method::GET, &path, &work.owner, None).await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
+    let slippage = &reply.body["slippage"];
+    assert!(slippage["total"]["n"].as_u64() > Some(0), "{}", reply.text);
+    assert_eq!(
+        slippage["total"]["value"],
+        metrics["slippage_measured"]["value"]
+    );
+    assert_eq!(slippage.get("crossed_touches"), Some(&Value::Null));
+    let unknown = "a sweep's trial keeps no event log, so how many orders met a crossed touch \
+                   (ask under bid) is unknown";
+    let labels = slippage["labels"].as_array().unwrap();
+    assert!(labels.contains(&json!(unknown)), "{labels:?}");
+    ready.work.app.stop().await;
+}
