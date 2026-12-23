@@ -1,6 +1,6 @@
 # What can be backtested: the underlyings
 
-**Status: planned 2026-10-30 (the platform's [PRJ-9](../plans/decisions.md)); the dashboard's API serves it since A6 (2026-10-31, `45bf79e`), and the market data API will from B10 ([build-order](../plans/next/build-order.md)).** This page says what they answer, and is corrected to the code as each ships (RULES.md rule 21). The full field list is [http-api](../plans/next/http-api.md) §8.
+**Status: built (the platform's [PRJ-9](../plans/decisions.md)): the dashboard's API serves it since A6 (2026-10-31, `45bf79e`), and the market data API since B10 (2026-11-05).** This page says what they answer. The full field list is [http-api](../plans/next/http-api.md) §8.
 
 StrategySpace backtests whatever tickvault saves: every index chain (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX today), India VIX, the index futures, and the F&O stocks with their futures. The exchange matters only where it changes a number or a name: the key's spelling, the charges, the session hours and the holidays. It comes from one classifier compiled into the code ([architecture](../plans/next/architecture.md) §2): BANKEX and SENSEX are BSE's (their options and futures on BFO), every other index and India VIX are NSE's (NFO), and every F&O stock is NSE's. A strategy never names an exchange.
 
@@ -29,7 +29,8 @@ For each underlying, indices first and then stocks, by name:
 - **its name, its kind** (`index` or `stock`) **and its exchange** from the classifier (`NSE` or `BSE`, with the derivatives segment `NFO` or `BFO`), or `null` when the classifier has no row for it;
 - **which instruments exist** (`spot`, `options`, `futures`, `equity`), each with the archive folder it comes from, its first and last day and its day count; options also give how many of those days have a trusted strike axis;
 - **its untrusted days** (row 28: the schema-1 index days, 2026-07-23 to 2026-08-31) and the days not scanned yet (`unscanned_days`: listed chain days without an accepted scan record);
-- **whether it can be backtested**, per tradable instrument and for the underlying as a whole, with the reasons when it cannot.
+- **whether it can be backtested**, per tradable instrument and for the underlying as a whole, with the reasons when it cannot;
+- **which data holds it** (`sources`, `seconds` and `minutes`), and what the minute candles hold of it (`minute_instruments`).
 
 The dashboard's underlying picker, the builder's validation and a run's refusal (`422 not_backtestable`) read this same answer.
 
@@ -40,6 +41,7 @@ Each reason names what is missing. Nothing is filled in (RULES.md rule 7).
 | reason | what it means | what to do |
 | --- | --- | --- |
 | `unclassified` | tickvault saves an index the classifier has no row for | confirm its exchange to the build (a question row); a release adds its row, and its days are registered after the existing ids |
+| `minutes_only` | the archive holds no day of it, and FYERS' minute candles do | run it on minutes, or open one of its candle days in the replay or the simulator |
 | `no_tradable_instrument` | the archive holds no option, future or equity of it (India VIX) | nothing: strategies read India VIX as a filter |
 | `no_days` | the range holds no day of that instrument | choose a range the archive holds |
 | `no_trusted_days` | every options day in the range has an untrusted strike axis (row 28) | choose later days, or ask for untrusted days explicitly |

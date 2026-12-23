@@ -4,7 +4,7 @@ StrategySpace tests trading strategies on Indian index and stock derivatives aga
 
 ## What it is
 
-- **The data** is an archive of per-second market data saved every trading session: the option chains of indices such as NIFTY and SENSEX with their spot, India VIX, index futures, and the F&O stocks with their futures. Each second holds the prices, the bid and ask, volume and open interest that were captured then.
+- **The data** is an archive of per-second market data saved every trading session: the option chains of indices such as NIFTY and SENSEX with their spot, India VIX, index futures, and the F&O stocks with their futures. Each second holds the prices, the bid and ask, volume and open interest that were captured then. Beside it stand FYERS' minute candles, years longer, which runs, sweeps and replays can read too.
 - **Finished days only.** A day can be tested once it is archived after the close. Today's session is never part of a backtest.
 - **A backtest** runs a strategy over a range of days and keeps every fill, trade and day, with its metrics and charts. A Python analysis of the result follows each run.
 - **A replay** plays one day at the speed you choose, with or without a strategy attached, and draws on its charts what the strategy sees and does at each second.

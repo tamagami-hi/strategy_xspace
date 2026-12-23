@@ -86,7 +86,7 @@ runs        id, owner_id, strategy_id, strategy_version int, name text,
             special_sessions text default 'include' check (special_sessions in ('include','leave_out')),
                                                       -- SIM-15 (migration 0012): leave_out leaves each special-session day out
                                                       -- as a filtered day; its own column, so the previous release reads every run
-            candles jsonb null,                       -- C1 (migration 0013, planned): an ohlc run's {"path","slippage_paise","iv","delta"} (delta since E20 T12, SRC-20: absent reads as fyers),
+            candles jsonb null,                       -- C1 (migration 0013): an ohlc run's {"path","slippage_paise","iv","delta"} (delta since E20 T12, SRC-20: absent reads as fyers),
                                                       -- simulator §2 "An OHLC run"; a hybrid run's too, for its candle days, with prefer (seconds|minutes, Q199; absent: seconds first)
                                                       -- (E1 task 5, migration 0016, ENG-12); null for every other run, so the
                                                       -- previous release reads every row
@@ -395,7 +395,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               (their ids and values), the days left out and why, the code's hash;
                                               special_sessions only when leave_out, special_days and
                                               rows.special_sessions only when a special session was used (SIM-15);
-                                              candles and chain_expiries (each day's chain expiry) only for an ohlc run (C1),
+                                              candles and chain_expiries (each day's chain expiry) only for an ohlc or hybrid run (C1, E1),
                                               candles.delta only for black76 (SRC-20), absent for fyers as before;
                                               session_dte (each traded day's trading sessions to its expiry, null when unknown)
                                               only when the document's dte_basis is session (SPEC-27); the view's DTE filter reads it,
@@ -427,7 +427,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (every table above), `0002_
                                               before (which named sales alone), takes 5 paise for an index option and
                                               1 paisa for a stock option; the previous release reads a sale's entry and
                                               passes over a purchase's (rule 9)
-      candle_fills.json                       an ohlc run's fills on their candles (C1 task 18): per fill_id, the leg's 1-minute
+      candle_fills.json                       an ohlc or hybrid run's fills on their candles (C1 task 18): per fill_id, the leg's 1-minute
                                               candle (minute_start in Unix ms; open, high, low, close in paise), the frame it
                                               filled at (open, next_open, extreme_1, extreme_2, close) and the point it read
                                               (open, high, low, close), a fill read with its book's legs together
