@@ -259,12 +259,14 @@ async function plotsDrawn(page: Page, least: number) {
     .toBeGreaterThanOrEqual(least)
 }
 
+const FIRST_CHART_LIMIT_MS = Number(process.env.SSP_E2E_FIRST_CHART_LIMIT_MS ?? LONG_TASK_LIMIT_MS)
+
 function reportFirstChart(visit: Awaited<ReturnType<typeof measured>>) {
   report(visit)
-  expect.soft(visit.longest, `the longest task on ${visit.where}`).toBeLessThan(LONG_TASK_LIMIT_MS)
+  expect.soft(visit.longest, `the longest task on ${visit.where}`).toBeLessThan(FIRST_CHART_LIMIT_MS)
 }
 
-test('a page draws its first chart with no long task over 200 ms', async ({ page }) => {
+test(`a page draws its first chart with no long task over ${FIRST_CHART_LIMIT_MS} ms`, async ({ page }) => {
   test.setTimeout(150_000)
   await signedInWatched(page)
   const made = await theMade(page)
