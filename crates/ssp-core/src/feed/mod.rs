@@ -39,6 +39,8 @@ pub enum FeedError {
     #[error("{0}")]
     Unconfigured(String),
     #[error("{0}")]
+    SourceRefused(String),
+    #[error("{0}")]
     Internal(String),
 }
 
@@ -55,6 +57,7 @@ impl FeedError {
             Self::AxisUntrusted(_) => "axis_untrusted",
             Self::SpanTooLarge(_) => "span_too_large",
             Self::Unconfigured(_) => "unconfigured",
+            Self::SourceRefused(_) => "source_refused",
             Self::Internal(_) => "internal",
         }
     }
@@ -69,7 +72,7 @@ impl FeedError {
             Self::UnknownSecurity(_) | Self::NoData(_) => 404,
             Self::AxisUntrusted(_) => 409,
             Self::SpanTooLarge(_) => 413,
-            Self::Unconfigured(_) => 422,
+            Self::Unconfigured(_) | Self::SourceRefused(_) => 422,
             Self::Internal(_) => 500,
         }
     }
