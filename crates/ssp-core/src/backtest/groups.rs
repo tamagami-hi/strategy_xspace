@@ -6,7 +6,7 @@ use super::days::Wave;
 use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
 use super::purge::{Settled, settled};
 use super::run::applied;
-use super::threads::each;
+use super::threads::{caught, each};
 use super::trials::{Trial, TrialProgress};
 use crate::spec::document::Document;
 use std::cell::{Cell, RefCell};
@@ -59,6 +59,15 @@ pub(super) fn grouped_by<K: PartialEq>(
 }
 
 fn walk_group(
+    walking: &Walking<'_>,
+    prepare: impl FnOnce(&[Document]) -> Result<CandleWalk, RunError>,
+    members: (&[Member<'_>], Option<usize>),
+    heard: Heard<'_>,
+) -> Result<(), RunError> {
+    caught(|| walk_waves(walking, prepare, members, heard))
+}
+
+fn walk_waves(
     walking: &Walking<'_>,
     prepare: impl FnOnce(&[Document]) -> Result<CandleWalk, RunError>,
     (members, embargo): (&[Member<'_>], Option<usize>),

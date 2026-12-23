@@ -3,14 +3,17 @@ use crate::clock::panic_text;
 use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+pub(super) fn caught<T>(work: impl FnOnce() -> Result<T, RunError>) -> Result<T, RunError> {
+    catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|payload| Err(panicked(payload.as_ref())))
+}
+
 pub(super) fn each<T: Send>(
     items: &mut [T],
     threads: usize,
     work: impl Fn(&mut T) -> Result<(), RunError> + Sync,
 ) -> Result<(), RunError> {
     if threads <= 1 || items.len() <= 1 {
-        let worked = catch_unwind(AssertUnwindSafe(|| items.iter_mut().try_for_each(&work)));
-        return worked.unwrap_or_else(|payload| Err(panicked(payload.as_ref())));
+        return caught(|| items.iter_mut().try_for_each(&work));
     }
     let size = items.len().div_ceil(threads);
     std::thread::scope(|scope| {
@@ -31,7 +34,7 @@ pub(super) fn each<T: Send>(
     })
 }
 
-pub(super) fn panicked(payload: &(dyn Any + Send)) -> RunError {
+fn panicked(payload: &(dyn Any + Send)) -> RunError {
     RunError::Unsupported(format!("the engine panicked: {}", panic_text(payload)))
 }
 
