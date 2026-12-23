@@ -1,0 +1,73 @@
+use crate::app::{Auth, TestApp};
+use crate::keys::{Jwks, sign, team_pair};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+pub const MCP_AUDIENCE: &str = "mcp-audience-tag";
+pub const CLIENT_ID: &str = "0123abcd.access";
+
+pub fn service_claims(jwks: &Jwks, client_id: &str, now_unix: i64) -> Value {
+    json!({
+        "aud": [MCP_AUDIENCE], "iss": jwks.team_domain, "common_name": client_id,
+        "sub": "", "exp": now_unix + 3600, "iat": now_unix - 5, "nbf": now_unix - 5,
+        "type": "app",
+    })
+}
+
+pub fn service_token(jwks: &Jwks, client_id: &str, now_unix: i64) -> String {
+    sign(
+        "team-key-1",
+        team_pair(),
+        &service_claims(jwks, client_id, now_unix),
+    )
+}
+
+pub async fn user_id(pool: &PgPool, username: &str) -> Uuid {
+    sqlx::query_scalar("select id from users where username = $1")
+        .bind(username)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+pub async fn enable(pool: &PgPool, on: bool) {
+    sqlx::query(
+        "insert into settings (key, value) values ('mcp_enabled', $1) \
+         on conflict (key) do update set value = excluded.value",
+    )
+    .bind(sqlx::types::Json(serde_json::Value::Bool(on)))
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+pub async fn register(pool: &PgPool, owner: Uuid, name: &str, client_id: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into mcp_clients (id, name, user_id, client_id, created_by, created_at) \
+         values ($1, $2, $3, $4, $3, now())",
+    )
+    .bind(id)
+    .bind(name)
+    .bind(owner)
+    .bind(client_id)
+    .execute(pool)
+    .await
+    .unwrap();
+    id
+}
+
+pub async fn revoke(pool: &PgPool, id: Uuid) {
+    sqlx::query("update mcp_clients set revoked_at = now() where id = $1")
+        .bind(id)
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+pub async fn reader(app: &TestApp, username: &str) -> (Auth, Uuid) {
+    let admin = app.admin().await;
+    let auth = app.user(&admin, username).await;
+    (auth, user_id(&app.pool, username).await)
+}

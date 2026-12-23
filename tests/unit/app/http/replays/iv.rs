@@ -41,6 +41,7 @@ fn unread_state() -> AppState {
         configured: true,
         db: None,
         gate: Arc::new(AccessGate::Development("dev@example.com".to_string())),
+        mcp_gate: Arc::new(crate::auth::mcp::McpGate::Closed),
         clock: Arc::new(SystemClock),
         session_days: 7,
         catalogues: Arc::new(Catalogues::default()),

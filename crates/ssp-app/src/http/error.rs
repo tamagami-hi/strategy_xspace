@@ -79,6 +79,18 @@ impl ApiError {
         )
     }
 
+    pub fn mcp_off() -> Self {
+        Self::new(StatusCode::FORBIDDEN, "mcp_off", "MCP is switched off")
+    }
+
+    pub fn mcp_unknown_client() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "mcp_unknown_client",
+            "this connection is not registered, or was revoked",
+        )
+    }
+
     pub fn forbidden() -> Self {
         Self::new(StatusCode::FORBIDDEN, "forbidden", "the admin's route")
     }

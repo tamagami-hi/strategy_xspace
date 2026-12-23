@@ -70,6 +70,7 @@ pub struct AppConfig {
     pub cache_dir: Option<PathBuf>,
     pub cache_budget_gib: Option<i64>,
     pub access: AccessMode,
+    pub mcp_access: Option<AccessSettings>,
     pub dev_access_email_ignored: bool,
     pub admin: AdminSeed,
     pub session_days: i64,
@@ -90,6 +91,8 @@ pub enum ConfigError {
     AccessOffOffLoopback(SocketAddr),
     #[error("SSP_ACCESS_TEAM_DOMAIN must be https://<team>.cloudflareaccess.com: {0}")]
     BadTeamDomain(String),
+    #[error("SSP_MCP_ACCESS_AUD equals SSP_ACCESS_AUD, so a person's sign-in would open /api/mcp")]
+    SameAudience,
     #[error("SSP_SESSION_DAYS is not a whole number of days from 1: {0}")]
     BadSessionDays(String),
     #[error("SSP_CACHE_BUDGET_GIB is not a whole number of GiB: {0}")]
@@ -149,6 +152,18 @@ impl AppConfig {
             AccessMode::Development(dev_email.clone())
         } else {
             return Err(ConfigError::AccessOffOffLoopback(http_addr));
+        };
+        let mcp_access = match (&access, get("SSP_MCP_ACCESS_AUD")) {
+            (AccessMode::Required(Some(app)), Some(audience)) => {
+                if audience == app.audience {
+                    return Err(ConfigError::SameAudience);
+                }
+                Some(AccessSettings {
+                    team_domain: app.team_domain.clone(),
+                    audience,
+                })
+            }
+            _ => None,
         };
         let session_days = match get("SSP_SESSION_DAYS") {
             None => DEFAULT_SESSION_DAYS,
@@ -246,6 +261,7 @@ impl AppConfig {
             cache_budget_gib,
             dev_access_email_ignored: require_access && dev_email.is_some(),
             access,
+            mcp_access,
             admin: AdminSeed {
                 username: get("SSP_ADMIN_USERNAME"),
                 password: get("SSP_ADMIN_PASSWORD").map(Secret),

@@ -1,6 +1,7 @@
 pub mod cookie;
 pub mod gate;
 pub mod login;
+pub mod mcp;
 pub mod password;
 pub mod rules;
 pub mod seed;

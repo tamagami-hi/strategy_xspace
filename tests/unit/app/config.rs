@@ -396,3 +396,27 @@ fn a_cache_budget_is_a_whole_number_of_gib_and_has_no_default() {
         ));
     }
 }
+
+#[test]
+fn the_mcp_audience_is_unset_set_or_refused_when_it_is_the_dashboards() {
+    let unset = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!(unset.mcp_access, None);
+    assert!(unset.is_complete());
+    let set = AppConfig::from_lookup(lookup(&with(&[("SSP_MCP_ACCESS_AUD", "mcp-tag")]))).unwrap();
+    assert_eq!(
+        set.mcp_access,
+        Some(AccessSettings {
+            team_domain: "https://summer-wave-bff1.cloudflareaccess.com".to_string(),
+            audience: "mcp-tag".to_string(),
+        })
+    );
+    let same = AppConfig::from_lookup(lookup(&with(&[("SSP_MCP_ACCESS_AUD", "aud-tag")])));
+    assert_eq!(same.unwrap_err(), ConfigError::SameAudience);
+    let off = AppConfig::from_lookup(lookup(&[
+        ("SSP_REQUIRE_ACCESS", "false"),
+        ("SSP_HTTP_ADDR", "127.0.0.1:47450"),
+        ("SSP_MCP_ACCESS_AUD", "mcp-tag"),
+    ]))
+    .unwrap();
+    assert_eq!(off.mcp_access, None);
+}

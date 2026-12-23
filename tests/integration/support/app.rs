@@ -1,5 +1,6 @@
 use crate::db::TestDatabase;
 use crate::keys::{AUDIENCE, Jwks};
+use crate::mcp::MCP_AUDIENCE;
 use reqwest::Method;
 use reqwest::header::HeaderMap;
 use serde_json::Value;
@@ -105,6 +106,7 @@ pub fn base_vars(database_url: &str, jwks: &Jwks, data: &str) -> HashMap<&'stati
         ("SSP_APP_DATA_DIR", data.to_string()),
         ("SSP_ACCESS_TEAM_DOMAIN", jwks.team_domain.clone()),
         ("SSP_ACCESS_AUD", AUDIENCE.to_string()),
+        ("SSP_MCP_ACCESS_AUD", MCP_AUDIENCE.to_string()),
         ("SSP_ADMIN_USERNAME", ADMIN_USERNAME.to_string()),
         ("SSP_ADMIN_PASSWORD", ADMIN_PASSWORD.to_string()),
     ])

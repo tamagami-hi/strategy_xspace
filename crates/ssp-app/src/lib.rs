@@ -37,6 +37,7 @@ mod uncommitted;
 
 use crate::http::chain_expiries::ChainExpiries;
 use auth::gate::AccessGate;
+use auth::mcp::McpGate;
 use auth::seed::{Seeded, seed_admin};
 use catalogue::{Catalogues, Sources};
 use clock::{Clock, SystemClock};
@@ -184,10 +185,17 @@ pub async fn run_with(
         );
     }
     tracing::info!("serving the dashboard from {}", config.ui_dir.display());
+    if matches!(config.access, AccessMode::Required(_)) && config.mcp_access.is_none() {
+        tracing::info!("MCP: SSP_MCP_ACCESS_AUD is unset, so /api/mcp refuses everyone");
+    }
     let state = AppState {
         configured: config.is_complete(),
         db: pool,
         gate: Arc::new(AccessGate::from_mode(&config.access)?),
+        mcp_gate: Arc::new(McpGate::from_config(
+            &config.access,
+            config.mcp_access.as_ref(),
+        )?),
         clock,
         session_days: config.session_days,
         catalogues,

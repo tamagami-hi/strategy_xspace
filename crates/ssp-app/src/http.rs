@@ -54,6 +54,7 @@ mod view_metrics;
 pub mod walk_forward;
 
 use crate::auth::gate::{AccessGate, require_access};
+use crate::auth::mcp::McpGate;
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::http::error::ApiError;
@@ -74,6 +75,7 @@ pub struct AppState {
     pub configured: bool,
     pub db: Option<PgPool>,
     pub gate: Arc<AccessGate>,
+    pub mcp_gate: Arc<McpGate>,
     pub clock: Arc<dyn Clock>,
     pub session_days: i64,
     pub catalogues: Arc<Catalogues>,

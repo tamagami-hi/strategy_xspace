@@ -6,7 +6,7 @@ use axum::http::HeaderMap;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use ssp_core::access::keys::{KeyCache, KeySet};
-use ssp_core::access::token::{Expected, key_id, verify};
+use ssp_core::access::token::{AccessError, Expected, key_id, verify};
 use std::time::Duration;
 use tokio::sync::Mutex;
 
@@ -65,6 +65,17 @@ impl JwtGate {
     }
 
     async fn email(&self, token: &str, now: i64) -> Option<String> {
+        self.checked(token, now, verify)
+            .await
+            .map(|identity| identity.email)
+    }
+
+    pub async fn checked<T>(
+        &self,
+        token: &str,
+        now: i64,
+        verify: impl Fn(&str, &KeySet, &Expected, i64) -> Result<T, AccessError>,
+    ) -> Option<T> {
         let kid = key_id(token).ok()?;
         let mut cache = self.cache.lock().await;
         if cache.should_fetch(&kid, now) {
@@ -80,7 +91,7 @@ impl JwtGate {
             }
         }
         match verify(token, cache.keys(), &self.expected, now) {
-            Ok(identity) => Some(identity.email),
+            Ok(identity) => Some(identity),
             Err(error) => {
                 tracing::info!(reason = error.kind(), "an Access JWT was refused");
                 None
