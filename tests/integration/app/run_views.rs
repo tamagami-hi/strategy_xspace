@@ -158,6 +158,31 @@ async fn a_run_beside_its_adjustment_aligns_by_date_with_each_view_named() {
 }
 
 #[tokio::test]
+async fn compare_takes_base_for_a_run_whose_current_view_is_an_adjustment() {
+    let ready = ready().await;
+    let adjusted = send(adjustment(&ready, &ready.work.owner, 2_000_000)).await;
+    assert_eq!(adjusted.status, 201, "{}", adjusted.text);
+    let run = ready.run.to_string();
+    let viewed = |view: &str| json!({"run_ids": [run], "adjustments": {run.clone(): view}});
+    let current = compare(&ready, json!({"run_ids": [run]})).await;
+    assert_eq!(
+        current.body["runs"][0]["view"],
+        adjusted.body["adjustment_id"]
+    );
+    let base = compare(&ready, viewed("base")).await;
+    assert_eq!(base.status, 200, "{}", base.text);
+    assert_eq!(base.body["runs"][0]["view"], "base");
+    let refused = compare(&ready, viewed("current")).await;
+    assert_eq!(refused.status, 400, "{}", refused.text);
+    assert!(
+        refused.text.contains("base or an adjustment's id"),
+        "{}",
+        refused.text
+    );
+    ready.work.app.stop().await;
+}
+
+#[tokio::test]
 async fn compare_names_the_days_a_view_filters_out() {
     let ready = ready().await;
     let work = &ready.work;

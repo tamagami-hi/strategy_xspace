@@ -24,7 +24,7 @@ const MOST_RUNS: usize = 6;
 pub struct CompareBody {
     pub run_ids: Vec<Uuid>,
     #[serde(default)]
-    pub adjustments: BTreeMap<Uuid, Uuid>,
+    pub adjustments: BTreeMap<Uuid, String>,
 }
 
 type Series = BTreeMap<Date, Option<i64>>;
@@ -126,8 +126,8 @@ pub async fn compare(
     let (mut listed, mut series, mut held) = (Vec::new(), Vec::new(), Vec::new());
     let mut filtered = BTreeMap::new();
     for id in &body.run_ids {
-        let asked = body.adjustments.get(id).map(Uuid::to_string);
-        let opened = opened(&state, &signed, *id, asked.as_deref()).await?;
+        let asked = body.adjustments.get(id).map(String::as_str);
+        let opened = opened(&state, &signed, *id, asked).await?;
         let run = runs::by_id(state.pool()?, *id).await?;
         let run = run.ok_or_else(ApiError::not_found)?;
         let files = RunFiles::new(&opened);
