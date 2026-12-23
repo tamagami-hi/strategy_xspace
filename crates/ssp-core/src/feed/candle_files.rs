@@ -1,5 +1,5 @@
 use super::FeedError;
-use super::candle_pages::{CandleRow, DayRows};
+use super::candle_pages::CandleRow;
 use crate::candles::error::CandleFileError;
 use crate::candles::frame::Cell;
 use crate::candles::header::Instrument;
@@ -61,15 +61,6 @@ impl CandleFiles {
         day.rows
             .sort_unstable_by_key(|minute| (minute.start_ms, minute.instrument));
         Ok(day)
-    }
-
-    pub fn minute_rows(&self, keys: &[InstrumentKey], date: Date) -> Result<DayRows, FeedError> {
-        let day = self.minutes(keys, date)?;
-        Ok(DayRows {
-            rows: day.rows.iter().filter_map(minute_row).collect(),
-            refused_frames: day.refused_frames,
-            axis_untrusted: false,
-        })
     }
 
     fn candle_rows(

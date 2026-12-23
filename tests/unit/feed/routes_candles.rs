@@ -219,9 +219,11 @@ async fn no_source_answers_the_candle_files_where_it_once_answered_422() {
     let expected = CandleFiles {
         root: candle_root(),
     }
-    .minute_rows(
+    .rows(
         &[ssp_core::instrument::InstrumentKey::parse("IDX:NSE:NIFTY").unwrap()],
         time::macros::date!(2026 - 10 - 29),
+        ssp_core::feed::candle_bars::FileFrame::Minute,
+        &[],
     )
     .unwrap();
     assert_eq!(rows.len(), expected.rows.len());
@@ -370,4 +372,21 @@ async fn too_many_keys_an_origin_beside_the_files_and_an_unknown_source_are_refu
     assert_eq!(status, StatusCode::BAD_REQUEST);
     let (status, _) = fetch(files(), &format!("{CANDLES}&greeks=1")).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn a_day_candle_is_known_only_from_the_next_midnight() {
+    let at = |to: &str| {
+        format!("/api/feed/v1/candles?key=IDX:BSE:SENSEX&timeframe=1d&from=2024-03-27&to={to}")
+    };
+    let (status, before) = fetch(files(), &at("2024-03-28T15:30:00%2B05:30")).await;
+    assert_eq!(status, StatusCode::OK, "{before}");
+    assert_eq!(before["data"], json!([]));
+    let (_, after) = fetch(files(), &at("2024-03-29")).await;
+    let rows = after["data"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["built"], 1);
+    assert!(rows[0].get("gapped").is_none());
+    let (_, five) = fetch(files(), &at("2024-03-29").replace("1d", "5m")).await;
+    assert_eq!(five["data"].as_array().unwrap().len(), 75);
 }

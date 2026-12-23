@@ -11,6 +11,7 @@ use serde::Deserialize;
 use ssp_core::archive::chain::header::ist_date;
 use ssp_core::feed::FeedError;
 use ssp_core::feed::address::{Origin, parse_address};
+use ssp_core::feed::candle_bars::FileFrame;
 use ssp_core::feed::candle_pages::{CandlePage, CandleRow, Cut, PageAsk, walk};
 use ssp_core::feed::candles::{CandleFrame, CandleQuery};
 use ssp_core::feed::page::Position;
@@ -21,7 +22,7 @@ use time::Date;
 
 const DERIVED_SECURITIES: usize = 20;
 const FILE_SECURITIES: usize = 100;
-const MINUTE: &str = "1m";
+const DAY: &str = "1d";
 const GREEKS: [&str; 5] = ["iv", "delta", "gamma", "theta", "vega"];
 
 #[derive(Debug, Deserialize)]
@@ -58,6 +59,7 @@ impl Source {
 struct Shape {
     files: bool,
     greeks: bool,
+    day: bool,
 }
 
 fn columns(shape: &Shape) -> Vec<(String, ColumnKind)> {
@@ -76,6 +78,9 @@ fn columns(shape: &Shape) -> Vec<(String, ColumnKind)> {
         ("gapped", ColumnKind::Unsigned),
         ("partial", ColumnKind::Unsigned),
     ]);
+    if shape.files && shape.day {
+        columns.push(("built", ColumnKind::Unsigned));
+    }
     if shape.greeks {
         columns.extend(GREEKS.map(|name| (name, ColumnKind::Float)));
     }
@@ -103,6 +108,9 @@ fn cells(row: &CandleRow, shape: &Shape) -> Vec<Cell> {
             .map_or(Cell::Absent, |gapped| Cell::Unsigned(u64::from(gapped))),
         flag(row.partial),
     ]);
+    if shape.files && shape.day {
+        cells.push(flag(row.built));
+    }
     if shape.greeks {
         cells.extend(
             row.greeks
@@ -178,6 +186,7 @@ pub async fn candles(
         let shape = Shape {
             files: source == Source::Files,
             greeks,
+            day: query.timeframe == DAY,
         };
         let (mut meta, page, keys) = match source {
             Source::Derived => {
@@ -225,19 +234,15 @@ pub async fn candles(
                     .candles
                     .clone()
                     .ok_or_else(|| FeedError::Unconfigured("no candle data".to_string()))?;
-                if query.timeframe != MINUTE {
-                    return Err(FeedError::Unconfigured(format!(
-                        "{} candles from the files are not built",
-                        query.timeframe
-                    )));
-                }
+                let frame = FileFrame::parse(&query.timeframe)?;
+                let sessions = state.tables();
                 let dates = dates_between(ask.from_ms, ask.to_ms)?;
                 let keys: Vec<String> = instruments.iter().map(ToString::to_string).collect();
                 let sizes = sizes_of(&keys);
                 let page = blocking(move || {
                     let bytes = |row: &CandleRow| sizes[row.instrument];
                     walk(&dates, ask, &bytes, &|| reading.is_over(), |date| {
-                        files.minute_rows(&instruments, date)
+                        files.rows(&instruments, date, frame, &sessions.sessions)
                     })
                 })
                 .await?;
