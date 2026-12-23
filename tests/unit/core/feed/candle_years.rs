@@ -222,3 +222,14 @@ fn a_minute_frame_never_reads_a_year_file() {
     let opened = take(root.path());
     assert!(opened.keys().all(|path| !path.starts_with("1DAY")));
 }
+
+#[test]
+fn only_the_year_in_hand_is_kept() {
+    let root = held();
+    let mut years = Years::default();
+    for (date, year) in [(QUIET, 2024), (date!(2025 - 01 - 02), 2025)] {
+        day(root.path(), &[NIFTY, TCS], date, &mut years);
+        assert!(!years.held.is_empty());
+        assert!(years.held.keys().all(|place| place.year == year), "{year}");
+    }
+}

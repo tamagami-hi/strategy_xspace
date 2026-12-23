@@ -1,5 +1,3 @@
-#[path = "../../ssp-app/src/http/chain_expiries.rs"]
-pub mod chain_expiries;
 pub mod check;
 pub mod config;
 pub mod db;

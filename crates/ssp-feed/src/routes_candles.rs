@@ -207,7 +207,7 @@ pub async fn candles(
                 let (feed, tables) = (state.feed()?, state.tables());
                 let keys: Vec<String> =
                     instruments.iter().map(|(key, _)| key.to_string()).collect();
-                let sizes = sizes_of(&keys);
+                let sizes = sizes_of(&keys, &shape);
                 let held = instruments.clone();
                 let page = blocking(move || {
                     let plan = feed.derived_plan(&held, asked)?;
@@ -240,7 +240,7 @@ pub async fn candles(
                 let sessions = state.tables();
                 let dates = dates_between(ask.from_ms, ask.to_ms)?;
                 let keys: Vec<String> = instruments.iter().map(ToString::to_string).collect();
-                let sizes = sizes_of(&keys);
+                let sizes = sizes_of(&keys, &shape);
                 let page = blocking(move || {
                     let bytes = |row: &CandleRow| sizes[row.instrument];
                     let mut years = Years::default();
@@ -264,12 +264,16 @@ pub async fn candles(
     respond(&id, answered.await)
 }
 
-fn sizes_of(keys: &[String]) -> Vec<usize> {
-    keys.iter()
-        .map(|key| size_of::<CandleRow>() + key.len())
-        .collect()
+fn sizes_of(keys: &[String], shape: &Shape) -> Vec<usize> {
+    let cells = columns(shape).len() * size_of::<Cell>();
+    let row = size_of::<CandleRow>() + size_of::<TableRow>() + cells;
+    keys.iter().map(|key| row + key.len()).collect()
 }
 
 #[cfg(test)]
 #[path = "../../../tests/unit/feed/routes_candles.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/feed/candle_weight.rs"]
+mod weight;

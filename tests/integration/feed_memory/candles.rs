@@ -4,7 +4,6 @@ use std::process::{Child, Command, Stdio};
 use std::time::Instant;
 
 const DAY: &str = "from=2024-03-28&to=2024-03-29";
-const CHAIN_DAY: &str = "from=2026-10-29&to=2026-10-30";
 
 fn candle_root(root: &Path) -> std::path::PathBuf {
     let candles = root.join("candles");
@@ -51,14 +50,13 @@ fn stocks_path() -> String {
 }
 
 fn chain_path() -> String {
-    let strikes = [2_410_000, 2_415_000, 2_420_000, 2_425_000, 2_430_000];
-    let keys: String = strikes
-        .iter()
-        .flat_map(|strike| {
-            ["CE", "PE"].map(|side| format!("&key=OPT:NFO:NIFTY:2026-11-03:{strike}:{side}"))
+    let keys: String = (25..75)
+        .flat_map(|at| {
+            let strike = 7_250_000 + 10_000 * (at - 50);
+            ["CE", "PE"].map(|side| format!("&key=OPT:BFO:SENSEX:2024-04-05:{strike}:{side}"))
         })
         .collect();
-    format!("/api/feed/v1/candles?timeframe=1m&greeks=1&{CHAIN_DAY}&key=IDX:NSE:NIFTY{keys}")
+    format!("/api/feed/v1/candles?timeframe=1m&greeks=1&{DAY}{keys}")
 }
 
 #[test]
@@ -84,6 +82,8 @@ fn two_candle_reads_at_once_stay_under_the_ceiling() {
     assert_eq!(stocks.0, 200, "{}", stocks.1);
     assert_eq!(chain.0, 200, "{}", chain.1);
     assert!(stocks.1.contains("EQ:NSE:M2970"));
+    assert!(chain.1.contains("OPT:BFO:SENSEX:2024-04-05:7490000:PE"));
+    assert!(chain.1.contains("\"iv\""));
     assert!(
         peak <= PEAK_RSS_CEILING_MIB,
         "VmHWM {peak} MiB is over {PEAK_RSS_CEILING_MIB} MiB"

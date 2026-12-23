@@ -32,6 +32,7 @@ impl CandleFiles {
             settled: vec![false; keys.len()],
         };
         let start = day_start_ms(date);
+        years.held.retain(|place, _| place.year == date.year());
         for (at, key) in keys.iter().enumerate() {
             let Some(place) = year_place(key, date) else {
                 continue;

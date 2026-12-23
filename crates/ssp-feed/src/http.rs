@@ -1,4 +1,3 @@
-use crate::chain_expiries::ChainExpiries;
 use crate::db::source_days::Mark;
 use crate::envelope::{Failure, Pairs, RequestId};
 use crate::format::Format;
@@ -68,7 +67,6 @@ pub struct FeedState {
 #[derive(Debug, Default)]
 pub struct CandleLists {
     pub stocks: Arc<StockLists>,
-    pub expiries: ChainExpiries,
     pub indices: RwLock<Option<Arc<Vec<IndexRow>>>>,
     pub minutes: RwLock<Option<Arc<MinuteSources>>>,
     pub listed_at: RwLock<Option<Mark>>,

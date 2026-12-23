@@ -78,7 +78,7 @@ With the candle root set, three things are read in the background, never in a re
             "origin": "chain:NIFTY" | "index_fno" | "stocks" | null,
             "axis_untrusted": false,
             "as_of_ts": 1793165520000,
-            "truncated_at": null | "limit",
+            "truncated_at": null | "limit" | "time",
             "next_cursor": null | "…",
             "refused_frames": 0,
             "day_files": ["fyers 1D"],
@@ -171,7 +171,7 @@ The SSE route reads a finished archived range, one trading day at most, in times
 | `seconds` span | one trading day per request, ≤ 50 securities |
 | `chain` | one second per request |
 | `stream` | ≤ 50 securities or one underlying's chain per stream; ≤ 4 open streams per token, ≤ 8 in all, then `429 too_many_streams` (targets) |
-| rows per response | 100,000 (JSON and CSV) or 1,000,000 (Arrow); a `seconds` or `candles` page also ends at 12 MiB of held values (`LimitSettings.page_bytes`), so Arrow rarely reaches its 1,000,000; beyond either, `meta.next_cursor` or `x-next-cursor` continues where it stopped (`truncated_at: "limit"`). A `candles` page also ends after its 60 s (`page_time`) at a day's end, with `truncated_at: "time"` and a cursor past that day |
+| rows per response | 100,000 (JSON and CSV) or 1,000,000 (Arrow); a `seconds` or `candles` page also ends at 12 MiB of held values (`LimitSettings.page_bytes`), so Arrow rarely reaches its 1,000,000; a candle counts with its key and its cells, about 26,000 rows a page and 20,000 with `greeks=1`; beyond either, `meta.next_cursor` or `x-next-cursor` continues where it stopped (`truncated_at: "limit"`). A `candles` page also ends after its 60 s (`page_time`) at a day's end, with `truncated_at: "time"` and a cursor past that day |
 | requests | per token: 20 a second, burst 40 (targets); `429` with `Retry-After` |
 | concurrency | at most 8 requests in flight in `ssp-feed`, each weighed from its query: up to 32 MiB takes its weight from a 64 MiB pool, at least 16 MiB for `seconds`, derived `candles`, `chain`, `snapshot` and `instruments`, 32 MiB for a `candles` or `chain` read of the candle files; heavier takes the one large lane, as does a derived `candles` read past 32 security-days and a query that cannot be read; another listing takes only a slot. The rest wait up to 10 s, then `429` (it has 0.5 CPU, [architecture](../plans/next/architecture.md) §6 "Resources"). A hold outlives a client that left, and lasts until the answer is written. A `candles` read asks after each day whether its client left or its 60 s passed (`page_time`), and a write that takes no byte for 30 s drops the connection (`write_stall`). Open streams do not count against this |
 

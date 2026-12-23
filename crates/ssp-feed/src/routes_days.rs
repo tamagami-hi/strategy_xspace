@@ -7,7 +7,9 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::archive::layout::{MatrixKind, Underlying};
-use ssp_core::candles::calendar::{Calendar, CandleDate, chain_dates, index_days, stock_days};
+use ssp_core::candles::calendar::{
+    Calendar, CandleDate, chain_dates, chain_expiries, index_days, stock_days,
+};
 use ssp_core::candles::equity::equity_place;
 use ssp_core::exchange::{UnderlyingKind, exchange_of};
 use ssp_core::feed::FeedError;
@@ -169,7 +171,7 @@ fn candle_days(
         .filter(|day| (from..=to).contains(&day.date))
         .copied()
         .collect();
-    let expiries = lists.expiries.of(root, kind, name, &chain_dates(&within));
+    let expiries = chain_expiries(root, kind, name, &chain_dates(&within));
     let mut read = CandleDays {
         rows: Vec::new(),
         unread: 0,
