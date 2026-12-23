@@ -11879,7 +11879,7 @@
             "f68e256",
             "fa18aa9"
           ],
-          "brief": "The Duet Rust audit's fixes (review of claude/strategy-space-work at 9b4fd5d), after board rows 45 and 47 land. Board row 48.",
+          "brief": "The Rust audit's fixes (review of claude/strategy-space-work at 9b4fd5d), after board rows 45 and 47 land. Board row 48.",
           "deferred": [
             {
               "what": "the audit's item 5: no ATM, or ATM within a tolerance, when the spot sits far from every listed strike (Q249)",
@@ -14881,6 +14881,14 @@
     {
       "commit": "e186b27",
       "note": "E28's five decisions answered as recommended (PRJ-24, ACC-8), written into its plan"
+    },
+    {
+      "commit": "c1da7a9",
+      "note": "CI fix: the Postgres readiness checks ask the real server, not the image's temporary one"
+    },
+    {
+      "commit": "48d84f0",
+      "note": "two review reports and the Rust audit named by what they are"
     }
   ]
 }
