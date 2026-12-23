@@ -8,7 +8,7 @@ use crate::candles::names::Timeframe;
 use crate::candles::path_day::FrameGrid;
 use crate::clock::unix_second;
 use crate::instrument::{InstrumentKey, Kind};
-use crate::tables::{Segment, SessionRow, session_in_force};
+use crate::tables::{InstrumentKind, SessionRow, session_for};
 use crate::view::bars::BAR_ORIGIN;
 use std::collections::BTreeMap;
 use time::Date;
@@ -113,11 +113,15 @@ fn by_key(minutes: &[Minute]) -> BTreeMap<usize, Vec<&Minute>> {
 }
 
 fn session_close(key: &InstrumentKey, date: Date, sessions: &[SessionRow]) -> Option<u64> {
-    if !matches!(key.kind(), Kind::Fut | Kind::Opt | Kind::Sfut | Kind::Sopt) {
-        return None;
-    }
-    let row = session_in_force(sessions, key.venue(), Segment::Fo, date)?;
-    Some(unix_second(date, row.close))
+    let kind = match key.kind() {
+        Kind::Fut => InstrumentKind::IndexFuture,
+        Kind::Opt => InstrumentKind::IndexOption,
+        Kind::Sfut => InstrumentKind::StockFuture,
+        Kind::Sopt => InstrumentKind::StockOption,
+        Kind::Idx | Kind::Eq => return None,
+    };
+    let row = session_for(sessions, key.venue(), kind, date)?;
+    Some(unix_second(date, row.close_for(kind, key.expiry(), date)))
 }
 
 fn bars_of(at: usize, minutes: &[&Minute], grid: FrameGrid, marked: bool) -> Vec<CandleRow> {
@@ -129,12 +133,18 @@ fn bars_of(at: usize, minutes: &[&Minute], grid: FrameGrid, marked: bool) -> Vec
     grouped
         .into_iter()
         .filter_map(|(start, held)| {
-            let length = grid.length(start);
+            let traded_past = held
+                .last()
+                .is_some_and(|last| last.start_ms / MILLIS >= start + grid.length(start));
+            let length = match traded_past {
+                true => grid.bar_seconds(),
+                false => grid.length(start),
+            };
             let cell = merged(held.iter().map(|minute| &minute.cell));
             let missing = (length / MINUTE).saturating_sub(held.len() as u64);
             let mut row = row_of(at, start * MILLIS, (start + length) * MILLIS, &cell)?;
             row.gapped = Some(u32::try_from(missing * MINUTE).unwrap_or(u32::MAX));
-            row.partial = marked.then_some(length < grid.bar_seconds());
+            row.partial = (marked && !traded_past).then_some(length < grid.bar_seconds());
             Some(row)
         })
         .collect()

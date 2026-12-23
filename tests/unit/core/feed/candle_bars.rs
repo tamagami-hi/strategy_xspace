@@ -165,3 +165,55 @@ fn every_timeframe_name_is_known_and_nothing_else() {
     }
     assert_eq!(FileFrame::parse("2m").unwrap_err().code(), "bad_timeframe");
 }
+
+fn in_root(root: &str, text: &str, date: Date, sessions: &[SessionRow]) -> Vec<CandleRow> {
+    let files = CandleFiles {
+        root: crate::candles::support::candle_fixtures().join(root),
+    };
+    let frame = FileFrame::parse("60m").unwrap();
+    files
+        .rows(&[key(text)], date, frame, sessions, &mut Years::default())
+        .unwrap()
+        .rows
+}
+
+#[test]
+fn a_bar_with_minutes_past_the_sessions_close_ends_no_earlier_than_them() {
+    let day = date!(2026 - 08 - 12);
+    let option = "OPT:NFO:NIFTY:2026-08-18:2500000:CE";
+    let bars = in_root("RUN_CAS", option, day, &sessions());
+    let last = bars.last().unwrap();
+    let start = crate::clock::unix_second(day, time!(15:15)) * 1000;
+    assert_eq!(last.ts_open_ms, start);
+    assert_eq!(last.ts_close_ms, start + 3_600_000);
+    assert_eq!(last.partial, None);
+    assert_eq!(last.gapped, Some(35 * 60));
+}
+
+#[test]
+fn an_index_contract_ends_at_its_expiring_close_on_its_expiry_day_alone() {
+    let row = SessionRow {
+        close: time!(15:45),
+        expiring_index_close: Some(time!(15:30)),
+        ..session(Exchange::Nse)
+    };
+    let option = "OPT:NFO:NIFTY:2026-07-28:2500000:PE";
+    let last = |day: Date| *in_root("RUN", option, day, &[row]).last().unwrap();
+    let expiring = last(date!(2026 - 07 - 28));
+    let closes = |day: Date, at| crate::clock::unix_second(day, at) * 1000;
+    assert_eq!(
+        expiring.ts_close_ms,
+        closes(date!(2026 - 07 - 28), time!(15:30))
+    );
+    assert_eq!(
+        (expiring.partial, expiring.gapped),
+        (Some(true), Some(0)),
+        "a contract that stopped trading lacks no minute"
+    );
+    let before = last(date!(2026 - 07 - 27));
+    assert_eq!(
+        before.ts_close_ms,
+        closes(date!(2026 - 07 - 27), time!(15:45))
+    );
+    assert_eq!((before.partial, before.gapped), (Some(true), Some(15 * 60)));
+}
