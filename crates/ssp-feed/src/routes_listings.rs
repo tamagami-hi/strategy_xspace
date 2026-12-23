@@ -8,15 +8,19 @@ use axum::extract::State;
 use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use ssp_core::candles::equity::Held;
 use ssp_core::catalogue::build::Query as CatalogueQuery;
 use ssp_core::feed::Feed;
 use ssp_core::feed::FeedError;
 use ssp_core::feed::address::parse_address;
+use ssp_core::feed::candle_keys::Asked;
 use ssp_core::feed::instruments::{InstrumentQuery, InstrumentRow, Listed, kind_named, missing};
 use ssp_core::instrument::{InstrumentKey, Kind, OptionSide};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 const LIST_LIMIT: usize = 1_000;
+const CANDLE_TIMEFRAMES: [&str; 8] = ["1m", "3m", "5m", "10m", "15m", "30m", "60m", "1d"];
 
 #[derive(Debug, Deserialize)]
 pub struct UnderlyingsParams {
@@ -74,15 +78,28 @@ impl InstrumentsParams {
     }
 }
 
-fn instrument_json(row: &InstrumentRow) -> Value {
+#[derive(Debug, Clone)]
+struct Shown {
+    row: InstrumentRow,
+    seconds: bool,
+    candles: bool,
+}
+
+fn instrument_json(shown: &Shown) -> Value {
+    let row = &shown.row;
     let key = &row.key;
+    let timeframes: &[&str] = if shown.candles {
+        &CANDLE_TIMEFRAMES
+    } else {
+        &[]
+    };
     let mut object = json!({
         "key": key.to_string(),
         "kind": key.kind().prefix(),
         "exchange": key.exchange().name(),
         "underlying": key.name(),
-        "has_seconds": true,
-        "candle_timeframes": [],
+        "has_seconds": shown.seconds,
+        "candle_timeframes": timeframes,
     });
     if matches!(key.kind(), Kind::Eq | Kind::Sfut) {
         object["tradingsymbol"] = json!(key.name());
@@ -147,12 +164,16 @@ async fn listing(
         _ => Vec::new(),
     };
     let (shared, scanned) = (Arc::clone(&listing), Arc::clone(&tables.scanned));
+    let wide = InstrumentQuery {
+        limit: usize::MAX / 2,
+        ..asked.clone()
+    };
     let mut page = blocking(move || {
         let listed = Listed {
             days: &shared.days,
             scans: &scanned.index,
         };
-        feed.instruments(&asked, listed, &held)
+        feed.instruments(&wide, listed, &held)
     })
     .await?;
     let keys: Vec<InstrumentKey> = page.rows.iter().map(|row| row.key).collect();
@@ -165,11 +186,82 @@ async fn listing(
         scans: &tables.scanned.index,
     };
     listed.dated(&mut page.rows, &spans);
+    let candles = candle_keys(state, &asked).await?;
+    let mut joined: BTreeMap<InstrumentKey, Shown> = page
+        .rows
+        .into_iter()
+        .map(|row| {
+            let candles = candles.contains(&row.key);
+            (
+                row.key,
+                Shown {
+                    row,
+                    seconds: true,
+                    candles,
+                },
+            )
+        })
+        .collect();
+    for key in candles.iter().filter(|key| asked.fits(key)) {
+        joined.entry(*key).or_insert(Shown {
+            row: bare(*key),
+            seconds: false,
+            candles: true,
+        });
+    }
+    let mut shown: Vec<Shown> = joined
+        .into_values()
+        .take(asked.limit.saturating_add(1))
+        .collect();
+    let more = shown.len() > asked.limit;
+    shown.truncate(asked.limit);
     let mut meta = Meta::new("archive", id);
-    meta.next_cursor = page.next_after.map(|after| after.to_string());
+    meta.next_cursor = shown
+        .last()
+        .filter(|_| more)
+        .map(|last| last.row.key.to_string());
     meta.truncated_at = meta.next_cursor.is_some().then_some("limit");
-    let rows = page.rows.iter().map(instrument_json).collect();
+    let rows = shown.iter().map(instrument_json).collect();
     Ok(answer(Value::Array(rows), &meta))
+}
+
+fn bare(key: InstrumentKey) -> InstrumentRow {
+    InstrumentRow {
+        key,
+        first_date: None,
+        last_date: None,
+        broker_token: None,
+    }
+}
+
+async fn candle_keys(
+    state: &FeedState,
+    asked: &InstrumentQuery,
+) -> Result<BTreeSet<InstrumentKey>, FeedError> {
+    let Some(files) = state.candles.clone() else {
+        return Ok(BTreeSet::new());
+    };
+    let wanted = match (asked.date, asked.expiry) {
+        (Some(date), _) => Asked::Day(date),
+        (None, Some(expiry)) => Asked::Expiry(expiry),
+        (None, None) => return Ok(BTreeSet::new()),
+    };
+    let lists = Arc::clone(&state.lists);
+    let name = asked.underlying.clone();
+    blocking(move || {
+        let stocks = lists.stocks.read();
+        let listed = |date| stocks.held(date, &name) == Held::Listed;
+        files.listed_keys(&name, wanted, &listed)
+    })
+    .await
+}
+
+async fn holds_candles(state: &FeedState, key: InstrumentKey) -> Result<bool, FeedError> {
+    let Some(files) = state.candles.clone() else {
+        return Ok(false);
+    };
+    let known = state.lists.stocks.read().knows(key.name());
+    blocking(move || files.holds_key(&key, known)).await
 }
 
 async fn found(
@@ -236,10 +328,26 @@ async fn lookup(
     };
     let key = parse_address(text)?;
     let feed = state.feed()?;
-    let row = found(state, feed, key)
-        .await?
-        .ok_or_else(|| FeedError::UnknownSecurity(format!("no scanned day holds {key}")))?;
-    Ok(answer(instrument_json(&row), &Meta::new("archive", id)))
+    let archived = found(state, feed, key).await?;
+    let candles = holds_candles(state, key).await?;
+    let shown = match archived {
+        Some(row) => Shown {
+            row,
+            seconds: true,
+            candles,
+        },
+        None if candles => Shown {
+            row: bare(key),
+            seconds: false,
+            candles,
+        },
+        None => {
+            return Err(FeedError::UnknownSecurity(format!(
+                "no scanned day or candle file holds {key}"
+            )));
+        }
+    };
+    Ok(answer(instrument_json(&shown), &Meta::new("archive", id)))
 }
 
 pub async fn instruments(

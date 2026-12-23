@@ -104,7 +104,7 @@ fn joined(left: Option<(Date, Date)>, right: Option<(Date, Date)>) -> Option<(Da
 }
 
 impl InstrumentQuery {
-    fn fits(&self, key: &InstrumentKey) -> bool {
+    pub fn fits(&self, key: &InstrumentKey) -> bool {
         key.name() == self.underlying
             && self.kind.is_none_or(|kind| key.kind() == kind)
             && self

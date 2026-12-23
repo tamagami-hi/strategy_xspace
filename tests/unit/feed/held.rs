@@ -400,3 +400,13 @@ async fn an_answer_goes_out_in_small_frames_and_is_not_over_until_its_last() {
     }
     assert_eq!(seen, sent);
 }
+
+#[test]
+fn an_instrument_listing_reads_files_and_weighs_a_reader() {
+    let weight = |path: &str| weight_of(&path.parse().unwrap());
+    assert_eq!(
+        weight("/instruments?underlying=NIFTY&date=2026-10-29"),
+        16 << 20
+    );
+    assert_eq!(weight("/instruments?key=IDX:NSE:NIFTY"), 16 << 20);
+}

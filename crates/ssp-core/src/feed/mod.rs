@@ -1,6 +1,7 @@
 pub mod address;
 pub mod candle_bars;
 pub mod candle_files;
+pub mod candle_keys;
 pub mod candle_pages;
 pub mod candle_years;
 pub mod candles;

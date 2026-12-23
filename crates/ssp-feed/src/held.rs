@@ -97,6 +97,7 @@ pub fn weight_of(uri: &Uri) -> usize {
         ("/seconds", Ok(shape)) => shape.seconds_bytes(),
         ("/candles", Ok(shape)) => shape.candles_bytes(),
         ("/chain" | "/snapshot", Ok(_)) => READER_BYTES,
+        ("/instruments", _) => READER_BYTES,
         _ => 0,
     }
 }
