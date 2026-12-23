@@ -90,6 +90,13 @@ pub async fn client(app: &TestApp, lifecycle: rmcp::ClientLifecycleMode) -> Clie
     client_for(app, CLIENT_ID, lifecycle).await
 }
 
+pub async fn connect_as(app: &TestApp, username: &str, client_id: &str) -> Client {
+    let owner = user_id(&app.pool, username).await;
+    register(&app.pool, owner, username, client_id).await;
+    enable(&app.pool, true).await;
+    client_for(app, client_id, rmcp::ClientLifecycleMode::Initialize).await
+}
+
 pub async fn client_for(
     app: &TestApp,
     client_id: &str,
@@ -130,4 +137,16 @@ pub async fn tool(
         params = params.with_arguments(object);
     }
     client.call_tool(params).await.unwrap()
+}
+
+pub async fn answer(client: &Client, name: &'static str, arguments: Value) -> Value {
+    let result = tool(client, name, arguments).await;
+    assert_ne!(result.is_error, Some(true), "{name}: {result:?}");
+    text_of(&result)
+}
+
+pub async fn refusal(client: &Client, name: &'static str, arguments: Value) -> Value {
+    let result = tool(client, name, arguments).await;
+    assert_eq!(result.is_error, Some(true), "{name}: {result:?}");
+    text_of(&result)
 }

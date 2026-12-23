@@ -1,3 +1,4 @@
+use crate::mcp::{market, strategies};
 use axum::http::{Method, StatusCode};
 use schemars::{JsonSchema, Schema, schema_for};
 use serde::Deserialize;
@@ -34,6 +35,7 @@ pub enum Ask {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ToolError {
     BadArguments(String),
+    Refused { code: &'static str, message: String },
     Route { status: StatusCode, body: Value },
 }
 
@@ -41,6 +43,7 @@ impl ToolError {
     pub fn code(&self) -> String {
         match self {
             Self::BadArguments(_) => "bad_arguments".to_string(),
+            Self::Refused { code, .. } => code.to_string(),
             Self::Route { body, .. } => body["error"]["code"]
                 .as_str()
                 .unwrap_or("refused")
@@ -52,6 +55,9 @@ impl ToolError {
         match self {
             Self::BadArguments(message) => {
                 json!({"error": {"code": "bad_arguments", "message": message}})
+            }
+            Self::Refused { code, message } => {
+                json!({"error": {"code": code, "message": message}})
             }
             Self::Route { body, .. } => body.clone(),
         }
@@ -65,6 +71,45 @@ pub struct NoArguments {}
 pub fn arguments<T: DeserializeOwned>(value: Value) -> Result<T, ToolError> {
     let value = if value.is_null() { json!({}) } else { value };
     serde_json::from_value(value).map_err(|error| ToolError::BadArguments(error.to_string()))
+}
+
+pub const DEFAULT_LIMIT: u32 = 20;
+
+pub fn limited(limit: Option<u32>, most: u32) -> Result<u32, ToolError> {
+    let limit = limit.unwrap_or(DEFAULT_LIMIT.min(most));
+    if !(1..=most).contains(&limit) {
+        return Err(ToolError::BadArguments(format!(
+            "limit is from 1 to {most}"
+        )));
+    }
+    Ok(limit)
+}
+
+pub fn checked_date(name: &str, text: &str) -> Result<time::Date, ToolError> {
+    time::Date::parse(
+        text,
+        time::macros::format_description!("[year]-[month]-[day]"),
+    )
+    .map_err(|_| ToolError::BadArguments(format!("{name} is a date, YYYY-MM-DD, IST")))
+}
+
+pub fn checked_range(from: &str, to: &str, most_days: i64) -> Result<(), ToolError> {
+    let (first, last) = (checked_date("from", from)?, checked_date("to", to)?);
+    if last < first {
+        return Err(ToolError::BadArguments("to is before from".to_string()));
+    }
+    if (last - first).whole_days() + 1 > most_days {
+        return Err(ToolError::BadArguments(format!(
+            "from and to span at most {most_days} days"
+        )));
+    }
+    Ok(())
+}
+
+pub fn uuid_text(name: &str, text: &str) -> Result<String, ToolError> {
+    text.parse::<uuid::Uuid>()
+        .map(|id| id.to_string())
+        .map_err(|_| ToolError::BadArguments(format!("{name} is an id, a UUID")))
 }
 
 pub fn schema<T: JsonSchema>() -> Schema {
@@ -109,7 +154,20 @@ pub const MARKET_STATUS: Tool = Tool {
 };
 
 pub fn all() -> Vec<&'static Tool> {
-    vec![&MARKET_STATUS]
+    vec![
+        &MARKET_STATUS,
+        &market::LIST_UNDERLYINGS,
+        &market::LIST_MARKET_DAYS,
+        &market::LIST_CANDLE_DAYS,
+        &market::FIND_INSTRUMENTS,
+        &market::GET_CHAIN,
+        &market::GET_BARS,
+        &strategies::LIST_STRATEGIES,
+        &strategies::GET_STRATEGY,
+        &strategies::GET_STRATEGY_VERSION,
+        &strategies::VALIDATE_STRATEGY,
+        &strategies::GET_HOLDOUT,
+    ]
 }
 
 pub fn find(name: &str) -> Option<&'static Tool> {
