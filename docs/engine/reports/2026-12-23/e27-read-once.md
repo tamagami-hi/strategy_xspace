@@ -150,6 +150,7 @@ The operator asked on 2026-12-23 for a check that no trade is dropped to save wo
 - **At `52ac5132`:** 4,711 Rust and 3,130 Vitest tests passed, and the release checks passed. Python had 1,688 passed, 8 skipped and 1 failed, `test_the_written_metrics_are_regenerated_when_what_made_them_changes`.
 - **The failure** was a stale stamp, not a changed figure: T16 edited `metrics/stored.rs`, one of the sources the shared metrics fixture is stamped with. Regenerating it (`python3 tests/python/fixtures/metrics/generate/regenerate.py`) left every figure byte-identical and changed one digest in `manifest.json` (`6575f564`). That file's 36 tests then passed; the rest of the Python suite was not run again.
 - **At `6575f564`:** all 227 browser journeys passed, in five shards.
+- **At `76442522`,** the same engine rebased onto `main` with the day's downloader change: the whole Python suite and the release checks passed. No file under `crates` or `ui` differs from `6575f564`.
 - **The diff** from `main` `240a2fa5`: `crates` 93 files, +3,254 −965; `tests` 51 files, +2,453 −142. No golden or determinism test changed, and there is no migration, no `unsafe` and no added `#[allow]`.
 
 ## 8. Open
