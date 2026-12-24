@@ -12205,9 +12205,16 @@
         {
           "id": "3 close",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "The docs, the build log record, the checks; with E1 T6's deferred parts: the stage E report, and a real-data run of each run kind on the test stack (e1-candle-runs.md T6)."
+          "status": "landed",
+          "commit": "38e7c2b",
+          "also": [
+            "04931e5",
+            "13e9b74",
+            "4f6f8d3",
+            "8bd03e7"
+          ],
+          "brief": "The docs, the build log record, the checks; with E1 T6's deferred parts: the stage E report, and a real-data run of each run kind on the test stack (e1-candle-runs.md T6).",
+          "landedAt": "2026-12-24T02:54:14.863Z"
         }
       ]
     },
@@ -13938,8 +13945,15 @@
         {
           "id": "23 only if measured: hybrid trials grouped",
           "track": "main",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "0d7cffd",
+          "also": [
+            "088e10d",
+            "17ec721",
+            "a27680a",
+            "f7cf85d"
+          ],
+          "landedAt": "2026-12-24T02:47:28.866Z"
         },
         {
           "id": "28 close",
@@ -14064,9 +14078,17 @@
         {
           "id": "11 the full local CI, then Claude Code against the test stack",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "26bcfa1",
           "also": [],
-          "brief": "local"
+          "brief": "local",
+          "deferred": [
+            {
+              "what": "Claude Code itself asking the questions: its command-line sign-in had expired, so a stand-in asked them",
+              "to": "E28:12 Cloudflare, the live release, the first real connection"
+            }
+          ],
+          "landedAt": "2026-12-24T02:47:56.256Z"
         },
         {
           "id": "12 Cloudflare, the live release, the first real connection",
@@ -14085,8 +14107,17 @@
         {
           "id": "11a what the test stack trial found",
           "track": "mcpfix",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "3025117",
+          "also": [
+            "257a165",
+            "3f1b5fd",
+            "569008e",
+            "574a96a",
+            "ad8ce3c",
+            "ae95b2c",
+            "fbcd798"
+          ],
           "brief": "docs/engine/reports/2026-12-24/e28-mcp-test-stack.md: lists oldest first though described newest first; list_runs and get_sweep_trials too large at the default page; two dead ends; an unknown status answered with an empty list; four false descriptions; no argument described; four calls at once take 3.4 cores where live has 3; find_instruments' spans query.",
           "cites": [
             "PRJ-24",
@@ -14097,7 +14128,8 @@
             "a list described as newest first is",
             "an unknown filter value is refused, naming the values",
             "every argument has a description"
-          ]
+          ],
+          "landedAt": "2026-12-24T02:47:34.035Z"
         },
         {
           "id": "13 close",
@@ -14234,9 +14266,11 @@
         {
           "id": "13 the full local CI, then measured on the server's real files",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "8ae1db8",
           "also": [],
-          "brief": "local"
+          "brief": "local",
+          "landedAt": "2026-12-24T02:47:29.640Z"
         },
         {
           "id": "14 Cloudflare, the release, the first application",
@@ -15220,6 +15254,10 @@
     {
       "commit": "13e9b74",
       "note": "E8 T3's report of one real-data run of each kind; the task lands with the stage E report"
+    },
+    {
+      "commit": "a1077ca",
+      "note": "CLAUDE.md's status after E27 T23, E28 and E29's builds, and its standing block"
     }
   ]
 }

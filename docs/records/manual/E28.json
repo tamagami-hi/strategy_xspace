@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "milestone": "E28",
+  "checks": [
+    {
+      "id": "manual-1",
+      "task": "11a what the test stack trial found",
+      "who": "a subagent as the client, for the operator's session",
+      "device": "the test stack on beonedge, 2026-12-24 08:22 to 08:30 IST",
+      "build": "1.6.1-dev.2033.gad8ce3c30",
+      "note": "docs/engine/reports/2026-12-24/e28-mcp-test-stack.md section 10. Left: the first list_market_days of an index after a restart takes up to 13 s.",
+      "steps": [
+        "13 list and table tools at their default page: none failed, the largest 28,243 bytes",
+        "find_instruments, NIFTY, 200 rows: 0.50 to 0.52 s, 13 to 14 s before",
+        "an unknown status refused, naming its values",
+        "40 mixed calls two at a time: 2.8 s, 141 MiB at most, none failed",
+        "questions 1, 2, 6 and 8 answered right against the routes or the database",
+        "the connection cancelled and mcp_enabled false again"
+      ],
+      "result": "pass",
+      "attachments": [],
+      "by": {
+        "session": "545d273c-37e5-4ee4-9113-4ab5d539dc77",
+        "track": "main",
+        "agent": "claude"
+      },
+      "at": "2026-12-24T03:01:11.531Z"
+    }
+  ]
+}

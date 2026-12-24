@@ -3984,7 +3984,15 @@
         "track": "main",
         "agent": "claude (operator session)"
       },
-      "openedAt": "2026-12-23T20:03:41.595Z"
+      "openedAt": "2026-12-23T20:03:41.595Z",
+      "closedAt": "2026-12-24T02:47:42.526Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude"
+      },
+      "keptFolders": [
+        ".temp/closed/hybridgroup"
+      ]
     },
     {
       "name": "feedland",
@@ -4014,7 +4022,16 @@
         "track": "main",
         "agent": "claude (operator session)"
       },
-      "openedAt": "2026-12-23T21:07:57.591Z"
+      "openedAt": "2026-12-23T21:07:57.591Z",
+      "closedAt": "2026-12-24T02:47:42.011Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-23T21:07:57.591Z",
+      "keptFolders": [
+        ".temp/closed/mcpfix"
+      ]
     }
   ]
 }

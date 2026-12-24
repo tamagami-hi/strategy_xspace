@@ -6443,10 +6443,10 @@
       "section": "The engine freeze",
       "text": "The engine freeze of 2026-12-08 (no engine change unless a fix is needed) is lifted for E27, read each file once, as an upgrade of the engine: its tasks may change ssp-core's backtest, clock, candle and archive code. The freeze stays for any change to what a run computes.",
       "since": "2026-12-22",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built: E27 T1 to T21 live since 1.6.0 (2026-12-23), T23 on main (0d7cffdd to f7cf85d1), not live; T22 and T24 to T27 removed, since the re-measure showed no gain (2026-12-24)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-22T12:18:50.731Z",
+      "on": "2026-12-24T02:47:56.637Z",
       "said": "\"Yes we can change the frozen rules because this update can actually is an upgrade for the engine don't you think??\" (2026-12-22, in chat, answering whether the go covers E27's engine tasks)",
       "via": {
         "session": "4a28cbc0-fb83-4cd0-84ad-ea643b25de8f",
@@ -6466,7 +6466,13 @@
         "crates/ssp-core/src/candles/**",
         "crates/ssp-core/src/archive/**",
         "docs/plans/next/board/e27-read-once/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "545d273c-37e5-4ee4-9113-4ab5d539dc77",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-24T02:47:56.637Z"
+      }
     },
     {
       "id": "SRC-22",
@@ -6497,10 +6503,10 @@
       "section": "Decided",
       "text": "**Claude reads StrategySpace over MCP, and only reads at first** (2026-12-23): E28's tools read; none starts a run or saves a strategy. Tools that change something (E28's W1 to W4) are taken up only when the operator asks for them, once the reading has been used for a while: a run Claude starts counts as a trial (VAL-1).",
       "since": "2026-12-23",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built: E28 T1 to T11a on main (29fae2ce to ad8ce3c3), read only and tried on the test stack; not live (2026-12-24)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-23T14:15:27.544Z",
+      "on": "2026-12-24T02:47:56.994Z",
       "said": "\"all as recommended\", to the question \"Should Claude only read, or also start backtests and save strategies?\" with the suggestion to start with reading only.",
       "via": {
         "session": "629d47d0-b447-490f-8bfc-b41275606009",
@@ -6512,7 +6518,13 @@
       },
       "paths": [
         "crates/ssp-app/src/mcp/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "545d273c-37e5-4ee4-9113-4ab5d539dc77",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-24T02:47:56.994Z"
+      }
     },
     {
       "id": "ACC-8",
@@ -6520,10 +6532,10 @@
       "section": "Decided",
       "text": "**How Claude connects** (2026-12-23), four answers in one:\n- each connection signs in with its own Cloudflare Access service token, which the operator creates, registers on the admin page and can cancel;\n- it is reached at `/api/mcp` on the site's public address, behind its own Access application that admits only those tokens;\n- only the operator's own account gets a connection at first;\n- Claude Code connects first; claude.ai and the Claude apps follow once that works, with the token then stored in the operator's Claude account.",
       "since": "2026-12-23",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "partly built: the app's side is on main (33ad5222); the Access application, its service token and the first connection are E28 T12's, with the operator (2026-12-24)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-23T14:15:27.964Z",
+      "on": "2026-12-24T02:48:16.159Z",
       "said": "\"all as recommended\", to questions 2 to 5 of E28's plan as put to the operator the same evening.",
       "via": {
         "session": "629d47d0-b447-490f-8bfc-b41275606009",
@@ -6536,7 +6548,13 @@
       "paths": [
         "crates/ssp-app/src/auth/**",
         "docs/plans/next/board/e28-mcp/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "545d273c-37e5-4ee4-9113-4ab5d539dc77",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-24T02:48:16.159Z"
+      }
     },
     {
       "id": "DEP-21",
@@ -6568,10 +6586,10 @@
       "section": "Decided",
       "text": "**The market data API is built first; who uses it is decided after** (2026-12-23): E29 is built as planned and connected to no program. Which application connects first, and who may use the data, are the operator's to decide once it is built, before anything is connected (E29's T14).",
       "since": "2026-12-23",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "partly built: E29 T1 to T13 on main (c5e7c0d6 to 8ae1db82), connected to nothing; who uses it first is the operator's to decide (E29 T14)",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-23T14:35:30.219Z",
+      "on": "2026-12-24T02:47:57.698Z",
       "said": "\"ok about the usages and connections to the programs, we will decide and change that later, and as well as who can use the data, first i need this built and then we can decide upon this.\"",
       "via": {
         "session": "629d47d0-b447-490f-8bfc-b41275606009",
@@ -6584,7 +6602,13 @@
       "paths": [
         "crates/ssp-feed/**",
         "docs/plans/next/board/e29-feed/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "545d273c-37e5-4ee4-9113-4ab5d539dc77",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-24T02:47:57.698Z"
+      }
     },
     {
       "id": "ENG-15",

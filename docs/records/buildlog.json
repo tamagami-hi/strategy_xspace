@@ -4821,6 +4821,50 @@
       "open": [
         "The unread registry/ folder on the server, and the keys plan's move to completed/."
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E8",
+      "title": "E8, the Rust audit of 2026-12-14",
+      "date": "2026-12-24",
+      "markdown": "",
+      "commits": [
+        "a2aa4345",
+        "d45edd18",
+        "1b96c73b",
+        "13e9b745"
+      ],
+      "built": "The audit's fix round (T1), then its answers and those of rows 48 to 51. Days and conditions: a session DTE and one session calendar (SPEC-27, SPEC-31, SPEC-35), crossings over a gap and on daily bars (SPEC-28, SPEC-32), no ATM beyond the listed strikes (SPEC-29), untraded contracts and stale frames unknown (SPEC-30, SPEC-33, SIM-31, SIM-34). Fills: freeze slices from NSE's file (SIM-29, SIM-30), each contract's tick (SIM-35), adverse candle paths (SIM-33, SIM-36, SIM-37). The manual book's charges and its refusals (PRJ-19 to PRJ-21). Runs shared one registry in memory (T17), which E9 then removed.",
+      "verified": [
+        {
+          "what": "local CI cw14, all green at d167625a",
+          "check": "tools/ci/local.sh",
+          "totals": {
+            "rust": 4528,
+            "python": 1619,
+            "vitest": 2987,
+            "journeys": 219
+          }
+        },
+        {
+          "what": "one real-data run of each run kind on the test stack: every intraday run equal to 1.6.0's, 1,052 overnight cycles checked",
+          "check": "docs/engine/reports/2026-12-24/e8-run-kinds.md",
+          "totals": {
+            "trades": 4748,
+            "fills": 10444,
+            "trials": 153
+          }
+        }
+      ],
+      "corrected": [
+        "112 phrases in eight documents (1b96c73b).",
+        "The test stack's first freeze pass entered nothing, which T16 fixed; the freeze figures are on both stacks since."
+      ],
+      "open": [
+        "A sale floor on NSE futures (SIM-27).",
+        "Walk-forward windows on coarse bars (BAR-8).",
+        "Stage E's gate, which is the operator's; the report is docs/reports/2026-12-24/stage-e.md."
+      ]
     }
   ]
 }
