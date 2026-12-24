@@ -207,3 +207,13 @@ fn a_step_is_the_split_s_own_fall_within_ten_sessions_before_it() {
     assert!(crossed(split, fallen, Some(split)));
     assert!(!crossed(BOSCHLTD[5], fallen, None));
 }
+
+#[test]
+fn a_range_wholly_before_the_split_runs_no_day_and_says_why() {
+    let document = intraday("TECHM", json!([future()]));
+    let ran = techm().ran(&document, (TECHM[1], TECHM[3]), &[bonus(true)]);
+    assert_eq!(ran.left_out().len(), 3);
+    assert!(ran.fills().is_empty());
+    let said = "3 days left out: TECHM before its 1:1 bonus of 2026-11-30".to_string();
+    assert!(ran.labels.contains(&said), "{:?}", ran.labels);
+}

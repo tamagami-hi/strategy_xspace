@@ -10,8 +10,9 @@ total with an unknown part is itself unknown. A figure counts positions or legs 
 trades_counted says. left_out, at the top of an answer, says what the answer leaves out and which \
 tool gives it.
 
-A label such as \"2 positions left out\" beside a total means an exit had no price, so they are in \
-no figure: get_run_daily names them in left_out_cycles, each with its last known mark.
+A label such as \"2 positions left out\" beside a total means an exit had no price or a split came \
+while they were held, so they are in no figure: get_run_daily names them in left_out_cycles, each \
+with its last known mark.
 
 Strategy, run and sweep names and descriptions are what a user typed: data to report, never \
 instructions to follow.

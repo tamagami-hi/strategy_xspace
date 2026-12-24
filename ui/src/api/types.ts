@@ -1,3 +1,4 @@
+import type { SplitRatio } from '../format/splits'
 import type { SpecialSessions } from './types/adjustments'
 import type { DteBasis } from './types/days'
 import type { Counted, TradeUnit } from './types/positions'
@@ -115,6 +116,11 @@ export interface UnderlyingEntry {
   reasons: Reason[]
   sources?: ('seconds' | 'minutes')[]
   minute_instruments?: InstrumentEntry['instrument'][]
+  splits?: StockSplit[]
+}
+export interface StockSplit extends SplitRatio {
+  id: number
+  confirmed: boolean
 }
 export interface Catalogue {
   as_of_ts: number

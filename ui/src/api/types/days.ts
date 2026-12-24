@@ -38,6 +38,7 @@ export interface LeftOutCycle {
   trades: number[]
   last_mark_paise: number | null
   last_mark_ts: number | null
+  reason?: string
 }
 export interface DaysPage {
   view: string

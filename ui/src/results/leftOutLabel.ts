@@ -1,5 +1,6 @@
-const LEFT_OUT = 'left out: an exit had no price'
+const LEFT_OUT = ['left out: an exit had no price', 'left out: held across a split or bonus']
 
 export function leftOutLabel(metrics: { labels?: readonly string[] } | null | undefined) {
-  return metrics?.labels?.find((label) => label.endsWith(LEFT_OUT))
+  const said = (metrics?.labels ?? []).filter((label) => LEFT_OUT.some((ending) => label.endsWith(ending)))
+  return said.length === 0 ? undefined : said.join('; ')
 }

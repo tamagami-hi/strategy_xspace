@@ -221,3 +221,21 @@ async fn a_run_queued_before_the_confirmation_reads_it_when_it_is_claimed() {
     assert_eq!(record.left_out[0].status, "before_split");
     app.stop().await;
 }
+
+#[tokio::test]
+async fn a_version_says_whether_it_trades_or_reads_futures_or_options() {
+    let app = stock_app().await;
+    let admin = app.admin().await;
+    let shares = equity_from_0915(json!({ "type": "equity" }));
+    let mut reading = shares.clone();
+    reading["timing"]["entry"] = json!({ "between": ["09:15:00", "09:16:00"] });
+    let condition = "future(\"current\").ltp > spot";
+    reading["entry"] = json!({ "type": "condition", "expr": condition, "max_entries": 1 });
+    for (spec, wanted) in [(shares, false), (reading, true), (future(), true)] {
+        let strategy = strategy_of(&app, &admin, spec).await;
+        let path = format!("/api/v1/strategies/{strategy}/versions/1");
+        let version = read(&app, &admin, path).await;
+        assert_eq!(version["reads_derivatives"], wanted, "{version}");
+    }
+    app.stop().await;
+}

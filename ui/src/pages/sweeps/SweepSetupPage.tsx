@@ -12,6 +12,7 @@ import { kindsTraded } from '../runs/planCover'
 import { RunFields } from '../runs/RunFields'
 import { SetupData } from '../runs/SetupData'
 import { SetupProblems } from '../runs/SetupSection'
+import { SplitNotes } from '../runs/SplitNotes'
 import {
   BaseViewSection,
   DteSection,
@@ -101,6 +102,7 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
         </div>
         <div className={layout.form}>
           <SetupData setup={setup} spec={spec} withBoth={false} />
+          <SplitNotes version={version} range={setup.range} includeUntrusted={setup.form.includeUntrusted} />
           <RunFields
             form={setup.form}
             onChange={setup.onChange}

@@ -248,7 +248,7 @@ export function TradesTab({
       {leftOut.length > 0 && (
         <>
           <p className={styles.note}>
-            {counted(leftOut.length, 'legs')} left out of every figure, since an exit of the position had no price
+            {counted(leftOut.length, 'legs')} left out of every figure: an exit of the position had no price, or a split came while it was held
           </p>
           <VirtualTable
             label="Trades left out"

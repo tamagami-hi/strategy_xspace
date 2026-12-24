@@ -72,6 +72,7 @@ export interface SetupSpec {
 export interface SetupVersion {
   version: number
   one_minute_only?: string | null
+  reads_derivatives?: boolean | null
   spec: SetupSpec
 }
 export interface RunCandles {

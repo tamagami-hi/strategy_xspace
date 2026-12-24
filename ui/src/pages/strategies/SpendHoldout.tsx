@@ -20,6 +20,7 @@ import { CandleFacts, UntrustedDays } from '../runs/RangeFacts'
 import { firstOf, minutesOf } from '../runs/runBodies'
 import { backing, delayOf, specialChosen } from '../runs/setup'
 import { SPECIAL_NOTE, SpecialSessionsField } from '../runs/SpecialSessionsField'
+import { SplitNotes } from '../runs/SplitNotes'
 import { Confirm } from './Confirm'
 import { ReadFailure } from '../../components/ReadFailure'
 
@@ -139,6 +140,7 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
           <Choose label="Brokerage plan" value={plan} options={[['', 'none: excl. brokerage'], ...planOptions]} onChange={setPlan} />
         )}
       </div>
+      <SplitNotes version={legs.data} range={covering} includeUntrusted={untrusted} />
       <PlanCover plans={plans.data?.items ?? []} chosen={plan} kinds={spec ? kindsTraded(spec) : []} range={covering} />
       <div className={layout.fields}>
         <SpecialSessionsField value={special} onChange={setSpecial} />

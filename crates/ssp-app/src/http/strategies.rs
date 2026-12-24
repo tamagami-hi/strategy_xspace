@@ -14,6 +14,7 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ssp_core::backtest::one_minute_reason;
+use ssp_core::backtest::splits::reads_derivatives;
 use ssp_core::catalogue::build::Query;
 use ssp_core::spec::issue::Issue;
 use ssp_core::spec::read_alone::read_alone;
@@ -237,6 +238,7 @@ pub async fn read_version(
     Ok(Json(json!({
         "version": row.version,
         "one_minute_only": document.as_ref().and_then(one_minute_reason),
+        "reads_derivatives": document.as_ref().map(reads_derivatives),
         "spec": row.spec.0,
         "schema_version": row.schema_version,
         "created_ts": unix_ms(row.created_at),

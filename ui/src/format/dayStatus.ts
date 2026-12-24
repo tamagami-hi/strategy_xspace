@@ -8,6 +8,7 @@ const STATUSES: Record<string, string> = {
   filtered: 'filtered out',
   no_data: 'no data',
   axis_untrusted: 'strike axis untrusted',
+  before_split: 'before its split or bonus',
 }
 
 export function isGap(day: Pick<DayRow, 'status'>) {

@@ -23,6 +23,15 @@ describe('a position left out because an exit had no price', () => {
     expect(second).toHaveTextContent('it was never marked')
   })
 
+  it('is named by its split, apart from those with no price', () => {
+    const held = { ...LOSING, trades: [7], reason: 'held across its 1:1 bonus of 2026-11-30' }
+    render(<LeftOutCycles cycles={[LOSING, held]} />)
+    const lists = within(screen.getByRole('note', { name: 'Positions left out' })).getAllByRole('list')
+    expect(lists).toHaveLength(2)
+    expect(lists[0]).not.toHaveTextContent('held across')
+    expect(lists[1]).toHaveTextContent('ce_short, pe_short: held across its 1:1 bonus of 2026-11-30, last known mark')
+  })
+
   it('says nothing where none is left out', () => {
     const { container } = render(<LeftOutCycles cycles={null} />)
     expect(container).toBeEmptyDOMElement()
