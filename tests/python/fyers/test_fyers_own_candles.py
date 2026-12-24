@@ -16,7 +16,6 @@ ROLLS = (date(2026, 9, 29), date(2026, 10, 27), date(2026, 11, 24))
 OCT = date(2026, 10, 15)
 LIVE = (date(2026, 8, 25), date(2026, 12, 2))
 WHOLE = (date(2026, 9, 21), DEC)
-LAST_DAYS = (date(2026, 12, 3), DEC)
 FUTURE = "NSE:NIFTY26DECFUT"
 COPIED, OWN, LATE = 4000.0, 4100.0, 5000.0
 
@@ -77,10 +76,26 @@ def test_after_the_last_roll_a_day_is_the_expired_answers_alone_or_the_live_ones
     assert futures_only(tmp_path, FRI) == [(at(FRI, 9, 15), 500_200)]
 
 
-def test_an_expired_answer_of_the_last_days_changes_no_earlier_day(raw, tmp_path):
-    keep_live(raw, [at(OCT, 9, 15)], COPIED)
-    keep_whole(raw, [at(date(2026, 12, 3), 9, 15)], OWN, LAST_DAYS)
-    assert futures_only(tmp_path, OCT) == [(at(OCT, 9, 15), 400_000)]
+def test_a_live_futures_copied_candles_are_left_out_before_it_has_expired(
+    raw, tmp_path
+):
+    keep_live(raw, [at(OCT, 9, 15), at(DAY, 9, 15)], COPIED)
+    assert futures_only(tmp_path, OCT) is None
+    assert futures_only(tmp_path, DAY) == [(at(DAY, 9, 15), 400_100)]
+
+
+def test_what_was_asked_after_a_later_expiry_is_read_from_that_one(raw, tmp_path):
+    january, symbol = date(2027, 1, 25), "NSE:NIFTY27JANFUT"
+    more = {"endpoint": "history-oi", "underlying": NIFTY}
+    keep_expiries(raw, NIFTY, [], (*ROLLS, DEC))
+    held, asked_late = date(2026, 12, 24), date(2026, 12, 28)
+    first, second = (date(2026, 8, 25), held), (date(2026, 12, 25), date(2026, 12, 30))
+    future(raw, january, symbol, [at(held, 9, 15)], first, **more)
+    late = [at(asked_late, 9, 15), at(second[1], 9, 15)]
+    future(raw, january, symbol, late, second, **more)
+    assert futures_only(tmp_path, held) == [(at(held, 9, 15), 500_000)]
+    assert futures_only(tmp_path, asked_late) is None
+    assert futures_only(tmp_path, second[1]) == [(late[1], 500_100)]
 
 
 def wide_future(out, day, symbol):

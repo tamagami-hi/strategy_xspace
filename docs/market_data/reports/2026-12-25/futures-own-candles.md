@@ -1,8 +1,8 @@
 # A future's own candles, tried on `beonedge`, 2026-12-25
 
-**Written by the `ownfut` track, from runs between 03:12 and 04:30 IST.** E32 task 9 ([the plan](../../../plans/next/board/e32-raw-to-bin.md), [the reference](../../reference/fyers-historical-data.md)). `OHLC` was only read, no request went to FYERS, and every file went to a folder of its own.
+**Written by the `ownfut` track, from runs between 03:12 and 04:30 IST.** E32 tasks 9 and 10 ([the plan](../../../plans/next/board/e32-raw-to-bin.md), [the reference](../../reference/fyers-historical-data.md)). `OHLC` was only read, no request went to FYERS, and every file went to a folder of its own.
 
-**The fact behind it:** FYERS' history of a live future is a series by rank, not by contract ([found on the same day](fno-files.md#live-futures-hold-other-contracts-candles)). `NIFTY26DECFUT`, downloaded on 3 December, holds the October contract's candles in October and the November contract's in November. The `expired` route gives a contract by itself, once it has expired.
+**The fact behind both:** FYERS' history of a live future is a series by rank, not by contract ([found on the same day](fno-files.md#live-futures-hold-other-contracts-candles)). `NIFTY26DECFUT`, downloaded on 3 December, holds the October contract's candles in October and the November contract's in November. The `expired` route gives a contract by itself, once it has expired.
 
 ## An expired future is asked whole
 
@@ -30,6 +30,55 @@
 
 **Nothing changes today,** since no future is kept from both routes yet: NIFTY, SENSEX, M&M, AMBUJACEM and MIDCPNIFTY from 25 September to 24 December came out with the bytes of the 308 files in place, and one more, AMBUJACEM's of 24 December, which is downloaded and not yet converted. BANKNIFTY's 16 wide files of December are those of the night's whole run, byte for byte.
 
+## `FUTURES` without other contracts' candles (task 10)
+
+**Approved by the operator on 2026-12-25** (SRC-29, the answer to Q-321): it takes the place of SRC-14's cut at the listing.
+
+`frames` now begins a live future on the day after the last futures expiry before it was asked, as `fno` does, in place of its listing three months back. The whole range concerned was written into a trial folder with
+
+```bash
+python3 -m tools.fyers frames --futures-only --stage 1 --stage 2 --stage 4 \
+  --from 2026-09-30 --to 2026-11-30 --into <trial folder>
+```
+
+and again for 2026-09-25 to 2026-09-29, which BSE needs: 9,709 files in 30 minutes, one process, 486 MB at most.
+
+**Compared with the files in place** by a script that shares no code with the writers, every value of every contract both ways:
+
+| | |
+| --- | --- |
+| Files in place | 9,811 |
+| The same bytes | 1,543 |
+| Written with less | 8,166 |
+| Gone, no future left that day | 102 |
+| Contract-days gone | 12,454: 8,265 of `26DECFUT`, 4,189 of `27JANFUT`, none of `27FEBFUT` |
+| Candles gone | 4,627,092 |
+| Contract-days kept, every value equal | 15,456, 5,790,410 candles |
+| Lost otherwise, gained or changed | none |
+
+- **What went:** on 6,992 of the 12,454 contract-days at least nine in ten of the traded candles are those of another contract of the same file, on 188 some of them, on 135 too few traded to tell. On the other 5,139 no contract of the file repeats them:
+  - 4,130 are December's own candles under January's name, by the ranks below. December's expired answers bring them back under the right one.
+  - 878, under December's name, are the October future of the 49 stocks below, which FYERS did not list. After this no day file holds them; `_raw` does.
+  - 94 are the same for the November future of COROMANDEL, CUB, IDEA, KARURVYSYA and SYRMA and the October one of ICICILIFE, which FYERS listed and gave no candle of.
+  - 37 are TECHM's, the nearest contract's at half its price.
+- **What still repeats:** only `MIDCPNIFTY26DECFUT` and `27JANFUT`, 25 November to 2 December, for the reason above.
+- **The 102 files:** COROMANDEL, CUB, IDEA, KARURVYSYA and SYRMA lose 19 days each, 28 October to 23 November, because FYERS gave no November future of theirs. AMBUJACEM loses 14 October, BANDHANBNK 12 October, SAIL 1 and 7 October, BSE's ICICIBANK 25 and 26 November and BSE's JSWSTEEL 23 November.
+
+**Putting it in place** was rehearsed on a copy of NIFTY, IDEA, AMBUJACEM and SENSEX: the run in place gave the trial's bytes and removed 20 files, and the undo gave back the bytes of all 970.
+
+```bash
+O=/srv/data/DATA_DOWNLOADER/OHLC; B=/srv/data/DATA_DOWNLOADER/FUTURES_BEFORE_E32_T10
+cd "$O/1MIN/FUTURES" && mkdir "$B"
+find NSE BSE -path '*/2026/*' -name '*.bin.zst' | awk -F/ 'substr($NF,1,10) >= "2026-09-25"' > "$B.list"
+rsync -a --files-from="$B.list" --link-dest="$O/1MIN/FUTURES" ./ "$B/"
+cd /srv/dev_stack/HISTORICAL_DATA && ulimit -v 3000000
+FYERS_OUT=$O nice -n 15 ionice -c 3 python3 -B -m tools.fyers frames --futures-only \
+  --stage 1 --stage 2 --stage 4 --from 2026-09-25 --to 2026-11-30
+```
+
+- The old files stay under `$B` as second names on the same disk, and cost no room. The run replaces each file by a rename and leaves the mark that queues StrategySpace's market scan.
+- **To undo it:** `rsync -a --checksum "$B/" "$O/1MIN/FUTURES/"`.
+
 ## What the data showed
 
 - **October 2026 is missing for 49 NSE stocks, and could still be asked.** FYERS answered their contract lists of the expiry of 27 October with 138 contracts in all and no future, where the three months on each side would make about 7,800. A kept list is never asked again, so nothing here will notice: their October futures and nearly all their October options are in no raw answer. Asking those 49 lists again, before Prime ends, is a step no command has yet. 18 other lists since 2018 are as short, at most three on any one expiry.
@@ -45,3 +94,4 @@
 - **A real request.** The asking was tried on fakes, and counted on the real log.
 - **An expired answer asked the day after the expiry.** Those looked at were asked two to six days after, and hold the expiry day. A future is asked only once, so look at the last candle after the run of 30 December.
 - What FYERS gives for `MIDCPNIFTY26DECFUT` and `IDEA26DECFUT` once they have expired.
+- What StrategySpace shows for a past day whose futures changed: whether its scan reads an accepted day's `FUTURES` again was not looked at.

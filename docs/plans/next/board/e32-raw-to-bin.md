@@ -1,6 +1,6 @@
 # E32: every raw download has its `.bin.zst`
 
-**Status: written on 2026-12-25 in a staging folder, waiting for the operator's review** ([the whole runs](../../../market_data/reports/2026-12-25/whole-conversion.md)). Still to come: the files moved into place, the stocks that left F&O once their download ends, and task 10, which waits for question 321. Decision SRC-27. The operator: "strategyspace never reads any other files than .bin or .bin.zst for the saved data and archives, so every downloaded raw format must be converted into .bin and then .bin.zst for historical data access, like how the existing structures are written".
+**Status: written on 2026-12-25 in a staging folder, waiting for the operator's review** ([the whole runs](../../../market_data/reports/2026-12-25/whole-conversion.md)). Still to come: the files moved into place, the stocks that left F&O once their download ends, and the `FUTURES` files written again by task 10's rule. Decision SRC-27. The operator: "strategyspace never reads any other files than .bin or .bin.zst for the saved data and archives, so every downloaded raw format must be converted into .bin and then .bin.zst for historical data access, like how the existing structures are written".
 
 StrategySpace was checked for this: it opens market data only as `.bin` and `.bin.zst`, and nothing in it names `_raw`. So a candle that is only in `_raw` does not exist for it.
 
@@ -41,7 +41,7 @@ Only layouts that exist (`docs/market_data/reference/fyers-historical-data.md`; 
 **Corrected while building tasks 1 and 2 (2026-12-25):**
 
 - **No `FNO` file on the disk is of version 1.** All 3,943 are version 2, but every one that holds a live future of the download (`NIFTY26DECFUT` in a file of 2018) holds other contracts' candles under its name, and 306 of them hold nothing else. Such candles are left out and their loss does not keep the old file.
-- **"Before its own listing" is not enough.** FYERS' series of a live future is by rank: until the last expiry before the download it holds the contract that had the rank then. `fno` counts a live future's candles from the day after that expiry, on every exchange. `FUTURES` of NSE and BSE follow SRC-14 and still hold other contracts' candles for about two months of 2026; that is the operator's to decide ([the reference](../../../market_data/reference/fyers-historical-data.md), "The wide files").
+- **"Before its own listing" is not enough.** FYERS' series of a live future is by rank: until the last expiry before the download it holds the contract that had the rank then. `fno` counts a live future's candles from the day after that expiry, on every exchange. `FUTURES` of NSE and BSE followed SRC-14 and held other contracts' candles for about two months of 2026; task 10 gives them the same rule (SRC-29; [the reference](../../../market_data/reference/fyers-historical-data.md), "The wide files").
 - **The files are compressed at zstd level 9,** not 17, which alone would have taken about 30 core-hours.
 
 ## Work
@@ -57,6 +57,7 @@ Only layouts that exist (`docs/market_data/reference/fyers-historical-data.md`; 
 | 7 | The whole runs on `beonedge`, a sample of each kind against the raw answers, the scan's cost on the test stack, the server's README | main |
 | 8 | close | main |
 | 9 | An expired NSE or BSE future asked whole, once, so that December's early days are its own; the writers take that answer before the live ones ([the report](../../../market_data/reports/2026-12-25/futures-own-candles.md)) | `ownfut` |
+| 10 | `FUTURES` leaves out a live future's candles of other contracts, by `fno`'s rule (SRC-29) | `ownfut` |
 
 **Size of it.** About 5,000 million candles in 2.2 million answers. `expiries` read about 45,000 candles a second on one core, so about 31 core-hours to read and roughly as much to compress: 12 to 16 hours on 4 or 5 processes. The market is closed from 25 to 27 December, which is the time to do it. The unit of work is one underlying and one year, so that an answer is read once and a process stays under 1 GB; each unit keeps a record with a digest of its answers, as `_state/expiries/` does, so a restart skips what is done and `unconverted` can read the records rather than the files.
 

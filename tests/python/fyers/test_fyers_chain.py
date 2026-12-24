@@ -234,7 +234,7 @@ def test_a_live_future_that_is_not_its_months_last_expiry_is_not_written(nifty):
     )
     _, said = run(nifty)
     assert not (nifty / "1MIN/FUTURES").exists()
-    assert any("NSE:NIFTY26D15FUT" in line and "listing" in line for line in said)
+    assert any("NSE:NIFTY26D15FUT" in line and "month's last" in line for line in said)
 
 
 def test_futures_go_to_a_day_file_of_their_own_and_no_fno_file_is_written(nifty):

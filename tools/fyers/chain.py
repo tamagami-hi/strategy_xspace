@@ -3,7 +3,7 @@ import shutil
 from bisect import bisect_left
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 from tools.fyers.answers import ApiError, expiry_lists
@@ -38,7 +38,6 @@ from tools.fyers.rolls import own_since
 from tools.fyers.universe import VIX
 
 STRIKES_PER_SIDE = 50
-SERIAL_MONTHS = 3
 CANDLE_FLAGS = FLAG_PRESENT | FLAG_VOLUME
 NOTHING = Candle(0, 0, 0, 0, 0, 0)
 NO_SPOT = "no spot candle, so no ATM"
@@ -60,9 +59,8 @@ class Book:
 
 @dataclass(frozen=True)
 class Futures:
-    listed_after: dict[date, date]
+    monthly: frozenset[date]
     own_since: dict[str, date]
-    expired: dict[str, list[Kept]]
     told: frozenset[tuple[str, date]]
 
 
@@ -83,22 +81,6 @@ def listed_expiries(
     return found, futures
 
 
-def month_back(day: date, count: int) -> tuple[int, int]:
-    index = day.year * 12 + day.month - 1 - count
-    return index // 12, index % 12 + 1
-
-
-def listings(expiries: set[date]) -> dict[date, date]:
-    monthly = {month_back(e, 0): e for e in sorted(expiries)}
-    found = {}
-    for expiry in monthly.values():
-        before = [month_back(expiry, n) for n in range(SERIAL_MONTHS, 0, -1)]
-        gaps = [month for month in before if month not in monthly]
-        opened = date(*gaps[-1], 1) - timedelta(days=1) if gaps else None
-        found[expiry] = opened or monthly[before[0]]
-    return found
-
-
 def told_days(raw: Raw, kept: list[Kept]) -> frozenset[tuple[str, date]]:
     live = {k.symbol for k in kept if is_live_future(k)}
     expired = [k for k in kept if k.symbol in live and not is_live_future(k)]
@@ -111,30 +93,18 @@ def told_days(raw: Raw, kept: list[Kept]) -> frozenset[tuple[str, date]]:
 
 def futures_of(raw: Raw, mine: list[Kept], listed: set[date]) -> Futures:
     kept = [k for k in mine if is_future(k)]
-    expired: dict[str, list[Kept]] = {}
-    for item in kept:
-        if not is_live_future(item):
-            expired.setdefault(item.symbol, []).append(item)
     expiries = listed | {k.expiry for k in kept}
-    return Futures(
-        listings(expiries), own_since(kept, expiries), expired, told_days(raw, kept)
-    )
-
-
-def replaced(futures: Futures, item: Kept, day: date) -> bool:
-    answers = futures.expired.get(item.symbol, ())
-    return day < futures.own_since.get(item.key, day) and any(
-        answer.start <= day_start(day) <= answer.end for answer in answers
-    )
+    monthly = {(day.year, day.month): day for day in sorted(expiries)}
+    own = own_since(kept, expiries)
+    return Futures(frozenset(monthly.values()), own, told_days(raw, kept))
 
 
 def vouched(futures: Futures, item: Kept, day: date) -> bool:
     if not is_live_future(item):
         return True
-    if (item.symbol, day) in futures.told or replaced(futures, item, day):
-        return False
-    after = futures.listed_after.get(item.expiry)
-    return after is not None and day > after
+    own = day >= futures.own_since.get(item.key, day)
+    told = (item.symbol, day) in futures.told
+    return own and not told and item.expiry in futures.monthly
 
 
 def contracts_of(mine: list[Kept], root: str, say: Callable[[str], None]) -> dict:
@@ -275,7 +245,7 @@ def write_futures(out: Path, group: Group, step: Step, held: Day, codec: Codec) 
 
 def unlisted(futures: Futures, reading: list[Kept]) -> list[str]:
     live = filter(is_live_future, reading)
-    return sorted({k.symbol for k in live if k.expiry not in futures.listed_after})
+    return sorted({k.symbol for k in live if k.expiry not in futures.monthly})
 
 
 def remove_unwritten(
@@ -360,8 +330,8 @@ def write_chains(
     named = f"{step.name} {group.segment} {group.exchange} {group.name}"
     for symbol in unlisted(futures, reading):
         say(
-            f"{named}: {symbol} is not its month's last futures expiry, so its "
-            "listing is not known; its rows are not written"
+            f"{named}: {symbol} is not its month's last futures expiry; its rows "
+            "are not written"
         )
     removed = remove_unwritten(out, group, step, codec, window, kept)
     if removed:

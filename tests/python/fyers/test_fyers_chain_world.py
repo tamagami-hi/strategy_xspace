@@ -33,7 +33,8 @@ EVERY = FLAG_PRESENT | FLAG_VOLUME | FLAG_OI | GREEKS
 GAPPY_STRIKE = 1
 NIFTY_FUTURES = ["2026-09-29", "2026-10-27", "2026-11-24"]
 SEPTEMBER = date(2026, 9, 29)
-STALE = b"written before a future's listing was known"
+NOVEMBER = date(2026, 11, 24)
+STALE = b"written with the candles of other contracts"
 
 
 class Direct:
@@ -227,49 +228,37 @@ def futures_day(out, day):
     return [i.symbol for i in header.instruments], len(frames)
 
 
-def test_a_live_future_is_written_only_after_its_third_earlier_monthly_expiry(
+def test_a_live_future_is_written_only_after_the_last_futures_expiry_before_it_was_asked(
     tmp_path,
 ):
     out = downloaded(tmp_path, walked_back())
-    frames_of(out, date(2026, 9, 28), date(2026, 10, 1))
-    assert futures_day(out, date(2026, 9, 28)) is None
-    assert futures_day(out, SEPTEMBER) is None
-    assert futures_day(out, date(2026, 9, 30)) == (["NSE:NIFTY26DECFUT"], 375)
+    frames_of(out, date(2026, 9, 28), date(2026, 11, 25))
+    assert futures_day(out, date(2026, 9, 30)) is None
+    assert futures_day(out, NOVEMBER) == (["NSE:NIFTY26NOVFUT"], 375)
+    assert futures_day(out, date(2026, 11, 25)) == (["NSE:NIFTY26DECFUT"], 375)
 
 
-def test_weekly_futures_expiries_do_not_move_a_monthly_futures_listing(tmp_path):
-    wide = walked_back()
-    weeklies = ["2026-11-03", "2026-11-10", "2026-11-17"]
-    wide.expiries[NIFTY]["futures"] = sorted(NIFTY_FUTURES + weeklies)
-    out = downloaded(tmp_path, wide)
-    frames_of(out, SEPTEMBER, date(2026, 9, 30))
-    assert futures_day(out, SEPTEMBER) is None
-    assert futures_day(out, date(2026, 9, 30)) == (["NSE:NIFTY26DECFUT"], 375)
-
-
-def test_a_future_back_in_f_and_o_is_written_from_its_last_month_without_one(
+def test_a_future_back_in_f_and_o_is_written_from_the_expiry_that_was_its_last(
     tmp_path,
 ):
     wide = walked_back()
-    wide.history[("NSE:NIFTY26DECFUT", "1")] = minutes(
-        weekdays(date(2026, 8, 3), date(2026, 12, 2))
-    )
-    wide.expiries[NIFTY]["futures"] = ["2026-08-25", *NIFTY_FUTURES[1:]]
+    wide.expiries[NIFTY]["futures"] = ["2026-09-29"]
+    wide.contracts[(NIFTY, f"{NOVEMBER}")]["futures"] = []
     out = downloaded(tmp_path, wide)
-    frames_of(out, date(2026, 8, 31), date(2026, 9, 1))
-    assert futures_day(out, date(2026, 8, 31)) is None
-    assert futures_day(out, date(2026, 9, 1)) == (["NSE:NIFTY26DECFUT"], 375)
+    frames_of(out, date(2026, 9, 28), date(2026, 10, 1))
+    assert futures_day(out, SEPTEMBER) is None
+    assert futures_day(out, date(2026, 9, 30)) == (["NSE:NIFTY26DECFUT"], 375)
 
 
 def test_a_pass_removes_the_futures_day_files_it_no_longer_writes(tmp_path):
     out = downloaded(tmp_path, walked_back())
     folder = out / "1MIN/FUTURES/NSE/NIFTY/2026"
     folder.mkdir(parents=True)
-    for day in ("2026-09-25", "2026-09-29"):
+    for day in ("2026-09-25", "2026-10-15"):
         (folder / f"{day}.bin").write_bytes(STALE)
     said = []
-    frames_of(out, date(2026, 9, 28), date(2026, 10, 1), said.append)
-    assert not (folder / "2026-09-29.bin").exists()
+    frames_of(out, date(2026, 9, 28), DAY, said.append)
+    assert not (folder / "2026-10-15.bin").exists()
     assert (folder / "2026-09-25.bin").read_bytes() == STALE
     assert any("1 futures day file" in line for line in said)
 
@@ -286,7 +275,7 @@ def test_a_futures_only_pass_writes_the_same_futures_files_and_nothing_else(
     full = downloaded(tmp_path, walked_back())
     frames_of(full, date(2026, 9, 28), DAY)
     alone = downloaded(tmp_path_factory.mktemp("futures_only"), walked_back())
-    listed = len(weekdays(date(2026, 9, 30), DAY))
+    listed = len(weekdays(date(2026, 11, 4), DAY))
     assert frames_of(alone, date(2026, 9, 28), DAY, futures_only=True) == listed
     futures = {k: v for k, v in day_files(full).items() if "/FUTURES/" in k}
     assert len(futures) == listed
