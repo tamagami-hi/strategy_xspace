@@ -227,11 +227,13 @@ fn cut_past_its_header(whole: &[u8]) -> Vec<u8> {
     [&header, &rest[..rest.len() - 9]].concat()
 }
 
+type Damage<'a> = (&'static str, &'a dyn Fn(&Path));
+
 #[test]
 fn a_stocks_file_the_disk_refuses_or_that_is_no_day_fails_the_run_and_never_takes_the_candles() {
     let document = read_only(&opening_at_0915());
     let whole = StockBench::archived(CANDLE_DAY);
-    let damages: [(&str, &dyn Fn(&Path)); 3] = [
+    let damages: [Damage<'_>; 3] = [
         ("Unknown frame descriptor", &|file| {
             fs::write(file, b"not a day").unwrap();
         }),
