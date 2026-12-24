@@ -1,4 +1,5 @@
 use super::contracts::Found;
+use super::document::Instrument;
 use super::recheck::Recheck;
 use super::strategy::{Moment, Strategy};
 use crate::results::fills::FillReason;
@@ -13,6 +14,13 @@ fn spot_between<D: Holds>(view: &View<D>, at: Between, second: u64) -> Option<i6
 }
 
 impl Strategy<'_> {
+    fn opens_an_option(&self, opening: &[usize]) -> bool {
+        let legs = &self.rules.document.legs;
+        opening
+            .iter()
+            .any(|index| matches!(legs[*index].instrument, Instrument::Option { .. }))
+    }
+
     pub(super) fn resolve_crossed<D: Holds>(
         &mut self,
         view: &View<D>,
@@ -25,7 +33,8 @@ impl Strategy<'_> {
         self.atm_spot = spot;
         let found = self.resolve_legs(view, second, opening);
         self.atm_spot = None;
-        (found, crossing.filter(|_| spot.is_some()))
+        let placed = spot.is_some() || !self.opens_an_option(opening);
+        (found, crossing.filter(|_| placed))
     }
 
     pub(super) fn open_entry<D: Holds>(

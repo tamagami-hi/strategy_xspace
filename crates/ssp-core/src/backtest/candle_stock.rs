@@ -180,3 +180,7 @@ mod bar_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_stock_vix.rs"]
 mod vix_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_crossing.rs"]
+mod crossing_tests;
