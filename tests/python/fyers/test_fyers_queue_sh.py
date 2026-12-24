@@ -144,7 +144,7 @@ def over():
 def day_files(stage):
     since, whole = f"--from {SINCE} --to {over()}", f"--from {NSE} --to {over()}"
     frames, fno = f"frames --stage {stage} {since}", f"fno {since}"
-    one = "fno --exchange NSE --underlying"
+    left = " ".join(f"--underlying {name}" for name in ("ACC", "M&MFIN", "RAYMOND"))
     return {
         "1": [frames, f"expiries {since}", fno],
         "2": [frames, fno],
@@ -154,7 +154,7 @@ def day_files(stage):
         "7": [f"fno --exchange MCX --from {MCX} --to {over()}"],
         "8": [
             f"frames --stage 8 {whole}",
-            *(f"{one} {name} {whole}" for name in ("ACC", "M&MFIN", "RAYMOND")),
+            f"fno --exchange NSE {left} {whole}",
         ],
     }[stage]
 
@@ -172,6 +172,23 @@ def test_every_stage_is_followed_by_all_its_day_files_and_the_round_by_the_year_
     assert days.startswith("days --year 2026")
     assert not (queue.state / "topup.queue").read_text()
     assert not (queue.state / "topup.convert").read_text()
+
+
+def test_with_no_left_stock_found_the_wide_files_of_every_stock_are_not_asked(queue):
+    (queue.state / "left-fno.txt").write_text("")
+    queue.lines("8")
+    queue.start()
+    queue.until(lambda: "is done; the next begins" in queue.log)
+    assert queue.converted()[:-1] == day_files("8")[:1]
+
+
+def test_each_left_stock_is_one_whole_argument_of_the_one_call(queue):
+    queue.lines("8")
+    queue.start()
+    queue.until(lambda: "is done; the next begins" in queue.log)
+    (argv,) = [entry[1] for entry in queue.calls() if entry[1][0] == "fno"]
+    names = [argv[n + 1] for n, word in enumerate(argv) if word == "--underlying"]
+    assert names == ["ACC", "M&MFIN", "RAYMOND"]
 
 
 def test_one_conversion_at_a_time_under_nice_and_a_memory_limit(queue):

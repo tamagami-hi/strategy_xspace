@@ -156,7 +156,7 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
       | 2, 4 | `frames --stage N`, `fno` | from the run date |
       | 3 | `frames --stage 3` | from the run date |
       | 6, 7 | `fno --exchange MCX` | from 2018-10-11, since an MCX contract is asked whole again once it expires |
-      | 8 | `frames --stage 8`, then `fno --exchange NSE --underlying NAME` for each stock of `left-fno.txt` | from 2018-10-10 |
+      | 8 | `frames --stage 8`, then one `fno --exchange NSE` with an `--underlying NAME` for each stock of `left-fno.txt` | from 2018-10-10 |
 
     - One conversion runs at a time, under `nice -n 15`, `ionice -c 3` and `ulimit -v` (3,000,000 KB; `MEMORY_KB` changes it). Its output goes to `_state/frames/topup-stageN.log`, its exit code and last line to `_state/topup.log`.
     - What waits to be converted is in `_state/topup.convert`, one stage and last day a line. A line leaves when its conversions have run, so the next start goes on with those a stop cut short. One that fails is named in the log and not run again by itself.

@@ -69,7 +69,7 @@ converted() {
 }
 left_names() { sed -E 's/^[A-Z]+:([^ ]+)-[A-Z0-9]+ .*$/\1/' "$O/_state/left-fno.txt"; }
 day_files() {
-  local stage=$1 to=$2 name
+  local stage=$1 to=$2 name left=()
   local label="stage $stage" log="topup-stage$stage.log"
   say "$label: writing day files to $to"
   case $stage in
@@ -86,9 +86,8 @@ day_files() {
     6 | 7) converted "$label" "$log" fno --exchange MCX --from "$MCX_FROM" --to "$to" ;;
     8)
       converted "$label" "$log" frames --stage 8 --from "$NSE_FROM" --to "$to"
-      while read -r name; do
-        converted "$label" "$log" fno --exchange NSE --underlying "$name" --from "$NSE_FROM" --to "$to" </dev/null
-      done < <(left_names)
+      while read -r name; do left+=(--underlying "$name"); done < <(left_names)
+      ((${#left[@]} == 0)) || converted "$label" "$log" fno --exchange NSE "${left[@]}" --from "$NSE_FROM" --to "$to"
       ;;
   esac
 }
