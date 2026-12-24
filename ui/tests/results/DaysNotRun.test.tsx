@@ -12,8 +12,8 @@ vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')
 const CANDLES_ALONE = "only the minute candles hold these days; this run reads the archive's seconds alone"
 const FUTURES_ALONE = 'the minute candles of these days hold only its futures, and the strategy trades its cash'
 
-function opened(notRun?: object[]) {
-  const daily = { view: 'base', days: [DAY], ...(notRun && { not_run: notRun }) }
+function opened(notRun?: object[], cycles?: object[]) {
+  const daily = { view: 'base', days: [DAY], ...(notRun && { not_run: notRun }), ...(cycles && { left_out_cycles: cycles }) }
   return renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/daily?adjustment=base`]: json(daily) }))
 }
 
@@ -35,6 +35,15 @@ describe('the days a run left out for its data (PRJ-25)', () => {
     ])
     expect(await screen.findByText(/^2026-10-30 is not in this run: only the archive holds these days\. To run it too, tick “Run the days only the archive holds too, per second” in run setup\.$/)).toBeInTheDocument()
     expect(screen.getByText(`2026-10-28 is not in this run: ${FUTURES_ALONE}.`)).toBeInTheDocument()
+  })
+
+  it('stands beside a position left out for an exit with no price, each in its own notice (ENG-18)', async () => {
+    const cycle = { entered: '2026-10-28', legs: ['ce_short'], trades: [1], last_mark_paise: -130_650, last_mark_ts: null }
+    opened([{ reason: 'only_archive', detail: 'only the archive holds these days', dates: ['2026-10-30'] }], [cycle])
+    const position = await screen.findByRole('note', { name: 'Positions left out' })
+    expect(position).toHaveTextContent('entered 2026-10-28, ce_short')
+    expect(position).not.toHaveTextContent('2026-10-30')
+    expect(screen.getByText(/^2026-10-30 is not in this run: only the archive holds these days\./)).toBeInTheDocument()
   })
 
   it('says when they could not be listed, and nothing when none was left', async () => {
