@@ -14591,11 +14591,13 @@
         {
           "id": "16 the MCP server's questions asked again by a stand-in",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f091a3d",
           "also": [],
           "cites": [
             "PRJ-26"
-          ]
+          ],
+          "landedAt": "2026-12-24T14:43:40.538Z"
         },
         {
           "id": "18 a stop on the underlying works on a stock's cash and future legs",
@@ -14706,6 +14708,8 @@
             "594ccd0",
             "5a9d7f8",
             "768bb15",
+            "954a471",
+            "f745629",
             "fcd54c6"
           ],
           "cites": [
@@ -14716,20 +14720,35 @@
         {
           "id": "27 dates chosen by year, from the weekly expiries by default",
           "track": "years",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "ae72ecf",
+          "also": [
+            "aa21a97"
+          ],
           "cites": [
             "UI-25"
-          ]
+          ],
+          "landedAt": "2026-12-24T14:43:39.271Z"
         },
         {
           "id": "28 a table of splits keeps a stock's test off prices of two scales",
           "track": "main",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "02af1c3",
+          "also": [
+            "1eebe8f",
+            "821d716",
+            "9c49f2f",
+            "b16f00c",
+            "c106b3b",
+            "cd1fa5c",
+            "db6a2a6",
+            "e2d8eaa"
+          ],
           "cites": [
             "ENG-23"
-          ]
+          ],
+          "landedAt": "2026-12-24T14:43:39.957Z"
         },
         {
           "id": "29 the index option chains before 2026-09-01 leave the archive",
@@ -15639,6 +15658,10 @@
     {
       "commit": "c922ad4",
       "note": "sentences release 1.8.0 made untrue"
+    },
+    {
+      "commit": "df56b2b",
+      "note": "release 1.8.0"
     }
   ]
 }

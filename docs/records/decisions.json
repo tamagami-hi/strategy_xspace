@@ -6862,10 +6862,10 @@
       "section": "Decided",
       "text": "**The MCP server's first patch, and its live part later** (2026-12-24). (1) The first list of an index's market days after a restart answers without the wait of up to 13 s. (2) The audit log keeps no `busy` refusal of an MCP call, and records a refused connection at most once an hour for each. (3) Candle bars of past days are read by Claude and by the dashboard. The endpoints stay as built; Cloudflare is set up later with the operator. Until the operator has Claude Code, its questions are asked by a stand-in session.",
       "since": "2026-12-24",
-      "status": "built 2026-12-24, in release 1.8.0; the stand-in's questions (E31 T16) wait for the test stack",
-      "state": "partly built",
+      "status": "built 2026-12-24, in release 1.8.0; the stand-in's ten questions answered on the test stack",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-24T12:38:19.350Z",
+      "on": "2026-12-24T14:43:42.409Z",
       "said": "\"yes all as recommended. but keep cloudflare changes for after the build ... but keep the endpoints as built both for the mcp and feed. currently i don't have claude code, you need to do it with your own subagent.\"",
       "via": {
         "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
@@ -6879,7 +6879,7 @@
         "session": "4857d360-849b-4905-b060-c0a80ade699b",
         "track": "main",
         "agent": "claude-opus-5-6",
-        "at": "2026-12-24T12:38:19.350Z"
+        "at": "2026-12-24T14:43:42.409Z"
       }
     },
     {
@@ -7076,10 +7076,10 @@
       "section": "Decided",
       "text": "**A range of dates is chosen by year, and starts by default where the index's weekly expiries do** (2026-12-24): wherever a range is asked for a test, the years the data holds (2019 to 2026 now) stand beside the date fields as quick choices. The default start is 2023-08-07 for SENSEX and 2019-02-15 for NIFTY, with a short explanation beside it; where the chosen data begins later, the range begins with the data. Dates the user sets themselves are the ones used, earlier ones included.",
       "since": "2026-12-24",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built 2026-12-24, for release 1.9.0",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-24T11:17:42.877Z",
+      "on": "2026-12-24T14:43:41.507Z",
       "said": "\"i would like to have options like 2019, 2020, 2021, ...., 2026 like that kind of option as an easy way to select dates. and remember that weekly expiries: ... SENSEX: 07-08-2023 NIFTY : 15-02-2019 startes from this, this should be the default with an explaination and if the user selects dates themselves then that date to be effective for the testing.\"",
       "via": {
         "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
@@ -7093,7 +7093,13 @@
         "a click on a year fills both dates with that year, kept inside the data and the weekly start",
         "a new NIFTY setup starts at 2019-02-15 and a SENSEX one at 2023-08-07 on minute candles, and says why",
         "a date the user types is used as typed, before the weekly start too"
-      ]
+      ],
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T14:43:41.507Z"
+      }
     },
     {
       "id": "ENG-23",
@@ -7101,10 +7107,10 @@
       "section": "Decided",
       "text": "**A table of splits and bonuses keeps a stock's test off prices of two scales** (2026-12-24), in the same release as ENG-18 to ENG-22. Each row holds a stock, the first day at the new scale and the ratio. The app proposes a row when NSE changes the lot of a living contract, and the admin confirms it; an unconfirmed row is named and changes no run. A stock's run leaves out, by name and reason, each day before a confirmed split on which it would trade a future or an option from before it, and leaves out whole a position that would be held across one. No price, strike or lot is ever corrected by a guess. Results change only for a stock with a confirmed row; the freeze stands for everything else.",
       "since": "2026-12-24",
-      "status": "decided, being built 2026-12-24 for release 1.9.0, after 1.8.0 (the operator: \"entire release by today at the very least\")",
-      "state": "decided, not built",
+      "status": "built 2026-12-24, for release 1.9.0; a strategy of the shares alone that reads the stock's futures or options leaves the days before a split out too",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-24T12:38:20.530Z",
+      "on": "2026-12-24T14:43:41.942Z",
       "said": "\"yes, build the split table, and all of these goes as one release.\"",
       "via": {
         "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
@@ -7128,7 +7134,7 @@
         "session": "4857d360-849b-4905-b060-c0a80ade699b",
         "track": "main",
         "agent": "claude-opus-5-6",
-        "at": "2026-12-24T12:38:20.530Z"
+        "at": "2026-12-24T14:43:41.942Z"
       }
     }
   ],
