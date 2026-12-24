@@ -37,15 +37,6 @@
       "asked": "2026-12-24T15:27:34.015Z",
       "by": "claude-opus-5-6",
       "track": "main"
-    },
-    {
-      "row": 320,
-      "group": "market_data",
-      "question": "The month of FYERS Prime that brings the minute candles ends about 2 January 2027. Should it be renewed for a month while the nightly Dhan job is built in market_data_dwndr (docs/market_data/next/dhan-candles-plan.md), or may the days stop until that job fills them later? Recommended: renew for a month. Dhan's expired options hold only the strikes near the money, so the far strikes of a gap would be lost.",
-      "meanwhile": "FYERS carries on after each login until Prime ends. The Dhan job is a plan only.",
-      "asked": "2026-12-24T15:38:38.758Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
     }
   ],
   "answered": [
@@ -1938,6 +1929,23 @@
       "said": "\"yes all as recommended\"",
       "via": {
         "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 320,
+      "group": "market_data",
+      "question": "The month of FYERS Prime that brings the minute candles ends about 2 January 2027. Should it be renewed for a month while the nightly Dhan job is built in market_data_dwndr (docs/market_data/next/dhan-candles-plan.md), or may the days stop until that job fills them later? Recommended: renew for a month. Dhan's expired options hold only the strikes near the money, so the far strikes of a gap would be lost.",
+      "meanwhile": "FYERS carries on after each login until Prime ends. The Dhan job is a plan only.",
+      "asked": "2026-12-24T15:38:38.758Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-24T16:34:25.960Z",
+      "decision": "SRC-25",
+      "said": "\"fyers is not going to be renwed unless absolutely necessary.\"",
+      "via": {
+        "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
         "track": "main",
         "agent": "claude-opus-5-6"
       }

@@ -7136,6 +7136,49 @@
         "agent": "claude-opus-5-6",
         "at": "2026-12-24T14:43:41.942Z"
       }
+    },
+    {
+      "id": "SRC-25",
+      "group": "market_data",
+      "text": "**FYERS takes first the history Dhan could not give if it started on 2 January 2027 and went back; recent days come after it, and FYERS Prime is not renewed unless it is absolutely necessary** (2026-12-24). By Dhan's own pages that history is: every expired future; every expired MCX contract; an expired NSE or BSE option before January 2022, or further from the money than Dhan's window (10 strikes for an index near expiry, 3 otherwise). The recent days are topped up in the time left, and once more before Prime ends, so that Dhan's nightly job can go on from there.",
+      "since": "2026-12-24",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-24T16:34:15.110Z",
+      "said": "\"fyers will focus only on historical data, which dhan cannot cover if started from 2 January (going back), fyers is not going to be renwed unless absolutely necessary. first priority for fyers is to get the historical data, and then it can cover recent days.\"",
+      "via": {
+        "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T16:41:01.107Z"
+      }
+    },
+    {
+      "id": "SRC-26",
+      "group": "market_data",
+      "text": "**The minute chains of every expiry are kept for NIFTY and SENSEX, and for no other underlying** (2026-12-24). Step 1, decided: a day file for each expiry of a day beyond the nearest one, written from the answers FYERS already gave, in a folder of their own so that nothing that reads the nearest chain changes. Not decided yet: StrategySpace trading them (the engine is frozen), and who brings new days' expiries once FYERS ends.",
+      "since": "2026-12-24",
+      "status": "step 1 decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-24T16:35:44.548Z",
+      "said": "\"there is another thing i am thinking of adding market data for all the expiries available for NIFTY and SENSEX only. currently i think there is only for the nearest expiry.\"; then \"Yes, build them\", to \"Build the all-expiry day files for NIFTY and SENSEX now?\"",
+      "via": {
+        "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T16:40:59.279Z"
+      },
+      "accept": [
+        "for each day, one chain file for every expiry beyond the nearest that has kept answers, NIFTY since October 2018 and SENSEX since August 2023",
+        "the nearest chain's files and everything that reads them are unchanged",
+        "a sample equals the raw answers candle by candle, and a missing value stays unknown"
+      ]
     }
   ],
   "replaced": [

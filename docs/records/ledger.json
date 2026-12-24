@@ -13733,6 +13733,41 @@
           "accept": [
             "every expired contract FYERS lists since 2018-10-11 is kept or named as refused"
           ]
+        },
+        {
+          "id": "5 the F&O history of stocks that left F&O",
+          "track": "leftfno",
+          "status": "landed",
+          "commit": "89df72d",
+          "also": [],
+          "brief": "The downloader asks only the stocks that have F&O today, so the expired futures and options of ACC, MRF, IGL and every other listed stock that left F&O since October 2018 were never asked. FYERS serves them (tested 2026-12-24); Dhan does not give expired futures, nor options before 2022 or away from the money. Find them from FYERS' own expiry lists, then download futures of every year first, then options, oldest years first.",
+          "cites": [
+            "SRC-25",
+            "SRC-11"
+          ],
+          "accept": [
+            "every NSE stock listed today with an expiry in FYERS' lists and no F&O today is asked, named in a list",
+            "futures come before options, and options before 2022 before later ones",
+            "a restart asks nothing twice",
+            "the limit guard and one download at a time are kept"
+          ],
+          "landedAt": "2026-12-24T16:55:09.096Z"
+        },
+        {
+          "id": "6 a chain file for every expiry of NIFTY and SENSEX",
+          "track": "allexp",
+          "status": "planned",
+          "also": [],
+          "brief": "The raw store holds every contract of every expiry over its whole life; frames writes only the nearest expiry's chain. Write the others, in a folder of their own, in the same candle-chain schema.",
+          "cites": [
+            "SRC-26",
+            "BAR-6"
+          ],
+          "accept": [
+            "one file for each day and expiry beyond the nearest, with the spot and VIX, ATM and 50 listed strikes each side",
+            "the nearest chain's files byte-identical",
+            "a sample equals the raw answers candle by candle"
+          ]
         }
       ]
     },
@@ -15679,6 +15714,10 @@
     {
       "commit": "8576f83",
       "note": "the plan for a nightly Dhan candle job, from the cloud branch"
+    },
+    {
+      "commit": "329a06a",
+      "note": "the Dhan plan after SRC-25: FYERS takes first what Dhan cannot give"
     }
   ]
 }

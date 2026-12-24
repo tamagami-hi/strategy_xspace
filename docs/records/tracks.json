@@ -4217,6 +4217,46 @@
       "keptFolders": [
         ".temp/closed/splits"
       ]
+    },
+    {
+      "name": "leftfno",
+      "branch": "track/leftfno",
+      "worktree": ".temp/worktrees/leftfno",
+      "purpose": "E26 T5: the F&O history of stocks that left F&O, which only FYERS still gives (SRC-25)",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs/market_data"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T16:34:26.265Z",
+      "closedAt": "2026-12-24T16:57:21.317Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/leftfno"
+      ]
+    },
+    {
+      "name": "allexp",
+      "branch": "track/allexp",
+      "worktree": ".temp/worktrees/allexp",
+      "purpose": "E26 T6: day files for every expiry of NIFTY and SENSEX, from the kept answers (SRC-26)",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs/market_data"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T16:35:44.854Z"
     }
   ]
 }
