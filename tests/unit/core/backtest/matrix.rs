@@ -10,6 +10,8 @@ mod exposure_quoted;
 mod golden_matrix;
 #[path = "matrix_hold.rs"]
 mod hold;
+#[path = "matrix_index_underlying.rs"]
+mod index_underlying;
 #[path = "stale_frames.rs"]
 mod stale_frames;
 #[path = "matrix_support.rs"]

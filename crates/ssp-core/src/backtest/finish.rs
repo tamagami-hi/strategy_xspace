@@ -83,6 +83,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                     );
                 }
                 let (result, mut book, marked, exposed) = sim.carry_day(window.close, final_day);
+                strategy.keep_references(&view, book.positions());
                 ended = book.take_ended();
                 let missed = strategy.missed_while_held(&ended.unfilled);
                 outcome

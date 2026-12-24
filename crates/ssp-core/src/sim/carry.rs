@@ -25,6 +25,10 @@ impl Carried {
         !self.open.is_empty()
     }
 
+    pub fn positions(&self) -> &[Position] {
+        &self.open
+    }
+
     pub fn take_ended(&mut self) -> CycleEnd {
         std::mem::take(&mut self.ended)
     }

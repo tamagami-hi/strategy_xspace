@@ -135,3 +135,18 @@ fn a_future_with_no_level_on_the_underlying_opens_no_equity_file() {
     }));
     assert_eq!(read, 1);
 }
+
+#[test]
+fn a_day_no_leg_opens_says_nothing_of_the_cash_price_its_level_would_have_read() {
+    let held = copied(&sids());
+    fs::remove_file(held.path().join(EQUITY)).unwrap();
+    let leg = risked(future(), |risk| risk["stop_loss"] = underlying(100));
+    let mut document = on_a_stock("M&M", json!([leg]));
+    document["timing"]["entry"] = json!({ "between": ["09:15:00", "09:16:45"] });
+    let never = "mtm > 99999";
+    document["entry"] = json!({ "type": "condition", "expr": never, "max_entries": 1 });
+    let fields = (ohlc_fields(DAY, DAY), SLIPPAGE);
+    let (folder, result) = run_document_in(held.path(), &stock_bench(), ("M&M", document), fields);
+    assert_eq!(result.unwrap().days_traded, 0);
+    assert!(unknowns(&folder).is_empty(), "{:?}", unknowns(&folder));
+}

@@ -59,6 +59,7 @@ pub struct Expressions {
     straddle_vwaps: Vec<StraddleOf>,
     annualises: bool,
     on_candles: bool,
+    pub(super) reads_spot: bool,
 }
 
 fn leg_of(slot: FutureSlot) -> Leg {
@@ -244,6 +245,9 @@ impl Expressions {
             straddle_vwaps,
             annualises: compiled.iter().any(|(_, program)| program.annualises()),
             on_candles: env.data_mode == Some(crate::expr::DataMode::Ohlc),
+            reads_spot: compiled
+                .iter()
+                .any(|(_, program)| program.sources().contains(&Source::Spot)),
             ..Self::default()
         };
         for (role, program) in &compiled {

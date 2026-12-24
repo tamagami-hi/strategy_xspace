@@ -1,16 +1,18 @@
-use super::document::Underlying;
+use super::expressions::matrix_of;
 use super::strategy::Strategy;
 use crate::archive::chain::columns::PriceField;
-use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg;
+use crate::backtest::matrix::trades_options;
+use crate::exchange::UnderlyingKind;
+use crate::sim::record::Position;
 use crate::view::matrix::MatrixSnapshot;
 use crate::view::{Holds, View};
 use serde_json::json;
 
 pub const SPOT_UNKNOWN: &str = "spot_unknown";
-const AT_ENTRY: &str = "the stock has no cash price at the leg's entry fill, so the leg's levels on the underlying cannot be judged";
-const NOW: &str =
-    "the stock has no cash price here, so the leg's levels on the underlying wait for one";
+const AT_ENTRY: &str =
+    "at the leg's entry fill, so the leg's levels on the underlying cannot be judged";
+const NOW: &str = "here, so the leg's levels on the underlying wait for one";
 
 pub(super) fn cash_price(snapshot: &MatrixSnapshot<'_>, symbol: &str) -> Option<i64> {
     let row = snapshot.row_of(symbol)?;
@@ -18,48 +20,86 @@ pub(super) fn cash_price(snapshot: &MatrixSnapshot<'_>, symbol: &str) -> Option<
 }
 
 impl Strategy<'_> {
-    pub(super) fn traded_stock(&self) -> Option<&str> {
-        match &self.rules.document.underlying {
-            Underlying::Stock { symbol } => Some(symbol),
-            Underlying::Index { .. } => None,
-        }
+    pub(super) fn trades_a_stock(&self) -> bool {
+        self.rules.document.underlying.kind() == UnderlyingKind::Stock
+    }
+
+    fn reads_beyond_an_index_chain(&self) -> bool {
+        self.trades_a_stock() || !trades_options(self.rules.document)
     }
 
     pub(super) fn underlying_at<D: Holds>(&self, view: &View<D>, second: u64) -> Option<i64> {
-        match self.traded_stock().filter(|_| !view.has_chain()) {
-            Some(symbol) => cash_price(&view.matrix_at(MatrixKind::Stocks, second)?, symbol),
-            None => view.at(second)?.spot(),
+        if view.has_chain() {
+            return view.at(second)?.spot();
         }
+        let (kind, symbol) = matrix_of(self.rules.document);
+        cash_price(&view.matrix_at(kind, second)?, symbol)
     }
 
     pub(super) fn underlying_now<D: Holds>(&self, view: &View<D>) -> Option<i64> {
-        match self.traded_stock().filter(|_| !view.has_chain()) {
-            Some(symbol) => cash_price(&view.matrix_latest(MatrixKind::Stocks)?, symbol),
-            None => view.latest()?.spot(),
+        if view.has_chain() {
+            return view.latest()?.spot();
         }
+        let (kind, symbol) = matrix_of(self.rules.document);
+        cash_price(&view.matrix_latest(kind)?, symbol)
     }
 
     pub(super) fn report_unread_spot<D: Holds>(&mut self, view: &View<D>, second: u64) {
-        if let Some(why) = view.spot_unread() {
-            self.spot_unknown(second, None, why);
+        let Some(why) = view.spot_unread().filter(|_| !self.spot_reported) else {
+            return;
+        };
+        if self.expressions().is_some_and(|held| held.reads_spot) {
+            self.spot_unknown(second, None, why.to_string());
         }
     }
 
-    pub(super) fn report_unjudged(&mut self, second: u64, index: usize, now: Option<i64>) {
-        if self.traded_stock().is_none() {
+    pub(super) fn report_unjudged<D: Holds>(
+        &mut self,
+        view: &View<D>,
+        second: u64,
+        (index, now): (usize, Option<i64>),
+    ) {
+        let entered = self.legs[index].guard.knows_underlying();
+        let judged = entered && now.is_some();
+        if judged || self.spot_reported || !self.reads_beyond_an_index_chain() {
             return;
         }
-        if !self.legs[index].guard.knows_underlying() {
-            self.spot_unknown(second, Some(index), AT_ENTRY);
-        } else if now.is_none() {
-            self.spot_unknown(second, Some(index), NOW);
+        let when = if entered { NOW } else { AT_ENTRY };
+        self.spot_unknown(second, Some(index), self.no_spot(view, when));
+    }
+
+    pub(super) fn no_spot<D: Holds>(&self, view: &View<D>, when: &str) -> String {
+        if let Some(why) = view.spot_unread() {
+            return why.to_string();
+        }
+        let missing = match (view.has_chain(), self.trades_a_stock()) {
+            (true, _) => "the option chain has no spot",
+            (false, true) => "the stock has no cash price",
+            (false, false) => "the index has no spot",
+        };
+        format!("{missing} {when}")
+    }
+
+    pub fn keep_references<D: Holds>(&mut self, view: &View<D>, carried: &[Position]) {
+        if !self.reads_beyond_an_index_chain() {
+            return;
+        }
+        for position in carried {
+            let index = usize::from(position.leg);
+            let resolved = self.legs[index].resolved.clone();
+            let leg = resolved.as_deref().or(self.rules.document.leg_at(index));
+            let Some(leg) = leg.filter(|leg| leg.risk.reads_underlying()) else {
+                continue;
+            };
+            let entered = self.entered_of(view, leg, position);
+            self.legs[index].guard.follow(entered, &leg.risk);
         }
     }
 
-    fn spot_unknown(&mut self, second: u64, leg: Option<usize>, why: &str) {
-        let reported = self.events.iter().any(|event| event.kind == SPOT_UNKNOWN);
-        if !reported {
-            self.event(second, SPOT_UNKNOWN, leg, json!({ "why": why }));
+    pub(super) fn spot_unknown(&mut self, second: u64, leg: Option<usize>, why: String) {
+        if std::mem::replace(&mut self.spot_reported, true) {
+            return;
         }
+        self.event(second, SPOT_UNKNOWN, leg, json!({ "why": why }));
     }
 }

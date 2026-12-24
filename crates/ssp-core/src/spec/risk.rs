@@ -34,7 +34,7 @@ impl Strategy<'_> {
             self.legs[index].guard.follow(entered, &leg.risk);
             let beside = self.reading_at(view, sim, now, leg, position);
             if leg.risk.reads_underlying() {
-                self.report_unjudged(t, index, beside.spot);
+                self.report_unjudged(view, t, (index, beside.spot));
             }
             let trailing = leg
                 .risk

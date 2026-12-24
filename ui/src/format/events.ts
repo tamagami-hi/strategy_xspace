@@ -53,7 +53,7 @@ export const EVENTS = [
   ['skip_filter', 'Day skipped by a filter'],
   ['source_fallback', 'Day read from the other data source'],
   ['source_unresolved', 'Breakout contract could not be chosen'],
-  ['spot_unknown', "The stock's own price unknown"],
+  ['spot_unknown', "The underlying's own price unknown"],
   ['square_off', "Squared off by a leg's stop or target"],
   ['touch_crossed', 'Crossed touch: the ask under the bid'],
   ['trail_to_breakeven', 'Stop moved to the entry price'],

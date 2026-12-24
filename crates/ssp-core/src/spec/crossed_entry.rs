@@ -18,7 +18,7 @@ impl Strategy<'_> {
         let legs = &self.rules.document.legs;
         let is_option =
             |index: &usize| matches!(legs[*index].instrument, Instrument::Option { .. });
-        self.traded_stock().is_some() && !opening.iter().any(is_option)
+        self.trades_a_stock() && !opening.iter().any(is_option)
     }
 
     pub(super) fn resolve_crossed<D: Holds>(

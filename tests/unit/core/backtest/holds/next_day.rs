@@ -295,3 +295,23 @@ fn an_indicator_over_earlier_days_is_known_on_the_day_that_follows_a_filtered_on
     );
     assert_eq!(fills(&whole), fills(&alone));
 }
+
+#[test]
+fn an_index_option_held_overnight_keeps_its_stop_on_the_underlying_from_its_entry_s_spot() {
+    let days = [(FIRST, EXPIRY), (NEXT, EXPIRY)];
+    let bench = archive(&days, |day, _| {
+        let spot = if day == FIRST { ATM } else { ATM + 2_000 };
+        Some(Quoted {
+            spot,
+            ..quoted(10_000)
+        })
+    });
+    let stop = json!({ "type": "underlying", "value_paise": 1_000 });
+    let held = btst_until("09:30:00", |doc| {
+        doc["legs"][0]["risk"]["stop_loss"] = stop.clone();
+    });
+    let out = bench.simulate(&held, fields(FIRST, NEXT), None);
+    let fill = &out.fills[1];
+    assert_eq!((fill.date, fill.reason), (NEXT, FillReason::StopLoss));
+    assert_eq!(fill.decision_ts, ms(NEXT, time!(09:15)));
+}

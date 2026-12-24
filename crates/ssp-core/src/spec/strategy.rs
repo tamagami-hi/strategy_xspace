@@ -149,6 +149,7 @@ pub struct Strategy<'a> {
     pub(super) decision_bars: Option<super::bar_decisions::BarDecisions>,
     pub(super) rate_unknown: Cell<bool>,
     pub(super) atm_spot: Option<i64>,
+    pub(super) spot_reported: bool,
     pub(super) risk_suspended: Option<u64>,
     pub(super) cycle_unjudged: bool,
     pub(super) unfilled: super::unfilled::Unfilled,
@@ -209,6 +210,7 @@ impl<'a> Strategy<'a> {
             decision_bars: None,
             rate_unknown: Cell::new(false),
             atm_spot: None,
+            spot_reported: false,
             risk_suspended: None,
             cycle_unjudged: false,
             unfilled: Default::default(),
@@ -230,10 +232,10 @@ impl<'a> Strategy<'a> {
         self.cancel_unfilled(view, sim, now.second);
         self.evaluate(view, sim, now);
         self.report_unknown_rate(now.second);
-        self.report_unread_spot(view, now.second);
         let acting = self.aside.is_none() && !self.time_exited;
         let holding = !sim.positions().is_empty() && !self.time_exited;
         if acting || holding {
+            self.report_unread_spot(view, now.second);
             self.leg_risk(view, sim, now);
             self.overall_risk(view, sim, now);
             self.exit_conditions(view, sim, now);
@@ -280,6 +282,7 @@ impl<'a> Strategy<'a> {
             let settings = self.rules.in_run.filter(|_| !self.entered_any)?;
             filtered_by(settings, &self.keys(now, false))
         });
+        self.spot_reported = false;
         Outcome {
             events: std::mem::take(&mut self.events),
             filtered_by,
