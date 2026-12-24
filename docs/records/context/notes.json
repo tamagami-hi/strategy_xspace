@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 191,
+  "nextNumber": 192,
   "notes": [
     {
       "id": "note-1",
@@ -3378,6 +3378,23 @@
       "kind": "heads-up",
       "text": "track mcpfix was closed: its work is on main and it sat idle for 339 minutes. Its notes are in .temp/closed/mcpfix.",
       "at": "2026-12-24T02:47:42.011Z",
+      "replies": []
+    },
+    {
+      "id": "note-191",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "Q-314 is answered by PRJ-25: check the work built under its meanwhile against the answer: E20 '10 run setup asks the data type first'",
+      "about": {
+        "record": "Q-314"
+      },
+      "at": "2026-12-24T07:26:01.540Z",
       "replies": []
     }
   ]

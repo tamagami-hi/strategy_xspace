@@ -10705,19 +10705,6 @@
             "the simulator doc and the manual say so"
           ],
           "landedAt": "2026-12-15T14:32:50.808Z"
-        },
-        {
-          "id": "8 save the strategies and close",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "Save the three one-form strategies in the operator's account (one version each, valid on live), then the build log, the checks record and the evidence.",
-          "covers": [
-            "E2-strategies"
-          ],
-          "accept": [
-            "each saved strategy validates on live and equals the proven document"
-          ]
         }
       ]
     },
@@ -14316,7 +14303,8 @@
         {
           "id": "2 the stock option rows entered on both stacks",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "43557b9",
           "also": [],
           "brief": "ENG-13's seed step (ssp-app admin seed-stock-options) was never run on the test stack or on live, so no stock option strategy can be backtested. The test stack first, with a RELIANCE options run on candles and per second; then live on the operator's word.",
           "cites": [
@@ -14324,7 +14312,8 @@
           ],
           "accept": [
             "a stock option run on each stack has its lots and charges"
-          ]
+          ],
+          "landedAt": "2026-12-24T12:37:44.637Z"
         },
         {
           "id": "3 a charge rate is looked up by what it applies to",
@@ -14365,9 +14354,13 @@
         {
           "id": "6 a long run's equity curve sent at the chart's size",
           "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "Found on 2026-12-24: GET /runs/{id}/equity answers 90 MiB in 2.4 to 3.1 s for a seven-year candle run with no slippage percentage, and the result page asks for it whole. Waits for the operator's word on how far to thin it."
+          "status": "landed",
+          "commit": "ea3fffd",
+          "also": [
+            "07d1604"
+          ],
+          "brief": "Found on 2026-12-24: GET /runs/{id}/equity answers 90 MiB in 2.4 to 3.1 s for a seven-year candle run with no slippage percentage, and the result page asks for it whole. Waits for the operator's word on how far to thin it.",
+          "landedAt": "2026-12-24T12:37:13.280Z"
         },
         {
           "id": "4 an overnight strategy on candles does not crash at the close",
@@ -14391,6 +14384,369 @@
             "every intraday golden unchanged"
           ],
           "landedAt": "2026-12-23T20:30:00.227Z"
+        }
+      ]
+    },
+    {
+      "id": "E31",
+      "stage": "E",
+      "group": "engine",
+      "name": "The operator's answers of 2026-12-24, built",
+      "track": "main",
+      "weight": 2,
+      "tasks": [
+        {
+          "id": "1 a held option with no exit price spoils its own cycle only",
+          "track": "main",
+          "status": "landed",
+          "commit": "b4431f2",
+          "also": [
+            "7a17180",
+            "955b90e",
+            "eb032fd"
+          ],
+          "brief": "Fault A.",
+          "cites": [
+            "ENG-18"
+          ],
+          "landedAt": "2026-12-24T12:36:58.449Z"
+        },
+        {
+          "id": "2 a stock's hybrid run takes a day with no cash candle from the archive",
+          "track": "main",
+          "status": "landed",
+          "commit": "15a32b8",
+          "also": [],
+          "brief": "Fault B.",
+          "cites": [
+            "ENG-18"
+          ],
+          "landedAt": "2026-12-24T12:36:59.487Z"
+        },
+        {
+          "id": "3 a stock option's IV and Greeks worked out",
+          "track": "main",
+          "status": "landed",
+          "commit": "37e4da8",
+          "also": [],
+          "brief": "Fault C.",
+          "cites": [
+            "ENG-18"
+          ],
+          "landedAt": "2026-12-24T12:37:00.044Z"
+        },
+        {
+          "id": "4 a future has no lowest sale price on candles",
+          "track": "main",
+          "status": "landed",
+          "commit": "8c110cf",
+          "also": [
+            "044e1ef"
+          ],
+          "brief": "Fault D.",
+          "cites": [
+            "ENG-18"
+          ],
+          "landedAt": "2026-12-24T12:37:00.582Z"
+        },
+        {
+          "id": "5 a stock strategy with no option leg enters at its crossing",
+          "track": "main",
+          "status": "landed",
+          "commit": "523b504",
+          "also": [
+            "044e1ef"
+          ],
+          "brief": "Fault E.",
+          "cites": [
+            "ENG-18"
+          ],
+          "landedAt": "2026-12-24T12:37:01.154Z"
+        },
+        {
+          "id": "6 a walk-forward's windows take the days built from minutes",
+          "track": "main",
+          "status": "landed",
+          "commit": "08e4199",
+          "also": [],
+          "brief": "Fault F.",
+          "cites": [
+            "ENG-18"
+          ],
+          "landedAt": "2026-12-24T12:37:01.742Z"
+        },
+        {
+          "id": "7 an index's first list of market days answers at once",
+          "track": "main",
+          "status": "landed",
+          "commit": "22bda23",
+          "also": [
+            "07b10cf"
+          ],
+          "cites": [
+            "PRJ-26"
+          ],
+          "landedAt": "2026-12-24T12:37:02.401Z"
+        },
+        {
+          "id": "8 the audit log keeps no busy row and names refused connections",
+          "track": "main",
+          "status": "landed",
+          "commit": "86666d1",
+          "also": [
+            "07b10cf"
+          ],
+          "cites": [
+            "PRJ-26"
+          ],
+          "landedAt": "2026-12-24T12:37:03.009Z"
+        },
+        {
+          "id": "9 candle bars of past days for Claude and the dashboard",
+          "track": "main",
+          "status": "landed",
+          "commit": "0d27520",
+          "also": [
+            "07b10cf"
+          ],
+          "cites": [
+            "PRJ-26"
+          ],
+          "landedAt": "2026-12-24T12:37:03.593Z"
+        },
+        {
+          "id": "10 a spent hold-out's dates cannot be locked again",
+          "track": "main",
+          "status": "landed",
+          "commit": "5a7989b",
+          "also": [],
+          "cites": [
+            "VAL-11"
+          ],
+          "landedAt": "2026-12-24T12:37:04.231Z"
+        },
+        {
+          "id": "11 impossible daily bars built from minutes left out",
+          "track": "main",
+          "status": "landed",
+          "commit": "10cf673",
+          "also": [],
+          "cites": [
+            "SRC-23"
+          ],
+          "landedAt": "2026-12-24T12:37:04.819Z"
+        },
+        {
+          "id": "12 the feed says why a stock's near strikes are missing before a split",
+          "track": "main",
+          "status": "landed",
+          "commit": "4aca4cb",
+          "also": [],
+          "cites": [
+            "FEED-6"
+          ],
+          "landedAt": "2026-12-24T12:37:05.430Z"
+        },
+        {
+          "id": "13 what a run does on stock candles across a split, checked",
+          "track": "main",
+          "status": "landed",
+          "commit": "43557b9",
+          "also": [],
+          "brief": "A report; any change it asks for is a question.",
+          "landedAt": "2026-12-24T12:37:43.913Z"
+        },
+        {
+          "id": "14 a run uses only the data its settings name, checked everywhere",
+          "track": "main",
+          "status": "landed",
+          "commit": "cc2b41b",
+          "also": [
+            "07d1604",
+            "1083757",
+            "38c7eff"
+          ],
+          "cites": [
+            "PRJ-25"
+          ],
+          "landedAt": "2026-12-24T12:37:06.048Z"
+        },
+        {
+          "id": "15 the leftovers removed",
+          "track": "main",
+          "status": "landed",
+          "commit": "e68af2f",
+          "also": [],
+          "cites": [
+            "PRJ-27"
+          ],
+          "deferred": [
+            {
+              "what": "the two retired registry folders' files on the server, by the operator's sudo",
+              "to": "E31:17 close"
+            }
+          ],
+          "landedAt": "2026-12-24T12:37:06.721Z"
+        },
+        {
+          "id": "16 the MCP server's questions asked again by a stand-in",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "cites": [
+            "PRJ-26"
+          ]
+        },
+        {
+          "id": "18 a stop on the underlying works on a stock's cash and future legs",
+          "track": "main",
+          "status": "landed",
+          "commit": "a81de9e",
+          "also": [
+            "3405b25",
+            "4b618b8",
+            "72453ed"
+          ],
+          "cites": [
+            "ENG-19"
+          ],
+          "landedAt": "2026-12-24T12:37:07.294Z"
+        },
+        {
+          "id": "19 a condition on spot works in a future-only stock strategy on candles",
+          "track": "main",
+          "status": "landed",
+          "commit": "9debc52",
+          "also": [],
+          "cites": [
+            "ENG-19"
+          ],
+          "landedAt": "2026-12-24T12:37:07.973Z"
+        },
+        {
+          "id": "20 seconds first, a refused STOCKS day runs on candles",
+          "track": "main",
+          "status": "landed",
+          "commit": "0d87611",
+          "also": [
+            "24acea4",
+            "6036021",
+            "72453ed"
+          ],
+          "cites": [
+            "ENG-19"
+          ],
+          "landedAt": "2026-12-24T12:37:08.587Z"
+        },
+        {
+          "id": "21 the setups count candle days as the run does",
+          "track": "main",
+          "status": "landed",
+          "commit": "9a1d0bd",
+          "also": [],
+          "cites": [
+            "ENG-19"
+          ],
+          "landedAt": "2026-12-24T12:37:09.265Z"
+        },
+        {
+          "id": "22 a FYERS process holds only the log lines it needs",
+          "track": "main",
+          "status": "landed",
+          "commit": "b9e7658",
+          "also": [
+            "07d1604"
+          ],
+          "brief": "Each tools.fyers process loads the whole checkpoints.jsonl, about 4 GB on 2026-12-24; two at once filled the server's swap.",
+          "landedAt": "2026-12-24T12:37:09.888Z"
+        },
+        {
+          "id": "23 the replay's MTM chart fills its profit side",
+          "track": "mtmgreen",
+          "status": "landed",
+          "commit": "edc8fb4",
+          "also": [
+            "2c8624b",
+            "68a7dae",
+            "8b0df87"
+          ],
+          "brief": "The operator, on live 1.7.0, 2026-12-24: in the replay, the MTM gross chart's profit side does not show the green translucent area as the P&L moves.",
+          "landedAt": "2026-12-24T12:37:10.560Z"
+        },
+        {
+          "id": "24 a stop on the underlying works in an index futures-only strategy per second",
+          "track": "main",
+          "status": "landed",
+          "commit": "31880c3",
+          "also": [],
+          "cites": [
+            "ENG-20"
+          ],
+          "landedAt": "2026-12-24T12:37:11.224Z"
+        },
+        {
+          "id": "25 a stock option strategy enters on a breakout of its spot on candles",
+          "track": "main",
+          "status": "landed",
+          "commit": "d17c3aa",
+          "also": [],
+          "cites": [
+            "ENG-20"
+          ],
+          "landedAt": "2026-12-24T12:37:11.848Z"
+        },
+        {
+          "id": "26 the five gaps of the underlying-price check closed",
+          "track": "main",
+          "status": "landed",
+          "commit": "1c6569d",
+          "also": [
+            "3697da5",
+            "3e32d5d",
+            "594ccd0",
+            "5a9d7f8",
+            "768bb15",
+            "fcd54c6"
+          ],
+          "cites": [
+            "ENG-21"
+          ],
+          "landedAt": "2026-12-24T12:37:12.506Z"
+        },
+        {
+          "id": "27 dates chosen by year, from the weekly expiries by default",
+          "track": "years",
+          "status": "planned",
+          "also": [],
+          "cites": [
+            "UI-25"
+          ]
+        },
+        {
+          "id": "28 a table of splits keeps a stock's test off prices of two scales",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "cites": [
+            "ENG-23"
+          ]
+        },
+        {
+          "id": "29 the index option chains before 2026-09-01 leave the archive",
+          "track": "main",
+          "status": "landed",
+          "commit": "36c2e9c",
+          "also": [],
+          "cites": [
+            "SRC-24"
+          ],
+          "landedAt": "2026-12-24T12:37:53.594Z"
+        },
+        {
+          "id": "17 close",
+          "track": "main",
+          "status": "planned",
+          "also": []
         }
       ]
     }
@@ -15263,6 +15619,26 @@
     {
       "commit": "cd05885",
       "note": "docs: CLAUDE.md, the stage E report and the board say 1.7.0 is live"
+    },
+    {
+      "commit": "97b77b3",
+      "note": "stage E's report after E31"
+    },
+    {
+      "commit": "8896a35",
+      "note": "the board's rows for E28 to E31"
+    },
+    {
+      "commit": "e6f3ba7",
+      "note": "CLAUDE.md after E31"
+    },
+    {
+      "commit": "0ae4c92",
+      "note": "the manual's page on what is new in release 1.8.0"
+    },
+    {
+      "commit": "c922ad4",
+      "note": "sentences release 1.8.0 made untrue"
     }
   ]
 }

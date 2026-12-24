@@ -6655,6 +6655,9 @@
         "track": "main",
         "agent": "claude (operator session)"
       },
+      "confirmed": {
+        "at": "2026-12-24T07:43:25.988Z"
+      },
       "accept": [
         "a BTST and a positional strategy enter on the next day they may after a missed entry, per second and on candles (control: before, never again)",
         "a cycle that opened and was stopped out is unchanged",
@@ -6680,6 +6683,9 @@
         "track": "main",
         "agent": "claude (operator session)"
       },
+      "confirmed": {
+        "at": "2026-12-24T07:43:27.317Z"
+      },
       "accept": [
         "a stock future and a stock option run are accepted with ENG-13's rows entered (control: before, refused with no stamp_duty rate)",
         "a BTST and a positional candle run held over the close finish (control: before, a panic)",
@@ -6689,6 +6695,441 @@
         "crates/ssp-core/src/catalogue/**",
         "crates/ssp-core/src/spec/**"
       ]
+    },
+    {
+      "id": "ENG-18",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for the six faults A to F of the stage E report** (2026-12-24), each its own commit. (A) A held option with no price at its exit leaves only its own cycle's days unknown and named, as ANA-30 does for an intraday day: the next cycle starts from a known profit and loss, and its overall stop works. (B) A stock's hybrid run, minutes first, runs a day with no cash candle on the archive's seconds where the archive holds it. (C) A stock option's IV and Greeks are worked out as an index option's are. (D) A future has no lowest sale price on candles, as SIM-27 says. (E) On candles a stock strategy with no option leg enters at the moment its condition became true (SIM-19). (F) A walk-forward on an index's 3- to 60-minute candles builds its windows from the same days its runs use, those built from 1-minute candles included (BAR-8). No other run changes, and the freeze stands for everything else.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:12.760Z",
+      "said": "\"yes all as recommended\", to question 7, \"Six engine faults (the engine is frozen, so I need your yes): fix all six, A first\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:28.891Z"
+      },
+      "paths": [
+        "crates/ssp-core/src/**",
+        "crates/ssp-app/src/http/run_ohlc.rs"
+      ],
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:12.760Z"
+      }
+    },
+    {
+      "id": "VAL-11",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A family's spent hold-out dates cannot be locked again** (2026-12-24): a new hold-out that overlaps a spent one of the same family is refused, naming the spent one and its dates. It completes VAL-3, which says a hold-out is locked and spent once.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:15.815Z",
+      "said": "\"yes all as recommended\", to question 8, \"a spent one can be locked again over the same dates. Refuse it.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:30.244Z"
+      },
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:15.815Z"
+      }
+    },
+    {
+      "id": "ANA-44",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A long run's equity curve is sent at the size its chart can show** (2026-12-24): the answer keeps each part's first, last, lowest and highest point, so no peak or fall is hidden, and says that it is thinned and from how many points. The stored files stay whole, and every figure is still worked out from them.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:16.433Z",
+      "said": "\"yes all as recommended\", to question 9, \"Send only what the chart can show; the stored files stay whole.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:31.161Z"
+      },
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:16.433Z"
+      }
+    },
+    {
+      "id": "SRC-23",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**A daily bar built from minutes that is impossible is left out as unknown, and named** (2026-12-24): one whose high is below its open, close or low, or whose low is above them, is not written to a `1DAY` year file; the build's report names each. 349 stock bars were so on 2026-12-24. It completes SRC-15.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24 and run on the server; in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:17.003Z",
+      "said": "\"yes all as recommended\", to question 12, \"349 stock bars built from minutes are impossible, such as a high below the open. Leave them out as unknown.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:34.525Z"
+      },
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:17.003Z"
+      }
+    },
+    {
+      "id": "FEED-6",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The market data API's first application is the operator's own research scripts** (2026-12-24), and only programs the operator alone uses may connect, because the data sources do not allow passing the data on. A stock's strikes near the money before a split or bonus stay refused, since FYERS adjusts the cash candles and not the strikes, and the answer says why. Its Cloudflare application is made later, with the operator, after the build; the endpoint stays as built. It answers FEED-5's open part.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:18.143Z",
+      "said": "\"yes all as recommended. but keep cloudflare changes for after the build, cause i will configuring them with you later but keep the endpoints as built both for the mcp and feed.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:35.839Z"
+      },
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:18.143Z"
+      }
+    },
+    {
+      "id": "PRJ-25",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**A run uses only the data its own settings name** (2026-12-24, Q-314): a seconds run reads seconds and a minutes run reads minute candles, and the days only the other source holds are left out and named. Both are used only where the strategy's run settings say so: the box that adds the other source's days, or Both side by side. The boxes stay unticked by default, in run setup, sweep setup, the hold-out form and the replay, and no route or tool turns one on by itself.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:18.722Z",
+      "said": "\"for the minutes run and seconds run, they should run as per the settings of the strategy, not on both minutes and seconds unless the settings for that strategy says otherwise.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:37.009Z"
+      },
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:18.722Z"
+      }
+    },
+    {
+      "id": "PRJ-26",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The MCP server's first patch, and its live part later** (2026-12-24). (1) The first list of an index's market days after a restart answers without the wait of up to 13 s. (2) The audit log keeps no `busy` refusal of an MCP call, and records a refused connection at most once an hour for each. (3) Candle bars of past days are read by Claude and by the dashboard. The endpoints stay as built; Cloudflare is set up later with the operator. Until the operator has Claude Code, its questions are asked by a stand-in session.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0; the stand-in's questions (E31 T16) wait for the test stack",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:19.350Z",
+      "said": "\"yes all as recommended. but keep cloudflare changes for after the build ... but keep the endpoints as built both for the mcp and feed. currently i don't have claude code, you need to do it with your own subagent.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:38.498Z"
+      },
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:19.350Z"
+      }
+    },
+    {
+      "id": "PRJ-27",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**What stage E closes on, and its leftovers** (2026-12-24). Stage E closes after the MCP server and the market data API are connected. The three one-form strategies of E2 T8 are not saved on live. The leftovers go: the branch `archive/d75-capacity`, the setting `SSP_MAX_EVENTS_PER_RUN` that nothing reads, and two unread folders on the server, whose exact files the operator sees first.",
+      "since": "2026-12-24",
+      "status": "the setting removed 2026-12-24, in release 1.8.0; the retired registry files on the server are the operator's to delete",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:19.969Z",
+      "said": "\"yes all as recommended\", to questions 14, 16 and 17",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:42.734Z"
+      },
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:19.969Z"
+      }
+    },
+    {
+      "id": "REL-7",
+      "group": "platform",
+      "section": "5. Releases and CI",
+      "text": "**The hostname, the server's name and the Access account stay in the tracked files** (2026-12-24, Q-315): they are in the public history already, and Cloudflare Access is what protects the site. No secret is ever committed.",
+      "since": "2026-12-24",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-24T07:25:39.183Z",
+      "said": "\"yes all as recommended\", to question 15, \"Server hostname in the public repository (Q-315): leave it.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T07:43:41.437Z"
+      }
+    },
+    {
+      "id": "ENG-19",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for the stock strategy faults found while ENG-18 was built** (2026-12-24). (1) A stop, target or trail on the underlying's price works on a stock's cash and future legs, per second and on candles, read from the stock's own price. (2) A condition on `spot` works in a stock strategy that trades only futures, on candles. (3) In a stock's hybrid run, seconds first, a day whose `STOCKS` file is refused runs on candles where they hold it. Where the price a rule needs is not known, the run says so. With them, the run setups count a range's candle days as the run does. Results change only for stock strategies that met one of these; every index run stays byte-identical, and the freeze stands for everything else.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:13.382Z",
+      "said": "\"yes, fix those stock strategy faults as well\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T08:41:52.574Z"
+      },
+      "paths": [
+        "crates/ssp-core/src/**"
+      ],
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:13.382Z"
+      }
+    },
+    {
+      "id": "ENG-20",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for two more faults found while ENG-19 was built** (2026-12-24). (1) A stop, target or trail on the underlying's price works per second in an index strategy that trades futures alone, read from the index's own spot. (2) A stock option strategy whose entry is a breakout of the stock's own price can enter on candles. Where the price a rule needs is not known, the run says so. Results change only for strategies that met one of these two faults; an index strategy with an option leg stays byte-identical, and the freeze stands for everything else.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:14.000Z",
+      "said": "\"yes, fix both of these as well\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T09:50:37.154Z"
+      },
+      "paths": [
+        "crates/ssp-core/src/**"
+      ],
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:14.000Z"
+      }
+    },
+    {
+      "id": "ENG-21",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for the five gaps the check of every underlying-price rule found** (2026-12-24), in the same release as ENG-18 to ENG-20. (1) An index option filled in the day's last step and held overnight keeps the reference of its stop, target and trail on the underlying. (2) An index future that enters on an option's price says why it cannot enter on a day whose option chain is not trusted. (3) A stock strategy with no option leg that reads an option or straddle price is refused before it runs, with the reason. (4) A stock strategy per second with a regime filter that needs the market table is refused before it runs, with the reason, as it is on candles. (5) A stock future on candles held through its expiry settles at the stock's own closing price where its cash candles hold it. Results change only for strategies that met one of these, and the freeze stands for everything else.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:14.599Z",
+      "said": "\"yes, fix these five and release all at once.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T10:41:36.957Z"
+      },
+      "paths": [
+        "crates/ssp-core/src/**"
+      ],
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:14.599Z"
+      }
+    },
+    {
+      "id": "SRC-24",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The index option chains recorded before 2026-09-01 leave the seconds archive** (2026-12-24): the 146 files of 2026-07-23 to 2026-08-31 under `ARCHIVE/INDICES/`, all `axis_untrusted` (SRC-7), because a fault in the recorder, since fixed, shifted their strikes. The stocks and the index futures of those weeks are good and stay. The recorder's own records of the removed files go with them. The operator runs the move by hand, to a holding folder on the server's other disk, as for 2026-11-24 (SRC-9): the second exception to rule 4. No rule is built or changed for such days any more.",
+      "since": "2026-12-24",
+      "status": "done 2026-12-24: 146 files moved by the operator, the days' at-the-money IV blanked on both stacks",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:17.581Z",
+      "said": "\"those untrusted axis seconds data are going to get removed, so don't worry about that.\"; \"ok lets remove them now, look into the seconds archive, as per my records any seconds data before 1st September are going to be gone.\"; \"also we need to remove the records from tickvault's (live deployed) records as well.\"; \"there was an error in the market data downloader due to which the seconds data were axis shifted and thus when i fixed the bug the archive started to save correct axis data, also yes with the findings that you directly checked from vps, only the option chains for the indices were corrupted.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T11:18:09.258Z"
+      },
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:17.581Z"
+      }
+    },
+    {
+      "id": "ENG-22",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**In an index strategy that trades futures alone, `pcr()` and `iv_rank()` work as in an option strategy** (2026-12-24): the run opens the index's option chain for them, per second. Before, neither was ever known there, so such a strategy never entered. Only strategies of futures alone that read one of them change. With SRC-24, ENG-21's second point asks nothing more for days whose option chain is not trusted.",
+      "since": "2026-12-24",
+      "status": "built 2026-12-24, in release 1.8.0",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:15.210Z",
+      "said": "\"2. yes as recommended.\", to \"PCR and IV rank work in such a strategy, because the run opens the option chain for them.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T11:07:21.811Z"
+      },
+      "paths": [
+        "crates/ssp-core/src/**"
+      ],
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:15.210Z"
+      }
+    },
+    {
+      "id": "UI-25",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**A range of dates is chosen by year, and starts by default where the index's weekly expiries do** (2026-12-24): wherever a range is asked for a test, the years the data holds (2019 to 2026 now) stand beside the date fields as quick choices. The default start is 2023-08-07 for SENSEX and 2019-02-15 for NIFTY, with a short explanation beside it; where the chosen data begins later, the range begins with the data. Dates the user sets themselves are the ones used, earlier ones included.",
+      "since": "2026-12-24",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-24T11:17:42.877Z",
+      "said": "\"i would like to have options like 2019, 2020, 2021, ...., 2026 like that kind of option as an easy way to select dates. and remember that weekly expiries: ... SENSEX: 07-08-2023 NIFTY : 15-02-2019 startes from this, this should be the default with an explaination and if the user selects dates themselves then that date to be effective for the testing.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T11:22:47.208Z"
+      },
+      "accept": [
+        "a click on a year fills both dates with that year, kept inside the data and the weekly start",
+        "a new NIFTY setup starts at 2019-02-15 and a SENSEX one at 2023-08-07 on minute candles, and says why",
+        "a date the user types is used as typed, before the weekly start too"
+      ]
+    },
+    {
+      "id": "ENG-23",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A table of splits and bonuses keeps a stock's test off prices of two scales** (2026-12-24), in the same release as ENG-18 to ENG-22. Each row holds a stock, the first day at the new scale and the ratio. The app proposes a row when NSE changes the lot of a living contract, and the admin confirms it; an unconfirmed row is named and changes no run. A stock's run leaves out, by name and reason, each day before a confirmed split on which it would trade a future or an option from before it, and leaves out whole a position that would be held across one. No price, strike or lot is ever corrected by a guess. Results change only for a stock with a confirmed row; the freeze stands for everything else.",
+      "since": "2026-12-24",
+      "status": "decided, being built 2026-12-24 for release 1.9.0, after 1.8.0 (the operator: \"entire release by today at the very least\")",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-24T12:38:20.530Z",
+      "said": "\"yes, build the split table, and all of these goes as one release.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-24T11:32:23.575Z"
+      },
+      "accept": [
+        "TECHM before 2026-11-30 and BOSCHLTD before 2026-12-23 are left out of a stock futures or options run, named with the split",
+        "a position held across the split day is left out whole and named",
+        "a strategy that trades only the shares on candles keeps its days",
+        "every index run and every stock without a row gives the same bytes as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**",
+        "migrations/**"
+      ],
+      "statusVia": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T12:38:20.530Z"
+      }
     }
   ],
   "replaced": [
@@ -7048,6 +7489,13 @@
       "was": "**The engine freeze is lifted for two more fixes** (2026-12-24). (1) The catalogue's check that a charge rate is in force tells rates apart by what they apply to, so a delivery rate beside a trading rate of the same component, side and date is no tie (ENG-13's rows). It only decides whether a run may start. (2) On a candle day, a position held over the close is priced at the close and never at a bid and ask the candles do not hold, so an overnight strategy on candles no longer crashes. No intraday run, sweep or replay changes. The freeze stands for everything else.",
       "replaced": "2026-12-23, by ENG-17",
       "why": "the crash's cause was the day's form lost at a held exit, not the choice of price alone"
+    },
+    {
+      "id": "SRC-24",
+      "group": "market_data",
+      "was": "**The seconds days whose strike axis is not trusted will be removed from the archive, by the operator** (2026-12-24): the schema-1 days of SRC-7. No rule is built or changed for them any more; what exists stays until they are gone.",
+      "replaced": "2026-12-24, by SRC-24",
+      "why": "the operator settled which files go, after the archive was listed"
     }
   ]
 }

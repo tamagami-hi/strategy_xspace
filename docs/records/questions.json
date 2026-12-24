@@ -1,26 +1,7 @@
 {
   "schema": 1,
   "nextRow": 316,
-  "open": [
-    {
-      "row": 314,
-      "group": "plans",
-      "question": "Run setup now asks the data type first (E20 T10). Where a range is held by both the archive and the candles, should Seconds and Minutes stay single-source unless the user ticks \"Run the days only the candles hold too, on minute candles\" (under Seconds) or \"Run the days only the archive holds too, per second\" (under Minutes)? Before this, Minutes sent a hybrid run by default, minutes first, with the fill model's default for the archive-only days (Q199), and Seconds became hybrid once its candle fields were filled. The same applies to sweep setup and the hold-out form.",
-      "meanwhile": "Both boxes are off by default. Unticked, Seconds sends a per_second run and Minutes sends an ohlc run with next_bar_open and no delay, and the other source's days are left out. Ticked, the run is hybrid with the chosen type first (Q199), and the other type's fields appear under a heading naming the days they apply to. This follows the coordinator's brief for the operator's ask of 2026-12-18: Minutes shows no fill model or delay, and hidden fields are not sent.",
-      "asked": "2026-12-18T12:50:47.539Z",
-      "by": "claude-opus-5-5 (jobnames)",
-      "track": "jobnames"
-    },
-    {
-      "row": 315,
-      "group": "plans",
-      "question": "The repository is public on GitHub (the operator's answer of 2026-12-19), but REL-4 said that making it public would first move the hostname out of git, as env_home's A10 does. Should the hostname, the server's name and the company's Access account now move out of the tracked files (and, if so, out of the history too), or stay as written?",
-      "meanwhile": "They stay as written in the tracked files and the history; nothing is rewritten. No secret has ever been committed, and none will be.",
-      "asked": "2026-12-19T15:27:17.251Z",
-      "by": "claude-opus-5-5 (coordinator)",
-      "track": "main"
-    }
-  ],
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -1879,6 +1860,40 @@
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
         "track": "main",
         "agent": "claude-opus-5-5"
+      }
+    },
+    {
+      "row": 314,
+      "group": "plans",
+      "question": "Run setup now asks the data type first (E20 T10). Where a range is held by both the archive and the candles, should Seconds and Minutes stay single-source unless the user ticks \"Run the days only the candles hold too, on minute candles\" (under Seconds) or \"Run the days only the archive holds too, per second\" (under Minutes)? Before this, Minutes sent a hybrid run by default, minutes first, with the fill model's default for the archive-only days (Q199), and Seconds became hybrid once its candle fields were filled. The same applies to sweep setup and the hold-out form.",
+      "meanwhile": "Both boxes are off by default. Unticked, Seconds sends a per_second run and Minutes sends an ohlc run with next_bar_open and no delay, and the other source's days are left out. Ticked, the run is hybrid with the chosen type first (Q199), and the other type's fields appear under a heading naming the days they apply to. This follows the coordinator's brief for the operator's ask of 2026-12-18: Minutes shows no fill model or delay, and hidden fields are not sent.",
+      "asked": "2026-12-18T12:50:47.539Z",
+      "by": "claude-opus-5-5 (jobnames)",
+      "track": "jobnames",
+      "answeredAt": "2026-12-24T07:26:01.540Z",
+      "decision": "PRJ-25",
+      "said": "\"for the minutes run and seconds run, they should run as per the settings of the strategy, not on both minutes and seconds unless the settings for that strategy says otherwise.\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 315,
+      "group": "plans",
+      "question": "The repository is public on GitHub (the operator's answer of 2026-12-19), but REL-4 said that making it public would first move the hostname out of git, as env_home's A10 does. Should the hostname, the server's name and the company's Access account now move out of the tracked files (and, if so, out of the history too), or stay as written?",
+      "meanwhile": "They stay as written in the tracked files and the history; nothing is rewritten. No secret has ever been committed, and none will be.",
+      "asked": "2026-12-19T15:27:17.251Z",
+      "by": "claude-opus-5-5 (coordinator)",
+      "track": "main",
+      "answeredAt": "2026-12-24T07:26:01.853Z",
+      "decision": "REL-7",
+      "said": "\"yes all as recommended\"",
+      "via": {
+        "session": "b4d0231a-3c0f-4ba2-87dd-6661a0772116",
+        "track": "main",
+        "agent": "claude-opus-5-6"
       }
     }
   ]

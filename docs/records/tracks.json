@@ -4032,6 +4032,120 @@
       "keptFolders": [
         ".temp/closed/mcpfix"
       ]
+    },
+    {
+      "name": "heldexit",
+      "branch": "track/heldexit",
+      "worktree": ".temp/worktrees/heldexit",
+      "purpose": "E31 T1: a held option with no exit price spoils only its own cycle (ENG-18 A)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T07:26:02.576Z"
+    },
+    {
+      "name": "faults",
+      "branch": "track/faults",
+      "worktree": ".temp/worktrees/faults",
+      "purpose": "E31 T2 to T6: engine faults B to F (ENG-18)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T07:26:03.196Z"
+    },
+    {
+      "name": "mcpdays",
+      "branch": "track/mcpdays",
+      "worktree": ".temp/worktrees/mcpdays",
+      "purpose": "E31 T7 to T9: the slow first day list, the MCP audit rows, candle bars of past days (PRJ-26)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T07:26:03.944Z"
+    },
+    {
+      "name": "answers",
+      "branch": "track/answers",
+      "worktree": ".temp/worktrees/answers",
+      "purpose": "E31 T10, T11, T12, T14, T15 and E30 T6: hold-outs, impossible bars, the feed's reason, one data source, leftovers, the equity curve",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T08:30:22.847Z"
+    },
+    {
+      "name": "mtmgreen",
+      "branch": "track/mtmgreen",
+      "worktree": ".temp/worktrees/mtmgreen",
+      "purpose": "E31 T23: the replay's MTM chart fills its profit side as the P&L moves",
+      "paths": [
+        "ui",
+        "docs",
+        "tests"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T09:07:15.600Z"
+    },
+    {
+      "name": "e31",
+      "branch": "track/e31",
+      "worktree": ".temp/worktrees/e31",
+      "purpose": "E31's five branches on one linear tip, for the full local CI and one fast-forward",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T10:19:34.047Z"
+    },
+    {
+      "name": "years",
+      "branch": "track/years",
+      "worktree": ".temp/worktrees/years",
+      "purpose": "E31 T27: dates chosen by year, starting at the weekly expiries by default (UI-25)",
+      "paths": [
+        "ui",
+        "docs",
+        "tests"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T11:17:43.902Z"
+    },
+    {
+      "name": "e31docs",
+      "branch": "track/e31docs",
+      "worktree": ".temp/worktrees/e31docs",
+      "purpose": "E31's reports and the documents for release 1.8.0",
+      "paths": [
+        "docs",
+        "CLAUDE.md",
+        "README.md"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T11:37:18.178Z"
+    },
+    {
+      "name": "splits",
+      "branch": "track/splits",
+      "worktree": ".temp/worktrees/splits",
+      "purpose": "E31 T28: a table of splits and bonuses keeps a stock's test off prices of two scales (ENG-23)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T11:39:21.336Z"
     }
   ]
 }
