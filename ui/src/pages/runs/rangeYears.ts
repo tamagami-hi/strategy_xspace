@@ -6,6 +6,11 @@ export interface YearsOffered {
   years: readonly string[]
 }
 
+export interface OwnRange {
+  from: string | null
+  to: string | null
+}
+
 export type YearState = 'chosen' | 'part' | 'none'
 
 const YEAR_LENGTH = 4
@@ -66,6 +71,14 @@ export function yearPicked(range: Range | null, offered: YearsOffered, year: str
     return own
   }
   return { from: earlier(range.from, own.from), to: later(range.to, own.to) }
+}
+
+export function isOpen(own: OwnRange | null) {
+  return own === null || own.from === null || own.to === null
+}
+
+export function rangeOver(own: OwnRange | null, byDefault: Range | null): Range | null {
+  return own === null ? byDefault : { from: own.from ?? byDefault?.from ?? '', to: own.to ?? byDefault?.to ?? '' }
 }
 
 export function isSameRange(one: Range | null, other: Range | null) {

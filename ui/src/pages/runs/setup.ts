@@ -3,13 +3,14 @@ import type { Catalogue, InstrumentEntry, PlanRow, SpecialSessions } from '../..
 import type { RunFieldsBody, RunFillModel, SetupSpec, Traded } from '../../api/types/runs'
 import { paise } from '../../builder/draft'
 import type { CandleForm } from './dataChoice'
+import type { OwnRange } from './rangeYears'
 
 const CATALOGUE_ORDER: Traded[] = ['options', 'futures', 'equity']
 const TRADED_BY = { option: 'options', future: 'futures', equity: 'equity' } as const
 
 export interface RunForm extends CandleForm {
   name: string
-  range: Range | null
+  range: (OwnRange & { of: string }) | null
   fillModel: RunFillModel
   fillDelay: string
   capital: string

@@ -1,4 +1,4 @@
-import { useCatalogue, usePlanChoices, useStrategy, useVersion, useWarnings } from '../../api/queries/runs'
+import { usePlanChoices, useStrategy, useVersion, useWarnings } from '../../api/queries/runs'
 import { isFirstRead } from '../../api/queries/firstRead'
 import { useMarketStatus } from '../../api/queries/session'
 import { useUnderlyings } from '../../api/queries/strategies'
@@ -8,20 +8,17 @@ import { dropKept, useKept } from '../shell/kept'
 import {
   EMPTY_FORM,
   type RunForm,
-  backing,
   benchmarkOf,
   capitalOf,
   needsDteAnswer,
-  rangeProblem,
-  wholeRange,
   withPlansKnown,
 } from './setup'
-import { chosenData, dataOffer, fillsOther, minutesWhyNot, offerOver, timeframeOf } from './dataChoice'
-import { dataGroups, isHybrid, shows, sidesRanged, sidesRead } from './dataGroups'
-import { defaultRange } from './rangeYears'
+import { chosenData, fillsOther, minutesWhyNot, timeframeOf } from './dataChoice'
+import { dataGroups, isHybrid, shows } from './dataGroups'
+import { isOpen } from './rangeYears'
 import { runParts } from './runBodies'
 import { isWrong, wrongParts } from './setupSections'
-import { useRangeDays } from './useRangeDays'
+import { ownOf, useSetupRange } from './useSetupRange'
 
 const DTE_WARNING = 'W_DTE_NO_EXPIRY'
 const DTE_FALLBACK = 'An equity has no expiry, so this DTE filter cannot apply'
@@ -63,27 +60,20 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
   const plans = usePlanChoices()
   const [kept, setForm] = useKept<RunForm>(`${place}:form`, EMPTY_FORM)
   const form = withPlansKnown(kept, plans.data?.items)
-  const onChange = (change: Partial<RunForm>) => setForm((current) => ({ ...withPlansKnown(current, plans.data?.items), ...change }))
   const oneMinuteOnly = version.data?.one_minute_only
-  const whole = backing(everything.data, spec)
-  const archive = wholeRange(whole)
-  const own = dataOffer(everything.data, spec, whole)
-  const ownData = chosenData(form.data, own, page === 'runs')
-  const ownHybrid = isHybrid(ownData, fillsOther(own, spec), form.otherDays)
   const timeframe = timeframeOf(form, oneMinuteOnly)
-  const days = useRangeDays({ spec, archive, sides: sidesRanged(ownData, ownHybrid), timeframe })
-  const waiting = form.range === null && days.waiting
-  const range = form.range ?? defaultRange(days.offered, days.weeklyStart, archive)
-  const problem = rangeProblem(range)
-  const asked = useCatalogue(problem === null ? range : null, form.includeUntrusted)
-  const found = backing(asked.data, spec)
+  const ranged = useSetupRange({ spec, form, everything: everything.data, withBoth: page === 'runs', timeframe })
+  const { range, problem, asked, found, offer, waiting } = ranged
+  const settled = (current: RunForm) => {
+    const own = ownOf(current, spec)
+    return own !== null && isOpen(own) && !waiting && range !== null ? { range: { ...own, ...range } } : {}
+  }
+  const onChange = (change: Partial<RunForm>) =>
+    setForm((current) => ({ ...withPlansKnown(current, plans.data?.items), ...settled(current), ...change }))
   const dte = useDteQuestion(place, search.strategy, version.data?.version, spec)
   const market = useMarketStatus(true)
   const capital = capitalOf(form.capital)
   const benchmark = benchmarkOf(form.benchmark)
-  const settling = form.range === null && (range === null || days.waiting || asked.isPlaceholderData)
-  const judged = settling ? own : dataOffer(asked.data, spec, found)
-  const offer = form.range === null ? offerOver(judged, own, sidesRead(ownData, ownHybrid)) : judged
   const data = chosenData(form.data, offer, page === 'runs')
   const fills = fillsOther(offer, spec)
   const hybrid = isHybrid(data, fills, form.otherDays)
@@ -99,7 +89,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
   const wrong = wrongParts(form, data, groups, oneMinuteOnly)
   const ready =
     problem === null &&
-    !settling &&
+    !ranged.settling &&
     !isWrong(wrong) &&
     benchmark.problem === null &&
     (dte === null || dte.choice === 'continue')
@@ -111,7 +101,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     onChange,
     benchmark,
     range,
-    archive,
+    ranged,
     timeframe,
     found,
     offer,
