@@ -14743,7 +14743,8 @@
             "c106b3b",
             "cd1fa5c",
             "db6a2a6",
-            "e2d8eaa"
+            "e2d8eaa",
+            "e3ff92f"
           ],
           "cites": [
             "ENG-23"
@@ -15674,6 +15675,10 @@
     {
       "commit": "30a0fe1",
       "note": "CLAUDE.md's standing after releases 1.8.0 and 1.9.0"
+    },
+    {
+      "commit": "8576f83",
+      "note": "the plan for a nightly Dhan candle job, from the cloud branch"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 320,
+  "nextRow": 321,
   "open": [
     {
       "row": 316,
@@ -35,6 +35,15 @@
       "question": "Which default start date should BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX and the stocks have in the setups (UI-25 names only NIFTY and SENSEX)?",
       "meanwhile": "They start at the seconds archive's first day; every year and All are offered.",
       "asked": "2026-12-24T15:27:34.015Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 320,
+      "group": "market_data",
+      "question": "The month of FYERS Prime that brings the minute candles ends about 2 January 2027. Should it be renewed for a month while the nightly Dhan job is built in market_data_dwndr (docs/market_data/next/dhan-candles-plan.md), or may the days stop until that job fills them later? Recommended: renew for a month. Dhan's expired options hold only the strikes near the money, so the far strikes of a gap would be lost.",
+      "meanwhile": "FYERS carries on after each login until Prime ends. The Dhan job is a plan only.",
+      "asked": "2026-12-24T15:38:38.758Z",
       "by": "claude-opus-5-6",
       "track": "main"
     }
