@@ -1,6 +1,11 @@
 # Dhan candles on strategy space's setup: a plan
 
-**Status: proposed 2026-12-21, checked against release 1.9.0 on 2026-12-24. Plan only: no code and no decision record yet; the build waits for the operator. FYERS Prime ends about 2 January 2027 and is not renewed unless it is absolutely necessary (SRC-25).** It replaces the Kite (Zerodha) candle plan, withdrawn the same day when the operator chose Dhan ("instead of switching back and forth in to different brokers, I would like to use Dhan"). The first version also sits in market_data_dwndr (`docs/40-historical/dhan-candles-plan.md`); this copy is the later one.
+**Status: being built in market_data_dwndr since 2026-12-25 (SRC-28); its own `docs/40-historical/dhan-candles-plan.md` is the plan it is built to, and governs where the two differ. Checked against release 1.9.0 on 2026-12-24. FYERS Prime ends about 2 January 2027 and is not renewed unless it is absolutely necessary (SRC-25).** It replaces the Kite (Zerodha) candle plan, withdrawn the same day when the operator chose Dhan ("instead of switching back and forth in to different brokers, I would like to use Dhan"). The first version also sits in market_data_dwndr (`docs/40-historical/dhan-candles-plan.md`); this copy is the later one.
+
+**Decided on 2026-12-25 (SRC-28):**
+- **No map table and no change to the engine.** Names are built by rule from Dhan's own columns (§5): all 224 NSE F&O names and all 2,829 NSE `-EQ` stocks match what the folders hold. Only some index names need a short spelling table; among the indices with F&O, `SENSEX50` is `SNSX50` in Dhan's index rows and `NIFTYFPI` has none. Dhan's ids are unique only with exchange and segment, so its answers are kept raw with that day's list beside them.
+- **The operator's times** replace §3's: the token at 08:31:37 every morning; no download from 09:00 to 16:00, Monday to Friday, unless the day is a holiday; what the week left undone is finished on Saturday and Sunday. A contract that expired in that week is not served any more by then, so those expiring come first each evening.
+- **Later expiries, far strikes and MCX** go to `1MIN/FNO`, and every expiry of NIFTY and SENSEX to `1MIN/EXPIRY` as well ([e32](../../plans/next/board/e32-raw-to-bin.md), SRC-26, SRC-27).
 
 **What changed since it was written, by 2026-12-24:**
 - **FYERS already carries on** (§6): `tools/fyers topup` asks each instrument only for what comes after its last kept answer, and the day files reach 23 December. The month of FYERS Prime it needs ends about 2 January 2027. After that the days stop until this job is built. Until then FYERS takes first what Dhan could not give later: expired futures, expired MCX contracts, options from before January 2022 and those far from the money (SRC-25).
@@ -150,9 +155,9 @@ Nothing for now. The live Kite capture is untouched. The unused Kite historical 
 ## Open questions for the operator
 
 1. Should the job write only `1MIN` files, with the `1DAY` year files built from them (SRC-15), or ask for Dhan's daily candles too? Recommended: `1MIN` only at first. A day built from minutes closes at its last minute's close, not at the exchange's closing price, so if that difference matters, ask for the daily candles as well: one request a year for each instrument.
-2. Are Dhan's rate limits per account, shared with live trading? (To ask Dhan's API support or test; it sets how hard the night can run.)
+2. ~~Are Dhan's rate limits per account, shared with live trading?~~ Per user, all data endpoints together ([Dhan's staff](https://madefortrade.in/t/getting-429-toomanyrequests-error-from-dataapi/31968)), so shared with anything else on the account. A user measured refusals above about 10,000 an hour in April 2026, which Dhan says is not a limit it set.
 3. Should BSE cash stocks be in the EQUITY files too, or NSE only, as FYERS' stage 3 did?
-4. ~~If the job is not ready by 2 January 2027, is FYERS Prime renewed?~~ No, unless it is absolutely necessary (SRC-25). So each week without the job costs that week's expired futures for good, and its far strikes: Dhan serves a contract by its id only while it lives, so the job has to run before the first expiry it should not miss.
+4. ~~If the job is not ready by 2 January 2027, is FYERS Prime renewed?~~ No, unless it is absolutely necessary (SRC-25). So each expiry missed without the job costs its futures for good, and its far strikes: Dhan serves a contract by its id only while it lives, so the job has to run before the first expiry it should not miss.
 
 ## Sources
 
