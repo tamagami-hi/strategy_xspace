@@ -45,7 +45,7 @@ pub fn bonus(confirmed: bool) -> StockSplit {
         first_day: TECHM[4],
         new_shares: 2,
         old_shares: 1,
-        kind: SplitKind::Bonus,
+        kind: Some(SplitKind::Bonus),
         confirmed,
     }
 }
@@ -57,7 +57,7 @@ pub fn twentyfold(confirmed: bool) -> StockSplit {
         first_day: BOSCHLTD[4],
         new_shares: 20,
         old_shares: 1,
-        kind: SplitKind::Split,
+        kind: Some(SplitKind::Split),
         confirmed,
     }
 }

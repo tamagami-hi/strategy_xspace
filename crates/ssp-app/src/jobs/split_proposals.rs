@@ -5,7 +5,6 @@ use serde_json::json;
 use sqlx::{FromRow, PgPool};
 use ssp_core::calendar::market::is_trading_day;
 use ssp_core::exchange::Exchange;
-use ssp_core::splits::SplitKind;
 use ssp_core::tables::HolidayRow;
 use time::{Date, Duration, OffsetDateTime};
 
@@ -43,13 +42,6 @@ pub fn is_given_by_a_split(new_shares: i32, old_shares: i32) -> bool {
     given > 0 && (old_shares == 1 || is_bonus)
 }
 
-fn kind_of(old_shares: i32) -> SplitKind {
-    match old_shares == 1 {
-        true => SplitKind::Split,
-        false => SplitKind::Bonus,
-    }
-}
-
 pub fn next_session(holidays: &[HolidayRow], day: Date) -> Option<Date> {
     (1..=LONGEST_BREAK_DAYS)
         .filter_map(|ahead| day.checked_add(Duration::days(ahead)))
@@ -57,11 +49,18 @@ pub fn next_session(holidays: &[HolidayRow], day: Date) -> Option<Date> {
 }
 
 impl Changed {
-    fn note(&self) -> String {
+    fn note(&self, earliest: Option<Date>) -> String {
+        let gap = earliest.map_or_else(String::new, |earliest| {
+            format!(
+                " No file between {} and {} was read, so the first day can be as early as {earliest}.",
+                self.was_day, self.day
+            )
+        });
         format!(
             "NSE raised the lot of every living contract: the one expiring on {} from {} (file of \
-             {}) to {} (file of {}). In its files of September to December 2026 each such rise was \
-             a split or a bonus. The lots cannot tell the two apart, and no price step was checked.",
+             {}) to {} (file of {}).{gap} A revision of the lot can look the same, and no price \
+             step was checked; in its files of September to December 2026 each such rise was a \
+             split or a bonus.",
             self.expiry, self.was, self.was_day, self.lot, self.day
         )
     }
@@ -79,7 +78,9 @@ pub async fn propose(pool: &PgPool, now: OffsetDateTime) -> anyhow::Result<usize
             tracing::warn!("no session of NSE follows {} within days", change.day);
             continue;
         };
-        proposed += usize::from(enter(pool, &change, first_day, now).await?);
+        let unread = next_session(&holidays, change.was_day).filter(|day| *day < change.day);
+        let earliest = unread.and_then(|day| next_session(&holidays, day));
+        proposed += usize::from(enter(pool, &change, (first_day, earliest), now).await?);
     }
     Ok(proposed)
 }
@@ -87,17 +88,18 @@ pub async fn propose(pool: &PgPool, now: OffsetDateTime) -> anyhow::Result<usize
 async fn enter(
     pool: &PgPool,
     change: &Changed,
-    first_day: Date,
+    (first_day, earliest): (Date, Option<Date>),
     now: OffsetDateTime,
 ) -> anyhow::Result<bool> {
     let mut transaction = pool.begin().await?;
     let known: bool = sqlx::query_scalar(
         "select exists (select 1 from stock_splits where symbol = $1 \
-         and abs(first_day - $2) <= $3)",
+         and (abs(first_day - $2) <= $3 or lots_day = $4))",
     )
     .bind(&change.underlying)
     .bind(first_day)
     .bind(SAME_ACTION_DAYS)
+    .bind(change.day)
     .fetch_one(&mut *transaction)
     .await?;
     if known {
@@ -105,22 +107,22 @@ async fn enter(
     }
     let (source, note) = (
         format!("nse {} {}", change.file_name, change.day),
-        change.note(),
+        change.note(earliest),
     );
     let split = NewSplit {
         symbol: &change.underlying,
         first_day,
         new_shares: change.new_shares,
         old_shares: change.old_shares,
-        kind: kind_of(change.old_shares),
+        kind: None,
         source: &source,
         note: &note,
     };
-    let id = stock_splits::insert(&mut transaction, &split, None, now).await?;
+    let id = stock_splits::insert(&mut transaction, &split, (None, Some(change.day)), now).await?;
     let detail = json!({
         "symbol": split.symbol, "first_day": first_day.to_string(),
         "new_shares": split.new_shares, "old_shares": split.old_shares,
-        "kind": split.kind.name(), "source": source, "note": note,
+        "source": source, "note": note,
     });
     let event = AuditEvent {
         actor_id: None,

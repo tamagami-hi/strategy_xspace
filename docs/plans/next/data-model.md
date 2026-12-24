@@ -304,8 +304,10 @@ exchange_holidays
                  source text, entered_by uuid, entered_at timestamptz
                  unique (date, exchange)
 stock_splits     id bigserial, symbol text, first_day date, new_shares int, old_shares int, kind text
-                 ('split' | 'bonus'), source text, note text, entered_by uuid null (null when the app
-                 proposed it), entered_at, confirmed_by uuid null, confirmed_at null, removed_at null;
+                 null ('split' | 'bonus'; null while the lots alone cannot tell, never on a confirmed row),
+                 source text, note text, lots_day date null (the day of the file the app proposed it
+                 from), entered_by uuid null (null when the app proposed it), entered_at, confirmed_by
+                 uuid null, confirmed_at null, removed_at null;
                  unique (symbol, first_day) among the rows not removed
                                               ENG-23, migration 0027: a stock's splits and bonuses. Only a confirmed
                                               row changes a run; a removed one stays, so it is not proposed again

@@ -8,7 +8,7 @@ fn split(kind: SplitKind, new_shares: i32, old_shares: i32) -> StockSplit {
         first_day: date!(2026 - 11 - 30),
         new_shares,
         old_shares,
-        kind,
+        kind: Some(kind),
         confirmed: true,
     }
 }
@@ -22,6 +22,11 @@ fn a_bonus_is_named_by_the_shares_given_and_a_split_by_the_shares_it_makes() {
     assert_eq!(twentyfold, "20-for-1 split of 2026-11-30");
     let joined = words(SplitKind::Split, 1, 10);
     assert_eq!(joined, "1-for-10 split of 2026-11-30");
+    let unknown = StockSplit {
+        kind: None,
+        ..split(SplitKind::Split, 2, 1)
+    };
+    assert_eq!(unknown.words(), "2-for-1 split or bonus of 2026-11-30");
 }
 
 #[test]

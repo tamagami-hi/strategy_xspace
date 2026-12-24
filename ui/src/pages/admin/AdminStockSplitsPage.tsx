@@ -7,7 +7,7 @@ import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { Panel } from './Panel'
 import { Problems } from './Problems'
-import { type NewSplit, StockSplitForm } from './StockSplitForm'
+import { KINDS, type NewSplit, StockSplitForm } from './StockSplitForm'
 import { WideTable } from './WideTable'
 
 interface Edit {
@@ -22,6 +22,17 @@ const REFRESHED = [stockSplitsKey, ['market', 'underlyings']]
 
 function named(split: SplitRatio) {
   return `${ratioText(split)} of ${split.symbol}, first day ${split.first_day}`
+}
+
+function kindsOf(row: StockSplitRow) {
+  return row.kind === null ? KINDS : [row.kind]
+}
+
+function emptyText(isPending: boolean, rows: StockSplitRow[]) {
+  if (isPending) {
+    return 'Reading the splits…'
+  }
+  return rows.length === 0 ? NONE_ENTERED : undefined
 }
 
 function stateOf(row: StockSplitRow) {
@@ -43,7 +54,7 @@ export function AdminStockSplitsPage() {
   const confirm = useSend<StockSplitRow, StockSplitRow>(
     'POST',
     (row) => `${PATH}/${row.id}/confirm`,
-    () => undefined,
+    ({ first_day, new_shares, old_shares, kind }) => ({ first_day, new_shares, old_shares, kind }),
     REFRESHED,
   )
   const remove = useSend<StockSplitRow, undefined>('DELETE', (row) => `${PATH}/${row.id}`, () => undefined, REFRESHED)
@@ -58,6 +69,12 @@ export function AdminStockSplitsPage() {
       add.mutate(split, { onSuccess: () => setEntered((count) => count + 1) }),
     )
   }
+  function askToConfirm(row: StockSplitRow) {
+    const note = row.note === '' ? '' : ` Its note: ${row.note}`
+    ask(`Confirm the ${named(row)}. ${CONFIRMS}${note}`, () =>
+      confirm.mutate(row, { onError: () => void splits.refetch() }),
+    )
+  }
   const rows = splits.data?.items ?? []
   return (
     <section className={styles.page} aria-label="Splits and bonuses">
@@ -70,7 +87,7 @@ export function AdminStockSplitsPage() {
       />
       <Problems error={add.error ?? change.error ?? confirm.error ?? remove.error} />
       <Panel title="Splits and bonuses">
-        <WideTable empty={splits.data !== undefined && rows.length === 0 ? NONE_ENTERED : undefined}>
+        <WideTable empty={emptyText(splits.isPending, rows)}>
           <thead>
             <tr>
               <th>Stock</th>
@@ -94,12 +111,11 @@ export function AdminStockSplitsPage() {
                 <td>
                   {row.confirmed_ts === null && (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => ask(`Confirm the ${named(row)}. ${CONFIRMS}`, () => confirm.mutate(row))}
-                      >
-                        Confirm {row.symbol} {row.first_day}
-                      </button>
+                      {kindsOf(row).map((kind) => (
+                        <button key={kind} type="button" onClick={() => askToConfirm({ ...row, kind })}>
+                          Confirm {row.symbol} {row.first_day} as a {kind}
+                        </button>
+                      ))}
                       <button type="button" onClick={() => setEditing(row)}>
                         Edit {row.symbol} {row.first_day}
                       </button>

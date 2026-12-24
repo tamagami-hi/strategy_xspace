@@ -10,6 +10,12 @@ export interface NewSplit extends SplitRatio {
   note: string
 }
 
+export const KINDS = ['split', 'bonus'] as const
+
+function kindOf(chosen: string) {
+  return KINDS.find((kind) => kind === chosen) ?? null
+}
+
 export function StockSplitForm({
   row,
   onSend,
@@ -28,7 +34,7 @@ export function StockSplitForm({
       first_day: field(form, 'first_day'),
       new_shares: Number(field(form, 'new_shares')),
       old_shares: Number(field(form, 'old_shares')),
-      kind: field(form, 'kind') === 'bonus' ? 'bonus' : 'split',
+      kind: kindOf(field(form, 'kind')),
       source: field(form, 'source'),
       note: field(form, 'note'),
     })
@@ -55,9 +61,11 @@ export function StockSplitForm({
         </label>
         <label>
           Kind
-          <select name="kind" defaultValue={row?.kind}>
-            <option value="split">split</option>
-            <option value="bonus">bonus</option>
+          <select name="kind" defaultValue={row?.kind ?? ''} required={row === null}>
+            <option value="">{row ? 'not known yet' : 'choose'}</option>
+            {KINDS.map((kind) => (
+              <option key={kind}>{kind}</option>
+            ))}
           </select>
         </label>
         <label>

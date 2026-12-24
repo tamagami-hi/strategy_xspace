@@ -35,7 +35,7 @@ pub struct StockSplit {
     pub first_day: Date,
     pub new_shares: i32,
     pub old_shares: i32,
-    pub kind: SplitKind,
+    pub kind: Option<SplitKind>,
     pub confirmed: bool,
 }
 
@@ -43,10 +43,14 @@ impl StockSplit {
     pub fn words(&self) -> String {
         let (new, old) = (self.new_shares, self.old_shares);
         let ratio = match self.kind {
-            SplitKind::Bonus if new > old => format!("{}:{old} bonus", new - old),
-            kind => format!("{new}-for-{old} {}", kind.name()),
+            Some(SplitKind::Bonus) if new > old => format!("{}:{old} bonus", new - old),
+            _ => format!("{new}-for-{old} {}", self.kind_words()),
         };
         format!("{ratio} of {}", self.first_day)
+    }
+
+    pub fn kind_words(&self) -> &'static str {
+        self.kind.map_or("split or bonus", SplitKind::name)
     }
 
     pub fn scale(&self) -> f64 {

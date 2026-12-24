@@ -135,12 +135,13 @@ impl Splits {
     pub(super) fn crossed(&self, night: Night, met: Option<Date>) -> Option<&StockSplit> {
         let on_its_day = self.confirmed.iter().rfind(|split| {
             let within = night.from < split.first_day && split.first_day <= night.to;
-            within && met != Some(split.first_day)
+            within && (met != Some(split.first_day) || night.is_step_of(split))
         });
         on_its_day.or_else(|| {
             let split = self.after(night.from)?;
             let near = self.steps_from[&split.first_day] <= night.to;
-            (near && night.is_step_of(split)).then_some(split)
+            let is_first = met != Some(split.first_day);
+            (near && is_first && night.is_step_of(split)).then_some(split)
         })
     }
 }
@@ -199,7 +200,7 @@ pub fn split_labels(rows: &[StockSplit], left_out: &[LeftOut], first: Date) -> V
     labels.extend(proposed.map(|split| {
         format!(
             "a {} of {} on {} is proposed and not confirmed",
-            split.kind.name(),
+            split.kind_words(),
             split.symbol,
             split.first_day
         )

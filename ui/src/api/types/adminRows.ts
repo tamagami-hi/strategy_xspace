@@ -38,7 +38,7 @@ export interface StockSplitRow {
   first_day: string
   new_shares: number
   old_shares: number
-  kind: 'split' | 'bonus'
+  kind: 'split' | 'bonus' | null
   source: string
   note: string
   entered_by: { username: string } | null

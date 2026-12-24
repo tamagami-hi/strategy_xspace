@@ -96,38 +96,54 @@ fn the_days_after_a_split_with_no_step_equal_those_of_a_run_that_starts_there() 
     assert_eq!(days, after.days());
 }
 
-#[test]
-fn a_real_gap_long_before_a_small_bonus_keeps_its_position() {
+fn techm_at(cash: [i64; 6]) -> Stock {
     let days: Vec<Scaled> = TECHM
         .iter()
-        .map(|date| Scaled {
+        .zip(cash)
+        .map(|(date, cash)| Scaled {
             date: *date,
-            cash: if *date >= TECHM[3] { 84_600 } else { 90_000 },
+            cash,
             future: None,
             chain: None,
         })
         .collect();
-    let stock = Stock::new("TECHM", 600, &days);
-    let document = overnight("TECHM", json!([equity()]));
-    let range = (TECHM[0], TECHM[5]);
-    let small = StockSplit {
-        first_day: date!(2027 - 06 - 01),
+    Stock::new("TECHM", 600, &days)
+}
+
+fn small_bonus(first_day: Date) -> StockSplit {
+    StockSplit {
+        first_day,
         new_shares: 11,
         old_shares: 10,
         ..bonus(true)
-    };
+    }
+}
+
+#[test]
+fn a_real_gap_long_before_a_small_bonus_keeps_its_position() {
+    let stock = techm_at([90_000, 90_000, 90_000, 84_600, 84_600, 84_600]);
+    let document = overnight("TECHM", json!([equity()]));
+    let range = (TECHM[0], TECHM[5]);
     let plain = stock.ran(&document, range, &[]);
-    let ran = stock.ran(&document, range, std::slice::from_ref(&small));
+    let ran = stock.ran(&document, range, &[small_bonus(date!(2027 - 06 - 01))]);
     assert_eq!(ran.trades(), plain.trades());
     assert_eq!(ran.days(), plain.days());
     assert!(ran.record.left_out_cycles.is_none());
-    let near = StockSplit {
-        first_day: TECHM[5],
-        ..small
-    };
-    let ran = stock.ran(&document, range, &[near]);
+    let ran = stock.ran(&document, range, &[small_bonus(TECHM[5])]);
     let cycles = ran.record.left_out_cycles.unwrap();
     assert_eq!(cycles[0].entered, TECHM[2]);
+}
+
+#[test]
+fn a_second_gap_in_the_window_of_one_split_drops_no_position() {
+    let stock = techm_at([90_000, 84_600, 84_600, 79_500, 79_500, 79_500]);
+    let document = overnight("TECHM", json!([equity()]));
+    let split = small_bonus(date!(2026 - 12 - 03));
+    let ran = stock.ran(&document, (TECHM[0], TECHM[5]), &[split]);
+    let cycles = ran.record.left_out_cycles.clone().unwrap();
+    let entered: Vec<Date> = cycles.iter().map(|cycle| cycle.entered).collect();
+    assert_eq!(entered, [TECHM[0]]);
+    assert_eq!(dates(&ran.events("split_crossed")), [TECHM[1]]);
 }
 
 fn entering(condition: &str) -> Value {

@@ -233,31 +233,14 @@ impl LotDays {
         (seeded, scanned): (&mut bool, &mut bool),
     ) -> anyhow::Result<()> {
         let held = held_underlyings(&self.catalogues).unwrap_or_default();
-        let now_seeded = settings::stock_option_rows_seeded(&self.pool).await?;
-        let newly_seeded = now_seeded && !*seeded;
-        let read = match &self.span {
-            Some(span) => {
-                let read = self.read_new(span, &held, seen).await?
-                    + self.reread(span, &held, seen).await?;
-                self.read_freezes(span, seen).await?;
-                read
-            }
-            None => 0,
+        let read = self.read_files(&held, seen).await;
+        let is_new = !matches!(read, Ok(0));
+        let proposed = (is_new || !*scanned) && self.propose_splits(scanned).await;
+        let changed = match read {
+            Ok(read) => self.plan_again(read, held, planned, seeded).await,
+            Err(error) => Err(error),
         };
-        let replan = !held.is_subset(planned) || newly_seeded;
-        let planned_again = match (read, replan) {
-            (0, true) => self.plan(&held).await?,
-            _ => read > 0,
-        };
-        let proposed = match read > 0 || !*scanned {
-            true => split_proposals::propose(&self.pool, self.clock.now()).await?,
-            false => 0,
-        };
-        *scanned = true;
-        let changed = planned_again || proposed > 0;
-        *planned = held;
-        *seeded = now_seeded;
-        if changed {
+        if proposed || matches!(changed, Ok(true)) {
             let now = self.clock.now();
             if let Err(error) = self
                 .catalogues
@@ -267,7 +250,43 @@ impl LotDays {
                 tracing::warn!("lot_days: the catalogue was not rebuilt: {error}");
             }
         }
-        Ok(())
+        changed.map(|_| ())
+    }
+
+    async fn read_files(&self, held: &BTreeSet<String>, seen: &mut Seens) -> anyhow::Result<usize> {
+        let Some(span) = &self.span else {
+            return Ok(0);
+        };
+        let read = self.read_new(span, held, seen).await? + self.reread(span, held, seen).await?;
+        self.read_freezes(span, seen).await?;
+        Ok(read)
+    }
+
+    async fn propose_splits(&self, scanned: &mut bool) -> bool {
+        let proposed = split_proposals::propose(&self.pool, self.clock.now()).await;
+        *scanned = proposed.is_ok();
+        proposed
+            .inspect_err(|error| tracing::warn!("lot_days: no split was proposed: {error}"))
+            .is_ok_and(|proposed| proposed > 0)
+    }
+
+    async fn plan_again(
+        &self,
+        read: usize,
+        held: BTreeSet<String>,
+        planned: &mut BTreeSet<String>,
+        seeded: &mut bool,
+    ) -> anyhow::Result<bool> {
+        let now_seeded = settings::stock_option_rows_seeded(&self.pool).await?;
+        let newly_seeded = now_seeded && !*seeded;
+        let replan = !held.is_subset(planned) || newly_seeded;
+        let changed = match (read, replan) {
+            (0, true) => self.plan(&held).await?,
+            _ => read > 0,
+        };
+        *planned = held;
+        *seeded = now_seeded;
+        Ok(changed)
     }
 
     async fn plan(&self, held: &BTreeSet<String>) -> anyhow::Result<bool> {

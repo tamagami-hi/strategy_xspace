@@ -134,6 +134,13 @@ fn a_proposed_split_changes_no_file_but_for_its_naming() {
         }
     }
     let document = intraday("TECHM", json!([future()]));
+    let unnamed_kind = StockSplit {
+        kind: None,
+        ..bonus(false)
+    };
+    let ran = stock.ran(&document, range, &[unnamed_kind]);
+    let said_so = "a split or bonus of TECHM on 2026-11-30 is proposed and not confirmed";
+    assert!(ran.labels.iter().any(|label| label == said_so));
     let after = stock.ran(&document, (TECHM[4], TECHM[5]), &[bonus(false)]);
     assert!(!after.labels.iter().any(|label| label == said));
 }

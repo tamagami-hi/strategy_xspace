@@ -22,6 +22,16 @@ async fn sent(
     app.call(method, path, auth, body).await
 }
 
+async fn lot_known(app: &TestApp, admin: &Auth) {
+    let lot = json!({
+        "underlying": "M&M", "instrument_kind": "equity", "lot_size": 1,
+        "first_expiry": "2026-10-01", "note": "test",
+    });
+    let path = "/api/v1/admin/lot-sizes";
+    let known = sent(app, admin, Method::POST, (path, Some(lot))).await;
+    assert_eq!(known.status, 201, "{}", known.text);
+}
+
 async fn stock_of(app: &TestApp, auth: &Auth) -> Value {
     let all = sent(app, auth, Method::GET, ("/api/v1/market/underlyings", None)).await;
     let stocks = all.body["underlyings"].as_array().unwrap();
@@ -34,13 +44,7 @@ async fn the_admin_enters_edits_confirms_and_removes_a_split_and_each_is_audited
     let app = stock_app().await;
     let admin = app.admin().await;
     settled(&app).await;
-    let lot = json!({
-        "underlying": "M&M", "instrument_kind": "equity", "lot_size": 1,
-        "first_expiry": "2026-10-01", "note": "test",
-    });
-    let path = "/api/v1/admin/lot-sizes";
-    let known = sent(&app, &admin, Method::POST, (path, Some(lot))).await;
-    assert_eq!(known.status, 201, "{}", known.text);
+    lot_known(&app, &admin).await;
     let first = row("2026-10-29", (4, 2), "split");
     let added = sent(&app, &admin, Method::POST, (SPLITS, Some(first.clone()))).await;
     assert_eq!(added.status, 201, "{}", added.text);
@@ -58,13 +62,29 @@ async fn the_admin_enters_edits_confirms_and_removes_a_split_and_each_is_audited
     let edits = [&edited.body["first_day"], &edited.body["kind"]];
     assert_eq!(edits, ["2026-10-30", "bonus"]);
     let confirming = format!("{one}/confirm");
-    let confirmed = sent(&app, &admin, Method::POST, (&confirming, None)).await;
+    let mut old = bonus.clone();
+    old["first_day"] = json!("2026-10-29");
+    let mut other = bonus.clone();
+    other["kind"] = json!("split");
+    for seen in [old, other] {
+        let stale = sent(&app, &admin, Method::POST, (&confirming, Some(seen))).await;
+        assert_eq!(stale.status, 409, "{}", stale.text);
+        let detail = &stale.body["error"]["details"][0];
+        assert_eq!(detail["path"], "M&M");
+        let words = "now 2 for 1 on 2026-10-30, bonus, not confirmed";
+        assert_eq!(detail["problem"], words);
+        let now = &detail["row"];
+        assert_eq!(now["first_day"], "2026-10-30");
+        assert_eq!(now["confirmed_ts"], Value::Null);
+    }
+    let seen = Some(bonus.clone());
+    let confirmed = sent(&app, &admin, Method::POST, (&confirming, seen)).await;
     assert_eq!(confirmed.status, 200, "{}", confirmed.text);
     assert_eq!(confirmed.body["confirmed_by"]["username"], "admin");
     assert_eq!(stock_of(&app, &admin).await[0]["confirmed"], true);
     for (method, call) in [
         (Method::PATCH, (one.as_str(), Some(bonus.clone()))),
-        (Method::POST, (confirming.as_str(), None)),
+        (Method::POST, (confirming.as_str(), Some(bonus.clone()))),
     ] {
         let refused = sent(&app, &admin, method, call).await;
         assert_eq!(refused.status, 409, "{}", refused.text);
@@ -93,17 +113,39 @@ async fn the_admin_enters_edits_confirms_and_removes_a_split_and_each_is_audited
 }
 
 #[tokio::test]
+async fn a_row_of_unknown_kind_is_confirmed_only_as_a_split_or_a_bonus() {
+    let app = stock_app().await;
+    let admin = app.admin().await;
+    settled(&app).await;
+    lot_known(&app, &admin).await;
+    let mut unknown = row("2026-10-30", (2, 1), "split");
+    unknown["kind"] = Value::Null;
+    let added = sent(&app, &admin, Method::POST, (SPLITS, Some(unknown.clone()))).await;
+    assert_eq!(added.status, 201, "{}", added.text);
+    assert_eq!(added.body["kind"], Value::Null);
+    let confirming = format!("{SPLITS}/{}/confirm", added.body["id"]);
+    let call = (confirming.as_str(), Some(unknown.clone()));
+    let refused = sent(&app, &admin, Method::POST, call).await;
+    assert_eq!(refused.status, 400, "{}", refused.text);
+    assert_eq!(refused.body["error"]["details"][0]["path"], "kind");
+    unknown["kind"] = json!("bonus");
+    let call = (confirming.as_str(), Some(unknown));
+    let confirmed = sent(&app, &admin, Method::POST, call).await;
+    assert_eq!(confirmed.status, 200, "{}", confirmed.text);
+    assert_eq!(confirmed.body["kind"], "bonus");
+    let kept = sqlx::query("update stock_splits set kind = null")
+        .execute(&app.pool)
+        .await;
+    assert!(kept.is_err(), "a confirmed row has a kind");
+    app.stop().await;
+}
+
+#[tokio::test]
 async fn a_split_that_cannot_be_one_is_refused_field_by_field() {
     let app = stock_app().await;
     let admin = app.admin().await;
     settled(&app).await;
-    let lot = json!({
-        "underlying": "M&M", "instrument_kind": "equity", "lot_size": 1,
-        "first_expiry": "2026-10-01", "note": "test",
-    });
-    let path = "/api/v1/admin/lot-sizes";
-    let known = sent(&app, &admin, Method::POST, (path, Some(lot))).await;
-    assert_eq!(known.status, 201, "{}", known.text);
+    lot_known(&app, &admin).await;
     let mut unknown = row("2026-10-30", (2, 1), "split");
     unknown["symbol"] = json!("NOSUCH");
     let cases = [

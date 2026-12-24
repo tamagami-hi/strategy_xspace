@@ -203,6 +203,7 @@ fn a_step_is_the_split_s_own_fall_within_ten_sessions_before_it() {
         assert!(crossed(split, other, None), "{other:?}");
         assert!(!crossed(split, other, Some(split)), "{other:?}");
     }
+    assert!(!crossed(step, fallen, Some(split)));
     assert!(crossed(split, fallen, Some(split)));
     assert!(!crossed(BOSCHLTD[5], fallen, None));
 }

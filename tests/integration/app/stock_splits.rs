@@ -7,9 +7,12 @@ use crate::runs_ohlc::strategy_of;
 use crate::store_jobs::settled;
 use reqwest::Method;
 use serde_json::{Value, json};
+use ssp_app::clock::Clock;
 use ssp_app::jobs::builder::run_folder;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::results::json::read_json;
+use time::Duration;
+use time::macros::datetime;
 use uuid::Uuid;
 
 const REPLAYS: &str = "/api/v1/replays";
@@ -180,5 +183,41 @@ async fn a_removed_row_leaves_its_day_free_and_two_in_force_never_share_one() {
     assert_eq!((again.len(), again[0].confirmed), (1, false));
     let (_, record) = ran(&app, &admin, future()).await;
     assert_eq!(record.splits, Some(again));
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_run_queued_before_the_confirmation_reads_it_when_it_is_claimed() {
+    let (app, admin) = split_app(false).await;
+    let hold = Some(json!({ "value": true }));
+    let path = "/api/v1/admin/settings/market_hours_hold";
+    let held = app.call(Method::PUT, path, &admin, hold).await;
+    assert_eq!(held.status, 200, "{}", held.text);
+    let monday = datetime!(2026-11-02 10:00 +05:30);
+    app.clock.advance(monday - app.clock.now());
+    let strategy = strategy_of(&app, &admin, future()).await;
+    let posted = post_run(&app, &admin, over_both_days(strategy)).await;
+    assert_eq!(posted.status, 202, "{}", posted.text);
+    let run: Uuid = posted.body["run_id"].as_str().unwrap().parse().unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let waiting = "select status from runs where id = $1";
+    let status: String = sqlx::query_scalar(waiting)
+        .bind(run)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(status, "queued");
+    sqlx::query(
+        "update stock_splits set confirmed_at = now(), \
+         confirmed_by = (select id from users where username = 'admin')",
+    )
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    app.clock.advance(Duration::hours(6));
+    assert_eq!(ended(&app, run).await, ("done".to_string(), None));
+    let folder = run_folder(app.data_path(), caller_of(&app, "admin").await.id, run);
+    let record: RunRecord = read_json(&folder.join(RUN_FILE)).unwrap();
+    assert_eq!(record.left_out[0].status, "before_split");
     app.stop().await;
 }

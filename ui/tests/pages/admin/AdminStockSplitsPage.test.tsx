@@ -11,7 +11,7 @@ const PROPOSED = {
   first_day: '2026-11-30',
   new_shares: 2,
   old_shares: 1,
-  kind: 'split',
+  kind: null,
   source: 'nse NSE_FO_contract_27112026.csv.gz 2026-11-27',
   note: 'No price step was checked.',
   entered_by: null,
@@ -25,6 +25,7 @@ const CONFIRMED = {
   symbol: 'BOSCHLTD',
   first_day: '2026-12-23',
   new_shares: 20,
+  kind: 'split',
   confirmed_by: { username: 'admin' },
   confirmed_ts: 1,
 }
@@ -38,20 +39,26 @@ async function rowOf(symbol: string) {
 }
 
 describe('AdminStockSplitsPage', () => {
-  it('says what a proposal changes, shows who proposed it, and confirms it by its id', async () => {
+  it('asks the kind of a proposal to confirm it, with its note, and sends what was seen', async () => {
     const sent = served([PROPOSED, CONFIRMED], { [`POST ${SPLITS}/7/confirm`]: json(CONFIRMED) })
     renderWithClient(<AdminStockSplitsPage />)
     const row = within(await rowOf('TECHM'))
-    expect(row.getByText('2-for-1 split')).toBeInTheDocument()
+    expect(row.getByText('2-for-1 split or bonus')).toBeInTheDocument()
     expect(row.getByText('Proposed from the lots, not confirmed')).toBeInTheDocument()
     expect(row.getByText('No price step was checked.')).toBeInTheDocument()
-    await userEvent.click(row.getByRole('button', { name: 'Confirm TECHM 2026-11-30' }))
+    expect(row.getByRole('button', { name: 'Confirm TECHM 2026-11-30 as a split' })).toBeInTheDocument()
+    await userEvent.click(row.getByRole('button', { name: 'Confirm TECHM 2026-11-30 as a bonus' }))
     expect(changes(sent)).toEqual([])
     await confirmChange(
-      'Confirm the 2-for-1 split of TECHM, first day 2026-11-30. From then on a run of its futures or options leaves out every day before it.',
+      'Confirm the 1:1 bonus of TECHM, first day 2026-11-30. From then on a run of its futures or options leaves out every day before it. Its note: No price step was checked.',
     )
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
-    expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: `${SPLITS}/7/confirm`, csrf: 'the-csrf' })
+    expect(changes(sent)[0]).toEqual({
+      method: 'POST',
+      path: `${SPLITS}/7/confirm`,
+      csrf: 'the-csrf',
+      body: { first_day: '2026-11-30', new_shares: 2, old_shares: 1, kind: 'bonus' },
+    })
   })
 
   it('offers no edit of a confirmed row, only its removal', async () => {
@@ -82,6 +89,25 @@ describe('AdminStockSplitsPage', () => {
     expect(await screen.findByRole('button', { name: 'Enter the split' })).toBeInTheDocument()
   })
 
+  it('reads the rows again when one changed before it was confirmed', async () => {
+    const stale = () => Response.json({ error: { code: 'conflict', message: 'the split was changed meanwhile' } }, { status: 409 })
+    const sent = served([PROPOSED], { [`POST ${SPLITS}/7/confirm`]: stale })
+    renderWithClient(<AdminStockSplitsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm TECHM 2026-11-30 as a split' }))
+    const reads = () => sent.filter((each) => each.method === 'GET' && each.path === SPLITS).length
+    const before = reads()
+    await confirmChange('Confirm the 2-for-1 split of TECHM')
+    expect(await screen.findByRole('alert')).toHaveTextContent('the split was changed meanwhile')
+    await waitFor(() => expect(reads()).toBe(before + 1))
+  })
+
+  it('says it is reading until the rows are there', () => {
+    serve({ 'GET /api/v1/auth/me': me(), [`GET ${SPLITS}`]: () => new Promise<Response>(() => undefined) })
+    renderWithClient(<AdminStockSplitsPage />)
+    expect(screen.getByText('Reading the splits…')).toBeInTheDocument()
+    expect(screen.queryByText(/No split or bonus is entered/)).not.toBeInTheDocument()
+  })
+
   it('says there is none, and enters one by hand', async () => {
     const sent = served([], { [`POST ${SPLITS}`]: json(PROPOSED, 201) })
     renderWithClient(<AdminStockSplitsPage />)
@@ -90,6 +116,9 @@ describe('AdminStockSplitsPage', () => {
     fireEvent.change(screen.getByLabelText('First day at the new price'), { target: { value: '2026-11-30' } })
     await userEvent.type(screen.getByLabelText('New shares'), '2')
     await userEvent.type(screen.getByLabelText('For old shares'), '1')
+    expect(screen.getByLabelText('Kind')).toHaveValue('')
+    expect(screen.getByLabelText('Kind')).toBeRequired()
+    await userEvent.selectOptions(screen.getByLabelText('Kind'), 'split')
     await userEvent.type(screen.getByLabelText('Source'), 'NSE circular')
     await userEvent.click(screen.getByRole('button', { name: 'Enter the split' }))
     await confirmChange('Enter the 2-for-1 split of TECHM, first day 2026-11-30. It changes no run until it is confirmed.')
