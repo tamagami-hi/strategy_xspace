@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 192,
+  "nextNumber": 193,
   "notes": [
     {
       "id": "note-1",
@@ -3395,6 +3395,20 @@
         "record": "Q-314"
       },
       "at": "2026-12-24T07:26:01.540Z",
+      "replies": []
+    },
+    {
+      "id": "note-192",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track mtmgreen was closed: its work is on main and it sat idle for 211 minutes. Its notes are in .temp/closed/mtmgreen.",
+      "at": "2026-12-24T12:39:09.832Z",
       "replies": []
     }
   ]

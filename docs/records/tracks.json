@@ -4042,7 +4042,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-24T07:26:02.576Z"
+      "openedAt": "2026-12-24T07:26:02.576Z",
+      "closedAt": "2026-12-24T12:39:16.722Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/heldexit"
+      ]
     },
     {
       "name": "faults",
@@ -4064,7 +4072,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-24T07:26:03.944Z"
+      "openedAt": "2026-12-24T07:26:03.944Z",
+      "closedAt": "2026-12-24T12:39:18.025Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/mcpdays"
+      ]
     },
     {
       "name": "answers",
@@ -4075,7 +4091,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-24T08:30:22.847Z"
+      "openedAt": "2026-12-24T08:30:22.847Z",
+      "closedAt": "2026-12-24T12:39:19.252Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/answers"
+      ]
     },
     {
       "name": "mtmgreen",
@@ -4091,7 +4115,16 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-24T09:07:15.600Z"
+      "openedAt": "2026-12-24T09:07:15.600Z",
+      "closedAt": "2026-12-24T12:39:09.832Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-24T09:07:15.600Z",
+      "keptFolders": [
+        ".temp/closed/mtmgreen"
+      ]
     },
     {
       "name": "e31",
@@ -4134,7 +4167,13 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-24T11:37:18.178Z"
+      "openedAt": "2026-12-24T11:37:18.178Z",
+      "closedAt": "2026-12-24T12:39:00.393Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": []
     },
     {
       "name": "splits",
