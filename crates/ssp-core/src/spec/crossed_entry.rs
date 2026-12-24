@@ -14,11 +14,11 @@ fn spot_between<D: Holds>(view: &View<D>, at: Between, second: u64) -> Option<i6
 }
 
 impl Strategy<'_> {
-    fn opens_an_option(&self, opening: &[usize]) -> bool {
+    fn needs_no_spot(&self, opening: &[usize]) -> bool {
         let legs = &self.rules.document.legs;
-        opening
-            .iter()
-            .any(|index| matches!(legs[*index].instrument, Instrument::Option { .. }))
+        let is_option =
+            |index: &usize| matches!(legs[*index].instrument, Instrument::Option { .. });
+        self.traded_stock().is_some() && !opening.iter().any(is_option)
     }
 
     pub(super) fn resolve_crossed<D: Holds>(
@@ -33,8 +33,8 @@ impl Strategy<'_> {
         self.atm_spot = spot;
         let found = self.resolve_legs(view, second, opening);
         self.atm_spot = None;
-        let placed = spot.is_some() || !self.opens_an_option(opening);
-        (found, crossing.filter(|_| placed))
+        let placed = |_: &Between| spot.is_some() || self.needs_no_spot(opening);
+        (found, crossing.filter(placed))
     }
 
     pub(super) fn open_entry<D: Holds>(

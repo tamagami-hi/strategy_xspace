@@ -73,7 +73,9 @@ pub fn floored_price_nano(fill: &Fill, ppb: i64, tick: Option<i64>) -> i128 {
         Side::Sell => {
             let moved = price * (NANO - i128::from(ppb));
             let ticked = step.map_or(moved, |step| moved.div_euclid(step) * step);
-            let floor = tick.map(|tick| i128::from(tick).min(price) * NANO);
+            let option = matches!(fill.key.kind(), Kind::Opt | Kind::Sopt);
+            let floor = tick.filter(|_| option);
+            let floor = floor.map(|tick| i128::from(tick).min(price) * NANO);
             floor.map_or(ticked, |floor| ticked.max(floor))
         }
         Side::Buy => {

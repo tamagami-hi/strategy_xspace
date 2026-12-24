@@ -50,10 +50,10 @@ impl SaleFloors {
     }
 
     pub fn floor(&self, fill: &Fill, kind: InstrumentKind) -> Option<i64> {
-        let sold = fill.side == Side::Sell;
+        let floored = fill.side == Side::Sell && kind.is_option();
         Some(
             self.tick_of(fill, kind)
-                .filter(|_| sold)?
+                .filter(|_| floored)?
                 .min(fill.fill_price),
         )
     }

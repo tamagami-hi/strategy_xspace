@@ -102,6 +102,15 @@ def test_a_fill_s_moved_price_lands_on_its_tick_as_rust_s_view_rounds_it():
     assert costs.day_lines(view, 0, "every_fill") == {DAY: 0}
 
 
+def test_a_future_s_moved_sale_is_rounded_to_its_tick_and_never_floored():
+    trades = [sold(DAY, 1, 40, 40, option_type=None, strike=None)]
+    view = replace(view_with(trades, [day_row(DAY, 0)]), fill_ticks={1: 15, 2: 15})
+    option = replace(view, trades=view_with([sold(DAY, 1, 40, 40)], []).trades)
+    most = 900_000_000
+    assert costs.day_lines(view, most, "entry_only") == {DAY: 40 * 75}
+    assert costs.day_lines(option, most, "entry_only") == {DAY: (40 - 15) * 75}
+
+
 def test_a_view_with_its_fill_ticks_agrees_with_its_own_ticked_line():
     trades = [sold(DAY, 1, 10_001, 9_003)]
     line = (10_001 - 9_950) * 75 + (9_050 - 9_003) * 75

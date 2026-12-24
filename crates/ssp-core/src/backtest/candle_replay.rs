@@ -178,6 +178,10 @@ mod stock_tests;
 mod stock_underlying_tests;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/crossing_without_chain.rs"]
+mod crossing_without_chain_tests;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_delta.rs"]
 mod delta_tests;
 

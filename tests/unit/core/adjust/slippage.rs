@@ -380,3 +380,28 @@ fn a_recorded_purchase_tick_rounds_its_purchase_and_floors_no_purchase() {
         None
     );
 }
+
+#[test]
+fn a_future_s_view_rounds_to_its_recorded_tick_and_never_floors_its_sale() {
+    let tick = FillFloor {
+        tick_paise: 15,
+        source: crate::costs::ticks::TickSource::Nse,
+    };
+    let recorded = SaleFloors {
+        floors: std::collections::BTreeMap::from([(sale(40).fill_id, tick)]),
+    };
+    for (key, kind) in [
+        ("FUT:NFO:NIFTY:2026-11-24", InstrumentKind::IndexFuture),
+        ("SFUT:NFO:M&M:2026-11-24", InstrumentKind::StockFuture),
+    ] {
+        let sold = |price| Fill {
+            key: crate::instrument::InstrumentKey::parse(key).unwrap(),
+            ..sale(price)
+        };
+        let tick = fill_tick(&sold(40), kind, &recorded);
+        assert_eq!(tick, Some(15), "{key}");
+        assert_eq!(sale_floor(&sold(40), kind, &recorded), None, "{key}");
+        assert_eq!(floored_price_nano(&sold(40), 500_000_000, tick), 15 * NANO);
+        assert_eq!(floored_price_nano(&sold(40), 900_000_000, tick), 0, "{key}");
+    }
+}

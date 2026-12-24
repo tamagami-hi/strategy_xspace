@@ -18,7 +18,7 @@ pub(super) fn cash_price(snapshot: &MatrixSnapshot<'_>, symbol: &str) -> Option<
 }
 
 impl Strategy<'_> {
-    fn traded_stock(&self) -> Option<&str> {
+    pub(super) fn traded_stock(&self) -> Option<&str> {
         match &self.rules.document.underlying {
             Underlying::Stock { symbol } => Some(symbol),
             Underlying::Index { .. } => None,

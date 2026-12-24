@@ -73,13 +73,15 @@ def fills_of(trade: dict) -> list[tuple]:
     return found
 
 
-def moved_nano(price: int, ppb: int, sold: bool, tick: int | None) -> int:
+def moved_nano(price: int, ppb: int, sold: bool, tick: int | None, option: bool) -> int:
     if tick is None or ppb == 0:
         return price * ppb
     step = tick * NANO
     if sold:
         moved = price * (NANO - ppb)
-        return price * NANO - max(moved // step * step, min(tick, price) * NANO)
+        ticked = moved // step * step
+        floor = min(tick, price) * NANO if option else ticked
+        return price * NANO - max(ticked, floor)
     moved = price * (NANO + ppb)
     return -(-moved // step) * step - price * NANO
 
@@ -105,13 +107,15 @@ def day_lines(view: View, ppb: int, scope: str) -> dict:
     nano = dict.fromkeys(sorted(kept), 0)
     ticks = view.fill_ticks or {}
     for trade in view.trades.to_pylist():
+        option = trade["option_type"] is not None
         for day, price, quantity, opens, settled, fill, sold in fills_of(trade):
             if day not in kept or not in_scope(scope, opens, settled):
                 continue
             if price is None or nano[day] is None:
                 nano[day] = None
                 continue
-            nano[day] += moved_nano(price, ppb, sold, ticks.get(fill)) * quantity
+            moved = moved_nano(price, ppb, sold, ticks.get(fill), option)
+            nano[day] += moved * quantity
     return {
         day: None if total is None else -(-total // NANO) for day, total in nano.items()
     }
