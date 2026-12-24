@@ -70,6 +70,13 @@ pub fn sliced(mut fill: Value, slicing: Option<&Slicing>) -> Value {
     fill
 }
 
+pub fn left_out(mut fill: Value, is_left_out: bool) -> Value {
+    if is_left_out {
+        fill["left_out"] = json!(true);
+    }
+    fill
+}
+
 pub fn trade(viewed: &ViewTrade) -> Value {
     let trade = &viewed.trade;
     json!({

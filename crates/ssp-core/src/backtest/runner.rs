@@ -1,10 +1,11 @@
 use super::candle_fills::{FillMarks, day_candles};
 use super::carry::Holding;
 use super::daily::seed_day;
-use super::day::{DayRun, DaySetup, Start};
+use super::day::{CycleOutcome, DayRun, DaySetup, Start};
 use super::days::{Keep, Simulated, annualised_on};
 use super::expressions::{Warm, WarmStart, warm_begin, warm_end, warm_take};
 use super::input::{LeftOut, RunError, RunInput};
+use super::left_out::{CycleDay, CycleDays};
 use super::prior::Past;
 use super::record::TRIAL_EVENT_KINDS;
 use super::source_switch::{SourceSwitch, restarted};
@@ -46,6 +47,8 @@ pub(super) struct Runner<'a> {
     pub(super) out: Simulated,
     pub(super) realised_before: Option<i64>,
     pub(super) held: Option<Holding<'a>>,
+    pub(super) cycle_from: Option<u32>,
+    pub(super) cycle_days: Vec<CycleDay>,
     pub(super) archived_dates: Arc<BTreeSet<Date>>,
     pub(super) past: Past,
     pub(super) expressions: Option<ExpressionDay<'a>>,
@@ -220,6 +223,7 @@ impl<'a> Runner<'a> {
             self.note_events(ended);
         }
         let day = Arc::clone(&run.day);
+        let date = day.date();
         let (outcome, held) = run.finish_session(stop, final_day)?;
         if self.switch.is_some() || day.candle_cells().is_some() {
             self.marks.extend(&outcome.events);
@@ -251,11 +255,7 @@ impl<'a> Runner<'a> {
             .extend(outcome.rows.freeze_quantities);
         self.out.unverified_rates |= outcome.unverified_rates;
         self.out.unknown_charges.extend(outcome.unknown_charges);
-        let keeps_seconds = match self.is_intraday() {
-            true => outcome.row.gross_pnl.is_some(),
-            false => !outcome.lost_days.contains(&outcome.row.date),
-        };
-        if keeps_seconds {
+        if outcome.row.gross_pnl.is_some() || !self.is_intraday() {
             self.realised_before = self
                 .realised_before
                 .zip(outcome.row.gross_pnl)
@@ -266,7 +266,9 @@ impl<'a> Runner<'a> {
             }
         }
         self.out.days.push(outcome.row);
-        self.out.lost_days.extend(outcome.lost_days);
+        if let Some(cycle) = outcome.cycle {
+            self.follow_cycle(date, cycle);
+        }
         self.note_events(outcome.events);
         self.out.fills.extend(outcome.fills);
         self.out.floors.extend(outcome.floors);
@@ -276,6 +278,25 @@ impl<'a> Runner<'a> {
         }
         self.out.trades.extend(outcome.trades);
         Ok(())
+    }
+
+    fn follow_cycle(&mut self, date: Date, today: CycleOutcome) {
+        if let Some(cycle) = today.left_out {
+            let days = std::mem::take(&mut self.cycle_days);
+            self.out.note_left_out(CycleDays { cycle, days });
+        }
+        if self.cycle_from.replace(today.cycle.first_fill) != Some(today.cycle.first_fill) {
+            self.cycle_days.clear();
+        }
+        if today.held {
+            let without = today.without;
+            self.cycle_days.push(CycleDay { date, without });
+        }
+        if today.cycle.spoiled {
+            let days = self.cycle_days.clone();
+            let cycle = today.cycle;
+            self.out.note_left_out(CycleDays { cycle, days });
+        }
     }
 
     fn setup(

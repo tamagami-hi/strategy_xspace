@@ -1,4 +1,5 @@
 use super::input::{LeftOut, RowsUsed};
+use super::left_out::LeftOutCycle;
 use crate::calendar::session_dte::session_dte;
 use crate::exchange::{Exchange, UnderlyingKind};
 use crate::results::events::Event;
@@ -72,6 +73,8 @@ pub struct RunRecord {
     pub crosses_after_gaps: Option<Vec<GapDay>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_decisions: Option<Vec<HeldDay>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_out_cycles: Option<Vec<LeftOutCycle>>,
     pub ssp_core_version: String,
 }
 

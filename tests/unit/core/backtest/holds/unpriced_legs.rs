@@ -9,7 +9,7 @@ use time::{Date, Time};
 
 const RISEN: i64 = 12_000;
 
-fn two_books(kind: Value) -> Document {
+pub(super) fn two_books(kind: Value) -> Document {
     document(kind, |doc| {
         let mut put = doc["legs"][0].clone();
         put["id"] = json!("pe_short");
@@ -43,7 +43,7 @@ fn one_leg_gone(day: Date, clock: Time) -> Priced {
             false => SPOT,
         },
         call,
-        put: Some(LTP),
+        ..QUIET
     }
 }
 
@@ -53,28 +53,25 @@ fn lost(out: &Simulated) -> Vec<Date> {
 }
 
 #[test]
-fn a_cycle_that_begins_the_day_the_spoiled_one_ends_reads_its_own_figures() {
+fn a_cycle_that_begins_the_day_the_spoiled_one_ends_reads_as_if_it_were_alone() {
     let document = two_books(json!({ "type": "btst", "exit_next_day_at": "09:16:00" }));
     let bench = bench_of(&DAYS[..4], one_leg_gone);
     let whole = ran(&bench, &document, DAYS[0], DAYS[3]);
     let alone = ran(&bench, &document, DAYS[1], DAYS[3]);
-    assert_eq!(lost(&whole), DAYS[..2]);
+    assert_eq!(lost(&whole), DAYS[..1]);
     let stops = said(&whole, "overall_stop");
     assert_eq!(stops.len(), 1);
     assert_eq!(stops[0].0, DAYS[1]);
     assert_eq!(stops, said(&alone, "overall_stop"));
     assert_eq!(seen_on(&whole, DAYS[1]).len(), 4);
     assert_eq!(seen_on(&whole, DAYS[1])[1..], seen_on(&alone, DAYS[1])[..]);
-    assert_eq!(seen_on(&whole, DAYS[2]), seen_on(&alone, DAYS[2]));
-    assert!(gross(&whole)[2].is_some());
-    assert_eq!(gross(&whole)[2], gross(&alone)[1]);
-    assert_eq!(whole.days[2].net_pnl, alone.days[1].net_pnl);
-    let drawn = |out: &Simulated, less: i64| -> Vec<(i64, i64)> {
-        let points = out.equity.iter().filter(|point| point.date == DAYS[2]);
-        points.map(|p| (p.ts, p.equity - less)).collect()
+    assert_eq!(whole.days[1..], alone.days[..]);
+    let from = ms(DAYS[1], time!(09:30:01));
+    let drawn = |out: &Simulated| -> Vec<(i64, i64)> {
+        let points = out.equity.iter().filter(|point| point.ts >= from);
+        points.map(|point| (point.ts, point.equity)).collect()
     };
-    let before = gross(&alone)[0].unwrap();
-    assert_eq!(drawn(&whole, 0), drawn(&alone, before));
+    assert_eq!(drawn(&whole), drawn(&alone));
 }
 
 #[test]
@@ -141,7 +138,7 @@ fn a_flat_day_of_a_spoiled_cycle_held_nothing_and_is_known() {
 }
 
 #[test]
-fn a_cycle_that_begins_in_the_day_after_a_flat_spoiled_one_draws_on_from_the_last_known_mark() {
+fn a_cycle_that_begins_after_a_flat_spoiled_one_draws_on_from_the_kept_total() {
     let document = overnight("09:20:00", "09:16:00", |doc| {
         doc["exit_conditions"] = json!([{ "expr": "time >= 10:00:00", "exit": "all" }]);
     });
@@ -164,34 +161,58 @@ fn a_cycle_that_begins_in_the_day_after_a_flat_spoiled_one_draws_on_from_the_las
     assert_eq!(drawn(&whole, known), drawn(&alone, 0));
 }
 
-#[test]
-fn an_expiry_with_no_session_stays_its_own_unknown_and_the_next_cycle_is_known() {
-    let days = [
-        DAYS[3],
-        date!(2026 - 11 - 04),
-        date!(2026 - 11 - 05),
-        date!(2026 - 11 - 06),
-    ];
-    let bench = bench_of(&days, |day, clock| Priced {
-        call: Some(match day == days[2] && clock >= time!(09:30) {
+fn past_the_expiry(day: Date, clock: Time) -> Priced {
+    Priced {
+        call: Some(match day == AFTER[2] && clock >= time!(09:30) {
             true => RISEN,
             false => LTP,
         }),
         ..QUIET
+    }
+}
+
+const AFTER: [Date; 3] = [
+    date!(2026 - 11 - 02),
+    date!(2026 - 11 - 04),
+    date!(2026 - 11 - 05),
+];
+
+#[test]
+fn an_expiry_with_no_session_is_left_out_and_the_day_it_is_found_keeps_its_new_cycle() {
+    let bench = bench_of(&AFTER, past_the_expiry);
+    let document = overnight("09:20:00", "09:16:00", |_| {});
+    let whole = ran(&bench, &document, AFTER[0], AFTER[2]);
+    let alone = ran(&bench, &document, AFTER[1], AFTER[2]);
+    assert_eq!(said(&whole, "expiry_session_missing").len(), 1);
+    assert_eq!(lost(&whole), AFTER[..1]);
+    let rows = whole.days.len() - alone.days.len();
+    assert_eq!(whole.days[rows..], alone.days[..]);
+    assert!(alone.days.iter().all(|day| day.net_pnl.is_some()));
+    assert_eq!(whole.equity, alone.equity);
+    assert_eq!(said(&whole, "overall_stop").len(), 1);
+    agreed_total(&whole, &document);
+}
+
+#[test]
+fn an_expiry_no_spot_could_settle_is_left_out_too() {
+    let days = [AFTER[0], DAYS[4], AFTER[1], AFTER[2]];
+    let bench = bench_of(&days, |day, clock| match day == DAYS[4] {
+        true => Priced {
+            spot: 0,
+            call: None,
+            ..QUIET
+        },
+        false => past_the_expiry(day, clock),
     });
-    let out = ran(
-        &bench,
-        &overnight("09:20:00", "09:16:00", |_| {}),
-        days[0],
-        days[2],
-    );
-    let on = |date: Date| out.days.iter().find(|day| day.date == date).unwrap();
-    assert_eq!(said(&out, "expiry_session_missing").len(), 1);
-    assert_eq!(on(days[1]).status, DayStatus::Traded);
-    assert_eq!(on(days[1]).gross_pnl, None);
-    assert_eq!(on(days[2]).status, DayStatus::Traded);
-    assert!(on(days[2]).net_pnl.is_some());
-    let stops = said(&out, "overall_stop");
-    assert_eq!(stops.len(), 1);
-    assert_eq!(stops[0].0, days[2]);
+    let document = overnight("09:20:00", "09:16:00", |_| {});
+    let whole = ran(&bench, &document, days[0], days[3]);
+    let alone = ran(&bench, &document, days[2], days[3]);
+    let settled = said(&whole, "settlement");
+    assert_eq!(settled.len(), 1);
+    assert_eq!(settled[0].1["unknown"], "no_settlement_spot");
+    assert_eq!(lost(&whole), days[..2]);
+    assert_eq!(whole.days[2..], alone.days[..]);
+    let missed = said(&whole, "entry_missed");
+    assert_eq!((missed.len(), missed[0].0), (1, DAYS[4]));
+    agreed_total(&whole, &document);
 }

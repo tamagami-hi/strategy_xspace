@@ -162,6 +162,8 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             out: Simulated::default(),
             realised_before: Some(0),
             held: None,
+            cycle_from: None,
+            cycle_days: Vec::new(),
             archived_dates: Arc::clone(&archived_dates),
             past: Past::default(),
             expressions: state.as_ref().map(|state| ExpressionDay {

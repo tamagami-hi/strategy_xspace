@@ -4,16 +4,17 @@ use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
 use crate::http::filters::ViewQuery;
 use crate::http::results::{opened, table, unless_trial_lacks};
+use crate::http::run_files::RunFiles;
 use axum::Json;
 use axum::extract::State;
 use serde_json::{Value, json};
 use ssp_core::adjust::slippage::Percentage;
+use ssp_core::backtest::left_out::counted_events;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::exposure::stored::NO_KIND;
 use ssp_core::metrics::slippage::{SlippageInput, slippage_analysis};
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::events::{EVENTS_FILE, Event};
-use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::floors::SaleFloors;
 use ssp_core::results::json::read_json;
 use ssp_core::results::trades::TRADES_FILE;
@@ -35,8 +36,11 @@ pub async fn slippage(
     let record: ViewRecord = read_json(&opened.view_file(VIEW_FILE)).map_err(ApiError::internal)?;
     let days: Vec<ViewDay> = table(&opened.view_file(DAILY_FILE))?;
     let trades: Vec<ViewTrade> = table(&opened.view_file(TRADES_FILE))?;
-    let fills: Vec<Fill> = table(&opened.folder.join(FILLS_FILE))?;
+    let files = RunFiles::new(&opened);
+    let left_out = files.left_out().map_err(ApiError::internal)?;
     let events = unless_trial_lacks::<Event>(&opened, EVENTS_FILE)?;
+    let is_logged = events.is_some();
+    let events = counted_events(events.unwrap_or_default(), left_out);
     let floors = SaleFloors::read(&opened.folder).map_err(ApiError::internal)?;
     let run: RunRecord = read_json(&opened.folder.join(RUN_FILE)).map_err(ApiError::internal)?;
     let kind = run
@@ -54,15 +58,15 @@ pub async fn slippage(
     });
     let analysis = slippage_analysis(&SlippageInput {
         kind,
-        fills: &fills,
+        fills: files.fills()?,
         trades: &trades,
         kept: &kept,
         percentage,
         floors: &floors,
-        events: events.as_deref().unwrap_or_default(),
+        events: &events,
     });
     let mut shown = json!(analysis);
-    if events.is_none() {
+    if !is_logged {
         shown["crossed_touches"] = Value::Null;
         shown["labels"] = json!([analysis.labels, vec![NO_EVENT_LOG.to_string()]].concat());
     }

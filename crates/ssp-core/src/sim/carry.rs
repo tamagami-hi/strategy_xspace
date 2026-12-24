@@ -1,5 +1,5 @@
 use super::book::Sim;
-use super::cycle::Cycle;
+use super::cycle::{Cycle, CycleEnd, DayRow};
 use super::day::Day;
 use super::record::{Position, trade_row};
 use crate::clock::unix_second;
@@ -17,14 +17,7 @@ pub struct Carried {
     open: Vec<Position>,
     realised: Option<i64>,
     cycle: Cycle,
-    ended: Ended,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct Ended {
-    pub equity: Option<i64>,
-    pub lost_days: Vec<Date>,
-    pub unfilled: Vec<u16>,
+    ended: CycleEnd,
 }
 
 impl Carried {
@@ -32,8 +25,12 @@ impl Carried {
         !self.open.is_empty()
     }
 
-    pub fn take_ended(&mut self) -> Ended {
+    pub fn take_ended(&mut self) -> CycleEnd {
         std::mem::take(&mut self.ended)
+    }
+
+    pub fn told(&mut self) {
+        self.cycle.told = self.cycle.spoiled;
     }
 
     pub fn unclosed(
@@ -103,6 +100,7 @@ impl<'a> Sim<'a> {
             })
             .map(|position| position.leg)
             .collect();
+        sim.cycle.spoiled |= !expired.is_empty();
         for leg in expired {
             let index = sim
                 .open
@@ -131,12 +129,14 @@ impl<'a> Sim<'a> {
                 detail: json!({ "expiry": position.instrument.expiry().map(|expiry| expiry.to_string()), "unknown": "no_expiry_session" }).to_string(),
             });
         }
+        sim.today.carried = !sim.open.is_empty();
         self
     }
 
     pub fn carry_day(mut self, second: u64, final_day: bool) -> (Day, Carried, Option<i64>, bool) {
         self.end_session(true);
-        let exposed = !self.open.is_empty() || !self.fills.is_empty() || !self.trades.is_empty();
+        let ended = self.cycle_end(second);
+        let exposed = ended.row != DayRow::Whole { exposed: false };
         if final_day {
             let mut carried = Carried {
                 open: std::mem::take(&mut self.open),
@@ -152,18 +152,11 @@ impl<'a> Sim<'a> {
             self.events.extend(events);
         }
         let start = unix_second(self.context.date, time!(00:00));
-        let (mut marked, mut equity) = (self.realised, self.realised);
+        let mut marked = self.realised;
         for position in &self.open {
             let price = position.last_ltp.filter(|(captured, _)| *captured >= start);
             marked = marked
                 .zip(price.and_then(|(_, price)| position.pnl_at(price)))
-                .and_then(|(sum, part)| sum.checked_add(part));
-            equity = equity
-                .zip(
-                    position
-                        .last_ltp
-                        .and_then(|(_, last)| position.pnl_at(last)),
-                )
                 .and_then(|(sum, part)| sum.checked_add(part));
             self.events.push(Event {
                 ts: (second * 1000) as i64,
@@ -190,19 +183,11 @@ impl<'a> Sim<'a> {
             .gross_pnl
             .zip(self.totals.charges)
             .and_then(|(gross, charges)| gross.checked_sub(charges));
-        let lost_days = match self.totals.gross_pnl {
-            Some(_) => Vec::new(),
-            None => self.lost_days(),
-        };
         let carried = Carried {
             open: std::mem::take(&mut self.open),
             realised: self.realised,
-            cycle: std::mem::take(&mut self.cycle),
-            ended: Ended {
-                equity,
-                lost_days,
-                unfilled: std::mem::take(&mut self.today.unfilled),
-            },
+            cycle: ended.cycle.clone(),
+            ended,
         };
         (self.into_day(), carried, marked, exposed)
     }

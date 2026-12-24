@@ -15,7 +15,6 @@ use crate::clock::ClockError;
 use crate::clock::sources::SourceDays;
 use crate::exchange::UnderlyingKind;
 use crate::results::ResultsError;
-use crate::results::lost::LostDays;
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::tables::rate_in_force;
@@ -59,7 +58,6 @@ pub struct Attribution<'a> {
     book: Vec<BookRow>,
     opening: Vec<Date>,
     minute_dates: BTreeSet<Date>,
-    lost: LostDays,
 }
 
 fn rounded(paise: f64) -> Option<i64> {
@@ -138,17 +136,6 @@ fn day_row(day: &ViewDay, closed: &[(u32, Closed)]) -> AttributionRow {
     row
 }
 
-fn held_on<'h>(
-    holdings: &'h [Holding],
-    lost: &'h LostDays,
-    date: Date,
-) -> impl Iterator<Item = &'h Holding> {
-    holdings.iter().filter(move |holding| {
-        let left = holding.exit.is_none() && lost.unpriced_left_by(holding.entry_date, date);
-        holding.held_on(date) && !left
-    })
-}
-
 impl<'a> Attribution<'a> {
     pub fn new(given: Given<'a>) -> Self {
         let kind = given.kind;
@@ -158,7 +145,6 @@ impl<'a> Attribution<'a> {
             .filter_map(|trade| Holding::of(trade, kind))
             .collect();
         let minute_dates = minute_dates(given.days);
-        let lost = LostDays::of(given.days.iter().map(|viewed| &viewed.day), given.trades);
         let mut attribution = Self {
             given,
             holdings,
@@ -168,26 +154,24 @@ impl<'a> Attribution<'a> {
             book: Vec::new(),
             opening: Vec::new(),
             minute_dates,
-            lost,
         };
         attribution.plan();
         attribution
     }
 
-    fn held(&self, date: Date) -> impl Iterator<Item = &Holding> {
-        held_on(&self.holdings, &self.lost, date)
-    }
-
     fn holds(&self, date: Date) -> bool {
-        self.held(date).next().is_some()
+        self.holdings.iter().any(|holding| holding.held_on(date))
     }
 
     fn has_rate(&self, date: Date) -> bool {
-        !self.holds_option(date) || rate_in_force(self.given.market.rates, date).is_some()
+        let options = self.holdings.iter().filter(|h| h.is_option());
+        let needed = options.into_iter().any(|holding| holding.held_on(date));
+        !needed || rate_in_force(self.given.market.rates, date).is_some()
     }
 
     fn holds_option(&self, date: Date) -> bool {
-        self.held(date).any(Holding::is_option)
+        let options = self.holdings.iter().filter(|h| h.is_option());
+        options.into_iter().any(|holding| holding.held_on(date))
     }
 
     fn unopenable(&self, date: Date) -> Option<&'static str> {
@@ -223,8 +207,9 @@ impl<'a> Attribution<'a> {
                 && self.has_rate(date)
                 && self.unopenable(date).is_none()
                 && self
-                    .held(next.day.date)
-                    .any(|holding| holding.carried_past(date))
+                    .holdings
+                    .iter()
+                    .any(|holding| holding.carried_past(date) && holding.held_on(next.day.date))
         })
     }
 
@@ -281,8 +266,9 @@ impl<'a> Attribution<'a> {
     }
 
     fn rate_row(&self, date: Date) -> Option<i64> {
-        self.holds_option(date)
-            .then(|| rate_in_force(self.given.market.rates, date))
+        let options = self.holdings.iter().filter(|h| h.is_option());
+        let held = options.into_iter().any(|holding| holding.held_on(date));
+        held.then(|| rate_in_force(self.given.market.rates, date))
             .flatten()
             .map(|row| row.id)
     }
@@ -333,7 +319,7 @@ impl DayPart for Attribution<'_> {
         let Some(viewed) = self.view_day(date) else {
             return;
         };
-        let held: Vec<&Holding> = held_on(&self.holdings, &self.lost, date).collect();
+        let held: Vec<&Holding> = self.holdings.iter().filter(|h| h.held_on(date)).collect();
         let window = match self.readable(day, &held) {
             Ok(window) => window,
             Err(why) => {

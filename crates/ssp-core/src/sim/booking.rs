@@ -14,14 +14,18 @@ use serde_json::json;
 impl Sim<'_> {
     pub fn mark(&mut self, quotes: &impl Quotes, now: u64) -> Mark {
         let mut unrealised = Some(0i64);
+        let mut seen = (!self.open.is_empty()).then_some(u64::MAX);
         for position in &mut self.open {
+            let mut second = None;
             if let Some(ltp) = quotes
                 .held_latest(&position.instrument, position.side)
                 .filter(|quote| !quote.untraded())
                 .and_then(|quote| Some((quote.second, quote.ltp?)))
             {
                 position.last_ltp = Some(ltp);
+                second = Some(ltp.0);
             }
+            seen = seen.zip(second).map(|(first, second)| first.min(second));
             let pnl = position.last_ltp.and_then(|(_, ltp)| position.pnl_at(ltp));
             if let Some(pnl) = pnl {
                 position.mae = position.mae.min(pnl);
@@ -31,6 +35,9 @@ impl Sim<'_> {
                 .zip(pnl)
                 .and_then(|(sum, pnl)| sum.checked_add(pnl));
         }
+        let book = self.realised.zip(unrealised);
+        let book = book.and_then(|(realised, unrealised)| realised.checked_add(unrealised));
+        self.cycle.marked(seen, book);
         if let Some(open) = self.realised.zip(unrealised).zip(self.day_base).and_then(
             |((realised, unrealised), base)| realised.checked_add(unrealised)?.checked_sub(base),
         ) {
@@ -99,6 +106,7 @@ impl Sim<'_> {
             self.add_slippage(fill.spread_slippage);
         }
         if waiting.opens {
+            self.cycle.opened(&fill);
             self.open.push(Position {
                 leg: waiting.order.leg,
                 instrument: waiting.order.instrument.clone(),

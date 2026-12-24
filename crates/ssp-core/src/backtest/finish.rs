@@ -1,12 +1,16 @@
 use super::carry::Holding;
-use super::day::{DayOutcome, DayRun};
+use super::day::{CycleOutcome, DayOutcome, DayRun};
 use super::input::{RowsUsed, RunError};
+use super::left_out::told;
 use crate::results::daily::{DailyRow, DataSource, DayStatus};
 use crate::results::equity::EquityPoint;
 use crate::results::settings::DayOfWeek;
+use crate::sim::cycle::{CycleEnd, DayRow};
+use crate::sim::day::DayTotals;
 use crate::spec::document::StrategyType;
 use crate::spec::strategy::Moment;
 use crate::view::Holds;
+use std::collections::BTreeMap;
 use std::sync::atomic::AtomicBool;
 
 impl<'a, D: Holds + Clone> DayRun<'a, D> {
@@ -26,8 +30,6 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let spot_close = super::matrix::spot(&self.day, document, self.window.close, false);
         let captured = super::matrix::captured(&self.day, document, self.window);
         let uncovered = super::candle::uncovered(&self.day, self.window);
-        let drawn = self.drawn.unwrap_or_default();
-        let drawn = drawn.resumed(self.sim.day_base());
         let DayRun {
             day,
             vix,
@@ -51,7 +53,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             vix_open,
             vix_second: None,
         };
-        let mut lost_days = Vec::new();
+        let mut ended = CycleEnd::default();
         let (outcome, result, held, exposed) =
             if strategy.rules_document().strategy_type == StrategyType::Intraday {
                 (
@@ -65,8 +67,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 view.advance(window.close);
                 strategy.keep_closing_bars(&mut view, &sim);
                 let mark = sim.mark(&view, window.close);
-                let realised = mark.realised.and_then(|now| drawn.before.checked_add(now));
-                if let (Some(realised), Some(unrealised)) = (realised, mark.unrealised)
+                if let (Some(realised), Some(unrealised)) = (mark.realised, mark.unrealised)
                     && let Some(equity) = realised.checked_add(unrealised)
                 {
                     curve.push(
@@ -82,16 +83,16 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                     );
                 }
                 let (result, mut book, marked, exposed) = sim.carry_day(window.close, final_day);
-                let ended = book.take_ended();
+                ended = book.take_ended();
                 let missed = strategy.missed_while_held(&ended.unfilled);
                 outcome
                     .events
                     .extend(missed.filter(|_| outcome.filtered_by.is_none()));
-                let drawn = match ended.lost_days.contains(&date) {
-                    true => drawn,
-                    false => drawn.ended(ended.equity),
-                };
-                lost_days = ended.lost_days;
+                let document = strategy.rules_document();
+                let cycles = ended.left_out.iter().chain([&ended.cycle]);
+                let told = cycles.filter_map(|cycle| told(document, cycle, date, window.close));
+                outcome.events.extend(told);
+                book.told();
                 (
                     outcome,
                     result,
@@ -99,7 +100,6 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                         book,
                         strategy,
                         marked,
-                        drawn,
                     }),
                     exposed,
                 )
@@ -110,7 +110,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             (None, 0, false) => DayStatus::NoTrade,
             _ => DayStatus::Traded,
         };
-        let row = DailyRow {
+        let row_of = |totals: &DayTotals, status: DayStatus, entered: bool| DailyRow {
             date,
             status,
             trades: totals.trades,
@@ -126,9 +126,12 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             weekday: DayOfWeek::of(date),
             first_entry_ts: totals.first_entry_ts,
             vix_open,
-            vix_entry: outcome.vix_entry,
+            vix_entry: outcome.vix_entry.filter(|_| entered),
             vix_close: vix.last_before(window.close),
-            regime_labels: outcome.regime_labels.clone(),
+            regime_labels: match entered {
+                true => outcome.regime_labels.clone(),
+                false => BTreeMap::new(),
+            },
             spot_open,
             spot_close,
             gaps: uncovered.unwrap_or_else(|| {
@@ -141,10 +144,20 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 (None, false) => DataSource::Archive,
             }),
         };
-        let row = match lost_days.contains(&date) {
-            true => row.lost(),
-            false => row,
+        let before = ended.before.as_ref();
+        let without = before.map(|before| row_of(before, DayStatus::Traded, false));
+        let whole = row_of(totals, status, true);
+        let row = match (ended.row, &without) {
+            (DayRow::Before, Some(without)) => without.clone(),
+            (DayRow::Before | DayRow::Lost, _) => whole.lost(),
+            (DayRow::Whole { .. }, _) => whole,
         };
+        let cycle = held.is_some().then(|| CycleOutcome {
+            without,
+            cycle: ended.cycle.clone(),
+            held: ended.held,
+            left_out: ended.left_out.clone(),
+        });
         let mut rows = RowsUsed::default();
         match window.special {
             true => rows.special_sessions.insert(window.session),
@@ -191,7 +204,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 entry_ivs: result.entry_ivs,
                 brokerage_orders,
                 session_dte,
-                lost_days,
+                cycle,
             },
             held,
         ))

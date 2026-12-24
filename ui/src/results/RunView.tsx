@@ -18,6 +18,7 @@ import { DaysNotRun } from './DaysNotRun'
 import { DaysTab } from './DaysTab'
 import { EventsTab } from './EventsTab'
 import { GapCrosses } from './GapCrosses'
+import { LeftOutCycles } from './LeftOutCycles'
 import { LostDays } from './LostDays'
 import { type Jump, OverviewTab } from './OverviewTab'
 import { baseSettings, settingsText, withChoice } from './panelState'
@@ -190,6 +191,7 @@ export function RunView({ state }: { state: RunViewState }) {
             />
             <LostDays days={days} />
             <DaysNotRun left={daily.data?.not_run} />
+            <LeftOutCycles cycles={daily.data?.left_out_cycles} />
             <GapCrosses gaps={daily.data?.crosses_after_gaps} onOpen={() => setTab('days')} />
             {shown.labels.length > 0 && <p className={styles.note}>{shown.labels.join('; ')}</p>}
           </>

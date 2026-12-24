@@ -4,6 +4,7 @@ export const EVENTS = [
   ['candle_bars', 'Bars built from minutes, or a short last bar'],
   ['condition_true', 'A condition held'],
   ['cross_fired', 'A crossing fired'],
+  ['cycle_left_out', 'Position left out: an exit had no price'],
   ['daily_limit', 'Daily limit reached'],
   ['decisions_held', 'Decisions held: a frame over 5 s old'],
   ['decisions_held_to_close', 'Decisions held to the close'],

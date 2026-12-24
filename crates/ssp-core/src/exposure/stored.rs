@@ -6,6 +6,7 @@ use super::rows::{ATTRIBUTION_FILE, BOOK_FILE, RECORD_FILE};
 use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::layout::{MatrixKind, Underlying};
 use crate::backtest::input::DAY_BUDGET_BYTES;
+use crate::backtest::left_out::left_out_trades;
 use crate::backtest::record::{RUN_FILE, RunRecord};
 use crate::candles::iv::IvForm;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
@@ -54,9 +55,12 @@ impl StoredView {
         let exchange = Exchange::from_name(&record.exchange)
             .ok_or_else(|| StoredError::Exchange(record.exchange.clone()))?;
         let kind = record.underlying_kind().ok_or(StoredError::NoKind)?;
+        let left_out = left_out_trades(record.left_out_cycles.as_deref().unwrap_or_default());
+        let mut trades: Vec<Trade> = read_table(&run.join(TRADES_FILE))?;
+        trades.retain(|trade| !left_out.contains(&trade.trade_id));
         Ok(Self {
             kind,
-            trades: read_table(&run.join(TRADES_FILE))?,
+            trades,
             days: read_table(&view.join(DAILY_FILE))?,
             underlying: record.underlying,
             exchange,

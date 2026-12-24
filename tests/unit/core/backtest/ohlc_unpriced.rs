@@ -68,7 +68,7 @@ fn later(fills: &[Fill]) -> Vec<(i64, i64, u16, i64, FillReason)> {
 }
 
 #[test]
-fn a_candle_day_that_lacks_the_held_strike_loses_only_itself() {
+fn a_candle_day_that_lacks_the_held_strike_leaves_out_its_own_cycle_alone() {
     let root = week_without_thursday_s_strike();
     let whole = ran(root.path(), WEDNESDAY);
     let after = ran(root.path(), FRIDAY);
@@ -78,10 +78,9 @@ fn a_candle_day_that_lacks_the_held_strike_loses_only_itself() {
         .filter(|day| day.is_lost())
         .map(|day| day.date)
         .collect();
-    assert_eq!(lost, [THURSDAY]);
-    assert_eq!(whole.left_out, 1);
+    assert_eq!(lost, [WEDNESDAY, THURSDAY]);
+    assert_eq!(whole.left_out, 2);
     assert_eq!(i64::from(whole.fills[0].key.strike_paise()), LOWEST_STRIKE);
-    assert!(whole.days[0].gross_pnl.is_some());
     assert_eq!(whole.days[2..], after.days[..]);
     assert_eq!(later(&whole.fills), later(&after.fills));
     let unpriced: Vec<u16> = whole

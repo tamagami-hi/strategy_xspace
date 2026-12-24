@@ -1,6 +1,7 @@
 use crate::check_run::Given;
 use crate::check_run_report::Refused;
-use ssp_core::adjust::view::{Run, Stored, adjust};
+use ssp_core::adjust::view::{Run, Stored, adjust_without};
+use ssp_core::backtest::left_out::left_out_trades;
 use ssp_core::backtest::matrix;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::backtest::session::traded_underlying;
@@ -28,21 +29,22 @@ pub(crate) struct Files {
     pub(crate) path: Vec<Stretch>,
     pub(crate) floors: SaleFloors,
     pub(crate) session_dte: Option<BTreeMap<Date, Option<i16>>>,
+    pub(crate) left_out: BTreeSet<u32>,
 }
 
 impl Files {
     pub(crate) fn read(folder: &Path) -> Result<Self, Refused> {
         let refused =
             |error: ssp_core::results::ResultsError| Refused::other("results", error.to_string());
+        let record: RunRecord = read_json(&folder.join(RUN_FILE)).map_err(refused)?;
         Ok(Self {
             fills: read_table(&folder.join(FILLS_FILE)).map_err(refused)?,
             trades: read_table(&folder.join(TRADES_FILE)).map_err(refused)?,
             days: read_table(&folder.join(DAILY_FILE)).map_err(refused)?,
             path: read_table(&folder.join(PATH_FILE)).map_err(refused)?,
             floors: SaleFloors::read(folder).map_err(refused)?,
-            session_dte: read_json::<RunRecord>(&folder.join(RUN_FILE))
-                .map_err(refused)?
-                .session_dte,
+            left_out: left_out_trades(record.left_out_cycles.as_deref().unwrap_or_default()),
+            session_dte: record.session_dte,
         })
     }
 }
@@ -74,11 +76,12 @@ pub(crate) fn adjusted(
         floors: stored.floors.clone(),
         session_dte: stored.session_dte.clone(),
     };
+    let left_out = &stored.left_out;
     let stored = Stored {
         fills: &stored.fills,
         trades: &stored.trades,
         days: &stored.days,
         path: &stored.path,
     };
-    Ok(adjust(&stored, settings, &run).metrics)
+    Ok(adjust_without(&stored, settings, &run, left_out).metrics)
 }

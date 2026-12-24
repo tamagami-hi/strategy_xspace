@@ -60,6 +60,16 @@ describe('the trades tab', () => {
     expect(await within(region).findByText(/The filter keeps 1 trade/)).toBeInTheDocument()
   })
 
+  it('lists the legs of a position left out apart from the trades it counts', async () => {
+    const left = { ...TRADE, trade_id: 9, exit_ts: null, exit_price_paise: null, gross_pnl_paise: null }
+    const page = { ...((await tradesPage('base', 0)(null).json()) as object), left_out: [left] }
+    const { region } = await openTrades({
+      [`GET ${RUN}/trades?adjustment=base&limit=500`]: json(page),
+    })
+    expect(await within(region).findByText(/1 leg left out of every figure/)).toBeInTheDocument()
+    expect(within(region).getByRole('table', { name: 'Trades left out' })).toBeInTheDocument()
+  })
+
   it('takes any DTE typed, and refuses what is no list of days', async () => {
     const { sent, region } = await openTrades({
       [`GET ${RUN}/trades?adjustment=base&dte=11&limit=500`]: tradesPage('base', 0),

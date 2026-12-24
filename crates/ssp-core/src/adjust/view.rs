@@ -1,6 +1,7 @@
 use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
-use super::lost::{lost_dates, without_lost_positions};
+use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, fill_kinds, kept_ticks};
+use crate::backtest::left_out::left_out_fills;
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -17,7 +18,6 @@ use crate::metrics::stats::annual::sessions_per_year;
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::fills::Fill;
 use crate::results::floors::SaleFloors;
-use crate::results::lost::LostDays;
 use crate::results::path::Stretch;
 use crate::results::positions::Position;
 use crate::results::settings::{Settings, SpecialSessions};
@@ -96,6 +96,16 @@ fn sum<I: IntoIterator<Item = Option<i128>>>(parts: I) -> Option<i128> {
 }
 
 pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjusted {
+    adjust_without(stored, settings, run, &BTreeSet::new())
+}
+
+pub fn adjust_without(
+    stored: &Stored<'_>,
+    settings: &Settings,
+    run: &Run<'_>,
+    left_out: &BTreeSet<u32>,
+) -> Adjusted {
+    let gone_fills = left_out_fills(stored.trades, left_out);
     let removed: BTreeMap<Date, Option<&'static str>> = stored
         .days
         .iter()
@@ -119,7 +129,7 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
     let fills: Vec<&Fill> = stored
         .fills
         .iter()
-        .filter(|fill| kept_dates.contains(&fill.date))
+        .filter(|fill| kept_dates.contains(&fill.date) && !gone_fills.contains(&fill.fill_id))
         .collect();
     let by_id: BTreeMap<u32, &Fill> = stored
         .fills
@@ -157,10 +167,9 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .trades
         .iter()
         .filter(|trade| kept_dates.contains(&trade.entry_date))
+        .filter(|trade| !left_out.contains(&trade.trade_id))
         .map(|trade| view_trade(trade, &booked))
         .collect();
-    let held_lost = LostDays::of(stored.days.iter(), stored.trades);
-    let trades = without_lost_positions(trades, &held_lost, &by_id, &run.books);
     let unverified = !fills.is_empty()
         && (run.unverified_rates
             || booked.values().any(|booked| {

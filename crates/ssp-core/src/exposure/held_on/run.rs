@@ -1,6 +1,7 @@
 use super::price::Pricing;
 use super::stops::{Legs, LoneExit};
 use crate::backtest::input::FillModel;
+use crate::backtest::left_out::counted_events;
 use crate::backtest::record::{RUN_FILE, RunRecord};
 use crate::metrics::positions::Books;
 use crate::results::ResultsError;
@@ -31,6 +32,8 @@ impl HeldOnRun {
             true => read_table(&logged)?,
             false => Vec::new(),
         };
+        let left_out = record.left_out_cycles.as_deref().unwrap_or_default();
+        let events = counted_events(events, left_out);
         let document = read_alone(&record.document.to_string()).document;
         let own_delay = FillModel::from_name(&record.fill_model).map_or(0, FillModel::own_delay);
         let lone_exit = LoneExit {

@@ -1,5 +1,6 @@
 use crate::http::error::ApiError;
 use crate::http::results::Opened;
+use ssp_core::backtest::left_out::{LeftOutCycle, counted_fills, left_out_trades};
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::stored::document_in;
@@ -8,7 +9,7 @@ use ssp_core::results::events::{EVENTS_FILE, Event};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::json::read_json;
 use ssp_core::results::table::{Table, read_table};
-use ssp_core::results::trades::TRADES_FILE;
+use ssp_core::results::trades::{TRADES_FILE, Trade};
 use ssp_core::results::view::{ViewDay, ViewTrade};
 use ssp_core::spec::document::Document;
 use std::path::Path;
@@ -79,9 +80,27 @@ impl<'o> RunFiles<'o> {
         kept.as_ref().map_err(Clone::clone)
     }
 
+    pub(crate) fn left_out(&self) -> Result<&[LeftOutCycle], String> {
+        let record = self.kept_record().as_ref().map_err(Clone::clone)?;
+        let cycles = record
+            .as_ref()
+            .and_then(|record| record.left_out_cycles.as_deref());
+        Ok(cycles.unwrap_or_default())
+    }
+
+    pub(crate) fn stored_trades(&self) -> Result<Vec<Trade>, String> {
+        rows(&self.opened.folder.join(TRADES_FILE))
+    }
+
     pub(crate) fn kept_fills(&self) -> &Result<Vec<Fill>, String> {
-        self.fills
-            .get_or_init(|| rows(&self.opened.folder.join(FILLS_FILE)))
+        self.fills.get_or_init(|| {
+            let fills = rows(&self.opened.folder.join(FILLS_FILE))?;
+            let left_out = left_out_trades(self.left_out()?);
+            match left_out.is_empty() {
+                true => Ok(fills),
+                false => Ok(counted_fills(fills, &self.stored_trades()?, &left_out)),
+            }
+        })
     }
 
     pub(crate) fn fills(&self) -> Result<&[Fill], ApiError> {

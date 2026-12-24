@@ -22,6 +22,8 @@ pub(super) mod support;
 mod unpriced;
 #[path = "holds/unpriced_analyses.rs"]
 mod unpriced_analyses;
+#[path = "holds/unpriced_cycles.rs"]
+mod unpriced_cycles;
 #[path = "holds/unpriced_legs.rs"]
 mod unpriced_legs;
 #[path = "holds/unpriced_support.rs"]

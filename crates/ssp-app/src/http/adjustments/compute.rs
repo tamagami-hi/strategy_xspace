@@ -6,7 +6,8 @@ use crate::uncommitted::Uncommitted;
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgConnection;
-use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
+use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust_without};
+use ssp_core::backtest::left_out::left_out_trades;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
@@ -180,7 +181,8 @@ pub(super) fn computed(
         ..settings.clone()
     };
     let applied = if no_expiry { &without_dte } else { settings };
-    let mut adjusted = adjust(&stored, applied, &run);
+    let left_out = left_out_trades(record.left_out_cycles.as_deref().unwrap_or_default());
+    let mut adjusted = adjust_without(&stored, applied, &run, &left_out);
     adjusted
         .metrics
         .labels

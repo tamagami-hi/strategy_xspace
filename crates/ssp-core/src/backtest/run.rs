@@ -3,11 +3,12 @@ use super::input::{
     Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary, archive_days,
     refused_candles,
 };
+use super::left_out::{LeftOutCycle, left_out_cycles, left_out_trades};
 use super::record::{RunRecord, crosses_after_gaps, held_decisions, trade_session_dte};
 use super::session::exchange;
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
-use crate::adjust::view::{Adjusted, Run, Stored, adjust, run_settings};
+use crate::adjust::view::{Adjusted, Run, Stored, adjust_without, run_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
@@ -19,6 +20,7 @@ use crate::results::events::Event;
 use crate::results::floors::SaleFloors;
 use crate::results::settings::{Settings, SpecialSessions};
 use crate::results::view::RateUsed;
+use crate::sim::cycle::Cycle;
 use crate::spec::document::{Document, DteBasis, StrategyType};
 use crate::spec::issue::{Code, Issue, Pointer};
 use crate::spec::read_params::defaults;
@@ -91,7 +93,7 @@ pub(super) fn labelled_view(
     rates: &[RiskFreeRateRow],
     simulated: &mut Simulated,
 ) -> Result<Adjusted, RunError> {
-    simulated.without_lost_days();
+    simulated.leave_out_cycles();
     let mut base = base_view(input, applied, rates, simulated)?;
     base.metrics
         .labels
@@ -204,6 +206,12 @@ pub(super) fn checked(input: &RunInput<'_>, accepted: Accepted) -> Result<Docume
     Ok(document)
 }
 
+fn left_out_of(simulated: &Simulated, document: &Document) -> Vec<LeftOutCycle> {
+    let cycles = simulated.left_out_cycles.iter();
+    let cycles: Vec<Cycle> = cycles.map(|held| held.cycle.clone()).collect();
+    left_out_cycles(&cycles, &simulated.trades, document)
+}
+
 fn base_view(
     input: &RunInput<'_>,
     document: &Document,
@@ -245,7 +253,8 @@ fn base_view(
         path: &simulated.path,
     };
     let settings = base_view_settings(document, input.fields.special_sessions);
-    Ok(adjust(&stored, &settings, &run))
+    let left_out = left_out_trades(&left_out_of(simulated, document));
+    Ok(adjust_without(&stored, &settings, &run, &left_out))
 }
 
 pub fn base_view_settings(document: &Document, special_sessions: SpecialSessions) -> Settings {
@@ -300,6 +309,7 @@ pub(super) fn record(
             .then(|| trade_session_dte(&simulated.trades, exchange, input.tables.holidays)),
         crosses_after_gaps: Some(crosses_after_gaps(&simulated.events)),
         held_decisions: Some(held_decisions(&simulated.events)),
+        left_out_cycles: Some(left_out_of(simulated, document)).filter(|found| !found.is_empty()),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }

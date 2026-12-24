@@ -145,6 +145,7 @@ impl Sim<'_> {
         {
             return 0;
         }
+        let mut lapsed = Vec::new();
         let pending = std::mem::take(&mut self.pending);
         for waiting in pending {
             if waiting.order.instrument.expiry() != Some(context.date) {
@@ -162,7 +163,7 @@ impl Sim<'_> {
                     json!({ "reason": "expiry" }),
                 );
             } else if let Some((waiting, _)) = self.at_close(waiting) {
-                self.today.unfilled.push(waiting.order.leg);
+                lapsed.push(waiting.order.leg);
                 self.event(
                     context.close_second,
                     "order_lapsed",
@@ -195,6 +196,11 @@ impl Sim<'_> {
                 }),
                 None => cash.and_then(|price| Delivery::of_future(kind, position.side, price)),
             };
+            if cash.is_none() {
+                self.cycle.spoiled = true;
+                let waited = lapsed.iter().filter(|waited| *waited == leg);
+                self.today.unfilled.extend(waited);
+            }
             let charged = cash.map(|cash_paise| {
                 charge_settlement(
                     &context.tables,

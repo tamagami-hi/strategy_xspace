@@ -4,12 +4,13 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::db::tables;
 use ssp_app::jobs::charged::charges_used;
+use ssp_core::backtest::left_out::LeftOutCycle;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::exchange::Exchange;
 use ssp_core::instrument::InstrumentKey;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
-use ssp_core::results::json::read_json;
+use ssp_core::results::json::{read_json, write_json};
 use ssp_core::results::settings::Settings;
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::trades::{TRADES_FILE, Trade};
@@ -63,6 +64,72 @@ async fn a_day_whose_exits_were_lost_is_left_out_of_an_adjustment_and_the_rest_i
         (&json!("no_data"), &json!(false), &Value::Null)
     );
     assert!(day["first_entry_ts"].is_i64());
+}
+
+#[tokio::test]
+async fn a_cycle_the_run_left_out_is_named_its_trades_shown_and_none_of_it_counted() {
+    let done = finished().await;
+    let days: Vec<DailyRow> = read_table(&done.folder.join(DAILY_FILE)).unwrap();
+    let trades: Vec<Trade> = read_table(&done.folder.join(TRADES_FILE)).unwrap();
+    let last = days.last().unwrap();
+    let gone: Vec<&Trade> = trades
+        .iter()
+        .filter(|trade| trade.entry_date == last.date)
+        .collect();
+    let ids: Vec<u32> = gone.iter().map(|trade| trade.trade_id).collect();
+    assert!(!ids.is_empty() && ids.len() < trades.len());
+    let mut rows = days.clone();
+    rows.last_mut().unwrap().clone_from(&last.clone().lost());
+    write_table(&done.folder.join(DAILY_FILE), &rows).unwrap();
+    let mut record: RunRecord = read_json(&done.folder.join(RUN_FILE)).unwrap();
+    record.left_out_cycles = Some(vec![LeftOutCycle {
+        entered: last.date,
+        from_ts: gone[0].entry_ts,
+        until_ts: gone[0].entry_ts + 86_400_000,
+        legs: vec!["ce_short".to_string()],
+        trades: ids.clone(),
+        last_mark_paise: Some(-1_234),
+        last_mark_ts: Some(gone[0].entry_ts),
+    }]);
+    write_json(&done.folder.join(RUN_FILE), &record).unwrap();
+    let reply = apply(&done, &done.ann, json!({})).await;
+    assert_eq!(reply.status, 201, "{}", reply.text);
+    let kept: i64 = days.iter().filter_map(|day| day.net_pnl).sum::<i64>() - last.net_pnl.unwrap();
+    assert_eq!(reply.body["metrics"]["net_pnl"]["value"], json!(kept));
+    let id = reply.body["adjustment_id"].as_str().unwrap();
+    let read = async |of: &str| {
+        let path = format!("{RUNS}/{}/{of}?adjustment={id}", done.run);
+        done.app
+            .call(Method::GET, &path, &done.ann, None)
+            .await
+            .body
+    };
+    let named = &read("daily").await["left_out_cycles"][0];
+    assert_eq!(named["entered"], json!(last.date.to_string()));
+    assert_eq!(named["last_mark_paise"], -1_234);
+    let page = read("trades").await;
+    let shown = |rows: &Value| -> Vec<u64> {
+        let rows = rows.as_array().unwrap().iter();
+        rows.map(|row| row["trade_id"].as_u64().unwrap()).collect()
+    };
+    let wanted: Vec<u64> = ids.iter().map(|id| u64::from(*id)).collect();
+    assert_eq!(shown(&page["left_out"]), wanted);
+    assert!(shown(&page["items"]).iter().all(|id| !wanted.contains(id)));
+    let ends: BTreeSet<u64> = gone
+        .iter()
+        .flat_map(|trade| [Some(trade.entry_fill_id), trade.exit_fill_id])
+        .flatten()
+        .map(u64::from)
+        .collect();
+    let fills = read("fills").await;
+    let marked: BTreeSet<u64> = fills["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|fill| fill["left_out"] == json!(true))
+        .map(|fill| fill["fill_id"].as_u64().unwrap())
+        .collect();
+    assert_eq!(marked, ends);
 }
 
 #[tokio::test]

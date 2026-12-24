@@ -1,4 +1,3 @@
-from collections import Counter
 from datetime import datetime
 
 import numpy as np
@@ -40,10 +39,6 @@ NO_PRICE = "days with a fill of unknown price: {} of {}"
 DISAGREES = (
     "this view's own percentage, worked from its trades, differs from its stored "
     "line on {} day{}, so the levels cannot be mirrored from the files"
-)
-LEFT_OUT = (
-    "a position left out with a lost day has fills on {} kept day{}, which are not "
-    "among this view's trades, so the levels cannot be worked from them"
 )
 COLUMNS = (
     ("slippage_pct", pa.float64()),
@@ -152,28 +147,6 @@ def level_of(view: View, ppb: int, scope: str) -> dict:
     return {"nets": nets, "line": lines}
 
 
-def days_of_left_out_fills(view: View) -> int:
-    lost = [
-        row["date"]
-        for row in view.daily.to_pylist()
-        if row["status"] in GAPS
-        and row["data_source"] is not None
-        and row["gross_pnl"] is None
-    ]
-    if not lost:
-        return 0
-    trades = view.trades.to_pylist()
-    opened = {trade["entry_date"] for trade in trades}
-    closed = Counter(ist_date(row["exit_ts"]) for row in trades if row["exit_ts"])
-
-    def lacks_a_fill(row: dict) -> bool:
-        entered = row["first_entry_ts"] is not None and row["charges"]
-        unopened = entered and row["date"] not in opened and row["date"] < max(lost)
-        return bool(unopened) or row["trades"] > closed[row["date"]]
-
-    return sum(1 for row in kept_days(view) if lacks_a_fill(row))
-
-
 def why_unknown(view: View, levels: dict, scope: str) -> str | None:
     days = kept_days(view)
     unread = sum(
@@ -184,9 +157,6 @@ def why_unknown(view: View, levels: dict, scope: str) -> str | None:
     priceless = sum(1 for line in levels[LEVELS[-1]]["line"].values() if line is None)
     if priceless:
         return NO_PRICE.format(priceless, len(days))
-    left_out = days_of_left_out_fills(view)
-    if left_out:
-        return LEFT_OUT.format(left_out, "" if left_out == 1 else "s")
     wrong = disagreements(view, scope)
     if wrong:
         return DISAGREES.format(wrong, "" if wrong == 1 else "s")

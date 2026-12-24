@@ -6,7 +6,10 @@ use crate::walk_forward::{finished, post};
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
+use ssp_core::backtest::left_out::left_out_trades;
+use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::results::fills::FillReason;
+use ssp_core::results::json::read_json;
 use ssp_core::results::table::read_table;
 use ssp_core::results::trades::{TRADES_FILE, Trade};
 use std::time::Duration as Wait;
@@ -177,7 +180,7 @@ async fn a_tested_trade_open_at_its_window_s_end_is_dropped_and_the_earlier_ones
 }
 
 #[tokio::test]
-async fn a_tested_trade_that_expired_unsettled_inside_its_window_stays_unknown() {
+async fn a_tested_trade_that_expired_unsettled_inside_its_window_is_left_out_and_named() {
     let ready = ready().await;
     let strategy = btst(&ready).await;
     let mut body = split(strategy, "2026-10-21", 2);
@@ -196,7 +199,16 @@ async fn a_tested_trade_that_expired_unsettled_inside_its_window_stays_unknown()
     let unknown = kept.iter().filter(|trade| trade.exit_fill_id.is_none());
     assert!(unknown.clone().count() > 0, "{kept:?}");
     assert!(unknown.clone().all(|t| t.exit_reason == FillReason::Expiry));
-    assert!(tested[0].metrics.0["net_pnl"]["value"].is_null());
+    let work = &ready.work;
+    let folder = run_folder(work.app.data_path(), work.owner_id, tested[0].id);
+    let record: RunRecord = read_json(&folder.join(RUN_FILE)).unwrap();
+    let gone = left_out_trades(&record.left_out_cycles.unwrap());
+    assert!(unknown.clone().all(|trade| gone.contains(&trade.trade_id)));
+    let counted = kept.iter().filter(|trade| !gone.contains(&trade.trade_id));
+    let gross: i64 = counted.map(|trade| trade.gross_pnl.unwrap()).sum();
+    let metrics = &tested[0].metrics.0;
+    assert_eq!(metrics["gross_pnl"]["value"], json!(gross), "{metrics:?}");
+    assert!(metrics["net_pnl"]["value"].is_i64(), "{metrics:?}");
     ready.work.app.stop().await;
 }
 

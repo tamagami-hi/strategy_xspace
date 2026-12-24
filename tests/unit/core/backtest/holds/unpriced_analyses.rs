@@ -1,6 +1,5 @@
 use super::unpriced_support::*;
 use crate::backtest::support::{Bench, fields};
-use crate::exposure::rows::AttributionRow;
 use crate::exposure::support::{attribute, base_of, rates};
 use crate::margin::stored::read_view;
 use tempfile::TempDir;
@@ -20,35 +19,29 @@ fn bench() -> Bench {
     })
 }
 
-fn on(rows: &[AttributionRow], day: Date) -> &AttributionRow {
-    rows.iter().find(|row| row.date == day).unwrap()
-}
-
 #[test]
-fn the_days_after_a_lost_one_are_attributed_as_a_run_that_starts_there_attributes_them() {
+fn attribution_reads_a_spoiled_run_as_a_run_that_starts_after_it() {
     let bench = bench();
-    let whole = stored_run(&bench, DAYS[0]);
-    let after = stored_run(&bench, DAYS[2]);
-    let read = |folder: &TempDir| attribute(&bench.archive, &base_of(folder.path()), &rates());
-    let (whole, after) = (read(&whole).attributed.rows, read(&after).attributed.rows);
+    let read = |from: Date| {
+        let folder = stored_run(&bench, from);
+        attribute(&bench.archive, &base_of(folder.path()), &rates())
+            .attributed
+            .rows
+    };
+    let (whole, after) = (read(DAYS[0]), read(DAYS[2]));
     let dates: Vec<Date> = whole.iter().map(|row| row.date).collect();
-    assert_eq!(dates, [DAYS[0], DAYS[2], DAYS[3]]);
-    assert_eq!(on(&whole, DAYS[0]).unknown, None);
-    assert_eq!(on(&whole, DAYS[2]), on(&after, DAYS[2]));
-    assert_eq!(on(&whole, DAYS[2]).unknown, None);
-    assert!(on(&whole, DAYS[2]).delta.is_some());
+    assert_eq!(dates, DAYS[2..4]);
+    assert_eq!(whole, after);
+    assert_eq!(whole[0].unknown, None);
+    assert!(whole[0].delta.is_some());
 }
 
 #[test]
-fn the_margin_reads_the_position_a_view_left_out_for_the_kept_days_it_was_held() {
+fn margin_reads_only_the_kept_cycles_positions() {
     let bench = bench();
     let folder = stored_run(&bench, DAYS[0]);
     let view = folder.path().join("analysis/base/view");
     let read = read_view(folder.path(), &view).unwrap();
     let entered: Vec<Date> = read.trades.iter().map(|trade| trade.entry_date).collect();
-    assert_eq!(entered.len(), 3);
-    assert!(entered.contains(&DAYS[0]));
-    let kept = stored_run(&bench, DAYS[2]);
-    let view = kept.path().join("analysis/base/view");
-    assert_eq!(read_view(kept.path(), &view).unwrap().trades.len(), 2);
+    assert_eq!(entered, DAYS[2..4]);
 }

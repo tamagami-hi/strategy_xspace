@@ -8,6 +8,7 @@ use crate::http::extract::{Ids, Params};
 use crate::http::filters::EquityQuery;
 use crate::http::results::{Opened, checked, opened, table, unless_trial_lacks};
 use crate::http::rows;
+use crate::http::run_files::RunFiles;
 use axum::Json;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
@@ -17,7 +18,7 @@ use ssp_core::adjust::thin::{FEWEST_POINTS, MOST_POINTS, Step, Thinning, thinned
 use ssp_core::metrics::intraday::FillCost;
 use ssp_core::results::daily::DAILY_FILE;
 use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
-use ssp_core::results::fills::{FILLS_FILE, Fill};
+use ssp_core::results::fills::Fill;
 use ssp_core::results::view::ViewDay;
 use time::Date;
 use uuid::Uuid;
@@ -111,8 +112,8 @@ fn base_curve(opened: &Opened, most: usize) -> Result<Curve, ApiError> {
     if moves_prices(&days) {
         return Ok(Curve::of_days(day_curve(&days)));
     }
-    let fills: Vec<Fill> = table(&opened.folder.join(FILLS_FILE))?;
-    let points = view_curve(&stored, &days, &charged(&fills));
+    let files = RunFiles::new(opened);
+    let points = view_curve(&stored, &days, &charged(files.fills()?));
     Ok(Curve::of_points(points, most))
 }
 

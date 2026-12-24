@@ -1,7 +1,7 @@
 use crate::replay::attached::{Attached, plan_of};
 use serde_json::{Value, json};
 use ssp_core::adjust::filters::{SPECIAL_SESSIONS, dte_of, removed_on, without_day_filters};
-use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust};
+use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust_without};
 use ssp_core::backtest::day::DayOutcome;
 use ssp_core::backtest::matrix::kind;
 use ssp_core::backtest::run::base_view_settings;
@@ -179,9 +179,10 @@ pub fn ended_of(attached: &Attached, outcome: &DayOutcome) -> Result<Ended, Stri
     let settings = base_view_settings(document, attached.settings.special_sessions);
     let special = run.special_days.contains(&outcome.row.date);
     let dte = dte_of(run.session_dte.as_ref(), &outcome.row);
-    let base = adjust(&stored, &settings, &run);
+    let left_out = outcome.left_out_trades(document);
+    let base = adjust_without(&stored, &settings, &run, &left_out);
     let (summary, unknown) = viewed(attached, outcome, base, run.kind)?;
-    let traded = adjust(&stored, &without_day_filters(&settings), &run);
+    let traded = adjust_without(&stored, &without_day_filters(&settings), &run, &left_out);
     let (traded, traded_unknown) = viewed(attached, outcome, traded, run.kind)?;
     let value = |key: &str| traded[key]["value"].clone();
     let end = json!({

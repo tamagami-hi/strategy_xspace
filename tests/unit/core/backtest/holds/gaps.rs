@@ -16,8 +16,8 @@ fn absent_held_prices_or_axis_cells_never_fill_from_an_old_sessions_price() {
     for case in ["no_price", "no_axis"] {
         let out = simulate(case, &btst(), FIRST, NEXT);
         assert_eq!(out.fills.len(), 1, "{case}");
-        assert_eq!(gross(&out), [Some(65_000), None]);
-        assert_eq!(out.days[1].net_pnl, None);
+        assert_eq!(gross(&out), [None, None]);
+        assert!(out.days.iter().all(|day| day.is_lost()));
         assert_eq!(
             (out.trades[0].exit_price, out.trades[0].gross_pnl),
             (None, None)
@@ -58,7 +58,7 @@ fn a_rolled_chain_never_quotes_an_old_expiry_or_another_security_at_the_same_str
 fn a_rolled_chain_leaves_the_old_contracts_exit_unknown_instead_of_switching_expiries() {
     let out = simulate("rolled", &btst(), FIRST, NEXT);
     assert_eq!(out.fills.len(), 1);
-    assert_eq!(gross(&out), [Some(65_000), None]);
+    assert_eq!(gross(&out), [None, None]);
     assert_eq!(out.trades[0].expiry, Some(LAST));
     assert_eq!(out.trades[0].exit_price, None);
 }
@@ -127,7 +127,8 @@ fn a_missing_expiry_session_has_unknown_costs_and_never_settles_from_a_later_cha
     );
     assert_eq!(out.trades[0].exit_price, None);
     assert_eq!(out.days[1].status, DayStatus::NoData);
-    assert_eq!(out.days[2].net_pnl, None);
+    assert!(out.days[0].is_lost());
+    assert_eq!(out.days[2].net_pnl, Some(0));
     assert!(
         out.events
             .iter()

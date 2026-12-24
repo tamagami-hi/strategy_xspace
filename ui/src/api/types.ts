@@ -331,11 +331,19 @@ export interface HeldDay {
   date: string
   held: number
 }
+export interface LeftOutCycle {
+  entered: string
+  legs: string[]
+  trades: number[]
+  last_mark_paise: number | null
+  last_mark_ts: number | null
+}
 export interface DaysPage {
   view: string
   dte_basis?: DteBasis
   crosses_after_gaps?: GapDay[] | null
   held_decisions?: HeldDay[] | null
+  left_out_cycles?: LeftOutCycle[] | null
   days: DayRow[]
   not_run?: NotRun[]
 }
@@ -352,6 +360,7 @@ export interface TradesPage {
   total: number | null
   metrics: Pick<Metrics, 'trades' | 'win_rate' | 'avg_win' | 'avg_loss'> & { legs?: number; trades_counted?: TradeUnit }
   unknown?: { parts: string[]; trades: number }
+  left_out?: TradeRow[]
 }
 export interface EquityPoint {
   ts?: number
@@ -379,6 +388,7 @@ export interface FillRow {
   reason: string
   brokerage_orders?: number
   freeze_qty?: number | null
+  left_out?: boolean
 }
 export interface EventRow {
   ts: number

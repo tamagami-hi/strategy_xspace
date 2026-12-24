@@ -33,6 +33,8 @@ const NAMES: Record<Field, string> = {
   to: 'To',
 }
 
+const LEFT_OUT_COLUMNS = ['entry', 'leg', 'side', 'reason', 'exit', 'instrument', 'quantity', 'entry_price', 'exit_price', 'gross']
+
 function setChips(filters: TradeFilters) {
   return (Object.keys(NAMES) as Field[]).flatMap((field) => {
     const value = filters[field]
@@ -166,6 +168,7 @@ export function TradesTab({
   const first = fetched.at(0)
   const columns = tradeColumns(run, rows.some(isCandleTrade), first?.dte_basis, trial)
   const total = first?.total ?? rows.length
+  const leftOut = first?.left_out ?? []
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_TRADE_FILTERS)
   return (
     <section aria-label="Trades" className={styles.section}>
@@ -242,6 +245,20 @@ export function TradesTab({
           </button>
         )}
       </div>
+      {leftOut.length > 0 && (
+        <>
+          <p className={styles.note}>
+            {counted(leftOut.length, 'legs')} left out of every figure, since an exit of the position had no price
+          </p>
+          <VirtualTable
+            label="Trades left out"
+            columns={columns.filter((column) => LEFT_OUT_COLUMNS.includes(column.key))}
+            rows={leftOut}
+            rowKey={(trade) => trade.trade_id}
+            empty="No trade is left out"
+          />
+        </>
+      )}
     </section>
   )
 }

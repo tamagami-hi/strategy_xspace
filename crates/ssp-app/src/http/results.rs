@@ -12,6 +12,7 @@ use crate::http::fill_candles::{candles_of, with_candles};
 use crate::http::filters::{
     self, DailyQuery, DayAsked, EventsQuery, FillsQuery, TradeAsked, TradesQuery, ViewQuery,
 };
+use crate::http::left_out::{gone_fills, left_out_rows};
 use crate::http::positions::{by_position, positions_of, shown_figures, with_position};
 use crate::http::rows;
 use crate::http::run_days::{Sessions, basis};
@@ -202,6 +203,7 @@ pub async fn daily(
                 "dte_basis": basis,
                 "crosses_after_gaps": record.and_then(|record| record.crosses_after_gaps.as_ref()),
                 "held_decisions": record.and_then(|record| record.held_decisions.as_ref()),
+                "left_out_cycles": record.and_then(|record| record.left_out_cycles.as_ref()),
                 "days": kept,
             });
             let left = days_not_run::read(&opened.folder);
@@ -288,6 +290,7 @@ pub async fn trades(
         "total": total,
         "metrics": metrics,
         "unknown": unknown,
+        "left_out": left_out_rows(&files)?,
     })))
 }
 
@@ -330,9 +333,13 @@ pub async fn fills(
     let orders = BrokerageOrders::read(&opened.folder).map_err(ApiError::internal)?;
     let fills = orders.as_ref().map(|orders| &orders.fills);
     let slicing = |fill: &Fill| fills.and_then(|fills| fills.get(&fill.fill_id));
+    let gone = gone_fills(&RunFiles::new(&opened))?;
     let items: Vec<Value> = items
         .iter()
-        .map(|fill| rows::sliced(rows::fill(fill), slicing(fill)))
+        .map(|fill| {
+            let row = rows::sliced(rows::fill(fill), slicing(fill));
+            rows::left_out(row, gone.contains(&fill.fill_id))
+        })
         .collect();
     Ok(Json(json!({
         "view": opened.name(),

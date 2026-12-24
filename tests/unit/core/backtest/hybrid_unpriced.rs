@@ -13,7 +13,7 @@ const TUESDAY: Date = date!(2026 - 10 - 20);
 const WEDNESDAY: Date = date!(2026 - 10 - 21);
 
 #[test]
-fn a_contract_the_archive_s_next_day_lacks_loses_that_day_alone() {
+fn a_contract_the_archive_s_next_day_lacks_leaves_out_its_own_cycle_alone() {
     let root = copied(&hybrid_seam());
     moved_lowest_strike(root.path(), CANDLE_DAY);
     let bench = HybridBench::over(root.path().to_path_buf());
@@ -39,8 +39,13 @@ fn a_contract_the_archive_s_next_day_lacks_loses_that_day_alone() {
         .filter(|day| day.is_lost())
         .map(|day| (day.date, day.data_source))
         .collect();
-    assert_eq!(lost, [(FIRST_SECOND_DAY, Some(DataSource::Archive))]);
-    assert!(whole[0].gross_pnl.is_some());
+    assert_eq!(
+        lost,
+        [
+            (CANDLE_DAY, Some(DataSource::Candles)),
+            (FIRST_SECOND_DAY, Some(DataSource::Archive)),
+        ]
+    );
     assert_eq!(whole[2..], after[..]);
     assert!(after.iter().all(|day| day.gross_pnl.is_some()));
     let priced = |fills: &[Fill]| -> Vec<(i64, i64)> {

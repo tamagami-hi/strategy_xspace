@@ -124,7 +124,7 @@ DTE counts calendar days to the chain's expiry, 0 on expiry day, unless `dte_bas
 
 A BTST or positional strategy that is flat and has filled nothing in its current hold starts each day afresh: a day it could not enter (it still held at the entry time, a filter set the day aside, its order never filled) does not hold back the next day it may enter. One that entered and was stopped out waits for its exit time before it enters anew.
 
-When the day of an exit holds no price for the contract, the exit waits for one until the close and is then left without a price. That day, and any later day the same hold still has a leg open, is left out of every figure and named above the result as "data lost", and the hold's trades are left out with it. An entry due that day is missed, and its event names the leg that waited. The next hold starts from a known P&L.
+When the day of an exit holds no price for the contract, the exit waits for one until the close and is then left without a price. The whole hold is then left out of every figure, as if its position had never been taken: the result page names it, with its entry day, its legs and its last known mark, and the Trades tab lists its trades as left out. A day that held nothing else is named "data lost". An entry due that day is missed, and its event names the leg that waited. The next hold starts from a known P&L.
 
 ## Timing
 
