@@ -1,4 +1,7 @@
+use crate::mcp::call::MOST_BYTES;
 use serde_json::{Map, Value, json};
+
+pub const FIRST_FEW: usize = 5;
 
 pub fn columns(rows: &[Value]) -> Value {
     let mut names: Vec<String> = Vec::new();
@@ -41,6 +44,20 @@ pub fn between(entries: &[Value], from: &str, to: &str) -> (Vec<Value>, Value) {
         .collect();
     let count = json!({"kept": kept.len(), "of": entries.len()});
     (kept, count)
+}
+
+pub fn first(few: usize, in_range: &[Value], of: usize) -> (Vec<Value>, Value) {
+    let kept: Vec<Value> = in_range.iter().take(few).cloned().collect();
+    let count = json!({"kept": kept.len(), "in_range": in_range.len(), "of": of});
+    (kept, count)
+}
+
+pub fn first_few_that_fit(shown: impl Fn(usize) -> Value) -> Value {
+    let answer = shown(FIRST_FEW);
+    match answer.to_string().len() <= MOST_BYTES {
+        true => answer,
+        false => shown(0),
+    }
 }
 
 pub fn between_keys(entries: &Map<String, Value>, from: &str, to: &str) -> (Value, Value) {

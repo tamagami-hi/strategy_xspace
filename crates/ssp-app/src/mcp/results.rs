@@ -1,7 +1,7 @@
+use crate::mcp::left_out::{daily_cut, trades_cut};
 use crate::mcp::runs::run_path;
 use crate::mcp::tools::{
-    Ask, Query, Tool, ToolError, arguments, asked, checked_date, listed_by_columns, paged, plain,
-    put, schema,
+    Ask, Query, Tool, ToolError, arguments, asked, checked_date, paged, plain, put, schema,
 };
 use crate::mcp::words::{
     CURSOR, DATE_FROM, DATE_TO, DIRECTIONS, DTE, EXIT_REASON, GROUPS, LEG, MONTH, ON_WEEKDAYS,
@@ -88,14 +88,16 @@ pub const GET_RUN_DAILY: Tool = Tool {
     name: "get_run_daily",
     title: "A run's days",
     description: "A done run's result for each day from date_from to date_to, as columns and \
-                  rows, optionally only some days to expiry or weekdays. About a year fits in \
-                  one answer. Money is in paise.",
+                  rows, optionally only some days to expiry or weekdays; a row's left_out is why \
+                  the run did not count that day. not_run holds the days its data left out and \
+                  left_out_cycles the positions left out for an exit with no price, at most the \
+                  first 5 in the range. About a year fits in one answer. Money is in paise.",
     less: "ask for a shorter range between date_from and date_to: about a year fits",
     route: Some(("GET", "/api/v1/runs/{id}/daily")),
     example: r#"{"run_id":"0190a0a0-0000-7000-8000-000000000001","date_from":"2026-09-01","date_to":"2026-09-30"}"#,
     input: schema::<DailyArguments>,
     ask: daily_ask,
-    cut: |answer, _| listed_by_columns(answer, "days"),
+    cut: daily_cut,
 };
 
 #[derive(Deserialize, JsonSchema)]
@@ -202,13 +204,14 @@ pub const GET_RUN_TRADES: Tool = Tool {
     title: "A run's trades",
     description: "A done run's trades as columns and rows, one row for each leg's entry and \
                   exit, filtered by date, days to expiry, weekday, month, side, leg, exit \
-                  reason or result, a page at a time. Money is in paise.",
+                  reason or result, a page at a time. left_out_trades holds at most the first \
+                  5, in the dates asked, whose position is in no figure. Money is in paise.",
     less: "pass a smaller limit, filter by date_from and date_to, and page with cursor",
     route: Some(("GET", "/api/v1/runs/{id}/trades")),
     example: r#"{"run_id":"0190a0a0-0000-7000-8000-000000000001","limit":50}"#,
     input: schema::<TradesArguments>,
     ask: trades_ask,
-    cut: |answer, _| listed_by_columns(answer, "items"),
+    cut: trades_cut,
 };
 
 #[derive(Deserialize, JsonSchema)]

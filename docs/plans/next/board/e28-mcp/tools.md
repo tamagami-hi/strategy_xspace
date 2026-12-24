@@ -23,12 +23,13 @@ The most is 49,152 bytes, `MOST_BYTES` in `mcp/call.rs`. These helpers in `mcp/c
 | --- | --- |
 | `columns` | turns a list of objects into `{"columns":[…],"rows":[[…],…]}`, the columns in first-seen order. A key an object lacks is null in its row. It is the same data at about a third of the bytes (estimate) |
 | `between` | keeps the entries of a dated list from `from` to `to`, and adds `{"kept","of"}` |
+| `first`, `first_few_that_fit` | keep the first 5 of a list beside the answer's rows, or none where 5 would pass the cap, with `{"kept","in_range","of"}`: shown, in the dates asked, and in the run |
 | `counted` | replaces a list by `{"count": n}` |
 | `only` | keeps the named fields of an object as they are; null stays null |
 | `step` | gives a list's rows from `offset`, with `total` and `next_offset` |
 | `headline` | keeps, of a run's metrics, the headline below |
 
-A cut never rounds, fills or drops a value without saying so: what it leaves out is named in the answer, in `left_out`, with the tool that gives it.
+A cut never rounds, fills or drops a value without saying so: what it leaves out is named in the answer, in `left_out`, with the tool that gives it. `left_out` at the top of an answer means that and nothing else, so what a run left out has names of its own: `not_run` and `left_out_cycles` in `get_run_daily`, `left_out_trades` in `get_run_trades` (`mcp/left_out.rs`). How many positions are in no figure is in `labels`, beside the figures, and the instructions name the one tool that says which.
 
 **The headline of a run in a list.** A run's metrics are about 7 KB and a trial's 14 KB, so a page of twenty cannot carry them ([the trial](../../../../engine/reports/2026-12-24/e28-mcp-test-stack.md) §5). A row keeps:
 
@@ -78,8 +79,8 @@ Why a null figure is unknown is worked out from the run's files, so it is in `ge
 | `list_shared_runs` | `limit?` (25), `cursor?` | `GET /shared`, newest first | as `list_runs` |
 | `get_run` | `run_id` | `GET /runs/{id}` | in `job.progress`, `charge_rows`, `brokerage_rows`, `lot_size_rows`, `freeze_rows`, `left_out` and `refused_candles` by `counted`, and `metrics` dropped, which the run's own `metrics` repeats |
 | `get_run_metrics` | `run_id`, `view?` | `GET /runs/{id}/metrics` | |
-| `get_run_daily` | `run_id`, `view?`, `date_from`, `date_to`, `dte?`, `weekday?` | `GET /runs/{id}/daily` | `days` by `columns` |
-| `get_run_trades` | `run_id`, `view?`, `date_from?`, `date_to?`, `dte?`, `weekday?`, `month?`, `side?`, `leg?`, `exit_reason?`, `result?`, `sort?`, `order?`, `limit?` (80, about 41 KB), `cursor?` | `GET /runs/{id}/trades` | `items` by `columns` |
+| `get_run_daily` | `run_id`, `view?`, `date_from`, `date_to`, `dte?`, `weekday?` | `GET /runs/{id}/daily` | `days` by `columns`; `crosses_after_gaps` and `held_decisions` by `between`; each reason's dates in `not_run`, and the `left_out_cycles` held on a day asked, by `first_few_that_fit`, since a year of days alone is 45 to 48 KB. Narrower dates give the rest |
+| `get_run_trades` | `run_id`, `view?`, `date_from?`, `date_to?`, `dte?`, `weekday?`, `month?`, `side?`, `leg?`, `exit_reason?`, `result?`, `sort?`, `order?`, `limit?` (80, about 41 KB), `cursor?` | `GET /runs/{id}/trades` | `items` by `columns`; the route's `left_out` rows, those entered in the dates asked, as `left_out_trades` by `first_few_that_fit` and `columns` |
 | `get_run_breakdown` | `run_id`, `by`, and `get_run_trades`' filters | `GET /runs/{id}/breakdown` | |
 | `get_run_slippage` | `run_id`, `view?` | `GET /runs/{id}/slippage` | |
 | `list_run_adjustments` | `run_id`, `limit?` (25), `offset?` | `GET /runs/{id}/adjustments`, oldest first | the items by `step`, each one's `metrics` by `headline` |

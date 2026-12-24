@@ -20,6 +20,8 @@ What it reads, by tool:
 
 **A list gives each run's headline:** net profit, trades, win rate, maximum drawdown and Sharpe of its base view, with its notes. Everything else, and why a figure is unknown, comes when Claude reads that run by itself. A question about another metric over many runs therefore takes one call a run; in a sweep, Claude can sort the trials by any metric a sweep may optimise.
 
+**What a run left out is named, not counted in.** A label such as "2 positions left out: an exit had no price" stands beside every total they are missing from. Reading the run's days, Claude gets the positions themselves, with what each was last known to be worth, and the days the run's data did not hold; reading its trades, their legs. It gets at most the first five in the dates you ask about, always with how many there are, so ask about a shorter period to see the rest.
+
 **A comparison reads each run over its own whole range.** Two runs of different dates are not like for like; ask for the days or trades of one period to compare that period.
 
 It does not pull market data in bulk. An application does that through the feed API.

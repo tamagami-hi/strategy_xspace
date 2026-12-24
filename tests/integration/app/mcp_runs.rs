@@ -123,7 +123,9 @@ async fn every_run_tool_answers_as_its_route_with_its_cut() {
         answer(&client, "get_run_daily", given).await,
         as_columns(daily, "days")
     );
-    let trades = route(&done, owner, &format!("/{run}/trades?limit=20")).await;
+    let mut trades = route(&done, owner, &format!("/{run}/trades?limit=20")).await;
+    let gone = trades.as_object_mut().unwrap().remove("left_out");
+    assert_eq!(gone, Some(json!([])));
     assert_eq!(
         answer(&client, "get_run_trades", json!({"run_id": run})).await,
         as_columns(trades, "items")

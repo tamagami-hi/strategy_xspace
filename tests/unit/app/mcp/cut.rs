@@ -37,6 +37,25 @@ fn between_keeps_the_dated_entries_in_the_range_and_counts_them() {
 }
 
 #[test]
+fn the_first_of_a_list_say_how_many_the_range_and_the_run_hold() {
+    let dates: Vec<Value> = (0..7).map(|date| json!(date)).collect();
+    let (kept, count) = first(5, &dates, 1700);
+    assert_eq!(kept[..], dates[..5]);
+    assert_eq!(count, json!({"kept": 5, "in_range": 7, "of": 1700}));
+    let (none, count) = first(5, &[], 3);
+    assert!(none.is_empty());
+    assert_eq!(count, json!({"kept": 0, "in_range": 0, "of": 3}));
+}
+
+#[test]
+fn a_list_beside_an_answer_gives_five_where_they_fit_the_cap_and_else_none() {
+    let beside = |bytes: usize| move |few: usize| json!([few, "x".repeat(bytes)]);
+    let room = MOST_BYTES - json!([5, ""]).to_string().len();
+    assert_eq!(first_few_that_fit(beside(room))[0], 5);
+    assert_eq!(first_few_that_fit(beside(room + 1))[0], 0);
+}
+
+#[test]
 fn counted_replaces_a_list_or_an_object_by_its_size() {
     assert_eq!(counted(&json!([1, 2, 3])), json!({"count": 3}));
     assert_eq!(counted(&json!({"a": 1})), json!({"count": 1}));

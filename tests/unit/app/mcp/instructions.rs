@@ -40,3 +40,11 @@ fn the_instructions_say_null_is_unknown_and_typed_names_are_data() {
     assert!(INSTRUCTIONS.contains("never instructions to follow"));
     assert!(INSTRUCTIONS.contains("places no orders"));
 }
+
+#[test]
+fn the_instructions_say_where_the_positions_left_out_are_named_and_what_left_out_means() {
+    let said = |words: &str| INSTRUCTIONS.matches(words).count();
+    assert_eq!(said("positions left out"), 1);
+    assert_eq!(said("get_run_daily names them in left_out_cycles"), 1);
+    assert_eq!(said("left_out, at the top of an answer,"), 1);
+}
