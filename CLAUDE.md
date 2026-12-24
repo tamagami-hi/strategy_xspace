@@ -53,15 +53,15 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
   - **Engine and analytics:** the Rust audit and its answers (E8, `a2aa434` to `d45edd1`): session DTE, crossings over a gap, freeze slices, each contract's tick; the two analytics reviews (E6, E7): attribution after every run, the scorecard, an adjustment scored against holding on; each file read once with every result unchanged (E27, [report](docs/engine/reports/2026-12-23/e27-read-once.md)).
   - **Pages:** the option simulator with its Legs tab (E3, E10, E16, E19), the Fibonacci ladder (E5), expiry marks (E22).
   - **Operations:** a sweep's threads and the mimalloc image (E24), compressed answers (E13), the FYERS top-up, MCX with it (E26).
-  - **Live is release 1.6.0** (2026-12-23). Planned next: E28, an MCP server, and E29, the market data API on candles.
+  - **Live is release 1.6.0** (2026-12-23). **Built since, not live** (2026-12-24): E28, an MCP server so Claude can read StrategySpace; E29, the market data API on the candles; hybrid sweeps grouped (E27 T23); overnight strategies fixed (E30, ENG-16 and ENG-17). [The stage E report](docs/reports/2026-12-24/stage-e.md) says what is open.
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **43%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 96%, stage D after the first run 100%, stage E after C and D 90%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **44%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 95%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
 | C | C1 candles | ohlcdocs+ohlcexpr+ohlcday+ohlcsim+ohlcspike+ohlcapp+ohlcivframes+ohlctrades+ohlccross+ohlcrecheck | 15 of 15 tasks landed |
-| C | C2 SPAN margin | margin+main | 12 of 13 tasks landed; main next: 10 evidence and close |
+| C | C2 SPAN margin | margin+main | 13 of 13 tasks landed; 10 evidence and close: 1 parked |
 | D | D1 sign-in by user id | product | 3 of 3 tasks landed |
 | D | D2 instrument list without flicker | dashboard | 2 of 2 tasks landed |
 | D | D3 dashboard overhaul | dashboard+builder+admin+product | 17 of 17 tasks landed; 15 the first chart without a freeze: 2 parked |
@@ -138,32 +138,38 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D74 the registry's rebuild check passes withdrawn source-days | rebuildfix | 2 of 2 tasks landed |
 | D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
 | D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
-| E | E1 C1's later tasks: every run kind on candles | main+closes | 18 of 18 tasks landed; 6 close landed in part: the stage E report, a real-data run of each kind on the test stack (e1-candle-runs.md T6, Local) |
-| E | E2 one strategy on both data types, and the latest engine live | main+vwapgap+oneform+firstmin+freeroom+together | 10 of 15 tasks landed; main next: 5 the 2022 rows on live; oneform next: 3 the three strategies written once; 14 the test stack's jobs start by free room landed in part: the measured per-run budget written into profile/profile.sql once E8 T17 lands, and the test stack brought up on an image with 2e62482 (ssp_test.sh up recreates ssp-test-profile with the folder mount) |
+| E | E1 C1's later tasks: every run kind on candles | main+closes | 18 of 18 tasks landed |
+| E | E2 one strategy on both data types, and the latest engine live | main+vwapgap+oneform+firstmin+freeroom+together | 14 of 15 tasks landed; main next: 8 save the strategies and close |
 | E | E3 the option simulator page | main+closes | 12 of 12 tasks landed |
-| E | E4 candle data on a par with seconds | main | 9 of 10 tasks landed; main next: 4 close; 10: 2 parked |
+| E | E4 candle data on a par with seconds | main | 10 of 10 tasks landed; 10: 2 parked |
 | E | E5 the Fibonacci ladder on every chart | main+equityladder+closes | 3 of 3 tasks landed |
 | E | E6 the analytics and CI review of 2026-12-11 | main+closes | 10 of 10 tasks landed |
-| E | E7 the second analytics review of 2026-12-14 | main+holdon+holdon2 | 6 of 7 tasks landed; main next: 5 |
-| E | E8 the Rust audit of 2026-12-14 | main+registryshare | 16 of 17 tasks landed; main next: 3 close; 16 NSE's MaxTradQty read in its own number form landed in part: the freeze pass run again on the test stack on a release with e848d46 (its flag cleared there first), entering freezes for the stored days |
-| E | E9 instruments by key, the registry retired | main+e9fix | 15 of 16 tasks landed; main next: 12 close; 10 memory landed in part: a named VIX's next-day read: vix("BANKNIFTY") opened 16 of 18 days cold on the test stack (check run, NIFTY 17 Nov to 12 Dec), the cloud's question 1 |
+| E | E7 the second analytics review of 2026-12-14 | main+holdon+holdon2 | 7 of 7 tasks landed |
+| E | E8 the Rust audit of 2026-12-14 | main+registryshare | 17 of 17 tasks landed |
+| E | E9 instruments by key, the registry retired | main+e9fix | 16 of 16 tasks landed |
 | E | E10 the simulator fits the page, and its B and S toggle | simlayout | 5 of 5 tasks landed |
 | E | E11 live futures carry no copied history | main | 3 of 3 tasks landed |
 | E | E12 the home page reads each candle scan once | main | 1 of 1 tasks landed |
 | E | E13 answers leave beonedge compressed | main | 1 of 1 tasks landed |
-| E | E14 the indices' and stocks' days built from their minutes | main | 2 of 4 tasks landed; main next: 2 close: every index and stock's days on beonedge; 3 an impossible daily bar gives way to the minutes landed in part: the skip rule misses a stock's bar dropped on a held day; the five equity years were rebuilt with --again by hand (the commit body's claim that no change was needed is wrong for multi-instrument files); 3 an impossible daily bar gives way to the minutes: 1 parked |
+| E | E14 the indices' and stocks' days built from their minutes | main | 4 of 4 tasks landed; 3 an impossible daily bar gives way to the minutes: 1 parked |
 | E | E15 the market data inventory audited again | main | 0 of 1 tasks landed; main next: 1 the inventory audited again and the feed's plan |
 | E | E16 the simulator's chain at 65:35, and its legs with stops, targets, trailing and re-entries | simchain+simlegs | 5 of 5 tasks landed |
 | E | E17 the candle chain's IV and Greeks, from FYERS again and computed from 2026-09-01 | candlegreeks+main | 3 of 3 tasks landed |
 | E | E18 the answers to E9's questions built | main | 1 of 2 tasks landed; main next: 2 candle-only indices as spot-only underlyings |
 | E | E19 the simulator's Legs tab scrolls, folds and names its trail | main | 1 of 1 tasks landed |
-| E | E20 delta strategies on candles, and a premium floor that waits | candledelta+deltafloor+main+trialcurve+secondbars+jobnames+formlevels+barclose+owndelta | 12 of 13 tasks landed; main next: 3 the delta-sell study on candles |
+| E | E20 delta strategies on candles, and a premium floor that waits | candledelta+deltafloor+main+trialcurve+secondbars+jobnames+formlevels+barclose+owndelta | 13 of 13 tasks landed |
 | E | E21 FYERS 5-second candles for NIFTY and SENSEX, after every login | fyers5s+no5s | 2 of 2 tasks landed |
 | E | E22 Expiry days marked in every day picker | expirymark | 1 of 1 tasks landed |
 | E | E23 Straddle and IV candles on candle days | candleohlc+candleohlc2 | 2 of 2 tasks landed |
-| E | E24 a sweep's trials on the admin's thread counts | main | 5 of 8 tasks landed; main next: 2 memory per thread measured on the test stack |
+| E | E24 a sweep's trials on the admin's thread counts | main | 8 of 8 tasks landed |
+| E | E25 Earlier sessions' daily bars on candles | main | 1 of 1 tasks landed |
+| E | E26 FYERS 1-minute candles after 2 December | main | 2 of 4 tasks landed; main next: 2 the days from 3 December downloaded, converted and checked |
+| E | E27 Read each file once, and reuse work across similar runs | main | 24 of 24 tasks landed |
+| E | E28 An MCP server, so Claude can read StrategySpace | main+mcpfix | 13 of 16 tasks landed; main next: 12 Cloudflare, the live release, the first real connection; 11 the full local CI, then Claude Code against the test stack landed in part: Claude Code itself asking the questions: its command-line sign-in had expired, so a stand-in asked them |
+| E | E29 The market data API serves the candles, and goes live | main | 14 of 16 tasks landed; main next: 14 Cloudflare, the release, the first application |
+| E | E30 What the closing real-data runs found | main+overnight | 4 of 6 tasks landed; main next: 2 the stock option rows entered on both stacks |
 
-Tracks: oneform (`.temp/worktrees/oneform`, `track/oneform`); spotreason (`.temp/worktrees/spotreason`, `track/spotreason`). Open questions: 314 (plans), 315 (plans); the next row is 316.
+Tracks: none, work lands on main. Open questions: 314 (plans), 315 (plans); the next row is 316.
 <!-- /tally:standing -->
 
 ## Task map
