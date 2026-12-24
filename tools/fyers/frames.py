@@ -7,7 +7,14 @@ from tools.fyers.candles import CandleHeader
 from tools.fyers.chain import write_chains
 from tools.fyers.dayfile import SOURCE, instrument_of, read_spill, write_day
 from tools.fyers.groups import CHAIN, Group, groups
-from tools.fyers.kept import Kept, greeks_held, inside, kept_index, preferred, spill
+from tools.fyers.kept import (
+    Kept,
+    KeptPlaces,
+    greeks_held,
+    inside,
+    preferred,
+    spill,
+)
 from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Codec, Raw
@@ -65,9 +72,10 @@ def write_frames(
     say: Callable[[str], None],
     futures_only: bool = False,
 ) -> int:
-    index = kept_index(raw, step)
+    places = KeptPlaces(raw, step)
     written = 0
     for group in groups(masters, numbers):
+        index = [item for _, item in group.selected(places)]
         args = (raw, out, group, index, step, (first, last), codec, say)
         if group.segment == CHAIN:
             written += write_chains(*args, futures_only)

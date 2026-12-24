@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
@@ -5,7 +6,7 @@ from tools.fyers.backfill import Backfill
 from tools.fyers.fetching import Summary
 from tools.fyers.greeks import GREEKS
 from tools.fyers.ist import IST, day_end, day_start, ist_day, windows
-from tools.fyers.kept import kept_index
+from tools.fyers.kept import Kept, kept_items
 from tools.fyers.ladder import STEPS, Cover
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Raw
@@ -29,12 +30,17 @@ def last_day(now: datetime) -> date:
     return local.date() if local.time() >= DAY_OVER else local.date() - ONE_DAY
 
 
-def held_until(raw: Raw) -> dict[Series, int]:
+def held_until(raw: Raw, wanted: Callable[[Kept], bool]) -> dict[Series, int]:
     ends: dict[Series, int] = {}
-    for item in kept_index(raw, MINUTE):
+    for item in filter(wanted, kept_items(raw, MINUTE)):
         series = (item.underlying, item.expiry, item.symbol)
         ends[series] = max(ends.get(series, 0), item.end)
     return ends
+
+
+def reaches(first: date) -> Callable[[Kept], bool]:
+    start = day_start(first)
+    return lambda k: k.expiry is None or k.expiry >= first or k.end >= start
 
 
 def missing(held: dict[Series, int], series: Series, span: Span, last: date) -> tuple:
@@ -62,7 +68,7 @@ def live_jobs(
 def expected(
     masters: dict[str, Master], raw: Raw, numbers: tuple[int, ...], span: Span
 ) -> dict[int, int]:
-    held = held_until(raw)
+    held = held_until(raw, reaches(span.first))
     counts = {}
     for stage in stages(masters):
         if stage.number not in numbers:
@@ -128,7 +134,7 @@ class TopUp(Backfill):
         self.failed_before = frozenset(
             e["key"] for e in self.errors.entries() if "key" in e
         )
-        held = held_until(self.raw)
+        held = held_until(self.raw, reaches(span.first))
         for stage in stages(masters):
             if stage.number not in numbers:
                 continue

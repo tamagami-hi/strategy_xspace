@@ -34,12 +34,13 @@ class RunDateError(Exception):
 
 
 def begun_on(raw: Raw) -> date | None:
-    ends = [
+    ends = (
         int(entry["key"].rsplit("/", 1)[1].split("-")[1])
         for entry in raw.entries()
         if entry["key"].startswith(("1MIN/history/", "1MIN/history-oi/"))
-    ]
-    return ist_day(max(ends)) + timedelta(days=1) if ends else None
+    )
+    newest = max(ends, default=None)
+    return None if newest is None else ist_day(newest) + timedelta(days=1)
 
 
 def run_date(path: Path, today: date, begun: date | None = None) -> date:

@@ -1,4 +1,5 @@
 from collections import Counter
+from collections.abc import Container
 from datetime import date, datetime
 from functools import cache, partial
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 from tools.fyers.coverage import key_asked_again, recorded_stops
 from tools.fyers.credentials import CredentialError, load_token
 from tools.fyers.gaps import GapLog
-from tools.fyers.greeks import REFUSED, greekless, re_ask_windows
+from tools.fyers.greeks import REFUSED, greekless_windows
 from tools.fyers.ist import IST
 from tools.fyers.limiter import DAILY_STOP, STOP_AT_BREACHES, Breaches, Daily
 from tools.fyers.rawstore import ErrorLog, Raw
@@ -33,12 +34,17 @@ def token_line(path: Path | None, now: datetime, repository: Path) -> str:
     return f"Token: valid until {token.expires_at:%Y-%m-%d %H:%M} IST"
 
 
-def latest(entries: list[dict]) -> dict[str, dict]:
-    return {entry["key"]: entry for entry in entries if "key" in entry}
+def missing_in(gaps: GapLog) -> dict[str, tuple[int, int]]:
+    return {
+        e["key"]: (e.get("missing_minutes", 0), len(e.get("missing_days", [])))
+        for e in gaps.entries()
+        if "key" in e
+    }
 
 
-def refused_lines(out: Path, done: set[str], day: date) -> list[str]:
-    errors = latest(ErrorLog(out / "_state" / "errors.jsonl").entries())
+def refused_lines(out: Path, done: Container[str], day: date) -> list[str]:
+    entries = ErrorLog(out / "_state" / "errors.jsonl").entries()
+    errors = dict.fromkeys(e["key"] for e in entries if "key" in e)
     refused = [k for k in errors if k not in done and k != SKIPPED]
     stops = cache(partial(recorded_stops, out / "_coverage"))
     failing = [k for k in refused if key_asked_again(k, day, stops)]
@@ -52,17 +58,18 @@ def refused_lines(out: Path, done: set[str], day: date) -> list[str]:
 def download_lines(
     out: Path, raw: Raw, now: datetime, masters_day: object, run_day: date | None
 ) -> list[str]:
-    kept = raw.entries()
-    steps = Counter(entry["key"].split("/")[0] for entry in kept)
-    states = Counter(entry.get("s") for entry in kept)
-    candles = sum(entry.get("candles", 0) for entry in kept)
-    done = {entry["key"] for entry in kept}
+    steps, states, candles = Counter(), Counter(), 0
+    for entry in raw.entries():
+        steps[entry["key"].split("/")[0]] += 1
+        states[entry.get("s")] += 1
+        candles += entry.get("candles", 0)
+    waiting = greekless_windows(raw)
     state = out / "_state"
     today = now.astimezone(IST).date()
     day = run_day or begun_on(raw) or today
-    gaps = [e for e in latest(GapLog(state / "gaps.jsonl").entries()).values()]
-    minutes = sum(e.get("missing_minutes", 0) for e in gaps)
-    whole = sum(len(e.get("missing_days", [])) for e in gaps)
+    gaps = missing_in(GapLog(state / "gaps.jsonl"))
+    minutes = sum(missing for missing, _ in gaps.values())
+    whole = sum(days for _, days in gaps.values())
     root = out / "_coverage"
     covered = Counter(p.relative_to(root).parts[0] for p in root.rglob("*.json"))
     breaches = Breaches(state / "limits.json").today(today)
@@ -73,22 +80,22 @@ def download_lines(
     return [
         f"Masters: {masters_day or 'none yet; run masters'}",
         (
-            f"Answers kept: {len(kept)} ({states['ok']} ok, {states['no_data']} no data, "
+            f"Answers kept: {steps.total()} ({states['ok']} ok, {states['no_data']} no data, "
             f"{states[REFUSED]} Greeks refused), "
             f"{candles} candles"
         ),
         "By step: " + ", ".join(f"{name} {n}" for name, n in sorted(steps.items())),
         "Instruments covered: "
         + ", ".join(f"{k} {n}" for k, n in sorted(covered.items())),
-        *refused_lines(out, done, day),
+        *refused_lines(out, raw.done, day),
         (
             f"Gaps: {minutes} minutes and {plural(whole, 'whole day')} missing "
             f"in {len(gaps)} series (_state/gaps.jsonl)"
         ),
         f"Skipped: {plural(skipped, 'unreadable symbol')}, never asked",
         (
-            f"Greeks: {len(greekless(raw))} option series kept without Greeks, "
-            f"{re_ask_windows(raw)} windows asked again with them"
+            f"Greeks: {len(waiting)} option series kept without Greeks, "
+            f"{sum(waiting.values())} windows asked again with them"
         ),
         f"Requests today: {spent} (a run stops at {DAILY_STOP}; FYERS allows 500000)",
         f"Rate-limit breaches today: {breaches} (a run stops at {STOP_AT_BREACHES})",

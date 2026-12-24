@@ -61,9 +61,7 @@ def listed_expiries(
 ) -> tuple[set[date], set[date]]:
     found: set[date] = set()
     futures: set[date] = set()
-    for entry in raw.entries():
-        if not entry["key"].startswith(f"lists/expiries/{underlying}/"):
-            continue
+    for entry in raw.expiry_lists(underlying):
         text = raw.text(entry["key"])
         try:
             options, more = expiry_lists(json.loads(text)) if text else ([], [])
@@ -247,11 +245,10 @@ def book_of(
         day: min((e for e in known if e >= day), default=None)
         for day in days(first, last)
     }
-    counts = {e["key"]: e.get("candles", 0) for e in raw.entries()}
     earlier = frozenset(
         k.symbol
         for k in filter(is_option, mine)
-        if k.end < day_start(first) and counts.get(k.key, 0) > 0
+        if k.end < day_start(first) and raw.candles(k.key) > 0
     )
     return Book(contracts, nearest, earlier, listings(futures))
 

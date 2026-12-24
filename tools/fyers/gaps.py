@@ -1,9 +1,9 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from tools.fyers.files import append_line, read_lines
+from tools.fyers.files import append_line, lines_of
 from tools.fyers.ist import MINUTE, clock_text, days, session_minutes
 
 SATURDAY = 5
@@ -55,5 +55,5 @@ class GapLog:
     def record(self, entry: dict) -> None:
         append_line(self.path, entry, sync=False)
 
-    def entries(self) -> list[dict]:
-        return read_lines(self.path)
+    def entries(self) -> Iterator[dict]:
+        return lines_of(self.path)

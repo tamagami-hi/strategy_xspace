@@ -1,6 +1,7 @@
 import json
 import os
 import threading
+from collections.abc import Iterator
 from pathlib import Path
 
 
@@ -12,31 +13,36 @@ def write_json(path: Path, value: object) -> None:
     os.replace(partial, path)
 
 
-def append_line(path: Path, value: object, sync: bool = True) -> None:
+def append_line(path: Path, value: object, sync: bool = True) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     line = (json.dumps(value) + "\n").encode()
     with path.open("ab+") as log:
+        torn = b""
         if os.path.getsize(path) > 0:
             log.seek(-1, os.SEEK_END)
-            line = line if log.read(1) == b"\n" else b"\n" + line
-        log.write(line)
+            torn = b"" if log.read(1) == b"\n" else b"\n"
+        log.write(torn + line)
         log.flush()
         if sync:
             os.fsync(log.fileno())
+        return log.tell() - len(line)
+
+
+def lines_of(path: Path) -> Iterator[dict]:
+    if not path.is_file():
+        return
+    with path.open("rb") as log:
+        for line in log:
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(entry, dict):
+                yield entry
 
 
 def read_lines(path: Path) -> list[dict]:
-    if not path.is_file():
-        return []
-    entries = []
-    for line in path.read_text().splitlines():
-        try:
-            entry = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(entry, dict):
-            entries.append(entry)
-    return entries
+    return list(lines_of(path))
 
 
 def read_json(path: Path) -> dict | None:

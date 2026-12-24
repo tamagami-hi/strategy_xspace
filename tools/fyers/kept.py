@@ -1,6 +1,7 @@
 import json
 import math
-from collections.abc import Callable
+from array import array
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -69,12 +70,32 @@ def parse_key(key: str, step: Step) -> Kept | None:
     return None
 
 
+def kept_of(entry: dict, step: Step) -> Kept | None:
+    return None if entry.get("s") == REFUSED else parse_key(entry["key"], step)
+
+
+def kept_items(raw: Raw, step: Step) -> Iterator[Kept]:
+    return (k for e in raw.entries() if (k := kept_of(e, step)) is not None)
+
+
 def kept_index(raw: Raw, step: Step) -> list[Kept]:
-    return [
-        k
-        for e in raw.entries()
-        if e.get("s") != REFUSED and (k := parse_key(e["key"], step)) is not None
-    ]
+    return list(kept_items(raw, step))
+
+
+class KeptPlaces:
+    def __init__(self, raw: Raw, step: Step) -> None:
+        self.raw, self.step = raw, step
+        self.places: dict[str, array] = {}
+        for place, entry in raw.done.placed():
+            item = kept_of(entry, step)
+            if item is not None:
+                owner = item.underlying or item.symbol
+                self.places.setdefault(owner, array("q")).append(place)
+
+    def owned(self, owners: Iterable[str]) -> Iterator[tuple[int, Kept]]:
+        found = sorted(p for owner in owners for p in self.places.get(owner, ()))
+        for place, entry in self.raw.done.at(found):
+            yield place, kept_of(entry, self.step)
 
 
 def inside(kept: list[Kept], first: date, last: date) -> list[Kept]:

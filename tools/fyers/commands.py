@@ -158,7 +158,8 @@ def started(options, world: World, kind: type[Backfill]) -> tuple[Backfill, date
             f"no symbol masters under {out}/_raw/masters: run python -m tools.fyers masters"
         )
     state = out / "_state"
-    day = run_date(state / RUN_DATE, world.today(), begun_on(raw))
+    fresh = not (state / RUN_DATE).is_file()
+    day = run_date(state / RUN_DATE, world.today(), begun_on(raw) if fresh else None)
     masters = load_masters(raw, day)[1]
     if not masters:
         raise Usage(

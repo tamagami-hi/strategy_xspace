@@ -1,10 +1,13 @@
 import re
+import threading
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
-from tools.fyers.files import append_line, read_lines
+from tools.fyers.checkpoints import Checkpoints, Entries
+from tools.fyers.files import append_line, lines_of
 
 SEGMENT = re.compile(r"^[A-Za-z0-9:&._-]+$")
 SYNC_SECONDS = 1.0
@@ -66,10 +69,16 @@ class Raw:
         self.root = out / "_raw"
         self.log = out / "_state" / "checkpoints.jsonl"
         self.codec = codec
-        self.done = {
-            e["key"]: e for e in read_lines(self.log) if "key" in e and "file" in e
-        }
+        self.loading = threading.Lock()
+        self.loaded: Checkpoints | None = None
         self.synced_at = float("-inf")
+
+    @property
+    def done(self) -> Checkpoints:
+        with self.loading:
+            if self.loaded is None:
+                self.loaded = Checkpoints(self.log)
+            return self.loaded
 
     def path(self, key: str, extension: str = ".json") -> Path:
         return self.root / relative(key, extension + self.codec.suffix)
@@ -96,14 +105,15 @@ class Raw:
 
     def keep(self, key: str, text: str, s: str | None, candles: int) -> Kept:
         path = self.path(key)
+        done = self.done
         self.write(path, text.encode("utf-8"))
         kept = Kept(key, str(path.relative_to(self.root)), s, candles)
         now = time.monotonic()
         due = now - self.synced_at >= SYNC_SECONDS
-        append_line(self.log, kept.__dict__, sync=due)
+        place = append_line(self.log, kept.__dict__, sync=due)
         if due:
             self.synced_at = now
-        self.done[key] = kept.__dict__
+        done.added(key, place)
         return kept
 
     def keep_file(self, key: str, extension: str, data: bytes) -> Path:
@@ -114,8 +124,15 @@ class Raw:
     def read_file(self, path: Path) -> bytes:
         return self.codec.decompress(path.read_bytes())
 
-    def entries(self) -> list[dict]:
-        return list(self.done.values())
+    def entries(self) -> Entries:
+        return self.done.values()
+
+    def expiry_lists(self, underlying: str) -> Iterator[dict]:
+        return self.done.expiry_lists(underlying)
+
+    def candles(self, key: str) -> int:
+        entry = self.done.get(key)
+        return entry.get("candles", 0) if entry is not None else 0
 
 
 @dataclass(frozen=True)
@@ -127,8 +144,8 @@ class ErrorLog:
             self.path, {"key": key, "code": code, "message": message}, sync=False
         )
 
-    def entries(self) -> list[dict]:
-        return read_lines(self.path)
+    def entries(self) -> Iterator[dict]:
+        return lines_of(self.path)
 
 
 STORE_FOLDERS = ("_raw", "_coverage", "_state")

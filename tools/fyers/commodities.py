@@ -161,9 +161,10 @@ class CommodityWalk(Backfill):
         )
         found = commodities(self.masters, span.today)
         self.spelled = {c.name: c.asked_as for c in found if c.asked_as is not None}
-        held = held_until(self.raw)
+        last, names = through(span), {item.name for item in found}
+        held = held_until(self.raw, lambda k: k.underlying in names and k.expiry > last)
         for number in numbers:
-            kind, last = KINDS[number], through(span)
+            kind = KINDS[number]
             self.say(f"Stage {number}: MCX {kind}s, {LISTED_FROM} to {last}")
             live = self.live(found, kind, last, held)
             expired = self.expired(found, kind)

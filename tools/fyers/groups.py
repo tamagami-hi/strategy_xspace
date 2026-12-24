@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 from tools.fyers.candles import CandleError
-from tools.fyers.kept import CONTRACT_ENDPOINTS, Kept
+from tools.fyers.kept import CONTRACT_ENDPOINTS, Kept, KeptPlaces
 from tools.fyers.ladder import Step
 from tools.fyers.masters import Master
 from tools.fyers.names import folder_name, index_names, roots
@@ -32,6 +32,10 @@ class Group:
             and kept.endpoint in CONTRACT_ENDPOINTS
             and kept.underlying == self.underlying
         )
+
+    def selected(self, places: KeptPlaces) -> list[tuple[int, Kept]]:
+        owners = {*self.symbols, self.underlying} - {""}
+        return [(at, k) for at, k in places.owned(owners) if self.selects(k)]
 
     def path(self, out: Path, step: Step, day: date, suffix: str) -> Path:
         parts = [

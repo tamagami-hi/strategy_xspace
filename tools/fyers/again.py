@@ -12,7 +12,7 @@ from tools.fyers.dayfile import write_bytes
 from tools.fyers.fetching import Summary, candles_in, key_of
 from tools.fyers.greeks import AGAIN, GREEKS
 from tools.fyers.groups import CHAIN, Group, groups
-from tools.fyers.kept import Kept, greek_rows, inside, kept_index
+from tools.fyers.kept import Kept, KeptPlaces, greek_rows, inside
 from tools.fyers.ladder import STEPS, Cover
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Raw
@@ -66,11 +66,22 @@ def asks_of(
     today: date,
     say: Callable[[str], None],
 ) -> list[Ask]:
-    options = [
-        k
-        for k in kept_index(raw, MINUTE)
-        if is_option(k) and any(g.selects(k) for g in chains)
-    ]
+    places = KeptPlaces(raw, MINUTE)
+    found: dict[int, Ask] = {}
+    for chain in dict.fromkeys(chains):
+        placed = {k: at for at, k in chain.selected(places) if is_option(k)}
+        asks = chain_asks(raw, list(placed), span, today, say)
+        found.update({placed[item]: ask for item, ask in asks})
+    return [ask for _, ask in sorted(found.items())]
+
+
+def chain_asks(
+    raw: Raw,
+    options: list[Kept],
+    span: tuple[date, date] | None,
+    today: date,
+    say: Callable[[str], None],
+) -> list[tuple[Kept, Ask]]:
     with_greeks: dict[tuple, list[Kept]] = {}
     for k in options:
         if k.endpoint == GREEKS:
@@ -78,7 +89,7 @@ def asks_of(
     found = []
     for item in inside(options, *span) if span else options:
         key = again_key(item)
-        if key in raw.done or not raw.done[item.key].get("candles"):
+        if key in raw.done or not raw.candles(item.key):
             continue
         live = item.endpoint in LIVE_ENDPOINTS
         answered = with_greeks.get(series(item), [])
@@ -87,7 +98,7 @@ def asks_of(
             continue
         if not live and (item.endpoint != GREEKS or greek_rows(raw, item, say) != 0):
             continue
-        found.append(Ask(key, item.symbol, item.start, item.end, live))
+        found.append((item, Ask(key, item.symbol, item.start, item.end, live)))
     return found
 
 

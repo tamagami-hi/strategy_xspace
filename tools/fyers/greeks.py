@@ -1,3 +1,5 @@
+from collections import Counter
+
 from tools.fyers.rawstore import Raw
 
 GREEKS = "expired-greeks"
@@ -22,12 +24,16 @@ def series_of(key: str, endpoint: str) -> tuple[str, str] | None:
 
 
 def greekless(raw: Raw) -> frozenset[tuple[str, str]]:
-    keys = [entry["key"] for entry in raw.entries()]
-    plain = {s for k in keys if (s := series_of(k, "expired")) is not None}
-    asked = {s for k in keys if (s := series_of(k, GREEKS)) is not None}
-    return frozenset(plain - asked)
+    return frozenset(greekless_windows(raw))
+
+
+def greekless_windows(raw: Raw) -> dict[tuple[str, str], int]:
+    plain = Counter(series_of(e["key"], "expired") for e in raw.entries())
+    plain.pop(None, None)
+    for entry in raw.entries():
+        plain.pop(series_of(entry["key"], GREEKS), None)
+    return plain
 
 
 def re_ask_windows(raw: Raw) -> int:
-    waiting = greekless(raw)
-    return sum(1 for e in raw.entries() if series_of(e["key"], "expired") in waiting)
+    return sum(greekless_windows(raw).values())

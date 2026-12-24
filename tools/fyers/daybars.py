@@ -25,7 +25,7 @@ from tools.fyers.dailyfetch import SPOT_STAGES
 from tools.fyers.dayfile import EMPTY, frames_of, write_bytes
 from tools.fyers.groups import groups
 from tools.fyers.ist import day_start, ist_day
-from tools.fyers.kept import Kept, inside, kept_index, readable_rows
+from tools.fyers.kept import Kept, inside, kept_items, readable_rows
 from tools.fyers.ladder import STEPS
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Codec, Raw
@@ -289,10 +289,11 @@ def place_years(
     return sorted(year for year in found if not years or year in years)
 
 
-def daily_index(raw: Raw) -> dict[str, list[Kept]]:
+def daily_index(raw: Raw, symbols: set[str]) -> dict[str, list[Kept]]:
     by_symbol: dict[str, list[Kept]] = {}
-    for item in kept_index(raw, DAY_STEP):
-        by_symbol.setdefault(item.symbol, []).append(item)
+    for item in kept_items(raw, DAY_STEP):
+        if item.symbol in symbols:
+            by_symbol.setdefault(item.symbol, []).append(item)
     return by_symbol
 
 
@@ -307,9 +308,10 @@ def write_days(
     again: bool = False,
 ) -> Outcome:
     asked = spot_folder(only)
-    by_symbol = daily_index(raw)
+    chosen_places = places(out, masters, asked)
+    by_symbol = daily_index(raw, {s for p in chosen_places for s in p.symbols})
     written = kept = 0
-    for place in places(out, masters, asked):
+    for place in chosen_places:
         items = [k for s in sorted(place.symbols) for k in by_symbol.get(s, [])]
         for number in place_years(out, place, items, years):
             folder = out / MINUTES / place.folder / str(number)
