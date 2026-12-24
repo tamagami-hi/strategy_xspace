@@ -23,7 +23,7 @@ pub(super) fn note_unread_chain(strategy: &mut Strategy<'_>, day: &impl Holds, o
         return;
     };
     let why = format!(
-        "{}'s option chain is not read on {}, so its option and straddle prices are unknown: {why}",
+        "{}'s option chain is not read on {}, so what the strategy reads from it is unknown: {why}",
         name(document),
         day.date()
     );

@@ -114,12 +114,17 @@ impl Program {
         spiked || self.slots.iter().any(|slot| matches!(slot.op, Op::AtmIv))
     }
 
+    pub fn reads_whole_chain(&self) -> bool {
+        self.slots
+            .iter()
+            .any(|slot| matches!(slot.op, Op::PutCallRatio(..) | Op::IvRank(_)))
+    }
+
     pub fn reads_option_chain(&self) -> bool {
         let of_an_option =
             |source: &Source| matches!(source, Source::Option(_) | Source::Straddle(_));
-        let sources = self.sources.iter().chain(&self.named_sources);
-        let whole = |slot: &Slot| matches!(slot.op, Op::PutCallRatio(..) | Op::IvRank(_));
-        sources.into_iter().any(of_an_option) || self.slots.iter().any(whole)
+        let mut sources = self.sources.iter().chain(&self.named_sources);
+        sources.any(of_an_option) || self.reads_whole_chain()
     }
 
     pub fn weighs_volume(&self) -> bool {

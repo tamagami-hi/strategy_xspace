@@ -178,6 +178,10 @@ mod models;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/named_reads.rs"]
 mod named_reads;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/futures_on_a_chain.rs"]
+mod futures_on_a_chain;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/one_at_a_time.rs"]
 mod one_at_a_time;

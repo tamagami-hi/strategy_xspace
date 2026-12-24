@@ -6,7 +6,7 @@ use crate::archive::matrix::columns::Leg;
 use crate::catalogue::object::Reason;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
 use crate::costs::lots::lot_size;
-use crate::expr::Source;
+use crate::expr::{Program, Source};
 use crate::sim::settle::ProxySource;
 use crate::spec::document::{
     BreakoutSource, Document, Entry, FutureSlot, Instrument, StrategyType, Underlying,
@@ -88,7 +88,8 @@ pub(super) fn needs_chain(document: &Document) -> bool {
 
 pub(crate) fn reads_chain(document: &Document) -> bool {
     let index = matches!(document.underlying, Underlying::Index { .. });
-    needs_chain(document) || (index && named_sources(document).iter().any(on_a_chain))
+    let whole = || programs(document).iter().any(Program::reads_whole_chain);
+    needs_chain(document) || (index && (named_sources(document).iter().any(on_a_chain) || whole()))
 }
 
 pub(super) fn expression_sources(document: &Document) -> Vec<Source> {

@@ -163,7 +163,7 @@ fn a_future_that_enters_on_an_option_s_price_says_once_why_an_untrusted_chain_is
     untrusted_nifty_day(held.path(), day);
     let bench = Bench::written(held).with_nifty_futures();
     let open = unix_second(day, time!(09:15)) as i64 * 1_000;
-    let why = "NIFTY's option chain is not read on 2026-10-29, so its option and straddle prices are unknown: a schema-1 day's strike axis is untrusted (row 28)";
+    let why = "NIFTY's option chain is not read on 2026-10-29, so what the strategy reads from it is unknown: a schema-1 day's strike axis is untrusted (row 28)";
     let said = vec![(open, json!({ "why": why }).to_string())];
     for expr in PRICES {
         assert_eq!(told(expr, day, &bench, false), (0, said.clone()), "{expr}");
