@@ -7,6 +7,7 @@ pub mod fills;
 pub mod floors;
 pub mod folder;
 pub mod json;
+pub mod lost;
 pub mod orders;
 pub mod path;
 pub mod plain;

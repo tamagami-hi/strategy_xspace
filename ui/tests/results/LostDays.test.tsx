@@ -16,6 +16,16 @@ describe('a day whose market data was lost', () => {
     expect(dayStatusText(DAY as DayRow)).toBe('traded')
   })
 
+  it('is a no-data day that the run read, though it opened nothing that day', () => {
+    const held: DayRow = { ...NO_FILE, data_source: 'candles' }
+    expect(isLost(held)).toBe(true)
+    expect(dayStatusText(held)).toBe('data lost')
+    render(<LostDays days={[DAY as DayRow, held]} />)
+    expect(screen.getByRole('note')).toHaveTextContent(
+      `The market data of 1 day was lost before its exits could be priced, so it is left out of every figure: ${held.date}`,
+    )
+  })
+
   it('is named, each one, above the result', () => {
     render(<LostDays days={[LOST, NO_FILE, { ...LOST, date: '2026-10-23' }]} />)
     expect(screen.getByRole('note')).toHaveTextContent(

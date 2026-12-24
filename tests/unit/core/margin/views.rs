@@ -4,7 +4,7 @@ use crate::margin::day::MarginDay;
 use crate::margin::store::{Store, days, held, read_days, walked};
 use crate::margin::support::{ATM, LOT, MONTHLY};
 use crate::margin::walk::{Given, margin_days};
-use crate::results::daily::DayStatus;
+use crate::results::daily::{DataSource, DayStatus};
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::span::support::{DAY, call, future};
@@ -96,6 +96,26 @@ fn a_day_whose_market_data_is_lost_shows_no_margin_and_is_counted_while_held() {
         let entered = walked(&store, &[intraday(1, DAY)], &view);
         assert_eq!((entered.days.len(), entered.lost), (1, 1));
     }
+}
+
+#[test]
+fn a_leg_whose_exit_had_no_price_is_margined_until_its_lost_day_and_no_longer() {
+    let store = store();
+    let unpriced = |id: u32, entered: Date| {
+        let entry = (entered, time!(09:20), 30_000);
+        held(id, call(MONTHLY, ATM), -LOT, entry, None)
+    };
+    let mut view = days(&[DAY, SECOND, THIRD]);
+    view[1].kept = false;
+    view[1].day = view[1].day.clone().lost();
+    view[1].day.data_source = Some(DataSource::Candles);
+    view[1].day.first_entry_ts = None;
+    let alone = walked(&store, &[intraday(2, THIRD)], &view);
+    let beside = walked(&store, &[unpriced(1, DAY), intraday(2, THIRD)], &view);
+    let dates: Vec<Date> = beside.days.iter().map(|day| day.date).collect();
+    assert_eq!((dates, beside.lost), (vec![DAY, THIRD], 1));
+    assert_eq!(beside.days[1], alone.days[0]);
+    assert_eq!(alone.lost, 1);
 }
 
 #[test]

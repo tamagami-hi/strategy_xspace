@@ -8,6 +8,8 @@ use crate::sim::quote::{Quotes, walked_side};
 use crate::view::{Holds, View};
 use serde_json::json;
 
+const CYCLE_PNL_UNKNOWN: &str = "cycle_pnl_unknown";
+
 impl Strategy<'_> {
     pub(super) fn overall_risk<D: Holds>(
         &mut self,
@@ -81,6 +83,10 @@ impl Strategy<'_> {
         now: Moment,
         check_on: CheckOn,
     ) -> Option<Marked> {
+        if self.cycle_start(now.realised).is_none() {
+            self.suspend_for_cycle(now.second, check_on);
+            return None;
+        }
         let marked = self.marked(view, sim, now, check_on);
         if let Some(since) = self.risk_suspended.filter(|_| marked.is_some()) {
             self.risk_suspended = None;
@@ -100,6 +106,15 @@ impl Strategy<'_> {
             }
         }
         marked
+    }
+
+    fn suspend_for_cycle(&mut self, second: u64, check_on: CheckOn) {
+        if std::mem::replace(&mut self.cycle_unjudged, true) {
+            return;
+        }
+        self.risk_suspended.get_or_insert(second);
+        let detail = json!({ "legs": [], "check_on": check_on, "reason": CYCLE_PNL_UNKNOWN });
+        self.event(second, "overall_risk_suspended", None, detail);
     }
 
     fn unpriced_legs<D: Holds>(

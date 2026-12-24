@@ -1,4 +1,5 @@
 use super::between::Between;
+use super::cycle::{Cycle, CycleDay};
 use super::day::DayTotals;
 use super::fill::Model;
 use super::intent::{Intent, evaluate};
@@ -33,6 +34,8 @@ pub struct Sim<'a> {
     pub(super) totals: DayTotals,
     pub(super) realised: Option<i64>,
     pub(super) day_base: Option<i64>,
+    pub(super) cycle: Cycle,
+    pub(super) today: CycleDay,
     pub(super) next_fill: u32,
     pub(super) next_trade: u32,
     pub(super) unseen: Vec<Unseen>,
@@ -56,6 +59,8 @@ impl<'a> Sim<'a> {
             totals: DayTotals::start(),
             realised: Some(0),
             day_base: Some(0),
+            cycle: Cycle::default(),
+            today: CycleDay::default(),
             next_fill: first_fill,
             next_trade: first_trade,
             unseen: Vec::new(),
@@ -134,6 +139,10 @@ impl<'a> Sim<'a> {
 
     pub fn realised(&self) -> Option<i64> {
         self.realised
+    }
+
+    pub fn day_base(&self) -> Option<i64> {
+        self.day_base
     }
 
     pub fn charges_paise(&self) -> Option<i64> {

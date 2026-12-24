@@ -4,6 +4,8 @@ mod golden_hybrid;
 mod held;
 #[path = "prefetch.rs"]
 mod prefetch;
+#[path = "hybrid_unpriced.rs"]
+mod unpriced;
 use crate::archive::source::opens::take;
 use crate::archive::support::fixtures;
 use crate::backtest::candle::CandleRun;

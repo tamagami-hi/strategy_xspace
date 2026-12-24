@@ -123,6 +123,7 @@ impl Sim<'_> {
             Some(&waiting.order),
             json!({ "valued": valued.is_some() }),
         );
+        self.today.unfilled.push(waiting.order.leg);
         match valued {
             Some((second, price)) => self.filled(
                 waiting,
@@ -143,6 +144,7 @@ impl Sim<'_> {
                 else {
                     return;
                 };
+                self.cycle.unpriced = true;
                 self.book_entry(index, InstrumentKind::EquityDelivery);
                 let position = self.open.remove(index);
                 let trade = trade_row(

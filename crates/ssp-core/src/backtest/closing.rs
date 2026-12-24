@@ -9,7 +9,7 @@ impl<D: Holds + Clone> DayRun<'_, D> {
     pub(super) fn mark_at(&mut self, t: u64, fills_before: usize) -> Mark {
         let mark = self.sim.mark(&self.view, t);
         let realised = self
-            .realised_before
+            .drawn_from()
             .zip(mark.realised)
             .and_then(|(before, now)| before.checked_add(now));
         if let (Some(realised), Some(unrealised)) = (realised, mark.unrealised) {

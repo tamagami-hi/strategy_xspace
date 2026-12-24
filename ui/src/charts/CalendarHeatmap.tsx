@@ -15,7 +15,7 @@ const MOST_WEEK_LABELS = 6
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 type CalendarDay = Pick<DayRow, 'date' | 'status' | 'net_pnl_paise' | 'removed_by'> &
-  Partial<Pick<DayRow, 'first_entry_ts'>>
+  Partial<Pick<DayRow, 'first_entry_ts' | 'data_source'>>
 
 function place(date: string) {
   const at = Date.parse(`${date}T00:00:00Z`)

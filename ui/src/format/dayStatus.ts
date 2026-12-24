@@ -14,13 +14,17 @@ export function isGap(day: Pick<DayRow, 'status'>) {
   return GAPS.includes(day.status)
 }
 
-export function isLost(day: { status: string; first_entry_ts?: number | null }) {
-  return day.status === 'no_data' && (day.first_entry_ts ?? null) !== null
-}
-
-interface ShownDay {
+interface RanDay {
   status: string
   first_entry_ts?: number | null
+  data_source?: string | null
+}
+
+export function isLost(day: RanDay) {
+  return day.status === 'no_data' && ((day.first_entry_ts ?? null) !== null || (day.data_source ?? null) !== null)
+}
+
+interface ShownDay extends RanDay {
   left_out?: { status: string; detail: string } | null
 }
 

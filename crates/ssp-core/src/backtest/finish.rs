@@ -26,6 +26,8 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let spot_close = super::matrix::spot(&self.day, document, self.window.close, false);
         let captured = super::matrix::captured(&self.day, document, self.window);
         let uncovered = super::candle::uncovered(&self.day, self.window);
+        let drawn = self.drawn.unwrap_or_default();
+        let drawn = drawn.resumed(self.sim.day_base());
         let DayRun {
             day,
             vix,
@@ -49,6 +51,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             vix_open,
             vix_second: None,
         };
+        let mut lost_days = Vec::new();
         let (outcome, result, held, exposed) =
             if strategy.rules_document().strategy_type == StrategyType::Intraday {
                 (
@@ -58,11 +61,12 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                     false,
                 )
             } else {
-                let outcome = strategy.end_session(&mut view, &mut sim, last);
+                let mut outcome = strategy.end_session(&mut view, &mut sim, last);
                 view.advance(window.close);
                 strategy.keep_closing_bars(&mut view, &sim);
                 let mark = sim.mark(&view, window.close);
-                if let (Some(realised), Some(unrealised)) = (mark.realised, mark.unrealised)
+                let realised = mark.realised.and_then(|now| drawn.before.checked_add(now));
+                if let (Some(realised), Some(unrealised)) = (realised, mark.unrealised)
                     && let Some(equity) = realised.checked_add(unrealised)
                 {
                     curve.push(
@@ -77,7 +81,17 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                         false,
                     );
                 }
-                let (result, book, marked, exposed) = sim.carry_day(window.close, final_day);
+                let (result, mut book, marked, exposed) = sim.carry_day(window.close, final_day);
+                let ended = book.take_ended();
+                let missed = strategy.missed_while_held(&ended.unfilled);
+                outcome
+                    .events
+                    .extend(missed.filter(|_| outcome.filtered_by.is_none()));
+                let drawn = match ended.lost_days.contains(&date) {
+                    true => drawn,
+                    false => drawn.ended(ended.equity),
+                };
+                lost_days = ended.lost_days;
                 (
                     outcome,
                     result,
@@ -85,6 +99,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                         book,
                         strategy,
                         marked,
+                        drawn,
                     }),
                     exposed,
                 )
@@ -125,6 +140,10 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 (None, true) => DataSource::Store,
                 (None, false) => DataSource::Archive,
             }),
+        };
+        let row = match lost_days.contains(&date) {
+            true => row.lost(),
+            false => row,
         };
         let mut rows = RowsUsed::default();
         match window.special {
@@ -172,6 +191,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 entry_ivs: result.entry_ivs,
                 brokerage_orders,
                 session_dte,
+                lost_days,
             },
             held,
         ))

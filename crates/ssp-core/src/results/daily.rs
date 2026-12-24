@@ -126,6 +126,27 @@ impl DailyRow {
         }
     }
 
+    pub fn lost(self) -> Self {
+        Self {
+            status: DayStatus::NoData,
+            trades: 0,
+            gross_pnl: None,
+            spread_slippage: None,
+            charges: None,
+            net_pnl: None,
+            max_open_profit: 0,
+            max_open_loss: 0,
+            max_profit_ts: None,
+            max_loss_ts: None,
+            ..self
+        }
+    }
+
+    pub fn is_lost(&self) -> bool {
+        let read = self.data_source.is_some() && self.gross_pnl.is_none();
+        self.status.is_gap() && (self.first_entry_ts.is_some() || read)
+    }
+
     pub fn daily_fields() -> Vec<Field> {
         vec![
             field("date", DataType::Date32, false),

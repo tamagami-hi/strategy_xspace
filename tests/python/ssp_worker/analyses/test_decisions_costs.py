@@ -151,6 +151,38 @@ def test_an_unknown_day_leaves_every_level_unknown():
     assert found["params"]["reason"] == "days of unknown gross P&L or charges: 1 of 1"
 
 
+def beside_a_lost_day(**changed):
+    entered = {"first_entry_ts": at(DAY, 9, 20), "charges": 1_000, "trades": 0}
+    lost = {"status": "no_data", "kept": False, "gross_pnl": None, "net_pnl": None}
+    later = date(2026, 10, 14)
+    days = [
+        day_row(DAY, 100, **(entered | changed)),
+        day_row(NEXT, None, charges=None, data_source="candles", **lost),
+        day_row(later, 0, trades=1, gross_pnl=150_000, charges=2_000, net_pnl=148_000),
+    ]
+    return view_with([sold(later, 2, 10_000, 8_000)], days)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [{}, {"first_entry_ts": None, "trades": 1}],
+    ids=["its entry", "its exit"],
+)
+def test_a_kept_day_short_of_a_left_out_position_s_fill_shows_no_level(changed):
+    output = costs.compute(beside_a_lost_day(**changed), NONE, {})
+    for key in costs.KEYS.values():
+        assert output.items[key]["value"] is None
+        assert output.items[key]["params"]["reason"] == (
+            "a position left out with a lost day has fills on 1 kept day, which are "
+            "not among this view's trades, so the levels cannot be worked from them"
+        )
+
+
+def test_an_order_that_never_filled_before_a_lost_day_hides_no_level():
+    output = costs.compute(beside_a_lost_day(charges=0), NONE, {})
+    assert output.items[costs.KEYS[0]]["value"] is not None
+
+
 def test_an_absent_scope_is_every_fill_as_rust_reads_it():
     output = costs.compute(
         view_with([sold(DAY, 1, 10_000, 8_000)], [day_row(DAY, 100)]), NONE, {}

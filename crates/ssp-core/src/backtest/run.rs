@@ -91,6 +91,7 @@ pub(super) fn labelled_view(
     rates: &[RiskFreeRateRow],
     simulated: &mut Simulated,
 ) -> Result<Adjusted, RunError> {
+    simulated.without_lost_days();
     let mut base = base_view(input, applied, rates, simulated)?;
     base.metrics
         .labels

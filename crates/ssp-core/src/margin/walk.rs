@@ -5,6 +5,7 @@ use super::sessions::sessions_to;
 use super::unknown::Unknown;
 use crate::clock::unix_second;
 use crate::exchange::{Exchange, UnderlyingKind};
+use crate::results::lost::LostDays;
 use crate::results::trades::Trade;
 use crate::results::view::ViewDay;
 use crate::span::folder::SpanFolder;
@@ -80,10 +81,14 @@ pub fn margin_days(
     stop: &AtomicBool,
 ) -> Result<Walked, MarginError> {
     let positions = positions_of(given.trades, given.kind)?;
+    let lost_days = LostDays::of(given.days.iter().map(|viewed| &viewed.day), given.trades);
+    let left_unpriced = |position: &Position, date: Date| {
+        position.leaving.is_none() && lost_days.unpriced_left_by(position.entry_date, date)
+    };
     let held = |date: Date| -> Vec<&Position> {
         positions
             .iter()
-            .filter(|position| position.held_on(date))
+            .filter(|position| position.held_on(date) && !left_unpriced(position, date))
             .collect()
     };
     let (lost, days): (Vec<_>, Vec<_>) = given
@@ -91,7 +96,7 @@ pub fn margin_days(
         .iter()
         .filter(|day| day.kept || day.day.status.is_gap())
         .map(|day| (day, held(day.day.date)))
-        .filter(|(day, held)| !held.is_empty() || was_lost(day))
+        .filter(|(day, held)| !held.is_empty() || day.day.is_lost())
         .partition(|(day, _)| day.day.status.is_gap());
     of_one_exchange(given.exchange, &positions)?;
     let warned = Cell::new(false);
@@ -108,10 +113,6 @@ pub fn margin_days(
         days: read,
         lost: lost.len(),
     })
-}
-
-fn was_lost(day: &ViewDay) -> bool {
-    day.day.status.is_gap() && day.day.first_entry_ts.is_some()
 }
 
 pub(super) fn of_one_exchange(view: Exchange, positions: &[Position]) -> Result<(), MarginError> {

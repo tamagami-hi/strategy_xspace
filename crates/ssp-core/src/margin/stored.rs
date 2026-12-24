@@ -4,16 +4,30 @@ use crate::exposure::step::{StepError, published};
 use crate::exposure::stored::{StoredError, StoredView};
 use crate::results::json::write_json;
 use crate::results::table::{read_table, write_table};
-use crate::results::trades::TRADES_FILE;
+use crate::results::trades::{TRADES_FILE, Trade};
 use crate::results::view::{VIEW_DIR, ViewTrade};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 pub fn read_view(run: &Path, view: &Path) -> Result<StoredView, StoredError> {
     let stored = StoredView::read(run, view)?;
     let trades: Vec<ViewTrade> = read_table(&view.join(TRADES_FILE))?;
-    let trades = trades.into_iter().map(|kept| kept.trade).collect();
+    let mut trades: Vec<Trade> = trades.into_iter().map(|kept| kept.trade).collect();
+    trades.extend(beside_lost_days(&stored, &trades));
     Ok(StoredView { trades, ..stored })
+}
+
+fn beside_lost_days(stored: &StoredView, shown: &[Trade]) -> Vec<Trade> {
+    if !stored.days.iter().any(|viewed| viewed.day.is_lost()) {
+        return Vec::new();
+    }
+    let shown: BTreeSet<u32> = shown.iter().map(|trade| trade.trade_id).collect();
+    let trades = stored.trades.iter();
+    trades
+        .filter(|trade| !shown.contains(&trade.trade_id))
+        .cloned()
+        .collect()
 }
 
 pub fn write_days(

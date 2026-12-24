@@ -162,6 +162,7 @@ impl Sim<'_> {
                     json!({ "reason": "expiry" }),
                 );
             } else if let Some((waiting, _)) = self.at_close(waiting) {
+                self.today.unfilled.push(waiting.order.leg);
                 self.event(
                     context.close_second,
                     "order_lapsed",

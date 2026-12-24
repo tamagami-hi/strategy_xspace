@@ -36,7 +36,7 @@ export const EVENTS = [
   ['order_withdrawn', 'Order withdrawn'],
   ['overall_reentry_armed', 'Overall re-entry armed'],
   ['overall_risk_resumed', 'Overall risk resumed'],
-  ['overall_risk_suspended', 'Overall risk suspended: a leg has no price'],
+  ['overall_risk_suspended', 'Overall risk suspended: a leg or an earlier exit has no price'],
   ['overall_stop', 'Overall stop reached'],
   ['overall_target', 'Overall target reached'],
   ['overall_trail', 'Overall trailing stop reached'],

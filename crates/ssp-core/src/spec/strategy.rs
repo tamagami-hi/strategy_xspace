@@ -150,6 +150,7 @@ pub struct Strategy<'a> {
     pub(super) rate_unknown: Cell<bool>,
     pub(super) atm_spot: Option<i64>,
     pub(super) risk_suspended: Option<u64>,
+    pub(super) cycle_unjudged: bool,
     pub(super) unfilled: super::unfilled::Unfilled,
     pub(super) stale: super::stale::Stale,
 }
@@ -209,6 +210,7 @@ impl<'a> Strategy<'a> {
             rate_unknown: Cell::new(false),
             atm_spot: None,
             risk_suspended: None,
+            cycle_unjudged: false,
             unfilled: Default::default(),
             stale: Default::default(),
         }

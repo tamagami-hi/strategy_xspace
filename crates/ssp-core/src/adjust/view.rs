@@ -1,5 +1,5 @@
 use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
-use super::lost::lost_dates;
+use super::lost::{lost_dates, without_lost_positions};
 use super::slippage::{Booked, Percentage, book, fill_kinds, kept_ticks};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
@@ -17,6 +17,7 @@ use crate::metrics::stats::annual::sessions_per_year;
 use crate::results::daily::{DailyRow, DayStatus};
 use crate::results::fills::Fill;
 use crate::results::floors::SaleFloors;
+use crate::results::lost::LostDays;
 use crate::results::path::Stretch;
 use crate::results::positions::Position;
 use crate::results::settings::{Settings, SpecialSessions};
@@ -158,6 +159,8 @@ pub fn adjust(stored: &Stored<'_>, settings: &Settings, run: &Run<'_>) -> Adjust
         .filter(|trade| kept_dates.contains(&trade.entry_date))
         .map(|trade| view_trade(trade, &booked))
         .collect();
+    let held_lost = LostDays::of(stored.days.iter(), stored.trades);
+    let trades = without_lost_positions(trades, &held_lost, &by_id, &run.books);
     let unverified = !fills.is_empty()
         && (run.unverified_rates
             || booked.values().any(|booked| {
@@ -243,7 +246,7 @@ fn view_day(
         return ViewDay {
             day: match day.status.is_gap() {
                 true => day.clone(),
-                false => lost_day(day),
+                false => day.clone().lost(),
             },
             kept: false,
             removed_by: None,
@@ -292,22 +295,6 @@ fn view_day(
         kept: true,
         removed_by: None,
         pct_slippage: pct_paise,
-    }
-}
-
-fn lost_day(day: &DailyRow) -> DailyRow {
-    DailyRow {
-        status: DayStatus::NoData,
-        trades: 0,
-        gross_pnl: None,
-        spread_slippage: None,
-        charges: None,
-        net_pnl: None,
-        max_open_profit: 0,
-        max_open_loss: 0,
-        max_profit_ts: None,
-        max_loss_ts: None,
-        ..day.clone()
     }
 }
 

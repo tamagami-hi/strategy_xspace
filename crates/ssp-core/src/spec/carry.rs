@@ -1,11 +1,16 @@
 use super::document::StrategyType;
-use super::strategy::Strategy;
+use super::entries::ENTRY_MISSED;
+use super::strategy::{EntrySeconds, Strategy};
 use crate::clock::unix_second;
+use crate::results::events::Event;
 use crate::sim::book::Sim;
+use serde_json::json;
 use std::collections::BTreeSet;
 use std::ops::Bound::{Excluded, Unbounded};
 use std::sync::Arc;
 use time::Date;
+
+const EXIT_UNFILLED: &str = "exit_unfilled_at_close";
 
 #[derive(Debug)]
 pub(super) struct Holding {
@@ -28,7 +33,7 @@ impl<'a> Strategy<'a> {
         self
     }
 
-    pub fn resume_day(mut self, fresh: Self, sim: &Sim<'_>) -> Self {
+    pub fn resume_day(mut self, fresh: Self, sim: &mut Sim<'_>) -> Self {
         let rules = fresh.rules;
         let Some(holding) = &self.holding else {
             return fresh;
@@ -38,6 +43,7 @@ impl<'a> Strategy<'a> {
             || self.side_book.ended
             || holding.expiry.is_some_and(|expiry| expiry < rules.date);
         if sim.positions().is_empty() && (ended || !self.has_opened()) {
+            sim.begin_cycle();
             return fresh.with_holding_days(Arc::clone(&holding.dates));
         }
         self.entry = fresh.entry;
@@ -121,7 +127,7 @@ impl<'a> Strategy<'a> {
         })
     }
 
-    pub(super) fn restart_after_held_exit(&mut self, sim: &Sim<'_>) {
+    pub(super) fn restart_after_held_exit(&mut self, sim: &mut Sim<'_>) {
         let Some(holding) = &self.holding else {
             return;
         };
@@ -131,6 +137,7 @@ impl<'a> Strategy<'a> {
                 .entry_date
                 .is_some_and(|date| date < self.rules.date)
         {
+            sim.begin_cycle();
             let dates = Arc::clone(&holding.dates);
             let events = std::mem::take(&mut self.events);
             let watch = std::mem::take(&mut self.breakout);
@@ -144,6 +151,37 @@ impl<'a> Strategy<'a> {
             self.events = events;
             self.breakout = watch.after_held_exit();
         }
+    }
+
+    pub(crate) fn missed_while_held(&self, unfilled: &[u16]) -> Option<Event> {
+        let held_over = self
+            .holding
+            .as_ref()
+            .and_then(|holding| holding.entry_date)
+            .is_some_and(|entered| entered < self.rules.date);
+        if unfilled.is_empty() || !held_over || !self.time_exited || !self.entry_day() {
+            return None;
+        }
+        let (at, mut detail) = self.entry_due();
+        let last = match self.entry {
+            EntrySeconds::At(at) => at + self.entry_window(),
+            EntrySeconds::Between(_, end) => end,
+        };
+        if last >= self.exit {
+            let document = self.rules.document;
+            let named = |leg: &u16| Some(document.leg_at(usize::from(*leg))?.id.clone());
+            let legs: Vec<String> = unfilled.iter().filter_map(named).collect();
+            detail["reason"] = json!(EXIT_UNFILLED);
+            detail["legs"] = json!(legs);
+        }
+        Some(Event {
+            ts: (at * 1000) as i64,
+            date: self.rules.date,
+            kind: ENTRY_MISSED.to_string(),
+            leg: None,
+            key: None,
+            detail: detail.to_string(),
+        })
     }
 
     pub(super) fn cycle_realised(&self, realised: Option<i64>) -> Option<i64> {

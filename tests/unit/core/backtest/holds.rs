@@ -18,6 +18,16 @@ mod sessions;
 mod settlement;
 #[path = "holds/support.rs"]
 pub(super) mod support;
+#[path = "holds/unpriced.rs"]
+mod unpriced;
+#[path = "holds/unpriced_analyses.rs"]
+mod unpriced_analyses;
+#[path = "holds/unpriced_legs.rs"]
+mod unpriced_legs;
+#[path = "holds/unpriced_support.rs"]
+mod unpriced_support;
+#[path = "holds/unpriced_view.rs"]
+mod unpriced_view;
 
 use self::support::*;
 use crate::backtest::support::{Bench, fields};

@@ -47,6 +47,20 @@ pub struct Simulated {
     pub brokerage_orders: BTreeMap<u32, Slicing>,
     pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
     pub candle_fills: Vec<FillCandle>,
+    pub lost_days: BTreeSet<Date>,
+}
+
+impl Simulated {
+    pub(super) fn without_lost_days(&mut self) {
+        let lost = &self.lost_days;
+        for day in self
+            .days
+            .iter_mut()
+            .filter(|day| lost.contains(&day.date) && !day.status.is_gap())
+        {
+            *day = day.clone().lost();
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

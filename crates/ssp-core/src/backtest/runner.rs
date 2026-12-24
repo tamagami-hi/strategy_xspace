@@ -251,7 +251,11 @@ impl<'a> Runner<'a> {
             .extend(outcome.rows.freeze_quantities);
         self.out.unverified_rates |= outcome.unverified_rates;
         self.out.unknown_charges.extend(outcome.unknown_charges);
-        if outcome.row.gross_pnl.is_some() || !self.is_intraday() {
+        let keeps_seconds = match self.is_intraday() {
+            true => outcome.row.gross_pnl.is_some(),
+            false => !outcome.lost_days.contains(&outcome.row.date),
+        };
+        if keeps_seconds {
             self.realised_before = self
                 .realised_before
                 .zip(outcome.row.gross_pnl)
@@ -262,6 +266,7 @@ impl<'a> Runner<'a> {
             }
         }
         self.out.days.push(outcome.row);
+        self.out.lost_days.extend(outcome.lost_days);
         self.note_events(outcome.events);
         self.out.fills.extend(outcome.fills);
         self.out.floors.extend(outcome.floors);

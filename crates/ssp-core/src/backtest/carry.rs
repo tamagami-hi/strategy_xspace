@@ -18,6 +18,31 @@ pub(super) struct Holding<'a> {
     pub(super) book: Carried,
     pub(super) strategy: Strategy<'a>,
     pub(super) marked: Option<i64>,
+    pub(super) drawn: Drawn,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Drawn {
+    pub(super) before: i64,
+    pub(super) equity: i64,
+}
+
+impl Drawn {
+    pub(super) fn resumed(self, day_base: Option<i64>) -> Self {
+        let before = day_base.and_then(|base| self.equity.checked_sub(base));
+        Self {
+            before: before.unwrap_or(self.before),
+            ..self
+        }
+    }
+
+    pub(super) fn ended(self, equity: Option<i64>) -> Self {
+        let equity = equity.and_then(|equity| self.before.checked_add(equity));
+        Self {
+            equity: equity.unwrap_or(self.equity),
+            ..self
+        }
+    }
 }
 
 impl Holding<'_> {
@@ -53,6 +78,13 @@ impl Holding<'_> {
 }
 
 impl<'a, D: Holds + Clone> DayRun<'a, D> {
+    pub(super) fn drawn_from(&self) -> Option<i64> {
+        match self.drawn {
+            Some(drawn) => Some(drawn.resumed(self.sim.day_base()).before),
+            None => self.realised_before,
+        }
+    }
+
     pub fn open_with_days(
         setup: &DaySetup<'a>,
         day: D,
@@ -75,13 +107,16 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         if setup.document.strategy_type == StrategyType::Intraday {
             return Ok(opened);
         }
-        opened.realised_before = Some(0);
         match held {
             Some(held) => {
                 opened.sim = opened.sim.resume(held.book, held.marked);
-                opened.strategy = held.strategy.resume_day(opened.strategy, &opened.sim);
+                opened.strategy = held.strategy.resume_day(opened.strategy, &mut opened.sim);
+                opened.drawn = Some(held.drawn);
             }
-            None => opened.strategy = opened.strategy.with_holding_days(dates),
+            None => {
+                opened.strategy = opened.strategy.with_holding_days(dates);
+                opened.drawn = Some(Drawn::default());
+            }
         }
         Ok(opened)
     }

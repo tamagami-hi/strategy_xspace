@@ -80,7 +80,7 @@ export function LineChart({
 }
 
 type DailyBar = Pick<DayRow, 'date' | 'status' | 'trades' | 'net_pnl_paise'> &
-  Partial<Pick<DayRow, 'kept' | 'removed_by' | 'first_entry_ts'>>
+  Partial<Pick<DayRow, 'kept' | 'removed_by' | 'first_entry_ts' | 'data_source'>>
 
 function dayText(day: DailyBar) {
   if (isGap(day)) {

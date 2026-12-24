@@ -10,8 +10,9 @@ use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
 use crate::sim::order::Order;
 use crate::view::{Holds, View};
-use serde_json::json;
+use serde_json::{Value, json};
 
+pub(super) const ENTRY_MISSED: &str = "entry_missed";
 const PURGED: &str = "purged";
 
 impl Strategy<'_> {
@@ -84,11 +85,15 @@ impl Strategy<'_> {
     }
 
     pub(super) fn missed(&mut self) {
-        let (at, detail) = match self.entry {
+        let (at, detail) = self.entry_due();
+        self.event(at, ENTRY_MISSED, None, detail);
+    }
+
+    pub(super) fn entry_due(&self) -> (u64, Value) {
+        match self.entry {
             EntrySeconds::At(at) => (at, json!({ "within_seconds": self.entry_window() })),
             EntrySeconds::Between(start, end) => (start, json!({ "until_ts": end * 1000 })),
-        };
-        self.event(at, "entry_missed", None, detail);
+        }
     }
 
     fn start<D: Holds>(&mut self, view: &View<D>, sim: &mut Sim<'_>, now: Moment, tried: Tried) {

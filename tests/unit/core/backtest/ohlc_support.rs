@@ -33,6 +33,24 @@ pub const THURSDAY: Date = date!(2026 - 07 - 30);
 pub const FRIDAY: Date = date!(2026 - 07 - 31);
 pub const SLIPPAGE: u32 = 50;
 pub const LOT: i64 = 65;
+pub const LOWEST_STRIKE: i64 = 2_475_000;
+
+pub fn moved_lowest_strike(root: &Path, day: Date) {
+    let chain = Path::new("1MIN/CHAIN/NSE/NIFTY").join(day.year().to_string());
+    let file = root.join(chain).join(format!("{day}.bin.zst"));
+    let mut raw = zstd::decode_all(std::fs::File::open(&file).unwrap()).unwrap();
+    let next = (LOWEST_STRIKE + 5_000).to_le_bytes();
+    let axis = |lowest: i64| [lowest.to_le_bytes(), next].concat();
+    let (from, to) = (axis(LOWEST_STRIKE), axis(LOWEST_STRIKE + 1));
+    let places: Vec<usize> = (0..raw.len().saturating_sub(from.len()))
+        .filter(|place| raw[*place..].starts_with(&from))
+        .collect();
+    assert_eq!(places.len(), 375, "one axis a minute");
+    for place in places {
+        raw[place..place + to.len()].copy_from_slice(&to);
+    }
+    std::fs::write(file, zstd::encode_all(&raw[..], 3).unwrap()).unwrap();
+}
 
 pub fn run_week() -> PathBuf {
     candle_fixtures().join("RUN")

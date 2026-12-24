@@ -41,6 +41,7 @@ use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use time::Date;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DaySetup<'a> {
@@ -101,6 +102,7 @@ pub struct DayOutcome {
     pub entry_ivs: Vec<EntryIv>,
     pub brokerage_orders: BTreeMap<u32, Slicing>,
     pub session_dte: Option<i16>,
+    pub lost_days: Vec<Date>,
 }
 
 #[derive(Debug)]
@@ -116,6 +118,7 @@ pub struct DayRun<'a, D = Arc<DayColumns>> {
     pub(super) strategy: Strategy<'a>,
     pub(super) curve: EquityCurve,
     pub(super) realised_before: Option<i64>,
+    pub(super) drawn: Option<super::carry::Drawn>,
     pub(super) opening: Option<(u64, Option<i64>)>,
     pub(super) frames: (usize, usize),
     pub(super) seconds: Vec<u64>,
@@ -220,6 +223,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             opening: vix.first_from(window.open),
             curve: EquityCurve::default(),
             realised_before: start.realised_before,
+            drawn: None,
             frames: (0, after),
             seconds,
             next: 0,
@@ -304,7 +308,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 let settled = self.sim.settle_expiry(close, &proxy.from_source(source));
                 let mark = self.sim.mark(&self.view, close);
                 let realised = self
-                    .realised_before
+                    .drawn_from()
                     .zip(mark.realised)
                     .and_then(|(before, now)| before.checked_add(now));
                 if settled > 0
