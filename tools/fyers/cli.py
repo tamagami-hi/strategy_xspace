@@ -38,6 +38,7 @@ from tools.fyers.rawstore import Codec, RawError, Zstd
 from tools.fyers.sources import MasterError, RunDateError
 from tools.fyers.topup_command import TOPUP_STAGES, do_topup
 from tools.fyers.transport import NetworkError
+from tools.fyers.unconverted_command import add_unconverted, do_unconverted
 
 FAILED = 1
 LOG_IN = 3
@@ -52,6 +53,7 @@ COMMANDS = {
     "frames": do_frames,
     "expiries": do_expiries,
     "fno": do_fno,
+    "unconverted": do_unconverted,
     "days": do_days,
     "months": do_months,
     "daily": do_daily,
@@ -185,6 +187,7 @@ def parser() -> argparse.ArgumentParser:
     add_expiries(commands)
     add_months(commands)
     add_fno(commands)
+    add_unconverted(commands)
     ours = (masters, plan, download, daily, topup, again, state, days, check)
     for command in ours:
         command.add_argument(
