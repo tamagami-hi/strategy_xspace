@@ -1,6 +1,6 @@
 # E29: the market data API serves the candles, and goes live
 
-**Status:** written 2026-12-23 by the local session for the cloud agent, against the code at release 1.6.0. **Plan only:** no code yet. It comes after [E28](../e28-mcp/README.md) (row 54). **The operator, 2026-12-23: build it first, and decide afterwards which program connects and who may use the data** (FEED-5; decisions 2 and 4 [below](#decisions-for-the-operator)). So T1 to T12 are built as written, connected to nobody. Decision 3 is answered yes (ENG-15), so T5 is built with the rest.
+**Status:** written 2026-12-23 by the local session for the cloud agent, against the code at release 1.6.0. **Built, not live:** T1 to T12 landed on 2026-12-24 (`c5e7c0d6` to `5173fe60`, the review's fixes `2857b053` to `654e508c`), and T13, the CI and [the check over the server's real files](../../../../market_data/reports/2026-12-24/e29-feed.md), the same day. **Open:** T14 and T15. It came after [E28](../e28-mcp/README.md) (row 54). **The operator, 2026-12-23: build it first, and decide afterwards which program connects and who may use the data** (FEED-5; decisions 2 and 4 [below](#decisions-for-the-operator)). So T1 to T12 are built as written, connected to nobody. Decision 3 is answered yes (ENG-15), so T5 is built with the rest.
 
 | File | Holds |
 | --- | --- |
