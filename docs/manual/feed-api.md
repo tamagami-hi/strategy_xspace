@@ -2,7 +2,7 @@
 
 `ssp-feed` answers finished days to other applications, read-only, behind a Cloudflare Access service token: tickvault's archived seconds, and FYERS' 1-minute candles that `tools/fyers` downloads (E29). It never reads an ongoing capture and never reaches a broker. [underlyings.md](underlyings.md) has the catalogue's fields; [the plan](../market_data/next/feed-api-plan.md) has what it was built from and its tests, and [the keys plan](../market_data/next/instrument-keys-plan.md) how an instrument is named.
 
-**Who the data is for:** the operator's own programs, one named token each, and never passed on; the brokers and exchanges whose prices these are do not let them be (FEED-5 decides which program connects).
+**Who the data is for:** the operator's own programs, one named token each, and never passed on; the brokers and exchanges whose prices these are do not let them be (FEED-6; the first is the operator's own research scripts).
 
 `candles` answers from the candle files by default (`source=candles`), and `source=derived` builds bars from archived seconds. "Two sources" says how they differ.
 
