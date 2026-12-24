@@ -7,7 +7,7 @@ use crate::archive::order::{FrameRef, Merged};
 use crate::archive::segment::{self, Format, FrameEntry};
 use crate::archive::source;
 use std::collections::BTreeMap;
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::time::Duration;
 use time::Date;
 
@@ -54,7 +54,10 @@ pub fn scan_matrix_header(
     kind: MatrixKind,
     date: Date,
 ) -> Result<MatrixHeader, FileError> {
-    let read = |error: std::io::Error| FileError::Read(error.to_string());
+    let read = |error: std::io::Error| match error.kind() {
+        ErrorKind::UnexpectedEof => FileError::CutOff(error.to_string()),
+        _ => FileError::Read(error.to_string()),
+    };
     #[cfg(test)]
     source::opens::note_header(&file.path);
     let opened = source::open(&file.path).map_err(read)?;

@@ -37,6 +37,8 @@ impl FrameRefusal {
 pub enum FileError {
     #[error("the file could not be read: {0}")]
     Read(String),
+    #[error("the file could not be read: {0}")]
+    CutOff(String),
     #[error("the file has no header record")]
     NoHeader,
     #[error("the header names schema {0}, which the reader does not know")]
@@ -82,7 +84,7 @@ impl DayError {
 impl FileError {
     pub fn kind(&self) -> &'static str {
         match self {
-            Self::Read(_) => "read",
+            Self::Read(_) | Self::CutOff(_) => "read",
             Self::NoHeader => "no_header",
             Self::UnknownSchema(_) => "unknown_schema",
             Self::BadHeader(_) => "bad_header",

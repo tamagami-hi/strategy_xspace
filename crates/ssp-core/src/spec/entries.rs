@@ -87,6 +87,9 @@ impl Strategy<'_> {
     pub(super) fn missed(&mut self) {
         let (at, detail) = self.entry_due();
         self.event(at, ENTRY_MISSED, None, detail);
+        if let Some(why) = self.entry_spot.take() {
+            self.spot_unknown(at, None, why);
+        }
     }
 
     pub(super) fn entry_due(&self) -> (u64, Value) {

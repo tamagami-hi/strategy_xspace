@@ -13,6 +13,7 @@ use serde_json::json;
 pub const SPOT_UNKNOWN: &str = "spot_unknown";
 const AT_ENTRY: &str =
     "at the leg's entry fill, so the leg's levels on the underlying cannot be judged";
+const AT_THE_STRIKE: &str = "at the entry, so the leg's strike cannot be chosen";
 const NOW: &str = "here, so the leg's levels on the underlying wait for one";
 
 pub(super) fn cash_price(snapshot: &MatrixSnapshot<'_>, symbol: &str) -> Option<i64> {
@@ -73,6 +74,11 @@ impl Strategy<'_> {
         }
         let when = if entered { NOW } else { AT_ENTRY };
         self.spot_unknown(second, Some(index), self.no_spot(view, when));
+    }
+
+    pub(super) fn note_entry_spot<D: Holds>(&mut self, view: &View<D>, missing: bool) {
+        self.entry_spot =
+            (missing && self.trades_a_stock()).then(|| self.no_spot(view, AT_THE_STRIKE));
     }
 
     pub(super) fn no_spot<D: Holds>(&self, view: &View<D>, when: &str) -> String {

@@ -189,7 +189,7 @@ fn a_futures_strategy_with_no_cash_candle_leaves_its_range_unknown_naming_the_fi
     assert!(said[0].1.contains("no NSE:M&M-EQ candle"), "{}", said[0].1);
 }
 
-fn without_chain_spot(document: &Document, minute: usize) -> DayOutcome {
+fn without_chain_spot(document: &Document, minutes: &[usize]) -> DayOutcome {
     let bench = bench();
     let root = sids();
     let on = candles(&root, PathOrder::Adverse);
@@ -208,7 +208,9 @@ fn without_chain_spot(document: &Document, minute: usize) -> DayOutcome {
     let walked = (Some(BAR), bench.sessions.as_slice());
     let source = stock_walker_on((document, "INFY"), &on, walked).unwrap();
     let mut chain = source.read_chain(DAY).unwrap().unwrap();
-    chain.reading.frames[minute].spot = Default::default();
+    for minute in minutes {
+        chain.reading.frames[*minute].spot = Default::default();
+    }
     let held = MinuteDay {
         day: Arc::new(source.chain().unwrap().walk(&chain)),
         ..whole
@@ -220,7 +222,7 @@ fn without_chain_spot(document: &Document, minute: usize) -> DayOutcome {
 fn an_options_strategy_whose_chain_has_no_spot_in_the_window_says_so_once() {
     let entry = range(|entry| entry["on_high"] = json!({ "open": ["pe"] }));
     let json = breaking("INFY", json!([option("pe", "PE", "sell")]), entry);
-    let outcome = without_chain_spot(&read_only(&json), 0);
+    let outcome = without_chain_spot(&read_only(&json), &[0]);
     assert!(outcome.fills.is_empty(), "{:?}", outcome.fills);
     assert_eq!(told(&outcome.events, "range_unknown").len(), 1);
     let said = told(&outcome.events, "spot_unknown");
@@ -234,11 +236,26 @@ fn a_stock_s_option_names_its_chain_and_not_the_cash_price_when_its_level_has_no
     leg["strike"] = json!({ "type": "exact_strike", "strike_paise": 150_000 });
     leg["risk"]["stop_loss"] = json!({ "type": "underlying", "value_paise": 100 });
     let document = read_only(&on_a_stock("INFY", json!([leg])));
-    let outcome = without_chain_spot(&document, 1);
+    let outcome = without_chain_spot(&document, &[1]);
     let reasons: Vec<FillReason> = outcome.fills.iter().map(|fill| fill.reason).collect();
     assert_eq!(reasons, [FillReason::Entry, FillReason::TimeExit]);
     let said = told(&outcome.events, "spot_unknown");
     assert_eq!(said.len(), 1, "{said:?}");
     let why = "the option chain has no spot at the leg's entry fill";
     assert!(said[0].1.contains(why), "{}", said[0].1);
+}
+
+#[test]
+fn a_stock_s_option_whose_atm_strike_needs_a_spot_the_chain_lacks_names_the_cause() {
+    let document = read_only(&on_a_stock("INFY", json!([option("pe", "PE", "sell")])));
+    let outcome = without_chain_spot(&document, &[0, 1, 2]);
+    assert!(outcome.fills.is_empty(), "{:?}", outcome.fills);
+    assert_eq!(told(&outcome.events, "entry_missed").len(), 1);
+    let said = told(&outcome.events, "spot_unknown");
+    let why = "the option chain has no spot at the entry, so the leg's strike cannot be chosen";
+    let detail = json!({ "why": why }).to_string();
+    assert_eq!(said, [(ENTRY_MS - 15_000, detail)]);
+    let late = without_chain_spot(&document, &[0]);
+    assert_eq!(told(&late.events, "entry_delayed").len(), 1);
+    assert!(told(&late.events, "spot_unknown").is_empty());
 }

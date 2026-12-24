@@ -2,10 +2,11 @@ use super::candle_stock::{stock_run_days, stock_survey};
 use super::hybrid_days::{Prefer, Sides, Split, candidates, split};
 use super::input::{LeftOut, RunError, RunInput};
 use super::session::RunDays;
-use crate::archive::error::DayError;
+use crate::archive::error::{DayError, FileError};
 use crate::archive::layout::{MatrixDayFiles, MatrixKind, list_chain_days, list_matrix_days};
 use crate::archive::matrix::scan::scan_matrix_header;
 use crate::candles::stock_source::StockSource;
+use crate::clock::ClockError;
 use crate::results::daily::DayStatus;
 use crate::spec::document::Document;
 use std::collections::{BTreeMap, BTreeSet};
@@ -57,7 +58,7 @@ fn stock_seconds(
     let mut left_out: BTreeMap<Date, LeftOut> = absent.collect();
     for day in stocks.iter().filter(|day| dates.contains(&day.date)) {
         if let Some(error) = refused(day) {
-            let out = LeftOut::new(day.date, DayStatus::NoData, error.to_string());
+            let out = LeftOut::of_failed_open(day.date, ClockError::Day(error))?;
             left_out.insert(day.date, out);
         }
     }
@@ -74,7 +75,7 @@ fn refused(day: &MatrixDayFiles) -> Option<DayError> {
     day.segments.iter().find_map(|segment| {
         let error = scan_matrix_header(segment, day.kind, day.date).err()?;
         let file = segment.relative.clone();
-        Some(DayError::FileRefused { file, error })
+        (!matches!(error, FileError::Read(_))).then_some(DayError::FileRefused { file, error })
     })
 }
 

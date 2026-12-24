@@ -2,7 +2,7 @@ use super::stock_tests::{CANDLE_DAY, SECOND_DAY, StockBench, opening_at_0915, so
 use super::tests::{HybridBench, LAST_SECOND_DAY, days_of, fills_of, hybrid_fields};
 use crate::archive::support::fixtures;
 use crate::backtest::hybrid::Prefer;
-use crate::backtest::input::REFUSED_CANDLE_FILE;
+use crate::backtest::input::{REFUSED_CANDLE_FILE, RunError};
 use crate::backtest::ohlc_stock_support::sids;
 use crate::backtest::ohlc_support::{MONDAY, put_credit};
 use crate::backtest::support::read_only;
@@ -12,6 +12,7 @@ use crate::results::daily::{DataSource, DayStatus};
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::table::read_table;
 use std::fs;
+use std::os::unix::fs::symlink;
 use std::path::Path;
 use tempfile::TempDir;
 use time::Date;
@@ -215,5 +216,39 @@ fn a_half_written_stocks_file_gives_its_day_to_the_candles_as_an_index_s_leaves_
             .collect();
         let refused = format!("INDICES/NIFTY/2026-10-23.bin.zst is refused: {why}");
         assert_eq!(left, [refused]);
+    }
+}
+
+fn cut_past_its_header(whole: &[u8]) -> Vec<u8> {
+    let raw = zstd::decode_all(whole).unwrap();
+    let first = 4 + u32::from_le_bytes(raw[..4].try_into().unwrap()) as usize;
+    let rest = zstd::encode_all(&raw[first..], 1).unwrap();
+    let header = zstd::encode_all(&raw[..first], 1).unwrap();
+    [&header, &rest[..rest.len() - 9]].concat()
+}
+
+#[test]
+fn a_stocks_file_the_disk_refuses_or_that_is_no_day_fails_the_run_and_never_takes_the_candles() {
+    let document = read_only(&opening_at_0915());
+    let whole = StockBench::archived(CANDLE_DAY);
+    let damages: [(&str, &dyn Fn(&Path)); 3] = [
+        ("Unknown frame descriptor", &|file| {
+            fs::write(file, b"not a day").unwrap();
+        }),
+        ("incomplete frame", &|file| {
+            fs::write(file, cut_past_its_header(&whole)).unwrap();
+        }),
+        ("Input/output error", &|file| {
+            fs::remove_file(file).unwrap();
+            symlink("/proc/self/mem", file).unwrap();
+        }),
+    ];
+    for (why, damage) in damages {
+        let bench = StockBench::both_days();
+        bench.damaged(CANDLE_DAY, damage);
+        let range = (CANDLE_DAY, SECOND_DAY);
+        let (_folder, result) = bench.hybrid(&document, range, Prefer::Seconds);
+        let failed = matches!(&result, Err(RunError::DayFailed { date, cause }) if *date == CANDLE_DAY && cause.contains(why));
+        assert!(failed, "{why}: {result:?}");
     }
 }

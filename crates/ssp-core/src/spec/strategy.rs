@@ -158,6 +158,7 @@ pub struct Strategy<'a> {
     pub(super) rate_unknown: Cell<bool>,
     pub(super) atm_spot: Option<i64>,
     pub(super) spot_reported: bool,
+    pub(super) entry_spot: Option<String>,
     pub(super) risk_suspended: Option<u64>,
     pub(super) cycle_unjudged: bool,
     pub(super) unfilled: super::unfilled::Unfilled,
@@ -220,6 +221,7 @@ impl<'a> Strategy<'a> {
             rate_unknown: Cell::new(false),
             atm_spot: None,
             spot_reported: false,
+            entry_spot: None,
             risk_suspended: None,
             cycle_unjudged: false,
             unfilled: Default::default(),
@@ -292,6 +294,7 @@ impl<'a> Strategy<'a> {
             filtered_by(settings, &self.keys(now, false))
         });
         self.spot_reported = false;
+        self.entry_spot = None;
         Outcome {
             events: std::mem::take(&mut self.events),
             filtered_by,

@@ -50,6 +50,8 @@ impl Strategy<'_> {
         let unpriced = |found: &Result<Found, Unresolved>| {
             matches!(found, Err(Unresolved::NoSpot | Unresolved::NoPrice))
         };
+        let no_spot = |(_, found): &(usize, _)| matches!(found, Err(Unresolved::NoSpot));
+        self.note_entry_spot(view, tried.iter().any(no_spot));
         (!tried.iter().any(|(_, found)| unpriced(found))).then_some(tried)
     }
 

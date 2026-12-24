@@ -69,6 +69,11 @@ impl StockBench {
         self
     }
 
+    pub(super) fn damaged(&self, day: Date, damage: impl FnOnce(&Path)) {
+        let stocks = self.archive.path().join("STOCKS");
+        damage(&stocks.join(format!("{day}.bin.zst")));
+    }
+
     pub(super) fn archived(day: Date) -> Vec<u8> {
         std::fs::read(
             stock_archive()
