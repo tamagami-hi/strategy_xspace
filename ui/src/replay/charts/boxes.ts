@@ -77,36 +77,40 @@ function exitOf(fill: ReplayFill | undefined): BoxExit | null {
   return fill === undefined ? null : { ts: fill.ts, decision: fill.decision_ts ?? null, reason: fill.reason }
 }
 
-export function legBoxes(fills: readonly ReplayFill[], book: LevelBook, position: number): PositionBox[] {
+interface Held {
+  entry: ReplayFill
+  exit: ReplayFill | undefined
+}
+
+function heldBy(fills: readonly ReplayFill[]): Held[] {
   const legs = [...new Set(fills.map((fill) => fill.leg))]
   return legs.flatMap((leg) => {
     const own = fills.filter((fill) => fill.leg === leg).toSorted((left, right) => left.ts - right.ts)
-    const stops = stepsOf(book, `leg:${leg}:stop`)
-    const targets = stepsOf(book, `leg:${leg}:target`)
-    const boxes: PositionBox[] = []
-    for (let at = 0; at < own.length; at += 2) {
-      const entry = own[at]
-      const exit = own[at + 1]
-      const to = exit?.ts ?? position
-      const stopEdges = edgesOf(stops, entry.ts, to)
-      boxes.push({
-        key: `leg:${leg}:${entry.ts}`,
-        leg,
-        short: entry.side === 'sell',
-        qty: entry.qty,
-        entry: rupees(entry.price_paise),
-        from: entry.ts,
-        to,
-        open: exit === undefined,
-        stops: stopEdges,
-        targets: edgesOf(targets, entry.ts, to),
-        best: [],
-        exit: exitOf(exit),
-        steps: Math.max(0, stopEdges.length - 1),
-        initialStop: stopEdges[0]?.price ?? null,
-      })
+    return own.flatMap((entry, at) => (at % 2 === 0 ? [{ entry, exit: own.at(at + 1) }] : []))
+  })
+}
+
+export function legBoxes(fills: readonly ReplayFill[], book: LevelBook, position: number): PositionBox[] {
+  return heldBy(fills).map(({ entry, exit }) => {
+    const { leg } = entry
+    const to = exit?.ts ?? position
+    const stops = edgesOf(stepsOf(book, `leg:${leg}:stop`), entry.ts, to)
+    return {
+      key: `leg:${leg}:${entry.ts}`,
+      leg,
+      short: entry.side === 'sell',
+      qty: entry.qty,
+      entry: rupees(entry.price_paise),
+      from: entry.ts,
+      to,
+      open: exit === undefined,
+      stops,
+      targets: edgesOf(stepsOf(book, `leg:${leg}:target`), entry.ts, to),
+      best: [],
+      exit: exitOf(exit),
+      steps: Math.max(0, stops.length - 1),
+      initialStop: stops[0]?.price ?? null,
     }
-    return boxes
   })
 }
 
@@ -117,13 +121,21 @@ interface Cycle {
   exit: ReplayFill | undefined
 }
 
+function lastExit(held: readonly Held[], after: number, before: number): ReplayFill | undefined {
+  const own = held.filter(({ entry }) => entry.ts >= after && entry.ts < before)
+  const exits = own.flatMap(({ exit }) => (exit === undefined ? [] : [exit]))
+  return exits.length < own.length ? undefined : exits.toSorted((left, right) => left.ts - right.ts).at(-1)
+}
+
 function ruledCycles(bases: readonly LevelStepRow[], fills: readonly ReplayFill[]): Cycle[] {
+  const held = heldBy(fills)
   return bases.flatMap((base, at) => {
     if (base.value === null) {
       return []
     }
     const next = bases.at(at + 1)
-    const exit = next?.value === null ? fills.findLast((fill) => fill.ts <= next.ts + 1_000 && fill.ts >= base.ts) : undefined
+    const after = bases.slice(0, at).findLast((step) => step.value === null)?.ts ?? Number.NEGATIVE_INFINITY
+    const exit = next?.value === null ? lastExit(held, after, next.ts) : undefined
     return [{ base: base.value, from: base.ts, ended: next?.ts ?? null, exit }]
   })
 }

@@ -129,12 +129,30 @@ describe("the book's box on Strategy MTM", () => {
       step('09:33:22', 'book:base', -89_700),
       step('09:38:07', 'book:base', null),
     ])
-    const boxes = bookBoxes([fill('09:38:08', 'buy', 12_690, 'overall_sl')], book, at('09:40:00'))
+    const fills = [fill('09:33:20', 'sell', 10_140, 'entry'), fill('09:38:08', 'buy', 12_690, 'overall_sl')]
+    const boxes = bookBoxes(fills, book, at('09:40:00'))
     expect(boxes.map(({ from, to, entry, exit }) => [from, to, entry, exit?.reason])).toEqual([
       [at('09:33:20'), at('09:33:21'), -890.5, undefined],
       [at('09:33:21'), at('09:33:22'), -893, undefined],
       [at('09:33:22'), at('09:38:07'), -897, 'overall_sl'],
     ])
+  })
+
+  it("closes a side's box with the fill that closed its own leg, whatever the other side fills in that second or after", () => {
+    const book = bookOf([
+      step('09:20:01', 'book:base', 0),
+      step('10:00:00', 'book:base', null),
+      step('10:00:01', 'book:base', -89_050),
+      step('11:00:00', 'book:base', null),
+    ])
+    const call = (made: ReplayFill): ReplayFill => ({ ...made, leg: 1 })
+    const put = fill('09:20:01', 'sell', 10_140, 'entry')
+    const entered = call(fill('10:00:01', 'sell', 9_690, 'entry'))
+    const reasons = (fills: ReplayFill[], clock: string) => bookBoxes(fills, book, at(clock)).map((box) => box.exit?.reason)
+    expect(reasons([put, fill('10:00:01', 'buy', 11_510, 'signal'), entered], '10:30:00')[0]).toBe('signal')
+    const late = fill('10:59:59', 'buy', 11_510, 'signal')
+    expect(reasons([put, entered, late], '11:00:00')).toEqual(['signal', undefined])
+    expect(reasons([put, entered, call(fill('11:00:01', 'buy', 9_900, 'overall_sl')), late], '11:00:01')).toEqual(['signal', 'overall_sl'])
   })
 
   it("says what a locked stop keeps in the book's own MTM, never a unit", () => {

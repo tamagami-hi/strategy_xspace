@@ -80,6 +80,19 @@ describe("a side's own book on Strategy MTM, the spike pair of 23 Nov", () => {
     expect(bookBoxes([], SPIKE_PAIR, at('09:38:07'))).toHaveLength(2)
   })
 
+  it("closes each side's box with its own leg's fill, the put bought back in the second the call is sold", () => {
+    const filled = (clock: string, leg: number, side: 'buy' | 'sell', reason: string) => ({ ts: at(clock), leg, key: `leg ${leg}`, side, qty: 65, price_paise: 10_000, reason })
+    const fills = [
+      filled('09:30:01', 0, 'sell', 'entry'),
+      filled('09:33:20', 0, 'buy', 'signal'),
+      filled('09:33:20', 1, 'sell', 'entry'),
+      filled('09:38:07', 1, 'buy', 'overall_sl'),
+    ]
+    const reasons = (book: LevelBook) => bookBoxes(fills, book, at('09:38:07')).map((box) => box.exit?.reason)
+    expect(reasons(sideBook(SPIKE_PAIR, 0))).toEqual(['signal'])
+    expect(reasons(sideBook(SPIKE_PAIR, 1))).toEqual(['overall_sl'])
+  })
+
   it("keeps only the book's own levels: the daily limits and the conditions' lines read the whole day", () => {
     expect(sideBook(SPIKE_PAIR, 1).defs.map((def) => def.key)).toEqual(['book:mtm', 'book:base', 'book:stop'])
   })
