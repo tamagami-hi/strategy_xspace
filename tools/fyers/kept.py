@@ -19,6 +19,7 @@ from tools.fyers.candles import (
     CandleError,
     paise,
 )
+from tools.fyers.coverage import LIVE_ENDPOINTS
 from tools.fyers.greeks import AGAIN, GREEK_NAMES, GREEKS, REFUSED
 from tools.fyers.ist import day_end, day_start, ist_day
 from tools.fyers.ladder import Step
@@ -44,6 +45,18 @@ class Kept:
     symbol: str
     start: int
     end: int
+
+
+def is_option(item: Kept) -> bool:
+    return item.expiry is not None and not item.symbol.endswith("FUT")
+
+
+def is_future(item: Kept) -> bool:
+    return item.expiry is not None and item.symbol.endswith("FUT")
+
+
+def is_live_future(item: Kept) -> bool:
+    return is_future(item) and item.endpoint in LIVE_ENDPOINTS
 
 
 def parse_key(key: str, step: Step) -> Kept | None:

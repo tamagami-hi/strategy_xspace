@@ -9,7 +9,7 @@ from tools.fyers.fetching import Summary
 from tools.fyers.ist import day_end, day_start, ist_day, windows
 from tools.fyers.ladder import STEPS, Cover, Step
 from tools.fyers.masters import MCX, Master
-from tools.fyers.topup import Series, Span, held_until
+from tools.fyers.topup import Series, Span, held_until, through
 from tools.fyers.universe import OPTION_SIDES, Contract, listings
 
 FUTURES_STAGE, OPTIONS_STAGE = 6, 7
@@ -51,10 +51,6 @@ def commodity(name: str, contracts: list[Contract], today: date) -> Commodity:
     ordered = tuple(sorted(contracts, key=lambda c: (c.expiry, c.symbol)))
     futures = (c.symbol for c in ordered if c.kind == "future" and c.expiry > today)
     return Commodity(name, next(futures, None), ordered)
-
-
-def through(span: Span) -> date:
-    return min(span.last, span.today - ONE_DAY)
 
 
 def expected_lines(

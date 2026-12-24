@@ -5,14 +5,13 @@ from datetime import date, datetime
 from pathlib import Path
 
 from tools.fyers.backfill import Backfill
-from tools.fyers.chain import is_option
 from tools.fyers.client import RETRIES
 from tools.fyers.coverage import LIVE_ENDPOINTS
 from tools.fyers.dayfile import write_bytes
 from tools.fyers.fetching import Summary, candles_in, key_of
 from tools.fyers.greeks import AGAIN, GREEKS
 from tools.fyers.groups import CHAIN, Group, groups
-from tools.fyers.kept import Kept, KeptPlaces, greek_rows, inside
+from tools.fyers.kept import Kept, KeptPlaces, greek_rows, inside, is_option
 from tools.fyers.ladder import STEPS, Cover
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Raw

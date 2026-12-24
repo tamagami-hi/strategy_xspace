@@ -3,11 +3,11 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from tools.fyers.backfill import Backfill
-from tools.fyers.fetching import Summary
+from tools.fyers.fetching import Summary, key_of
 from tools.fyers.greeks import GREEKS
 from tools.fyers.ist import IST, day_end, day_start, ist_day, windows
 from tools.fyers.kept import Kept, kept_items
-from tools.fyers.ladder import STEPS, Cover
+from tools.fyers.ladder import STEPS, Cover, window_start
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Raw
 from tools.fyers.universe import EXPIRED_FROM, active_contracts, exchange_of, stages
@@ -30,6 +30,10 @@ def last_day(now: datetime) -> date:
     return local.date() if local.time() >= DAY_OVER else local.date() - ONE_DAY
 
 
+def through(span: Span) -> date:
+    return min(span.last, span.today - ONE_DAY)
+
+
 def held_until(raw: Raw, wanted: Callable[[Kept], bool]) -> dict[Series, int]:
     ends: dict[Series, int] = {}
     for item in filter(wanted, kept_items(raw, MINUTE)):
@@ -47,6 +51,27 @@ def missing(held: dict[Series, int], series: Series, span: Span, last: date) -> 
     start = max(day_start(span.first), held.get(series, 0) + 1)
     end = day_end(last)
     return (start, end) if start <= end else ()
+
+
+def whole_window(underlying: str, expiry: date) -> tuple[int, int]:
+    end = day_end(expiry)
+    return window_start(MINUTE, end, EXPIRED_FROM[exchange_of(underlying)]), end
+
+
+def missing_whole(raw: Raw, series: Series) -> tuple:
+    underlying, expiry, symbol = series
+    start, end = whole_window(underlying, expiry)
+    place = f"{underlying}/{expiry}"
+    key = key_of(MINUTE.name, "expired", place, symbol, f"{start}-{end}")
+    return () if key in raw.done else (start, end)
+
+
+def missing_expired(
+    raw: Raw, held: dict[Series, int], series: Series, span: Span
+) -> tuple:
+    if series[2].endswith("FUT"):
+        return missing_whole(raw, series)
+    return missing(held, series, span, series[1])
 
 
 def spot_jobs(spots: tuple[str, ...], held: dict[Series, int], span: Span) -> list:
@@ -80,8 +105,8 @@ def expected(
             series
             for series in held
             if series[0] in stage.underlyings
-            and span.first <= series[1] <= span.last
-            and missing(held, series, span, series[1])
+            and span.first <= series[1] <= through(span)
+            and missing_expired(raw, held, series, span)
         ]
         counts[stage.number] = len(jobs) + len(since)
     return counts
@@ -120,7 +145,8 @@ class TopUp(Backfill):
             if expiry > span.last:
                 continue
             for symbol, kind in self.contract_list(underlying, expiry):
-                window = missing(held, (underlying, expiry, symbol), span, expiry)
+                series = (underlying, expiry, symbol)
+                window = missing_expired(self.raw, held, series, span)
                 endpoint = GREEKS if kind == "option" else "expired"
                 if window:
                     jobs.append((symbol, endpoint, f"{underlying}/{expiry}", *window))

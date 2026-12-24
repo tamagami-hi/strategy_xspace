@@ -9,7 +9,6 @@ from pathlib import Path
 from tools.fyers.answers import ApiError, expiry_lists
 from tools.fyers.candles import FLAG_PRESENT, FLAG_VOLUME, CandleHeader
 from tools.fyers.chainfile import Candle, ChainFrame, ChainHeader, Side, encode_chain
-from tools.fyers.coverage import LIVE_ENDPOINTS
 from tools.fyers.dayfile import (
     EMPTY,
     SOURCE,
@@ -19,11 +18,23 @@ from tools.fyers.dayfile import (
     write_day,
 )
 from tools.fyers.groups import FUTURES, Group
-from tools.fyers.ist import day_start, days
-from tools.fyers.kept import Kept, Seen, greeks_held, inside, preferred, spill
+from tools.fyers.ist import day_start, days, ist_day
+from tools.fyers.kept import (
+    Kept,
+    Seen,
+    greeks_held,
+    inside,
+    is_future,
+    is_live_future,
+    is_option,
+    preferred,
+    readable_rows,
+    spill,
+)
 from tools.fyers.ladder import Step
 from tools.fyers.names import option_parts
 from tools.fyers.rawstore import Codec, Raw
+from tools.fyers.rolls import own_since
 from tools.fyers.universe import VIX
 
 STRIKES_PER_SIDE = 50
@@ -45,15 +56,14 @@ class Book:
     contracts: dict[date, dict[str, tuple[int, str]]]
     nearest: dict[date, date | None]
     earlier: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Futures:
     listed_after: dict[date, date]
-
-
-def is_option(item: Kept) -> bool:
-    return item.expiry is not None and not item.symbol.endswith("FUT")
-
-
-def is_future(item: Kept) -> bool:
-    return item.expiry is not None and item.symbol.endswith("FUT")
+    own_since: dict[str, date]
+    expired: dict[str, list[Kept]]
+    told: frozenset[tuple[str, date]]
 
 
 def listed_expiries(
@@ -89,14 +99,41 @@ def listings(expiries: set[date]) -> dict[date, date]:
     return found
 
 
-def is_live_future(item: Kept) -> bool:
-    return is_future(item) and item.endpoint in LIVE_ENDPOINTS
+def told_days(raw: Raw, kept: list[Kept]) -> frozenset[tuple[str, date]]:
+    live = {k.symbol for k in kept if is_live_future(k)}
+    expired = [k for k in kept if k.symbol in live and not is_live_future(k)]
+    return frozenset(
+        (item.symbol, ist_day(row[0]))
+        for item in expired
+        for row in readable_rows(raw, item, lambda line: None) or ()
+    )
 
 
-def vouched(book: Book, item: Kept, day: date) -> bool:
+def futures_of(raw: Raw, mine: list[Kept], listed: set[date]) -> Futures:
+    kept = [k for k in mine if is_future(k)]
+    expired: dict[str, list[Kept]] = {}
+    for item in kept:
+        if not is_live_future(item):
+            expired.setdefault(item.symbol, []).append(item)
+    expiries = listed | {k.expiry for k in kept}
+    return Futures(
+        listings(expiries), own_since(kept, expiries), expired, told_days(raw, kept)
+    )
+
+
+def replaced(futures: Futures, item: Kept, day: date) -> bool:
+    answers = futures.expired.get(item.symbol, ())
+    return day < futures.own_since.get(item.key, day) and any(
+        answer.start <= day_start(day) <= answer.end for answer in answers
+    )
+
+
+def vouched(futures: Futures, item: Kept, day: date) -> bool:
     if not is_live_future(item):
         return True
-    after = book.listed_after.get(item.expiry)
+    if (item.symbol, day) in futures.told or replaced(futures, item, day):
+        return False
+    after = futures.listed_after.get(item.expiry)
     return after is not None and day > after
 
 
@@ -236,9 +273,9 @@ def write_futures(out: Path, group: Group, step: Step, held: Day, codec: Codec) 
     return 1
 
 
-def unlisted(book: Book, reading: list[Kept]) -> list[str]:
+def unlisted(futures: Futures, reading: list[Kept]) -> list[str]:
     live = filter(is_live_future, reading)
-    return sorted({k.symbol for k in live if k.expiry not in book.listed_after})
+    return sorted({k.symbol for k in live if k.expiry not in futures.listed_after})
 
 
 def remove_unwritten(
@@ -253,13 +290,16 @@ def remove_unwritten(
 
 
 def book_of(
-    raw: Raw, group: Group, mine: list[Kept], window: tuple, say: Callable
+    raw: Raw,
+    group: Group,
+    mine: list[Kept],
+    window: tuple,
+    options: set[date],
+    say: Callable,
 ) -> Book:
     first, last = window
     contracts = contracts_of(mine, group.name, say)
-    options, futures = listed_expiries(raw, group.underlying, say)
     known = set(contracts) | options
-    futures |= {k.expiry for k in filter(is_future, mine)}
     nearest = {
         day: min((e for e in known if e >= day), default=None)
         for day in days(first, last)
@@ -269,7 +309,7 @@ def book_of(
         for k in filter(is_option, mine)
         if k.end < day_start(first) and raw.candles(k.key) > 0
     )
-    return Book(contracts, nearest, earlier, listings(futures))
+    return Book(contracts, nearest, earlier)
 
 
 def write_chains(
@@ -284,7 +324,9 @@ def write_chains(
     futures_only: bool = False,
 ) -> int:
     mine = [k for k in index if group.selects(k)]
-    book = book_of(raw, group, mine, window, say)
+    options, listed = listed_expiries(raw, group.underlying, say)
+    book = book_of(raw, group, mine, window, options, say)
+    futures = futures_of(raw, mine, listed)
     chosen = set(book.nearest.values())
     reading = [
         k
@@ -295,7 +337,7 @@ def write_chains(
     def wanted(item: Kept, day: date) -> bool:
         if is_option(item):
             return item.expiry == book.nearest[day]
-        return vouched(book, item, day)
+        return vouched(futures, item, day)
 
     folder = group.spill_folder(out, step)
     shutil.rmtree(folder, ignore_errors=True)
@@ -316,7 +358,7 @@ def write_chains(
         spilled.unlink()
     shutil.rmtree(folder, ignore_errors=True)
     named = f"{step.name} {group.segment} {group.exchange} {group.name}"
-    for symbol in unlisted(book, reading):
+    for symbol in unlisted(futures, reading):
         say(
             f"{named}: {symbol} is not its month's last futures expiry, so its "
             "listing is not known; its rows are not written"

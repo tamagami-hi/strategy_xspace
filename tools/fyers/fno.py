@@ -24,7 +24,7 @@ from tools.fyers.fnorecords import (
     without,
 )
 from tools.fyers.ist import ist_day
-from tools.fyers.kept import ANY_GREEK, KeptPlaces, preferred
+from tools.fyers.kept import ANY_GREEK, KeptPlaces, is_live_future, preferred
 from tools.fyers.ladder import STEPS
 from tools.fyers.rawstore import Codec, Raw, relative
 from tools.fyers.widefile import Grid, grid_of, lost_from, opened, wide_body
@@ -167,10 +167,16 @@ def write_day(
             tally.older.setdefault(day, f"{FUTURES}: {why}")
 
 
+def from_one_route(pieces: list[Piece], live: frozenset[int]) -> list[Piece]:
+    told = {piece.symbol for piece in pieces if piece.order not in live}
+    return [p for p in pieces if p.order not in live or p.symbol not in told]
+
+
 def write_days(work: Work, book: Book, span: Range, tally: Tally) -> None:
     answers = book.own_in(span)
     by_key = {a.item.key: a for a in answers}
     order = {key: n for n, key in enumerate(by_key)}
+    live = frozenset(n for n, a in enumerate(answers) if is_live_future(a.item))
     again: dict[str, Columns | None] = {}
 
     def holds(item) -> bool:
@@ -187,8 +193,8 @@ def write_days(work: Work, book: Book, span: Range, tally: Tally) -> None:
 
     def write_after(end: date) -> None:
         for day in [day for day in reversed(cells.days()) if day > end]:
-            args = (day, cells.take(day), list(index), traded)
-            write_day(work, book, tally, *args)
+            pieces = from_one_route(cells.take(day), live)
+            write_day(work, book, tally, day, pieces, list(index), traded)
 
     newest_first = sorted(chosen, key=last_day, reverse=True)
     for end, batch in groupby(newest_first, key=last_day):

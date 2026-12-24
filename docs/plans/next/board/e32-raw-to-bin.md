@@ -56,6 +56,7 @@ Only layouts that exist (`docs/market_data/reference/fyers-historical-data.md`; 
 | 6 | The queue converts what it has downloaded after each stage, so no later download stays raw | `leftfiles` |
 | 7 | The whole runs on `beonedge`, a sample of each kind against the raw answers, the scan's cost on the test stack, the server's README | main |
 | 8 | close | main |
+| 9 | An expired NSE or BSE future asked whole, once, so that December's early days are its own; the writers take that answer before the live ones ([the report](../../../market_data/reports/2026-12-25/futures-own-candles.md)) | `ownfut` |
 
 **Size of it.** About 5,000 million candles in 2.2 million answers. `expiries` read about 45,000 candles a second on one core, so about 31 core-hours to read and roughly as much to compress: 12 to 16 hours on 4 or 5 processes. The market is closed from 25 to 27 December, which is the time to do it. The unit of work is one underlying and one year, so that an answer is read once and a process stays under 1 GB; each unit keeps a record with a digest of its answers, as `_state/expiries/` does, so a restart skips what is done and `unconverted` can read the records rather than the files.
 

@@ -11,7 +11,6 @@ from tools.fyers.chain import (
     Day,
     chain_at,
     contracts_of,
-    is_option,
     listed_by,
     listed_expiries,
 )
@@ -22,7 +21,15 @@ from tools.fyers.files import read_json, write_json
 from tools.fyers.greeks import AGAIN
 from tools.fyers.groups import Group
 from tools.fyers.ist import day_end, day_start, ist_day
-from tools.fyers.kept import ANY_GREEK, Kept, Seen, inside, preferred, readable_rows
+from tools.fyers.kept import (
+    ANY_GREEK,
+    Kept,
+    Seen,
+    inside,
+    is_option,
+    preferred,
+    readable_rows,
+)
 from tools.fyers.ladder import Step
 from tools.fyers.rawstore import Codec, Raw, relative
 
@@ -219,7 +226,7 @@ def write_expiry(work: Work, task: Task, market: DayRows) -> Written:
         for k in task.answers
         if k.end < day_start(task.first) and work.raw.candles(k.key) > 0
     )
-    book = Book({task.expiry: task.contracts}, {}, earlier, {})
+    book = Book({task.expiry: task.contracts}, {}, earlier)
     written, missed = [], {}
     for day in sorted(market.days() | rows.days()):
         if not task.first <= day <= task.last:

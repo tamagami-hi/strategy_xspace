@@ -3,12 +3,12 @@ from dataclasses import dataclass
 from datetime import date
 
 from tools.fyers.candles import CandleError, Instrument
-from tools.fyers.chain import is_future, listed_expiries
+from tools.fyers.chain import listed_expiries
 from tools.fyers.fnorecords import Answer, Range
 from tools.fyers.ist import ist_day
-from tools.fyers.kept import KeptPlaces, kept_of
+from tools.fyers.kept import Kept, KeptPlaces, is_future, is_live_future, kept_of
 from tools.fyers.names import folder_name, option_parts, underlying_name
-from tools.fyers.rolls import Listed, listed_once, own_since
+from tools.fyers.rolls import ONE_DAY, Listed, listed_once, own_since
 from tools.fyers.universe import exchange_of
 
 
@@ -24,10 +24,10 @@ class Place:
 
 
 @dataclass(frozen=True)
-class Copied:
+class LeftOut:
     symbol: str
     first: date
-    since: date
+    until: date
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ class Book:
     answers: list[Answer]
     since: dict[str, date]
     listed: dict[str, Listed]
-    copied: tuple[Copied, ...]
+    left_out: tuple[LeftOut, ...]
 
     def years(self, window: Range) -> list[int]:
         asked = [a.item for a in self.answers if window.meets(a.item)]
@@ -55,7 +55,7 @@ class Book:
         ]
 
     def left_out_on(self, day: date) -> frozenset[str]:
-        return frozenset(c.symbol for c in self.copied if c.first <= day < c.since)
+        return frozenset(k.symbol for k in self.left_out if k.first <= day < k.until)
 
     def expiries(self, traded: dict[str, int]) -> dict[str, date]:
         twice = {s: listed for s, listed in self.listed.items() if len(listed) > 1}
@@ -90,6 +90,19 @@ def places_of(underlyings: Iterable[str], known: dict[str, str]) -> list[Place]:
     return found
 
 
+def left_out_of(items: list[Kept], since: dict[str, date]) -> tuple[LeftOut, ...]:
+    live = {k.symbol for k in items if is_live_future(k)}
+    copied = [(k, since[k.key]) for k in items if k.key in since]
+    replaced = [
+        (k, ist_day(k.end) + ONE_DAY)
+        for k in items
+        if k.symbol in live and not is_live_future(k)
+    ]
+    return tuple(
+        LeftOut(k.symbol, ist_day(k.start), until) for k, until in copied + replaced
+    )
+
+
 def book_of(places: KeptPlaces, place: Place, say: Callable[[str], None]) -> Book:
     done = places.raw.done
     answers, listed = [], {}
@@ -104,11 +117,7 @@ def book_of(places: KeptPlaces, place: Place, say: Callable[[str], None]) -> Boo
             at = done.place_of(item.key)
             answers.append(Answer(item, at, entry["file"], entry["candles"]))
             listed.setdefault(item.symbol, set()).add(item.expiry)
-    since = own_since((a.item for a in answers), rolls)
-    copied = tuple(
-        Copied(a.item.symbol, ist_day(a.item.start), since[a.item.key])
-        for a in answers
-        if a.item.key in since
-    )
+    items = [a.item for a in answers]
+    since = own_since(items, rolls)
     names = {symbol: tuple(sorted(days)) for symbol, days in listed.items()}
-    return Book(place, answers, since, names, copied)
+    return Book(place, answers, since, names, left_out_of(items, since))
