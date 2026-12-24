@@ -168,6 +168,8 @@ def up_to_date(target: Path, folder: Path, daily: Bars, codec: Codec) -> bool:
     bars, source = held(target, codec)
     if daily:
         return source == FROM_DAYS and bars == daily
+    if any(faults(cell) for of_symbol in bars.values() for cell in of_symbol.values()):
+        return False
     return source == FROM_MINUTES and days_in(bars) == minute_days
 
 
@@ -199,16 +201,34 @@ def minute_frames(path: Path, header: CandleHeader, body: bytes, say: Say) -> tu
         return ()
 
 
-def possible(cell: list) -> bool:
+def faults(cell: list) -> list[str]:
     open_, high, low, close = cell[1:5]
-    return 0 <= low <= min(open_, close) and max(open_, close) <= high
+    found = (
+        ("the high is below the open", high < open_),
+        ("the high is below the close", high < close),
+        ("the low is above the open", low > open_),
+        ("the low is above the close", low > close),
+        ("the low is below 0", low < 0),
+    )
+    return [words for words, wrong in found if wrong]
 
 
-def impossible(symbol: str, day: date, cell: list) -> str:
+def prices(cell: list) -> str:
     open_, high, low, close = cell[1:5]
+    return f"(open {open_}, high {high}, low {low}, close {close} paise)"
+
+
+def gives_way(symbol: str, day: date, cell: list) -> str:
     return (
-        f"{symbol} {day}: FYERS' daily bar (open {open_}, high {high}, low {low},"
-        f" close {close} paise) is impossible; the day's minutes stand in where held"
+        f"{symbol} {day}: FYERS' daily bar {prices(cell)} is impossible;"
+        " the day's minutes stand in where held"
+    )
+
+
+def left_out(symbol: str, day: date, cell: list) -> str:
+    return (
+        f"{symbol} {day}: the bar built from its minutes {prices(cell)} is"
+        f" impossible ({', '.join(faults(cell))}); left out as unknown"
     )
 
 
@@ -219,10 +239,10 @@ def daily_bars(raw: Raw, items: list[Kept], year: int, say: Say) -> Bars:
             day = ist_day(row[0])
             if day.year != year:
                 continue
-            if possible(row[1:]):
-                found.setdefault(item.symbol, {})[day] = row[1:]
+            if faults(row[1:]):
+                say(gives_way(item.symbol, day, row[1:]))
             else:
-                say(impossible(item.symbol, day, row[1:]))
+                found.setdefault(item.symbol, {})[day] = row[1:]
     return found
 
 
@@ -245,9 +265,13 @@ def minute_bars(
         frames = minute_frames(path, header, body, say)
         for column, bar in day_bars(frames).items():
             item = header.instruments[column]
-            if day not in daily.get(item.symbol, {}):
-                listed.setdefault(item.symbol, item)
-                bars.setdefault(item.symbol, {})[day] = bar
+            if day in daily.get(item.symbol, {}):
+                continue
+            if faults(bar):
+                say(left_out(item.symbol, day, bar))
+                continue
+            listed.setdefault(item.symbol, item)
+            bars.setdefault(item.symbol, {})[day] = bar
     return bars, listed, name
 
 
