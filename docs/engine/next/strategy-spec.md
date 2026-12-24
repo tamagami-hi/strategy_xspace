@@ -233,6 +233,27 @@ A breach is judged on the leg's own price at `check_on`. Under `ltp` (and `candl
 
 **As built (E16 T2, SPEC-37, `spec::guard`, `spec::leg_reading`).** The underlying is the chain's spot, the one ATM reads: at the second of the leg's entry fill, and at each second judged. **A stock strategy with no option leg opens no chain, so its underlying is the stock's own cash price** (ENG-19, `spec::underlying_price`), the price `spot` reads: per second the `STOCKS` file's spot, on candles the stock's minutes of the day's `EQUITY` file, which a strategy without an equity leg opens only when a leg has such a level. **An index strategy of futures alone** (ENG-20, per second; candles refuse an index's future leg) opens no chain either unless an expression or a breakout reads one: its underlying is then the index's own spot in the `INDICES_FnO` file its future is read from (SRC-6), so such a level opens nothing more. A future's price never stands in for it. The price at the entry fill is taken once and stays with a leg held overnight, at the day's end for a leg filled at its last frame (ENG-21 for an index strategy with an option leg). Where the price is not known, on a day with no cash candle, at the leg's entry fill or at the second judged, the level is not judged there (never at all when the entry's is unknown) and the day holds one `spot_unknown` (`{"why"}`, naming the chain, the stock's cash price or the index's spot, whichever the leg reads), written only when a rule waited for the price: a leg held with such a level, an expression that reads `spot`, a breakout's range, or, beside `entry_missed`, a stock's entry at a time whose strike needed the spot. An index strategy with an option leg writes none. The option simulator's legs read the same price by the same rule: a stock's price before its first trade of the day is none. Delta is the one `delta(option(…))` reads (`RunMarket::greek`), of the leg's own contract and only while it is on the chain's expiry; on candles (SPEC-38, E20 T1) it is the strike rule's delta in the run's `candles.delta` form (SRC-20, E20 T12), Black-76 from the close under `black76` and FYERS' own with Black-76 in its gaps under `fyers`, read at a close frame only and unknown at the open and the extremes, so a delta level judges at the first close that reaches it. An unknown spot or delta never judges (rule 5), and a delta level on a day with no risk-free rate in force reports that day's `no_risk_free_rate` once (on candles only when a gap needs computing). The guard keeps the underlying stop beside the premium one: each judged second takes the premium stop, then the underlying stop, then a delta stop, then the target, then the updates; an exit on a moved underlying stop is a `trail`. Under `candle_close`, the underlying and delta are read at the second a bar of the leg's contract closes. `lock_and_trail` stays on the premium beside an underlying stop. An underlying or delta level has no premium line on the replay's chart.
 
+### 5a. Every rule that reads the underlying's price, and where it works
+
+Checked rule by rule on 2026-12-24, after ENG-18 to ENG-22. **W** works; **R** is refused before the run, with its reason; **–** does not apply. A `*` marks a cell read from the code, or from another cell's test of the same function, with no test of that exact cell. No cell is silent: a value that is not known on a day is named in that day's events.
+
+| Rule | Index options: per second / candles / hybrid | Index futures alone: per second | Stock options: candles | Stock futures or shares alone: per second / candles | Held overnight |
+| --- | --- | --- | --- | --- | --- |
+| A leg's stop, target or trail on the underlying (§5) | W / W / W* | W, its trail * | W | W / W | W |
+| `spot` in a condition, its bars within the day, an indicator on it (§8) | W / W / W* | W | W | W / W | W* |
+| The previous day's bar of `spot`, `bar(spot, "1d")` | W / W / R | W | R | W / R | W* |
+| `pivot(spot, …)` | W / R* / R* | W | R | W / R | W* |
+| A breakout of today's range of `spot`, its range stop with it (§7) | W / W / W* | W | W | W / W | – |
+| A breakout of earlier days' range | W / R* / R* | W* | R | W / R | W |
+| `option(…)`, `straddle(…)`, `straddle_vwap(…)`, `atm_iv`, whose ATM comes from the spot | W / W / W* | W, a chain not read named | W* | R / R | W* |
+| `pcr(…)`, `iv_rank(…)` | W / R* / R* | W | R* | R / R | W* |
+| Regime filters (§3) | W / R / R* | W* | R | R / R | W* |
+| Settlement at expiry (the simulator's §4) | W / W / W* | W | W* | W / W | – |
+
+An index's futures on candles or in a hybrid run are refused ("an index's future leg on candles"), and so are a stock's options per second or in a hybrid run (`E_STOCK_OPTION`). A stock's futures and shares in a hybrid run read each day as the source it runs on does.
+
+**The tests,** all under `tests/unit/core/`: `backtest/matrix_spot_rules`, `matrix_index_underlying`, `matrix_underlying`, `matrix_hold`, `futures_on_a_chain`, `named_reads`, `breakout`, `prior_range`, `condition_series`, `filters`, `holds/next_day`, `holds/settlement`, `ohlc_daily`, `ohlc_holds`, `ohlc_stock_rules`, `ohlc_stock_breakout`, `ohlc_stock_underlying`, `ohlc_stock_expiry`, `stock_underlying_held` and `hybrid`; `spec/underlying_exits`, `ohlc_recheck`, `ohlc_run`, `series` and `stock_chain_reads`.
+
 ## 6. Overall (MTM) risk
 
 ```json
