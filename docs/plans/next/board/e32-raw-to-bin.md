@@ -36,7 +36,13 @@ Only layouts that exist (`docs/market_data/reference/fyers-historical-data.md`; 
 
 **Rules that hold for every file:** a value FYERS did not give stays unknown, with its flag off; a candle with volume 0 is kept as received; a live future's candles before its own listing are other contracts' and are left out as `FUTURES` leaves them out (SRC-14, E11); where an answer with Greeks and one without cover the same window the same choice is made as today (`kept.preferred`); a file is written as `.partial` and renamed; nothing in `_raw` is changed or removed; no request goes to FYERS.
 
-**A file that is already there** is not written again when it would be the same. An `FNO` file of schema version 1, which lacks IV and the Greeks, is replaced only by one that holds every value the old one held; if it does not, the old one stays and the day is named.
+**A file that is already there** is not written again when it would be the same. An `FNO` file is replaced only by one that holds every value the old one held; if it does not, the old one stays and the day is named.
+
+**Corrected while building tasks 1 and 2 (2026-12-25):**
+
+- **No `FNO` file on the disk is of version 1.** All 3,943 are version 2, but every one that holds a live future of the download (`NIFTY26DECFUT` in a file of 2018) holds other contracts' candles under its name, and 306 of them hold nothing else. Such candles are left out and their loss does not keep the old file.
+- **"Before its own listing" is not enough.** FYERS' series of a live future is by rank: until the last expiry before the download it holds the contract that had the rank then. `fno` counts a live future's candles from the day after that expiry, on every exchange. `FUTURES` of NSE and BSE follow SRC-14 and still hold other contracts' candles for about two months of 2026; that is the operator's to decide ([the reference](../../../market_data/reference/fyers-historical-data.md), "The wide files").
+- **The files are compressed at zstd level 9,** not 17, which alone would have taken about 30 core-hours.
 
 ## Work
 

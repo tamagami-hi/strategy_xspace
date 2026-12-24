@@ -24,7 +24,7 @@ class CandleError(Exception):
 class ZstdChecked:
     suffix = ".zst"
 
-    def __init__(self) -> None:
+    def __init__(self, level: int = ZSTD_LEVEL) -> None:
         try:
             from compression import zstd
         except ImportError:
@@ -34,7 +34,7 @@ class ZstdChecked:
         self.module = zstd
         parameter = zstd.CompressionParameter
         self.options = {
-            parameter.compression_level: ZSTD_LEVEL,
+            parameter.compression_level: level,
             parameter.checksum_flag: 1,
         }
 

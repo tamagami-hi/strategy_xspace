@@ -28,6 +28,7 @@ from tools.fyers.commands import (
 from tools.fyers.credentials import REPOSITORY, CredentialError, LoginNeeded
 from tools.fyers.dailyfetch import SPOT_STAGES
 from tools.fyers.expiries_command import add_expiries, do_expiries
+from tools.fyers.fno_command import add_fno, do_fno
 from tools.fyers.frames_command import add_frames, do_frames
 from tools.fyers.ist import IST
 from tools.fyers.limiter import PER_MINUTE, DayBlocked
@@ -50,6 +51,7 @@ COMMANDS = {
     "status": do_status,
     "frames": do_frames,
     "expiries": do_expiries,
+    "fno": do_fno,
     "days": do_days,
     "months": do_months,
     "daily": do_daily,
@@ -182,6 +184,7 @@ def parser() -> argparse.ArgumentParser:
     add_frames(commands)
     add_expiries(commands)
     add_months(commands)
+    add_fno(commands)
     ours = (masters, plan, download, daily, topup, again, state, days, check)
     for command in ours:
         command.add_argument(
@@ -201,7 +204,7 @@ def main(
     sleep: Callable[[float], None] = time.sleep,
     repository: Path = REPOSITORY,
     codec: Callable[[], Codec] = Zstd,
-    candles: Callable[[], Codec] = ZstdChecked,
+    candles: Callable[..., Codec] = ZstdChecked,
 ) -> int:
     options = parser().parse_args(argv)
     world = World(environ, now, send, read, write, sleep, repository, codec, candles)

@@ -60,6 +60,10 @@ def root_of(masters: dict[str, Master], underlying: str) -> str | None:
     return roots(masters).get(underlying)
 
 
+def underlying_name(known: dict[str, str], underlying: str) -> str:
+    return known.get(underlying) or underlying.split(":", 1)[1].rsplit("-", 1)[0]
+
+
 def index_names(masters: dict[str, Master]) -> dict[str, str]:
     found: dict[str, str] = {}
     for item in listings(masters, "NSE_CM", "BSE_CM"):

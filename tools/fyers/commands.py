@@ -59,7 +59,7 @@ class World:
     sleep: Callable[[float], None]
     repository: Path
     codec: Callable[[], Codec]
-    candles: Callable[[], Codec]
+    candles: Callable[..., Codec]
 
     def path(self, given: str | None, name: str, option: str) -> Path:
         chosen = given or self.environ.get(name)

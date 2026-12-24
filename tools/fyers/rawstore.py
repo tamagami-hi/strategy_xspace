@@ -89,15 +89,17 @@ class Raw:
         partial.write_bytes(self.codec.compress(data))
         partial.replace(path)
 
-    def text(self, key: str) -> str | None:
-        entry = self.done.get(key)
-        if entry is None:
-            return None
+    def data(self, file: str) -> bytes | None:
         try:
-            data = (self.root / entry["file"]).read_bytes()
+            packed = (self.root / file).read_bytes()
         except FileNotFoundError:
             return None
-        return self.codec.decompress(data).decode("utf-8")
+        return self.codec.decompress(packed)
+
+    def text(self, key: str) -> str | None:
+        entry = self.done.get(key)
+        data = None if entry is None else self.data(entry["file"])
+        return None if data is None else data.decode("utf-8")
 
     def status(self, key: str) -> str | None:
         entry = self.done.get(key)
