@@ -6,9 +6,9 @@ use crate::uncommitted::Uncommitted;
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgConnection;
-use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust_without};
-use ssp_core::backtest::left_out::left_out_trades;
+use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust_cycles};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW, RUN_FILE, RunRecord};
+use ssp_core::backtest::splits::split_labels;
 use ssp_core::costs::brokerage::Plan;
 use ssp_core::costs::charges::Tables;
 use ssp_core::costs::freeze::{FreezeRow, Freezes};
@@ -181,8 +181,11 @@ pub(super) fn computed(
         ..settings.clone()
     };
     let applied = if no_expiry { &without_dte } else { settings };
-    let left_out = left_out_trades(record.left_out_cycles.as_deref().unwrap_or_default());
-    let mut adjusted = adjust_without(&stored, applied, &run, &left_out);
+    let left_out = record.left_out_cycles.as_deref().unwrap_or_default();
+    let mut adjusted = adjust_cycles(&stored, applied, &run, left_out);
+    let splits = record.splits.as_deref().unwrap_or_default();
+    let labels = split_labels(splits, &record.left_out, record.date_from);
+    adjusted.metrics.labels.extend(labels);
     adjusted
         .metrics
         .labels

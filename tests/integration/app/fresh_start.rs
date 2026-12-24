@@ -14,7 +14,7 @@ const GONE: [&str; 6] = [
     "sweeps",
 ];
 const MIXED: [&str; 2] = ["jobs", "notifications"];
-const KEPT: [&str; 25] = [
+const KEPT: [&str; 26] = [
     "audit_events",
     "brokerage_plans",
     "charge_rates",
@@ -35,6 +35,7 @@ const KEPT: [&str; 25] = [
     "settings",
     "source_days",
     "special_sessions",
+    "stock_splits",
     "strategies",
     "strategy_versions",
     "tick_sizes",

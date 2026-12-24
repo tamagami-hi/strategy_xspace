@@ -174,6 +174,7 @@ mod special_runs;
 mod special_sessions;
 mod stock_option_kind;
 mod stock_option_seed;
+mod stock_splits;
 mod store_jobs;
 mod stored_document;
 mod stored_metrics;

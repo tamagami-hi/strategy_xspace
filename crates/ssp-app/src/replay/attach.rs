@@ -4,7 +4,7 @@ use crate::catalogue::Sources;
 use crate::db::caller::{self, Caller};
 use crate::db::freeze_rows::freeze_rows;
 use crate::db::tick_sizes::tick_rows;
-use crate::db::{runs, strategies, tables};
+use crate::db::{runs, stock_splits, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::replays::day_refused;
@@ -27,6 +27,7 @@ use ssp_core::backtest::prior::{Past, WindowDay};
 use ssp_core::backtest::run::{applied, not_applied_events, run_labels};
 use ssp_core::backtest::run_source::readable_chain;
 use ssp_core::backtest::session::exchange;
+use ssp_core::backtest::splits::{Splits, split_labels};
 use ssp_core::backtest::vix::{CANONICAL_SOURCE, VixDay};
 use ssp_core::calendar::days::{IndexDay, UNTRUSTED_AXIS};
 use ssp_core::calendar::market::{Unannualised, sessions_before};
@@ -41,6 +42,7 @@ use ssp_core::spec::resolve::resolve;
 use ssp_core::spec::series::column_of;
 use ssp_core::spec::series::columns;
 use ssp_core::spec::series::{DataMode, RunData, check_run};
+use ssp_core::splits::StockSplit;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -177,6 +179,18 @@ pub(crate) async fn attached_of(
         .map_err(|_| Unannualised::Unclassified)
         .and_then(|exchange| sessions_before(date, exchange, &holidays));
     checked(&document, (asked.strategy_version, walked.run()), watched)?;
+    let rows = stock_splits::rows(pool).await.map_err(internal)?;
+    let splits = Splits::new(&document, &rows);
+    if let Some(reason) = splits.leaves_out(date) {
+        let message = reason.message.clone();
+        return Err(ApiError::not_backtestable(&message, vec![json!(reason)]));
+    }
+    let own: Vec<StockSplit> = rows
+        .into_iter()
+        .filter(|split| split.symbol == name(&document))
+        .collect();
+    let mut labels = run_labels(model.latency() == 0, &saved);
+    labels.extend(split_labels(&own, &[], date));
     let traded = Underlying::from_name(name(&document));
     let expressions = walked.expressions(&document).map_err(ApiError::internal)?;
     let settings = run_settings(&document, asked.special_sessions);
@@ -216,9 +230,10 @@ pub(crate) async fn attached_of(
         warm: None,
         settings,
         archived_dates: Arc::new(BTreeSet::from([date])),
-        labels: run_labels(model.latency() == 0, &saved),
+        labels,
         opening: not_applied_events(&saved, date),
         candle: None,
+        splits,
     })
 }
 

@@ -24,6 +24,7 @@ pub struct Cycle {
     pub last_mark: Option<KnownMark>,
     pub spoiled: bool,
     pub told: bool,
+    pub split: Option<String>,
     from: Option<i64>,
 }
 

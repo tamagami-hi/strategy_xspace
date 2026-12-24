@@ -1,5 +1,5 @@
 use crate::auth::login::unix_ms;
-use crate::db::{source_days, tables};
+use crate::db::{source_days, stock_splits, tables};
 use sqlx::PgPool;
 use ssp_core::archive::layout::{INDICES, Underlying};
 use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
@@ -15,6 +15,7 @@ use ssp_core::exchange::INDIA_VIX;
 use ssp_core::feed::instruments::Listed;
 use ssp_core::scan::{ScanIndex, Scanned};
 use ssp_core::spec::document::Underlying as Traded;
+use ssp_core::splits::StockSplit;
 use ssp_core::tables::{ChargeRow, LotSizeRow, SessionRow};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -35,6 +36,7 @@ struct Read {
     lot_sizes: Vec<LotSizeRow>,
     charges: Vec<ChargeRow>,
     sessions: Vec<SessionRow>,
+    splits: Vec<StockSplit>,
     derivatives: Arc<StockDerivatives>,
     built_ts: u64,
 }
@@ -143,6 +145,7 @@ impl Catalogues {
             lot_sizes: tables::lot_sizes(pool).await?,
             charges: tables::charges(pool).await?,
             sessions: tables::sessions(pool).await?,
+            splits: stock_splits::rows(pool).await?,
             derivatives: Arc::new(derivatives),
             built_ts: unix_ms(now).max(0) as u64,
         };
@@ -191,7 +194,8 @@ impl Catalogues {
             charges: &read.charges,
             sessions: &read.sessions,
         };
-        Some(build_catalogue(&inputs, query, read.built_ts))
+        let catalogue = build_catalogue(&inputs, query, read.built_ts);
+        Some(catalogue.with_splits(&read.splits))
     }
 
     pub fn on_candles(
@@ -209,6 +213,7 @@ impl Catalogues {
             sessions: &read.sessions,
             expiries,
         };
-        Some(on_candle_files(&inputs, traded, query, read.built_ts))
+        let catalogue = on_candle_files(&inputs, traded, query, read.built_ts);
+        Some(catalogue.map(|catalogue| catalogue.with_splits(&read.splits)))
     }
 }

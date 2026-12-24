@@ -10,6 +10,7 @@ use ssp_core::archive::layout::Underlying;
 use ssp_core::backtest::expressions::{warm_dates_before, warm_sources_at};
 use ssp_core::backtest::matrix::{archived_dates, day_sources};
 use ssp_core::backtest::prior::{Past, WindowDay};
+use ssp_core::backtest::splits::unread;
 use ssp_core::backtest::vix::CANONICAL_SOURCE;
 use ssp_core::clock::sources::Sources as DaySources;
 use ssp_core::spec::breakout::prior_dates;
@@ -53,7 +54,12 @@ fn prior_of(
 ) -> Result<Past, ApiError> {
     let document = &attached.document;
     let mut past = Past::default();
+    let split = attached.splits.unread_before(opening.date);
     for date in prior_dates(document, &attached.archived_dates, opening.date) {
+        if let Some(split) = split.filter(|split| date < split.first_day) {
+            past.read(date, WindowDay::NotBacktestable(vec![unread(split)]));
+            continue;
+        }
         let read = match opened(opening, sources.clone(), date)? {
             None => WindowDay::Read(None),
             Some(day) => range_of(attached, &day.days()).map_err(ApiError::internal)?,
@@ -74,8 +80,11 @@ fn warm_of(opening: &StockOpening<'_>, attached: &Attached) -> Result<Option<War
     let archive = &opening.sources.archive;
     let documents = std::slice::from_ref(&attached.document);
     let source = warm_sources_at(archive, documents).map_err(ApiError::internal)?;
-    let dates = warm_dates_before(archive, &attached.document, opening.date, false)
+    let mut dates = warm_dates_before(archive, &attached.document, opening.date, false)
         .map_err(ApiError::internal)?;
+    if let Some(split) = attached.splits.unread_before(opening.date) {
+        dates.retain(|date| *date >= split.first_day);
+    }
     Ok(Some(Warm::Sources { source, dates }))
 }
 

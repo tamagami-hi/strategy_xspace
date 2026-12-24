@@ -10,6 +10,7 @@ use ssp_core::backtest::level_book::LevelsSince;
 use ssp_core::backtest::matrix::name;
 use ssp_core::backtest::prior::{WindowDay, day_range};
 use ssp_core::backtest::session::exchange;
+use ssp_core::backtest::splits::Splits;
 use ssp_core::backtest::vix::VixDay;
 use ssp_core::calendar::market::Unannualised;
 use ssp_core::catalogue::object::Reason;
@@ -63,6 +64,7 @@ pub struct Attached {
     pub labels: Vec<String>,
     pub opening: Vec<Event>,
     pub candle: Option<CandleStep>,
+    pub splits: Splits,
 }
 
 pub struct Stepper<'a, D = Arc<DayColumns>> {

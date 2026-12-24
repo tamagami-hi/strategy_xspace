@@ -77,6 +77,11 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         }
         opened.realised_before = Some(0);
         match held {
+            Some(held) if held.book.is_across_a_split() => {
+                opened.sim = opened.sim.resume(held.book, held.marked);
+                opened.sim.begin_cycle();
+                opened.strategy = opened.strategy.with_holding_days(dates);
+            }
             Some(held) => {
                 opened.sim = opened.sim.resume(held.book, held.marked);
                 opened.strategy = held.strategy.resume_day(opened.strategy, &mut opened.sim);

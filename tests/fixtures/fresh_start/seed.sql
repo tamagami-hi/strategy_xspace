@@ -15,6 +15,8 @@ insert into exchange_holidays (date, exchange, description, source, entered_by, 
     ('2026-12-25', 'NSE', 'Christmas', 'admin', '00000000-0000-7000-8000-000000000001', now());
 insert into full_weekend_sessions (date, exchange, description, source, entered_by, entered_at) values
     ('2026-12-26', 'NSE', 'a Saturday session', 'admin', '00000000-0000-7000-8000-000000000001', now());
+insert into stock_splits (symbol, first_day, new_shares, old_shares, kind, source, entered_at) values
+    ('TECHM', '2026-11-30', 2, 1, 'bonus', 'NSE', now());
 insert into special_sessions (date, exchange, segment, open, close, label, source, entered_by, entered_at) values
     ('2026-11-08', 'NSE', 'fo', '18:00', '19:00', 'Muhurat', 'admin', '00000000-0000-7000-8000-000000000001', now());
 insert into market_events (date, kind, description, source, entered_by, entered_at) values

@@ -192,6 +192,7 @@ async fn a_left_out_cycle_s_charges_are_in_no_point_of_a_thinned_curve() {
         trades: vec![gone.trade_id],
         last_mark_paise: None,
         last_mark_ts: None,
+        reason: None,
     }]);
     write_json(&done.folder.join(RUN_FILE), &record).unwrap();
     let whole = drawn(&route("&most_points=all").await);

@@ -9,6 +9,7 @@ use crate::results::view::StrategyVersion;
 use crate::sim::carry::HOLDING_UNCLOSED;
 use crate::spec::cross_events::CROSS_FIRED;
 use crate::spec::stale::{DECISIONS_HELD_TO_CLOSE, DECISIONS_RESUMED};
+use crate::splits::StockSplit;
 use crate::tables::HolidayRow;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -75,6 +76,8 @@ pub struct RunRecord {
     pub held_decisions: Option<Vec<HeldDay>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub left_out_cycles: Option<Vec<LeftOutCycle>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub splits: Option<Vec<StockSplit>>,
     pub ssp_core_version: String,
 }
 

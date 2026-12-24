@@ -93,6 +93,7 @@ async fn a_cycle_the_run_left_out_is_named_its_trades_shown_and_none_of_it_count
         trades: ids.clone(),
         last_mark_paise: Some(-1_234),
         last_mark_ts: Some(gone[0].entry_ts),
+        reason: None,
     }]);
     write_json(&done.folder.join(RUN_FILE), &record).unwrap();
     let reply = apply(&done, &done.ann, json!({})).await;
@@ -195,6 +196,7 @@ async fn a_left_out_cycle_s_events_are_no_cause_of_a_kept_day_s_unknown() {
         trades: Vec::new(),
         last_mark_paise: None,
         last_mark_ts: None,
+        reason: None,
     }]);
     write_json(&done.folder.join(RUN_FILE), &record).unwrap();
     assert_eq!(causes().await, json!(["no_session_price"]));

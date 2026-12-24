@@ -99,7 +99,7 @@ pub(super) fn expression_sources(document: &Document) -> Vec<Source> {
         .collect()
 }
 
-fn named_sources(document: &Document) -> Vec<Source> {
+pub(super) fn named_sources(document: &Document) -> Vec<Source> {
     programs(document)
         .iter()
         .flat_map(|program| program.named_sources().to_vec())

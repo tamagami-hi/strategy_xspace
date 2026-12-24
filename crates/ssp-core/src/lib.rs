@@ -24,6 +24,7 @@ pub mod sim;
 pub mod smile;
 pub mod span;
 pub mod spec;
+pub mod splits;
 pub mod store;
 pub mod sweep;
 pub mod tables;

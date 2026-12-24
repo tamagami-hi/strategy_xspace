@@ -303,6 +303,12 @@ exchange_holidays
                  id bigserial, date date, exchange text ('NSE','BSE'), description text,
                  source text, entered_by uuid, entered_at timestamptz
                  unique (date, exchange)
+stock_splits     id bigserial, symbol text, first_day date, new_shares int, old_shares int, kind text
+                 ('split' | 'bonus'), source text, note text, entered_by uuid null (null when the app
+                 proposed it), entered_at, confirmed_by uuid null, confirmed_at null, removed_at null;
+                 unique (symbol, first_day)
+                                              ENG-23, migration 0027: a stock's splits and bonuses. Only a confirmed
+                                              row changes a run; a removed one stays, so it is not proposed again
 full_weekend_sessions
                  id bigserial, date date check (a Saturday or a Sunday), exchange text ('NSE','BSE'),
                  description text, source text, entered_by uuid, entered_at timestamptz
@@ -431,7 +437,11 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
                                               left_out_cycles (ENG-18): each held cycle left out for an exit with no price,
                                               {entered, from_ts, until_ts, legs, trades, last_mark_paise, last_mark_ts}, its
                                               trades and fills in no figure of any view; absent when there is none, so the
-                                              previous release reads every run as before; the daily route returns it
+                                              previous release reads every run as before; the daily route returns it; reason
+                                              only for one held across a split or bonus (ENG-23)
+                                              splits (ENG-23): the stock_splits rows of the run's stock as it read them, each
+                                              {id, symbol, first_day, new_shares, old_shares, kind, confirmed}; absent when
+                                              there is none
       brokerage_orders.json                   a run with a brokerage plan (SIM-29): per fill_id, {orders, freeze}, the orders
                                               its brokerage counted and the freeze row that sliced it ({qty, row, verified}),
                                               or null where none was in force (one order, its brokerage a floor); an equity (cash) fill has no entry, being one order with no freeze quantity (SIM-30); a run

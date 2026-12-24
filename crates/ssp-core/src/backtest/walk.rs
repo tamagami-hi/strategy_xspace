@@ -6,9 +6,10 @@ use super::runner::Runner;
 use super::session::RunDays;
 use super::source_switch::SourceSwitch;
 use super::spill::RowSpill;
+use super::splits::Splits;
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
-use super::warm::walk;
+use super::warm::{Warms, walk};
 use super::window::warm_windows;
 use crate::adjust::view::run_settings;
 use crate::calendar::market::Unannualised;
@@ -111,6 +112,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         model,
         candle,
     } = feed;
+    let splits = Splits::of(input, document);
     let special_sessions = input.fields.special_sessions;
     let settings: Vec<Settings> = wave
         .documents
@@ -190,9 +192,12 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             }),
             spill: spills.get_mut(place).and_then(Option::take),
             marks: Default::default(),
+            splits: &splits,
+            last: None,
         })
         .collect();
-    let windows_cold = warm_windows(input, wave, &mut runners, dates.first().copied(), stop)?;
+    let first = dates.first().copied();
+    let windows_cold = warm_windows(input, wave, (&mut runners, &splits), first, stop)?;
     let total = dates.len() as u32;
     let mut largest = None;
     let mut reported: Option<Instant> = None;
@@ -262,8 +267,19 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                             }
                         })?;
                         if !fused {
-                            let warm = newest_first(warm_dates.iter().copied(), *date);
+                            let split = splits.unread_before(*date);
+                            let readable =
+                                |day: &Date| split.is_none_or(|split| *day >= split.first_day);
+                            let mut warm = newest_first(warm_dates.iter().copied(), *date);
+                            let unread = warm.iter().copied().find(|day| !readable(day));
+                            warm.retain(readable);
                             walk(&warm_source, &warm, &mut runners, wave.threads, stop)?;
+                            if let Some((split, day)) = split.zip(unread) {
+                                let why = Err(super::splits::unread(split).message);
+                                for runner in runners.iter_mut().filter(|runner| runner.short()) {
+                                    runner.take(day, &why);
+                                }
+                            }
                             each(&mut runners, wave.threads, |runner| {
                                 runner.close(stop, final_day)
                             })?

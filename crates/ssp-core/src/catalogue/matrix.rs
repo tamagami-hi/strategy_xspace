@@ -175,6 +175,7 @@ pub(crate) fn stock_entry(
         sources: Vec::new(),
         minute_instruments: Vec::new(),
         option_expiries: Vec::new(),
+        splits: Vec::new(),
     }
 }
 

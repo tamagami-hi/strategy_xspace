@@ -112,7 +112,7 @@ impl Builder {
             DataMode::PerSecond | DataMode::Ohlc => Walked::Seconds,
         };
         Ok(TrialSource {
-            catalogue,
+            catalogue: catalogue.with_splits(&tables.splits),
             store,
             walked,
             dhan,

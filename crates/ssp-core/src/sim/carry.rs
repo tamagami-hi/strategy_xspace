@@ -6,11 +6,13 @@ use crate::clock::unix_second;
 use crate::results::events::Event;
 use crate::results::fills::FillReason;
 use crate::results::trades::Trade;
+use crate::splits::StockSplit;
 use serde_json::json;
 use time::Date;
 use time::macros::time;
 
 pub const HOLDING_UNCLOSED: &str = "holding_unclosed";
+pub const HELD_ACROSS_SPLIT: &str = "held_across_split";
 
 #[derive(Debug, Default)]
 pub struct Carried {
@@ -18,9 +20,18 @@ pub struct Carried {
     realised: Option<i64>,
     cycle: Cycle,
     ended: CycleEnd,
+    across: Option<String>,
 }
 
 impl Carried {
+    pub fn cross(&mut self, split: &StockSplit) {
+        self.across = Some(split.words());
+    }
+
+    pub fn is_across_a_split(&self) -> bool {
+        self.across.is_some()
+    }
+
     pub fn has_positions(&self) -> bool {
         !self.open.is_empty()
     }
@@ -136,8 +147,39 @@ impl<'a> Sim<'a> {
                 detail: json!({ "expiry": position.instrument.expiry().map(|expiry| expiry.to_string()), "unknown": "no_expiry_session" }).to_string(),
             });
         }
+        if let Some(split) = carried.across {
+            sim.leave_across(&split);
+        }
         sim.today.carried = !sim.open.is_empty();
         self
+    }
+
+    fn leave_across(&mut self, split: &str) {
+        let ts = (unix_second(self.context.date, time!(00:00)) * 1000) as i64;
+        for position in std::mem::take(&mut self.open) {
+            let trade = trade_row(
+                &self.underlying,
+                &position,
+                None,
+                FillReason::TimeExit,
+                self.next_trade,
+            );
+            self.next_trade += 1;
+            self.book_trade(trade);
+            self.events.push(Event {
+                ts,
+                date: self.context.date,
+                kind: HELD_ACROSS_SPLIT.to_string(),
+                leg: Some(position.leg),
+                key: Some(position.instrument.key),
+                detail: json!({ "split": split, "unknown": "held_across_split" }).to_string(),
+            });
+            if !self.cycle.spoiled {
+                self.cycle.split = Some(split.to_string());
+            }
+            self.cycle.until_ts = ts;
+        }
+        self.cycle.spoiled |= self.cycle.split.is_some();
     }
 
     pub fn carry_day(mut self, second: u64, final_day: bool) -> (Day, Carried, Option<i64>, bool) {
@@ -195,6 +237,7 @@ impl<'a> Sim<'a> {
             realised: self.realised,
             cycle: ended.cycle.clone(),
             ended,
+            across: None,
         };
         (self.into_day(), carried, marked, exposed)
     }

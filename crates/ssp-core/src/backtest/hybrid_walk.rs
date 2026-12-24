@@ -8,6 +8,7 @@ use super::hybrid_days::{HybridSource, hybrid_days};
 use super::hybrid_stock::stock_hybrid_days;
 use super::input::{Extras, FillModel, RunError, RunInput};
 use super::run_source::{RunSource, run_source};
+use super::splits::Splits;
 use super::vix::{VixSource, vix_from_own_day, vix_origin};
 use super::walk::{CandleDays, Feed};
 use crate::clock::sources::Sources;
@@ -64,7 +65,9 @@ pub(super) fn prepared(
     let mut split = match &source {
         Walker::Stock(stock) => {
             let traded = (first, stock.symbol(), hybrid.prefer);
-            stock_hybrid_days(input, traded, (stock, candles.root), stop)?
+            let mut split = stock_hybrid_days(input, traded, (stock, candles.root), stop)?;
+            Splits::of(input, first).leave_out(&mut split.days);
+            split
         }
         Walker::Index(path) => {
             let profile = (!reads.is_empty()).then_some(Profile {

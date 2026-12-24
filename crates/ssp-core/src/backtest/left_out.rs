@@ -17,7 +17,8 @@ use std::ops::RangeInclusive;
 use time::{Date, Time};
 
 pub const CYCLE_LEFT_OUT: &str = "cycle_left_out";
-const LEFT_OUT: &str = "left out: an exit had no price";
+const UNPRICED: &str = "left out: an exit had no price";
+const ACROSS_SPLIT: &str = "left out: held across a split or bonus";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CycleDay {
@@ -41,6 +42,12 @@ pub struct LeftOutCycle {
     pub trades: Vec<u32>,
     pub last_mark_paise: Option<i64>,
     pub last_mark_ts: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+fn held_across(split: &str) -> String {
+    format!("held across its {split}")
 }
 
 fn named(document: &Document, cycle: &Cycle) -> Vec<String> {
@@ -53,12 +60,15 @@ fn named(document: &Document, cycle: &Cycle) -> Vec<String> {
 pub(super) fn told(document: &Document, cycle: &Cycle, date: Date, second: u64) -> Option<Event> {
     let entered = cycle.entered.filter(|_| cycle.spoiled && !cycle.told)?;
     let mark = cycle.last_mark;
-    let detail = json!({
+    let mut detail = json!({
         "entered": entered.to_string(),
         "legs": named(document, cycle),
         "last_mark_paise": mark.map(|mark| mark.paise),
         "last_mark_ts": mark.map(|mark| mark.ts),
     });
+    if let Some(split) = &cycle.split {
+        detail["reason"] = json!(held_across(split));
+    }
     Some(Event {
         ts: (second * 1000) as i64,
         date,
@@ -90,15 +100,34 @@ pub fn left_out_cycles(
             trades: own.map(|trade| trade.trade_id).collect(),
             last_mark_paise: cycle.last_mark.map(|mark| mark.paise),
             last_mark_ts: cycle.last_mark.map(|mark| mark.ts),
+            reason: cycle.split.as_deref().map(held_across),
         })
     };
     cycles.iter().filter_map(of).collect()
 }
 
-pub fn positions_left_out(
+pub fn unpriced_label(trades: &[Trade], left_out: &BTreeSet<u32>, books: &Books) -> Option<String> {
+    positions_left_out(trades, left_out, books, UNPRICED)
+}
+
+pub fn cycle_labels(trades: &[Trade], cycles: &[LeftOutCycle], books: &Books) -> Vec<String> {
+    let (across, unpriced): (Vec<_>, Vec<_>) = cycles
+        .iter()
+        .cloned()
+        .partition(|cycle| cycle.reason.is_some());
+    [(unpriced, UNPRICED), (across, ACROSS_SPLIT)]
+        .into_iter()
+        .filter_map(|(cycles, why)| {
+            positions_left_out(trades, &left_out_trades(&cycles), books, why)
+        })
+        .collect()
+}
+
+fn positions_left_out(
     trades: &[Trade],
     left_out: &BTreeSet<u32>,
     books: &Books,
+    why: &str,
 ) -> Option<String> {
     let own = trades
         .iter()
@@ -110,8 +139,8 @@ pub fn positions_left_out(
         })
         .collect();
     match numbered(&own, books).into_iter().max()? {
-        1 => Some(format!("1 position {LEFT_OUT}")),
-        many => Some(format!("{many} positions {LEFT_OUT}")),
+        1 => Some(format!("1 position {why}")),
+        many => Some(format!("{many} positions {why}")),
     }
 }
 

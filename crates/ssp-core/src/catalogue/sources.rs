@@ -128,6 +128,7 @@ fn minutes_only(kind: UnderlyingKind, name: &str, read: Vec<&'static str>) -> Un
         sources: vec![MINUTES],
         minute_instruments: read,
         option_expiries: Vec::new(),
+        splits: Vec::new(),
     }
 }
 

@@ -3,12 +3,13 @@ use super::input::{
     Accepted, Extras, Progress, RunError, RunFields, RunInput, RunSummary, archive_days,
     refused_candles,
 };
-use super::left_out::{LeftOutCycle, left_out_cycles, left_out_trades};
+use super::left_out::{LeftOutCycle, left_out_cycles};
 use super::record::{RunRecord, crosses_after_gaps, held_decisions, trade_session_dte};
 use super::session::exchange;
+use super::splits::{rows_of, split_labels};
 use super::write::write_run;
 use crate::adjust::filters::without_day_filters;
-use crate::adjust::view::{Adjusted, Run, Stored, adjust_without, run_settings};
+use crate::adjust::view::{Adjusted, Run, Stored, adjust_cycles, run_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
@@ -99,6 +100,10 @@ pub(super) fn labelled_view(
     base.metrics
         .labels
         .extend(run_labels(input.fields.optimistic(), document));
+    let splits = rows_of(document, input.catalogue);
+    let first = input.fields.date_from;
+    let labels = split_labels(&splits, &simulated.left_out, first);
+    base.metrics.labels.extend(labels);
     let opening = not_applied_events(document, input.fields.date_from);
     simulated.events.splice(0..0, opening);
     Ok(base)
@@ -254,8 +259,8 @@ fn base_view(
         path: &simulated.path,
     };
     let settings = base_view_settings(document, input.fields.special_sessions);
-    let left_out = left_out_trades(&left_out_of(simulated, document));
-    Ok(adjust_without(&stored, &settings, &run, &left_out))
+    let left_out = left_out_of(simulated, document);
+    Ok(adjust_cycles(&stored, &settings, &run, &left_out))
 }
 
 pub fn base_view_settings(document: &Document, special_sessions: SpecialSessions) -> Settings {
@@ -311,6 +316,7 @@ pub(super) fn record(
         crosses_after_gaps: Some(crosses_after_gaps(&simulated.events)),
         held_decisions: Some(held_decisions(&simulated.events)),
         left_out_cycles: Some(left_out_of(simulated, document)).filter(|found| !found.is_empty()),
+        splits: Some(rows_of(document, input.catalogue)).filter(|rows| !rows.is_empty()),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }

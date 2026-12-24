@@ -144,6 +144,7 @@ fn index_entry(
         sources: Vec::new(),
         minute_instruments: Vec::new(),
         option_expiries,
+        splits: Vec::new(),
     }
 }
 
@@ -165,6 +166,7 @@ fn india_vix(nifty: Underlying, days: &[&IndexDay]) -> UnderlyingEntry {
         sources: Vec::new(),
         minute_instruments: Vec::new(),
         option_expiries: Vec::new(),
+        splits: Vec::new(),
     }
 }
 

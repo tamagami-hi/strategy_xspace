@@ -1,3 +1,4 @@
+use crate::splits::StockSplit;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use time::Date;
@@ -31,6 +32,8 @@ pub struct UnderlyingEntry {
     pub minute_instruments: Vec<&'static str>,
     #[serde(skip)]
     pub option_expiries: Vec<Date>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub splits: Vec<StockSplit>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

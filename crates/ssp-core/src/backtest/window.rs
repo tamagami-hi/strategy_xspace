@@ -4,6 +4,7 @@ use super::input::{LeftOut, RunError, RunInput};
 use super::prior::{WindowDay, day_range, same_range, usable};
 use super::run_source::{RunSource, run_source};
 use super::runner::Runner;
+use super::splits::{Splits, unread};
 use super::threads::each;
 use super::vix::VixDay;
 use crate::clock::Clock;
@@ -65,7 +66,7 @@ fn reads<'a>(
 pub(super) fn warm_windows(
     input: &RunInput<'_>,
     wave: &Wave<'_>,
-    runners: &mut [Runner<'_>],
+    (runners, splits): (&mut [Runner<'_>], &Splits),
     first: Option<Date>,
     stop: &AtomicBool,
 ) -> Result<u32, RunError> {
@@ -77,9 +78,11 @@ pub(super) fn warm_windows(
     let Some(document) = wave.documents.first().filter(|_| !wanted.is_empty()) else {
         return Ok(0);
     };
+    let split = splits.unread_before(first);
+    let on_another_scale = |date: &Date| split.filter(|split| *date < split.first_day);
     let mut readable = Vec::new();
     for date in &wanted {
-        if usable(input, document, *date)? {
+        if on_another_scale(date).is_none() && usable(input, document, *date)? {
             readable.push(*date);
         }
     }
@@ -101,6 +104,11 @@ pub(super) fn warm_windows(
         }
         for (place, runner) in runners.iter_mut().enumerate() {
             if !within(place) {
+                continue;
+            }
+            if let Some(split) = on_another_scale(&date) {
+                let refused = vec![unread(split)];
+                runner.past.read(date, WindowDay::NotBacktestable(refused));
                 continue;
             }
             let shared = reads.iter().find(|read| read.leader == leaders[place]);

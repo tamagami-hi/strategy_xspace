@@ -1,5 +1,5 @@
 use crate::db::runs::RunRow;
-use crate::db::{freeze_rows, tables, tick_sizes};
+use crate::db::{freeze_rows, stock_splits, tables, tick_sizes};
 use crate::jobs::builder::{Builder, run_of, text};
 use crate::jobs::charged::{self, BROKERAGE_ROWS, CHARGE_ROWS, FREEZE_ROWS, LOT_SIZE_ROWS};
 use crate::jobs::market;
@@ -18,6 +18,7 @@ use ssp_core::market_table::rows::MarketRow;
 use ssp_core::metrics::report::UNVERIFIED_RATES;
 use ssp_core::scan::source_of;
 use ssp_core::spec::document::{Document, Underlying as Named};
+use ssp_core::splits::StockSplit;
 use ssp_core::store::day_source::StoreAccess;
 use ssp_core::tables::{
     BrokeragePlanRow, ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow,
@@ -41,6 +42,7 @@ pub(crate) struct Tables {
     pub(crate) market_rows: Vec<MarketRow>,
     pub(crate) minute_rows: Vec<MinuteRow>,
     pub(crate) holidays: Vec<HolidayRow>,
+    pub(crate) splits: Vec<StockSplit>,
 }
 
 impl Tables {
@@ -129,6 +131,7 @@ impl Builder {
             market_rows,
             minute_rows,
             holidays: tables::holidays(pool).await.map_err(text)?,
+            splits: stock_splits::rows(pool).await.map_err(text)?,
         })
     }
 

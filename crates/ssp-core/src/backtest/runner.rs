@@ -10,6 +10,7 @@ use super::prior::Past;
 use super::record::TRIAL_EVENT_KINDS;
 use super::source_switch::{SourceSwitch, restarted};
 use super::spill::{DayRows, RowSpill};
+use super::splits::{Splits, crossing};
 use super::vix::VixDay;
 use super::warm::Warms;
 use crate::calendar::days::IndexDay;
@@ -66,6 +67,15 @@ pub(super) struct Runner<'a> {
     pub(super) daily: Option<DailyView<'a>>,
     pub(super) spill: Option<RowSpill>,
     pub(super) marks: FillMarks,
+    pub(super) splits: &'a Splits,
+    pub(super) last: Option<LastDay>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct LastDay {
+    date: Date,
+    close: Option<i64>,
+    on_candles: bool,
 }
 
 impl<'a> Runner<'a> {
@@ -142,11 +152,34 @@ impl<'a> Runner<'a> {
         }
     }
 
+    fn cross_split(&mut self, day: &Arc<SourceDays>) {
+        let Some(last) = self.last else {
+            return;
+        };
+        let date = day.date();
+        let stepped = last.on_candles || day.walked().is_some();
+        let open = stepped.then(|| super::matrix::spot(day, self.document, 0, true));
+        let to = (date, open.flatten());
+        let Some(split) = self.splits.crossed((last.date, last.close), to) else {
+            return;
+        };
+        let on_candles = self.switch.as_ref().and_then(|switch| switch.last);
+        let fresh = self.fresh_of(on_candles == Some(true));
+        self.with_state(|state| *state = fresh.unwrap_or_default());
+        self.warmed = false;
+        self.past.ranges.fill(None);
+        if let Some(held) = &mut self.held {
+            held.book.cross(split);
+        }
+        self.note_events([crossing(split, date)]);
+    }
+
     fn is_intraday(&self) -> bool {
         self.document.strategy_type == StrategyType::Intraday
     }
 
     pub(super) fn open(&mut self, day: Arc<SourceDays>, vix: VixDay) -> Result<(), RunError> {
+        self.cross_split(&day);
         let date = day.date();
         let sessions_per_year = annualised_on(self.input, self.document, date);
         let expressions = self.expressions.map(|expressions| ExpressionDay {
@@ -229,6 +262,11 @@ impl<'a> Runner<'a> {
             self.marks.extend(&outcome.events);
         }
         let on_candles = outcome.row.data_source == Some(DataSource::Candles);
+        self.last = Some(LastDay {
+            date,
+            close: outcome.row.spot_close,
+            on_candles,
+        });
         if let (true, Some(cells), Some(walked)) = (on_candles, day.candle_cells(), day.walked()) {
             let found = day_candles((cells, walked), &outcome.fills, &self.marks);
             self.out.candle_fills.extend(found);

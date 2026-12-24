@@ -38,6 +38,7 @@ pub mod share_lists;
 pub mod shares;
 pub mod source_days;
 pub mod special_sessions;
+pub mod stock_splits;
 pub mod strategies;
 pub mod strategy_delete;
 pub mod sweep_best;

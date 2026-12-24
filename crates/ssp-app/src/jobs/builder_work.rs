@@ -109,10 +109,11 @@ impl Work {
             minute_rows: &tables.minute_rows,
             ..Extras::default()
         };
-        let candle_catalogue;
+        let (candle_catalogue, on_archive);
         let (catalogue, store) = match &self.source {
             Source::Archive(on) | Source::Hybrid { archive: on, .. } => {
-                (&on.catalogue, on.store.as_ref())
+                on_archive = on.catalogue.clone().with_splits(&tables.splits);
+                (&on_archive, on.store.as_ref())
             }
             Source::Candles { root, as_of_ts, .. } => {
                 candle_catalogue = self.candle_catalogue(root, *as_of_ts)?;
@@ -209,5 +210,6 @@ pub(crate) fn candle_catalogue_of(
         sessions: &tables.sessions,
         expiries: on.expiries,
     };
-    on_candle_files(&inputs, &document.underlying, &query, on.as_of_ts)
+    let catalogue = on_candle_files(&inputs, &document.underlying, &query, on.as_of_ts)?;
+    Ok(catalogue.with_splits(&tables.splits))
 }

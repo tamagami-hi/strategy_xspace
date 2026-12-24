@@ -1,7 +1,9 @@
 use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
 use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, fill_kinds, kept_ticks};
-use crate::backtest::left_out::{left_out_fills, positions_left_out};
+use crate::backtest::left_out::{
+    LeftOutCycle, cycle_labels, left_out_fills, left_out_trades, unpriced_label,
+};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -104,6 +106,26 @@ pub fn adjust_without(
     settings: &Settings,
     run: &Run<'_>,
     left_out: &BTreeSet<u32>,
+) -> Adjusted {
+    let unpriced = unpriced_label(stored.trades, left_out, &run.books);
+    adjusted(stored, settings, run, (left_out, unpriced))
+}
+
+pub fn adjust_cycles(
+    stored: &Stored<'_>,
+    settings: &Settings,
+    run: &Run<'_>,
+    cycles: &[LeftOutCycle],
+) -> Adjusted {
+    let labels = cycle_labels(stored.trades, cycles, &run.books);
+    adjusted(stored, settings, run, (&left_out_trades(cycles), labels))
+}
+
+fn adjusted(
+    stored: &Stored<'_>,
+    settings: &Settings,
+    run: &Run<'_>,
+    (left_out, labels): (&BTreeSet<u32>, impl IntoIterator<Item = String>),
 ) -> Adjusted {
     let gone_fills = left_out_fills(stored.trades, left_out);
     let removed: BTreeMap<Date, Option<&'static str>> = stored
@@ -217,8 +239,7 @@ pub fn adjust_without(
     if leaves_special && !record.removed_days.contains_key(SPECIAL_SESSIONS) {
         metrics.labels.push(NO_SPECIAL_SESSION.to_string());
     }
-    let unpriced = positions_left_out(stored.trades, left_out, &run.books);
-    metrics.labels.extend(unpriced);
+    metrics.labels.extend(labels);
     Adjusted {
         days,
         trades,
