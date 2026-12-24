@@ -17,9 +17,9 @@ const MINUTE = 60
 const HOUR = 3_600
 const HUNDRED = 100
 
-export function measured(from: Anchor, to: Anchor, width: number): Measured {
+export function measured(from: Anchor, to: Anchor, width: number, pnl = false): Measured {
   const change = to.price - from.price
-  const percent = from.price === 0 ? null : (change / from.price) * HUNDRED
+  const percent = pnl || from.price === 0 ? null : (change / Math.abs(from.price)) * HUNDRED
   const bars = Math.abs(Math.round(to.logical - from.logical))
   return { change, percent, bars, seconds: bars * width, rising: change >= 0 }
 }

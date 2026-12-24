@@ -15,6 +15,7 @@ interface MeasureProps {
   chart: RefObject<PaneChart | null>
   drawn: string
   width: number
+  pnl: boolean
   armed: boolean
   onUsed: () => void
 }
@@ -28,14 +29,14 @@ function rem(pixels: number, root: number) {
   return `${pixels / root}rem`
 }
 
-function Drawn({ span, chart, width }: { span: Span; chart: PaneChart; width: number }) {
+function Drawn({ span, chart, width, pnl }: { span: Span; chart: PaneChart; width: number; pnl: boolean }) {
   const from = chart.placeOf(span.from)
   const to = chart.placeOf(span.to)
   if (from === null || to === null) {
     return null
   }
   const root = rootFontPixels()
-  const between = measured(span.from, span.to, width)
+  const between = measured(span.from, span.to, width, pnl)
   const [moved, across] = measureLines(between)
   const box = {
     left: rem(Math.min(from.x, to.x), root),
@@ -61,7 +62,7 @@ function Drawn({ span, chart, width }: { span: Span; chart: PaneChart; width: nu
   )
 }
 
-export function Measure({ frame, canvas, chart, drawn, width, armed, onUsed }: MeasureProps) {
+export function Measure({ frame, canvas, chart, drawn, width, pnl, armed, onUsed }: MeasureProps) {
   const [span, setSpan] = useState<Span | null>(null)
   const [, redraw] = useReducer((count: number) => count + 1, 0)
   const held = useRef({ armed, onUsed, dragging: false })
@@ -147,7 +148,7 @@ export function Measure({ frame, canvas, chart, drawn, width, armed, onUsed }: M
   const made = chart.current
   return (
     <div className={styles.layer} data-armed={armed}>
-      {span && made && <Drawn span={span} chart={made} width={width} />}
+      {span && made && <Drawn span={span} chart={made} width={width} pnl={pnl} />}
     </div>
   )
 }

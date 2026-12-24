@@ -123,6 +123,10 @@ export function hasOwnPrice(source: ChartSource) {
   return source.kind !== 'condition'
 }
 
+export function isPnl(source: ChartSource) {
+  return source.kind === 'strategy_mtm'
+}
+
 export function isOneSecurity(source: ChartSource) {
   return source.kind === 'ce' || source.kind === 'pe' || source.kind === 'security' || source.kind === 'future' || source.kind === 'candle_future'
 }

@@ -246,6 +246,8 @@ test("the book of a strategy with no overall rule: the P&L filled from zero in t
   const told = await pointAlong(page, pane, /^The book/)
   expect(told).toContain('base ₹0.00')
   expect(told).toContain('of MTM so far')
+  const change = chart(page, 1).locator('p [data-tone]')
+  await expect(change).toHaveText(/^[+-][\d,]+\.\d{2}$/)
   await seekTo(page, since('09:19:59'))
   for (const side of ['--chart-gain', '--chart-loss']) {
     await expect.poll(() => tintedPixels(page, pane, side), { timeout: SEEN_WITHIN_MS }).toBe(0)

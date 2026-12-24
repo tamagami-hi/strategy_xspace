@@ -218,17 +218,25 @@ export function levelWords(box: PositionBox, ts: number): string {
   const read = riskReward(box, ts)
   const stopText = stop === null ? 'no stop' : `stop ₹${MONEY.format(stop)}`
   const targetText = target === null ? 'no target' : `target ₹${MONEY.format(target)}`
-  const ratio = read.now.kind === 'ratio' ? readingText(read.now) : null
-  const told = ratio === null && read.now.kind === 'no_risk' ? readingText(read.now) : ratio
+  const ratio = read.now.kind === 'ratio' ? boxReading(box, read.now) : null
+  const told = ratio === null && read.now.kind === 'no_risk' ? boxReading(box, read.now) : ratio
   return [stopText, targetText, told].filter((part) => part !== null).join(', ')
 }
 
-export function readingText(read: Reading): string {
+function unitOf(box: PositionBox) {
+  return box.leg === null ? 'of MTM' : 'a unit'
+}
+
+export function boxReading(box: PositionBox, read: Reading): string {
+  return readingText(read, unitOf(box))
+}
+
+export function readingText(read: Reading, unit = 'a unit'): string {
   switch (read.kind) {
     case 'ratio':
       return `R:R ${read.ratio.toFixed(2)}`
     case 'no_risk':
-      return `no risk left: the stop keeps ₹${MONEY.format(read.kept)} a unit`
+      return `no risk left: the stop keeps ₹${MONEY.format(read.kept)} ${unit}`
     case 'no_target':
       return 'no target'
     case 'no_stop':
@@ -246,7 +254,7 @@ export function boxLines(box: PositionBox, ts: number, price: number | null): st
   const target = priceAt(box.targets, now)
   const read = riskReward(box, ts)
   const book = box.leg === null
-  const money = (value: number) => (book ? `₹${MONEY.format(value)} of MTM` : unitAndQty(value, box.qty))
+  const money = (value: number) => (book ? `₹${MONEY.format(value)} ${unitOf(box)}` : unitAndQty(value, box.qty))
   const trailed = box.steps > 0 && box.initialStop !== null ? `, trailed ${box.steps} step${box.steps === 1 ? '' : 's'} from ₹${MONEY.format(box.initialStop)}` : ''
   const away = price === null || book ? null : distances(box, ts, price)
   const lines = [
@@ -254,7 +262,7 @@ export function boxLines(box: PositionBox, ts: number, price: number | null): st
     book ? `base ₹${MONEY.format(box.entry)}` : `entry ₹${MONEY.format(box.entry)}`,
     stop === null ? 'no stop' : `stop ${money(stop)}${trailed}`,
     target === null ? 'no target' : `target ${money(target)}`,
-    `${readingText(read.atEntry)} at entry, ${readingText(read.now)} now`,
+    `${boxReading(box, read.atEntry)} at entry, ${boxReading(box, read.now)} now`,
   ]
   const best = priceAt(box.best, now)
   if (best !== null) {

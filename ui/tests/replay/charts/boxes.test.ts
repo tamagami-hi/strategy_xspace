@@ -121,6 +121,14 @@ describe("the book's box on Strategy MTM", () => {
     expect(box.exit?.reason).toBe('overall_sl')
     expect(readingText(riskReward(box, at('13:00:00')).now)).toBe('no target')
   })
+
+  it("says what a locked stop keeps in the book's own MTM, never a unit", () => {
+    const book = bookOf([step('09:20:01', 'book:base', 0), step('09:20:01', 'book:stop', -150_000), step('11:00:00', 'book:stop', 110_000)])
+    const [box] = bookBoxes([], book, at('12:00:00'))
+    const lines = boxLines(box, at('12:00:00'), null)
+    expect(lines).toContain('no target at entry, no risk left: the stop keeps ₹1,100.00 of MTM now')
+    expect(lines.join(' ')).not.toContain('a unit')
+  })
 })
 
 describe("the book's best so far on Strategy MTM", () => {

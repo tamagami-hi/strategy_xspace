@@ -13,6 +13,7 @@ interface More {
   position?: number
   vwap?: LegendVwap
   strikeSlot?: boolean
+  pnl?: boolean
 }
 
 function legend(reading: Reading | null, more: More = {}) {
@@ -25,6 +26,7 @@ function legend(reading: Reading | null, more: More = {}) {
       candles={more.candles ?? true}
       vwap={more.vwap}
       strikeSlot={more.strikeSlot ?? false}
+      pnl={more.pnl}
     />,
   )
   return container.querySelector('p') as HTMLElement
@@ -48,6 +50,22 @@ describe('Legend', () => {
     const flat = legend({ ...READING, before: CANDLE.close })
     expect(text(flat)).toContain('0.00 (0.00%)')
     expect(flat.querySelector('[data-tone]')).toBeNull()
+  })
+
+  it("reads a P&L's change in rupees alone, from below zero, from zero and above it", () => {
+    const moved = (before: number, close: number) =>
+      legend({ ...READING, before, candle: { ...CANDLE, close } }, { pnl: true }).querySelector('[data-tone]')
+    expect(moved(-958.75, 146.25)).toHaveTextContent(/^\+1,105\.00$/)
+    expect(moved(0, 146.25)).toHaveTextContent(/^\+146\.25$/)
+    expect(moved(0, 146.25)).toHaveAttribute('data-tone', 'gain')
+    expect(moved(200, -50)).toHaveTextContent(/^-250\.00$/)
+    expect(text(legend({ ...READING, before: null }, { pnl: true }))).toMatch(/C 25,010\.00$/)
+  })
+
+  it('gives the percentage the sign of the change once, whatever the bar before', () => {
+    const rise = text(legend({ ...READING, before: -100, candle: { ...CANDLE, close: 50 } }))
+    expect(rise).toContain('+150.00 (+150.00%)')
+    expect(text(legend({ ...READING, before: -100, candle: { ...CANDLE, close: -150 } }))).toContain('-50.00 (-50.00%)')
   })
 
   it('names no change from a bar there is not', () => {

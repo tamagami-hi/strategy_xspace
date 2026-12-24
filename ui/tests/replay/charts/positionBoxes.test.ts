@@ -141,6 +141,9 @@ describe('the position boxes', () => {
     expect(losses.map((fill) => fill.rect)).toEqual([[0, 500, 20, 100]])
     expect(drawn.lines).toContainEqual({ style: DARK.loss, from: [20, 470], to: [40, 470] })
     expect(layer.primitive.priceAxisViews?.().map((view) => view.text())).toEqual(['30.00'])
+    expect(drawn.texts).toEqual(['no risk left: the stop keeps ₹30.00 of MTM'])
+    const leg = drawnWith(theme(DARK), [{ ...BOX, stops: [{ from: T, to: T + 4_000, price: 95.2 }] }])
+    expect(leg.drawn.texts).toEqual(['no risk left: the stop keeps ₹6.20 a unit'])
   })
 
   it('tints the stop zone with the chart loss and the target zone with the chart gain in both themes', () => {

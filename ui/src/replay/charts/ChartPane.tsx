@@ -22,7 +22,7 @@ import { type AverageLine, type PaneChart, type Pointed, createPaneChart } from 
 import type { Instrument } from '../../api/types/replay'
 import { Measure } from './Measure'
 import { type LegChoice, SourcePicker } from './SourcePicker'
-import { type ChartSource, hasOwnPrice, sourceKey, sourceName } from './source'
+import { type ChartSource, hasOwnPrice, isPnl, sourceKey, sourceName } from './source'
 import { useDaySeries } from './useDaySeries'
 import { useHandMoves } from './useHandMoves'
 import { IndicatorPicker } from './IndicatorPicker'
@@ -262,7 +262,7 @@ export function ChartPane({
       </div>
       <div ref={frame} className={styles.frame}>
         <div ref={box} role="img" aria-label={label} className={styles.canvas} data-last={candles.at(-1)?.start ?? ''} />
-        <Measure frame={frame} canvas={box} chart={chart} drawn={key} width={width} armed={measuring} onUsed={() => setMeasuring(false)} />
+        <Measure frame={frame} canvas={box} chart={chart} drawn={key} width={width} pnl={isPnl(source)} armed={measuring} onUsed={() => setMeasuring(false)} />
         <Legend
           name={label}
           reading={reading}
@@ -273,6 +273,7 @@ export function ChartPane({
           step={step}
           vwap={vwapRead}
           strikeSlot={seriesData?.strike != null}
+          pnl={isPnl(source)}
           lines={legendLines}
         />
         <ReadFailure what="The chart" query={series} />

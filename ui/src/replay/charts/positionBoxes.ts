@@ -9,7 +9,7 @@ import type {
 } from 'lightweight-charts'
 import type { ChartTheme } from '../../charts/chartTheme'
 import { rootFontPixels } from '../../charts/figures'
-import { type BoxEdge, type PositionBox, readingText, riskReward } from './boxes'
+import { type BoxEdge, type PositionBox, boxReading, riskReward } from './boxes'
 
 type Target = Parameters<IPrimitivePaneRenderer['draw']>[0]
 type Scope = Parameters<Parameters<Target['useMediaCoordinateSpace']>[0]>[0]
@@ -138,7 +138,7 @@ export function createPositionBoxes(clock: BoxClock, theme: ChartTheme): Positio
     scope.context.fillStyle = colours.text
     scope.context.textBaseline = 'bottom'
     const gap = GAP_REM * rootFontPixels()
-    const text = readingText(riskReward(box, position).now)
+    const text = boxReading(box, riskReward(box, position).now)
     const wide = scope.context.measureText(text).width
     const room = scope.mediaSize.width - x - gap
     scope.context.fillText(text, room < wide ? x - gap - wide : x + gap, y - gap)

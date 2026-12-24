@@ -16,6 +16,12 @@ describe('a measurement between two points of a chart', () => {
     expect(measured({ logical: 0, price: 0 }, { logical: 2, price: 3 }, 1).percent).toBeNull()
   })
 
+  it('leaves the percent out on a P&L chart, and gives it the sign of the change from a price below zero', () => {
+    const pnl = measured({ logical: 0, price: -200 }, { logical: 2, price: 100 }, 60, true)
+    expect(measureLines(pnl)).toEqual(['+300.00', '2 bars, 2m'])
+    expect(measureLines(measured({ logical: 0, price: -200 }, { logical: 2, price: 100 }, 60))[0]).toBe('+300.00 (+150.00%)')
+  })
+
   it('says the change with its sign and percent, then the bars and their time', () => {
     expect(measureLines(measured({ logical: 0, price: 24_000 }, { logical: 75, price: 24_120.5 }, 60))).toEqual([
       '+120.50 (+0.50%)',

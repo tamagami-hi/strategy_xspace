@@ -26,9 +26,14 @@ function toneOf(change: number) {
   return change === 0 ? undefined : change > 0 ? 'gain' : 'loss'
 }
 
-function changeText(change: number, before: number) {
+function changeOf(close: number, before: number | null, pnl: boolean) {
+  return before === null || (before === 0 && !pnl) ? null : close - before
+}
+
+function changeText(change: number, before: number, pnl: boolean) {
   const sign = change > 0 ? '+' : ''
-  return `${sign}${priceText(change)} (${sign}${((change / before) * PERCENT).toFixed(2)}%)`
+  const moved = `${sign}${priceText(change)}`
+  return pnl ? moved : `${moved} (${sign}${((change / Math.abs(before)) * PERCENT).toFixed(2)}%)`
 }
 
 function vwapText({ value }: LegendVwap) {
@@ -107,6 +112,7 @@ export function Legend({
   step = 1,
   vwap,
   strikeSlot = false,
+  pnl = false,
   lines = [],
 }: {
   name: string
@@ -118,6 +124,7 @@ export function Legend({
   step?: number
   vwap?: LegendVwap
   strikeSlot?: boolean
+  pnl?: boolean
   lines?: readonly LegendLine[]
 }) {
   if (reading === null) {
@@ -133,7 +140,7 @@ export function Legend({
     )
   }
   const { candle, before, strike } = reading
-  const change = before === null || before === 0 ? null : candle.close - before
+  const change = changeOf(candle.close, before, pnl)
   const gapped = candles && width > step
   return (
     <>
@@ -156,7 +163,7 @@ export function Legend({
         {candles && <abbr title="close">C</abbr>} {priceText(candle.close)}
       </span>
       <span className={styles.legendChange} data-tone={change === null ? undefined : toneOf(change)}>
-        {change === null || before === null ? EMPTY : changeText(change, before)}
+        {change === null || before === null ? EMPTY : changeText(change, before, pnl)}
       </span>
       {vwap !== undefined && <VwapSlot vwap={vwap} />}
       {gapped && <GapSlot candle={candle} width={width} position={position} step={step} />}

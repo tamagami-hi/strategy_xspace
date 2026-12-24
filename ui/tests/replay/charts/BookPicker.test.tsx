@@ -60,6 +60,12 @@ describe("Strategy MTM with each side's own book", () => {
     expect(pane('1').getByRole('combobox', { name: 'Chart of' })).toHaveValue('strategy_mtm')
   })
 
+  it('reads the change from the bar before in rupees alone', async () => {
+    await onStrategyMtm(DEFS)
+    await userEvent.click(pane('1').getByRole('button', { name: '5s' }))
+    expect(await pane('1').findByText('-1,943.50')).toHaveAttribute('data-tone', 'loss')
+  })
+
   it('offers no book when one book is shared', async () => {
     await onStrategyMtm(DEFS.filter((def) => def.key !== 'book:side'))
     expect(pane('1').queryByRole('combobox', { name: 'Book' })).toBeNull()
