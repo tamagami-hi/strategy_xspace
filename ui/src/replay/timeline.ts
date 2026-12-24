@@ -46,6 +46,7 @@ const SENTENCES: Record<string, string> = {
   range_unknown: "The range's earlier days are not known",
   seen_price_unknown: 'The price at the decision was not seen',
   skip_day: 'The strategy stays out today',
+  spot_unknown: "The stock's own price is not known: rules on it wait",
   square_off: 'Squared off',
   trail_to_breakeven: 'The stop moved to the entry price',
   under_min_premium: 'A leg is priced under its minimum premium: it waits',

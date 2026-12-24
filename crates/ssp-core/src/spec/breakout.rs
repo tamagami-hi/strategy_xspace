@@ -5,9 +5,9 @@ use super::document::{
 use super::levels::ONE;
 use super::recheck::Recheck;
 use super::strategy::{EntrySeconds, Moment, Strategy};
+use super::underlying_price::cash_price;
 use super::values::{Clock, ParamOr, Percent};
 use super::watch::{BarSource, series_of};
-use crate::archive::chain::columns::PriceField;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg as MatrixLeg;
 use crate::clock::unix_second;
@@ -205,9 +205,7 @@ impl Strategy<'_> {
             }
             (Feed::Spot, Underlying::Index { .. }) => view.at(t)?.spot(),
             (Feed::Spot, Underlying::Stock { symbol }) => {
-                let snapshot = view.matrix_at(MatrixKind::Stocks, t)?;
-                let row = snapshot.row_of(symbol)?;
-                snapshot.traded_price(row, MatrixLeg::Spot, PriceField::Ltp)
+                cash_price(&view.matrix_at(MatrixKind::Stocks, t)?, symbol)
             }
         }
     }

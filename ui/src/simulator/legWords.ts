@@ -1,4 +1,4 @@
-import type { LegReading, LegRuleEvent, LegRuleState, LegRulesAsked, LockAsked, StepAsked } from '../api/types/book'
+import type { LegReading, LegRuleEvent, LegRuleState, LegRulesAsked, LevelAsked, LockAsked, StepAsked } from '../api/types/book'
 import { formatRupees } from '../format/rupees'
 import { istSeconds, istTime } from '../format/time'
 import type { LevelUnit } from './legRules'
@@ -25,7 +25,16 @@ export function closeWords(reading: LegReading) {
   return reading.close_ts === null ? 'Close: not hit' : `Close: hit at ${istTime(reading.close_ts)}`
 }
 
-export function stopWords(state: LegRuleState) {
+const UNJUDGED = "on the underlying: its price at the leg's entry is not known, so it is never judged"
+
+function isUnjudged(state: LegRuleState, set: LevelAsked | null | undefined, level: number | null) {
+  return state.leg !== null && set?.type === 'underlying' && level === null
+}
+
+export function stopWords(state: LegRuleState, set?: LevelAsked | null) {
+  if (isUnjudged(state, set, state.stop_underlying_paise)) {
+    return `Stop ${UNJUDGED}`
+  }
   if (state.stop_delta !== null) {
     return `Stop at delta ${state.stop_delta}`
   }
@@ -36,7 +45,10 @@ export function stopWords(state: LegRuleState) {
   return parts.length === 0 ? 'No stop' : `Stop at ${parts.join(' and ')}`
 }
 
-export function targetWords(state: LegRuleState) {
+export function targetWords(state: LegRuleState, set?: LevelAsked | null) {
+  if (isUnjudged(state, set, state.target_underlying_paise)) {
+    return `Target ${UNJUDGED}`
+  }
   if (state.target_delta !== null) {
     return `Target at delta ${state.target_delta}`
   }

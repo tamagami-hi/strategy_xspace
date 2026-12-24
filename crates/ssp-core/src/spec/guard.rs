@@ -189,6 +189,10 @@ impl Guard {
         (self.stop, self.spot.stop)
     }
 
+    pub fn knows_underlying(&self) -> bool {
+        self.entered.is_some_and(|entered| entered.spot.is_some())
+    }
+
     pub fn has_stop(&self) -> bool {
         self.stop.is_some() || self.spot.stop.is_some() || self.delta_stop
     }

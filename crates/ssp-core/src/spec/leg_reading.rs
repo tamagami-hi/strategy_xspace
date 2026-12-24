@@ -44,7 +44,7 @@ impl Strategy<'_> {
         let spot = leg
             .risk
             .reads_underlying()
-            .then(|| view.at(filled)?.spot())
+            .then(|| self.underlying_at(view, filled))
             .flatten();
         Entered {
             fill: position.entry.fill_id,
@@ -66,7 +66,7 @@ impl Strategy<'_> {
         let spot = leg
             .risk
             .reads_underlying()
-            .then(|| view.latest()?.spot())
+            .then(|| self.underlying_now(view))
             .flatten();
         let delta = leg
             .risk

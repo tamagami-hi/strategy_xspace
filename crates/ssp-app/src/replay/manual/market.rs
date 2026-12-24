@@ -1,7 +1,6 @@
 use super::{ManualRows, quote_with};
 use crate::replay::alert_market::OptionPricing;
 use crate::replay::book::{Contract, Instrument};
-use crate::replay::day::Priced;
 use crate::replay::payoff::unit_delta;
 use crate::replay::payoff_market::{Market, Tables};
 use crate::replay::refusal::Refusal;
@@ -145,17 +144,9 @@ impl<D: Holds> RuleMarket for DayMarket<'_, D> {
     }
 
     fn spot_at(&self, second: u64) -> Option<i64> {
-        if let Some(spot) = self.rows.priced.spot_at(self.view, second) {
-            return Some(spot);
-        }
-        match self.rows.priced {
-            Priced::Chain => {
-                let latest = self.view.latest()?;
-                let columns = latest.columns();
-                columns.spot(columns.at_or_before(second)?)
-            }
-            Priced::Stock { .. } | Priced::Spots { .. } => None,
-        }
+        let priced = self.rows.priced;
+        let captured = priced.spot_at(self.view, second);
+        captured.or_else(|| priced.spot_by(self.view, second))
     }
 
     fn fill(&self, instrument: &Instrument, second: u64) -> Result<i64, Refusal> {

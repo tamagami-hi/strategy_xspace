@@ -14,6 +14,8 @@ mod hold;
 mod stale_frames;
 #[path = "matrix_support.rs"]
 mod support;
+#[path = "matrix_underlying.rs"]
+mod underlying;
 use crate::clock::unix_second;
 use crate::results::fills::FillReason;
 use crate::results::table::read_table;

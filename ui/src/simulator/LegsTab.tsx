@@ -80,8 +80,8 @@ function LegCard({ id, underlying, leg, chain, spot }: LegCardProps) {
       <strong>{name}</strong>
       {state !== null && rules !== null && (
         <div className={styles.state} aria-label={`State of leg ${leg.id}`}>
-          <span>{[stopWords(state), away(rules.risk.stop_loss, state, held, spot, true)].filter(Boolean).join(', ')}</span>
-          <span>{[targetWords(state), away(rules.risk.target, state, held, spot, false)].filter(Boolean).join(', ')}</span>
+          <span>{[stopWords(state, rules.risk.stop_loss), away(rules.risk.stop_loss, state, held, spot, true)].filter(Boolean).join(', ')}</span>
+          <span>{[targetWords(state, rules.risk.target), away(rules.risk.target, state, held, spot, false)].filter(Boolean).join(', ')}</span>
           <span>{trailWords(rules.risk)}</span>
           <span>{reentryWords(state)}</span>
           {state.events.length > 0 && (

@@ -2,6 +2,7 @@ use super::candle::{CandleRun, Survey, surveyed};
 use super::candle_bars::DayBars;
 use super::candle_run::{candle_timeframe, reads_volume};
 use super::input::RunError;
+use super::matrix::trades_options;
 use super::session::RunDays;
 use super::vix::reads_india_vix_file;
 use crate::candles::calendar::stock_days;
@@ -63,6 +64,7 @@ pub(super) fn stock_walker_on(
     Ok(stock_source(candles.root, symbol, candles.path, document)?
         .at(timeframe)
         .with_sessions(sessions.clone())
+        .with_cash(reads_cash(document))
         .with_traded(traded)
         .with_vix(reads_india_vix_file(document))
         .with_chain(|chain| {
@@ -95,6 +97,11 @@ fn needs_of(document: &Document) -> StockNeeds {
         futures: held(|instrument| matches!(instrument, Instrument::Future { .. })),
         options: held(|instrument| matches!(instrument, Instrument::Option { .. })),
     }
+}
+
+fn reads_cash(document: &Document) -> bool {
+    let on_the_stock = document.every_leg().any(|leg| leg.risk.reads_underlying());
+    on_the_stock && !trades_options(document)
 }
 
 pub fn stock_candle_dates(
@@ -184,3 +191,7 @@ mod vix_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_stock_crossing.rs"]
 mod crossing_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_underlying.rs"]
+mod underlying_tests;

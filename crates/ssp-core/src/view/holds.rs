@@ -58,6 +58,10 @@ impl Holds for Arc<SourceDays> {
         SourceDays::stock_traded(self)
     }
 
+    fn spot_unread(&self) -> Option<&str> {
+        SourceDays::spot_unread(self)
+    }
+
     fn walked(&self) -> Option<Walked> {
         SourceDays::walked(self)
     }

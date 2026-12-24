@@ -60,6 +60,10 @@ pub trait Holds {
         None
     }
 
+    fn spot_unread(&self) -> Option<&str> {
+        None
+    }
+
     fn walked(&self) -> Option<Walked> {
         None
     }
@@ -130,6 +134,10 @@ impl<D: Holds> View<D> {
 
     pub fn walked(&self) -> Option<Walked> {
         self.days.walked()
+    }
+
+    pub fn spot_unread(&self) -> Option<&str> {
+        self.days.spot_unread()
     }
 
     pub fn together(&self) -> Together {
@@ -208,6 +216,13 @@ impl<D: Holds> View<D> {
         }
         let (_, day) = self.matrix(kind)?;
         Some(MatrixSnapshot::new(day, day.at_second(second)?, now))
+    }
+
+    pub fn matrix_by(&self, kind: MatrixKind, second: u64) -> Option<MatrixSnapshot<'_>> {
+        let now = self.now?;
+        let (_, day) = self.matrix(kind)?;
+        let frame = day.at_or_before(second.min(now))?;
+        Some(MatrixSnapshot::new(day, frame, now))
     }
 
     fn matrix(&self, kind: MatrixKind) -> Option<(usize, &MatrixDay)> {

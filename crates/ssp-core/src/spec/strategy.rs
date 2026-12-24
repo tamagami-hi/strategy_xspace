@@ -228,6 +228,7 @@ impl<'a> Strategy<'a> {
         self.cancel_unfilled(view, sim, now.second);
         self.evaluate(view, sim, now);
         self.report_unknown_rate(now.second);
+        self.report_unread_spot(view, now.second);
         let acting = self.aside.is_none() && !self.time_exited;
         let holding = !sim.positions().is_empty() && !self.time_exited;
         if acting || holding {

@@ -174,6 +174,10 @@ mod tests;
 mod stock_tests;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/stock_underlying_days.rs"]
+mod stock_underlying_tests;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_delta.rs"]
 mod delta_tests;
 

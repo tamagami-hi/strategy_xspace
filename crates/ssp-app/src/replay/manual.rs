@@ -375,3 +375,7 @@ impl Manual {
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/replay/manual.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/stock_rules.rs"]
+mod stock_rule_tests;

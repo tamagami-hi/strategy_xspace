@@ -38,11 +38,18 @@ pub struct StockSource {
     order: PathOrder,
     needs: StockNeeds,
     chain: Option<PathSource>,
+    cash: bool,
     traded: bool,
     vix: bool,
     timeframe: Timeframe,
     sessions: Arc<[SessionRow]>,
     day_budget_bytes: usize,
+}
+
+struct Files {
+    minutes: StockMinutes,
+    held: BTreeSet<u64>,
+    spot_unread: Option<String>,
 }
 
 impl StockSource {
@@ -61,6 +68,7 @@ impl StockSource {
             order,
             needs,
             chain,
+            cash: false,
             traded: false,
             vix: false,
             timeframe: Timeframe::MINUTE,
@@ -74,6 +82,10 @@ impl StockSource {
             chain: self.chain.map(configured),
             ..self
         }
+    }
+
+    pub fn with_cash(self, cash: bool) -> Self {
+        Self { cash, ..self }
     }
 
     pub fn with_traded(self, traded: bool) -> Self {
@@ -150,11 +162,11 @@ impl StockSource {
     }
 
     pub fn minutes(&self, date: Date) -> Result<StockMinutes, PathDayError> {
-        Ok(self.files(date)?.0)
+        Ok(self.files(date)?.minutes)
     }
 
     pub fn bar_day(&self, date: Date) -> Result<(StockMinutes, Option<Built>), PathDayError> {
-        let (minutes, held) = self.files(date)?;
+        let Files { minutes, held, .. } = self.files(date)?;
         Ok(match self.built(date, &minutes, &held) {
             Some((bars, built)) => (bars, Some(built)),
             None => (minutes, None),
@@ -175,11 +187,11 @@ impl StockSource {
         (self.timeframe != Timeframe::MINUTE).then(|| stock_bars(minutes, held, at, from))
     }
 
-    fn files(&self, date: Date) -> Result<(StockMinutes, BTreeSet<u64>), PathDayError> {
+    fn files(&self, date: Date) -> Result<Files, PathDayError> {
         let mut held = BTreeSet::new();
-        let equity = match self.needs.equity {
-            true => Some(self.equity(date, &mut held)?),
-            false => None,
+        let (equity, spot_unread) = match self.needs.equity {
+            true => (Some(self.equity(date, &mut held)?), None),
+            false => self.cash_beside(date)?,
         };
         let (futures, futures_exchange) = match self.needs.futures {
             true => (
@@ -193,7 +205,28 @@ impl StockSource {
             futures,
             futures_exchange,
         };
-        Ok((minutes, held))
+        Ok(Files {
+            minutes,
+            held,
+            spot_unread,
+        })
+    }
+
+    fn cash_beside(&self, date: Date) -> Result<(Option<Minutes>, Option<String>), PathDayError> {
+        if !self.cash {
+            return Ok((None, None));
+        }
+        match self.equity(date, &mut BTreeSet::new()) {
+            Ok(minutes) => Ok((Some(minutes), None)),
+            Err(PathDayError::NoEquity { symbol, date }) => {
+                let why = format!(
+                    "no {symbol} candle in the EQUITY file of {date}, whose price is the stock's spot"
+                );
+                Ok((None, Some(why)))
+            }
+            Err(error) if error.is_failure() => Err(error),
+            Err(error) => Ok((None, Some(error.to_string()))),
+        }
     }
 
     fn equity(&self, date: Date, held: &mut BTreeSet<u64>) -> Result<Minutes, PathDayError> {

@@ -68,6 +68,7 @@ pub mod strike;
 #[path = "../../../../tests/unit/core/spec/support.rs"]
 pub(crate) mod support;
 pub mod underlying;
+mod underlying_price;
 mod unfilled;
 pub mod validate;
 mod validate_entry;

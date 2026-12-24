@@ -16,6 +16,7 @@ pub struct StockRead {
     pub minutes: Option<StockMinutes>,
     pub bars: Option<(StockMinutes, Built)>,
     pub chain: Option<ChainDay>,
+    pub spot_unread: Option<String>,
 }
 
 impl StockSource {
@@ -26,11 +27,16 @@ impl StockSource {
         };
         let bars = read
             .as_ref()
-            .and_then(|(minutes, held)| self.built(date, minutes, held));
+            .and_then(|files| self.built(date, &files.minutes, &files.held));
+        let (minutes, spot_unread) = match read {
+            Some(files) => (Some(files.minutes), files.spot_unread),
+            None => (None, None),
+        };
         Ok(StockRead {
-            minutes: read.map(|(minutes, _)| minutes),
+            minutes,
             bars,
             chain: self.read_chain(date)?,
+            spot_unread,
         })
     }
 
@@ -39,6 +45,7 @@ impl StockSource {
             minutes: read,
             bars,
             chain: chain_day,
+            spot_unread,
         } = read;
         let (bars, built) = match bars {
             Some((bars, built)) => (Some(bars), Some(built)),
@@ -73,6 +80,7 @@ impl StockSource {
             true => walked.with_candle_vix(self.india_vix(date).map_err(ClockError::from)?),
             false => walked,
         };
+        let walked = walked.with_spot_unread(spot_unread);
         let walked = walked.with_candle_cells(CandleCells::Stock {
             minutes: bars.or(read),
             chain: chain_day,
@@ -84,7 +92,7 @@ impl StockSource {
 
     fn traded_on(&self, date: Date, read: Option<&StockMinutes>) -> StockTraded {
         let traded = StockTraded::of(&self.symbol, read.unwrap_or(&StockMinutes::default()));
-        if self.needs.equity {
+        if self.needs.equity || read.is_some_and(|read| read.equity.is_some()) {
             return traded;
         }
         match self.equity(date, &mut BTreeSet::new()) {

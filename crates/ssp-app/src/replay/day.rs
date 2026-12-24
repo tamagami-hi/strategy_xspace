@@ -149,6 +149,20 @@ impl Priced {
         }
     }
 
+    pub fn spot_by<D: Holds>(self, view: &View<D>, second: u64) -> Option<i64> {
+        let (kind, row) = match self {
+            Self::Chain => {
+                let latest = view.latest()?;
+                let columns = latest.columns();
+                return columns.spot(columns.at_or_before(second)?);
+            }
+            Self::Stock { row } => (STOCKS, row),
+            Self::Spots { kind, .. } => (kind, SPOT_ROW),
+        };
+        let snapshot = view.matrix_by(kind, second)?;
+        snapshot.price(row, Leg::Spot, PriceField::Ltp)
+    }
+
     pub fn spot_and_vix<D: Holds>(self, view: &View<D>) -> (Option<i64>, Option<i64>) {
         match self {
             Self::Chain => {
