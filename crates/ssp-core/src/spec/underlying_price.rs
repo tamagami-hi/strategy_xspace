@@ -94,9 +94,6 @@ impl Strategy<'_> {
     }
 
     pub fn keep_references<D: Holds>(&mut self, view: &View<D>, carried: &[Position]) {
-        if !self.reads_beyond_an_index_chain() {
-            return;
-        }
         for position in carried {
             let index = usize::from(position.leg);
             let resolved = self.legs[index].resolved.clone();

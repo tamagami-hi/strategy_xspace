@@ -1,6 +1,7 @@
 use super::support::*;
 use crate::archive::support::{Cell, cell_frame, write_day_file};
 use crate::backtest::days::Simulated;
+use crate::backtest::input::RunFields;
 use crate::backtest::support::{Bench, fields};
 use crate::clock::unix_second;
 use crate::results::daily::DayStatus;
@@ -314,4 +315,44 @@ fn an_index_option_held_overnight_keeps_its_stop_on_the_underlying_from_its_entr
     let fill = &out.fills[1];
     assert_eq!((fill.date, fill.reason), (NEXT, FillReason::StopLoss));
     assert_eq!(fill.decision_ts, ms(NEXT, time!(09:15)));
+}
+
+#[test]
+fn an_index_option_filled_in_its_day_s_last_step_keeps_its_levels_on_the_underlying_overnight() {
+    let days = [(FIRST, EXPIRY), (NEXT, EXPIRY)];
+    let bench = archive(&days, |day, _| {
+        let spot = if day == FIRST { ATM } else { ATM + 2_000 };
+        Some(Quoted {
+            spot,
+            ..quoted(10_000)
+        })
+    });
+    let of = |paise: i64| json!({ "type": "underlying", "value_paise": paise });
+    for (action, level, reason) in [
+        ("sell", "stop_loss", FillReason::StopLoss),
+        ("buy", "target", FillReason::Target),
+    ] {
+        let held = btst_until("09:30:00", |doc| {
+            doc["timing"]["entry"]["at"] = json!("15:15:01");
+            doc["filters"]["weekdays"] = json!(["fri"]);
+            doc["legs"][0]["action"] = json!(action);
+            doc["legs"][0]["risk"][level] = of(1_000);
+        });
+        let asked = RunFields {
+            fill_delay_seconds: Some(0),
+            ..fields(FIRST, NEXT)
+        };
+        let out = bench.simulate(&held, asked, None);
+        let told: Vec<(Date, FillReason)> = out
+            .fills
+            .iter()
+            .map(|fill| (fill.date, fill.reason))
+            .collect();
+        assert_eq!(
+            told,
+            [(FIRST, FillReason::Entry), (NEXT, reason)],
+            "{action}"
+        );
+        assert_eq!(out.fills[1].decision_ts, ms(NEXT, time!(09:15)));
+    }
 }
