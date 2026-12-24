@@ -263,7 +263,7 @@ Every variable is in `config/env.example` and `release_manager/stacks/strategy_s
 | `SSP_APP_DATA_DIR` | app, worker | `/app/data`; compose still sets it on the feed, which has read nothing under it since E9 |
 | `SSP_CACHE_BUDGET_GIB` | app | the store's budget at first start; the admin page changes it after (CACHE-3) |
 | `SSP_MAX_JOBS_PER_USER`, `SSP_MAX_BUILDER_JOBS`, `SSP_MAX_ANALYSIS_JOBS`, `SSP_MAX_REPLAYS_PER_USER` | app, worker | §6; seed the `settings` table, which the admin page changes after |
-| `SSP_MAX_TRIALS_PER_SWEEP`, `SSP_MAX_EVENTS_PER_RUN` | app, worker | a cap on a sweep's size; the events cap is read by nothing yet ([data-model](data-model.md) §4) |
+| `SSP_MAX_TRIALS_PER_SWEEP` | app, worker | a cap on a sweep's size ([data-model](data-model.md) §4) |
 | `SSP_SESSION_DAYS` | app | 7 (ACC-1) |
 | `SSP_AUDIT_DAYS` | app | how long the audit log keeps sign-ins and admin actions |
 | `SSP_LOT_MASTER_URL` | app | the broker's public instrument master the daily lot refresh downloads (SIM-8); unset, no refresh is queued |

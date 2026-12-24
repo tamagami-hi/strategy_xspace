@@ -115,7 +115,6 @@ services:
       SSP_MAX_ANALYSIS_JOBS:
       SSP_MAX_REPLAYS_PER_USER:
       SSP_MAX_TRIALS_PER_SWEEP:
-      SSP_MAX_EVENTS_PER_RUN:
     ports:
       # Loopback only. cloudflared reaches it through the host nginx, and so does
       # the deploy health probe. 47450 sits after the broker login's 47440.
