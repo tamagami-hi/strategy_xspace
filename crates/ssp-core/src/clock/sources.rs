@@ -12,6 +12,7 @@ use crate::candles::delta::CandleDelta;
 use crate::candles::iv::CandleIv;
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
+use crate::candles::stock_source::Settlement;
 use crate::candles::stock_traded::StockTraded;
 use crate::candles::stock_vix::CandleVix;
 use crate::clock::{ClockError, Opens, within_budget};
@@ -53,7 +54,7 @@ pub struct SourceDays {
     stock_traded: Option<StockTraded>,
     spot_unread: Option<String>,
     chain_unread: Option<String>,
-    settlement_spots: Option<Spots>,
+    settlement: Option<Settlement>,
     candle_vix: Option<CandleVix>,
     walked: Option<Walked>,
     built: Option<Built>,
@@ -73,7 +74,7 @@ impl SourceDays {
             stock_traded: None,
             spot_unread: None,
             chain_unread: None,
-            settlement_spots: None,
+            settlement: None,
             candle_vix: None,
             walked: None,
             built: None,
@@ -162,15 +163,12 @@ impl SourceDays {
         self.chain_unread.as_deref()
     }
 
-    pub fn with_settlement_spots(self, settlement_spots: Option<Spots>) -> Self {
-        Self {
-            settlement_spots,
-            ..self
-        }
+    pub fn with_settlement(self, settlement: Option<Settlement>) -> Self {
+        Self { settlement, ..self }
     }
 
-    pub fn settlement_spots(&self) -> Option<&Spots> {
-        self.settlement_spots.as_ref()
+    pub fn settlement(&self) -> Option<&Settlement> {
+        self.settlement.as_ref()
     }
 
     pub fn with_candle_vix(self, vix: CandleVix) -> Self {
@@ -248,9 +246,6 @@ impl SourceDays {
                 .map_or(0, StockTraded::heap_bytes)
             + self.spot_unread.as_ref().map_or(0, String::capacity)
             + self.chain_unread.as_ref().map_or(0, String::capacity)
-            + self.settlement_spots.as_ref().map_or(0, |spots| {
-                spots.capacity() * size_of::<(u64, Option<i64>)>()
-            })
             + self.candle_vix.as_ref().map_or(0, CandleVix::heap_bytes)
             + self.built.as_ref().map_or(0, Built::heap_bytes)
     }
@@ -297,7 +292,7 @@ impl Opens for Sources {
             stock_traded: None,
             spot_unread: None,
             chain_unread: None,
-            settlement_spots: None,
+            settlement: None,
             candle_vix: None,
             walked: None,
             built: None,

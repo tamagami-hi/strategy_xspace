@@ -339,6 +339,10 @@ fn place(segment: Segment, exchange: Exchange, name: Option<&str>, date: Date) -
 mod open;
 pub use open::StockRead;
 
+#[path = "stock_settlement.rs"]
+mod settlement;
+pub use settlement::{OwnSpots, Settlement};
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/stock_source.rs"]
 mod tests;

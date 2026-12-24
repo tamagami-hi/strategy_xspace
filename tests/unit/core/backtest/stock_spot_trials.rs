@@ -35,10 +35,14 @@ fn on_its_own_price() -> Value {
     on_a_stock("M&M", json!([leg]))
 }
 
-fn swept(specs: &[Value], threads: usize) -> (Vec<TempDir>, BTreeMap<String, u32>) {
+type Swept = (Vec<TempDir>, BTreeMap<String, u32>);
+
+fn swept(specs: &[Value], threads: usize) -> Swept {
+    swept_on(copied(&sids()).path(), specs, threads)
+}
+
+pub(in crate::backtest) fn swept_on(root: &Path, specs: &[Value], threads: usize) -> Swept {
     let bench = stock_bench();
-    let held = copied(&sids());
-    let root = held.path();
     let fields = ohlc_fields(DAY, DAY);
     let catalogue = stock_catalogue_of("M&M", &bench, root, &fields);
     let on = candles(root, PathOrder::Adverse);

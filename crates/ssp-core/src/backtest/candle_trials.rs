@@ -79,7 +79,7 @@ mod read_tests;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/stock_spot_trials.rs"]
-mod stock_spot_tests;
+pub(super) mod stock_spot_tests;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/candle_minute_reads.rs"]

@@ -1,7 +1,11 @@
 use super::day::DayRun;
 use super::input::RunError;
+use super::matrix::settlement_spots;
+use crate::candles::stock_source::OwnSpots;
+use crate::clock::sources::Spots;
 use crate::results::equity::EquityPoint;
 use crate::sim::day::Mark;
+use crate::sim::settle::ProxySource;
 use crate::view::Holds;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -24,6 +28,25 @@ impl<D: Holds + Clone> DayRun<'_, D> {
             self.curve.push(point, self.sim.fill_count() > fills_before);
         }
         mark
+    }
+
+    pub(super) fn settlement(&mut self, close: u64) -> Result<(Spots, ProxySource), RunError> {
+        let document = self.strategy.rules_document();
+        let (samples, source) = settlement_spots(&self.view, &self.day, document);
+        let Some(own) = self.day.settlement() else {
+            return Ok((samples, source));
+        };
+        match own.spots() {
+            Ok(OwnSpots::Read(spots)) => Ok((spots.clone(), source)),
+            Ok(OwnSpots::Unknown(why)) => {
+                self.strategy.note_spot_unknown(close, why);
+                Ok((samples, source))
+            }
+            Err(error) => Err(RunError::DayFailed {
+                date: self.day.date(),
+                cause: error.to_string(),
+            }),
+        }
     }
 
     pub(super) fn step_closing(&mut self, second: u64, stop: &AtomicBool) -> Result<(), RunError> {

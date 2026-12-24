@@ -173,9 +173,6 @@ pub(super) fn settlement_spots<D: Holds>(
     let Some(kind) = source_kind(document) else {
         return (Vec::new(), ProxySource::Chain);
     };
-    if let Some(spots) = days.settlement_spots() {
-        return (spots.clone(), ProxySource::Matrix(kind));
-    }
     let spots = days
         .matrices()
         .iter()

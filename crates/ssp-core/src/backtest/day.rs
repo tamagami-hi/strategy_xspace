@@ -289,9 +289,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             }
             let close = self.window.close;
             self.view.advance(close);
-            let document = self.strategy.rules_document();
-            let (samples, source) =
-                super::matrix::settlement_spots(&self.view, &self.day, document);
+            let (samples, source) = self.settlement(close)?;
             let date = self.day.date();
             let times = (self.window.open, close, close);
             let proxy = match (self.day.walked(), self.day.built(), source) {

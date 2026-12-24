@@ -31,6 +31,7 @@ const ENTRIES: readonly string[] = ['entry', 're_entry']
 const SENTENCES: Record<string, string> = {
   adjustment: 'A stop or target opened a lazy leg',
   breakout: 'The range broke',
+  chain_unread: 'The option chain is not read: rules on it wait',
   decisions_held: 'A source read is over 5 s old: decisions wait',
   decisions_held_to_close: 'Decisions waited until the close',
   decisions_resumed: 'A fresh frame: decisions go on',
@@ -51,6 +52,7 @@ const SENTENCES: Record<string, string> = {
   trail_to_breakeven: 'The stop moved to the entry price',
   under_min_premium: 'A leg is priced under its minimum premium: it waits',
   unresolved_leg: 'A leg could not be chosen',
+  volume_unknown: 'The traded volume is not known: rules on it wait',
 }
 const ALERTS: readonly string[] = [
   'decisions_held',

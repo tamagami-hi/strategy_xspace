@@ -106,6 +106,10 @@ impl Strategy<'_> {
         }
     }
 
+    pub fn note_spot_unknown(&mut self, second: u64, why: &str) {
+        self.spot_unknown(second, None, why.to_string());
+    }
+
     pub(super) fn spot_unknown(&mut self, second: u64, leg: Option<usize>, why: String) {
         if std::mem::replace(&mut self.spot_reported, true) {
             return;

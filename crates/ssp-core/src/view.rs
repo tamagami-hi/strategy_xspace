@@ -20,8 +20,8 @@ use crate::candles::iv::{CandleIv, SeenIv};
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path::Together;
 use crate::candles::path_source::Walked;
+use crate::candles::stock_source::Settlement;
 use crate::candles::stock_traded::StockTraded;
-use crate::clock::sources::Spots;
 use crate::exchange::UnderlyingKind;
 use crate::instrument::of_day::option_key;
 use crate::instrument::{InstrumentKey, KeyError};
@@ -69,7 +69,7 @@ pub trait Holds {
         None
     }
 
-    fn settlement_spots(&self) -> Option<&Spots> {
+    fn settlement(&self) -> Option<&Settlement> {
         None
     }
 
