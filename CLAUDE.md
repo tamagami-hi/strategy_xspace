@@ -53,7 +53,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
   - **Engine and analytics:** the Rust audit and its answers (E8, `a2aa434` to `d45edd1`): session DTE, crossings over a gap, freeze slices, each contract's tick; the two analytics reviews (E6, E7): attribution after every run, the scorecard, an adjustment scored against holding on; each file read once with every result unchanged (E27, [report](docs/engine/reports/2026-12-23/e27-read-once.md)).
   - **Pages:** the option simulator with its Legs tab (E3, E10, E16, E19), the Fibonacci ladder (E5), expiry marks (E22).
   - **Operations:** a sweep's threads and the mimalloc image (E24), compressed answers (E13), the FYERS top-up, MCX with it (E26).
-  - **Live is release 1.6.0** (2026-12-23). **Built since, not live** (2026-12-24): E28, an MCP server so Claude can read StrategySpace; E29, the market data API on the candles; hybrid sweeps grouped (E27 T23); overnight strategies fixed (E30, ENG-16 and ENG-17). [The stage E report](docs/reports/2026-12-24/stage-e.md) says what is open.
+  - **Live is release 1.7.0** (2026-12-24), with E28, an MCP server so Claude can read StrategySpace, and E29, the market data API on the candles, both closed until their Access applications exist; hybrid sweeps grouped (E27 T23); and overnight strategies fixed (E30, ENG-16 and ENG-17). [The stage E report](docs/reports/2026-12-24/stage-e.md) says what is open.
 
 <!-- tally:standing -->
 **Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **44%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 95%.

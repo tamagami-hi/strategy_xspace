@@ -7,10 +7,10 @@
 **Not closed, and no gate is claimed. The gate is the operator's.** Of stage E's 30 milestones, 23 have every task landed, and 215 of 227 tasks have landed. The seven others are listed under "What is still open". (Counted from the ledger: the 210 tasks it holds as landed at `17ec721e`, and five that landed since its last record or land with this report: E8 T3, E27 T23, E28 T11 and T11a, E29 T13.)
 
 - **What the stage set out to do is built and measured:** every kind of run works on minute candles as it does per second, on the server's real data.
-- **Claude's connection (E28) and the market data API over the candles (E29) are built and tried on the server.** Neither is live, and nobody is connected to either.
+- **Claude's connection (E28) and the market data API over the candles (E29) are built and tried on the server.** Both are on the live stack since release 1.7.0, closed, and nobody is connected to either.
 - **The full local CI is green** on all the code there is, at `ad8ce3c3`.
 - **What is not finished:** the newest candles (E26) are still downloading, and the live parts need the operator.
-- **The live stack is behind.** It runs release 1.6.0, where an overnight strategy stops entering after its first missed entry and can crash on candles. The fixes (`b45a6b94`, `72b2e799`) are built and not live.
+- **The live stack is up to date.** It runs release 1.7.0 (`1940d8ed`) since 10:24 on 2026-12-24, after GitHub's CI passed whole on `e3b69229` (run 51507632765). It carries the fixes for overnight strategies (`b45a6b94`, `72b2e799`).
 - **Six faults of the engine are known and not fixed,** because it is frozen. One of them can switch off an overnight strategy's overall stop ([the list](#what-the-stage-would-close-without)).
 
 ## What stage E was
@@ -31,12 +31,13 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 
 | Commit | What it is |
 | --- | --- |
-| `17ec721e` | Local `main` when this was written. It is 66 commits ahead of GitHub. |
+| `1940d8ed` | Release 1.7.0, live since 10:24 on 2026-12-24. It changes only the version after `e3b69229`, on which GitHub's CI passed whole: run 51507632765, all nine jobs. |
+| `17ec721e` | Local `main` when this was written, 66 commits ahead of GitHub then. |
 | `ad8ce3c3` | The last code. The full local CI passed on it; the two commits after it change documents only. |
 | `cf2bed88` | The version the run-kinds report ran on. |
-| `9bcba8e2` | Release 1.6.0, live since 2026-12-23. |
-| `81821498` | The last code GitHub's CI passed whole: run 51356533759, all nine jobs. From 1.6.0's code it changes only three test files and the CI's own workflow. |
-| `a91b2897` | The last commit pushed. Its CI run checked the scripts alone, since only records and documents had changed. |
+| `9bcba8e2` | Release 1.6.0, live from 2026-12-23 to 2026-12-24. |
+| `81821498` | The last code GitHub's CI passed whole before that: run 51356533759, all nine jobs. From 1.6.0's code it changes only three test files and the CI's own workflow. |
+| `a91b2897` | The last commit pushed when this was written. Its CI run checked the scripts alone, since only records and documents had changed. |
 
 | Release | Date | Milestones it first carried |
 | --- | --- | --- |
@@ -46,7 +47,7 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | 1.4.0, 1.4.1 | 2026-12-19 | E24 |
 | 1.5.0 | 2026-12-21 | E25 |
 | 1.6.0 | 2026-12-23 | E26's downloader, E27 |
-| not released | | E28, E29, E30, E27's T23, the closes, and small fixes of 2026-12-24 |
+| 1.7.0 | 2026-12-24 | E28 and E29, both closed until their Access applications exist, E30, E27's T23, the closes, and small fixes |
 
 ## The checks
 
@@ -166,7 +167,7 @@ The engine is frozen (ENG-14), so each waits for the operator's word. The files 
 **Another fault, not fixed**
 - **A spent hold-out can be locked again over the same dates** (the same report, §5).
 
-**Faults of release 1.6.0, fixed and not live**
+**Faults of release 1.6.0, fixed in 1.7.0**
 - **An overnight strategy stops entering** after its first missed entry (`b45a6b94`), and can crash on candles (`72b2e799`).
 - **Once the stock option rows are entered, every stock future and stock option run is refused** (`e3c104c8`). Live has no such rows yet.
 - **Rare: a sweep's trial could see extra earlier days** (`088e10d1`). It takes a candle sweep or walk-forward over `spike()`'s number of days or its series, whose first day is a special session that closes early, and an earlier day with a gap after that hour. A trial could then trade where its own run would not. No stored sweep on either stack is affected: neither has a session with hours of its own entered, and live had no sweeps.
@@ -192,7 +193,7 @@ The engine is frozen (ENG-14), so each waits for the operator's word. The files 
 
 1. **Whether to close the stage,** and on what: with the live parts of E28 and E29 and the downloads of E26 moved to a later stage, or after them.
 2. **Which of the engine faults A to F to fix** ([the table](#what-the-stage-would-close-without)). Each changes what a run or a sweep gives, so the freeze (ENG-14) needs your word. A first: it can hold a position past its overall stop.
-3. **When the fixes since 1.6.0 go live.** Until then, an overnight result on live is not to be trusted.
+3. **When the fixes since 1.6.0 go live:** answered, they are live in 1.7.0. An overnight result made on live before it is not to be trusted: run it again.
 4. **Whether a spent hold-out may be locked again over the same dates** (VAL-3 says once).
 5. **A brokerage row for stocks, futures and stock options,** so their net P&L is known.
 6. **The stock option rows on live** (E30 T2, ENG-13), only after the release that carries `e3c104c8`.
