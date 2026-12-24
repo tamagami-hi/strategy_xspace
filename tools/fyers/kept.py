@@ -199,6 +199,10 @@ def every_row(item: Kept, day: date) -> bool:
     return True
 
 
+def to_its_end(item: Kept) -> int | None:
+    return None
+
+
 def spill(
     raw: Raw,
     kept: list[Kept],
@@ -206,11 +210,12 @@ def spill(
     folder: Path,
     say: Callable[[str], None],
     wanted: Callable[[Kept, date], bool] = every_row,
+    until: Callable[[Kept], int | None] = to_its_end,
 ) -> dict[str, Seen]:
     first, last = window
     seen: dict[str, Seen] = {}
     for item in kept:
-        found = readable_rows(raw, item, say)
+        found = readable_rows(raw, item, say, until(item))
         if not found:
             continue
         by_day: dict[date, list] = {}

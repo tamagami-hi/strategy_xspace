@@ -4,13 +4,18 @@ from pathlib import Path
 from tools.fyers.commands import FINEST_STAGES, Usage, World, masters_for
 from tools.fyers.files import write_json
 from tools.fyers.frames import write_frames
-from tools.fyers.ladder import STEPS
+from tools.fyers.ladder import STEPS, Step
 from tools.fyers.later import LEFT_FOUND, LEFT_STAGE, Later
 from tools.fyers.rawstore import Raw
 from tools.fyers.sources import load_masters
 
 STAGES = (*FINEST_STAGES, LEFT_STAGE)
 CHANGED = "candles.changed.json"
+CASH_STAGE = 3
+CASH_ALONE = (
+    "a coarser step is written for stage 3 alone: a run would take a coarser CHAIN "
+    "file, and a coarser INDEX file would add its days to a run's list"
+)
 
 
 def add_frames(commands) -> None:
@@ -24,7 +29,12 @@ def add_frames(commands) -> None:
         action="append",
         help="1 to 4 as in download, 8 the stocks that left F&O; 1 to 4 without it",
     )
-    command.add_argument("--step", choices=[s.name for s in STEPS[:9]], default="1MIN")
+    command.add_argument(
+        "--step",
+        choices=[s.name for s in STEPS[:9]],
+        default="1MIN",
+        help="3MIN to 240MIN write stage 3's cash alone, before its minutes begin",
+    )
     command.add_argument("--from", dest="start", type=date.fromisoformat, required=True)
     command.add_argument("--to", dest="end", type=date.fromisoformat, required=True)
     command.add_argument(
@@ -53,6 +63,14 @@ def left_stocks(out: Path, chosen: tuple[int, ...]) -> tuple[str, ...]:
     return tuple(line.split()[0] for line in found.read_text().splitlines() if line)
 
 
+def frame_stages(step: Step, asked: list[int] | None) -> tuple[int, ...]:
+    if step == STEPS[0]:
+        return tuple(sorted(set(asked or FINEST_STAGES)))
+    if set(asked or (CASH_STAGE,)) != {CASH_STAGE}:
+        raise Usage(CASH_ALONE)
+    return (CASH_STAGE,)
+
+
 def do_frames(options, world: World) -> int:
     out = world.path(options.out, "FYERS_OUT", "out")
     into = Path(options.into) if options.into else out
@@ -60,7 +78,7 @@ def do_frames(options, world: World) -> int:
         raise Usage("--from must not be after --to")
     raw = Raw(out, world.codec())
     step = next(s for s in STEPS if s.name == options.step)
-    chosen = tuple(sorted(set(options.stage or FINEST_STAGES)))
+    chosen = frame_stages(step, options.stage)
     left = left_stocks(out, chosen)
     written = write_frames(
         raw,

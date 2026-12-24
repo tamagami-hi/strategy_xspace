@@ -32,6 +32,7 @@ from tools.fyers.frames_command import add_frames, do_frames
 from tools.fyers.ist import IST
 from tools.fyers.limiter import PER_MINUTE, DayBlocked
 from tools.fyers.login import LoginError
+from tools.fyers.months import add_months, do_months
 from tools.fyers.rawstore import Codec, RawError, Zstd
 from tools.fyers.sources import MasterError, RunDateError
 from tools.fyers.topup_command import TOPUP_STAGES, do_topup
@@ -50,6 +51,7 @@ COMMANDS = {
     "frames": do_frames,
     "expiries": do_expiries,
     "days": do_days,
+    "months": do_months,
     "daily": do_daily,
     "topup": do_topup,
     "greeks-again": do_greeks_again,
@@ -179,6 +181,7 @@ def parser() -> argparse.ArgumentParser:
     check.add_argument("--archive", default=ARCHIVE)
     add_frames(commands)
     add_expiries(commands)
+    add_months(commands)
     ours = (masters, plan, download, daily, topup, again, state, days, check)
     for command in ours:
         command.add_argument(

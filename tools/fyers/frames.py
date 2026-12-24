@@ -7,7 +7,7 @@ from tools.fyers.candles import CandleError, CandleHeader
 from tools.fyers.chain import write_chains
 from tools.fyers.dayfile import SOURCE, instrument_of, read_spill, write_day
 from tools.fyers.groups import CHAIN, Group, groups
-from tools.fyers.ist import ist_day
+from tools.fyers.ist import MINUTE, ist_day
 from tools.fyers.kept import (
     Kept,
     KeptPlaces,
@@ -15,11 +15,19 @@ from tools.fyers.kept import (
     inside,
     preferred,
     spill,
+    to_its_end,
 )
-from tools.fyers.ladder import Step
+from tools.fyers.ladder import STEPS, Step
 from tools.fyers.later import Later, every_group
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Codec, Raw
+
+
+def before_the_finer(step: Step) -> Callable[[Kept], int | None]:
+    if step == STEPS[0]:
+        return to_its_end
+    seconds = int(step.resolution) * MINUTE
+    return lambda item: item.end + 1 - seconds
 
 
 def write_group(
@@ -36,7 +44,8 @@ def write_group(
     kept = preferred(mine, greeks_held(raw, say))
     folder = group.spill_folder(out, step)
     shutil.rmtree(folder, ignore_errors=True)
-    seen = spill(raw, kept, window, folder, say)
+    until = before_the_finer(step)
+    seen = spill(raw, kept, window, folder, say, until=until)
     written = 0
     for spilled in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
         day = date.fromisoformat(spilled.stem)

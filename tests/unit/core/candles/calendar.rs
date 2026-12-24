@@ -218,3 +218,50 @@ fn a_chain_day_names_the_expiry_its_header_holds_and_a_day_without_a_readable_ch
     let unclassified = [date!(2026 - 10 - 29)];
     assert!(chain_expiries(&ohlc(), UnderlyingKind::Index, "NIFTYNXT50", &unclassified).is_empty());
 }
+
+type Lists = (
+    Vec<Calendar>,
+    Vec<BTreeMap<Date, Timeframe>>,
+    Vec<StockDerivativeDays>,
+    Vec<String>,
+);
+
+fn day_lists(root: &Path) -> Lists {
+    let mut calendars = vec![equity_days(root, Exchange::Nse)];
+    let mut chains = Vec::new();
+    for name in ["NIFTY", "SENSEX"] {
+        for timeframe in Timeframe::every() {
+            calendars.push(index_days_at(root, name, timeframe).unwrap());
+            chains.push(chain_days_at(root, name, timeframe).unwrap());
+        }
+    }
+    calendars.push(stock_days(root, "M&M").unwrap());
+    let derivatives = vec![stock_derivative_days(root, "M&M").unwrap()];
+    (calendars, chains, derivatives, chain_underlyings(root))
+}
+
+#[test]
+fn coarser_cash_and_month_files_are_on_no_day_list_and_a_coarser_index_file_is_on_an_index_s() {
+    let copy = tempfile::tempdir().unwrap();
+    let root = copy.path();
+    touch(root, "1MIN/INDEX/NSE/NIFTY", &["2024-03-27", "2024-03-28"]);
+    touch(root, "1MIN/CHAIN/NSE/NIFTY", &["2024-03-28"]);
+    touch(root, "1MIN/EQUITY/NSE", &["2024-03-28"]);
+    touch(root, "1MIN/CHAIN/NSE/M_M", &["2024-03-28"]);
+    let before = day_lists(root);
+    for step in ["3MIN", "5MIN", "10MIN", "240MIN"] {
+        touch(
+            root,
+            &format!("{step}/EQUITY/NSE"),
+            &["2024-03-26", "2024-03-28"],
+        );
+    }
+    for folder in ["EQUITY/NSE", "INDEX/BSE/DOL100"] {
+        let folder = root.join("1MONTH").join(folder);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("2024.bin.zst"), b"").unwrap();
+    }
+    assert_eq!(day_lists(root), before);
+    touch(root, "3MIN/INDEX/NSE/NIFTY", &["2024-03-26"]);
+    assert_ne!(day_lists(root), before);
+}
