@@ -2,6 +2,8 @@
 
 StrategySpace tests trading strategies on Indian index and stock derivatives against what the market actually did, second by second. You describe a strategy once, run it over a range of past days, and read what it would have traded, earned and paid. You can also watch any single day play back with your strategy trading in it.
 
+Used it before? [What is new in release 1.8.0](#what-is-new-in-release-180) says which results change and what the new messages mean.
+
 ## What it is
 
 - **The data** is an archive of per-second market data saved every trading session: the option chains of indices such as NIFTY and SENSEX with their spot, India VIX, index futures, and the F&O stocks with their futures. Each second holds the prices, the bid and ask, volume and open interest that were captured then. Beside it stand FYERS' minute candles, years longer, which runs, sweeps and replays can read too.
@@ -132,6 +134,58 @@ Declare parameters in the strategy's Parameters section, saved as a version. **N
 - **Margin** is the exchange margin the positions would have blocked, worked out after the run from the exchange's latest published parameters, with no broker add-ons. The Overview shows it beside the capital you entered. It changes no decision.
 - **Unknown stays unknown.** A second the archive did not capture is a gap, never filled in. A number that cannot be worked out reads unknown, never 0, and says why: a brokerage plan with no row in force on some days, for example, leaves brokerage, GST and the net unknown on those days, and the tile names the plan and the dates.
 - **No invented values.** Lot sizes, charges and the repo rate come from the admin's tables. A run that needs a missing value is refused, naming it. The earliest index days, 2026-07-23 to 2026-08-31, were recorded in an older format whose strike axis may be wrong: runs leave them out unless you include them, and the replay does not open them.
+
+## What is new in release 1.8.0
+
+This release mostly puts right strategies that did less than they were told, or said nothing when they could not trade. **A result already stored does not change.** Where the table below names your strategy, make the run again.
+
+### Whose results change
+
+| Your strategy | Before | Now |
+| --- | --- | --- |
+| holds overnight (BTST or positional), and one of its exits, or its expiry, found no price that day | every later day's P&L was unknown, and the overall stop and target no longer worked | that hold is left out of every figure, whole, and named; the holds after it are known, and their stops work |
+| trades a stock's shares or futures, with a stop, target or trail on the underlying | it never fired | it fires, on the stock's own share price |
+| trades a stock's shares or futures on minute candles, and enters on a condition | it entered a little late, or not at all | it enters where the condition became true |
+| trades a stock's futures alone on minute candles, and its rules read `spot` | they never held | they work |
+| holds a stock's future to its expiry on minute candles, and trades no shares or options | the result was unknown | it settles at the stock's own price at the close |
+| trades a stock's options | strikes chosen by delta opened nothing, and IV and Greeks were unknown; an entry on a breakout of the stock's price never came | they work |
+| runs a stock on seconds and minutes together | some days were left out though the other source held them | those days run |
+| trades an index's futures alone, per second, with a stop, target or trail on the underlying, or reads `pcr(…)` or `iv_rank(…)` | the level never fired; the two values were never known | they work |
+| sells or buys an index option at the day's last moment and holds it overnight, with a stop, target or trail on the underlying | it was never judged | it is, from the next session on |
+| is tested by a walk-forward on an index's 3- to 60-minute candles | its windows covered only the few days stored at that length, or it was refused | they cover every day a run covers |
+
+An intraday strategy of index options gives the result it gave before, but for that walk-forward.
+
+### What is refused now
+
+Each of these used to be accepted. In the first the rule then never held, and in the second no day was ever kept, so the run looked as if the market had never matched.
+
+- **A stock strategy with no option leg that reads an option's price,** such as `straddle("atm")`: "it reads an option chain (…), which a stock strategy (M&M) with no option leg does not open". Add an option leg, or write the rule on the stock's own price.
+- **A stock strategy with a regime filter.** The regimes are worked out for indices only. Take the filter off; VIX, DTE, weekday and date filters stay.
+- **A hold-out over dates already spent.** Once a hold-out is spent its dates cannot be locked again, whatever became of its run. Choose other dates ([sweeps.md](sweeps.md#the-hold-out)).
+
+### What a result can now say
+
+| Where | The words | What they mean |
+| --- | --- | --- |
+| Above the tabs | "An exit had no price, so all that was held with it is left out of every figure", then each hold with its entry day, legs and last known mark | The contract had no price on the day it had to be closed, so the result of that hold cannot be known. **It may have been a loss:** the last known mark is what it was last worth |
+| Beside a total, in every list, Compare, sweeps and the home | "2 positions left out: an exit had no price" | The total is that of the other positions |
+| Above the tabs | "3 days from … to … are not in this run: only the minute candles hold these days; this run reads the archive's seconds alone" | A run reads only the data you chose. To run those days too, tick the box the line names, in run setup |
+| Under a long equity curve | "This curve is long, so … points are drawn" | The highs and lows are all there, and the figures use every point. **Draw all … points** draws the rest |
+| Events | "The underlying's own price unknown" | A rule needed the stock's or the index's price and the day does not hold it, so the rule was not judged; the event says why |
+| Events | "Option chain not read" | An index's futures strategy reads an option's price, and that day's option chain is missing or not trusted, so nothing entered on it |
+| Events | "Overall risk suspended: a leg or an earlier exit has no price" | The overall stop and target wait, because the total is not known. After an exit with no price they wait until that hold ends |
+| Events | "Entry missed" | Among its reasons now: an earlier exit was still waiting for a price at the close |
+
+### Also new
+
+- **Run setup** counts the days a run would really walk, and says under the box which data it reads. Choosing Seconds or Minutes unticks the box, since it is another choice on each side.
+- **The replay's Strategy MTM chart** fills green while in profit and red while in loss as the P&L moves, and its change is in rupees, since a percentage of a P&L near zero says nothing.
+- **Claude** can read a past day's bars from the minute candles too ([claude.md](claude.md)).
+
+### Take care with two stocks
+
+A bonus or a split changes a stock's price and its lot, and a run does not know of it yet. **TECHM before 30 November 2026 and BOSCHLTD before 23 December 2026** can give a wrong result with no warning, for futures and options, and for any position held across those days. Leave those days out of the range. Across an older split a stock's futures and options are refused, because no lot is held for contracts that expire before 29 September 2026.
 
 ## Where to read more
 
