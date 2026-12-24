@@ -1,9 +1,9 @@
 # Dhan candles on strategy space's setup: a plan
 
-**Status: proposed 2026-12-21, checked against release 1.9.0 on 2026-12-24. Plan only: no code and no decision record yet; the build waits for the operator, and Q-320 asks what happens when FYERS Prime ends.** It replaces the Kite (Zerodha) candle plan, withdrawn the same day when the operator chose Dhan ("instead of switching back and forth in to different brokers, I would like to use Dhan"). The first version also sits in market_data_dwndr (`docs/40-historical/dhan-candles-plan.md`); this copy is the later one.
+**Status: proposed 2026-12-21, checked against release 1.9.0 on 2026-12-24. Plan only: no code and no decision record yet; the build waits for the operator. FYERS Prime ends about 2 January 2027 and is not renewed unless it is absolutely necessary (SRC-25).** It replaces the Kite (Zerodha) candle plan, withdrawn the same day when the operator chose Dhan ("instead of switching back and forth in to different brokers, I would like to use Dhan"). The first version also sits in market_data_dwndr (`docs/40-historical/dhan-candles-plan.md`); this copy is the later one.
 
 **What changed since it was written, by 2026-12-24:**
-- **FYERS already carries on** (§6): `tools/fyers topup` asks each instrument only for what comes after its last kept answer, and the day files reach 23 December. The month of FYERS Prime it needs ends about 2 January 2027. After that the days stop, unless Prime is renewed or this job is built.
+- **FYERS already carries on** (§6): `tools/fyers topup` asks each instrument only for what comes after its last kept answer, and the day files reach 23 December. The month of FYERS Prime it needs ends about 2 January 2027. After that the days stop until this job is built. Until then FYERS takes first what Dhan could not give later: expired futures, expired MCX contracts, options from before January 2022 and those far from the money (SRC-25).
 - **A daily bar can be built from the minutes** ([SRC-15](../reference/fyers-historical-data.md)): `tools.fyers days` writes the `1DAY` year files from FYERS' own daily candle where it holds one, whose close is the exchange's, and from the day's `1MIN` file elsewhere. That bears on the first open question.
 - **A run decides on our own delta** (SRC-20), so a file without Greeks costs a run nothing, unless its settings ask for FYERS' delta.
 - **Splits matter to where the candles come from** (ENG-23): whether Dhan adjusts its candles for a split or bonus is a new thing to check (§1).
@@ -31,6 +31,8 @@ A nightly job in **market_data_dwndr** downloads each trading day's 1-minute can
 | Response | Arrays of `open`, `high`, `low`, `close`, `volume`, `open_interest`, `timestamp` (epoch seconds) | DhanHQ v2 docs |
 | Expired options | `POST https://api.dhan.co/v2/charts/rollingoption`: `exchangeSegment` (`NSE_FNO`, `BSE_FNO`), `interval`, `securityId` (the underlying), `instrument` (`OPTIDX`, `OPTSTK`), `expiryFlag` (`WEEK`, `MONTH`), `expiryCode` (1 near, 2 next, 3 far), `strike` (`ATM`, `ATM+n`, `ATM-n`), `drvOptionType` (`CALL`, `PUT`), `requiredData` (`open`, `high`, `low`, `close`, `iv`, `volume`, `strike`, `oi`, `spot`), `fromDate`, `toDate` | DhanHQ v2 docs |
 | Expired options range | Up to ATM±10 for index options near expiry, ATM±3 for all other contracts; "up to one day of data in a single API call"; about 5 years back | DhanHQ v2 docs (a third-party SDK says 31 days a call: to test) |
+| Expired futures | "Data for expired futures contracts is not available through intraday historical endpoints" | Dhan support, read 2026-12-24 |
+| Expired MCX options | "currently available only for NSE and BSE option contracts" | Dhan support, read 2026-12-24 |
 | Moneyness, not fixed strikes | "the strike automatically changes based on the selected moneyness and the prevailing underlying price"; it does not give one fixed strike all session | Dhan support |
 | Rate limits | Data APIs 5 a second; historical data 100,000 a day; no per-minute or per-hour cap | DhanHQ v2 docs; Dhan announcement |
 | Tokens | Access token valid 24 hours; up to 5 active tokens per account at once | Dhan support |
@@ -150,7 +152,7 @@ Nothing for now. The live Kite capture is untouched. The unused Kite historical 
 1. Should the job write only `1MIN` files, with the `1DAY` year files built from them (SRC-15), or ask for Dhan's daily candles too? Recommended: `1MIN` only at first. A day built from minutes closes at its last minute's close, not at the exchange's closing price, so if that difference matters, ask for the daily candles as well: one request a year for each instrument.
 2. Are Dhan's rate limits per account, shared with live trading? (To ask Dhan's API support or test; it sets how hard the night can run.)
 3. Should BSE cash stocks be in the EQUITY files too, or NSE only, as FYERS' stage 3 did?
-4. If the job is not ready by 2 January 2027: renew FYERS Prime for a month, or accept a gap that the job fills later? Recommended: renew. Dhan's expired options hold only the strikes near the money (§4), so the far strikes of the weeks between would be lost.
+4. ~~If the job is not ready by 2 January 2027, is FYERS Prime renewed?~~ No, unless it is absolutely necessary (SRC-25). So each week without the job costs that week's expired futures for good, and its far strikes: Dhan serves a contract by its id only while it lives, so the job has to run before the first expiry it should not miss.
 
 ## Sources
 
