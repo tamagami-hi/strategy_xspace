@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use time::Date;
 
+type Seen = (Date, i64, Side, i64, FillReason);
+
 fn trading(instrument: &Value, action: &str, edit: impl FnOnce(&mut Value)) -> Document {
     let mut json = serde_json::to_value(document(true, "current")).unwrap();
     json["legs"][0]["instrument"] = instrument.clone();
@@ -28,7 +30,7 @@ fn underlying(paise: i64) -> Value {
     json!({ "type": "underlying", "value_paise": paise })
 }
 
-fn ran(document: &Document, to: Date) -> (TempDir, Vec<(Date, i64, Side, i64, FillReason)>) {
+fn ran(document: &Document, to: Date) -> (TempDir, Vec<Seen>) {
     let mut bench = Bench::with_equity("regular");
     bench.archive = bench.archive.join("stock-only");
     let (folder, result) = bench.run(document, to);

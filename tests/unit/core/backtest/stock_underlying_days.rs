@@ -21,6 +21,8 @@ const NINE_FIFTEEN_MS: u64 = 1_793_245_500_000;
 const MINUTE_MS: u64 = 60_000;
 const BAR: BarTimeframe = BarTimeframe::M1;
 
+type Said = (i64, Option<u16>, String);
+
 fn stopped(leg: Value) -> Value {
     let mut leg = leg;
     leg["risk"]["stop_loss"] = json!({ "type": "underlying", "value_paise": 100 });
@@ -62,7 +64,7 @@ fn without_cash_at(document: &Document, minute: u64) -> MinuteDay {
     }
 }
 
-fn told(document: &Document, minute: u64) -> (FillReason, Vec<(i64, Option<u16>, String)>) {
+fn told(document: &Document, minute: u64) -> (FillReason, Vec<Said>) {
     let day = without_cash_at(document, minute);
     let outcome = stepped_outcome(&stock_bench(), document, &day, BAR);
     let unknown = outcome
