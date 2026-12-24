@@ -1,5 +1,6 @@
 import struct
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -104,6 +105,27 @@ def test_a_price_is_exact_paise_or_refused():
         paise(10.001)
     with pytest.raises(CandleError):
         paise(None)
+
+
+def spelled(value):
+    scaled = Decimal(str(value)) * 100
+    return int(scaled) if scaled == scaled.to_integral_value() else None
+
+
+def read_paise(value):
+    try:
+        return paise(value)
+    except CandleError:
+        return None
+
+
+def test_a_price_is_read_as_its_decimal_spelling_whatever_its_binary_rounding():
+    fine = [n / 100 for n in range(0, 9_000_000, 37)]
+    coarse = [n / 1000 for n in range(1, 900_000, 7)]
+    beyond = [0.1 + 0.2, 1.005, 2.675, 10.0000001, 4e13 + 0.25, 1e300, -12.35]
+    for value in (*fine, *coarse, *beyond):
+        assert read_paise(value) == spelled(value), value
+    assert [read_paise(v) for v in (float("nan"), True)] == [None, None]
 
 
 def test_a_torn_last_frame_is_refused_and_named():

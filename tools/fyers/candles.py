@@ -14,6 +14,7 @@ ZSTD_LEVEL = 17
 U32, U64, I64 = struct.Struct("<I"), struct.Struct("<Q"), struct.Struct("<q")
 F64 = struct.Struct("<d")
 PAISE = Decimal(100)
+EXACT_BELOW = 1e12
 
 
 class CandleError(Exception):
@@ -94,6 +95,10 @@ GREEKS = ("iv", "delta", "gamma", "theta", "vega")
 def paise(value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise CandleError(f"price {value!r} is not a number")
+    if type(value) is float and abs(value) < EXACT_BELOW:
+        whole = round(value * 100)
+        if whole / 100 == value:
+            return whole
     try:
         scaled = Decimal(str(value)) * PAISE
     except InvalidOperation:

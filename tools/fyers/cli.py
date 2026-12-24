@@ -28,6 +28,7 @@ from tools.fyers.commands import (
 )
 from tools.fyers.credentials import REPOSITORY, CredentialError, LoginNeeded
 from tools.fyers.dailyfetch import SPOT_STAGES
+from tools.fyers.expiries_command import add_expiries, do_expiries
 from tools.fyers.ist import IST
 from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import PER_MINUTE, DayBlocked
@@ -48,6 +49,7 @@ COMMANDS = {
     "download": do_download,
     "status": do_status,
     "frames": do_frames,
+    "expiries": do_expiries,
     "days": do_days,
     "daily": do_daily,
     "topup": do_topup,
@@ -188,6 +190,7 @@ def parser() -> argparse.ArgumentParser:
         "--underlying", required=True, help="the archive's folder: NIFTY, SENSEX, ..."
     )
     check.add_argument("--archive", default=ARCHIVE)
+    add_expiries(commands)
     ours = (masters, plan, download, daily, topup, again, state, frames, days, check)
     for command in ours:
         command.add_argument(

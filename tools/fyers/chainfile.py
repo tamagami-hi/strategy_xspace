@@ -48,6 +48,7 @@ VALUE_FLAGS = (
     ("theta", FLAG_THETA),
     ("vega", FLAG_VEGA),
 )
+CANDLE_VALUES = VALUE_FLAGS[: len(PRICES) + 1]
 
 
 @dataclass(frozen=True)
@@ -121,23 +122,23 @@ def check_axis(frame: ChainFrame) -> None:
             )
 
 
-def unknown_carried(flags: int, values: dict[str, object]) -> bool:
+def unknown_carried(flags: tuple[int, ...], held: list[tuple[tuple, int]]) -> bool:
     return any(
-        values[name] != 0 and not flags & flag
-        for name, flag in VALUE_FLAGS
-        if name in values
+        value != 0 and not known & flag
+        for values, flag in held
+        for known, value in zip(flags, values, strict=True)
     )
 
 
 def check_unknowns(frame: ChainFrame) -> None:
-    candles = (frame.spot, frame.vix)
-    sides = (frame.calls, frame.puts)
-    cells = [(c.flags, c.__dict__) for c in candles] + [
-        (side.flags[i], {name: getattr(side, name)[i] for name, _ in VALUE_FLAGS})
-        for side in sides
-        for i in range(len(frame.strikes))
+    cells = [
+        ((c.flags,), [((getattr(c, name),), flag) for name, flag in CANDLE_VALUES])
+        for c in (frame.spot, frame.vix)
+    ] + [
+        (side.flags, [(getattr(side, name), flag) for name, flag in VALUE_FLAGS])
+        for side in (frame.calls, frame.puts)
     ]
-    if any(unknown_carried(flags, values) for flags, values in cells):
+    if any(unknown_carried(flags, held) for flags, held in cells):
         raise CandleError(
             f"the frame at {frame.timestamp_unix_ms} carries a value its flag says"
             " is unknown"

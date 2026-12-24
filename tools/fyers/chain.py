@@ -11,7 +11,6 @@ from tools.fyers.candles import FLAG_PRESENT, FLAG_VOLUME, CandleHeader
 from tools.fyers.chainfile import Candle, ChainFrame, ChainHeader, Side, encode_chain
 from tools.fyers.coverage import LIVE_ENDPOINTS
 from tools.fyers.dayfile import (
-    CELL,
     EMPTY,
     SOURCE,
     instrument_of,
@@ -31,6 +30,7 @@ STRIKES_PER_SIDE = 50
 SERIAL_MONTHS = 3
 CANDLE_FLAGS = FLAG_PRESENT | FLAG_VOLUME
 NOTHING = Candle(0, 0, 0, 0, 0, 0)
+NO_SPOT = "no spot candle, so no ATM"
 
 
 @dataclass(frozen=True)
@@ -129,9 +129,8 @@ def candle(cell: list | None) -> Candle:
     return Candle(flags, *cell[1:5], cell[5] if flags & FLAG_VOLUME else 0)
 
 
-def side(table: dict, symbols: list[str | None], stamp: int) -> Side:
-    cells = [table.get(s, {}).get(stamp, EMPTY) if s else EMPTY for s in symbols]
-    return Side(*(tuple(cell[i] for cell in cells) for i in range(CELL)))
+def side(held: list[dict[int, list]], stamp: int) -> Side:
+    return Side(*zip(*(candles.get(stamp, EMPTY) for candles in held), strict=True))
 
 
 def listed_by(
@@ -151,30 +150,43 @@ def chain_of(
     spot = held.table.get(group.underlying)
     expiry = book.nearest[held.day]
     if not spot:
-        return "no spot candle, so no ATM"
+        return NO_SPOT
     if expiry is None:
         return "no option expiry on or after the day is known"
     if expiry not in book.contracts:
         return "the nearest expiry has no kept option answers"
-    opened = min(spot)
-    listed = listed_by(book, held, expiry, opened)
+    listed = listed_by(book, held, expiry, min(spot))
     if not listed:
         return "no strike of the nearest expiry had traded by the first spot candle"
-    atm, axis = window(sorted({s for s, _ in listed.values()}), spot[opened][1])
+    return chain_at(group, step, held, expiry, listed)
+
+
+def chain_at(
+    group: Group,
+    step: Step,
+    held: Day,
+    expiry: date,
+    listed: dict[str, tuple[int, str]],
+) -> tuple[ChainHeader, tuple[ChainFrame, ...]]:
+    spot = held.table[group.underlying]
+    atm, axis = window(sorted({s for s, _ in listed.values()}), spot[min(spot)][1])
     by_place = {place: symbol for symbol, place in listed.items()}
     calls = [by_place.get((strike, "CE")) for strike in axis]
     puts = [by_place.get((strike, "PE")) for strike in axis]
     symbols = [group.underlying, VIX, *filter(None, calls + puts)]
     stamps = sorted({t for s in symbols for t in held.table.get(s, {})})
+    held_calls, held_puts = (
+        [held.table.get(s, {}) if s else {} for s in some] for some in (calls, puts)
+    )
     frames = tuple(
         ChainFrame(
             stamp * 1000,
             sequence,
             candle(spot.get(stamp)),
             candle(held.table.get(VIX, {}).get(stamp)),
-            side(held.table, calls, stamp),
+            side(held_calls, stamp),
             axis,
-            side(held.table, puts, stamp),
+            side(held_puts, stamp),
         )
         for sequence, stamp in enumerate(stamps)
     )

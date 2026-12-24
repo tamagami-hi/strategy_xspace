@@ -120,6 +120,8 @@ def preferred(kept: list[Kept], holds: Callable[[Kept], bool]) -> list[Kept]:
 
 
 def measure(value: object) -> float | None:
+    if type(value) is float:
+        return value if math.isfinite(value) else None
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
     return float(value) if math.isfinite(value) else None
@@ -131,7 +133,7 @@ def count(value: object) -> int | None:
     return int(value) if value >= 0 and value == int(value) else None
 
 
-def candle_rows(body: dict) -> list[list]:
+def candle_rows(body: dict, until: int | None = None) -> list[list]:
     named = columns(body)
     missing = [name for name in FIXED_COLUMNS if name not in named]
     if missing:
@@ -139,8 +141,11 @@ def candle_rows(body: dict) -> list[list]:
     at = {name: named.index(name) for name in FIXED_COLUMNS}
     oi = named.index("open_interest") if "open_interest" in named else len(named)
     greek_at = {GREEK_NAMES[n]: i for i, n in enumerate(named) if n in GREEK_NAMES}
+    greek_places = [(greek_at.get(name), flag) for name, flag in GREEK_FLAGS.items()]
     found = []
     for row in rows(body):
+        if until is not None and row[at["timestamp"]] > until:
+            continue
         try:
             prices = [paise(row[at[name]]) for name in ("open", "high", "low", "close")]
         except CandleError:
@@ -150,8 +155,8 @@ def candle_rows(body: dict) -> list[list]:
         flags = FLAG_PRESENT | (FLAG_VOLUME if volume is not None else 0)
         flags |= FLAG_OI if interest is not None else 0
         greeks = []
-        for name, flag in GREEK_FLAGS.items():
-            value = measure(row[greek_at[name]]) if name in greek_at else None
+        for place, flag in greek_places:
+            value = None if place is None else measure(row[place])
             flags |= flag if value is not None else 0
             greeks.append(value or 0.0)
         stamp = row[at["timestamp"]]
@@ -160,13 +165,13 @@ def candle_rows(body: dict) -> list[list]:
 
 
 def readable_rows(
-    raw: Raw, item: Kept, say: Callable[[str], None]
+    raw: Raw, item: Kept, say: Callable[[str], None], until: int | None = None
 ) -> list[list] | None:
     text = raw.text(item.key)
     if text is None:
         return None
     try:
-        return candle_rows(json.loads(text))
+        return candle_rows(json.loads(text), until)
     except (ApiError, ValueError) as error:
         say(f"refused {item.key}: {error}; its candles are not written")
         return None
