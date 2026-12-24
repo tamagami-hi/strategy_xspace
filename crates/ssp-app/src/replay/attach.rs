@@ -180,7 +180,7 @@ pub(crate) async fn attached_of(
         .and_then(|exchange| sessions_before(date, exchange, &holidays));
     checked(&document, (asked.strategy_version, walked.run()), watched)?;
     let rows = stock_splits::rows(pool).await.map_err(internal)?;
-    let splits = Splits::new(&document, &rows);
+    let splits = Splits::new(&document, &rows, &holidays);
     if let Some(reason) = splits.leaves_out(date) {
         let message = reason.message.clone();
         return Err(ApiError::not_backtestable(&message, vec![json!(reason)]));

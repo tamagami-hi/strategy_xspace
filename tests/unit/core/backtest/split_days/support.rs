@@ -14,6 +14,8 @@ use crate::results::trades::{TRADES_FILE, Trade};
 use crate::splits::{SplitKind, StockSplit};
 use crate::tables::{InstrumentKind, LotSizeRow};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 use time::Date;
 use time::macros::date;
@@ -120,6 +122,24 @@ impl Ran {
         dates.dedup();
         dates
     }
+}
+
+pub type Files = BTreeMap<PathBuf, Vec<u8>>;
+
+pub fn files_of(root: &Path) -> Files {
+    let entries = std::fs::read_dir(root).unwrap().map(|entry| entry.unwrap());
+    let each = entries.flat_map(|entry| match entry.path() {
+        path if path.is_dir() => files_of(&path).into_iter().collect::<Vec<_>>(),
+        path => vec![(path.clone(), std::fs::read(&path).unwrap())],
+    });
+    each.collect()
+}
+
+pub fn named_from(root: &Path) -> Files {
+    let files = files_of(root).into_iter();
+    files
+        .map(|(path, bytes)| (path.strip_prefix(root).unwrap().to_path_buf(), bytes))
+        .collect()
 }
 
 impl Stock {

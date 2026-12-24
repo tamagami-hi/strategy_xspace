@@ -10,7 +10,7 @@ use super::prior::Past;
 use super::record::TRIAL_EVENT_KINDS;
 use super::source_switch::{SourceSwitch, restarted};
 use super::spill::{DayRows, RowSpill};
-use super::splits::{Splits, crossing};
+use super::splits::{Night, Splits, crossing};
 use super::vix::VixDay;
 use super::warm::Warms;
 use crate::calendar::days::IndexDay;
@@ -69,6 +69,7 @@ pub(super) struct Runner<'a> {
     pub(super) marks: FillMarks,
     pub(super) splits: &'a Splits,
     pub(super) last: Option<LastDay>,
+    pub(super) split_met: Option<Date>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -159,10 +160,15 @@ impl<'a> Runner<'a> {
         let date = day.date();
         let stepped = last.on_candles || day.walked().is_some();
         let open = stepped.then(|| super::matrix::spot(day, self.document, 0, true));
-        let to = (date, open.flatten());
-        let Some(split) = self.splits.crossed((last.date, last.close), to) else {
+        let night = Night {
+            from: last.date,
+            to: date,
+            prices: last.close.zip(open.flatten()),
+        };
+        let Some(split) = self.splits.crossed(night, self.split_met) else {
             return;
         };
+        self.split_met = Some(split.first_day);
         let on_candles = self.switch.as_ref().and_then(|switch| switch.last);
         let fresh = self.fresh_of(on_candles == Some(true));
         self.with_state(|state| *state = fresh.unwrap_or_default());

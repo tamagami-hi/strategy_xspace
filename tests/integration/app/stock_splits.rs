@@ -161,3 +161,24 @@ async fn a_replay_of_a_day_before_the_split_refuses_the_future_by_name_and_takes
     }
     app.stop().await;
 }
+
+#[tokio::test]
+async fn a_removed_row_leaves_its_day_free_and_two_in_force_never_share_one() {
+    let (app, admin) = split_app(true).await;
+    let entered = "insert into stock_splits (symbol, first_day, new_shares, old_shares, kind, \
+        source, entered_at) values ('M&M', '2026-10-30', 2, 1, 'bonus', 'test', now())";
+    let taken = sqlx::query(entered).execute(&app.pool).await.unwrap_err();
+    assert!(taken.as_database_error().unwrap().is_unique_violation());
+    sqlx::query("update stock_splits set removed_at = now()")
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    let removed = ssp_app::db::stock_splits::rows(&app.pool).await.unwrap();
+    assert!(removed.is_empty());
+    sqlx::query(entered).execute(&app.pool).await.unwrap();
+    let again = ssp_app::db::stock_splits::rows(&app.pool).await.unwrap();
+    assert_eq!((again.len(), again[0].confirmed), (1, false));
+    let (_, record) = ran(&app, &admin, future()).await;
+    assert_eq!(record.splits, Some(again));
+    app.stop().await;
+}

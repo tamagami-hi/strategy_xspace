@@ -6,13 +6,17 @@ mod held;
 mod seconds;
 #[path = "split_days/support.rs"]
 mod support;
+#[path = "split_days/unchanged.rs"]
+mod unchanged;
 
 use super::*;
 use crate::backtest::ohlc_stock_support::{equity, future, option};
 use crate::backtest::support::read_only;
+use crate::tables::DayKind;
 use files::Scaled;
 use serde_json::Value;
 use support::*;
+use time::macros::date;
 
 const NOVEMBER: Date = TECHM[0];
 const LOT: i64 = 1_200;
@@ -152,42 +156,6 @@ fn the_shares_alone_within_the_day_keep_every_day_and_every_fill() {
 }
 
 #[test]
-fn a_proposed_split_changes_no_row_and_is_named() {
-    let stock = techm();
-    let document = intraday("TECHM", json!([future()]));
-    let range = (TECHM[1], TECHM[5]);
-    let plain = stock.ran(&document, range, &[]);
-    let ran = stock.ran(&document, range, &[bonus(false)]);
-    for file in ["fills", "trades", "daily", "events", "equity", "path"] {
-        let bytes = |ran: &Ran| {
-            let file = ran.folder.path().join(format!("{file}.parquet"));
-            std::fs::read(file).unwrap()
-        };
-        assert_eq!(bytes(&ran), bytes(&plain), "{file}");
-    }
-    let said = "a bonus of TECHM on 2026-11-30 is proposed and not confirmed";
-    let is_new = |label: &&String| !plain.labels.contains(label);
-    let added: Vec<&String> = ran.labels.iter().filter(is_new).collect();
-    assert_eq!(added, [said]);
-    assert_eq!(ran.record.splits, Some(vec![bonus(false)]));
-    let after = stock.ran(&document, (TECHM[4], TECHM[5]), &[bonus(false)]);
-    assert!(!after.labels.iter().any(|label| label == said));
-}
-
-#[test]
-fn a_stock_without_a_row_writes_the_same_bytes_whatever_another_s_row_says() {
-    let stock = techm();
-    let document = intraday("TECHM", json!([future()]));
-    let range = (TECHM[1], TECHM[5]);
-    let plain = stock.ran(&document, range, &[]);
-    let other = stock.ran(&document, range, &[twentyfold(true)]);
-    let run = |ran: &Ran| std::fs::read(ran.folder.path().join("run.json")).unwrap();
-    assert_eq!(run(&plain), run(&other));
-    assert!(plain.record.splits.is_none());
-    assert_eq!(plain.fills(), other.fills());
-}
-
-#[test]
 fn a_day_before_two_splits_is_named_by_the_first_after_it() {
     let earlier = StockSplit {
         first_day: TECHM[2],
@@ -195,11 +163,46 @@ fn a_day_before_two_splits_is_named_by_the_first_after_it() {
         ..bonus(true)
     };
     let document = read_only(&intraday("TECHM", json!([future()])));
-    let splits = Splits::new(&document, &[bonus(true), earlier.clone()]);
+    let splits = Splits::new(&document, &[bonus(true), earlier.clone()], &[]);
     let named = |date: Date| Some(splits.leaves_out(date)?.fields["first_day"].clone());
     assert_eq!(named(TECHM[1]), Some(TECHM[2].to_string()));
     assert_eq!(named(TECHM[2]), Some(TECHM[4].to_string()));
     assert_eq!(named(TECHM[4]), None);
     assert_eq!(splits.unread_before(TECHM[3]), Some(&earlier));
     assert_eq!(splits.unread_before(TECHM[1]), None);
+}
+
+#[test]
+fn a_step_is_the_split_s_own_fall_within_ten_sessions_before_it() {
+    let document = read_only(&intraday("BOSCHLTD", json!([equity()])));
+    let republic = HolidayRow {
+        date: date!(2026 - 12 - 15),
+        exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
+    };
+    let splits = Splits::new(&document, &[twentyfold(true)], &[republic]);
+    let fallen = Some((5_605_200, 280_300));
+    let crossed = |to: Date, prices, met| {
+        let from = to.previous_day().unwrap();
+        splits.crossed(Night { from, to, prices }, met).is_some()
+    };
+    let (step, split) = (BOSCHLTD[3], BOSCHLTD[4]);
+    assert!(crossed(step, fallen, None));
+    assert!(crossed(date!(2026 - 12 - 08), fallen, None));
+    assert!(!crossed(date!(2026 - 12 - 07), fallen, None));
+    for other in [
+        None,
+        Some((280_300, 5_605_200)),
+        Some((5_605_200, 5_268_900)),
+        Some((5_605_200, 1_401_300)),
+        Some((0, 280_300)),
+        Some((5_605_200, 0)),
+        Some((0, 0)),
+    ] {
+        assert!(!crossed(step, other, None), "{other:?}");
+        assert!(crossed(split, other, None), "{other:?}");
+        assert!(!crossed(split, other, Some(split)), "{other:?}");
+    }
+    assert!(crossed(split, fallen, Some(split)));
+    assert!(!crossed(BOSCHLTD[5], fallen, None));
 }

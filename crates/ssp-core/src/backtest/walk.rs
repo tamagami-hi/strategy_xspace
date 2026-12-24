@@ -194,6 +194,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
             marks: Default::default(),
             splits: &splits,
             last: None,
+            split_met: None,
         })
         .collect();
     let first = dates.first().copied();

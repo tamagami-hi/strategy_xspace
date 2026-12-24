@@ -7,13 +7,17 @@ use crate::backtest::ohlc_support::{candles, ohlc_fields};
 use crate::backtest::support::{read_only, strategy};
 use crate::backtest::trials::Trial;
 use crate::candles::path::PathOrder;
+use crate::clock::ist_date;
 use crate::results::daily::DailyRow;
 use crate::results::trades::Trade;
 use crate::spec::values::ParamValues;
+use crate::splits::StockSplit;
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
+use tempfile::TempDir;
 use time::Date;
+use time::macros::date;
 
 const HELD: &str = "held across its 20-for-1 split of 2026-12-23";
 const SAID: &str = "left out: held across a split or bonus";
@@ -42,7 +46,7 @@ fn dates(events: &[(Date, Value)]) -> Vec<Date> {
 }
 
 #[test]
-fn a_share_held_over_the_step_and_over_the_split_is_left_out_whole_each_time() {
+fn a_share_held_over_the_step_is_left_out_whole_and_one_opened_after_it_is_kept_over_the_split() {
     let stock = moving();
     let mut document = overnight("BOSCHLTD", json!([equity()]));
     document["filters"]["excluded_dates"] = json!([BOSCHLTD[5].to_string()]);
@@ -56,37 +60,74 @@ fn a_share_held_over_the_step_and_over_the_split_is_left_out_whole_each_time() {
         .iter()
         .map(|cycle| (cycle.entered, cycle.reason.as_deref()))
         .collect();
-    assert_eq!(left, [(BOSCHLTD[2], Some(HELD)), (BOSCHLTD[3], Some(HELD))]);
-    let gone: Vec<u32> = cycles
-        .iter()
-        .flat_map(|cycle| cycle.trades.clone())
-        .collect();
+    assert_eq!(left, [(BOSCHLTD[2], Some(HELD))]);
     let mut kept = ran.trades();
-    kept.retain(|trade| !gone.contains(&trade.trade_id));
+    kept.retain(|trade| !cycles[0].trades.contains(&trade.trade_id));
     assert!(kept.iter().all(|trade| gross(trade).abs() < 1_000));
+    let over_the_split = |trade: &&Trade| trade.entry_date == BOSCHLTD[3];
+    let over = kept.iter().find(over_the_split).unwrap();
+    let left = over.exit_ts.and_then(|ts| ist_date((ts / 1_000) as u64));
+    assert_eq!(left, Some(BOSCHLTD[4]));
     let days = ran.days();
     let known = days.iter().filter(|day| !day.status.is_gap());
     let daily: i64 = known.map(|day| day.gross_pnl.unwrap()).sum();
     assert_eq!(daily, kept.iter().map(gross).sum::<i64>());
     assert_eq!(ran.equity().last().unwrap().equity, daily);
-    let said = format!("2 positions {SAID}");
+    let said = format!("1 position {SAID}");
     assert!(ran.labels.contains(&said), "{:?}", ran.labels);
     let told = ran.events("cycle_left_out");
-    assert_eq!(told.len(), 2);
-    assert!(told.iter().all(|(_, detail)| detail["reason"] == HELD));
-    assert_eq!(dates(&ran.events("held_across_split")), BOSCHLTD[3..5]);
+    assert_eq!(told.len(), 1);
+    assert_eq!(told[0].1["reason"], HELD);
+    assert_eq!(dates(&ran.events("held_across_split")), [BOSCHLTD[3]]);
 }
 
 #[test]
-fn the_days_after_the_split_equal_those_of_a_run_that_starts_there() {
-    let stock = moving();
-    let document = overnight("BOSCHLTD", json!([equity()]));
-    let rows = [twentyfold(true)];
-    let ran = stock.ran(&document, RANGE, &rows);
-    let after = stock.ran(&document, (BOSCHLTD[4], BOSCHLTD[5]), &rows);
+fn the_days_after_a_split_with_no_step_equal_those_of_a_run_that_starts_there() {
+    let stock = super::techm();
+    let document = overnight("TECHM", json!([equity()]));
+    let rows = [bonus(true)];
+    let ran = stock.ran(&document, (TECHM[1], TECHM[5]), &rows);
+    let cycles = ran.record.left_out_cycles.clone().unwrap();
+    let entered: Vec<Date> = cycles.iter().map(|cycle| cycle.entered).collect();
+    assert_eq!(entered, [TECHM[3]]);
+    let after = stock.ran(&document, (TECHM[4], TECHM[5]), &rows);
     let mut days: Vec<DailyRow> = ran.days();
-    days.retain(|day| day.date >= BOSCHLTD[4]);
+    days.retain(|day| day.date >= TECHM[4]);
     assert_eq!(days, after.days());
+}
+
+#[test]
+fn a_real_gap_long_before_a_small_bonus_keeps_its_position() {
+    let days: Vec<Scaled> = TECHM
+        .iter()
+        .map(|date| Scaled {
+            date: *date,
+            cash: if *date >= TECHM[3] { 84_600 } else { 90_000 },
+            future: None,
+            chain: None,
+        })
+        .collect();
+    let stock = Stock::new("TECHM", 600, &days);
+    let document = overnight("TECHM", json!([equity()]));
+    let range = (TECHM[0], TECHM[5]);
+    let small = StockSplit {
+        first_day: date!(2027 - 06 - 01),
+        new_shares: 11,
+        old_shares: 10,
+        ..bonus(true)
+    };
+    let plain = stock.ran(&document, range, &[]);
+    let ran = stock.ran(&document, range, std::slice::from_ref(&small));
+    assert_eq!(ran.trades(), plain.trades());
+    assert_eq!(ran.days(), plain.days());
+    assert!(ran.record.left_out_cycles.is_none());
+    let near = StockSplit {
+        first_day: TECHM[5],
+        ..small
+    };
+    let ran = stock.ran(&document, range, &[near]);
+    let cycles = ran.record.left_out_cycles.unwrap();
+    assert_eq!(cycles[0].entered, TECHM[2]);
 }
 
 fn entering(condition: &str) -> Value {
@@ -104,19 +145,19 @@ fn an_average_of_bars_starts_again_at_the_step_and_reads_no_price_of_the_old_sca
     assert_eq!(silent.traded(), [BOSCHLTD[3]]);
     let ran = stock.ran(&document, RANGE, &[twentyfold(true)]);
     assert!(ran.fills().is_empty());
-    assert_eq!(dates(&ran.events("split_crossed")), BOSCHLTD[3..5]);
+    assert_eq!(dates(&ran.events("split_crossed")), [BOSCHLTD[3]]);
 }
 
-#[test]
-fn a_sweep_s_trial_leaves_out_what_its_own_run_leaves_out() {
-    let stock = moving();
-    let rows = [twentyfold(true)];
-    let json = overnight("BOSCHLTD", json!([equity()]));
-    let own = stock.ran(&json, RANGE, &rows);
-    let fields = ohlc_fields(RANGE.0, RANGE.1);
+pub(super) fn trial_of(stock: &Stock, json: &Value, rows: &[StockSplit]) -> (TempDir, Vec<String>) {
+    let days = if stock.symbol == "TECHM" {
+        TECHM
+    } else {
+        BOSCHLTD
+    };
+    let fields = ohlc_fields(days[1], days[5]);
     let root = stock.root.path();
-    let catalogue = stock_catalogue_of("BOSCHLTD", &stock.bench, root, &fields).with_splits(&rows);
-    let (document, folder) = (read_only(&json), tempfile::tempdir().unwrap());
+    let catalogue = stock_catalogue_of(stock.symbol, &stock.bench, root, &fields).with_splits(rows);
+    let (document, folder) = (read_only(json), tempfile::tempdir().unwrap());
     let input = RunInput {
         document: &document,
         strategy: strategy(),
@@ -152,6 +193,16 @@ fn a_sweep_s_trial_leaves_out_what_its_own_run_leaves_out() {
         &AtomicBool::new(false),
     )
     .unwrap();
+    (folder, labels)
+}
+
+#[test]
+fn a_sweep_s_trial_leaves_out_what_its_own_run_leaves_out() {
+    let stock = moving();
+    let rows = [twentyfold(true)];
+    let json = overnight("BOSCHLTD", json!([equity()]));
+    let own = stock.ran(&json, (BOSCHLTD[1], BOSCHLTD[5]), &rows);
+    let (folder, labels) = trial_of(&stock, &json, &rows);
     assert_eq!(labels, own.labels);
     for file in ["trades.parquet", "daily.parquet", "run.json"] {
         let bytes = |folder: &Path| std::fs::read(folder.join(file)).unwrap();

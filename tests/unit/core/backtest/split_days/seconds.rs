@@ -22,7 +22,7 @@ use time::macros::date;
 
 const BEFORE: Date = date!(2026 - 10 - 29);
 const SPLIT: Date = date!(2026 - 10 - 30);
-const BOTH: (Date, Date) = (BEFORE, SPLIT);
+pub(super) const BOTH: (Date, Date) = (BEFORE, SPLIT);
 const HELD: &str = "held across its 1:1 bonus of 2026-10-30";
 
 fn row() -> StockSplit {
@@ -33,13 +33,13 @@ fn row() -> StockSplit {
     }
 }
 
-struct Seconds {
+pub(super) struct Seconds {
     bench: OhlcBench,
     archive: TempDir,
 }
 
 impl Seconds {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let archive = tempfile::tempdir().unwrap();
         let held = fixtures().join("examples/matrix-runs/regular/stock-only/STOCKS");
         let stocks = archive.path().join("STOCKS");
@@ -52,7 +52,13 @@ impl Seconds {
         }
     }
 
-    fn ran(&self, json: &Value, range: (Date, Date), rows: &[StockSplit], hybrid: bool) -> Ran {
+    pub(super) fn ran(
+        &self,
+        json: &Value,
+        range: (Date, Date),
+        rows: &[StockSplit],
+        hybrid: bool,
+    ) -> Ran {
         let (document, folder) = (read_only(json), tempfile::tempdir().unwrap());
         let fields = match hybrid {
             true => RunFields {
@@ -113,7 +119,7 @@ impl Seconds {
     }
 }
 
-fn within(legs: Value) -> Value {
+pub(super) fn within(legs: Value) -> Value {
     let mut json = on_a_stock("M&M", legs);
     json["timing"] = json!({
         "entry": { "at": "09:15:00" }, "exit_time": "09:17:00", "no_reentry_after": null

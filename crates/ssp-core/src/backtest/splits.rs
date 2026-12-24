@@ -1,24 +1,57 @@
 use super::input::{LeftOut, RunInput};
 use super::matrix::{expression_sources, name, named_sources, trades_options};
 use super::session::RunDays;
+use crate::calendar::market::is_trading_day;
 use crate::catalogue::object::{Catalogue, Reason};
 use crate::clock::unix_second;
+use crate::exchange::Exchange;
 use crate::expr::{Program, Source};
 use crate::results::events::Event;
 use crate::spec::document::{BreakoutSource, Document, Entry, Instrument};
 use crate::spec::expr_texts::programs;
 use crate::spec::underlying::listed;
 use crate::splits::StockSplit;
+use crate::tables::HolidayRow;
 use serde_json::json;
+use std::collections::BTreeMap;
 use time::{Date, Time};
 
 pub const BEFORE_SPLIT: &str = "before_split";
 pub const SPLIT_CROSSED: &str = "split_crossed";
+const STEP_SESSIONS: u32 = 10;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Splits {
     confirmed: Vec<StockSplit>,
+    steps_from: BTreeMap<Date, Date>,
     reads_derivatives: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Night {
+    pub(super) from: Date,
+    pub(super) to: Date,
+    pub(super) prices: Option<(i64, i64)>,
+}
+
+impl Night {
+    fn is_step_of(&self, split: &StockSplit) -> bool {
+        let known = self.prices.filter(|(close, open)| *close > 0 && *open > 0);
+        known.is_some_and(|(close, open)| {
+            let step = (open as f64 / close as f64).ln();
+            (step - split.scale()).abs() < split.scale().abs() / 2.0
+        })
+    }
+}
+
+fn steps_from(split: &StockSplit, holidays: &[HolidayRow]) -> Date {
+    let mut sessions = STEP_SESSIONS;
+    let mut from = split.first_day;
+    while let Some(day) = from.previous_day().filter(|_| sessions > 0) {
+        sessions -= u32::from(is_trading_day(holidays, Exchange::Nse, day));
+        from = day;
+    }
+    from
 }
 
 pub fn rows_of(document: &Document, catalogue: &Catalogue) -> Vec<StockSplit> {
@@ -49,21 +82,24 @@ fn before(split: &StockSplit) -> String {
 }
 
 impl Splits {
-    pub fn new(document: &Document, rows: &[StockSplit]) -> Self {
+    pub fn new(document: &Document, rows: &[StockSplit], holidays: &[HolidayRow]) -> Self {
         let mut confirmed: Vec<StockSplit> = rows
             .iter()
             .filter(|split| split.confirmed && split.symbol == name(document))
             .cloned()
             .collect();
         confirmed.sort_by_key(|split| split.first_day);
+        let earliest = |split: &StockSplit| (split.first_day, steps_from(split, holidays));
         Self {
+            steps_from: confirmed.iter().map(earliest).collect(),
             reads_derivatives: !confirmed.is_empty() && reads_derivatives(document),
             confirmed,
         }
     }
 
     pub(super) fn of(input: &RunInput<'_>, document: &Document) -> Self {
-        Self::new(document, &rows_of(document, input.catalogue))
+        let rows = rows_of(document, input.catalogue);
+        Self::new(document, &rows, input.tables.holidays)
     }
 
     fn after(&self, date: Date) -> Option<&StockSplit> {
@@ -96,18 +132,15 @@ impl Splits {
         }
     }
 
-    pub(super) fn crossed(
-        &self,
-        (from, closed): (Date, Option<i64>),
-        (to, opened): (Date, Option<i64>),
-    ) -> Option<&StockSplit> {
-        let on_its_day = self
-            .unread_before(to)
-            .filter(|split| from < split.first_day);
+    pub(super) fn crossed(&self, night: Night, met: Option<Date>) -> Option<&StockSplit> {
+        let on_its_day = self.confirmed.iter().rfind(|split| {
+            let within = night.from < split.first_day && split.first_day <= night.to;
+            within && met != Some(split.first_day)
+        });
         on_its_day.or_else(|| {
-            let split = self.after(from)?;
-            let step = (opened? as f64 / closed? as f64).ln();
-            (step.abs() > split.scale().abs() / 2.0).then_some(split)
+            let split = self.after(night.from)?;
+            let near = self.steps_from[&split.first_day] <= night.to;
+            (near && night.is_step_of(split)).then_some(split)
         })
     }
 }

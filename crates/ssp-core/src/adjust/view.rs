@@ -4,6 +4,8 @@ use super::slippage::{Booked, Percentage, book, fill_kinds, kept_ticks};
 use crate::backtest::left_out::{
     LeftOutCycle, cycle_labels, left_out_fills, left_out_trades, unpriced_label,
 };
+use crate::backtest::record::RunRecord;
+use crate::backtest::splits::split_labels;
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -119,6 +121,20 @@ pub fn adjust_cycles(
 ) -> Adjusted {
     let labels = cycle_labels(stored.trades, cycles, &run.books);
     adjusted(stored, settings, run, (&left_out_trades(cycles), labels))
+}
+
+pub fn adjust_run(
+    stored: &Stored<'_>,
+    settings: &Settings,
+    run: &Run<'_>,
+    record: &RunRecord,
+) -> Adjusted {
+    let cycles = record.left_out_cycles.as_deref().unwrap_or_default();
+    let mut adjusted = adjust_cycles(stored, settings, run, cycles);
+    let splits = record.splits.as_deref().unwrap_or_default();
+    let labels = split_labels(splits, &record.left_out, record.date_from);
+    adjusted.metrics.labels.extend(labels);
+    adjusted
 }
 
 fn adjusted(

@@ -124,7 +124,10 @@ pub(super) fn attached(strategy: Uuid, underlying: &str) -> Value {
 }
 
 async fn replay_matches_run(spec: Value) {
-    let stocked = stocked().await;
+    matches_run(stocked().await, spec).await;
+}
+
+async fn matches_run(stocked: Stocked, spec: Value) {
     let strategy = strategy(&stocked, "the M&M shares", spec).await;
     let mut body = run_body(strategy, DAY, DAY);
     body["accepted_warnings"] = json!(["W_DTE_NO_EXPIRY"]);
@@ -174,6 +177,19 @@ async fn replay_matches_run(spec: Value) {
 #[tokio::test]
 async fn a_stock_strategy_s_replay_gives_its_run_s_fills_and_every_figure() {
     replay_matches_run(equity_of(STOCK)).await;
+}
+
+#[tokio::test]
+async fn a_replay_names_a_proposed_split_as_its_run_does() {
+    let stocked = stocked().await;
+    sqlx::query(
+        "insert into stock_splits (symbol, first_day, new_shares, old_shares, kind, source, \
+         entered_at) values ('M&M', '2026-11-30', 2, 1, 'bonus', 'test', now())",
+    )
+    .execute(&stocked.app.pool)
+    .await
+    .unwrap();
+    matches_run(stocked, equity_of(STOCK)).await;
 }
 
 #[tokio::test]

@@ -176,10 +176,14 @@ pub fn counted_events(mut events: Vec<Event>, cycles: &[LeftOutCycle]) -> Vec<Ev
 
 impl DayOutcome {
     pub fn left_out_trades(&self, document: &Document) -> BTreeSet<u32> {
+        left_out_trades(&self.left_out_cycles(document))
+    }
+
+    pub fn left_out_cycles(&self, document: &Document) -> Vec<LeftOutCycle> {
         let cycles = self.cycle.iter();
         let cycles = cycles.flat_map(|today| today.left_out.iter().chain([&today.cycle]));
         let spoiled: Vec<Cycle> = cycles.filter(|cycle| cycle.spoiled).cloned().collect();
-        left_out_trades(&left_out_cycles(&spoiled, &self.trades, document))
+        left_out_cycles(&spoiled, &self.trades, document)
     }
 }
 

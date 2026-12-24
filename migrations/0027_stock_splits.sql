@@ -12,7 +12,8 @@ create table stock_splits (
     confirmed_by uuid references users (id),
     confirmed_at timestamptz,
     removed_at timestamptz,
-    unique (symbol, first_day),
     check (new_shares <> old_shares),
     check ((confirmed_by is null) = (confirmed_at is null))
 );
+create unique index stock_splits_in_force on stock_splits (symbol, first_day)
+    where removed_at is null;

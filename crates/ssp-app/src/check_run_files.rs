@@ -1,7 +1,6 @@
 use crate::check_run::Given;
 use crate::check_run_report::Refused;
-use ssp_core::adjust::view::{Run, Stored, adjust_without};
-use ssp_core::backtest::left_out::left_out_trades;
+use ssp_core::adjust::view::{Run, Stored, adjust_run};
 use ssp_core::backtest::matrix;
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::backtest::session::traded_underlying;
@@ -18,9 +17,8 @@ use ssp_core::results::table::read_table;
 use ssp_core::results::trades::{TRADES_FILE, Trade};
 use ssp_core::results::view::RateUsed;
 use ssp_core::spec::document::StrategyType;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
-use time::Date;
 
 pub(crate) struct Files {
     pub(crate) fills: Vec<Fill>,
@@ -28,8 +26,7 @@ pub(crate) struct Files {
     pub(crate) days: Vec<DailyRow>,
     pub(crate) path: Vec<Stretch>,
     pub(crate) floors: SaleFloors,
-    pub(crate) session_dte: Option<BTreeMap<Date, Option<i16>>>,
-    pub(crate) left_out: BTreeSet<u32>,
+    pub(crate) record: RunRecord,
 }
 
 impl Files {
@@ -43,8 +40,7 @@ impl Files {
             days: read_table(&folder.join(DAILY_FILE)).map_err(refused)?,
             path: read_table(&folder.join(PATH_FILE)).map_err(refused)?,
             floors: SaleFloors::read(folder).map_err(refused)?,
-            left_out: left_out_trades(record.left_out_cycles.as_deref().unwrap_or_default()),
-            session_dte: record.session_dte,
+            record,
         })
     }
 }
@@ -74,14 +70,14 @@ pub(crate) fn adjusted(
         books: Books::of(&given.document),
         special_days: BTreeSet::new(),
         floors: stored.floors.clone(),
-        session_dte: stored.session_dte.clone(),
+        session_dte: stored.record.session_dte.clone(),
     };
-    let left_out = &stored.left_out;
+    let record = &stored.record;
     let stored = Stored {
         fills: &stored.fills,
         trades: &stored.trades,
         days: &stored.days,
         path: &stored.path,
     };
-    Ok(adjust_without(&stored, settings, &run, left_out).metrics)
+    Ok(adjust_run(&stored, settings, &run, record).metrics)
 }
