@@ -1,5 +1,7 @@
-use crate::market_candle_days::{CandleApp, candle_app, candle_root, fixtures};
+use crate::app::TestApp;
+use crate::market_candle_days::{CandleApp, candle_app, candle_archive, candle_root, fixtures};
 use crate::market_stock_minutes::read_lists;
+use crate::replays::scans_seen;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -108,5 +110,52 @@ async fn the_days_answer_names_the_expiry_of_each_day_only_the_minutes_hold() {
     assert_eq!(again["minute_expiries"], expiries, "{again}");
     let matrix = read(&held, MARKET_DAYS, "stocks").await;
     assert_eq!(matrix["minute_expiries"], Value::Null, "{matrix}");
+    held.app.stop().await;
+}
+
+async fn app_keeping(candles: &Path, data: &Path) -> CandleApp {
+    let archive = candle_archive();
+    let changes = [
+        ("SSP_ARCHIVE_DIR", archive.path().to_str()),
+        ("SSP_CANDLES_DIR", candles.to_str()),
+        ("SSP_APP_DATA_DIR", data.to_str()),
+    ];
+    let app = TestApp::start_with(&changes).await;
+    scans_seen(&app).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    CandleApp::holding(app, ann, archive)
+}
+
+fn made_unreadable(file: &Path) {
+    let found = std::fs::metadata(file).unwrap();
+    let garbage = vec![b'x'; usize::try_from(found.len()).unwrap()];
+    std::fs::write(file, garbage).unwrap();
+    let file = std::fs::File::options().write(true).open(file).unwrap();
+    file.set_modified(found.modified().unwrap()).unwrap();
+}
+
+#[tokio::test]
+async fn a_second_start_names_the_expiries_without_opening_an_unchanged_chain_file() {
+    let copy = with_a_refused_chain();
+    let data = tempfile::tempdir().unwrap();
+    let held = app_keeping(copy.path(), data.path()).await;
+    let nifty = read(&held, MARKET_DAYS, "index:NIFTY").await;
+    let expiries = nifty["minute_expiries"].clone();
+    assert_eq!(expiries.as_object().unwrap().len(), 4, "{nifty}");
+    held.app.stop().await;
+    let year = copy.path().join("1MIN/CHAIN/NSE/NIFTY/2026");
+    for day in ["2026-07-27", "2026-07-28", "2026-07-29", "2026-07-31"] {
+        made_unreadable(&year.join(format!("{day}.bin.zst")));
+    }
+    let held = app_keeping(copy.path(), data.path()).await;
+    let nifty = read(&held, MARKET_DAYS, "index:NIFTY").await;
+    assert_eq!(nifty["minute_expiries"], expiries, "{nifty}");
+    let changed = year.join("2026-07-28.bin.zst");
+    std::fs::write(&changed, b"rewritten since").unwrap();
+    let nifty = read(&held, MARKET_DAYS, "index:NIFTY").await;
+    let mut left = expiries;
+    left.as_object_mut().unwrap().remove("2026-07-28");
+    assert_eq!(nifty["minute_expiries"], left, "{nifty}");
     held.app.stop().await;
 }

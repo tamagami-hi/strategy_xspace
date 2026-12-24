@@ -1,6 +1,7 @@
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::db::source_days;
+use crate::http::chain_expiries::ChainExpiries;
 use crate::jobs::market::{self, MarketInputs};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::transcode;
@@ -29,6 +30,7 @@ pub struct MarketScan {
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
     pub cache: Option<PathBuf>,
+    pub chain_expiries: Arc<ChainExpiries>,
 }
 
 pub fn handler(scan: Arc<MarketScan>) -> Handler {
@@ -65,6 +67,11 @@ impl MarketScan {
             if let Err(error) = queued.await {
                 tracing::warn!("market_scan: no transcode was queued: {error}");
             }
+        }
+        if let Some(root) = self.sources.candles.clone() {
+            let expiries = self.chain_expiries.clone();
+            let stopped = move || stop.load(Ordering::Relaxed);
+            blocking(move || expiries.read_indices(&root, stopped)).await?;
         }
         Ok(summary)
     }

@@ -2,6 +2,7 @@ use super::*;
 use ssp_core::candles::calendar::{chain_dates, index_days};
 use std::fs;
 use std::path::PathBuf;
+use std::time::SystemTime;
 use time::macros::date;
 
 const CHAIN: &str = "1MIN/CHAIN/NSE/NIFTY/2026";
@@ -54,4 +55,94 @@ fn a_rewritten_chain_file_is_read_again() {
     assert_eq!(kept.expiry(root.path(), &place), None);
     fs::copy(run_chain("2026-07-27"), &file).unwrap();
     assert_eq!(kept.expiry(root.path(), &place), read);
+}
+
+fn week() -> (tempfile::TempDir, Vec<Date>) {
+    let root = tempfile::tempdir().unwrap();
+    let year = root.path().join(CHAIN);
+    fs::create_dir_all(&year).unwrap();
+    for day in ["2026-07-27", "2026-07-28", "2026-07-29"] {
+        fs::copy(run_chain(day), year.join(format!("{day}.bin.zst"))).unwrap();
+    }
+    let days = chain_dates(&index_days(root.path(), "NIFTY").unwrap().days);
+    (root, days)
+}
+
+fn nifty(kept: &ChainExpiries, root: &Path, days: &[Date]) -> BTreeMap<Date, Date> {
+    kept.of(root, UnderlyingKind::Index, "NIFTY", days)
+}
+
+#[test]
+fn a_second_start_opens_only_the_files_that_are_new_or_changed() {
+    let (root, days) = week();
+    let data = tempfile::tempdir().unwrap();
+    let start = || ChainExpiries::kept_in(Some(data.path()));
+    let first = nifty(&start(), root.path(), &days);
+    assert_eq!(first.len(), 3);
+    assert_eq!(
+        reads::take(root.path()),
+        ["2026-07-27", "2026-07-28", "2026-07-29"]
+    );
+    assert_eq!(nifty(&start(), root.path(), &days), first);
+    assert!(reads::take(root.path()).is_empty());
+    let year = root.path().join(CHAIN);
+    let changed = fs::File::options()
+        .write(true)
+        .open(year.join("2026-07-28.bin.zst"))
+        .unwrap();
+    changed.set_modified(SystemTime::UNIX_EPOCH).unwrap();
+    fs::copy(run_chain("2026-07-30"), year.join("2026-07-30.bin.zst")).unwrap();
+    let days = chain_dates(&index_days(root.path(), "NIFTY").unwrap().days);
+    let after = nifty(&start(), root.path(), &days);
+    assert_eq!(after.len(), 4);
+    assert_eq!(reads::take(root.path()), ["2026-07-28", "2026-07-30"]);
+    assert_eq!(nifty(&start(), root.path(), &days), after);
+    assert!(reads::take(root.path()).is_empty());
+}
+
+#[test]
+fn the_scan_reads_every_index_once_and_a_day_list_then_reads_none() {
+    let (root, days) = week();
+    let data = tempfile::tempdir().unwrap();
+    ChainExpiries::kept_in(Some(data.path())).read_indices(root.path(), || true);
+    assert!(reads::take(root.path()).is_empty());
+    ChainExpiries::kept_in(Some(data.path())).read_indices(root.path(), || false);
+    assert_eq!(reads::take(root.path()).len(), 3);
+    let start = ChainExpiries::kept_in(Some(data.path()));
+    assert_eq!(nifty(&start, root.path(), &days).len(), 3);
+    assert!(reads::take(root.path()).is_empty());
+}
+
+#[test]
+fn a_run_s_catalogue_reads_what_the_last_start_kept() {
+    let (root, days) = week();
+    let data = tempfile::tempdir().unwrap();
+    nifty(
+        &ChainExpiries::kept_in(Some(data.path())),
+        root.path(),
+        &days,
+    );
+    reads::take(root.path());
+    let place = Place::of_relative(&Path::new(CHAIN).join("2026-07-29.bin.zst")).unwrap();
+    let start = ChainExpiries::kept_in(Some(data.path()));
+    assert_eq!(
+        start.expiry(root.path(), &place),
+        Some(date!(2026 - 08 - 04))
+    );
+    assert!(reads::take(root.path()).is_empty());
+}
+
+#[test]
+fn expiries_that_cannot_be_kept_are_still_answered() {
+    let (root, days) = week();
+    let data = tempfile::tempdir().unwrap();
+    fs::write(
+        data.path().join(KEPT_FOLDER),
+        b"a file where the folder goes",
+    )
+    .unwrap();
+    let start = || ChainExpiries::kept_in(Some(data.path()));
+    assert_eq!(nifty(&start(), root.path(), &days).len(), 3);
+    assert_eq!(nifty(&start(), root.path(), &days).len(), 3);
+    assert_eq!(reads::take(root.path()).len(), 6);
 }

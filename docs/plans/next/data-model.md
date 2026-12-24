@@ -391,6 +391,10 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
   market/minutes/<UNDERLYING>.parquet         the per-minute market table, written beside it (below)
   lots/dhan/<date>.csv.zst                    Dhan's master as downloaded that day, whole, zstd level 9 (SIM-8, D59); written as
                                               <date>.csv.zst.partial in the same folder and renamed; a second download that day replaces it
+  candle-expiries/1MIN/<EXCHANGE>/<NAME>.json   the expiry each candle chain file's header holds, by date, with the size and time
+                                              (ns) the file had when it was read (PRJ-26): {version, days: {<date>: {bytes, modified_ns,
+                                              expiry}}}; an entry whose file's size or time differs is read again, a missing or damaged
+                                              file is made again, and the previous release ignores it (rule 9)
   market/span/nse/<date>/nsccl.YYYYMMDD.<kind>.v1.span   what a margin analysis parsed out of one SPAN file (span-margin-plan §6);
                                               made again when missing, damaged, of another version or of another file's hash
   users/<user_id>/

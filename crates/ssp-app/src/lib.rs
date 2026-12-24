@@ -152,7 +152,7 @@ pub async fn run_with(
         None => (None, None),
     };
     let catalogues = Arc::new(Catalogues::default());
-    let chain_expiries: Arc<ChainExpiries> = Arc::default();
+    let chain_expiries = Arc::new(ChainExpiries::kept_in(config.app_data_dir.as_deref()));
     let sources = match (&config.archive_dir, &config.app_data_dir) {
         (Some(archive), Some(_)) => Some(Sources {
             archive: archive.clone(),
@@ -272,6 +272,7 @@ async fn start_jobs(
         pool: pool.clone(),
         clock: runtime.clock.clone(),
         cache: cache_dir.clone(),
+        chain_expiries: chain_expiries.clone(),
     };
     let builder = Arc::new(Builder {
         pool: pool.clone(),
