@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 193,
+  "nextNumber": 194,
   "notes": [
     {
       "id": "note-1",
@@ -3409,6 +3409,20 @@
       "kind": "heads-up",
       "text": "track mtmgreen was closed: its work is on main and it sat idle for 211 minutes. Its notes are in .temp/closed/mtmgreen.",
       "at": "2026-12-24T12:39:09.832Z",
+      "replies": []
+    },
+    {
+      "id": "note-193",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track allexp was closed: its work is on main and it sat idle for 67 minutes. Its notes are in .temp/closed/allexp.",
+      "at": "2026-12-24T17:43:28.470Z",
       "replies": []
     }
   ]

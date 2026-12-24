@@ -13756,7 +13756,8 @@
         {
           "id": "6 a chain file for every expiry of NIFTY and SENSEX",
           "track": "allexp",
-          "status": "planned",
+          "status": "landed",
+          "commit": "33d4d54",
           "also": [],
           "brief": "The raw store holds every contract of every expiry over its whole life; frames writes only the nearest expiry's chain. Write the others, in a folder of their own, in the same candle-chain schema.",
           "cites": [
@@ -13767,7 +13768,8 @@
             "one file for each day and expiry beyond the nearest, with the spot and VIX, ATM and 50 listed strikes each side",
             "the nearest chain's files byte-identical",
             "a sample equals the raw answers candle by candle"
-          ]
+          ],
+          "landedAt": "2026-12-24T17:43:27.326Z"
         }
       ]
     },
