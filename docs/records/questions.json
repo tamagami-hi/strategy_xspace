@@ -1,7 +1,44 @@
 {
   "schema": 1,
-  "nextRow": 316,
-  "open": [],
+  "nextRow": 320,
+  "open": [
+    {
+      "row": 316,
+      "group": "engine",
+      "question": "A stop, target or trail on the underlying's price is reached in a minute in which the leg itself has no price (a RELIANCE put on 2026-12-17 at 09:15). Should the leg close at its next known price, with an event saying so? Recommended: yes.",
+      "meanwhile": "The rule is not judged in such a minute, and no event says so.",
+      "asked": "2026-12-24T15:27:33.025Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 317,
+      "group": "engine",
+      "question": "Four small engine points found on 2026-12-24 (the engine is frozen): (1) a held day with no closing mark, whose exit is priced later, still makes the run's totals unknown: leave that day out by name; (2) a holding that enters again on the morning of its exit day keeps no entry VIX, so a VIX filter drops the day: keep it; (3) on an index's run a true disk error leaves the day out by name, where a stock's run fails: make both fail; (4) four stock daily bars of 2017 are priced 0: leave them out as unknown. Recommended: all four.",
+      "meanwhile": "All four stay as they are; a run says unknown where it does not know.",
+      "asked": "2026-12-24T15:27:33.342Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 318,
+      "group": "engine",
+      "question": "May a copy of a strategy lock hold-out dates that the original has already spent (VAL-11 refuses it within one family)? Recommended: no, refuse it there too.",
+      "meanwhile": "A copy is a family of its own, so it may.",
+      "asked": "2026-12-24T15:27:33.648Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 319,
+      "group": "plans",
+      "question": "Which default start date should BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX and the stocks have in the setups (UI-25 names only NIFTY and SENSEX)?",
+      "meanwhile": "They start at the seconds archive's first day; every year and All are offered.",
+      "asked": "2026-12-24T15:27:34.015Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    }
+  ],
   "answered": [
     {
       "row": 1,

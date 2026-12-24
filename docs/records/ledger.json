@@ -15662,6 +15662,18 @@
     {
       "commit": "df56b2b",
       "note": "release 1.8.0"
+    },
+    {
+      "commit": "fd1af99",
+      "note": "release 1.9.0 is live, and its splits' report"
+    },
+    {
+      "commit": "ec6e2ff",
+      "note": "release 1.9.0"
+    },
+    {
+      "commit": "30a0fe1",
+      "note": "CLAUDE.md's standing after releases 1.8.0 and 1.9.0"
     }
   ]
 }

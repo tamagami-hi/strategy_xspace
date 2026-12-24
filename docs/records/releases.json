@@ -176,6 +176,17 @@
         "agent": "claude-opus-5-6"
       },
       "notes": "Live since 19:43 IST on 2026-12-24. E31 but for T17, T27 and T28, and E30's T6."
+    },
+    {
+      "version": "1.9.0",
+      "commit": "ec6e2ff",
+      "at": "2026-12-24T15:27:21.928Z",
+      "by": {
+        "session": "4857d360-849b-4905-b060-c0a80ade699b",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "notes": "Live since 20:53 IST on 2026-12-24. E31 T27 (dates by year) and T28 (splits and bonuses). TECHM and BOSCHLTD are proposed on live and wait for the operator's confirmation."
     }
   ]
 }
