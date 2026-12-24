@@ -2,7 +2,7 @@ use super::candle::{CandleRun, Survey, surveyed};
 use super::candle_bars::DayBars;
 use super::candle_run::{candle_timeframe, reads_volume};
 use super::input::RunError;
-use super::matrix::trades_options;
+use super::matrix::{expression_sources, trades_options};
 use super::session::RunDays;
 use super::vix::reads_india_vix_file;
 use crate::candles::calendar::stock_days;
@@ -12,7 +12,8 @@ use crate::candles::path_source::PathSource;
 use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens};
-use crate::spec::document::{Document, Instrument};
+use crate::expr::Source;
+use crate::spec::document::{BreakoutSource, Document, Entry, Instrument};
 use crate::spec::series::BarTimeframe;
 use crate::tables::SessionRow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -100,8 +101,13 @@ fn needs_of(document: &Document) -> StockNeeds {
 }
 
 fn reads_cash(document: &Document) -> bool {
-    let on_the_stock = document.every_leg().any(|leg| leg.risk.reads_underlying());
-    on_the_stock && !trades_options(document)
+    let a_level = document.every_leg().any(|leg| leg.risk.reads_underlying());
+    let breaks_out = matches!(
+        &document.entry,
+        Entry::RangeBreakout(rule) if rule.source == BreakoutSource::Spot
+    );
+    let an_expression = expression_sources(document).contains(&Source::Spot);
+    (a_level || breaks_out || an_expression) && !trades_options(document)
 }
 
 pub fn stock_candle_dates(
@@ -195,3 +201,7 @@ mod crossing_tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/ohlc_stock_underlying.rs"]
 mod underlying_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_spot.rs"]
+mod spot_tests;

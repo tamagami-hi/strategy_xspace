@@ -52,7 +52,7 @@ A **series** is a price or a number with a clock: the second (every name that re
 
 | Name | Type | Reads |
 | --- | --- | --- |
-| `spot` | price series | an index's chain-file spot; a stock's equity LTP. It has no fields |
+| `spot` | price series | an index's chain-file spot; a stock's equity LTP, whatever legs the strategy trades. On candles a stock's is its cash candle, and on a day whose `EQUITY` file has none of it `spot` is unknown and the day's events hold one `spot_unknown` saying why. It has no fields |
 | `future("current"\|"mid"\|"far")` | contract | the future in that slot; `.ltp` `.bid` `.ask` `.oi` `.volume` |
 | `option(ref, side)` | contract | `side` `"CE"` or `"PE"`; `ref` `"atm"`, `"atm+N"`, `"atm-N"` or `"strike:25000"` (rupees). A relative strike is re-resolved every second on the frame's own axis, and `+N` is *N* listed strikes **above** ATM whatever the side (OTM for a CE, ITM for a PE). Fields `.ltp` `.bid` `.ask` `.mid` `.oi` `.volume` `.iv` `.delta` |
 | `straddle(ref)` | price series | a CE's plus a PE's LTP at one strike, unknown until both have traded that day (SPEC-33): `ref` as `option()`'s, or `"min"`, the strike whose CE + PE is cheapest among those with both priced and traded (a tie takes the lower). `straddle("atm")` is the replay's `atm_straddle` line |
