@@ -1,17 +1,18 @@
 # Stage E, as it stands on 2026-12-24
 
-**Written on Thursday 2026-12-24 on local `main` at `17ec721e`.** Each milestone was read from [the ledger](../../records/ledger.json), [the build log](../../records/buildlog.json), [the board](../../plans/next/board/README.md), the commits and the reports. No code changed for it.
+**Written on Thursday 2026-12-24 on local `main` at `17ec721e`, and brought up to date the same evening for E31, the operator's answers to it, whose code was then at `5a9d7f80`.** Each milestone was read from [the ledger](../../records/ledger.json), [the build log](../../records/buildlog.json), [the board](../../plans/next/board/README.md), the commits and the reports. No code changed for it.
 
 ## Where it stands
 
-**Not closed, and no gate is claimed. The gate is the operator's.** Of stage E's 30 milestones, 23 have every task landed, and 215 of 227 tasks have landed. The seven others are listed under "What is still open". (Counted from the ledger: the 210 tasks it holds as landed at `17ec721e`, and five that landed since its last record or land with this report: E8 T3, E27 T23, E28 T11 and T11a, E29 T13.)
+**Not closed, and no gate is claimed. The gate is the operator's.** Of stage E's 31 milestones, 25 have every task done, and 240 of 255 tasks are done. The six others are listed under "What is still open". (Counted from the ledger: the 215 tasks it holds as landed, and 25 that land with E31's branch: 23 of its own and E30's T2 and T6.)
 
 - **What the stage set out to do is built and measured:** every kind of run works on minute candles as it does per second, on the server's real data.
 - **Claude's connection (E28) and the market data API over the candles (E29) are built and tried on the server.** Both are on the live stack since release 1.7.0, closed, and nobody is connected to either.
-- **The full local CI is green** on all the code there is, at `ad8ce3c3`.
+- **The full local CI is green** on the code of release 1.7.0, at `ad8ce3c3`. E31's code comes after it and is not in that run: its own full local CI comes before it lands, and this report does not record it.
 - **What is not finished:** the newest candles (E26) are still downloading, and the live parts need the operator.
 - **The live stack is up to date.** It runs release 1.7.0 (`1940d8ed`) since 10:24 on 2026-12-24, after GitHub's CI passed whole on `e3b69229` (run 51507632765). It carries the fixes for overnight strategies (`b45a6b94`, `72b2e799`).
-- **Six faults of the engine are known and not fixed,** because it is frozen. One of them can switch off an overnight strategy's overall stop ([the list](#what-the-stage-would-close-without)).
+- **The six engine faults this report listed are fixed in release 1.8.0,** and so are eleven more found while they were being fixed ([the list](#the-engines-faults-fixed-in-release-180)).
+- **One gap in what a result says is still open:** a stock's run across a split or bonus can be wrong without saying so ([the check](../../engine/reports/2026-12-24/stock-splits.md)). A table of splits is decided (ENG-23) and planned for 2026-12-25.
 
 ## What stage E was
 
@@ -22,6 +23,7 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | Runs on candles, and one strategy on both data types | E1, E2, E4, E17, E20, E23, E25 |
 | The option simulator page and the charts | E3, E5, E10, E16, E19, E22 |
 | Reviews of the analytics, the engine and today's runs | E6, E7, E8, E30 |
+| The operator's answers to this report | E31 |
 | Instruments by key | E9, E18 |
 | Speed | E12, E13, E24, E27 |
 | The candle files | E11, E14, E21, E26 |
@@ -33,7 +35,8 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | --- | --- |
 | `1940d8ed` | Release 1.7.0, live since 10:24 on 2026-12-24. It changes only the version after `e3b69229`, on which GitHub's CI passed whole: run 51507632765, all nine jobs. |
 | `17ec721e` | Local `main` when this was written, 66 commits ahead of GitHub then. |
-| `ad8ce3c3` | The last code. The full local CI passed on it; the two commits after it change documents only. |
+| `5a9d7f80` | E31's code when this was brought up to date: 45 commits after `cdc3b3cf`, on a branch of its own. |
+| `ad8ce3c3` | The last code of 1.7.0. The full local CI passed on it; the two commits after it change documents only. |
 | `cf2bed88` | The version the run-kinds report ran on. |
 | `9bcba8e2` | Release 1.6.0, live from 2026-12-23 to 2026-12-24. |
 | `81821498` | The last code GitHub's CI passed whole before that: run 51356533759, all nine jobs. From 1.6.0's code it changes only three test files and the CI's own workflow. |
@@ -47,7 +50,8 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | 1.4.0, 1.4.1 | 2026-12-19 | E24 |
 | 1.5.0 | 2026-12-21 | E25 |
 | 1.6.0 | 2026-12-23 | E26's downloader, E27 |
-| 1.7.0 | 2026-12-24 | E28 and E29, both closed until their Access applications exist, E30, E27's T23, the closes, and small fixes |
+| 1.7.0 | 2026-12-24 | E28 and E29, both closed until their Access applications exist, E30 but for T2 and T6, E27's T23, the closes, and small fixes |
+| 1.8.0 | not cut when this was written | E31's 23 tasks done, and E30's T6 |
 
 ## The checks
 
@@ -63,17 +67,17 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | The release scripts | `4f6f8d3e` | passed |
 
 - `4f6f8d3e` is `ad8ce3c3` with documents added, so all six rows read the same code.
-- Everything on `main` after `ad8ce3c3` is documents, two paragraphs of the feed's manual among them.
+- Everything on `main` between `ad8ce3c3` and release 1.7.0 is documents and the version, two paragraphs of the feed's manual among them. E31's code is not in this table.
 
 **What went wrong while checking:** a script of the E29 check, run without a memory limit, used up the server's memory at 04:19 and 04:20. That stopped the test stack's app and worker, which were started again. The live stack did not restart.
 
-**GitHub's CI has not seen this code.** It last passed the code whole at `81821498` (run 51356533759, all nine jobs). Between that commit and `ad8ce3c3`, 281 files under the code paths changed.
+**GitHub's CI passed the code of release 1.7.0 whole,** on `e3b69229` (run 51507632765, all nine jobs). It has not seen E31's.
 
 ## Every milestone, against main
 
 **E1, every run kind on candles: 18 of 18.** Sweeps, walk-forwards and hold-outs on candles; bars from 3 to 60 minutes built from the minutes; overnight and positional holds; a stock's cash, future and options; the hybrid run (`d176a137` to `13cab3dc`, close `6baa0320`). Evidence: the build log's E1, and one real run of each kind today: seven intraday runs and 153 sweep trials equal 1.6.0's, and 1,052 overnight cycles were checked ([e8-run-kinds](../../engine/reports/2026-12-24/e8-run-kinds.md)).
 
-**E2, one strategy on both data types, and the engine live: 14 of 15.** Lengths as durations (`24935a8d`), VWAP on candles with its gap to seconds measured ([e2-t11](../../engine/reports/2026-12-15/e2-t11-vwap-gap.md)), a candle minute that moves a book's legs together (`7303d668`), and the live deploy (`9bcba8e2`). Evidence: three strategies written once equal both their documents in all nine pairs of runs ([e2-t3-one-form](../../engine/reports/2026-12-23/e2-t3-one-form.md)). Open: T8, saving them on live.
+**E2, one strategy on both data types, and the engine live: 14 of 14.** Lengths as durations (`24935a8d`), VWAP on candles with its gap to seconds measured ([e2-t11](../../engine/reports/2026-12-15/e2-t11-vwap-gap.md)), a candle minute that moves a book's legs together (`7303d668`), and the live deploy (`9bcba8e2`). Evidence: three strategies written once equal both their documents in all nine pairs of runs ([e2-t3-one-form](../../engine/reports/2026-12-23/e2-t3-one-form.md)). T8, saving them on live, was dropped by the operator (PRJ-27).
 
 **E3, the option simulator page: 12 of 12.** A day traded by hand: orders, payoff and Greeks, margin, alerts and the page (`aca88014` to `570bc26c`, close `38cab347`). Evidence: the build log's E3; [the manual](../../manual/simulator.md).
 
@@ -117,7 +121,7 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 
 **E25, earlier sessions' daily bars on candles: 1 of 1** (`8871e3ed`, SPEC-43). Evidence: the build log's E25: 61 trades over 824 days equal the run it replaced.
 
-**E26, FYERS' candles after 2 December: 2 of 4.** The top-up command (`55cfaa27`) and MCX futures and options (`ce5edf28`). Open: T2 and T4, the downloads themselves. Today a stock had futures candles for 22 and 23 December and no cash candles yet.
+**E26, FYERS' candles after 2 December: 2 of 4.** The top-up command (`55cfaa27`) and MCX futures and options (`ce5edf28`). Open: T2 and T4, the downloads themselves. The stocks' minute files reach 23 December since the afternoon of 24 December. Their option chains of the 22nd and 23rd were still missing at 16:47 ([the day files](../../engine/reports/2026-12-24/e31-day-files-and-rows.md)).
 
 **E27, read each file once: 24 of 24.** Files and work shared across a run, a sweep and a request (`27e03659` to `9c7adf43`, close `fc2e81dc`), then hybrid sweep trials that read each day together (T23, `0d7cffdd` to `f7cf85d1`). Evidence:
 - **T1 to T21:** every result byte-identical to 1.5.0's over 416 trials, 541,180 trades and 1,081,572 fills, and a candle sweep of 216 trials in 10.6 minutes against 43.5 ([e27-read-once](../../engine/reports/2026-12-23/e27-read-once.md)).
@@ -132,73 +136,107 @@ Open: T12 the live part, T13 the close, and W1 to W4, tools that change somethin
 
 **E29, the market data API serves the candles: 14 of 16.** Candles of 1 minute to 1 day from the files, the option chain at a minute, lists of what exists, and compressed answers (`c5e7c0d6` to `5173fe60`, the review's fixes `2857b053` to `654e508c`). Evidence: the check over the server's real files ([e29-feed](../../market_data/reports/2026-12-24/e29-feed.md)). 49,960,087 values of 4,473,808 candles equal the same files read by another decoder, and none differ. It held at most 86.7 MiB of its 256. Open: T14, live with its first application, and T15, the close.
 
-**E30, what the closing runs found: 4 of 6.** Overnight strategies enter again after a missed entry (`b45a6b94`, ENG-16), read each day in its own form (`72b2e799`, ENG-17), and a settlement rate is no tie (`e3c104c8`, ENG-17), with five small app fixes (`08d30ff9` to `482d40d3`). All are built, none is live. Evidence: [e8-run-kinds](../../engine/reports/2026-12-24/e8-run-kinds.md) §3 and §4. Open: T2, the stock option rows, entered on the test stack only, and T6, a long run's equity curve sent whole.
+**E30, what the closing runs found: 6 of 6.** Overnight strategies enter again after a missed entry (`b45a6b94`, ENG-16), read each day in its own form (`72b2e799`, ENG-17), and a settlement rate is no tie (`e3c104c8`, ENG-17), with five small app fixes (`08d30ff9` to `482d40d3`). All those are live in 1.7.0. T2, the stock option rows, are on live since 16:08, equal to the test stack's ([the rows](../../engine/reports/2026-12-24/e31-day-files-and-rows.md#3-the-stock-option-rows-on-live-e30-t2-eng-13)). T6, a long run's equity curve sent at the size its chart shows (`ea3fffdc`, ANA-44), is in 1.8.0. Evidence: [e8-run-kinds](../../engine/reports/2026-12-24/e8-run-kinds.md) §3 and §4, and the commits.
+
+**E31, the operator's answers of 2026-12-24, built: 23 of 29.** The engine's faults ([below](#the-engines-faults-fixed-in-release-180)), and:
+- **A hold-out's dates are spent for good** (`5a7989bf`, VAL-11): a new hold-out that shares a day with a spent one is refused, naming it.
+- **A run reads only the data its settings name, and names the days it left out for that** (`cc2b41b1`, PRJ-25). One place broke the rule: the box ticked under Seconds stayed ticked after Minutes was chosen. The setups now count the candle days a run would walk (`9a1d0bdc`, ENG-19).
+- **Claude's server and the market days** (PRJ-26): an index's first list of days after a restart opens no unchanged file (`22bda232`), a call refused as busy is not logged and a refused connection is, at most once an hour for each reason (`86666d1a`), and past days' bars are read from the candle files (`0d27520d`). The review's fixes are `07b10cf8`. What a run left out is given to Claude five at a time, so it no longer fills an answer (`1083757f`).
+- **The candle files:** an impossible daily bar is left out and named (`10cf6737`, SRC-23), a FYERS process holds 106 to 294 MB where it held 3.1 to 3.8 GB on a made-up log of 687 MB (`b9e76588`), and the market data API says why a stock has no strike near the money before a split (`4aca4cba`, FEED-6).
+- **The replay's MTM chart** fills its profit and loss as they move, and reads its change in rupees (`edc8fb48` to `8b0df87e`).
+- **The setting `SSP_MAX_EVENTS_PER_RUN`,** which nothing read, is gone (`e68af2ff`, PRJ-27).
+- **A stock's run across a split,** checked and not fixed ([the check](../../engine/reports/2026-12-24/stock-splits.md)).
+
+Evidence: each commit's tests, seen failing before its fix or proven once by breaking the code. The two changes to the FYERS downloader have run on the server ([the day files](../../engine/reports/2026-12-24/e31-day-files-and-rows.md)); nothing else of it has run on the server's data yet. Open: T15, the last leftovers; T16, the questions to Claude's server asked again; T17, the close; T27, dates chosen by year (UI-25); T28, the table of splits (ENG-23); T29, the index option chains before 2026-09-01 (SRC-24).
 
 ## What is still open
 
 | Milestone | What | Waits for |
 | --- | --- | --- |
-| E2 T8 | the three strategies saved on live | the operator's account |
 | E15 | the inventory audited again | the operator's ask, or E29's close |
 | E18 T2 | indices with candles only | a builder feature |
 | E26 T2, T4 | the candles from 3 December, and MCX since 2018 | the download, with a sign-in each day |
-| E28 T12, T13 | live with the first real connection, then the close | the operator |
+| E28 T12, T13 | live with the first real connection, then the close | Cloudflare, set up with the operator (PRJ-26) |
 | E28 W1 to W4 | tools that change something | the operator's word |
-| E29 T14, T15 | live with the first application, then the close | the operator's choice of who uses it (FEED-5) |
-| E30 T2, T6 | the stock option rows on live; the equity curve | the operator's word |
+| E29 T14, T15 | live with the first application, the operator's own research scripts (FEED-6), then the close | Cloudflare, set up with the operator |
+| E31 T15 | two folders on the server that nothing reads, and the local branch `archive/d75-capacity` | the operator sees the folders' exact files first (PRJ-27) |
+| E31 T16 | the questions to Claude's server asked again, by a stand-in | 1.8.0 on the test stack |
+| E31 T27 | dates chosen by year, and a default start at the weekly expiries (UI-25) | planned for 2026-12-25 |
+| E31 T28 | the table of splits and bonuses (ENG-23) | planned for 2026-12-25 |
+| E31 T29 | the index option chains recorded before 2026-09-01 moved out of the archive (SRC-24): 146 files, of days whose strike axis is wrong | the operator, who runs the move by hand; not done yet |
 
 ## What the stage would close without
 
 Each line is a limit known today, with where its detail is.
 
-**Faults of the engine, not fixed**
+### The engine's faults, fixed in release 1.8.0
 
-The engine is frozen (ENG-14), so each waits for the operator's word. The files are under `crates/`. A and B were seen in today's runs, the rest in the code.
+The engine is frozen (ENG-14), so each was fixed on the operator's word. The first six are the ones this report listed (ENG-18). A and B were seen in this day's runs, the rest in the code.
 
-| | Fault | Where |
+| | Fault | What 1.8.0 does | Commits |
+| --- | --- | --- | --- |
+| A | One held option with no price at its exit spoiled the rest of an overnight run: every later day's P&L was unknown, and the overall stop stopped working | that position is left out of every figure, whole, and named; the next one starts from a known profit and loss, and its overall stop works | `b4431f21`, `7a171808`, `955b90e3` |
+| B | A stock's minutes-first hybrid run skipped a day with no cash candle, even when the archive held it | the day runs on the archive's seconds | `15a32b81` |
+| C | The IV and Greeks the engine works out were always unknown for a stock's options, and so was their attribution | they are worked out as an index option's are | `37e4da81` |
+| D | An NSE future got a lowest sale price on candles, where SIM-27 gives futures none | none, in a run, a view and the worker's cost table | `8c110cf8`, `044e1ef1` |
+| E | On candles, a stock strategy with no option leg did not enter at the moment its condition became true (SIM-19) | it does | `523b5040`, `044e1ef1` |
+| F | A walk-forward on an index's 3- to 60-minute candles built its windows from that timeframe's own folder alone | from the days its runs walk, those built from 1-minute candles included | `08e41992` |
+
+Eleven more were found while those were fixed, by a check of every rule that reads the underlying's price ([its table](../../engine/next/strategy-spec.md#5a-every-rule-that-reads-the-underlyings-price-and-where-it-works)) and by the reviews:
+
+| Fault | What 1.8.0 does | Commits |
 | --- | --- | --- |
-| A | **One held option with no price at its exit spoils the rest of an overnight run.** Every later day's P&L is unknown and the overall stop stops working, with nothing said ([e8-run-kinds](../../engine/reports/2026-12-24/e8-run-kinds.md) §5) | `ssp-core/src/sim/carry.rs:78` |
-| B | **A stock's minutes-first hybrid run skips a day that has no cash candle,** even when the archive holds that day (the same, §5) | `ssp-core/src/backtest/candle.rs:253` |
-| C | **The IV and Greeks the engine works out are always unknown for a stock's options.** It looks the name up among the indices only. So a stock option's attribution is unknown too (build log, E7) | `ssp-core/src/greeks.rs:134` |
-| D | **An NSE future gets a lowest sale price on candles,** where SIM-27 gives futures none. It changes a fill only where the price would fall below one tick | `ssp-core/src/costs/ticks.rs:284` |
-| E | **On candles, a stock strategy with no option leg does not enter at the moment its condition became true** (SIM-19). It enters at the next frame, if the condition still holds | `ssp-core/src/spec/crossed_entry.rs:24` |
-| F | **A walk-forward on an index's 3- to 60-minute candles builds its windows from that timeframe's own folder alone.** The run itself also takes the days it builds from 1-minute candles (BAR-8) | `ssp-app/src/http/run_ohlc.rs:139` |
+| A stop, target or trail on the underlying never fired on a stock's shares or futures, and nothing said so | it fires, on the stock's own cash price (ENG-19) | `a81de9e5`, `72453edb` |
+| On candles, a condition on `spot` never held in a stock strategy of futures alone | it does (ENG-19) | `9debc524` |
+| Seconds first, a stock's day whose archive file is refused was left out though the candles held it | it runs on candles (ENG-19) | `0d876112`, `72453edb`, `60360217` |
+| Per second, a stop, target or trail on the underlying never fired in an index strategy of futures alone | it fires, on the index's own spot (ENG-20) | `31880c35` |
+| On candles, a stock option strategy that enters on a breakout of the stock's price never entered | it does (ENG-20) | `d17c3aa9` |
+| An index option filled in its day's last step and held overnight never had its stop on the underlying judged | it is judged from the next session on (ENG-21) | `1c6569dd` |
+| A stock future on candles, held to its expiry, had an unknown result | it settles at the stock's own closing price, where its cash candles hold the day (ENG-21) | `fcd54c67` |
+| Two kinds of stock strategy ran and never traded, saying nothing: one with no option leg that reads an option's price, and one per second with a regime filter | each is refused before it runs, with the reason (ENG-21) | `3697da50`, `768bb157` |
+| `pcr()` and `iv_rank()` were never known in an index strategy of futures alone, and a day whose option chain could not be read said nothing | both work per second (ENG-22), and such a day says why (ENG-21) | `594ccd06`, `3e32d5d3` |
 
-**Another fault, not fixed**
-- **A spent hold-out can be locked again over the same dates** (the same report, §5).
+**Who is affected:** overnight and positional strategies that met A, stock strategies, index strategies of futures alone, and walk-forwards on 3- to 60-minute candles. An intraday run of an index's options gives what it gave before: every stored reference result passes unmodified but one, a hybrid overnight run, changed because it asserted the unknown total of an expiry with no settlement (`7a171808`).
+
+**Another fault, fixed in release 1.8.0**
+- **A spent hold-out could be locked again over the same dates** ([e8-run-kinds](../../engine/reports/2026-12-24/e8-run-kinds.md) §5). Now it is refused (`5a7989bf`).
 
 **Faults of release 1.6.0, fixed in 1.7.0**
 - **An overnight strategy stops entering** after its first missed entry (`b45a6b94`), and can crash on candles (`72b2e799`).
-- **Once the stock option rows are entered, every stock future and stock option run is refused** (`e3c104c8`). Live has no such rows yet.
+- **Once the stock option rows are entered, every stock future and stock option run is refused** (`e3c104c8`). Live got its rows on 1.7.0, which has the fix.
 - **Rare: a sweep's trial could see extra earlier days** (`088e10d1`). It takes a candle sweep or walk-forward over `spike()`'s number of days or its series, whose first day is a special session that closes early, and an earlier day with a gap after that hour. A trial could then trade where its own run would not. No stored sweep on either stack is affected: neither has a session with hours of its own entered, and live had no sweeps.
 
 **Not built**
-- On candles: an index's future leg, a breakout over earlier days' range, `candles()` and `bars()` across days, and `GET /market/bars?source=candles` (build log, E1 and E4).
+- On candles: an index's future leg, a breakout over earlier days' range, and `candles()` and `bars()` across days (build log, E1 and E4). `GET /market/bars?source=candles`, which stood here, is built (`0d27520d`).
+- The table of splits (ENG-23) and the dates chosen by year (UI-25).
 
 **Not measured or checked**
 - The page times after E12 and E13: the commits give only those before.
 - A run held across the change from candles to seconds, and every index but NIFTY in today's runs ([e8-run-kinds](../../engine/reports/2026-12-24/e8-run-kinds.md) §6).
 - Overnight sweeps and walk-forwards against the market data. They were compared between two engines only ([e27-t23-hybrid](../../engine/reports/2026-12-24/e27-t23-hybrid.md)).
 - A real day's attribution residual (build log, E6).
+- **E31's fixes on the server's real data.** The overnight runs of 2024 that met fault A have not been run again on the new code.
 - E28 through Claude Code itself, from outside, or on a server with live's 3 CPUs.
 - E29 from outside.
-- Why the first list of an index's market days after a restart takes up to 13 s ([e28-mcp-test-stack](../../engine/reports/2026-12-24/e28-mcp-test-stack.md) §10).
+- The first list of an index's market days after a restart, on the server. It took up to 13 s ([e28-mcp-test-stack](../../engine/reports/2026-12-24/e28-mcp-test-stack.md) §10), because every candle chain file was opened again. The fix was measured on another computer alone: 1,352 ms before and 32 ms after, over 2,009 made-up files (`22bda232`).
 
 **What a result can and cannot say**
 - Candle fills are approximate: a candle holds no bid or ask, and each run says so.
 - Charges come from rows still marked unverified, and a stock's net P&L is unknown until its brokerage is entered.
-- Before a split or bonus, a stock's cash candles are on another price scale than its futures and options: FYERS adjusts the cash candles alone. What a run on such a day does was not looked at ([e29-feed](../../market_data/reports/2026-12-24/e29-feed.md)).
+- **A stock's run across a split or bonus can be wrong without saying so.** FYERS adjusts a stock's cash candles, and a contract that was alive at the split only in part. Since the lot table begins this concerns two stocks: leave out TECHM before 30 November and BOSCHLTD before 23 December 2026, for futures and options, and hold no position across those days ([stock-splits](../../engine/reports/2026-12-24/stock-splits.md)).
+- A held day on which a contract has no price at the close is still unknown, and so is the run's total, even when its exit was priced later ([the simulator](../../engine/next/simulator.md), "A position held overnight").
+- A copy of a strategy may lock dates the original has spent, since a copy is a strategy of its own ([sweeps](../../manual/sweeps.md#the-hold-out)).
 
-## For the operator
+## For the operator: what was asked, and the answers of 2026-12-24
 
-1. **Whether to close the stage,** and on what: with the live parts of E28 and E29 and the downloads of E26 moved to a later stage, or after them.
-2. **Which of the engine faults A to F to fix** ([the table](#what-the-stage-would-close-without)). Each changes what a run or a sweep gives, so the freeze (ENG-14) needs your word. A first: it can hold a position past its overall stop.
-3. **When the fixes since 1.6.0 go live:** answered, they are live in 1.7.0. An overnight result made on live before it is not to be trusted: run it again.
-4. **Whether a spent hold-out may be locked again over the same dates** (VAL-3 says once).
-5. **A brokerage row for stocks, futures and stock options,** so their net P&L is known.
-6. **The stock option rows on live** (E30 T2, ENG-13), only after the release that carries `e3c104c8`.
-7. **How far to thin a long run's equity curve** (E30 T6).
-8. **E28's live part, and whether Claude may ever start a run** (W1 to W4). Before it, sign in once to Claude Code's command-line program, so the trial's questions can be asked through it.
-9. **Who uses the market data API** (E29, FEED-5), and what it should answer for a stock's strikes near the money before a split, where today it finds none.
-10. **Questions 314 and 315:** whether a run should fill in the other source's days by default, and whether the server's hostname leaves the repository.
-11. **Two leftovers on the server to remove:** the futures files from before E11's rewrite, and the unread `registry/` folder (build log, E11 and E9).
+1. **Whether to close the stage, and on what:** it closes after Claude's server and the market data API are connected (PRJ-27).
+2. **Which engine faults to fix:** all six (ENG-18), then those found on the way (ENG-19 to ENG-22). In release 1.8.0.
+3. **When the fixes since 1.6.0 go live:** they are live in 1.7.0. An overnight result made on live before it is not to be trusted: run it again.
+4. **Whether a spent hold-out may be locked again:** no (VAL-11). In release 1.8.0.
+5. **A brokerage row for stocks, futures and stock options:** still open. The live plans hold rows for index options alone, so a stock's net P&L stays unknown.
+6. **The stock option rows on live:** entered at 16:08 ([the rows](../../engine/reports/2026-12-24/e31-day-files-and-rows.md#3-the-stock-option-rows-on-live-e30-t2-eng-13)).
+7. **How far to thin a long equity curve:** to what its chart can show, keeping every high and low, with the stored files whole (ANA-44). In release 1.8.0.
+8. **Claude's server:** Cloudflare is set up later, with the operator, and until then a stand-in asks its questions (PRJ-26). Whether Claude may ever start a run (W1 to W4) stays open.
+9. **Who uses the market data API:** the operator's own research scripts first, and only programs the operator alone uses (FEED-6). A stock's strikes near the money before a split stay refused, and the answer now says why.
+10. **Questions 314 and 315:** a run uses only the data its settings name (PRJ-25). The hostname stays in the repository (REL-7).
+11. **The leftovers on the server:** they go, once the operator has seen their exact files (PRJ-27). Not removed yet.
