@@ -349,7 +349,7 @@ The 30-minute proxy averages the seconds captured in the window, gaps skipped (n
 
 **Arithmetic.** Prices and P&L are integer paise (`i64`); every product (price × quantity, rate × turnover) is computed in `i128` and checked for overflow (SIM-5).
 
-**Corporate actions** (splits, bonuses) change a stock's price and lot size; v1 does not adjust a position held across one. **The flag on a stock position that spans a day whose lot size changed is not built:** nothing compares a held position's lot across days, and such a result carries no warning but a per-second day's `lot_disagreement`. [What a run does across a split](../reports/2026-12-24/stock-splits.md) was checked on 2026-12-24; a table of splits that leaves such days out by name is decided and not built (ENG-23).
+**Corporate actions** (splits, bonuses) change a stock's price and lot size; v1 does not adjust a position held across one. Across a split or bonus the admin has confirmed, a run leaves out the days or the position it would spoil, by name (ENG-23, "A stock's split or bonus" above). Without a confirmed row nothing compares a held position's lot across days, and such a result carries no warning but a per-second day's `lot_disagreement` ([what a run does then](../reports/2026-12-24/stock-splits.md)).
 
 ## 10. Events and results
 

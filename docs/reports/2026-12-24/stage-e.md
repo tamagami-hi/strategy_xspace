@@ -10,9 +10,9 @@
 - **Claude's connection (E28) and the market data API over the candles (E29) are built and tried on the server.** Both are on the live stack since release 1.7.0, closed, and nobody is connected to either.
 - **The full local CI is green** on the code of release 1.7.0, at `ad8ce3c3`, and on E31's, at `24acea47` ([the checks](#the-checks)).
 - **What is not finished:** the newest candles (E26) are still downloading, and the live parts need the operator.
-- **The live stack is up to date.** It runs release 1.8.0 (`df56b2bc`) since 19:43 on 2026-12-24, after GitHub's CI passed whole on `e3856bdc` (run 51586740288) and [every check on the test stack's real data](../../engine/reports/2026-12-24/e31-test-stack.md) passed.
+- **The live stack is up to date.** It runs release 1.9.0 (`ec6e2ffc`) since 20:53 on 2026-12-24, after GitHub's CI passed whole on `8f96ff3f` (run 51607459225). Both of the evening's releases were tried on the test stack's real data first ([1.8.0](../../engine/reports/2026-12-24/e31-test-stack.md), [1.9.0](../../engine/reports/2026-12-24/e31-splits-test-stack.md)).
 - **The six engine faults this report listed are fixed in release 1.8.0,** and so are eleven more found while they were being fixed ([the list](#the-engines-faults-fixed-in-release-180)).
-- **A stock's run across a split or bonus could be wrong without saying so** ([the check](../../engine/reports/2026-12-24/stock-splits.md)). The table of splits that ends it (ENG-23) is built and comes with release 1.9.0; it counts once the admin has confirmed a row.
+- **A stock's run across a split or bonus could be wrong without saying so** ([the check](../../engine/reports/2026-12-24/stock-splits.md)). The table of splits that ends it (ENG-23) is in release 1.9.0. It counts once the admin has confirmed a row: TECHM and BOSCHLTD are proposed on live and wait for that.
 
 ## What stage E was
 
@@ -33,7 +33,8 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 
 | Commit | What it is |
 | --- | --- |
-| `df56b2bc` | Release 1.8.0, live since 19:43 on 2026-12-24. It changes only records and the version after `e3856bdc`, on which GitHub's CI passed whole: run 51586740288, all nine jobs. |
+| `ec6e2ffc` | Release 1.9.0, live since 20:53 on 2026-12-24. It changes only the version after `8f96ff3f`, on which GitHub's CI passed whole: run 51607459225, all nine jobs. |
+| `df56b2bc` | Release 1.8.0, live on 2026-12-24 from 19:43 to 20:53. It changes only records and the version after `e3856bdc`, on which GitHub's CI passed whole: run 51586740288, all nine jobs. |
 | `1940d8ed` | Release 1.7.0, live on 2026-12-24 from 10:24 to 19:43. It changes only the version after `e3b69229`, on which GitHub's CI passed whole: run 51507632765, all nine jobs. |
 | `17ec721e` | Local `main` when this was written, 66 commits ahead of GitHub then. |
 | `24acea47` | E31's code as release 1.8.0 carries it: 46 commits after `cdc3b3cf`. The full local CI ran on it. |
@@ -54,7 +55,7 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | 1.6.0 | 2026-12-23 | E26's downloader, E27 |
 | 1.7.0 | 2026-12-24 | E28 and E29, both closed until their Access applications exist, E30 but for T2 and T6, E27's T23, the closes, and small fixes |
 | 1.8.0 | 2026-12-24 | E31 but for T17, T27 and T28, and E30's T6 |
-| 1.9.0 | not live when this was written | E31's T27 and T28 |
+| 1.9.0 | 2026-12-24 | E31's T27 and T28 |
 
 ## The checks
 
@@ -85,7 +86,9 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 
 **What went wrong while checking:** a script of the E29 check, run without a memory limit, used up the server's memory at 04:19 and 04:20. That stopped the test stack's app and worker, which were started again. The live stack did not restart.
 
-**One of the three measures speed,** the first chart of an analysis's page, with a limit of 200 ms. Run in turn eleven times on 1.8.0 and eleven on 1.7.0, it took 165 to 381 ms on the new pages and 158 to 492 ms on the old: the laptop's load, not the code.
+**The code of release 1.9.0 had its own run,** on `f745629a` and `954a471c`: 5,233 Rust tests (96.71% of lines), 1,743 Python and 3,266 dashboard tests, the release scripts and 230 journeys passed, one of them, whose list of admin pages lacked the new one, after that was put right (`c106b3b9`).
+
+**One of 1.8.0's three journeys run again measures speed,** the first chart of an analysis's page, with a limit of 200 ms. Run in turn eleven times on 1.8.0 and eleven on 1.7.0, it took 165 to 381 ms on the new pages and 158 to 492 ms on the old: the laptop's load, not the code.
 
 **GitHub's CI passed the code of release 1.7.0 whole,** on `e3b69229` (run 51507632765, all nine jobs).
 
@@ -162,10 +165,10 @@ Open: T12 the live part, T13 the close, and W1 to W4, tools that change somethin
 - **The replay's MTM chart** fills its profit and loss as they move, and reads its change in rupees (`edc8fb48` to `8b0df87e`).
 - **The setting `SSP_MAX_EVENTS_PER_RUN`,** which nothing read, is gone (`e68af2ff`, PRJ-27).
 - **On real data** (T16 with it): [what the test stack showed](../../engine/reports/2026-12-24/e31-test-stack.md). The five overnight runs of 2024 leave 2 or 3 days unknown where they left 109 to 145, and Claude's server answered ten questions of ten.
-- **For release 1.9.0:** test dates chosen by year, from the weekly expiries by default (`ae72ecf3`, `aa21a976`, UI-25), and a table of splits and bonuses, proposed from NSE's lot files and confirmed by the admin (`02af1c34` to `db6a2a6a`, ENG-23).
+- **In release 1.9.0:** test dates chosen by year, from the weekly expiries by default (`ae72ecf3`, `aa21a976`, UI-25), and a table of splits and bonuses, proposed from NSE's lot files and confirmed by the admin (`02af1c34` to `db6a2a6a`, ENG-23).
 - **A stock's run across a split,** checked and not fixed ([the check](../../engine/reports/2026-12-24/stock-splits.md)).
 
-Evidence: each commit's tests, seen failing before its fix or proven once by breaking the code. The two changes to the FYERS downloader have run on the server ([the day files](../../engine/reports/2026-12-24/e31-day-files-and-rows.md)); the engine's changes ran on the test stack's real data; T27 and T28 have not run on the server's data yet. Open: T15, the last leftovers, and T17, the close.
+Evidence: each commit's tests, seen failing before its fix or proven once by breaking the code. The two changes to the FYERS downloader have run on the server ([the day files](../../engine/reports/2026-12-24/e31-day-files-and-rows.md)); the engine's changes ran on the test stack's real data; T28 did so before release 1.9.0. Open: T15, the last leftovers, and T17, the close.
 
 ## What is still open
 
