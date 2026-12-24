@@ -1,5 +1,4 @@
 from collections.abc import Mapping
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, timedelta
 from types import MappingProxyType
@@ -98,13 +97,6 @@ class CommodityWalk(Backfill):
             for first, last in windows(*span, steps[0].span_days):
                 fetch(steps[0], day_start(first), day_end(last))
         return []
-
-    def together(self, work, items: list[tuple]) -> list:
-        pool = ThreadPoolExecutor(self.workers)
-        try:
-            return list(pool.map(lambda item: work(*item), items))
-        finally:
-            pool.shutdown(wait=True, cancel_futures=True)
 
     def expired(self, found: tuple[Commodity, ...], kind: str) -> list[tuple]:
         named = [item.name for item in found if item.asked_as is not None]

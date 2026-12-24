@@ -12,7 +12,7 @@ from tools.fyers.files import read_json, write_json
 from tools.fyers.gaps import GapLog
 from tools.fyers.greeks import GREEKS, greekless
 from tools.fyers.ist import day_start, in_session, ist_day, windows
-from tools.fyers.ladder import STEPS, Cover, Step, climb
+from tools.fyers.ladder import STEPS, Cover, Refused, Step, climb
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import ErrorLog, Raw, relative
 from tools.fyers.reread import parser_pool
@@ -30,6 +30,15 @@ SKIPPED = "skipped"
 ONE_DAY = timedelta(days=1)
 GAP_STEPS = ("1MIN", "1DAY")
 REFERENCE_KIND = "index"
+LIST_DAYS = 366
+
+
+def expiries_key(underlying: str, first: date, last: date) -> str:
+    return f"lists/expiries/{underlying}/{first}_{last}"
+
+
+def contracts_key(underlying: str, expiry: date) -> str:
+    return f"lists/contracts/{underlying}/{expiry}"
 
 
 class Backfill(Fetching):
@@ -54,8 +63,9 @@ class Backfill(Fetching):
         self.raw = raw
         self.masters = masters
         self.say = say
-        self.gaps = GapLog(out / "_state" / "gaps.jsonl")
-        self.errors = ErrorLog(out / "_state" / "errors.jsonl")
+        self.state = out / "_state"
+        self.gaps = GapLog(self.state / "gaps.jsonl")
+        self.errors = ErrorLog(self.state / "errors.jsonl")
         self.coverage = out / "_coverage"
         self.references: dict[tuple[str, str], frozenset[date]] = {}
         self.summary = Summary()
@@ -63,11 +73,11 @@ class Backfill(Fetching):
         self.greekless: frozenset[tuple[str, str]] = frozenset()
         self.failed_before: frozenset[str] = frozenset()
 
-    def guarded(self, job: tuple) -> None:
+    def guarded(self, work: Callable, item: tuple) -> object:
         if self.stopping.is_set():
-            return
+            return None
         try:
-            self.instrument(*job)
+            return work(*item)
         except BaseException:
             self.stopping.set()
             raise
@@ -80,10 +90,22 @@ class Backfill(Fetching):
             return
         pool = ThreadPoolExecutor(self.workers)
         try:
-            for future in [pool.submit(self.guarded, job) for job in jobs]:
+            for future in [
+                pool.submit(self.guarded, self.instrument, job) for job in jobs
+            ]:
                 future.result()
         finally:
             pool.shutdown(wait=True, cancel_futures=True)
+
+    def together(self, work: Callable, items: list[tuple]) -> list:
+        pool = ThreadPoolExecutor(self.workers)
+        try:
+            return list(pool.map(lambda item: self.guarded(work, item), items))
+        finally:
+            pool.shutdown(wait=True, cancel_futures=True)
+
+    def reference_boundary(self) -> int:
+        return day_start(self.today)
 
     def reference_days(self, exchange: str, step: str) -> frozenset[date]:
         with self.lock:
@@ -99,7 +121,7 @@ class Backfill(Fetching):
 
     def reference_times(self, symbol: str, step: str) -> list[int]:
         steps = STEPS[:1] if step == "1MIN" else STEPS
-        boundary = day_start(self.today)
+        boundary = self.reference_boundary()
         collected: Collected = {}
         fetch = self.fetcher(symbol, "history", collected)
         record = read_json(self.cover_path(REFERENCE_KIND, "", symbol))
@@ -182,24 +204,30 @@ class Backfill(Fetching):
     def asked_as(self, underlying: str) -> str:
         return underlying
 
+    def expiry_list(
+        self, underlying: str, first: date, last: date
+    ) -> frozenset[date] | Refused:
+        body, _ = self.asked(
+            expiries_key(underlying, first, last),
+            lambda: self.client.expiry_dates(self.asked_as(underlying), first, last),
+            lambda answer: sum(map(len, expiry_lists(answer))),
+        )
+        if isinstance(body, Refused):
+            return body
+        options, futures = expiry_lists(body)
+        return frozenset(d for d in (*options, *futures) if d < self.today)
+
     def expiries(self, underlying: str, floor: date) -> list[date]:
         found: set[date] = set()
-        for first, last in windows(floor, self.today - ONE_DAY, 366):
-            body = self.ask(
-                f"lists/expiries/{underlying}/{first}_{last}",
-                lambda a=first, b=last: self.client.expiry_dates(
-                    self.asked_as(underlying), a, b
-                ),
-                lambda answer: sum(map(len, expiry_lists(answer))),
-            )
-            if body is not None:
-                options, futures = expiry_lists(body)
-                found |= set(options) | set(futures)
-        return sorted((d for d in found if d < self.today), reverse=True)
+        for first, last in windows(floor, self.today - ONE_DAY, LIST_DAYS):
+            listed = self.expiry_list(underlying, first, last)
+            if not isinstance(listed, Refused):
+                found |= listed
+        return sorted(found, reverse=True)
 
     def contract_list(self, underlying: str, expiry: date) -> list[tuple[str, str]]:
         body = self.ask(
-            f"lists/contracts/{underlying}/{expiry}",
+            contracts_key(underlying, expiry),
             lambda: self.client.contracts(self.asked_as(underlying), expiry),
             lambda answer: sum(map(len, contract_lists(answer))),
         )
@@ -208,8 +236,9 @@ class Backfill(Fetching):
         options, futures = contract_lists(body)
         return [(s, "future") for s in futures] + [(s, "option") for s in options]
 
+    @staticmethod
     def expired_job(
-        self, symbol: str, kind: str, underlying: str, expiry: date, steps: tuple
+        symbol: str, kind: str, underlying: str, expiry: date, steps: tuple
     ) -> tuple:
         endpoint = GREEKS if kind == "option" else "expired"
         boundary = day_start(expiry + ONE_DAY)

@@ -5,12 +5,16 @@ from collections.abc import Iterator
 from pathlib import Path
 
 
-def write_json(path: Path, value: object) -> None:
+def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     writer = f"{os.getpid()}-{threading.get_ident()}"
     partial = path.with_name(f"{path.name}.{writer}.partial")
-    partial.write_text(json.dumps(value))
+    partial.write_text(text)
     os.replace(partial, path)
+
+
+def write_json(path: Path, value: object) -> None:
+    write_text(path, json.dumps(value))
 
 
 def append_line(path: Path, value: object, sync: bool = True) -> int:

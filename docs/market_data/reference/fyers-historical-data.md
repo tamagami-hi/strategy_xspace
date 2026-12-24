@@ -110,7 +110,7 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
     - A year from FYERS' daily candles alone is up to date when its bars are exactly the daily answers' bars: the same instruments on the same days with the same values, and no minute file on any other day. So a stock added on a held day, a bar dropped as impossible and a corrected value each rebuild the year.
     - A year from minutes alone is up to date when it holds a bar for the day of every minute file and none of its bars is impossible. No minute file is read to tell, so a minute file written again for a held day needs `--again`.
     - A year built from both is always built again, reading its minutes, but is written only when its bytes change.
-  - **The days after the backfill** (the operator, 2026-12-21: "I would like to now download the data after 2nd December"): `python3 -m tools.fyers topup [--stage 1|2|3|4] [--dry-run]` asks for the `1MIN` candles since the download's run date (`_state/run.json`), each instrument from the second after its last kept answer, so nothing held is asked again and the next top-up carries on.
+  - **The days after the backfill** (the operator, 2026-12-21: "I would like to now download the data after 2nd December"): `python3 -m tools.fyers topup [--stage 1|2|3|4|6|7|8] [--dry-run]` (6 and 7 are MCX, 8 the stocks that left F&O, both below) asks for the `1MIN` candles since the download's run date (`_state/run.json`), each instrument from the second after its last kept answer, so nothing held is asked again and the next top-up carries on.
     - It needs symbol masters of the last day asked (`python3 -m tools.fyers masters`, no login). Today counts from 16:00 IST; before that it stops at yesterday.
     - Spots and live contracts come from `history` and `history-oi`, contracts expired since the run date from the expired route with Greeks, up to their expiry. FYERS lists expired contracts only up to yesterday (a range that ends today is refused, -50), so a contract expiring on the last day asked waits for the next top-up.
     - It leaves `run.json` and `_coverage` alone, so `download` still resumes as before. `frames --from <run date> --to <last day>` then writes the new day files. A stock or index listed after the run date's masters is downloaded but has no day file, since `frames` takes its folders from those masters.
@@ -121,7 +121,15 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
     - The answers are kept raw (`_raw/`). No `.bin` day files are written from them: StrategySpace knows NSE and BSE only, and nothing reads MCX yet.
     - **A live MCX future's candles start before its own listing**, as SRC-14 found for NSE: `CRUDEOIL27FEBFUT` answers from 2018-06-28, so its early days are other contracts' candles. Only the days after its real listing are its own; the expired route gives each older contract by itself.
     - Tested on FYERS on 2026-12-23: 414 options and one future listed for crude oil's December 2026 expiries; `CRUDEOIL26DECFUT` gave 11,635 candles for 2 to 18 December, 09:00 to 23:54.
-  - `topup --to <day>` caps the last day asked.
+  - **Stocks that left F&O** (SRC-25, E26 T5): `topup --stage 8` asks for the `1MIN` futures and options, since 2018-10-10, of the NSE stocks that are still listed and were out of F&O at the run date or are today. The other stages ask only for the underlyings of the day's list, so ACC, MRF, IGL, ZEEL and the like were never asked. Dhan gives no expired futures, and options only for five years and near the money, so FYERS is the one source.
+    - **Finding them:** every stock of the newest `NSE_CM` list that is not in F&O on both days is asked for its expiry lists, nine windows of 366 days up to yesterday, about 19,000 requests for 2,100 stocks. No window is left out because a stock's minutes start later: a minute walk ends at its first empty 100 days, and a renamed stock's minutes may start at the new name, so neither proves there was no F&O. A symbol refused with -50 for both its newest and its oldest window is passed over, and asked those two again on the next run.
+    - `_state/left-fno.txt` lists the stocks found, one a line: the symbol, the first expiry, the last. `_state/left-fno-asked.jsonl` holds the day each stock was asked to, so a run on a later day does not ask the newest window again; after 28 days it does, in case the stock came back and left.
+    - **The order:** the contract lists, every future, then the options of expiries before 2022-01-01, then those since, each part from its oldest expiry, because Dhan's window grows from the recent end.
+    - A contract is walked, kept and recorded in `_coverage` as stage 4's expired ones are, options with the Greeks. Its gaps are checked against NIFTY's days up to the run date. No `.bin` day files are written from these answers yet.
+    - `--dry-run` needs no token: it counts the expiry lists not held, then, from the lists held, the contract lists, futures and options left, one request each or more.
+    - **Not found this way:** a stock whose symbol is gone (`HDFC`, `PVR` and `MINDTREE` are refused). Whether FYERS lists the old contracts of a stock that now trades in another series (`-BE`, `-BZ`) under that symbol is not known.
+    - Tested on FYERS by hand on 2026-12-24: `NSE:ACC-EQ` lists twelve futures and option expiries in 2022, and `NSE:ACC22JUNFUT` has minute candles.
+  - `topup --to <day>` caps the last day asked; for stage 8, the last expiry.
   - **The daily candles:** `python3 -m tools.fyers daily [--stage 1|2|3]` asks for them with the day's token, under the same limiter as `download`.
     - For each spot and stock it walks back from its first minute in stage 5's windows, so the daily answers stage 5 kept (283 instruments on `beonedge`, some from 1997) are read again rather than asked.
     - It then asks the span its minutes cover, in windows of 366 days.
@@ -141,6 +149,8 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 4. Every stock's F&O.
 5. The coarser timeframes, for the spans before 1 minute starts.
 
+`topup` adds stages 6 and 7 (MCX futures and options) and 8 (the F&O of NSE stocks that left it), described with the top-up above.
+
 **Scale (estimates, not measured):**
 - **NSE cash:** about 2,000 stocks × 35 requests (100 days each since 2017-07-03) is about 70,000 requests, about 3 hours at 400 a minute.
 - **Index options with every strike:** a few hundred thousand requests.
@@ -148,7 +158,7 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
 - **Altogether:** several days at 400 a minute, under the 500,000-a-day cap. The download stops each morning when the token expires at 06:30 and resumes after the operator's login. One month of Prime should be enough.
 
 **Known limits:**
-- **Survivorship:** FYERS' symbol master lists today's instruments, so stocks delisted or renamed before today may be missing. The same holds for F&O: expired contracts are found only for underlyings with a contract in today's master.
+- **Survivorship:** FYERS' symbol master lists today's instruments, so stocks delisted or renamed before today may be missing. The same holds for F&O: stages 1 to 4 find expired contracts only for underlyings with a contract in the day's master; stage 8 of `topup` finds those of stocks still listed.
 - **Stock F&O:** whether the expired endpoint serves stock F&O, and from when, is checked in step 1's probe.
 
 **Running it (D69 task 4).** On `beonedge`, in `/srv/dev_stack/HISTORICAL_DATA`, with the day's token:

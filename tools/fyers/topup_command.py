@@ -7,15 +7,17 @@ from tools.fyers.commands import (
     Usage,
     World,
     done_line,
+    masters_for,
     started,
 )
 from tools.fyers.commodities import COMMODITY_STAGES, CommodityWalk, expected_lines
+from tools.fyers.left_fno import LEFT_STAGES, LeftWalk, left_lines, out_of_fno
 from tools.fyers.masters import MCX
 from tools.fyers.rawstore import Raw
 from tools.fyers.sources import load_masters, pinned
 from tools.fyers.topup import Span, TopUp, expected_text, last_day
 
-TOPUP_STAGES = (*FINEST_STAGES, *COMMODITY_STAGES)
+TOPUP_STAGES = (*FINEST_STAGES, *COMMODITY_STAGES, *LEFT_STAGES)
 
 
 def topup_span(out: Path, raw: Raw, world: World, to: date | None) -> tuple[Span, dict]:
@@ -34,17 +36,35 @@ def topup_span(out: Path, raw: Raw, world: World, to: date | None) -> tuple[Span
     return Span(first, last, world.today()), masters
 
 
+def dry_lines(
+    numbers: tuple[int, ...], out: Path, raw: Raw, masters: dict, span: Span
+) -> list[str]:
+    listed, commodity, left = parted(numbers)
+    lines = expected_lines(masters, commodity, span)
+    if left:
+        names = out_of_fno(masters_for(raw, out), masters)
+        lines += left_lines(raw, out / "_state", names, span)
+    if listed or commodity:
+        return [*lines, expected_text(masters, raw, listed, span)]
+    return [*lines, "Nothing was called."]
+
+
+def parted(numbers: tuple[int, ...]) -> tuple[tuple[int, ...], ...]:
+    return tuple(
+        tuple(n for n in numbers if n in kind)
+        for kind in (FINEST_STAGES, COMMODITY_STAGES, LEFT_STAGES)
+    )
+
+
 def do_topup(options, world: World) -> int:
     out = world.path(options.out, "FYERS_OUT", "out")
     numbers = tuple(sorted(set(options.stage or TOPUP_STAGES)))
-    listed = tuple(n for n in numbers if n in FINEST_STAGES)
-    commodity = tuple(n for n in numbers if n in COMMODITY_STAGES)
+    listed, commodity, left = parted(numbers)
     if options.dry_run:
         raw = Raw(out, world.codec())
         span, masters = topup_span(out, raw, world, options.to)
-        for line in expected_lines(masters, commodity, span):
+        for line in dry_lines(numbers, out, raw, masters, span):
             world.write(line)
-        world.write(expected_text(masters, raw, listed, span))
         return 0
     backfill, _ = started(options, world, TopUp)
     span, masters = topup_span(out, backfill.raw, world, options.to)
@@ -52,11 +72,9 @@ def do_topup(options, world: World) -> int:
         raise Usage(
             f"no {MCX} in the symbol masters: run python -m tools.fyers masters"
         )
-    if listed:
-        backfill.run_topup(listed, masters, span)
-        backfill.say(done_line(backfill))
-    if commodity:
-        walk = CommodityWalk(
+
+    def walk_of(kind):
+        return kind(
             backfill.client,
             backfill.raw,
             out,
@@ -64,6 +82,16 @@ def do_topup(options, world: World) -> int:
             backfill.say,
             workers=backfill.workers,
         )
+
+    if listed:
+        backfill.run_topup(listed, masters, span)
+        backfill.say(done_line(backfill))
+    if commodity:
+        walk = walk_of(CommodityWalk)
         walk.run_commodities(commodity, span)
+        walk.say(done_line(walk))
+    if left:
+        walk = walk_of(LeftWalk)
+        walk.run_left(out_of_fno(masters_for(backfill.raw, out), masters), span)
         walk.say(done_line(walk))
     return 0

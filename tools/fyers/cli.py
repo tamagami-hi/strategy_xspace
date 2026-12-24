@@ -125,8 +125,8 @@ def parser() -> argparse.ArgumentParser:
         type=int,
         choices=TOPUP_STAGES,
         action="append",
-        help="1 to 4 as in download, 6 the MCX futures and 7 the MCX options, "
-        "each since October 2018",
+        help="1 to 4 as in download, 6 the MCX futures, 7 the MCX options and "
+        "8 the F&O of the NSE stocks that have none today, each since October 2018",
     )
     topup.add_argument(
         "--to",
