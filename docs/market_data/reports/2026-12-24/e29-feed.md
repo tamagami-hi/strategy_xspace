@@ -1,13 +1,13 @@
 # E29's feed on beonedge, 2026-12-24
 
-**Written by the `feedreport` track, from runs between 03:33 and 04:13 and again from 04:24 to 04:28 IST, before the day's session.** This is steps 2 to 4 of [T13](../../../plans/next/board/e29-feed/live.md#t13-the-checks-here-local). Never rewritten; a later check gets a report of its own.
+**Written by the `feedreport` track, from runs between 03:33 and 04:13 and again from 04:24 to 04:28 IST, before the day's session.** This is steps 2 to 4 of [T13](../../../plans/next/board/e29-feed/live.md#t13-the-checks-here-local). Never rewritten, but for one correction made the same day and [marked](#fyers-adjusts-the-cash-candles-and-some-contracts); a later check gets a report of its own.
 
 **The result:**
 
 - **Right.** 49,960,087 values of 4,473,808 candles equal the same files read by `tools/fyers`' own Python decoder, and 21,628,878 absent ones are absent. Nothing differed. The minute chains, their Greeks and the listings are right too.
 - **Within its limits.** The most the process held was 86.7 MiB of its 256, with three heavy requests at once. The longest page took 60.3 s to its first byte, where the page's own 60 s cut it, against a limit of 90 s.
 - **One slow route.** `instruments` for NIFTY takes about 6 s on a day the archive holds, nearly all of it one database query ([faults](#faults)). The query was rewritten the same night (`569008ea`): measured again with the new binary at 08:30, NIFTY's list took 1.9 s on the first call and 0.12 to 0.25 s on the next five.
-- **One thing about the data that nobody knew.** FYERS adjusts a stock's cash candles for splits and bonuses, and not its futures or options. So before a split a stock's cash price and its strikes are on different scales ([below](#fyers-adjusts-the-cash-candles-alone)).
+- **One thing about the data that nobody knew.** FYERS adjusts a stock's cash candles for splits and bonuses, and not the futures or options that had expired before one. So before a split a stock's cash price and its strikes are on different scales ([below](#fyers-adjusts-the-cash-candles-and-some-contracts)).
 
 ## How it was measured
 
@@ -101,11 +101,13 @@ Half a core. Times are the client's, compressed with gzip as `requests` asks. "F
 | One stock's year of minutes: about 20 s of processor to unpack, 40 s at half a core, and more to check each cell | 14.3 to 17.0 s of processor, 29 to 37 s in all, over 4 pages |
 | A year of one index's minutes, about 15 MB of JSON | 17.8 MB, 2.5 MB compressed |
 | Index and stock minutes end at 15:29 | from 2026-12-07 NIFTY's, BANKNIFTY's, SENSEX's and the stocks' end at 15:39; India VIX's still at 15:29 |
-| Not known whether FYERS adjusts for splits and bonuses | it does, for the cash candles alone |
+| Not known whether FYERS adjusts for splits and bonuses | it does, for the cash candles and for some contracts ([below](#fyers-adjusts-the-cash-candles-and-some-contracts)) |
 
 The manual and the plan are corrected in this commit.
 
-## FYERS adjusts the cash candles alone
+## FYERS adjusts the cash candles, and some contracts
+
+**Corrected the same day.** This section first said that FYERS adjusts the cash candles alone. [The split check](../../../engine/reports/2026-12-24/stock-splits.md#1-what-the-files-hold) found more. A contract that had expired before the split keeps its old scale. One alive at the split can come adjusted, wholly or in part, by when it was downloaded: a future's prices and an option's strikes can be on the new scale. An option's prices never were, in any case seen. The figures below stand.
 
 RELIANCE closed on 2024-10-25 at 1,328.00 in the cash candles and 2,656.85 in its October future. On 2024-10-28 the two were 1,334.15 and 1,333.55. The future's price halved that day and the cash candles' did not, so the cash candles before it are adjusted.
 
@@ -126,7 +128,7 @@ Each F&O stock's nearest future over its cash price at the day's last minute:
 
 - **What the feed answers there.** Each file's values, faithfully. But `chain?source=candles` for such a stock gives an adjusted `spot_paise` beside unadjusted strikes, and `atm±N` answers `404 no_data`, no strike being at the money: 27 of 27 requests for RELIANCE on 2019-10-17, 2022-06-14 and 2024-06-04.
 - **A later split leaves a step.** The minute files keep the scale of the day they were downloaded. Of 2,388 stocks, SPAL and CHOICEIN step to a fifth and a half between 2026-12-02 and 2026-12-03, where the backfill ends and the top-up begins. SPAL's year file is on the new scale, so for 2026-12-02 the feed's `1m` ends at 993.00 and its `1d` at 198.86.
-- **Not looked at:** what a run on a stock's candles does with such a day.
+- **Not looked at here:** what a run on a stock's candles does with such a day. [The split check](../../../engine/reports/2026-12-24/stock-splits.md#2-what-a-run-does) did, the same day.
 
 ## Faults
 

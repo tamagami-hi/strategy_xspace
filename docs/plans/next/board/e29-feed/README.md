@@ -137,7 +137,7 @@ Read on 2026-12-23.
 | A request line over 8 KB is refused with 414 by default | [nginx, `large_client_header_buffers`](https://nginx.org/en/docs/http/ngx_http_core_module.html#large_client_header_buffers) |
 | `application/vnd.apache.arrow.stream` is the registered type | [IANA](https://www.iana.org/assignments/media-types/application/vnd.apache.arrow.stream) |
 
-**Confirmed by T13** ([the report](../../../../market_data/reports/2026-12-24/e29-feed.md)): how long a real request takes at half a core and its memory; and that FYERS adjusts a stock's cash candles for splits and bonuses, and not its futures or options, which its documents do not say.
+**Confirmed by T13** ([the report](../../../../market_data/reports/2026-12-24/e29-feed.md)): how long a real request takes at half a core and its memory; and that FYERS adjusts a stock's cash candles for splits and bonuses, which its documents do not say. Its futures and options keep their old scale when they had expired before the split; one alive at it can come adjusted in part ([the split check](../../../../engine/reports/2026-12-24/stock-splits.md#1-what-the-files-hold)).
 
 **Not confirmed:**
 
