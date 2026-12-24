@@ -7,7 +7,7 @@ use crate::candles::iv::CandleIv;
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
 use crate::candles::stock_traded::StockTraded;
-use crate::clock::sources::SourceDays;
+use crate::clock::sources::{SourceDays, Spots};
 use std::sync::Arc;
 use time::Date;
 
@@ -64,6 +64,10 @@ impl Holds for Arc<SourceDays> {
 
     fn chain_unread(&self) -> Option<&str> {
         SourceDays::chain_unread(self)
+    }
+
+    fn settlement_spots(&self) -> Option<&Spots> {
+        SourceDays::settlement_spots(self)
     }
 
     fn walked(&self) -> Option<Walked> {

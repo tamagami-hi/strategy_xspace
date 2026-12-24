@@ -1,4 +1,6 @@
-use super::StockSource;
+use super::{Files, StockNeeds, StockSource};
+use crate::archive::chain::columns::PriceField;
+use crate::archive::matrix::columns::Leg;
 use crate::candles::built::Built;
 use crate::candles::cells::CandleCells;
 use crate::candles::path_source::{PathDayError, Walked};
@@ -6,7 +8,7 @@ use crate::candles::read::ChainDay;
 use crate::candles::stock_matrix::StockMinutes;
 use crate::candles::stock_traded::StockTraded;
 use crate::candles::stock_vix::CandleVix;
-use crate::clock::sources::SourceDays;
+use crate::clock::sources::{SourceDays, Spots};
 use crate::clock::{ClockError, Opens, within_budget};
 use std::collections::BTreeSet;
 use time::Date;
@@ -17,6 +19,7 @@ pub struct StockRead {
     pub bars: Option<(StockMinutes, Built)>,
     pub chain: Option<ChainDay>,
     pub spot_unread: Option<String>,
+    pub settlement: Option<Spots>,
 }
 
 impl StockSource {
@@ -28,6 +31,10 @@ impl StockSource {
         let bars = read
             .as_ref()
             .and_then(|files| self.built(date, &files.minutes, &files.held));
+        let settlement = match &read {
+            Some(files) => self.settlement(date, files)?,
+            None => None,
+        };
         let (minutes, spot_unread) = match read {
             Some(files) => (Some(files.minutes), files.spot_unread),
             None => (None, None),
@@ -37,7 +44,34 @@ impl StockSource {
             bars,
             chain: self.read_chain(date)?,
             spot_unread,
+            settlement,
         })
+    }
+
+    fn settlement(&self, date: Date, files: &Files) -> Result<Option<Spots>, PathDayError> {
+        let StockNeeds {
+            equity, options, ..
+        } = self.needs;
+        let mut listed = files.minutes.futures.iter();
+        let expires = listed.any(|(expiry, _)| *expiry == date);
+        if equity || options || self.cash || !expires {
+            return Ok(None);
+        }
+        let (Some(cash), _) = self.equity_beside(date)? else {
+            return Ok(None);
+        };
+        let minutes = StockMinutes {
+            equity: Some(cash),
+            ..files.minutes.clone()
+        };
+        let bars = self.built(date, &minutes, &files.held);
+        let day = self.matrix(date, &bars.map_or(minutes, |(bars, _)| bars));
+        let spot = |frame| day.price(frame, 0, Leg::Spot, PriceField::Ltp);
+        Ok(Some(
+            (0..day.len())
+                .map(|frame| (day.second(frame), spot(frame)))
+                .collect(),
+        ))
     }
 
     pub fn opened(&self, date: Date, read: StockRead) -> Result<SourceDays, ClockError> {
@@ -46,6 +80,7 @@ impl StockSource {
             bars,
             chain: chain_day,
             spot_unread,
+            settlement,
         } = read;
         let (bars, built) = match bars {
             Some((bars, built)) => (Some(bars), Some(built)),
@@ -80,7 +115,9 @@ impl StockSource {
             true => walked.with_candle_vix(self.india_vix(date).map_err(ClockError::from)?),
             false => walked,
         };
-        let walked = walked.with_spot_unread(spot_unread);
+        let walked = walked
+            .with_spot_unread(spot_unread)
+            .with_settlement_spots(settlement);
         let walked = walked.with_candle_cells(CandleCells::Stock {
             minutes: bars.or(read),
             chain: chain_day,

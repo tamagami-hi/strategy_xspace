@@ -213,9 +213,13 @@ impl StockSource {
     }
 
     fn cash_beside(&self, date: Date) -> Result<(Option<Minutes>, Option<String>), PathDayError> {
-        if !self.cash {
-            return Ok((None, None));
+        match self.cash {
+            true => self.equity_beside(date),
+            false => Ok((None, None)),
         }
+    }
+
+    fn equity_beside(&self, date: Date) -> Result<(Option<Minutes>, Option<String>), PathDayError> {
         match self.equity(date, &mut BTreeSet::new()) {
             Ok(minutes) => Ok((Some(minutes), None)),
             Err(PathDayError::NoEquity { symbol, date }) => {

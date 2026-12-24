@@ -186,6 +186,10 @@ mod crossing_without_chain_tests;
 mod stock_breakout_tests;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/ohlc_stock_expiry.rs"]
+mod stock_expiry_tests;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/stock_underlying_held.rs"]
 mod stock_underlying_held_tests;
 
