@@ -75,6 +75,19 @@ export function dataGroups(data: DataChoice | null, hybrid: boolean): readonly D
   ]
 }
 
+export interface DataSides {
+  seconds: boolean
+  minutes: boolean
+}
+
+export function sidesRead(data: DataChoice | null, hybrid: boolean): DataSides {
+  return { seconds: hybrid || data !== 'minutes', minutes: hybrid || data !== 'seconds' }
+}
+
+export function sidesRanged(data: DataChoice | null, hybrid: boolean): DataSides {
+  return { seconds: hybrid || data !== 'minutes', minutes: hybrid || data === 'minutes' }
+}
+
 export function shows(groups: readonly DataGroup[], side: DataSide) {
   return groups.some((group) => group.side === side)
 }

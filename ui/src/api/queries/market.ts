@@ -33,12 +33,20 @@ export function useCandleDays(source: string | null) {
 }
 
 const MINUTE = '1m'
+const SOURCE_AT = 2
 
-export function useRunCandleDays(source: string, timeframe: string) {
+function keptOf(source: string | null) {
+  return (previous: CandleDays | undefined, before?: { queryKey: readonly unknown[] }) =>
+    before?.queryKey[SOURCE_AT] === source ? previous : undefined
+}
+
+export function useRunCandleDays(source: string | null, timeframe: string) {
   const coarse = timeframe === '' || timeframe === MINUTE ? [] : [timeframe]
+  const path = source === null ? '' : `${CANDLE_DAYS}?source=${sourceParam(source)}${coarse.map((each) => `&timeframe=${each}`).join('')}`
   return useQuery({
     queryKey: ['market', 'candle-days', source, ...coarse],
-    queryFn: () => getJson<CandleDays>(`${CANDLE_DAYS}?source=${sourceParam(source)}${coarse.map((each) => `&timeframe=${each}`).join('')}`),
+    queryFn: source === null ? skipToken : () => getJson<CandleDays>(path),
+    placeholderData: keptOf(source),
   })
 }
 

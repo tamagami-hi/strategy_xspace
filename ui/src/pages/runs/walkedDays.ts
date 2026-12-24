@@ -5,8 +5,12 @@ import { tradedBy } from './setup'
 
 const HELD_BY = { options: 'chain', futures: 'futures', equity: 'spot' } as const
 
-export function walkedDays(read: CandleDays, spec: SetupSpec, range: Range) {
+export function walkedDates(read: CandleDays, spec: SetupSpec) {
   const files = tradedBy(spec).map((each) => HELD_BY[each])
   const minutes = read.days.filter((day) => files.every((file) => day[file] !== false)).map((day) => day.date)
-  return [...minutes, ...(read.coarse_days ?? [])].filter((date) => date >= range.from && date <= range.to).length
+  return [...minutes, ...(read.coarse_days ?? [])]
+}
+
+export function walkedDays(read: CandleDays, spec: SetupSpec, range: Range) {
+  return walkedDates(read, spec).filter((date) => date >= range.from && date <= range.to).length
 }

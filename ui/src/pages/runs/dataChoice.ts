@@ -1,5 +1,6 @@
 import type { Catalogue } from '../../api/types'
 import type { RunCandles, SetupSpec } from '../../api/types/runs'
+import type { DataSides } from './dataGroups'
 import { type Backing, tradedBy, underlyingOf } from './setup'
 
 export type DataChoice = 'seconds' | 'minutes' | 'both'
@@ -83,6 +84,13 @@ export function dataOffer(catalogue: Catalogue | undefined, spec: SetupSpec | un
   return {
     seconds: found.backtestable ? null : SECONDS_WHY,
     minutes: minutesWhyNot(catalogue, spec),
+  }
+}
+
+export function offerOver(asked: DataOffer, own: DataOffer, read: DataSides): DataOffer {
+  return {
+    seconds: !read.seconds && own.seconds === null ? null : asked.seconds,
+    minutes: !read.minutes && own.minutes === null ? null : asked.minutes,
   }
 }
 

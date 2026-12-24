@@ -163,6 +163,38 @@
   background: none;
 }
 
+.years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+  min-height: 2.25rem;
+}
+.years button {
+  gap: 0.125rem;
+  min-width: 4.25rem;
+  padding: 0 0.5rem 0 0.25rem;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.panel .years button[aria-pressed='mixed'] {
+  border-color: var(--color-accent);
+  border-style: dashed;
+}
+.yearSign {
+  width: 0.875rem;
+  text-align: center;
+}
+.yearsNone,
+.startNote {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.startNote {
+  min-height: 1.5em;
+  margin: 0;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

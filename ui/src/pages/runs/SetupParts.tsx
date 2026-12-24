@@ -10,7 +10,6 @@ import { filtersText, slippageText } from './baseView'
 import { type RunForm, benchmarkOf } from './setup'
 import { SetupProblems, SetupSection, SetupWarning } from './SetupSection'
 import { SETUP_TITLES, setupId } from './setupSections'
-import { SPECIAL_NOTE, SpecialSessionsField } from './SpecialSessionsField'
 import type { DteQuestion } from './useSetup'
 
 const BENCHMARK_NOTE =
@@ -25,43 +24,6 @@ export function BenchmarkSection({ form, onChange }: { form: RunForm; onChange: 
       </div>
       <p className={styles.note}>{BENCHMARK_NOTE}</p>
       {problem && <p className={styles.problem}>{problem}</p>}
-    </SetupSection>
-  )
-}
-
-export function RangeSection({
-  form,
-  onChange,
-  range,
-}: {
-  form: RunForm
-  onChange: (change: Partial<RunForm>) => void
-  range: { from: string; to: string } | null
-}) {
-  return (
-    <SetupSection title={SETUP_TITLES.range} id={setupId('range')}>
-      <div className={layout.fields}>
-        <label>
-          From
-          <input
-            type="date"
-            value={range?.from ?? ''}
-            onChange={(event) => onChange({ range: { from: event.target.value, to: range?.to ?? '' } })}
-          />
-        </label>
-        <label>
-          To
-          <input
-            type="date"
-            value={range?.to ?? ''}
-            onChange={(event) => onChange({ range: { from: range?.from ?? '', to: event.target.value } })}
-          />
-        </label>
-      </div>
-      <div className={layout.fields}>
-        <SpecialSessionsField value={form.specialSessions} onChange={(specialSessions) => onChange({ specialSessions })} />
-      </div>
-      <p className={styles.note}>{SPECIAL_NOTE}</p>
     </SetupSection>
   )
 }

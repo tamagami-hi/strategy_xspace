@@ -1,10 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { useHoldout, useLockHoldout } from '../../api/queries/strategies'
+import { useVersion } from '../../api/queries/runs'
+import { type Range, useHoldout, useLockHoldout, useUnderlyings } from '../../api/queries/strategies'
 import type { Holdout, StrategyFull } from '../../api/types/strategies'
 import { Refusal } from '../../builder/DocumentParts'
 import { Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
 import layout from '../../styles/setup.module.css'
+import { dataOffer } from '../runs/dataChoice'
+import { backing, wholeRange } from '../runs/setup'
+import { useRangeDays } from '../runs/useRangeDays'
+import { YearChoices } from '../runs/YearChoices'
 import { Confirm } from './Confirm'
 import { SpendHoldout } from './SpendHoldout'
 import { ReadAgain } from '../../components/ReadAgain'
@@ -14,7 +19,19 @@ function overlaps(spent: Holdout, from: string, to: string) {
   return from !== '' && to !== '' && from <= spent.to_date && to >= spent.from_date
 }
 
-function Lock({ id, spent }: { id: string; spent: Holdout | null }) {
+function LockYears({ id, version, range, onYear }: { id: string; version: number; range: Range; onYear: (range: Range) => void }) {
+  const legs = useVersion(id, version)
+  const everything = useUnderlyings()
+  const spec = legs.data?.spec
+  const whole = backing(everything.data, spec)
+  const offer = dataOffer(everything.data, spec, whole)
+  const sides = { seconds: offer.seconds === null, minutes: offer.minutes === null }
+  const days = useRangeDays({ spec, archive: wholeRange(whole), sides, timeframe: '' })
+  const waiting = legs.isPending || everything.isPending || days.waiting
+  return <YearChoices days={{ ...days, waiting }} range={range} onYear={onYear} />
+}
+
+function Lock({ id, version, spent }: { id: string; version: number; spent: Holdout | null }) {
   const lock = useLockHoldout(id)
   const [from, setFrom] = useKept(`strategy:${id}:holdout:from`, '')
   const [to, setTo] = useKept(`strategy:${id}:holdout:to`, '')
@@ -24,6 +41,15 @@ function Lock({ id, spent }: { id: string; spent: Holdout | null }) {
       <p className={styles.note}>
         Keep the most recent dates of the archive for one last run: nothing of this strategy may touch them until the hold-out is spent.
       </p>
+      <LockYears
+        id={id}
+        version={version}
+        range={{ from, to }}
+        onYear={(range) => {
+          setFrom(range.from)
+          setTo(range.to)
+        }}
+      />
       <div className={layout.fields}>
         <Text label="Hold-out from" type="date" value={from} onChange={setFrom} />
         <Text label="Hold-out to" type="date" value={to} onChange={setTo} />
@@ -105,7 +131,7 @@ function HoldoutState({
   canChange: boolean
 }) {
   if (holdout === null) {
-    return canChange ? <Lock id={detail.id} spent={null} /> : <p className={styles.note}>No hold-out is locked.</p>
+    return canChange ? <Lock id={detail.id} version={version} spent={null} /> : <p className={styles.note}>No hold-out is locked.</p>
   }
   if (holdout.spent_ts === null) {
     return <Locked detail={detail} holdout={holdout} version={version} canChange={canChange} />
@@ -113,7 +139,7 @@ function HoldoutState({
   return (
     <>
       <Spent holdout={holdout} />
-      {canChange && <Lock id={detail.id} spent={holdout} />}
+      {canChange && <Lock id={detail.id} version={version} spent={holdout} />}
     </>
   )
 }

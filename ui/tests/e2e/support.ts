@@ -59,8 +59,8 @@ export async function signIn(page: Page, who: { username: string; password: stri
 
 export async function savedStraddle(page: Page, name: string) {
   await fromTheMenu(page, 'New strategy')
-  await expect(page.getByRole('radio', { name: 'NIFTY' })).toBeEnabled()
-  await page.getByRole('radio', { name: 'NIFTY' }).check()
+  await expect(page.getByRole('radio', { name: 'NIFTY', exact: true })).toBeEnabled()
+  await page.getByRole('radio', { name: 'NIFTY', exact: true }).check()
   await page.getByLabel('Name', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()

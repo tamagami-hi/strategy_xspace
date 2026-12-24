@@ -112,6 +112,31 @@ describe('the hold-out', () => {
     })
   })
 
+  it('offers the years held for a lock, with no range chosen beforehand and no All', async () => {
+    const day = (date: string) => ({ date, spot: true, chain: true })
+    const { panel } = await opened({
+      'GET /api/v1/market/underlyings': json(BOTH_HELD),
+      'GET /api/v1/market/candle-days?source=index:NIFTY': json({
+        source: 'index:NIFTY',
+        timeframe: '1MIN',
+        step_seconds: 60,
+        days: ['2018-10-10', '2019-03-01', '2025-01-01', '2026-12-23'].map(day),
+        skipped: { partial: 0, misnamed: 0, wrong_year: 0 },
+        unreadable: [],
+        reason: null,
+      }),
+    })
+    const years = within(panel.getByRole('group', { name: 'Years' }))
+    expect(await years.findByRole('button', { name: '2026' })).toHaveAttribute('aria-pressed', 'false')
+    expect(years.getAllByRole('button').map((each) => each.textContent)).toEqual(['2019', '2025', '2026'])
+    expect([panel.getByLabelText('Hold-out from'), panel.getByLabelText('Hold-out to')].map((each) => (each as HTMLInputElement).value)).toEqual(['', ''])
+    expect(panel.getByRole('button', { name: 'Lock a hold-out' })).toBeDisabled()
+    await userEvent.click(years.getByRole('button', { name: '2026' }))
+    expect(panel.getByLabelText('Hold-out from')).toHaveValue('2026-01-01')
+    expect(panel.getByLabelText('Hold-out to')).toHaveValue('2026-12-23')
+    expect(panel.getByRole('button', { name: 'Lock a hold-out' })).toBeEnabled()
+  })
+
   it('shows a locked hold-out and spends it on one run, with run fields only, once confirmed', async () => {
     const { sent, panel, router } = await opened({
       [`GET ${STRATEGY}/holdout`]: json(LOCKED),

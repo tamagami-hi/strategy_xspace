@@ -1,0 +1,99 @@
+import { type Page, expect, test } from '@playwright/test'
+import { randomBytes } from 'node:crypto'
+import { copyFileSync, cpSync, mkdirSync, rmSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { FIXTURE_HOOK_MS, FIXTURE_ORIGIN, type FixtureApp, signedIn, startFixtureApp, stopFixtureApp } from './fixtureApp'
+import { rowOfStarted, savedStraddle, startedJob } from './support'
+
+test.describe.configure({ mode: 'serial' })
+test.use({ baseURL: FIXTURE_ORIGIN })
+
+const repository = fileURLToPath(new URL('../../../', import.meta.url))
+const HELD = `${repository}tests/fixtures/candles/RUN`
+const CANDLES = `${repository}.temp/e2e/years/candles/${randomBytes(8).toString('hex')}`
+const SHOTS = `${repository}.temp/e2e/years/shots`
+const MADE_DAYS = ['2018-10-10', '2019-02-15', '2020-01-02', '2021-01-04', '2022-01-03', '2023-01-02', '2024-01-02', '2025-01-02']
+const LAST = '2026-07-31'
+const YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']
+const WEEKLY = "Starts 2019-02-15, where NIFTY's weekly expiries begin."
+const OWN = { from: '2026-07-28', to: '2026-07-30' }
+
+const held: { app?: FixtureApp } = {}
+
+test.beforeAll(async () => {
+  test.setTimeout(FIXTURE_HOOK_MS)
+  cpSync(HELD, CANDLES, { recursive: true })
+  for (const kind of ['CHAIN', 'INDEX']) {
+    const folder = `${CANDLES}/1MIN/${kind}/NSE/NIFTY`
+    for (const day of MADE_DAYS) {
+      mkdirSync(`${folder}/${day.slice(0, 4)}`, { recursive: true })
+      copyFileSync(`${folder}/2026/${LAST}.bin.zst`, `${folder}/${day.slice(0, 4)}/${day}.bin.zst`)
+    }
+  }
+  held.app = await startFixtureApp({ env: { SSP_CANDLES_DIR: CANDLES } })
+})
+
+test.afterAll(async () => {
+  await stopFixtureApp(held.app)
+  rmSync(CANDLES, { recursive: true, force: true })
+})
+
+async function datesAre(page: Page, from: string, to: string) {
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue(from)
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue(to)
+}
+
+async function shot(page: Page, theme: 'dark' | 'light') {
+  await page.getByRole('banner').getByLabel('Theme').selectOption(theme)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+  await page.evaluate(() => document.fonts.ready)
+  mkdirSync(SHOTS, { recursive: true })
+  await page.screenshot({ path: `${SHOTS}/years-${theme}.png` })
+}
+
+test('a test starts at the weekly expiries, takes a year by a click, and runs over exactly the dates typed', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signedIn(page)
+  await savedStraddle(page, 'the straddle by years')
+  await expect(page.getByText(/^Starts 2026-\d\d-\d\d, the first day of seconds data\.$/)).toBeVisible()
+  await page.getByRole('radio', { name: 'Minutes: FYERS candles' }).check()
+  await expect(page.getByText(WEEKLY)).toBeVisible()
+  await datesAre(page, '2019-02-15', LAST)
+  const years = page.getByRole('group', { name: 'Years' })
+  await expect(years.getByRole('button')).toHaveText([/All$/, ...YEARS.map((year) => new RegExp(`${year}$`))])
+  const tops = await years.getByRole('button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top))
+  expect(new Set(tops).size, 'the years sit on one row').toBe(1)
+  await expect(page.getByRole('radio', { name: 'Seconds: the archive, per second' })).toBeEnabled()
+
+  await years.getByRole('button', { name: '2024' }).click()
+  await datesAre(page, '2024-01-01', '2024-12-31')
+  await years.getByRole('button', { name: '2022' }).focus()
+  await page.keyboard.press('Enter')
+  await datesAre(page, '2022-01-01', '2024-12-31')
+  await page.getByLabel('To', { exact: true }).fill('2025-06-30')
+  await expect(years.getByRole('button', { name: '2025' })).toHaveAttribute('aria-pressed', 'mixed')
+  await page.getByLabel('To', { exact: true }).blur()
+  for (const theme of ['dark', 'light'] as const) {
+    await shot(page, theme)
+  }
+
+  await page.getByLabel('From', { exact: true }).fill(OWN.from)
+  await page.getByLabel('To', { exact: true }).fill(OWN.to)
+  await expect(page.getByText('Your own dates: the test uses exactly these.')).toBeVisible()
+  await page.getByLabel('Bar timeframe').selectOption('1m')
+  await page.getByLabel('Candle path').selectOption('adverse')
+  await page.getByLabel('Candle slippage, paise').fill('0')
+  await page.getByLabel('IV form').selectOption('black76')
+  await datesAre(page, OWN.from, OWN.to)
+  const started = startedJob(page, 'runs')
+  await page.getByRole('button', { name: 'Start' }).click()
+  const body = (await started).request().postDataJSON()
+  expect([body.date_from, body.date_to, body.data_mode]).toEqual([OWN.from, OWN.to, 'ohlc'])
+  await expect(page).toHaveURL(/\/jobs$/)
+  const newest = await rowOfStarted(page, started)
+  await expect(newest).toContainText('done', { timeout: 60_000 })
+  await newest.getByRole('link').first().click()
+  await expect(page.getByText(`${OWN.from} to ${OWN.to}`).first()).toBeVisible()
+})

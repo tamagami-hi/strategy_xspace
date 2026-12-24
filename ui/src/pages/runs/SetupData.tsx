@@ -1,11 +1,10 @@
 import type { SetupSpec } from '../../api/types/runs'
 import { CandleFields } from './DataFields'
-import { timeframeOf } from './dataChoice'
 import { candleNote } from './dataGroups'
 import { DataGroups, DataSection } from './DataSection'
 import { FillFields } from './FillFields'
 import { ArchiveFacts, CandleFacts } from './RangeFacts'
-import { RangeSection } from './SetupParts'
+import { RangeSection } from './RangeSection'
 import type { useSetup } from './useSetup'
 
 type Setup = ReturnType<typeof useSetup>
@@ -23,14 +22,14 @@ export function SetupData({ setup, spec, withBoth }: { setup: Setup; spec: Setup
   )
   const minutes = (
     <>
-      <CandleFacts spec={spec} range={range} timeframe={timeframeOf(form, setup.oneMinuteOnly)} />
+      <CandleFacts spec={spec} range={range} timeframe={setup.timeframe} />
       <CandleFields form={form} onChange={onChange} choice={choice} note={candleNote(setup.data)} />
     </>
   )
   return (
     <>
       <DataSection choice={choice} otherDays={form.otherDays} onChange={onChange} aside={setup.offer.seconds !== null && archive} />
-      <RangeSection form={form} onChange={onChange} range={range} />
+      <RangeSection setup={setup} spec={spec} />
       <DataGroups groups={setup.groups} sectioned seconds={seconds} minutes={minutes} />
     </>
   )
