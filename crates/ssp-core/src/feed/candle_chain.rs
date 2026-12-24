@@ -162,7 +162,7 @@ impl CandleFiles {
             .and_then(|at| frames.get(at))
             .ok_or_else(|| no_minute(name, ask.ts_ms))?;
         let spot = frame.spot.close();
-        let range = window(&frame.strikes, spot, ask.strikes)?;
+        let range = stock_window(name, &frame.strikes, spot, ask.strikes)?;
         let leg = |cell: Cell| {
             let read = SideGreeks {
                 iv: cell.iv().map(|iv| iv / PERCENT),
@@ -201,6 +201,23 @@ fn chain_place(exchange: crate::exchange::Exchange, name: &str, date: Date) -> P
         exchange,
         folder: Some(folder_name(name)),
         date,
+    }
+}
+
+fn stock_window(
+    name: &str,
+    strikes: &[i64],
+    spot: Option<i64>,
+    asked: Strikes,
+) -> Result<Range<usize>, FeedError> {
+    let outside = spot
+        .filter(|_| asked != Strikes::All)
+        .filter(|spot| atm_of(strikes, *spot) == Err(NoAtm::OffAxis));
+    match (outside, strikes) {
+        (Some(spot), [lowest, .., highest]) => Err(FeedError::NoData(format!(
+            "{name}'s cash price of {spot} paise lies outside the strikes listed that day, {lowest} to {highest} paise, so no strike is at the money. This happens before a split or bonus: the cash candles are adjusted for it and the strikes are not. Ask strikes=all and choose the strikes by price"
+        ))),
+        _ => window(strikes, spot, asked),
     }
 }
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::candles::support::{OVERLAP_CHAIN, candle_fixtures, ohlc, place};
+use crate::candles::support::{OVERLAP_CHAIN, candle_fixtures, copied, ohlc, place};
 use crate::exchange::Exchange;
 use crate::tables::{RiskFreeRateRow, Segment as TableSegment, SessionRow};
 use time::macros::{date, datetime, time};
@@ -142,4 +142,62 @@ fn atm_plus_minus_n_is_around_the_spot_and_stops_at_the_axis_edge() {
     assert_eq!(found, expected);
     let edge = chain(&ohlc(), "NIFTY", ask(asked, Strikes::Atm(10_000), false)).unwrap();
     assert_eq!(edge.strikes.len(), strikes.len());
+}
+
+const M_M_CHAIN: &str = "1MIN/CHAIN/NSE/M_M/2026/2026-10-29.bin.zst";
+const SPOT_PRICES_AT: usize = 4 + 8 + 8 + 1;
+
+fn with_the_cash_price_halved() -> tempfile::TempDir {
+    let root = copied(&candle_fixtures().join("SIDS"));
+    let path = root.path().join(M_M_CHAIN);
+    let mut body = zstd::decode_all(&std::fs::read(&path).unwrap()[..]).unwrap();
+    let mut at = 0;
+    let mut header = true;
+    while at < body.len() {
+        let size = u32::from_le_bytes(body[at..at + 4].try_into().unwrap()) as usize;
+        at += 4;
+        if !header {
+            for price in 0..4 {
+                let from = at + SPOT_PRICES_AT + price * 8;
+                let value = i64::from_le_bytes(body[from..from + 8].try_into().unwrap());
+                body[from..from + 8].copy_from_slice(&(value / 2).to_le_bytes());
+            }
+        }
+        header = false;
+        at += size;
+    }
+    std::fs::write(&path, zstd::encode_all(&body[..], 3).unwrap()).unwrap();
+    root
+}
+
+#[test]
+fn a_stock_whose_cash_price_lies_outside_its_strikes_says_so_and_what_likely_did_it() {
+    let root = with_the_cash_price_halved();
+    let asked = at(datetime!(2026-10-29 15:30:00 +05:30));
+    let all = chain(root.path(), "M&M", ask(asked, Strikes::All, false)).unwrap();
+    let (lowest, highest) = (
+        all.strikes.first().unwrap().strike_paise,
+        all.strikes.last().unwrap().strike_paise,
+    );
+    assert!(all.spot_paise.unwrap() < lowest);
+    let refused = chain(root.path(), "M&M", ask(asked, Strikes::Atm(5), false)).unwrap_err();
+    assert_eq!((refused.code(), refused.status()), ("no_data", 404));
+    let said = refused.to_string();
+    let expected = format!(
+        "M&M's cash price of {} paise lies outside the strikes listed that day, {lowest} to \
+         {highest} paise, so no strike is at the money. This happens before a split or bonus: the \
+         cash candles are adjusted for it and the strikes are not. Ask strikes=all and choose the \
+         strikes by price",
+        all.spot_paise.unwrap(),
+    );
+    assert_eq!(said, expected);
+}
+
+#[test]
+fn an_index_off_its_strikes_blames_no_split() {
+    let refused = window(&[100, 200, 300], Some(500), Strikes::Atm(1)).unwrap_err();
+    let said = refused.to_string();
+    assert_eq!(said, NoAtm::OffAxis.words());
+    let unknown = window(&[100, 200, 300], None, Strikes::Atm(1)).unwrap_err();
+    assert_eq!(unknown.to_string(), "no spot to find the money by");
 }
