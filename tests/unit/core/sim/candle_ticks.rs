@@ -2,7 +2,7 @@ use super::*;
 use crate::archive::source::opens::take;
 use crate::candles::stock_price::StockPrices;
 use crate::candles::support::{candle_fixtures, copied};
-use crate::costs::ticks::{SaleTicks, TickSource, kept_name};
+use crate::costs::ticks::{SaleTicks, TickRow, TickSource, kept_name};
 use crate::exchange::Exchange;
 use crate::results::floors::FillFloor;
 use crate::results::trades::OptionType;
@@ -157,6 +157,31 @@ fn with_no_price_of_the_stock_known_at_all_the_sale_floors_at_1_paisa_flagged() 
     let index = sold_at_30(ce(), context().date, None, None);
     assert_eq!(said(&index)["tick_paise"], 5);
     assert_eq!(said(&index)["tick_source"], "nse_rule");
+}
+
+#[test]
+fn a_future_s_tick_rounds_its_fills_and_never_floors_its_sale() {
+    for key in ["FUT:NFO:NIFTY:2026-11-24", "SFUT:NFO:M&M:2026-11-24"] {
+        let future = crate::sim::support::instrument(key);
+        let (name, kind) = (future.key.name().to_string(), future.kind());
+        let listed = TickRow {
+            id: 1,
+            underlying: name.clone(),
+            instrument_kind: kind,
+            tick_paise: 15,
+            effective_from: date!(2026 - 09 - 01),
+        };
+        let ticks = SaleTicks::default().with_nse(&[listed], &name);
+        let day = sold_at_30(future, context().date, None, Some(&ticks));
+        assert_eq!(prices(&day), [(Side::Sell, -30), (Side::Buy, 90)], "{key}");
+        assert!(floors(&day).is_empty(), "{:?}", floors(&day));
+        let kept = FillFloor {
+            tick_paise: 15,
+            source: TickSource::Nse,
+        };
+        let recorded: Vec<FillFloor> = day.floors.values().copied().collect();
+        assert_eq!(recorded, [kept; 2], "{key}");
+    }
 }
 
 #[test]

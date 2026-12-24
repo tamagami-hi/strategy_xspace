@@ -80,7 +80,8 @@ pub struct Pending {
 
 impl Pending {
     pub fn sale_tick(&self) -> Option<SaleFloor> {
-        self.tick.filter(|_| self.order.side == Side::Sell)
+        let floored = self.order.side == Side::Sell && self.order.instrument.kind().is_option();
+        self.tick.filter(|_| floored)
     }
 
     pub fn held(&self) -> Side {
