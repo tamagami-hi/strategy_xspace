@@ -4,7 +4,7 @@ use crate::backtest::input::RunError;
 use crate::backtest::ohlc_stock_support::{DAY, future, run_document_in, sids, stock_bench};
 use crate::backtest::ohlc_support::{SLIPPAGE, ohlc_fields, on_a_stock};
 use crate::candles::support::copied;
-use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
+use crate::results::daily::{DAILY_FILE, DailyRow, DataSource, DayStatus};
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::table::read_table;
@@ -45,6 +45,8 @@ struct Ran {
     trades: Vec<Trade>,
     settlement: Option<Value>,
     unknown: Vec<String>,
+    cycles_left_out: Vec<Value>,
+    days_left_out: usize,
     day: DailyRow,
     equity_read: u32,
 }
@@ -54,7 +56,7 @@ fn ran_at(root: &Path, json: Value, bar: BarTimeframe) -> Ran {
     fields.bar_timeframe = Some(bar);
     take(root);
     let (folder, result) = run_document_in(root, &stock_bench(), ("M&M", json), (fields, SLIPPAGE));
-    result.unwrap();
+    let days_left_out = result.unwrap().left_out.len();
     let read = take(root);
     let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
     let said = |kind: &str| {
@@ -72,6 +74,8 @@ fn ran_at(root: &Path, json: Value, bar: BarTimeframe) -> Ran {
         unknown: unknown
             .map(|detail| detail["why"].as_str().unwrap().to_string())
             .collect(),
+        cycles_left_out: said("cycle_left_out"),
+        days_left_out,
         day: days.remove(0),
         equity_read: read
             .iter()
@@ -169,17 +173,32 @@ fn an_expiry_day_on_which_nothing_expiring_is_held_never_opens_the_cash_file() {
     }
 }
 
+fn walked_with_its_exit_unpriced(ran: &Ran) {
+    assert_eq!((ran.days_left_out, ran.fills.len()), (0, 1));
+    assert_eq!(ran.fills[0].reason, FillReason::Entry);
+    let unknown = &ran.settlement.as_ref().unwrap()["unknown"];
+    assert_eq!(unknown, "no_settlement_spot");
+    assert_eq!(ran.unknown.len(), 1);
+    assert_eq!(ran.cycles_left_out.len(), 1);
+    assert_eq!(ran.cycles_left_out[0]["legs"], json!(["fut"]));
+    assert_eq!(ran.cycles_left_out[0]["entered"], "2026-10-29");
+    assert_eq!((ran.day.status, ran.day.net_pnl), (DayStatus::NoData, None));
+    assert_eq!(ran.day.data_source, Some(DataSource::Candles));
+}
+
 #[test]
-fn a_refused_or_damaged_cash_file_leaves_the_settlement_unknown_naming_it_and_keeps_the_day() {
+fn a_refused_or_damaged_cash_file_costs_the_position_it_would_settle_and_never_the_day_s_walk() {
     for damage in [refused_cash_file, damaged_cash_file] {
         let root = expiring_that_day();
         damage(root.path());
         let ran = ran(root.path(), held(|_| {}));
-        assert_eq!(ran.day.status, DayStatus::Traded);
-        assert_eq!(ran.settlement.unwrap()["unknown"], "no_settlement_spot");
-        assert_eq!(ran.unknown.len(), 1);
+        walked_with_its_exit_unpriced(&ran);
         let why = "EQUITY/NSE/2026/2026-10-29.bin.zst is refused";
         assert!(ran.unknown[0].contains(why), "{:?}", ran.unknown);
+        std::fs::remove_file(root.path().join(EQUITY)).unwrap();
+        let missing = self::ran(root.path(), held(|_| {}));
+        walked_with_its_exit_unpriced(&missing);
+        assert_eq!((ran.day, ran.fills), (missing.day, missing.fills));
     }
 }
 
