@@ -1,3 +1,4 @@
+use super::document::Instrument;
 use super::expressions::matrix_of;
 use super::strategy::Strategy;
 use crate::archive::chain::columns::PriceField;
@@ -42,6 +43,12 @@ impl Strategy<'_> {
         }
         let (kind, symbol) = matrix_of(self.rules.document);
         cash_price(&view.matrix_latest(kind)?, symbol)
+    }
+
+    pub(super) fn ranges_on_the_chain<D: Holds>(&self, view: &View<D>) -> bool {
+        let mut legs = self.rules.document.every_leg();
+        let cash = legs.any(|leg| leg.instrument == Instrument::Equity);
+        view.has_chain() && !cash
     }
 
     pub(super) fn report_unread_spot<D: Holds>(&mut self, view: &View<D>, second: u64) {

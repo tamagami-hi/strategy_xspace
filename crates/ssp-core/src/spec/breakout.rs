@@ -20,6 +20,8 @@ use serde_json::json;
 use std::collections::BTreeSet;
 use time::Date;
 
+const IN_THE_RANGE: &str = "in the range's window, so the range is unknown";
+
 pub type DayRange = Option<(i64, i64)>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -203,10 +205,10 @@ impl Strategy<'_> {
                 let quote = Quotes::at(view, contract, t)?;
                 quote.ltp.filter(|_| !quote.untraded())
             }
-            (Feed::Spot, Underlying::Index { .. }) => view.at(t)?.spot(),
-            (Feed::Spot, Underlying::Stock { symbol }) => {
+            (Feed::Spot, Underlying::Stock { symbol }) if !self.ranges_on_the_chain(view) => {
                 cash_price(&view.matrix_at(MatrixKind::Stocks, t)?, symbol)
             }
+            (Feed::Spot, _) => view.at(t)?.spot(),
         }
     }
 
@@ -240,13 +242,12 @@ impl Strategy<'_> {
         }
     }
 
-    fn feed_series(&self, feed: &Feed) -> (PriceSeries, BarSource) {
+    fn feed_series<D: Holds>(&self, view: &View<D>, feed: &Feed) -> (PriceSeries, BarSource) {
         match (feed, &self.rules.document.underlying) {
             (Feed::Contract(contract), _) => {
                 (series_of(contract), BarSource::Contract(contract.key))
             }
-            (Feed::Spot, Underlying::Index { .. }) => (PriceSeries::ChainSpot, BarSource::Spot),
-            (Feed::Spot, Underlying::Stock { symbol }) => (
+            (Feed::Spot, Underlying::Stock { symbol }) if !self.ranges_on_the_chain(view) => (
                 PriceSeries::Matrix {
                     kind: MatrixKind::Stocks,
                     symbol: symbol.clone(),
@@ -254,6 +255,7 @@ impl Strategy<'_> {
                 },
                 BarSource::Spot,
             ),
+            (Feed::Spot, _) => (PriceSeries::ChainSpot, BarSource::Spot),
         }
     }
 
@@ -270,7 +272,7 @@ impl Strategy<'_> {
         };
         self.breakout.prices = match rule.check_on {
             CheckOn::CandleClose { timeframe } => {
-                let (series, key) = self.feed_series(&feed);
+                let (series, key) = self.feed_series(view, &feed);
                 let after = self.breakout.seen.max(start);
                 let closes = self.closes_of(view, series, key, timeframe, after);
                 if let Some((end, _)) = closes.last() {
@@ -334,6 +336,11 @@ impl Strategy<'_> {
             if !self.breakout.reported {
                 self.breakout.reported = true;
                 self.event(t, "range_unknown", None, json!({}));
+                let own_day = rule.kind == BreakoutKind::Intraday;
+                let on_spot = rule.source == BreakoutSource::Spot;
+                if self.trades_a_stock() && own_day && on_spot {
+                    self.spot_unknown(t, None, self.no_spot(view, IN_THE_RANGE));
+                }
             }
             return;
         };
