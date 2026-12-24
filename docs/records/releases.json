@@ -154,6 +154,17 @@
         "agent": "claude-opus-5-6"
       },
       "notes": "E27: each day of market data is opened once and shared by a sweep's trials. Results are the same as 1.5.0's: 541,180 trades matched one by one. Minute-data sweeps are about 4 times faster (216 trials over seven years: 43.5 to 10.6 minutes), a stock run per second takes half the time, a per-second sweep with re-entries 9% less; small per-second sweeps gain nothing. No migration and no dashboard change. On the test stack 2026-12-23 19:30, live 19:36 IST; rollback 1.5.0. Also in the repository, not in the images: the FYERS downloader takes MCX since 2018."
+    },
+    {
+      "version": "1.7.0",
+      "commit": "1940d8e",
+      "at": "2026-12-24T04:57:45.718Z",
+      "by": {
+        "session": "ec2731e6-8f5f-47e0-aca3-45b5fa008148",
+        "track": "main",
+        "agent": "claude"
+      },
+      "notes": "Live on beonedge since 2026-12-24 10:24 IST; rollback 1.6.0. Carries E28 (the MCP server, switched off, SSP_MCP_ACCESS_AUD unset), E29 (the market data API on the candles, unconfigured), E27 T23 (hybrid sweeps grouped), ENG-16 and ENG-17's fixes (E30 T1, T3, T4) and the trial's earlier-days fix 088e10d1. Migration 0025 adds mcp_clients. GitHub CI green on e3b69229 (run 51507632765, nine jobs); the release commit changes the version alone. Walked live: 15 pages and a result's eight tabs, no failed request; both service doors answer 401 to a signed-in browser. Not checked live: the admin's Claude page (the browser is signed in as a plain user)."
     }
   ]
 }

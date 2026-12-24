@@ -11325,10 +11325,7 @@
             },
             {
               "what": "the stock option key form for M&M, BAJAJ-AUTO, GVT&D and NAM-INDIA, built once the operator answers the board's Q307 (meanwhile no_key, refused by name)",
-              "parked": {
-                "why": "waits on the operator's answer to the board's Q307, the proposed OPT:NFO:<tradingsymbol> key form",
-                "owner": "operator"
-              }
+              "to": "E9:6c candle folders with _ or -"
             }
           ],
           "landedAt": "2026-12-15T09:30:58.113Z"
@@ -15258,6 +15255,14 @@
     {
       "commit": "a1077ca",
       "note": "CLAUDE.md's status after E27 T23, E28 and E29's builds, and its standing block"
+    },
+    {
+      "commit": "1940d8e",
+      "note": "release 1.7.0: the version alone; live since 2026-12-24 10:24 IST"
+    },
+    {
+      "commit": "cd05885",
+      "note": "docs: CLAUDE.md, the stage E report and the board say 1.7.0 is live"
     }
   ]
 }
