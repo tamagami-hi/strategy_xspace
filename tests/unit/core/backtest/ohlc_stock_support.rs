@@ -167,6 +167,15 @@ pub fn option(id: &str, side: &str, action: &str) -> Value {
 }
 
 pub fn stock_catalogue(bench: &OhlcBench, root: &Path, fields: &RunFields) -> Catalogue {
+    stock_catalogue_of("INFY", bench, root, fields)
+}
+
+pub fn stock_catalogue_of(
+    symbol: &str,
+    bench: &OhlcBench,
+    root: &Path,
+    fields: &RunFields,
+) -> Catalogue {
     let inputs = CandleInputs {
         root,
         timeframe: Timeframe::MINUTE,
@@ -180,5 +189,5 @@ pub fn stock_catalogue(bench: &OhlcBench, root: &Path, fields: &RunFields) -> Ca
         to: Some(fields.date_to),
         include_untrusted_days: false,
     };
-    stock_candle_catalogue(&inputs, "INFY", &query, 0)
+    stock_candle_catalogue(&inputs, symbol, &query, 0)
 }

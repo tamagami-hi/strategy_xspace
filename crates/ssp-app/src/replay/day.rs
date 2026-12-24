@@ -138,29 +138,18 @@ impl Priced {
     }
 
     pub fn spot_at<D: Holds>(self, view: &View<D>, second: u64) -> Option<i64> {
-        match self {
-            Self::Chain => view.at(second).and_then(|snapshot| snapshot.spot()),
-            Self::Stock { row } => view
-                .matrix_at(STOCKS, second)
-                .and_then(|snapshot| snapshot.price(row, Leg::Spot, PriceField::Ltp)),
-            Self::Spots { kind, .. } => view
-                .matrix_at(kind, second)
-                .and_then(|snapshot| snapshot.price(SPOT_ROW, Leg::Spot, PriceField::Ltp)),
-        }
-    }
-
-    pub fn spot_by<D: Holds>(self, view: &View<D>, second: u64) -> Option<i64> {
         let (kind, row) = match self {
             Self::Chain => {
                 let latest = view.latest()?;
                 let columns = latest.columns();
-                return columns.spot(columns.at_or_before(second)?);
+                let frame = columns.at_or_before(second.min(view.now()?))?;
+                return columns.spot(frame);
             }
             Self::Stock { row } => (STOCKS, row),
             Self::Spots { kind, .. } => (kind, SPOT_ROW),
         };
         let snapshot = view.matrix_by(kind, second)?;
-        snapshot.price(row, Leg::Spot, PriceField::Ltp)
+        snapshot.traded_price(row, Leg::Spot, PriceField::Ltp)
     }
 
     pub fn spot_and_vix<D: Holds>(self, view: &View<D>) -> (Option<i64>, Option<i64>) {

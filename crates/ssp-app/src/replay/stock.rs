@@ -1,7 +1,7 @@
 use crate::replay::grid::MILLIS;
 use crate::replay::series::Refused;
 use serde_json::{Value, json};
-use ssp_core::archive::chain::columns::{Column, PriceField};
+use ssp_core::archive::chain::columns::{Column, PriceField, QuantityField};
 use ssp_core::archive::layout::{MatrixKind, matrix_day_files};
 use ssp_core::archive::matrix::columns::Leg;
 use ssp_core::archive::matrix::day::MatrixDay;
@@ -34,7 +34,10 @@ fn stocks_of(archive: &Path, symbol: &str) -> Sources {
         matrices: vec![MatrixSource {
             kind: STOCKS,
             symbols: vec![symbol.to_string()],
-            columns: vec![Column::Price(PriceField::Ltp)],
+            columns: vec![
+                Column::Price(PriceField::Ltp),
+                Column::Quantity(QuantityField::Volume),
+            ],
         }],
         day_budget_bytes: DAY_BUDGET_BYTES,
     }

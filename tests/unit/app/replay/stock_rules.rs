@@ -5,14 +5,19 @@ use crate::replay::futures::{Asked as FuturesAsked, Futures, candle_tape, future
 use crate::replay::manual::{Asked, BookAsked, Manual, ManualRows};
 use crate::replay::stock::StockDay;
 use serde_json::{Value, json};
-use ssp_core::archive::chain::columns::{Column, PriceField};
+use ssp_core::archive::chain::columns::{Column, PriceField, QuantityField};
+use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::MatrixKind;
+use ssp_core::archive::matrix::assembly::{MatrixAssembly, MatrixIdentity};
+use ssp_core::archive::matrix::columns::Leg;
+use ssp_core::archive::matrix::day::MatrixDay;
+use ssp_core::archive::matrix::header::MAX_FUTURES;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::clock::sources::SourceDays;
 use ssp_core::exchange::{Exchange, UnderlyingKind};
 use ssp_core::results::fills::Side;
 use ssp_core::tables::{InstrumentKind, LotSizeRow};
-use ssp_core::view::View;
+use ssp_core::view::{Holds, View};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use time::Date;
@@ -159,4 +164,49 @@ fn a_stock_s_future_on_a_candle_day_stops_on_the_stock_s_own_candles() {
         let exit = walked.exit(OPEN + 180);
         assert_eq!(exit, (OPEN + 121, "stop".to_string()), "{entry}");
     }
+}
+
+#[derive(Debug)]
+struct Hand(Vec<MatrixDay>);
+
+impl Holds for Hand {
+    fn date(&self) -> Date {
+        DAY
+    }
+
+    fn chain(&self) -> Option<&DayColumns> {
+        None
+    }
+
+    fn matrices(&self) -> &[MatrixDay] {
+        &self.0
+    }
+}
+
+#[test]
+fn a_stock_s_price_before_its_first_trade_is_no_price_for_a_rule_as_for_a_run() {
+    let identity = MatrixIdentity {
+        kind: MatrixKind::Stocks,
+        date: DAY,
+        duplicates: 0,
+        refused_frames: 0,
+    };
+    let columns = [
+        Column::Price(PriceField::Ltp),
+        Column::Quantity(QuantityField::Volume),
+    ];
+    let stamps = [(OPEN * 1_000, 0), ((OPEN + 2) * 1_000, 0)];
+    let names = ["M&M".to_string()];
+    let listed = [Some([None; MAX_FUTURES])];
+    let mut assembly = MatrixAssembly::new(identity, &names, &columns, stamps.into_iter(), &listed);
+    assembly.allocate();
+    for (frame, volume) in [(0, 0), (1, 900)] {
+        assembly.set_price(frame, 0, Leg::Spot, PriceField::Ltp, Some(320_000));
+        assembly.set_quantity(frame, 0, Leg::Spot, QuantityField::Volume, volume);
+    }
+    let mut view = View::new(Hand(vec![assembly.finish()]));
+    view.advance(OPEN + 9);
+    let priced = Priced::Stock { row: 0 };
+    let seen = [0, 1, 2, 9].map(|after| priced.spot_at(&view, OPEN + after));
+    assert_eq!(seen, [None, None, Some(320_000), Some(320_000)]);
 }

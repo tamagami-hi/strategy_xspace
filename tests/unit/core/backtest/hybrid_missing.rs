@@ -1,10 +1,13 @@
 use super::stock_tests::{CANDLE_DAY, SECOND_DAY, StockBench, opening_at_0915, sources};
-use super::tests::{days_of, fills_of};
+use super::tests::{HybridBench, LAST_SECOND_DAY, days_of, fills_of, hybrid_fields};
+use crate::archive::support::fixtures;
 use crate::backtest::hybrid::Prefer;
-use crate::backtest::input::{REFUSED_CANDLE_FILE, RunError};
+use crate::backtest::input::REFUSED_CANDLE_FILE;
 use crate::backtest::ohlc_stock_support::sids;
+use crate::backtest::ohlc_support::{MONDAY, put_credit};
 use crate::backtest::support::read_only;
 use crate::backtest::walk::SOURCE_FALLBACK;
+use crate::candles::support::copied;
 use crate::results::daily::{DataSource, DayStatus};
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::table::read_table;
@@ -173,10 +176,44 @@ fn a_seconds_run_never_takes_the_candles_day_in_place_of_a_refused_one() {
 }
 
 #[test]
-fn a_stocks_file_that_cannot_be_read_still_fails_the_run() {
-    let document = read_only(&opening_at_0915());
-    let bench = StockBench::both_days().holding_on(CANDLE_DAY, b"not a day");
-    let (_folder, result) = bench.hybrid(&document, (CANDLE_DAY, SECOND_DAY), Prefer::Seconds);
-    let failed = matches!(&result, Err(RunError::DayFailed { date, .. }) if *date == CANDLE_DAY);
-    assert!(failed, "{result:?}");
+fn a_half_written_stocks_file_gives_its_day_to_the_candles_as_an_index_s_leaves_its_day_out() {
+    let whole = StockBench::archived(CANDLE_DAY);
+    let raw = zstd::decode_all(whole.as_slice()).unwrap();
+    let packed = |bytes: &[u8]| zstd::encode_all(bytes, 1).unwrap();
+    for (bytes, why) in [
+        (packed(&raw[..40]), "the file has no header record"),
+        (packed(&[]), "the file has no header record"),
+        (Vec::new(), "the file could not be read: incomplete frame"),
+        (
+            whole[..60].to_vec(),
+            "the file could not be read: incomplete frame",
+        ),
+    ] {
+        let bench = StockBench::both_days().holding_on(CANDLE_DAY, &bytes);
+        let document = read_only(&opening_at_0915());
+        let range = (CANDLE_DAY, SECOND_DAY);
+        let (folder, result) = bench.hybrid(&document, range, Prefer::Seconds);
+        assert!(result.unwrap().left_out.is_empty());
+        let walked = [DataSource::Candles, DataSource::Archive].map(Some);
+        let from: Vec<_> = sources(folder.path()).iter().map(|day| day.1).collect();
+        assert_eq!(from, walked);
+        let named = fallbacks(folder.path());
+        let refused = format!("STOCKS/2026-10-29.bin.zst is refused: {why}");
+        assert!(named[0].1.contains(&refused), "{}", named[0].1);
+
+        let archive = copied(&fixtures().join("examples"));
+        let day = archive.path().join("INDICES/NIFTY/2026-10-23.bin.zst");
+        fs::write(day, &bytes).unwrap();
+        let bench = HybridBench::new().on_archive_of(archive.path());
+        let document = read_only(&put_credit());
+        let (_folder, result) = bench.run(&document, hybrid_fields(MONDAY, LAST_SECOND_DAY));
+        let left: Vec<String> = result
+            .unwrap()
+            .left_out
+            .into_iter()
+            .map(|out| out.detail)
+            .collect();
+        let refused = format!("INDICES/NIFTY/2026-10-23.bin.zst is refused: {why}");
+        assert_eq!(left, [refused]);
+    }
 }

@@ -12,6 +12,8 @@ mod golden_matrix;
 mod hold;
 #[path = "matrix_index_underlying.rs"]
 mod index_underlying;
+#[path = "matrix_spot_rules.rs"]
+mod spot_rules;
 #[path = "stale_frames.rs"]
 mod stale_frames;
 #[path = "matrix_support.rs"]

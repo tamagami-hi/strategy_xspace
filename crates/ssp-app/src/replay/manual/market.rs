@@ -144,9 +144,7 @@ impl<D: Holds> RuleMarket for DayMarket<'_, D> {
     }
 
     fn spot_at(&self, second: u64) -> Option<i64> {
-        let priced = self.rows.priced;
-        let captured = priced.spot_at(self.view, second);
-        captured.or_else(|| priced.spot_by(self.view, second))
+        self.rows.priced.spot_at(self.view, second)
     }
 
     fn fill(&self, instrument: &Instrument, second: u64) -> Result<i64, Refusal> {

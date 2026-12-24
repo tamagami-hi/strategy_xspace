@@ -65,6 +65,13 @@ impl HybridBench {
         }
     }
 
+    pub(super) fn on_archive_of(self, archive: &Path) -> Self {
+        Self {
+            archive: archive.to_path_buf(),
+            ..self
+        }
+    }
+
     fn seconds_catalogue(&self, fields: &RunFields) -> Catalogue {
         let days = index_days(&self.archive).unwrap();
         let bench = &self.candles;
