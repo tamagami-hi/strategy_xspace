@@ -9,7 +9,7 @@ use ssp_core::backtest::{
     candle_timeframe, refused_at_timeframe, refused_in_hybrid, refused_on_candle_files,
     refused_on_its_underlying, stock_candle_dates,
 };
-use ssp_core::candles::calendar::index_days_at;
+use ssp_core::candles::calendar::chain_days_at;
 use ssp_core::candles::names::Timeframe;
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::object::Catalogue;
@@ -136,11 +136,8 @@ pub(crate) async fn candle_trading_days(
         Underlying::Stock { symbol } => stock_candle_dates(&root, &document, symbol)
             .map(|dates| dates.into_iter().collect::<Vec<_>>())
             .map_err(ApiError::internal),
-        Underlying::Index { name } => index_days_at(&root, name, timeframe)
-            .map(|calendar| {
-                let chain = calendar.days.iter().filter(|day| day.chain);
-                chain.map(|day| day.date).collect()
-            })
+        Underlying::Index { name } => chain_days_at(&root, name, timeframe)
+            .map(|read_from| read_from.into_keys().collect())
             .map_err(ApiError::internal),
     })
     .await
