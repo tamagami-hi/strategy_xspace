@@ -10,10 +10,15 @@ import { SpendHoldout } from './SpendHoldout'
 import { ReadAgain } from '../../components/ReadAgain'
 import { useKept } from '../shell/kept'
 
-function Lock({ id }: { id: string }) {
+function overlaps(spent: Holdout, from: string, to: string) {
+  return from !== '' && to !== '' && from <= spent.to_date && to >= spent.from_date
+}
+
+function Lock({ id, spent }: { id: string; spent: Holdout | null }) {
   const lock = useLockHoldout(id)
   const [from, setFrom] = useKept(`strategy:${id}:holdout:from`, '')
   const [to, setTo] = useKept(`strategy:${id}:holdout:to`, '')
+  const already = spent && overlaps(spent, from, to) ? spent : null
   return (
     <>
       <p className={styles.note}>
@@ -23,11 +28,16 @@ function Lock({ id }: { id: string }) {
         <Text label="Hold-out from" type="date" value={from} onChange={setFrom} />
         <Text label="Hold-out to" type="date" value={to} onChange={setTo} />
       </div>
+      {already && (
+        <p className={styles.problem}>
+          {`These dates overlap the hold-out spent over ${already.from_date} to ${already.to_date}. A hold-out is spent once, so its dates cannot be locked again: choose dates outside it.`}
+        </p>
+      )}
       <Confirm
         action="Lock a hold-out"
         question={`No run, sweep or analysis of this strategy may touch ${from} to ${to} until the hold-out is spent, once. It cannot be unlocked.`}
         yes="Yes, lock it"
-        disabled={from === '' || to === '' || lock.isPending}
+        disabled={from === '' || to === '' || already !== null || lock.isPending}
         onYes={() => lock.mutate({ from_date: from, to_date: to })}
       />
       <Refusal error={lock.error} />
@@ -95,12 +105,16 @@ function HoldoutState({
   canChange: boolean
 }) {
   if (holdout === null) {
-    return canChange ? <Lock id={detail.id} /> : <p className={styles.note}>No hold-out is locked.</p>
+    return canChange ? <Lock id={detail.id} spent={null} /> : <p className={styles.note}>No hold-out is locked.</p>
   }
-  return holdout.spent_ts === null ? (
-    <Locked detail={detail} holdout={holdout} version={version} canChange={canChange} />
-  ) : (
-    <Spent holdout={holdout} />
+  if (holdout.spent_ts === null) {
+    return <Locked detail={detail} holdout={holdout} version={version} canChange={canChange} />
+  }
+  return (
+    <>
+      <Spent holdout={holdout} />
+      {canChange && <Lock id={detail.id} spent={holdout} />}
+    </>
   )
 }
 

@@ -2,7 +2,7 @@ use crate::admin::rates::date_of;
 use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
 use crate::db::caller::{self, Caller};
-use crate::db::holdouts::{self, HoldoutRow};
+use crate::db::holdouts::{self, HoldoutRow, Locking, SpentDates};
 use crate::db::runs::{self, NewRun};
 use crate::db::settings;
 use crate::http::AppState;
@@ -85,18 +85,52 @@ pub async fn lock(
     let mut transaction = pool.begin().await?;
     settings::lock(&mut transaction).await?;
     still_there(&mut transaction, id).await?;
+    let now = state.clock.now();
+    let row = match holdouts::lock(&mut transaction, caller.id, id, from, to, now).await? {
+        Locking::Locked(row) => row,
+        Locking::HeldAlready => {
+            return Err(ApiError::conflict(
+                "this strategy already has a locked hold-out; spend it first",
+            ));
+        }
+        Locking::DatesSpent => {
+            drop(transaction);
+            let spent = holdouts::spent_touching(pool, id, from, to).await?;
+            return Err(dates_spent(&spent));
+        }
+    };
     if holdouts::work_touching(&mut transaction, id, from, to).await? {
         return Err(ApiError::conflict(
             "a run or sweep of this strategy over these dates has not ended",
         ));
     }
-    let now = state.clock.now();
-    let row = holdouts::lock(&mut transaction, caller.id, id, from, to, now).await?;
     transaction.commit().await?;
-    let row = row.ok_or_else(|| {
-        ApiError::conflict("this strategy already has a locked hold-out; spend it first")
-    })?;
     Ok((StatusCode::CREATED, Json(view(&row))))
+}
+
+fn dates_spent(spent: &[SpentDates]) -> ApiError {
+    let named = spent.first().map_or_else(String::new, |first| {
+        let run = first.run_name.as_ref();
+        let by = run.map_or_else(String::new, |name| format!(", by the run \"{name}\""));
+        let more = match spent.len() - 1 {
+            0 => String::new(),
+            more => format!(" (and {more} more)"),
+        };
+        format!(" from {} to {}{by}{more}", first.from_date, first.to_date)
+    });
+    let message = format!(
+        "these dates overlap this strategy's hold-out{named}, which is already spent: \
+         a hold-out is spent once, so choose dates outside it"
+    );
+    let details = spent.iter().map(|each| {
+        json!({
+            "holdout_id": each.id,
+            "from_date": each.from_date.to_string(),
+            "to_date": each.to_date.to_string(),
+            "spent_run_id": each.run_id,
+        })
+    });
+    ApiError::holdout_spent(message, details.collect())
 }
 
 pub async fn read(

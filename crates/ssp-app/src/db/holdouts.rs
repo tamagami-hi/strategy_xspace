@@ -14,6 +14,24 @@ pub struct HoldoutRow {
     pub spent_run_id: Option<Uuid>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
+pub struct SpentDates {
+    pub id: Uuid,
+    pub from_date: Date,
+    pub to_date: Date,
+    pub run_id: Option<Uuid>,
+    pub run_name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Locking {
+    Locked(HoldoutRow),
+    HeldAlready,
+    DatesSpent,
+}
+
+const DATES_SPENT_ONCE: &str = "holdouts_dates_spent_once";
+
 macro_rules! holdout_select {
     () => {
         "select id, owner_id, strategy_id, from_date, to_date, locked_at, spent_at, spent_run_id \
@@ -28,8 +46,8 @@ pub async fn lock(
     from: Date,
     to: Date,
     now: OffsetDateTime,
-) -> sqlx::Result<Option<HoldoutRow>> {
-    sqlx::query_as(
+) -> sqlx::Result<Locking> {
+    let locked = sqlx::query_as(
         "insert into holdouts (id, owner_id, strategy_id, from_date, to_date, locked_at) \
          values ($1, $2, $3, $4, $5, $6) on conflict (strategy_id) where spent_at is null \
          do nothing returning id, owner_id, strategy_id, from_date, to_date, locked_at, \
@@ -42,6 +60,33 @@ pub async fn lock(
     .bind(to)
     .bind(now)
     .fetch_optional(connection)
+    .await;
+    match locked {
+        Ok(Some(row)) => Ok(Locking::Locked(row)),
+        Ok(None) => Ok(Locking::HeldAlready),
+        Err(sqlx::Error::Database(refused)) if refused.constraint() == Some(DATES_SPENT_ONCE) => {
+            Ok(Locking::DatesSpent)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+pub async fn spent_touching(
+    pool: &PgPool,
+    strategy: Uuid,
+    from: Date,
+    to: Date,
+) -> sqlx::Result<Vec<SpentDates>> {
+    sqlx::query_as(
+        "select h.id, h.from_date, h.to_date, r.id as run_id, r.name as run_name \
+         from holdouts h left join runs r on r.id = h.spent_run_id \
+         where h.strategy_id = $1 and h.spent_at is not null \
+         and h.from_date <= $3 and h.to_date >= $2 order by h.from_date, h.id",
+    )
+    .bind(strategy)
+    .bind(from)
+    .bind(to)
+    .fetch_all(pool)
     .await
 }
 

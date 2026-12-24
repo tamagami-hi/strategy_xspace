@@ -12,11 +12,12 @@ export function Refusal({ error }: { error: Error | null }) {
   if (!error) {
     return null
   }
+  const worded = refusals(error).filter((issue) => (issue.message ?? issue.problem) !== undefined)
   return (
     <div role="alert" className={styles.problem}>
       <p>{error.message}</p>
       <ul>
-        {refusals(error).map((issue, index) => (
+        {worded.map((issue, index) => (
           <li key={index}>
             {issue.path === undefined ? '' : `${issue.path}: `}
             {issue.message ?? issue.problem}

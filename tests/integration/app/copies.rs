@@ -9,7 +9,7 @@ mod names;
 #[path = "copies/races.rs"]
 mod races;
 #[path = "copies/support.rs"]
-mod support;
+pub mod support;
 
 use crate::app::START;
 use crate::strategy::{STRATEGIES, edited, example_a};

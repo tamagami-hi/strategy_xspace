@@ -224,6 +224,50 @@ describe('the hold-out', () => {
     expect(panel.queryByRole('button', { name: 'Spend the hold-out' })).not.toBeInTheDocument()
   })
 
+  it('says before sending that chosen dates overlap the spent ones, and locks the days beside them (VAL-11)', async () => {
+    const { sent, panel } = await opened({
+      [`GET ${STRATEGY}/holdout`]: json({ ...LOCKED, spent_ts: Date.UTC(2026, 9, 30), spent_run_id: 'r9' }),
+      [`POST ${STRATEGY}/holdout`]: json({ ...LOCKED, from_date: '2026-10-29', to_date: '2026-11-05' }, 201),
+    })
+    const choose = (from: string, to: string) => {
+      fireEvent.change(panel.getByLabelText('Hold-out from'), { target: { value: from } })
+      fireEvent.change(panel.getByLabelText('Hold-out to'), { target: { value: to } })
+    }
+    const overlap =
+      'These dates overlap the hold-out spent over 2026-10-01 to 2026-10-28. A hold-out is spent once, so its dates cannot be locked again: choose dates outside it.'
+    for (const [from, to] of [
+      ['2026-10-28', '2026-11-05'],
+      ['2026-09-20', '2026-10-01'],
+      ['2026-10-10', '2026-10-12'],
+      ['2026-09-01', '2026-11-05'],
+    ]) {
+      choose(from, to)
+      expect(panel.getByText(overlap)).toBeInTheDocument()
+      expect(panel.getByRole('button', { name: 'Lock a hold-out' })).toBeDisabled()
+    }
+    choose('2026-10-29', '2026-11-05')
+    expect(panel.queryByText(overlap)).not.toBeInTheDocument()
+    await userEvent.click(panel.getByRole('button', { name: 'Lock a hold-out' }))
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, lock it' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toEqual({ from_date: '2026-10-29', to_date: '2026-11-05' })
+  })
+
+  it("shows the server's refusal of dates an older hold-out spent, in its words (VAL-11)", async () => {
+    const message = 'the hold-out from 2026-08-01 to 2026-08-28 is already spent, by the run "the last look"'
+    const details = [{ holdout_id: 'h0', from_date: '2026-08-01', to_date: '2026-08-28', spent_run_id: 'r3' }]
+    const { panel } = await opened({
+      [`POST ${STRATEGY}/holdout`]: json({ error: { code: 'holdout_spent', message, details } }, 409),
+    })
+    fireEvent.change(panel.getByLabelText('Hold-out from'), { target: { value: '2026-08-10' } })
+    fireEvent.change(panel.getByLabelText('Hold-out to'), { target: { value: '2026-08-20' } })
+    await userEvent.click(panel.getByRole('button', { name: 'Lock a hold-out' }))
+    await userEvent.click(panel.getByRole('button', { name: 'Yes, lock it' }))
+    const alert = await panel.findByRole('alert')
+    expect(alert).toHaveTextContent(message)
+    expect(within(alert).queryAllByRole('listitem')).toHaveLength(0)
+  })
+
   it('offers the plans to whoever spends it, from the route every user may read (ACC-6)', async () => {
     const plans = json({ items: [{ id: 7, name: 'the flat plan' }] })
     const { panel } = await opened({ [`GET ${STRATEGY}/holdout`]: json(LOCKED), 'GET /api/v1/brokerage-plans': plans })

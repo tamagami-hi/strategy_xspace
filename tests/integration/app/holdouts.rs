@@ -4,14 +4,14 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-const FROM: &str = "2026-10-27";
-const TO: &str = "2026-10-28";
+pub const FROM: &str = "2026-10-27";
+pub const TO: &str = "2026-10-28";
 
-fn strategy_path(ready: &Ready) -> String {
+pub fn strategy_path(ready: &Ready) -> String {
     format!("/api/v1/strategies/{}/holdout", ready.work.strategy)
 }
 
-fn spend_body() -> Value {
+pub fn spend_body() -> Value {
     json!({
         "strategy_version": 1, "name": "the last look", "data_mode": "per_second",
         "bar_timeframe": null, "fill_model": "next_touch", "capital_paise": 50_000_000,
@@ -19,7 +19,7 @@ fn spend_body() -> Value {
     })
 }
 
-async fn locked(ready: &Ready) -> String {
+pub async fn locked(ready: &Ready) -> String {
     let work = &ready.work;
     let body = json!({"from_date": FROM, "to_date": TO});
     let path = strategy_path(ready);
@@ -31,7 +31,7 @@ async fn locked(ready: &Ready) -> String {
     reply.body["holdout_id"].as_str().unwrap().to_string()
 }
 
-async fn spend(ready: &Ready, id: &str, body: Value) -> crate::app::Reply {
+pub async fn spend(ready: &Ready, id: &str, body: Value) -> crate::app::Reply {
     let path = format!("/api/v1/holdouts/{id}/spend");
     let work = &ready.work;
     work.app

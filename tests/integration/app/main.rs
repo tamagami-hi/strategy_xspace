@@ -80,6 +80,7 @@ mod hold;
 mod holding_spans;
 mod holdouts;
 mod holdouts_in_flight;
+mod holdouts_spent_dates;
 mod isolation;
 mod isolation_routes;
 mod job_times;

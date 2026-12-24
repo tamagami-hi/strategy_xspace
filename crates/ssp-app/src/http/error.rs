@@ -223,6 +223,13 @@ impl ApiError {
         error
     }
 
+    pub fn holdout_spent(message: impl Into<String>, details: Vec<Value>) -> Self {
+        Self {
+            details,
+            ..Self::new(StatusCode::CONFLICT, "holdout_spent", message)
+        }
+    }
+
     pub fn internal(error: impl std::fmt::Display) -> Self {
         let request_id = uuid::Uuid::now_v7().to_string();
         tracing::error!(request_id = %request_id, "internal error: {error}");
