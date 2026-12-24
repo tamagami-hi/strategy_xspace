@@ -31,6 +31,7 @@ from ssp_worker.inputs import (
     read_hashed,
     read_json,
 )
+from ssp_worker.left_out import left_out_of
 from ssp_worker.margin_inputs import read_margin
 from ssp_worker.metrics_inputs import read_metrics
 from ssp_worker.position_inputs import read_positions
@@ -116,6 +117,11 @@ def scope_of(job: dict, view: View | SweepView | CompareView) -> dict:
         "days_removed": record["removed_days"],
         "days_gap": record["gap_days"],
     }
+
+
+def said_of(view: View | SweepView | CompareView) -> dict:
+    left_out = left_out_of(view)
+    return {} if left_out is None else {"left_out": left_out}
 
 
 def over_its_memory(job: dict) -> MemoryError:
@@ -213,7 +219,7 @@ def run(folder: Path, job: dict, registry=ANALYSES) -> dict:
     failures, missing, wall = written.failures, written.missing, written.wall
     report = {
         "status": "partial" if failures else "complete",
-        "scope": scope_of(job, view),
+        "scope": scope_of(job, view) | said_of(view),
         "items": items,
         "tables": sorted(tables),
         "figures": sorted(figures),

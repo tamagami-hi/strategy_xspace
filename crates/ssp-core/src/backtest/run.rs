@@ -94,6 +94,7 @@ pub(super) fn labelled_view(
     simulated: &mut Simulated,
 ) -> Result<Adjusted, RunError> {
     simulated.leave_out_cycles();
+    simulated.count_kept_charges(&left_out_of(simulated, document));
     let mut base = base_view(input, applied, rates, simulated)?;
     base.metrics
         .labels

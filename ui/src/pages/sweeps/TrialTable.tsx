@@ -6,6 +6,7 @@ import { type ListFilter, ListView } from '../../components/ListView'
 import type { Column } from '../../components/VirtualTable'
 import { counted } from '../../format/counts'
 import styles from '../../styles/sweepResult.module.css'
+import { leftOutLabel } from '../../results/leftOutLabel'
 import { netBasis } from '../../results/tileViews'
 import { MetricCell } from '../runs/runColumns'
 import { useKept } from '../shell/kept'
@@ -82,7 +83,17 @@ export function sortedTrials(trials: Trial[], key: string, order: Order) {
   })
 }
 
-export function trialColumns(sweep: Sweep, metrics: readonly MetricColumn[]) {
+export const LEFT_OUT_HEADER = 'Positions left out'
+
+export function trialColumns(sweep: Sweep, metrics: readonly MetricColumn[], trials: readonly Trial[] = []) {
+  const leavesOut = trials.some((trial) => leftOutLabel(trial.metrics) !== undefined)
+  const leftOut: Column<Trial> = {
+    key: 'left_out',
+    header: LEFT_OUT_HEADER,
+    rem: 13,
+    text: 'wrap',
+    cell: (trial) => leftOutLabel(trial.metrics),
+  }
   const walkForward: Column<Trial>[] = [
     { key: 'window', header: 'Window', rem: 5, cell: (trial) => trial.window },
     { key: 'sample', header: 'Sample', rem: 5, text: 'line', cell: (trial) => (trial.is_oos ? 'out' : 'in') },
@@ -113,6 +124,7 @@ export function trialColumns(sweep: Sweep, metrics: readonly MetricColumn[]) {
           />
         ),
     })),
+    ...(leavesOut ? [leftOut] : []),
     {
       key: 'run',
       header: 'Run',
@@ -147,7 +159,7 @@ export function TrialTable({ sweep, trials }: { sweep: Sweep; trials: Trial[] })
       <ListView
         keep={`sweep:${sweep.id}:trials`}
         label="Trials"
-        columns={trialColumns(sweep, metrics)}
+        columns={trialColumns(sweep, metrics, trials)}
         rows={sortedTrials(trials, sort, order)}
         rowKey={(trial) => trial.trial_index}
         searchText={searchTextOf}

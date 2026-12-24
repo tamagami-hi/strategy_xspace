@@ -26,6 +26,8 @@ mod unpriced_analyses;
 mod unpriced_cycles;
 #[path = "holds/unpriced_legs.rs"]
 mod unpriced_legs;
+#[path = "holds/unpriced_said.rs"]
+mod unpriced_said;
 #[path = "holds/unpriced_support.rs"]
 mod unpriced_support;
 #[path = "holds/unpriced_view.rs"]

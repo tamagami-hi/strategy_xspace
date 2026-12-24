@@ -10,6 +10,7 @@ import { MoreIcon } from '../../components/icons'
 import { useAskedRow } from '../../components/useAskedRow'
 import { partOf } from '../../format/counts'
 import { valueText } from '../../results/Tiles'
+import { leftOutLabel } from '../../results/leftOutLabel'
 import components from '../../styles/components.module.css'
 import styles from '../../styles/runs.module.css'
 import { PageHeader } from '../shell/PageHeader'
@@ -28,7 +29,16 @@ const FILTERS: readonly ListFilter<Sweep>[] = [
 
 function bestText(sweep: Sweep) {
   const metric = sweep.best_trial?.metrics?.[sweep.objective]
-  return metric ? valueText(metric) : 'none yet'
+  if (!metric) {
+    return 'none yet'
+  }
+  const leftOut = leftOutLabel(sweep.best_trial?.metrics)
+  return (
+    <>
+      {valueText(metric)}
+      {leftOut && <span className={styles.basis}> {leftOut}</span>}
+    </>
+  )
 }
 
 function RowActions({ sweep, onRemove }: { sweep: Sweep; onRemove: () => void }) {
@@ -68,7 +78,7 @@ const COLUMNS: Column<Sweep>[] = [
   { key: 'status', header: 'Status', rem: 6.5, text: 'line', cell: (sweep) => sweep.status },
   { key: 'trials', header: 'Trials', rem: 10.5, cell: (sweep) => partOf(sweep.trials_done, sweep.trials_total, 'trials') },
   { key: 'objective', header: 'Objective', rem: 9.5, text: 'line', cell: (sweep) => objectiveOf(sweep.objective)?.label ?? sweep.objective },
-  { key: 'best', header: 'Best trial', rem: 9, cell: bestText },
+  { key: 'best', header: 'Best trial', rem: 9, text: 'wrap', cell: bestText },
   { key: 'strategy', header: 'Strategy', rem: 17, text: 'wrap', cell: (sweep) => `${sweep.strategy.name}, version ${sweep.strategy.version}` },
   {
     key: 'range',

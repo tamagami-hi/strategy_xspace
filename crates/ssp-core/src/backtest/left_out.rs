@@ -1,11 +1,13 @@
 use super::day::DayOutcome;
 use super::days::Simulated;
 use crate::clock::unix_second;
+use crate::metrics::positions::{Books, numbered};
 use crate::results::daily::DailyRow;
 use crate::results::events::Event;
-use crate::results::fills::Fill;
+use crate::results::fills::{COMPONENTS, Fill};
 use crate::results::settings::iso_date;
 use crate::results::trades::Trade;
+use crate::results::view::ViewTrade;
 use crate::sim::cycle::Cycle;
 use crate::spec::document::Document;
 use serde::{Deserialize, Serialize};
@@ -15,6 +17,7 @@ use std::ops::RangeInclusive;
 use time::{Date, Time};
 
 pub const CYCLE_LEFT_OUT: &str = "cycle_left_out";
+const LEFT_OUT: &str = "left out: an exit had no price";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CycleDay {
@@ -92,6 +95,26 @@ pub fn left_out_cycles(
     cycles.iter().filter_map(of).collect()
 }
 
+pub fn positions_left_out(
+    trades: &[Trade],
+    left_out: &BTreeSet<u32>,
+    books: &Books,
+) -> Option<String> {
+    let own = trades
+        .iter()
+        .filter(|trade| left_out.contains(&trade.trade_id));
+    let own: Vec<ViewTrade> = own
+        .map(|trade| ViewTrade {
+            trade: trade.clone(),
+            pct_slippage: None,
+        })
+        .collect();
+    match numbered(&own, books).into_iter().max()? {
+        1 => Some(format!("1 position {LEFT_OUT}")),
+        many => Some(format!("{many} positions {LEFT_OUT}")),
+    }
+}
+
 pub fn left_out_trades(cycles: &[LeftOutCycle]) -> BTreeSet<u32> {
     let trades = cycles.iter().flat_map(|cycle| &cycle.trades);
     trades.copied().collect()
@@ -143,6 +166,23 @@ impl Simulated {
             None => self.left_out_cycles.push(found),
         }
         self.leave_out_cycles();
+    }
+
+    pub(super) fn count_kept_charges(&mut self, left_out: &[LeftOutCycle]) {
+        if left_out.is_empty() {
+            return;
+        }
+        let gone = left_out_fills(&self.trades, &left_out_trades(left_out));
+        let kept = self
+            .fills
+            .iter()
+            .filter(|fill| !gone.contains(&fill.fill_id));
+        let unknown = kept.flat_map(|fill| {
+            let parts = COMPONENTS.iter().zip(fill.charges.each());
+            parts.filter(|(_, part)| part.is_none())
+        });
+        self.unknown_charges = unknown.map(|(name, _)| name.to_string()).collect();
+        self.unverified_rates = false;
     }
 
     pub(super) fn leave_out_cycles(&mut self) {

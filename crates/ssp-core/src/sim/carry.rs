@@ -104,7 +104,10 @@ impl<'a> Sim<'a> {
             })
             .map(|position| position.leg)
             .collect();
-        sim.cycle.spoiled |= !expired.is_empty();
+        if !expired.is_empty() {
+            sim.cycle.spoiled = true;
+            sim.cycle.until_ts = (unix_second(context.date, time!(00:00)) * 1000) as i64;
+        }
         for leg in expired {
             let index = sim
                 .open

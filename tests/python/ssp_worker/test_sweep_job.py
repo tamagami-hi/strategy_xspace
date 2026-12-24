@@ -1,5 +1,6 @@
 import json
 import uuid
+from dataclasses import replace
 
 import numpy as np
 import psycopg
@@ -147,6 +148,18 @@ def test_a_finished_sweep_is_analysed_from_the_series_the_ledger_lists(
     assert trial["daily"].startswith(str(tmp_path))
     assert trial["view"] == trial["daily"].replace("daily.parquet", "view.json")
     assert analysis_row(database, analysis)["status"] == "done"
+
+
+def test_its_report_counts_the_trials_that_left_positions_out(database, tmp_path):
+    said = {"labels": ["2 positions left out: an exit had no price"]}
+    trials = [
+        replace(trial, metrics=trial.metrics | (said if trial.index in (0, 2) else {}))
+        for trial in grid_trials()
+    ]
+    folder, _, _, _ = finished(database, tmp_path, trials)
+    report = json.loads((folder / "report.json").read_text())
+    wanted = f"2 of {len(trials)} trials have positions left out: an exit had no price"
+    assert report["scope"]["left_out"] == wanted
 
 
 def test_its_report_names_the_sweep_and_holds_every_analysis(database, tmp_path):

@@ -2,9 +2,11 @@ import { Link } from '@tanstack/react-router'
 import type { Sweep, Trial } from '../../api/types/sweeps'
 import { Card } from '../../components/Card'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
+import { leftOutLabel } from '../../results/leftOutLabel'
 import { MetricCell } from '../runs/runColumns'
 import { objectiveOf } from './objectives'
 import { DROPPED_HEADER, PURGE_HEADER, embargoText, purgedText } from './purgeText'
+import { LEFT_OUT_HEADER } from './TrialTable'
 import { parametersText } from './trialText'
 
 export interface WindowRow {
@@ -41,7 +43,17 @@ function TrialResult({ trial, objective, basis, name }: { trial?: Trial; objecti
   )
 }
 
+function leftOutOf({ inSample, outOfSample }: WindowRow) {
+  const sides = [
+    ['In sample', leftOutLabel(inSample?.metrics)],
+    ['Out of sample', leftOutLabel(outOfSample?.metrics)],
+  ]
+  return sides.flatMap(([side, said]) => (said === undefined ? [] : [`${side}: ${said}`])).join('. ')
+}
+
 export function WindowsSection({ trials, sweep }: { trials: Trial[]; sweep: Sweep }) {
+  const windows = windowsOf(trials)
+  const leftOut: Column<WindowRow> = { key: 'left_out', header: LEFT_OUT_HEADER, rem: 17, text: 'wrap', cell: leftOutOf }
   const { objective } = sweep
   const basis = objectiveOf(objective)?.basis ?? ''
   const columns: Column<WindowRow>[] = [
@@ -69,13 +81,14 @@ export function WindowsSection({ trials, sweep }: { trials: Trial[]; sweep: Swee
       cell: (row) => <TrialResult trial={row.outOfSample} objective={objective} basis={basis} name="Open out of sample" />,
     },
     { key: 'dropped', header: DROPPED_HEADER, rem: 12, text: 'line', cell: (row) => purgedText(row.outOfSample) },
+    ...(windows.some((row) => leftOutOf(row) !== '') ? [leftOut] : []),
   ]
   return (
     <Card title="The walk-forward windows" description={embargoText(sweep.split)}>
       <VirtualTable
         label="Walk-forward windows"
         columns={columns}
-        rows={windowsOf(trials)}
+        rows={windows}
         rowKey={(row) => row.window}
         empty="No window is finished yet"
       />

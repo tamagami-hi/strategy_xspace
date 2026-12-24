@@ -226,7 +226,18 @@ fn every_figure_that_counts_days_reads_the_lost_ones_as_days_with_no_data() {
         ..as_gaps
     };
     let without = adjusted(&as_gaps, &Settings::default());
-    assert_eq!(found.metrics, without.metrics);
+    let unsaid = |label: &String| !label.contains("left out: an exit had no price");
+    let labels: Vec<String> = found
+        .metrics
+        .labels
+        .iter()
+        .filter(|l| unsaid(l))
+        .cloned()
+        .collect();
+    assert_eq!(labels.len() + 1, found.metrics.labels.len());
+    let mut said = found.metrics.clone();
+    said.labels = labels;
+    assert_eq!(said, without.metrics);
     assert_eq!(found.record, without.record);
     let sessions = found.record.sessions_per_year.unwrap();
     let span = (DAYS[3] - DAYS[2]).whole_days() + 1;

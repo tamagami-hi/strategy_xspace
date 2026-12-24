@@ -48,6 +48,14 @@ describe('DayEnd', () => {
     expect(figure('Trades')).not.toHaveAttribute('data-tone')
   })
 
+  it('says what the day left out for an exit with no price, and nothing where it left none', () => {
+    const said = '1 position left out: an exit had no price'
+    const { rerender } = render(<DayEnd end={{ summary: { ...NOTHING, labels: ['excl. brokerage', said] } }} />)
+    expect(ended()).toHaveTextContent(said)
+    rerender(<DayEnd end={{ summary: NOTHING }} />)
+    expect(ended()).not.toHaveTextContent('left out')
+  })
+
   it('says an unknown net P&L in words, with no tone', () => {
     render(<DayEnd end={{ summary: { net_pnl: { value: null, n: 1, unit: 'paise' }, labels: [] } }} />)
     expect(figure('Net P&L')).toHaveTextContent('unknown')

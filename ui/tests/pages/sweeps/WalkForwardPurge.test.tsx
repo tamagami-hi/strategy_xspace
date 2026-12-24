@@ -134,6 +134,32 @@ describe('a walk-forward of a held strategy, set up', () => {
 })
 
 describe('a walk-forward of a held strategy, read', () => {
+  it('says in the trials, the windows and the best trial which of them left positions out', async () => {
+    const said = '2 positions left out: an exit had no price'
+    const left = [
+      purgedTrial(0, 900, ['excl. brokerage', said], { window: 0, is_oos: false, run_id: 'a' }),
+      testedTrial(0, 0, ['excl. brokerage', said], 'e'),
+      purgedTrial(1, 100, ['excl. brokerage'], { window: 1, is_oos: false, run_id: 'b' }),
+    ]
+    renderAt(PATH, { ...resultRoutes(undefined, { best_trial: left[0] }), [TRIALS]: json(page(left)) })
+    expect(await screen.findByRole('region', { name: 'Best trial' })).toHaveTextContent(said)
+    const trials = await screen.findByRole('table', { name: 'Trials' })
+    expect(within(trials).getByRole('columnheader', { name: 'Positions left out' })).toBeInTheDocument()
+    await waitFor(() => expect(within(trials).getAllByText(said)).toHaveLength(2))
+    await openTab('Walk-forward')
+    const windows = await screen.findByRole('table', { name: 'Walk-forward windows' })
+    await waitFor(() => expect(within(windows).getByText(`In sample: ${said}. Out of sample: ${said}`)).toBeInTheDocument())
+  })
+
+  it('gives neither table the column where no trial left one out', async () => {
+    renderAt(PATH, resultRoutes())
+    await screen.findByRole('table', { name: 'Trials' })
+    expect(screen.queryByRole('columnheader', { name: 'Positions left out' })).not.toBeInTheDocument()
+    await openTab('Walk-forward')
+    await screen.findByRole('table', { name: 'Walk-forward windows' })
+    expect(screen.queryByRole('columnheader', { name: 'Positions left out' })).not.toBeInTheDocument()
+  })
+
   it('names the embargo of the split', async () => {
     renderAt(PATH, resultRoutes())
     await openTab('Walk-forward')

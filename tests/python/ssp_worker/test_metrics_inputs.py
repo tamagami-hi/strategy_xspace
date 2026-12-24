@@ -47,6 +47,18 @@ def test_the_view_s_metrics_json_gives_its_headline_figures_and_is_hashed(folder
     assert METRICS_FILE in view.hashes
 
 
+SAID = "2 positions left out: an exit had no price"
+
+
+def test_the_report_says_what_the_view_left_out_and_nothing_where_it_left_none(folder):
+    place(folder, written() | {"labels": ["excl. brokerage", SAID]})
+    write_job(folder)
+    job = json.loads((folder / "job.json").read_text())
+    assert run(folder, job)["scope"]["left_out"] == SAID
+    place(folder, written())
+    assert "left_out" not in run(folder, job)["scope"]
+
+
 def test_a_view_written_before_its_metrics_json_reads_none(folder):
     view = read_metrics(folder, read_view(folder))
     assert view.metrics is None

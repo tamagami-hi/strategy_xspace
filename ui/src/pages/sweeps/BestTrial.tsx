@@ -3,7 +3,9 @@ import type { Trial } from '../../api/types/sweeps'
 import { Card } from '../../components/Card'
 import { counted } from '../../format/counts'
 import { EXCL_BROKERAGE, NOT_YET, TileGrid, type TileView, valueText } from '../../results/Tiles'
+import { leftOutLabel } from '../../results/leftOutLabel'
 import { tipOf } from '../../results/tips'
+import styles from '../../styles/results.module.css'
 import { type MetricColumn, metricsShown } from './TrialTable'
 import { parametersText } from './trialText'
 
@@ -37,6 +39,7 @@ function tileOf(trial: Trial, [key, label, basis]: MetricColumn, objective: stri
 }
 
 export function BestTrial({ trial, objective }: { trial: Trial; objective: string }) {
+  const leftOut = leftOutLabel(trial.metrics)
   return (
     <Card
       title="Best trial"
@@ -47,6 +50,7 @@ export function BestTrial({ trial, objective }: { trial: Trial; objective: strin
         </Link>
       }
     >
+      {leftOut && <p className={styles.note}>{leftOut}</p>}
       <TileGrid label="The best trial's numbers" views={metricsShown(objective).map((line) => tileOf(trial, line, objective))} />
     </Card>
   )

@@ -46,6 +46,22 @@ def queued(url, data, written=(True, True)):
     return data / output, analysis, job, runs
 
 
+def test_a_comparison_names_the_run_that_left_positions_out(database, tmp_path):
+    said = "2 positions left out: an exit had no price"
+    set_limit(database, 2)
+    found = queued(database, tmp_path)
+    owner = found[0].relative_to(tmp_path).parts[1]
+    second = tmp_path / "users" / owner / "runs" / str(found[3][1])
+    view = second / "analysis" / "base" / "view"
+    figures = {"ssp_schema": 2, "labels": ["excl. brokerage", said]}
+    (view / "metrics.json").write_text(json.dumps(figures))
+    worker = supervisor(database, tmp_path)
+    worker.prepare()
+    drive(worker, ended(database, found[2]))
+    report = json.loads((found[0] / "report.json").read_text())
+    assert report["scope"]["left_out"] == f"the second run: {said}"
+
+
 def finished(url, data, written=(True, True)):
     set_limit(url, 2)
     found = queued(url, data, written)
@@ -69,6 +85,7 @@ def test_two_runs_are_compared_from_their_base_views_read_in_place(database, tmp
     report = json.loads((folder / "report.json").read_text())
     assert report["status"] == "complete"
     assert report["scope"]["subject_kind"] == "compare"
+    assert "left_out" not in report["scope"]
     assert report["scope"]["subject_ids"] == [str(run) for run in runs]
     item = report["items"]["compared_sharpe.difference"]
     assert item["n"] == DAYS

@@ -14,6 +14,7 @@ export interface AnalysisItem {
 }
 export interface AnalysisReport {
   status: 'complete' | 'partial'
+  scope?: { left_out?: string }
   items: Record<string, AnalysisItem>
   failed: string[]
   missing: { figures?: string[]; tables?: string[] }

@@ -92,6 +92,13 @@ pub struct Outcome {
     pub risk_free_rate: Option<i64>,
     pub day_range: DayRange,
     pub regime_labels: BTreeMap<String, String>,
+    pub before_restart: EnteredAt,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct EnteredAt {
+    pub vix: Option<i64>,
+    pub regime_labels: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -131,6 +138,7 @@ pub struct Strategy<'a> {
     pub(super) aside: Option<&'static str>,
     pub(super) vix_entry: Option<i64>,
     pub(super) labels: BTreeMap<String, String>,
+    pub(super) before_restart: EnteredAt,
     pub(super) events: Vec<Event>,
     pub(super) holding: Option<Holding>,
     pub(super) bars: BarWatch,
@@ -192,6 +200,7 @@ impl<'a> Strategy<'a> {
             aside: None,
             vix_entry: None,
             labels: BTreeMap::new(),
+            before_restart: EnteredAt::default(),
             events: Vec::new(),
             holding: None,
             bars: BarWatch::default(),
@@ -290,6 +299,7 @@ impl<'a> Strategy<'a> {
             risk_free_rate: self.risk_free_rate.take(),
             day_range: self.breakout.own_range(),
             regime_labels: std::mem::take(&mut self.labels),
+            before_restart: std::mem::take(&mut self.before_restart),
         }
     }
 

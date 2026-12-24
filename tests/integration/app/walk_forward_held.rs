@@ -208,7 +208,16 @@ async fn a_tested_trade_that_expired_unsettled_inside_its_window_is_left_out_and
     let gross: i64 = counted.map(|trade| trade.gross_pnl.unwrap()).sum();
     let metrics = &tested[0].metrics.0;
     assert_eq!(metrics["gross_pnl"]["value"], json!(gross), "{metrics:?}");
-    assert!(metrics["net_pnl"]["value"].is_i64(), "{metrics:?}");
+    let (traded, slipped, charged) = (-692_250, 54_275, 12_282);
+    assert_eq!(gross, traded);
+    assert_eq!(metrics["slippage_pct"]["value"], slipped, "{metrics:?}");
+    assert_eq!(metrics["charges"]["value"], charged, "{metrics:?}");
+    assert_eq!(metrics["net_pnl"]["value"], traded - slipped - charged);
+    let labels = metrics["labels"].to_string();
+    assert!(
+        labels.contains("left out: an exit had no price"),
+        "{labels}"
+    );
     ready.work.app.stop().await;
 }
 

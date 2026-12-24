@@ -194,6 +194,7 @@ class View:
     fill_ticks: dict | None = None
     held_on: pa.Table | None = None
     run_kept: RunKept | None = None
+    left_out: str | None = None
 
 
 @dataclass(frozen=True)

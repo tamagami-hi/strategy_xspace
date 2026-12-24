@@ -9,12 +9,15 @@ use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::exchange::Exchange;
 use ssp_core::instrument::InstrumentKey;
 use ssp_core::results::daily::{DAILY_FILE, DailyRow, DayStatus};
+use ssp_core::results::events::{EVENTS_FILE, Event};
 use ssp_core::results::fills::{FILLS_FILE, Fill};
 use ssp_core::results::json::{read_json, write_json};
 use ssp_core::results::settings::Settings;
 use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::trades::{TRADES_FILE, Trade};
+use ssp_core::results::view::ViewDay;
 use std::collections::BTreeSet;
+use time::Date;
 
 #[tokio::test]
 async fn a_day_whose_exits_were_lost_is_left_out_of_an_adjustment_and_the_rest_is_known() {
@@ -96,6 +99,10 @@ async fn a_cycle_the_run_left_out_is_named_its_trades_shown_and_none_of_it_count
     assert_eq!(reply.status, 201, "{}", reply.text);
     let kept: i64 = days.iter().filter_map(|day| day.net_pnl).sum::<i64>() - last.net_pnl.unwrap();
     assert_eq!(reply.body["metrics"]["net_pnl"]["value"], json!(kept));
+    let labels = reply.body["metrics"]["labels"].as_array().unwrap();
+    let said = labels.iter().filter_map(Value::as_str);
+    let said: Vec<&str> = said.filter(|label| label.contains("left out")).collect();
+    assert_eq!(said, ["1 position left out: an exit had no price"]);
     let id = reply.body["adjustment_id"].as_str().unwrap();
     let read = async |of: &str| {
         let path = format!("{RUNS}/{}/{of}?adjustment={id}", done.run);
@@ -130,6 +137,70 @@ async fn a_cycle_the_run_left_out_is_named_its_trades_shown_and_none_of_it_count
         .map(|fill| fill["fill_id"].as_u64().unwrap())
         .collect();
     assert_eq!(marked, ends);
+}
+
+#[tokio::test]
+async fn a_left_out_cycle_s_events_are_no_cause_of_a_kept_day_s_unknown() {
+    let done = finished().await;
+    let view = done.folder.join("analysis/base/view").join(DAILY_FILE);
+    let mut days: Vec<ViewDay> = read_table(&view).unwrap();
+    let (lost, unknown) = (days[0].day.date, days[1].day.date);
+    let entered = days[0].day.first_entry_ts.unwrap();
+    days[0].day = days[0].day.clone().lost();
+    days[0].kept = false;
+    (days[1].day.gross_pnl, days[1].day.net_pnl) = (None, None);
+    write_table(&view, &days).unwrap();
+    let logged = done.folder.join(EVENTS_FILE);
+    let mut events: Vec<Event> = read_table(&logged).unwrap();
+    let said = |ts: i64, date: Date, kind: &str, detail: Value| Event {
+        ts,
+        date,
+        kind: kind.to_string(),
+        leg: None,
+        key: None,
+        detail: detail.to_string(),
+    };
+    let later = days[1].day.first_entry_ts.unwrap();
+    events.push(said(
+        entered + 1_000,
+        lost,
+        "unfilled_at_close",
+        json!({ "valued": false }),
+    ));
+    events.push(said(
+        later,
+        unknown,
+        "holding_mark",
+        json!({ "unknown": "no_session_price" }),
+    ));
+    write_table(&logged, &events).unwrap();
+    let causes = async || {
+        let path = format!("{RUNS}/{}/metrics", done.run);
+        let read = done.app.call(Method::GET, &path, &done.ann, None).await;
+        assert_eq!(read.status, 200, "{}", read.text);
+        let causes = read.body["unknown"]["causes"].as_array().unwrap().clone();
+        let gross = causes.iter().find(|cause| cause["part"] == "gross_pnl");
+        gross.unwrap()["engine"].clone()
+    };
+    assert_eq!(
+        causes().await,
+        json!(["no_session_price", "unfilled_at_close"])
+    );
+    let mut record: RunRecord = read_json(&done.folder.join(RUN_FILE)).unwrap();
+    record.left_out_cycles = Some(vec![LeftOutCycle {
+        entered: lost,
+        from_ts: entered,
+        until_ts: entered + 60_000,
+        legs: vec!["ce_short".to_string()],
+        trades: Vec::new(),
+        last_mark_paise: None,
+        last_mark_ts: None,
+    }]);
+    write_json(&done.folder.join(RUN_FILE), &record).unwrap();
+    assert_eq!(causes().await, json!(["no_session_price"]));
+    let path = format!("{RUNS}/{}/events?date={lost}", done.run);
+    let read = done.app.call(Method::GET, &path, &done.ann, None).await;
+    assert!(read.text.contains("unfilled_at_close"), "{}", read.text);
 }
 
 #[tokio::test]

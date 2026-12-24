@@ -6,6 +6,7 @@ from ssp_worker.inputs import (
     InputRefused,
     Trial,
     checked_record,
+    parse_json,
     parse_table,
     read_hashed,
 )
@@ -29,6 +30,11 @@ def read_compare(compare: dict | None) -> CompareView:
         run_id, path, view = run["run_id"], Path(run["daily"]), Path(run["view"])
         data = read_hashed(path, hashes, f"runs/{run_id}/daily.parquet")
         written = read_hashed(view, hashes, f"runs/{run_id}/view.json")
+        metrics = {}
+        if run.get("metrics") is not None:
+            stated = Path(run["metrics"])
+            name = f"runs/{run_id}/metrics.json"
+            metrics = parse_json(stated, read_hashed(stated, hashes, name))
         found.append(
             Trial(
                 run_id=run_id,
@@ -36,7 +42,7 @@ def read_compare(compare: dict | None) -> CompareView:
                 is_oos=None,
                 window=None,
                 parameters={},
-                metrics={},
+                metrics=metrics,
                 daily=parse_table(path, data, VIEW_DAILY),
                 record=checked_record(view, written),
             )

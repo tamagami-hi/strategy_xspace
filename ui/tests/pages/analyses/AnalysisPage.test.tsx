@@ -93,6 +93,13 @@ describe('the analysis page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The table could not be read: the file is gone')
   })
 
+  it('says above the report what its numbers leave out', async () => {
+    const said = '3 of 12 trials have positions left out: an exit had no price'
+    const report = { status: 'complete', scope: { left_out: said }, items: {}, failed: [], missing: {} }
+    renderAt('/analyses/an1', { ...ROUTES, [`GET ${ANALYSIS}/report`]: json(report) })
+    expect(await screen.findByText(said)).toBeInTheDocument()
+  })
+
   it("says above the report what is unknown in its run's view and why, so a day of unknown P&L can be understood", async () => {
     renderAt('/analyses/an1', {
       ...ROUTES,

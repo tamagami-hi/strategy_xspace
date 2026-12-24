@@ -33,6 +33,18 @@ function sweep(id: string, patch: Record<string, unknown> = {}) {
 }
 
 describe('the sweep list', () => {
+  it("says beside a best trial's number that it left positions out", async () => {
+    const said = '2 positions left out: an exit had no price'
+    const best = { ...sweep('w1').best_trial, metrics: { net_pnl: { value: 34900, n: 7, unit: 'paise' }, labels: [said] } }
+    renderAt('/sweeps', {
+      [SWEEPS]: json({ items: [sweep('w1', { best_trial: best }), sweep('w2')], next_cursor: null, total: 2 }),
+    })
+    const table = await screen.findByRole('table', { name: 'Sweeps' })
+    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(3))
+    const texts = within(table).getAllByRole('row').slice(1).map((row) => row.textContent)
+    expect(texts.filter((text) => text?.includes(said))).toHaveLength(1)
+  })
+
   it('lists every sweep, newest first, with its kind, trials, objective and best trial, linked to its result', async () => {
     renderAt('/sweeps', {
       [SWEEPS]: json({

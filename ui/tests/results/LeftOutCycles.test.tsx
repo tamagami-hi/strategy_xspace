@@ -15,6 +15,7 @@ describe('a position left out because an exit had no price', () => {
   it('is named with its entry, its legs and its last known mark, a loss included', () => {
     render(<LeftOutCycles cycles={[LOSING, { ...LOSING, trades: [5], last_mark_paise: null, last_mark_ts: null }]} />)
     const note = screen.getByRole('note', { name: 'Positions left out' })
+    expect(note).toHaveTextContent('all that was held with it is left out of every figure')
     const [first, second] = within(note).getAllByRole('listitem')
     expect(first).toHaveTextContent('entered 2026-10-28, ce_short, pe_short: last known mark')
     expect(first).toHaveTextContent('1,306.50')

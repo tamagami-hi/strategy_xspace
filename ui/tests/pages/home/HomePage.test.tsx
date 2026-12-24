@@ -67,6 +67,15 @@ describe('the home', () => {
     expect(within(hero).getByRole('link', { name: 'Open the result' })).toHaveAttribute('href', '/runs/r2')
   })
 
+  it('says beside the net that positions were left out of it, in the lead and in the list', async () => {
+    const said = '1 position left out: an exit had no price'
+    const left = { ...metrics(34900, 13), labels: ['excl. brokerage', said] }
+    renderHome({ [RUNS_PATH]: json(page([run('r1', { metrics: left })])) })
+    const hero = await screen.findByRole('region', { name: 'Your latest result' })
+    expect(await within(hero).findByText(`7 days · excl. brokerage · ${said}`)).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Recent results' })).toHaveTextContent(said)
+  })
+
   it('keeps an unknown net unknown, in the tone for unknown, and names its cause where the route gives one', async () => {
     renderHome({
       [RUNS_PATH]: json(page([run('r1', { metrics: unknownNet() })])),

@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from ssp_worker.inputs import InputRefused, View, parse_json, read_hashed
+from ssp_worker.left_out import left_out_label
 
 METRICS_FILE = "view/metrics.json"
 HEADLINE = {
@@ -39,4 +40,5 @@ def read_metrics(folder: Path, view: View) -> View:
     metrics = {
         name: figure_of(path, found, name, unit) for name, unit in HEADLINE.items()
     }
-    return replace(view, hashes=hashes, metrics=metrics)
+    said = left_out_label(found)
+    return replace(view, hashes=hashes, metrics=metrics, left_out=said)

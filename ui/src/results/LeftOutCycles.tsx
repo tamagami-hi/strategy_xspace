@@ -16,7 +16,7 @@ export function LeftOutCycles({ cycles }: { cycles: LeftOutCycle[] | null | unde
   }
   return (
     <div role="note" aria-label="Positions left out" className={styles.note}>
-      An exit had no price, so the whole position is left out of every figure:
+      An exit had no price, so all that was held with it is left out of every figure:
       <ul>
         {cycles.map((cycle) => (
           <li key={cycle.trades.join('-')}>

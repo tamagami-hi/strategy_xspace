@@ -160,9 +160,11 @@ export function AnalysisPage() {
     )
   }
   const detail = analysis.data
+  const leftOut = report.data?.scope?.left_out
   return (
     <section aria-label="Analysis" className={styles.page}>
       <Header detail={detail} />
+      {leftOut && <p className={styles.note}>{leftOut}</p>}
       <UnknownView metrics={metrics} />
       <AnalysisView id={id} listed={null} starts={null} canAgain={false} />
       <AnalysisTables id={id} names={detail.tables} />

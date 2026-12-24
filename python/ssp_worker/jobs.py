@@ -14,6 +14,7 @@ CLAIM_LOCK = 0x5350_4A4F_4253
 LEASE = timedelta(seconds=60)
 RENEW_EVERY = timedelta(seconds=20)
 VIEW_RECORD = "view.json"
+VIEW_METRICS = "metrics.json"
 BASE_VIEW = Path("analysis") / "base" / "view"
 EQUITY_FILE = "equity.parquet"
 ENTRY_IV_FILE = "entry_iv.parquet"
@@ -111,16 +112,17 @@ def compare_of(owner: uuid.UUID, runs: list[uuid.UUID], data: Path) -> dict:
         (run, data / "users" / str(owner) / "runs" / str(run) / BASE_VIEW)
         for run in runs
     ]
-    return {
-        "runs": [
-            {
-                "run_id": str(run),
-                "daily": str(view / "daily.parquet"),
-                "view": str(view / VIEW_RECORD),
-            }
-            for run, view in views
-        ]
+    return {"runs": [compared_run(run, view) for run, view in views]}
+
+
+def compared_run(run: uuid.UUID, view: Path) -> dict:
+    listed = {
+        "run_id": str(run),
+        "daily": str(view / "daily.parquet"),
+        "view": str(view / VIEW_RECORD),
     }
+    stated = view / VIEW_METRICS
+    return listed | ({"metrics": str(stated)} if stated.is_file() else {})
 
 
 def sweep_of(connection, sweep: uuid.UUID, data: Path) -> dict | None:

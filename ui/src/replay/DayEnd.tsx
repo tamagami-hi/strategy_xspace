@@ -9,6 +9,7 @@ import { regimeName } from '../format/regimes'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN, known } from '../format/unknown'
 import { EXCL_BROKERAGE, valueText } from '../results/Tiles'
+import { leftOutLabel } from '../results/leftOutLabel'
 import styles from '../styles/replay.module.css'
 import endStyles from '../styles/replayEnd.module.css'
 import { toneOf } from './tone'
@@ -113,6 +114,7 @@ export function DayEnd({ end }: { end: ReplayEnd }) {
   const why = causesOf(traded ? (end.traded_unknown ?? end.unknown) : end.unknown, 'net_pnl')
   const labels = traded?.labels ?? end.summary.labels
   const leftOut = leftOutText(end.left_out_by ?? [])
+  const unpriced = leftOutLabel({ labels })
   return (
     <div role="status" aria-label="End of the day" className={styles.ended}>
       <strong>The day has ended</strong>
@@ -122,6 +124,7 @@ export function DayEnd({ end }: { end: ReplayEnd }) {
         ))}
       </div>
       {leftOut && <p className={endStyles.leftOut}>{leftOut}</p>}
+      {unpriced && <p className={endStyles.leftOut}>{unpriced}</p>}
       {why && (
         <p className={styles.why}>
           <WarningIcon />

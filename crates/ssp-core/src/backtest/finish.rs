@@ -8,9 +8,8 @@ use crate::results::settings::DayOfWeek;
 use crate::sim::cycle::{CycleEnd, DayRow};
 use crate::sim::day::DayTotals;
 use crate::spec::document::StrategyType;
-use crate::spec::strategy::Moment;
+use crate::spec::strategy::{EnteredAt, Moment};
 use crate::view::Holds;
-use std::collections::BTreeMap;
 use std::sync::atomic::AtomicBool;
 
 impl<'a, D: Holds + Clone> DayRun<'a, D> {
@@ -111,7 +110,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             (None, 0, false) => DayStatus::NoTrade,
             _ => DayStatus::Traded,
         };
-        let row_of = |totals: &DayTotals, status: DayStatus, entered: bool| DailyRow {
+        let row_of = |totals: &DayTotals, status: DayStatus, entered: &EnteredAt| DailyRow {
             date,
             status,
             trades: totals.trades,
@@ -127,12 +126,9 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             weekday: DayOfWeek::of(date),
             first_entry_ts: totals.first_entry_ts,
             vix_open,
-            vix_entry: outcome.vix_entry.filter(|_| entered),
+            vix_entry: entered.vix,
             vix_close: vix.last_before(window.close),
-            regime_labels: match entered {
-                true => outcome.regime_labels.clone(),
-                false => BTreeMap::new(),
-            },
+            regime_labels: entered.regime_labels.clone(),
             spot_open,
             spot_close,
             gaps: uncovered.unwrap_or_else(|| {
@@ -146,8 +142,13 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             }),
         };
         let before = ended.before.as_ref();
-        let without = before.map(|before| row_of(before, DayStatus::Traded, false));
-        let whole = row_of(totals, status, true);
+        let earlier = &outcome.before_restart;
+        let without = before.map(|before| row_of(before, DayStatus::Traded, earlier));
+        let entered = EnteredAt {
+            vix: outcome.vix_entry,
+            regime_labels: outcome.regime_labels.clone(),
+        };
+        let whole = row_of(totals, status, &entered);
         let row = match (ended.row, &without) {
             (DayRow::Before, Some(without)) => without.clone(),
             (DayRow::Before | DayRow::Lost, _) => whole.lost(),

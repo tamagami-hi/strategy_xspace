@@ -1,7 +1,7 @@
 use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
 use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, fill_kinds, kept_ticks};
-use crate::backtest::left_out::left_out_fills;
+use crate::backtest::left_out::{left_out_fills, positions_left_out};
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
 use crate::costs::units::{NANO, ceil_div};
@@ -213,10 +213,12 @@ pub fn adjust_without(
     if booked.values().any(Booked::brokerage_floor) {
         metrics.labels.push(BROKERAGE_FLOOR.to_string());
     }
-    let left_out = settings.special_sessions == SpecialSessions::LeaveOut;
-    if left_out && !record.removed_days.contains_key(SPECIAL_SESSIONS) {
+    let leaves_special = settings.special_sessions == SpecialSessions::LeaveOut;
+    if leaves_special && !record.removed_days.contains_key(SPECIAL_SESSIONS) {
         metrics.labels.push(NO_SPECIAL_SESSION.to_string());
     }
+    let unpriced = positions_left_out(stored.trades, left_out, &run.books);
+    metrics.labels.extend(unpriced);
     Adjusted {
         days,
         trades,

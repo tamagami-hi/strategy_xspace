@@ -94,6 +94,7 @@ fn slippage_of<'f>(fills: impl Iterator<Item = &'f Fill>) -> Option<i64> {
 
 impl Sim<'_> {
     pub fn begin_cycle(&mut self) {
+        self.today.left_out_held = self.cycle.spoiled && self.cycle_held();
         let next = Cycle::starting(self.next_fill, self.realised);
         let ended = std::mem::replace(&mut self.cycle, next);
         if ended.spoiled {
@@ -116,7 +117,6 @@ impl Sim<'_> {
             brokerage_orders: std::mem::take(&mut self.totals.brokerage_orders),
             ..DayTotals::start()
         };
-        self.today.left_out_held = self.today.carried;
         self.today.left_out = Some(Cycle {
             until_fill: Some(self.next_fill),
             until_ts: self.fills.last().map_or(ended.until_ts, |fill| fill.ts),

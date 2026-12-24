@@ -1,6 +1,6 @@
 use super::document::StrategyType;
 use super::entries::ENTRY_MISSED;
-use super::strategy::{EntrySeconds, Strategy};
+use super::strategy::{EnteredAt, EntrySeconds, Strategy};
 use crate::clock::unix_second;
 use crate::results::events::Event;
 use crate::sim::book::Sim;
@@ -141,6 +141,10 @@ impl<'a> Strategy<'a> {
             let dates = Arc::clone(&holding.dates);
             let events = std::mem::take(&mut self.events);
             let watch = std::mem::take(&mut self.breakout);
+            let entered = EnteredAt {
+                vix: self.vix_entry,
+                regime_labels: std::mem::take(&mut self.labels),
+            };
             let reads = (
                 self.candle_frames,
                 self.candle_iv,
@@ -149,6 +153,7 @@ impl<'a> Strategy<'a> {
             *self = Self::new(self.rules).with_holding_days(dates);
             (self.candle_frames, self.candle_iv, self.decision_bars) = reads;
             self.events = events;
+            self.before_restart = entered;
             self.breakout = watch.after_held_exit();
         }
     }

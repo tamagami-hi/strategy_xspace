@@ -1,6 +1,6 @@
 use crate::http::error::ApiError;
 use crate::http::results::Opened;
-use ssp_core::backtest::left_out::{LeftOutCycle, counted_fills, left_out_trades};
+use ssp_core::backtest::left_out::{LeftOutCycle, counted_events, counted_fills, left_out_trades};
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::metrics::positions::Books;
 use ssp_core::metrics::stored::document_in;
@@ -129,7 +129,7 @@ impl<'o> RunFiles<'o> {
         let kept = self.events.get_or_init(|| {
             let path = self.opened.folder.join(EVENTS_FILE);
             match path.is_file() {
-                true => rows(&path).map(Some),
+                true => Ok(Some(counted_events(rows(&path)?, self.left_out()?))),
                 false => Ok(None),
             }
         });
