@@ -5,6 +5,7 @@ import type { InstrumentsOf } from '../instrumentsOf'
 import { type PositionBox, bookBoxes, legBoxes } from './boxes'
 import { conditionName, isBySide, isLine } from './conditionLines'
 import { isFree } from './freeLevels'
+import type { PnlLine } from './pnlArea'
 import { type ChartSource, holds, isOneSecurity } from './source'
 
 const SLOTS = ['current', 'mid', 'far'] as const
@@ -13,6 +14,7 @@ export interface PaneLevels {
   boxes: PositionBox[]
   free: LevelDef[]
   lines: LevelDef[]
+  pnl: PnlLine | null
 }
 
 export interface ConditionChart {
@@ -20,7 +22,7 @@ export interface ConditionChart {
   label: string
 }
 
-export const NO_LEVELS: PaneLevels = { boxes: [], free: [], lines: [] }
+export const NO_LEVELS: PaneLevels = { boxes: [], free: [], lines: [], pnl: null }
 
 export function conditionCharts(book: LevelBook): ConditionChart[] {
   const charted = book.defs.flatMap((def) => (def.chart.type === 'condition' && isLine(def) ? [def.chart.key] : []))
@@ -108,5 +110,10 @@ export function paneLevelsOf(
           position,
         )
   const on = (def: LevelDef) => isOnChart(def.chart, source, legs, futures)
-  return { boxes, free: book.defs.filter((def) => isFree(def) && on(def)), lines: book.defs.filter((def) => isLine(def) && on(def)) }
+  return {
+    boxes,
+    free: book.defs.filter((def) => isFree(def) && on(def)),
+    lines: book.defs.filter((def) => isLine(def) && on(def)),
+    pnl: source.kind === 'strategy_mtm' ? { seconds: book.seconds, values: book.lines['book:mtm'] ?? [] } : null,
+  }
 }

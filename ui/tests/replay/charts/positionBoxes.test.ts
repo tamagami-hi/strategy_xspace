@@ -34,15 +34,19 @@ const BOX: PositionBox = {
 interface Drawn {
   fills: { style: string; alpha: number; rect: number[] }[]
   texts: string[]
+  lines: { style: string; from: number[]; to: number[] }[]
 }
 
-function drawnWith(chosen: ChartTheme, boxes: readonly PositionBox[], shown = true) {
-  const layer = createPositionBoxes({ xOf: (ts) => (ts - T) / 100 }, chosen)
+const xOfSecond = (ts: number) => (ts - T) / 100
+
+function drawnWith(chosen: ChartTheme, boxes: readonly PositionBox[], shown = true, xOf = xOfSecond) {
+  const layer = createPositionBoxes({ xOf }, chosen)
   let requests = 0
   layer.primitive.attached?.({ series: { priceToCoordinate: (price: number) => 500 - price }, requestUpdate: () => (requests += 1) } as never)
   layer.setShown(shown)
   layer.draw(boxes, T + 4_000)
-  const drawn: Drawn = { fills: [], texts: [] }
+  const drawn: Drawn = { fills: [], texts: [], lines: [] }
+  let from: number[] = []
   const context = {
     fillStyle: '',
     strokeStyle: '',
@@ -59,8 +63,10 @@ function drawnWith(chosen: ChartTheme, boxes: readonly PositionBox[], shown = tr
     measureText: (text: string) => ({ width: text.length }),
     setLineDash: () => undefined,
     beginPath: () => undefined,
-    moveTo: () => undefined,
-    lineTo: () => undefined,
+    moveTo: (...given: number[]) => (from = given),
+    lineTo(...to: number[]) {
+      drawn.lines.push({ style: this.strokeStyle, from, to })
+    },
     stroke: () => undefined,
   }
   const target = {
@@ -98,6 +104,43 @@ describe('the position boxes', () => {
       [30, 500 - 90, 10, 90],
     ])
     expect(layer.primitive.autoscaleInfo?.(0 as never, 0 as never)?.priceRange).toEqual({ minValue: -100, maxValue: 90 })
+  })
+
+  it("fills each wider bar's best so far once, however many highs the bar made", () => {
+    const highs = [
+      { from: T + 1_000, to: T + 1_100, price: 40 },
+      { from: T + 1_100, to: T + 1_200, price: 50 },
+      { from: T + 1_200, to: T + 2_000, price: 60 },
+      { from: T + 2_000, to: T + 2_100, price: 70 },
+      { from: T + 2_100, to: T + 2_100, price: 80 },
+    ]
+    const { drawn } = drawnWith(theme(DARK), [{ ...BOOK, best: highs }], true, (ts) => Math.floor((ts - T) / 1_000) * 10)
+    const gains = drawn.fills.filter((fill) => fill.style === tinted(DARK.gain, 0.16))
+    expect(gains.map((fill) => fill.rect)).toEqual([
+      [10, 500 - 60, 10, 60],
+      [20, 500 - 80, 1, 80],
+    ])
+  })
+
+  it('fills no pixel twice where bars are narrower than one, and leaves none of the way unfilled', () => {
+    const highs = Array.from({ length: 100 }, (_, second) => ({ from: T + second * 1_000, to: T + (second + 1) * 1_000, price: second + 1 }))
+    const { drawn } = drawnWith(theme(DARK), [{ ...BOOK, best: highs }], true, (ts) => (ts - T) / 4_000)
+    const gains = drawn.fills.filter((fill) => fill.style === tinted(DARK.gain, 0.16)).map((fill) => fill.rect)
+    expect(gains).toHaveLength(25)
+    expect(gains.map(([left, , wide]) => [left, wide])).toEqual(gains.map((_, pixel) => [pixel, 1]))
+    expect(gains.at(-1)?.[3]).toBe(100)
+  })
+
+  it("keeps the loss off the book's profit side once its stop locks a profit, its line still drawn", () => {
+    const stops = [
+      { from: T, to: T + 2_000, price: -100 },
+      { from: T + 2_000, to: T + 4_000, price: 30 },
+    ]
+    const { drawn, layer } = drawnWith(theme(DARK), [{ ...BOOK, stops }])
+    const losses = drawn.fills.filter((fill) => fill.style === tinted(DARK.loss, 0.16))
+    expect(losses.map((fill) => fill.rect)).toEqual([[0, 500, 20, 100]])
+    expect(drawn.lines).toContainEqual({ style: DARK.loss, from: [20, 470], to: [40, 470] })
+    expect(layer.primitive.priceAxisViews?.().map((view) => view.text())).toEqual(['30.00'])
   })
 
   it('tints the stop zone with the chart loss and the target zone with the chart gain in both themes', () => {

@@ -30,6 +30,7 @@ import { createIndicatorLayer } from './indicatorLayer'
 import type { IndicatorLine } from './indicatorLines'
 import type { Style } from './layouts'
 import type { Anchor } from './measure'
+import { type PnlLine, createPnlArea } from './pnlArea'
 import { createPositionBoxes } from './positionBoxes'
 import { floored } from './priceFloor'
 import { holdAxisWidth } from './steadyAxis'
@@ -69,6 +70,7 @@ export interface StrategyDrawing {
   showBoxes: boolean
   lines: readonly ConditionLine[]
   marks: readonly ConditionMark[]
+  pnl?: PnlLine | null
 }
 
 export interface PaneChart {
@@ -166,10 +168,10 @@ export function createPaneChart(
   const indicators = createIndicatorLayer(chart, box, theme)
   const axis = holdAxisWidth(chart)
   let clock = { origin: 0, width: 1 }
-  const xOf = (ts: number) => {
-    const start = candleStart(ts, clock.origin, clock.width)
-    return chart.timeScale().timeToCoordinate(chartTime(start) as UTCTimestamp)
-  }
+  const xAt = (start: number) => chart.timeScale().timeToCoordinate(chartTime(start) as UTCTimestamp)
+  const xOf = (ts: number) => xAt(candleStart(ts, clock.origin, clock.width))
+  const area = createPnlArea(xAt, theme)
+  series.attachPrimitive(area.primitive)
   const boxes = createPositionBoxes({ xOf }, theme)
   series.attachPrimitive(boxes.primitive)
   const free = createFreeLevels(chart, theme)
@@ -209,6 +211,7 @@ export function createPaneChart(
     boxAt: (x, y) => boxes.at(x, y),
     setStrategy(drawing) {
       clock = { origin: drawing.origin, width: drawing.width }
+      area.draw({ ...clock, pnl: drawing.pnl ?? null, boxes: drawing.boxes, shown: drawing.showBoxes })
       boxes.setShown(drawing.showBoxes)
       boxes.draw(drawing.boxes, drawing.position)
       free.draw(drawing.free)
@@ -283,6 +286,7 @@ export function createPaneChart(
       chart.applyOptions(optionsFor(next))
       series.applyOptions(seriesFor(style, next))
       indicators.setTheme(next)
+      area.setTheme(next)
       boxes.setTheme(next)
       free.setTheme(next)
       conditions.setTheme(next)

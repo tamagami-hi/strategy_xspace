@@ -43,7 +43,7 @@ export function useStrategyDrawing({ chart, book, levels, position, origin, widt
     const free = layers.levels ? freeLevelsOf(book, levels.free, position, startOf) : []
     const boxes = layers.boxes ? levels.boxes : []
     const marks = placedMarks(conditionMarksOf(book, levels.lines, lines, position), startOf)
-    chart.current?.setStrategy({ boxes, free, position, origin, width, showBoxes: layers.boxes, lines, marks })
+    chart.current?.setStrategy({ boxes, free, position, origin, width, showBoxes: layers.boxes, lines, marks, pnl: levels.pnl })
   }, [lines, levels, book, position, origin, width, layers.boxes, layers.levels, style])
 
   return useMemo(

@@ -14,8 +14,9 @@ import { type BoxEdge, type PositionBox, readingText, riskReward } from './boxes
 type Target = Parameters<IPrimitivePaneRenderer['draw']>[0]
 type Scope = Parameters<Parameters<Target['useMediaCoordinateSpace']>[0]>[0]
 
-const ZONE_ALPHA = 0.16
-const FAINT = 0.45
+export const ZONE_ALPHA = 0.16
+export const FAINT = 0.45
+export const LEAST_WIDTH = 1
 const LABEL_REM = 0.6875
 const TICK_REM = 0.375
 const GAP_REM = 0.25
@@ -71,8 +72,27 @@ export function createPositionBoxes(clock: BoxClock, theme: ChartTheme): Positio
         continue
       }
       context.fillStyle = fill
-      context.fillRect(left, Math.min(from, to), Math.max(right - left, 1), Math.abs(to - from))
+      context.fillRect(left, Math.min(from, to), Math.max(right - left, LEAST_WIDTH), Math.abs(to - from))
     }
+  }
+
+  function pixelsApart(edges: readonly BoxEdge[]): BoxEdge[] {
+    const apart: BoxEdge[] = []
+    let last: number | null = null
+    for (const edge of edges) {
+      const left = clock.xOf(edge.from)
+      if (last !== null && left !== null && left - last < LEAST_WIDTH) {
+        apart[apart.length - 1] = { ...edge, from: apart[apart.length - 1].from }
+      } else {
+        apart.push(edge)
+        last = left
+      }
+    }
+    return apart
+  }
+
+  function atRisk(box: PositionBox) {
+    return box.leg === null ? pixelsApart(box.stops.filter((edge) => edge.price < box.entry)) : box.stops
   }
 
   function line(scope: Scope, edges: readonly BoxEdge[], colour: string, dash: number[]) {
@@ -127,9 +147,9 @@ export function createPositionBoxes(clock: BoxClock, theme: ChartTheme): Positio
   function drawBox(scope: Scope, box: PositionBox) {
     const alpha = box.open ? 1 : FAINT
     scope.context.globalAlpha = alpha
-    zone(scope, box.stops, box.entry, tinted(colours.loss, ZONE_ALPHA))
+    zone(scope, atRisk(box), box.entry, tinted(colours.loss, ZONE_ALPHA))
     zone(scope, box.targets, box.entry, tinted(colours.gain, ZONE_ALPHA))
-    zone(scope, box.best, box.entry, tinted(colours.gain, ZONE_ALPHA))
+    zone(scope, pixelsApart(box.best), box.entry, tinted(colours.gain, ZONE_ALPHA))
     const dash = DASH_REM.map((part) => part * rootFontPixels())
     line(scope, [{ from: box.from, to: box.to, price: box.entry }], colours.text, dash)
     line(scope, box.stops, colours.loss, NO_DASH)

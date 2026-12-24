@@ -1,5 +1,5 @@
 import type { LevelStepRow, ReplayFill } from '../../api/types/replay'
-import { type LevelBook, stepsOf } from '../levelBook'
+import { type LevelBook, defOf, stepsOf } from '../levelBook'
 
 const PAISE_PER_RUPEE = 100
 const RATIO_PLACES = 100
@@ -110,36 +110,65 @@ export function legBoxes(fills: readonly ReplayFill[], book: LevelBook, position
   })
 }
 
-export function bookBoxes(fills: readonly ReplayFill[], book: LevelBook, position: number): PositionBox[] {
-  const bases = stepsOf(book, 'book:base')
-  const [stopSteps, targetSteps] = [stepsOf(book, 'book:stop'), stepsOf(book, 'book:target')]
-  const mtm = book.lines['book:mtm'] ?? []
+interface Cycle {
+  base: number
+  from: number
+  ended: number | null
+  exit: ReplayFill | undefined
+}
+
+function ruledCycles(bases: readonly LevelStepRow[], fills: readonly ReplayFill[]): Cycle[] {
   return bases.flatMap((base, at) => {
     if (base.value === null) {
       return []
     }
-    const ending = bases.find((step, after) => after > at && step.value === null)
-    const to = ending?.ts ?? position
-    const exit = ending === undefined ? undefined : fills.findLast((fill) => fill.ts <= to + 1_000 && fill.ts >= base.ts)
-    const stops = edgesOf(stopSteps, base.ts, to)
-    return [
-      {
-        key: `book:${base.ts}`,
-        leg: null,
-        short: false,
-        qty: 1,
-        entry: rupees(base.value),
-        from: base.ts,
-        to,
-        open: ending === undefined,
-        stops,
-        targets: edgesOf(targetSteps, base.ts, to),
-        best: bestEdges(book.seconds, mtm, base.ts, Math.min(to, position), base.value),
-        exit: exitOf(exit),
-        steps: Math.max(0, stops.length - 1),
-        initialStop: stops[0]?.price ?? null,
-      },
-    ]
+    const ended = bases.find((step, after) => after > at && step.value === null)?.ts ?? null
+    const exit = ended === null ? undefined : fills.findLast((fill) => fill.ts <= ended + 1_000 && fill.ts >= base.ts)
+    return [{ base: base.value, from: base.ts, ended, exit }]
+  })
+}
+
+function tradedCycles(fills: readonly ReplayFill[]): Cycle[] {
+  const held = new Set<number>()
+  const cycles: Cycle[] = []
+  let from = 0
+  for (const fill of fills.toSorted((left, right) => left.ts - right.ts)) {
+    if (held.size === 0) {
+      from = fill.ts
+    }
+    if (!held.delete(fill.leg)) {
+      held.add(fill.leg)
+    } else if (held.size === 0) {
+      cycles.push({ base: 0, from, ended: fill.ts, exit: fill })
+    }
+  }
+  return held.size === 0 ? cycles : [...cycles, { base: 0, from, ended: null, exit: undefined }]
+}
+
+export function bookBoxes(fills: readonly ReplayFill[], book: LevelBook, position: number): PositionBox[] {
+  const bases = stepsOf(book, 'book:base')
+  const ruled = bases.length > 0 || defOf(book, 'book:base') !== undefined
+  const [stopSteps, targetSteps] = [stepsOf(book, 'book:stop'), stepsOf(book, 'book:target')]
+  const mtm = book.lines['book:mtm'] ?? []
+  return (ruled ? ruledCycles(bases, fills) : tradedCycles(fills)).map(({ base, from, ended, exit }) => {
+    const to = ended ?? position
+    const stops = edgesOf(stopSteps, from, to)
+    return {
+      key: `book:${from}`,
+      leg: null,
+      short: false,
+      qty: 1,
+      entry: rupees(base),
+      from,
+      to,
+      open: ended === null,
+      stops,
+      targets: edgesOf(targetSteps, from, to),
+      best: bestEdges(book.seconds, mtm, from, Math.min(to, position), base),
+      exit: exitOf(exit),
+      steps: Math.max(0, stops.length - 1),
+      initialStop: stops[0]?.price ?? null,
+    }
   })
 }
 

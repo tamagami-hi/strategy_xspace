@@ -69,6 +69,8 @@ const BOOK = straddle('the stopped book', {
   },
 })
 
+const UNRULED = straddle('the book with no overall rule', {})
+
 async function inTheme(page: Page, theme: Theme) {
   await page.getByRole('banner').getByLabel('Theme').selectOption(theme)
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
@@ -230,6 +232,24 @@ test("the book: an overall stop's box on Strategy MTM, its stop trailing below t
   const told = await pointAlong(page, pane, /^The book/)
   expect(told).toContain('stop ₹-1,420.00 of MTM, trailed 2 steps from ₹-1,500.00')
   expect(told).toContain('no target')
+})
+
+test("the book of a strategy with no overall rule: the P&L filled from zero in the chart pair, cut by a seek back", async ({ page }) => {
+  test.setTimeout(150_000)
+  await made(page, UNRULED)
+  await watched(page, 'the book with no overall rule')
+  await chartOf(page, 1, 'Strategy MTM, gross')
+  const pane = chart(page, 1).getByRole('img', { name: 'Strategy MTM, gross' })
+  await seekTo(page, since('14:30:00'))
+  await expect.poll(() => tintedPixels(page, pane, '--chart-gain'), { timeout: SEEN_WITHIN_MS }).toBeGreaterThan(0)
+  await expect.poll(() => tintedPixels(page, pane, '--chart-loss'), { timeout: SEEN_WITHIN_MS }).toBeGreaterThan(0)
+  const told = await pointAlong(page, pane, /^The book/)
+  expect(told).toContain('base ₹0.00')
+  expect(told).toContain('of MTM so far')
+  await seekTo(page, since('09:19:59'))
+  for (const side of ['--chart-gain', '--chart-loss']) {
+    await expect.poll(() => tintedPixels(page, pane, side), { timeout: SEEN_WITHIN_MS }).toBe(0)
+  }
 })
 
 test('a seek back cuts the boxes and lines at the second sought', async ({ page }) => {

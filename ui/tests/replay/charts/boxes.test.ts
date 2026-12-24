@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ReplayFill, ReplayLevels } from '../../../src/api/types/replay'
+import type { LevelDef, ReplayFill, ReplayLevels } from '../../../src/api/types/replay'
 import { EMPTY_BOOK, addLevels } from '../../../src/replay/levelBook'
 import { bookBoxes, boxLines, distances, legBoxes, readingText, riskReward } from '../../../src/replay/charts/boxes'
 
@@ -160,5 +160,36 @@ describe("the book's best so far on Strategy MTM", () => {
   it('is no part of a leg box', () => {
     const [box] = legBoxes(FILLS, TRAILED, at('15:00:00'))
     expect(box.best).toEqual([])
+  })
+})
+
+describe("the book's box of a strategy with no overall rule", () => {
+  const MTM: LevelDef = { key: 'book:mtm', role: 'mtm', unit: 'paise', chart: { type: 'strategy_mtm' }, label: 'strategy MTM, gross', condition: null, part: null, clock: 'second' }
+  const BASE: LevelDef = { ...MTM, key: 'book:base', role: 'base', label: 'overall base', clock: 'step' }
+  function moving(defs: LevelDef[]) {
+    const lines = { 'book:mtm': [0, 12_000, -4_000, 20_000, 20_000, 26_000] }
+    return addLevels(EMPTY_BOOK, { from_start: true, defs, from_ts: at('09:20:00'), after: [1, 1, 1, 1, 1], lines, steps: [], marks: [] })
+  }
+  const other = (fill: ReplayFill): ReplayFill => ({ ...fill, leg: 1 })
+  const TRADES = [
+    fill('09:20:01', 'sell', 10_140, 'entry'),
+    other(fill('09:20:01', 'sell', 9_140, 'entry')),
+    other(fill('09:20:02', 'buy', 9_340, 'leg_sl')),
+    fill('09:20:03', 'buy', 10_100, 'exit_time'),
+    fill('09:20:05', 'sell', 10_200, 're_entry'),
+  ]
+
+  it('runs from zero, from the first leg filled to the last one closed, with the best so far and no stop or target', () => {
+    const [first, second, ...more] = bookBoxes(TRADES, moving([MTM]), at('09:20:05'))
+    expect(more).toEqual([])
+    expect(first).toMatchObject({ leg: null, entry: 0, from: at('09:20:01'), to: at('09:20:03'), open: false, stops: [], targets: [] })
+    expect(first.best.map((edge) => edge.price)).toEqual([120, 200])
+    expect(first.exit?.reason).toBe('exit_time')
+    expect(second).toMatchObject({ entry: 0, from: at('09:20:05'), to: at('09:20:05'), open: true, exit: null })
+  })
+
+  it('is drawn on no strategy with an overall rule before its book opens', () => {
+    expect(bookBoxes(TRADES, moving([MTM, BASE]), at('09:20:05'))).toEqual([])
+    expect(bookBoxes([], moving([MTM]), at('09:20:05'))).toEqual([])
   })
 })
