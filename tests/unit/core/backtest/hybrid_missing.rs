@@ -1,7 +1,7 @@
 use super::stock_tests::{CANDLE_DAY, SECOND_DAY, StockBench, opening_at_0915, sources};
 use super::tests::{days_of, fills_of};
 use crate::backtest::hybrid::Prefer;
-use crate::backtest::input::REFUSED_CANDLE_FILE;
+use crate::backtest::input::{REFUSED_CANDLE_FILE, RunError};
 use crate::backtest::ohlc_stock_support::sids;
 use crate::backtest::support::read_only;
 use crate::backtest::walk::SOURCE_FALLBACK;
@@ -106,4 +106,77 @@ fn a_minutes_run_names_the_days_it_leaves_out_and_never_reads_the_archive_s() {
     let unread = [CANDLE_DAY, SECOND_DAY].map(|day| (day, None));
     assert_eq!(sources(folder.path()), unread);
     assert!(fills_of(folder.path()).is_empty());
+}
+
+const REFUSED: &str = "STOCKS/2026-10-29.bin.zst is refused: the header's trading_date is 2026-10-30, the path says 2026-10-29";
+
+fn with_a_refused_day() -> StockBench {
+    StockBench::both_days().holding_on(CANDLE_DAY, &StockBench::archived(SECOND_DAY))
+}
+
+#[test]
+fn a_seconds_first_stock_run_takes_candles_on_a_day_whose_stocks_file_is_refused() {
+    let document = read_only(&opening_at_0915());
+    let range = (CANDLE_DAY, SECOND_DAY);
+    let bench = with_a_refused_day();
+    let (folder, result) = bench.hybrid(&document, range, Prefer::Seconds);
+    let summary = result.unwrap();
+    assert!(summary.left_out.is_empty(), "{:?}", summary.left_out);
+    let walked = [
+        (CANDLE_DAY, Some(DataSource::Candles)),
+        (SECOND_DAY, Some(DataSource::Archive)),
+    ];
+    assert_eq!(sources(folder.path()), walked);
+    let (minutes, ran) = bench.on_candles_over(&document, (CANDLE_DAY, CANDLE_DAY));
+    ran.unwrap();
+    let candle_fills = fills_of(minutes.path());
+    assert_eq!(candle_fills.len(), 4);
+    assert_eq!(fills_of(folder.path())[..4], candle_fills);
+    let said = format!(
+        "the archive's day 2026-10-29 is left out (no_data: {REFUSED}), so it runs on FYERS candles (PRJ-17: seconds first)"
+    );
+    let named = fallbacks(folder.path());
+    assert_eq!(named.len(), 1, "{named:?}");
+    assert_eq!(named[0].0, CANDLE_DAY);
+    assert!(named[0].1.contains(&said), "{}", named[0].1);
+}
+
+#[test]
+fn a_refused_stocks_day_no_candle_holds_is_left_out_naming_its_refusal() {
+    let document = read_only(&opening_at_0915());
+    let empty = tempfile::tempdir().unwrap();
+    let bench = with_a_refused_day().on_candles_of(empty.path());
+    let range = (CANDLE_DAY, SECOND_DAY);
+    let mut runs = vec![bench.per_second(&document, range)];
+    runs.extend(Prefer::ALL.map(|prefer| bench.hybrid(&document, range, prefer)));
+    for (folder, result) in runs {
+        let summary = result.unwrap();
+        let named: Vec<(Date, &str)> = summary
+            .left_out
+            .iter()
+            .map(|out| (out.date, out.detail.as_str()))
+            .collect();
+        assert_eq!(named, [(CANDLE_DAY, REFUSED)]);
+        let walked = [(CANDLE_DAY, None), (SECOND_DAY, Some(DataSource::Archive))];
+        assert_eq!(sources(folder.path()), walked);
+    }
+}
+
+#[test]
+fn a_seconds_run_never_takes_the_candles_day_in_place_of_a_refused_one() {
+    let document = read_only(&opening_at_0915());
+    let bench = with_a_refused_day();
+    let (folder, result) = bench.per_second(&document, (CANDLE_DAY, SECOND_DAY));
+    assert_eq!(result.unwrap().left_out[0].detail, REFUSED);
+    let walked = [(CANDLE_DAY, None), (SECOND_DAY, Some(DataSource::Archive))];
+    assert_eq!(sources(folder.path()), walked);
+}
+
+#[test]
+fn a_stocks_file_that_cannot_be_read_still_fails_the_run() {
+    let document = read_only(&opening_at_0915());
+    let bench = StockBench::both_days().holding_on(CANDLE_DAY, b"not a day");
+    let (_folder, result) = bench.hybrid(&document, (CANDLE_DAY, SECOND_DAY), Prefer::Seconds);
+    let failed = matches!(&result, Err(RunError::DayFailed { date, .. }) if *date == CANDLE_DAY);
+    assert!(failed, "{result:?}");
 }

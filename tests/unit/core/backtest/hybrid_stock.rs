@@ -63,6 +63,21 @@ impl StockBench {
         }
     }
 
+    pub(super) fn holding_on(self, day: Date, bytes: &[u8]) -> Self {
+        let stocks = self.archive.path().join("STOCKS");
+        std::fs::write(stocks.join(format!("{day}.bin.zst")), bytes).unwrap();
+        self
+    }
+
+    pub(super) fn archived(day: Date) -> Vec<u8> {
+        std::fs::read(
+            stock_archive()
+                .join("STOCKS")
+                .join(format!("{day}.bin.zst")),
+        )
+        .unwrap()
+    }
+
     pub(super) fn on_candles_of(self, root: &Path) -> Self {
         Self {
             root: root.to_path_buf(),

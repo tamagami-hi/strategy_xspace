@@ -1,9 +1,11 @@
 use crate::archive::error::{DayError, FileError, FrameRefusal};
+use crate::archive::framing::{Framer, Step};
 use crate::archive::layout::{MatrixDayFiles, MatrixKind, SegmentFile};
 use crate::archive::matrix::frame::validate_record;
 use crate::archive::matrix::header::{MatrixHeader, parse_header};
 use crate::archive::order::{FrameRef, Merged};
 use crate::archive::segment::{self, Format, FrameEntry};
+use crate::archive::source;
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::time::Duration;
@@ -45,6 +47,24 @@ pub fn scan_matrix_stream(
     visit: &mut impl FnMut(&FrameEntry, &[u8], &MatrixHeader),
 ) {
     segment::scan_stream_with(scan, reader, &MatrixFormat { kind, date }, visit);
+}
+
+pub fn scan_matrix_header(
+    file: &SegmentFile,
+    kind: MatrixKind,
+    date: Date,
+) -> Result<MatrixHeader, FileError> {
+    let read = |error: std::io::Error| FileError::Read(error.to_string());
+    #[cfg(test)]
+    source::opens::note_header(&file.path);
+    let opened = source::open(&file.path).map_err(read)?;
+    let mut framer = Framer::new(opened.reader);
+    let header = match framer.next_step().map_err(read)? {
+        Step::Record(record) => parse_header(kind, record.payload)?,
+        Step::Torn(_) | Step::End => return Err(FileError::NoHeader),
+    };
+    header.check_path(date)?;
+    Ok(header)
 }
 
 pub fn scan_matrix_segment(file: &SegmentFile, kind: MatrixKind, date: Date) -> MatrixSegmentScan {
