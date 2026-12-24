@@ -223,7 +223,7 @@ Both setups take the builder's layout: the section index on the left marking eac
 
 | Tab, section | Chart | Drawn by |
 | --- | --- | --- |
-| Overview | **Equity**, the view's net equity over the days it kept, from its first point across the chart's width to its last, or to where it stops; the fills of those days marked as UI-6 says (below), from the first 500, with a note when there are more; its **Indicators** menu offers the Fibonacci ladder on the curve's own points, off until ticked (UI-22, §9's Fibonacci ladder) | the app, lightweight-charts |
+| Overview | **Equity**, the view's net equity over the days it kept, from its first point across the chart's width to its last, or to where it stops; the fills of those days marked as UI-6 says (below), from the first 500, with a note when there are more; a long curve comes thinned (ANA-44, [http-api](http-api.md) §4), and a line under the chart says how many of its points are drawn and the finest step, since zooming in shows nothing finer, with a button that reads and draws every point (`results/ThinnedNote.tsx`); its **Indicators** menu offers the Fibonacci ladder on the curve's own points, off until ticked, which reads every point first (UI-22, §9's Fibonacci ladder) | the app, lightweight-charts |
 | Overview | **Daily P&L**, each day's net across the card, a day the filters removed greyed; each day names its net in rupees, or that it was filtered out, never run or unknown (D14) | the app, SVG |
 | Overview | **Equity, % of capital**, when the run has capital | the worker, `charts_equity_percent` |
 | Performance, Returns | **Calendar**, each day's net on its week and weekday | the app, Plotly |

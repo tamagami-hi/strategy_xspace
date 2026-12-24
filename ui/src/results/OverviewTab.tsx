@@ -1,4 +1,5 @@
-import { useBreakdown, useEquity, useFills } from '../api/queries/results'
+import { useState } from 'react'
+import { useBreakdown, useEquity, useFills, useWholeEquity } from '../api/queries/results'
 import type { DayRow, Metrics } from '../api/types'
 import { EquityChart } from '../charts/EquityChart'
 import { MARKS_CAPTION } from '../charts/fillMarks'
@@ -15,12 +16,14 @@ import { DailyChart } from './Charts'
 import { MarginGroup, type MarginView } from './MarginGroup'
 import { TileGrid, valueText } from './Tiles'
 import { CurveStops, UnknownDays } from './Unknown'
+import { ThinnedNote } from './ThinnedNote'
 import { type TileBasis, metricTiles } from './tileViews'
 import { type ViewCharts, WorkerChart } from './WorkerChart'
 
 export type Jump = 'risk' | 'breakdowns'
 
 const EQUITY_INDICATORS: readonly IndicatorKey[] = ['ladder']
+const NO_INDICATORS: readonly IndicatorKey[] = []
 const ALWAYS_AVAILABLE = {}
 
 function FillsNote({ shown, total }: { shown: number; total: number | null }) {
@@ -84,6 +87,10 @@ export function OverviewTab({
   const equity = useEquity(run, view, true)
   const fills = useFills(run)
   const [indicators, setIndicators] = useKept<IndicatorKey[]>(`run:${run}:equity:indicators`, [])
+  const [every, setEvery] = useState(false)
+  const whole = useWholeEquity(run, view, equity.data?.thinned !== undefined && (every || indicators.length > 0))
+  const curve = whole.data ?? equity.data
+  const drawn = curve?.thinned ? NO_INDICATORS : indicators
   const picker = (
     <IndicatorPicker offered={EQUITY_INDICATORS} chosen={indicators} unavailable={ALWAYS_AVAILABLE} onChosen={setIndicators} atEnd />
   )
@@ -94,10 +101,12 @@ export function OverviewTab({
       <MarginGroup {...margin} />
       <Card title="Equity" description={`The view's equity through the range. ${MARKS_CAPTION}.`} actions={picker}>
         <ReadFailure what="The equity curve" query={equity} />
+        <ReadFailure what="Every point of the equity curve" query={whole} />
         <ReadFailure what="The fills" query={fills} />
-        {!failedFirst(equity) && <EquityChart curve={equity.data} fills={fills.data?.items} days={days} indicators={indicators} />}
+        {!failedFirst(equity) && <EquityChart curve={curve} fills={fills.data?.items} days={days} indicators={drawn} />}
+        <ThinnedNote curve={curve} reading={whole.isFetching} onEvery={() => setEvery(true)} />
         {!failedFirst(fills) && <FillsNote shown={fills.data?.items.length ?? 0} total={fills.data?.total ?? null} />}
-        <CurveStops curve={equity.data} unknown={basis.unknown} />
+        <CurveStops curve={curve} unknown={basis.unknown} />
       </Card>
       {days && (
         <Card title="Daily P&L" description="Each day's net P&L; a day the filters removed is greyed.">

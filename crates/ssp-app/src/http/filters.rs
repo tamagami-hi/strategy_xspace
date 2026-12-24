@@ -57,6 +57,7 @@ pub struct EquityQuery {
     pub adjustment: Option<String>,
     pub format: Option<String>,
     pub date: Option<String>,
+    pub most_points: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]

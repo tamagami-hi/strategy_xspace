@@ -72,7 +72,7 @@ Common fields come first, and the rest sit under **More options**. **Validate** 
 
 ## Reading a result
 
-A run's result opens on **Overview**: the headline tiles (net P&L, win rate, profit factor, maximum drawdown, Sharpe, trades, expectancy, charges), the equity curve with the fills marked, the daily P&L and the margin used. The equity card's **Indicators** menu holds the Fibonacci ladder, off until you tick it: its EMAs count the curve's own points (a day each when the view has a slippage percentage or is an adjustment), drawn as on the replay's charts, with no factor field, and a curve of fewer than eight points has no ladder line. The other tabs:
+A run's result opens on **Overview**: the headline tiles (net P&L, win rate, profit factor, maximum drawdown, Sharpe, trades, expectancy, charges), the equity curve with the fills marked, the daily P&L and the margin used. A run of several years has more points than the chart can show, so it draws each step's first, last, lowest and highest point, a step being a trading day or a part of one, and a line under it says so; zooming in shows nothing finer until you press **Draw all … points**. The figures never use the drawn points. The equity card's **Indicators** menu holds the Fibonacci ladder, off until you tick it: its EMAs count the curve's own points (a day each when the view has a slippage percentage or is an adjustment), drawn as on the replay's charts, with no factor field, and a curve of fewer than eight points has no ladder line. The other tabs:
 
 | Tab | Holds |
 | --- | --- |

@@ -356,6 +356,12 @@ export interface EquityCurve {
   view: string
   resolution: 'day' | 'downsampled'
   points: EquityPoint[]
+  thinned?: Thinned
+}
+export interface Thinned {
+  points_total: number
+  steps_per_day?: number
+  days_per_step?: number
 }
 export interface FillRow {
   fill_id: number

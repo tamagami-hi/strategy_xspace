@@ -1,0 +1,148 @@
+use crate::app::Reply;
+use crate::results::{Done, done_run, get};
+use crate::run_folder::{DAY_1, DAY_2, write_view};
+use arrow::ipc::reader::StreamReader;
+use serde_json::{Value, json};
+use ssp_app::db::tables;
+use ssp_core::results::equity::{EQUITY_FILE, EquityPoint};
+use ssp_core::results::settings::Settings;
+use ssp_core::results::table::write_table;
+use std::collections::BTreeMap;
+use std::io::Cursor;
+use time::Date;
+
+const MINUTE_MS: i64 = 60_000;
+const LONG_DAY: usize = 15_000;
+const MOST: usize = 20_000;
+
+fn points_of(date: Date, minutes: usize) -> Vec<EquityPoint> {
+    let open = date.midnight().assume_utc().unix_timestamp() * 1000;
+    (0..minutes as i64)
+        .map(|at| {
+            let equity = (at * 7_919) % 10_007 - 5_000;
+            EquityPoint {
+                ts: open + at * MINUTE_MS / 60,
+                date,
+                realised: equity / 2,
+                unrealised: equity - equity / 2,
+                equity,
+                open_positions: (at % 3) as i16,
+            }
+        })
+        .collect()
+}
+
+async fn long_run(minutes: usize) -> (Done, usize) {
+    let done = done_run().await;
+    let charges = tables::charges(&done.app.pool).await.unwrap();
+    let mut unmoved = done.finished.view(&charges, &Settings::default());
+    for day in &mut unmoved.days {
+        day.day.net_pnl = Some(64_000);
+    }
+    write_view(&done.folder, "base", &unmoved);
+    let mut points = points_of(DAY_1, minutes);
+    points.extend(points_of(DAY_2, minutes));
+    write_table(&done.folder.join(EQUITY_FILE), &points).unwrap();
+    (done, points.len())
+}
+
+fn values(reply: &Reply, name: &str) -> Vec<Option<i64>> {
+    let points = reply.body["points"].as_array().unwrap();
+    points.iter().map(|point| point[name].as_i64()).collect()
+}
+
+fn extremes(reply: &Reply, date: Date, name: &str) -> (Option<i64>, Option<i64>) {
+    let points = reply.body["points"].as_array().unwrap();
+    let of_date = points
+        .iter()
+        .filter(|point| point["date"] == date.to_string());
+    let read: Vec<i64> = of_date.filter_map(|point| point[name].as_i64()).collect();
+    (read.iter().min().copied(), read.iter().max().copied())
+}
+
+#[tokio::test]
+async fn a_long_curve_is_sent_thinned_says_so_and_hides_no_extreme() {
+    let (done, total) = long_run(LONG_DAY).await;
+    let whole = get(&done, &done.owner, "equity?adjustment=base&most_points=all").await;
+    assert_eq!(whole.status, 200, "{}", whole.text);
+    assert_eq!(values(&whole, "ts").len(), total);
+    assert_eq!(whole.body.get("thinned"), None);
+    let sent = get(&done, &done.owner, "equity?adjustment=base").await;
+    assert_eq!(
+        sent.body["thinned"],
+        json!({"points_total": total, "steps_per_day": 999})
+    );
+    assert_eq!(sent.body["resolution"], "downsampled");
+    let stamps = values(&sent, "ts");
+    assert!(stamps.len() <= MOST, "{}", stamps.len());
+    assert!(stamps.is_sorted());
+    for date in [DAY_1, DAY_2] {
+        for name in [
+            "equity_paise",
+            "realised_paise",
+            "unrealised_paise",
+            "open_positions",
+        ] {
+            assert_eq!(
+                extremes(&sent, date, name),
+                extremes(&whole, date, name),
+                "{name}"
+            );
+        }
+    }
+    let by_stamp = |reply: &Reply| -> BTreeMap<i64, Value> {
+        let points = reply.body["points"].as_array().unwrap().iter();
+        points
+            .map(|point| (point["ts"].as_i64().unwrap(), point.clone()))
+            .collect()
+    };
+    let every = by_stamp(&whole);
+    assert!(
+        by_stamp(&sent)
+            .iter()
+            .all(|(ts, point)| every.get(ts) == Some(point))
+    );
+    done.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_short_curve_is_sent_exactly_as_it_was_and_fewer_points_can_be_asked() {
+    let (done, total) = long_run(300).await;
+    let sent = get(&done, &done.owner, "equity?adjustment=base").await;
+    let keys: Vec<&String> = sent.body.as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["points", "resolution", "view"]);
+    assert_eq!(values(&sent, "ts").len(), total);
+    let few = get(&done, &done.owner, "equity?adjustment=base&most_points=100").await;
+    assert!(values(&few, "ts").len() <= 100, "{}", few.text);
+    assert_eq!(few.body["thinned"]["points_total"], json!(total));
+    for asked in ["19", "none", "-5"] {
+        let route = format!("equity?adjustment=base&most_points={asked}");
+        let refused = get(&done, &done.owner, &route).await;
+        assert_eq!(refused.status, 400, "{asked}: {}", refused.text);
+        let details = &refused.body["error"]["details"];
+        assert_eq!(details[0]["path"], "most_points", "{}", refused.text);
+    }
+    let day = get(&done, &done.owner, "equity?date=2026-10-29").await;
+    assert_eq!(values(&day, "ts").len(), 300);
+    let both = get(&done, &done.owner, "equity?date=2026-10-29&most_points=100").await;
+    assert_eq!(both.status, 400, "{}", both.text);
+    done.app.stop().await;
+}
+
+#[tokio::test]
+async fn the_arrow_stream_is_thinned_alike_and_tagged() {
+    let (done, total) = long_run(300).await;
+    let route = "equity?adjustment=base&most_points=100";
+    let json = get(&done, &done.owner, route).await;
+    let path = format!("{}/{}/{route}&format=arrow", crate::runs::RUNS, done.run);
+    let (status, _, bytes) = done.app.bytes(&path, &done.owner).await;
+    assert_eq!(status, 200);
+    let reader = StreamReader::try_new(Cursor::new(bytes), None).unwrap();
+    let tagged = reader.schema().metadata().get("thinned").cloned().unwrap();
+    let said: Value = serde_json::from_str(&tagged).unwrap();
+    assert_eq!(said, json.body["thinned"]);
+    assert_eq!(said["points_total"], json!(total));
+    let rows: usize = reader.map(|batch| batch.unwrap().num_rows()).sum();
+    assert_eq!(rows, values(&json, "ts").len());
+    done.app.stop().await;
+}

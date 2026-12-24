@@ -163,6 +163,14 @@ export function useEquity(id: string, view: string, done: boolean) {
   })
 }
 
+export function useWholeEquity(id: string, view: string, wanted: boolean) {
+  return useQuery({
+    queryKey: ['runs', id, 'equity', view, 'whole'],
+    queryFn: () => getJson<EquityCurve>(`/api/v1/runs/${id}/equity?adjustment=${view}&most_points=all`),
+    enabled: wanted,
+  })
+}
+
 export function useFills(id: string) {
   return useQuery({
     queryKey: ['runs', id, 'fills'],
