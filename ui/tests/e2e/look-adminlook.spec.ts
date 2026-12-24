@@ -19,6 +19,7 @@ const PAGES = [
   ['special-sessions', '/admin/special-sessions'],
   ['events', '/admin/events'],
   ['lots', '/admin/costs'],
+  ['splits', '/admin/costs/splits'],
   ['charges', '/admin/costs/charges'],
   ['sessions', '/admin/costs/sessions'],
   ['plans', '/admin/costs/plans'],

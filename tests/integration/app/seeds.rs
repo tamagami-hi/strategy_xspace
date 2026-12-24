@@ -207,6 +207,11 @@ async fn nothing_else_is_seeded() {
     .await
     .unwrap();
     assert_eq!(lots, (0, 0, 0, 0, 0, 0));
+    let splits: i64 = sqlx::query_scalar("select count(*) from stock_splits")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(splits, 0);
     let versions: Vec<i64> =
         sqlx::query_scalar("select version from _sqlx_migrations where success order by version")
             .fetch_all(&pool)
@@ -216,7 +221,7 @@ async fn nothing_else_is_seeded() {
         versions,
         [
             1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
-            25, 26
+            25, 26, 27
         ]
     );
     database.drop(Some(pool)).await;

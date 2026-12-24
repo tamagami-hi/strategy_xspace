@@ -9,6 +9,7 @@ use crate::db::tables::TablesError;
 use crate::db::tick_sizes;
 use crate::jobs::lot_nse::{NseLots, contract_file, read_nse};
 use crate::jobs::runner::ARCHIVE_POLL;
+use crate::jobs::split_proposals;
 use aws_lc_rs::digest::{Digest, SHA256, digest};
 use flate2::read::MultiGzDecoder;
 use serde_json::{Value, json};
@@ -209,12 +210,15 @@ pub async fn audit_disagreements(
 impl LotDays {
     pub async fn watch(self: Arc<Self>, tick: Duration) {
         let (mut looked_at, mut planned, mut seen) = (None, BTreeSet::new(), Seens::new());
-        let mut seeded = false;
+        let (mut seeded, mut scanned) = (false, false);
         loop {
             let now = self.clock.now();
             if looked_at.is_none_or(|at| now - at >= ARCHIVE_POLL) {
                 looked_at = Some(now);
-                if let Err(error) = self.look(&mut planned, &mut seen, &mut seeded).await {
+                if let Err(error) = self
+                    .look(&mut planned, &mut seen, (&mut seeded, &mut scanned))
+                    .await
+                {
                     tracing::warn!("lot_days: the day lots were not kept: {error}");
                 }
             }
@@ -226,7 +230,7 @@ impl LotDays {
         &self,
         planned: &mut BTreeSet<String>,
         seen: &mut Seens,
-        seeded: &mut bool,
+        (seeded, scanned): (&mut bool, &mut bool),
     ) -> anyhow::Result<()> {
         let held = held_underlyings(&self.catalogues).unwrap_or_default();
         let now_seeded = settings::stock_option_rows_seeded(&self.pool).await?;
@@ -241,10 +245,16 @@ impl LotDays {
             None => 0,
         };
         let replan = !held.is_subset(planned) || newly_seeded;
-        let changed = match (read, replan) {
+        let planned_again = match (read, replan) {
             (0, true) => self.plan(&held).await?,
             _ => read > 0,
         };
+        let proposed = match read > 0 || !*scanned {
+            true => split_proposals::propose(&self.pool, self.clock.now()).await?,
+            false => 0,
+        };
+        *scanned = true;
+        let changed = planned_again || proposed > 0;
         *planned = held;
         *seeded = now_seeded;
         if changed {

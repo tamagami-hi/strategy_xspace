@@ -1,0 +1,125 @@
+import { useState } from 'react'
+import { stockSplitsKey, useSend, useStockSplits } from '../../api/queries/admin'
+import type { StockSplitRow } from '../../api/types'
+import { ReadFailure } from '../../components/ReadFailure'
+import { ratioText, type SplitRatio } from '../../format/splits'
+import styles from '../../styles/admin.module.css'
+import { useConfirm } from './Confirm'
+import { Panel } from './Panel'
+import { Problems } from './Problems'
+import { type NewSplit, StockSplitForm } from './StockSplitForm'
+import { WideTable } from './WideTable'
+
+interface Edit {
+  row: StockSplitRow
+  split: NewSplit
+}
+
+const PATH = '/api/v1/admin/stock-splits'
+const NONE_ENTERED = 'No split or bonus is entered, so no run leaves a day out for one.'
+const CONFIRMS = 'From then on a run of its futures or options leaves out every day before it.'
+const REFRESHED = [stockSplitsKey, ['market', 'underlyings']]
+
+function named(split: SplitRatio) {
+  return `${ratioText(split)} of ${split.symbol}, first day ${split.first_day}`
+}
+
+function stateOf(row: StockSplitRow) {
+  if (row.confirmed_ts !== null) {
+    return `Confirmed by ${row.confirmed_by?.username ?? 'a removed user'}`
+  }
+  return row.entered_by === null
+    ? 'Proposed from the lots, not confirmed'
+    : `Entered by ${row.entered_by.username}, not confirmed`
+}
+
+export function AdminStockSplitsPage() {
+  const splits = useStockSplits()
+  const { ask, question } = useConfirm()
+  const [editing, setEditing] = useState<StockSplitRow | null>(null)
+  const [entered, setEntered] = useState(0)
+  const add = useSend<NewSplit, StockSplitRow>('POST', () => PATH, (split) => split, REFRESHED)
+  const change = useSend<Edit, StockSplitRow>('PATCH', ({ row }) => `${PATH}/${row.id}`, ({ split }) => split, REFRESHED)
+  const confirm = useSend<StockSplitRow, StockSplitRow>(
+    'POST',
+    (row) => `${PATH}/${row.id}/confirm`,
+    () => undefined,
+    REFRESHED,
+  )
+  const remove = useSend<StockSplitRow, undefined>('DELETE', (row) => `${PATH}/${row.id}`, () => undefined, REFRESHED)
+  function send(split: NewSplit) {
+    if (editing) {
+      ask(`Change it to a ${named(split)}.`, () =>
+        change.mutate({ row: editing, split }, { onSuccess: () => setEditing(null) }),
+      )
+      return
+    }
+    ask(`Enter the ${named(split)}. It changes no run until it is confirmed.`, () =>
+      add.mutate(split, { onSuccess: () => setEntered((count) => count + 1) }),
+    )
+  }
+  const rows = splits.data?.items ?? []
+  return (
+    <section className={styles.page} aria-label="Splits and bonuses">
+      <ReadFailure what="The splits" query={splits} />
+      <StockSplitForm
+        key={editing ? `row-${editing.id}` : `new-${entered}`}
+        row={editing}
+        onSend={send}
+        onCancel={() => setEditing(null)}
+      />
+      <Problems error={add.error ?? change.error ?? confirm.error ?? remove.error} />
+      <Panel title="Splits and bonuses">
+        <WideTable empty={splits.data !== undefined && rows.length === 0 ? NONE_ENTERED : undefined}>
+          <thead>
+            <tr>
+              <th>Stock</th>
+              <th>First day</th>
+              <th>Ratio</th>
+              <th>State</th>
+              <th>Source</th>
+              <th>Note</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td>{row.symbol}</td>
+                <td>{row.first_day}</td>
+                <td>{ratioText(row)}</td>
+                <td>{stateOf(row)}</td>
+                <td>{row.source}</td>
+                <td>{row.note}</td>
+                <td>
+                  {row.confirmed_ts === null && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => ask(`Confirm the ${named(row)}. ${CONFIRMS}`, () => confirm.mutate(row))}
+                      >
+                        Confirm {row.symbol} {row.first_day}
+                      </button>
+                      <button type="button" onClick={() => setEditing(row)}>
+                        Edit {row.symbol} {row.first_day}
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      ask(`Remove the ${named(row)}. It will not be proposed again.`, () => remove.mutate(row))
+                    }
+                  >
+                    Remove {row.symbol} {row.first_day}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </WideTable>
+      </Panel>
+      {question}
+    </section>
+  )
+}

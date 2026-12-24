@@ -25,5 +25,6 @@ pub mod settings;
 pub mod shares;
 pub mod special_sessions;
 pub mod stock_seed;
+pub mod stock_splits;
 pub mod storage;
 pub mod users;

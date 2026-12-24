@@ -1,6 +1,6 @@
 import { type InfiniteData, keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, type Change, getJson, sendFile, sendJson } from '../client'
-import type { HolidayRow, Items, Me, Page, RateRow, SpecialSessionRow } from '../types'
+import type { HolidayRow, Items, Me, Page, RateRow, SpecialSessionRow, StockSplitRow } from '../types'
 import type {
   AdminAccount,
   AuditRow,
@@ -18,6 +18,7 @@ export const rateImportKey = ['admin', 'rates', 'import']
 export const holidaysKey = ['admin', 'holidays']
 export const weekendSessionsKey = ['admin', 'weekend-sessions']
 export const specialSessionsKey = ['admin', 'special-sessions']
+export const stockSplitsKey = ['admin', 'stock-splits']
 export const plansKey = ['admin', 'plans']
 export const freezesKey = ['admin', 'freezes']
 export const lotsKey = ['admin', 'lots']
@@ -73,6 +74,12 @@ export function useSpecialSessions() {
   return useQuery({
     queryKey: specialSessionsKey,
     queryFn: () => getJson<Items<SpecialSessionRow>>('/api/v1/admin/special-sessions'),
+  })
+}
+export function useStockSplits() {
+  return useQuery({
+    queryKey: stockSplitsKey,
+    queryFn: () => getJson<Items<StockSplitRow>>('/api/v1/admin/stock-splits'),
   })
 }
 export function useItems<Row>(queryKey: string[], path: string) {

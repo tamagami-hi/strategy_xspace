@@ -39,7 +39,9 @@ The side menu holds every page. At its top, **New** opens a new strategy, run or
 | Help | Docs | these manuals |
 | Account | Change password | your app password |
 
-An admin also sees the **Admin** group: **People** (Users, Usage, Audit), **Market data** (Archive and scans, Lots by day, Store, Holidays, Special sessions, Events), **Costs and rates** (Lot sizes, Charges, Sessions, Brokerage plans, Freeze quantities, Repo rate) and **System** (All jobs, Settings, Service health).
+An admin also sees the **Admin** group: **People** (Users, Usage, Audit), **Market data** (Archive and scans, Lots by day, Store, Holidays, Special sessions, Events), **Costs and rates** (Lot sizes, Splits and bonuses, Charges, Sessions, Brokerage plans, Freeze quantities, Repo rate) and **System** (All jobs, Settings, Service health).
+
+**Splits and bonuses** (an admin's page under Costs and rates) holds each stock's splits and bonuses: the first day at the new price, and how many new shares were given for old ones. The app proposes a row when NSE changes the lot of a stock's living contracts, and says in the note that no price step was checked. Check the exchange's notice, edit the row if it is wrong, then confirm it: only a confirmed row changes a run. Before a confirmed split, a strategy that trades or reads the stock's futures or options leaves every day out, by name; one that trades the shares alone keeps its days, and a position it would hold over the split is left out of every figure. Remove a row that was only a lot revision, and it is not proposed again.
 
 **Special sessions** (an admin's page under Market data) holds the sessions an exchange keeps on one date with hours of their own, such as the Muhurat session: its date, exchange, segment (`fo` or `cm`), open, close, a label and its source. A run over that date trades in those hours, unless it leaves special sessions out. Entering or removing one writes that date's stored market rows again, so the per-minute table reads its hours; a view that leaves special sessions out of a run that met none says so.
 

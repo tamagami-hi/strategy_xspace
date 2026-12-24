@@ -76,6 +76,7 @@ const ADMIN_ICONS: Record<AdminPath, ReactNode> = {
   '/admin/special-sessions': <SpecialSessionIcon />,
   '/admin/events': <EventsIcon />,
   '/admin/costs': <LotsIcon />,
+  '/admin/costs/splits': <LotsIcon />,
   '/admin/costs/charges': <CostsIcon />,
   '/admin/costs/sessions': <SessionsIcon />,
   '/admin/costs/plans': <PlansIcon />,

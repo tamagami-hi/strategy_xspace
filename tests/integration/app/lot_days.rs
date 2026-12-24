@@ -22,6 +22,7 @@ mod reading;
 mod rederived;
 mod reread;
 mod routes;
+mod splits;
 mod standing;
 mod ticks;
 

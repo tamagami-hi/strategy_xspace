@@ -32,6 +32,20 @@ export interface SpecialSessionRow {
   entered_by: { username: string }
   entered_ts: number
 }
+export interface StockSplitRow {
+  id: number
+  symbol: string
+  first_day: string
+  new_shares: number
+  old_shares: number
+  kind: 'split' | 'bonus'
+  source: string
+  note: string
+  entered_by: { username: string } | null
+  entered_ts: number
+  confirmed_by: { username: string } | null
+  confirmed_ts: number | null
+}
 export interface PlanRow {
   id: number
   name: string

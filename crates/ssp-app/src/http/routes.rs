@@ -1,6 +1,8 @@
 use super::*;
 use crate::admin;
-use crate::admin::{charges, days, freezes, lots, plans, rates, sessions, special_sessions};
+use crate::admin::{
+    charges, days, freezes, lots, plans, rates, sessions, special_sessions, stock_splits,
+};
 use crate::auth::login;
 use axum::Router;
 use axum::routing::{delete, get, patch, post, put};
@@ -216,6 +218,18 @@ pub(crate) fn routes() -> Router<AppState> {
         .route(
             "/api/v1/admin/special-sessions/{id}",
             delete(special_sessions::remove),
+        )
+        .route(
+            "/api/v1/admin/stock-splits",
+            get(stock_splits::list).post(stock_splits::add),
+        )
+        .route(
+            "/api/v1/admin/stock-splits/{id}",
+            patch(stock_splits::change).delete(stock_splits::remove),
+        )
+        .route(
+            "/api/v1/admin/stock-splits/{id}/confirm",
+            post(stock_splits::confirm),
         )
         .route(
             "/api/v1/admin/brokerage-plans",

@@ -20,6 +20,7 @@ const GROUPS = {
   ],
   'Costs and rates': [
     ['/admin/costs', 'Lot sizes'],
+    ['/admin/costs/splits', 'Splits and bonuses'],
     ['/admin/costs/charges', 'Charges'],
     ['/admin/costs/sessions', 'Sessions'],
     ['/admin/costs/plans', 'Brokerage plans'],

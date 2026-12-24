@@ -25,6 +25,7 @@ pub mod rate_import;
 pub mod room;
 pub mod runner;
 mod settle;
+pub mod split_proposals;
 pub mod storage;
 pub mod sweep;
 pub mod sweep_end;

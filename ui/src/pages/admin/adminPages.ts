@@ -9,6 +9,7 @@ import { AdminMarketPage } from './AdminMarketPage'
 import { AdminRatesPage } from './AdminRatesPage'
 import { AdminSettingsPage } from './AdminSettingsPage'
 import { AdminSpecialSessionsPage } from './AdminSpecialSessionsPage'
+import { AdminStockSplitsPage } from './AdminStockSplitsPage'
 import { AdminStoragePage } from './AdminStoragePage'
 import { AdminUsagePage } from './AdminUsagePage'
 import { AdminUsersPage } from './AdminUsersPage'
@@ -41,6 +42,7 @@ export const ADMIN_GROUPS = [
     name: 'Costs and rates',
     pages: [
       ['/admin/costs', 'Lot sizes', AdminLotsPage],
+      ['/admin/costs/splits', 'Splits and bonuses', AdminStockSplitsPage],
       ['/admin/costs/charges', 'Charges', AdminChargesPage],
       ['/admin/costs/sessions', 'Sessions', AdminSessionsPage],
       ['/admin/costs/plans', 'Brokerage plans', AdminPlansPage],
