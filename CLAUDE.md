@@ -23,7 +23,7 @@ Read [RULES.md](RULES.md) first: it holds the authority order, the rules, how to
 - **Stage A passed its gate** (2026-10-31): the operator's conditional approval is recorded in [the gate report](docs/reports/2026-10-31/stage-a-gate.md); CI was green on `d0ff4a5` (run 41188902369).
 - **Stage B started** (2026-10-31): the tracks of [parallel-build.md](docs/plans/next/parallel-build.md) resumed after the gate. Milestone documents and the code-check record are updated only at a milestone's close (rule 21).
 - **B4's DATA part is built** (2026-11-03, `2bf69ba` to `75a12ad`, review fixes `7d2cd43`, `5de7088`, `a092dda`; [market data build log](docs/market_data/build-log.md#b4-datas-part-the-view-clock-and-derived-bars-2026-11-03)): archive-backed multi-source days and matrix views under B3's ids, derived bars, guarded warm-up and exact one-day seek/speed controls; verified at `58b59d3` with unchanged checks reused and the changed app refreshed.
-- **The progress ledger moved into git** (2026-11-03, `401dcd6`): `docs/records/ledger.json` and `config.json`, kept by **tally**, the tracking harness at `~/PROJECTS/tally` (its own repository, moved there from `.temp/tally` on 2026-11-12; since then the operator's service on `127.0.0.1:47560`, 0.9.3 on 2026-11-21 (`repo_list` answers the version), its MCP at `/mcp` and its runtime state in its own volume). The scripts that wrapped it here were removed on 2026-11-19; changes wait in `docs/records/` and go on `main` together as one docs-only `records:` commit. `.temp/tracks/board.json` is frozen. See RULES.md "The progress ledger".
+- **The progress ledger moved into git** (2026-11-03, `401dcd6`): `docs/records/ledger.json` and `config.json`, kept by **tally**, the tracking harness at `~/PROJECTS/tally` (its own repository, moved there from `.temp/tally` on 2026-11-12; since then the operator's service on `127.0.0.1:47560`, 0.14.3 on 2026-12-25 (`repo_list` answers the version; since 0.14.0 each commit ends with its `Task:` line, RULES.md "The progress ledger"), its MCP at `/mcp` and its runtime state in its own volume). The scripts that wrapped it here were removed on 2026-11-19; changes wait in `docs/records/` and go on `main` together as one docs-only `records:` commit. `.temp/tracks/board.json` is frozen. See RULES.md "The progress ledger".
 - **B9 is built** (2026-11-04, the `product` track, `6faee56` to `13261c1`, [build log](docs/plans/build-log.md) B9): the admin in full (users, the SIM-4 tables, the lot import, events, settings, audit, jobs, usage, the market and storage routes), strategy copies, `DELETE /runs/{id}`, rate limits and storage quotas, the daily lot refresh from the broker's public master (SIM-8), SPEC-6's `accepted_warnings`, B2's `transcode` job, and isolation and CSRF tests over every route. At `13261c1` 1,866 Rust, 301 Python and 748 Vitest tests pass and lines are 96.48% covered ([code checks](docs/code-checks.md)). The dashboard's admin pages are B8's.
 - **B2 is built** (2026-11-04, the `data` track with the `product` track's job, `e66f464` to `80ed097`, measured in `e4f5445`, [the build log record](docs/records/buildlog.json) B2): the replay store, from its blocks to the budget and eviction, read through the same day forms with the archive as fallback, and `check store`. On `beonedge`, at 1,024 s blocks, zstd level 1, security-major, every target was met, the two background ones as CACHE-4 moved them, reads warm ([report](docs/market_data/reports/2026-11-04/b2-store.md)).
 - **B10 is built** (2026-11-05, the `data` track, `36bd0d1` to `54c1326`, measured in `e18b447`, the same record's B10): `ssp-feed` over finished archived days only, in JSON, CSV and Arrow, with `underlyings`, the stream, the 256 MiB limits and [its manual](docs/manual/feed-api.md). On `beonedge` every documented example answered as documented, before the second review ([report](docs/market_data/reports/2026-11-04/b10-feed.md)); the limits are measured on a synthetic day on `falcon`. Broker candles wait for C1.
@@ -57,121 +57,22 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
   - **Live is release 1.9.0** (2026-12-24, 20:53), with all of the above; E28, an MCP server so Claude can read StrategySpace, and E29, the market data API on the candles, both closed until their Access applications exist; hybrid sweeps grouped (E27 T23); and overnight strategies fixed (E30, ENG-16 and ENG-17). [The stage E report](docs/reports/2026-12-24/stage-e.md) says what is open.
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **44%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 96%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **100%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 94%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
-| C | C1 candles | ohlcdocs+ohlcexpr+ohlcday+ohlcsim+ohlcspike+ohlcapp+ohlcivframes+ohlctrades+ohlccross+ohlcrecheck | 15 of 15 tasks landed |
-| C | C2 SPAN margin | margin+main | 13 of 13 tasks landed; 10 evidence and close: 1 parked |
-| D | D1 sign-in by user id | product | 3 of 3 tasks landed |
-| D | D2 instrument list without flicker | dashboard | 2 of 2 tasks landed |
-| D | D3 dashboard overhaul | dashboard+builder+admin+product | 17 of 17 tasks landed; 15 the first chart without a freeze: 2 parked |
-| D | D4 the base view's analysis | product | 2 of 2 tasks landed |
-| D | D5 slippage by time | product+builder+dashboard | 6 of 6 tasks landed |
-| D | D6 the review's fixes | dashboard+product+slippage | 8 of 8 tasks landed |
-| D | D7 an unknown number says why | unknowns | 3 of 3 tasks landed |
-| D | D8 backtesting while the market is open | markethold | 3 of 3 tasks landed |
-| D | D9 every page in the menu, in a new look | shell+home+links+charts+steady+results+setups+builder+adminlook+d9close | 10 of 10 tasks landed |
-| D | D10 a replay takes a brokerage plan | replayplan | 3 of 3 tasks landed |
-| D | D11 the charts' findings fixed | chartfix | 1 of 1 tasks landed |
-| D | D12 a replay's state is never empty | replaystate | 1 of 1 tasks landed |
-| D | D13 the timing faults CI found | sweepcancel | 3 of 3 tasks landed |
-| D | D14 the results reviewed on the live site | resultfix+margin | 11 of 11 tasks landed |
-| D | D15 strategies, results and analyses can be removed | removal | 2 of 2 tasks landed |
-| D | D16 a strategy on its own underlying, a day kept whole | replayfit | 6 of 6 tasks landed |
-| D | D17 the replay page redesigned | chartroom | 4 of 4 tasks landed |
-| D | D18 what a walk of every page found | chartroom | 7 of 7 tasks landed |
-| D | D19 every underlying in the replay, and its futures | replaywide | 2 of 2 tasks landed |
-| D | D20 a trail set up in plain words | trailclear | 1 of 1 tasks landed |
-| D | D21 a page keeps what was left on it | keepstate | 3 of 3 tasks landed |
-| D | D22 a stock strategy in its replay | stockreplay | 5 of 5 tasks landed |
-| D | D23 what the review of D19 to D21 found | reviewfix | 1 of 1 tasks landed |
-| D | D24 a replay's charts read the day better | daytools | 9 of 9 tasks landed |
-| D | D25 what the review of D24 found | indicatorfix | 6 of 6 tasks landed |
-| D | D26 a replay's indicators step forward each tick | indicatorspeed | 4 of 4 tasks landed |
-| D | D27 a straddle chart draws VWAP (UI-9) | straddlevwap | 3 of 3 tasks landed |
-| D | D28 the replay's charts keep still | stillcharts | 2 of 2 tasks landed |
-| D | D29 a removal asks about the row as it is now | freshrow | 3 of 3 tasks landed |
-| D | D30 the replay's end says what was traded | dayend | 3 of 3 tasks landed |
-| D | D31 nothing above the replay's charts resizes them | stillend | 3 of 3 tasks landed |
-| D | D32 the replay charts' price axis keeps its width | steadyaxis | 3 of 3 tasks landed |
-| D | D33 straddle VWAP from its legs | legvwap | 8 of 8 tasks landed |
-| D | D34 the ATM straddle's VWAP by the strike ATM now | atmvwap | 5 of 5 tasks landed |
-| D | D35 Spike's VWAP formula everywhere | spikevwap | 4 of 4 tasks landed |
-| D | D36 a crosshair on the pointed chart only | owncross | 1 of 1 tasks landed |
-| D | D37 Fit frames the whole day | dayfit | 2 of 2 tasks landed |
-| D | D38 spike detection in the expression language | spike | 3 of 3 tasks landed |
-| D | D39 the manuals as a docs page with Copy all | docspage+main | 2 of 2 tasks landed |
-| D | D40 literals worked together read as rupees | main | 1 of 1 tasks landed |
-| D | D42 the spike strategy as one algorithm | onebook | 4 of 4 tasks landed |
-| D | D41 a run's margin on its result, beside its capital | marginview+jobsread | 6 of 6 tasks landed |
-| D | D44 a list's table fills the page | listfill | 3 of 3 tasks landed |
-| D | D43 the algo's levels and lines drawn on the replay chart | chartlevels | 11 of 11 tasks landed |
-| D | D45 the data calendar on the home page | homecal | 2 of 2 tasks landed |
-| D | D46 a test stack on beonedge, apart from the live one | teststack+main | 4 of 4 tasks landed |
-| D | D47 the job indicator and the home read only what they show | jobsread | 1 of 1 tasks landed |
-| D | D48 the Fibonacci ladder: the longest line known trails the exit | fibladder+fibladder2 | 2 of 2 tasks landed |
-| D | D49 a condition chart reads cleanly, and the book's best so far is drawn | main | 3 of 3 tasks landed |
-| D | D50 the Docs page speaks to every user | docsgeneral | 4 of 4 tasks landed |
-| D | D51 a strategy's lines are indicators, off until turned on | linesmenu | 3 of 3 tasks landed |
-| D | D52 the option chain reads at a glance, max pain marked, an unknown delta says why | chainview | 3 of 3 tasks landed |
-| D | D53 a leg in the chart picker says whether it was sold or bought | legsides | 1 of 1 tasks landed |
-| D | D54 the chain fits the screen in red and green, the replay's words trimmed to one row | main | 4 of 4 tasks landed |
-| D | D55 the replay panel's two cards share a height, and show the margin in use | replaycards | 3 of 3 tasks landed |
-| D | D56 the straddle-jump rule written exactly: straddle bars and a memory of earlier samples | jumprule | 4 of 4 tasks landed |
-| D | D57 a Share page with a user picker, and notifications for what is shared | sharepage+sharefix | 4 of 4 tasks landed |
-| D | D58 spike() counts a shorter earlier session over its shared minutes | main | 1 of 1 tasks landed |
-| D | D59 lot sizes day by day, market data on the hard drive | lotdays+datahome | 7 of 7 tasks landed |
-| D | D60 the put and its call as one strategy | books+bookui+main | 5 of 5 tasks landed |
-| D | D61 a strategy's lines listed once, each named by its side | linesonce | 2 of 2 tasks landed |
-| D | D62 the replay keeps pace with a heavy strategy | replayspeed+main | 4 of 4 tasks landed |
-| D | D63 a strategy's trade figures count positions, not legs | positions | 5 of 5 tasks landed |
-| D | D64 Dhan's lots stand with NSE's matched against them, and the old data copies go | dhanlots+testlots+main | 5 of 5 tasks landed |
-| D | D65 every table keeps its column widths and fills the window | tablefit+tablefix | 6 of 6 tasks landed |
-| D | D66 each side of a per-side strategy carries its own stop | sidestop+main | 4 of 4 tasks landed |
-| D | D67 what the engine audit of many-day runs found | engfix | 14 of 14 tasks landed |
-| D | D68 what the Python worker audit found | workerfix+premiumnight | 6 of 6 tasks landed |
-| D | D69 the one-time FYERS backfill downloader in tools/fyers | fyers+fyersview+fyersfix | 13 of 13 tasks landed |
-| D | D70 a replay's stream stays whole when its listener falls behind | streamfix | 6 of 6 tasks landed |
-| D | D71 the speed audit's bugs, and a mixed-lot position's lots | enginebugs | 6 of 6 tasks landed |
-| D | D72 a day opens faster, and a sweep prices each frame once | enginespeed | 6 of 6 tasks landed |
-| D | D73 FYERS candles read and shown in the replay | candledocs+candlecore+candleapp+candleui+candlestack+d73docs+main | 15 of 15 tasks landed; 15 close: 1 parked |
-| D | D74 the registry's rebuild check passes withdrawn source-days | rebuildfix | 2 of 2 tasks landed |
-| D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
-| D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
-| E | E1 C1's later tasks: every run kind on candles | main+closes | 18 of 18 tasks landed |
-| E | E2 one strategy on both data types, and the latest engine live | main+vwapgap+oneform+firstmin+freeroom+together | 14 of 14 tasks landed |
-| E | E3 the option simulator page | main+closes | 12 of 12 tasks landed |
-| E | E4 candle data on a par with seconds | main | 10 of 10 tasks landed; 10: 1 parked |
-| E | E5 the Fibonacci ladder on every chart | main+equityladder+closes | 3 of 3 tasks landed |
-| E | E6 the analytics and CI review of 2026-12-11 | main+closes | 10 of 10 tasks landed |
-| E | E7 the second analytics review of 2026-12-14 | main+holdon+holdon2 | 7 of 7 tasks landed |
-| E | E8 the Rust audit of 2026-12-14 | main+registryshare | 17 of 17 tasks landed |
-| E | E9 instruments by key, the registry retired | main+e9fix | 16 of 16 tasks landed |
-| E | E10 the simulator fits the page, and its B and S toggle | simlayout | 5 of 5 tasks landed |
-| E | E11 live futures carry no copied history | main | 3 of 3 tasks landed |
-| E | E12 the home page reads each candle scan once | main | 1 of 1 tasks landed |
-| E | E13 answers leave beonedge compressed | main | 1 of 1 tasks landed |
-| E | E14 the indices' and stocks' days built from their minutes | main | 4 of 4 tasks landed; 3 an impossible daily bar gives way to the minutes: 1 parked |
 | E | E15 the market data inventory audited again | main | 0 of 1 tasks landed; main next: 1 the inventory audited again and the feed's plan |
-| E | E16 the simulator's chain at 65:35, and its legs with stops, targets, trailing and re-entries | simchain+simlegs | 5 of 5 tasks landed |
-| E | E17 the candle chain's IV and Greeks, from FYERS again and computed from 2026-09-01 | candlegreeks+main | 3 of 3 tasks landed |
 | E | E18 the answers to E9's questions built | main | 1 of 2 tasks landed; main next: 2 candle-only indices as spot-only underlyings |
-| E | E19 the simulator's Legs tab scrolls, folds and names its trail | main | 1 of 1 tasks landed |
-| E | E20 delta strategies on candles, and a premium floor that waits | candledelta+deltafloor+main+trialcurve+secondbars+jobnames+formlevels+barclose+owndelta | 13 of 13 tasks landed |
-| E | E21 FYERS 5-second candles for NIFTY and SENSEX, after every login | fyers5s+no5s | 2 of 2 tasks landed |
-| E | E22 Expiry days marked in every day picker | expirymark | 1 of 1 tasks landed |
-| E | E23 Straddle and IV candles on candle days | candleohlc+candleohlc2 | 2 of 2 tasks landed |
-| E | E24 a sweep's trials on the admin's thread counts | main | 8 of 8 tasks landed |
-| E | E25 Earlier sessions' daily bars on candles | main | 1 of 1 tasks landed |
-| E | E26 FYERS 1-minute candles after 2 December | main | 2 of 4 tasks landed; main next: 2 the days from 3 December downloaded, converted and checked |
-| E | E27 Read each file once, and reuse work across similar runs | main | 24 of 24 tasks landed |
+| E | E26 FYERS 1-minute candles after 2 December | main+leftfno+allexp | 4 of 6 tasks landed; main next: 2 the days from 3 December downloaded, converted and checked |
 | E | E28 An MCP server, so Claude can read StrategySpace | main+mcpfix | 13 of 16 tasks landed; main next: 12 Cloudflare, the live release, the first real connection; 11 the full local CI, then Claude Code against the test stack landed in part: Claude Code itself asking the questions: its command-line sign-in had expired, so a stand-in asked them |
 | E | E29 The market data API serves the candles, and goes live | main | 14 of 16 tasks landed; main next: 14 Cloudflare, the release, the first application |
-| E | E30 What the closing real-data runs found | main+overnight | 6 of 6 tasks landed |
 | E | E31 The operator's answers of 2026-12-24, built | main+mtmgreen+years | 28 of 29 tasks landed; main next: 17 close; 15 the leftovers removed landed in part: the two retired registry folders' files on the server, by the operator's sudo |
+| E | E32 Every raw download has its .bin.zst | main+fnofiles+leftfiles | 0 of 8 tasks landed; main next: 7 the whole runs, the samples, the scan's cost and the server's README; fnofiles next: 1 FNO day files of every NSE and BSE underlying; leftfiles next: 4 CHAIN and FUTURES of the stocks that left F&O, and the new listings |
 
-Tracks: none, work lands on main. Open questions: 316 (engine), 317 (engine), 318 (engine), 319 (plans); the next row is 320.
+103 finished milestones are not listed; the board's Done page has them.
+
+Tracks: fnofiles (`.temp/worktrees/fnofiles`, `track/fnofiles`); leftfiles (`.temp/worktrees/leftfiles`, `track/leftfiles`). Open questions: 316 (engine), 317 (engine), 318 (engine), 319 (plans); the next row is 321.
+Each commit names its task in a trailer line, a last paragraph of its own: `Task: MILESTONE:TASK`, or `Task: other` for a commit that is no task's.
 <!-- /tally:standing -->
 
 ## Task map
