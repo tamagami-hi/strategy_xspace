@@ -238,7 +238,10 @@ pub fn check_run(
     issues.extend(check_series(&run_series(document, mode), mode));
     match mode {
         DataMode::Ohlc => issues.extend(candle_refusals(document, timeframe)),
-        DataMode::PerSecond => issues.extend(stock_options(document)),
+        DataMode::PerSecond => {
+            issues.extend(stock_options(document));
+            issues.extend(stock_regimes(document));
+        }
         DataMode::Hybrid => {
             issues.extend(stock_options(document));
             issues.extend(candle_refusals(document, timeframe));
@@ -285,6 +288,18 @@ fn stock_options(document: &Document) -> Vec<Issue> {
             )
         })
         .collect()
+}
+
+fn stock_regimes(document: &Document) -> Option<Issue> {
+    let regimes = document.filters.regimes.as_ref()?;
+    let of_a_stock = matches!(document.underlying, Underlying::Stock { .. });
+    (of_a_stock && !regimes.is_empty()).then(|| {
+        Issue::new(
+            Code::SeriesForMode,
+            &Pointer::root().key("filters").key("regimes"),
+            "regimes read the archive's daily table, which holds an index's days and no stock's",
+        )
+    })
 }
 
 pub fn check_series(series: &BTreeSet<Series>, mode: DataMode) -> Vec<Issue> {

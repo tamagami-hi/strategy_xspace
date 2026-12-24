@@ -124,3 +124,18 @@ async fn a_stock_s_shares_that_read_a_straddle_are_refused_on_every_route_and_st
     assert_eq!(opened.body["spec"], spec);
     stocked.app.stop().await;
 }
+
+#[tokio::test]
+async fn a_stock_s_regime_filter_is_refused_on_every_route_that_runs_it_per_second() {
+    let stocked = stocked().await;
+    let message =
+        "regimes read the archive's daily table, which holds an index's days and no stock's";
+    let issue = ("E_SERIES_FOR_MODE", "/filters/regimes", message);
+    let mut spec = equity_of(STOCK);
+    spec["filters"]["regimes"] = json!({ "trend": ["up"] });
+    let id = strategy(&stocked, "the M&M trend", spec.clone()).await;
+    stored(&stocked, id, &spec).await;
+    refused_in_a_replay(&stocked, id, issue).await;
+    refused_on_every_route(&stocked, id, issue).await;
+    stocked.app.stop().await;
+}

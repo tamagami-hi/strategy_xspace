@@ -84,3 +84,44 @@ fn a_stock_s_option_leg_runs_on_candles_alone() {
             .all(|issue| issue.code != "E_STOCK_OPTION")
     );
 }
+
+fn of_a_stock(filters: serde_json::Value) -> Document {
+    let read = edited(|doc| {
+        doc["underlying"] = serde_json::json!({ "type": "stock", "symbol": "M&M" });
+        doc["legs"].as_array_mut().unwrap().truncate(1);
+        let leg = &mut doc["legs"][0];
+        leg["instrument"] = serde_json::json!({ "type": "future", "slot": "current" });
+        leg["strike"] = serde_json::Value::Null;
+        for (key, value) in filters.as_object().unwrap() {
+            doc["filters"][key] = value.clone();
+        }
+    });
+    read.document.unwrap()
+}
+
+#[test]
+fn a_stock_s_regime_filter_is_refused_per_second_and_its_vix_and_dte_filters_are_taken() {
+    let run = |filters| check_run(&of_a_stock(filters), DataMode::PerSecond, None);
+    for regime in ["vix_bucket", "realised_vol_tercile", "trend"] {
+        let label = if regime == "trend" { "up" } else { "low" };
+        let issues = run(serde_json::json!({ "regimes": { regime: [label] } }));
+        let told: Vec<(&str, &str, &str)> = issues
+            .iter()
+            .map(|issue| (issue.code, issue.path.as_str(), issue.message.as_str()))
+            .collect();
+        let why =
+            "regimes read the archive's daily table, which holds an index's days and no stock's";
+        assert_eq!(told, [("E_SERIES_FOR_MODE", "/filters/regimes", why)]);
+    }
+    for taken in [
+        serde_json::json!({ "regimes": null }),
+        serde_json::json!({ "regimes": {} }),
+        serde_json::json!({ "vix": { "op": "above", "value_x100": 1200, "at": "day_open" } }),
+        serde_json::json!({ "dte": [0, 1], "weekdays": ["mon"] }),
+    ] {
+        assert_eq!(run(taken.clone()), [], "{taken}");
+    }
+    let index = edited(|doc| doc["filters"]["regimes"] = serde_json::json!({ "trend": ["up"] }));
+    let index = index.document.unwrap();
+    assert_eq!(check_run(&index, DataMode::PerSecond, None), []);
+}
