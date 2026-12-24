@@ -3,15 +3,18 @@ use crate::http::AppState;
 use crate::http::candle_days::candle_root;
 use crate::http::error::ApiError;
 use serde_json::{Value, json};
+use ssp_core::archive::chain::header::IST;
 use ssp_core::feed::FeedError;
-use ssp_core::feed::candle_bars::FileFrame;
+use ssp_core::feed::candle_bars::{FileFrame, session_end};
 use ssp_core::feed::candle_files::CandleFiles;
 use ssp_core::feed::candle_keys::Asked;
 use ssp_core::feed::candle_pages::CandleRow;
 use ssp_core::feed::candle_years::Years;
 use ssp_core::instrument::InstrumentKey;
+use ssp_core::tables::{Segment, SessionRow, session_in_force};
 use std::collections::BTreeSet;
-use time::Date;
+use time::macros::format_description;
+use time::{Date, OffsetDateTime};
 
 pub(crate) const CANDLES: &str = "candles";
 const NO_CANDLE: &str = "no_candle";
@@ -66,6 +69,34 @@ fn why_none(files: &CandleFiles, key: &InstrumentKey, date: Date) -> Result<Stri
     })
 }
 
+fn why_unfinished(
+    key: &InstrumentKey,
+    date: Date,
+    sessions: &[SessionRow],
+    now: OffsetDateTime,
+) -> Option<String> {
+    let now = now.to_offset(IST);
+    if date < now.date() {
+        return None;
+    }
+    let unfinished = format!("{date} is not a finished day");
+    if date > now.date() {
+        return Some(unfinished);
+    }
+    let Some(row) = session_in_force(sessions, key.venue(), Segment::Fo, date) else {
+        return Some(format!(
+            "{unfinished}: no session is entered for it, so it is finished from midnight"
+        ));
+    };
+    let close = row.close.format(format_description!("[hour]:[minute]"));
+    (now.time() < row.close).then(|| {
+        format!(
+            "{unfinished}: its session closes at {} IST",
+            close.unwrap_or_default()
+        )
+    })
+}
+
 pub(crate) async fn answer(
     state: &AppState,
     key: InstrumentKey,
@@ -79,8 +110,12 @@ pub(crate) async fn answer(
     let sessions = tables::sessions(state.pool()?)
         .await
         .map_err(ApiError::internal)?;
+    if let Some(why) = why_unfinished(&key, date, &sessions, state.clock.now()) {
+        return Err(ApiError::from_feed(FeedError::NoData(why)));
+    }
     let read = move || {
-        let day = files.rows(&[key], date, frame, &sessions, &mut Years::default())?;
+        let close = |key: &InstrumentKey| session_end(key, date, &sessions);
+        let day = files.rows_to(&[key], date, frame, &close, &mut Years::default())?;
         let why = match day.rows.is_empty() {
             true => Some(why_none(&files, &key, date)?),
             false => None,

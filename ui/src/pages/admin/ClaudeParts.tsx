@@ -184,7 +184,7 @@ export function Connections({
         </WideTable>
       )}
       <p className={styles.formHelp}>
-        A refused connection is written down at most once an hour, with why. Refusals of a caller that is no connection
+        A refused connection is written down at most once an hour for each reason. Refusals of a caller that is no connection
         here are in the <AuditLink action={REFUSALS}>audit log</AuditLink> alone.
       </p>
     </Panel>

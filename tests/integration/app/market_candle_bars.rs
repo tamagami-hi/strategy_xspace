@@ -1,4 +1,5 @@
-use crate::market_candle_days::{CandleApp, candle_app, candle_root, fixtures};
+use crate::app::TestApp;
+use crate::market_candle_days::{CandleApp, candle_app, candle_archive, candle_root, fixtures};
 use crate::mcp::{answer, connect_as, refusal};
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -253,5 +254,82 @@ async fn claude_reads_the_same_candle_bars_as_the_route() {
     let message = refused["error"]["message"].as_str().unwrap();
     assert!(message.contains("derived, candles"), "{message}");
     client.cancel().await.unwrap();
+    held.app.stop().await;
+}
+
+async fn session(held: &CandleApp, exchange: &str, close: &str) {
+    sqlx::query(
+        "insert into market_sessions (exchange, segment, open, close, effective_from, source, note) \
+         values ($1, 'fo', '09:15', $2::time, '2024-01-01', 'a test', 'a test')",
+    )
+    .bind(exchange)
+    .bind(close)
+    .execute(&held.app.pool)
+    .await
+    .unwrap();
+}
+
+fn cut(bar: &Value) -> (Value, Value, Value) {
+    (
+        bar["ts"].clone(),
+        bar["partial"].clone(),
+        bar["gapped"].clone(),
+    )
+}
+
+#[tokio::test]
+async fn a_spot_s_or_a_share_s_bar_the_session_s_end_cuts_says_so() {
+    let held = candle_app(Some(&fixtures().join("candles/RUN_CAS"))).await;
+    let day = datetime!(2026-08-10 09:15 +05:30);
+    let hours = candles(&held, SPOT, "2026-08-10", "60m").await;
+    let flagged: Vec<(Value, Value, Value)> = bars(&hours).iter().map(cut).collect();
+    let whole = (0..6).map(|hour| (json!(at(day, 60 * hour)), json!(false), json!(0)));
+    let mut expected: Vec<(Value, Value, Value)> = whole.collect();
+    expected.push((json!(at(day, 360)), json!(true), json!(600)));
+    assert_eq!(flagged, expected);
+    held.app.stop().await;
+    let held = candle_app(Some(&candle_root())).await;
+    let spot = "IDX:BSE:SENSEX";
+    let unknown = candles(&held, spot, STOCK_DAY, "60m").await;
+    let last = bars(&unknown).last().unwrap();
+    assert_eq!(last["partial"], Value::Null, "no session is in force");
+    session(&held, "BSE", "15:30").await;
+    session(&held, "NSE", "09:45").await;
+    let hours = candles(&held, spot, STOCK_DAY, "60m").await;
+    let last = cut(bars(&hours).last().unwrap());
+    let expected = (json!(at(STOCK_OPEN, 360)), json!(true), json!(0));
+    assert_eq!(last, expected);
+    let share = candles(&held, "EQ:NSE:RELIANCE", STOCK_DAY, "60m").await;
+    let expected = (json!(at(STOCK_OPEN, 0)), json!(true), json!(0));
+    assert_eq!(cut(&bars(&share)[0]), expected);
+    held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_day_whose_session_is_not_over_is_refused_and_says_when_it_is() {
+    let (archive, root) = (candle_archive(), candle_root());
+    let changes = [
+        ("SSP_ARCHIVE_DIR", archive.path().to_str()),
+        ("SSP_CANDLES_DIR", root.to_str()),
+    ];
+    let noon = datetime!(2026-10-29 12:00 +05:30);
+    let app = TestApp::start_at(noon, &changes).await;
+    let admin = app.admin().await;
+    let ann = app.user(&admin, "ann").await;
+    let held = CandleApp::holding(app, ann, archive);
+    let of = |key: &str, date: &str| format!("key={key}&date={date}&timeframe=1m&source=candles");
+    for key in [SPOT, FUTURE, CALL] {
+        let (status, body) = asked(&held, &of(key, DAY)).await;
+        assert_eq!((status, &body["error"]["code"]), (404, &json!("no_data")));
+        let message = body["error"]["message"].as_str().unwrap();
+        assert!(message.contains("15:40"), "{message}");
+    }
+    let (status, body) = asked(&held, &of(SPOT, "2026-10-30")).await;
+    assert_eq!((status, &body["error"]["code"]), (404, &json!("no_data")));
+    held.app.clock.advance(time::Duration::minutes(219));
+    assert_eq!(asked(&held, &of(SPOT, DAY)).await.0, 404);
+    held.app.clock.advance(time::Duration::minutes(1));
+    let (status, body) = asked(&held, &of(SPOT, DAY)).await;
+    assert_eq!((status, bars(&body).len()), (200, 10), "{body}");
     held.app.stop().await;
 }

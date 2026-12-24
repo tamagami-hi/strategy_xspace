@@ -4,10 +4,12 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 use time::{Date, OffsetDateTime};
 
 const VERSION: u32 = 1;
 const PARTIAL: &str = "json.partial";
+const LEFT_ALONE: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stamp {
@@ -16,10 +18,10 @@ pub struct Stamp {
 }
 
 impl Stamp {
-    pub fn of(file: &Path) -> Option<Self> {
-        let found = fs::metadata(file).ok()?;
+    pub fn of(file: &Path) -> io::Result<Self> {
+        let found = fs::metadata(file)?;
         let modified = found.modified().ok().map(OffsetDateTime::from);
-        Some(Self {
+        Ok(Self {
             bytes: found.len(),
             modified_ns: modified.and_then(|at| i64::try_from(at.unix_timestamp_nanos()).ok()),
         })
@@ -46,6 +48,25 @@ struct KeptFile {
 }
 
 #[derive(Debug, Default)]
+pub struct Retry {
+    failed_at: Option<Instant>,
+}
+
+impl Retry {
+    pub fn is_due(&self, now: Instant) -> bool {
+        self.failed_at.is_none_or(|at| now >= at + LEFT_ALONE)
+    }
+
+    pub fn worked(&mut self) {
+        self.failed_at = None;
+    }
+
+    pub fn failed(&mut self, now: Instant) -> bool {
+        self.failed_at.replace(now).is_none()
+    }
+}
+
+#[derive(Debug, Default)]
 pub struct Days {
     file: Option<PathBuf>,
     loaded: bool,
@@ -54,7 +75,7 @@ pub struct Days {
 }
 
 impl Days {
-    pub fn load(&mut self, file: impl FnOnce() -> Option<PathBuf>) {
+    pub fn load(&mut self, file: impl FnOnce() -> Option<PathBuf>, stands: impl Fn(Date) -> bool) {
         if self.loaded {
             return;
         }
@@ -64,7 +85,10 @@ impl Days {
             return;
         };
         match read(file) {
-            Ok(held) => self.held = held,
+            Ok(mut held) => {
+                held.retain(|date, _| stands(*date));
+                self.held = held;
+            }
             Err(error) if error.kind() == ErrorKind::NotFound => {}
             Err(error) => tracing::warn!(
                 "{} is not read, so each chain's expiry is read again: {error}",
@@ -73,8 +97,8 @@ impl Days {
         }
     }
 
-    pub fn last(&self, date: Date) -> Option<Date> {
-        self.held.get(&date).map(|kept| kept.expiry)
+    pub fn forget(&mut self, date: Date) {
+        self.held.remove(&date);
     }
 
     pub fn held(&self, date: Date, stamp: Stamp) -> Option<Date> {
@@ -87,17 +111,16 @@ impl Days {
         self.unsaved = true;
     }
 
-    pub fn save(&mut self) {
-        let Some(file) = self.file.as_deref().filter(|_| self.unsaved) else {
-            return;
-        };
-        match write(file, &self.held) {
-            Ok(()) => self.unsaved = false,
-            Err(error) => tracing::warn!(
-                "{} is not written, so the next start reads these expiries again: {error}",
-                file.display()
-            ),
+    pub fn unsaved(&self) -> Option<PathBuf> {
+        self.file.clone().filter(|_| self.unsaved)
+    }
+
+    pub fn write(&mut self) -> io::Result<()> {
+        if let Some(file) = &self.file {
+            write(file, &self.held)?;
         }
+        self.unsaved = false;
+        Ok(())
     }
 }
 

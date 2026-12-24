@@ -20,6 +20,8 @@ const CHAIN_FOLDER: &str = "CHAIN";
 
 pub trait ChainExpiry: Sync + Debug {
     fn expiry(&self, root: &Path, place: &Place) -> Option<Date>;
+
+    fn keep(&self) {}
 }
 
 #[derive(Debug, Clone, Copy, Default)]

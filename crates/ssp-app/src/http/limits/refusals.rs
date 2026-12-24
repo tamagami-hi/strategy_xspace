@@ -1,6 +1,6 @@
 use crate::db::audit::{self, AuditEvent};
 use crate::db::mcp_clients::McpClientRow;
-use crate::db::mcp_refusals::{self, REFUSED, Target};
+use crate::db::mcp_refusals::{self, REFUSED, Target, Told};
 use serde_json::json;
 use sqlx::PgPool;
 use std::collections::HashMap;
@@ -32,7 +32,7 @@ impl Caller<'_> {
 
 #[derive(Default)]
 pub struct Refusals {
-    told: Mutex<Option<HashMap<Target, OffsetDateTime>>>,
+    told: Mutex<Option<HashMap<Told, OffsetDateTime>>>,
 }
 
 impl Refusals {
@@ -51,8 +51,8 @@ impl Refusals {
         };
         told.retain(|_, at| now - *at < EACH);
         let written = tell(pool, &told, caller, reason, address, now).await;
-        if let Ok(Some(target)) = &written {
-            told.insert(target.clone(), now);
+        if let Ok(Some(key)) = &written {
+            told.insert(key.clone(), now);
         }
         *held = Some(told);
         written.map(|_| ())
@@ -61,26 +61,27 @@ impl Refusals {
 
 async fn tell(
     pool: &PgPool,
-    told: &HashMap<Target, OffsetDateTime>,
+    told: &HashMap<Told, OffsetDateTime>,
     caller: &Caller<'_>,
     reason: &str,
     address: Option<&str>,
     now: OffsetDateTime,
-) -> sqlx::Result<Option<Target>> {
+) -> sqlx::Result<Option<Told>> {
     let known = match caller {
         Caller::Connection(row) => Some(*row),
         _ => None,
     };
-    let unknown = told.keys().filter(|(kind, _)| kind != CONNECTION).count();
-    let asked = caller.target();
-    let crowded = known.is_none() && unknown >= MOST_UNKNOWN && !told.contains_key(&asked);
-    let (target, reason) = match crowded {
-        true => ((OTHERS.to_string(), None), MORE),
-        false => (asked, reason),
+    let unknown = told.keys().filter(|((kind, _), _)| kind != CONNECTION);
+    let is_full = known.is_none() && unknown.count() >= MOST_UNKNOWN;
+    let asked = (caller.target(), reason.to_string());
+    let key = match is_full && !told.contains_key(&asked) {
+        true => ((OTHERS.to_string(), None), MORE.to_string()),
+        false => asked,
     };
-    if told.contains_key(&target) {
+    if told.contains_key(&key) {
         return Ok(None);
     }
+    let ((kind, id), reason) = &key;
     let mut detail = json!({ "reason": reason });
     if let Some(row) = known {
         detail["client_id"] = json!(row.client_id);
@@ -88,8 +89,8 @@ async fn tell(
     let email = known.map(|row| format!("mcp:{}", row.name));
     let event = AuditEvent {
         action: REFUSED,
-        target_kind: Some(&target.0),
-        target_id: target.1.clone(),
+        target_kind: Some(kind),
+        target_id: id.clone(),
         access_email: email.as_deref(),
         address,
         detail: Some(detail),
@@ -97,5 +98,5 @@ async fn tell(
     };
     let mut connection = pool.acquire().await?;
     audit::record(&mut connection, &event, now).await?;
-    Ok(Some(target))
+    Ok(Some(key))
 }

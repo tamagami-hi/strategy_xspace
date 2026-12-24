@@ -1,6 +1,12 @@
 use super::*;
+use crate::catalogue::on_candle_files;
 use ssp_core::candles::calendar::{chain_dates, index_days};
+use ssp_core::catalogue::build::Query;
+use ssp_core::catalogue::candles::CandleInputs;
+use ssp_core::spec::document::Underlying;
+use std::cell::{Cell, RefCell};
 use std::fs;
+use std::io::{self, Write};
 use std::path::PathBuf;
 use std::time::SystemTime;
 use time::macros::date;
@@ -31,12 +37,16 @@ fn an_expiry_read_once_is_kept_and_a_refused_header_is_read_again() {
         (date!(2026 - 07 - 28), date!(2026 - 07 - 28)),
     ]);
     assert_eq!(first, read);
+    reads::take(root.path());
     fs::remove_file(year.join("2026-07-27.bin.zst")).unwrap();
     fs::copy(run_chain("2026-07-29"), year.join("2026-07-29.bin.zst")).unwrap();
     let again = kept.of(root.path(), UnderlyingKind::Index, "NIFTY", &days);
-    let mut expected = read;
-    expected.insert(date!(2026 - 07 - 29), date!(2026 - 08 - 04));
-    assert_eq!(again, expected);
+    let expected = BTreeMap::from([
+        (date!(2026 - 07 - 28), date!(2026 - 07 - 28)),
+        (date!(2026 - 07 - 29), date!(2026 - 08 - 04)),
+    ]);
+    assert_eq!(again, expected, "a day whose file is gone names no expiry");
+    assert_eq!(reads::take(root.path()), ["2026-07-29"]);
 }
 
 #[test]
@@ -133,16 +143,124 @@ fn a_run_s_catalogue_reads_what_the_last_start_kept() {
 }
 
 #[test]
-fn expiries_that_cannot_be_kept_are_still_answered() {
+fn the_scan_stops_at_the_next_file_and_lets_a_day_list_in_between_two() {
     let (root, days) = week();
     let data = tempfile::tempdir().unwrap();
-    fs::write(
-        data.path().join(KEPT_FOLDER),
-        b"a file where the folder goes",
-    )
-    .unwrap();
+    let asked = Cell::new(0);
+    let after_one = || {
+        asked.set(asked.get() + 1);
+        asked.get() > 2
+    };
+    ChainExpiries::kept_in(Some(data.path())).read_indices(root.path(), after_one);
+    let read = reads::take(root.path());
+    assert!(read.len() < 3, "asked {} times: {read:?}", asked.get());
+    let kept = ChainExpiries::kept_in(Some(data.path()));
+    let listed = RefCell::new(None);
+    let calls = Cell::new(0);
+    kept.read_indices(root.path(), || {
+        calls.set(calls.get() + 1);
+        if calls.get() == 2 {
+            *listed.borrow_mut() = Some(nifty(&kept, root.path(), &days));
+        }
+        false
+    });
+    assert_eq!(listed.take().map(|found| found.len()), Some(3));
+    let again = reads::take(root.path());
+    assert_eq!(read.len() + again.len(), 3, "{read:?} then {again:?}");
+}
+
+#[test]
+fn a_day_whose_file_is_gone_leaves_the_kept_file_too() {
+    let (root, days) = week();
+    let data = tempfile::tempdir().unwrap();
     let start = || ChainExpiries::kept_in(Some(data.path()));
+    nifty(&start(), root.path(), &days);
+    let year = root.path().join(CHAIN);
+    fs::remove_file(year.join("2026-07-27.bin.zst")).unwrap();
+    let kept = start();
+    let gone = Path::new(CHAIN).join("2026-07-27.bin.zst");
+    let place = Place::of_relative(&gone).unwrap();
+    assert_eq!(kept.expiry(root.path(), &place), None);
+    fs::copy(run_chain("2026-07-30"), year.join("2026-07-30.bin.zst")).unwrap();
+    let days = chain_dates(&index_days(root.path(), "NIFTY").unwrap().days);
     assert_eq!(nifty(&start(), root.path(), &days).len(), 3);
+    let file = data.path().join(KEPT_FOLDER).join("1MIN/NSE/NIFTY.json");
+    let held = fs::read_to_string(file).unwrap();
+    assert!(!held.contains("2026-07-27"), "{held}");
+    assert!(held.contains("2026-07-30"), "{held}");
+}
+
+#[test]
+fn a_run_s_catalogue_keeps_what_it_read_for_the_next_start() {
+    let (root, _) = week();
+    let data = tempfile::tempdir().unwrap();
+    let catalogue = || {
+        let kept = ChainExpiries::kept_in(Some(data.path()));
+        let inputs = CandleInputs {
+            root: root.path(),
+            timeframe: Timeframe::MINUTE,
+            lot_sizes: &[],
+            charges: &[],
+            sessions: &[],
+            expiries: &kept,
+        };
+        let traded = Underlying::Index {
+            name: "NIFTY".to_string(),
+        };
+        on_candle_files(&inputs, &traded, &Query::default(), 0).unwrap()
+    };
+    let first = catalogue();
+    assert_eq!(reads::take(root.path()).len(), 3);
+    assert_eq!(catalogue(), first);
+    assert!(reads::take(root.path()).is_empty());
+}
+
+struct Said(Arc<Mutex<Vec<u8>>>);
+
+impl Write for Said {
+    fn write(&mut self, line: &[u8]) -> io::Result<usize> {
+        locked(&self.0).extend_from_slice(line);
+        Ok(line.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn warnings(work: impl FnOnce()) -> String {
+    let said = Arc::new(Mutex::new(Vec::new()));
+    let kept = Arc::clone(&said);
+    let writer = move || Said(Arc::clone(&kept));
+    let subscriber = tracing_subscriber::fmt().with_writer(writer).finish();
+    tracing::subscriber::with_default(subscriber, work);
+    let said = locked(&said).clone();
+    String::from_utf8(said).unwrap()
+}
+
+#[test]
+fn expiries_that_cannot_be_kept_are_answered_said_once_and_left_alone_for_a_while() {
+    let (root, days) = week();
+    let data = tempfile::tempdir().unwrap();
+    let folder = data.path().join(KEPT_FOLDER);
+    fs::write(&folder, b"a file where the folder goes").unwrap();
+    let start = || ChainExpiries::kept_in(Some(data.path()));
+    let kept = start();
+    let said = warnings(|| {
+        for _ in 0..3 {
+            assert_eq!(nifty(&kept, root.path(), &days).len(), 3);
+        }
+    });
+    assert_eq!(said.matches("is not written").count(), 1, "{said}");
+    assert_eq!(reads::take(root.path()).len(), 3);
+    fs::remove_file(&folder).unwrap();
+    assert_eq!(nifty(&kept, root.path(), &days).len(), 3);
+    assert!(!folder.exists(), "the folder is tried again only later");
     assert_eq!(nifty(&start(), root.path(), &days).len(), 3);
-    assert_eq!(reads::take(root.path()).len(), 6);
+    assert_eq!(
+        reads::take(root.path()).len(),
+        3,
+        "the next start reads again"
+    );
+    assert!(folder.exists());
 }

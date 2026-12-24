@@ -109,14 +109,16 @@ pub fn on_candle_files(
     query: &Query,
     as_of_ts: u64,
 ) -> Result<Catalogue, String> {
-    match traded {
-        Traded::Stock { symbol } => Ok(stock_candle_catalogue(inputs, symbol, query, as_of_ts)),
+    let catalogue = match traded {
+        Traded::Stock { symbol } => stock_candle_catalogue(inputs, symbol, query, as_of_ts),
         Traded::Index { name } => {
             let underlying = Underlying::from_name(name)
                 .ok_or_else(|| format!("{name} is not an underlying's name"))?;
-            Ok(candle_catalogue(inputs, underlying, query, as_of_ts))
+            candle_catalogue(inputs, underlying, query, as_of_ts)
         }
-    }
+    };
+    inputs.expiries.keep();
+    Ok(catalogue)
 }
 
 impl Catalogues {

@@ -104,16 +104,21 @@ async fn a_known_connection_s_refusals_are_recorded_once_an_hour_each_with_its_r
     assert_eq!(refusals(&app).await, [named("mcp_off")]);
     enable(&app.pool, true).await;
     revoke(&app.pool, row).await;
+    app.clock.advance(time::Duration::minutes(20));
+    for _ in 0..2 {
+        let refused = as_client(&app, CLIENT_ID).await;
+        assert_eq!(refused, (403, "mcp_unknown_client".to_string()));
+    }
+    let both = [named("mcp_off"), named("mcp_revoked")];
+    assert_eq!(refusals(&app).await, both, "another reason is another row");
     app.clock.advance(time::Duration::minutes(59));
-    let refused = as_client(&app, CLIENT_ID).await;
-    assert_eq!(refused, (403, "mcp_unknown_client".to_string()));
-    assert_eq!(refusals(&app).await.len(), 1);
+    as_client(&app, CLIENT_ID).await;
+    assert_eq!(refusals(&app).await, both);
+    assert_eq!(after_a_restart(&app, CLIENT_ID).await, 403);
+    assert_eq!(refusals(&app).await, both);
     app.clock.advance(time::Duration::minutes(1));
     as_client(&app, CLIENT_ID).await;
-    assert_eq!(
-        refusals(&app).await,
-        [named("mcp_off"), named("mcp_revoked")]
-    );
+    assert_eq!(refusals(&app).await.len(), 3);
     let shown = connection(&app, &admin).await;
     let at = app.clock.now().unix_timestamp() * 1000;
     let last = json!({"ts": at, "reason": "mcp_revoked"});
@@ -160,12 +165,12 @@ async fn an_unknown_caller_is_recorded_by_its_client_id_or_its_address_and_no_to
     as_client(&app, &"c".repeat(201)).await;
     let rows = refusals(&app).await;
     let by_address = |reason: &str| of("address", "127.0.0.1", None, json!({"reason": reason}));
+    let unknown = by_address("mcp_unknown_client");
+    let expected = [by_address("token_expired"), unknown.clone(), unknown];
     assert_eq!(
         rows[2..],
-        [
-            by_address("token_expired"),
-            by_address("mcp_unknown_client")
-        ]
+        expected,
+        "a row a reason, then a row the next hour"
     );
     let kept: String = sqlx::query_scalar("select string_agg(a::text, ' ') from audit_events a")
         .fetch_one(&app.pool)

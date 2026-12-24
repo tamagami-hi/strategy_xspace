@@ -10,7 +10,7 @@ fn stamp(bytes: u64) -> Stamp {
 
 fn opened(file: &Path) -> Days {
     let mut days = Days::default();
-    days.load(|| Some(file.to_path_buf()));
+    days.load(|| Some(file.to_path_buf()), |_| true);
     days
 }
 
@@ -21,7 +21,9 @@ fn a_saved_day_reads_back_only_under_the_stamp_it_was_read_at() {
     let day = date!(2026 - 07 - 27);
     let mut days = opened(&file);
     days.hold(day, stamp(10), date!(2026 - 07 - 28));
-    days.save();
+    assert_eq!(days.unsaved(), Some(file.clone()));
+    days.write().unwrap();
+    assert_eq!(days.unsaved(), None);
     let again = opened(&file);
     assert_eq!(again.held(day, stamp(10)), Some(date!(2026 - 07 - 28)));
     assert_eq!(again.held(day, stamp(11)), None);
@@ -38,11 +40,24 @@ fn a_saved_day_reads_back_only_under_the_stamp_it_was_read_at() {
 }
 
 #[test]
-fn nothing_is_written_when_nothing_was_read() {
+fn nothing_is_unsaved_when_nothing_was_read() {
     let folder = tempfile::tempdir().unwrap();
-    let file = folder.path().join("NIFTY.json");
-    opened(&file).save();
-    assert!(!file.exists());
+    assert_eq!(opened(&folder.path().join("NIFTY.json")).unsaved(), None);
+}
+
+#[test]
+fn a_failed_write_is_said_once_and_tried_again_after_ten_minutes() {
+    let (mut retry, begun) = (Retry::default(), Instant::now());
+    let after = |minutes: u64| begun + Duration::from_secs(60 * minutes);
+    assert!(retry.is_due(begun));
+    assert!(retry.failed(begun), "the first failure is said");
+    assert!(!retry.is_due(after(9)));
+    assert!(retry.is_due(after(10)));
+    assert!(!retry.failed(after(10)), "the next is not");
+    assert!(!retry.is_due(after(19)));
+    retry.worked();
+    assert!(retry.is_due(after(11)));
+    assert!(retry.failed(after(11)), "one after a success is said again");
 }
 
 #[test]

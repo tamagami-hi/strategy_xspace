@@ -8,7 +8,7 @@ use crate::candles::names::Timeframe;
 use crate::candles::path_day::FrameGrid;
 use crate::clock::unix_second;
 use crate::instrument::{InstrumentKey, Kind};
-use crate::tables::{InstrumentKind, SessionRow, session_for};
+use crate::tables::{InstrumentKind, Segment, SessionRow, session_for, session_in_force};
 use crate::view::bars::BAR_ORIGIN;
 use std::collections::BTreeMap;
 use time::Date;
@@ -56,6 +56,18 @@ impl CandleFiles {
         sessions: &[SessionRow],
         years: &mut Years,
     ) -> Result<DayRows, FeedError> {
+        let close = |key: &InstrumentKey| session_close(key, date, sessions);
+        self.rows_to(keys, date, frame, &close, years)
+    }
+
+    pub fn rows_to(
+        &self,
+        keys: &[InstrumentKey],
+        date: Date,
+        frame: FileFrame,
+        close_of: &dyn Fn(&InstrumentKey) -> Option<u64>,
+        years: &mut Years,
+    ) -> Result<DayRows, FeedError> {
         if frame == FileFrame::Day {
             return self.day_rows(keys, date, years);
         }
@@ -65,7 +77,7 @@ impl CandleFiles {
                 let mut rows: Vec<CandleRow> = by_key(&day.rows)
                     .iter()
                     .flat_map(|(at, minutes)| {
-                        let close = session_close(&keys[*at], date, sessions);
+                        let close = close_of(&keys[*at]);
                         let grid = FrameGrid::of(timeframe).closing_at(close);
                         bars_of(*at, minutes, grid, close.is_some())
                     })
@@ -122,6 +134,13 @@ fn session_close(key: &InstrumentKey, date: Date, sessions: &[SessionRow]) -> Op
     };
     let row = session_for(sessions, key.venue(), kind, date)?;
     Some(unix_second(date, row.close_for(kind, key.expiry(), date)))
+}
+
+pub fn session_end(key: &InstrumentKey, date: Date, sessions: &[SessionRow]) -> Option<u64> {
+    session_close(key, date, sessions).or_else(|| {
+        let row = session_in_force(sessions, key.venue(), Segment::Fo, date)?;
+        Some(unix_second(date, row.close))
+    })
 }
 
 fn bars_of(at: usize, minutes: &[&Minute], grid: FrameGrid, marked: bool) -> Vec<CandleRow> {

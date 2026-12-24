@@ -1,11 +1,13 @@
-use crate::http::kept_expiries::{Days, Stamp};
+use crate::http::kept_expiries::{Days, Retry, Stamp};
 use ssp_core::candles::calendar::{chain_dates, chain_underlyings, index_days};
 use ssp_core::candles::names::{Place, Segment, Timeframe, folder_name};
 use ssp_core::catalogue::candles::{ChainExpiry, ReadExpiry};
 use ssp_core::exchange::{Exchange, UnderlyingKind, exchange_of};
 use std::collections::{BTreeMap, HashMap};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Instant;
 use time::Date;
 
 pub const KEPT_FOLDER: &str = "candle-expiries";
@@ -19,6 +21,15 @@ struct Group {
 }
 
 impl Group {
+    fn named(root: &Path, kind: UnderlyingKind, name: &str) -> Option<Self> {
+        Some(Self {
+            root: root.to_path_buf(),
+            timeframe: Timeframe::MINUTE,
+            exchange: exchange_of(kind, name)?,
+            folder: Some(folder_name(name)),
+        })
+    }
+
     fn of(root: &Path, place: &Place) -> Self {
         Self {
             root: root.to_path_buf(),
@@ -28,7 +39,21 @@ impl Group {
         }
     }
 
-    fn file(&self, kept: &Path) -> Option<PathBuf> {
+    fn place(&self, date: Date) -> Place {
+        Place {
+            timeframe: self.timeframe,
+            segment: Segment::Chain,
+            exchange: self.exchange,
+            folder: self.folder.clone(),
+            date,
+        }
+    }
+
+    fn chain_file(&self, date: Date) -> PathBuf {
+        self.root.join(self.place(date).relative())
+    }
+
+    fn kept_file(&self, kept: &Path) -> Option<PathBuf> {
         let folder = self.folder.as_deref()?;
         let exchange = kept
             .join(self.timeframe.folder())
@@ -41,6 +66,7 @@ impl Group {
 pub struct ChainExpiries {
     kept: Option<PathBuf>,
     groups: Mutex<HashMap<Group, Arc<Mutex<Days>>>>,
+    writes: Mutex<Retry>,
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -51,7 +77,7 @@ impl ChainExpiries {
     pub fn kept_in(app_data: Option<&Path>) -> Self {
         Self {
             kept: app_data.map(|folder| folder.join(KEPT_FOLDER)),
-            groups: Mutex::default(),
+            ..Self::default()
         }
     }
 
@@ -62,71 +88,101 @@ impl ChainExpiries {
         name: &str,
         dates: &[Date],
     ) -> BTreeMap<Date, Date> {
-        let Some(exchange) = exchange_of(kind, name) else {
+        let group = Group::named(root, kind, name).filter(|_| !dates.is_empty());
+        let Some(group) = group else {
             return BTreeMap::new();
         };
-        let Some(first) = dates.first() else {
-            return BTreeMap::new();
-        };
-        let place = |date| Place {
-            timeframe: Timeframe::MINUTE,
-            segment: Segment::Chain,
-            exchange,
-            folder: Some(folder_name(name)),
-            date,
-        };
-        let days = self.days(&Group::of(root, &place(*first)));
-        let mut days = locked(&days);
-        let found = dates
-            .iter()
-            .filter_map(|date| Some((*date, expiry_in(&mut days, root, &place(*date))?)))
-            .collect();
-        days.save();
+        let days = self.days(&group);
+        let named = |date: &Date| Some((*date, expiry_in(&days, &group, *date)?));
+        let found = dates.iter().filter_map(named).collect();
+        self.save(&days);
         found
     }
 
     pub fn read_indices(&self, root: &Path, stopped: impl Fn() -> bool) {
         for name in chain_underlyings(root) {
-            if stopped() {
+            let group = Group::named(root, UnderlyingKind::Index, &name);
+            let (Some(group), Ok(calendar)) = (group, index_days(root, &name)) else {
+                continue;
+            };
+            let days = self.days(&group);
+            let mut newest_first = chain_dates(&calendar.days).into_iter().rev();
+            let halted = newest_first.any(|date| {
+                let halted = stopped();
+                if !halted {
+                    expiry_in(&days, &group, date);
+                }
+                halted
+            });
+            self.save(&days);
+            if halted {
                 return;
-            }
-            if let Ok(calendar) = index_days(root, &name) {
-                self.of(
-                    root,
-                    UnderlyingKind::Index,
-                    &name,
-                    &chain_dates(&calendar.days),
-                );
             }
         }
     }
 
     fn days(&self, group: &Group) -> Arc<Mutex<Days>> {
         let days = Arc::clone(locked(&self.groups).entry(group.clone()).or_default());
-        locked(&days).load(|| group.file(self.kept.as_deref()?));
+        locked(&days).load(
+            || group.kept_file(self.kept.as_deref()?),
+            |date| !matches!(group.chain_file(date).try_exists(), Ok(false)),
+        );
         days
+    }
+
+    fn save(&self, days: &Mutex<Days>) {
+        let mut days = locked(days);
+        let Some(file) = days.unsaved() else {
+            return;
+        };
+        let (mut writes, now) = (locked(&self.writes), Instant::now());
+        if !writes.is_due(now) {
+            return;
+        }
+        match days.write() {
+            Ok(()) => writes.worked(),
+            Err(error) if writes.failed(now) => tracing::warn!(
+                "{} is not written, so the next start reads these expiries again: {error}",
+                file.display()
+            ),
+            Err(_) => {}
+        }
     }
 }
 
-fn expiry_in(days: &mut Days, root: &Path, place: &Place) -> Option<Date> {
-    let file = root.join(place.relative());
-    let Some(stamp) = Stamp::of(&file) else {
-        return days.last(place.date);
+fn expiry_in(days: &Mutex<Days>, group: &Group, date: Date) -> Option<Date> {
+    let file = group.chain_file(date);
+    let stamp = match Stamp::of(&file) {
+        Ok(stamp) => stamp,
+        Err(error) => {
+            if error.kind() == ErrorKind::NotFound {
+                locked(days).forget(date);
+            }
+            return None;
+        }
     };
-    if let Some(expiry) = days.held(place.date, stamp) {
-        return Some(expiry);
+    let held = locked(days).held(date, stamp);
+    if held.is_some() {
+        return held;
     }
     #[cfg(test)]
     reads::note(&file);
-    let expiry = ReadExpiry.expiry(root, place)?;
-    days.hold(place.date, stamp, expiry);
+    let expiry = ReadExpiry.expiry(&group.root, &group.place(date))?;
+    locked(days).hold(date, stamp, expiry);
     Some(expiry)
 }
 
 impl ChainExpiry for ChainExpiries {
     fn expiry(&self, root: &Path, place: &Place) -> Option<Date> {
-        let days = self.days(&Group::of(root, place));
-        expiry_in(&mut locked(&days), root, place)
+        let group = Group::of(root, place);
+        expiry_in(&self.days(&group), &group, place.date)
+    }
+
+    fn keep(&self) {
+        let every: Vec<Arc<Mutex<Days>>> = locked(&self.groups).values().cloned().collect();
+        for days in every {
+            self.save(&days);
+        }
     }
 }
 

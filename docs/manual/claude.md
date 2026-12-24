@@ -26,7 +26,7 @@ It does not pull market data in bulk. An application does that through the feed 
 
 Every answer is a simulation of the past on saved data. StrategySpace places no orders. A figure that is unknown is null, never zero, and Claude is told to say "unknown" where it is.
 
-Each call Claude makes is in the admin's audit log, with the tool, how it ended and how long it took. A call turned away because too many ran at once is not. A connection that is refused before it reaches a tool is in the log too, with why, at most once an hour; never its secret or token.
+Each call Claude makes is in the admin's audit log, with the tool, how it ended and how long it took. A call turned away because too many ran at once is not. A connection that is refused before it reaches a tool is in the log too, with why, at most once an hour for each reason; never its secret or token.
 
 ## Ask the admin for a connection
 
