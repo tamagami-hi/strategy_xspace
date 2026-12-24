@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
+import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import { type ChoiceShown, DataChoiceField } from './DataFields'
 import type { CandleForm } from './dataChoice'
-import { type DataGroup, OTHER_DAYS, sideOf } from './dataGroups'
+import { type DataGroup, OTHER_DAYS, otherDaysNote, sideOf } from './dataGroups'
 import { SetupSection } from './SetupSection'
 import { SETUP_TITLES, setupId } from './setupSections'
 
@@ -20,10 +21,13 @@ export function DataPick({ choice, otherDays, onChange, name, aside }: PickProps
     <>
       <DataChoiceField choice={choice} onChange={onChange} name={name} />
       {choice.fills && side && (
-        <label>
-          <input type="checkbox" checked={otherDays} onChange={(event) => onChange({ otherDays: event.target.checked })} />
-          {OTHER_DAYS[side]}
-        </label>
+        <>
+          <label>
+            <input type="checkbox" checked={otherDays} onChange={(event) => onChange({ otherDays: event.target.checked })} />
+            {OTHER_DAYS[side]}
+          </label>
+          <p className={styles.note}>{otherDaysNote(side, otherDays)}</p>
+        </>
       )}
       {aside}
     </>

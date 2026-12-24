@@ -90,7 +90,7 @@ fn stock_source(
     })
 }
 
-fn needs_of(document: &Document) -> StockNeeds {
+pub(super) fn needs_of(document: &Document) -> StockNeeds {
     let held =
         |wanted: fn(&Instrument) -> bool| document.every_leg().any(|leg| wanted(&leg.instrument));
     StockNeeds {

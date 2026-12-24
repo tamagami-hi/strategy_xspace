@@ -7,6 +7,7 @@ use crate::jobs::builder_tables::Tables;
 use crate::run_candles::RunCandles;
 use ssp_core::backtest::input::{AdminRows, Progress, RunFields};
 use ssp_core::backtest::matrix::name;
+use ssp_core::backtest::not_run::{Folders, NotRun, days_not_run};
 use ssp_core::backtest::{self, Accepted, Extras, HybridRun, RunError, RunInput, RunSummary};
 use ssp_core::catalogue::build::Query;
 use ssp_core::catalogue::candles::{CandleInputs, ChainExpiry};
@@ -49,6 +50,7 @@ pub(crate) struct Work {
     pub(crate) tables: Tables,
     pub(crate) source: Source,
     pub(crate) archive: PathBuf,
+    pub(crate) candle_files: Option<PathBuf>,
     pub(crate) accepted: Accepted,
     pub(crate) folder: PathBuf,
     pub(crate) dhan: PathBuf,
@@ -158,6 +160,14 @@ impl Work {
                 backtest::run_hybrid(&input, &hybrid, &extras, progress, stop)
             }
         }
+    }
+
+    pub(crate) fn days_not_run(&self) -> Vec<NotRun> {
+        let folders = Folders {
+            archive: &self.archive,
+            candles: self.candle_files.as_deref(),
+        };
+        days_not_run(&self.document, &self.fields, folders)
     }
 
     fn candle_catalogue(&self, root: &Path, as_of_ts: u64) -> Result<Catalogue, RunError> {

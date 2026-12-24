@@ -100,6 +100,48 @@ describe('the data a run reads', () => {
     expect(changes(sent)).toEqual([expect.objectContaining({ path: '/api/v1/runs', body: expect.objectContaining(FIRST('seconds')) })])
   })
 
+  it.each([
+    ['Seconds: the archive, per second', 'Run the days only the candles hold too, on minute candles', { data_mode: 'per_second', bar_timeframe: null }],
+    ['Minutes: FYERS candles', 'Run the days only the archive holds too, per second', CANDLE_RUN],
+  ])('sends %s on its own data alone where the range holds both and its box is left unticked (PRJ-25)', async (choice, box, body) => {
+    const { sent } = renderAt(SETUP, {
+      ...routes(),
+      'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
+    })
+    await userEvent.click(await screen.findByRole('radio', { name: choice }))
+    expect(screen.getByRole('checkbox', { name: box })).not.toBeChecked()
+    if (body === CANDLE_RUN) {
+      await chooseCandles()
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(changes(sent)[0].body).toMatchObject(body)
+    expect((changes(sent)[0].body as { candles?: object }).candles ?? {}).not.toHaveProperty('prefer')
+  })
+
+  it('says under the box what it does, unticked and ticked, for each type', async () => {
+    renderAt(SETUP, routes())
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' }))
+    expect(
+      screen.getByText('Ticked: the days the archive lacks run on minute candles, with the candle settings below, and every other day reads seconds.'),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    expect(
+      screen.getByText(
+        'Not ticked: the run reads minute candles alone. The days only the archive holds are left out, and the result names them.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('never carries a ticked box over to the other type, whose box is another choice (PRJ-25)', async () => {
+    renderAt(SETUP, routes())
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Minutes: FYERS candles' }))
+    expect(screen.getByRole('checkbox', { name: 'Run the days only the archive holds too, per second' })).not.toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'Seconds: the archive, per second' }))
+    expect(screen.getByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' })).not.toBeChecked()
+  })
+
   it('offers a strategy that counts minutes 1m alone, in the words the server gives', async () => {
     renderAt(SETUP, routes(SPIKE))
     await userEvent.click(await screen.findByRole('radio', { name: 'Minutes: FYERS candles' }))

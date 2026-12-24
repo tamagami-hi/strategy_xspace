@@ -18,6 +18,7 @@ use crate::http::run_days::{Sessions, basis};
 use crate::http::run_files::RunFiles;
 use crate::http::unknowns::{left_out_of, marked, unknowns_of, with_left_out};
 use crate::jobs::builder::run_folder;
+use crate::jobs::days_not_run;
 use axum::Json;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
@@ -195,14 +196,20 @@ pub async fn daily(
         .collect();
     let basis = basis(sessions.as_ref());
     match format {
-        Format::Json => Ok(Json(json!({
-            "view": opened.name(),
-            "dte_basis": basis,
-            "crosses_after_gaps": record.and_then(|record| record.crosses_after_gaps.as_ref()),
-            "held_decisions": record.and_then(|record| record.held_decisions.as_ref()),
-            "days": kept,
-        }))
-        .into_response()),
+        Format::Json => {
+            let mut answer = json!({
+                "view": opened.name(),
+                "dte_basis": basis,
+                "crosses_after_gaps": record.and_then(|record| record.crosses_after_gaps.as_ref()),
+                "held_decisions": record.and_then(|record| record.held_decisions.as_ref()),
+                "days": kept,
+            });
+            let left = days_not_run::read(&opened.folder).map_err(ApiError::internal)?;
+            if !left.is_empty() {
+                answer["not_run"] = json!(left);
+            }
+            Ok(Json(answer).into_response())
+        }
         Format::Arrow => rows_reply(
             &DAY_COLUMNS,
             &kept,

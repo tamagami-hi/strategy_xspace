@@ -337,6 +337,12 @@ export interface DaysPage {
   crosses_after_gaps?: GapDay[] | null
   held_decisions?: HeldDay[] | null
   days: DayRow[]
+  not_run?: NotRun[]
+}
+export interface NotRun {
+  reason: 'only_candles' | 'only_archive' | 'other_instruments' | 'unread'
+  detail: string
+  dates: string[]
 }
 export interface TradesPage {
   view: string

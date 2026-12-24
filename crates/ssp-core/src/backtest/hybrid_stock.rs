@@ -79,6 +79,16 @@ fn refused(day: &MatrixDayFiles) -> Option<DayError> {
     })
 }
 
+pub(super) fn listed(archive: &Path, kind: Option<MatrixKind>) -> Result<BTreeSet<Date>, RunError> {
+    let dates: Option<BTreeSet<Date>> = match kind {
+        Some(kind) => found(list_matrix_days(archive, kind))?
+            .map(|listing| listing.days.into_iter().map(|day| day.date).collect()),
+        None => found(list_chain_days(archive, None))?
+            .map(|listing| listing.days.into_iter().map(|day| day.date).collect()),
+    };
+    Ok(dates.unwrap_or_default())
+}
+
 fn found<T>(read: std::io::Result<T>) -> Result<Option<T>, RunError> {
     match read {
         Ok(listing) => Ok(Some(listing)),

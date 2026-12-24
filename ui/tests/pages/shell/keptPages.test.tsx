@@ -51,6 +51,30 @@ describe('a page keeps what was left on it across navigation', () => {
     expect(screen.getByLabelText('Benchmark Sharpe, annualised')).toHaveValue('')
   })
 
+  it("shows the other source's box as it was left, ticked, and a fresh form's unticked (PRJ-25)", async () => {
+    const held = structuredClone(CATALOGUE)
+    const nifty = held.underlyings.find((entry) => entry.name === 'NIFTY')
+    Object.assign(nifty ?? {}, { sources: ['seconds', 'minutes'], minute_instruments: ['options'] })
+    const { router, sent } = renderAt(SETUP, {
+      ...SETUP_ROUTES,
+      [`GET /api/v1/market/underlyings${RANGE}`]: json(held),
+      'POST /api/v1/runs': json({ run_id: 'r1', job_id: 'j1', position_in_queue: 0, starts_after_ts: null }, 202),
+      'GET /api/v1/jobs?limit=100': json(page([])),
+    })
+    const box = () => screen.findByRole('checkbox', { name: 'Run the days only the candles hold too, on minute candles' })
+    expect(await box()).not.toBeChecked()
+    await userEvent.click(await box())
+    await via('Runs', router, '/runs')
+    await via('New run', router, '/runs/new')
+    expect(await box()).toBeChecked()
+    await userEvent.click(await box())
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jobs'))
+    expect(sent.find((each) => each.method === 'POST')?.body).toMatchObject({ data_mode: 'per_second' })
+    await via('New run', router, '/runs/new')
+    expect(await box()).not.toBeChecked()
+  })
+
   it('follows a link that carries its own search, not the address kept', async () => {
     const { router } = renderAt(SETUP, SETUP_ROUTES)
     await userEvent.type(await screen.findByLabelText('Capital, ₹'), '500000')

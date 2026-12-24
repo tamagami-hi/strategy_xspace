@@ -14,6 +14,7 @@ import styles from '../styles/results.module.css'
 import { AdjustmentsPanel, type KeptFilters, outcome } from './AdjustmentsPanel'
 import { BreakdownsTab } from './BreakdownsTab'
 import { PerformanceTab, RiskTab } from './CategoryTabs'
+import { DaysNotRun } from './DaysNotRun'
 import { DaysTab } from './DaysTab'
 import { EventsTab } from './EventsTab'
 import { GapCrosses } from './GapCrosses'
@@ -188,6 +189,7 @@ export function RunView({ state }: { state: RunViewState }) {
               lots={detail.job?.progress?.lot_size_rows ?? []}
             />
             <LostDays days={days} />
+            <DaysNotRun left={daily.data?.not_run} />
             <GapCrosses gaps={daily.data?.crosses_after_gaps} onOpen={() => setTab('days')} />
             {shown.labels.length > 0 && <p className={styles.note}>{shown.labels.join('; ')}</p>}
           </>

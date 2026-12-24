@@ -29,6 +29,20 @@ export const OTHER_DAYS: Record<DataSide, string> = {
   minutes: 'Run the days only the archive holds too, per second',
 }
 
+const OTHER_DAYS_TICKED: Record<DataSide, string> = {
+  seconds: 'Ticked: the days the archive lacks run on minute candles, with the candle settings below, and every other day reads seconds.',
+  minutes: 'Ticked: the days the candles lack run per second, with the fill settings below, and every other day reads minute candles.',
+}
+
+const OTHER_DAYS_UNTICKED: Record<DataSide, string> = {
+  seconds: "Not ticked: the run reads the archive's seconds alone. The days only the candles hold are left out, and the result names them.",
+  minutes: 'Not ticked: the run reads minute candles alone. The days only the archive holds are left out, and the result names them.',
+}
+
+export function otherDaysNote(side: DataSide, ticked: boolean) {
+  return (ticked ? OTHER_DAYS_TICKED : OTHER_DAYS_UNTICKED)[side]
+}
+
 export const MINUTES_FILL = "A minutes run fills at the next bar's open (next_bar_open), with no delay."
 export const CANDLE_DAYS_FILL = "These days fill at the next bar's open (next_bar_open), with no delay."
 

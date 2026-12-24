@@ -62,7 +62,7 @@ export function DataChoiceField({ choice, onChange, name = 'data_choice' }: Omit
                 name={name}
                 checked={choice.data === data}
                 disabled={why !== null}
-                onChange={() => onChange({ data })}
+                onChange={() => onChange({ data, otherDays: false })}
               />
               {why === null ? LABELS[data] : `${LABELS[data]}: ${why}`}
             </label>

@@ -7,6 +7,7 @@ use crate::jobs::analysis;
 pub(crate) use crate::jobs::builder_tables::Tables;
 use crate::jobs::builder_tables::summary_of;
 use crate::jobs::builder_work::{OnArchive, Source, Work};
+use crate::jobs::days_not_run;
 pub(crate) use crate::jobs::fields::fields_of;
 use crate::jobs::lot_refresh::KEPT_FOLDER;
 use crate::jobs::market_read::{ATTRIBUTION, MARGIN};
@@ -134,6 +135,7 @@ impl Builder {
             tables,
             source,
             archive: self.archive.clone(),
+            candle_files: self.candles.clone(),
             accepted: accepted_of(&job.target.0),
             folder: partial.path().to_path_buf(),
             dhan: self.app_data.join(KEPT_FOLDER),
@@ -143,6 +145,8 @@ impl Builder {
             let mut report = |step: &Progress| {
                 progress.send_replace(Some(*step));
             };
+            let left = work.days_not_run();
+            days_not_run::keep(partial.path(), &left)?;
             storage::run_into(partial, || work.run(&mut report, &stop))
         });
         let mut listening = true;

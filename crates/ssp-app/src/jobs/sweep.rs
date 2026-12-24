@@ -5,6 +5,7 @@ use crate::jobs::builder::{
     AWAITING_SCAN, Builder, Tables, accepted_of, fields_of, log_archive_days, relative,
     runs_folder, text,
 };
+use crate::jobs::days_not_run;
 use crate::jobs::queue::{self, JobRow, Kind};
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::storage;
@@ -15,6 +16,7 @@ use crate::uncommitted::Uncommitted;
 use serde_json::{Value, json};
 use ssp_core::backtest::input::AdminRows;
 use ssp_core::backtest::matrix::name;
+use ssp_core::backtest::not_run::{Folders, days_not_run};
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::backtest::trials::{Trial, TrialProgress};
 use ssp_core::backtest::{Extras, RefusedCandle, RunInput, RunSummary};
@@ -147,6 +149,7 @@ impl Sweeper {
         let (finished, mut heard) = mpsc::channel::<Finished>(FINISHED_HELD);
         let parent = runs_folder(&builder.app_data, sweep.owner_id);
         let archive = builder.archive.clone();
+        let candle_files = builder.candles.clone();
         let accepted = accepted_of(&job.target.0);
         let strategy = StrategyVersion {
             strategy_id: sweep.strategy_id.to_string(),
@@ -174,9 +177,16 @@ impl Sweeper {
                 folder: &parent,
                 store: source.store.as_ref(),
             };
+            let folders = Folders {
+                archive: &archive,
+                candles: candle_files.as_deref(),
+            };
+            let left = days_not_run(&document, &fields, folders);
             let mut partials = Vec::with_capacity(pending.len());
             for one in &pending {
-                partials.push(Some(cleared(&parent, one.id)?));
+                let partial = cleared(&parent, one.id)?;
+                days_not_run::keep(partial.path(), &left)?;
+                partials.push(Some(partial));
             }
             let paths: Vec<PathBuf> = partials
                 .iter()
