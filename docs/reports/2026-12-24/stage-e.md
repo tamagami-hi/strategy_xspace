@@ -4,15 +4,15 @@
 
 ## Where it stands
 
-**Not closed, and no gate is claimed. The gate is the operator's.** Of stage E's 31 milestones, 25 have every task done, and 240 of 255 tasks are done. The six others are listed under "What is still open". (Counted from the ledger: the 215 tasks it holds as landed, and 25 that land with E31's branch: 23 of its own and E30's T2 and T6.)
+**Not closed, and no gate is claimed. The gate is the operator's.** Of stage E's 31 milestones, 25 have every task done, and 241 of 255 tasks are done. The six others are listed under "What is still open". (Counted from the ledger: the 215 tasks it held as landed before E31, 24 of E31's own, and E30's T2 and T6.)
 
 - **What the stage set out to do is built and measured:** every kind of run works on minute candles as it does per second, on the server's real data.
 - **Claude's connection (E28) and the market data API over the candles (E29) are built and tried on the server.** Both are on the live stack since release 1.7.0, closed, and nobody is connected to either.
-- **The full local CI is green** on the code of release 1.7.0, at `ad8ce3c3`. E31's code comes after it and is not in that run: its own full local CI comes before it lands, and this report does not record it.
+- **The full local CI is green** on the code of release 1.7.0, at `ad8ce3c3`, and on E31's, at `24acea47` ([the checks](#the-checks)).
 - **What is not finished:** the newest candles (E26) are still downloading, and the live parts need the operator.
 - **The live stack is up to date.** It runs release 1.7.0 (`1940d8ed`) since 10:24 on 2026-12-24, after GitHub's CI passed whole on `e3b69229` (run 51507632765). It carries the fixes for overnight strategies (`b45a6b94`, `72b2e799`).
 - **The six engine faults this report listed are fixed in release 1.8.0,** and so are eleven more found while they were being fixed ([the list](#the-engines-faults-fixed-in-release-180)).
-- **One gap in what a result says is still open:** a stock's run across a split or bonus can be wrong without saying so ([the check](../../engine/reports/2026-12-24/stock-splits.md)). A table of splits is decided (ENG-23) and planned for 2026-12-25.
+- **One gap in what a result says is still open:** a stock's run across a split or bonus can be wrong without saying so ([the check](../../engine/reports/2026-12-24/stock-splits.md)). A table of splits is decided (ENG-23) and comes with release 1.9.0.
 
 ## What stage E was
 
@@ -35,7 +35,8 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | --- | --- |
 | `1940d8ed` | Release 1.7.0, live since 10:24 on 2026-12-24. It changes only the version after `e3b69229`, on which GitHub's CI passed whole: run 51507632765, all nine jobs. |
 | `17ec721e` | Local `main` when this was written, 66 commits ahead of GitHub then. |
-| `5a9d7f80` | E31's code when this was brought up to date: 45 commits after `cdc3b3cf`, on a branch of its own. |
+| `24acea47` | E31's code as release 1.8.0 carries it: 46 commits after `cdc3b3cf`. The full local CI ran on it. |
+| `5a9d7f80` | E31's code when this was brought up to date, one commit earlier. |
 | `ad8ce3c3` | The last code of 1.7.0. The full local CI passed on it; the two commits after it change documents only. |
 | `cf2bed88` | The version the run-kinds report ran on. |
 | `9bcba8e2` | Release 1.6.0, live from 2026-12-23 to 2026-12-24. |
@@ -51,7 +52,7 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | 1.5.0 | 2026-12-21 | E25 |
 | 1.6.0 | 2026-12-23 | E26's downloader, E27 |
 | 1.7.0 | 2026-12-24 | E28 and E29, both closed until their Access applications exist, E30 but for T2 and T6, E27's T23, the closes, and small fixes |
-| 1.8.0 | not cut when this was written | E31's 23 tasks done, and E30's T6 |
+| 1.8.0 | 2026-12-24 | E31 but for T16, T17, T27 and T28, and E30's T6 |
 
 ## The checks
 
@@ -67,11 +68,23 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | The release scripts | `4f6f8d3e` | passed |
 
 - `4f6f8d3e` is `ad8ce3c3` with documents added, so all six rows read the same code.
-- Everything on `main` between `ad8ce3c3` and release 1.7.0 is documents and the version, two paragraphs of the feed's manual among them. E31's code is not in this table.
+- Everything on `main` between `ad8ce3c3` and release 1.7.0 is documents and the version, two paragraphs of the feed's manual among them.
+
+**E31's code, the code of release 1.8.0, had its own full run the same evening,** all of it at `24acea47`:
+
+| Check | Result |
+| --- | --- |
+| Rust | 5,187 tests passed, 96.67% of lines covered |
+| The Python worker and tools | 1,741 tests passed, 97.42% of lines covered |
+| The dashboard | 3,216 tests passed |
+| The release scripts | passed |
+| The journeys in a browser | 229: 226 passed in the full run, and the three others, each stopped by a time limit on a busy laptop, when run alone |
 
 **What went wrong while checking:** a script of the E29 check, run without a memory limit, used up the server's memory at 04:19 and 04:20. That stopped the test stack's app and worker, which were started again. The live stack did not restart.
 
-**GitHub's CI passed the code of release 1.7.0 whole,** on `e3b69229` (run 51507632765, all nine jobs). It has not seen E31's.
+**One of the three measures speed,** the first chart of an analysis's page, with a limit of 200 ms. Run in turn eleven times on 1.8.0 and eleven on 1.7.0, it took 165 to 381 ms on the new pages and 158 to 492 ms on the old: the laptop's load, not the code.
+
+**GitHub's CI passed the code of release 1.7.0 whole,** on `e3b69229` (run 51507632765, all nine jobs).
 
 ## Every milestone, against main
 
@@ -138,7 +151,7 @@ Open: T12 the live part, T13 the close, and W1 to W4, tools that change somethin
 
 **E30, what the closing runs found: 6 of 6.** Overnight strategies enter again after a missed entry (`b45a6b94`, ENG-16), read each day in its own form (`72b2e799`, ENG-17), and a settlement rate is no tie (`e3c104c8`, ENG-17), with five small app fixes (`08d30ff9` to `482d40d3`). All those are live in 1.7.0. T2, the stock option rows, are on live since 16:08, equal to the test stack's ([the rows](../../engine/reports/2026-12-24/e31-day-files-and-rows.md#3-the-stock-option-rows-on-live-e30-t2-eng-13)). T6, a long run's equity curve sent at the size its chart shows (`ea3fffdc`, ANA-44), is in 1.8.0. Evidence: [e8-run-kinds](../../engine/reports/2026-12-24/e8-run-kinds.md) §3 and §4, and the commits.
 
-**E31, the operator's answers of 2026-12-24, built: 23 of 29.** The engine's faults ([below](#the-engines-faults-fixed-in-release-180)), and:
+**E31, the operator's answers of 2026-12-24, built: 24 of 29.** The engine's faults ([below](#the-engines-faults-fixed-in-release-180)), and:
 - **A hold-out's dates are spent for good** (`5a7989bf`, VAL-11): a new hold-out that shares a day with a spent one is refused, naming it.
 - **A run reads only the data its settings name, and names the days it left out for that** (`cc2b41b1`, PRJ-25). One place broke the rule: the box ticked under Seconds stayed ticked after Minutes was chosen. The setups now count the candle days a run would walk (`9a1d0bdc`, ENG-19).
 - **Claude's server and the market days** (PRJ-26): an index's first list of days after a restart opens no unchanged file (`22bda232`), a call refused as busy is not logged and a refused connection is, at most once an hour for each reason (`86666d1a`), and past days' bars are read from the candle files (`0d27520d`). The review's fixes are `07b10cf8`. What a run left out is given to Claude five at a time, so it no longer fills an answer (`1083757f`).
@@ -147,7 +160,7 @@ Open: T12 the live part, T13 the close, and W1 to W4, tools that change somethin
 - **The setting `SSP_MAX_EVENTS_PER_RUN`,** which nothing read, is gone (`e68af2ff`, PRJ-27).
 - **A stock's run across a split,** checked and not fixed ([the check](../../engine/reports/2026-12-24/stock-splits.md)).
 
-Evidence: each commit's tests, seen failing before its fix or proven once by breaking the code. The two changes to the FYERS downloader have run on the server ([the day files](../../engine/reports/2026-12-24/e31-day-files-and-rows.md)); nothing else of it has run on the server's data yet. Open: T15, the last leftovers; T16, the questions to Claude's server asked again; T17, the close; T27, dates chosen by year (UI-25); T28, the table of splits (ENG-23); T29, the index option chains before 2026-09-01 (SRC-24).
+Evidence: each commit's tests, seen failing before its fix or proven once by breaking the code. The two changes to the FYERS downloader have run on the server ([the day files](../../engine/reports/2026-12-24/e31-day-files-and-rows.md)); nothing else of it has run on the server's data yet. Open: T15, the last leftovers; T16, the questions to Claude's server asked again; T17, the close; T27, dates chosen by year (UI-25); T28, the table of splits (ENG-23).
 
 ## What is still open
 
@@ -161,9 +174,8 @@ Evidence: each commit's tests, seen failing before its fix or proven once by bre
 | E29 T14, T15 | live with the first application, the operator's own research scripts (FEED-6), then the close | Cloudflare, set up with the operator |
 | E31 T15 | two folders on the server that nothing reads, and the local branch `archive/d75-capacity` | the operator sees the folders' exact files first (PRJ-27) |
 | E31 T16 | the questions to Claude's server asked again, by a stand-in | 1.8.0 on the test stack |
-| E31 T27 | dates chosen by year, and a default start at the weekly expiries (UI-25) | planned for 2026-12-25 |
-| E31 T28 | the table of splits and bonuses (ENG-23) | planned for 2026-12-25 |
-| E31 T29 | the index option chains recorded before 2026-09-01 moved out of the archive (SRC-24): 146 files, of days whose strike axis is wrong | the operator, who runs the move by hand; not done yet |
+| E31 T27 | dates chosen by year, and a default start at the weekly expiries (UI-25) | built the same evening, for release 1.9.0 |
+| E31 T28 | the table of splits and bonuses (ENG-23) | built the same evening, for release 1.9.0 |
 
 ## What the stage would close without
 
