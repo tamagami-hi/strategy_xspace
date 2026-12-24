@@ -4,13 +4,13 @@ use time::macros::date;
 
 #[test]
 fn a_ratio_no_split_or_bonus_gives_is_a_lot_revision() {
-    let given = [(2, 1), (20, 1), (1, 10), (3, 2), (5, 4), (5, 2)];
+    let given = [(2, 1), (20, 1), (3, 2), (5, 4), (5, 2)];
     assert!(
         given
             .iter()
             .all(|(new, old)| is_given_by_a_split(*new, *old))
     );
-    let revised = [(19, 28), (4, 5), (13, 10), (7, 6), (11, 4)];
+    let revised = [(1, 2), (1, 10), (19, 28), (4, 5), (13, 10), (7, 6), (11, 4)];
     assert!(
         !revised
             .iter()

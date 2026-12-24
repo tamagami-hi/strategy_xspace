@@ -33,7 +33,7 @@ fn lots(symbol: &'static str, near: i32, far: i32) -> [NseRow<'static>; 3] {
     })
 }
 
-fn store(span: &Path, day: &str, [techm, bosch, far, revised]: [[i32; 2]; 4]) {
+fn store(span: &Path, day: &str, [techm, bosch, far, revised, halved]: [[i32; 2]; 5]) {
     let nifty = ["OPTIDX", "FUTIDX"].map(|kind| NseRow {
         kind,
         symbol: "NIFTY",
@@ -45,6 +45,7 @@ fn store(span: &Path, day: &str, [techm, bosch, far, revised]: [[i32; 2]; 4]) {
         lots("BOSCHLTD", bosch[0], bosch[1]),
         lots("RELIANCE", far[0], far[1]),
         lots("INFY", revised[0], revised[1]),
+        lots("ABCAPITAL", halved[0], halved[1]),
     ]
     .into_iter()
     .flatten()
@@ -61,9 +62,21 @@ fn row(symbol: &str, first_day: Date, ratio: (i32, i32), file: &str) -> Proposed
 #[tokio::test]
 async fn a_lot_changed_on_every_living_contract_is_proposed_once_for_the_next_session() {
     let span = TempDir::new().unwrap();
-    let before = [[600, 600], [25, 25], [500, 500], [700, 700]];
-    let bonus = [[1_200, 1_200], [25, 25], [500, 250], [475, 475]];
-    let split = [[1_200, 1_200], [500, 500], [500, 250], [475, 475]];
+    let before = [[600, 600], [25, 25], [500, 500], [700, 700], [3_100, 3_100]];
+    let bonus = [
+        [1_200, 1_200],
+        [25, 25],
+        [500, 250],
+        [475, 475],
+        [1_550, 1_550],
+    ];
+    let split = [
+        [1_200, 1_200],
+        [500, 500],
+        [500, 250],
+        [475, 475],
+        [1_550, 1_550],
+    ];
     store(span.path(), "2026-11-26", before);
     store(span.path(), "2026-11-27", bonus);
     store(span.path(), "2026-12-21", bonus);
@@ -88,7 +101,7 @@ async fn a_lot_changed_on_every_living_contract_is_proposed_once_for_the_next_se
         note.contains("from 600 (file of 2026-11-26) to 1200"),
         "{note}"
     );
-    assert!(note.contains("No price step was checked"), "{note}");
+    assert!(note.contains("no price step was checked"), "{note}");
     let told: Vec<Value> = audited(&app, "stock_split_proposed").await;
     assert_eq!(told.len(), 2);
     assert_eq!(told[0]["symbol"], json!("TECHM"));

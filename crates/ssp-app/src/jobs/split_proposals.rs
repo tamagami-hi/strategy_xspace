@@ -38,13 +38,13 @@ struct Changed {
 }
 
 pub fn is_given_by_a_split(new_shares: i32, old_shares: i32) -> bool {
-    let whole = old_shares == 1 || new_shares == 1;
-    let bonus = new_shares - old_shares;
-    whole || (old_shares <= MOST_BONUS_SHARES && (1..=MOST_BONUS_SHARES).contains(&bonus))
+    let given = new_shares - old_shares;
+    let is_bonus = old_shares <= MOST_BONUS_SHARES && given <= MOST_BONUS_SHARES;
+    given > 0 && (old_shares == 1 || is_bonus)
 }
 
-fn kind_of(new_shares: i32, old_shares: i32) -> SplitKind {
-    match old_shares == 1 || new_shares == 1 {
+fn kind_of(old_shares: i32) -> SplitKind {
+    match old_shares == 1 {
         true => SplitKind::Split,
         false => SplitKind::Bonus,
     }
@@ -59,9 +59,9 @@ pub fn next_session(holidays: &[HolidayRow], day: Date) -> Option<Date> {
 impl Changed {
     fn note(&self) -> String {
         format!(
-            "NSE's lot of every living contract changed: the one expiring on {} from {} (file of \
-             {}) to {} (file of {}). No price step was checked, and the lots cannot tell a split \
-             from a bonus or a lot revision.",
+            "NSE raised the lot of every living contract: the one expiring on {} from {} (file of \
+             {}) to {} (file of {}). In its files of September to December 2026 each such rise was \
+             a split or a bonus. The lots cannot tell the two apart, and no price step was checked.",
             self.expiry, self.was, self.was_day, self.lot, self.day
         )
     }
@@ -112,7 +112,7 @@ async fn enter(
         first_day,
         new_shares: change.new_shares,
         old_shares: change.old_shares,
-        kind: kind_of(change.new_shares, change.old_shares),
+        kind: kind_of(change.old_shares),
         source: &source,
         note: &note,
     };
