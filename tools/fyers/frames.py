@@ -7,7 +7,7 @@ from tools.fyers.candles import CandleError, CandleHeader
 from tools.fyers.chain import write_chains
 from tools.fyers.dayfile import SOURCE, instrument_of, read_spill, write_day
 from tools.fyers.groups import CHAIN, Group, groups
-from tools.fyers.ist import MINUTE, ist_day
+from tools.fyers.ist import MINUTE
 from tools.fyers.kept import (
     Kept,
     KeptPlaces,
@@ -19,6 +19,7 @@ from tools.fyers.kept import (
 )
 from tools.fyers.ladder import STEPS, Step
 from tools.fyers.later import Later, every_group
+from tools.fyers.leftrecords import record_for
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Codec, Raw
 
@@ -71,15 +72,31 @@ def write_group(
     return written
 
 
-def traded(
-    raw: Raw, index: list[Kept], window: tuple[date, date]
-) -> tuple[date, date] | None:
-    held = [k for k in index if k.expiry is not None and raw.candles(k.key) > 0]
-    if not held:
-        return None
-    first = max(window[0], ist_day(min(k.start for k in held)))
-    last = min(window[1], max(k.expiry for k in held))
-    return (first, last) if first <= last else None
+def write_left(
+    raw: Raw,
+    out: Path,
+    group: Group,
+    index: list[Kept],
+    step: Step,
+    asked: tuple[date, date],
+    codec: Codec,
+    say: Callable[[str], None],
+    futures_only: bool,
+) -> int:
+    name = f"{step.name} {group.segment} {group.exchange} {group.name}"
+    record = record_for(raw, out, group, index, step, asked, codec.suffix, say)
+    if record is None:
+        say(f"{name}: no contract has a kept candle from {asked[0]} to {asked[1]}")
+        return 0
+    held = None if futures_only else record.current()
+    if held is not None:
+        say(f"{name}: {held} day files were up to date")
+        return 0
+    args = (raw, out, group, index, step, record.window, codec, say)
+    written = write_chains(*args, futures_only)
+    if not futures_only:
+        record.keep()
+    return written
 
 
 def named(
@@ -117,14 +134,10 @@ def write_frames(
     )
     for group in named(chosen, names, numbers):
         index = [item for _, item in group.selected(places)]
-        window: tuple[date, date] | None = (first, last)
+        args = (raw, out, group, index, step, (first, last), codec, say)
         if later is not None and group.underlying in later.left:
-            window = traded(raw, index, (first, last))
-        if window is None:
-            say(f"{group.name}: no contract of it has a kept candle from {first}")
-            continue
-        args = (raw, out, group, index, step, window, codec, say)
-        if group.segment == CHAIN:
+            written += write_left(*args, futures_only)
+        elif group.segment == CHAIN:
             written += write_chains(*args, futures_only)
         elif not futures_only:
             written += write_group(*args)
