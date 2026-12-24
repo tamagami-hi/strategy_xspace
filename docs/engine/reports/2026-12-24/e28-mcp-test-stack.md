@@ -229,14 +229,14 @@ Added later the same day; nothing above is changed. Each fix has a test seen fai
 | 8 | `spans` reads each day's holdings once. On `falcon`, over 200 made-up days of 892 holdings, 200 keys take 0.14 s where they took 2.8 (and 0.11 where option keys no day holds took 4.5); one key takes 0.06 s where it took 0.01 | 3 |
 | 10 | The refusal at the door says "the request carries no valid service token"; the manual explains `needs-auth`; `read_manual` lists the `###` headings and answers to them | 6, 4 |
 
-The commits, by subject, since a rebase changes their hashes:
+The commits, as they landed on `main`:
 
-1. `feat(http): four lists newest first and searched by name on request (E28)`
-2. `fix(http): a comparison takes base as a view, as every other run route does`
-3. `perf(db): an instrument's first and last day in one pass over the holdings`
-4. `feat(mcp): lists that fit, and arguments that say what they take (E28)`
-5. `fix(mcp): two calls at a time in all, and a route's answer read to 8 MiB`
-6. `fix(mcp): the door says what a request lacks, and the manual what needs-auth means`
+1. `574a96a2` `feat(http): four lists newest first and searched by name on request (E28)`
+2. `fbcd7984` `fix(http): a comparison takes base as a view, as every other run route does`
+3. `569008ea` `perf(db): an instrument's first and last day in one pass over the holdings`
+4. `3025117d` `feat(mcp): lists that fit, and arguments that say what they take (E28)`
+5. `257a165a` `fix(mcp): two calls at a time in all, and a route's answer read to 8 MiB`
+6. `3f1b5fd1` `fix(mcp): the door says what a request lacks, and the manual what needs-auth means`
 
 | Bytes on the largest rows | No `limit`: before | No `limit`: now | At its most: now |
 | --- | --- | --- | --- |
