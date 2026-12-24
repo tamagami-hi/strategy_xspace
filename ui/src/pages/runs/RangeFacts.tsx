@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { useCandleDays } from '../../api/queries/market'
+import { useRunCandleDays } from '../../api/queries/market'
 import type { Range } from '../../api/queries/strategies'
 import type { SetupSpec } from '../../api/types/runs'
 import { counted } from '../../format/counts'
@@ -8,6 +8,7 @@ import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import { SourceCalendar } from './DayCalendar'
 import { type Backing, daySources, underlyingOf } from './setup'
+import { walkedDays } from './walkedDays'
 
 function instrumentText(name: string, instrument: Backing['instruments'][number]) {
   const trusted = instrument.trusted_days === undefined ? '' : `, ${instrument.trusted_days} with a trusted axis`
@@ -73,9 +74,9 @@ export function ArchiveFacts({
   )
 }
 
-export function CandleFacts({ spec, range }: { spec: SetupSpec; range: Range | null }) {
+export function CandleFacts({ spec, range, timeframe }: { spec: SetupSpec; range: Range | null; timeframe: string }) {
   const { kind, name } = underlyingOf(spec)
-  const read = useCandleDays(`${kind}:${name}`)
+  const read = useRunCandleDays(`${kind}:${name}`, timeframe)
   if (read.error) {
     const why = hasNoCandleData(read.error) ? 'no minute candles are held' : 'the minute candles’ days could not be read'
     return <p className={styles.note}>{`${name}: ${why}`}</p>
@@ -83,6 +84,6 @@ export function CandleFacts({ spec, range }: { spec: SetupSpec; range: Range | n
   if (range === null || read.data === undefined) {
     return null
   }
-  const held = read.data.days.filter((day) => day.date >= range.from && day.date <= range.to).length
+  const held = walkedDays(read.data, spec, range)
   return <p className={styles.note}>{`${name}: ${held === 0 ? 'no day' : counted(held, 'days')} of minute candles in this range`}</p>
 }

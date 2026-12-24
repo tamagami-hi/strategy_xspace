@@ -10,7 +10,7 @@ import { Choose, Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
 import layout from '../../styles/setup.module.css'
 import { CandleFields } from '../runs/DataFields'
-import { type CandleForm, type DataChoice, EMPTY_CANDLES, candleProblems, chosenData, dataOffer, fillsOther } from '../runs/dataChoice'
+import { type CandleForm, type DataChoice, EMPTY_CANDLES, candleProblems, chosenData, dataOffer, fillsOther, timeframeOf } from '../runs/dataChoice'
 import { candleNote, dataGroups, isHybrid, shows } from '../runs/dataGroups'
 import { DataGroups, DataPick } from '../runs/DataSection'
 import { FillFields } from '../runs/FillFields'
@@ -123,7 +123,7 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
         }
         minutes={
           <>
-            {spec && <CandleFacts spec={spec} range={covering} />}
+            {spec && <CandleFacts spec={spec} range={covering} timeframe={timeframeOf(candles, oneMinuteOnly)} />}
             <CandleFields form={candles} onChange={onCandles} choice={choice} note={candleNote(choice.data)} />
           </>
         }

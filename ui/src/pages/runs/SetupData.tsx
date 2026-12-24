@@ -1,5 +1,6 @@
 import type { SetupSpec } from '../../api/types/runs'
 import { CandleFields } from './DataFields'
+import { timeframeOf } from './dataChoice'
 import { candleNote } from './dataGroups'
 import { DataGroups, DataSection } from './DataSection'
 import { FillFields } from './FillFields'
@@ -22,7 +23,7 @@ export function SetupData({ setup, spec, withBoth }: { setup: Setup; spec: Setup
   )
   const minutes = (
     <>
-      <CandleFacts spec={spec} range={range} />
+      <CandleFacts spec={spec} range={range} timeframe={timeframeOf(form, setup.oneMinuteOnly)} />
       <CandleFields form={form} onChange={onChange} choice={choice} note={candleNote(setup.data)} />
     </>
   )

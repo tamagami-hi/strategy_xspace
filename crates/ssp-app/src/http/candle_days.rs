@@ -1,6 +1,7 @@
 use crate::auth::login::detail;
 use crate::auth::session::SignedIn;
 use crate::http::AppState;
+use crate::http::coarse_days::{coarse_days, timeframe_asked, with_coarse};
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
 use crate::http::minutes::{archive_of, second_dates};
@@ -29,6 +30,7 @@ const SKIPS: [Skip; 3] = [Skip::Partial, Skip::Misnamed, Skip::WrongYear];
 #[derive(Debug, Deserialize)]
 pub struct CandleDaysQuery {
     pub source: Option<String>,
+    pub timeframe: Option<String>,
 }
 
 pub(crate) fn candle_root(state: &AppState) -> Result<PathBuf, ApiError> {
@@ -144,10 +146,12 @@ pub async fn days(
 ) -> Result<Json<Value>, ApiError> {
     let source = asked.source.as_deref();
     let (kind, name) = source_of(source)?;
+    let timeframe = timeframe_asked(asked.timeframe.as_deref())?;
     let root = candle_root(&state)?;
     let source = source.unwrap_or_default();
     if kind == STOCK {
-        return stock_answer(&state, root, source, name).await;
+        let Json(answered) = stock_answer(&state, root, source, name).await?;
+        return Ok(Json(with_coarse(answered, timeframe.map(|_| Vec::new()))));
     }
     let empty = Calendar::default();
     if !listed_kinds(&state, name)?.contains(&kind) {
@@ -162,18 +166,19 @@ pub async fn days(
             let dates = chain_dates(&calendar.days);
             let expiries = kept.of(&root, UnderlyingKind::Index, &named, &dates);
             let seconds = second_dates(archive.as_deref(), &named);
-            (calendar, seconds, expiries)
+            let coarse = timeframe.map(|asked| coarse_days(&root, &named, asked));
+            (calendar, seconds, expiries, coarse)
         })
     });
     let read = read.await.map_err(ApiError::internal)?;
     Ok(Json(match read {
-        Ok((calendar, seconds, expiries)) => {
+        Ok((calendar, seconds, expiries, coarse)) => {
             let days = calendar
                 .days
                 .iter()
                 .map(|day| day_view(day, &seconds, &expiries))
                 .collect();
-            answer(source, &calendar, days, None)
+            with_coarse(answer(source, &calendar, days, None), coarse)
         }
         Err(unclassified) => answer(
             source,

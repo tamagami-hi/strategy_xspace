@@ -115,6 +115,53 @@ async fn a_five_minute_walk_forward_is_cut_from_the_days_its_runs_walk() {
     app.stop().await;
 }
 
+async fn candle_days(app: &crate::app::TestApp, auth: &Auth, more: &str) -> crate::app::Reply {
+    let path = format!("/api/v1/market/candle-days?source=index:NIFTY{more}");
+    app.call(Method::GET, &path, auth, None).await
+}
+
+#[tokio::test]
+async fn the_candle_days_name_those_only_the_asked_timeframe_s_own_folder_holds() {
+    let root = own_folder_and_minutes();
+    let spot_only = "1MIN/CHAIN/NSE/NIFTY/2026/2026-07-28.bin.zst";
+    std::fs::remove_file(root.path().join(spot_only)).unwrap();
+    let app = candle_app(Some(root.path())).await;
+    let admin = app.admin().await;
+    let plain = candle_days(&app, &admin, "").await;
+    assert_eq!(plain.status, 200, "{}", plain.text);
+    assert!(plain.body.get("coarse_days").is_none(), "{}", plain.text);
+    let five = candle_days(&app, &admin, "&timeframe=5m").await;
+    assert_eq!(five.body["coarse_days"], json!(["2026-07-24"]));
+    assert_eq!(five.body["days"], plain.body["days"]);
+    let held: Vec<(&str, bool)> = five.body["days"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|day| (day["date"].as_str().unwrap(), day["chain"] == true))
+        .collect();
+    let chained = |date| (date, date != "2026-07-28");
+    let week = [
+        "2026-07-27",
+        "2026-07-28",
+        "2026-07-29",
+        "2026-07-30",
+        "2026-07-31",
+    ];
+    assert_eq!(held, week.map(chained));
+    for (more, own) in [("&timeframe=1m", json!([])), ("&timeframe=3m", json!([]))] {
+        let read = candle_days(&app, &admin, more).await;
+        assert_eq!(read.body["coarse_days"], own, "{more}");
+    }
+    let refused = candle_days(&app, &admin, "&timeframe=1d").await;
+    assert_eq!(
+        code(&refused).1,
+        Some("validation_failed"),
+        "{}",
+        refused.text
+    );
+    app.stop().await;
+}
+
 async fn one_minute_only(app: &crate::app::TestApp, auth: &Auth, strategy: Uuid) -> Value {
     let path = format!("/api/v1/strategies/{strategy}/versions/1");
     let read = app.call(Method::GET, &path, auth, None).await;

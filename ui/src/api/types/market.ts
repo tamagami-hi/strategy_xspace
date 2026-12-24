@@ -75,4 +75,5 @@ export interface CandleDays {
   skipped: { partial: number; misnamed: number; wrong_year: number }
   unreadable: string[]
   reason: { code: string; message: string } | null
+  coarse_days?: string[]
 }

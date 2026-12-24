@@ -8,6 +8,7 @@ pub mod breakdown;
 mod cancelled;
 pub mod candle_days;
 pub mod chain_expiries;
+mod coarse_days;
 pub mod compare;
 pub mod copies;
 mod dashboard;

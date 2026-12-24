@@ -32,6 +32,16 @@ export function useCandleDays(source: string | null) {
   })
 }
 
+const MINUTE = '1m'
+
+export function useRunCandleDays(source: string, timeframe: string) {
+  const coarse = timeframe === '' || timeframe === MINUTE ? [] : [timeframe]
+  return useQuery({
+    queryKey: ['market', 'candle-days', source, ...coarse],
+    queryFn: () => getJson<CandleDays>(`${CANDLE_DAYS}?source=${sourceParam(source)}${coarse.map((each) => `&timeframe=${each}`).join('')}`),
+  })
+}
+
 export function useIndexDays(underlying: string | null) {
   return useMarketDays(underlying === null ? null : `index${NAMED}${underlying}`)
 }
