@@ -57,11 +57,11 @@ It began on 2026-12-11 with C1's later tasks. The operator's asks and the review
 | Rust | `ad8ce3c3` | 4,981 tests passed, 96.51% of lines covered |
 | The journeys in a browser | `ad8ce3c3` | 228 of 228 passed |
 | The three images | `ad8ce3c3` | built and started |
-| The dashboard | `ae95b2c4` | 3,148 tests passed |
-| The Python worker and tools | `ae95b2c4` | 1,711 tests passed |
-| The release scripts | `ae95b2c4` | passed |
+| The dashboard | `4f6f8d3e` | 3,148 tests passed |
+| The Python worker and tools | `4f6f8d3e` | 1,711 tests passed |
+| The release scripts | `4f6f8d3e` | passed |
 
-- `ae95b2c4` is the commit before `ad8ce3c3`, which changes five Rust files and nothing the last three rows read.
+- `4f6f8d3e` is `ad8ce3c3` with documents added, so all six rows read the same code.
 - Everything on `main` after `ad8ce3c3` is documents, two paragraphs of the feed's manual among them.
 
 **What went wrong while checking:** a script of the E29 check, run without a memory limit, used up the server's memory at 04:19 and 04:20. That stopped the test stack's app and worker, which were started again. The live stack did not restart.
@@ -180,7 +180,8 @@ The engine is frozen (ENG-14), so each waits for the operator's word. The files 
 - Overnight sweeps and walk-forwards against the market data. They were compared between two engines only ([e27-t23-hybrid](../../engine/reports/2026-12-24/e27-t23-hybrid.md)).
 - A real day's attribution residual (build log, E6).
 - E28 through Claude Code itself, from outside, or on a server with live's 3 CPUs.
-- E29 from outside, and its `instruments` list after the query behind it was rewritten (`569008ea`). Before, NIFTY's list took about 6 s.
+- E29 from outside.
+- Why the first list of an index's market days after a restart takes up to 13 s ([e28-mcp-test-stack](../../engine/reports/2026-12-24/e28-mcp-test-stack.md) §10).
 
 **What a result can and cannot say**
 - Candle fills are approximate: a candle holds no bid or ask, and each run says so.

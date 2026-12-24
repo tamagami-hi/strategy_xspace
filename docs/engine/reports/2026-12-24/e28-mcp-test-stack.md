@@ -260,3 +260,24 @@ The commits, as they landed on `main`:
 - a view's results are still decoded on the threads that serve pages;
 - `get_sweep_surface` names no parameter when `x` or `y` is wrong;
 - the first `list_underlyings` after a restart, and `list_market_days` under load.
+
+## 10. Asked again on the fixed version
+
+On `1.6.1-dev.2033.gad8ce3c30`, the same stack, 2026-12-24 from 08:22 to 08:30 IST, just after a restart. The client was again a stand-in, one that had read this report.
+
+| Check | Before | Now |
+| --- | --- | --- |
+| The 13 list and table tools at their default page | five failed | none failed; the largest answer was 28,243 bytes (`list_sweeps`) |
+| Newest first | false for three lists | true for runs, sweeps, strategies and analyses |
+| `get_sweep`, 216 trials | 54,804 bytes, refused | 4,838 bytes; all 123 sweeps fit |
+| `get_sweep_trials`, default page | 288,038 bytes, refused | 18,323 bytes; all 11 pages fit |
+| `find_instruments`, NIFTY, 200 rows | 13 to 14 s | 0.50 to 0.52 s |
+| An unknown status | an empty list | refused, naming the values it takes |
+| 40 mixed calls, two at a time | not run in this form | 2.8 s, 1.8 cores, 141 MiB at most, none failed |
+| Questions 1, 2, 6 and 8 of §3 | two not answered in full | all four right against the routes or the database, in 2 to 5 calls |
+
+A third call at once waits for a place and is then answered. No `busy` refusal was provoked.
+
+**One slow answer is left.** The first `list_market_days` for an index after a restart took 13.0 s (BANKNIFTY), 13.4 s (FINNIFTY), 13.1 s (MIDCPNIFTY), 10.4 s (NIFTY), 5.3 s (SENSEX) and 2.6 s (BANKEX); the next took 0.1 s. Two such calls hold both places, and a `market_status` beside them waited 12.7 s. The route works out each candle day's expiries once and keeps them in memory (`crates/ssp-app/src/http/market_data.rs`), which is the likely cause; it was not traced.
+
+After the check the connection was cancelled and `mcp_enabled` set back to false.

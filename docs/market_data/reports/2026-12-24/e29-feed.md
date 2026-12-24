@@ -6,7 +6,7 @@
 
 - **Right.** 49,960,087 values of 4,473,808 candles equal the same files read by `tools/fyers`' own Python decoder, and 21,628,878 absent ones are absent. Nothing differed. The minute chains, their Greeks and the listings are right too.
 - **Within its limits.** The most the process held was 86.7 MiB of its 256, with three heavy requests at once. The longest page took 60.3 s to its first byte, where the page's own 60 s cut it, against a limit of 90 s.
-- **One slow route.** `instruments` for NIFTY takes about 6 s on a day the archive holds, nearly all of it one database query ([faults](#faults)).
+- **One slow route.** `instruments` for NIFTY takes about 6 s on a day the archive holds, nearly all of it one database query ([faults](#faults)). The query was rewritten the same night (`569008ea`): measured again with the new binary at 08:30, NIFTY's list took 1.9 s on the first call and 0.12 to 0.25 s on the next five.
 - **One thing about the data that nobody knew.** FYERS adjusts a stock's cash candles for splits and bonuses, and not its futures or options. So before a split a stock's cash price and its strikes are on different scales ([below](#fyers-adjusts-the-cash-candles-alone)).
 
 ## How it was measured
