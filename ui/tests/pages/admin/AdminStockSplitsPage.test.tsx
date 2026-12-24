@@ -101,6 +101,40 @@ describe('AdminStockSplitsPage', () => {
     await waitFor(() => expect(reads()).toBe(before + 1))
   })
 
+  it('says a confirm is working, and takes no other change until it ends', async () => {
+    let answer: (response: Response) => void = () => undefined
+    const slow = () => new Promise<Response>((done) => (answer = done))
+    const sent = served([PROPOSED, CONFIRMED], { [`POST ${SPLITS}/7/confirm`]: slow })
+    renderWithClient(<AdminStockSplitsPage />)
+    const row = within(await rowOf('TECHM'))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    await userEvent.click(row.getByRole('button', { name: 'Confirm TECHM 2026-11-30 as a bonus' }))
+    await confirmChange('Confirm the 1:1 bonus of TECHM')
+    expect(await row.findByText('Working…')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Confirming the 1:1 bonus of TECHM, first day 2026-11-30. This can take half a minute.',
+    )
+    expect(within(await rowOf('BOSCHLTD')).getByText('Confirmed by admin')).toBeInTheDocument()
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).toBeDisabled()
+    }
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    answer(Response.json(CONFIRMED))
+    await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
+    expect(row.getByText('Proposed from the lots, not confirmed')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enter the split' })).toBeEnabled()
+  })
+
+  it('names a removal and an entry while they work', async () => {
+    const never = () => new Promise<Response>(() => undefined)
+    served([CONFIRMED], { [`DELETE ${SPLITS}/8`]: never })
+    renderWithClient(<AdminStockSplitsPage />)
+    await userEvent.click(within(await rowOf('BOSCHLTD')).getByRole('button'))
+    await confirmChange('Remove the 20-for-1 split of BOSCHLTD')
+    expect(await screen.findByText('Working…')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Removing the 20-for-1 split of BOSCHLTD, first day 2026-12-23.')
+  })
+
   it('says it is reading until the rows are there', () => {
     serve({ 'GET /api/v1/auth/me': me(), [`GET ${SPLITS}`]: () => new Promise<Response>(() => undefined) })
     renderWithClient(<AdminStockSplitsPage />)

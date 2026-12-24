@@ -18,10 +18,12 @@ function kindOf(chosen: string) {
 
 export function StockSplitForm({
   row,
+  isBusy,
   onSend,
   onCancel,
 }: {
   row: StockSplitRow | null
+  isBusy: boolean
   onSend: (split: NewSplit) => void
   onCancel: () => void
 }) {
@@ -78,11 +80,11 @@ export function StockSplitForm({
         </label>
       </Fields>
       <Submit>
-        <button type="submit" data-variant="primary">
+        <button type="submit" data-variant="primary" disabled={isBusy}>
           {row ? 'Save the change' : 'Enter the split'}
         </button>
         {row && (
-          <button type="button" onClick={onCancel}>
+          <button type="button" disabled={isBusy} onClick={onCancel}>
             Cancel
           </button>
         )}

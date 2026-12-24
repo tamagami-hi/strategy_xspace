@@ -19,6 +19,8 @@ const PATH = '/api/v1/admin/stock-splits'
 const NONE_ENTERED = 'No split or bonus is entered, so no run leaves a day out for one.'
 const CONFIRMS = 'From then on a run of its futures or options leaves out every day before it.'
 const REFRESHED = [stockSplitsKey, ['market', 'underlyings']]
+const WAIT = 'This can take half a minute.'
+const WORKING = 'Working…'
 
 function named(split: SplitRatio) {
   return `${ratioText(split)} of ${split.symbol}, first day ${split.first_day}`
@@ -76,17 +78,28 @@ export function AdminStockSplitsPage() {
     )
   }
   const rows = splits.data?.items ?? []
+  const work = [
+    confirm.isPending && { does: 'Confirming', split: confirm.variables, id: confirm.variables.id },
+    remove.isPending && { does: 'Removing', split: remove.variables, id: remove.variables.id },
+    change.isPending && { does: 'Saving', split: change.variables.split, id: change.variables.row.id },
+    add.isPending && { does: 'Entering', split: add.variables, id: null },
+  ].find((each) => each !== false)
+  const isBusy = work !== undefined
   return (
     <section className={styles.page} aria-label="Splits and bonuses">
       <ReadFailure what="The splits" query={splits} />
       <StockSplitForm
         key={editing ? `row-${editing.id}` : `new-${entered}`}
         row={editing}
+        isBusy={isBusy}
         onSend={send}
         onCancel={() => setEditing(null)}
       />
       <Problems error={add.error ?? change.error ?? confirm.error ?? remove.error} />
-      <Panel title="Splits and bonuses">
+      <Panel
+        title="Splits and bonuses"
+        count={<span role="status">{work && `${work.does} the ${named(work.split)}. ${WAIT}`}</span>}
+      >
         <WideTable empty={emptyText(splits.isPending, rows)}>
           <thead>
             <tr>
@@ -105,24 +118,25 @@ export function AdminStockSplitsPage() {
                 <td>{row.symbol}</td>
                 <td>{row.first_day}</td>
                 <td>{ratioText(row)}</td>
-                <td>{stateOf(row)}</td>
+                <td>{work?.id === row.id ? WORKING : stateOf(row)}</td>
                 <td>{row.source}</td>
                 <td>{row.note}</td>
                 <td>
                   {row.confirmed_ts === null && (
                     <>
                       {kindsOf(row).map((kind) => (
-                        <button key={kind} type="button" onClick={() => askToConfirm({ ...row, kind })}>
+                        <button key={kind} type="button" disabled={isBusy} onClick={() => askToConfirm({ ...row, kind })}>
                           Confirm {row.symbol} {row.first_day} as a {kind}
                         </button>
                       ))}
-                      <button type="button" onClick={() => setEditing(row)}>
+                      <button type="button" disabled={isBusy} onClick={() => setEditing(row)}>
                         Edit {row.symbol} {row.first_day}
                       </button>
                     </>
                   )}
                   <button
                     type="button"
+                    disabled={isBusy}
                     onClick={() =>
                       ask(`Remove the ${named(row)}. It will not be proposed again.`, () => remove.mutate(row))
                     }
