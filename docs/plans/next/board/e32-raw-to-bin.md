@@ -30,8 +30,8 @@ Only layouts that exist (`docs/market_data/reference/fyers-historical-data.md`; 
 
 - **`1MIN/FNO/<EXCH>/<NAME>/<YYYY>/<day>.bin.zst`** holds every strike, every expiry and the futures of one underlying on one day, in the `candles` schema version 2 (IV and the Greeks included), segment `FNO`. It was written for NIFTY, SENSEX, BANKNIFTY and FINNIFTY before BAR-6 and BAR-7, and is written again now for every F&O underlying. It needs no spot, so BSE's stocks and MCX fit it.
 - **MCX** is the exchange `MCX` there: `1MIN/FNO/MCX/CRUDEOIL/2024/2024-03-28.bin.zst`, and a commodity's futures alone in `1MIN/FUTURES/MCX/<NAME>/…`, as for the other exchanges. A day is the calendar day in IST: MCX trades from 09:00 to 23:30 or 23:55.
-- **Stocks that left F&O** get `CHAIN` and `FUTURES` files like any other stock's, and `FNO`.
-- **Coarser steps** go to `<step>/INDEX`, `/EQUITY`, `/FUTURES` and `/FNO`, never to a coarser `CHAIN`, which a run would take.
+- **Stocks that left F&O** get `CHAIN` and `FUTURES` files like any other stock's, and `FNO`. HFCL gets no `CHAIN`: its cash minutes of those years were never downloaded.
+- **Coarser steps** go to `<step>/EQUITY` alone, the months to `1MONTH`. A run takes a coarser `CHAIN` and lists the days of a coarser `INDEX`, and every index, future and option candle FYERS answered at a coarser step repeats the minutes, so none of those is written ([the report](../../../market_data/reports/2026-12-25/left-stocks-and-coarser-files.md)).
 - `EXPIRY` stays NIFTY's and SENSEX's alone (SRC-26).
 
 **Rules that hold for every file:** a value FYERS did not give stays unknown, with its flag off; a candle with volume 0 is kept as received; a live future's candles before its own listing are other contracts' and are left out as `FUTURES` leaves them out (SRC-14, E11); where an answer with Greeks and one without cover the same window the same choice is made as today (`kept.preferred`); a file is written as `.partial` and renamed; nothing in `_raw` is changed or removed; no request goes to FYERS.
