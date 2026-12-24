@@ -73,7 +73,8 @@ pub fn bar_close<D: Holds>(
             }
         }
     }
-    let mut closed = View::new(Arc::new(assembly.finish()));
+    let day = assembly.finish().of_underlying_kind(last.underlying_kind());
+    let mut closed = View::new(Arc::new(day));
     closed.advance(end);
     Some(closed)
 }

@@ -1,6 +1,6 @@
 use crate::archive::chain::columns::{PriceField, Side};
 use crate::clock::unix_second;
-use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
+use crate::exchange::{Exchange, exchange_of};
 use crate::tables::{InstrumentKind, RiskFreeRateRow, SessionRow, rate_in_force, session_for};
 use crate::view::Snapshot;
 use blackscholes::lets_be_rational::implied_volatility_from_a_transformed_rational_guess;
@@ -131,10 +131,11 @@ pub fn frame_pricing_by(
     pricings::note();
     let row = rate_in_force(rates, chain.date()).ok_or(Unknown::NoRiskFreeRate)?;
     let rate = row.rate_ppb as f64 / PPB;
-    let exchange = exchange_of(UnderlyingKind::Index, chain.underlying().name())
-        .ok_or(Unknown::Unclassified)?;
-    let expiry_ms =
-        expiry_instant_ms(chain.expiry_date(), exchange, sessions).ok_or(Unknown::NoSession)?;
+    let held = chain.underlying_kind();
+    let exchange = exchange_of(held, chain.underlying().name()).ok_or(Unknown::Unclassified)?;
+    let kind = InstrumentKind::option_on(held);
+    let expiry_ms = option_expiry_ms(chain.expiry_date(), (exchange, kind), sessions)
+        .ok_or(Unknown::NoSession)?;
     let years = years_between(chain.timestamp_ms(), expiry_ms).ok_or(Unknown::Expired)?;
     let forward_paise = forward_by(chain, rate, years, basis).ok_or(Unknown::NoForward)?;
     Ok(FramePricing {
@@ -189,7 +190,14 @@ impl FramePricing {
 }
 
 pub fn expiry_instant_ms(expiry: Date, exchange: Exchange, sessions: &[SessionRow]) -> Option<u64> {
-    let kind = InstrumentKind::IndexOption;
+    option_expiry_ms(expiry, (exchange, InstrumentKind::IndexOption), sessions)
+}
+
+pub fn option_expiry_ms(
+    expiry: Date,
+    (exchange, kind): (Exchange, InstrumentKind),
+    sessions: &[SessionRow],
+) -> Option<u64> {
     let row = session_for(sessions, exchange, kind, expiry)?;
     Some(unix_second(expiry, row.close_for(kind, Some(expiry), expiry)) * 1000)
 }
@@ -346,6 +354,9 @@ pub(crate) mod priced;
 #[cfg(test)]
 #[path = "../../../tests/unit/core/greeks_pricings.rs"]
 pub(crate) mod pricings;
+#[cfg(test)]
+#[path = "../../../tests/unit/core/greeks/stock.rs"]
+mod stock_tests;
 #[cfg(test)]
 #[path = "../../../tests/unit/core/greeks.rs"]
 mod tests;

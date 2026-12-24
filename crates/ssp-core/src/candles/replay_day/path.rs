@@ -30,13 +30,8 @@ impl CandleReplayDay {
             })
             .collect();
         let grid = FrameGrid::of(self.timeframe);
-        Some(walked_minutes(
-            identity,
-            self.strikes(),
-            &minutes,
-            order,
-            grid,
-        ))
+        let walked = walked_minutes(identity, self.strikes(), &minutes, order, grid);
+        Some(walked.of_underlying_kind(chain.underlying_kind()))
     }
 
     fn side_cells(&self, frame: usize, side: Side) -> &[Cell] {

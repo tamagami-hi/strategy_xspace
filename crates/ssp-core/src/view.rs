@@ -21,6 +21,7 @@ use crate::candles::minutes::CandleMinutes;
 use crate::candles::path::Together;
 use crate::candles::path_source::Walked;
 use crate::candles::stock_traded::StockTraded;
+use crate::exchange::UnderlyingKind;
 use crate::instrument::of_day::option_key;
 use crate::instrument::{InstrumentKey, KeyError};
 use atm::{NoAtm, atm_of};
@@ -230,6 +231,10 @@ impl<D: Holds> View<D> {
 impl Snapshot<'_> {
     pub fn underlying(&self) -> Underlying {
         self.day.underlying()
+    }
+
+    pub fn underlying_kind(&self) -> UnderlyingKind {
+        self.day.underlying_kind()
     }
 
     pub fn date(&self) -> Date {

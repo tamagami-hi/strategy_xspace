@@ -3,6 +3,7 @@ use crate::archive::chain::day::{
     AxisRow, DayColumns, FrameRow, Layout, price_slot, quantity_slot,
 };
 use crate::archive::layout::Underlying;
+use crate::exchange::UnderlyingKind;
 use std::mem::size_of;
 use std::ops::Range;
 use time::Date;
@@ -54,6 +55,7 @@ impl DayAssembly {
         Self {
             day: DayColumns {
                 underlying: identity.underlying,
+                kind: UnderlyingKind::Index,
                 date: identity.date,
                 expiry_date: identity.expiry_date,
                 axis_untrusted: identity.axis_untrusted,

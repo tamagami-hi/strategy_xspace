@@ -9,7 +9,7 @@ use crate::candles::path_source::{PathDayError, chain_place};
 use crate::candles::read::{ChainDay, read_chain};
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, within_budget};
-use crate::exchange::Exchange;
+use crate::exchange::{Exchange, UnderlyingKind};
 use crate::exposure::holding::{Contract, Holding};
 use crate::exposure::minute_quotes::{QuotedMinutes, quoted_matrices};
 use crate::results::daily::DataSource;
@@ -37,6 +37,7 @@ pub struct MinuteDays {
     pub root: PathBuf,
     pub exchange: Exchange,
     pub underlying: Option<Underlying>,
+    pub kind: UnderlyingKind,
     pub options: bool,
     pub quoted: Vec<QuotedMinutes>,
     pub iv: Option<IvForm>,
@@ -83,7 +84,8 @@ impl MinuteDays {
             error,
         })?;
         let iv = (self.iv == Some(IvForm::Fyers)).then(|| CandleIv::of(&day));
-        Ok((minute_columns(&day, underlying), iv))
+        let columns = minute_columns(&day, underlying).of_underlying_kind(self.kind);
+        Ok((columns, iv))
     }
 }
 

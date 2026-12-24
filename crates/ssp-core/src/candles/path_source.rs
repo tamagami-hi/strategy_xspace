@@ -67,7 +67,7 @@ pub struct PathSource {
     root: PathBuf,
     underlying: Underlying,
     exchange: Exchange,
-    kind: InstrumentKind,
+    kind: UnderlyingKind,
     order: PathOrder,
     timeframe: Timeframe,
     iv: Option<IvForm>,
@@ -97,17 +97,13 @@ impl PathSource {
 
     fn of_kind(
         root: PathBuf,
-        (underlying, held): (Underlying, UnderlyingKind),
+        (underlying, kind): (Underlying, UnderlyingKind),
         order: PathOrder,
     ) -> Result<Self, Unclassified> {
         let name = underlying.name();
-        let exchange = exchange_of(held, name).ok_or_else(|| Unclassified {
+        let exchange = exchange_of(kind, name).ok_or_else(|| Unclassified {
             name: name.to_string(),
         })?;
-        let kind = match held {
-            UnderlyingKind::Index => InstrumentKind::IndexOption,
-            UnderlyingKind::Stock => InstrumentKind::StockOption,
-        };
         Ok(Self {
             root,
             underlying,
@@ -172,7 +168,7 @@ impl PathSource {
     }
 
     fn close_of(&self, day: &ChainDay) -> Option<u64> {
-        let (date, kind) = (day.place.date, self.kind);
+        let (date, kind) = (day.place.date, InstrumentKind::option_on(self.kind));
         let row = session_for(&self.sessions, self.exchange, kind, date)?;
         let close = row.close_for(kind, Some(day.header.expiry_date), date);
         Some(unix_second(date, close))
@@ -197,6 +193,7 @@ impl PathSource {
     pub fn walk_beside(&self, day: &ChainDay, matrices: Vec<MatrixDay>) -> SourceDays {
         let grid = self.grid_of(day);
         let columns = walked_columns(day, self.underlying, self.order, grid);
+        let columns = columns.of_underlying_kind(self.kind);
         let walked = SourceDays::new(day.place.date, Some(columns), matrices);
         let walked = match &day.built {
             Some(built) => walked.with_built(built.clone()),
@@ -299,7 +296,7 @@ impl PathSource {
 impl PathSource {
     fn spot_named(&self, day: &ChainDay) -> Result<(), CandleFileError> {
         let expected = equity_symbol(self.exchange, self.underlying.name());
-        match self.kind != InstrumentKind::StockOption || day.header.spot_symbol == expected {
+        match self.kind != UnderlyingKind::Stock || day.header.spot_symbol == expected {
             true => Ok(()),
             false => Err(CandleFileError::NotATradingsymbol {
                 found: day.header.spot_symbol.clone(),

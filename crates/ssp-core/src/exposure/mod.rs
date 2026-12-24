@@ -45,6 +45,9 @@ mod minutes_tests;
 #[path = "../../../../tests/unit/core/exposure/step.rs"]
 mod step_tests;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/exposure/stock_options.rs"]
+mod stock_option_tests;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/exposure/unchanged.rs"]
 mod unchanged;
 #[cfg(test)]

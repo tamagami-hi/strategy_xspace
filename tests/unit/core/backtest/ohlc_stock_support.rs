@@ -2,10 +2,12 @@ use crate::backtest::candle::CandleRun;
 use crate::backtest::input::{RunError, RunFields, RunSummary};
 use crate::backtest::ohlc_support::{OhlcBench, SLIPPAGE, candles, leg, on_a_stock};
 use crate::backtest::support::read_only;
+use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
 use crate::candles::support::candle_fixtures;
 use crate::catalogue::build::Query;
 use crate::catalogue::candles::{CandleInputs, ReadExpiry, stock_candle_catalogue};
+use crate::catalogue::object::Catalogue;
 use crate::exchange::Exchange;
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
@@ -162,4 +164,21 @@ pub fn option(id: &str, side: &str, action: &str) -> Value {
         action,
         strike,
     )
+}
+
+pub fn stock_catalogue(bench: &OhlcBench, root: &Path, fields: &RunFields) -> Catalogue {
+    let inputs = CandleInputs {
+        root,
+        timeframe: Timeframe::MINUTE,
+        lot_sizes: &bench.lot_sizes,
+        charges: &bench.charges,
+        sessions: &bench.sessions,
+        expiries: &ReadExpiry,
+    };
+    let query = Query {
+        from: Some(fields.date_from),
+        to: Some(fields.date_to),
+        include_untrusted_days: false,
+    };
+    stock_candle_catalogue(&inputs, "INFY", &query, 0)
 }

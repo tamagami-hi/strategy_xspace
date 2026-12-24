@@ -5,7 +5,7 @@ use super::delta_tests::{
 use crate::archive::chain::columns::Side;
 use crate::backtest::candle::CandleRun;
 use crate::backtest::candle_stock::stock_walker_on;
-use crate::backtest::ohlc_stock_support::{DAY as STOCK_DAY, sids, stock_bench};
+use crate::backtest::ohlc_stock_support::{DAY as STOCK_DAY, sids, stock_bench, stock_catalogue};
 use crate::backtest::ohlc_support::{
     OhlcBench, WEDNESDAY, candles, leg, ohlc_fields, on_a_stock, put_credit, run_week,
 };
@@ -187,4 +187,30 @@ fn a_stock_s_chain_holds_fyers_delta_only_for_a_fyers_run_that_reads_delta() {
         "a fyers run holds FYERS' delta beside the chain"
     );
     assert!(!held(DeltaForm::Black76), "a black76 run never reads it");
+}
+
+#[test]
+fn a_stock_s_delta_strike_is_picked_by_black76_from_its_own_chain() {
+    let mut bench = stock_bench();
+    bench.rates = vec![RATE];
+    let root = sids();
+    let on = CandleRun {
+        delta: DeltaForm::Black76,
+        ..candles(&root, PathOrder::Adverse)
+    };
+    let picked = |target: f64| {
+        let by_delta = json!({ "type": "closest_delta", "target": target });
+        let put = json!({ "type": "option", "side": "PE" });
+        let legs = json!([leg("pe", put, "sell", by_delta)]);
+        let document = read_only(&on_a_stock("INFY", legs));
+        let fields = ohlc_fields(STOCK_DAY, STOCK_DAY);
+        let catalogue = stock_catalogue(&bench, &root, &fields);
+        let (folder, result) = bench.run_with_catalogue(&document, fields, &on, &catalogue);
+        result.unwrap();
+        let fills: Vec<Fill> = read_table(&folder.path().join(FILLS_FILE)).unwrap();
+        let strikes: Vec<u32> = fills.iter().map(|fill| fill.key.strike_paise()).collect();
+        strikes
+    };
+    assert_eq!(picked(0.05), [145_000; 2]);
+    assert_eq!(picked(0.5), [155_000; 2]);
 }

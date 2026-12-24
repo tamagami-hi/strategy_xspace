@@ -2,6 +2,7 @@ use crate::archive::chain::columns::{Column, PriceField, QuantityField, Side};
 use crate::archive::chain::plan::{files_of_day, plan_day};
 use crate::archive::error::DayError;
 use crate::archive::layout::Underlying;
+use crate::exchange::UnderlyingKind;
 use std::mem::size_of;
 use std::path::Path;
 use time::Date;
@@ -76,6 +77,7 @@ impl Layout {
 #[derive(Debug, PartialEq)]
 pub struct DayColumns {
     pub(super) underlying: Underlying,
+    pub(super) kind: UnderlyingKind,
     pub(super) date: Date,
     pub(super) expiry_date: Date,
     pub(super) axis_untrusted: bool,
@@ -103,6 +105,14 @@ impl DayColumns {
 
     pub fn underlying(&self) -> Underlying {
         self.underlying
+    }
+
+    pub fn underlying_kind(&self) -> UnderlyingKind {
+        self.kind
+    }
+
+    pub fn of_underlying_kind(self, kind: UnderlyingKind) -> Self {
+        Self { kind, ..self }
     }
 
     pub fn date(&self) -> Date {

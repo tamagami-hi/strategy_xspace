@@ -9,6 +9,7 @@ use crate::archive::error::{DayError, FileError};
 use crate::archive::layout::{ChainDayFiles, SegmentFile, Underlying, chain_day_files};
 use crate::archive::order::FrameRef;
 use crate::archive::source;
+use crate::exchange::UnderlyingKind;
 use std::io::{self, Read};
 use std::mem::size_of;
 use std::path::Path;
@@ -112,6 +113,7 @@ pub(super) fn plan_of(
     strikes.shrink_to_fit();
     let day = DayColumns {
         underlying: scan.underlying,
+        kind: UnderlyingKind::Index,
         date: scan.date,
         expiry_date: header.expiry_date,
         axis_untrusted: scan.axis_untrusted(),

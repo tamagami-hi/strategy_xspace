@@ -81,7 +81,11 @@ impl StoredView {
         MinuteDays {
             root: PathBuf::from(root),
             exchange: self.exchange,
-            underlying: Underlying::from_name(&self.underlying),
+            underlying: match self.kind {
+                UnderlyingKind::Index => Underlying::from_name(&self.underlying),
+                UnderlyingKind::Stock => Underlying::of_tradingsymbol(&self.underlying),
+            },
+            kind: self.kind,
             options: holdings.iter().any(Holding::is_option),
             quoted: quoted_of(&holdings),
             iv,
