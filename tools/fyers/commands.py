@@ -1,6 +1,6 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from tools.fyers.again import (
@@ -21,7 +21,6 @@ from tools.fyers.dailyfetch import SPOT_STAGES, DailyBackfill
 from tools.fyers.daybars import DAYS, OnlyRefused, write_days
 from tools.fyers.estimate import dry_run
 from tools.fyers.files import append_line, write_json
-from tools.fyers.frames import write_frames
 from tools.fyers.ist import IST
 from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import PER_MINUTE, Breaches, Daily, Limiter
@@ -39,7 +38,6 @@ from tools.fyers.sources import begun_on, fetch_masters, load_masters, pinned, r
 STAGES = (1, 2, 3, 4, 5)
 FINEST_STAGES = (1, 2, 3, 4)
 RUN_DATE = "run.json"
-CHANGED = "candles.changed.json"
 TIMEFRAMES = tuple(step.name for step in STEPS)
 COARSER = 5
 
@@ -292,40 +290,6 @@ def masters_for(raw: Raw, out: Path) -> dict:
             f"no symbol masters under {out}/_raw/masters: run python -m tools.fyers masters"
         )
     return masters
-
-
-def do_frames(options, world: World) -> int:
-    out = world.path(options.out, "FYERS_OUT", "out")
-    if options.start > options.end:
-        raise Usage("--from must not be after --to")
-    raw = Raw(out, world.codec())
-    step = next(s for s in STEPS if s.name == options.step)
-    chosen = tuple(sorted(set(options.stage or FINEST_STAGES)))
-    written = write_frames(
-        raw,
-        out,
-        masters_for(raw, out),
-        chosen,
-        step,
-        options.start,
-        options.end,
-        world.candles(),
-        world.write,
-        options.futures_only,
-    )
-    world.write(f"{written} day files written under {out / step.name}")
-    if written:
-        changed = {
-            "by": "frames",
-            "written_at": world.now().astimezone(UTC).isoformat(),
-            "step": step.name,
-            "stages": list(chosen),
-            "from": options.start.isoformat(),
-            "to": options.end.isoformat(),
-            "files": written,
-        }
-        write_json(out / CHANGED, changed)
-    return 0
 
 
 def do_days(options, world: World) -> int:

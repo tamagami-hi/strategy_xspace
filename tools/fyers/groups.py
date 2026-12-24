@@ -11,6 +11,7 @@ from tools.fyers.rawstore import relative
 from tools.fyers.universe import VIX, Stage, exchange_of, stages
 
 CHAIN = "CHAIN"
+EQUITY = "EQUITY"
 FUTURES = "FUTURES"
 
 
@@ -90,7 +91,7 @@ def stage_groups(
     else:
         for exchange in sorted({exchange_of(s) for s in stage.spots}):
             members = frozenset(s for s in stage.spots if exchange_of(s) == exchange)
-            found.append(Group("EQUITY", exchange, "", members, "", "equity", ""))
+            found.append(Group(EQUITY, exchange, "", members, "", "equity", ""))
     for underlying in stage.underlyings:
         name = underlyings.get(underlying) or underlying.split(":", 1)[1]
         found.append(
@@ -107,11 +108,16 @@ def stage_groups(
     return found
 
 
-def groups(masters: dict[str, Master], numbers: tuple[int, ...]) -> list[Group]:
+def staged(masters: dict[str, Master]) -> dict[int, list[Group]]:
     indices, underlyings = index_names(masters), roots(masters)
     every = {
         stage.number: stage_groups(stage, indices, underlyings)
         for stage in stages(masters)
     }
     refuse_shared_folders([group for found in every.values() for group in found])
+    return every
+
+
+def groups(masters: dict[str, Master], numbers: tuple[int, ...]) -> list[Group]:
+    every = staged(masters)
     return [group for n, found in every.items() if n in numbers for group in found]

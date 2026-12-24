@@ -19,7 +19,6 @@ from tools.fyers.commands import (
     do_daily,
     do_days,
     do_download,
-    do_frames,
     do_greeks_again,
     do_login,
     do_masters,
@@ -29,8 +28,8 @@ from tools.fyers.commands import (
 from tools.fyers.credentials import REPOSITORY, CredentialError, LoginNeeded
 from tools.fyers.dailyfetch import SPOT_STAGES
 from tools.fyers.expiries_command import add_expiries, do_expiries
+from tools.fyers.frames_command import add_frames, do_frames
 from tools.fyers.ist import IST
-from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import PER_MINUTE, DayBlocked
 from tools.fyers.login import LoginError
 from tools.fyers.rawstore import Codec, RawError, Zstd
@@ -157,18 +156,6 @@ def parser() -> argparse.ArgumentParser:
     )
     state = commands.add_parser("status", help="the token and what the downloads hold")
     state.add_argument("--token")
-    frames = commands.add_parser(
-        "frames", help="write the BAR-5 and BAR-6 day files from the kept answers"
-    )
-    frames.add_argument("--stage", type=int, choices=(1, 2, 3, 4), action="append")
-    frames.add_argument("--step", choices=[s.name for s in STEPS[:9]], default="1MIN")
-    frames.add_argument("--from", dest="start", type=date.fromisoformat, required=True)
-    frames.add_argument("--to", dest="end", type=date.fromisoformat, required=True)
-    frames.add_argument(
-        "--futures-only",
-        action="store_true",
-        help="rewrite only the FUTURES day files, reading only the futures answers",
-    )
     days = commands.add_parser(
         "days",
         help="write the 1DAY year files of the indices and stocks from their 1MIN days",
@@ -190,8 +177,9 @@ def parser() -> argparse.ArgumentParser:
         "--underlying", required=True, help="the archive's folder: NIFTY, SENSEX, ..."
     )
     check.add_argument("--archive", default=ARCHIVE)
+    add_frames(commands)
     add_expiries(commands)
-    ours = (masters, plan, download, daily, topup, again, state, frames, days, check)
+    ours = (masters, plan, download, daily, topup, again, state, days, check)
     for command in ours:
         command.add_argument(
             "--out", help="FYERS_OUT: where _raw, _coverage and _state live"

@@ -144,10 +144,16 @@ def listed_by(
     }
 
 
+def spot_symbol(group: Group, held: Day) -> str:
+    own = group.underlying
+    others = sorted(group.symbols - {own, VIX})
+    return next((s for s in (own, *others) if held.table.get(s)), own)
+
+
 def chain_of(
     group: Group, step: Step, held: Day, book: Book
 ) -> tuple[ChainHeader, tuple[ChainFrame, ...]] | str:
-    spot = held.table.get(group.underlying)
+    spot = held.table.get(spot_symbol(group, held))
     expiry = book.nearest[held.day]
     if not spot:
         return NO_SPOT
@@ -168,12 +174,13 @@ def chain_at(
     expiry: date,
     listed: dict[str, tuple[int, str]],
 ) -> tuple[ChainHeader, tuple[ChainFrame, ...]]:
-    spot = held.table[group.underlying]
+    priced = spot_symbol(group, held)
+    spot = held.table[priced]
     atm, axis = window(sorted({s for s, _ in listed.values()}), spot[min(spot)][1])
     by_place = {place: symbol for symbol, place in listed.items()}
     calls = [by_place.get((strike, "CE")) for strike in axis]
     puts = [by_place.get((strike, "PE")) for strike in axis]
-    symbols = [group.underlying, VIX, *filter(None, calls + puts)]
+    symbols = [priced, VIX, *filter(None, calls + puts)]
     stamps = sorted({t for s in symbols for t in held.table.get(s, {})})
     held_calls, held_puts = (
         [held.table.get(s, {}) if s else {} for s in some] for some in (calls, puts)
@@ -197,7 +204,7 @@ def chain_at(
         group.name,
         expiry.isoformat(),
         SOURCE,
-        group.underlying,
+        priced,
         VIX,
         atm,
     )

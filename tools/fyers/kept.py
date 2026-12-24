@@ -86,11 +86,14 @@ class KeptPlaces:
     def __init__(self, raw: Raw, step: Step) -> None:
         self.raw, self.step = raw, step
         self.places: dict[str, array] = {}
+        self.spots: set[str] = set()
         for place, entry in raw.done.placed():
             item = kept_of(entry, step)
             if item is not None:
                 owner = item.underlying or item.symbol
                 self.places.setdefault(owner, array("q")).append(place)
+                if item.endpoint == "history":
+                    self.spots.add(item.symbol)
 
     def owned(self, owners: Iterable[str]) -> Iterator[tuple[int, Kept]]:
         found = sorted(p for owner in owners for p in self.places.get(owner, ()))

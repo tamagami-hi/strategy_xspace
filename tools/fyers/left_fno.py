@@ -19,15 +19,14 @@ from tools.fyers.ladder import (
     cutoff,
     window_start,
 )
+from tools.fyers.later import LEFT_FOUND, LEFT_STAGE
 from tools.fyers.masters import EQUITY, Master
 from tools.fyers.rawstore import Raw
 from tools.fyers.topup import Span
 from tools.fyers.universe import EXPIRED_FROM, fno_underlyings, of_kind
 
-LEFT_STAGE = 8
 LEFT_STAGES = (LEFT_STAGE,)
 LISTED_FROM = EXPIRED_FROM["NSE"]
-FOUND = "left-fno.txt"
 ASKED = "left-fno-asked.jsonl"
 ASKED_STANDS = timedelta(days=28)
 DHAN_OPTIONS_FROM = date(2022, 1, 1)
@@ -147,13 +146,13 @@ class LeftWalk(Backfill):
         answers = self.together(self.searched, [(name,) for name in names])
         found = [answer for answer in answers if answer.expiries]
         write_text(
-            self.state / FOUND,
+            self.state / LEFT_FOUND,
             "".join(f"{s.name} {s.expiries[0]} {s.expiries[-1]}\n" for s in found),
         )
         refused = sum(answer.refused for answer in answers)
         self.say(
             f"{len(found)} of {len(names)} stocks had F&O since then, {refused} refused; "
-            f"the list is in _state/{FOUND}"
+            f"the list is in _state/{LEFT_FOUND}"
         )
         return found
 
