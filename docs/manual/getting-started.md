@@ -2,7 +2,7 @@
 
 StrategySpace tests trading strategies on Indian index and stock derivatives against what the market actually did, second by second. You describe a strategy once, run it over a range of past days, and read what it would have traded, earned and paid. You can also watch any single day play back with your strategy trading in it.
 
-Used it before? [What is new in release 1.8.0](#what-is-new-in-release-180) says which results change and what the new messages mean.
+Used it before? [Release 1.9.0](#what-is-new-in-release-190) adds the years and the splits; [What is new in release 1.8.0](#what-is-new-in-release-180) says which results change and what the new messages mean.
 
 ## What it is
 
@@ -137,6 +137,22 @@ Declare parameters in the strategy's Parameters section, saved as a version. **N
 - **Unknown stays unknown.** A second the archive did not capture is a gap, never filled in. A number that cannot be worked out reads unknown, never 0, and says why: a brokerage plan with no row in force on some days, for example, leaves brokerage, GST and the net unknown on those days, and the tile names the plan and the dates.
 - **No invented values.** Lot sizes, charges and the repo rate come from the admin's tables. A run that needs a missing value is refused, naming it. The earliest index days, 2026-07-23 to 2026-08-31, were recorded in an older format whose strike axis may be wrong: runs leave them out unless you include them, and the replay does not open them.
 
+## What is new in release 1.9.0
+
+**A result already stored does not change.** A new run changes only for a stock whose split or bonus the admin has confirmed.
+
+- **Choose the dates by year.** Run setup, sweep setup and the hold-out's form show the years the data holds. Click one to take it whole, a second to stretch over both, or type your own dates, which are used exactly. A new NIFTY setup starts on 2019-02-15 and a SENSEX one on 2023-08-07, where their weekly expiries begin, or where the chosen data begins if that is later. For the other indices and for stocks no start is set yet.
+- **A stock's split or bonus no longer spoils its test.** Before one, a stock's shares, futures and options stand on two price scales, and a run could book the split as a profit or a loss. Once the admin has confirmed it on **Splits and bonuses**:
+
+| Your stock strategy | What a run does |
+| --- | --- |
+| trades or reads its futures or options | leaves out every day before the split, by name: "before its split or bonus" |
+| trades the shares alone | keeps its days |
+| holds a position over the split | leaves that position out of every figure, whole, and names it: "left out: held across a split or bonus" |
+
+- **You are told before the run.** The setup says which days a split of the chosen stock leaves out, and names one that is proposed but not confirmed: "is proposed and not confirmed, so nothing is left out for it yet".
+- **Make these runs again** once their rows are confirmed: futures or options of TECHM with days before 30 November 2026, and of BOSCHLTD with days before 23 December 2026.
+
 ## What is new in release 1.8.0
 
 This release mostly puts right strategies that did less than they were told, or said nothing when they could not trade. **A result already stored does not change.** Where the table below names your strategy, make the run again.
@@ -187,7 +203,7 @@ Each of these used to be accepted. In the first the rule then never held, and in
 
 ### Take care with two stocks
 
-A bonus or a split changes a stock's price and its lot, and a run does not know of it yet. **TECHM before 30 November 2026 and BOSCHLTD before 23 December 2026** can give a wrong result with no warning, for futures and options, and for any position held across those days. Leave those days out of the range. Across an older split a stock's futures and options are refused, because no lot is held for contracts that expire before 29 September 2026.
+A bonus or a split changes a stock's price and its lot, and a run of release 1.8.0 or earlier did not know of it. **TECHM before 30 November 2026 and BOSCHLTD before 23 December 2026** can have given a wrong result with no warning, for futures and options, and for any position held across those days. Release 1.9.0 leaves them out once the admin has confirmed the two. Across an older split a stock's futures and options are refused, because no lot is held for contracts that expire before 29 September 2026.
 
 ## Where to read more
 

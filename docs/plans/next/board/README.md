@@ -113,7 +113,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 21 | The closes: E1 T6, E3 T6, E4 T4, E5 T2 | cloud docs, local records | each milestone's tasks | E1, E3 and E4's docs landed (`54b80e9`, `f0ffccb`, `8412f4a`), each closed again when its new rows land; all four closed: E1 `6baa0320`, E3 `38cab347`, E4 `8b3795f0`, E5 `4257abf0` | each plan |
 | 22 | C2 T10: SPAN margin's measured run | local | after 15:45 IST on a trading day | landed 2026-12-24, example A's margin known on 74 of its 76 days ([report](../../../engine/reports/2026-12-24/c2-margin-run.md)); the comparison with a broker's calculator and the gate are the operator's | [c2](c2-margin.md) |
 | 23 | E2 T3: the three strategies proven on the test stack | local | | landed 2026-12-23, all nine pairs of runs identical ([report](../../../engine/reports/2026-12-23/e2-t3-one-form.md)) | [e2](e2-one-strategy.md) |
-| 24 | The one live deploy (E2 T6 and T7), with E2 T5's 2022 rows in its window | local | every row above landed, the full CI | landed: live since 2026-12-17, now release 1.7.0 (`1940d8ed`). The rows ENG-11 asks for were entered on 2026-12-18, from 2018-10-01 instead of 2022, unverified and naming the test stack; read on 2026-12-23, a NIFTY candle run on live from 2019-02-15 to 2026-12-02 has charges on all 3,944 of its fills | [e2](e2-one-strategy.md) |
+| 24 | The one live deploy (E2 T6 and T7), with E2 T5's 2022 rows in its window | local | every row above landed, the full CI | landed: live since 2026-12-17, now release 1.8.0 (`df56b2bc`). The rows ENG-11 asks for were entered on 2026-12-18, from 2018-10-01 instead of 2022, unverified and naming the test stack; read on 2026-12-23, a NIFTY candle run on live from 2019-02-15 to 2026-12-02 has charges on all 3,944 of its fills | [e2](e2-one-strategy.md) |
 | 25 | E2 T8: save the three strategies on live, and close E2 | local | 23, 24 | dropped by the operator, 2026-12-24 (PRJ-27) | [e2](e2-one-strategy.md) |
 | 26 | E2 T10: `vwap()` and `straddle_vwap()` in ohlc runs (SPEC-25) | cloud | | landed `f66dfcb`; F6 (row 28); `vwap(bar())`: row 31 | [e2](e2-one-strategy.md) |
 | 27 | E2 T11: the VWAP gap report on the overlap days (SPEC-25) | local | 26 | landed `5d962070` ([report](../../../engine/reports/2026-12-15/e2-t11-vwap-gap.md)) | [e2](e2-one-strategy.md) |
@@ -149,7 +149,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 57 | E18 T2: the indices found only in the candle files, listed as spot-only underlyings (SRC-18) | not decided | a builder that takes a spot-only underlying | open; not started, those indices stay left out and the scan names each | SRC-18 |
 | 58 | E26 T2, T4: FYERS' 1-minute candles from 3 December, and MCX since 2018 (SRC-22) | local | the operator's FYERS sign-in, each day | open; the downloader is built (T1 `55cfaa27`, T3 `ce5edf28`) and running; the days are then checked and the MCX answers counted. The stocks' minute files reach 23 December; their option chains of the 22nd and 23rd were still missing at 16:47 on the 24th ([report](../../../engine/reports/2026-12-24/e31-day-files-and-rows.md)) | [fyers-historical-data](../../../market_data/reference/fyers-historical-data.md) |
 | 59 | E30: what the closing real-data runs found | local | | T1 `b45a6b94`, T3 `e3c104c8`, T4 `72b2e799` and T5 landed 2026-12-24, live in 1.7.0. T2, the stock option rows, entered on live the same day, equal to the test stack's ([report](../../../engine/reports/2026-12-24/e31-day-files-and-rows.md)). T6, a long run's equity curve sent at the size its chart shows (ANA-44), `ea3fffdc` with `07d1604b`, in release 1.8.0 | [e8-run-kinds](../../../engine/reports/2026-12-24/e8-run-kinds.md) |
-| 60 | **E31: the operator's answers of 2026-12-24, built** (ENG-18 to ENG-23, VAL-11, ANA-44, SRC-23, SRC-24, FEED-6, PRJ-25 to PRJ-27, UI-25), T1 to T29, [below](#e31-task-by-task) | local | T27 and T28 a release of their own; T16 release 1.8.0 on the test stack | 24 of 29 done 2026-12-24 (`15a32b81` to `5a9d7f80`), in release 1.8.0. Open: T15 in part, T16, T17, T27, T28 | [stage E](../../../reports/2026-12-24/stage-e.md) |
+| 60 | **E31: the operator's answers of 2026-12-24, built** (ENG-18 to ENG-23, VAL-11, ANA-44, SRC-23, SRC-24, FEED-6, PRJ-25 to PRJ-27, UI-25), T1 to T29, [below](#e31-task-by-task) | local | T27 and T28 release 1.9.0 | 27 of 29 done 2026-12-24 (`15a32b81` to `5a9d7f80`), in release 1.8.0. Open: T15 in part, T17 | [stage E](../../../reports/2026-12-24/stage-e.md) |
 
 ### E31, task by task
 
@@ -170,7 +170,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | T13 | what a run does on a stock's candles across a split, checked | [the report](../../../engine/reports/2026-12-24/stock-splits.md); its answer is T28 |
 | T14 | a run reads only the data its settings name, and names the days it left (PRJ-25) | `cc2b41b1`, `07d1604b`, `1083757f`, `38c7eff1` |
 | T15 | the leftovers removed (PRJ-27) | the setting `SSP_MAX_EVENTS_PER_RUN` `e68af2ff`; **open:** two folders on the server and the branch `archive/d75-capacity` |
-| T16 | the questions to Claude's server asked again by a stand-in (PRJ-26) | **open:** 1.8.0 on the test stack |
+| T16 | the questions to Claude's server asked again by a stand-in (PRJ-26) | done 2026-12-24: ten questions of ten ([report](../../../engine/reports/2026-12-24/e31-test-stack.md)) |
 | T17 | the close | **open** |
 | T18 | a stop on the underlying works on a stock's cash and future legs (ENG-19) | `a81de9e5`, `3405b253`, `72453edb`, `4b618b8a` |
 | T19 | a condition on `spot` works in a stock strategy of futures alone, on candles (ENG-19) | `9debc524` |
@@ -181,8 +181,8 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | T24 | a stop on the underlying works in an index strategy of futures alone, per second (ENG-20) | `31880c35` |
 | T25 | a stock option strategy enters on a breakout of its spot, on candles (ENG-20) | `d17c3aa9` |
 | T26 | the five gaps of the check of every underlying-price rule closed (ENG-21), and `pcr()` and `iv_rank()` for futures alone (ENG-22) | `1c6569dd`, `3e32d5d3`, `3697da50`, `768bb157`, `fcd54c67`, `594ccd06`; the check's table `5a9d7f80` |
-| T27 | dates chosen by year, from the weekly expiries by default (UI-25) | **open:** built the same evening, for release 1.9.0 |
-| T28 | a table of splits keeps a stock's test off prices of two scales (ENG-23) | **open:** built the same evening, for release 1.9.0 |
+| T27 | dates chosen by year, from the weekly expiries by default (UI-25) | `ae72ecf3`, `aa21a976`, for release 1.9.0 |
+| T28 | a table of splits keeps a stock's test off prices of two scales (ENG-23) | `02af1c34` to `db6a2a6a`, for release 1.9.0 |
 | T29 | the index option chains before 2026-09-01 leave the archive (SRC-24) | done 2026-12-24: the operator moved the 146 files, and the days' at-the-money IV was blanked on both stacks |
 
 **E9 came first,** and the one live deploy (row 24) followed it on 2026-12-17 as a fresh start (REL-5).
