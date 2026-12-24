@@ -24,6 +24,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | --- | --- | --- |
 | [instrument-keys-plan.md](next/instrument-keys-plan.md) | built in E9 (SID-8 to SID-10, REL-5, T1 `926ffb3` to T10 `487116b`); moves to `completed/` at E9's close | The instrument key (a packed value in memory, text everywhere else), a day's own slots, the scan records and the `market_scan` job that replaced the registry, keys in stored files, the API and the feed, and candles under the same keys. |
 | [candles-plan.md](next/candles-plan.md) | built in D73, C1 and E1 to E4, but for `bars()` across days | What a backtest needs from candle files, the FYERS files' contract, and the `candles` reader and what reads it. |
+| [dhan-candles-plan.md](next/dhan-candles-plan.md) | proposed 2026-12-21, checked 2026-12-24; not decided, not built | Minute candles from Dhan each night, written by market_data_dwndr in the same files as FYERS', for when FYERS Prime ends about 2 January 2027. |
 | [feed-api-plan.md](next/feed-api-plan.md) | built in B10 (`36bd0d1` to `54c1326`), its candles in E29 (`c5e7c0d6` to `5173fe60`); stays until E29 is live | The API for other applications over finished archived days only: service-token authentication, per-kind routes, canonical sources, limits and examples; no growing-file tailer or broker request; [its manual](../manual/feed-api.md). |
 
 ### reference/: facts from outside
