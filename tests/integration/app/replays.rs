@@ -56,6 +56,7 @@ mod series;
 mod slippage;
 mod special;
 mod spike;
+mod stock_refused;
 mod stock_strategy;
 mod stocks;
 mod straddle_vwap;

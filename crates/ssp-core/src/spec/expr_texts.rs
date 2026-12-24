@@ -4,6 +4,7 @@ use super::issue::{Code, Issue, Pointer};
 use super::levels::Bound;
 use super::series::{BarTimeframe, DataMode as RunMode};
 use super::values::ParamValue as Declared;
+use crate::backtest::matrix::trades_options;
 use crate::candles::names::Timeframe as CandleTimeframe;
 use crate::expr::{
     DataMode, E_EXPR_PARSE, E_EXPR_TYPE, E_SERIES_FOR_MODE, Env, Param, ParamValue, Program,
@@ -185,6 +186,17 @@ fn code_of(code: &str) -> Code {
     }
 }
 
+fn opens_no_chain(document: &Document) -> Option<String> {
+    let Traded::Stock { symbol } = &document.underlying else {
+        return None;
+    };
+    (!trades_options(document)).then(|| {
+        format!(
+            "it reads an option chain (an option, a straddle, their IV or a put-call ratio), which a stock strategy ({symbol}) with no option leg does not open"
+        )
+    })
+}
+
 pub fn expression_issues(document: &Document) -> Vec<Issue> {
     let env = env_of(document);
     let mut issues = Vec::new();
@@ -195,6 +207,11 @@ pub fn expression_issues(document: &Document) -> Vec<Issue> {
                 Issue::new(code_of(error.code), &path, message)
             })),
             Ok(program) => {
+                if program.reads_option_chain()
+                    && let Some(message) = opens_no_chain(document)
+                {
+                    issues.push(Issue::new(Code::StockOption, &path, message));
+                }
                 let is_level = matches!(role, Role::Level(..));
                 let result = program.result_type();
                 let numeric = matches!(result, ValueType::Price | ValueType::Number);
@@ -286,3 +303,7 @@ pub fn programs(document: &Document) -> Vec<Program> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/expressions.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/stock_chain_reads.rs"]
+mod stock_chain_tests;

@@ -238,7 +238,9 @@ impl<'a> Strategy<'a> {
         self.reach_bar_close(now.second);
         self.bars.stepped = now.second;
         self.check_source(view, now.second);
+        let reported = self.spot_reported;
         self.restart_after_held_exit(sim);
+        self.spot_reported = reported;
         self.note_first_fills(sim);
         self.cancel_unfilled(view, sim, now.second);
         self.evaluate(view, sim, now);

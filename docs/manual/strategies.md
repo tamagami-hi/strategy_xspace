@@ -371,7 +371,7 @@ Every save and every run returns all its problems at once, each `{"code","path",
 | `E_NO_LEGS`, `E_TOO_MANY_LEGS`, `E_LEG_ID` | no legs; more than ten with lazy legs; an empty, repeated or unknown leg id, or a lazy leg in a side's `open` |
 | `E_LEG_NO_SIDE`, `E_LEG_TWO_SIDES` | `condition_sides`: a leg no side opens, at `/legs/<n>`; a leg named a second time, at that name |
 | `E_PER_SIDE_ONLY` | `condition_sides`: a side's own `max_entries`, `exit_conditions` or `stop_loss` without `"books": "per_side"`, or a side's `stop_loss` on an entry with one side, at that key |
-| `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock in a per-second or hybrid run |
+| `E_STRIKE_FOR_NON_OPTION`, `E_STOCK_OPTION` | a strike rule on a future or equity leg; an option leg on a stock in a per-second or hybrid run; an expression of a stock strategy with no option leg that reads an option chain (`option(…)`, `straddle(…)`, `straddle_vwap(…)`, `atm_iv`, `iv(…)`, `delta(…)`, `oi_change(…)` of an option, `pcr(…)`, `iv_rank(…)`), at that expression, when the strategy is checked, saved or run |
 | `E_UNDERLYING` | the catalogue lists no underlying of that kind and name |
 | `W_NOT_BACKTESTABLE` | an instrument the legs trade cannot be backtested (no lot size, no charge rate, unclassified…); a run is refused with `422 not_backtestable` |
 | `E_PARAM_UNKNOWN`, `E_PARAM_TYPE`, `E_SWEEP` | a parameter naming nothing; a value that does not fit its use; a sweep that cannot be expanded |

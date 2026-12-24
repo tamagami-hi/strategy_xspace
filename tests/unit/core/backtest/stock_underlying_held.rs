@@ -117,7 +117,9 @@ impl<'a> Walk<'a> {
     }
 }
 
-fn ran(document: &Document) -> (Vec<FillReason>, usize) {
+type Days = [DayOutcome; 2];
+
+fn walked(document: &Document, next: impl FnOnce(&StockMinutes) -> StockMinutes) -> Days {
     let bench = stock_bench();
     let root = sids();
     let on = candles(&root, PathOrder::Adverse);
@@ -140,17 +142,23 @@ fn ran(document: &Document) -> (Vec<FillReason>, usize) {
     let walk = Walk {
         bench: &bench,
         document,
-        state: Mutex::new(state.unwrap().unwrap()),
+        state: Mutex::new(state.unwrap().unwrap_or_default()),
         model,
     };
     let (first, kept) = walk.day(source.walk(DAY, &minutes), DAY, None);
-    let (second, _) = walk.day(source.walk(NEXT, &next_day(&minutes)), NEXT, kept);
-    let told = |outcome: &DayOutcome| {
-        let kinds = outcome.events.iter().map(|event| event.kind.as_str());
-        kinds.filter(|kind| *kind == "spot_unknown").count()
-    };
-    let unknown = told(&first) + told(&second);
-    let fills = first.fills.into_iter().chain(second.fills);
+    let (second, _) = walk.day(source.walk(NEXT, &next(&minutes)), NEXT, kept);
+    [first, second]
+}
+
+fn unknowns(outcome: &DayOutcome) -> usize {
+    let kinds = outcome.events.iter().map(|event| event.kind.as_str());
+    kinds.filter(|kind| *kind == "spot_unknown").count()
+}
+
+fn ran(document: &Document) -> (Vec<FillReason>, usize) {
+    let days = walked(document, next_day);
+    let unknown = days.iter().map(unknowns).sum();
+    let fills = days.iter().flat_map(|day| &day.fills);
     (fills.map(|fill| fill.reason).take(2).collect(), unknown)
 }
 
@@ -166,4 +174,19 @@ fn a_leg_held_overnight_on_candles_is_judged_from_its_entry_day_s_cash_price() {
             assert_eq!(seen, (stopped, 0), "{entry}");
         }
     }
+}
+
+#[test]
+fn a_day_that_closes_a_held_leg_and_enters_again_says_its_cash_price_is_unknown_once() {
+    let mut json = serde_json::to_value(held(future(), json!({ "type": "at_time" }))).unwrap();
+    json["strategy_type"]["exit_next_day_at"] = json!("09:16:00");
+    json["timing"]["entry"] = json!({ "at": "09:17:15" });
+    let document = read_only(&json);
+    let days = walked(&document, |minutes| StockMinutes {
+        equity: None,
+        ..next_day(minutes)
+    });
+    let reasons: Vec<FillReason> = days[1].fills.iter().map(|fill| fill.reason).collect();
+    assert_eq!(reasons, [FillReason::TimeExit, FillReason::Entry]);
+    assert_eq!(days.each_ref().map(unknowns), [0, 1]);
 }

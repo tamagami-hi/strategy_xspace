@@ -12,16 +12,16 @@ use std::path::Path;
 use std::time::Duration as Wait;
 use uuid::Uuid;
 
-const DAY: &str = "2026-10-29";
-const STOCK: &str = "M&M";
+pub(super) const DAY: &str = "2026-10-29";
+pub(super) const STOCK: &str = "M&M";
 
-struct Stocked {
-    app: TestApp,
-    owner: Auth,
+pub(super) struct Stocked {
+    pub(super) app: TestApp,
+    pub(super) owner: Auth,
     owner_id: Uuid,
 }
 
-async fn stocked() -> Stocked {
+pub(super) async fn stocked() -> Stocked {
     let archive = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/examples/matrix-runs/regular");
     let app = TestApp::start_with(&[("SSP_ARCHIVE_DIR", Some(archive.to_str().unwrap()))]).await;
@@ -46,7 +46,7 @@ async fn stocked() -> Stocked {
     }
 }
 
-fn equity_of(symbol: &str) -> Value {
+pub(super) fn equity_of(symbol: &str) -> Value {
     leaving_at(symbol, "09:15:04")
 }
 
@@ -66,7 +66,7 @@ fn leaving_at(symbol: &str, exit: &str) -> Value {
     })
 }
 
-async fn strategy(stocked: &Stocked, name: &str, spec: Value) -> Uuid {
+pub(super) async fn strategy(stocked: &Stocked, name: &str, spec: Value) -> Uuid {
     let made = create(&stocked.app, &stocked.owner, name, spec).await;
     assert_eq!(made.status, 201, "{}", made.text);
     made.body["id"].as_str().unwrap().parse().unwrap()
@@ -113,7 +113,7 @@ fn fill_of(fill: &Value) -> Value {
     ])
 }
 
-fn attached(strategy: Uuid, underlying: &str) -> Value {
+pub(super) fn attached(strategy: Uuid, underlying: &str) -> Value {
     json!({
         "date": DAY, "underlying": underlying,
         "strategy": {
