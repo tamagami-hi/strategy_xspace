@@ -144,6 +144,10 @@ mod trial_tests;
 mod stock_tests;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/hybrid_missing.rs"]
+mod missing_tests;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/hybrid_stock_trials.rs"]
 mod stock_trial_tests;
 

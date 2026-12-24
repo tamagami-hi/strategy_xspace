@@ -257,12 +257,11 @@ pub(super) fn surveyed<T>(
 ) -> Result<Option<T>, RunError> {
     match read {
         Ok(read) => Ok(Some(read)),
-        Err(error @ PathDayError::Refused { .. }) => {
+        Err(error) => {
             let out = LeftOut::of_failed_open(date, ClockError::Candles(error))?;
             days.left_out.insert(date, out);
             Ok(None)
         }
-        Err(_) => Ok(None),
     }
 }
 

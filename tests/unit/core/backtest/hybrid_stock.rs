@@ -38,6 +38,7 @@ fn stock_archive() -> PathBuf {
 pub(super) struct StockBench {
     bench: OhlcBench,
     archive: TempDir,
+    root: PathBuf,
 }
 
 impl StockBench {
@@ -55,14 +56,25 @@ impl StockBench {
             .unwrap();
         }
         let bench = stock_bench();
-        Self { bench, archive }
+        Self {
+            bench,
+            archive,
+            root: sids(),
+        }
+    }
+
+    pub(super) fn on_candles_of(self, root: &Path) -> Self {
+        Self {
+            root: root.to_path_buf(),
+            ..self
+        }
     }
 
     pub(super) fn both_days() -> Self {
         Self::over(&[CANDLE_DAY, SECOND_DAY])
     }
 
-    fn second_day_only() -> Self {
+    pub(super) fn second_day_only() -> Self {
         Self::over(&[SECOND_DAY])
     }
 
@@ -83,7 +95,7 @@ impl StockBench {
     fn candle_catalogue(&self, fields: &RunFields) -> Catalogue {
         let bench = &self.bench;
         let inputs = CandleInputs {
-            root: &sids(),
+            root: &self.root,
             timeframe: Timeframe::MINUTE,
             lot_sizes: &bench.lot_sizes,
             charges: &bench.charges,
@@ -143,9 +155,8 @@ impl StockBench {
         let seconds = self.seconds_catalogue(&fields);
         let on_candles = self.candle_catalogue(&fields);
         let input = self.input(document, fields, (&seconds, folder));
-        let root = sids();
         let hybrid = HybridRun {
-            candles: candles(&root, PathOrder::Adverse),
+            candles: candles(&self.root, PathOrder::Adverse),
             candle_catalogue: &on_candles,
             prefer,
         };
@@ -156,7 +167,7 @@ impl StockBench {
         walk(&input, &hybrid, &extras)
     }
 
-    fn per_second(
+    pub(super) fn per_second(
         &self,
         document: &Document,
         (from, to): (Date, Date),
@@ -175,10 +186,17 @@ impl StockBench {
         document: &Document,
         day: Date,
     ) -> (TempDir, Result<RunSummary, RunError>) {
-        let fields = ohlc_fields(day, day);
+        self.on_candles_over(document, (day, day))
+    }
+
+    pub(super) fn on_candles_over(
+        &self,
+        document: &Document,
+        (from, to): (Date, Date),
+    ) -> (TempDir, Result<RunSummary, RunError>) {
+        let fields = ohlc_fields(from, to);
         let catalogue = self.candle_catalogue(&fields);
-        let root = sids();
-        let run = candles(&root, PathOrder::Adverse);
+        let run = candles(&self.root, PathOrder::Adverse);
         self.bench
             .run_with_catalogue(document, fields, &run, &catalogue)
     }
