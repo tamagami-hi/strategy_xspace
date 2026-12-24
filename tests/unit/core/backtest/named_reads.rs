@@ -1,15 +1,18 @@
 use super::conditions::condition;
 use crate::archive::layout::Underlying;
 use crate::archive::support::{Cell, fixtures, header_axis_frame, write_day_file_with};
+use crate::backtest::input::RunFields;
 use crate::backtest::run_source::readable_chain;
 use crate::backtest::support::future_reading;
 use crate::backtest::support::{Bench, fields};
 use crate::candles::support::copied;
 use crate::clock::unix_second;
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
+use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::table::read_table;
 use crate::spec::document::Document;
+use serde_json::json;
 use std::path::Path;
 use tempfile::TempDir;
 use time::Date;
@@ -130,4 +133,57 @@ fn an_optional_chain_keeps_its_vix_on_a_day_whose_axis_is_untrusted() {
     let row = days.iter().find(|row| row.date == day).unwrap();
     assert_eq!(row.vix_open, Some(1_234), "{days:?}");
     assert_eq!(row.vix_close, Some(1_234));
+}
+
+fn told(expr: &str, day: Date, bench: &Bench, untrusted: bool) -> (u32, Vec<(i64, String)>) {
+    let asked = RunFields {
+        include_untrusted_days: untrusted,
+        ..fields(day, day)
+    };
+    let (folder, summary) = bench.run(&future_reading(expr), asked);
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    let unread = events
+        .into_iter()
+        .filter(|event| event.kind == "chain_unread");
+    let unread = unread.map(|event| (event.ts, event.detail)).collect();
+    (summary.unwrap().days_traded, unread)
+}
+
+const PRICES: [&str; 4] = [
+    "option(\"atm\", \"CE\") > 0",
+    "option(\"strike:24000\", \"PE\") > 0",
+    "straddle(\"atm\") > 0",
+    "straddle(\"min\") > 0",
+];
+
+#[test]
+fn a_future_that_enters_on_an_option_s_price_says_once_why_an_untrusted_chain_is_not_read() {
+    let day = date!(2026 - 10 - 29);
+    let held = copied(&fixtures().join("examples/matrix-runs/regular"));
+    untrusted_nifty_day(held.path(), day);
+    let bench = Bench::written(held).with_nifty_futures();
+    let open = unix_second(day, time!(09:15)) as i64 * 1_000;
+    let why = "NIFTY's option chain is not read on 2026-10-29, so its option and straddle prices are unknown: a schema-1 day's strike axis is untrusted (row 28)";
+    let said = vec![(open, json!({ "why": why }).to_string())];
+    for expr in PRICES {
+        assert_eq!(told(expr, day, &bench, false), (0, said.clone()), "{expr}");
+        assert_eq!(told(expr, day, &bench, true), (1, Vec::new()), "{expr}");
+    }
+    let vwap = "straddle_vwap(\"atm\") > 0";
+    assert_eq!(told(vwap, day, &bench, false), (0, said));
+    assert_eq!(told("spot > 0", day, &bench, false), (1, Vec::new()));
+    let own = "future(\"current\") > 0";
+    assert_eq!(told(own, day, &bench, false).1, Vec::new());
+}
+
+#[test]
+fn a_future_that_enters_on_an_option_s_price_names_a_day_with_no_chain_file() {
+    let day = date!(2026 - 10 - 29);
+    let held = copied(&fixtures().join("examples/matrix-runs/regular"));
+    std::fs::remove_file(held.path().join("INDICES/NIFTY/2026-10-29.bin.zst")).unwrap();
+    let bench = Bench::written(held).with_nifty_futures();
+    let (traded, said) = told(PRICES[0], day, &bench, false);
+    assert_eq!((traded, said.len()), (0, 1), "{said:?}");
+    let why = "INDICES/NIFTY has no file for the day";
+    assert!(said[0].1.contains(why), "{}", said[0].1);
 }

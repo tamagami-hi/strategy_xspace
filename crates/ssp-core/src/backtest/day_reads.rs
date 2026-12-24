@@ -1,4 +1,5 @@
 use super::day::{DayRun, DayState, Held, NewSince};
+use super::matrix::{name, reads_chain};
 use super::prior::NOT_BACKTESTABLE;
 use crate::adjust::slippage::{Percentage, pct_cost_paise};
 use crate::adjust::view::base_settings;
@@ -14,6 +15,20 @@ use serde_json::json;
 use time::Date;
 
 const VOLUME_UNKNOWN: &str = "volume_unknown";
+const CHAIN_UNREAD: &str = "chain_unread";
+
+pub(super) fn note_unread_chain(strategy: &mut Strategy<'_>, day: &impl Holds, open: u64) {
+    let document = strategy.rules_document();
+    let Some(why) = day.chain_unread().filter(|_| reads_chain(document)) else {
+        return;
+    };
+    let why = format!(
+        "{}'s option chain is not read on {}, so its option and straddle prices are unknown: {why}",
+        name(document),
+        day.date()
+    );
+    strategy.note(open, CHAIN_UNREAD, json!({ "why": why }));
+}
 
 pub(super) fn note_unread_volume(strategy: &mut Strategy<'_>, day: &impl Holds, open: u64) {
     let Some(why) = day.stock_traded().and_then(StockTraded::unread) else {

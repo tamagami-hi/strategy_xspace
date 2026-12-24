@@ -2,6 +2,7 @@ export const EVENTS = [
   ['adjustment', 'Lazy leg opened by a stop or target'],
   ['breakout', 'A range breakout'],
   ['candle_bars', 'Bars built from minutes, or a short last bar'],
+  ['chain_unread', 'Option chain not read'],
   ['condition_true', 'A condition held'],
   ['cross_fired', 'A crossing fired'],
   ['cycle_left_out', 'Position left out: an exit had no price'],

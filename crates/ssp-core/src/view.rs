@@ -64,6 +64,10 @@ pub trait Holds {
         None
     }
 
+    fn chain_unread(&self) -> Option<&str> {
+        None
+    }
+
     fn walked(&self) -> Option<Walked> {
         None
     }

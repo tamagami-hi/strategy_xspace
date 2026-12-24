@@ -50,6 +50,7 @@ pub struct SourceDays {
     candle_minutes: Option<CandleMinutes>,
     stock_traded: Option<StockTraded>,
     spot_unread: Option<String>,
+    chain_unread: Option<String>,
     candle_vix: Option<CandleVix>,
     walked: Option<Walked>,
     built: Option<Built>,
@@ -68,6 +69,7 @@ impl SourceDays {
             candle_minutes: None,
             stock_traded: None,
             spot_unread: None,
+            chain_unread: None,
             candle_vix: None,
             walked: None,
             built: None,
@@ -145,6 +147,17 @@ impl SourceDays {
         self.spot_unread.as_deref()
     }
 
+    pub fn with_chain_unread(self, chain_unread: Option<String>) -> Self {
+        Self {
+            chain_unread,
+            ..self
+        }
+    }
+
+    pub fn chain_unread(&self) -> Option<&str> {
+        self.chain_unread.as_deref()
+    }
+
     pub fn with_candle_vix(self, vix: CandleVix) -> Self {
         Self {
             candle_vix: Some(vix),
@@ -219,6 +232,7 @@ impl SourceDays {
                 .as_ref()
                 .map_or(0, StockTraded::heap_bytes)
             + self.spot_unread.as_ref().map_or(0, String::capacity)
+            + self.chain_unread.as_ref().map_or(0, String::capacity)
             + self.candle_vix.as_ref().map_or(0, CandleVix::heap_bytes)
             + self.built.as_ref().map_or(0, Built::heap_bytes)
     }
@@ -264,6 +278,7 @@ impl Opens for Sources {
             candle_minutes: None,
             stock_traded: None,
             spot_unread: None,
+            chain_unread: None,
             candle_vix: None,
             walked: None,
             built: None,

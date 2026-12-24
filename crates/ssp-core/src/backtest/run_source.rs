@@ -1,8 +1,9 @@
 use super::input::{RunError, RunInput};
 use super::matrix::{needs_chain, needs_matrix, sources};
+use super::session::no_chain_file;
 use crate::archive::layout::{Underlying as Folder, chain_day_files, matrix_day_files};
 use crate::calendar::days::IndexDay;
-use crate::clock::sources::{ChainSource, SourceDays, Sources};
+use crate::clock::sources::{SourceDays, Sources};
 use crate::clock::{ClockError, Opens};
 use crate::spec::document::Document;
 use crate::store::day_source::{StoreAccess, StoredSources};
@@ -19,28 +20,36 @@ pub(super) struct RunSource {
 }
 
 pub fn readable_chain(archive: &Path, underlying: Folder, date: Date, untrusted: bool) -> bool {
+    unread_chain(archive, underlying, date, untrusted).is_none()
+}
+
+fn unread_chain(archive: &Path, underlying: Folder, date: Date, untrusted: bool) -> Option<String> {
     match chain_day_files(archive, underlying, date) {
-        Ok(Some(files)) => IndexDay::read(files).left_out(untrusted).is_none(),
-        Ok(None) => false,
-        Err(_) => true,
+        Ok(Some(files)) => IndexDay::read(files)
+            .left_out(untrusted)
+            .map(|(_, why)| why),
+        Ok(None) => Some(no_chain_file(underlying.name())),
+        Err(_) => None,
     }
 }
 
 impl RunSource {
-    fn held_on(&self, date: Date) -> Sources {
+    fn held_on(&self, date: Date) -> (Sources, Option<String>) {
         let mut sources = self.sources.clone();
         let archive = &self.sources.archive;
         if self.matrix_optional {
             let absent = |kind| matches!(matrix_day_files(archive, kind, date), Ok(None));
             sources.matrices.retain(|source| !absent(source.kind));
         }
-        if self.chain_optional {
-            let readable = |source: &ChainSource| {
-                readable_chain(archive, source.underlying, date, self.untrusted)
-            };
-            sources.chain = sources.chain.filter(readable);
+        let unread = sources
+            .chain
+            .as_ref()
+            .filter(|_| self.chain_optional)
+            .and_then(|source| unread_chain(archive, source.underlying, date, self.untrusted));
+        if unread.is_some() {
+            sources.chain = None;
         }
-        sources
+        (sources, unread)
     }
 }
 
@@ -48,14 +57,15 @@ impl Opens for RunSource {
     type Day = SourceDays;
 
     fn open(&self, date: Date) -> Result<SourceDays, ClockError> {
-        let sources = self.held_on(date);
-        match &self.store {
+        let (sources, unread) = self.held_on(date);
+        let day = match &self.store {
             None => sources.open(date),
             Some(store) => {
                 let store = store.clone();
                 StoredSources { sources, store }.open(date)
             }
-        }
+        };
+        Ok(day?.with_chain_unread(unread))
     }
 }
 

@@ -29,6 +29,10 @@ impl RunDays {
     }
 }
 
+pub(super) fn no_chain_file(name: &str) -> String {
+    format!("INDICES/{name} has no file for the day")
+}
+
 pub fn run_days(input: &RunInput<'_>, underlying: Folder) -> Result<RunDays, RunError> {
     let fields = input.fields;
     let listing = list_chain_days(input.archive, None)
@@ -49,10 +53,7 @@ pub fn run_days(input: &RunInput<'_>, underlying: Folder) -> Result<RunDays, Run
     let mut left_out = BTreeMap::new();
     for date in &dates {
         let reason = match days.get(date) {
-            None => Some((
-                DayStatus::NoData,
-                format!("INDICES/{} has no file for the day", underlying.name()),
-            )),
+            None => Some((DayStatus::NoData, no_chain_file(underlying.name()))),
             Some(day) => day.left_out(fields.include_untrusted_days),
         };
         if let Some((status, detail)) = reason {

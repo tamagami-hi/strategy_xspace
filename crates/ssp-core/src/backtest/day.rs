@@ -1,4 +1,4 @@
-use super::day_reads::note_unread_volume;
+use super::day_reads::{note_unread_chain, note_unread_volume};
 use super::input::{AdminRows, RowsUsed, RunError};
 use super::session::{DayWindow, exchange, window};
 pub use super::state::{DayState, NewSince};
@@ -222,6 +222,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             strategy.note(window.open, SESSION_DTE_UNKNOWN, missing.cause());
         }
         note_unread_volume(&mut strategy, &day, window.open);
+        note_unread_chain(&mut strategy, &day, window.open);
         Ok(Self {
             view,
             sim: Sim::new(context, underlying, start.first_fill, start.first_trade)
