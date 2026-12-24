@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 use tower::ServiceExt;
 
+pub const BUSY: &str = "busy";
 pub const MOST_BYTES: usize = 49_152;
 pub const CALL_TIME: Duration = Duration::from_secs(50);
 const LOGGED_BYTES: usize = 2048;
@@ -37,7 +38,7 @@ impl CallError {
     pub fn code(&self) -> String {
         match self {
             Self::Tool(error) => error.code(),
-            Self::Busy(_) => "busy".to_string(),
+            Self::Busy(_) => BUSY.to_string(),
             Self::TooLarge { .. } | Self::RouteTooLarge { .. } => "too_large".to_string(),
             Self::TimedOut => "timed_out".to_string(),
             Self::Internal(_) => "internal".to_string(),
@@ -48,7 +49,7 @@ impl CallError {
         match self {
             Self::Tool(error) => error.body(),
             Self::Busy(seconds) => json!({"error": {
-                "code": "busy",
+                "code": BUSY,
                 "message": format!("too many calls at once: try again in {seconds} seconds"),
             }}),
             Self::TooLarge { bytes, less } => json!({"error": {

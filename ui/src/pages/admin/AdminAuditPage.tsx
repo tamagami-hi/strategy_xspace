@@ -42,6 +42,9 @@ const KINDS: Record<string, string> = {
   setting: 'setting',
   lot_sizes: 'lot sizes',
   store: 'the store',
+  mcp_client: 'Claude connection',
+  mcp_clients: 'other callers',
+  client_id: 'unknown Client ID',
 }
 
 export function targetText({ target_kind: kind, target_id: id, target_name: name }: AuditRow) {

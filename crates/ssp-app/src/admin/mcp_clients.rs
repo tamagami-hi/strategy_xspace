@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 const KIND: &str = "mcp_client";
 const MOST_NAME: usize = 60;
-const MOST_CLIENT_ID: usize = 200;
+pub const MOST_CLIENT_ID: usize = 200;
 const SECRET: &str = "this is the token's secret; paste its Client ID";
 
 #[derive(Debug, Deserialize)]
@@ -45,6 +45,10 @@ pub fn view(item: &McpClientItem) -> Value {
         "last_address": item.last_address,
         "calls_24h": item.calls_24h,
         "revoked_ts": item.revoked_at.map(unix_ms),
+        "last_refused": item.refused_at.map(|at| json!({
+            "ts": unix_ms(at),
+            "reason": item.refused_reason,
+        })),
     })
 }
 
@@ -194,6 +198,8 @@ pub async fn add(
         last_address: None,
         calls_24h: 0,
         revoked_at: None,
+        refused_at: None,
+        refused_reason: None,
     };
     Ok((StatusCode::CREATED, Json(view(&item))))
 }

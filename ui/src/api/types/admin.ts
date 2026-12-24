@@ -364,6 +364,7 @@ export interface McpClientRow {
   last_address: string | null
   calls_24h: number
   revoked_ts: number | null
+  last_refused?: { ts: number; reason: string } | null
 }
 export interface McpClients extends Page<McpClientRow> {
   configured: boolean

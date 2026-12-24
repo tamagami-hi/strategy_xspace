@@ -48,6 +48,28 @@ describe('AdminAuditPage', () => {
     )
   })
 
+  it('says in words which connection was refused, and why', async () => {
+    const refused = (id: number, target: object, detail: object) =>
+      row(id, 'mcp_refused', { actor_id: null, actor_username: null, target_name: null, ...target, detail })
+    const connection = { target_kind: 'mcp_client', target_id: '01a204ad-d3fe-764b-9e22-b1191ca82797', target_name: 'Laptop' }
+    renderAt('/admin/audit', {
+      [AUDIT]: page([
+        refused(4, connection, { reason: 'mcp_revoked', client_id: '0123abcd.access' }),
+        refused(3, { target_kind: 'client_id', target_id: 'someone.access' }, { reason: 'mcp_unknown_client' }),
+        refused(2, { target_kind: 'address', target_id: '203.0.113.9' }, { reason: 'token_expired' }),
+        refused(1, { target_kind: 'mcp_clients', target_id: null }, { reason: 'mcp_others' }),
+      ]),
+    })
+    expect(await screen.findByText('Claude connection Laptop')).toBeInTheDocument()
+    expect(screen.getByText('reason the connection was revoked; client id 0123abcd.access')).toBeInTheDocument()
+    expect(screen.getByText('unknown Client ID someone.access')).toBeInTheDocument()
+    expect(screen.getByText('reason no connection has this Client ID')).toBeInTheDocument()
+    expect(screen.getByText('address 203.0.113.9')).toBeInTheDocument()
+    expect(screen.getByText('reason the service token had expired')).toBeInTheDocument()
+    expect(screen.getByText('other callers')).toBeInTheDocument()
+    expect(screen.getByText('reason more callers were refused this hour than the log lists')).toBeInTheDocument()
+  })
+
   it('leaves an event with no actor or target blank', async () => {
     renderAt('/admin/audit', {
       [AUDIT]: page([

@@ -74,6 +74,21 @@ describe('AdminClaudePage', () => {
     expect(screen.getByRole('link', { name: 'Laptop' })).toHaveAttribute('href', '/admin/audit')
   })
 
+  it('says when and why a connection was last refused, and opens the log at the refusals', async () => {
+    const off = { ...connection('Laptop'), last_refused: { ts: 1_793_449_800_000, reason: 'mcp_off' } }
+    const gone = { ...connection('Old', true), last_refused: { ts: 1_793_453_400_000, reason: 'mcp_revoked' } }
+    open(listed([off, connection('Desk'), gone]), { 'GET /api/v1/admin/audit?limit=100&action=mcp_refused': json({ items: [], next_cursor: null, total: 0 }) })
+    const rowOf = async (name: string) => (await screen.findByRole('link', { name })).closest('tr') as HTMLElement
+    const refused = '2026-10-31 18:00, Claude is switched off for everyone'
+    expect(within(await rowOf('Laptop')).getByRole('link', { name: refused })).toBeInTheDocument()
+    expect(within(await rowOf('Desk')).getByText('not refused')).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Show revoked'))
+    const revoked = '2026-10-31 19:00, the connection was revoked'
+    await userEvent.click(within(await rowOf('Old')).getByRole('link', { name: revoked }))
+    expect(await screen.findByText('No event is recorded')).toBeInTheDocument()
+    expect(screen.getByLabelText('Action')).toHaveValue('mcp_refused')
+  })
+
   it('turns Claude off and changes the limit, each behind Confirm', async () => {
     const { sent } = open(listed([connection('Laptop')]), {
       'PUT /api/v1/admin/settings/mcp_enabled': json({ key: 'mcp_enabled', value: false }),

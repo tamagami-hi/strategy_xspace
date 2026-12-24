@@ -15,6 +15,7 @@ use tokio::task::JoinHandle;
 use tokio_stream::Stream;
 
 pub mod admission;
+pub(crate) mod refusals;
 
 const REQUEST_NANOS: u128 = 50_000_000;
 const BURST_NANOS: u128 = 40 * REQUEST_NANOS;
@@ -30,6 +31,7 @@ struct Bucket {
 pub struct Limits {
     requests: Mutex<HashMap<Vec<u8>, Bucket>>,
     streams: Mutex<HashMap<Vec<u8>, Weak<Semaphore>>>,
+    pub(crate) refusals: refusals::Refusals,
 }
 
 impl Limits {

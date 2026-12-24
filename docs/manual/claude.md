@@ -26,7 +26,7 @@ It does not pull market data in bulk. An application does that through the feed 
 
 Every answer is a simulation of the past on saved data. StrategySpace places no orders. A figure that is unknown is null, never zero, and Claude is told to say "unknown" where it is.
 
-Each call Claude makes is in the admin's audit log, with the tool, how it ended and how long it took.
+Each call Claude makes is in the admin's audit log, with the tool, how it ended and how long it took. A call turned away because too many ran at once is not. A connection that is refused before it reaches a tool is in the log too, with why, at most once an hour; never its secret or token.
 
 ## Ask the admin for a connection
 
@@ -72,7 +72,7 @@ Another MCP client works if it speaks Streamable HTTP and can send fixed headers
 A refusal before Claude reaches a tool comes from the door:
 
 - **Cloudflare's own page, a 401 or 403 from Cloudflare:** the token is wrong, expired or not on the application. Ask the admin.
-- **Claude Code says `needs-auth` and shows no tools:** that is how it shows a refusal at this door, and signing in there does not help. Claude may be switched off for everyone, the connection revoked or never registered, or your account disabled: the reasons below. Ask the admin, whose Claude connections page shows the switch and each connection.
+- **Claude Code says `needs-auth` and shows no tools:** that is how it shows a refusal at this door, and signing in there does not help. Claude may be switched off for everyone, the connection revoked or never registered, or your account disabled: the reasons below. Ask the admin, whose Claude connections page shows the switch and, for each connection, when it was last refused and why.
 - **`access_required`:** the request carried no valid service token.
 - **`mcp_off`:** the admin has switched Claude off for everyone.
 - **`mcp_unknown_client`:** this Client ID is not registered, or the connection was revoked.

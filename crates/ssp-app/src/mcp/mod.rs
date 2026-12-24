@@ -144,6 +144,9 @@ impl ServerHandler for Server {
                 )
             }
         };
+        if code.as_deref() == Some(call::BUSY) {
+            return Ok(result.into());
+        }
         let logged = Logged {
             tool: tool.name,
             arguments: &arguments,

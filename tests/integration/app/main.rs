@@ -120,6 +120,7 @@ mod mcp_lists;
 mod mcp_manuals;
 mod mcp_market;
 mod mcp_protocol;
+mod mcp_refused;
 mod mcp_research;
 mod mcp_runs;
 mod mcp_strategies;

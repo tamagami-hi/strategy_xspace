@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { AdminAccount, McpClientRow, McpClients, NewMcpClient } from '../../api/types/admin'
+import { reasonName } from '../../format/reasons'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/admin.module.css'
 import { writeKept } from '../shell/kept'
@@ -10,7 +11,8 @@ import { WideTable } from './WideTable'
 
 const WHOLE = '[0-9]{1,9}'
 const BLANK: NewMcpClient = { name: '', user_id: '', client_id: '' }
-const AUDIT_FILTER = { action: 'mcp_called', actor: '' }
+const CALLS = 'mcp_called'
+const REFUSALS = 'mcp_refused'
 export const NOT_CONFIGURED =
   "The server's .env lacks SSP_MCP_ACCESS_AUD, so nobody can connect until it is set."
 export const WHERE_THE_ID_IS =
@@ -89,6 +91,30 @@ function used(row: McpClientRow) {
   return row.last_address === null ? istDateTime(row.last_used_ts) : `${istDateTime(row.last_used_ts)}, ${row.last_address}`
 }
 
+function AuditLink({ action, children }: { action: string; children: ReactNode }) {
+  function keep() {
+    const filter = { action, actor: '' }
+    writeKept('admin:audit:filter', filter)
+    writeKept('admin:audit:draft', filter)
+  }
+  return (
+    <Link to="/admin/audit" onClick={keep}>
+      {children}
+    </Link>
+  )
+}
+
+function Refused({ row: { last_refused: last } }: { row: McpClientRow }) {
+  if (!last) {
+    return 'not refused'
+  }
+  return (
+    <AuditLink action={REFUSALS}>
+      {istDateTime(last.ts)}, {reasonName(last.reason)}
+    </AuditLink>
+  )
+}
+
 export function Connections({
   rows,
   read,
@@ -121,6 +147,7 @@ export function Connections({
               <th>Added</th>
               <th>Last used</th>
               <th>Calls, last 24 hours</th>
+              <th>Last refused</th>
               <th />
             </tr>
           </thead>
@@ -128,15 +155,7 @@ export function Connections({
             {shown.map((row) => (
               <tr key={row.id}>
                 <td>
-                  <Link
-                    to="/admin/audit"
-                    onClick={() => {
-                      writeKept('admin:audit:filter', AUDIT_FILTER)
-                      writeKept('admin:audit:draft', AUDIT_FILTER)
-                    }}
-                  >
-                    {row.name}
-                  </Link>
+                  <AuditLink action={CALLS}>{row.name}</AuditLink>
                 </td>
                 <td>{row.user.username}</td>
                 <td>
@@ -147,6 +166,9 @@ export function Connections({
                 </td>
                 <td>{used(row)}</td>
                 <td>{row.calls_24h}</td>
+                <td>
+                  <Refused row={row} />
+                </td>
                 <td>
                   {row.revoked_ts === null ? (
                     <button type="button" aria-label={`Revoke ${row.name}`} onClick={() => onRevoke(row)}>
@@ -161,6 +183,10 @@ export function Connections({
           </tbody>
         </WideTable>
       )}
+      <p className={styles.formHelp}>
+        A refused connection is written down at most once an hour, with why. Refusals of a caller that is no connection
+        here are in the <AuditLink action={REFUSALS}>audit log</AuditLink> alone.
+      </p>
     </Panel>
   )
 }

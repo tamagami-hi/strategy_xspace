@@ -65,9 +65,8 @@ impl JwtGate {
     }
 
     async fn email(&self, token: &str, now: i64) -> Option<String> {
-        self.checked(token, now, verify)
-            .await
-            .map(|identity| identity.email)
+        let identity = self.checked(token, now, verify).await.ok()?;
+        Some(identity.email)
     }
 
     pub async fn checked<T>(
@@ -75,8 +74,8 @@ impl JwtGate {
         token: &str,
         now: i64,
         verify: impl Fn(&str, &KeySet, &Expected, i64) -> Result<T, AccessError>,
-    ) -> Option<T> {
-        let kid = key_id(token).ok()?;
+    ) -> Result<T, AccessError> {
+        let kid = key_id(token)?;
         let mut cache = self.cache.lock().await;
         if cache.should_fetch(&kid, now) {
             match self.fetch().await {
@@ -90,13 +89,9 @@ impl JwtGate {
                 }
             }
         }
-        match verify(token, cache.keys(), &self.expected, now) {
-            Ok(identity) => Some(identity),
-            Err(error) => {
-                tracing::info!(reason = error.kind(), "an Access JWT was refused");
-                None
-            }
-        }
+        verify(token, cache.keys(), &self.expected, now).inspect_err(|error| {
+            tracing::info!(reason = error.kind(), "an Access JWT was refused");
+        })
     }
 
     async fn fetch(&self) -> anyhow::Result<KeySet> {

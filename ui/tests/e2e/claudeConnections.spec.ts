@@ -91,4 +91,7 @@ test('the admin connects Claude for a user, sees it used, revokes it, and a user
   const refused = await mcpCall(page)
   expect(refused.status()).toBe(403)
   expect(((await refused.json()) as { error: { code: string } }).error.code).toBe('mcp_unknown_client')
+  await page.reload()
+  await page.getByLabel('Show revoked').check()
+  await expect(row).toContainText('the connection was revoked')
 })

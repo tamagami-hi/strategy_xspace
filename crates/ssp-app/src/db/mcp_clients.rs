@@ -32,6 +32,8 @@ pub struct McpClientItem {
     pub last_address: Option<String>,
     pub calls_24h: i64,
     pub revoked_at: Option<OffsetDateTime>,
+    pub refused_at: Option<OffsetDateTime>,
+    pub refused_reason: Option<String>,
 }
 
 impl McpClientItem {
@@ -62,13 +64,13 @@ macro_rules! client_select {
     };
 }
 
-pub async fn live_by_client_id<'e>(
+pub async fn newest_by_client_id<'e>(
     executor: impl PgExecutor<'e>,
     client_id: &str,
 ) -> sqlx::Result<Option<McpClientRow>> {
     sqlx::query_as(concat!(
         client_select!(),
-        "where client_id = $1 and revoked_at is null"
+        "where client_id = $1 order by (revoked_at is not null), revoked_at desc limit 1"
     ))
     .bind(client_id)
     .fetch_optional(executor)
@@ -101,8 +103,13 @@ pub async fn list(
         "select c.id, c.name, c.user_id, u.username, c.client_id, c.created_at, c.created_by, \
          b.username as created_by_username, c.last_used_at, host(c.last_address) as last_address, \
          (select count(*) from audit_events a where a.action = 'mcp_called' \
-         and a.target_id = c.id::text and a.at > $3) as calls_24h, c.revoked_at \
+         and a.target_id = c.id::text and a.at > $3) as calls_24h, c.revoked_at, \
+         r.at as refused_at, r.reason as refused_reason \
          from mcp_clients c join users u on u.id = c.user_id join users b on b.id = c.created_by \
+         left join (select distinct on (a.target_id) a.target_id, a.at, \
+         a.detail ->> 'reason' as reason from audit_events a where a.action = 'mcp_refused' \
+         and a.target_kind = 'mcp_client' order by a.target_id, a.at desc) r \
+         on r.target_id = c.id::text \
          where $1::int is null or (case when c.revoked_at is null then 0 else 1 end) > $1 \
          or ((case when c.revoked_at is null then 0 else 1 end) = $1 and c.id < $2) \
          order by (c.revoked_at is not null), c.id desc limit $4",
