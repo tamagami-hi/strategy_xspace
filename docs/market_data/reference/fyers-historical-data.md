@@ -136,6 +136,22 @@ This widens step 2 of the plan above: every instrument FYERS serves, not only NI
     - **Not found this way:** a stock whose symbol is gone (`HDFC`, `PVR` and `MINDTREE` are refused). A stock that now trades in another series is found under its new symbol: FYERS lists RAYMOND's contracts of 2018 and 2019 under `NSE:RAYMOND-BE`.
     - Tested on FYERS by hand on 2026-12-24: `NSE:ACC-EQ` lists twelve futures and option expiries in 2022, and `NSE:ACC22JUNFUT` has minute candles.
   - `topup --to <day>` caps the last day asked; for stage 8, the last expiry.
+  - **The queue** (E32 T6, `tools/fyers/queue.sh`; before it, `_state/topup-queue2.sh` on `beonedge`): the top-up from the run date to the current day, in tmux `fyers-topup`, until it is stopped (`tmux kill-session -t fyers-topup`). `bash tools/fyers/queue.sh`, from `/srv/dev_stack/HISTORICAL_DATA`; one copy at a time.
+    - Each line of `_state/topup.queue` is one `topup --stage` call, asked in order; a line leaves when its download is done. With the queue empty and every conversion finished, it writes the `1DAY` year files, and once a newer weekday is over it begins a new round: stages 1, 2, 3, 6, 4, 7.
+    - **Every stage's download is followed by all its day files,** in the background, while the next stage downloads:
+
+      | stage | commands | days |
+      | --- | --- | --- |
+      | 1 | `frames --stage 1`, `expiries`, `fno` | from the run date |
+      | 2, 4 | `frames --stage N`, `fno` | from the run date |
+      | 3 | `frames --stage 3` | from the run date |
+      | 6, 7 | `fno --exchange MCX` | from 2018-10-11, since an MCX contract is asked whole again once it expires |
+      | 8 | `frames --stage 8`, then `fno --exchange NSE --underlying NAME` for each stock of `left-fno.txt` | from 2018-10-10 |
+
+    - One conversion runs at a time, under `nice -n 15`, `ionice -c 3` and `ulimit -v` (3,000,000 KB; `MEMORY_KB` changes it). Its output goes to `_state/frames/topup-stageN.log`, its exit code and last line to `_state/topup.log`.
+    - What waits to be converted is in `_state/topup.convert`, one stage and last day a line. A line leaves when its conversions have run, so the next start goes on with those a stop cut short. One that fails is named in the log and not run again by itself.
+    - A rejected token waits for the next login, a network error asks again after a minute, the limit guard waits for midnight, and any other failure stops the queue with its exit code.
+    - **Stage 8 is in no round.** A stock that leaves F&O at an expiry is out of the next day's lists, so no round asks for the last days of its contracts. Add a line `8` to `_state/topup.queue` after such an expiry.
   - **The daily candles:** `python3 -m tools.fyers daily [--stage 1|2|3]` asks for them with the day's token, under the same limiter as `download`.
     - For each spot and stock it walks back from its first minute in stage 5's windows, so the daily answers stage 5 kept (283 instruments on `beonedge`, some from 1997) are read again rather than asked.
     - It then asks the span its minutes cover, in windows of 366 days.
