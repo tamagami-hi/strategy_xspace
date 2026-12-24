@@ -24,10 +24,15 @@ pub fn thinned(points: Vec<ViewPoint>, most: usize) -> (Vec<ViewPoint>, Option<T
     let days: Vec<&[ViewPoint]> = points
         .chunk_by(|left, right| left.point.date == right.point.date)
         .collect();
-    let steps = (most / KEPT_IN_A_STEP).saturating_sub(1).max(1);
-    let step = match steps / days.len() {
+    let steps_in = |room: usize| (room / KEPT_IN_A_STEP).saturating_sub(1).max(1);
+    let beside_each_days_end = most
+        .checked_sub(days.len())
+        .filter(|room| *room >= FEWEST_POINTS);
+    let step = match steps_in(most) / days.len() {
         0 => Step::Days {
-            days_per_step: days.len().div_ceil(steps),
+            days_per_step: days
+                .len()
+                .div_ceil(steps_in(beside_each_days_end.unwrap_or(most))),
         },
         steps_per_day => Step::PartOfDay { steps_per_day },
     };
@@ -35,12 +40,14 @@ pub fn thinned(points: Vec<ViewPoint>, most: usize) -> (Vec<ViewPoint>, Option<T
         Step::PartOfDay { steps_per_day } => days
             .iter()
             .flat_map(|day| day.chunks(day.len().div_ceil(steps_per_day)))
-            .flat_map(marks_of)
+            .flat_map(|step| marks_of(step, false))
             .collect(),
         Step::Days { days_per_step } => {
             let sizes = days.chunks(days_per_step);
             let sizes = sizes.map(|together| together.iter().map(|day| day.len()).sum());
-            split(&points, sizes).flat_map(marks_of).collect()
+            split(&points, sizes)
+                .flat_map(|step| marks_of(step, beside_each_days_end.is_some()))
+                .collect()
         }
     };
     (kept, Some(Thinning { points_total, step }))
@@ -57,12 +64,17 @@ fn split<'a>(
     })
 }
 
-fn marks_of(step: &[ViewPoint]) -> impl Iterator<Item = ViewPoint> + '_ {
+fn marks_of(step: &[ViewPoint], each_days_end: bool) -> impl Iterator<Item = ViewPoint> + '_ {
     step.chunk_by(|left, right| left.equity.is_some() == right.equity.is_some())
-        .flat_map(|part| {
+        .flat_map(move |part| {
             let mut kept = vec![0, part.len() - 1];
             for value in [equity, realised, unrealised, open_positions] {
                 kept.extend(lowest_and_highest(part, value));
+            }
+            if each_days_end {
+                let ends = part.windows(2).enumerate();
+                let ends = ends.filter(|(_, pair)| pair[0].point.date != pair[1].point.date);
+                kept.extend(ends.map(|(at, _)| at));
             }
             kept.sort_unstable();
             kept.dedup();

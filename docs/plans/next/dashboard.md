@@ -234,7 +234,7 @@ Both setups take the builder's layout: the section index on the left marking eac
 | Performance, Costs | **From gross to net**, the P&L at the decision prices less the spread slippage, the percentage slippage and the charges (an older report, and a view with a spread slippage unknown, start at the fills) | the worker, `charts_costs` |
 | Performance, Costs | **Net P&L by slippage percentage, charges as run**, at 0, 0.5, 1 and 2%, the view's own charges taken off, not charged again at the moved prices (Q153) | the worker, `cost_sensitivity` |
 | Performance, Costs, Slippage | **Slippage by time of day**, the measured slippage, its spread and its delay each hour, beside what the percentage takes when the view sets one; **Distribution of slippage**, with its quantiles | the app, Plotly |
-| Risk, Drawdowns | **Underwater**, how far below its peak the equity stood each day | the worker's `charts_underwater` once drawn, the app's SVG until then |
+| Risk, Drawdowns | **Underwater**, how far below its peak the equity stood each day | the worker's `charts_underwater` once drawn, the app's SVG until then, worked out from the view's kept days and never from the drawn curve, which may be thinned |
 | Breakdowns | **Net P&L by** the dimension chosen, beside its table | the app, Plotly |
 | Breakdowns | **DTE by weekday** | the worker, `charts_dte_weekday` |
 | Breakdowns | **By time of entry, mean**, the mean net P&L per position in 15-minute buckets with its 95% interval, and **By time of entry**, its sums: a stored report's only (`shownIn`), since the worker no longer draws them (F12) and **By time of entry, per position** below takes their place | the worker, `charts_time_of_day_mean` (`charts_time_of_day`) |

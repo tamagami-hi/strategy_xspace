@@ -8,11 +8,21 @@ from pathlib import Path
 
 READ_BYTES = 512
 EXPIRY_LISTS = "lists/expiries/"
-SCHEMA = "create table kept (key integer primary key, last integer, first integer)"
-KEEP = """
-insert into kept values (?, ?, null) on conflict (key)
-do update set first = coalesce(first, last), last = excluded.last
+SCHEMA = """
+create table kept (hash integer primary key, place integer, later integer);
+create table shared (hash integer, place integer);
+create trigger seen_again after update on kept
+begin insert into shared values (new.hash, new.later); end;
 """
+KEEP = """
+insert into kept values (?, ?, null)
+on conflict (hash) do update set later = excluded.place
+"""
+SHARED = """
+select hash, place from kept where later is not null
+union all select hash, place from shared order by place
+"""
+FIND = "select place from kept where hash = ?"
 
 
 def entry_of(line: bytes) -> dict | None:
@@ -43,12 +53,13 @@ class Checkpoints(Mapping):
         self.read_to = 0
         self.own = array("q")
         self.expiry_places = array("q")
-        self.moved: dict[int, tuple[int, int]] = {}
+        self.shared: set[int] = set()
+        self.moved: dict[str, tuple[int, int]] = {}
         self.places = sqlite3.connect(
             ":memory:", check_same_thread=False, isolation_level=None
         )
         self.places.execute("pragma journal_mode = off")
-        self.places.execute(SCHEMA)
+        self.places.executescript(SCHEMA)
         if path.is_file():
             self.load()
 
@@ -57,10 +68,14 @@ class Checkpoints(Mapping):
         self.places.execute("begin")
         self.places.executemany(KEEP, self.scanned())
         self.places.execute("commit")
-        again = "select key, first, last from kept where first is not null"
-        self.moved = {
-            key: (first, last) for key, first, last in self.places.execute(again)
-        }
+        for hashed, place in self.places.execute(SHARED):
+            self.shared.add(hashed)
+            self.move(self.line_at(place)["key"], place)
+        self.places.execute("delete from shared")
+
+    def move(self, key: str, place: int) -> None:
+        first, _ = self.moved.get(key, (place, place))
+        self.moved[key] = (first, place)
 
     def scanned(self) -> Iterator[tuple[int, int]]:
         place = 0
@@ -80,12 +95,14 @@ class Checkpoints(Mapping):
         with self.lock:
             if self.log is None:
                 self.log = self.path.open("rb")
-            self.places.execute(KEEP, (hash(key), place))
-            first, last = self.places.execute(
-                "select first, last from kept where key = ?", (hash(key),)
-            ).fetchone()
-            if first is not None:
-                self.moved[hash(key)] = (first, last)
+            before = self.places.execute(FIND, (hash(key),)).fetchone()
+            if before is None:
+                self.places.execute(KEEP, (hash(key), place))
+            else:
+                if hash(key) not in self.shared:
+                    self.shared.add(hash(key))
+                    self.move(self.line_at(before[0])["key"], before[0])
+                self.move(key, place)
             if key.startswith(EXPIRY_LISTS):
                 self.expiry_places.append(place)
             self.own.append(place)
@@ -116,7 +133,7 @@ class Checkpoints(Mapping):
     def newest(self, place: int, entry: dict | None) -> dict | None:
         if entry is None or not self.moved:
             return entry
-        moved = self.moved.get(hash(entry["key"]))
+        moved = self.moved.get(entry["key"])
         if moved is None:
             return entry
         first, last = moved
@@ -140,12 +157,15 @@ class Checkpoints(Mapping):
             if entry["key"].startswith(wanted):
                 yield entry
 
-    def __getitem__(self, key: str) -> dict:
+    def place_of(self, key: str) -> int | None:
         with self.lock:
-            found = self.places.execute(
-                "select last from kept where key = ?", (hash(key),)
-            ).fetchone()
-        entry = None if found is None else self.line_at(found[0])
+            if hash(key) in self.shared:
+                return self.moved[key][1] if key in self.moved else None
+            found = self.places.execute(FIND, (hash(key),)).fetchone()
+        return None if found is None else found[0]
+
+    def __getitem__(self, key: str) -> dict:
+        entry = None if (place := self.place_of(key)) is None else self.line_at(place)
         if entry is None or entry["key"] != key:
             raise KeyError(key)
         return entry
@@ -155,7 +175,8 @@ class Checkpoints(Mapping):
 
     def __len__(self) -> int:
         with self.lock:
-            return self.places.execute("select count(*) from kept").fetchone()[0]
+            hashes = self.places.execute("select count(*) from kept").fetchone()[0]
+            return hashes - len(self.shared) + len(self.moved)
 
     def values(self) -> Entries:
         return Entries(self)

@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react'
-import { useEquity } from '../api/queries/results'
 import type { DayRow, Metrics } from '../api/types'
 import type { Unknowns } from '../api/types/unknowns'
 import { CalendarHeatmap } from '../charts/CalendarHeatmap'
-import { drawnPart } from '../charts/curve'
+import { dailyCurve, drawnPart } from '../charts/curve'
 import { ReturnHistogram } from '../charts/ReturnHistogram'
 import { Card } from '../components/Card'
-import { ReadFailure, failedFirst } from '../components/ReadFailure'
 import styles from '../styles/results.module.css'
 import { AttributionGroup, type AttributionView } from './AttributionGroup'
 import { PERFORMANCE, RISK, type Section } from './categories'
@@ -114,39 +112,34 @@ export function PerformanceTab({
   )
 }
 
-function AppUnderwater({ run, view, unknown }: { run: string; view: string; unknown: Unknowns | undefined }) {
-  const equity = useEquity(run, view, true)
-  const values = drawnPart(equity.data?.points ?? []).map((point) => point.equity_paise)
+function AppUnderwater({ days, unknown }: { days: DayRow[] | null; unknown: Unknowns | undefined }) {
+  const points = dailyCurve(days ?? [])
+  const values = drawnPart(points).map((point) => point.equity_paise)
   return (
     <>
-      <ReadFailure what="The equity curve" query={equity} />
-      {!failedFirst(equity) && <LineChart label="Underwater" values={underwater(values)} caption={false} />}
-      <CurveStops curve={equity.data} unknown={unknown} />
+      {days && <LineChart label="Underwater" values={underwater(values)} caption={false} />}
+      <CurveStops curve={{ points }} unknown={unknown} />
     </>
   )
 }
 
-function Underwater({ run, view, charts, basis }: { run: string; view: string; charts: ViewCharts; basis: TileBasis }) {
+function Underwater({ charts, basis }: { charts: ViewCharts; basis: TileBasis }) {
   return (
     <ChartCard title="Underwater" line="How far below its peak the equity stood each day.">
       <WorkerFigure
         charts={charts}
         name="charts_underwater"
-        fallback={<AppUnderwater run={run} view={view} unknown={basis.unknown} />}
+        fallback={<AppUnderwater days={basis.days} unknown={basis.unknown} />}
       />
     </ChartCard>
   )
 }
 
 export function RiskTab({
-  run,
-  view,
   metrics,
   basis,
   charts,
 }: {
-  run: string
-  view: string
   metrics: Metrics | undefined
   basis: TileBasis
   charts: ViewCharts
@@ -156,7 +149,7 @@ export function RiskTab({
   }
   return RISK.map((section) => (
     <SectionCard key={section.title} section={section} metrics={metrics} basis={basis}>
-      {section.title === 'Drawdowns' && <Underwater run={run} view={view} charts={charts} basis={basis} />}
+      {section.title === 'Drawdowns' && <Underwater charts={charts} basis={basis} />}
     </SectionCard>
   ))
 }

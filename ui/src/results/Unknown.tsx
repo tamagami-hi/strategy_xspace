@@ -35,7 +35,7 @@ function because(said: string, unknown: Unknowns | undefined) {
   return cause === null ? said : `${said}: ${cause}`
 }
 
-export function CurveStops({ curve, unknown }: { curve: EquityCurve | undefined; unknown: Unknowns | undefined }) {
+export function CurveStops({ curve, unknown }: { curve: Pick<EquityCurve, 'points'> | undefined; unknown: Unknowns | undefined }) {
   const stop = curveStop(curve?.points ?? [])
   if (stop === null) {
     return null

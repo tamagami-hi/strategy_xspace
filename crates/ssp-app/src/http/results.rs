@@ -204,7 +204,7 @@ pub async fn daily(
                 "held_decisions": record.and_then(|record| record.held_decisions.as_ref()),
                 "days": kept,
             });
-            let left = days_not_run::read(&opened.folder).map_err(ApiError::internal)?;
+            let left = days_not_run::read(&opened.folder);
             if !left.is_empty() {
                 answer["not_run"] = json!(left);
             }

@@ -1,6 +1,6 @@
 use crate::jobs::builder::text;
 use serde::{Deserialize, Serialize};
-use ssp_core::backtest::not_run::{DAYS_NOT_RUN_FILE, NotRun};
+use ssp_core::backtest::not_run::{DAYS_NOT_RUN_FILE, NotRun, Reason};
 use ssp_core::results::json::{read_json, write_json};
 use std::path::Path;
 
@@ -19,10 +19,22 @@ pub(crate) fn keep(folder: &Path, left: &[NotRun]) -> Result<(), String> {
     }
 }
 
-pub(crate) fn read(folder: &Path) -> Result<Vec<NotRun>, String> {
+pub(crate) fn read(folder: &Path) -> Vec<NotRun> {
     let path = folder.join(DAYS_NOT_RUN_FILE);
-    match path.is_file() {
-        true => read_json::<Kept>(&path).map_err(text).map(|kept| kept.left),
-        false => Ok(Vec::new()),
+    if !path.exists() {
+        return Vec::new();
+    }
+    match read_json::<Kept>(&path) {
+        Ok(kept) => kept.left,
+        Err(error) => {
+            tracing::warn!("{} could not be read: {error}", path.display());
+            vec![NotRun {
+                reason: Reason::Unread,
+                detail: format!(
+                    "the list of the days this run left out could not be read: {error}"
+                ),
+                dates: Vec::new(),
+            }]
+        }
     }
 }

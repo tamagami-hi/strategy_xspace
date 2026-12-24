@@ -10,6 +10,7 @@ use crate::sweeps::SWEEPS;
 use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_app::jobs::builder::run_folder;
+use ssp_core::backtest::not_run::DAYS_NOT_RUN_FILE;
 use ssp_core::results::daily::DataSource;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -214,6 +215,27 @@ async fn a_sweep_s_trial_and_a_hold_out_s_spend_name_the_days_they_left_too() {
         spent.not_run
     );
     app.stop().await;
+}
+
+#[tokio::test]
+async fn an_unreadable_list_of_the_days_left_costs_no_other_answer() {
+    let done = crate::results::done_run().await;
+    let whole = crate::results::get(&done, &done.owner, "daily").await;
+    fs::write(done.folder.join(DAYS_NOT_RUN_FILE), b"{ torn").unwrap();
+    let read = crate::results::get(&done, &done.owner, "daily").await;
+    assert_eq!(read.status, 200, "{}", read.text);
+    assert_eq!(read.body["days"], whole.body["days"]);
+    let named = &read.body["not_run"][0];
+    assert_eq!(
+        (&named["reason"], &named["dates"]),
+        (&json!("unread"), &json!([]))
+    );
+    let detail = named["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("the list of the days this run left out could not be read: "),
+        "{detail}"
+    );
+    done.app.stop().await;
 }
 
 #[tokio::test]

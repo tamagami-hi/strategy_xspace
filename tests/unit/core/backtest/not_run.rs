@@ -178,6 +178,40 @@ fn a_stock_run_names_the_days_whose_candles_hold_only_what_it_does_not_trade() {
 }
 
 #[test]
+fn what_a_sweep_can_vary_of_a_leg_changes_no_day() {
+    let bench = Bench::new(
+        &["STOCKS/2026-10-28", "STOCKS/2026-10-30"],
+        &[
+            "1MIN/EQUITY/NSE/2026/2026-10-27",
+            "1MIN/FUTURES/NSE/M_M/2026/2026-10-28",
+        ],
+    );
+    let of_slot = |slot: &str| {
+        let leg = json!({ "type": "future", "slot": slot });
+        bench.found(&stock(&[leg]), &minutes(BarTimeframe::M1))
+    };
+    let expected = [
+        (Reason::OnlyArchive, dates(&[30])),
+        (Reason::OtherInstruments, dates(&[27])),
+    ];
+    for slot in ["current", "mid", "far"] {
+        assert_eq!(of_slot(slot), expected, "{slot}");
+    }
+    let mut spec = crate::backtest::ohlc_support::on_a_stock("M&M", json!([]));
+    let kind = json!({ "type": { "param": "kind" } });
+    spec["legs"] = json!([crate::backtest::ohlc_support::leg(
+        "one",
+        kind,
+        "sell",
+        Value::Null
+    )]);
+    spec["parameters"] =
+        json!({ "kind": { "value": "equity", "sweep": { "values": ["equity"] } } });
+    let checked = validate(&spec.to_string());
+    assert!(checked.document.is_none(), "a leg's type is never swept");
+}
+
+#[test]
 fn a_day_no_source_could_run_the_strategy_on_is_not_named_as_left_out() {
     let bench = Bench::new(
         &["STOCKS/2026-10-28"],

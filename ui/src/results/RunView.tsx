@@ -239,7 +239,7 @@ export function RunView({ state }: { state: RunViewState }) {
             scorecard={{ charts, margin: marginOf(analysesOf(detail, charts.adjustment, applied)) }}
           />
         )}
-        {tab === 'risk' && <RiskTab run={detail.id} view={view} metrics={shown} basis={basis} charts={charts} />}
+        {tab === 'risk' && <RiskTab metrics={shown} basis={basis} charts={charts} />}
         {tab === 'trades' && (
           <TradesTab
             key={view}

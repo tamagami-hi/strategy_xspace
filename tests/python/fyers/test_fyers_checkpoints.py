@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from test_fyers_rawstore import Plain
+from tools.fyers import checkpoints
 from tools.fyers.checkpoints import Checkpoints
 from tools.fyers.files import append_line
 from tools.fyers.greeks import greekless, re_ask_windows
@@ -64,6 +65,46 @@ def test_the_store_reads_a_log_as_a_dict_of_its_entries_did(tmp_path):
     assert {key: kept[key] for key in expected} == expected
     assert kept[keys[3]]["candles"] == 301
     assert "torn" not in kept and kept.get("last") is None
+
+
+@pytest.fixture
+def clashing(monkeypatch):
+    monkeypatch.setattr(checkpoints, "hash", lambda key: len(key) % 3, raising=False)
+
+
+def test_keys_whose_hashes_clash_are_each_kept_and_found(tmp_path, clashing):
+    keys = [f"lists/expiries/X{'x' * (n % 7)}{n}/1" for n in range(30)]
+    lines = [line(entry(key, n)) for n, key in enumerate(keys)]
+    lines += [line(entry(keys[n], 100 + n)) for n in (4, 9, 4)]
+    expected = as_a_dict(written(tmp_path, lines))
+
+    raw = Raw(tmp_path, Plain())
+
+    assert list(raw.entries()) == list(expected.values())
+    assert len(raw.done) == len(expected) == 30
+    assert {key: raw.done[key] for key in keys} == expected
+    assert raw.status("lists/expiries/none/1") is None
+    for key in ("a/new", "a/newer", keys[2], "a/new"):
+        raw.keep(key, key, "ok", 7)
+        expected[key] = json.loads(raw.log.read_text().splitlines()[-1])
+    assert list(raw.entries()) == list(expected.values())
+    assert {key: raw.text(key) for key in ("a/new", "a/newer")} == {
+        "a/new": "a/new",
+        "a/newer": "a/newer",
+    }
+    assert len(raw.done) == len(expected)
+    later = Raw(tmp_path, Plain())
+    assert dict(later.done.items()) == expected
+
+
+def test_an_answer_kept_beside_one_whose_hash_it_shares_hides_neither(
+    tmp_path, clashing
+):
+    raw = Raw(tmp_path, Plain())
+    for key in ("a/b", "c/d", "a/b"):
+        raw.keep(key, f"of {key}", "ok", 1)
+    assert [raw.text("a/b"), raw.text("c/d")] == ["of a/b", "of c/d"]
+    assert (list(raw.done), len(raw.done)) == (["a/b", "c/d"], 2)
 
 
 def test_a_whole_last_line_without_its_newline_counts_and_stays_whole(tmp_path):

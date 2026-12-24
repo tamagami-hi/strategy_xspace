@@ -127,9 +127,9 @@ fn few_long_days_are_cut_into_steps_that_each_keep_their_own_extremes() {
 fn more_days_than_steps_put_whole_days_together() {
     let points = curve(100, 30);
     let (kept, said) = thinned(points.clone(), 310);
-    assert_eq!(said.unwrap().step, Step::Days { days_per_step: 4 });
+    assert_eq!(said.unwrap().step, Step::Days { days_per_step: 5 });
     assert!(kept.len() <= 310, "{}", kept.len());
-    for part in points.chunks(4 * 30) {
+    for part in points.chunks(5 * 30) {
         for read in series() {
             let (low, high) = (
                 part.iter().filter_map(read).min(),
@@ -138,12 +138,29 @@ fn more_days_than_steps_put_whole_days_together() {
             let held = |wanted| {
                 kept.iter().any(|each| {
                     read(each) == wanted
-                        && (part[0].point.ts..=part[119].point.ts).contains(&each.point.ts)
+                        && (part[0].point.ts..=part[149].point.ts).contains(&each.point.ts)
                 })
             };
             assert!(held(low) && held(high));
         }
     }
+    assert_eq!(kept.last(), points.last());
+}
+
+#[test]
+fn days_put_together_each_keep_their_last_point_while_there_is_room_for_one_a_day() {
+    let points = curve(100, 30);
+    let last_of = |points: &[ViewPoint]| -> Vec<ViewPoint> {
+        edges(points).into_iter().map(|(_, last)| last).collect()
+    };
+    for most in [120, 310, 1_000] {
+        let (kept, _) = thinned(points.clone(), most);
+        assert!(kept.len() <= most, "{most}: {}", kept.len());
+        assert_eq!(last_of(&kept), last_of(&points), "{most}");
+    }
+    let (kept, said) = thinned(points.clone(), 119);
+    assert!(kept.len() <= 119, "{}", kept.len());
+    assert_eq!(said.unwrap().step, Step::Days { days_per_step: 10 });
     assert_eq!(kept.last(), points.last());
 }
 
