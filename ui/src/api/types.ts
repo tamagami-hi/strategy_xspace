@@ -1,4 +1,5 @@
 import type { SpecialSessions } from './types/adjustments'
+import type { DteBasis } from './types/days'
 import type { Counted, TradeUnit } from './types/positions'
 import type { TradeCandle } from './types/tradeCandle'
 export type ServiceStatus = 'ok' | 'unconfigured'
@@ -266,31 +267,6 @@ export interface RunDetail {
   analyses: RunAnalysis[]
   job: (Job & { progress: { charge_rows?: ChargeRowUsed[]; lot_size_rows?: LotSizeRowUsed[] } | null }) | null
 }
-export interface DayRow {
-  date: string
-  status: string
-  trades: number
-  gross_pnl_paise: number | null
-  spread_slippage_paise: number | null
-  charges_paise: number | null
-  net_pnl_paise: number | null
-  max_open_profit_paise: number | null
-  max_open_loss_paise: number | null
-  max_profit_ts: number | null
-  max_loss_ts: number | null
-  dte_nearest: number | null
-  weekday: string
-  first_entry_ts: number | null
-  vix_open_x100: number | null
-  vix_entry_x100: number | null
-  regime_labels: Record<string, string>
-  gaps: number | null
-  data_source?: 'store' | 'archive' | 'candles' | null
-  kept: boolean
-  removed_by: string | null
-  unknown?: string[]
-  left_out?: { status: string; detail: string } | null
-}
 export interface TradeRow {
   trade_id: number
   leg: number
@@ -321,36 +297,6 @@ export interface TradeRow {
   position?: number | null
   entry_candle?: TradeCandle | null
   exit_candle?: TradeCandle | null
-}
-export type DteBasis = 'calendar' | 'session'
-export interface GapDay {
-  date: string
-  longest_gap_seconds: number
-}
-export interface HeldDay {
-  date: string
-  held: number
-}
-export interface LeftOutCycle {
-  entered: string
-  legs: string[]
-  trades: number[]
-  last_mark_paise: number | null
-  last_mark_ts: number | null
-}
-export interface DaysPage {
-  view: string
-  dte_basis?: DteBasis
-  crosses_after_gaps?: GapDay[] | null
-  held_decisions?: HeldDay[] | null
-  left_out_cycles?: LeftOutCycle[] | null
-  days: DayRow[]
-  not_run?: NotRun[]
-}
-export interface NotRun {
-  reason: 'only_candles' | 'only_archive' | 'other_instruments' | 'unread'
-  detail: string
-  dates: string[]
 }
 export interface TradesPage {
   view: string
@@ -399,6 +345,7 @@ export interface EventRow {
   detail: unknown
 }
 export type { BreakdownBy, BreakdownRow } from './types/breakdown'
+export type { DayRow, DaysPage, DteBasis, GapDay, HeldDay, LeftOutCycle, NotRun } from './types/days'
 export type { TradeCandle } from './types/tradeCandle'
 export type { Settings, AdjustmentRow, Applied, SpecialSessions } from './types/adjustments'
 export type { RateRow, HolidayRow, SpecialSessionRow, PlanRow } from './types/adminRows'
