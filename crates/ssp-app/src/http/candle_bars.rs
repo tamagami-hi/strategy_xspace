@@ -1,0 +1,102 @@
+use crate::db::tables;
+use crate::http::AppState;
+use crate::http::candle_days::candle_root;
+use crate::http::error::ApiError;
+use serde_json::{Value, json};
+use ssp_core::feed::FeedError;
+use ssp_core::feed::candle_bars::FileFrame;
+use ssp_core::feed::candle_files::CandleFiles;
+use ssp_core::feed::candle_keys::Asked;
+use ssp_core::feed::candle_pages::CandleRow;
+use ssp_core::feed::candle_years::Years;
+use ssp_core::instrument::InstrumentKey;
+use std::collections::BTreeSet;
+use time::Date;
+
+pub(crate) const CANDLES: &str = "candles";
+const NO_CANDLE: &str = "no_candle";
+
+fn bar_view(row: &CandleRow, frame: FileFrame) -> Value {
+    let mut bar = json!({
+        "ts": row.ts_open_ms,
+        "open_paise": row.open,
+        "high_paise": row.high,
+        "low_paise": row.low,
+        "close_paise": row.close,
+        "volume": row.volume,
+        "oi": row.oi,
+        "partial": row.partial,
+        "gapped": row.gapped,
+    });
+    if frame == FileFrame::Day {
+        bar["built"] = json!(row.built);
+    }
+    bar
+}
+
+fn listed(dates: &BTreeSet<Date>) -> String {
+    let dates: Vec<String> = dates.iter().map(Date::to_string).collect();
+    dates.join(", ")
+}
+
+fn why_none(files: &CandleFiles, key: &InstrumentKey, date: Date) -> Result<String, FeedError> {
+    let none = format!("the candle files hold no candle of {key} on {date}");
+    if !key.kind().is_derivative() {
+        return Ok(none);
+    }
+    let same = |held: &InstrumentKey| (held.kind(), held.venue()) == (key.kind(), key.venue());
+    let day = files.listed_keys(key.name(), Asked::Day(date), &|_| false)?;
+    let held: Vec<InstrumentKey> = day.into_iter().filter(same).collect();
+    let expiries: BTreeSet<Date> = held.iter().filter_map(InstrumentKey::expiry).collect();
+    if expiries.is_empty() {
+        return Ok(none);
+    }
+    if !key.expiry().is_some_and(|asked| expiries.contains(&asked)) {
+        let expiries = listed(&expiries);
+        return Ok(format!(
+            "{none}; that day they hold the expiry {expiries} alone"
+        ));
+    }
+    let strikes = held.iter().map(InstrumentKey::strike_paise);
+    Ok(match (strikes.clone().min(), strikes.max()) {
+        (Some(low), Some(high)) if key.kind().is_option() => {
+            format!("{none}; that day they hold strikes from {low} to {high} paise")
+        }
+        _ => none,
+    })
+}
+
+pub(crate) async fn answer(
+    state: &AppState,
+    key: InstrumentKey,
+    date: Date,
+    timeframe: &str,
+) -> Result<Value, ApiError> {
+    let frame = FileFrame::parse(timeframe).map_err(ApiError::from_feed)?;
+    let files = CandleFiles {
+        root: candle_root(state)?,
+    };
+    let sessions = tables::sessions(state.pool()?)
+        .await
+        .map_err(ApiError::internal)?;
+    let read = move || {
+        let day = files.rows(&[key], date, frame, &sessions, &mut Years::default())?;
+        let why = match day.rows.is_empty() {
+            true => Some(why_none(&files, &key, date)?),
+            false => None,
+        };
+        Ok::<_, FeedError>((day, why))
+    };
+    let (day, why) = tokio::task::spawn_blocking(read)
+        .await
+        .map_err(ApiError::internal)?
+        .map_err(ApiError::from_feed)?;
+    let bars: Vec<Value> = day.rows.iter().map(|row| bar_view(row, frame)).collect();
+    Ok(json!({
+        "source": CANDLES,
+        "bars": bars,
+        "refused_frames": day.refused_frames,
+        "day_files": day.day_files,
+        "reason": why.map(|message| json!({ "code": NO_CANDLE, "message": message })),
+    }))
+}

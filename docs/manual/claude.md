@@ -12,7 +12,7 @@ It **reads only**. It cannot start, cancel or delete a run, a sweep or an analys
 
 What it reads, by tool:
 
-- **The market:** whether the market is open, how many underlyings hold per-second and minute data and which, their days, minute and candle days, instruments, an option chain around the spot, and one instrument's bars.
+- **The market:** whether the market is open, how many underlyings hold per-second and minute data and which, their days, minute and candle days, instruments, an option chain around the spot, and one instrument's bars for a day, from the per-second archive or, for the many past days it does not hold, from the one-minute candle files.
 - **Strategies:** yours, newest first or by a part of the name, each version, a document checked against the rules, a strategy's hold-out dates, and the document's schema.
 - **Runs:** yours, newest first, by status, strategy or a part of the name, and those shared with you, with their metrics, days, trades, breakdowns, slippage and adjustments, and up to six compared.
 - **Research:** your sweeps with their trials and surfaces, analyses with their reports and tables, and your jobs.

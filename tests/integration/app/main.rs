@@ -97,6 +97,7 @@ mod lot_days;
 mod lot_refresh;
 mod margin_follow;
 mod margin_refused;
+mod market_candle_bars;
 mod market_candle_days;
 mod market_candle_expiry;
 mod market_data;

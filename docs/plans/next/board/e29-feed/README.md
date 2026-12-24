@@ -110,7 +110,7 @@ Put to the operator on 2026-12-23, who asked for the plan to be built first. **2
 ## Out of scope
 
 - A live or streaming candle feed, and a stream of candles. The stream stays per-second.
-- `GET /api/v1/market/bars?source=candles`, the dashboard's twin, which still answers `422`. T2 and T3's code could serve it in one small task; E28's `get_bars` would then reach past days too. It is a change to `ssp-app`, so it is left for the operator to ask for.
+- `GET /api/v1/market/bars?source=candles`, the dashboard's twin: a change to `ssp-app`, left for the operator to ask for. They did on 2026-12-24 (PRJ-26), and E31 T9 built it on T2 and T3's code; E28's `get_bars` reads it.
 - Every stock of a day in one request. 100 keys a request reads each day's file once, so 2,388 stocks are 24 requests a day of history.
 - Parquet, gRPC, a client package. Arrow is read by pandas, polars and pyarrow as it is.
 - Rewriting the candle files, more expiries in the chain files, MCX: the downloader's work.

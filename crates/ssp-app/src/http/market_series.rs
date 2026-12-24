@@ -2,6 +2,7 @@ use crate::auth::login::detail;
 use crate::auth::session::SignedIn;
 use crate::db::tables;
 use crate::http::AppState;
+use crate::http::candle_bars::{self, CANDLES};
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
 use crate::http::market_data::{feed_of, key_named};
@@ -264,10 +265,13 @@ pub async fn bars(
     Params(asked): Params<BarsParams>,
 ) -> Result<Json<Value>, ApiError> {
     let source = asked.source.as_deref().unwrap_or(DERIVED);
+    if source == CANDLES {
+        let (key, date) = (key_named("key", &asked.key)?, day_of(&asked.date)?);
+        let answer = candle_bars::answer(&state, key, date, &asked.timeframe);
+        return answer.await.map(Json);
+    }
     if source != DERIVED {
-        return Err(ApiError::unconfigured(
-            "candles wait on tickvault's candle files (BAR-4)",
-        ));
+        return Err(refused("source", "derived or candles"));
     }
     let start = start_ms(day_of(&asked.date)?);
     let frame = CandleFrame::parse(&asked.timeframe).map_err(ApiError::from_feed)?;

@@ -2,7 +2,7 @@ use crate::mcp::cut::{between, between_keys, columns, list};
 use crate::mcp::tools::{
     Answer, Ask, Tool, ToolError, arguments, checked_date, checked_range, limited, plain, schema,
 };
-use crate::mcp::words::{CURSOR, TIMEFRAMES, instrument_kinds, one_of};
+use crate::mcp::words::{BAR_SOURCES, CURSOR, TIMEFRAMES, instrument_kinds, one_of};
 use axum::http::Method;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -285,25 +285,35 @@ pub const GET_CHAIN: Tool = Tool {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BarsArguments {
-    #[schemars(description = "The instrument's key, from find_instruments.")]
+    #[schemars(
+        description = "The instrument's key, from find_instruments, or spelled: IDX:NSE:NIFTY, \
+                       EQ:NSE:RELIANCE, FUT:NFO:NIFTY:<expiry>, \
+                       OPT:NFO:NIFTY:<expiry>:<strike in paise>:CE; a stock's are SFUT and \
+                       SOPT, SENSEX's exchanges BSE and BFO."
+    )]
     pub key: String,
     #[schemars(description = "The day, YYYY-MM-DD, IST.")]
     pub date: String,
     #[schemars(description = "Each bar's length.", extend("enum" = TIMEFRAMES))]
     pub timeframe: String,
+    #[schemars(
+        description = "derived: from the per-second archive, also when left out. candles: from \
+                       the one-minute candle files, which hold many more past days."
+    )]
+    pub source: Option<String>,
 }
 
 fn bars_ask(value: Value) -> Result<Ask, ToolError> {
     let asked: BarsArguments = arguments(value)?;
     one_of("timeframe", Some(&asked.timeframe), &TIMEFRAMES)?;
-    Ok(route(
-        "/api/v1/market/bars",
-        vec![
-            ("key", asked.key),
-            ("date", checked_date("date", &asked.date)?.to_string()),
-            ("timeframe", asked.timeframe),
-        ],
-    ))
+    one_of("source", asked.source.as_deref(), &BAR_SOURCES)?;
+    let mut query = vec![
+        ("key", asked.key),
+        ("date", checked_date("date", &asked.date)?.to_string()),
+        ("timeframe", asked.timeframe),
+    ];
+    query.extend(asked.source.map(|source| ("source", source)));
+    Ok(route("/api/v1/market/bars", query))
 }
 
 fn bars_cut(answer: Answer, asked: &Value) -> Result<Value, ToolError> {
@@ -315,8 +325,11 @@ fn bars_cut(answer: Answer, asked: &Value) -> Result<Value, ToolError> {
 pub const GET_BARS: Tool = Tool {
     name: "get_bars",
     title: "One day's bars",
-    description: "One instrument's bars for one IST day at a timeframe from 1m to 1d, \
-                  derived from the per-second archive. Prices in paise; ts is Unix ms.",
+    description: "One instrument's bars for one IST day at a timeframe from 1m to 1d, from the \
+                  per-second archive or, with source candles, the one-minute candle files; \
+                  list_market_days and list_candle_days name the days each holds. A minute \
+                  with no candle has no bar, gapped is the seconds a bar lacks, and reason \
+                  says why there is none. Prices in paise; ts is Unix ms.",
     less: "ask for a longer timeframe, such as 15m",
     route: Some(("GET", "/api/v1/market/bars")),
     example: r#"{"key":"IDX:NSE:NIFTY","date":"2026-10-29","timeframe":"5m"}"#,

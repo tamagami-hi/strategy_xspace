@@ -6,6 +6,7 @@ mod analysis_subject;
 pub mod arrow;
 pub mod breakdown;
 mod cancelled;
+mod candle_bars;
 pub mod candle_days;
 pub mod chain_expiries;
 mod coarse_days;

@@ -50,7 +50,7 @@ Why a null figure is unknown is worked out from the run's files, so it is in `ge
 | `list_candle_days` | `source` (`index:<NAME>` or `stock:<SYMBOL>`), `from`, `to` (at most 366 days) | `GET /market/candle-days` | `days` by `between` and `columns` |
 | `find_instruments` | `key` alone, or `underlying` with `date` or `expiry`, and `kind?` (`IDX`, `EQ`, `FUT`, `OPT`, `SFUT`, `SOPT`), `q?`, `limit?` (200), `cursor?` | `GET /market/instruments` | the page's items by `columns` |
 | `get_chain` | `underlying`, `date`, `time`, `strikes_each_side` (1 to 15) | `GET /market/chain` | the strikes nearest the spot, that many on each side, and `strikes_left_out`. With the spot unknown it refuses and says so, since "nearest" has no meaning then |
-| `get_bars` | `key`, `date`, `timeframe` | `GET /market/bars` | `bars` by `columns` |
+| `get_bars` | `key`, `date`, `timeframe`, `source?` (`derived`, `candles`, both said in its description rather than as an `enum`; since PRJ-26) | `GET /market/bars` | `bars` by `columns`; a day of `1m` candles is at most about 33 KB, so it needs no pages |
 | `list_strategies` | `archived?`, `q?` (a part of a name), `limit?` (100), `cursor?` | `GET /strategies`, newest first | |
 | `get_strategy` | `strategy_id` | `GET /strategies/{id}`: its versions' list, not their documents | |
 | `get_strategy_version` | `strategy_id`, `version` | `GET /strategies/{id}/versions/{version}` | |

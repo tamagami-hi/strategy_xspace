@@ -21,6 +21,7 @@ pub const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"
 pub const TIMEFRAMES: [&str; 8] = ["1m", "3m", "5m", "10m", "15m", "30m", "60m", "1d"];
 pub const UNDERLYING_KINDS: [&str; 2] = ["index", "stock"];
 pub const SOURCES: [&str; 2] = ["seconds", "minutes"];
+pub const BAR_SOURCES: [&str; 2] = ["derived", "candles"];
 pub const GROUPS: [&str; 7] = [
     "dte",
     "weekday",

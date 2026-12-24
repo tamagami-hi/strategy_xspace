@@ -89,3 +89,18 @@ fn a_refusal_from_the_route_stays_the_routes() {
     let error = days_cut(refused, &json!({"from": "2026-01-01", "to": "2026-01-02"})).unwrap_err();
     assert_eq!(error.code(), "scan_unread");
 }
+
+#[test]
+fn a_whole_day_of_minute_bars_fits_the_cap_at_the_largest_figures() {
+    let bar = json!({
+        "ts": 1_798_428_600_000_u64, "open_paise": 15_000_000, "high_paise": 15_000_000,
+        "low_paise": 15_000_000, "close_paise": 15_000_000, "volume": 4_000_000_000_u64,
+        "oi": 4_000_000_000_u64, "partial": false, "gapped": 0,
+    });
+    let body = json!({"source": "candles", "bars": vec![bar; 400], "refused_frames": 0,
+        "day_files": [], "reason": null});
+    let shown = bars_cut(ok(body), &json!({})).unwrap();
+    assert_eq!(shown["bars"]["rows"].as_array().unwrap().len(), 400);
+    let bytes = shown.to_string().len();
+    assert!(bytes <= crate::mcp::call::MOST_BYTES, "{bytes} bytes");
+}
