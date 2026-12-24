@@ -13,7 +13,8 @@ from tools.fyers.kept import KeptPlaces
 from tools.fyers.names import roots
 from tools.fyers.rawstore import Raw
 
-EXCHANGES = ("NSE", "BSE")
+STOCK_EXCHANGES = ("NSE", "BSE")
+EXCHANGES = (*STOCK_EXCHANGES, "MCX")
 LEVEL = 9
 PART = re.compile(r"^([1-9]\d*)/([1-9]\d*)$")
 
@@ -22,7 +23,7 @@ def add_fno(commands) -> None:
     command = commands.add_parser(
         "fno",
         help="write the 1MIN FNO day files, every strike and expiry and the futures "
-        "of one underlying (SRC-27), skipping what is up to date",
+        "of one underlying, and MCX's FUTURES (SRC-27), skipping what is up to date",
     )
     command.add_argument("--from", dest="start", type=date.fromisoformat, required=True)
     command.add_argument("--to", dest="end", type=date.fromisoformat, required=True)
@@ -30,12 +31,12 @@ def add_fno(commands) -> None:
         "--exchange",
         choices=EXCHANGES,
         action="append",
-        help="one of the two alone; both without it",
+        help="NSE and BSE without it; MCX only when it is asked",
     )
     command.add_argument(
         "--underlying",
         action="append",
-        help="one name alone, or more than once: BANKNIFTY, RELIANCE, M&M",
+        help="one name alone, or more than once: BANKNIFTY, RELIANCE, M&M, GOLD",
     )
     command.add_argument(
         "--part", help="1/4: the first of four shares of the work, run side by side"
@@ -61,7 +62,7 @@ def share_of(text: str | None) -> Callable[[str, int], bool]:
 
 
 def chosen_from(every: list[Place], options, say: Callable[[str], None]) -> list[Place]:
-    exchanges = options.exchange or EXCHANGES
+    exchanges = options.exchange or STOCK_EXCHANGES
     names = options.underlying
     found = [
         place

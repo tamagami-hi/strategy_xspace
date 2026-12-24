@@ -61,6 +61,15 @@ def names_in(out):
     return sorted({"/".join(name.split("/")[2:4]) for name in day_files(out)})
 
 
+EVERY = ("--exchange", "NSE", "--exchange", "BSE", "--exchange", "MCX")
+
+
+def test_commodities_are_written_only_when_their_exchange_is_asked(out):
+    code, _, _ = run(out, *RANGE)
+    assert code == 0
+    assert names_in(out) == ["BSE/RELIANCE", "NSE/BANKNIFTY", "NSE/RELIANCE"]
+
+
 @pytest.mark.parametrize(
     ("symbol", "name", "folder"),
     [("NSE:RAYMOND-BE", "RAYMOND", "RAYMOND"), ("NSE:M&MFIN-EQ", "M&MFIN", "M_MFIN")],
@@ -78,10 +87,11 @@ def test_a_stock_that_left_is_asked_by_its_name_without_its_series(
 
 
 def test_every_underlying_with_a_contract_answer_is_written(out):
-    code, said, levels = run(out, *RANGE)
+    code, said, levels = run(out, *RANGE, *EVERY)
     assert code == 0 and levels == [9]
-    assert names_in(out) == ["BSE/RELIANCE", "NSE/BANKNIFTY", "NSE/RELIANCE"]
-    assert said[-1] == f"4 day files written under {out}/1MIN, 0 left as they were"
+    every = ["BSE/RELIANCE", "MCX/CRUDEOIL", "NSE/BANKNIFTY", "NSE/RELIANCE"]
+    assert names_in(out) == every
+    assert said[-1] == f"5 day files written under {out}/1MIN, 0 left as they were"
     assert not (out / "candles.changed.json").exists()
 
 
@@ -89,6 +99,7 @@ def test_every_underlying_with_a_contract_answer_is_written(out):
     ("narrow", "found"),
     [
         (["--exchange", "BSE"], ["BSE/RELIANCE"]),
+        (["--exchange", "MCX"], ["MCX/CRUDEOIL"]),
         (["--underlying", "RELIANCE"], ["BSE/RELIANCE", "NSE/RELIANCE"]),
         (["--underlying", "RELIANCE", "--exchange", "NSE"], ["NSE/RELIANCE"]),
     ],
@@ -118,9 +129,9 @@ def test_another_folder_for_the_files_and_the_records(out, tmp_path):
 
 
 def test_the_parts_share_the_work_out_and_leave_nothing(out):
-    code = [run(out, *RANGE, "--part", f"{n}/3")[0] for n in (1, 2, 3)]
+    code = [run(out, *RANGE, *EVERY, "--part", f"{n}/3")[0] for n in (1, 2, 3)]
     assert code == [0, 0, 0]
-    assert len(names_in(out)) == 3
+    assert len(names_in(out)) == 4
     held = [
         part_of_run(n, 3)("NSE:SBIN-EQ", year) for n in (1, 2, 3) for year in (1, 2)
     ]

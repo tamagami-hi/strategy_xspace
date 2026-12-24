@@ -8,6 +8,7 @@ from pathlib import Path
 
 from tools.fyers.answers import ApiError
 from tools.fyers.candles import CandleError, CandleHeader, Instrument
+from tools.fyers.chain import FUTURES
 from tools.fyers.columns import Columns, columns_of
 from tools.fyers.daycells import HOLD_BYTES, DayCells, Piece
 from tools.fyers.dayfile import SOURCE, write_bytes
@@ -29,6 +30,7 @@ from tools.fyers.rawstore import Codec, Raw, relative
 from tools.fyers.widefile import Grid, grid_of, lost_from, opened, wide_body
 
 FNO = "FNO"
+COMMODITIES = "MCX"
 MINUTE = STEPS[0]
 
 
@@ -53,6 +55,7 @@ class Work:
 @dataclass
 class Tally:
     days: list[date] = field(default_factory=list)
+    futures: list[date] = field(default_factory=list)
     older: dict[date, str] = field(default_factory=dict)
     unread: list[str] = field(default_factory=list)
     written: int = 0
@@ -154,6 +157,14 @@ def write_day(
     tally.days.append(day)
     if why is not None:
         tally.older[day] = why
+    futures = [(n, item) for n, item in listed if item.kind == "future"]
+    if book.place.exchange == COMMODITIES and futures:
+        futures.sort(key=lambda held: (held[1].expiry, held[1].symbol))
+        written, why = write_file(work, book, FUTURES, day, futures, pieces)
+        tally.written += written
+        tally.futures.append(day)
+        if why is not None:
+            tally.older.setdefault(day, f"{FUTURES}: {why}")
 
 
 def write_days(work: Work, book: Book, span: Range, tally: Tally) -> None:
@@ -210,8 +221,8 @@ def days_beyond(work: Work, place: Place, span: Range, written: list[date]) -> l
 
 def up_to_date(work: Work, book: Book, path: Path) -> list[Part]:
     def written(part: Part) -> bool:
-        files = (work.file(book.place, FNO, day) for day in part.days)
-        return all((work.into / file).is_file() for file in files)
+        files = [(FNO, day) for day in part.days] + [(FUTURES, d) for d in part.futures]
+        return all((work.into / work.file(book.place, *f)).is_file() for f in files)
 
     return [
         part
@@ -240,11 +251,12 @@ def write_part(work: Work, book: Book, span: Range, named: str) -> tuple[Part, i
         digest_of(book.answers, book.since, span),
         work.raw.done.read_to,
         tuple(days),
+        tuple(sorted(tally.futures)),
         dict(sorted(tally.older.items())),
         tuple(days_beyond(work, book.place, span, days)),
         tuple(sorted(tally.unread)),
     )
-    same = len(days) - tally.written
+    same = len(days) + len(part.futures) - tally.written
     work.say(
         f"{named}: {tally.written} day files written from {tally.answers} answers, "
         f"{tally.candles} candles in {time.monotonic() - begun:.0f} s; "
@@ -258,7 +270,7 @@ def write_year(work: Work, book: Book, span: Range) -> Outcome:
     named = f"{MINUTE.name} {FNO} {place.exchange} {place.name} {year}"
     path = record_path(work.into, place.exchange, place.folder, year)
     ready = [part for part in up_to_date(work, book, path) if part.span.touches(span)]
-    kept = sum(len(part.days) for part in ready)
+    kept = sum(len(part.days) + len(part.futures) for part in ready)
     if ready:
         work.say(f"{named}: {kept} day files were up to date")
     for part in ready:
@@ -272,7 +284,7 @@ def write_year(work: Work, book: Book, span: Range) -> Outcome:
         keep_part(path, part)
         say_kept(work, named, part)
         written += count
-        kept += len(part.days) - count
+        kept += len(part.days) + len(part.futures) - count
     return Outcome(written, kept)
 
 

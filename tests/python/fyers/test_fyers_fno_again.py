@@ -1,8 +1,9 @@
 from datetime import date
 
 import pytest
-from fyers_chains import Plain, option_row
+from fyers_chains import Plain, keep_expiries, option_row
 from fyers_fno import (
+    CRUDE,
     FAR,
     FRI,
     MON,
@@ -267,3 +268,77 @@ def test_a_staged_tree_renamed_into_place_is_up_to_date_there(banked, tmp_path):
     outcome, _, read = fno(banked)
     assert (outcome.written, outcome.kept) == (0, 4)
     assert not [file for file in read if file.startswith("1MIN")]
+
+
+def crude(out):
+    raw = Raw(out, Plain())
+    near, far, live = date(2026, 11, 19), date(2026, 12, 18), date(2027, 1, 19)
+    before, after = date(2026, 11, 18), date(2026, 12, 21)
+    keep_expiries(raw, CRUDE, [date(2026, 12, 16)], (near, far))
+    late = [at(before, 9, 0), at(before, 23, 54)]
+    option(raw, date(2026, 12, 16), "MCX:CRUDEOIL26DEC5500.5CE", late, underlying=CRUDE)
+    future(raw, far, "MCX:CRUDEOIL26DECFUT", late, underlying=CRUDE)
+    future(raw, near, "MCX:CRUDEOIL26NOVFUT", late[:1], underlying=CRUDE)
+    window = (date(2026, 9, 1), date(2026, 12, 22))
+    more = {"endpoint": "history-oi", "underlying": CRUDE}
+    stamps = [at(before, 9, 0), at(after, 9, 0)]
+    future(raw, live, "MCX:CRUDEOIL27JANFUT", stamps, window, **more)
+    return before, after
+
+
+def test_a_commodity_has_its_day_and_its_futures_alone_beside_it(tmp_path):
+    before, after = crude(tmp_path)
+    outcome, _, _ = fno(tmp_path)
+    place = "MCX/CRUDEOIL"
+    assert day_files(tmp_path) == [
+        f"1MIN/{segment}/{place}/2026/{day}.bin"
+        for segment in ("FNO", "FUTURES")
+        for day in (before, after)
+    ]
+    header, frames = read_day(tmp_path, before, place)
+    assert (header.exchange, header.name) == ("MCX", "CRUDEOIL")
+    option_, *_ = header.instruments
+    assert (option_.strike_paise, option_.side) == (550_050, "CE")
+    assert [frame.timestamp_unix_ms // 1000 for frame in frames] == [
+        at(before, 9, 0),
+        at(before, 23, 54),
+    ]
+    alone, _ = read_day(tmp_path, before, place, "FUTURES")
+    assert alone.segment == "FUTURES"
+    assert [item.symbol for item in alone.instruments] == [
+        "MCX:CRUDEOIL26NOVFUT",
+        "MCX:CRUDEOIL26DECFUT",
+    ]
+    assert symbols(tmp_path, after, place=place) == ["CRUDEOIL27JANFUT"]
+    assert outcome.written == 4
+    part = record(tmp_path, place)["parts"][0]
+    assert part["days"] == part["futures"] == [f"{before}", f"{after}"]
+
+
+def test_a_commoditys_missing_futures_file_is_written_again(tmp_path):
+    before, _ = crude(tmp_path)
+    fno(tmp_path)
+    path = path_of(tmp_path, before, "MCX/CRUDEOIL", "FUTURES")
+    path.unlink()
+    outcome, _, _ = fno(tmp_path)
+    assert (outcome.written, outcome.kept, path.is_file()) == (1, 3, True)
+
+
+def test_a_commoditys_older_futures_file_that_holds_more_is_named_too(tmp_path):
+    before, _ = crude(tmp_path)
+    place = "MCX/CRUDEOIL"
+    fno(tmp_path)
+    alone = path_of(tmp_path, before, place, "FUTURES")
+    alone.write_bytes(path_of(tmp_path, before, place).read_bytes())
+    held = alone.read_bytes()
+    path_of(tmp_path, before, place).unlink()
+    _, said, _ = fno(tmp_path)
+    assert alone.read_bytes() == held
+    lacks = "FUTURES: the new one lacks MCX:CRUDEOIL26DEC5500.5CE"
+    assert any(f"{before} keeps its older file: {lacks}" in line for line in said)
+
+
+def test_no_other_exchange_gets_a_futures_file(banked):
+    fno(banked)
+    assert not (banked / "1MIN/FUTURES").exists()
+    assert record(banked)["parts"][0]["futures"] == []

@@ -57,6 +57,7 @@ class Part:
     answers: str
     log_to: int
     days: tuple[date, ...] = ()
+    futures: tuple[date, ...] = ()
     older: dict[date, str] = field(default_factory=dict)
     beyond: tuple[date, ...] = ()
     unread: tuple[str, ...] = ()
@@ -86,6 +87,7 @@ def part_of(held: dict) -> Part:
         held["answers"],
         held["log_to"],
         dates(held["days"]),
+        dates(held["futures"]),
         {date.fromisoformat(day): why for day, why in held["older"].items()},
         dates(held["beyond"]),
         tuple(held["unread"]),
@@ -99,6 +101,7 @@ def record_of(part: Part) -> dict:
         "answers": part.answers,
         "log_to": part.log_to,
         "days": [f"{day}" for day in part.days],
+        "futures": [f"{day}" for day in part.futures],
         "older": {f"{day}": why for day, why in part.older.items()},
         "beyond": [f"{day}" for day in part.beyond],
         "unread": list(part.unread),
