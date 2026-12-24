@@ -57,7 +57,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
   - **Live is release 1.9.0** (2026-12-24, 20:53), with all of the above; E28, an MCP server so Claude can read StrategySpace, and E29, the market data API on the candles, both closed until their Access applications exist; hybrid sweeps grouped (E27 T23); and overnight strategies fixed (E30, ENG-16 and ENG-17). [The stage E report](docs/reports/2026-12-24/stage-e.md) says what is open.
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **44%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 95%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **44%** overall; stage A the thin slice 0%, stage B widen every part 0%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 96%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -140,9 +140,9 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | D | D75 StrategySpace uses the whole VPS after market hours | capacity+main | 1 of 1 tasks landed |
 | D | D76 the repo rate imported from RBI's figures | rateimport+ratestack | 11 of 11 tasks landed |
 | E | E1 C1's later tasks: every run kind on candles | main+closes | 18 of 18 tasks landed |
-| E | E2 one strategy on both data types, and the latest engine live | main+vwapgap+oneform+firstmin+freeroom+together | 14 of 15 tasks landed; main next: 8 save the strategies and close |
+| E | E2 one strategy on both data types, and the latest engine live | main+vwapgap+oneform+firstmin+freeroom+together | 14 of 14 tasks landed |
 | E | E3 the option simulator page | main+closes | 12 of 12 tasks landed |
-| E | E4 candle data on a par with seconds | main | 10 of 10 tasks landed; 10: 2 parked |
+| E | E4 candle data on a par with seconds | main | 10 of 10 tasks landed; 10: 1 parked |
 | E | E5 the Fibonacci ladder on every chart | main+equityladder+closes | 3 of 3 tasks landed |
 | E | E6 the analytics and CI review of 2026-12-11 | main+closes | 10 of 10 tasks landed |
 | E | E7 the second analytics review of 2026-12-14 | main+holdon+holdon2 | 7 of 7 tasks landed |
@@ -168,9 +168,10 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | E | E27 Read each file once, and reuse work across similar runs | main | 24 of 24 tasks landed |
 | E | E28 An MCP server, so Claude can read StrategySpace | main+mcpfix | 13 of 16 tasks landed; main next: 12 Cloudflare, the live release, the first real connection; 11 the full local CI, then Claude Code against the test stack landed in part: Claude Code itself asking the questions: its command-line sign-in had expired, so a stand-in asked them |
 | E | E29 The market data API serves the candles, and goes live | main | 14 of 16 tasks landed; main next: 14 Cloudflare, the release, the first application |
-| E | E30 What the closing real-data runs found | main+overnight | 4 of 6 tasks landed; main next: 2 the stock option rows entered on both stacks |
+| E | E30 What the closing real-data runs found | main+overnight | 6 of 6 tasks landed |
+| E | E31 The operator's answers of 2026-12-24, built | main+mtmgreen+years | 28 of 29 tasks landed; main next: 17 close; 15 the leftovers removed landed in part: the two retired registry folders' files on the server, by the operator's sudo |
 
-Tracks: none, work lands on main. Open questions: 314 (plans), 315 (plans); the next row is 316.
+Tracks: none, work lands on main. Open questions: 316 (engine), 317 (engine), 318 (engine), 319 (plans); the next row is 320.
 <!-- /tally:standing -->
 
 ## Task map
