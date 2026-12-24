@@ -122,9 +122,9 @@ function ruledCycles(bases: readonly LevelStepRow[], fills: readonly ReplayFill[
     if (base.value === null) {
       return []
     }
-    const ended = bases.find((step, after) => after > at && step.value === null)?.ts ?? null
-    const exit = ended === null ? undefined : fills.findLast((fill) => fill.ts <= ended + 1_000 && fill.ts >= base.ts)
-    return [{ base: base.value, from: base.ts, ended, exit }]
+    const next = bases.at(at + 1)
+    const exit = next?.value === null ? fills.findLast((fill) => fill.ts <= next.ts + 1_000 && fill.ts >= base.ts) : undefined
+    return [{ base: base.value, from: base.ts, ended: next?.ts ?? null, exit }]
   })
 }
 

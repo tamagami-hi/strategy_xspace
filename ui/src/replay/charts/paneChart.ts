@@ -17,7 +17,7 @@ import {
   createSeriesMarkers,
 } from 'lightweight-charts'
 import type { ChartTheme } from '../../charts/chartTheme'
-import { chartTime } from '../../charts/chartTime'
+import { chartTime, tsAt } from '../../charts/chartTime'
 import { rootFontPixels } from '../../charts/figures'
 import { type Mark, type PlacedMark, fillsAt, markersOf, placed } from '../../charts/fillMarks'
 import type { PositionBox } from './boxes'
@@ -170,7 +170,12 @@ export function createPaneChart(
   let clock = { origin: 0, width: 1 }
   const xAt = (start: number) => chart.timeScale().timeToCoordinate(chartTime(start) as UTCTimestamp)
   const xOf = (ts: number) => xAt(candleStart(ts, clock.origin, clock.width))
-  const area = createPnlArea(xAt, theme)
+  const inView = () => {
+    const range = chart.timeScale().getVisibleRange()
+    const { barSpacing } = chart.timeScale().options()
+    return range === null ? null : { from: tsAt(Number(range.from)), to: tsAt(Number(range.to)), spacing: barSpacing }
+  }
+  const area = createPnlArea({ xAt, inView }, theme)
   series.attachPrimitive(area.primitive)
   const boxes = createPositionBoxes({ xOf }, theme)
   series.attachPrimitive(boxes.primitive)

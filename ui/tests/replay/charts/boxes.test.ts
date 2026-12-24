@@ -122,6 +122,21 @@ describe("the book's box on Strategy MTM", () => {
     expect(readingText(riskReward(box, at('13:00:00')).now)).toBe('no target')
   })
 
+  it('ends a box where the base moves with no gap, as while the other side is still closing, so no two overlap', () => {
+    const book = bookOf([
+      step('09:33:20', 'book:base', -89_050),
+      step('09:33:21', 'book:base', -89_300),
+      step('09:33:22', 'book:base', -89_700),
+      step('09:38:07', 'book:base', null),
+    ])
+    const boxes = bookBoxes([fill('09:38:08', 'buy', 12_690, 'overall_sl')], book, at('09:40:00'))
+    expect(boxes.map(({ from, to, entry, exit }) => [from, to, entry, exit?.reason])).toEqual([
+      [at('09:33:20'), at('09:33:21'), -890.5, undefined],
+      [at('09:33:21'), at('09:33:22'), -893, undefined],
+      [at('09:33:22'), at('09:38:07'), -897, 'overall_sl'],
+    ])
+  })
+
   it("says what a locked stop keeps in the book's own MTM, never a unit", () => {
     const book = bookOf([step('09:20:01', 'book:base', 0), step('09:20:01', 'book:stop', -150_000), step('11:00:00', 'book:stop', 110_000)])
     const [box] = bookBoxes([], book, at('12:00:00'))

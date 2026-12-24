@@ -29,6 +29,11 @@ export interface PnlDrawing {
   shown: boolean
 }
 
+export interface PnlScale {
+  xAt: (start: number) => number | null
+  inView: () => { from: number; to: number; spacing: number } | null
+}
+
 export interface PnlArea {
   primitive: ISeriesPrimitive<Time>
   draw: (drawing: PnlDrawing) => void
@@ -42,24 +47,35 @@ interface Point {
 
 const NOTHING: PnlDrawing = { pnl: null, boxes: [], origin: 0, width: 1, shown: false }
 
-export function pnlRuns({ seconds, values }: PnlLine, origin: number, width: number, from: number, to: number): PnlBar[][] {
+export function pnlRuns({ seconds, values }: PnlLine, origin: number, width: number, from: number, to: number, apart = 1): PnlBar[][] {
+  const span = width * SECOND_MS
+  const column = apart * span
   const runs: PnlBar[][] = []
-  let last = Number.NEGATIVE_INFINITY
+  let run: PnlBar[] = []
+  let newest: PnlBar = { start: Number.NEGATIVE_INFINITY, value: 0 }
+  let columnEnd = Number.NEGATIVE_INFINITY
   for (let at = reachedBy(seconds, from - 1); at < seconds.length && seconds[at] <= to; at += 1) {
     const paise = values[at]
     if (paise === null || paise === undefined) {
       continue
     }
-    const bar = { start: candleStart(seconds[at], origin, width), value: paise / PAISE_PER_RUPEE }
-    const run = runs.at(-1)
-    if (run !== undefined && bar.start === last) {
-      run[run.length - 1] = bar
-    } else if (run !== undefined && bar.start === last + width * SECOND_MS) {
-      run.push(bar)
-    } else {
-      runs.push([bar])
+    const value = paise / PAISE_PER_RUPEE
+    const isSameBar = seconds[at] <= newest.start + (width === 1 ? 0 : span)
+    const start = isSameBar ? newest.start : candleStart(seconds[at], origin, width)
+    const isApart = start - newest.start > span
+    if (isSameBar || (!isApart && start < columnEnd && run.length > 1)) {
+      newest.start = start
+      newest.value = value
+      continue
     }
-    last = bar.start
+    newest = { start, value }
+    if (isApart) {
+      run = [newest]
+      runs.push(run)
+    } else {
+      run.push(newest)
+    }
+    columnEnd = origin + (Math.floor((start - origin) / column) + 1) * column
   }
   return runs
 }
@@ -79,7 +95,7 @@ function fillSide({ context, mediaSize }: Scope, points: readonly Point[], base:
   context.restore()
 }
 
-export function createPnlArea(xAt: (start: number) => number | null, theme: ChartTheme): PnlArea {
+export function createPnlArea({ xAt, inView }: PnlScale, theme: ChartTheme): PnlArea {
   let drawing = NOTHING
   let colours = theme
   let attached: SeriesAttachedParameter<Time> | null = null
@@ -87,18 +103,22 @@ export function createPnlArea(xAt: (start: number) => number | null, theme: Char
   const yOf = (price: number) => attached?.series.priceToCoordinate(price) ?? null
 
   function pointsOf(run: readonly PnlBar[]): Point[] {
-    const end = run.length - 1
-    const [left, right] = [xAt(run[0].start), xAt(run[end].start)]
-    if (left === null || right === null) {
+    const points = run.flatMap(({ start, value }) => {
+      const [x, y] = [xAt(start), yOf(value)]
+      return x === null || y === null ? [] : [{ x, y }]
+    })
+    return points.length === 1 ? [points[0], { x: points[0].x + LEAST_WIDTH, y: points[0].y }] : points
+  }
+
+  function runsInView(pnl: PnlLine, box: PositionBox) {
+    const view = inView()
+    if (view === null) {
       return []
     }
-    const step = end === 0 ? LEAST_WIDTH : (right - left) / end
-    const apart = Math.max(1, Math.floor(LEAST_WIDTH / step))
-    const points = run.flatMap(({ value }, at) => {
-      const y = at % apart === 0 || at === end ? yOf(value) : null
-      return y === null ? [] : [{ x: left + at * step, y }]
-    })
-    return end === 0 ? points.flatMap(({ x, y }) => [{ x, y }, { x: x + LEAST_WIDTH, y }]) : points
+    const { origin, width } = drawing
+    const span = width * SECOND_MS
+    const [from, to] = [Math.max(box.from, view.from - span), Math.min(box.to, view.to + 2 * span)]
+    return pnlRuns(pnl, origin, width, from, to, Math.max(1, Math.floor(LEAST_WIDTH / view.spacing)))
   }
 
   function fillBox(scope: Scope, pnl: PnlLine, box: PositionBox) {
@@ -107,7 +127,7 @@ export function createPnlArea(xAt: (start: number) => number | null, theme: Char
       return
     }
     scope.context.globalAlpha = box.open ? 1 : FAINT
-    for (const run of pnlRuns(pnl, drawing.origin, drawing.width, box.from, box.to)) {
+    for (const run of runsInView(pnl, box)) {
       const points = pointsOf(run)
       if (points.length > 0) {
         fillSide(scope, points, base, { top: 0, height: base, colour: tinted(colours.gain, ZONE_ALPHA) })
