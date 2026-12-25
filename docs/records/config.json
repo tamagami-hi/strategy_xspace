@@ -70,22 +70,16 @@
         "name": "rust",
         "paths": [
           "crates",
-          "python",
           "tests/unit",
           "tests/integration",
           "tests/fixtures",
-          "tests/release",
           "tests/python/fixtures/smile",
           "tests/python/fixtures/results",
           "migrations",
-          "docker",
           "config",
-          "release_manager",
-          ".github",
           "Cargo.toml",
           "Cargo.lock",
-          "rust-toolchain.toml",
-          ".dockerignore"
+          "rust-toolchain.toml"
         ],
         "command": [
           "nice",

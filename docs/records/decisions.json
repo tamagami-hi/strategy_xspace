@@ -7924,6 +7924,9 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-25T22:19:45.067Z"
+      },
       "accept": [
         "Replay and Simulator are in one group directly below Build, above Test",
         "the route test, the search, the breadcrumbs and the journeys know the new place",
@@ -7949,6 +7952,9 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-25T22:19:45.870Z"
+      },
       "accept": [
         "gate A: marks A hold on the free days and on 2024 before any path is built",
         "gate B: marks B and C hold over all days together",
@@ -7972,6 +7978,9 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-25T22:19:46.431Z"
+      },
       "accept": [
         "no dial, spread or measured error stands in a commit",
         "without an installed rule the page says so and starts nothing"
@@ -7993,6 +8002,9 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-25T22:19:47.101Z"
+      },
       "accept": [
         "thirty charts cost what four do: only those in view are drawn and asked for",
         "no percentage stands on the cloud before its marks pass"
@@ -8013,6 +8025,9 @@
         "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T22:19:47.855Z"
       },
       "accept": [
         "the same curve in both, the axis, the last value and the marks' tooltips in the unit chosen",
@@ -8039,8 +8054,56 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-25T22:19:48.463Z"
+      },
       "accept": [
         "the menu, the title, the search and the breadcrumbs say What if"
+      ]
+    },
+    {
+      "id": "DEP-22",
+      "group": "platform",
+      "section": "Decided",
+      "text": "**A small change is checked only where it touches** (2026-12-26). A fault in the dashboard gets the dashboard's type check, its own Vitest tests and the browser journeys of the pages it changes; a fault in the Python worker gets the worker's tests; neither starts the Rust build, and no suite is run from start to finish for it. Everything is run in full only when the Rust engine changes. GitHub's checks choose by the paths changed, as before.",
+      "since": "2026-12-25",
+      "status": "in force",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-25T22:19:50.001Z",
+      "said": "\"about the faults and tests with the local CI, you should only check the end to end only for that particular area only, like if there was some ui fault, you do browser journeys and tyoescript test, not rust and python with everything. this goes for everything from now on moving farward for small changes unless it toushec the rust engine. python and typescripts and browser journey should nevery run the start to finiish run, cause rust build are heave and takes time\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T22:20:03.995Z"
+      },
+      "accept": [
+        "a landing that changes only ui/ or only python/ runs no cargo command"
+      ]
+    },
+    {
+      "id": "ENG-32",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if shows how much of a premium time alone will take until the expiry, and the option's Greeks** (2026-12-26), as part of its engine. How it is worked out and shown is settled between the two sessions, from published work and from our own data, and written into the plan of E34 before it is built.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T22:38:51.253Z",
+      "said": "\"i would also like to add a feature to the engine what if engine that is to add the premium value that theta decay will eat until the time of expiry. you should discuss this with [the cloud session] as well and see online for help ... and discuss about the greeks as well\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "for any contract and minute the page says what time alone takes until each later time and until the expiry, with the index standing still",
+        "the decay follows the clock measured from our own days, not the wall clock",
+        "the Greeks say what they hold still, and are never shown as a profit to expect"
       ]
     }
   ],
@@ -8415,6 +8478,13 @@
       "was": "**The nightly Dhan candle job is built in market_data_dwndr now, and writes the day files StrategySpace already reads** (2026-12-25). It is the second writer under the OHLC folder beside `tools/fyers`, and never writes a day that has a file. The operator left the choice between a name map and a change to the engine to be weighed: no map table and no engine change. Dhan's own list spells the underlying, expiry, strike and side of each contract in columns, all 224 NSE F&O names and all 2,829 NSE `-EQ` stocks match what the folders hold, the reader takes a contract from the header's expiry, strike and side and not from its symbol, and Dhan's ids are unique only with their exchange and segment, so a Dhan-shaped file could not be read without Dhan's list of its day. Only some index names need a short spelling table. Dhan's answers are kept as they came as well. The operator's times: the token is fetched at 08:31:37 each morning; no download between 09:00 and 16:00 from Monday to Friday unless the day is a holiday; what the week left undone is finished on Saturday and Sunday.",
       "replaced": "2026-12-24, by SRC-28",
       "why": "The operator, 2026-12-25, after the choice of names by rule was explained: no raw Dhan answers are kept, the .bin.zst files are written directly."
+    },
+    {
+      "id": "ENG-32",
+      "group": "engine",
+      "was": "**What if shows how much of a premium time alone will take until the expiry, and the option's Greeks** (2026-12-26), as part of its engine. How it is worked out and shown is settled between the two sessions, from published work and from our own data, and written into the plan of E34 before it is built.",
+      "replaced": "2026-12-25, by ENG-32",
+      "why": "the same decision, its quote without a session's name"
     }
   ]
 }
