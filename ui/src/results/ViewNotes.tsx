@@ -13,6 +13,7 @@ const PLAIN: Record<string, string> = {
   [EXCL_BROKERAGE]: 'Brokerage is not in any figure',
   [BROKERAGE_FLOOR]: 'Some of the brokerage is not known, so the charges are at least, and the profit at most, what is shown',
   [SLIPPAGE_UNSET]: 'No slippage percentage is set',
+  'Sharpe of P&L': 'No repo rate is taken off in the Sharpe ratio',
   'risk limits acted on P&L before the slippage percentage':
     'The stops and targets of the whole strategy acted before the slippage percentage was taken',
 }

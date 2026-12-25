@@ -1,5 +1,5 @@
 import type { Metric, Metrics } from '../../api/types'
-import { counted } from '../../format/counts'
+import { countText, counted } from '../../format/counts'
 import { metricOf, BROKERAGE_FLOOR, EXCL_BROKERAGE, SLIPPAGE_UNSET } from '../Tiles'
 import { type Span, ofManyYears } from './span'
 import { atDate, dayName, numberIn, percentOf, wholeRupees } from './words'
@@ -88,10 +88,10 @@ export function daysNote(metrics: Metrics) {
   if (needed === undefined || !numberIn(needed.value)) {
     return null
   }
-  const days = Math.ceil(needed.value)
+  const days = countText(Math.ceil(needed.value))
   return sharpe.n < needed.value
     ? `Too early to be sure: ${counted(sharpe.n, 'days')} tested, about ${days} are needed.`
-    : `Enough days for this Sharpe ratio: ${sharpe.n} tested, about ${days} were needed.`
+    : `Enough days for this Sharpe ratio: ${countText(sharpe.n)} tested, about ${days} were needed.`
 }
 
 export function verdictOf(metrics: Metrics, capitalPaise: number | null, ran: Span | null): Verdict {

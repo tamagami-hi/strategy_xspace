@@ -1,6 +1,7 @@
 import type { DayRow, Metrics } from '../../api/types'
 import { dailyCurve, drawnPart } from '../../charts/curve'
 import { Card } from '../../components/Card'
+import { countText } from '../../format/counts'
 import { known } from '../../format/unknown'
 import { LineChart, underwater } from '../Charts'
 import { PlainTable } from '../PlainTable'
@@ -55,7 +56,7 @@ function FallsTable({ falls }: { falls: Fall[] }) {
             <td>{fall.start ? fullDay(fall.start) : FROM_THE_START}</td>
             <td>{known(fall.trough ?? null, fullDay)}</td>
             <td>{fall.recovery ? fullDay(fall.recovery) : 'not yet'}</td>
-            <td data-number>{known(fall.trading_days ?? null, String)}</td>
+            <td data-number>{known(fall.trading_days ?? null, countText)}</td>
           </tr>
         ))}
       </tbody>

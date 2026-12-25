@@ -7,6 +7,7 @@ import { BreakdownBars } from '../../charts/BreakdownBars'
 import { Card } from '../../components/Card'
 import { ReadFailure } from '../../components/ReadFailure'
 import { cellParts, partsText } from '../../format/causes'
+import { countText } from '../../format/counts'
 import { UNKNOWN, known } from '../../format/unknown'
 import { problemsOf } from '../../pages/admin/Problems'
 import { useKept } from '../../pages/shell/kept'
@@ -24,6 +25,7 @@ import { type ToldRow, type ToldTable, averagedOver, halvesText, lackingText, ra
 
 const ENGINE = ['Net profit', 'Average win', 'Average loss', 'Best', 'Worst']
 const COUNTED_LEGS = 'legs'
+const NONE = 'none'
 const RANGED_LINE = 'Each bar is an average, and the thin line on it is the range it could really be in.'
 
 function averageOf(row: BreakdownRow) {
@@ -44,6 +46,7 @@ function Unbarred({ rows, unit }: { rows: BreakdownRow[]; unit: string }) {
 function EngineTable({ name, unit, rows }: { name: string; unit: string; rows: BreakdownRow[] }) {
   const headers = [name, `${sentence(unit)}s`, 'Won', `Average ${unit}`, ...ENGINE]
   const money = (row: BreakdownRow, paise: number | null) => shownOr(paise, wholeRupees, row.unknown, 'net')
+  const side = (row: BreakdownRow, paise: number | null) => (paise === null && row.win_rate !== null ? NONE : money(row, paise))
   return (
     <div className={styles.wide}>
       <table aria-label={name} className={styles.table}>
@@ -58,12 +61,12 @@ function EngineTable({ name, unit, rows }: { name: string; unit: string; rows: B
           {rows.map((row) => (
             <tr key={row.key}>
               <td>{row.key}</td>
-              <td>{row.trades}</td>
+              <td>{countText(row.trades)}</td>
               <td>{shownOr(row.win_rate, (rate) => percentOf(rate), row.unknown, 'net')}</td>
               <td>{money(row, averageOf(row))}</td>
               <td>{money(row, row.net_pnl_paise)}</td>
-              <td>{money(row, row.avg_win_paise)}</td>
-              <td>{money(row, row.avg_loss_paise)}</td>
+              <td>{side(row, row.avg_win_paise)}</td>
+              <td>{side(row, row.avg_loss_paise)}</td>
               <td>{money(row, row.max_profit_paise)}</td>
               <td>{money(row, row.max_loss_paise)}</td>
             </tr>
@@ -85,7 +88,7 @@ function withCause(shown: string, cause: string | null) {
 
 function toldColumns(unit: string, { ranged, halved }: ToldTable): (readonly [string, (row: ToldRow) => ReactNode])[] {
   return [
-    [`${sentence(unit)}s`, (row) => known(row.trades, String)],
+    [`${sentence(unit)}s`, (row) => known(row.trades, countText)],
     ['Average', (row) => withCause(known(row.average, wholeRupees), averagedOver(row))],
     ...(ranged ? [['Likely range of the average', rangeText] as const] : []),
     ['Net profit', (row) => withCause(known(row.net, wholeRupees), lackingText(row, unit))],

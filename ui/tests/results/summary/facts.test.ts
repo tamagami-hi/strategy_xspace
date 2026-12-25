@@ -55,6 +55,15 @@ describe('the eight figures of the first page', () => {
     expect(facts['Win rate'].meaning).toEqual(['20 trades won, 30 lost, 6 came out even'])
   })
 
+  it('groups the digits of a long count, as the count beside it does', () => {
+    const facts = shown({
+      avg_win: paise(100_000, 1009),
+      avg_loss: paise(-100_000, 1198),
+      win_rate: { value: 1009 / 3407, n: 3407, unit: 'ratio' },
+    })
+    expect(facts['Win rate'].meaning).toEqual(['1,009 trades won, 1,198 lost, 1,200 came out even'])
+  })
+
   it('says a fall that is not won back, and leaves out the share with no capital', () => {
     const open = paise(1_231_711, 141, { episode: { start: '2026-01-23', trough: '2026-02-24', recovery: null } })
     const facts = factsOf(straddle({ max_drawdown: open }), { ...BASIS, capitalPaise: null }, null)

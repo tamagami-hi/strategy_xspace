@@ -121,6 +121,19 @@ describe('on which days and conditions the strategy earns', () => {
     expect(await tab.findByText('No bar for Day before expiry, whose net profit is unknown: charges unknown on its trades')).toBeInTheDocument()
   })
 
+  it('says none, not unknown, for the average loss of a group that lost no trade, and the reverse', async () => {
+    const won = row('0', 3, 300, 1, { avg_loss_paise: null })
+    const lost = row('1', 1200, -300, 0, { avg_win_paise: null })
+    const { tab } = await opened({
+      [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: broken('dte', [won, lost], 'positions'),
+    })
+    const [headers, first, second] = texts(await tab.findByRole('table', { name: 'Days to expiry' }))
+    const [win, loss] = [headers.indexOf('Average win'), headers.indexOf('Average loss')]
+    expect([first[win], first[loss]]).toEqual(['₹2,000', 'none'])
+    expect([second[win], second[loss]]).toEqual(['none', '-₹1,000'])
+    expect(second[1]).toBe('1,200')
+  })
+
   it('says how a trade closed in words, in the order its legs closed', async () => {
     const { tab } = await opened({
       [`GET ${RUN}/breakdown?adjustment=base&by=exit_reason&count=positions`]: broken(

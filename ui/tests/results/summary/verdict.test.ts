@@ -84,6 +84,13 @@ describe('the notes under the sentence', () => {
     expect(enough).toBe('Enough days for this Sharpe ratio: 141 tested, about 91 were needed.')
   })
 
+  it('groups the digits of a long count of days', () => {
+    const long = said({ sharpe: { value: 0.3, n: 2033, unit: 'number' }, min_trl: { value: 12_345.1, n: 2033, unit: 'days' } })
+    expect(long.notes[1]).toBe('Too early to be sure: 2,033 days tested, about 12,346 are needed.')
+    const enough = said({ sharpe: { value: 2, n: 2033, unit: 'number' }, min_trl: { value: 1200, n: 2033, unit: 'days' } })
+    expect(enough.notes[1]).toBe('Enough days for this Sharpe ratio: 2,033 tested, about 1,200 were needed.')
+  })
+
   it('says that no number of days proves a Sharpe ratio at or below zero', () => {
     const flat = said({ sharpe: { value: -0.4, n: 141, unit: 'number' }, min_trl: { value: null, n: 141, unit: 'days' } })
     expect(flat.notes[1]).toBe('The Sharpe ratio is not above zero, so more days alone would not prove it.')

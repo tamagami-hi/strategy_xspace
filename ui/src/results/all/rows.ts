@@ -2,6 +2,7 @@ import type { Metrics } from '../../api/types'
 import type { AnalysisItem, AnalysisReport } from '../../api/types/analyses'
 import { groupOfItem, GROUP_ORDER, isWorkersOwn, itemLabel, itemPlace } from '../analysisLabels'
 import { intervalText as itemRange, methodText, valueText } from '../analysisValues'
+import { countText } from '../../format/counts'
 import { tradeUnit } from '../../format/positions'
 import { ENGINE_SECTIONS } from '../categories'
 import { plainRange, reasonOf } from '../risk/likely'
@@ -44,7 +45,8 @@ const RANGED: Record<string, readonly string[]> = {
   min_trl: ['scorecard.min_trl', 'bootstrap.min_trl'],
 }
 const FOLDED = new Set(Object.values(RANGED).flat())
-const ALSO_FOLDED = new Set(['scorecard.sessions', 'scorecard.enough_data'])
+const ALSO_FOLDED = new Set(['scorecard.sessions', 'scorecard.enough_data', 'tail.worst_day'])
+const RANGED_APART: Record<string, string> = { max_drawdown: 'montecarlo.days.max_drawdown' }
 const INTERVAL = /^interval /
 const ONE_LOT = ['net_pnl_per_lot', 'expectancy_trade'] as const
 
@@ -59,7 +61,8 @@ function firstSaid(items: AnalysisItem[], text: (item: AnalysisItem) => string |
 
 function rangeOf(key: string, metrics: Metrics, items: Items) {
   const own = metricOf(metrics, key)
-  const given = (RANGED[key] ?? []).flatMap((each) => items[each] ?? [])
+  const apart = items[RANGED_APART[key] ?? ''] !== undefined
+  const given = apart ? [] : (RANGED[key] ?? []).flatMap((each) => items[each] ?? [])
   const range = (own ? intervalText(own) : null) ?? firstSaid(given, plainRange)
   return { range: range ?? firstSaid(given, reasonOf) ?? '', isRange: range !== null }
 }
@@ -97,7 +100,7 @@ function itemRow([key, item]: [string, AnalysisItem]): FigureRow {
     value: valueText(key, item),
     range,
     isRange: range !== '' && plainRange(item) !== null,
-    counted: item.n === undefined ? '' : String(item.n),
+    counted: item.n === undefined ? '' : countText(item.n),
     how: methodText(item, key),
   }
 }

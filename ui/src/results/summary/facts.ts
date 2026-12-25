@@ -1,5 +1,5 @@
 import type { Metric, Metrics } from '../../api/types'
-import { counted } from '../../format/counts'
+import { countText, counted } from '../../format/counts'
 import { tradeWord } from '../../format/positions'
 import { BROKERAGE_FLOOR, EXCL_BROKERAGE, type TileView, metricOf } from '../Tiles'
 import { type TileBasis, type TileLine, metricTile } from '../tileViews'
@@ -67,8 +67,8 @@ function winShown({ metrics }: Asked): Shown | null {
   const won = metrics.avg_win.n
   const lost = metrics.avg_loss.n
   const even = metrics.win_rate.n - won - lost
-  const rest = even > 0 ? `, ${even} came out even` : ''
-  return { value: percentOf(rate), meaning: [`${counted(won, tradeWord(metrics))} won, ${lost} lost${rest}`] }
+  const rest = even > 0 ? `, ${countText(even)} came out even` : ''
+  return { value: percentOf(rate), meaning: [`${counted(won, tradeWord(metrics))} won, ${countText(lost)} lost${rest}`] }
 }
 
 function sidesShown({ metrics }: Asked): Shown | null {

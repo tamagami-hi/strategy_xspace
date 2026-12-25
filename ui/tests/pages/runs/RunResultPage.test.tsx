@@ -204,6 +204,14 @@ describe('the run result', () => {
     ).toBeInTheDocument()
   })
 
+  it('says in words that no repo rate is taken off in the Sharpe ratio', async () => {
+    renderAt(
+      '/runs/r1',
+      runRoutes({ [`GET ${RUN}/metrics?adjustment=base`]: json({ view: 'base', metrics: metrics(-346903, 13, ['Sharpe of P&L']) }) }),
+    )
+    expect(await screen.findByText('No repo rate is taken off in the Sharpe ratio.')).toBeInTheDocument()
+  })
+
   it('leaves the equity label out when the view has none', async () => {
     renderAt('/runs/r1', runRoutes())
     await screen.findByRole('group', { name: 'Net profit' })

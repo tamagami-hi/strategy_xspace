@@ -84,6 +84,23 @@ describe('every figure of a run, in one list', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
+  it("lists the worst day once, and no second range of the biggest fall beside an older report's", () => {
+    const items = {
+      ...ITEMS,
+      'tail.worst_day': item(-725_200, { method: 'the kept day of the lowest net P&L' }),
+      'bootstrap.max_drawdown': item(1_231_711, { ci: [1_800_000, 9_400_000] }),
+      'montecarlo.days.max_drawdown': item(1_000_000, { ci: [700_000, 3_100_000] }),
+    } as unknown as Items
+    const all = groups(straddle(), items)
+    expect(namesOf(all).filter((name) => name === 'Worst day')).toHaveLength(1)
+    expect(rowOf(all, 'Biggest fall')?.range).toBe('')
+    expect(rowOf(all, 'Biggest fall, days drawn again')?.range).toBe('₹7,000.00 to ₹31,000.00')
+    const { 'montecarlo.days.max_drawdown': _, ...older } = items
+    expect(rowOf(groups(straddle(), older), 'Biggest fall')?.range).toBe('₹18,000 to ₹94,000')
+    const why = nothingToShow({ 'tail.worst_day': item(null, { params: { reason: 'days of unknown P&L: 1 of 9' } }) } as unknown as Items)
+    expect(why).toEqual([])
+  })
+
   it('shows the profit per lot only when a trade is more than one lot', () => {
     const average = metricOf(straddle(), 'expectancy_trade')?.value as number
     const oneLot = straddle({ net_pnl_per_lot: { value: average, n: 56, unit: 'paise' } })

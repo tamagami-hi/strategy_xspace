@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NO_TRADE_FILTERS, type TradeFilters, usePositionPages } from '../../api/queries/results'
-import type { DayRow } from '../../api/types'
+import type { DayRow, Metric } from '../../api/types'
 import type { PositionsPage } from '../../api/types/positions'
 import { Chip } from '../../components/Card'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -25,6 +25,8 @@ import { idOf, listed } from './tradeRows'
 import { WHOLE_PINNED, wholeColumns } from './wholeColumns'
 
 type Field = keyof TradeFilters
+
+const NONE = 'none'
 
 const NAMES: Record<Field, string> = {
   dte: 'DTE',
@@ -91,6 +93,7 @@ function FilteredTiles({ metrics, unknown }: { metrics: PositionsPage['metrics']
   const cause = (shown: boolean) => (shown ? [lacking] : [])
   const wins = winRate.value === null ? null : avgWin.n
   const losses = winRate.value === null ? null : avgLoss.n
+  const side = (average: Metric, count: number | null) => (count === 0 ? NONE : valueText(average))
   return (
     <div className={tileStyles.tiles} aria-label="Metrics of the filtered trades">
       <Tile
@@ -108,13 +111,13 @@ function FilteredTiles({ metrics, unknown }: { metrics: PositionsPage['metrics']
       />
       <Tile
         label="Average win"
-        value={valueText(avgWin)}
+        value={side(avgWin, wins)}
         sample={counted(wins, 'wins')}
         more={cause(wins === null)}
       />
       <Tile
         label="Average loss"
-        value={valueText(avgLoss)}
+        value={side(avgLoss, losses)}
         sample={counted(losses, 'losses')}
         more={cause(losses === null)}
       />

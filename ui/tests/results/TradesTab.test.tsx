@@ -116,7 +116,7 @@ describe('the trades tab', () => {
       await within(within(tiles).getByRole('group', { name: 'Win rate' })).findByText('100.0%'),
     ).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average win' })).getByText('₹1,316.86')).toBeInTheDocument()
-    expect(within(within(tiles).getByRole('group', { name: 'Average loss' })).getByText('unknown')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Average loss' })).getByText('none')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('1 trade')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('2 legs')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Win rate' })).getByText('1 trade')).toBeInTheDocument()

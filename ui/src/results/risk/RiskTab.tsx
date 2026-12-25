@@ -3,6 +3,7 @@ import type { DayRow, Metrics } from '../../api/types'
 import type { AnalysisReport } from '../../api/types/analyses'
 import { Card } from '../../components/Card'
 import { ReadFailure } from '../../components/ReadFailure'
+import { countText } from '../../format/counts'
 import styles from '../../styles/results.module.css'
 import tabs from '../../styles/runTabs.module.css'
 import { type Suite, SuiteFigures, SuiteNote, inSuite, useSuite } from '../Suite'
@@ -48,7 +49,7 @@ function LikelyTable({ report, metrics }: { report: AnalysisReport; metrics: Met
             <td>{row.value}</td>
             <td>{row.range}</td>
             <td data-number>{row.sure}</td>
-            <td data-number>{row.days}</td>
+            <td data-number>{row.days === null ? null : countText(row.days)}</td>
           </tr>
         ))}
       </tbody>

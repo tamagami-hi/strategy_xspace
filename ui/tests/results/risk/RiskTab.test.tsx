@@ -86,6 +86,7 @@ describe('how bad it can get, and how sure the figures are', () => {
       ['11 January 2026', '-₹200', '-₹250'],
       ['9 January 2026', '-₹100', '-₹150'],
     ])
+    expect(tab.getByText('1 day with no known profit is not in this list, and could be worse.')).toBeInTheDocument()
   })
 
   it('gives one likely range for each figure, how sure it is, and why when there is none', async () => {

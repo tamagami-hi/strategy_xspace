@@ -66,7 +66,7 @@ function Row({ line, onOpen }: { line: Line; onOpen: (dte: string) => void }) {
           </button>
         )}
       </th>
-      <td data-number>{known(trades, String)}</td>
+      <td data-number>{known(trades, countText)}</td>
       <td data-number>{shownOr(won, (share) => percentOf(share, 0), unknown, 'net')}</td>
       <td data-number>{shownOr(average, wholeRupees, unknown, 'net')}</td>
       <td data-number>{shownOr(net, wholeRupees, unknown, 'net')}</td>
