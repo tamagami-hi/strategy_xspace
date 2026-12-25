@@ -6,7 +6,7 @@
 | --- | --- |
 | [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before |
 | [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights |
-| [page.md](page.md) | stage 3, T26 to T32: the What-if page |
+| [page.md](page.md) | stage 3, T26 to T32: the What if page |
 
 T1 (the research) is done; T2 is this plan. Paths without a crate are under `crates/ssp-core/src/`; `ssp-app/src/` is under `crates/`; test paths start at `tests/`.
 
@@ -36,7 +36,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 12. **A cloud is judged by the edges drawn earlier,** never by how good it looks when redrawn: 15 minutes later, 60 minutes later and at the close. The lower and the upper edge are judged each by itself, and calm, middle and nervous starts each by themselves. **A group that has not passed is not shown as trusted.**
 13. **No percentages, and no chance beside a path,** until marks B and C pass ([market.md](market.md#the-marks-for-paths-and-prices)). **Extreme days carry no chance, ever.** They are named cases.
 14. **Everyone who can sign in to StrategySpace may use it.** It has no lock of its own.
-15. **A page of its own, What-if,** in the menu group with Replay and Simulator (UI-29).
+15. **A page of its own, named "What if"** (UI-32), in the menu group with Replay and Simulator (UI-29), at `/what-if`.
 
 ## The order of work, and its gates
 
@@ -89,6 +89,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 1. **The cloud agent** writes the code, the tests and the documents, on made-up days. It never sees a real result before the local session's report, and never guesses one.
 2. **The local session** checks each push, lands it, runs everything that reads the server's data, writes the reports, puts the build on the test stack and compares.
 3. **The operator** approves this plan, reads the reports at the gates, and alone decides about live.
+4. **Round after round, until every task is finished** (the operator, 2026-12-26). The local session watches `claude/strategy-space-work`. After each push it runs every check, reviews the mathematics and the ideas behind them on its own, without starting from the cloud agent's reasoning, fixes what it finds, runs what needs the real days, and pushes `main` with a report in `docs/engine/reports/`: what was checked, what was wrong and how it was fixed, each mark passed or failed, and what the cloud agent does next. The cloud agent rebases onto that `main`, reads the report first, and goes on. What was measured stays out of the report (ENG-31).
 
 ## How each task is built and proven
 
@@ -153,7 +154,7 @@ Each as recommended:
 2. **What was measured stays off the public repository:** the dials, the spreads and the full reports live on the server and with you; the repository holds the method and, for each mark, passed or failed. Recommended: yes, since nobody has published these numbers.
 3. **The picture:** the edges, the three lines, the first cloud kept as a thin outline and the edges of 60 minutes ago as a trace. Recommended: as written.
 4. **A new module beside the engine** (`ssp-core/src/whatif/`), which no run uses. You asked to be asked before the engine changes (ENG-14). Recommended: yes.
-5. **One session for Replay, Simulator and What-if together:** opening one closes the other, as Replay and Simulator do now. Recommended: yes; the server's memory is counted for it.
+5. **One session for Replay, Simulator and What if together:** opening one closes the other, as Replay and Simulator do now. Recommended: yes; the server's memory is counted for it.
 
 ## Sources
 

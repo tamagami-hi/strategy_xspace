@@ -1,4 +1,4 @@
-# E34, stage 3: the What-if page
+# E34, stage 3: the What if page
 
 T26 to T32 of [the plan](README.md), after gates B and C. **[p]** marks a number the plan proposed and the operator approved with it.
 
@@ -6,7 +6,7 @@ T26 to T32 of [the plan](README.md), after gates B and C. **[p]** marks a number
 
 ## Where it stands
 
-A page of its own, **What-if**, at `/what-if`, in the side menu's group with Replay and Simulator, directly below Build (UI-29). The group itself comes earlier, with E36; this work adds the third entry, its icon, its place in the search and the breadcrumbs. The home page and the replay do not change, but the replay of a candle day gains one link: "What if, from this minute".
+A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app shows it), at `/what-if`, in the side menu's group with Replay and Simulator, directly below Build (UI-29). The group itself comes earlier, with E36; this work adds the third entry, its icon, its place in the search and the breadcrumbs. The home page and the replay do not change, but the replay of a candle day gains one link: "What if, from this minute".
 
 ## From top to bottom
 
