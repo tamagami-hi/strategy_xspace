@@ -1,5 +1,5 @@
 import { signedInAsAdmin } from './support'
-import { type Item, LONG, SEVEN_FIGURE_PAISE, WIDTH_TEST_MS, WINDOW, type WidthView, heldSteady, part, tab, widest } from './columnWidths'
+import { type Item, LONG, SEVEN_FIGURE_PAISE, WIDTH_TEST_MS, WINDOW, type WidthView, heldSteady, legsHeldSteady, part, tab, widest } from './columnWidths'
 import { test } from './steadyMade'
 
 test.describe.configure({ mode: 'serial', timeout: WIDTH_TEST_MS })
@@ -9,6 +9,7 @@ test.afterEach(async ({ page }) => {
 })
 
 const NANO_PER_PAISA = 1_000_000_000n
+const WIDE_NANO = String(BigInt(SEVEN_FIGURE_PAISE) * NANO_PER_PAISA)
 const A_LONG_PARAMETER = '2026-11-03'
 const DAY_MS = 86_400_000
 
@@ -26,28 +27,45 @@ function bestOf(base: Item) {
   return best && { ...best, metrics: { ...best.metrics, [objective]: { ...best.metrics[objective], value: SEVEN_FIGURE_PAISE } } }
 }
 
-const VIEWS: readonly WidthView[] = [
-  {
-    name: 'Trades',
-    table: 'Trades',
-    served: /\/api\/v1\/runs\/[^/]+\/positions\?/,
-    base: (items) => items[0],
-    row: (base, at, again) => {
-      const wide = widest(at, again)
-      return {
-        ...base,
-        position: keyedAt(base, 'position', at),
-        entry_ts: Number(base.entry_ts) + at * 1_000,
-        net_pnl_nano_paise: wide ? String(BigInt(SEVEN_FIGURE_PAISE) * NANO_PER_PAISA) : base.net_pnl_nano_paise,
-        gross_pnl_paise: wide ? SEVEN_FIGURE_PAISE : base.gross_pnl_paise,
-        spread_slippage_paise: wide ? -SEVEN_FIGURE_PAISE : base.spread_slippage_paise,
-      }
-    },
-    open: (page, made) => part(page, made.run, 'Trades'),
-    refetch: 'focus',
-    newestFirst: false,
-    figures: ['Net', 'Gross', 'Measured slippage', 'MAE', 'MFE'],
+function legsOf(base: Item, at: number, wide: boolean) {
+  const legs = base.legs as Item[]
+  return legs.map((leg, place) => ({
+    ...leg,
+    trade_id: at * legs.length + place + 1,
+    net_pnl_nano_paise: wide ? WIDE_NANO : leg.net_pnl_nano_paise,
+    gross_pnl_paise: wide ? SEVEN_FIGURE_PAISE : leg.gross_pnl_paise,
+    spread_slippage_paise: wide ? -SEVEN_FIGURE_PAISE : leg.spread_slippage_paise,
+    mae_paise: wide ? SEVEN_FIGURE_PAISE : leg.mae_paise,
+    mfe_paise: wide ? -SEVEN_FIGURE_PAISE : leg.mfe_paise,
+  }))
+}
+
+const LEG_FIGURES = ['Net', 'Gross', 'Measured slippage', 'MAE', 'MFE']
+const TRADES: WidthView = {
+  name: 'Trades',
+  table: 'Trades',
+  served: /\/api\/v1\/runs\/[^/]+\/positions\?/,
+  base: (items) => items[0],
+  row: (base, at, again) => {
+    const wide = widest(at, again)
+    return {
+      ...base,
+      position: keyedAt(base, 'position', at),
+      entry_ts: Number(base.entry_ts) + at * 1_000,
+      net_pnl_nano_paise: wide ? WIDE_NANO : base.net_pnl_nano_paise,
+      gross_pnl_paise: wide ? SEVEN_FIGURE_PAISE : base.gross_pnl_paise,
+      spread_slippage_paise: wide ? -SEVEN_FIGURE_PAISE : base.spread_slippage_paise,
+      legs: legsOf(base, at, wide),
+    }
   },
+  open: (page, made) => part(page, made.run, 'Trades'),
+  refetch: 'focus',
+  newestFirst: false,
+  figures: ['Net profit', 'Before charges', 'Slippage met'],
+}
+
+const VIEWS: readonly WidthView[] = [
+  TRADES,
   {
     name: 'Days',
     table: 'Days',
@@ -121,4 +139,13 @@ test("no column of Trades, Days, a sweep's Trials or Sweeps moves, and no seven-
   for (const view of VIEWS) {
     await heldSteady(page, made, view)
   }
+})
+
+test("no column of a trade's legs moves, and no seven-figure value is cut, as they are read again and drawn in each theme", async ({
+  page,
+  made,
+}) => {
+  await page.setViewportSize(WINDOW)
+  await signedInAsAdmin(page)
+  await legsHeldSteady(page, made, TRADES, LEG_FIGURES)
 })

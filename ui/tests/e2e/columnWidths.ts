@@ -24,6 +24,7 @@ interface Reading {
   layout: string
   cut: string[]
   cutFigures: string[]
+  named: string[]
   drawn: number[]
 }
 
@@ -38,6 +39,9 @@ const WITHIN_REM = 0.01
 const FRESH_MARGIN_MS = 1_000
 const POSITIONS = ['top', 'half', 'end'] as const
 const THEMES = ['dark', 'light'] as const
+const TABLE_ROWS = 'tbody tr[aria-rowindex]'
+const LEG_ROWS = 'tbody tr'
+const SEVEN_FIGURES = '-₹12,34,567.89'
 
 export function widest(at: number, again: boolean) {
   return WIDEST.includes(at) || (again && at === 0)
@@ -79,13 +83,13 @@ async function servedWide(page: Page, view: WidthView) {
   return calls
 }
 
-function read(table: Locator, figures: readonly string[]): Promise<Reading> {
-  return table.evaluate((element, named) => {
+function read(table: Locator, figures: readonly string[], rowsAre = TABLE_ROWS): Promise<Reading> {
+  return table.evaluate((element, [named, listed]) => {
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
     const heads = [...element.querySelectorAll<HTMLElement>('thead th')]
     const cut = (cell: HTMLElement) => cell.scrollWidth > cell.clientWidth
     const columns = heads.flatMap((head, at) => (named.includes(head.textContent ?? '') ? [at] : []))
-    const rows = [...element.querySelectorAll<HTMLElement>('tbody tr[aria-rowindex]')]
+    const rows = [...element.querySelectorAll<HTMLElement>(listed)]
     return {
       heads: heads.map((head) => head.getBoundingClientRect().width / rem),
       cols: element.querySelectorAll('colgroup > col').length,
@@ -94,9 +98,10 @@ function read(table: Locator, figures: readonly string[]): Promise<Reading> {
       cutFigures: rows.flatMap((row) =>
         columns.filter((at) => cut(row.children[at] as HTMLElement)).map((at) => `${heads[at].textContent}: ${row.children[at].textContent}`),
       ),
+      named: columns.map((at) => heads[at].textContent ?? ''),
       drawn: rows.map((row) => Number(row.getAttribute('aria-rowindex')) - 2),
     }
-  }, figures)
+  }, [figures, rowsAre] as const)
 }
 
 async function scrolledTo(table: Locator, where: (typeof POSITIONS)[number]) {
@@ -162,13 +167,33 @@ async function readEverywhere(page: Page, view: WidthView, table: Locator, calls
   readings.push(await read(table, figures))
   await scrolledTo(table, 'top')
   readings.push(await read(table, figures))
+  return [...readings, ...(await readInEachTheme(page, table, figures))]
+}
+
+async function readInEachTheme(page: Page, table: Locator, figures: readonly string[], rowsAre = TABLE_ROWS) {
+  const readings: Reading[] = []
   for (const theme of THEMES) {
     await page.evaluate((each) => {
       document.documentElement.dataset.theme = each
     }, theme)
-    readings.push(await read(table, figures))
+    readings.push(await read(table, figures, rowsAre))
   }
   return readings
+}
+
+function expectStill(name: string, readings: Reading[], figures: readonly string[]) {
+  const moved = moves(readings)
+  const counts = [...new Set(readings.map((reading) => reading.heads.length))].join(' and ')
+  console.log(`columns ${name}: ${counts} columns, largest move ${Math.max(...moved).toFixed(3)} rem`)
+  expect.soft(readings.map((reading) => reading.heads.length), `${name}: the same columns at every reading`).toEqual(readings.map(() => readings[0].heads.length))
+  expect.soft(Math.max(...moved), `${name}: no column moves`).toBeLessThanOrEqual(WITHIN_REM)
+  for (const reading of readings) {
+    expect.soft(reading.named.toSorted(), `${name}: every figure checked has its column`).toEqual(figures.toSorted())
+    expect.soft(reading.cols, `${name}: one col per column`).toBe(reading.heads.length)
+    expect.soft(reading.layout, `${name}: a fixed layout`).toBe('fixed')
+    expect.soft(reading.cut, `${name}: no header cut short`).toEqual([])
+    expect.soft(reading.cutFigures, `${name}: no figure cut short`).toEqual([])
+  }
 }
 
 export async function heldSteady(page: Page, made: Made, view: WidthView) {
@@ -176,17 +201,21 @@ export async function heldSteady(page: Page, made: Made, view: WidthView) {
   await view.open(page, made)
   const table = page.getByRole('table', { name: view.table })
   await expect(table).toHaveAttribute('aria-rowcount', String(ROWS + 1))
-  const readings = await readEverywhere(page, view, table, calls)
-  const moved = moves(readings)
-  const counts = [...new Set(readings.map((reading) => reading.heads.length))].join(' and ')
-  console.log(`columns ${view.name}: ${counts} columns, largest move ${Math.max(...moved).toFixed(3)} rem`)
-  expect.soft(readings.map((reading) => reading.heads.length), `${view.name}: the same columns at every reading`).toEqual(readings.map(() => readings[0].heads.length))
-  expect.soft(Math.max(...moved), `${view.name}: no column moves`).toBeLessThanOrEqual(WITHIN_REM)
-  for (const reading of readings) {
-    expect.soft(reading.cols, `${view.name}: one col per column`).toBe(reading.heads.length)
-    expect.soft(reading.layout, `${view.name}: a fixed layout`).toBe('fixed')
-    expect.soft(reading.cut, `${view.name}: no header cut short`).toEqual([])
-    expect.soft(reading.cutFigures, `${view.name}: no figure cut short`).toEqual([])
-  }
+  expectStill(view.name, await readEverywhere(page, view, table, calls), view.figures ?? [])
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+}
+
+export async function legsHeldSteady(page: Page, made: Made, view: WidthView, figures: readonly string[]) {
+  const calls = await servedWide(page, view)
+  await view.open(page, made)
+  await page.getByRole('table', { name: view.table }).getByRole('button', { name: /show its legs$/ }).first().click()
+  const legs = page.getByRole('table', { name: /^Legs of the trade entered/ })
+  await expect(legs).toHaveCount(1)
+  await expect(legs).not.toContainText(SEVEN_FIGURES)
+  const narrow = await read(legs, figures, LEG_ROWS)
+  await refetched(page, view, calls)
+  await expect(legs).toContainText(SEVEN_FIGURES)
+  const wide = await read(legs, figures, LEG_ROWS)
+  expectStill(`${view.name}, the legs`, [narrow, wide, ...(await readInEachTheme(page, legs, figures, LEG_ROWS))], figures)
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 }

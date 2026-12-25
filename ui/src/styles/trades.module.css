@@ -35,6 +35,8 @@
   border-bottom: var(--hairline) solid var(--color-rule);
   text-align: right;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .legs tbody tr:last-child td {
   border-bottom: 0;
