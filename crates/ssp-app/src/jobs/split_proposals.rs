@@ -115,6 +115,7 @@ async fn enter(
         new_shares: change.new_shares,
         old_shares: change.old_shares,
         kind: None,
+        event: None,
         source: &source,
         note: &note,
     };

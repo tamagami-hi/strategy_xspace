@@ -164,3 +164,81 @@ async fn a_split_that_cannot_be_one_is_refused_field_by_field() {
     }
     app.stop().await;
 }
+
+fn demerger(factor: &str) -> Value {
+    json!({
+        "symbol": "M&M", "first_day": "2026-10-30", "event": "demerger", "factor": factor,
+        "source": "NSE's close of 2026-10-29 over the held close", "note": "757.25 over 284.31",
+    })
+}
+
+#[tokio::test]
+async fn a_demerger_is_entered_by_its_factor_confirmed_and_read_back() {
+    let app = stock_app().await;
+    let admin = app.admin().await;
+    settled(&app).await;
+    lot_known(&app, &admin).await;
+    let entered = Some(demerger("2.6634"));
+    let added = sent(&app, &admin, Method::POST, (SPLITS, entered)).await;
+    assert_eq!(added.status, 201, "{}", added.text);
+    let ratio = [&added.body["new_shares"], &added.body["old_shares"]];
+    assert_eq!(ratio, [13_317, 5_000]);
+    let named = [&added.body["event"], &added.body["kind"]];
+    assert_eq!(named, ["demerger", "split"]);
+    let one = format!("{SPLITS}/{}", added.body["id"]);
+    let edited = Some(demerger("2.663401"));
+    let edited = sent(&app, &admin, Method::PATCH, (&one, edited)).await;
+    assert_eq!(edited.status, 200, "{}", edited.text);
+    let confirming = format!("{one}/confirm");
+    let mut as_a_split = edited.body.clone();
+    as_a_split["event"] = Value::Null;
+    let call = (confirming.as_str(), Some(as_a_split));
+    let stale = sent(&app, &admin, Method::POST, call).await;
+    assert_eq!(stale.status, 409, "{}", stale.text);
+    let words = "now 2663401 for 1000000 on 2026-10-30, demerger, not confirmed";
+    assert_eq!(stale.body["error"]["details"][0]["problem"], words);
+    let call = (confirming.as_str(), Some(edited.body.clone()));
+    let confirmed = sent(&app, &admin, Method::POST, call).await;
+    assert_eq!(confirmed.status, 200, "{}", confirmed.text);
+    let kept = stock_of(&app, &admin).await[0].clone();
+    let kept = [&kept["event"], &kept["kind"], &kept["confirmed"]];
+    assert_eq!(kept, [&json!("demerger"), &json!("split"), &json!(true)]);
+    let rows = ssp_app::db::stock_splits::rows(&app.pool).await.unwrap();
+    assert_eq!(rows[0].words(), "demerger of 2026-10-30");
+    let as_a_bonus = "update stock_splits set kind = 'bonus'";
+    let refused = sqlx::query(as_a_bonus).execute(&app.pool).await;
+    assert!(refused.is_err(), "release 1.10.0 must read it as a split");
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_factor_that_cannot_be_told_from_a_premium_is_refused() {
+    let app = stock_app().await;
+    let admin = app.admin().await;
+    settled(&app).await;
+    lot_known(&app, &admin).await;
+    let with = |path: &str, value: Value| {
+        let mut body = demerger("2.6634");
+        body[path] = value;
+        body
+    };
+    let mut on_a_split = row("2026-10-30", (2, 1), "split");
+    on_a_split["factor"] = json!("2.5");
+    let mut cases = vec![
+        (with("event", json!("merger")), "event"),
+        (with("kind", json!("bonus")), "kind"),
+        (with("new_shares", json!(2)), "new_shares"),
+        (on_a_split, "factor"),
+    ];
+    for factor in ["1.01", "1.0199999", "101", "0.5", "-2", "2.", "two", ""] {
+        cases.push((demerger(factor), "factor"));
+    }
+    for (body, path) in cases {
+        let shown = body.to_string();
+        let refused = sent(&app, &admin, Method::POST, (SPLITS, Some(body))).await;
+        assert_eq!(refused.status, 400, "{shown}: {}", refused.text);
+        let detail = &refused.body["error"]["details"][0];
+        assert_eq!(detail["path"], path, "{shown}: {}", refused.text);
+    }
+    app.stop().await;
+}

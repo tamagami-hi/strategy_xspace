@@ -312,7 +312,8 @@ stock_splits     id bigserial, symbol text, first_day date, new_shares int, old_
                  null ('split' | 'bonus'; null while the lots alone cannot tell, never on a confirmed row),
                  source text, note text, lots_day date null (the day of the file the app proposed it
                  from), entered_by uuid null (null when the app proposed it), entered_at, confirmed_by
-                 uuid null, confirmed_at null, removed_at null;
+                 uuid null, confirmed_at null, removed_at null, event text null ('rights' | 'demerger',
+                 whose kind is always 'split'; migration 0030, ENG-28);
                  unique (symbol, first_day) among the rows not removed
                                               ENG-23, migration 0027: a stock's splits and bonuses. Only a confirmed
                                               row changes a run; a removed one stays, so it is not proposed again
@@ -449,8 +450,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
                                               previous release reads every run as before; the daily route returns it; reason
                                               only for one held across a split or bonus (ENG-23)
                                               splits (ENG-23): the stock_splits rows of the run's stock as it read them, each
-                                              {id, symbol, first_day, new_shares, old_shares, kind, confirmed}; absent when
-                                              there is none
+                                              {id, symbol, first_day, new_shares, old_shares, kind, confirmed}, with event for a
+                                              rights issue or a demerger (ENG-28); absent when there is none
       brokerage_orders.json                   a run with a brokerage plan (SIM-29): per fill_id, {orders, freeze}, the orders
                                               its brokerage counted and the freeze row that sliced it ({qty, row, verified}),
                                               or null where none was in force (one order, its brokerage a floor); an equity (cash) fill has no entry, being one order with no freeze quantity (SIM-30); a run

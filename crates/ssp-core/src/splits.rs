@@ -27,6 +27,35 @@ impl SplitKind {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SplitEvent {
+    Rights,
+    Demerger,
+}
+
+impl SplitEvent {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Rights => "rights",
+            Self::Demerger => "demerger",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Rights, Self::Demerger]
+            .into_iter()
+            .find(|event| event.name() == name)
+    }
+
+    fn words(self) -> &'static str {
+        match self {
+            Self::Rights => "rights issue",
+            Self::Demerger => "demerger",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StockSplit {
     pub id: i64,
@@ -37,20 +66,24 @@ pub struct StockSplit {
     pub old_shares: i32,
     pub kind: Option<SplitKind>,
     pub confirmed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub event: Option<SplitEvent>,
 }
 
 impl StockSplit {
     pub fn words(&self) -> String {
         let (new, old) = (self.new_shares, self.old_shares);
-        let ratio = match self.kind {
-            Some(SplitKind::Bonus) if new > old => format!("{}:{old} bonus", new - old),
+        let ratio = match (self.event, self.kind) {
+            (Some(event), _) => event.words().to_string(),
+            (None, Some(SplitKind::Bonus)) if new > old => format!("{}:{old} bonus", new - old),
             _ => format!("{new}-for-{old} {}", self.kind_words()),
         };
         format!("{ratio} of {}", self.first_day)
     }
 
     pub fn kind_words(&self) -> &'static str {
-        self.kind.map_or("split or bonus", SplitKind::name)
+        let kind = self.kind.map_or("split or bonus", SplitKind::name);
+        self.event.map_or(kind, SplitEvent::words)
     }
 
     pub fn scale(&self) -> f64 {

@@ -1,31 +1,45 @@
 use crate::db::admin_rows::{RowError, taken};
 use crate::db::tables::TablesError;
 use sqlx::{FromRow, PgConnection, PgPool};
-use ssp_core::splits::{SplitKind, StockSplit};
+use ssp_core::splits::{SplitEvent, SplitKind, StockSplit};
 use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 const TABLE: &str = "stock_splits";
 
-type Columns = (i64, String, Date, i32, i32, Option<String>, bool);
+type Columns = (
+    i64,
+    String,
+    Date,
+    i32,
+    i32,
+    Option<String>,
+    bool,
+    Option<String>,
+);
 
 pub async fn rows(pool: &PgPool) -> Result<Vec<StockSplit>, TablesError> {
     let rows: Vec<Columns> = sqlx::query_as(
-        "select id, symbol, first_day, new_shares, old_shares, kind, confirmed_at is not null \
+        "select id, symbol, first_day, new_shares, old_shares, kind, confirmed_at is not null, event \
          from stock_splits where removed_at is null order by symbol, first_day",
     )
     .fetch_all(pool)
     .await?;
     rows.into_iter()
         .map(
-            |(id, symbol, first_day, new_shares, old_shares, kind, confirmed)| {
-                let unknown = |kind: String| TablesError::Unknown {
+            |(id, symbol, first_day, new_shares, old_shares, kind, confirmed, event)| {
+                let unknown = |what, value| TablesError::Unknown {
                     table: TABLE,
                     id,
-                    what: "kind of split",
-                    value: kind,
+                    what,
+                    value,
                 };
-                let known = |kind: String| SplitKind::from_name(&kind).ok_or(unknown(kind));
+                let known = |kind: String| {
+                    SplitKind::from_name(&kind).ok_or_else(|| unknown("kind of split", kind))
+                };
+                let happened = |event: String| {
+                    SplitEvent::from_name(&event).ok_or_else(|| unknown("event", event))
+                };
                 Ok(StockSplit {
                     id,
                     symbol,
@@ -34,6 +48,7 @@ pub async fn rows(pool: &PgPool) -> Result<Vec<StockSplit>, TablesError> {
                     old_shares,
                     kind: kind.map(known).transpose()?,
                     confirmed,
+                    event: event.map(happened).transpose()?,
                 })
             },
         )
@@ -48,6 +63,7 @@ pub struct SplitRow {
     pub new_shares: i32,
     pub old_shares: i32,
     pub kind: Option<String>,
+    pub event: Option<String>,
     pub source: String,
     pub note: String,
     pub entered_by_username: Option<String>,
@@ -62,6 +78,7 @@ pub struct NewSplit<'a> {
     pub new_shares: i32,
     pub old_shares: i32,
     pub kind: Option<SplitKind>,
+    pub event: Option<SplitEvent>,
     pub source: &'a str,
     pub note: &'a str,
 }
@@ -72,10 +89,11 @@ pub struct Seen {
     pub new_shares: i32,
     pub old_shares: i32,
     pub kind: SplitKind,
+    pub event: Option<SplitEvent>,
 }
 
 const SELECT: &str = "select s.id, s.symbol, s.first_day, s.new_shares, s.old_shares, s.kind, \
-    s.source, s.note, e.username as entered_by_username, s.entered_at, \
+    s.event, s.source, s.note, e.username as entered_by_username, s.entered_at, \
     c.username as confirmed_by_username, s.confirmed_at from stock_splits s \
     left join users e on e.id = s.entered_by left join users c on c.id = s.confirmed_by \
     where s.removed_at is null";
@@ -114,8 +132,8 @@ pub async fn insert(
 ) -> Result<i64, RowError> {
     sqlx::query_scalar(
         "insert into stock_splits (symbol, first_day, new_shares, old_shares, kind, source, note, \
-         entered_by, entered_at, lots_day) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id",
+         entered_by, entered_at, lots_day, event) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id",
     )
     .bind(split.symbol)
     .bind(split.first_day)
@@ -127,6 +145,7 @@ pub async fn insert(
     .bind(entered_by)
     .bind(now)
     .bind(lots_day)
+    .bind(split.event.map(SplitEvent::name))
     .fetch_one(connection)
     .await
     .map_err(taken)
@@ -139,7 +158,7 @@ pub async fn change(
 ) -> Result<bool, RowError> {
     let changed = sqlx::query(
         "update stock_splits set symbol = $2, first_day = $3, new_shares = $4, old_shares = $5, \
-         kind = $6, source = $7, note = $8 \
+         kind = $6, source = $7, note = $8, event = $9 \
          where id = $1 and confirmed_at is null and removed_at is null",
     )
     .bind(id)
@@ -150,6 +169,7 @@ pub async fn change(
     .bind(split.kind.map(SplitKind::name))
     .bind(split.source)
     .bind(split.note)
+    .bind(split.event.map(SplitEvent::name))
     .execute(connection)
     .await
     .map_err(taken)?;
@@ -165,7 +185,8 @@ pub async fn confirm(
     let confirmed = sqlx::query(
         "update stock_splits set confirmed_by = $2, confirmed_at = $3, kind = $4 \
          where id = $1 and first_day = $5 and new_shares = $6 and old_shares = $7 \
-         and coalesce(kind, $4) = $4 and confirmed_at is null and removed_at is null",
+         and coalesce(kind, $4) = $4 and event is not distinct from $8 \
+         and confirmed_at is null and removed_at is null",
     )
     .bind(id)
     .bind(confirmed_by)
@@ -174,6 +195,7 @@ pub async fn confirm(
     .bind(seen.first_day)
     .bind(seen.new_shares)
     .bind(seen.old_shares)
+    .bind(seen.event.map(SplitEvent::name))
     .execute(connection)
     .await?;
     Ok(confirmed.rows_affected() == 1)

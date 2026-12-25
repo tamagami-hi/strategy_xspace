@@ -186,7 +186,7 @@ const DATA_MODEL: [(&str, &str); 34] = [
         concat!(
             "id int8, symbol text, first_day date, new_shares int4, old_shares int4, kind text, ",
             "source text, note text, lots_day date, entered_by uuid, entered_at timestamptz, ",
-            "confirmed_by uuid, confirmed_at timestamptz, removed_at timestamptz",
+            "confirmed_by uuid, confirmed_at timestamptz, removed_at timestamptz, event text",
         ),
     ),
     (

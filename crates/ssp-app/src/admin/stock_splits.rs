@@ -12,10 +12,16 @@ use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use ssp_core::splits::SplitKind;
+use ssp_core::splits::{SplitEvent, SplitKind};
 
 const KIND: &str = "stock_split";
 const MOST_SHARES: i32 = 10_000;
+const FACTOR_PLACES: usize = 6;
+const FACTOR_UNIT: i32 = 1_000_000;
+const LEAST_FACTOR: i32 = 1_020_000;
+const MOST_FACTOR: i32 = 100 * FACTOR_UNIT;
+const FACTOR: &str = "a number from 1.02 to 100 with at most 6 decimals, such as 1.0888";
+const BY_FACTOR: &str = "a rights issue or a demerger takes a factor in place of shares";
 const CHANGED: &str =
     "the split was confirmed or changed meanwhile: read it as it is now, then confirm it";
 const CONFIRMED: &str =
@@ -25,9 +31,11 @@ const CONFIRMED: &str =
 pub struct SplitFields {
     pub symbol: String,
     pub first_day: String,
-    pub new_shares: i64,
-    pub old_shares: i64,
+    pub new_shares: Option<i64>,
+    pub old_shares: Option<i64>,
     pub kind: Option<String>,
+    pub event: Option<String>,
+    pub factor: Option<String>,
     pub source: String,
     pub note: Option<String>,
 }
@@ -38,6 +46,7 @@ pub struct SeenFields {
     pub new_shares: i64,
     pub old_shares: i64,
     pub kind: Option<String>,
+    pub event: Option<String>,
 }
 
 pub fn view(row: &SplitRow) -> Value {
@@ -49,6 +58,7 @@ pub fn view(row: &SplitRow) -> Value {
         "new_shares": row.new_shares,
         "old_shares": row.old_shares,
         "kind": row.kind,
+        "event": row.event,
         "source": row.source,
         "note": row.note,
         "entered_by": by(&row.entered_by_username),
@@ -58,11 +68,11 @@ pub fn view(row: &SplitRow) -> Value {
     })
 }
 
-fn shares_of(field: &str, shares: i64, problems: &mut Vec<Detail>) -> i32 {
+fn shares_of(field: &str, (shares, most): (i64, i32), problems: &mut Vec<Detail>) -> i32 {
     let known = i32::try_from(shares).ok();
-    let known = known.filter(|shares| (1..=MOST_SHARES).contains(shares));
+    let known = known.filter(|shares| (1..=most).contains(shares));
     known.unwrap_or_else(|| {
-        let words = format!("a whole number from 1 to {MOST_SHARES}");
+        let words = format!("a whole number from 1 to {most}");
         problems.push(detail(field, &words));
         1
     })
@@ -76,12 +86,63 @@ fn kind_of(named: Option<&str>, problems: &mut Vec<Detail>) -> Option<SplitKind>
     kind
 }
 
+fn event_of(named: Option<&str>, problems: &mut Vec<Detail>) -> Option<SplitEvent> {
+    let event = SplitEvent::from_name(named?.trim());
+    if event.is_none() {
+        problems.push(detail("event", "rights or demerger"));
+    }
+    event
+}
+
+fn millionths(text: &str) -> Option<i32> {
+    let (whole, places) = text.trim().split_once('.').unwrap_or((text.trim(), "0"));
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    if !digits(whole) || !digits(places) || places.len() > FACTOR_PLACES {
+        return None;
+    }
+    let fraction: i32 = format!("{places:0<FACTOR_PLACES$}").parse().ok()?;
+    let whole: i32 = whole.parse().ok()?;
+    let factor = whole.checked_mul(FACTOR_UNIT)?.checked_add(fraction)?;
+    (LEAST_FACTOR..=MOST_FACTOR)
+        .contains(&factor)
+        .then_some(factor)
+}
+
+fn ratio_of(fields: &SplitFields, event: bool, problems: &mut Vec<Detail>) -> (i32, i32) {
+    let factor = fields.factor.as_deref();
+    if event {
+        for (path, given) in [
+            ("new_shares", fields.new_shares),
+            ("old_shares", fields.old_shares),
+        ] {
+            if given.is_some() {
+                problems.push(detail(path, BY_FACTOR));
+            }
+        }
+        let known = factor.and_then(millionths).unwrap_or_else(|| {
+            problems.push(detail("factor", FACTOR));
+            LEAST_FACTOR
+        });
+        return (known, FACTOR_UNIT);
+    }
+    if factor.is_some() {
+        let words = "only a rights issue or a demerger takes a factor";
+        problems.push(detail("factor", words));
+    }
+    let mut shares = |field: &str, given: Option<i64>| {
+        shares_of(field, (given.unwrap_or_default(), MOST_SHARES), problems)
+    };
+    let new = shares("new_shares", fields.new_shares);
+    (new, shares("old_shares", fields.old_shares))
+}
+
 fn seen_of(fields: &SeenFields) -> Result<Seen, ApiError> {
     let mut problems = Vec::new();
     let first_day = date_of("first_day", &fields.first_day, &mut problems);
-    let new_shares = shares_of("new_shares", fields.new_shares, &mut problems);
-    let old_shares = shares_of("old_shares", fields.old_shares, &mut problems);
+    let new_shares = shares_of("new_shares", (fields.new_shares, i32::MAX), &mut problems);
+    let old_shares = shares_of("old_shares", (fields.old_shares, i32::MAX), &mut problems);
     let kind = kind_of(fields.kind.as_deref(), &mut problems);
+    let event = event_of(fields.event.as_deref(), &mut problems);
     if fields.kind.is_none() {
         problems.push(detail("kind", "split or bonus, to confirm it"));
     }
@@ -91,6 +152,7 @@ fn seen_of(fields: &SeenFields) -> Result<Seen, ApiError> {
             new_shares,
             old_shares,
             kind,
+            event,
         }),
         _ => Err(refused(problems)),
     }
@@ -107,9 +169,12 @@ fn checked(fields: &SplitFields) -> Result<NewSplit<'_>, ApiError> {
     let mut problems = Vec::new();
     let symbol = text_of("symbol", &fields.symbol, &mut problems);
     let first_day = date_of("first_day", &fields.first_day, &mut problems);
-    let new = shares_of("new_shares", fields.new_shares, &mut problems);
-    let old = shares_of("old_shares", fields.old_shares, &mut problems);
+    let event = event_of(fields.event.as_deref(), &mut problems);
+    let (new, old) = ratio_of(fields, fields.event.is_some(), &mut problems);
     let kind = kind_of(fields.kind.as_deref(), &mut problems);
+    if event.is_some() && kind == Some(SplitKind::Bonus) {
+        problems.push(detail("kind", "none, for a rights issue or a demerger"));
+    }
     if problems.is_empty() && new == old {
         problems.push(detail(
             "new_shares",
@@ -130,7 +195,8 @@ fn checked(fields: &SplitFields) -> Result<NewSplit<'_>, ApiError> {
             first_day,
             new_shares: new / common,
             old_shares: old / common,
-            kind,
+            kind: event.map_or(kind, |_| Some(SplitKind::Split)),
+            event,
             source,
             note: fields.note.as_deref().map_or("", str::trim),
         }),
@@ -156,12 +222,13 @@ fn as_it_is(row: &SplitRow) -> Value {
         Some(_) => "confirmed",
         None => "not confirmed",
     };
+    let named = row.event.as_deref().or(row.kind.as_deref());
     let problem = format!(
         "now {} for {} on {}, {}, {state}",
         row.new_shares,
         row.old_shares,
         row.first_day,
-        row.kind.as_deref().unwrap_or("split or bonus")
+        named.unwrap_or("split or bonus")
     );
     json!({ "path": row.symbol, "problem": problem, "row": view(row) })
 }

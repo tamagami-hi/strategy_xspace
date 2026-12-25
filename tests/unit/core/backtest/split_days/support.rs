@@ -47,6 +47,7 @@ pub fn bonus(confirmed: bool) -> StockSplit {
         old_shares: 1,
         kind: Some(SplitKind::Bonus),
         confirmed,
+        event: None,
     }
 }
 
@@ -59,6 +60,7 @@ pub fn twentyfold(confirmed: bool) -> StockSplit {
         old_shares: 1,
         kind: Some(SplitKind::Split),
         confirmed,
+        event: None,
     }
 }
 
