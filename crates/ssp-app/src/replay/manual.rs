@@ -15,11 +15,13 @@ use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::MatrixKind;
+use ssp_core::backtest::stood_in::gap_of;
 use ssp_core::costs::lots::{Lot, lot_size};
 use ssp_core::exchange::{Exchange, UnderlyingKind};
 use ssp_core::instrument::of_day::{future_key, option_key};
 use ssp_core::instrument::{InstrumentKey, KeyError};
 use ssp_core::results::fills::Side;
+use ssp_core::stand_ins::NoLot;
 use ssp_core::tables::{
     ChargeRow, HolidayRow, InstrumentKind, LotSizeRow, RiskFreeRateRow, SessionRow,
 };
@@ -48,6 +50,7 @@ pub struct ManualRows {
     pub pricing: OptionPricing,
     pub priced: Priced,
     pub stand_ins: Vec<String>,
+    pub no_lot: Vec<NoLot>,
 }
 
 pub struct Asked {
@@ -242,6 +245,11 @@ impl Manual {
         })
     }
 
+    fn no_lot_for(&self, kind: InstrumentKind, expiry: Date) -> Option<String> {
+        let (gap, _) = gap_of(&self.rows.no_lot, &[(kind, expiry)])?;
+        Some(gap.why())
+    }
+
     fn lot_of(&self, instrument: &Instrument, lots: i64) -> Result<Lot, Refusal> {
         let rows = &self.rows;
         let kind = self.kind_of(instrument)?;
@@ -250,6 +258,7 @@ impl Manual {
             underlying: rows.underlying.clone(),
             kind,
             expiry: instrument.expiry,
+            why: self.no_lot_for(kind, instrument.expiry),
         })?;
         let units = lots.checked_mul(i64::from(lot.size));
         units.map(|_| lot).ok_or(Refusal::TooMany { lots })

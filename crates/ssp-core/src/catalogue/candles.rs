@@ -2,7 +2,7 @@ use crate::archive::layout::Underlying;
 use crate::candles::calendar::chain_days_at;
 use crate::candles::names::{Place, Timeframe};
 use crate::candles::path_source::chain_place_at;
-use crate::candles::read::chain_header;
+use crate::candles::read::{candle_header, chain_header};
 use crate::catalogue::build::Query;
 use crate::catalogue::candle_stocks::candle_stock_entry;
 use crate::catalogue::judged::Judged;
@@ -19,11 +19,25 @@ use time::Date;
 const INDEX: &str = "index";
 const OPTIONS: &str = "options";
 const CHAIN_FOLDER: &str = "CHAIN";
+const FUTURE_KIND: &str = "future";
 
 pub trait ChainExpiry: Sync + Debug {
     fn expiry(&self, root: &Path, place: &Place) -> Option<Date>;
 
+    fn futures(&self, root: &Path, place: &Place) -> Option<Vec<Date>> {
+        listed_futures(root, place)
+    }
+
     fn keep(&self) {}
+}
+
+fn listed_futures(root: &Path, place: &Place) -> Option<Vec<Date>> {
+    let header = candle_header(root, place).ok()?;
+    let listed = header.instruments.iter();
+    let listed = listed.filter(|instrument| instrument.kind == FUTURE_KIND);
+    let mut expiries: Vec<Date> = listed.filter_map(|instrument| instrument.expiry).collect();
+    expiries.sort_unstable();
+    Some(expiries)
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -155,7 +169,8 @@ pub(crate) fn option_row_reasons(
 ) -> Judged {
     let charged = charges(OPTIONS, inputs.charges, (exchange, kind), from, days);
     let session = no_session(OPTIONS, inputs.sessions, exchange, Segment::Fo, from);
-    lots(OPTIONS, name, kind, expiries, inputs.lot_sizes)
+    let listed = expiries.map(|expiry| (expiry, 0));
+    lots(OPTIONS, name, kind, listed, inputs.lot_sizes)
         .and(charged)
         .and(Judged::refused(session))
 }

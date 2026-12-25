@@ -21,7 +21,7 @@ use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::read_json;
 use ssp_core::results::settings::Settings;
 use ssp_core::results::view::{StrategyVersion, VIEW_DIR, VIEW_FILE, ViewRecord};
-use ssp_core::spec::document::Document;
+use ssp_core::spec::document::{Document, Underlying as Traded};
 use ssp_core::spec::validate::validate;
 use ssp_core::store::day_source::StoreAccess;
 use std::fs;
@@ -31,6 +31,8 @@ use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
 pub const RUN_FOLDER: &str = "run";
+const NO_SPLITS: &str =
+    "it reads no table of splits, so lot sizes and prices from before one would be wrong";
 
 pub struct Given {
     pub(crate) document: Document,
@@ -151,6 +153,10 @@ fn read(path: &Path) -> Result<String, String> {
 
 fn checked(args: &RunArgs, given: &Given, report: &mut Report) -> Result<(), Refused> {
     let refused = |error| Refused::of(&error);
+    if let Traded::Stock { symbol } = &given.document.underlying {
+        let message = format!("check run does not take a stock strategy ({symbol}): {NO_SPLITS}");
+        return Err(Refused::other("unsupported", message));
+    }
     let (underlying, _) = traded_underlying(&given.document).map_err(refused)?;
     report.underlying = Some(underlying.name().to_string());
     let running = Instant::now();

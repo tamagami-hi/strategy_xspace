@@ -1,11 +1,10 @@
 use crate::candles::calendar::{CandleDate, stock_days};
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
-use crate::candles::read::candle_header;
 use crate::catalogue::build::{Inputs, Query};
 use crate::catalogue::candles::{CandleInputs, option_row_reasons};
 use crate::catalogue::judged::Judged;
 use crate::catalogue::matrix::{
-    EQUITY, FUTURES, Held, MatrixDays, STOCK, equity_reasons, futures_reasons, tradable,
+    EQUITY, FUTURES, Held, MatrixDays, STOCK, by_slot, equity_reasons, futures_reasons, tradable,
 };
 use crate::catalogue::object::{InstrumentEntry, UnderlyingEntry};
 use crate::catalogue::reasons::{no_days, unclassified};
@@ -13,12 +12,10 @@ use crate::catalogue::sources::MINUTES;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::scan::ScanIndex;
 use crate::spec::underlying::OPTIONS;
-use crate::stand_ins::StandIns;
+use crate::stand_ins::{Listed, StandIns};
 use crate::tables::InstrumentKind;
 use std::collections::BTreeSet;
 use time::Date;
-
-const FUTURE_KIND: &str = "future";
 
 pub(crate) fn candle_stock_entry(
     inputs: &CandleInputs<'_>,
@@ -42,8 +39,8 @@ pub(crate) fn candle_stock_entry(
     };
     let equity = Held::new(held(|day| day.spot), BTreeSet::new());
     let futures_days = held(|day| day.futures);
-    let expiries = futures_expiries(inputs, symbol, &futures_days);
-    let futures = Held::new(futures_days, expiries);
+    let listed = futures_listed(inputs, symbol, &futures_days);
+    let futures = Held::new(futures_days, listed);
     let kind = InstrumentKind::StockFuture;
     let chain_days = held(|day| day.chain);
     let instruments: Vec<InstrumentEntry> = vec![
@@ -151,14 +148,14 @@ fn folder(segment: Segment, name: Option<&str>) -> String {
     )
 }
 
-pub(crate) fn futures_expiries(
+pub(crate) fn futures_listed(
     inputs: &CandleInputs<'_>,
     symbol: &str,
     days: &BTreeSet<Date>,
-) -> BTreeSet<Date> {
-    let mut expiries = BTreeSet::new();
+) -> BTreeSet<Listed> {
+    let mut listed = BTreeSet::new();
     for date in days {
-        let header = Exchange::ALL.into_iter().find_map(|exchange| {
+        let expiries = Exchange::ALL.into_iter().find_map(|exchange| {
             let place = Place {
                 timeframe: Timeframe::MINUTE,
                 segment: Segment::Futures,
@@ -166,15 +163,11 @@ pub(crate) fn futures_expiries(
                 folder: Some(folder_name(symbol)),
                 date: *date,
             };
-            candle_header(inputs.root, &place).ok()
+            inputs.expiries.futures(inputs.root, &place)
         });
-        let listed = header.iter().flat_map(|header| header.instruments.iter());
-        expiries.extend(
-            listed
-                .filter(|instrument| instrument.kind == FUTURE_KIND)
-                .filter_map(|instrument| instrument.expiry)
-                .filter(|expiry| expiry >= date),
-        );
+        let mut expiries = expiries.unwrap_or_default();
+        expiries.retain(|expiry| expiry >= date);
+        listed.extend(by_slot(&expiries));
     }
-    expiries
+    listed
 }

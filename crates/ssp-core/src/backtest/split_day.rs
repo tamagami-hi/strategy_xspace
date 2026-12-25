@@ -5,21 +5,19 @@ use crate::archive::matrix::columns::Leg;
 use crate::clock::sources::SourceDays;
 use crate::clock::unix_second;
 use crate::expr::Source;
-use crate::spec::document::{
-    BreakoutSource, Document, Entry, EntryTime, FutureSlot, Instrument, StrategyType,
-};
+use crate::spec::document::{BreakoutSource, Document, Entry, EntryTime, Instrument, StrategyType};
 use crate::spec::expressions::leg_of;
 use crate::splits::Unscaled;
 use time::{Date, OffsetDateTime};
 
 fn slots(document: &Document) -> Vec<Leg> {
     let traded = document.every_leg().filter_map(|leg| match leg.instrument {
-        Instrument::Future { slot } => Some(traded_leg(slot)),
+        Instrument::Future { slot } => Some(slot.leg()),
         _ => None,
     });
     let broken = match &document.entry {
         Entry::RangeBreakout(rule) => match rule.source {
-            BreakoutSource::Future(slot) => Some(traded_leg(slot)),
+            BreakoutSource::Future(slot) => Some(slot.leg()),
             _ => None,
         },
         _ => None,
@@ -31,14 +29,6 @@ fn slots(document: &Document) -> Vec<Leg> {
         _ => None,
     });
     traded.chain(broken).chain(read).collect()
-}
-
-fn traded_leg(slot: FutureSlot) -> Leg {
-    match slot {
-        FutureSlot::Current => Leg::FutCurrent,
-        FutureSlot::Mid => Leg::FutMid,
-        FutureSlot::Far => Leg::FutFar,
-    }
 }
 
 fn last_expiry(document: &Document, day: &SourceDays) -> Option<Date> {

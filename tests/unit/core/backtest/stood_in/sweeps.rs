@@ -1,5 +1,5 @@
 use super::support::*;
-use crate::backtest::candle_trials::{Told, run_trials_on_candles};
+use crate::backtest::candle_trials::{Told, run_trials_hybrid, run_trials_on_candles};
 use crate::backtest::hybrid::{HybridRun, Prefer, run_hybrid};
 use crate::backtest::input::{Extras, FillModel, RunFields, RunInput};
 use crate::backtest::ohlc_support::{
@@ -132,4 +132,46 @@ fn a_hybrid_run_names_one_stand_in_over_the_days_of_both_its_sources() {
     let charged = filled.iter().filter(|fill| fill.charges.total().is_some());
     assert_eq!(charged.count(), filled.len());
     assert!(filled.iter().any(|fill| fill.date <= FRIDAY));
+}
+
+#[test]
+fn every_trial_of_a_hybrid_sweep_stands_in_over_both_its_sources_and_says_so() {
+    let (seconds, bench, root) = (seconds(), minutes(), run_week());
+    let mut document = put_credit();
+    document["overall_risk"] = serde_json::Value::Null;
+    let document = read_only(&document);
+    let fields = RunFields {
+        data_mode: DataMode::Hybrid,
+        fill_model: FillModel::NextTouch,
+        ..ohlc_fields(BOTH.0, BOTH.1)
+    };
+    let (own, on_candles) = (seconds.catalogue(&fields), bench.catalogue(&root, &fields));
+    let (folders, labels) = swept(|folder, trials, told| {
+        let input = seconds.input(&document, fields, &own, folder);
+        let hybrid = HybridRun {
+            candles: candles(&root, PathOrder::Adverse),
+            candle_catalogue: &on_candles,
+            prefer: Prefer::Seconds,
+        };
+        let quiet = AtomicBool::new(false);
+        let extras = Extras::default();
+        run_trials_hybrid(&input, &hybrid, &extras, trials, 1, told, &quiet).unwrap();
+    });
+    for (folder, labels) in folders.iter().zip(&labels) {
+        let named = stood(labels);
+        assert_eq!(named.len(), 2, "{named:?}");
+        assert!(named[0].contains("contracts expiring 2026-07-28 to 2026-1"));
+        let filled = fills(folder.path());
+        for days in [
+            filled.iter().any(|fill| fill.date <= FRIDAY),
+            filled.iter().any(|fill| fill.date >= OCTOBER.0),
+        ] {
+            assert!(days);
+        }
+        assert!(
+            filled
+                .iter()
+                .all(|fill| fill.lot_size == 65 && fill.charges.total().is_some())
+        );
+    }
 }

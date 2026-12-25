@@ -8,7 +8,7 @@ use super::record::{RunRecord, crosses_after_gaps, held_decisions, trade_session
 use super::scaled_days::{scale_labels, scaled_days};
 use super::session::exchange;
 use super::splits::{rows_of, split_labels};
-use super::stood_in::{StoodIn, stand_in_labels, stand_ins_of};
+use super::stood_in::{StoodIn, stand_in_labels, stand_ins_used};
 use super::write::write_run;
 use crate::adjust::counted::CountedOn;
 use crate::adjust::filters::without_day_filters;
@@ -335,7 +335,7 @@ pub(super) fn record(
         left_out_cycles: Some(left_out_of(simulated, document)).filter(|found| !found.is_empty()),
         splits: Some(rows_of(document, input.catalogue)).filter(|rows| !rows.is_empty()),
         share_scales: Some(scaled_days(&simulated.share_scales)).filter(|days| !days.is_empty()),
-        stand_ins: Some(stand_ins_of(document, input.catalogue)).filter(|found| !found.is_empty()),
+        stand_ins: Some(stand_ins_used(input, document)).filter(|found| !found.is_empty()),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }

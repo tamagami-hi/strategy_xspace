@@ -52,6 +52,7 @@ pub enum Refusal {
         underlying: String,
         kind: InstrumentKind,
         expiry: Date,
+        why: Option<String>,
     },
     TooMany {
         lots: i64,
@@ -258,10 +259,15 @@ impl Refusal {
                 underlying,
                 kind,
                 expiry,
-            } => format!(
-                "no lot size is in force for {underlying} {} expiring on {expiry}",
-                kind_words(*kind)
-            ),
+                why,
+            } => {
+                let kind = kind_words(*kind);
+                let because = why.as_ref().map(|why| format!(": {why}"));
+                format!(
+                    "no lot size is in force for {underlying} {kind} expiring on {expiry}{}",
+                    because.unwrap_or_default()
+                )
+            }
             Self::TooMany { lots } => format!("{lots} lots are more units than the book counts"),
             Self::BookFull => format!("the book holds {} legs, as many as it can", u16::MAX),
             Self::AnotherUnderlying { book, replay } => {

@@ -67,12 +67,29 @@ pub fn reasons(document: &Document, entry: &UnderlyingEntry) -> Vec<Reason> {
     found
 }
 
+fn future_slots(document: &Document) -> Vec<usize> {
+    let slots = document.every_leg().filter_map(|leg| match leg.instrument {
+        Instrument::Future { slot } => slot.leg().future_slot(),
+        Instrument::Option { .. } | Instrument::Equity => None,
+    });
+    slots.collect()
+}
+
 pub fn stand_ins(document: &Document, entry: &UnderlyingEntry) -> StandIns {
     let mut found = StandIns::default();
     let traded = traded(document);
     let own = entry.instruments.iter();
     for listed in own.filter(|listed| traded.contains(listed.instrument)) {
-        found.join(listed.stand_ins.clone());
+        let mut own = listed.stand_ins.clone();
+        if let Some(bare) = listed
+            .bare_lots
+            .as_ref()
+            .filter(|_| listed.instrument == FUTURES)
+        {
+            let held = bare.in_slots(&future_slots(document));
+            (own.lot_sizes, own.no_lot) = held.stood_in(&entry.splits);
+        }
+        found.join(own);
     }
     if document.strategy_type == StrategyType::Intraday {
         let delivery = InstrumentKind::EquityDelivery;

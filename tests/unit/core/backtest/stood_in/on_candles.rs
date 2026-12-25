@@ -135,3 +135,27 @@ fn a_run_with_no_row_to_take_is_refused_as_before_and_writes_nothing() {
 fn empty(folder: &Path) -> bool {
     std::fs::read_dir(folder).unwrap().next().is_none()
 }
+
+#[test]
+fn a_run_whose_catalogue_was_built_before_an_older_row_was_entered_reads_the_row_and_names_nothing()
+{
+    let document = read_only(&put_credit());
+    let root = run_week();
+    let walked = candles(&root, PathOrder::Adverse);
+    let fields = ohlc_fields(MONDAY, FRIDAY);
+    let stale = rows_from(AUGUST).catalogue(&root, &fields);
+    for first in [date!(2018 - 01 - 01), date!(2026 - 07 - 27)] {
+        let entered = rows_from(first);
+        let run = |catalogue| {
+            let (folder, summary) =
+                entered.run_with_catalogue(&document, fields, &walked, catalogue);
+            (folder, summary.unwrap().metrics.labels)
+        };
+        let (folder, labels) = run(&stale);
+        assert_eq!(record(folder.path()).stand_ins, None, "{first}");
+        assert!(!fills(folder.path()).is_empty(), "{first}");
+        let (own, plain) = run(&entered.catalogue(&root, &fields));
+        same_but_for_the_naming(own.path(), folder.path());
+        assert_eq!(labels, plain, "{first}");
+    }
+}

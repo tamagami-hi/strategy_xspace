@@ -208,7 +208,8 @@ fn option_reasons(
         .iter()
         .filter(|day| query.include_untrusted_days || !day.axis_untrusted());
     let expiries = traded.clone().filter_map(|day| day.expiry_date());
-    let judged = judged.and(lots(OPTIONS, name, kind, expiries, inputs.lot_sizes));
+    let listed = expiries.map(|expiry| (expiry, 0));
+    let judged = judged.and(lots(OPTIONS, name, kind, listed, inputs.lot_sizes));
     let Some(date) = from else {
         return judged;
     };

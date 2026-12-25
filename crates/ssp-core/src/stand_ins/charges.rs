@@ -48,6 +48,16 @@ impl ChargeStandIn {
     }
 }
 
+impl ChargeStandIn {
+    pub(super) fn is_of(&self, row: &ChargeRow) -> bool {
+        let settles = |basis| basis == ChargeBasis::SettlementValue;
+        let own = (self.exchange, self.instrument_kind, self.component);
+        own == (row.exchange, row.instrument_kind, row.component)
+            && settles(self.basis) == settles(row.basis)
+            && (self.side == row.side || overlaps(self.side, row.side))
+    }
+}
+
 fn overlaps(one: ChargeSide, other: ChargeSide) -> bool {
     one != other && (one == ChargeSide::Both || other == ChargeSide::Both)
 }

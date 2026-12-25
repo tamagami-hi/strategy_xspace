@@ -5,6 +5,6 @@ mod own_rows;
 #[path = "stood_in/per_second.rs"]
 mod per_second;
 #[path = "stood_in/support.rs"]
-mod support;
+pub mod support;
 #[path = "stood_in/sweeps.rs"]
 mod sweeps;

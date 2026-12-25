@@ -8,7 +8,7 @@ use ssp_core::backtest::matrix::name;
 use ssp_core::backtest::session::exchange;
 use ssp_core::backtest::stood_in::{contracts_on, kinds_charged, without_a_lot};
 use ssp_core::splits::StockSplit;
-use ssp_core::stand_ins::{OnADay, StandIns};
+use ssp_core::stand_ins::OnADay;
 use ssp_core::tables::InstrumentKind;
 use time::Date;
 
@@ -88,10 +88,8 @@ pub(crate) fn manual_with_stand_ins(
         charges: &rows.charges,
         splits,
     };
-    let found = StandIns {
-        no_lot: Vec::new(),
-        ..asked.stand_ins(&contracts, &kinds)
-    };
+    let mut found = asked.stand_ins(&contracts, &kinds);
+    rows.no_lot = std::mem::take(&mut found.no_lot);
     rows.stand_ins = found.sentences(&rows.underlying);
     rows.lot_sizes = found.lot_rows(&rows.lot_sizes);
     rows.charges = found.charge_rows(&rows.charges);

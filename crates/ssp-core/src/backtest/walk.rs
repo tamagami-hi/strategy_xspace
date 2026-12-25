@@ -7,7 +7,7 @@ use super::session::RunDays;
 use super::source_switch::SourceSwitch;
 use super::spill::RowSpill;
 use super::splits::Splits;
-use super::stood_in::{contracts_on, stand_ins_of, without_a_lot};
+use super::stood_in::{contracts_on, stand_ins_used, without_a_lot};
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use super::warm::{Warms, walk};
@@ -114,7 +114,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         candle,
     } = feed;
     let splits = Splits::of(input, document);
-    let no_lot = stand_ins_of(document, input.catalogue).no_lot;
+    let no_lot = stand_ins_used(input, document).no_lot;
     let special_sessions = input.fields.special_sessions;
     let settings: Vec<Settings> = wave
         .documents

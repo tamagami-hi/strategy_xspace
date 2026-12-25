@@ -50,7 +50,7 @@ An order is refused, with the reason in words, and nothing is placed when:
 
 - the contract has no price at that second (its strike is not on that second's chain, or it has not traded);
 - the day does not hold the contract (another expiry, a strike off the chain, no futures file for the day);
-- no lot size is in force for it and none can stand in;
+- no lot size is in force for it and none can stand in; where a demerger, a rights issue or a split that breaks a share is in the way, the reason names it;
 - the day has no option chain (a stock's day, or a candle day with only the spot);
 - after moving back, it is on the other side of a leg placed earlier whose lots are closed after the second shown ("leg 1 is closed later, at 10:30:00, so it cannot be closed again at 10:15:00", PRJ-21).
 

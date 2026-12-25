@@ -1,5 +1,6 @@
 use super::json::Json;
 use super::values::{Clock, ParamOr, ParamValue, Percent, Ratio};
+use crate::archive::matrix::columns::Leg as MatrixLeg;
 use crate::exchange::UnderlyingKind;
 use crate::results::settings::{DayOfWeek, VixFilter, optional_dates};
 use schemars::JsonSchema;
@@ -262,6 +263,14 @@ pub enum FutureSlot {
 }
 
 impl FutureSlot {
+    pub(crate) fn leg(self) -> MatrixLeg {
+        match self {
+            Self::Current => MatrixLeg::FutCurrent,
+            Self::Mid => MatrixLeg::FutMid,
+            Self::Far => MatrixLeg::FutFar,
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Current => "current",

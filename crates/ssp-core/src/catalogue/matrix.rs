@@ -1,4 +1,5 @@
 use crate::archive::layout::{INDICES_FNO, STOCKS, Underlying};
+use crate::archive::matrix::header::MAX_FUTURES;
 use crate::catalogue::build::{Inputs, Query};
 use crate::catalogue::judged::Judged;
 use crate::catalogue::object::{InstrumentEntry, UnderlyingEntry};
@@ -6,7 +7,7 @@ use crate::catalogue::reasons::{charges, lots, no_days, no_session, unclassified
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::instrument::Kind;
 use crate::scan::{ScanKind, ScanRecord, ScanState};
-use crate::stand_ins::StandIns;
+use crate::stand_ins::{Listed, StandIns};
 use crate::tables::{InstrumentKind, Segment};
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
@@ -19,12 +20,12 @@ pub(crate) const STOCK: &str = "stock";
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Held {
     days: BTreeSet<Date>,
-    expiries: BTreeSet<Date>,
+    listed: BTreeSet<Listed>,
 }
 
 impl Held {
-    pub(crate) fn new(days: BTreeSet<Date>, expiries: BTreeSet<Date>) -> Self {
-        Self { days, expiries }
+    pub(crate) fn new(days: BTreeSet<Date>, listed: BTreeSet<Listed>) -> Self {
+        Self { days, listed }
     }
 }
 
@@ -100,14 +101,25 @@ impl MatrixDays {
     }
 }
 
+pub(crate) fn by_slot(expiries: &[Date]) -> impl Iterator<Item = Listed> {
+    let nearest = expiries.iter().take(MAX_FUTURES);
+    nearest.enumerate().map(|(slot, expiry)| (*expiry, slot))
+}
+
 fn held_in<K: Ord + Clone>(pairs: &BTreeMap<K, Pairs>, query: &Query) -> BTreeMap<K, Held> {
     let held = |pairs: &Pairs| {
-        let mut held = Held::default();
-        for (date, expiry) in pairs.iter().filter(|(date, _)| query.holds(*date)) {
-            held.days.insert(*date);
-            held.expiries.extend(*expiry);
+        let own = pairs.iter().filter(|(date, _)| query.holds(*date));
+        let mut of_day: BTreeMap<Date, Vec<Date>> = BTreeMap::new();
+        for (date, expiry) in own {
+            of_day.entry(*date).or_default().extend(*expiry);
         }
-        held
+        Held {
+            listed: of_day
+                .values()
+                .flat_map(|expiries| by_slot(expiries))
+                .collect(),
+            days: of_day.into_keys().collect(),
+        }
     };
     pairs
         .iter()
@@ -206,8 +218,8 @@ pub(crate) fn futures_reasons(
     let Some(exchange) = exchange else {
         return judged;
     };
-    let expiries = held.expiries.iter().copied();
-    let judged = judged.and(lots(FUTURES, name, kind, expiries, inputs.lot_sizes));
+    let listed = held.listed.iter().copied();
+    let judged = judged.and(lots(FUTURES, name, kind, listed, inputs.lot_sizes));
     let Some(date) = from else {
         return judged;
     };

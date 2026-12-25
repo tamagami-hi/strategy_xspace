@@ -3,7 +3,7 @@ use crate::candles::calendar::{CandleDate, chain_dates};
 use crate::candles::names::Timeframe;
 use crate::candles::path_source::chain_place_at;
 use crate::catalogue::build::Query;
-use crate::catalogue::candle_stocks::{futures_expiries, rows_of};
+use crate::catalogue::candle_stocks::{futures_listed, rows_of};
 use crate::catalogue::candles::{CandleInputs, option_row_reasons};
 use crate::catalogue::matrix::{Held, MatrixDays, equity_reasons, futures_reasons};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
@@ -61,9 +61,9 @@ pub fn stock_runs_from(
         ..Query::default()
     };
     let futures = first_backed(&held(|day| day.futures), |first, rest| {
-        let listed = |date: &Date| futures_expiries(inputs, symbol, &BTreeSet::from([*date]));
-        let expiries = rest.iter().map(listed).find(|listed| !listed.is_empty());
-        let held = Held::new(BTreeSet::from([*first]), expiries.unwrap_or_default());
+        let listed = |date: &Date| futures_listed(inputs, symbol, &BTreeSet::from([*date]));
+        let listed = rest.iter().map(listed).find(|listed| !listed.is_empty());
+        let held = Held::new(BTreeSet::from([*first]), listed.unwrap_or_default());
         let kind = InstrumentKind::StockFuture;
         futures_reasons(&rows, &from(*first), symbol, Some(exchange), kind, &held).on_own_rows()
     });

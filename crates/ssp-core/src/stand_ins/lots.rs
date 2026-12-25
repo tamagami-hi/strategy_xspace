@@ -42,10 +42,12 @@ pub struct NoLot {
     pub to: Date,
 }
 
+pub type Listed = (Date, usize);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BareLots {
     row: LotSizeRow,
-    expiries: BTreeSet<Date>,
+    listed: BTreeSet<Listed>,
 }
 
 fn first_row<'a>(
@@ -69,20 +71,20 @@ pub fn bare_lots(
     rows: &[LotSizeRow],
     underlying: &str,
     kind: InstrumentKind,
-    expiries: impl Iterator<Item = Date>,
+    listed: impl Iterator<Item = Listed>,
 ) -> Result<Option<BareLots>, Date> {
-    let bare: BTreeSet<Date> = expiries
-        .filter(|expiry| lot_size_in_force(rows, underlying, kind, *expiry).is_none())
+    let bare: BTreeSet<Listed> = listed
+        .filter(|(expiry, _)| lot_size_in_force(rows, underlying, kind, *expiry).is_none())
         .collect();
-    let Some(earliest) = bare.first().copied() else {
+    let Some((earliest, _)) = bare.first().copied() else {
         return Ok(None);
     };
     let row = first_row(rows, underlying, kind).ok_or(earliest)?;
-    match bare.range(row.first_expiry..).next() {
-        Some(tied) => Err(*tied),
+    match bare.range((row.first_expiry, 0)..).next() {
+        Some((tied, _)) => Err(*tied),
         None => Ok(Some(BareLots {
             row: row.clone(),
-            expiries: bare,
+            listed: bare,
         })),
     }
 }
@@ -112,6 +114,18 @@ fn taken_off(lot_size: i32, split: &StockSplit) -> Option<i32> {
 }
 
 impl BareLots {
+    pub fn in_slots(&self, slots: &[usize]) -> Self {
+        let own = self.listed.iter().filter(|(_, slot)| slots.contains(slot));
+        Self {
+            row: self.row.clone(),
+            listed: own.copied().collect(),
+        }
+    }
+
+    pub fn join(&mut self, other: Self) {
+        self.listed.extend(other.listed);
+    }
+
     fn scaled<'s>(&self, expiry: Date, splits: &'s [StockSplit]) -> Result<Scaled, &'s StockSplit> {
         let between = |split: &&StockSplit| {
             expiry < split.first_day && split.first_day <= self.row.first_expiry
@@ -136,7 +150,7 @@ impl BareLots {
     pub fn stood_in(&self, splits: &[StockSplit]) -> (Vec<LotStandIn>, Vec<NoLot>) {
         let mut stood: Vec<LotStandIn> = Vec::new();
         let mut none: Vec<NoLot> = Vec::new();
-        for expiry in &self.expiries {
+        for (expiry, _) in &self.listed {
             match self.scaled(*expiry, splits) {
                 Ok(scaled) => match stood.last_mut().filter(|lot| scaled.is_that_of(lot)) {
                     Some(lot) => lot.to = *expiry,

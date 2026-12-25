@@ -78,9 +78,20 @@ fn an_index_only_the_index_fno_matrix_holds_is_listed_without_a_chain() {
 
 fn kept_holdings(query: &Query) -> Holdings {
     let mut holdings = Holdings::default();
-    let kept = frozen_keys().into_iter();
-    for held in kept.filter(|held| [INDICES_FNO, STOCKS].contains(&held.source.as_str())) {
-        let key = InstrumentKey::parse(&held.key).unwrap();
+    let of_a_matrix = |source: &str| [INDICES_FNO, STOCKS].contains(&source);
+    let kept: Vec<(Date, InstrumentKey)> = frozen_keys()
+        .into_iter()
+        .filter(|held| of_a_matrix(&held.source))
+        .map(|held| (held.date, InstrumentKey::parse(&held.key).unwrap()))
+        .collect();
+    let nearer = |date: Date, key: &InstrumentKey| {
+        let own = kept.iter().filter(|(day, one)| {
+            let same = (*day, one.kind(), one.name()) == (date, key.kind(), key.name());
+            same && one.expiry() < key.expiry()
+        });
+        own.count()
+    };
+    for (date, key) in &kept {
         let name = key.name().to_string();
         let index = || Underlying::from_name(&name).unwrap();
         let entry = match key.kind() {
@@ -91,9 +102,12 @@ fn kept_holdings(query: &Query) -> Holdings {
             Kind::Sfut => holdings.stock_futures.entry(name).or_default(),
             Kind::Opt | Kind::Sopt => continue,
         };
-        if query.holds(held.date) {
-            entry.days.insert(held.date);
-            entry.expiries.extend(key.expiry());
+        if query.holds(*date) {
+            entry.days.insert(*date);
+            let expiry = key.expiry();
+            entry
+                .listed
+                .extend(expiry.map(|expiry| (expiry, nearer(*date, key))));
         }
     }
     holdings
@@ -124,6 +138,19 @@ fn the_matrix_days_hold_the_kept_holdings_over_each_range() {
     assert!(
         all.stock_futures
             .values()
-            .any(|one| !one.expiries.is_empty())
+            .any(|one| one.listed.iter().any(|(_, slot)| *slot == 2))
     );
+}
+
+#[test]
+fn a_day_s_three_nearest_futures_take_the_slots_a_strategy_can_name() {
+    let listed = [
+        date!(2026 - 10 - 27),
+        date!(2026 - 11 - 24),
+        date!(2026 - 12 - 29),
+        date!(2027 - 01 - 26),
+    ];
+    let slots: Vec<Listed> = by_slot(&listed).collect();
+    assert_eq!(slots, [(listed[0], 0), (listed[1], 1), (listed[2], 2)]);
+    assert_eq!(by_slot(&[]).count(), 0);
 }

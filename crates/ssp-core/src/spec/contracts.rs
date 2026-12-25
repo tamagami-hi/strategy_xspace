@@ -68,11 +68,7 @@ impl Strategy<'_> {
         let (kind, symbol) = self.matrix_source();
         let snapshot = view.matrix_at(kind, second).ok_or(Unresolved::NoPrice)?;
         let row = snapshot.row_of(symbol).ok_or(Unresolved::NotListed)?;
-        let slot = match slot {
-            FutureSlot::Current => MatrixLeg::FutCurrent,
-            FutureSlot::Mid => MatrixLeg::FutMid,
-            FutureSlot::Far => MatrixLeg::FutFar,
-        };
+        let slot = slot.leg();
         let expiry = snapshot.expiry(row, slot).ok_or(Unresolved::NotListed)?;
         let key = snapshot.key(row, slot).ok_or(Unresolved::NotListed)?;
         let resolved = self.instrument(key, false)?;

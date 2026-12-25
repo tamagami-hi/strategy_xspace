@@ -185,6 +185,7 @@ mod source_days;
 mod special_runs;
 mod special_sessions;
 mod stand_ins;
+mod stand_ins_stocks;
 mod stock_option_kind;
 mod stock_option_seed;
 mod stock_splits;

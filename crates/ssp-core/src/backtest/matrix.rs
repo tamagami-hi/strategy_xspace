@@ -9,7 +9,7 @@ use crate::costs::lots::lot_size;
 use crate::expr::{Program, Source};
 use crate::sim::settle::ProxySource;
 use crate::spec::document::{
-    BreakoutSource, Document, Entry, FutureSlot, Instrument, StrategyType, Underlying,
+    BreakoutSource, Document, Entry, Instrument, StrategyType, Underlying,
 };
 use crate::spec::expr_texts::programs;
 use crate::spec::underlying::EQUITY;
@@ -156,12 +156,7 @@ pub(super) fn expiring_today(days: &impl Holds, document: &Document) -> bool {
         let Instrument::Future { slot } = leg.instrument else {
             return false;
         };
-        let held = match slot {
-            FutureSlot::Current => Leg::FutCurrent,
-            FutureSlot::Mid => Leg::FutMid,
-            FutureSlot::Far => Leg::FutFar,
-        };
-        !day.is_empty() && row.and_then(|row| day.expiry(0, row, held)) == Some(days.date())
+        !day.is_empty() && row.and_then(|row| day.expiry(0, row, slot.leg())) == Some(days.date())
     })
 }
 

@@ -1,7 +1,7 @@
 use crate::catalogue::judged::Judged;
 use crate::catalogue::object::Reason;
 use crate::exchange::Exchange;
-use crate::stand_ins::{BareCharge, bare_lots, stood_in_charges};
+use crate::stand_ins::{BareCharge, Listed, bare_lots, stood_in_charges};
 use crate::tables::{
     ChargeBasis, ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow, session_in_force,
 };
@@ -38,10 +38,10 @@ pub(crate) fn lots(
     instrument: &'static str,
     name: &str,
     kind: InstrumentKind,
-    expiries: impl Iterator<Item = Date>,
+    listed: impl Iterator<Item = Listed>,
     lot_sizes: &[LotSizeRow],
 ) -> Judged {
-    match bare_lots(lot_sizes, name, kind, expiries) {
+    match bare_lots(lot_sizes, name, kind, listed) {
         Ok(bare_lots) => Judged {
             bare_lots,
             ..Judged::default()

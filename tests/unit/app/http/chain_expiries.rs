@@ -67,6 +67,29 @@ fn a_rewritten_chain_file_is_read_again() {
     assert_eq!(kept.expiry(root.path(), &place), read);
 }
 
+#[test]
+fn the_futures_a_day_s_file_lists_are_read_once_until_the_file_changes() {
+    const FUTURES: &str = "1MIN/FUTURES/NSE/M_M/2026/2026-10-29.bin.zst";
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join(FUTURES);
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let held = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles/SIDS");
+    fs::copy(held.join(FUTURES), &file).unwrap();
+    let place = Place::of_relative(Path::new(FUTURES)).unwrap();
+    let kept = ChainExpiries::default();
+    let listed = ReadExpiry.futures(root.path(), &place);
+    assert_eq!(listed.as_ref().unwrap()[0], date!(2026 - 11 - 24));
+    reads::take(root.path());
+    for reads_made in [vec!["2026-10-29"], vec![]] {
+        assert_eq!(kept.futures(root.path(), &place), listed);
+        assert_eq!(reads::take(root.path()), reads_made);
+    }
+    fs::write(&file, b"rewritten by a top-up").unwrap();
+    assert_eq!(kept.futures(root.path(), &place), None);
+    fs::remove_file(&file).unwrap();
+    assert_eq!(kept.futures(root.path(), &place), None);
+}
+
 fn week() -> (tempfile::TempDir, Vec<Date>) {
     let root = tempfile::tempdir().unwrap();
     let year = root.path().join(CHAIN);

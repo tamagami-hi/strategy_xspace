@@ -267,6 +267,7 @@ async fn manual_rows(
         pricing: OptionPricing::of(day),
         priced: Priced::of_day(day),
         stand_ins: Vec::new(),
+        no_lot: Vec::new(),
     };
     Ok(manual_with_stand_ins(rows, day, &splits))
 }

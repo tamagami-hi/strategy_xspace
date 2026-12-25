@@ -47,6 +47,14 @@ impl InstrumentEntry {
         self
     }
 
+    pub(crate) fn join_stand_ins(&mut self, other: &Self) {
+        self.stand_ins.join(other.stand_ins.clone());
+        match (&mut self.bare_lots, &other.bare_lots) {
+            (Some(held), Some(more)) => held.join(more.clone()),
+            (held, more) => *held = held.take().or_else(|| more.clone()),
+        }
+    }
+
     pub(crate) fn stand_in_lots(&mut self, splits: &[StockSplit]) {
         if let Some(bare) = &self.bare_lots {
             (self.stand_ins.lot_sizes, self.stand_ins.no_lot) = bare.stood_in(splits);

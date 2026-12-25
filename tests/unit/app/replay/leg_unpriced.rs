@@ -51,6 +51,7 @@ fn rows(pricing: OptionPricing, priced: Priced) -> ManualRows {
         pricing,
         priced,
         stand_ins: Vec::new(),
+        no_lot: Vec::new(),
     }
 }
 

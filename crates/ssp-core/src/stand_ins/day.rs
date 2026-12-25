@@ -2,7 +2,6 @@ use super::{StandIns, bare_lots, stood_in_charges};
 use crate::exchange::Exchange;
 use crate::splits::StockSplit;
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow};
-use std::collections::BTreeSet;
 use time::Date;
 
 #[derive(Debug, Clone, Copy)]
@@ -25,10 +24,11 @@ impl OnADay<'_> {
         let own = own.filter(|split| split.symbol == self.underlying);
         let splits: Vec<StockSplit> = own.cloned().collect();
         let mut found = StandIns::default();
-        let kinds: BTreeSet<InstrumentKind> = contracts.iter().map(|(kind, _)| *kind).collect();
+        let mut kinds: Vec<InstrumentKind> = contracts.iter().map(|(kind, _)| *kind).collect();
+        kinds.dedup();
         for kind in kinds {
             let expiries = contracts.iter().filter(|(own, _)| *own == kind);
-            let expiries = expiries.map(|(_, expiry)| *expiry);
+            let expiries = expiries.map(|(_, expiry)| (*expiry, 0));
             let bare = bare_lots(self.lot_sizes, self.underlying, kind, expiries);
             if let Ok(Some(bare)) = bare {
                 let (lot_sizes, no_lot) = bare.stood_in(&splits);

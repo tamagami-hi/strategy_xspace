@@ -12,6 +12,8 @@ use time::Date;
 
 pub const KEPT_FOLDER: &str = "candle-expiries";
 
+type FuturesKept = BTreeMap<(PathBuf, Place), (Stamp, Vec<Date>)>;
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Group {
     root: PathBuf,
@@ -67,6 +69,7 @@ pub struct ChainExpiries {
     kept: Option<PathBuf>,
     groups: Mutex<HashMap<Group, Arc<Mutex<Days>>>>,
     writes: Mutex<Retry>,
+    futures: Mutex<FuturesKept>,
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -176,6 +179,24 @@ impl ChainExpiry for ChainExpiries {
     fn expiry(&self, root: &Path, place: &Place) -> Option<Date> {
         let group = Group::of(root, place);
         expiry_in(&self.days(&group), &group, place.date)
+    }
+
+    fn futures(&self, root: &Path, place: &Place) -> Option<Vec<Date>> {
+        let file = root.join(place.relative());
+        let day = (root.to_path_buf(), place.clone());
+        let Ok(stamp) = Stamp::of(&file) else {
+            locked(&self.futures).remove(&day);
+            return None;
+        };
+        let held = locked(&self.futures).get(&day).cloned();
+        if let Some((_, listed)) = held.filter(|(kept, _)| *kept == stamp) {
+            return Some(listed);
+        }
+        #[cfg(test)]
+        reads::note(&file);
+        let listed = ReadExpiry.futures(root, place)?;
+        locked(&self.futures).insert(day, (stamp, listed.clone()));
+        Some(listed)
     }
 
     fn keep(&self) {

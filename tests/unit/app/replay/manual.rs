@@ -45,6 +45,7 @@ fn rows_of(underlying: &str, kind: UnderlyingKind) -> ManualRows {
         pricing: OptionPricing::NoChain,
         priced: Priced::Chain,
         stand_ins: Vec::new(),
+        no_lot: Vec::new(),
     }
 }
 

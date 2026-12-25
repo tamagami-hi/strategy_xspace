@@ -7,7 +7,7 @@ mod words;
 
 pub use charges::{BareCharge, ChargeStandIn, charges_from, stood_in_charges};
 pub use day::OnADay;
-pub use lots::{BareLots, LotStandIn, NoLot, bare_lots, lots_from};
+pub use lots::{BareLots, Listed, LotStandIn, NoLot, bare_lots, lots_from};
 
 use serde::{Deserialize, Serialize};
 

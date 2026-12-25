@@ -55,6 +55,7 @@ fn rows(futures: Futures, priced: Priced) -> ManualRows {
         pricing: OptionPricing::NoChain,
         priced,
         stand_ins: Vec::new(),
+        no_lot: Vec::new(),
     }
 }
 

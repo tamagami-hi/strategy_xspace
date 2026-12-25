@@ -33,7 +33,12 @@ fn split(first_day: Date, (new_shares, old_shares): (i32, i32)) -> StockSplit {
 }
 
 fn bare(rows: &[LotSizeRow], expiries: &[Date]) -> Result<Option<BareLots>, Date> {
-    bare_lots(rows, "RELIANCE", KIND, expiries.iter().copied())
+    bare_lots(
+        rows,
+        "RELIANCE",
+        KIND,
+        expiries.iter().map(|expiry| (*expiry, 0)),
+    )
 }
 
 fn stood(
@@ -224,4 +229,56 @@ fn the_rows_with_the_stand_ins_serve_the_older_contracts_and_leave_the_rest_alon
         lots(&joined.lot_sizes),
         [(250, september, september), (500, JUNE, OCTOBER)]
     );
+}
+
+#[test]
+fn a_row_entered_since_that_serves_the_contract_keeps_the_stand_in_out() {
+    let rows = [row(8, 500, NOVEMBER)];
+    let (lot_sizes, _) = stood(&rows, &[JUNE, OCTOBER], &[]);
+    let stand_ins = super::super::StandIns {
+        lot_sizes,
+        ..Default::default()
+    };
+    let lot_in = |rows: &[LotSizeRow], expiry| {
+        let own = lot_size_in_force(rows, "RELIANCE", KIND, expiry);
+        own.map(|row| (row.id, row.lot_size))
+    };
+    for first in [MARCH, JUNE] {
+        let entered = [row(8, 500, NOVEMBER), row(9, 505, first)];
+        let all = stand_ins.lot_rows(&entered);
+        assert_eq!(all, entered, "{first}");
+        assert_eq!(lot_in(&all, JUNE), Some((9, 505)), "{first}");
+        assert!(stand_ins.used(&all, &[]).is_empty(), "{first}");
+    }
+    let later = [row(8, 500, NOVEMBER), row(9, 505, OCTOBER)];
+    let all = stand_ins.lot_rows(&later);
+    assert_eq!(lot_in(&all, JUNE), Some((8, 500)));
+    assert_eq!(lot_in(&all, OCTOBER), Some((9, 505)));
+    assert_eq!(stand_ins.used(&all, &[]), stand_ins);
+    let another = LotSizeRow {
+        underlying: "INFY".to_string(),
+        ..row(9, 505, MARCH)
+    };
+    assert_eq!(
+        stand_ins.lot_rows(&[row(8, 500, NOVEMBER), another]).len(),
+        3
+    );
+}
+
+#[test]
+fn a_contract_no_lot_could_serve_is_no_longer_named_once_a_row_does() {
+    let rights = StockSplit {
+        event: Some(SplitEvent::Rights),
+        ..split(date!(2020 - 05 - 14), (15, 14))
+    };
+    let rows = [row(8, 505, NOVEMBER)];
+    let (lot_sizes, no_lot) = stood(&rows, &[MARCH], &[rights]);
+    assert_eq!((lot_sizes.len(), no_lot.len()), (0, 1));
+    let stand_ins = super::super::StandIns {
+        no_lot,
+        ..Default::default()
+    };
+    assert_eq!(stand_ins.used(&rows, &[]), stand_ins);
+    let entered = [row(8, 505, NOVEMBER), row(9, 500, MARCH)];
+    assert!(stand_ins.used(&entered, &[]).is_empty());
 }
