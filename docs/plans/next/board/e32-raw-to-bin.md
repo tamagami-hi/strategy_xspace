@@ -1,6 +1,6 @@
 # E32: every raw download has its `.bin.zst`
 
-**Status: in build, 2026-12-25.** Decision SRC-27. The operator: "strategyspace never reads any other files than .bin or .bin.zst for the saved data and archives, so every downloaded raw format must be converted into .bin and then .bin.zst for historical data access, like how the existing structures are written".
+**Status: written on 2026-12-25 in a staging folder, waiting for the operator's review** ([the whole runs](../../../market_data/reports/2026-12-25/whole-conversion.md)). Still to come: the files moved into place, the stocks that left F&O once their download ends, and task 10, which waits for question 321. Decision SRC-27. The operator: "strategyspace never reads any other files than .bin or .bin.zst for the saved data and archives, so every downloaded raw format must be converted into .bin and then .bin.zst for historical data access, like how the existing structures are written".
 
 StrategySpace was checked for this: it opens market data only as `.bin` and `.bin.zst`, and nothing in it names `_raw`. So a candle that is only in `_raw` does not exist for it.
 
