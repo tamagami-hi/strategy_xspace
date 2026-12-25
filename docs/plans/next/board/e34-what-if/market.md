@@ -4,6 +4,8 @@ T14 to T25 and T34 of [the plan](README.md). It starts only when [the volatility
 
 **What it does.** Given what is known at one minute of a past day, it makes 2,000 ways the rest of the day could go, the index minute by minute and the volatility with it; finds the edges and the three lines; and prices any contract along all of them, and the whole chain along the lines. At the next minute it does it all again, with the same dice.
 
+**Only the time that is left counts.** The paths run from the minute to the day's close and no further: from 09:45 the 345 minutes to 15:30, from 15:00 the last 30. Each path is made of the same clock minutes of past days, so from 15:00 it is made of last half hours alone, and its edges are those of a half hour, not of a whole day.
+
 ## Where it lives
 
 Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `ssp-app/src/replay/whatif/`. No migration and no new job.
@@ -38,6 +40,23 @@ Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `
 - what holds a path's day together, since a quiet day stays quiet and a wild one wild: nothing; **one day's size kept** (each path takes the size of one past day for all its runs); **a volatility model** along the path (after each move the size expected next goes up or down, more after a fall; the kind banks use with this method, GJR-GARCH on top of the hours' pattern, as [Engle and Sokalska](https://ideas.repec.org/a/oup/jfinec/v10yi1p54-83.html) do within a day); or both.
 
 Eight variants, no more. **A known point they have to mend:** in a first look on 26 December, on the same 1,904 free days the paths were made from, the lower edge at the close was a little too tight. Of 635 days that began with India VIX under 14, 12 to 13 closed below it and 4 above the upper one, where a perfect tool gives 2 to 12 a side; middle days 9 and 12, wild days 11 to 13 and 8 to 9. A cloud too tight below makes selling options look free. Short runs were part of it: with 5-minute runs the worst hour fell below its 5% line on 10 of 100 days, with one hour 5.7, with two 4.8. **And the mixing of days:** paths put together from different days are all of middling size. Real days came out smaller than the paths' 5% line on 12 of 100 days and larger than their 95% line on 7; with one day's size kept 2 and 4; with the volatility model 9 and 6, and the model is the one that eased the lower edge at the close (24 days below in place of 26, where a perfect tool gives 7 to 22).
+
+## The two kinds of data
+
+| | A day of FYERS' minute candles | A day of our own per-second data |
+| --- | --- | --- |
+| Held | NIFTY's chain from October 2018 | from 1 September 2026, some 80 days, with bid and ask |
+| A start | at the end of any minute | the same |
+| What is known there | the closes of the minute's candles | the last trade of the same minute: the index's last value, and each option's last price **if its volume grew within the minute**. The same meaning, so the measured rule holds for both |
+| The paths | drawn from the past days' minutes | the same past, **minute data** |
+| Drawn again | at every minute | at every minute, not every second |
+| Between two drawings | nothing: there is no price in between | each second, where the price stands among the paths: how many of the 2,000 lie below it and which one is nearest, both read from the paths at hand, the levels between two minutes on a straight line |
+
+A day held both ways is played from the kind asked for, never from a mixture, as a replay is now. Bid and ask of a per-second day are shown beside the real price; along the paths the spread still comes from the measured table.
+
+**Tested on the 80 days, once.** Nothing is made from them but the spreads (September and October). They test the volatility rule against real bid and ask at gate A (`rule_quotes`) and the paths after gate B (`paths_since_sep_2026`, T25), each in one opening whose result stands. Looking more often and mending what they show would turn them from a test into lessons.
+
+**The lock stays.** Every per-second day lies after 1 September 2026, so none is offered before that lock has been opened for the paths, once, after gate B (`paths_since_sep_2026`, T25). Until then `offer` names the reason, `locked`. The same holds for the minute candles of those days and of 2024 (`paths_2024`).
 
 ## The picture
 
@@ -78,7 +97,9 @@ Eight variants, no more. **A known point they have to mend:** in a first look on
 
 ## The marks for paths and prices
 
-**The days:** 2020 to 2023, 2025 and January to August 2026, about 1,410, each drawn from the free days before it; then 2024, once. **One start a day,** 09:45; 11:45 and 13:45 are shown apart **[p]**. One day is one observation.
+**The days:** 2020 to 2023, 2025 and January to August 2026, about 1,410, each drawn from the free days before it; then 2024, once. **One start a day,** 09:45, decides the marks **[p]**: one day is one observation.
+
+**A test every 30 minutes** (the operator, 26 December 2026): the same is asked from every half hour after the open, 09:45, 10:15 and so on to 15:15, twelve starts, each with a table of its own, B1 to B8 and C, with its days. The eleven after 09:45 are shown apart and never added to it or to each other, since starts of one day overlap and are not new observations. They run with the variant chosen at 09:45. A start is asked only about times up to the close, and a time that falls on the close counts once, as the close: so 60 minutes are asked up to the start at 14:15, and at 15:15 only the close is left. In the months when the index stops at 15:15 there is no start at 15:15.
 
 **The groups** are formed only by what was known at the start: India VIX (three equal parts, their limits taken from the days before), trading days left (0, 1, 2 or more). Never by what happened afterwards. Time of day is shown apart. Budget, RBI and election days stay in every mark and are shown apart as well.
 
@@ -136,11 +157,11 @@ Tests: a day added leaves the others' bytes; a changed rule rewrites; a day whos
 
 ### T15: what is known at a minute
 
-`known.rs`. `Known::at(day: &CandleReplayDay, second)` copies the day's candles **closed by that second**, the chain of that minute, the day's previous close and nothing more; every later function takes `&Known`, never a day. The past comes as `past.days_before(known.date())`, the rule as `rule.for_day(date)`, whose dials were made only from days before that year. No rule (before 2020), no chain, no smile in that minute, or fewer than 100 past days that weigh **[p]**: refused with the reason (`no_rule`, `no_chain`, `no_smile`, `few_past_days`).
+`known.rs`. `Known::at(day, second)`, with one reader for a day of candles (`CandleReplayDay`) and one for a per-second day ([the two kinds](#the-two-kinds-of-data)), copies the day's minutes **closed by that second**, the chain of that minute, the day's previous close and nothing more; every later function takes `&Known`, never a day. The past comes as `past.days_before(known.date())`, the rule as `rule.for_day(date)`, whose dials were made only from days before that year. No rule (before 2020), no chain, no smile in that minute, or fewer than 100 past days that weigh **[p]**: refused with the reason (`no_rule`, `no_chain`, `no_smile`, `few_past_days`).
 
 **The list of strikes** is one for the whole day in a chain file, centred on the day's at-the-money strike. `tools/fyers/chain.py` picks that strike from the day's **first** minute, so the list is known from then on and a start at any later minute may offer it.
 
-**The test that matters:** the same minute of a day, once whole, once with every later minute altered, once with the later minutes missing: `Known`, the 2,000 paths, the edges, the lines and every price are **byte-identical**. The same for later days added to the past, and for a later year added to the rule. Control: read the day's last India VIX.
+**The test that matters:** the same minute of a day, once whole, once with every later minute altered, once with the later minutes missing: `Known`, the 2,000 paths, the edges, the lines and every price are **byte-identical**. The same for later days added to the past, and for a later year added to the rule. The same again for a per-second day, with every later second altered. **A made-up day written both ways,** its seconds ending on its candles' closes, gives the same `Known` and the same paths to the byte; an option quoted but not traded in the minute counts in neither. Controls: read the day's last India VIX; read a quote as a trade.
 
 ### T16: the dice
 
@@ -160,11 +181,11 @@ Tests: a day added leaves the others' bytes; a changed rule rewrites; a day whos
 
 ### T20: marks B and C, and the timing
 
-`ranges.rs`, and `ssp-app check whatif paths --candles <dir> --admin <file> --past <file> --out <dir> [--variant …]`, writing `paths.json` with every mark, its count and its band; `check whatif time --day D --minute 09:45 --charts 4 --threads 2` prints the redraw's times and memory. Tests: on a made-up market drawn from the tool's own method the marks pass; with its moves made 1.3 times larger B1 and B3 fail, below and above; with only its falls larger the lower edge alone fails; days mixed at random fail B6; a cloud that is too wide fails B5; misses put in a row fail B7; a group is never made from the outcome; a day judged once a mark. Control: judge the edges both sides together.
+`ranges.rs`, and `ssp-app check whatif paths --candles <dir> --admin <file> --past <file> --out <dir> [--variant …]`, writing `paths.json` with every mark, its count and its band; `check whatif time --day D --minute 09:45 --charts 4 --threads 2` prints the redraw's times and memory. Tests: on a made-up market drawn from the tool's own method the marks pass; with its moves made 1.3 times larger B1 and B3 fail, below and above; with only its falls larger the lower edge alone fails; days mixed at random fail B6; a cloud that is too wide fails B5; misses put in a row fail B7; a group is never made from the outcome; a day judged once a mark and a start; the starts are the twelve half hours, eleven on a day that stops at 15:15, and none asks about a time after the close; the later starts change nothing in what decides. Control: judge the edges both sides together.
 
 ### T21 (local): gate B
 
-The eight variants on the free days; the chosen one with every mark; the calm group's two edges in a table of their own; then 2024. The report names the groups that are trusted and those that are not; the list goes into the installed rule (`rule.json`, `trusted`), off the repository like the rest of it, and the page reads it.
+The eight variants on the free days; the chosen one with every mark; the calm group's two edges in a table of their own; the twelve starts beside each other; then 2024. The report names the groups that are trusted and those that are not; the list goes into the installed rule (`rule.json`, `trusted`), off the repository like the rest of it, and the page reads it.
 
 ### T22 (local): gate C
 
@@ -172,17 +193,17 @@ The eight variants on the free days; the chosen one with every mark; the calm gr
 
 ### T23: the what-if inside the replay session
 
-`ssp-app/src/replay/whatif/`. A replay of a candle day without a strategy may carry a what-if. **The replay's own thread makes `Known`** at each new minute and hands only that to the what-if's worker, through a place that holds one: a newer minute takes the older one's place. The worker never holds the day. A seek back forgets the pictures after that second; the same dice give the same pictures again. A strategy attached, orders placed or an archive day: refused. The session's end, its idle limit and its place among the user's replays are the replay's.
+`ssp-app/src/replay/whatif/`. A replay without a strategy, of a candle day or of a per-second day, may carry a what-if. **The replay's own thread makes `Known`** at each new minute and hands only that to the what-if's worker, through a place that holds one: a newer minute takes the older one's place. The worker never holds the day. A seek back forgets the pictures after that second; the same dice give the same pictures again. A strategy attached, orders placed or a locked day: refused. The session's end, its idle limit and its place among the user's replays are the replay's.
 
-`state` events gain `what_if`: `null`, or `{"version","minute_ts","left_out","waiting","refused"}`.
+`state` events gain `what_if`: `null`, or `{"version","minute_ts","left_out","waiting","refused","near"}`. `near` is `null` on a candle day; on a per-second day it is `{"ts","below","path"}`, how many paths lie below the real price at that second and the number of the nearest, against the newest picture.
 
-Tests (`tests/integration/app/`): playing at 60 times, the pictures' minutes only rise and the last is the day's last; `left_out` counts; seeking back and playing again gives the same bytes; closing the replay ends the worker; the whole day altered after the minute changes no answer (the guard again, through HTTP). Control: hand the worker the day.
+Tests (`tests/integration/app/`): playing at 60 times, the pictures' minutes only rise and the last is the day's last; `left_out` counts; seeking back and playing again gives the same bytes; closing the replay ends the worker; the whole day altered after the minute changes no answer (the guard again, through HTTP); a per-second day draws once a minute while `near` follows each second, and `near` changes no picture. Control: hand the worker the day.
 
 ### T24: the routes
 
 | Method and path | Request | Response |
 | --- | --- | --- |
-| `GET /api/v1/what-if/offer` | `?underlying=NIFTY` | the first day a start may have, each reason a day is refused; the rule: version, dials with ranges and days; the groups that are trusted; the named days; the spreads' cells with their days; T25's count |
+| `GET /api/v1/what-if/offer` | `?underlying=NIFTY` | the first day a start may have, the days held as candles and those held by the second, each reason a day is refused (`locked` among them); the rule: version, dials with ranges and days; the groups that are trusted; the named days; the spreads' cells with their days; T25's count |
 | `PUT /api/v1/replays/{id}/what-if` | `{"seed"?: 0 to 4294967295, "line"?: null \| {"kind":"ordinary","which"} \| {"kind":"target","level_paise","at_ts"} \| {"kind":"move","percent"} \| {"kind":"day","date","sized","gap"}}` | `200` the setting with its seed (drawn once when absent), the group of India VIX and whether it is trusted, on how many past days it rests, the day's events; `422 what_if_refused` with the reason; `409` with a strategy or orders |
 | `DELETE /api/v1/replays/{id}/what-if` | | `204` |
 | `GET /api/v1/replays/{id}/what-if/picture` | `?of=spot,atm_straddle,pe:2500000` (at most 8 **[p]**) | for each: `minutes`, `edges`, `middle`, `lines` (lower, normal, upper, added), each with its row of the table, `grid` (`from`, `step`, `counts`), `beyond_paise`; once for all: `version`, `minute_ts`, `first` (the first picture's edges), `ago` (the edges of each past minute as drawn 60 minutes before), `halted` |
@@ -197,7 +218,7 @@ Tests: every success and refusal; another user's replay is `404`; no more than t
 
 ### T25: checked against each new day by itself
 
-After a new candle day enters the past, `market_scan` works out for it, from 09:45: marks A's three errors, and whether the real level stood inside the ranges and each edge at 15 minutes, 60 minutes and the close. Kept in `/app/data/whatif/watch/<UNDERLYING>.parquet`, from 1 September 2026 on. Its first run is those days' one opening for the paths, after gate B, and is recorded as one (`paths_since_sep_2026`). `offer` gives the counts, the page shows them, and nothing is tuned on them. Tests: a day is counted once; a changed rule starts a new count under its version.
+After a new candle day enters the past, `market_scan` works out for it, from 09:45 and from every half hour after it to 15:15, one row a start: marks A's three errors, and whether the real level stood inside the ranges and each edge at 15 minutes, 60 minutes and the close, as far as they lie before it. Kept in `/app/data/whatif/watch/<UNDERLYING>.parquet`, from 1 September 2026 on, all of it from the minute candles. Its first run is those days' one opening for the paths, after gate B, and is recorded as one (`paths_since_sep_2026`). `offer` gives the counts of 09:45 and, apart, of each later start; the page shows them, and nothing is tuned on them. Tests: a day is counted once a start; a changed rule starts a new count under its version.
 
 ### T34: over the nights
 

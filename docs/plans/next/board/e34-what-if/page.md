@@ -6,11 +6,11 @@ T26 to T32 of [the plan](README.md), after gates B and C. **[p]** marks a number
 
 ## Where it stands
 
-A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app shows it), at `/what-if`, in the side menu's group with Replay and Simulator, directly below Build (UI-29). The group itself comes earlier, with E36; this work adds the third entry, its icon, its place in the search and the breadcrumbs. The home page and the replay do not change, but the replay of a candle day gains one link: "What if, from this minute".
+A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app shows it), at `/what-if`, in the side menu's group with Replay and Simulator, directly below Build (UI-29). The group itself comes earlier, with E36; this work adds the third entry, its icon, its place in the search and the breadcrumbs. The home page and the replay do not change, but a replay, of a candle day or of a per-second day, gains one link: "What if, from this minute".
 
 ## From top to bottom
 
-1. **The question, one row that stays at the top while scrolling.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), minute, **Start**. Then the replay's clock: play, pause, step a minute, speed, and the day's bar. Beside it the minute the picture stands on, and how many minutes were left out.
+1. **The question, one row that stays at the top while scrolling.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), **the data where a day is held both ways: minutes or seconds,** minute, **Start**. Then the replay's clock: play, pause, step a minute, speed, and the day's bar. Beside it the minute the picture stands on, and how many minutes were left out; on a per-second day also where the price stands among the paths at this second, counted from the lowest: "near the 80th path of 2,000". A place, not a chance.
 2. **The lines.** What each line is, in words: "Lower extreme: the path nearest the lower edge". A choice to add **one** more line: an ordinary day, a target ("reaches 25,127 by 12:00"), a move by the close, or a named extreme day. **Draw again** takes a new seed.
 3. **The spot.** The real price as candles up to the picture's minute. From there the cloud, darker where more paths run; the two edges and the middle; the three lines and the added one, each named at its right end; the first cloud of the day as a thin outline; the edges as drawn 60 minutes ago as a trace over the minutes that came since. Under it the table of the lines: close, change, lowest, highest, largest hour, and the start's at-the-money straddle at its highest, its lowest and at the close, for each line and the real day. Switches: cloud, outline, trace, and **the whole real day**, off at first. That switch reaches the drawing only: the page reads the real day from the replay's `series`, never through the what-if.
 4. **The charts below,** opening with the at-the-money straddle and the at-the-money IV. Each has the same parts as the spot, for its contract. **Add a chart** stands at the end; a chart can be moved up or down and removed. There is no limit. **One pointer** runs through every chart at the same minute.
@@ -66,13 +66,15 @@ Read for this plan, under `ui/src/`:
 
 **Remembered in the browser** (`strategyspace.whatif`): the list of charts, each with its look; a strike as **its distance from the at-the-money strike at the start** ("4 strikes below"), since a price level of another day would be meaningless; the switches. Not the question: that is the address, `/what-if?underlying=NIFTY&date=2021-02-01&minute=09:45&seed=…&rule=1`, so a link opens the same picture.
 
+**The per-second day** moves the real price within the minute; the cloud and the lines stand until the next minute's picture ([the two kinds of data](market.md#the-two-kinds-of-data)). The address carries `source=seconds` for it.
+
 ## States
 
 - **Before a start:** the question alone, with one sentence on what the page does, and the last start as a button.
 - **Reading:** the page keeps its shape; the first picture replaces it whole. Later pictures replace each other without a flicker, the old one standing until the new one is there.
 - **No picture at a minute** (no smile, no index): the real chart goes on, the cloud is absent, and the reason stands in its place: "No option around the index traded at 13:07, so nothing is drawn."
 - **No rule installed:** "No rule is installed, so nothing can be drawn." The page offers no start.
-- **Refused day:** before 2020 "no rule made only from earlier days exists"; an archive day without candles; a day of another expiry kind the tool does not price.
+- **Refused day:** before 2020 "no rule made only from earlier days exists"; a locked day, "kept unseen until the tool has been tested on it"; a day of another expiry kind the tool does not price.
 - **A failed read:** the last picture stays, marked with its minute, and the app's `ReadFailure` with "Try again".
 - **Waiting:** "Two others are being drawn. Yours comes next."
 - **Closed elsewhere:** as the replay says it, since opening Replay or Simulator closes this one.
@@ -86,7 +88,7 @@ Read for this plan, under `ui/src/`:
 
 ### T27: the page, its question and its clock
 
-`pages/whatif/WhatIfPage.tsx`, the route, the menu entry in the group Explore, search, crumbs, `api/queries/whatif.ts`, the link from a candle day's replay. Tests: the address round trip; days `offer` refuses cannot be chosen and say why; the seed drawn once stays in the address; a link of an older rule says so.
+`pages/whatif/WhatIfPage.tsx`, the route, the menu entry in the group Explore, search, crumbs, `api/queries/whatif.ts`, the link from a replay, of candles or by the second. Tests: the address round trip, with its source; a day held one way offers no choice; the place among the paths follows the second and no picture is asked for in between; days `offer` refuses cannot be chosen and say why; the seed drawn once stays in the address; a link of an older rule says so.
 
 ### T28: the long page of charts
 
