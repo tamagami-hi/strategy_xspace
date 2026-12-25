@@ -187,6 +187,17 @@
         "agent": "claude-opus-5-6"
       },
       "notes": "Live since 20:53 IST on 2026-12-24. E31 T27 (dates by year) and T28 (splits and bonuses). TECHM and BOSCHLTD are proposed on live and wait for the operator's confirmation."
+    },
+    {
+      "version": "1.10.0",
+      "commit": "8a0afce",
+      "at": "2026-12-25T16:34:22.077Z",
+      "by": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "notes": "Live since 21:56 IST on 2026-12-25, after GitHub's CI passed on 1fe0e696 (run 51809206548). E33 (ENG-24 to ENG-26, VAL-12 to VAL-15, UI-26, UI-27), migrations 0028 and 0029, rollback 1.9.0. SIM-40's 22 older index lot sizes were entered on live right after; the four indices then start on their chain's first day."
     }
   ]
 }

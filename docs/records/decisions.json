@@ -7348,10 +7348,10 @@
       "section": "Decided",
       "text": "**The engine freeze is lifted for one rule: a leg whose stop, target or trail on the underlying's price is reached while the leg itself has no price closes at its next known price, and an event says so** (2026-12-25). Before, the rule was not judged in such a minute and nothing said so. The exit is never priced by a guess: until the leg has a price it stays open, and one that never gets a price that day is left out as ENG-18's fault A says. Only runs that meet the case change; the freeze stands for everything else.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (0800ed6d); not released yet",
+      "status": "built 2026-12-25 (0800ed6d); in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:12:28.463Z",
+      "on": "2026-12-25T16:34:46.685Z",
       "said": "\"All as recommended\", to \"Stop reached while the option has no price that minute: close it at its next known price and say so? Recommend yes.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7370,10 +7370,10 @@
         "crates/ssp-core/src/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:28.463Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:46.685Z"
       }
     },
     {
@@ -7382,10 +7382,10 @@
       "section": "Decided",
       "text": "**The engine freeze is lifted for four small points** (2026-12-25), each its own commit. (1) A held day with no closing mark, whose exit is priced later, is left out by name instead of making the run's totals unknown. (2) A holding that enters again on the morning of its exit day keeps its entry VIX, so a VIX filter no longer drops the day. (3) A true disk error fails an index's run as it fails a stock's, instead of leaving the day out by name. (4) The four stock daily bars of 2017 priced 0 are read as unknown. No other run changes, and the freeze stands for everything else.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (e7b37c13, f1e3a218, d7e40278, 9cf26b6a); not released yet",
+      "status": "built 2026-12-25 (e7b37c13, f1e3a218, d7e40278, 9cf26b6a); in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:12:28.834Z",
+      "on": "2026-12-25T16:34:47.029Z",
       "said": "\"All as recommended\", to \"Four small engine fixes: I recommend all four. Leave out, by name, a held day that has no closing price. Keep the entry VIX when a position re-enters on its exit morning. Fail an index run on a real disk error, as a stock run does. Treat four stock prices of 0 from 2017 as unknown.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7403,10 +7403,10 @@
         "crates/ssp-core/src/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:28.834Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:47.029Z"
       }
     },
     {
@@ -7415,10 +7415,10 @@
       "section": "Decided",
       "text": "**A copy of a strategy may not lock hold-out dates its original has already spent** (2026-12-25): VAL-11's refusal follows the line of copies, so a hold-out that overlaps one spent by the strategy a copy came from, at any distance, is refused, naming the spent one's dates.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (257011ea, migration 0028); not released yet",
+      "status": "built 2026-12-25 (257011ea, migration 0028); in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:14:36.517Z",
+      "on": "2026-12-25T16:34:47.709Z",
       "said": "\"All as recommended\", to \"Copied strategies: may a copy reuse hold-out dates the original has already used? Recommend no.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7437,10 +7437,10 @@
         "crates/ssp-app/src/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:14:36.517Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:47.709Z"
       }
     },
     {
@@ -7449,10 +7449,10 @@
       "section": "Decided",
       "text": "**Every other underlying's range of dates starts by default on the first day its option chain is held** (2026-12-25), beside UI-25's own dates for NIFTY and SENSEX: BANKNIFTY 2018-10-10, FINNIFTY 2021-01-11, MIDCPNIFTY 2022-07-25, BANKEX 2023-10-06, and each stock its own first day. The day is read from the data held, not written into the page, with UI-25's short explanation beside it. A date the user sets themselves is used as set.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (e0bd0088); not released yet",
+      "status": "built 2026-12-25 (e0bd0088, 1e9c2896); in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:12:31.590Z",
+      "on": "2026-12-25T16:34:49.440Z",
       "said": "\"All as recommended\", to \"Default start dates: I recommend the first day we hold each one's option chain. BANKNIFTY: 10 October 2018, FINNIFTY: 11 January 2021, MIDCPNIFTY: 25 July 2022, BANKEX: 6 October 2023, Stocks: each one's own first day\".",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7472,10 +7472,10 @@
         "crates/ssp-app/src/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:31.590Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:49.440Z"
       }
     },
     {
@@ -7484,10 +7484,10 @@
       "section": "Decided",
       "text": "**Hold-out dates a copy spends are spent for its original and its other copies too, between strategies of the same user** (2026-12-25): a new hold-out that overlaps one spent anywhere in the family of copies of the same user is refused, naming the dates. Between users VAL-12 stands alone, up the line only, so that nobody learns which dates someone else tested.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (7a1a1999, migration 0029); not released yet",
+      "status": "built 2026-12-25 (7a1a1999, migration 0029); in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:12:30.151Z",
+      "on": "2026-12-25T16:34:48.140Z",
       "said": "\"all as recommended for the new questions as well\", to \"Dates a copy uses up: should they also count as used for the original and its other copies? Recommend yes, but only between strategies of the same user.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7506,10 +7506,10 @@
         "migrations/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:30.151Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:48.140Z"
       }
     },
     {
@@ -7518,10 +7518,10 @@
       "section": "Decided",
       "text": "**A copy may not be run over dates its original has locked as a hold-out and not spent yet, between strategies of the same user** (2026-12-25): the lock stops the copy's runs, sweeps and walk-forwards exactly as it stops those of the strategy that holds it, at any distance up the line of copies. A copy of another user's strategy is not stopped and not told.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (4afd37a2), widened by VAL-15; not released yet",
+      "status": "built 2026-12-25 (4afd37a2), widened by VAL-15; in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:12:30.654Z",
+      "on": "2026-12-25T16:34:48.576Z",
       "said": "\"all as recommended for the new questions as well\", to \"Locked dates: may a copy be tested on dates its original has locked but not used yet? Today it can, so copying your own strategy gets around your own lock. Recommend no, for the same user.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7539,10 +7539,10 @@
         "crates/ssp-app/src/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:30.654Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:48.576Z"
       }
     },
     {
@@ -7551,10 +7551,10 @@
       "section": "Decided",
       "text": "**The engine freeze is lifted for the three points beside ENG-24 and ENG-25** (2026-12-25). (1) A trail on the underlying follows the underlying's price while the leg itself has no price. (2) A held day with no closing mark that also traded has its fills and charges counted with the next marked day, and is left out by name as ENG-25's first point says. (3) The option simulator judges a leg's stop, target or trail on the underlying where the leg has no price, as ENG-24 says for runs. No other run changes, and the freeze stands for everything else.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (4d3c7065, b3faa630, 5319b72b); not released yet",
+      "status": "built 2026-12-25 (4d3c7065, b3faa630, 5319b72b); in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:12:29.242Z",
+      "on": "2026-12-25T16:34:47.374Z",
       "said": "\"all as recommended for the new questions as well\", to \"the builder found three related gaps. I recommend closing all three: 1. Let a trailing stop follow the index or stock while the option has no price. 2. Count a held day that also traded but has no closing price with the next priced day. 3. Give the option simulator the same missing-price stop rule.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7574,10 +7574,10 @@
         "crates/ssp-app/src/replay/manual/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:29.242Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:47.374Z"
       }
     },
     {
@@ -7586,10 +7586,10 @@
       "section": "Decided",
       "text": "**A hold-out locked on any strategy of a user's family of copies stops the whole family over those dates** (2026-12-25): the original, its copies and their copies, as long as they belong to the same user, until it is spent. It widens VAL-14, which worked down the line only, and matches VAL-13. The lock of a removed strategy holds nobody but what it held before. Between users nothing changes and nothing is told.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (ad27335a); not released yet",
+      "status": "built 2026-12-25 (ad27335a); in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:12:31.109Z",
+      "on": "2026-12-25T16:34:49.018Z",
       "said": "\"Okay, yes to both 326 and 327.\" (spoken on a voice call from this session), to question 326, with the recommendation \"yes. The catch is that locking any experimental copy then holds the whole family.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7608,10 +7608,10 @@
         "ui/src/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:31.109Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:49.018Z"
       }
     },
     {
@@ -7620,10 +7620,10 @@
       "section": "Decided",
       "text": "**The setups say before Start that the chosen dates touch a locked hold-out** (2026-12-25): run setup, sweep setup and walk-forward name the locked dates and the strategy that holds the lock, the strategy's own or one of the same user's family of copies, beside the date fields, as the refusal after Start does.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (3a1b087d); not released yet",
+      "status": "built 2026-12-25 (3a1b087d, 1a91579f); in release 1.10.0, live since 2026-12-25",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-25T09:12:32.054Z",
+      "on": "2026-12-25T16:34:49.846Z",
       "said": "\"Okay, yes to both 326 and 327.\" (spoken on a voice call from this session), to question 327, with the recommendation \"yes, as a small task for later.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
@@ -7642,10 +7642,10 @@
         "crates/ssp-app/src/**"
       ],
       "statusVia": {
-        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude",
-        "at": "2026-12-25T09:12:32.054Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:49.846Z"
       }
     },
     {
@@ -7705,10 +7705,10 @@
       "section": "Decided",
       "text": "**The older lot sizes of BANKNIFTY, FINNIFTY, MIDCPNIFTY and BANKEX are entered on live after release 1.10.0** (2026-12-25), as measured from FYERS' open interest, for options and futures, 22 rows, unverified, each naming its source: BANKNIFTY 40 from the expiry of 2018-10-11, 20 from 2018-11-01, 25 from 2020-07-30, 15 from 2023-07-27, 30 from 2025-02-27; FINNIFTY 40 from 2021-01-14, 25 from 2024-07-30; MIDCPNIFTY 75 from 2022-07-26, 50 from 2024-07-29, 120 from 2025-02-27; BANKEX 15 from 2023-10-06. The stocks' lot sizes since 2018 are not part of this answer.",
       "since": "2026-12-25",
-      "status": "decided; on the test stack since 2026-12-25, on live once 1.10.0 is out",
-      "state": "decided, not built",
+      "status": "done 2026-12-25: the 22 rows are on live since the evening of release 1.10.0, unverified",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-25T11:26:59.531Z",
+      "on": "2026-12-25T16:34:50.280Z",
       "said": "\"yes, enter the older lot sizes on live after the release\"",
       "via": {
         "session": "75207948-0e34-4f63-8bdf-1383899a0583",
@@ -7717,6 +7717,12 @@
       },
       "confirmed": {
         "at": "2026-12-25T11:28:58.478Z"
+      },
+      "statusVia": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T16:34:50.280Z"
       }
     }
   ],

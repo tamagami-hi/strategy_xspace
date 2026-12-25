@@ -16227,6 +16227,10 @@
     {
       "commit": "4dce4d3",
       "note": "docs: CLAUDE.md's standing block after E32 and E33"
+    },
+    {
+      "commit": "8a0afce",
+      "note": "release 1.10.0: the version alone"
     }
   ]
 }
