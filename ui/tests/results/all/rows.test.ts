@@ -52,6 +52,14 @@ describe('every figure of a run, in one list', () => {
     expect(rangeWith({ 'scorecard.sharpe': item(1.4) })).toBe('')
   })
 
+  it('gives the five deepest falls by their size alone, and says where their dates are', () => {
+    const fall = (depth: number) => ({ depth, start: '2026-10-23', trough: '2026-10-28', recovery: '2026-11-09', trading_days: 8 })
+    const falls = { value: [3078332, 1136574, 788102, 725806, 268006].map(fall), n: 78, unit: 'paise' }
+    const row = rowOf(groups(straddle({ drawdowns_top5: falls })), 'Five deepest falls')
+    expect(row?.value).toBe('₹30,783.32; ₹11,365.74; ₹7,881.02; ₹7,258.06; ₹2,680.06')
+    expect(row?.how).toContain('How far it fell, under Risk and confidence')
+  })
+
   it("lists the analysis's own figures under their group, each with how it was worked out", () => {
     const own = groups().find((group) => group.rows.some((row) => row.key === 'montecarlo.days.final_pnl'))
     expect(own?.title).toBe('How far it could be luck')

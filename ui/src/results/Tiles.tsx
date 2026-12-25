@@ -98,22 +98,8 @@ export function intervalText(metric: Metric) {
   return `${formatValue(low, metric.unit)} to ${formatValue(high, metric.unit)}`
 }
 
-interface Episode {
-  depth: number
-  start?: string | null
-  trough?: string | null
-  recovery?: string | null
-  trading_days?: number
-}
-
-function isEpisode(part: unknown): part is Episode {
-  return typeof part === 'object' && part !== null && typeof (part as Episode).depth === 'number'
-}
-
-function episodeText(part: Episode) {
-  const days = part.trading_days === undefined ? '' : `, ${part.trading_days} trading days`
-  const ending = part.recovery ? `recovered ${part.recovery}` : 'not yet recovered'
-  return `${formatRupees(part.depth)} from ${part.start ?? '?'} to ${part.trough ?? '?'}${days}, ${ending}`
+function isFall(part: unknown): part is { depth: number } {
+  return typeof part === 'object' && part !== null && typeof (part as { depth?: unknown }).depth === 'number'
 }
 
 function partText(part: unknown, unit: string) {
@@ -123,13 +109,13 @@ function partText(part: unknown, unit: string) {
   if (typeof part === 'number') {
     return formatValue(part, unit)
   }
-  return isEpisode(part) ? episodeText(part) : JSON.stringify(part)
+  return isFall(part) ? formatRupees(part.depth) : JSON.stringify(part)
 }
 
 export function shownValue(metric: Metric) {
   const value: unknown = metric.value
   if (Array.isArray(value)) {
-    return value.map((part) => partText(part, metric.unit)).join(value.some(isEpisode) ? '; ' : ', ')
+    return value.map((part) => partText(part, metric.unit)).join(value.some(isFall) ? '; ' : ', ')
   }
   if (typeof value === 'object' && value !== null) {
     return Object.entries(value)

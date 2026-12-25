@@ -64,7 +64,7 @@ export const TIPS: Record<string, string> = {
   win_days_share: 'The share of days traded that made money.',
   intraday_worst: 'The lowest open profit seen inside any day.',
   time_under_water: 'The share of days that ended below the best so far.',
-  drawdowns_top5: 'The five deepest falls from a best so far, with their dates.',
+  drawdowns_top5: 'The five deepest falls from a best so far. Their dates are in How far it fell, under Risk and confidence.',
   intraday_max_drawdown: 'The deepest fall of the profit so far from its best, second by second.',
   sharpe_lo: "The Sharpe ratio with Lo's correction for days that resemble each other.",
   omega_0: 'Gains over losses around zero, over every day.',
