@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin, startTheRun, patiently } from './support'
+import { csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin, startTheRun, patiently, roomForJobs, ONE_JOB } from './support'
 
 const DAY = '2026-10-26'
 const RANGE = { from: DAY, to: '2026-10-28' }
@@ -62,6 +62,7 @@ test('a special session entered by the admin is traded or left out as each run a
   await page.getByRole('button', { name: 'Adjust' }).click()
   const adjust = page.getByRole('dialog', { name: 'Adjust the result' })
   await adjust.getByRole('combobox', { name: 'Special sessions' }).selectOption('leave_out')
+  await roomForJobs(page, ONE_JOB)
   await adjust.getByRole('button', { name: 'Apply' }).click()
   await expect(adjust).toHaveCount(0)
   await expect(page.getByText(/An adjustment: .*special sessions left out/)).toBeVisible()

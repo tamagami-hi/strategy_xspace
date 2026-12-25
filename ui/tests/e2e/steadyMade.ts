@@ -1,5 +1,5 @@
 import { type Page, test as base, expect } from '@playwright/test'
-import { closeTheSessionToday, declareParameter, fromTheMenu, patiently, roomForJobs, signedInAsAdmin, startTheRun } from './support'
+import { ONE_JOB, closeTheSessionToday, declareParameter, fromTheMenu, patiently, roomForJobs, signedInAsAdmin, startTheRun } from './support'
 import { DESKTOP, forget, slowAnswers, watchFrames } from './steadiness'
 
 export const NAME = 'the steady straddle'
@@ -74,6 +74,7 @@ async function make(page: Page) {
   await page.getByRole('button', { name: 'Adjust' }).click()
   const adjust = page.getByRole('dialog', { name: 'Adjust the result' })
   await adjust.getByLabel('Slippage %', { exact: true }).fill('1.5')
+  await roomForJobs(page, ONE_JOB)
   await adjust.getByRole('button', { name: 'Apply' }).click()
   await expect(page.getByText(/^An adjustment: slippage 1\.5%/)).toBeVisible()
   await page.goto('/jobs')

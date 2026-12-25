@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, patiently } from './support'
+import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, ONE_JOB, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -286,6 +286,7 @@ test('a sweep is analysed again', async ({ page }) => {
   await analysis.getByRole('button', { name: 'Analyse again' }).click()
   const again = page.getByRole('dialog', { name: 'Analyse the sweep again' }).getByRole('group', { name: 'Analyse again' })
   await again.getByLabel('Kind').selectOption('validation')
+  await roomForJobs(page, ONE_JOB)
   await again.getByRole('button', { name: 'Analyse again' }).click()
   await expect(again.getByText(/^analysis requested/)).toBeVisible()
   await expect(analysis.getByText(/^analysis (queued|running)/)).toHaveCount(0, { timeout: 90_000 })

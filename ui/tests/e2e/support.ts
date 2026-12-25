@@ -1,4 +1,4 @@
-import { type APIResponse, type Browser, type Locator, type Page, type Response, expect } from '@playwright/test'
+import { type APIResponse, type Browser, type Locator, type Page, type Response, expect, test } from '@playwright/test'
 
 export const ADMIN = { username: 'e2e-admin', password: 'the end-to-end admin password' }
 const port = Number(process.env.SSP_E2E_PORT ?? 31450)
@@ -159,6 +159,7 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
 
 const ANALYSED_WITHIN_MS = 90_000
 export const RUN_JOBS = 4
+export const ONE_JOB = 1
 
 const START_PATHS = { runs: '/api/v1/runs', sweeps: '/api/v1/sweeps', 'walk-forward': '/api/v1/sweeps/walk-forward' }
 
@@ -187,6 +188,7 @@ export async function askFor(page: Page, kind: string, section: string) {
   await analysis.getByRole('button', { name: 'Another analysis' }).click()
   const asked = page.getByRole('dialog', { name: 'Another analysis' })
   await asked.getByLabel('Kind').selectOption(kind)
+  await roomForJobs(page, ONE_JOB)
   await asked.getByRole('button', { name: 'Request the analysis' }).click()
   await expect(asked.getByText(/^analysis requested/)).toBeVisible()
   await asked.getByRole('button', { name: 'Close' }).click()
@@ -234,6 +236,17 @@ async function listedJobs(page: Page, path: string) {
   return ((await (await patiently(() => page.request.get(path))).json()) as { items: ListedJob[] }).items
 }
 
+async function outsideItsOwnTime(wait: () => Promise<void>, atMost: number) {
+  const own = test.info().timeout
+  if (own === 0) {
+    return wait()
+  }
+  const began = Date.now()
+  test.setTimeout(own + atMost)
+  await wait()
+  test.setTimeout(own + Date.now() - began)
+}
+
 export async function roomForJobs(page: Page, needed: number) {
   const roomTaken = async () => {
     const [active, newest] = [await listedJobs(page, ACTIVE_JOBS), await listedJobs(page, NEWEST_JOBS)]
@@ -245,9 +258,11 @@ export async function roomForJobs(page: Page, needed: number) {
     const created = newest.filter((job) => Date.now() - job.created_ts < MINUTE_MS).length
     return deferred.length === 0 ? created : Number.POSITIVE_INFINITY
   }
-  await expect
-    .poll(roomTaken, { timeout: ROOM_WAIT_MS, intervals: [1_000], message: 'no follow-up waits for room, and the room is there' })
-    .toBeLessThanOrEqual(JOBS_A_MINUTE - needed)
+  const room = () =>
+    expect
+      .poll(roomTaken, { timeout: ROOM_WAIT_MS, intervals: [1_000], message: 'no follow-up waits for room, and the room is there' })
+      .toBeLessThanOrEqual(JOBS_A_MINUTE - needed)
+  await outsideItsOwnTime(room, ROOM_WAIT_MS + SECOND_MS)
 }
 
 export function tokenRadius(page: Page, name: string) {

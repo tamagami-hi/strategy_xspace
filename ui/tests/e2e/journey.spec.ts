@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, closeTheSessionToday, signedInAsAdmin as signIn, tile, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, patiently } from './support'
+import { fromTheMenu, closeTheSessionToday, signedInAsAdmin as signIn, tile, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, ONE_JOB, patiently } from './support'
 
 async function runsMade(page: Page) {
   const listed = (await (await patiently(() => page.request.get('/api/v1/runs?limit=500'))).json()) as { items: unknown[] }
@@ -48,6 +48,7 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await adjust.getByLabel('Slippage %', { exact: true }).fill('1.5')
   await adjust.getByLabel('VIX rule').selectOption('above')
   await adjust.getByLabel('India VIX').fill('15')
+  await roomForJobs(page, ONE_JOB)
   await adjust.getByRole('button', { name: 'Apply' }).click()
   await expect(page.getByText('An adjustment: slippage 1.5%; VIX above 15.00; every DTE; every weekday')).toBeVisible()
   await expect(adjust).toHaveCount(0)
