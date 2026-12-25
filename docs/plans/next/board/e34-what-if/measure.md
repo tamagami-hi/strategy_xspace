@@ -1,0 +1,200 @@
+# E34, stage 1: how option volatility answers the index
+
+T3 to T13 of [the plan](README.md). Nothing here touches the app's pages. **[p]** marks a number the plan proposed and the operator approved with it.
+
+**The question.** NIFTY falls 1% in an hour with one day left. What does each option cost then? Two simple rules disagree widely, and nobody has published the answer for options with less than a week left. In the reports' made-up example a ₹4 put becomes ₹24.5 by one rule and ₹44 by the other. This stage measures where between or beyond the two the market really goes, and whether our rule predicts it better than both.
+
+## Where it lives
+
+`crates/ssp-core/src/whatif/`, a new module, and `ssp-app check whatif …` beside the other headless checks (`ssp-app/src/check_candles.rs` and `cli_candles.rs` show the pattern). It reads chain days with `candles::read::read_chain`, sessions and rates from the admin rows file as `check run` does, and prices with `greeks::implied_volatility` and `greeks::black76`. It adds no second reader and no second formula. [Why Rust](README.md#chosen-by-the-builder).
+
+| File under `whatif/` | Holds |
+| --- | --- |
+| `days.rs`, `lock.rs` | the days, the locks, an opening's record |
+| `clock.rs` | the variance clock |
+| `cut.rs` | one minute's forward and smile |
+| `rules.rs`, `average.rs` | the two simple rules and the dial; the settlement average |
+| `cells.rs`, `make.rs` | the judged options and their errors; the making of a rule |
+| `marks.rs` | the marks |
+| `own.rs`, `nights.rs`, `spreads.rs` | volatility's own part; the nights; bid and ask |
+| `rule.rs` | the rule as a file, read by the page's engine |
+
+## The days, and their locks
+
+NIFTY's minute chains from 2018-10-10, SENSEX's from 2023-08-07, India VIX and the index in the same files. They hold trades, no bid or ask. Per-second chains with bid and ask start on 2026-09-01.
+
+| Days | Use |
+| --- | --- |
+| Oct 2018 to 2023, 2025, Jan to Aug 2026 (the **free** days) | Making the rule, walking forward: each year is tested by a rule made only from the free days before it. 2018 and 2019 are for learning, so 2020 is tested by a rule that never saw a crash |
+| **2024, whole: locked** | Opened once, after the rule is chosen. It holds 4 June and 5 August 2024 |
+| **From 2026-09-01: locked** for the rule | The expiry setup changed (new hours in August, a new settlement on 7 December), and today's market matters most. Only spreads are made from it: on September and October, checked on November and December |
+| Every new day from now on | Unseen by nature; checked by itself (T25) |
+| **SENSEX, whole: locked** | An exam of whether NIFTY's rule carries over. Never used to make it |
+
+**How many fast days there are** decides what can be proved. A **fast fall** is a day on which NIFTY's minute close stands 0.75% or more below its highest close of the 60 minutes before; a **fast rise** the same upwards; the night's gap is not counted. Counted on 2026-12-26 from the index alone, with 0 or 1 trading day left:
+
+| | Free days | 2024 | From 1 Sep 2026 |
+| --- | --- | --- | --- |
+| Falls of 0.75% or more | 136 | 24 | 3 |
+| Rises of 0.75% or more | 126 | 13 | 5 |
+| Falls of 1% or more (shown beside) | 64 | 8 | 1 |
+| Rises of 1% or more (shown beside) | 55 | 5 | 2 |
+
+Of the free ones, 123 falls and 108 rises lie in the tested years; 2020 alone holds 51 and 45.
+
+## The definitions
+
+**A strike counts in a minute only if it traded in that minute:** its candle is present and its volume is known and above 0. Its price is that candle's close.
+
+**The forward** F at minute t is the app's own rule (put-call parity at the strike where call and put are closest, `greeks.rs`), taken only over strikes whose call and put both traded in the minute, with the repo rate in force. None: the minute has no smile. The command also reports how far the median of the five nearest such strikes lies from it.
+
+**The clock.** A usual day is worth 1. A day is cut into 5-minute slots from 09:15 to the last minute the index itself trades (`market_sessions`, segment `cm`: 15:30, 15:15 from 2026-08-03, 15:30 from 2026-12-07), and the nights are three kinds: ordinary, weekend, holiday. The weight of a slot or a night for a start on day D is the mean, **over the free days before D**, of (its move ÷ India VIX of the evening before)², all divided so that one day with an ordinary night makes 1. Fewer than 200 days before D **[p]**: no clock, and the start is left out. **τ(u)** is the clock left from minute u to the expiry's settlement.
+
+**The settlement average** (`average.rs`). The rule of the date is `sim::settle::ProxyKind::on`: the mean of the index over [15:00, 15:30) until 2026-07-31 and from 2026-12-07 ([the exchange's circular of 15 October 2026](https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792079571420.pdf)), the last value of the closing auction between. Under the mean, that window counts for a third of its clock while it lies ahead. Inside it, with a share f still to come, m the mean so far and S the index: the forward is (1 − f)·m + f·S, and the volatility left is that of f·S over a third of the clock left.
+
+**The smile** at minute t: for each strike the option out of the money at F (a put below, a call above) gives its total variance w; σ = √(w/τ) is the move of a usual day it prices in; its place is **x = ln(K/F)/√τ**. Between neighbouring strikes that traded, σ is a straight line in x; outside the outermost the smile is unknown here. It needs two traded strikes on each side of F **[p]**. Reported with it: the **height** (σ at x = 0, read as `smile.rs` reads it), the **tilt** (the least-squares slope over strikes within one σ√τ of F **[p]**) and the **curve**.
+
+**The two simple rules,** from the smile at t to minute u, with F(u) = F(t)·S(u)/S(t):
+
+- **M, the smile moves with the index:** σ(K) is the smile of t read at x = ln(K/F(u))/√τ(u).
+- **K, each strike keeps its volatility:** σ(K) is the smile of t read at x = ln(K/F(t))/√τ(t).
+
+**The dial** d, in two shapes:
+
+- **A, a blend:** σ = M + d·(K − M).
+- **B, a height:** σ = M + d·tilt·ln(F(u)/F(t))/√τ(t). For small moves d is the published "skew-stickiness ratio".
+
+d has no limits: the search widens until its best value lies inside. "12% everywhere" is not an opponent, since it cannot even give the price at t.
+
+**A dial of its own** for a fall and a rise of the index from t to u, for each time u − t, and for each group of time left at t:
+
+| Group | Starts |
+| --- | --- |
+| **last hour** | on the expiry day, from 14:30 |
+| **0** | on the expiry day, before 14:30 |
+| **1** | one trading day left |
+| **2 or more** | shown apart, carries no mark (the 64 days with 5 or more left are too few for a group) |
+
+A dial rests on at least 140 different days **[p]**; with fewer it takes its neighbour's group, and the file says so. The last 30 minutes of an expiry day never make a dial: they are priced from the settlement average, and judged in rupees with the last hour.
+
+**Six forms** are tried, no more: shape A or B, each with one dial; with two, split at the median India VIX of its making days (a calm and a nervous start); or with a dial that **grows with the size of the move**, d = d0 + d1·|move in usual days|. In the daily figures India VIX rose 0.43 points for each 1% on small falls and 1.39 on falls of over 3%.
+
+**Starts and times.** A start every 5 minutes from 09:20 **[p]**; after 1, 5, 15, 60 and 135 minutes, and at the day's close (the index's last minute).
+
+**A judged option:** the strike's option out of the money at t, traded at both t and u, at most 3% from F(t); those further out are shown apart. Its error is |predicted − real close| in rupees a unit. A day's error is the mean over its starts and options. On a fast day the judged start is the one whose next 60 minutes hold the largest fall (or rise), one start for a day; the real move is fed in, so choosing the day by its move is fair here.
+
+**Making a dial:** the value with the least sum of daily errors over its making days, each day once. Its **range** is the middle 90 of 100 values found when whole days are drawn again at random, 2,000 times **[p]**, with a fixed seed.
+
+**Choosing the form:** the least sum of daily errors over the tested years, at 60 minutes and at the close together, 0 and 1 day left. Two dials are taken over one only if their gain stays above zero in 95 of 100 redraws.
+
+**Volatility's own part** (T10): what is left after the rule, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move. The report says what share of the change the index explains.
+
+**Nights** (T10): from the last index minute of a day to 09:20 of the next session, the same expiry; the index's gap against the usual day's move, and the dial of the height, by kind of night and for falls and rises. Shown, not marked; T34 marks them.
+
+**Spreads** (T11), from the per-second chains, both sides quoted: the spread as a share of the mid and in rupees, by |x|/σ (0 to 0.5, to 1, to 2, beyond), group of time left, and speed (the index's move over the last minute against the usual: below 1, 1 to 2, above 2) **[p]**. Each cell with its days. Made on September and October 2026, compared with November and December. With 0 or 1 day left those months hold 1 fast fall and 4 fast rises, then 2 and 1: **the report and the page say so.**
+
+## The pass marks
+
+Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes and at the day's close; each holds at both. The other times are shown.
+
+**A. The volatility rule alone** (the index's real move is fed in):
+
+| # | Mark | In numbers |
+| --- | --- | --- |
+| A1 | It beats both simple rules over all days | the sum of daily errors at least **5%** below each rule's |
+| A2 | It beats both on fast days, falls and rises each | at least **15%** below each rule's |
+| A3 | The gain is not luck | whole days drawn again 2,000 times: the gains of A1 and A2 stay above zero in at least **95 of 100** |
+| A4 | It wins on most fast days, not only on average | a smaller error than M on at least **60 of 100** fast days, and than K on at least 60 of 100, falls and rises each. Over 108 or 123 days luck alone does that in about 2 of 100 tries |
+| A5 | Two days do not carry it | A2 and A4 again without the two days of the largest gain |
+| A6 | One year does not carry it | A2 and A4 again without 2020 |
+| A7 | No group pays for the others | no group of time left, time of day (start before 11:00, to 13:30, after **[p]**) or strike distance (below 0.5%, to 1%, to 3% **[p]**) is more than **5%** worse than the better simple rule |
+| A8 | Far options are priced fairly on fast days | puts 1% to 3% below and calls 1% to 3% above the index, each on fast falls and on fast rises: the sum of predicted prices within **10%** of the sum of real ones |
+
+The 5% and 15% come from the one study of NIFTY there is, on daily closes at 30 days: 7% better on all days, 20% on days that moved over 1%.
+
+**The exams, after the rule is chosen:**
+
+- **2024:** A1, A7 and A8 as they stand; A2 to A5 with its 37 fast days judged together, so A4 needs 23 wins. 37 days can support a result, not prove one alone.
+- **SENSEX:** A1, and A2 on its fast days together. Passed: SENSEX joins the tool. Failed: it does not, and NIFTY goes on.
+- **From 1 September 2026,** against the mid where the spread is at most 10% of it **[p]**: shown with its counts, no mark, since 33 days with 0 or 1 left prove little. Worse than a simple rule there: a question to the operator before stage 2.
+
+**D. The rule for failing:** the locked days are opened once for each question. What they say stands and is written down, pass or fail. A changed design needs new days.
+
+**Budget, RBI and election days** (`market_events`) stay in every mark, and the report shows them apart as well.
+
+Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-and-prices).
+
+**Written down before any result is seen:** this file, as approved. And three expectations, to be found right or wrong in the report: near the expiry most of the answer comes in the first 5 minutes; for falls the dial lies above 1; on very large rises volatility rises too, as India VIX did on 20 September 2019 (15.3, then 14.6 at 10:50, then 16.8 at 14:30, with NIFTY up 4.3% within an hour).
+
+## The outputs
+
+`--out <dir>` receives, written as a `.partial` folder and renamed when complete:
+
+- `measure.json`: every dial with its range, its days and its group; every error by form, year, group, time and distance; every mark with its number and `passed`; what was left out and why, counted; the checksums of the plan's marks, the code's git hash and the inputs' listing.
+- `days.csv`: one row a day, side and time: the errors of M, K and the six forms.
+- `own.csv`, `nights.csv`, `spreads.csv`.
+- `rule.json`, only from `--choose`: the chosen form and its dials **for each year of use**, each made only from free days before that year, with a version number; a rule never changes under its version.
+
+**What was measured stays off the public repository [p].** The method and the marks are public with this plan; the dials, the spreads and the reports are not, since nobody has published them. `rule.json` is put into the app's data folder on the server (`/app/data/whatif/rule.json`, copies on both stacks) and read at the start: a file whose form, version or checksum does not fit is refused, and without one What-if says "no rule is installed" and offers no start. The tests use a made-up rule. The full reports (what was asked, every mark with its number, the dials in a table, a worked example, what stays uncertain) go to the operator and stay outside git; the repository's report says for each mark only passed or failed. The admin's audit log notes each rule installed.
+
+## The tasks
+
+### T3: the days, their locks, and the record of an opening
+
+`days.rs`, `lock.rs`. `free_days(calendar)` lists the chain days of an underlying with their trading days left (from the chain files' headers, `candles::calendar::chain_expiries`), leaving out every locked one. A locked day can be read only through `Opened`, a value that `lock::open(question, record, folder)` alone can make: it refuses without a chosen `rule.json`, or when `openings.json` in the folder already holds that question (`rule_2024`, `rule_sensex`, `rule_quotes`, `paths_2024`, `paths_since_sep_2026`), and writes the time, the git hash, the rule's checksum and the marks' checksum before it returns.
+
+Tests: a locked day is absent from the list; reading one without `Opened` does not compile into any call (the reader takes `FreeDay` or `Opened`); a second opening is refused; a record is on disk before the first locked byte is read. Control: list 2024-06-04.
+
+### T4: the clock
+
+`clock.rs`: `Clock::for_day(past, day, sessions)` with `past` only days before; `left(u)`, `between(a, b)`. The past days' slots are kept as sums, so a day adds one row.
+
+Tests: weights by hand on three made-up days; a day after D changes nothing; the slot after the index's last minute weighs nothing; the averaging window counts a third; too few days is `NoClock`. Control: include D itself.
+
+### T5: one minute's forward and smile
+
+`cut.rs`: `cut(frame, clock, rate) -> Result<Cut, NoCut>`: F, the smile's points, height, tilt, curve, and why there is none (`no_forward`, `few_strikes`, `expired`). `Cut::at(x)` is `None` outside the traded strikes.
+
+Tests: a chain priced from a known smile gives that smile back within a tick; a strike with volume 0 or an unknown volume is not read; a stale price beside a moved index changes the cut only if it traded. Control: read `exists()` without the volume.
+
+### T6: the rules, the dial and the average
+
+`rules.rs`, `average.rs`: `predict(cut, rule, to) -> Option<f64>` in rupees, for M, K, A(d) and B(d); the average's forward and clock, before and inside the window, by date.
+
+Tests: with no move M and K agree and give the start's price less time; A(0) = M, A(1) = K; the reports' worked example (NIFTY 25,447 to 25,127, the 25,000 put: 24.5 by M, 44.5 by K, 33.9 by B at 1.4) within 0.2; an at-the-money option at 15:00 of an average-settled day is worth 58% of the plain formula's; a date in the auction months has no averaging. Control: price from the last point instead of the mean.
+
+### T7: the errors, and the making of a rule
+
+`cells.rs`, `make.rs`: the judged options of a day, its errors for M, K and a grid of dials (kept as sums, so redraws cost no new prices), the making by year, the choice of form.
+
+Tests: on made-up years with a true dial of 1.4 for falls and 0.8 for rises the making finds both within their ranges; a tested year's own days never enter its rule (its cells replaced by nonsense change nothing in its dial); the fast day's one start. Control: make with the year included.
+
+### T8: marks A
+
+`marks.rs`: A1 to A8 from the kept errors, each with its number, its count and `passed`; redraws by `sweep::seeded::SplitMix64` with a fixed seed.
+
+Tests: a made-up set for each mark that fails that mark alone; ties are not wins; the two best days left out are the two of the largest gain; the counts beside each mark. Control for each: the comparison turned round.
+
+### T9: the command, proven on a made-up market
+
+`ssp-app/src/cli_whatif.rs`, `check_whatif.rs`: `check whatif measure --candles <dir> --admin <file> --underlying NIFTY --out <dir> [--choose]`, and `check whatif exam --question <name> --rule <file> …`. Rayon over days, at most `--threads`; one decoded day a thread in memory.
+
+`tests/unit/core/whatif/made.rs` makes chain days in memory from a known market: an index path, a smile with a true dial, a delay, noise, minutes without trades. The whole measuring runs on 60 such days and gives the truth back. A second made-up market whose truth is rule M must **fail** the marks. For the command itself, a small set of chain files: commit the day spec beside `tests/fixtures/candles/generate.py`; if its writer cannot run in the cloud, the local session writes the files.
+
+Acceptance: byte-identical output on 1 and 3 threads; `exam` refused without the rule file; the exit code is 0 for a finished measuring whatever the marks say, and the JSON says which failed.
+
+### T10: volatility's own part, and the nights
+
+`own.rs`, `nights.rs`. Tests: the noise put into the made-up market comes back with its size, and with its link to the index's move; a night before a day whose expiry is another one is not a night of this option; a weekend, a holiday and an ordinary night go to their own kinds. Control: take the next session's nearest expiry.
+
+### T11: spreads, and the exam against bid and ask
+
+`spreads.rs` over the archive's per-second days (`archive::chain`, `view`), and `check whatif spreads --archive <dir> …`. Tests: a one-sided, crossed or empty quote counts in no cell but is counted; the speed reads only the minute before; the made table and the checked months never share a day. Control: read the next second.
+
+### T12 (local): the free days
+
+Run T9 to T11 on the server's candles under a memory cap, choose the form, write the report with every mark, keep `rule.json` for the openings. **If a mark of A fails here, the locks stay shut** and the report goes to the operator.
+
+### T13 (local): gate A
+
+Open 2024, SENSEX and the days from September 2026, each once; the openings' record goes into the report. Pass: `rule.json` is installed as version 1 and stage 2 begins. Fail: decision D.

@@ -1,0 +1,160 @@
+# E34: what-if, the market simulated from any minute of a past day
+
+**Status:** written 2026-12-26 by the local session for the cloud agent, against the code at release 1.10.0 and `main` `d78f0cd8`. **Approved by the operator on 2026-12-26** ("Approve the plan"), with every number marked **[p]**, which the plan proposed (ENG-30, ENG-31, UI-30). Nothing is built and no option price has been measured. It follows [the research in one document](../../../../engine/reference/what-if-paths.md) and its two full reports, [the models](../../../../engine/reports/2026-12-25/what-if-models.md) and [how firms do it](../../../../engine/reports/2026-12-25/what-if-in-production.md).
+
+| File | Holds |
+| --- | --- |
+| [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before |
+| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights |
+| [page.md](page.md) | stage 3, T26 to T32: the What-if page |
+
+T1 (the research) is done; T2 is this plan. Paths without a crate are under `crates/ssp-core/src/`; `ssp-app/src/` is under `crates/`; test paths start at `tests/`.
+
+## The goal, in the operator's words
+
+- **2026-12-25** (ENG-27): "first I want the market scenarios to be as much exact as possible. Like the what if scenarios of extreme market movements, and as well as any other market movements which we can simulate." Strategies on the same scenarios come afterwards, when the operator is satisfied with the market part.
+- **2026-12-26, the page:** charts first, the spot on top, below it as many as wanted on one long page: "it should not be capped".
+- **2026-12-26, the picture:** "all highly probabilistic scenarios in the chart, with the most extreme, the normal, and with the both extremes, the normal one as highlighted separately, and as well as the actual data that comes along from the saved files"; the engine is "not going to be able to see" what the market did afterwards; "at every next minute data in the simulation what if should be redrawn, I mean remade for those 2000 variations", and each time it points out "the new both extremes and the normals".
+
+**In plain words:** stop a past day at any minute. The tool draws 2,000 ways the rest of the day could go, shows the two edges and the normal one, and prices the options along them as the real market would. Then the day plays, and at each new minute the picture is made again from what is known by then.
+
+## What is decided
+
+Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured numbers stay off the repository is ENG-31.
+
+1. **The market first, strategies later** (ENG-27). Nothing here runs a strategy.
+2. **NIFTY first, SENSEX second.** The rule is made on NIFTY alone; SENSEX is offered only if the same rule passes there. The other indices come later.
+3. **To the day's close first.** Then over nights to the expiry, as a step of its own (T34).
+4. **The nearest expiry only.** 0 and 1 trading day left carry the marks. The monthly expiry comes in a second version.
+5. **Measured before built.** Stage 2 starts only if the volatility rule passes its marks ([measure.md](measure.md#the-pass-marks)).
+6. **2024 is locked, and everything from 1 September 2026.** They are opened once, at the end, and what they say stands.
+7. **The price of an option** is Black's formula on the forward the chain itself implies. The smile moves by one dial, set apart for falls and rises and by time left, not held between the two simple rules.
+8. **The paths** are past surprises scaled to the size expected now (India VIX, today so far, the last days), big jumps too, taken in runs of one to two hours, mostly from days that began with a similar India VIX. 2,000 at once.
+9. **The engine never sees the rest of the day.** It is given the data up to the minute and nothing else, and a test proves it.
+10. **Everything is made again at every minute,** the 2,000 paths, the edges and the three highlighted lines, **with the same dice,** so the picture moves because the market moved.
+11. **The edges** are, at every minute, the 20th lowest and the 20th highest of the 2,000 levels. **The three lines** are real paths: the one that stays nearest the lower edge all the way, the one nearest the middle, the one nearest the upper edge.
+12. **A cloud is judged by the edges drawn earlier,** never by how good it looks when redrawn: 15 minutes later, 60 minutes later and at the close. The lower and the upper edge are judged each by itself, and calm, middle and nervous starts each by themselves. **A group that has not passed is not shown as trusted.**
+13. **No percentages, and no chance beside a path,** until marks B and C pass ([market.md](market.md#the-marks-for-paths-and-prices)). **Extreme days carry no chance, ever.** They are named cases.
+14. **Everyone who can sign in to StrategySpace may use it.** It has no lock of its own.
+15. **A page of its own, What-if,** in the menu group with Replay and Simulator (UI-29).
+
+## The order of work, and its gates
+
+**cloud** builds; **local** needs the market data, the server or tally. One commit a task.
+
+| # | Task | Part | Who | Needs first |
+| --- | --- | --- | --- | --- |
+| T3 | The days, their locks, and the record of an opening | [measure](measure.md) | cloud | the approval |
+| T4 | The clock that counts how much the market moves | [measure](measure.md) | cloud | T3 |
+| T5 | One minute's forward and smile, from what traded | [measure](measure.md) | cloud | T4 |
+| T6 | The two simple rules, the dial, and the settlement average | [measure](measure.md) | cloud | T5 |
+| T7 | The errors in rupees, and the making of a rule year by year | [measure](measure.md) | cloud | T6 |
+| T8 | Marks A, worked out by code | [measure](measure.md) | cloud | T7 |
+| T9 | `ssp-app check whatif measure`, proven on a made-up market | [measure](measure.md) | cloud | T8 |
+| T10 | Volatility's own part, and the nights | [measure](measure.md) | cloud | T7 |
+| T11 | Spreads, and the exam against bid and ask | [measure](measure.md) | cloud | T7 |
+| T12 | Run on the free days, choose the rule, the report | [measure](measure.md) | **local** | T9 to T11 |
+| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12 |
+| T14 | The table of past minutes, kept up to date | [market](market.md) | cloud | gate A |
+| T15 | What is known at a minute: the guard | [market](market.md) | cloud | gate A |
+| T16 | The draws: the same dice from one minute to the next | [market](market.md) | cloud | T14, T15 |
+| T17 | The 2,000 paths, index and volatility together | [market](market.md) | cloud | T16 |
+| T18 | The cloud, the edges, the lines and their table | [market](market.md) | cloud | T17 |
+| T19 | Prices along the paths, the settlement, halts, spreads | [market](market.md) | cloud | T17 |
+| T20 | `ssp-app check whatif paths`: marks B and C, and the redraw's time | [market](market.md) | cloud | T18, T19 |
+| T21 | Run on the free days, then on 2024: **gate B** | [market](market.md) | **local** | T20 |
+| T22 | The redraw timed on the server: **gate C** | [market](market.md) | **local** | T20 |
+| T23 | The what-if inside the replay session | [market](market.md) | cloud | gates B and C |
+| T24 | The routes | [market](market.md) | cloud | T23 |
+| T25 | Checked against each new day by itself | [market](market.md) | cloud | T20 |
+| T26 to T31 | The page | [page](page.md) | cloud | T24 |
+| T32 | The manual, the documents, the journeys | [page](page.md) | cloud | T31 |
+| T33 | The full local CI, the test stack, the operator's look | below | **local** | T32 |
+| T34 | Over the nights to the expiry, by the same marks | [market](market.md#t34-over-the-nights) | cloud, then local | T33 |
+| T35 | Live | below | **local**, on the operator's word | T33 |
+| T36 | The close | below | **local** | T35 |
+
+**The three gates:**
+
+- **Gate A (T13):** the volatility rule passes marks A on the free days and on 2024. If not, stage 2 does not start: the result is written down and the design comes back as a question.
+- **Gate B (T21):** the paths, and the paths with prices, hold their ranges and edges over all days together (marks B and C). If they fail on the free days, no page is built: one of the eight variants fixed in the plan mends it, or it comes back as a question. If they fail on 2024, that stands and comes back as a question. A single group that fails (calm starts, say) closes only itself: its cloud carries a warning.
+- **Gate C (T22):** one redraw with four charts fits its time budget on the server. If not, the number of paths priced or of charts redrawn at once comes back as a question, before the page is built.
+
+**Pushes of the cloud agent:** after T11, after T20, after T25 and after T32. It works on `claude/strategy-space-work` from `main`, as [the board](../README.md#how-the-work-flows-the-operator-2026-12-11) says, and never needs the market data: every task is proven on made-up days.
+
+**T33:** every check green, then on the test stack: a calm day, 1 February 2021 and 24 February 2022 played from 09:45, and 20 September 2019 refused with its reason (no rule made only from earlier days exists before 2020), each figure on the page compared with the command's, and the operator tries it. **T35:** a release as usual, nothing running on live. **T36:** the board's row, the decisions' states, passed or failed for each mark; the full reports stay outside git.
+
+## Who does what
+
+1. **The cloud agent** writes the code, the tests and the documents, on made-up days. It never sees a real result before the local session's report, and never guesses one.
+2. **The local session** checks each push, lands it, runs everything that reads the server's data, writes the reports, puts the build on the test stack and compares.
+3. **The operator** approves this plan, reads the reports at the gates, and alone decides about live.
+
+## How each task is built and proven
+
+- One commit per task, subject `type(scope): what it does (E34 T?)`, the body the log, the last line `Task: E34:<the whole task id>` (rule 16). The whole id is the number and the name in the table above, without its marks and links: `Task: E34:3 The days, their locks, and the record of an opening`; T26 to T31 take the name of their heading in [page.md](page.md), such as `Task: E34:26 a chart with a cloud`.
+- Tests first, each seen failing on its assertion; a guard that passes from the start is proven by breaking it by hand (rule 12).
+- No comments in source, no `#[allow]`, every field wired, no `unsafe`, files under 400 lines.
+- **What a run computes does not change.** `whatif/` is a module of its own that no run calls. No file under `backtest/`, `sim/`, `spec/`, `clock/`, `candles/` or `greeks.rs` may change a result; if one has to change, the work stops and asks.
+- **The same bytes every time:** the same seed, day, minute, rule and past minutes give byte-identical answers, on one thread or on several.
+- The [checks before pushing](../README.md#the-checks-to-run-before-pushing) are the board's.
+
+## Chosen by the builder
+
+Each is the simplest that keeps the rules; say so in the report if one proves wrong.
+
+1. **Rust, in `ssp-core`,** not the Python worker: the rule that is measured is then the very code that prices the page, through the one candle reader and the one Black formula.
+2. **The dial's zero is "the smile moves with the index", its one is "each strike keeps its volatility"** (for small moves). So the published figure at 30 days, 1.4, reads the same on our scale.
+3. **Six forms of the rule are tried, fixed now:** two shapes, each with one dial, with two (a calm and a nervous start), or with one that grows with the size of the move. Nothing else may be tried without a new plan.
+4. **Errors are counted in rupees and a dial is fitted in rupees,** since that is what is marked.
+5. **The index's real move is fed in as the index itself** (the forward moves in the same ratio), so no later option price reaches a prediction.
+6. **Volatility is counted per usual day on our own clock,** and turned into the yearly figure the app shows only where it is shown.
+7. **On a path the rule starts again with each run of one to two hours,** which is how it was measured. What volatility remembers from before is left to a second version.
+8. **Beyond the last strike that traded, the smile is held level and the price is marked.** A fitted curve (SVI) is the first improvement to try, by marks C.
+9. **A lock is opened once for each question:** once for the rule (gate A), once for the paths (gate B). Neither may be tuned on what the other showed.
+10. **A what-if is a replay of a candle day with a picture attached.** It takes the replay's clock, speeds, stream and limit; no second kind of session, no table, no migration.
+11. **The cloud is sent as a grid of counts,** not as 2,000 lines: about 55,000 small numbers in place of 690,000.
+12. **SENSEX draws from its own days** (from August 2023), so its groups are small and say so.
+13. **A path that reaches one of the exchange's halts ends there,** marked as halted. What the market does after a halt is not imagined.
+14. **A named extreme day is offered only for starts after it** (rule 6): a start in 2021 knows nothing of April 2025.
+
+## The second stage, the strategies
+
+Not planned yet; discussed after gates A and B, on real results. What the operator has said about it (2026-12-26): it highlights not only the market's two extremes but "the extremes for my strategy": the paths that hurt it most, the paths that suit it best, and the **turning day**, a path that runs far one way and comes back after the strategy has left. Which path that is depends on the strategy's own stops and entries, so it "should be centered around the strategy, not just put in there with normal day analysis". For the market alone the two extremes and the normal line are enough.
+
+Its first topic is getting out at the price on the screen: in a fast market the spread widens, a stop fills at the next price or not at all. Bid and ask are held only since 1 September 2026, some 80 days with a handful of fast ones, and whatever is built on them says so where it is shown.
+
+Nothing of it is built now, but nothing here may stand in its way: the same seed gives the same paths again, so two strategies can meet the very same market; any contract has a price at any minute of any path; bid and ask come from the measured table with their counts; the rule's version is kept with every picture.
+
+## Out of the first version
+
+Strategies on the scenarios; the monthly expiry; BANKNIFTY and the others; stocks; per-second paths; a jump model or Heston (the first upgrade to test is jumps, kept only if it clearly wins by the same marks); machine-learned generators; any chance beside a single path; an average profit over the paths, which would only repeat how calm our own paths are; tools for Claude's connection.
+
+**What it can never say:** which way the market will go; a chance for an 8% day; anything about an event the past does not hold; one option jumping while the index stands still, as SENSEX puts were reported to on 12 April 2024. The page says so in one place.
+
+**What real markets do and the paths miss,** as far as we know it (the page's manual says the same):
+
+| What | Where it stands |
+| --- | --- |
+| Something that never happened before | cannot be drawn from the past; the moves of 3%, 5% and 8% and the halts stand for it, without a chance |
+| One option jumping alone, the index still | not shown; said on the page |
+| Nobody to trade with: a price on the screen that cannot be had | spreads 3 and 10 times as wide can be switched on; whether an order fills at all belongs to the strategies |
+| News from abroad or from one large share, minutes before the index moves | not seen; the options may know, so the page compares their expected move with the cloud's |
+| New rules: another expiry day, new hours, a new settlement | old days come from another market; hence the lock from September 2026 and the check on every new day |
+| A morning that goes on into the afternoon | real but small: a link of 0.09 between the move to 12:00 and the rest of the day (chance: 0.05), which paths put together from different days lose. Watched by mark B6 |
+| Prices drawn on expiry day to the strike with the most open interest | looked for on 290 expiry afternoons, not found; watched by mark B9 |
+| A large opening gap, or a strong first half hour, pushing the rest of the day one way | looked for, not found; they change its size, which the cloud uses |
+
+## Decided by the operator on 2026-12-26
+
+Each as recommended:
+
+1. **The pass marks A to D,** in [measure.md](measure.md#the-pass-marks) and [market.md](market.md#the-marks-for-paths-and-prices), before anything is measured. Recommended: as written.
+2. **What was measured stays off the public repository:** the dials, the spreads and the full reports live on the server and with you; the repository holds the method and, for each mark, passed or failed. Recommended: yes, since nobody has published these numbers.
+3. **The picture:** the edges, the three lines, the first cloud kept as a thin outline and the edges of 60 minutes ago as a trace. Recommended: as written.
+4. **A new module beside the engine** (`ssp-core/src/whatif/`), which no run uses. You asked to be asked before the engine changes (ENG-14). Recommended: yes.
+5. **One session for Replay, Simulator and What-if together:** opening one closes the other, as Replay and Simulator do now. Recommended: yes; the server's memory is counted for it.
+
+## Sources
+
+The three saved reports hold the sources of the method. Added on 2026-12-26: judging a range only on days picked because they were extreme makes even a perfect range look wrong ([Lerch and others, 2017](https://arxiv.org/abs/1512.09244)); volatility goes on moving for minutes after a jump of the index ([a minute-by-minute study of the S&P 500](https://arxiv.org/abs/1810.12200)). The counts of fast days, the checks on run length, scaling, nights and edges were made the same day, from our own minutes of NIFTY and India VIX on free days only, or on simulated days where the text says so.

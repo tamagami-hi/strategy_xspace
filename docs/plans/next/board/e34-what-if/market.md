@@ -1,0 +1,204 @@
+# E34, stage 2: the market itself, 2,000 paths made again at every minute
+
+T14 to T25 and T34 of [the plan](README.md). It starts only when [the volatility rule](measure.md#the-pass-marks) has passed gate A. **[p]** marks a number the plan proposed and the operator approved with it.
+
+**What it does.** Given what is known at one minute of a past day, it makes 2,000 ways the rest of the day could go, the index minute by minute and the volatility with it; finds the edges and the three lines; and prices any contract along all of them, and the whole chain along the lines. At the next minute it does it all again, with the same dice.
+
+## Where it lives
+
+Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `ssp-app/src/replay/whatif/`. No migration and no new job.
+
+| File | Holds |
+| --- | --- |
+| `whatif/past.rs` | the table of past minutes, its reading and writing |
+| `whatif/known.rs` | what is known at a minute, and nothing else |
+| `whatif/dice.rs` | which past day each path takes each run from |
+| `whatif/paths.rs` | the 2,000 paths |
+| `whatif/cloud.rs`, `lines.rs`, `added.rs` | the edges and the counts; the three lines; a target, a move or a named day |
+| `whatif/price.rs`, `halt.rs` | prices along paths, settlement, spreads; the halt |
+| `whatif/ranges.rs` | marks B and C |
+
+## The method
+
+**1. The past.** For every past minute of the underlying: the index's close, India VIX, and at each 5-minute mark volatility's own part (the ratio of heights and the difference of tilts the rule left over, [T10](measure.md#the-definitions)). A path on day D may use only days **before D**. While gate B is open the free days alone serve; afterwards every held day before D.
+
+**2. Runs.** The day is cut at fixed clock times into runs of 60, 90 or 120 minutes, counted from 09:15, so the cuts do not depend on where the play began. In each run a path follows one past day, minute by minute, at the same clock times.
+
+**3. Which day.** Days of the same group of time left only (expiry days from expiry days, since volatility's own part comes along). A day's weight is exp(−½·(ln(V now ÷ V then) ÷ 0.2)²) **[p]**, V being India VIX at the same clock minute. Wild days keep the small weight this gives them; no share is set aside for them, which would be our own invention and would bend every chance. A run is taken only if the past day holds its minutes and marks.
+
+**4. Scaled, jumps too, by the size the rest of the day is expected to have.** Each past one-minute move is multiplied by the size expected now ÷ the size expected at that past minute. The size expected is a formula on what is known at the minute, made each year from the days before: India VIX, how far the index has moved today so far, yesterday, and the week. In a first look over 1,401 free days India VIX alone explained 59 of 100 parts of how the rest of the day differs in size, with the day so far and the last days 66; after a lively first half hour the rest of the day is about 12% larger than India VIX says, after a quiet one 10% smaller. When India VIX is twice as high, ordinary 5-minute moves are about twice as large and the rarest about three times, so jumps are scaled as well.
+
+**5. Volatility.** At a run's start the path has a smile. Inside the run the measured rule moves it by the index's move and the minutes since the run began (between the measured times the dial is a straight line), and volatility's own part **of the same past minutes** is put on top: the height by a ratio, the tilt by a difference. The run's end is the next run's start.
+
+**6. The same dice.** Path *i* in run *k* has its own stream of numbers, from the seed, *i* and *k* alone. It tries past days in that stream's order and takes the first whose weight beats the number beside it. At the next minute the stream is the same and the weights hardly moved, so nearly every path keeps its past day: the cloud moves because the market moved.
+
+**What is still open, fixed here and chosen on the free days only,** by the least average miss of the index at 60 minutes and at the close (CRPS):
+
+- the run length: 60 or 120 minutes;
+- what holds a path's day together, since a quiet day stays quiet and a wild one wild: nothing; **one day's size kept** (each path takes the size of one past day for all its runs); **a volatility model** along the path (after each move the size expected next goes up or down, more after a fall; the kind banks use with this method, GJR-GARCH on top of the hours' pattern, as [Engle and Sokalska](https://ideas.repec.org/a/oup/jfinec/v10yi1p54-83.html) do within a day); or both.
+
+Eight variants, no more. **A known point they have to mend:** in a first look on 26 December, on the same 1,904 free days the paths were made from, the lower edge at the close was a little too tight. Of 635 days that began with India VIX under 14, 12 to 13 closed below it and 4 above the upper one, where a perfect tool gives 2 to 12 a side; middle days 9 and 12, wild days 11 to 13 and 8 to 9. A cloud too tight below makes selling options look free. Short runs were part of it: with 5-minute runs the worst hour fell below its 5% line on 10 of 100 days, with one hour 5.7, with two 4.8. **And the mixing of days:** paths put together from different days are all of middling size. Real days came out smaller than the paths' 5% line on 12 of 100 days and larger than their 95% line on 7; with one day's size kept 2 and 4; with the volatility model 9 and 6, and the model is the one that eased the lower edge at the close (24 days below in place of 26, where a perfect tool gives 7 to 22).
+
+## The picture
+
+- **The edges:** at every minute, the 20th lowest and the 20th highest of the 2,000 levels, 1 in 100 on each side.
+- **The three lines** are real paths with their zigzag: the one nearest the lower edge all the way, the one nearest the middle (the median at each minute), the one nearest the upper edge. "Nearest" is the mean over the minutes left of the distance divided by half the width between the edges; a tie goes to the lower number. Not the path that merely closes 20th: on simulated days such a path stood anywhere in the cloud an hour after the start, so its line would jump at every redraw.
+- **The cloud:** at every minute how many paths stand in each of 160 **[p]** equal steps between a little outside the lowest and the highest edge; those beyond are counted apart.
+- **On another chart** (a premium, a straddle, an IV) the edges, the middle and the cloud are of that contract's own prices, and the three lines are the **same three paths** as on the spot.
+- **The table of the lines,** under the spot: for each line and the real day the level at the close, the change, the lowest, the highest and the largest move within an hour; and the straddle that was at the money at the start, its strike kept: its price at the start, its highest and its lowest along the line, each with its minute, and at the close. Where a line ends says little about how far it ran on the way.
+- **One more line** may be added, not two:
+  - *a kind of ordinary day:* the path closing 200th, 600th, 1,000th, 1,400th or 1,800th of 2,000 **[p]**, called "falls clearly", "falls a little", "stays", "rises a little", "rises clearly";
+  - *a target,* "25,127 by 12:00": the path nearest to it at that minute, bent so that it arrives: the missing part is spread over the minutes by the clock, so the zigzag stays. The answer says how large the bend is; larger than the usual move until then, it says "hardly any drawn path gets there, this one is pushed";
+  - *a move by the close,* ±3%, ±5% or ±8%: the path closing furthest that way, bent in the same manner;
+  - *a named extreme day:* its minutes from the same clock minute on, as they were or sized to today by India VIX; with its opening gap as the first move, if asked. Offered only for starts **after** that day.
+
+| Named day | Opening gap | Whole day | India VIX the evening before |
+| --- | --- | --- | --- |
+| 20 September 2019 | +0.4% | +5.4% | 15.6 |
+| 12 March 2020 | −4.0% | −7.9% | 31.5 |
+| 13 March 2020 | −5.4% | +4.1%, after a rise of 12.6% within an hour | 42.3 |
+| 23 March 2020 | −9.2% | −12.7% | 66.8 |
+| 1 February 2021 | +0.8% | +4.9% | 25.3 |
+| 24 February 2022 | −3.0% | −4.9% | 24.9 |
+| 4 June 2024 | joins with its lock's opening | | |
+| 7 April 2025 | −5.0% | −2.9% | 13.7 |
+| 3 February 2026 | +4.9% | +2.5% | 13.8 |
+
+**Events.** The rows of `market_events` mark the day. On a Budget day the answer warns that its paths are too calm (a Budget day's range is 2.4 times an ordinary day's; nine are too few to draw from) and offers the earlier Budget days as named days. An RBI day (0.94 against 0.84, hardly wider) and a day of election results carry the warning alone. A year without any event entered says "events of 2021 not entered".
+
+## The prices
+
+- **A contract along a path:** the forward is the start's, moved with the index; the smile is the path's; the clock and the settlement average are [stage 1's](measure.md#the-definitions); the formula is `greeks::black76`. Shown to 5 paise, never below 5 paise. Beyond the last strike that traded at the start the smile is held level and the price is marked `beyond`; a volatility not above 0 gives no price, and is counted.
+- **For all 2,000 paths:** only the contracts of the charts in view. **For the lines:** the whole chain.
+- **Bid and ask:** the model's price is a mid. The spread for its strike distance, time left and speed comes from the measured table, once, 3 times or 10 times, as the page asks; each cell carries its days, and a cell with none gives no spread.
+- **The halt:** the exchange stops the whole market when the index stands 10%, 15% or 20% from the previous close ([NSE's page](https://www.nseindia.com/static/products-services/equity-market-circuit-breakers); the builder confirms the table before coding): at 10% for 45 minutes before 13:00, for 15 minutes until 14:30, and not at all after 14:30; at 15% for 1 hour 45 minutes before 13:00, 45 minutes until 14:00, and for the rest of the day after; at 20% for the rest of the day; a call auction of 15 minutes follows each shorter halt. A path that reaches a halt ends there, `halted`: what the market does afterwards is not imagined. The named days of 13 and 23 March 2020 show the real halts.
+- **Why a price moved,** for one contract on one line, in rupees, each step fully priced, in this order: the index (its own volatility kept), the time, the volatility's height, the smile's tilt with the strike's new place on it; then what is left over (for the real day: the forward against the index, and rounding). The five add up exactly.
+- **Priced in against what came:** the move the at-the-money options priced from the minute to the close, and the move the line made, the root of its summed squared 5-minute moves, both by the clock: "this path moved 1.4 times what the options priced". For one line or the real day, **never averaged over the paths**.
+- **The table:** index moves of −8, −5, −3, −2, −1, 0, 1, 2, 3, 5 and 8% against at-the-money volatility at 0.8, 1, 1.25, 1.5 and 2 times **[p]**, at the pointer's minute, every cell priced in full.
+
+## The marks for paths and prices
+
+**The days:** 2020 to 2023, 2025 and January to August 2026, about 1,410, each drawn from the free days before it; then 2024, once. **One start a day,** 09:45; 11:45 and 13:45 are shown apart **[p]**. One day is one observation.
+
+**The groups** are formed only by what was known at the start: India VIX (three equal parts, their limits taken from the days before), trading days left (0, 1, 2 or more). Never by what happened afterwards. Time of day is shown apart. Budget, RBI and election days stay in every mark and are shown apart as well.
+
+**B. The paths,** at 60 minutes and at the close:
+
+| # | Mark |
+| --- | --- |
+| B1 | **The 90% range holds in 85 to 95 of 100 days,** over all days and in every group of at least 140 days. Fewer: the band a perfect tool would meet 19 times in 20, and the words "few days" |
+| B2 | **The 50% range holds in 45 to 55 of 100** over all days and in every group of 400 or more |
+| B3 | **The edges,** at 15 minutes, 60 minutes and the close: the real level is outside on 1 of 100 days a side. **The lower and the upper edge each by itself,** over all days and **in each India VIX group by itself.** The band is what a perfect tool meets 99 times in 100 **[p]**: 5 to 24 of 1,410 days a side, 0 to 10 of 470. Outside the narrower 19-in-20 band (7 to 21, 1 to 9) it is named "to watch" |
+| B4 | **Fast days** (measure.md's meaning) are not judged by 1 in 100: they were picked for being fast. The number of real fast days that close outside the edges is compared with the number expected from the tool's own fast paths from the same starts, by the 19-in-20 band |
+
+| B5 | **The cloud is sharp, not only right.** A cloud wide enough holds any mark. The average miss (CRPS) is lower than that of two simple clouds: a bell curve at India VIX, and past days unscaled |
+| B6 | **Whole days look like real days.** For each start, five things of the rest of the day: the worst hour, the best hour, the largest way there and back, the range, the size. Each real day falls below the paths' 5% line and above their 95% line on 5 of 100 days, by the band of B3 **[p]** |
+| B7 | **Misses do not come in a row.** Days outside the 90% range one after the other are no more than luck gives (19 in 20, the days put in random order), as banks test it ([Christoffersen](https://doi.org/10.2307/2527341)). A tool that is right on the year and blind for a whole sell-off fails here. First look: 10 such pairs, luck gives 9 to 23 |
+| B8 | **The cloud widens as the day does:** the mean size of a 5-minute move in each half hour, real against paths, within 10% **[p]**. In the real days it is 2.1 times the usual in the first quarter of an hour, 0.8 at noon, 1.1 in the last half hour |
+| B9 | **Expiry day and the strike with the most open interest:** the number of expiry days whose last half hour averages within 0.2% of it, from 14:00, lies within what the cloud says (19 in 20). First look: 131 of 290 days, the cloud says 119 ± 15, so no pull is found; the S&P 500 [shows none either since 2016](https://harbourfrontquant.substack.com/p/from-pinning-to-amplification-evidence). If it ever appears, the paths of expiry days have to learn it |
+
+**The blind test,** beside the marks **[p]**: someone who does not know the days is shown six rests of a day, one real and five drawn, thirty times over, without date and price level, in percent only. Picking the real one by luck succeeds 5 times; 10 or more, and something in the paths still gives them away, and is looked for. A small classifier does the same with all days. Neither is a gate: they say where to look.
+
+**C. The paths with prices.** From the real chain at 09:45, on days with 0 and with 1 day left: the at-the-money straddle, the puts 1% and 2% below and the calls 1% and 2% above **[p]**, each against its real price at 60 minutes and at the close if it traded in that minute. B1, B2 and B3 in the same numbers, the two groups of time left each by itself.
+
+**What passes, what is only trusted less:**
+
+- **Gate B asks for the marks over all days together.** There are many checks: a tool that is right by construction would miss at least one of the group marks in about 1 try of 3. So a group closes only itself.
+- **A group that fails is not shown as trusted:** its cloud carries the warning of [page.md](page.md#words) until it has passed on unseen days. If the calm group fails at an edge, that is the first thing to mend, since nobody should learn from a calm cloud that is too tight.
+- 470 days can miss a mistake: an edge really crossed 2 times in 100 would still pass in about 2 of 3 tries. Over all days it passes in 1 of 4. So the report always prints the counts, not only pass or fail.
+- **At some moment of the day** a perfect tool's edges are crossed on about 1 day in 7. The page says so.
+
+**The rule for failing (D)** holds here too: 2024 is opened once for this question, by `paths_2024`.
+
+## The redraw, and its budget
+
+| Work at 09:45, 345 minutes left | Size | From published speeds |
+| --- | --- | --- |
+| 2,000 paths, three numbers a minute | 2.1 million numbers, 8 MB | about 0.02 s |
+| one contract on all paths | 0.69 million prices | about 0.03 s at 40 ns a price on one core |
+| four charts | 2.8 million | about 0.1 s |
+| the whole chain on the lines | 0.2 to 0.3 million | about 0.01 s |
+| the whole chain on all paths | 138 million | over 5 s: **not done** |
+
+The speeds are [the reports'](../../../../engine/reports/2026-12-25/what-if-in-production.md#making-full-repricing-fast), not ours. **The budget [p]:** from a new minute to a ready picture with four charts, at most **0.4 s** for 95 of 100 redraws at 09:45, on two threads of the server; at 60 times speed a minute lasts 1 s. Memory: at most 40 MB a session and 15 MB an underlying's table. T22 measures it before any page is built.
+
+**It never falls behind.** The worker always takes the newest minute; minutes that passed while it worked are left out of the pictures and counted. The edges of a left-out minute, which are cheap, are worked out when it is idle, so the trace of 60 minutes ago stays whole; until then the trace has a gap.
+
+**At most two sessions redraw at once [p]**; a third waits its turn and its picture says "waiting".
+
+## The tasks
+
+### T14: the table of past minutes
+
+`past.rs`; `/app/data/whatif/minutes/<UNDERLYING>.parquet`, `ssp_schema` 1, one row a trading day and minute: `date`, `minute`, `expiry`, `days_left`, `spot_paise`, `vix_x100`, `own_height`, `own_tilt` (null where unknown), and the rule's version in the file's metadata. Written by the `market_scan` job after its candle listing: the days it lacks, or all of them when the rule's version changed, to a `.partial` file and renamed. An earlier release ignores the folder; the file can always be made again. In memory it is held once for all sessions as columns of `f32`.
+
+Tests: a day added leaves the others' bytes; a changed rule rewrites; a day whose chain is refused is absent and named; `days_before(D)` never yields D. Control: yield D.
+
+### T15: what is known at a minute
+
+`known.rs`. `Known::at(day: &CandleReplayDay, second)` copies the day's candles **closed by that second**, the chain of that minute, the day's previous close and nothing more; every later function takes `&Known`, never a day. The past comes as `past.days_before(known.date())`, the rule as `rule.for_day(date)`, whose dials were made only from days before that year. No rule (before 2020), no chain, no smile in that minute, or fewer than 100 past days that weigh **[p]**: refused with the reason (`no_rule`, `no_chain`, `no_smile`, `few_past_days`).
+
+**The list of strikes** is one for the whole day in a chain file, centred on the day's at-the-money strike. `tools/fyers/chain.py` picks that strike from the day's **first** minute, so the list is known from then on and a start at any later minute may offer it.
+
+**The test that matters:** the same minute of a day, once whole, once with every later minute altered, once with the later minutes missing: `Known`, the 2,000 paths, the edges, the lines and every price are **byte-identical**. The same for later days added to the past, and for a later year added to the rule. Control: read the day's last India VIX.
+
+### T16: the dice
+
+`dice.rs`: `day_of(seed, path, run, weights)`. Tests: the shares drawn equal the weights within the error of 200,000 draws; the same call twice is the same; from 10:00 to 10:01 on a made-up day with a steady India VIX at least 95 of 100 paths keep their past day; a day unfit for the run is passed over, and the next choice does not depend on the thread. Control: draw anew from the minute.
+
+### T17: the paths
+
+`paths.rs`: `paths(known, past, rule, dice, variant) -> Paths` (index, height, tilt, all `f32`, a minute a column). Tests: every path starts at the real price; with one past day in the past every path is that day, scaled; a fall in the past carries its own rise of volatility, not another day's; across a run's end nothing jumps; the minutes after the index stops are flat. Control: take volatility's own part from another day.
+
+### T18: the cloud, the edges, the lines and their table
+
+`cloud.rs`, `lines.rs`, `added.rs`. Tests: edges by hand on 40 paths; a made-up cloud with a known middle path; the line nearest an edge is not the one closing 20th when that one wandered; the table's figures by hand, the straddle's strike kept while the index leaves it; ties; the counts add up to 2,000 with those beyond; the bend arrives at the target and leaves the start where it was; a named day after the start is refused. Control: choose by the close.
+
+### T19: prices, settlement, halts, spreads
+
+`price.rs`, `halt.rs`. Tests: at the start every contract's price is the chain's own; a call less a put is the forward less the strike on every path; the five parts of a move add up; the last half hour settles on the mean of the path's minutes, by date; a halted path has no price after; a chain on a line keeps its order (a lower call never costs less than a higher one) or names the strikes that break it; `beyond` is set. Control: price with the start's clock.
+
+### T20: marks B and C, and the timing
+
+`ranges.rs`, and `ssp-app check whatif paths --candles <dir> --admin <file> --past <file> --out <dir> [--variant …]`, writing `paths.json` with every mark, its count and its band; `check whatif time --day D --minute 09:45 --charts 4 --threads 2` prints the redraw's times and memory. Tests: on a made-up market drawn from the tool's own method the marks pass; with its moves made 1.3 times larger B1 and B3 fail, below and above; with only its falls larger the lower edge alone fails; days mixed at random fail B6; a cloud that is too wide fails B5; misses put in a row fail B7; a group is never made from the outcome; a day judged once a mark. Control: judge the edges both sides together.
+
+### T21 (local): gate B
+
+The eight variants on the free days; the chosen one with every mark; the calm group's two edges in a table of their own; then 2024. The report names the groups that are trusted and those that are not; the list goes into the installed rule (`rule.json`, `trusted`), off the repository like the rest of it, and the page reads it.
+
+### T22 (local): gate C
+
+`check whatif time` on the server for three days (0, 1 and 2 days left), at 09:45 and 14:00, with 1, 4 and 8 charts, alone and beside a running backtest. The report gives the slowest of 200 redraws and the 95th of 100.
+
+### T23: the what-if inside the replay session
+
+`ssp-app/src/replay/whatif/`. A replay of a candle day without a strategy may carry a what-if. **The replay's own thread makes `Known`** at each new minute and hands only that to the what-if's worker, through a place that holds one: a newer minute takes the older one's place. The worker never holds the day. A seek back forgets the pictures after that second; the same dice give the same pictures again. A strategy attached, orders placed or an archive day: refused. The session's end, its idle limit and its place among the user's replays are the replay's.
+
+`state` events gain `what_if`: `null`, or `{"version","minute_ts","left_out","waiting","refused"}`.
+
+Tests (`tests/integration/app/`): playing at 60 times, the pictures' minutes only rise and the last is the day's last; `left_out` counts; seeking back and playing again gives the same bytes; closing the replay ends the worker; the whole day altered after the minute changes no answer (the guard again, through HTTP). Control: hand the worker the day.
+
+### T24: the routes
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /api/v1/what-if/offer` | `?underlying=NIFTY` | the first day a start may have, each reason a day is refused; the rule: version, dials with ranges and days; the groups that are trusted; the named days; the spreads' cells with their days; T25's count |
+| `PUT /api/v1/replays/{id}/what-if` | `{"seed"?: 0 to 4294967295, "line"?: null \| {"kind":"ordinary","which"} \| {"kind":"target","level_paise","at_ts"} \| {"kind":"move","percent"} \| {"kind":"day","date","sized","gap"}}` | `200` the setting with its seed (drawn once when absent), the group of India VIX and whether it is trusted, on how many past days it rests, the day's events; `422 what_if_refused` with the reason; `409` with a strategy or orders |
+| `DELETE /api/v1/replays/{id}/what-if` | | `204` |
+| `GET /api/v1/replays/{id}/what-if/picture` | `?of=spot,atm_straddle,pe:2500000` (at most 8 **[p]**) | for each: `minutes`, `edges`, `middle`, `lines` (lower, normal, upper, added), each with its row of the table, `grid` (`from`, `step`, `counts`), `beyond_paise`; once for all: `version`, `minute_ts`, `first` (the first picture's edges), `ago` (the edges of each past minute as drawn 60 minutes before), `halted` |
+| `GET /api/v1/replays/{id}/what-if/chain` | `?line=normal&ts&spread=1` | the chain on a line at a minute, each price with its price at the start, IV in the app's yearly figure, `beyond` |
+| `GET /api/v1/replays/{id}/what-if/reading` | `?line=normal&ts&contract=pe:2500000` | the smile at the start and there, why the price moved, priced in against what came, the table |
+
+`line=real` answers `chain` and `reading` for the real day up to the replay's second. The page fetches `picture` when `state` brings a new `version`, one request for all charts in view, as the chain panel follows `chain_version`. Answers are compressed. An unknown value is `null` with its reason. **A link holds the seed and the rule's version;** opened under another version it says so and draws anew.
+
+Documents: [http-api](../../http-api.md) §7, [data-model](../../data-model.md) §3, [architecture](../../architecture.md) §2.
+
+Tests: every success and refusal; another user's replay is `404`; no more than the limits; the sizes of the answers at 09:45.
+
+### T25: checked against each new day by itself
+
+After a new candle day enters the past, `market_scan` works out for it, from 09:45: marks A's three errors, and whether the real level stood inside the ranges and each edge at 15 minutes, 60 minutes and the close. Kept in `/app/data/whatif/watch/<UNDERLYING>.parquet`, from 1 September 2026 on. Its first run is those days' one opening for the paths, after gate B, and is recorded as one (`paths_since_sep_2026`). `offer` gives the counts, the page shows them, and nothing is tuned on them. Tests: a day is counted once; a changed rule starts a new count under its version.
+
+### T34: over the nights
+
+Paths go on after the close to the expiry: a night's gap from past nights of the same kind (ordinary, weekend, holiday: a weekend's gap is 1.4 times an ordinary night's), scaled by India VIX, the height moved by the night's dial and its own part from the same past night; then the next day's runs. The chain reopens at 09:20, the first five minutes not priced. The page gains an end: this close, or the expiry. Marks B and C at the next day's 09:45 and close, over the days with 1 day left; the local session runs them, and it goes live only if they pass. An event is in the day, not in the night before: the nights before nine Budget days and 23 RBI days were ordinary.

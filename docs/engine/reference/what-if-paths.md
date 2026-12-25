@@ -1,6 +1,6 @@
 # What-if paths from a moment of a replay: what the research says
 
-2026-12-25. Nothing is built or planned yet. This joins two research reports into one, for the operator to read, question and decide on. The plan comes after that, and the build only after the plan is approved.
+2026-12-25. This joins two research reports into one, for the operator to read, question and decide on. Its questions were answered on 2026-12-26, and [the plan](../../plans/next/board/e34-what-if/README.md) was approved the same day; where the two differ, the plan holds. Nothing is built yet.
 
 The two full reports, with every source linked and marked: [the models](../reports/2026-12-25/what-if-models.md) and [how firms, exchanges and tools do it](../reports/2026-12-25/what-if-in-production.md).
 

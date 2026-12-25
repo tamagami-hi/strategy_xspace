@@ -1,0 +1,113 @@
+# E34, stage 3: the What-if page
+
+T26 to T32 of [the plan](README.md), after gates B and C. **[p]** marks a number the plan proposed and the operator approved with it.
+
+**The operator, 26 December 2026:** charts first, the spot on top; below it as many as wanted, on one long page that scrolls; on each the premium of a call or put, the at-the-money straddle or an IV, as chosen; the option chain too; the cloud, both extremes and the normal line set apart, and the real day beside them.
+
+## Where it stands
+
+A page of its own, **What-if**, at `/what-if`, in the side menu's group with Replay and Simulator, directly below Build (UI-29). The group itself comes earlier, with E36; this work adds the third entry, its icon, its place in the search and the breadcrumbs. The home page and the replay do not change, but the replay of a candle day gains one link: "What if, from this minute".
+
+## From top to bottom
+
+1. **The question, one row that stays at the top while scrolling.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), minute, **Start**. Then the replay's clock: play, pause, step a minute, speed, and the day's bar. Beside it the minute the picture stands on, and how many minutes were left out.
+2. **The lines.** What each line is, in words: "Lower extreme: the path nearest the lower edge". A choice to add **one** more line: an ordinary day, a target ("reaches 25,127 by 12:00"), a move by the close, or a named extreme day. **Draw again** takes a new seed.
+3. **The spot.** The real price as candles up to the picture's minute. From there the cloud, darker where more paths run; the two edges and the middle; the three lines and the added one, each named at its right end; the first cloud of the day as a thin outline; the edges as drawn 60 minutes ago as a trace over the minutes that came since. Under it the table of the lines: close, change, lowest, highest, largest hour, and the start's at-the-money straddle at its highest, its lowest and at the close, for each line and the real day. Switches: cloud, outline, trace, and **the whole real day**, off at first. That switch reaches the drawing only: the page reads the real day from the replay's `series`, never through the what-if.
+4. **The charts below,** opening with the at-the-money straddle and the at-the-money IV. Each has the same parts as the spot, for its contract. **Add a chart** stands at the end; a chart can be moved up or down and removed. There is no limit. **One pointer** runs through every chart at the same minute.
+5. **India VIX beside the spot,** as a chart that may be added like any other: the real one only. No line is drawn for a path, and the chart says why: it is a 30-day number made from expiries the tool does not price. The at-the-money IV of the nearest expiry is there instead.
+6. **The option chain at the pointer's minute,** on the line chosen (lower, normal, upper, added, or the real day up to now): each price with its price at the start. A press on a price adds its chart.
+7. **Why the price moved,** for the contract chosen: the index, the time, the volatility's height, the smile's tilt, what is left over, in rupees and as bars that add up.
+8. **Priced in against what came,** for each line and the real day: "this path moved 1.4 times what the options priced". No average over the paths is offered anywhere. At the start it also says what the options expect beside what the cloud holds: "The options price ±0.8% to the close, half of the paths stay within ±0.5%", with a warning when the two lie further apart than on 95 of 100 past days: then the options know of something history does not.
+9. **The smile** at the start and at the pointer's minute, one over the other.
+10. **The table** of index moves against volatility moves, every cell priced.
+11. **What this rests on:** the dial for this start with its range and its days, and for each price on a line what it would be at both ends of that range; how many past days the cloud draws from; the tool's own record ("Since 1 September 2026: 80 days, the real price closed outside the edges on 1"); what the tool cannot show.
+
+**No percentages** stand on the cloud, the edges or a line until marks B and C have passed; afterwards what may be shown comes back to the operator as a question.
+
+## Words
+
+The page's sentences, so that they are the same everywhere:
+
+| When | The page says |
+| --- | --- |
+| always, under the spot | "Even a perfect tool's edges are crossed at some moment on about 1 day in 7. One crossing is not a fault." |
+| the group of India VIX has not passed | "Not to be trusted yet: on past days that began this calm, the real price left these edges more often than it should." (or "this nervous") |
+| the group has few days | "Few days: this rests on 93 past days." |
+| spreads | "Fast-market spreads rest on 1 fast fall and 4 fast rises." (the cell's own count) |
+| a Budget day | "Budget day: these paths are too calm. Look at the earlier Budget days." |
+| an RBI or election day | "The RBI decides today: history understates such days." |
+| events not entered | "Nobody has entered the events of 2021, so this day may be one." |
+| a bent line | "Hardly any drawn path gets there. This one is pushed." |
+| a price beyond the traded strikes | "Beyond the last strike that traded at the start." |
+| a halted path | "Trading halts here (10% before 14:30, or 15%). Nothing is drawn after it." |
+| a named day | "One real day, not a likelihood." |
+| minutes left out | "12 minutes left out at this speed." |
+
+A warning stands beside the number it is about, with its count, never in a corner of its own.
+
+## What is used again, and what must change
+
+Read for this plan, under `ui/src/`:
+
+| File | Used how |
+| --- | --- |
+| `replay/charts/paneChart.ts` (`createPaneChart`) | as it is for the real price; gains two methods: attach a drawing, and put the pointer at a minute (`setCrosshairPosition`). It has 349 lines, so nothing else goes in |
+| `replay/charts/pnlArea.ts` | the pattern for the cloud: a series primitive on the canvas with theme and scale |
+| `replay/charts/SourcePicker.tsx`, `source.ts` | the choice of a chart's content; the strategy's groups, futures and other securities are not offered here |
+| `replay/charts/daySeries.ts`, `useDaySeries.ts` | the real line of a chart |
+| `replay/charts/Legend.tsx`, `PaneTools.tsx`, `priceFloor.ts`, `dayFrame.ts` | the reading, the bars' width, the least span, the day's slots |
+| `replay/useReplaySession.ts`, `useReplayStream.ts`, `Transport.tsx`, `Timeline.tsx` | the clock; the what-if is a replay |
+| `chain/ChainTable.tsx` | the chain; it gains one optional column, the price at the start |
+| `components/SectionIndex.tsx` | how the app watches what is in view |
+
+**Not used:** `ChartPane.tsx` and `ChartGrid.tsx`. They are built around a strategy's fills, boxes and levels and around a fixed layout of at most four (`layouts.ts`, `MOST_PANES`). The page has its own pane, `whatif/WhatIfChart.tsx`, from the same small parts, and its own list. The replay's four-chart layouts stay as they are.
+
+**Only charts in view are drawn and asked for.** A chart further than one screen away **[p]** keeps its place and height, with its name, and holds no canvas and no numbers; the page asks for `picture?of=` with the ones in view and one screen around. So thirty charts cost what four do.
+
+**Remembered in the browser** (`strategyspace.whatif`): the list of charts, each with its look; a strike as **its distance from the at-the-money strike at the start** ("4 strikes below"), since a price level of another day would be meaningless; the switches. Not the question: that is the address, `/what-if?underlying=NIFTY&date=2021-02-01&minute=09:45&seed=…&rule=1`, so a link opens the same picture.
+
+## States
+
+- **Before a start:** the question alone, with one sentence on what the page does, and the last start as a button.
+- **Reading:** the page keeps its shape; the first picture replaces it whole. Later pictures replace each other without a flicker, the old one standing until the new one is there.
+- **No picture at a minute** (no smile, no index): the real chart goes on, the cloud is absent, and the reason stands in its place: "No option around the index traded at 13:07, so nothing is drawn."
+- **No rule installed:** "No rule is installed, so nothing can be drawn." The page offers no start.
+- **Refused day:** before 2020 "no rule made only from earlier days exists"; an archive day without candles; a day of another expiry kind the tool does not price.
+- **A failed read:** the last picture stays, marked with its minute, and the app's `ReadFailure` with "Try again".
+- **Waiting:** "Two others are being drawn. Yours comes next."
+- **Closed elsewhere:** as the replay says it, since opening Replay or Simulator closes this one.
+- **The day's end:** the last picture's lines against the real day, and where the real price stood against the edges at 15 minutes, 60 minutes and the close.
+
+## The tasks
+
+### T26: a chart with a cloud
+
+`ui/src/whatif/charts/cloud.ts` (the primitive: cloud, edges, middle, lines, outline, trace, names at the right end), `WhatIfChart.tsx`, the two methods of `paneChart.ts`. Colours from the checked palette in both themes; the lines differ by dash as well as by colour, and carry their names. Tests: what is drawn for a given picture, against a recorded list of canvas calls; a picture of another version never mixes with the one shown; nothing is drawn left of the picture's minute but outline and trace. Control: draw the grid upside down.
+
+### T27: the page, its question and its clock
+
+`pages/whatif/WhatIfPage.tsx`, the route, the menu entry in the group Explore, search, crumbs, `api/queries/whatif.ts`, the link from a candle day's replay. Tests: the address round trip; days `offer` refuses cannot be chosen and say why; the seed drawn once stays in the address; a link of an older rule says so.
+
+### T28: the long page of charts
+
+`ChartList.tsx`, `remembered.ts`, `pointer.ts` (one store, so a move of the pointer renders no page). Add, move, remove, with the keyboard too. Tests: twelve charts, of which only those in view ask and draw; the pointer on one sets all; a remembered list with an unknown entry keeps the rest; a strike remembered as a distance lands on the right strike of another day. Control: ask for every chart.
+
+### T29: the added line, the table of the lines and the switches
+
+The four kinds, their words, the bend and the warning; the outline and the trace; the whole real day. Tests: one added line at most; a named day after the start is not offered; the real-day switch sends no request to the what-if.
+
+### T30: the chain, and why a price moved
+
+`ChainPart.tsx`, `WhyMoved.tsx`, `PricedIn.tsx`, `SmileChart.tsx`, `MoveTable.tsx`. They follow the pointer, asked for at most once every 334 ms and only while in view. Tests: the five parts add up as shown; a press on a price adds its chart once; an unknown price shows its reason, not 0.
+
+### T31: trust, warnings and states
+
+Every sentence of [Words](#words) from the answers' fields, none made up by the page; every state above. Both themes at 1280 wide; at 375 wide the charts one below the other, the question folded. Tests: each warning appears with its count and goes with its reason; a group that has not passed marks the cloud itself, not only the text; no percentage is found on the page.
+
+### T32: the manual, the documents, the journeys
+
+`docs/manual/what-if.md`, and its entry in the Docs page: what the cloud is, what the lines are, how to judge it, what it cannot say, in plain words. [dashboard](../../dashboard.md) §3 (the menu; who sees what: every user, their own) and a section for the page; the documents of T24 if anything moved.
+
+Journeys (`ui/tests/e2e/whatIf.spec.ts`, `whatIfCharts.spec.ts`), on a made-up day and a made-up table of 300 past days that a committed test helper writes: open, read the three lines, play ten minutes and see the picture's minute follow; add four charts, reload and find them; put the pointer on one and read the same minute on all; add a target; press a price in the chain; a day before 2020 refused; Replay opened in another tab closes this one with its words. The crawl, the menu's and the documents' journeys know the page.
+
+Acceptance: the whole suite green; at 60 times speed with four charts the page stays at or above 30 frames a second on the development laptop **[p]**, measured as `replayStill.spec.ts` measures stillness.
