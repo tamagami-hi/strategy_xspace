@@ -1,58 +1,40 @@
 {
   "schema": 1,
-  "nextRow": 323,
+  "nextRow": 326,
   "open": [
-    {
-      "row": 316,
-      "group": "engine",
-      "question": "A stop, target or trail on the underlying's price is reached in a minute in which the leg itself has no price (a RELIANCE put on 2026-12-17 at 09:15). Should the leg close at its next known price, with an event saying so? Recommended: yes.",
-      "meanwhile": "The rule is not judged in such a minute, and no event says so.",
-      "asked": "2026-12-24T15:27:33.025Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
-    },
-    {
-      "row": 317,
-      "group": "engine",
-      "question": "Four small engine points found on 2026-12-24 (the engine is frozen): (1) a held day with no closing mark, whose exit is priced later, still makes the run's totals unknown: leave that day out by name; (2) a holding that enters again on the morning of its exit day keeps no entry VIX, so a VIX filter drops the day: keep it; (3) on an index's run a true disk error leaves the day out by name, where a stock's run fails: make both fail; (4) four stock daily bars of 2017 are priced 0: leave them out as unknown. Recommended: all four.",
-      "meanwhile": "All four stay as they are; a run says unknown where it does not know.",
-      "asked": "2026-12-24T15:27:33.342Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
-    },
-    {
-      "row": 318,
-      "group": "engine",
-      "question": "May a copy of a strategy lock hold-out dates that the original has already spent (VAL-11 refuses it within one family)? Recommended: no, refuse it there too.",
-      "meanwhile": "A copy is a family of its own, so it may.",
-      "asked": "2026-12-24T15:27:33.648Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
-    },
-    {
-      "row": 319,
-      "group": "plans",
-      "question": "Which default start date should BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX and the stocks have in the setups (UI-25 names only NIFTY and SENSEX)?",
-      "meanwhile": "They start at the seconds archive's first day; every year and All are offered.",
-      "asked": "2026-12-24T15:27:34.015Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
-    },
-    {
-      "row": 321,
-      "group": "market_data",
-      "question": "Should the FUTURES day files leave out a live future's candles up to the last futures expiry before it was downloaded, in place of SRC-14's cut at its listing? FYERS answers a live future with whichever contract held its rank then, so NIFTY26DECFUT of 30 September to 23 November 2026 holds the October or November contract's prices, and so do December's and January's contracts of every NSE and BSE underlying. A run on a next-month or far future of those days gets wrong prices; the nearest future and the chains are right. Recommended: yes. Those candles become unknown; December's come back right once it has expired and is asked whole.",
-      "meanwhile": "FUTURES follows SRC-14 and still holds them; the new FNO files leave them out.",
-      "asked": "2026-12-24T21:39:13.578Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
-    },
     {
       "row": 322,
       "group": "market_data",
       "question": "January's futures have no right candles of their own name for 28 October to 23 November 2026 (BSE to 26 November), and FYERS can give them only after 25 January, when Prime has ended. FYERS' series go by rank, so February's kept answers hold January's prices for those days (98.9% of the third future's minutes equalled the contract that held that rank). May the FUTURES and FNO files take January's days from February's answers? Recommended: decide after 30 December, when December's own answers show how exact this is, and after the Dhan trial, which may give January's days directly.",
       "meanwhile": "Those days of January's futures stay unknown; the kept answers stay in _raw, so nothing is lost by waiting.",
       "asked": "2026-12-24T23:28:22.837Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 323,
+      "group": "engine",
+      "question": "Should hold-out dates that a copy spends also be spent for its original and for the other copies? VAL-12 binds a copy to what its original spent, and not the other way round. Recommended: yes, between strategies of the same user only; across users it would tell the original's owner which dates someone else tested.",
+      "meanwhile": "A copy's spend binds neither its original nor another copy.",
+      "asked": "2026-12-25T05:33:06.185Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 324,
+      "group": "engine",
+      "question": "May a copy of a strategy be run over dates its original has locked as a hold-out and not spent yet? A lock stops only the runs of the strategy that holds it, so copying your own strategy gets around your own lock. Recommended: no, refuse it between strategies of the same user.",
+      "meanwhile": "It may, as before.",
+      "asked": "2026-12-25T05:33:06.559Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 325,
+      "group": "engine",
+      "question": "Three points beside ENG-24 and ENG-25 (the engine is frozen): (1) should a move of the underlying made while a leg has no price advance the leg's trail on the underlying; (2) a held day with no closing mark that also traded, such as the entry day of an option that never traded again that day, still makes the run's totals unknown: count its fills and charges with the next marked day; (3) the option simulator's own leg rules have ENG-24's gap: give them the same rule. Recommended: all three.",
+      "meanwhile": "A trail moves only where the leg has a price; such a day and the run's totals stay unknown, with the cause named; the simulator does not judge the rule in such a minute.",
+      "asked": "2026-12-25T05:58:28.106Z",
       "by": "claude-opus-5-6",
       "track": "main"
     }
@@ -1964,6 +1946,91 @@
       "said": "\"fyers is not going to be renwed unless absolutely necessary.\"",
       "via": {
         "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 316,
+      "group": "engine",
+      "question": "A stop, target or trail on the underlying's price is reached in a minute in which the leg itself has no price (a RELIANCE put on 2026-12-17 at 09:15). Should the leg close at its next known price, with an event saying so? Recommended: yes.",
+      "meanwhile": "The rule is not judged in such a minute, and no event says so.",
+      "asked": "2026-12-24T15:27:33.025Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T05:01:14.081Z",
+      "decision": "ENG-24",
+      "said": "\"All as recommended\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 317,
+      "group": "engine",
+      "question": "Four small engine points found on 2026-12-24 (the engine is frozen): (1) a held day with no closing mark, whose exit is priced later, still makes the run's totals unknown: leave that day out by name; (2) a holding that enters again on the morning of its exit day keeps no entry VIX, so a VIX filter drops the day: keep it; (3) on an index's run a true disk error leaves the day out by name, where a stock's run fails: make both fail; (4) four stock daily bars of 2017 are priced 0: leave them out as unknown. Recommended: all four.",
+      "meanwhile": "All four stay as they are; a run says unknown where it does not know.",
+      "asked": "2026-12-24T15:27:33.342Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T05:01:14.464Z",
+      "decision": "ENG-25",
+      "said": "\"All as recommended\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 318,
+      "group": "engine",
+      "question": "May a copy of a strategy lock hold-out dates that the original has already spent (VAL-11 refuses it within one family)? Recommended: no, refuse it there too.",
+      "meanwhile": "A copy is a family of its own, so it may.",
+      "asked": "2026-12-24T15:27:33.648Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T05:01:14.887Z",
+      "decision": "VAL-12",
+      "said": "\"All as recommended\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 319,
+      "group": "plans",
+      "question": "Which default start date should BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX and the stocks have in the setups (UI-25 names only NIFTY and SENSEX)?",
+      "meanwhile": "They start at the seconds archive's first day; every year and All are offered.",
+      "asked": "2026-12-24T15:27:34.015Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T05:01:15.336Z",
+      "decision": "UI-26",
+      "said": "\"All as recommended\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 321,
+      "group": "market_data",
+      "question": "Should the FUTURES day files leave out a live future's candles up to the last futures expiry before it was downloaded, in place of SRC-14's cut at its listing? FYERS answers a live future with whichever contract held its rank then, so NIFTY26DECFUT of 30 September to 23 November 2026 holds the October or November contract's prices, and so do December's and January's contracts of every NSE and BSE underlying. A run on a next-month or far future of those days gets wrong prices; the nearest future and the chains are right. Recommended: yes. Those candles become unknown; December's come back right once it has expired and is asked whole.",
+      "meanwhile": "FUTURES follows SRC-14 and still holds them; the new FNO files leave them out.",
+      "asked": "2026-12-24T21:39:13.578Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T05:01:15.735Z",
+      "decision": "SRC-29",
+      "said": "\"All as recommended\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
       }

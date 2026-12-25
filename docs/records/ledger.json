@@ -13773,18 +13773,27 @@
         },
         {
           "id": "7 October 2026's short contract lists asked again",
-          "track": "main",
-          "status": "planned",
+          "track": "octlists",
+          "status": "landed",
+          "commit": "9084ed9",
           "also": [],
-          "brief": "FYERS answered the contract lists of the 27 October 2026 expiry for 49 NSE stocks (HDFCBANK, TCS, BAJFINANCE, BHARTIARTL and others) with 138 contracts in all and no future, where about 7,800 are normal, and a kept list is never asked again. Ask those lists once more under a key of their own, keep the first answer, and download what the new ones add. Before Prime ends, about 2 January 2027. One request tells first whether FYERS answers in full now. Names and counts: docs/market_data/reports/2026-12-25/futures-own-candles.md. Waits for the operator's word and login.",
+          "brief": "FYERS answered the contract lists of the 27 October 2026 expiry for 49 NSE stocks with 138 contracts in all and no future, where about 7,800 are normal, and a kept list is never asked again. A command asks those lists once more under a key of their own, keeps the first answer, and the top-up downloads what the new ones add. Names and counts: docs/market_data/reports/2026-12-25/futures-own-candles.md.",
+          "paths": [
+            "tools/fyers",
+            "tests/python/fyers",
+            "docs/market_data"
+          ],
           "cites": [
+            "SRC-30",
             "SRC-25"
           ],
           "accept": [
             "each of the 49 lists asked again once, the first answer kept",
             "the contracts a new list adds are downloaded and get their day files",
-            "a list FYERS still answers short is named"
-          ]
+            "a list FYERS still answers short is named",
+            "a dry run says how many requests it would make and sends none"
+          ],
+          "landedAt": "2026-12-25T05:29:27.295Z"
         }
       ]
     },
@@ -14931,8 +14940,10 @@
           "id": "6 the queue converts what it downloads",
           "track": "leftfiles",
           "status": "landed",
-          "commit": "6706252",
-          "also": [],
+          "commit": "0bd7607",
+          "also": [
+            "6706252"
+          ],
           "brief": "A new queue script beside the running one: each stage's download is followed by its day files.",
           "cites": [
             "SRC-27"
@@ -14960,9 +14971,9 @@
         {
           "id": "10 FUTURES leaves out a live future's candles of other contracts",
           "track": "ownfut",
-          "status": "planned",
+          "status": "landed",
+          "commit": "bdfe179",
           "also": [],
-          "waits": "the operator's answer to Q-321; built at f1ef8f42 on track/ownfut",
           "brief": "The rule of rolls.own_since in place of SRC-14's listing in frames, if the operator says so (the question of 2026-12-25). Built and tried, not landed before the answer.",
           "cites": [
             "SRC-14",
@@ -14971,7 +14982,8 @@
           "accept": [
             "no future in FUTURES holds another contract's candles",
             "every other candle of the files is unchanged"
-          ]
+          ],
+          "landedAt": "2026-12-25T05:05:44.773Z"
         },
         {
           "id": "8 close",
@@ -14980,6 +14992,105 @@
           "also": [],
           "cites": [
             "SRC-27"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E33",
+      "stage": "E",
+      "group": "engine",
+      "name": "The operator's answers of 2026-12-25, built",
+      "track": "main+engfix+setups",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "1 a leg without a price when its underlying rule is reached closes at its next price",
+          "track": "engfix",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-24: a stop, target or trail on the underlying reached in a frame where the leg has no price closes the leg at its next known price, with an event naming the wait.",
+          "cites": [
+            "ENG-24"
+          ]
+        },
+        {
+          "id": "2 a held day with no closing mark is left out by name",
+          "track": "engfix",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-25 (1): its exit is priced later; the day no longer makes the run's totals unknown.",
+          "cites": [
+            "ENG-25"
+          ]
+        },
+        {
+          "id": "3 a holding entered again on its exit morning keeps its entry VIX",
+          "track": "engfix",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-25 (2): a VIX filter no longer drops the day.",
+          "cites": [
+            "ENG-25"
+          ]
+        },
+        {
+          "id": "4 a disk error fails an index's run as it fails a stock's",
+          "track": "engfix",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-25 (3): a true I/O error is not a day left out.",
+          "cites": [
+            "ENG-25"
+          ]
+        },
+        {
+          "id": "5 a daily bar priced 0 is unknown",
+          "track": "engfix",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-25 (4): four stock daily bars of 2017.",
+          "cites": [
+            "ENG-25"
+          ]
+        },
+        {
+          "id": "6 a copy cannot lock dates its original spent",
+          "track": "setups",
+          "status": "landed",
+          "commit": "257011e",
+          "also": [],
+          "brief": "VAL-12: VAL-11's refusal follows the line of copies.",
+          "cites": [
+            "VAL-12",
+            "VAL-11"
+          ],
+          "landedAt": "2026-12-25T05:32:55.350Z"
+        },
+        {
+          "id": "7 every underlying's dates start on its chain's first day",
+          "track": "setups",
+          "status": "landed",
+          "commit": "e0bd008",
+          "also": [],
+          "brief": "UI-26: beside UI-25's NIFTY and SENSEX dates; read from the data held.",
+          "cites": [
+            "UI-26",
+            "UI-25"
+          ],
+          "landedAt": "2026-12-25T05:32:55.350Z"
+        },
+        {
+          "id": "8 on real data on the test stack, then close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The full local CI, the answers tried on beonedge's data, the plans and docs in line, the build log record.",
+          "cites": [
+            "ENG-24",
+            "ENG-25",
+            "VAL-12",
+            "UI-26"
           ]
         }
       ]
@@ -15929,6 +16040,10 @@
     {
       "commit": "b29e6b5",
       "note": "docs: where the build stands after the night of 25 December"
+    },
+    {
+      "commit": "6fec031",
+      "note": "docs: tally's service is 0.15.4"
     }
   ]
 }

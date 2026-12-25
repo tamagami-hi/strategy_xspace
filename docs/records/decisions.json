@@ -7201,6 +7201,9 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-25T04:53:30.094Z"
+      },
       "accept": [
         "a command names every raw answer that holds a candle no day file carries, and it names none",
         "a sample of each kind equals the raw answers candle by candle, and a missing value stays unknown",
@@ -7222,6 +7225,9 @@
         "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T04:53:31.155Z"
       }
     },
     {
@@ -7238,7 +7244,188 @@
         "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T04:53:32.011Z"
       }
+    },
+    {
+      "id": "SRC-29",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The `FUTURES` day files hold only a live future's own candles** (2026-12-25): a live future's candles count from the day after the last futures expiry before it was asked, in place of SRC-14's cut at its listing, because FYERS answers a live future with whichever contract held its rank then. The days left out become unknown, not zero, and come back once the contract has expired and is asked whole. The nearest future, the chains and every expired contract stay as they are.",
+      "since": "2026-12-25",
+      "status": "built 2026-12-25 (bdfe1796); the server's files are written again with the install",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-25T05:29:42.904Z",
+      "said": "\"All as recommended\", to \"Wrong futures prices: remove other contracts' prices from the December and January futures, 25 September to 26 November? Recommend yes.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "no future in FUTURES holds another contract's candles",
+        "every other candle of the files is unchanged"
+      ],
+      "paths": [
+        "tools/fyers/**"
+      ],
+      "statusVia": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T05:29:42.904Z"
+      }
+    },
+    {
+      "id": "SRC-30",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**FYERS is asked once more for the short contract lists of October 2026's expiries, before Prime ends** (2026-12-25): a small command asks the list again for each NSE stock whose kept list of 27 October 2026 is short (49 stocks, HDFCBANK and TCS among them), keeps the longer list beside the old one, and the top-up then downloads the contracts it adds. Nothing kept is removed, and FYERS' limits hold as for every other request.",
+      "since": "2026-12-25",
+      "status": "built 2026-12-25 (9084ed9f, `lists-again`); to be run once on the server before FYERS Prime ends",
+      "state": "partly built",
+      "by": "operator",
+      "on": "2026-12-25T05:29:43.476Z",
+      "said": "\"All as recommended\", to \"Missing October contracts: build a small command to ask FYERS again for the 49 stocks, before FYERS ends? Recommend yes.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "each of the 49 stocks' lists is asked once more and the longer answer is the one used",
+        "no kept answer or list is removed",
+        "a dry run says how many requests it would make"
+      ],
+      "paths": [
+        "tools/fyers/**"
+      ],
+      "statusVia": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T05:29:43.476Z"
+      }
+    },
+    {
+      "id": "SRC-31",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**FYERS' last day is Friday 1 January 2027, and Dhan's nightly job writes the day files from Monday 4 January** (2026-12-25), if FYERS Prime still answers on the evening of 1 January; the operator checks the exact end date in the account. Until then the Dhan job asks and keeps its answers and writes no file. From that day on `tools/fyers` writes no day from 4 January onward.",
+      "since": "2026-12-25",
+      "status": "in force; the exact end date of FYERS Prime is still to be checked by the operator",
+      "state": "in force",
+      "by": "operator",
+      "on": "2026-12-25T05:00:55.329Z",
+      "said": "\"All as recommended\", to \"FYERS' last day: I recommend Friday 1 January, with Dhan writing files from Monday 4 January. Please check the exact end date in your FYERS account.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "id": "ENG-24",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for one rule: a leg whose stop, target or trail on the underlying's price is reached while the leg itself has no price closes at its next known price, and an event says so** (2026-12-25). Before, the rule was not judged in such a minute and nothing said so. The exit is never priced by a guess: until the leg has a price it stays open, and one that never gets a price that day is left out as ENG-18's fault A says. Only runs that meet the case change; the freeze stands for everything else.",
+      "since": "2026-12-25",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T05:00:55.725Z",
+      "said": "\"All as recommended\", to \"Stop reached while the option has no price that minute: close it at its next known price and say so? Recommend yes.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "a leg whose underlying stop is reached in a minute without a price for the leg closes at its next known price, with an event naming the wait",
+        "nothing after the moment being worked is read",
+        "a run that never meets the case gives the same bytes as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**"
+      ]
+    },
+    {
+      "id": "ENG-25",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for four small points** (2026-12-25), each its own commit. (1) A held day with no closing mark, whose exit is priced later, is left out by name instead of making the run's totals unknown. (2) A holding that enters again on the morning of its exit day keeps its entry VIX, so a VIX filter no longer drops the day. (3) A true disk error fails an index's run as it fails a stock's, instead of leaving the day out by name. (4) The four stock daily bars of 2017 priced 0 are read as unknown. No other run changes, and the freeze stands for everything else.",
+      "since": "2026-12-25",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T05:00:56.087Z",
+      "said": "\"All as recommended\", to \"Four small engine fixes: I recommend all four. Leave out, by name, a held day that has no closing price. Keep the entry VIX when a position re-enters on its exit morning. Fail an index run on a real disk error, as a stock run does. Treat four stock prices of 0 from 2017 as unknown.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "each point has a test that failed first",
+        "a run that meets none of the four gives the same bytes as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**"
+      ]
+    },
+    {
+      "id": "VAL-12",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A copy of a strategy may not lock hold-out dates its original has already spent** (2026-12-25): VAL-11's refusal follows the line of copies, so a hold-out that overlaps one spent by the strategy a copy came from, at any distance, is refused, naming the spent one's dates.",
+      "since": "2026-12-25",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T05:00:56.530Z",
+      "said": "\"All as recommended\", to \"Copied strategies: may a copy reuse hold-out dates the original has already used? Recommend no.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "a copy's hold-out over dates its original spent is refused, naming them",
+        "a copy's hold-out over dates nobody in its line spent is allowed",
+        "a caller never learns more of another user's strategy than they may already read"
+      ],
+      "paths": [
+        "crates/ssp-app/src/**"
+      ]
+    },
+    {
+      "id": "UI-26",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**Every other underlying's range of dates starts by default on the first day its option chain is held** (2026-12-25), beside UI-25's own dates for NIFTY and SENSEX: BANKNIFTY 2018-10-10, FINNIFTY 2021-01-11, MIDCPNIFTY 2022-07-25, BANKEX 2023-10-06, and each stock its own first day. The day is read from the data held, not written into the page, with UI-25's short explanation beside it. A date the user sets themselves is used as set.",
+      "since": "2026-12-25",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T05:00:56.914Z",
+      "said": "\"All as recommended\", to \"Default start dates: I recommend the first day we hold each one's option chain. BANKNIFTY: 10 October 2018, FINNIFTY: 11 January 2021, MIDCPNIFTY: 25 July 2022, BANKEX: 6 October 2023, Stocks: each one's own first day\".",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "a new setup of each of the four indices starts at its chain's first day on minute candles, and says why",
+        "a stock's setup starts at its own chain's first day",
+        "a date the user types is used as typed"
+      ],
+      "paths": [
+        "ui/src/**",
+        "crates/ssp-app/src/**"
+      ]
     }
   ],
   "replaced": [

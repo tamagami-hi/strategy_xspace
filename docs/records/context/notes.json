@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 196,
+  "nextNumber": 199,
   "notes": [
     {
       "id": "note-1",
@@ -3451,6 +3451,48 @@
       "kind": "heads-up",
       "text": "track fnofiles was closed: its work is on main and it sat idle for 129 minutes. Its notes are in .temp/closed/fnofiles.",
       "at": "2026-12-24T21:37:07.675Z",
+      "replies": []
+    },
+    {
+      "id": "note-196",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track ownfut was closed: its work is on main and it sat idle for 343 minutes. Its notes are in .temp/closed/ownfut.",
+      "at": "2026-12-25T05:06:06.801Z",
+      "replies": []
+    },
+    {
+      "id": "note-197",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track octlists was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/octlists.",
+      "at": "2026-12-25T06:01:48.015Z",
+      "replies": []
+    },
+    {
+      "id": "note-198",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track setups was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/setups-2026-12-25T06-02-04Z.",
+      "at": "2026-12-25T06:02:04.021Z",
       "replies": []
     }
   ]

@@ -4326,7 +4326,77 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-24T21:39:13.981Z"
+      "openedAt": "2026-12-24T21:39:13.981Z",
+      "closedAt": "2026-12-25T05:06:06.801Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-24T23:22:39.455Z",
+      "keptFolders": [
+        ".temp/closed/ownfut"
+      ]
+    },
+    {
+      "name": "octlists",
+      "branch": "track/octlists",
+      "worktree": ".temp/worktrees/octlists",
+      "purpose": "the command that asks FYERS again for October 2026's short contract lists (SRC-30)",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs/market_data"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T05:01:46.454Z",
+      "closedAt": "2026-12-25T06:01:48.015Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-25T05:01:46.454Z",
+      "keptFolders": [
+        ".temp/closed/octlists"
+      ]
+    },
+    {
+      "name": "engfix",
+      "branch": "track/engfix",
+      "worktree": ".temp/worktrees/engfix",
+      "purpose": "the engine points the operator approved on 2026-12-25 (ENG-24, ENG-25)",
+      "paths": [
+        "crates",
+        "tests",
+        "docs/engine"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T05:01:47.278Z"
+    },
+    {
+      "name": "setups",
+      "branch": "track/setups",
+      "worktree": ".temp/worktrees/setups",
+      "purpose": "a copy's spent hold-out dates, and default start dates for every underlying (VAL-12, UI-26)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T05:01:48.187Z",
+      "closedAt": "2026-12-25T06:02:04.021Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-25T05:01:48.187Z",
+      "keptFolders": [
+        ".temp/closed/setups-2026-12-25T06-02-04Z"
+      ]
     }
   ]
 }
