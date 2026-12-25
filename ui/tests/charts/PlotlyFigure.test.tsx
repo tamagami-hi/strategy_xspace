@@ -33,6 +33,18 @@ describe('PlotlyFigure', () => {
   })
 })
 
+describe('PlotlyFigure with days for labels', () => {
+  beforeEach(() => plotly.react.mockClear())
+
+  it('draws them in their order, whichever line is drawn first', async () => {
+    const line = (x: string[]) => ({ type: 'scatter', x, y: x.map(() => 1) })
+    const figure = { data: [line(['2026-09-29']), line(['2026-09-01', '2026-09-29'])], layout: { xaxis: { type: 'category' } } }
+    render(<PlotlyFigure label="Is it still working?" figure={figure} />)
+    await waitFor(() => expect(plotly.react).toHaveBeenCalledOnce())
+    expect(plotly.react.mock.calls[0][2]).toMatchObject({ xaxis: { type: 'category', categoryorder: 'category ascending' } })
+  })
+})
+
 describe("PlotlyFigure's note", () => {
   it("says a figure's own subtitle under it, where its words wrap, so dropping the title loses no reading", async () => {
     const title = { text: 'PBO', subtitle: { text: 'unpurged: this strategy carries positions' } }

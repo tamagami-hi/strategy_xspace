@@ -272,6 +272,15 @@ def test_an_unknown_day_leaves_the_items_unknown_and_its_windows_null():
     assert ratios[23]["sharpe_20"] is not None
 
 
+def test_the_days_stand_in_their_order_though_the_first_band_starts_late():
+    view, _ = two_legs_a_day(nets_of(70))
+    spec = figure_spec(compute(view, NONE, {}).figures[POSITIONS])
+    days = [day.isoformat() for day in session_dates(70)]
+    axis = spec["layout"]["xaxis"]
+    assert spec["data"][0]["x"][0] > days[0]
+    assert (axis["categoryorder"], list(axis["categoryarray"])) == ("array", days)
+
+
 def test_every_figure_validates_with_the_interval_drawn():
     view, _ = two_legs_a_day(nets_of(70))
     output = compute(view, NONE, {})

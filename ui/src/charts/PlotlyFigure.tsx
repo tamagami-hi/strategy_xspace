@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import styles from '../styles/components.module.css'
 import { useChartTheme } from './chartTheme'
+import { daysInOrder } from './dateAxis'
 import { type Plotly, plotlyFor } from './plotlyBundles'
 import { figureNote, themedData, themedLayout } from './plotlyTheme'
 
@@ -35,7 +36,7 @@ export function PlotlyFigure({ label, figure }: { label: string; figure: Figure 
           drawer.current.purge(target)
         }
         drawer.current = Plotly
-        void Plotly.react(target, themedData(figure.data, theme), themedLayout(figure.layout, theme), CONFIG)
+        void Plotly.react(target, themedData(figure.data, theme), themedLayout(daysInOrder(figure.layout, figure.data), theme), CONFIG)
       })
     }
     return () => {

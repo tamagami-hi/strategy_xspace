@@ -122,7 +122,8 @@ def means_figure(rows: list[dict], names: dict, title: str, unit: str) -> go.Fig
         line = {"color": SHADES[side], "width": 2}
         traces.append(go.Scatter(x=x, y=mean, mode="lines", name=name, line=line))
     layout = labelled(plain_layout(title, "trading day", unit), "x")
-    return go.Figure(traces, layout=layout)
+    figure = go.Figure(traces, layout=layout)
+    return figure.update_xaxes(categoryorder="array", categoryarray=x)
 
 
 def paths_figure(dates, paths: dict, title: str, unit: str) -> go.Figure:
