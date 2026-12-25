@@ -151,7 +151,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 59 | E30: what the closing real-data runs found | local | | T1 `b45a6b94`, T3 `e3c104c8`, T4 `72b2e799` and T5 landed 2026-12-24, live in 1.7.0. T2, the stock option rows, entered on live the same day, equal to the test stack's ([report](../../../engine/reports/2026-12-24/e31-day-files-and-rows.md)). T6, a long run's equity curve sent at the size its chart shows (ANA-44), `ea3fffdc` with `07d1604b`, in release 1.8.0 | [e8-run-kinds](../../../engine/reports/2026-12-24/e8-run-kinds.md) |
 | 60 | **E31: the operator's answers of 2026-12-24, built** (ENG-18 to ENG-23, VAL-11, ANA-44, SRC-23, SRC-24, FEED-6, PRJ-25 to PRJ-27, UI-25), T1 to T29, [below](#e31-task-by-task) | local | the operator's confirmation of TECHM and BOSCHLTD on live | 27 of 29 done 2026-12-24 (`15a32b81` to `5a9d7f80`), in release 1.8.0. Open: T15 in part, T17 | [stage E](../../../reports/2026-12-24/stage-e.md) |
 | 61 | **E32: every raw download has its `.bin.zst`** (SRC-27, SRC-29; the operator, 2026-12-25), T1 to T10 | local | | done and in place on the server 2026-12-25 ([the whole runs](../../../market_data/reports/2026-12-25/whole-conversion.md)). The stocks that left F&O are still downloading; the queue writes their day files as they end | [e32-raw-to-bin](e32-raw-to-bin.md) |
-| 62 | **E33: the operator's answers of 2026-12-25, built** (ENG-24 to ENG-26, VAL-12 to VAL-15, UI-26, UI-27), T1 to T16, [below](#e33-task-by-task) | local | the operator's word for the release | T1 to T7 and T9 to T16 on local `main` 2026-12-25 (`257011ea` to `1e9c2896`). T8 tried them on the server's real data the same day; its close comes with the release | this file |
+| 62 | **E33: the operator's answers of 2026-12-25, built** (ENG-24 to ENG-26, VAL-12 to VAL-15, UI-26, UI-27), T1 to T16, [below](#e33-task-by-task) | local | the operator's word for the release | T1 to T7 and T9 to T16 on local `main` 2026-12-25 (`257011ea` to `1e9c2896`). T8 tried them on the server's real data the same day ([report](../../../engine/reports/2026-12-25/e33-test-stack.md)). The release waits for the operator's word | this file |
 | 63 | **E34: what-if paths from a moment of a replay** (the operator, 2026-12-25: research, then a plan they approve, then the build) | local | T1's answers from the operator | T1, the research, 2026-12-25 ([in one document](../../../engine/reference/what-if-paths.md)). T2, the plan, waits for the seven answers its section 8 asks. Nothing is built | [what-if-paths](../../../engine/reference/what-if-paths.md) |
 
 ### E31, task by task
@@ -199,7 +199,7 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | T5 | a daily bar priced 0 is unknown (ENG-25) | `9cf26b6a` |
 | T6 | a copy cannot lock hold-out dates its original spent (VAL-12, migration 0028) | `257011ea` |
 | T7 | every underlying's dates start on its chain's first day (UI-26) | `e0bd0088` |
-| T8 | on real data on the test stack, then the close | open |
+| T8 | on real data on the test stack, then the close | done 2026-12-25 ([report](../../../engine/reports/2026-12-25/e33-test-stack.md)) |
 | T9 | a trail on the underlying follows it while the leg has no price (ENG-26) | `4d3c7065` |
 | T10 | a traded day with no closing mark counts with the next marked day (ENG-26) | `b3faa630` |
 | T11 | the option simulator judges a rule on the underlying where the leg has no price (ENG-26) | `5319b72b` |

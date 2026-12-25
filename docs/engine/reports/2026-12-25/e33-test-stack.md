@@ -1,6 +1,6 @@
 # Release 1.10.0's code on real data (E33 T8, 2026-12-25)
 
-**Result: the engine's new rules, the hold-out rules and the rollback all hold. One fault was found, in the default start dates (UI-26), and E33 T16 fixes it before the release.**
+**Result: the engine's new rules, the hold-out rules and the rollback all hold. One fault was found, in the default start dates (UI-26); E33 T16 fixed it the same day, and the final build passed ([below](#6-the-final-build)).**
 
 - **Where:** `beonedge`'s test stack, `1.9.1-dev.2169.gdb1b0a7a7` (`main` at `db1b0a7a`), 2026-12-25 from 15:30 to 16:20 IST. Before it, `1.8.1-dev.2114.gf091a3d8b`, release 1.9.0's engine.
 - **How:** 26 backtests through the app's API on the old build and again on the new one, over the same data files, compared file by file; then the new rules one by one.
@@ -61,3 +61,13 @@ Release 1.9.0 was started on the database that migrations 0028 and 0029 had chan
 - **A held day with no closing price** (ENG-25's first point, ENG-26's second) did not come up in ten runs made to find it, on thin strikes of BANKEX, MIDCPNIFTY and six stocks. The tests alone cover it.
 - **A trail on the underlying while the leg has no price, and the simulator's rule** (ENG-26's first and third points): tests alone.
 - The dashboard's pages on this stack; the journeys cover them.
+
+## 6. The final build
+
+`1.9.1-dev.2174.g15cd203da`, with T16 (`1e9c2896`) and the hold-out page's fix (`1a91579f`), 2026-12-25 from 17:30 to 17:41.
+
+- **The suggested starts,** by `runs_from`: with the older lot sizes entered, BANKNIFTY 2018-10-10, FINNIFTY 2021-01-11, MIDCPNIFTY 2022-07-25 and BANKEX 2023-10-06, each its chain's first day; the options and futures of HDFCBANK, RELIANCE, TECHM and M&M 2026-08-26, their shares 2024-10-01.
+- **The day itself is accepted and the day before is refused:** HDFCBANK's options and futures on 2026-08-26 and 25, its shares on 2024-10-01 and 2024-09-30.
+- **The route** answers in 0.1 to 0.6 s the first time and 0.04 s after; two stocks took 7 and 9 s the first time, as before.
+- **Seven of the backtests again,** overnight, per second, hybrid and a stock's: every figure as on the build before.
+- No error in the app's or the worker's log.
