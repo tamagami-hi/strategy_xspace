@@ -37,7 +37,7 @@ fn spend_body() -> Value {
     })
 }
 
-fn replay_body(strategy: Uuid) -> Value {
+pub fn replay_body(strategy: Uuid) -> Value {
     json!({
         "date": "2026-10-26", "underlying": "NIFTY",
         "strategy": {

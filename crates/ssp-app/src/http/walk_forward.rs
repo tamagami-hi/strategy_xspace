@@ -193,7 +193,7 @@ pub async fn create(
     let pool = state.pool()?;
     let mut transaction = pool.begin().await?;
     let now = admit(&mut transaction, &state, &signed).await?;
-    still_clear(&mut transaction, &run).await?;
+    still_clear(&mut transaction, &run, None).await?;
     sweeps::insert(&mut transaction, &sweep, &run, now).await?;
     let per_window = plan.picks.len() + 1;
     for (at, window) in windows.iter().enumerate() {

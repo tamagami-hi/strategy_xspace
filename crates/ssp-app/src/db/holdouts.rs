@@ -25,6 +25,18 @@ pub struct SpentDates {
     pub run_name: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
+pub struct LockedDates {
+    pub from_date: Date,
+    pub to_date: Date,
+    pub original: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
+pub struct Working {
+    pub copy: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Locking {
     Locked(HoldoutRow),
@@ -98,20 +110,52 @@ pub async fn spent_touching(
     .await
 }
 
+pub async fn locked_touching<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    strategy: Uuid,
+    from: Date,
+    to: Date,
+    spending: Option<Uuid>,
+) -> sqlx::Result<Option<LockedDates>> {
+    sqlx::query_as(
+        "select h.from_date, h.to_date, \
+         case when holder.id <> s.id then holder.name end as original \
+         from strategies s \
+         join strategies holder on holder.id = s.id or (holder.id = any(s.copied_line) \
+         and holder.owner_id = s.owner_id and holder.removed_at is null) \
+         join holdouts h on h.strategy_id = holder.id \
+         where s.id = $1 and h.spent_at is null and h.from_date <= $3 and h.to_date >= $2 \
+         and ($4::uuid is null or h.id <> $4) \
+         order by holder.id <> s.id, h.from_date, h.id limit 1",
+    )
+    .bind(strategy)
+    .bind(from)
+    .bind(to)
+    .bind(spending)
+    .fetch_optional(executor)
+    .await
+}
+
 pub async fn work_touching(
     connection: &mut PgConnection,
     strategy: Uuid,
     from: Date,
     to: Date,
-) -> sqlx::Result<bool> {
-    sqlx::query_scalar(
-        "select exists (select 1 from runs where strategy_id = $1 \
-         and status in ('queued', 'running') and date_from <= $3 and date_to >= $2)",
+) -> sqlx::Result<Option<Working>> {
+    sqlx::query_as(
+        "select case when w.id <> s.id then w.name end as copy \
+         from strategies s \
+         join strategies w on w.id = s.id \
+         or (s.id = any(w.copied_line) and w.owner_id = s.owner_id) \
+         join runs r on r.strategy_id = w.id \
+         where s.id = $1 and r.status in ('queued', 'running') \
+         and r.date_from <= $3 and r.date_to >= $2 \
+         order by w.id <> s.id, w.name limit 1",
     )
     .bind(strategy)
     .bind(from)
     .bind(to)
-    .fetch_one(connection)
+    .fetch_optional(connection)
     .await
 }
 

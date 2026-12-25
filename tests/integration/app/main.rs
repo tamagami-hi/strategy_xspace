@@ -80,6 +80,7 @@ mod hold;
 mod holding_spans;
 mod holdouts;
 mod holdouts_copied_dates;
+mod holdouts_copied_locks;
 mod holdouts_family_dates;
 mod holdouts_in_flight;
 mod holdouts_spent_dates;

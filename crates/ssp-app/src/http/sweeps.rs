@@ -228,7 +228,7 @@ pub async fn create(
     let pool = state.pool()?;
     let mut transaction = pool.begin().await?;
     let now = admit(&mut transaction, &state, &signed).await?;
-    still_clear(&mut transaction, &run).await?;
+    still_clear(&mut transaction, &run, None).await?;
     sweeps::insert(&mut transaction, &sweep, &run, now).await?;
     sweeps::insert_trials(&mut transaction, id, &run, &trials, now).await?;
     let target = target_of(id, &prepared);

@@ -4,7 +4,7 @@ use crate::catalogue::Sources;
 use crate::db::caller::{self, Caller};
 use crate::db::freeze_rows::freeze_rows;
 use crate::db::tick_sizes::tick_rows;
-use crate::db::{runs, stock_splits, strategies, tables};
+use crate::db::{holdouts, stock_splits, strategies, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::replays::day_refused;
@@ -145,10 +145,9 @@ pub(crate) async fn attached_of(
     if !caller::owns_strategy(pool, &caller, asked.strategy_id).await? {
         return Err(ApiError::not_found());
     }
-    if let Some((from, to)) =
-        runs::holdout_touching(pool, asked.strategy_id, date, date, None).await?
-    {
-        return Err(ApiError::holdout_locked(from, to));
+    let locked = holdouts::locked_touching(pool, asked.strategy_id, date, date, None).await?;
+    if let Some(locked) = locked {
+        return Err(ApiError::holdout_locked(&locked));
     }
     let version = strategies::version(pool, asked.strategy_id, asked.strategy_version).await?;
     let version = version.ok_or_else(ApiError::not_found)?;

@@ -137,26 +137,6 @@ pub async fn still_there(connection: &mut PgConnection, id: Uuid) -> sqlx::Resul
     Ok(found.is_some())
 }
 
-pub async fn holdout_touching<'e>(
-    executor: impl sqlx::PgExecutor<'e>,
-    strategy: Uuid,
-    from: Date,
-    to: Date,
-    spending: Option<Uuid>,
-) -> sqlx::Result<Option<(Date, Date)>> {
-    sqlx::query_as(
-        "select from_date, to_date from holdouts where strategy_id = $1 and spent_at is null \
-         and from_date <= $3 and to_date >= $2 and ($4::uuid is null or id <> $4) \
-         order by from_date limit 1",
-    )
-    .bind(strategy)
-    .bind(from)
-    .bind(to)
-    .bind(spending)
-    .fetch_optional(executor)
-    .await
-}
-
 pub async fn family_trials_before(pool: &PgPool, run: &RunRow) -> sqlx::Result<i64> {
     sqlx::query_scalar(
         "select count(*) from trial_ledger where strategy_id = $1 and created_at < $2",

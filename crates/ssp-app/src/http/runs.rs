@@ -58,7 +58,7 @@ pub(crate) async fn queued(
     let owner = signed.user.id;
     let run = new_run(body, prepared, owner);
     let now = crate::http::limits::admission::admit(transaction, state, signed).await?;
-    still_clear(transaction, &run).await?;
+    still_clear(transaction, &run, None).await?;
     let run_id = runs::insert(transaction, &run, now).await?;
     let mut target = json!({ "run_id": run_id });
     if prepared.not_applied {

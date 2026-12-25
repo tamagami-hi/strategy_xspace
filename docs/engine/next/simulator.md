@@ -283,7 +283,7 @@ A plan row with neither F nor P is refused when it is saved. **A run with no pla
 
 **A run** (ENG-5) is a background job: it updates its job row's progress (days done of days total and the net P&L so far) **at most once a second**, and the dashboard reads that over server-sent events. It sends no frames.
 
-**The hold-out** (VAL-3). A run, sweep or walk-forward of a strategy whose range touches a range locked in `holdouts` for that strategy and not yet spent is refused with `409 holdout_locked`; spending it is one run over the locked range, recorded once (the analytics plan §4).
+**The hold-out** (VAL-3). A run, sweep or walk-forward of a strategy whose range touches a range locked in `holdouts` for that strategy, or for one of the same user's it was copied from (VAL-14), and not yet spent is refused with `409 holdout_locked`; spending it is one run over the locked range, recorded once (the analytics plan §4).
 
 **A replay** is one day, watched, holding one open day of the columns it shows and its strategy reads (§2), with no prefetch: at most 160 MiB of `ssp-app`'s cap, and a day over it answers `413 too_large`. With no strategy it holds the LTP column alone. Beside its day a strategy may read another index's day for VIX, and, one at a time, the earlier days of its warm-up or of a breakout that looks back; the budget is held per day, not for their sum. The user plays, pauses, steps, seeks and sets the speed: **1x, 2x, 5x, 10x, 30x, 60x** seconds of data per wall-clock second. The server advances the clock and pushes a **coalesced state at most three times a second** (ENG-5): at 60x, one state covers about 20 seconds of data. A state carries:
 

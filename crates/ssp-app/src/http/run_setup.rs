@@ -2,7 +2,8 @@ use crate::admin::rates::date_of;
 use crate::auth::login::detail;
 use crate::db::admin_rows;
 use crate::db::caller::{self, Caller};
-use crate::db::runs::{self, NewRun};
+use crate::db::holdouts;
+use crate::db::runs::NewRun;
 use crate::db::strategies;
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
@@ -293,10 +294,9 @@ pub(crate) async fn prepared_for(
         }
     }
     let spending = purpose.spending();
-    if let Some((from, to)) =
-        runs::holdout_touching(pool, body.strategy_id, asked.from, asked.to, spending).await?
-    {
-        return Err(ApiError::holdout_locked(from, to));
+    let (strategy, from, to) = (body.strategy_id, asked.from, asked.to);
+    if let Some(locked) = holdouts::locked_touching(pool, strategy, from, to, spending).await? {
+        return Err(ApiError::holdout_locked(&locked));
     }
     let include_untrusted_days = body.include_untrusted_days.unwrap_or(false);
     let query = Query {
@@ -327,12 +327,13 @@ pub(crate) async fn still_there(
 pub(crate) async fn still_clear(
     connection: &mut PgConnection,
     run: &NewRun<'_>,
+    spending: Option<Uuid>,
 ) -> Result<(), ApiError> {
     still_there(connection, run.strategy_id).await?;
-    let (from, to) = (run.date_from, run.date_to);
-    let locked = runs::holdout_touching(connection, run.strategy_id, from, to, None).await?;
+    let (strategy, from, to) = (run.strategy_id, run.date_from, run.date_to);
+    let locked = holdouts::locked_touching(connection, strategy, from, to, spending).await?;
     match locked {
-        Some((from, to)) => Err(ApiError::holdout_locked(from, to)),
+        Some(locked) => Err(ApiError::holdout_locked(&locked)),
         None => Ok(()),
     }
 }
