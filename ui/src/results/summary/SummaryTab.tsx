@@ -39,6 +39,8 @@ const SHARPE = `${SCORECARD}.sharpe`
 const DONE = 'done'
 const MONTHS = 'pnl_by_month'
 const WEEKS = 'pnl_by_week'
+const LETTERS_UNDER_MONTHS = 30
+const LETTERS_UNDER_WEEKS = 72
 const HELD_OVERNIGHT = ' A trade held overnight counts on each day it was held; the bar opens the trades entered in it.'
 
 function useSharpeRange(charts: ViewCharts) {
@@ -154,6 +156,7 @@ function PeriodCard({
   metricKey,
   periodsOf,
   unknown,
+  room,
   extra,
   onOpen,
 }: {
@@ -163,6 +166,7 @@ function PeriodCard({
   metricKey: string
   periodsOf: (metric: Metric | undefined) => Period[]
   unknown: Unknowns | undefined
+  room: number
   extra: string
   onOpen: (period: Period) => void
 }) {
@@ -180,7 +184,7 @@ function PeriodCard({
   }
   return (
     <Card title={title} description={`${wonLine(periods, units)}.${extra}`}>
-      <PeriodBars label={title} periods={periods} onOpen={onOpen} />
+      <PeriodBars label={title} periods={periods} room={room} onOpen={onOpen} />
     </Card>
   )
 }
@@ -233,6 +237,7 @@ export function SummaryTab({
             metrics={metrics}
             metricKey={MONTHS}
             periodsOf={monthsOf}
+            room={LETTERS_UNDER_MONTHS}
             unknown={basis.unknown}
             extra={held}
             onOpen={openDays}
@@ -243,6 +248,7 @@ export function SummaryTab({
             metrics={metrics}
             metricKey={WEEKS}
             periodsOf={weeksOf}
+            room={LETTERS_UNDER_WEEKS}
             unknown={basis.unknown}
             extra={` Each bar is one week, named by its Monday.${held}`}
             onOpen={openDays}

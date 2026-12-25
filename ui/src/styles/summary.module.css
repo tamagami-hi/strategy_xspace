@@ -123,8 +123,8 @@
 .column {
   display: grid;
   flex: 1 1 0;
-  grid-template-rows: minmax(0, 1fr) 1.75rem;
-  justify-items: stretch;
+  grid-template: minmax(0, 1fr) 1.75rem / minmax(0, 1fr);
+  place-items: stretch;
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -181,14 +181,20 @@
   font-weight: 600;
 }
 .name {
-  overflow: visible;
   align-self: end;
+  justify-self: center;
+  width: max-content;
   color: var(--color-muted);
   font-size: var(--text-xs);
-  text-align: center;
   white-space: nowrap;
 }
 
+.scrolls {
+  margin-inline: calc(-1 * var(--space-1));
+  padding-inline: var(--space-1);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
 .plain {
   width: 100%;
   border-collapse: collapse;

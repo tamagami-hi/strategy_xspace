@@ -7,6 +7,7 @@ import { counted } from '../../format/counts'
 import { known } from '../../format/unknown'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/summary.module.css'
+import { PlainTable } from '../PlainTable'
 import { tradedOn } from '../works/bucketNames'
 import { dayName, wholeRupees } from './words'
 
@@ -74,7 +75,7 @@ export function BestWorst({
   return (
     <Card title={TITLE}>
       <ReadFailure what={TITLE} query={read} />
-      <table className={styles.plain} aria-label={TITLE}>
+      <PlainTable label={TITLE}>
         <thead>
           <tr>
             <th>Date</th>
@@ -95,7 +96,7 @@ export function BestWorst({
             </tr>
           ))}
         </tbody>
-      </table>
+      </PlainTable>
       <LeftOut unknown={page?.unknown} />
     </Card>
   )

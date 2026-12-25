@@ -3,7 +3,7 @@ import { ReturnHistogram } from '../../charts/ReturnHistogram'
 import { Card } from '../../components/Card'
 import { isGap } from '../../format/dayStatus'
 import { known } from '../../format/unknown'
-import styles from '../../styles/summary.module.css'
+import { PlainTable } from '../PlainTable'
 import { TileGrid } from '../Tiles'
 import { UnknownDays } from '../Unknown'
 import { ChartCard } from '../ChartCard'
@@ -27,7 +27,7 @@ export function worstDays(days: DayRow[]) {
 
 function WorstTable({ days }: { days: DayRow[] }) {
   return (
-    <table className={styles.plain} aria-label={WORST}>
+    <PlainTable label={WORST}>
       <thead>
         <tr>
           <th>Worst five days</th>
@@ -46,7 +46,7 @@ function WorstTable({ days }: { days: DayRow[] }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </PlainTable>
   )
 }
 

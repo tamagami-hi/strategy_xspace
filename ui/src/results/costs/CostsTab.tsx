@@ -6,9 +6,9 @@ import { known } from '../../format/unknown'
 import { useKept } from '../../pages/shell/kept'
 import styles from '../../styles/results.module.css'
 import tabs from '../../styles/runTabs.module.css'
-import plain from '../../styles/summary.module.css'
 import { MarginGroup, type MarginView } from '../MarginGroup'
 import { SuiteFigures, SuiteNote, useSuite } from '../Suite'
+import { PlainTable } from '../PlainTable'
 import { TileGrid } from '../Tiles'
 import type { ViewCharts } from '../ChartCard'
 import { COSTS } from '../categories'
@@ -27,7 +27,7 @@ function ChargesTable({ metrics }: { metrics: Metrics }) {
     return null
   }
   return (
-    <table className={plain.plain} aria-label={PARTS}>
+    <PlainTable label={PARTS}>
       <thead>
         <tr>
           <th>Charge</th>
@@ -44,7 +44,7 @@ function ChargesTable({ metrics }: { metrics: Metrics }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </PlainTable>
   )
 }
 

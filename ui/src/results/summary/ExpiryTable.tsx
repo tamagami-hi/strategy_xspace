@@ -6,6 +6,7 @@ import { countText } from '../../format/counts'
 import { UNKNOWN, known } from '../../format/unknown'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/summary.module.css'
+import { PlainTable } from '../PlainTable'
 import { metricOf } from '../Tiles'
 import { shownOr } from '../Unknown'
 import { expiryName } from './expiryName'
@@ -96,7 +97,7 @@ export function ExpiryTable({
   return (
     <Card title={title}>
       <ReadFailure what="The trades by days to expiry" query={breakdown} />
-      <table className={styles.plain} aria-label={title}>
+      <PlainTable label={title}>
         <thead>
           <tr>
             <th>Traded on</th>
@@ -113,7 +114,7 @@ export function ExpiryTable({
           ))}
           {rows.length > 1 && <Row line={whole(metrics, pair ? 'Both' : 'All', rows)} onOpen={onOpen} />}
         </tbody>
-      </table>
+      </PlainTable>
       {rest > 0 && (
         <p className={resultStyles.note}>The other {rest === 1 ? 'row is' : `${countText(rest)} are`} in When it works.</p>
       )}

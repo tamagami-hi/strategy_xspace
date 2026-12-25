@@ -9,6 +9,7 @@ const DESKTOP = { width: 1280, height: 800 }
 const PAIRS = 'Days to expiry and weekday together'
 const SPREAD = 'How the days are spread'
 const UNDER = 'Below the best so far'
+const SEEN_FROM_AFAR = 0.1
 let runPath = ''
 
 async function panel(page: Page, name: string) {
@@ -20,6 +21,13 @@ async function drawnIn(page: Page, section: string, chart: string, titled = char
   const card = page.getByRole('region', { name: section, exact: true }).getByRole('region', { name: titled, exact: true })
   await expect(card.getByRole('img', { name: chart }).first()).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
   return card
+}
+
+async function tallestBar(bars: Locator) {
+  return bars.evaluate((group) => {
+    const height = (node: Element) => node.getBoundingClientRect().height
+    return Math.max(...[...group.querySelectorAll('[data-tone]')].map(height)) / height(group)
+  })
 }
 
 test('every chart of a run sits once, on the tab that asks about it', async ({ page }) => {
@@ -38,7 +46,9 @@ test('every chart of a run sits once, on the tab that asks about it', async ({ p
     summary.getByRole('region', { name: 'Profit so far, day by day' }).getByRole('img', { name: 'Equity' }),
   ).toBeVisible()
   for (const chart of ['Profit by month', 'Profit by week']) {
-    await expect(summary.getByRole('group', { name: chart }).getByRole('button').first()).toBeVisible()
+    const bars = summary.getByRole('group', { name: chart })
+    await expect(bars.getByRole('button').first()).toBeVisible()
+    expect(await tallestBar(bars), `${chart}: the tallest bar stands up`).toBeGreaterThan(SEEN_FROM_AFAR)
   }
 
   await openPart(page, 'Days')

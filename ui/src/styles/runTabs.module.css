@@ -38,4 +38,6 @@
 }
 .deeper {
   justify-self: start;
+  white-space: normal;
+  text-align: left;
 }

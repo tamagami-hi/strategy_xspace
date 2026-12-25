@@ -5,8 +5,8 @@ import { Card } from '../../components/Card'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/results.module.css'
 import tabs from '../../styles/runTabs.module.css'
-import plain from '../../styles/summary.module.css'
 import { type Suite, SuiteFigures, SuiteNote, inSuite, useSuite } from '../Suite'
+import { PlainTable } from '../PlainTable'
 import { metricOf } from '../Tiles'
 import { FADING_CHARTS } from '../placedCharts'
 import type { ViewCharts } from '../ChartCard'
@@ -31,7 +31,7 @@ function LikelyTable({ report, metrics }: { report: AnalysisReport; metrics: Met
     return null
   }
   return (
-    <table className={plain.plain} aria-label={LIKELY}>
+    <PlainTable label={LIKELY}>
       <thead>
         <tr>
           <th>Figure</th>
@@ -52,7 +52,7 @@ function LikelyTable({ report, metrics }: { report: AnalysisReport; metrics: Met
           </tr>
         ))}
       </tbody>
-    </table>
+    </PlainTable>
   )
 }
 

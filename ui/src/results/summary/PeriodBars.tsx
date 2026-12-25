@@ -5,7 +5,7 @@ import { type Period, barsScale } from './periods'
 import { wholeRupees } from './words'
 
 const MOST_CAPTIONS = 12
-const MOST_NAMES = 12
+const BETWEEN_NAMES = 1
 const WHOLE = 100
 
 function captioned(periods: Period[]) {
@@ -24,10 +24,12 @@ function barAt(key: string, at: number, last: number) {
 export function PeriodBars({
   label,
   periods,
+  room,
   onOpen,
 }: {
   label: string
   periods: Period[]
+  room: number
   onOpen: (period: Period) => void
 }) {
   const { low, high, ticks } = barsScale(periods.flatMap(({ paise }) => (paise === null ? [] : [paise])))
@@ -45,7 +47,8 @@ export function PeriodBars({
       columns.current[next]?.focus()
     }
   }
-  const every = Math.max(1, Math.ceil(periods.length / MOST_NAMES))
+  const longest = Math.max(...periods.map(({ name }) => name.length)) + BETWEEN_NAMES
+  const every = Math.max(1, Math.ceil((periods.length * longest) / room))
   return (
     <div className={styles.bars} role="group" aria-label={label}>
       <div className={styles.ticks} aria-hidden>

@@ -2,8 +2,8 @@ import type { DayRow, Metrics } from '../../api/types'
 import { dailyCurve, drawnPart } from '../../charts/curve'
 import { Card } from '../../components/Card'
 import { known } from '../../format/unknown'
-import styles from '../../styles/summary.module.css'
 import { LineChart, underwater } from '../Charts'
+import { PlainTable } from '../PlainTable'
 import { TileGrid, metricOf } from '../Tiles'
 import { CurveStops } from '../Unknown'
 import { ChartCard } from '../ChartCard'
@@ -38,7 +38,7 @@ function fallsOf(metrics: Metrics): Fall[] {
 
 function FallsTable({ falls }: { falls: Fall[] }) {
   return (
-    <table className={styles.plain} aria-label={DEEPEST}>
+    <PlainTable label={DEEPEST}>
       <thead>
         <tr>
           <th>Fall</th>
@@ -59,7 +59,7 @@ function FallsTable({ falls }: { falls: Fall[] }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </PlainTable>
   )
 }
 
