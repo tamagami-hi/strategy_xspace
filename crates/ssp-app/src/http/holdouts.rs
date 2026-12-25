@@ -108,19 +108,29 @@ pub async fn lock(
     Ok((StatusCode::CREATED, Json(view(&row))))
 }
 
+fn whose(first: &SpentDates, more: &str) -> String {
+    let (from, to) = (first.from_date, first.to_date);
+    if !first.own {
+        return format!(
+            "a hold-out from {from} to {to}{more}, already spent by a strategy this copy came from"
+        );
+    }
+    let run = first.run_name.as_ref();
+    let by = run.map_or_else(String::new, |name| format!(", by the run \"{name}\""));
+    format!("this strategy's hold-out from {from} to {to}{by}{more}, which is already spent")
+}
+
 fn dates_spent(spent: &[SpentDates]) -> ApiError {
-    let named = spent.first().map_or_else(String::new, |first| {
-        let run = first.run_name.as_ref();
-        let by = run.map_or_else(String::new, |name| format!(", by the run \"{name}\""));
-        let more = match spent.len() - 1 {
-            0 => String::new(),
-            more => format!(" (and {more} more)"),
-        };
-        format!(" from {} to {}{by}{more}", first.from_date, first.to_date)
-    });
+    let more = match spent.len() {
+        0 | 1 => String::new(),
+        every => format!(" (and {} more)", every - 1),
+    };
+    let named = spent.first().map_or_else(
+        || "a hold-out which is already spent".to_string(),
+        |first| whose(first, &more),
+    );
     let message = format!(
-        "these dates overlap this strategy's hold-out{named}, which is already spent: \
-         a hold-out is spent once, so choose dates outside it"
+        "these dates overlap {named}: a hold-out is spent once, so choose dates outside it"
     );
     let details = spent.iter().map(|each| {
         json!({

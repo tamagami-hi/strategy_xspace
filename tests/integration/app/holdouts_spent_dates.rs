@@ -1,5 +1,4 @@
 use crate::app::Reply;
-use crate::copies::support::{copied_id, copy};
 use crate::holdouts::spend_body;
 use crate::strategy::STRATEGIES;
 use crate::sweeps::{Held, held};
@@ -11,10 +10,10 @@ use uuid::Uuid;
 
 const FROM: &str = "2026-10-27";
 const TO: &str = "2026-10-28";
-const EXCLUSION_VIOLATION: &str = "23P01";
+pub const EXCLUSION_VIOLATION: &str = "23P01";
 const INSERT: &str = "insert into holdouts (id, owner_id, strategy_id, from_date, to_date, locked_at) \
      select $1, owner_id, id, $3::date, $4::date, now() from strategies where id = $2";
-const SPEND: &str = "update holdouts set spent_at = now() where strategy_id = $1";
+pub const SPEND: &str = "update holdouts set spent_at = now() where strategy_id = $1";
 
 async fn lock(held: &Held, strategy: Uuid, from: &str, to: &str) -> Reply {
     let path = format!("{STRATEGIES}/{strategy}/holdout");
@@ -31,7 +30,7 @@ async fn spend(held: &Held, holdout: &str) -> Reply {
         .await
 }
 
-async fn spent(held: &Held, from: &str, to: &str) -> (String, Uuid) {
+pub async fn spent(held: &Held, from: &str, to: &str) -> (String, Uuid) {
     let locked = lock(held, held.strategy, from, to).await;
     assert_eq!(locked.status, 201, "{}", locked.text);
     let holdout = locked.body["holdout_id"].as_str().unwrap().to_string();
@@ -50,7 +49,7 @@ async fn run_ended(held: &Held, run: Uuid, status: &str) {
         .unwrap();
 }
 
-async fn insert(
+pub async fn insert(
     connection: &mut PgConnection,
     strategy: Uuid,
     from: &str,
@@ -149,17 +148,6 @@ async fn a_lock_over_two_spent_hold_outs_names_both() {
     assert_eq!(dates, ["2026-10-20", FROM], "{}", reply.text);
     let message = reply.body["error"]["message"].as_str().unwrap();
     assert!(message.contains("(and 1 more)"), "{message}");
-    held.app.stop().await;
-}
-
-#[tokio::test]
-async fn a_copy_is_a_family_of_its_own_and_locks_the_same_dates() {
-    let held = held().await;
-    spent(&held, FROM, TO).await;
-    let given = copy(&held.app, &held.ann, held.strategy, "ann", None).await;
-    assert_eq!(given.status, 201, "{}", given.text);
-    let own = lock(&held, copied_id(&given), FROM, TO).await;
-    assert_eq!(own.status, 201, "{}", own.text);
     held.app.stop().await;
 }
 

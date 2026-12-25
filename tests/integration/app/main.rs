@@ -79,6 +79,7 @@ mod fresh_start_files;
 mod hold;
 mod holding_spans;
 mod holdouts;
+mod holdouts_copied_dates;
 mod holdouts_in_flight;
 mod holdouts_spent_dates;
 mod isolation;
