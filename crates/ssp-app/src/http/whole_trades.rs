@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use ssp_core::metrics::counted::TradeUnit;
 use ssp_core::metrics::trades::net_metrics;
 use ssp_core::metrics::unknowns::parts::RowParts;
+use ssp_core::results::fills::FillReason;
 use ssp_core::results::view::ViewTrade;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
@@ -39,6 +40,10 @@ fn sum<T: Copy>(
     parts.try_fold(zero, |total, part| add(total, part?))
 }
 
+fn closed_for(leg: &ViewTrade, reason: FillReason) -> bool {
+    leg.trade.exit_ts.is_some() && leg.trade.exit_reason == reason
+}
+
 impl WholeTrade {
     pub(crate) fn first(&self) -> &ViewTrade {
         &self.legs[0]
@@ -55,14 +60,14 @@ impl WholeTrade {
     }
 
     pub(crate) fn exit_reasons(&self) -> Vec<&'static str> {
-        let mut closed: Vec<&ViewTrade> = self.legs.iter().collect();
-        closed.sort_by_key(|leg| {
-            let trade = &leg.trade;
-            (trade.exit_ts.is_none(), trade.exit_ts, trade.trade_id)
-        });
+        let closed_at = |leg: &ViewTrade| {
+            let second = leg.trade.exit_ts?.div_euclid(MS_PER_SECOND);
+            Some((second, leg.trade.exit_reason.name()))
+        };
+        let mut closed: Vec<(i64, &'static str)> = self.legs.iter().filter_map(closed_at).collect();
+        closed.sort_unstable();
         let mut reasons: Vec<&'static str> = Vec::new();
-        for leg in closed {
-            let reason = leg.trade.exit_reason.name();
+        for (_, reason) in closed {
             if !reasons.contains(&reason) {
                 reasons.push(reason);
             }
@@ -88,7 +93,7 @@ impl WholeTrade {
             && filter.leg.is_none_or(|at| any(&|leg| leg.trade.leg == at))
             && filter
                 .exit_reason
-                .is_none_or(|reason| any(&|leg| leg.trade.exit_reason == reason))
+                .is_none_or(|reason| any(&|leg| closed_for(leg, reason)))
     }
 }
 
@@ -272,4 +277,4 @@ pub async fn positions(
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/http/whole_trades.rs"]
-mod tests;
+pub(super) mod tests;

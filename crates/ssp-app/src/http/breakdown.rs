@@ -83,13 +83,14 @@ fn band_of(vix_x100: i64) -> (i64, String) {
     (lower, format!("{}-{}", lower / X100, upper / X100))
 }
 
+fn unknown_key() -> (i64, String) {
+    (i64::MAX, UNKNOWN.to_string())
+}
+
 fn key_of(by: By, viewed: &ViewTrade) -> (i64, String) {
     let trade = &viewed.trade;
-    let numbered = |number: Option<i64>| {
-        number.map_or((i64::MAX, UNKNOWN.to_string()), |value| {
-            (value, value.to_string())
-        })
-    };
+    let numbered =
+        |number: Option<i64>| number.map_or_else(unknown_key, |value| (value, value.to_string()));
     match by {
         By::Dte => numbered(trade.dte.map(i64::from)),
         By::Weekday => (
@@ -100,9 +101,7 @@ fn key_of(by: By, viewed: &ViewTrade) -> (i64, String) {
         By::Hour => numbered(hour_of(trade.entry_ts).map(i64::from)),
         By::ExitReason => (0, trade.exit_reason.name().to_string()),
         By::Leg => numbered(Some(i64::from(trade.leg))),
-        By::VixBand => trade
-            .vix_entry
-            .map_or((i64::MAX, UNKNOWN.to_string()), band_of),
+        By::VixBand => trade.vix_entry.map_or_else(unknown_key, band_of),
     }
 }
 
@@ -184,7 +183,10 @@ fn by_legs(opened: &Opened, by: By, filter: &TradeFilter) -> Result<Broken, ApiE
 
 fn whole_key_of(by: By, trade: &WholeTrade) -> (i64, String) {
     match by {
-        By::ExitReason => (0, trade.exit_reasons().join(THEN)),
+        By::ExitReason => match trade.exit_reasons() {
+            reasons if reasons.is_empty() => unknown_key(),
+            reasons => (0, reasons.join(THEN)),
+        },
         _ => key_of(by, trade.first()),
     }
 }
@@ -245,3 +247,7 @@ pub async fn breakdown(
         "rows": broken.rows,
     })))
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/http/breakdown.rs"]
+mod tests;

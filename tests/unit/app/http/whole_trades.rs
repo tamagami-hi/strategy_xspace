@@ -8,7 +8,7 @@ use time::macros::date;
 const NANO: i128 = 1_000_000_000;
 const ENTRY: i64 = 1_793_158_201_000;
 
-struct Leg {
+pub(crate) struct Leg {
     id: u32,
     leg: u16,
     net: Option<i128>,
@@ -16,7 +16,7 @@ struct Leg {
     reason: FillReason,
 }
 
-fn stopped(id: u32, leg: u16, net: i128, held: i64) -> Leg {
+pub(crate) fn stopped(id: u32, leg: u16, net: i128, held: i64) -> Leg {
     Leg {
         id,
         leg,
@@ -26,7 +26,7 @@ fn stopped(id: u32, leg: u16, net: i128, held: i64) -> Leg {
     }
 }
 
-fn timed(id: u32, leg: u16, net: i128) -> Leg {
+pub(crate) fn timed(id: u32, leg: u16, net: i128) -> Leg {
     Leg {
         id,
         leg,
@@ -36,7 +36,23 @@ fn timed(id: u32, leg: u16, net: i128) -> Leg {
     }
 }
 
-fn viewed(made: Leg) -> ViewTrade {
+pub(crate) fn unclosed(id: u32, leg: u16) -> Leg {
+    Leg {
+        id,
+        leg,
+        net: None,
+        held: None,
+        reason: FillReason::TimeExit,
+    }
+}
+
+pub(crate) fn together(legs: Vec<Leg>) -> WholeTrade {
+    let positions = legs.iter().map(|leg| (leg.id, 1)).collect();
+    let viewed = legs.into_iter().map(viewed).collect();
+    whole_trades(viewed, Some(&positions)).remove(0)
+}
+
+pub(crate) fn viewed(made: Leg) -> ViewTrade {
     ViewTrade {
         trade: Trade {
             trade_id: made.id,
@@ -123,6 +139,34 @@ fn a_trade_names_each_way_its_legs_closed_once_in_the_order_they_closed() {
     let trades = straddles();
     assert_eq!(trades[0].exit_reasons(), ["stop_loss", "time_exit"]);
     assert_eq!(trades[1].exit_reasons(), ["time_exit"]);
+}
+
+#[test]
+fn a_leg_that_never_closed_gives_no_reason_and_the_closed_one_s_stands_alone() {
+    let half = together(vec![stopped(1, 0, -900, 600), unclosed(2, 1)]);
+    assert_eq!(half.exit_reasons(), ["stop_loss"]);
+    let open = together(vec![unclosed(1, 0), unclosed(2, 1)]);
+    assert_eq!(open.exit_reasons(), Vec::<&str>::new());
+}
+
+#[test]
+fn a_filter_by_reason_keeps_no_trade_for_a_leg_that_never_closed() {
+    let filter = asked(TradesQuery {
+        exit_reason: text("time_exit"),
+        ..Default::default()
+    });
+    let half = together(vec![stopped(1, 0, -900, 600), unclosed(2, 1)]);
+    assert!(!half.kept_by(&filter));
+    let closed = together(vec![stopped(1, 0, -900, 600), timed(2, 1, 500)]);
+    assert!(closed.kept_by(&filter));
+}
+
+#[test]
+fn legs_closed_in_the_same_second_name_their_reasons_in_one_order() {
+    let stop_first = together(vec![stopped(1, 0, -900, 21_900), timed(2, 1, 500)]);
+    let time_first = together(vec![timed(1, 0, 500), stopped(2, 1, -900, 21_900)]);
+    assert_eq!(stop_first.exit_reasons(), ["stop_loss", "time_exit"]);
+    assert_eq!(time_first.exit_reasons(), ["stop_loss", "time_exit"]);
 }
 
 #[test]
