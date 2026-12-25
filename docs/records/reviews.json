@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 153,
+  "nextId": 154,
   "reviews": [
     {
       "id": "review-1",
@@ -3095,6 +3095,27 @@
         "agent": "claude"
       },
       "at": "2026-12-25T11:24:15.450Z"
+    },
+    {
+      "id": "review-153",
+      "milestone": "E36",
+      "task": "7 the admin's notifications name what to enter and what to confirm",
+      "track": "alerts",
+      "commit": "1d02db1",
+      "reviewer": "code-reviewer subagent",
+      "verdict": "fix",
+      "blocking": 5,
+      "findings": {
+        "mediumHigh": 2,
+        "medium": 4,
+        "low": 2
+      },
+      "summary": "A lot-rise line can never be put away; the rule of three stocks hides a real rights issue silently; a removed or unrelated row ends a rise; the charges line clears on any later row and leaves after 7 days; an unreadable import warns at every read. After track/scale the words must know rights issues and demergers.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "at": "2026-12-25T18:52:53.438Z"
     }
   ]
 }

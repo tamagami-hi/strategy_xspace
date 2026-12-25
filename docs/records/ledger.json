@@ -15249,6 +15249,237 @@
           ]
         }
       ]
+    },
+    {
+      "id": "E35",
+      "stage": "E",
+      "group": "plans",
+      "name": "A run's results in six tabs, in plain words",
+      "track": "main+results",
+      "weight": 2,
+      "delivers": [
+        {
+          "id": "pages",
+          "what": "the run result page in six tabs, each a question, with whole trades"
+        },
+        {
+          "id": "worker",
+          "what": "the worker's analyses with one likely range a figure and a chart for each unit"
+        },
+        {
+          "id": "proof",
+          "what": "every check and journey green, and the page read on real data on the test stack and on live"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the cloud agent's eight commits, reviewed and landed",
+          "track": "results",
+          "status": "landed",
+          "commit": "0907a3e",
+          "also": [
+            "2b86f1e",
+            "2f99a86",
+            "429cd9d",
+            "4fc3de4",
+            "8f76e22",
+            "9bdf98f",
+            "dbfd7ef"
+          ],
+          "brief": "origin/claude/strategy-space-work at cd17ae28: whole trades in the API, six result tabs, the worker's plain words and split charts. Rebase onto main, review each part, keep the cloud's commits as written.",
+          "covers": [
+            "pages",
+            "worker"
+          ],
+          "cites": [
+            "ANA-33",
+            "ANA-39"
+          ],
+          "accept": [
+            "the rebased tree keeps every behaviour release 1.10.0 added",
+            "an analysis stored by release 1.10.0 still opens",
+            "release 1.10.0 still reads what this code stores"
+          ],
+          "landedAt": "2026-12-25T18:53:35.078Z"
+        },
+        {
+          "id": "2 what the reviews and the journeys found, fixed",
+          "track": "results",
+          "status": "landed",
+          "commit": "fc223d8",
+          "also": [
+            "0907a3e",
+            "0b5bf7b",
+            "0ffb72b",
+            "1788629",
+            "1afa3b8",
+            "2b86f1e",
+            "2c332ed",
+            "2dddafe",
+            "2f99a86",
+            "37f864f",
+            "398be05",
+            "429cd9d",
+            "4fc3de4",
+            "506762f",
+            "517db1b",
+            "5ea445f",
+            "60460bd",
+            "631f212",
+            "74a0c04",
+            "74bdc77",
+            "7b7c3d8",
+            "7dc68f6",
+            "811f392",
+            "8f76e22",
+            "9230f74",
+            "9bdf98f",
+            "a1f5088",
+            "aa8ab14",
+            "bd23fb8",
+            "cf08adf",
+            "dbfd7ef",
+            "dc4fcab",
+            "f5d5d55",
+            "fe620e7"
+          ],
+          "covers": [
+            "pages",
+            "worker"
+          ],
+          "checked": "tip",
+          "accept": [
+            "the full local checks are green, the 231 journeys included"
+          ],
+          "landedAt": "2026-12-25T18:53:25.073Z"
+        },
+        {
+          "id": "3 on real data on the test stack and on live, then close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "proof"
+          ],
+          "accept": [
+            "a run stored by 1.10.0 and a new run both read right in all six tabs",
+            "every figure the page shows equals the one the old page showed for the same run"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E36",
+      "stage": "E",
+      "group": "engine",
+      "name": "Stocks tested from 2018, and the three answers of 2026-12-25",
+      "track": "main",
+      "weight": 2,
+      "delivers": [
+        {
+          "id": "values",
+          "what": "the stocks' older lot sizes and the older charges, each with its source"
+        },
+        {
+          "id": "standins",
+          "what": "a test over dates without rows uses the nearest ones and says so"
+        },
+        {
+          "id": "locks",
+          "what": "a second lock over a family's locked dates refused"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "1 the stocks' older lot sizes and the older charges worked out",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "values"
+          ],
+          "cites": [
+            "SIM-42",
+            "SIM-40"
+          ]
+        },
+        {
+          "id": "2 the values entered on the test stack, then on live",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "values"
+          ],
+          "cites": [
+            "SIM-42"
+          ]
+        },
+        {
+          "id": "4 a test over dates without rows uses the nearest ones and names them",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "standins"
+          ],
+          "cites": [
+            "SIM-41"
+          ]
+        },
+        {
+          "id": "6 old share prices on the scale the options were written on",
+          "track": "scale",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "values"
+          ],
+          "cites": [
+            "ENG-28",
+            "ENG-23"
+          ],
+          "accept": [
+            "the plan is reviewed before the build",
+            "every accept line of ENG-28 has a test that failed first"
+          ]
+        },
+        {
+          "id": "7 the admin's notifications name what to enter and what to confirm",
+          "track": "alerts",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "standins"
+          ],
+          "cites": [
+            "UI-28"
+          ]
+        },
+        {
+          "id": "9 an exit without a later trade is priced at the last one, and its day flagged",
+          "track": "scale",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "values"
+          ],
+          "cites": [
+            "ENG-29"
+          ]
+        },
+        {
+          "id": "5 on real data on the test stack, then close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "values",
+            "standins",
+            "locks"
+          ]
+        }
+      ]
     }
   ],
   "other": [
@@ -16231,6 +16462,14 @@
     {
       "commit": "8a0afce",
       "note": "release 1.10.0: the version alone"
+    },
+    {
+      "commit": "0f3e816",
+      "note": "RBI's decision dates of 2026-27, and the weekly fetch on the server's crontab"
+    },
+    {
+      "commit": "d0faf91",
+      "note": "documents: release 1.10.0 is live, with the older index lot sizes"
     }
   ]
 }

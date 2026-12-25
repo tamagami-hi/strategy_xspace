@@ -1,35 +1,7 @@
 {
   "schema": 1,
-  "nextRow": 332,
-  "open": [
-    {
-      "row": 328,
-      "group": "engine",
-      "question": "Hold-outs: may a strategy lock dates that another strategy of the same user's family of copies has already locked and not spent? Today it may, and the two are then spent in the order they were locked, so the later one is a second look at the same dates. Recommendation: refuse the new lock, naming the strategy that holds the dates.",
-      "meanwhile": "Allowed as before; overlapping locks of a family are spent in the order they were locked (ad27335a).",
-      "asked": "2026-12-25T09:12:33.845Z",
-      "by": "claude",
-      "track": "main"
-    },
-    {
-      "row": 330,
-      "group": "plans",
-      "question": "The year buttons of a test's dates also offer years the run would refuse, because no lot size or charge is entered for them (for a stock's options today every year before 2026, and All). Shall those buttons stay as they are, be greyed out with the reason, or go? Recommendation: stay until the older lot sizes are in (Q-329), since most of them then work; grey out what is left.",
-      "meanwhile": "They stay; the run is refused after Start with the missing lot size named.",
-      "asked": "2026-12-25T11:24:15.975Z",
-      "by": "claude",
-      "track": "main"
-    },
-    {
-      "row": 331,
-      "group": "engine",
-      "question": "Shall the lot sizes of the F&O stocks since 2018 be measured from FYERS' open interest, as the four indices' were (SIM-40), and the stock charges before October 2024 be entered, so that a stock can be tested from 2018? Today a stock's options and futures can be tested on minute candles from about 26 August 2026 only. Recommendation: yes, as a task of its own after release 1.10.0; splits and bonuses change a stock's lot too, so it needs a check against the table of splits.",
-      "meanwhile": "Stocks keep the rows they have; the setups suggest a start from which those exist (E33 T16).",
-      "asked": "2026-12-25T11:27:00.357Z",
-      "by": "claude",
-      "track": "main"
-    }
-  ],
+  "nextRow": 333,
+  "open": [],
   "answered": [
     {
       "row": 1,
@@ -2143,6 +2115,74 @@
         "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
         "agent": "claude"
+      }
+    },
+    {
+      "row": 328,
+      "group": "engine",
+      "question": "Hold-outs: may a strategy lock dates that another strategy of the same user's family of copies has already locked and not spent? Today it may, and the two are then spent in the order they were locked, so the later one is a second look at the same dates. Recommendation: refuse the new lock, naming the strategy that holds the dates.",
+      "meanwhile": "Allowed as before; overlapping locks of a family are spent in the order they were locked (ad27335a).",
+      "asked": "2026-12-25T09:12:33.845Z",
+      "by": "claude",
+      "track": "main",
+      "answeredAt": "2026-12-25T16:41:31.927Z",
+      "decision": "VAL-16",
+      "said": "\"for 328 as recommended\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 330,
+      "group": "plans",
+      "question": "The year buttons of a test's dates also offer years the run would refuse, because no lot size or charge is entered for them (for a stock's options today every year before 2026, and All). Shall those buttons stay as they are, be greyed out with the reason, or go? Recommendation: stay until the older lot sizes are in (Q-329), since most of them then work; grey out what is left.",
+      "meanwhile": "They stay; the run is refused after Start with the missing lot size named.",
+      "asked": "2026-12-25T11:24:15.975Z",
+      "by": "claude",
+      "track": "main",
+      "answeredAt": "2026-12-25T16:41:32.374Z",
+      "decision": "SIM-41",
+      "said": "\"for 330 i would like to use the current lot size and rates available but with clear mention of what was used, also find from the web whether they can be known and fillled by us.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 331,
+      "group": "engine",
+      "question": "Shall the lot sizes of the F&O stocks since 2018 be measured from FYERS' open interest, as the four indices' were (SIM-40), and the stock charges before October 2024 be entered, so that a stock can be tested from 2018? Today a stock's options and futures can be tested on minute candles from about 26 August 2026 only. Recommendation: yes, as a task of its own after release 1.10.0; splits and bonuses change a stock's lot too, so it needs a check against the table of splits.",
+      "meanwhile": "Stocks keep the rows they have; the setups suggest a start from which those exist (E33 T16).",
+      "asked": "2026-12-25T11:27:00.357Z",
+      "by": "claude",
+      "track": "main",
+      "answeredAt": "2026-12-25T16:41:32.774Z",
+      "decision": "SIM-42",
+      "said": "\"331 yes work out the older lot sizes and rates and charges. hand this task to a subagent.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 332,
+      "group": "engine",
+      "question": "An option that never trades again after its exit time is valued at its last price, but its exit's charges stay unknown, and that one day makes the whole run's total unknown. On minute candles from 2018 it happened on 1 of SBIN's 2,011 traded days (2018-10-17) and on none of INFY's; thinner stocks will meet it more often. Shall such a day be left out by name, as a day whose data was lost is (ANA-30)? Recommendation: yes, so the run's total is known over the other days and the result names the day left out.",
+      "meanwhile": "The day stays in with its charges unknown, and the run's total reads unknown and names why (rule 5).",
+      "asked": "2026-12-25T17:56:54.347Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T18:09:54.581Z",
+      "decision": "ENG-29",
+      "said": "\"for 332 don't leave that day out, instead we could add the last tradable price for that option and flag that day as well separately such that results are always known.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
       }
     }
   ]

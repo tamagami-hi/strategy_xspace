@@ -7724,6 +7724,189 @@
         "agent": "claude-opus-5-6",
         "at": "2026-12-25T16:34:50.280Z"
       }
+    },
+    {
+      "id": "VAL-16",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Hold-out dates locked by one strategy of a user's family of copies cannot be locked again by another** (2026-12-25): a new hold-out that overlaps one locked and not spent anywhere in the same user's family is refused, naming the strategy that holds the dates and the dates. Locks already overlapping stay as they are and are spent in the order they were locked. Between users nothing changes and nothing is told.",
+      "since": "2026-12-25",
+      "status": "withdrawn 2026-12-25 by the operator, before it was built: \"about 328 do we have the option to lock and not lock the years for the strategy, then there is no need to change, cause if i dont use lock then it should work without a lock\"",
+      "state": "other",
+      "by": "operator",
+      "on": "2026-12-25T18:09:53.604Z",
+      "said": "\"for 328 as recommended\", to \"you can lock dates that a copy of the same strategy has already locked but not used. The second lock then tests dates you have already seen. I recommend refusing it and naming the strategy that holds the dates.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T16:41:46.806Z"
+      },
+      "accept": [
+        "a second lock over dates a strategy of the same user's family holds unspent is refused, naming the strategy and the dates",
+        "another user's lock is never mentioned and stops nobody",
+        "locks that overlapped before this keep working"
+      ],
+      "paths": [
+        "crates/ssp-app/src/**",
+        "ui/src/**"
+      ],
+      "statusVia": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T18:09:53.604Z"
+      }
+    },
+    {
+      "id": "SIM-41",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A test over dates with no lot size or charge of their own uses the ones available, and says clearly which were used** (2026-12-25), in place of a refusal: before Start, on the run and in its report, each stand-in names the underlying, the value used, the date it is really from and the dates it stood in for. A date that has its own row always uses that row. Real values found later (SIM-42) take the stand-in's place in new runs. Read here as the nearest row entered, which for older dates is the earliest one, not today's; a confirmed split or bonus between the two is taken into account or the day is left out by name.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-25, not built; waits for SIM-42's findings",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T16:41:30.325Z",
+      "said": "\"for 330 i would like to use the current lot size and rates available but with clear mention of what was used, also find from the web whether they can be known and fillled by us.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T16:41:49.628Z"
+      },
+      "accept": [
+        "a run over dates without rows starts, and names every stand-in lot size and charge with its true date",
+        "a run whose dates all have rows gives the same bytes as before",
+        "no split makes a stand-in lot many times too large or small without a word"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**",
+        "crates/ssp-app/src/**",
+        "ui/src/**"
+      ]
+    },
+    {
+      "id": "SIM-42",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The older lot sizes of the F&O stocks, and the older rates and charges, are worked out and entered** (2026-12-25), so that a stock can be tested from the first day its chain is held (2018-10-10 at the earliest): the lots measured from FYERS' open interest as the four indices' were (SIM-40) and checked against what the exchange published, the charges from the exchanges', SEBI's and the government's own notices found on the web. Each row names its source and is unverified until the operator confirms it; a value no source gives stays out and is listed. Splits and bonuses are checked against the table of splits.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-25; a subagent works the values out",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T16:41:30.665Z",
+      "said": "\"331 yes work out the older lot sizes and rates and charges. hand this task to a subagent.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T16:41:48.611Z"
+      },
+      "accept": [
+        "every F&O stock's lot from its first held expiry, or named as not known",
+        "every charge from 2018-10 with its source and date in force",
+        "the operator sees the list before it is entered on live"
+      ]
+    },
+    {
+      "id": "ENG-28",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted to correct old share prices around splits** (2026-12-25): on minute candles the held share prices are adjusted for later splits while the strikes of contracts that had expired are not, so a stock's futures and options run puts the day's share price, and every earlier price that day reads, on the scale its contracts were written on, by the ratios of the confirmed rows. The days ENG-23 leaves out before a split come back; a day whose scale no confirmed ratio explains is still left out by name, and so is a position held across the split day. Rights issues and demergers get a place in the table of splits, since they put seven stocks on two scales in the same way. No ratio is ever guessed. Index runs, and stock runs without a row, give the same bytes as before.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-25, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T17:33:20.616Z",
+      "said": "\"Yes, change it\", to \"May I change the engine to correct old share prices around splits?\", after \"With the change (my recommendation): the engine puts each old share price back on the scale it traded at, so nearly all of those days come back. Index tests and existing runs don't change. The same change would cover seven stocks with a rights issue or demerger, such as VEDL and SIEMENS.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T17:36:24.588Z"
+      },
+      "accept": [
+        "RELIANCE on 2024-09-20 picks its at-the-money strike near 2,976, not 2,440",
+        "a day whose scale no confirmed row explains is left out by name",
+        "a position held across a split day is left out whole and named",
+        "every index run and every stock run without a row gives the same bytes as before",
+        "VEDL before 2026-04-30 can be tested once its row is confirmed"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**",
+        "crates/ssp-app/src/**",
+        "migrations/**",
+        "ui/src/**"
+      ]
+    },
+    {
+      "id": "UI-28",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The admin's notifications name what the admin has to enter and what waits for a confirmation, each with a link to the page where it is done** (2026-12-25). To confirm: a split or bonus proposed from NSE's lots. To enter: a lot change that looks like a rights issue, the next year's exchange holidays while none are entered, a repo rate change whose date is not known, and the charges around the days they usually change (1 April and 1 October), since no file says when a charge changes. A notification goes by itself when its reason is gone, and only an admin sees them.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-25, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T18:03:11.151Z",
+      "said": "\"ok add the alerts for what i need to enter with a link pointing to the page where to enter, as well as for the things that i need to confirm it, in the notifications of the admin page.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T18:17:11.021Z"
+      },
+      "accept": [
+        "a proposed split shows in the admin's notifications with a link to Splits and bonuses, and goes once it is confirmed or removed",
+        "from 1 December the missing holidays of the next year show with a link to Holidays, and go once they are entered",
+        "each notification opens the page where the thing is entered or confirmed",
+        "a plain user never sees one"
+      ],
+      "paths": [
+        "crates/ssp-app/src/**",
+        "ui/src/**"
+      ]
+    },
+    {
+      "id": "ENG-29",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**An exit whose contract never trades again that day is priced at the contract's last traded price, its charges are worked out on that price, and the day is flagged separately, so a run's results are always known** (2026-12-25). The engine freeze is lifted for this. Before, the position was valued at that price but the exit's charges stayed unknown, and with them the run's total. The price is the last one before the close, never one from another day or another contract. The result counts such days, names them apart from the rest, and says what they add to the total. A day whose data was lost is still left out by name (ANA-30), and so is a held position with no price on its exit day (ENG-18).",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-25, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T18:09:54.114Z",
+      "said": "\"for 332 don't leave that day out, instead we could add the last tradable price for that option and flag that day as well separately such that results are always known.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T18:17:12.213Z"
+      },
+      "accept": [
+        "SBIN's straddle from 2018-10-10 to 2019-03-31 on minute candles has a known total, and 2018-10-17 is flagged as priced at the last trade",
+        "the result names each such day apart and says what they add",
+        "a run without such an exit gives the same bytes as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**",
+        "crates/ssp-app/src/**",
+        "ui/src/**"
+      ]
     }
   ],
   "replaced": [

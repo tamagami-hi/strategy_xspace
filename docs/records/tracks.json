@@ -4456,7 +4456,48 @@
         "track": "main",
         "agent": "claude"
       },
-      "openedAt": "2026-12-25T10:24:23.803Z"
+      "openedAt": "2026-12-25T10:24:23.803Z",
+      "closedAt": "2026-12-25T16:35:00.607Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/runstart"
+      ]
+    },
+    {
+      "name": "results",
+      "branch": "track/results",
+      "worktree": ".temp/worktrees/results",
+      "purpose": "E35: the cloud agent's run result page in six tabs, rebased onto main, reviewed, fixed and landed",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T16:35:27.926Z"
+    },
+    {
+      "name": "scale",
+      "branch": "track/scale",
+      "worktree": ".temp/worktrees/scale",
+      "purpose": "E36: a stock's old share prices on the scale its contracts were written on (ENG-28)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T17:33:20.986Z"
+    },
+    {
+      "name": "alerts",
+      "branch": "track/alerts",
+      "worktree": ".temp/worktrees/alerts",
+      "purpose": "E36: the admin's alerts with links (UI-28), and a second lock over a family's locked dates refused (VAL-16)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T18:03:11.511Z"
     }
   ]
 }
