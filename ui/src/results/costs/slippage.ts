@@ -52,6 +52,9 @@ export function slippageFacts(metrics: Metrics, basis: TileBasis): TileView[] {
     total === null || met === null ? '' : splitText(met, charged),
     'The spread and delay met at the fills, and the slippage percentage charged on top.',
   )
+  const none = share === null && total !== null && gross !== null
+  const why = total !== null && gross === null ? { more: [causesLine(basis.unknown, 'gross_pnl')] } : {}
+  const shared = none ? { ...shareView, value: 'none', tone: undefined } : { ...shareView, ...why }
   return [
     total !== null && total < 0 ? { ...all, more: [GAINED] } : all,
     view(
@@ -60,7 +63,7 @@ export function slippageFacts(metrics: Metrics, basis: TileBasis): TileView[] {
       counted(trades, word),
       `All the slippage over the number of ${word}.`,
     ),
-    share === null && total !== null && gross !== null ? { ...shareView, value: 'none', tone: undefined } : shareView,
+    shared,
   ]
 }
 

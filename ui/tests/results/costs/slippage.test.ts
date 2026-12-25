@@ -52,6 +52,13 @@ describe('slippage in three figures', () => {
     expect(values({ slippage_pct: paise(null) })).toEqual(['unknown', 'unknown', 'unknown'])
   })
 
+  it('says why its share is unknown when the profit before charges is, and nothing is missing in the slippage', () => {
+    const cause = { part: 'exit_price', trades: 4, days: 1, first_day: '2026-10-29', last_day: '2026-10-29' }
+    const basis = { ...NO_BASIS, unknown: { causes: [cause], metrics: { gross_pnl: [0] } } }
+    const facts = slippageFacts(straddle({ ...METRICS, gross_pnl: paise(null) }), basis)
+    expect(facts.map(({ more }) => more)).toEqual([[], [], ['Exit price unknown on 4 legs entered on 2026-10-29']])
+  })
+
   it('has no share when there was no profit before charges', () => {
     expect(values({ gross_pnl: paise(-5_000) })[2]).toBe('none')
     expect(values({ gross_pnl: paise(null) })[2]).toBe('unknown')
