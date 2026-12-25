@@ -1,6 +1,6 @@
 # E34, stage 3: the What if page
 
-T26 to T32 of [the plan](README.md), after gates B and C. **[p]** marks a number the plan proposed and the operator approved with it.
+T26 to T32 and T42 of [the plan](README.md), after gates B and C. **[p]** marks a number the plan proposed and the operator approved with it.
 
 **The operator, 26 December 2026:** charts first, the spot on top; below it as many as wanted, on one long page that scrolls; on each the premium of a call or put, the at-the-money straddle or an IV, as chosen; the option chain too; the cloud, both extremes and the normal line set apart, and the real day beside them.
 
@@ -17,6 +17,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 5. **India VIX beside the spot,** as a chart that may be added like any other: the real one only. No line is drawn for a path, and the chart says why: it is a 30-day number made from expiries the tool does not price. The at-the-money IV of the nearest expiry is there instead.
 6. **The option chain at the pointer's minute,** on the line chosen (lower, normal, upper, added, or the real day up to now): each price with its price at the start. A press on a price adds its chart.
 7. **Why the price moved,** for the contract chosen: the index, the time, the volatility's height, the smile's tilt, what is left over, in rupees and as bars that add up.
+   Beside the contract stands **what time alone takes** ([measure.md](measure.md#what-time-alone-takes)): its price split into worth now and time value; what goes in the next 15 and 60 minutes, by 15:00 and by the expiry, and with 1 day left by today's close and by tomorrow's 09:20; in rupees, for a lot and as a share of the time value. Always beside it the other side: the move, up and down, that makes it good. In the contract's chart a thin dashed line, "if nothing moves"; along each line of the picture, time's part so far. And a small table of the Greeks (T41), for the picture's minute and for each line at the pointer's minute. All of it for one contract or the at-the-money straddle, never for a whole strategy: that is the second stage.
 8. **Priced in against what came,** for each line and the real day: "this path moved 1.4 times what the options priced". No average over the paths is offered anywhere. At the start it also says what the options expect beside what the cloud holds: "The options price ±0.8% to the close, half of the paths stay within ±0.5%", with a warning when the two lie further apart than on 95 of 100 past days: then the options know of something history does not.
 9. **The smile** at the start and at the pointer's minute, one over the other. Inside the last half hour of an expiry day neither it nor the at-the-money IV is shown, in any chart ([measure.md](measure.md#the-pass-marks)).
 10. **The table** of index moves against volatility moves, every cell priced.
@@ -44,6 +45,9 @@ The page's sentences, so that they are the same everywhere:
 | minutes left out | "12 minutes left out at this speed." |
 | an expiry day from 14:30 | "The last hour of an expiry day was judged by no mark: nothing vouches for these prices." |
 | the last half hour of an expiry day, where the at-the-money IV and the smile stood | "Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high." |
+| what time takes | "₹31 goes by 14:00 if nothing moves; 62 points either way make it good. Whoever sold it keeps it only if nothing moves." |
+| a part of the day whose proof is not trusted | "What time takes in the afternoon is not shown: on past days it did not fit the real premiums." |
+| theta beside the replay's | "For the next hour, counted by how much the market usually moves in it. The replay counts by the wall clock." |
 
 A warning stands beside the number it is about, with its count, never in a corner of its own.
 
@@ -107,6 +111,10 @@ The four kinds, their words, the bend and the warning; the outline and the trace
 ### T31: trust, warnings and states
 
 Every sentence of [Words](#words) from the answers' fields, none made up by the page; every state above. Both themes at 1280 wide; at 375 wide the charts one below the other, the question folded. Tests: each warning appears with its count and goes with its reason; a group that has not passed marks the cloud itself, not only the text; no percentage is found on the page.
+
+### T42: what time takes, and the Greeks
+
+`TimeTakes.tsx`, `GreeksTable.tsx`, the dashed line in the contract's chart. Tests: worth now and time value add up to the price; the horizons of a day with 1 day left hold today's close and tomorrow's 09:20, those of an expiry day do not; a horizon past the expiry is not offered; a part that is not trusted says so and shows no number; the move that makes good stands beside every figure of time, and its absence has a reason; the word "income" is on no page.
 
 ### T32: the manual, the documents, the journeys
 

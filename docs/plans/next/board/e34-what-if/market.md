@@ -223,3 +223,13 @@ After a new candle day enters the past, `market_scan` works out for it, from 09:
 ### T34: over the nights
 
 Paths go on after the close to the expiry: a night's gap from past nights of the same kind (ordinary, weekend, holiday: a weekend's gap is 1.4 times an ordinary night's), scaled by India VIX, the height moved by the night's dial and its own part from the same past night; then the next day's runs. The chain reopens at 09:20, the first five minutes not priced. The page gains an end: this close, or the expiry. Marks B and C at the next day's 09:45 and close, over the days with 1 day left; the local session runs them, and it goes live only if they pass. An event is in the day, not in the night before: the nights before nine Budget days and 23 RBI days were ordinary.
+
+### T41: the Greeks by a real step
+
+Near the expiry a Greek taken as a slope misleads: delta changes within a few points. So each is what a real step does, priced again by the rule, in rupees and for a lot: **one strike up and one strike down** (50 points in NIFTY, 100 in SENSEX), each with its own dial; **one more hour**, or until the settlement if less is left; **one point more of the yearly volatility** the option chain shows. Beside them stand delta, gamma, theta and vega under their own names, by Black, as the chain shows them.
+
+- **Two deltas:** with the strike's volatility held, and with the smile moving as we measured. The second is shown only after gate A.
+- **Theta is for the next hour on our clock,** never "a day", which means nothing with three hours left. The replay and the Simulator count by the wall clock, so theirs differs, and the page says so. `greeks.rs` is not touched.
+- **The move that makes good what time takes** by a minute u: how far the index must go, up and down, for the contract to be worth at u what it is worth now. It uses the rule with its dial, since the index moves in it.
+
+Tests: in the settlement half hour, with half of the window gone, delta and gamma are what a hand calculation gives; the step up and the step down differ as gamma says; a call has no move down that makes it good; the move found, priced again, gives back the price. Control: one dial for both sides.

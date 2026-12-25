@@ -4,9 +4,9 @@
 
 | File | Holds |
 | --- | --- |
-| [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before |
-| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights |
-| [page.md](page.md) | stage 3, T26 to T32: the What if page |
+| [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before; T40, what time alone takes from a premium |
+| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step |
+| [page.md](page.md) | stage 3, T26 to T32 and T42: the What if page |
 
 T1 (the research) is done; T2 is this plan. Paths without a crate are under `crates/ssp-core/src/`; `ssp-app/src/` is under `crates/`; test paths start at `tests/`.
 
@@ -38,6 +38,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 14. **Everyone who can sign in to StrategySpace may use it.** It has no lock of its own.
 15. **A page of its own, named "What if"** (UI-32), in the menu group with Replay and Simulator (UI-29), at `/what-if`.
 16. **Both kinds of our data** (the operator, 2026-12-26, on a call): a what-if plays on a day of FYERS' one-minute candles and on a day of our own per-second data, held since 1 September 2026, some 80 days. In both cases the 2,000 paths are drawn from the years of minute data and tested on the per-second days: 79 days are held, 35 of them with 0 or 1 day left, and one dial alone rests on 140. They are drawn again once a minute; on a per-second day the seconds in between follow the price among the paths. How: [market.md](market.md#the-two-kinds-of-data).
+17. **How much of a premium time alone will take until the expiry, and the option's Greeks** (ENG-32, the operator, 2026-12-26): "i would also like to add a feature to the engine what if engine that is to add the premium value that theta decay will eat until the time of expiry". What it is and how it is proven: [measure.md](measure.md#what-time-alone-takes). It rests on the clock, not on the volatility rule, so its proof waits for no gate and opens no locked day.
 
 ## The order of work, and its gates
 
@@ -74,6 +75,9 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T34 | Over the nights to the expiry, by the same marks | [market](market.md#t34-over-the-nights) | cloud, then local | T33 |
 | T35 | Live | below | **local**, on the operator's word | T33 |
 | T36 | The close | below | **local** | T35 |
+| T40 | What time alone takes, and its proof | [measure](measure.md) | cloud; the run is **local** | T6 |
+| T41 | The Greeks by a real step, and the move that makes good what time takes | [market](market.md) | cloud | T19 |
+| T42 | Both beside the contract, on the page | [page](page.md) | cloud | T28, T30, T41 |
 
 **The three gates:**
 
@@ -81,7 +85,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 - **Gate B (T21):** the paths, and the paths with prices, hold their ranges and edges over all days together (marks B and C). If they fail on the free days, no page is built: one of the eight variants fixed in the plan mends it, or it comes back as a question. If they fail on 2024, that stands and comes back as a question. A single group that fails (calm starts, say) closes only itself: its cloud carries a warning.
 - **Gate C (T22):** one redraw with four charts fits its time budget on the server. If not, the number of paths priced or of charts redrawn at once comes back as a question, before the page is built.
 
-**Pushes of the cloud agent:** after T11, after T20, after T25 and after T32. It works on `claude/strategy-space-work` from `main`, as [the board](../README.md#how-the-work-flows-the-operator-2026-12-11) says, and never needs the market data: every task is proven on made-up days.
+**Pushes of the cloud agent:** after T11, after T40, after T20, after T25 and after T32. It works on `claude/strategy-space-work` from `main`, as [the board](../README.md#how-the-work-flows-the-operator-2026-12-11) says, and never needs the market data: every task is proven on made-up days.
 
 **T33:** every check green, then on the test stack: a calm day, 1 February 2021 and 24 February 2022 played from 09:45, one day of September 2026 or later played from its minute candles and from its seconds and the two compared, and 20 September 2019 refused with its reason (no rule made only from earlier days exists before 2020), each figure on the page compared with the command's, and the operator tries it. **T35:** a release as usual, nothing running on live. **T36:** the board's row, the decisions' states, passed or failed for each mark; the full reports stay outside git.
 

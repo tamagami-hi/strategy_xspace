@@ -141,6 +141,28 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 
 **Written down before any result is seen:** this file, as approved. And three expectations, to be found right or wrong in the report: near the expiry most of the answer comes in the first 5 minutes; for falls the dial lies above 1; on very large rises volatility rises too, as India VIX did on 20 September 2019 (15.3, then 14.6 at 10:50, then 16.8 at 14:30, with NIFTY up 4.3% within an hour).
 
+## What time alone takes
+
+**What it is (T40).** For a contract at minute t: its price at t less its price at a later minute u **if nothing moves**: the forward stands where it is, so does the settlement average that is still to come, and the smile keeps its shape in x (rule M, from which every dial starts), while our own clock and the calendar run on. It is worked out for any later minute: a quarter of an hour, an hour, 15:00, the day's close, tomorrow's 09:20, the expiry.
+
+- **Worth now** is what the contract would pay if it settled at the forward; **time value** is the price less that. Both are measured from the forward, not from the index: the two can stand apart, most of all before a closing auction, and a contract between them would seem to have less than no time value.
+- Until the expiry, time takes the whole time value. Whoever holds the option loses it; whoever sold it keeps it, if nothing moves. It is what a seller is paid for the risk that something does, so it is never called income.
+- **It needs no dial at the money.** Further out the two simple rules part as time passes, since a strike then lies more heights away. The proof judges both there.
+
+**The proof, fixed before any premium is looked at.** It reads the free days alone, with a command of its own, and opens nothing.
+
+- Every free day with 0 or 1 trading day left, the two apart, in four parts: 09:30 to 11:20, to 13:25, to 15:00, and to the last minute. The last minute is 15:30 with 1 day left, 15:15 in the months of the closing auction, and **15:15 on every expiry day**: at the settlement every price is settled, and the part would pass by itself.
+- For each part the smile is read from the real prices at its first minute and at its last. **The error, with the forward put back:** the contract is priced at the last minute with the forward of the first, once with the volatility the options really show there and once with the volatility predicted from the first minute. Rule M takes both at the same number of heights from the forward, rule K takes the strike's own. **Time's part** is the price at the first minute less the predicted one. Inside the settlement half hour the mean still to come stands at the forward, so the expected settlement does not move either.
+- **Why the forward is put back.** Once the index has gone some way, the contract of the first minute no longer lies at the money and hardly answers to the clock, so an error in it shrinks while time's part does not. On a made-up market whose true answer is known, the same contract at both minutes passes a clock whose figures are 13% too large, and near a settlement it would forgive several times the limit. With the forward put back the whole error is read in every part.
+- **At the money** (the call and the put of the strike nearest the forward) and **further out** (options out of the money, one to two heights from the forward at the first minute) are judged apart, by rule M and by rule K side by side.
+- One day gives two sums: the errors, and time's part. Over all days the first total is divided by the second. **Trusted: it lies within 10% either way. Not known: the range from 2,000 redraws of whole days reaches past 10% on both sides,** whatever the total says. Otherwise failed.
+- **M is used.** K takes its place only if it lies nearer to nothing than M further out, in every part, with 0 days left and with 1.
+- A part that is not trusted is not shown on the page. No second clock is tried on the same days.
+
+**Shown beside each part, judging nothing:** the same contract at both minutes, the real forward fed in; how far the forward moved on the mean, and the figure apart for the days it fell and the days it rose, since volatility answers a move and that answer leaves the figure only where falls and rises balance; and by rule M **the lean of the reading**: near a settlement the strikes lie wide against the smile, and a line between two of them reads a bent smile too high. It is worked out for each day from a smooth smile with the height, the tilt and the bend of its first minute, read at the strikes that traded. It is printed, not taken off.
+
+**Not chosen: hours in which the index hardly moved.** They are picked by their outcome. In such hours volatility tends to fall as well, so premiums lose more than time took, and the check would call a right clock wrong. They are counted and shown beside the proof (an hour that ends within 0.05% of its start and never leaves it by more than 0.15%; the first one in each of morning, midday and afternoon), and judge nothing.
+
 ## The outputs
 
 `--out <dir>` receives, written as a `.partial` folder and renamed when complete:
@@ -155,6 +177,7 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 - `days.csv`: one row a day, side and time: the errors of M, K and the six forms.
 - `gaps.csv`: one row a day: the forward less the index at 09:20 and at the close. In the months of the closing auction the options look to it before the index moves; that gap is in the error at the close, the same for every rule.
 - `own.csv`, `nights.csv`, `spreads.csv`. In `own.csv` a day older than every rule is read with the first rule there is, a later year's; its `rule_year` says so, and no figure counts it.
+- `time.json` and `time.csv` from `check whatif time` (T40): every part with its ratio, its range, its days and its outcome; one row a day, part and place, with the figures by M and by K.
 - `rule.json`, only from `--choose`: the chosen form and its dials **for each year of use**, each made only from free days before that year, with a version number; a rule never changes under its version, and a version this code does not make is refused. A dial that still lay at the edge of the search after its last widening, the third, is marked (`inside` false). It keeps the commit, the build's version and the `inputs` it was made from.
 
 **What was measured stays off the public repository [p].** The method and the marks are public with this plan; the dials, the spreads and the reports are not, since nobody has published them. `rule.json` is put into the app's data folder on the server (`/app/data/whatif/rule.json`, copies on both stacks) and read at the start: a file whose form, version or checksum does not fit is refused, and without one the What if page says "no rule is installed" and offers no start. The tests use a made-up rule. The full reports (what was asked, every mark with its number, the dials in a table, a worked example, what stays uncertain) go to the operator and stay outside git; the repository's report says for each mark only passed or failed. The admin's audit log notes each rule installed.
@@ -225,3 +248,9 @@ Run T9 to T11 on the server's candles under a memory cap, choose the form, write
 ### T13 (local): gate A
 
 Open 2024, SENSEX and the days from September 2026, each once; the openings' record goes into the report. Pass: `rule.json` is installed as version 1 and stage 2 begins. Fail: decision D.
+
+### T40: what time alone takes
+
+`still.rs` (the price if nothing moves, worth now and time value, from a `Cut` and the clock), `decay.rs` (one day's sums), `verdicts.rs` (the parts over all days), the command `ssp-app check whatif time`. Tests: by hand at the money and further out; in the settlement half hour the mean still to come stands at the forward; until the expiry time takes the whole time value; on a made-up market whose smile stands still every part is trusted, and one whose clock is a fifth too fast in the morning fails there and nowhere else; the expiry day's last part ends at 15:15; two sums by hand, their ratio and the three outcomes; a still hour is shown and judges nothing; the lean of a smooth smile by hand; the same bytes on 1 and 3 threads. Control: the same contract at both minutes as the judge; the settlement as the last minute; the index's own ratio in place of the real forward.
+
+**The run (local):** beside T12 or after it, on the free days. The report says trusted, failed or not known for each part.
