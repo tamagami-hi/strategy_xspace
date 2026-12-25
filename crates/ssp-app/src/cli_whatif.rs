@@ -6,6 +6,7 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WhatIfArgs {
     Measure(MeasureArgs),
+    Spreads(SpreadsArgs),
     Exam(ExamArgs),
 }
 
@@ -31,10 +32,18 @@ pub struct ExamArgs {
     pub folders: Folders,
     pub question: Question,
     pub rule: PathBuf,
+    pub archive: Option<PathBuf>,
     pub open: bool,
 }
 
-const VALUES: [&str; 8] = [
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpreadsArgs {
+    pub folders: Folders,
+    pub archive: PathBuf,
+    pub underlying: Index,
+}
+
+const VALUES: [&str; 9] = [
     "--candles",
     "--admin",
     "--out",
@@ -43,11 +52,18 @@ const VALUES: [&str; 8] = [
     "--underlying",
     "--question",
     "--rule",
+    "--archive",
 ];
-const ASKED: [Question; 2] = [Question::Rule2024, Question::RuleSensex];
+const ASKED: [Question; 3] = [
+    Question::Rule2024,
+    Question::RuleSensex,
+    Question::RuleQuotes,
+];
 const SWITCHES: [&str; 3] = ["--choose", "--without-settled", "--open"];
+const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
 const MEASURE: [&str; 3] = ["--underlying", "--choose", "--without-settled"];
-const EXAM: [&str; 3] = ["--question", "--rule", "--open"];
+const EXAM: [&str; 4] = ["--question", "--rule", "--archive", "--open"];
+const SPREADS: [&str; 2] = ["--underlying", "--archive"];
 const COMMIT_DIGITS: std::ops::RangeInclusive<usize> = 7..=40;
 
 #[derive(Default)]
@@ -59,12 +75,12 @@ struct Given {
 impl Given {
     fn read(
         mut args: impl Iterator<Item = String>,
-        foreign: &[&'static str],
+        its_own: &[&'static str],
     ) -> Result<Self, UsageError> {
         let mut given = Self::default();
         while let Some(flag) = args.next() {
             let at = |names: &[&'static str]| names.iter().position(|name| *name == flag);
-            if at(foreign).is_some() {
+            if at(&EVERY).or(at(its_own)).is_none() {
                 return Err(UsageError::UnknownFlag(flag));
             }
             match (at(&VALUES), at(&SWITCHES)) {
@@ -87,6 +103,12 @@ impl Given {
     fn needed(&mut self, flag: &'static str) -> Result<String, UsageError> {
         self.optional(flag)
             .ok_or(UsageError::MissingWhatIfFlag(flag))
+    }
+
+    fn nifty(&mut self) -> Result<Index, UsageError> {
+        let name = self.needed("--underlying")?;
+        let asked = Index::from_name(&name).filter(|index| *index == Index::Nifty);
+        asked.ok_or(UsageError::NotMeasured(name))
     }
 
     fn is_set(&self, flag: &'static str) -> bool {
@@ -129,26 +151,40 @@ pub(crate) fn parse_whatif(
     match args.next().as_deref() {
         None => Err(UsageError::MissingWhatIf),
         Some("measure") => {
-            let mut given = Given::read(args, &EXAM)?;
-            let folders = given.folders()?;
-            let name = given.needed("--underlying")?;
-            let underlying = Index::from_name(&name).filter(|index| *index == Index::Nifty);
+            let mut given = Given::read(args, &MEASURE)?;
             Ok(WhatIfArgs::Measure(MeasureArgs {
-                folders,
-                underlying: underlying.ok_or(UsageError::NotMeasured(name))?,
+                folders: given.folders()?,
+                underlying: given.nifty()?,
                 choose: given.is_set("--choose"),
                 without_settled: given.is_set("--without-settled"),
             }))
         }
+        Some("spreads") => {
+            let mut given = Given::read(args, &SPREADS)?;
+            Ok(WhatIfArgs::Spreads(SpreadsArgs {
+                folders: given.folders()?,
+                archive: PathBuf::from(given.needed("--archive")?),
+                underlying: given.nifty()?,
+            }))
+        }
         Some("exam") => {
-            let mut given = Given::read(args, &MEASURE)?;
+            let mut given = Given::read(args, &EXAM)?;
             let folders = given.folders()?;
             let name = given.needed("--question")?;
             let question = Question::from_name(&name).filter(|question| ASKED.contains(question));
+            let question = question.ok_or(UsageError::NotAQuestion(name))?;
+            let archive = match question {
+                Question::RuleQuotes => Some(PathBuf::from(given.needed("--archive")?)),
+                _ => match given.optional("--archive") {
+                    Some(_) => return Err(UsageError::UnknownFlag("--archive".to_string())),
+                    None => None,
+                },
+            };
             Ok(WhatIfArgs::Exam(ExamArgs {
                 folders,
-                question: question.ok_or(UsageError::NotAQuestion(name))?,
+                question,
                 rule: PathBuf::from(given.needed("--rule")?),
+                archive,
                 open: given.is_set("--open"),
             }))
         }

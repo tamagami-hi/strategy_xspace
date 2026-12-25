@@ -8,7 +8,10 @@ writers need:
 It writes WHATIF/ beside itself through tools/fyers' own writers and nothing
 else: minute files of the NIFTY index and of India VIX on INDEX_DAYS, NIFTY's
 chain on CHAINS, and WHATIF/manifest.json, which lists every file with its
-size and checksum. No price in it was ever traded.
+size and checksum. The days of October and November 2026 are there for their
+dates and India VIX, beside the per-second days of tests/fixtures/examples,
+and the three of August 2026, listed last, for their closing auctions.
+No price in it was ever traded.
 
 - The index opens each day at BASE. Its close after minute m is BASE times
   exp(way * (SLOW * m + QUICK * (minutes past 100, at most 60)) + a wiggle of
@@ -60,6 +63,22 @@ INDEX_DAYS = (
     date(2024, 1, 4),
     date(2025, 1, 1),
     date(2025, 1, 2),
+    date(2026, 10, 16),
+    date(2026, 10, 19),
+    date(2026, 10, 20),
+    date(2026, 10, 21),
+    date(2026, 10, 22),
+    date(2026, 10, 23),
+    date(2026, 10, 26),
+    date(2026, 10, 27),
+    date(2026, 10, 28),
+    date(2026, 10, 29),
+    date(2026, 10, 30),
+    date(2026, 11, 2),
+    date(2026, 11, 3),
+    date(2026, 8, 5),
+    date(2026, 8, 6),
+    date(2026, 8, 7),
 )
 CHAINS = {
     date(2020, 12, 29): date(2020, 12, 31),

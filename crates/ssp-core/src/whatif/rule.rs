@@ -130,4 +130,4 @@ impl Dialled for InYear<'_> {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/rule.rs"]
-mod tests;
+pub(crate) mod tests;

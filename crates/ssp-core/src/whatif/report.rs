@@ -130,8 +130,11 @@ fn dials(years: &[YearRule]) -> Vec<Value> {
 }
 
 fn marked(marks: &[Mark]) -> Value {
+    if marks.is_empty() {
+        return Value::Null;
+    }
     json!({
-        "all_passed": !marks.is_empty() && marks.iter().all(|mark| mark.passed),
+        "all_passed": marks.iter().all(|mark| mark.passed),
         "each": marks,
     })
 }
@@ -291,6 +294,21 @@ pub fn days_csv(days: &[DayErrors], rules: &[&str]) -> String {
                 line(&mut text, day, of, fast.options, &means);
             }
         }
+    }
+    text
+}
+
+pub fn gaps_csv(days: &[DayErrors]) -> String {
+    let mut text = String::from(
+        "date,days_left,forward_less_index_at_09_20,forward_less_index_at_the_close\n",
+    );
+    for day in days {
+        let [start, close] = day.gaps.map(|gap| match gap {
+            Some(gap) => format!("{gap:.4}"),
+            None => String::new(),
+        });
+        let written = writeln!(text, "{},{},{start},{close}", day.date, day.days_left);
+        debug_assert!(written.is_ok());
     }
     text
 }

@@ -1,10 +1,10 @@
-use crate::candles::chain::ChainFrame;
 use crate::whatif::cells::{DayCells, day_cells};
 use crate::whatif::choose::{Choice, choose};
+use crate::whatif::days::TradingDays;
 use crate::whatif::errors::{DayErrors, Dialled, SIMPLE, day_errors};
 use crate::whatif::fast::largest_within_an_hour;
 use crate::whatif::form::{Form, Way};
-use crate::whatif::judge::{Judged, Known};
+use crate::whatif::judge::Judged;
 use crate::whatif::limits::Limits;
 use crate::whatif::lock::ChainPermit;
 use crate::whatif::make::{Ranges, Ruled, YearRule, make_year, median};
@@ -49,7 +49,7 @@ pub struct Examined {
     pub marks: Vec<Mark>,
 }
 
-pub type Frames = Result<Vec<ChainFrame>, String>;
+pub type Read = Result<Judged, String>;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Setting {
@@ -59,17 +59,13 @@ pub struct Setting {
 }
 
 pub fn measure<P: ChainPermit>(
-    known: &Known<'_>,
+    trading: &TradingDays,
     days: &[P],
     setting: &Setting,
-    read: impl Fn(&P) -> Frames + Sync,
+    read: impl Fn(&P) -> Read + Sync,
 ) -> Measured {
     let threads = setting.threads;
-    let run = Run {
-        known,
-        threads,
-        read,
-    };
+    let run = Run { threads, read };
     let every: Vec<&P> = days.iter().collect();
     let mut numbers = setting.numbers.clone();
     let mut widened = 0;
@@ -84,7 +80,7 @@ pub fn measure<P: ChainPermit>(
         widened += 1;
     };
     let years = made(&first.cells, &numbers, Ranges::Drawn, threads);
-    let nights = nights(&first.evenings, &first.mornings, known.trading, &numbers);
+    let nights = nights(&first.evenings, &first.mornings, trading, &numbers);
     let looked = first.looked;
     let of_year = |date: Date| years.iter().find(|rule| rule.year == date.year());
     let mut read = every;
@@ -129,14 +125,12 @@ pub fn measure<P: ChainPermit>(
 }
 
 pub fn examine<P: ChainPermit>(
-    known: &Known<'_>,
     days: &[P],
-    (rule, scope): (&ChosenRule, Scope),
+    (rule, scope): (&ChosenRule, Option<Scope>),
     setting: &Setting,
-    read: impl Fn(&P) -> Frames + Sync,
+    read: impl Fn(&P) -> Read + Sync,
 ) -> Examined {
     let run = Run {
-        known,
         threads: setting.threads,
         read,
     };
@@ -147,33 +141,31 @@ pub fn examine<P: ChainPermit>(
         Ok(day_errors(judged, numbers.start_every, &[&in_year]))
     });
     Examined {
-        marks: marks(&errors, SIMPLE, (scope, &setting.limits), numbers.redraws),
+        marks: scope.map_or_else(Vec::new, |scope| {
+            marks(&errors, SIMPLE, (scope, &setting.limits), numbers.redraws)
+        }),
         errors,
         left_out,
     }
 }
 
-struct Run<'a, F> {
-    known: &'a Known<'a>,
+struct Run<F> {
     threads: usize,
     read: F,
 }
 
-impl<F> Run<'_, F> {
+impl<F> Run<F> {
     fn each<P: ChainPermit, T: Send>(
         &self,
         days: &[&P],
         work: impl Fn(&Judged) -> Result<T, &'static str> + Sync,
     ) -> (Vec<T>, LeftOut)
     where
-        F: Fn(&P) -> Frames + Sync,
+        F: Fn(&P) -> Read + Sync,
     {
         let done = spread(self.threads, days, |day| {
             let named = |reason: String| (day.date(), reason);
-            let frames = (self.read)(day).map_err(named)?;
-            let judged = Judged::read(*day.day(), &frames, self.known)
-                .map_err(|reason| named(reason.name().to_string()))?;
-            drop(frames);
+            let judged = (self.read)(day).map_err(named)?;
             work(&judged).map_err(|reason| named(reason.to_string()))
         });
         let (mut held, mut left_out) = (Vec::new(), Vec::new());

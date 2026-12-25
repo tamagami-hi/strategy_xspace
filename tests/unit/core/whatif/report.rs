@@ -29,7 +29,7 @@ fn the_report_is_the_same_to_the_byte_on_one_thread_and_on_three() {
         let measured = whole.measured(&setting);
         (
             serde_json::to_string(&measured_json(&measured, &events())).unwrap(),
-            days_csv(&measured.errors, &names()),
+            days_csv(&measured.errors, &names()) + &gaps_csv(&measured.errors),
             own_csv(&measured.own),
             nights_csv(&measured.nights),
         )
@@ -117,6 +117,22 @@ fn the_fast_days_are_counted_by_year_with_0_or_1_day_left() {
         );
         assert_eq!(row["falls_of_1_percent"], 12);
     }
+}
+
+#[test]
+fn a_day_s_gaps_are_one_line_and_an_unknown_one_stays_empty() {
+    let mut day = true_market().errors[0].clone();
+    day.gaps = [Some(-1.25), None];
+    let line = format!("{},{},-1.2500,", day.date, day.days_left);
+    let text = gaps_csv(&[day]);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            "date,days_left,forward_less_index_at_09_20,forward_less_index_at_the_close",
+            &line
+        ]
+    );
 }
 
 #[test]

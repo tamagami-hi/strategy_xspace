@@ -1,6 +1,7 @@
 use super::*;
 use crate::whatif::cells::tests::{judged, market};
 use crate::whatif::judge::Missed;
+use crate::whatif::spot::Minutes;
 
 struct Fixed(Shape, Option<f64>);
 
@@ -51,6 +52,24 @@ fn a_blend_of_nothing_errs_as_m_and_a_whole_one_as_k_and_every_option_is_in_one_
     once.sort();
     once.dedup();
     assert_eq!(once.len(), places.len());
+}
+
+#[test]
+fn a_day_tells_how_far_the_options_forward_stood_from_the_index_at_its_first_start_and_its_close() {
+    let held = market();
+    let mut day = judged(&held, 0);
+    let (first, close) = (day.hours.open + 300, day.hours.close);
+    let of = |day: &Judged| day_errors(day, 1_800, &[]).gaps;
+    let gap = |second: u64| {
+        let cut = day.cut(second).unwrap();
+        cut.forward - cut.moment.index
+    };
+    let expected = [Some(gap(first)), Some(gap(close))];
+    assert_ne!(expected[0], expected[1]);
+    assert_eq!(of(&day), expected);
+    let held: Vec<(u64, f64)> = day.minutes.within(0, close - 1).collect();
+    day.minutes = Minutes::of_closes(held);
+    assert_eq!(of(&day), [expected[0], None]);
 }
 
 #[test]

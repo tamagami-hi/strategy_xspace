@@ -44,6 +44,22 @@ fn the_plan_s_own_numbers_judge_no_day_of_a_handful_and_say_why() {
 }
 
 #[test]
+fn the_spreads_by_the_plan_s_own_clock_say_which_days_have_too_few_before_them() {
+    let place = tempfile::tempdir().unwrap();
+    let archive = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples");
+    let archive = archive.display().to_string();
+    let task = ["spreads", "--underlying", "NIFTY", "--archive", &archive];
+    let (code, said, error) = check(place.path(), &task);
+    assert_eq!((code, said.as_str()), (Some(1), ""), "{error}");
+    assert!(
+        error.contains("no day's bid and ask could be read"),
+        "{error}"
+    );
+    assert!(error.contains("\"days\":7"), "{error}");
+    assert!(!place.path().join("out").exists());
+}
+
+#[test]
 fn an_exam_without_a_chosen_rule_is_refused_and_opens_nothing() {
     let place = tempfile::tempdir().unwrap();
     let rule = place.path().join("rule.json").display().to_string();

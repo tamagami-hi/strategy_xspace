@@ -25,6 +25,8 @@ pub enum NoDay {
     NoSession,
     #[error("its expiry is not among the held trading days")]
     NoTradingDays,
+    #[error("the index is held for less than half of its session")]
+    ShortSession,
     #[error("India VIX of the evening before is unknown")]
     NoVix,
     #[error(transparent)]
@@ -37,6 +39,7 @@ impl NoDay {
             Self::NoRate => "no_rate",
             Self::NoSession => "no_session",
             Self::NoTradingDays => "no_trading_days",
+            Self::ShortSession => "short_session",
             Self::NoVix => "no_vix",
             Self::Clock(reason) => reason.name(),
         }
@@ -53,15 +56,46 @@ pub struct Known<'a> {
     pub evenings: &'a BTreeMap<time::Date, f64>,
 }
 
+#[derive(Debug, Clone)]
+pub struct Timed {
+    pub hours: Hours,
+    pub clock: Clock,
+    rate: f64,
+    expires: u64,
+}
+
+impl Timed {
+    pub fn of(day: Day, known: &Known<'_>) -> Result<Self, NoDay> {
+        let rate = rate_in_force(known.rates, day.date).ok_or(NoDay::NoRate)?;
+        let hours = Hours::of(known.sessions, known.index, day.date).ok_or(NoDay::NoSession)?;
+        let expires = expiry_instant_ms(day.expiry, known.index.exchange(), known.sessions)
+            .ok_or(NoDay::NoSession)?
+            / MILLIS;
+        let days = known
+            .trading
+            .through(day.date, day.expiry)
+            .ok_or(NoDay::NoTradingDays)?;
+        Ok(Self {
+            hours,
+            clock: Clock::for_day(known.past, days, known.index, known.sessions)?,
+            rate: rate.rate_ppb as f64 / PPB,
+            expires,
+        })
+    }
+
+    pub fn moment(&self, minutes: &Minutes, second: u64) -> Option<Moment> {
+        Moment::at(&self.clock, minutes, (self.rate, self.expires), second)
+    }
+}
+
 #[derive(Debug)]
 pub struct Judged {
     pub day: Day,
     pub vix: f64,
     pub hours: Hours,
     pub minutes: Minutes,
-    clock: Clock,
-    rate: f64,
-    expires: u64,
+    pub unread: Missed,
+    timed: Timed,
     chain: BTreeMap<u64, Prices>,
 }
 
@@ -87,53 +121,50 @@ pub type Missed = BTreeMap<String, u64>;
 
 impl Judged {
     pub fn read(day: Day, frames: &[ChainFrame], known: &Known<'_>) -> Result<Self, NoDay> {
-        let rate = rate_in_force(known.rates, day.date).ok_or(NoDay::NoRate)?;
-        let hours = Hours::of(known.sessions, known.index, day.date).ok_or(NoDay::NoSession)?;
-        let expires = expiry_instant_ms(day.expiry, known.index.exchange(), known.sessions)
-            .ok_or(NoDay::NoSession)?
-            / MILLIS;
-        let days = known
-            .trading
-            .through(day.date, day.expiry)
-            .ok_or(NoDay::NoTradingDays)?;
-        let clock = Clock::for_day(known.past, days, known.index, known.sessions)?;
-        let evening = known.trading.before(day.date).ok_or(NoDay::NoVix)?;
-        let vix = *known.evenings.get(&evening).ok_or(NoDay::NoVix)?;
         let closes = |frame: &ChainFrame| frame.timestamp_ms / MILLIS + MINUTE;
+        let chain = frames
+            .iter()
+            .map(|frame| (closes(frame), Prices::traded(frame)));
+        let judged = Self::of(day, Minutes::of_chain(frames), chain.collect(), known)?;
+        match judged.hours.are_mostly_held(&judged.minutes) {
+            true => Ok(judged),
+            false => Err(NoDay::ShortSession),
+        }
+    }
+
+    pub fn of(
+        day: Day,
+        minutes: Minutes,
+        chain: BTreeMap<u64, Prices>,
+        known: &Known<'_>,
+    ) -> Result<Self, NoDay> {
+        let timed = Timed::of(day, known)?;
+        let evening = known.trading.before(day.date).ok_or(NoDay::NoVix)?;
         Ok(Self {
             day,
-            vix,
-            hours,
-            minutes: Minutes::of_chain(frames),
-            clock,
-            rate: rate.rate_ppb as f64 / PPB,
-            expires,
-            chain: frames
-                .iter()
-                .map(|frame| (closes(frame), Prices::traded(frame)))
-                .collect(),
+            vix: *known.evenings.get(&evening).ok_or(NoDay::NoVix)?,
+            hours: timed.hours,
+            minutes,
+            unread: Missed::new(),
+            timed,
+            chain,
         })
     }
 
     pub fn moment(&self, second: u64) -> Option<Moment> {
-        Moment::at(
-            &self.clock,
-            &self.minutes,
-            (self.rate, self.expires),
-            second,
-        )
+        self.timed.moment(&self.minutes, second)
     }
 
     pub(super) fn prices(&self, second: u64) -> Option<&Prices> {
         self.chain.get(&second)
     }
 
-    pub(super) fn rate_and_expiry(&self) -> (f64, u64) {
-        (self.rate, self.expires)
+    pub(super) fn timed(&self) -> &Timed {
+        &self.timed
     }
 
     pub fn clock(&self) -> &Clock {
-        &self.clock
+        &self.timed.clock
     }
 
     pub fn cut(&self, second: u64) -> Result<Cut, &'static str> {
@@ -186,11 +217,11 @@ impl Judged {
                     start,
                     key: Key {
                         after,
-                        group: Group::of(&self.day, self.clock.settles(), start),
+                        group: Group::of(&self.day, self.timed.clock.settles(), start),
                         way: Way::of(cut.moment.index, to.index),
                     },
                     ahead,
-                    makes: self.day.days_left > 0 || end + LAST_PART < self.clock.settles(),
+                    makes: self.day.days_left > 0 || end + LAST_PART < self.timed.clock.settles(),
                     contracts,
                 });
             }

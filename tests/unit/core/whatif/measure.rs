@@ -30,9 +30,15 @@ pub(crate) fn whole_of(market: Market) -> Whole {
 
 impl Whole {
     pub(crate) fn measured(&self, setting: &Setting) -> Measured {
-        measure(&self.held.known(), &self.days, setting, |day: &FreeDay| {
-            Ok(self.held.market.frames(day.day()))
+        measure(&self.held.trading, &self.days, setting, |day: &FreeDay| {
+            self.read(day)
         })
+    }
+
+    fn read(&self, day: &FreeDay) -> Read {
+        let frames = self.held.market.frames(day.day());
+        Judged::read(*day.day(), &frames, &self.held.known())
+            .map_err(|reason| reason.name().to_string())
     }
 }
 
@@ -131,12 +137,12 @@ fn a_day_that_cannot_be_read_is_left_out_by_name_and_the_others_stay() {
     let whole = whole(TRUE);
     let spoilt = whole.days[30].day().date;
     let measured = measure(
-        &whole.held.known(),
+        &whole.held.trading,
         &whole.days,
         &setting(4),
         |day: &FreeDay| match day.day().date == spoilt {
             true => Err("torn_tail".to_string()),
-            false => Ok(whole.held.market.frames(day.day())),
+            false => whole.read(day),
         },
     );
     assert_eq!(measured.left_out, [(spoilt, "torn_tail".to_string())]);
@@ -161,11 +167,10 @@ fn an_exam_judges_the_chosen_rule_alone_on_the_days_it_is_given() {
     let whole = whole(TRUE);
     let exam = |rule: &ChosenRule| {
         examine(
-            &whole.held.known(),
             &whole.days[24..48],
-            (rule, Scope::Year2024),
+            (rule, Some(Scope::Year2024)),
             &setting(3),
-            |day: &FreeDay| Ok(whole.held.market.frames(day.day())),
+            |day: &FreeDay| whole.read(day),
         )
     };
     let examined = exam(&rule);

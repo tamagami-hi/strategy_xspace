@@ -1,10 +1,9 @@
-use crate::whatif::average::Moment;
 use crate::whatif::cells::priced;
-use crate::whatif::clock::{Clock, NightKind};
+use crate::whatif::clock::NightKind;
 use crate::whatif::cut::{Cut, Prices, cut};
 use crate::whatif::days::{Day, TradingDays};
 use crate::whatif::form::{Shape, Way};
-use crate::whatif::judge::{Contract, FIRST_START, JUDGED_WITHIN, Judged, contracts};
+use crate::whatif::judge::{Contract, FIRST_START, JUDGED_WITHIN, Judged, Timed, contracts};
 use crate::whatif::make::least;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::SEED;
@@ -19,8 +18,7 @@ pub struct Evening {
     day: Day,
     cut: Cut,
     prices: Prices,
-    clock: Clock,
-    rate_and_expiry: (f64, u64),
+    timed: Timed,
 }
 
 #[derive(Debug, Clone)]
@@ -53,8 +51,7 @@ pub fn evening(day: &Judged) -> Option<Evening> {
         day: day.day,
         cut: day.cut(close).ok()?,
         prices: day.prices(close)?.clone(),
-        clock: day.clock().clone(),
-        rate_and_expiry: day.rate_and_expiry(),
+        timed: day.timed().clone(),
     })
 }
 
@@ -85,12 +82,7 @@ pub fn nights(
 }
 
 fn night(evening: &Evening, morning: &Morning, numbers: &Numbers) -> Option<Night> {
-    let to = Moment::at(
-        &evening.clock,
-        &morning.minutes,
-        evening.rate_and_expiry,
-        morning.second,
-    )?;
+    let to = evening.timed.moment(&morning.minutes, morning.second)?;
     let ahead = Ahead::new(&evening.cut, to);
     let (mut held, _) = contracts(&evening.cut, &ahead, &evening.prices, &morning.prices);
     held.retain(|contract| contract.distance <= JUDGED_WITHIN);

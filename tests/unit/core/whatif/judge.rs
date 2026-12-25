@@ -49,6 +49,17 @@ fn seen(judged: &Judged, every: u64) -> (Vec<Seen>, Missed) {
 }
 
 #[test]
+fn a_session_of_an_hour_or_two_is_no_day_to_judge() {
+    let held = two_days();
+    let day = held.market.days()[0];
+    let frames = held.market.frames(&day);
+    let judged = |frames: &[ChainFrame]| Judged::read(day, frames, &held.known()).map(|_| ());
+    assert_eq!(judged(&frames[..188]), Ok(()));
+    assert_eq!(judged(&frames[..187]), Err(NoDay::ShortSession));
+    assert_eq!(judged(&frames[270..330]), Err(NoDay::ShortSession));
+}
+
+#[test]
 fn the_starts_are_five_minutes_apart_from_09_20_and_each_is_followed_to_the_close() {
     let held = two_days();
     let judged = read(&held, 0);

@@ -28,6 +28,7 @@ fn day(at: usize, days_left: usize, errors: impl Fn(Form) -> f64) -> DayErrors {
             .collect(),
     };
     DayErrors {
+        gaps: [None; 2],
         date: weekdays(date!(2020 - 01 - 01), at + 1)[at],
         days_left,
         vix: 12.0,

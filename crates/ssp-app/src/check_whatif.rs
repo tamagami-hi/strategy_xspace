@@ -1,6 +1,6 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED};
-use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, WhatIfArgs};
+use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, SpreadsArgs, WhatIfArgs};
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::results::folder::PartialFolder;
@@ -12,15 +12,23 @@ use ssp_core::whatif::held::{Held, Tables};
 use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::lock::{Asked, Question, RULE_FILE, open};
 use ssp_core::whatif::marks::{Mark, Scope};
-use ssp_core::whatif::measure::{Measured, Setting, examine, measure};
+use ssp_core::whatif::measure::{LeftOut, Measured, Setting, examine, measure};
 use ssp_core::whatif::nights::nights_csv;
 use ssp_core::whatif::numbers::Numbers;
 use ssp_core::whatif::own::own_csv;
-use ssp_core::whatif::report::{days_csv, examined_json, measured_json, reasons};
+use ssp_core::whatif::quotes::{JUDGED_SPREAD, QuotePermit};
+use ssp_core::whatif::report::{days_csv, examined_json, gaps_csv, measured_json, reasons};
 use ssp_core::whatif::rule::{ChosenRule, FIRST_VERSION};
+use ssp_core::whatif::spreads::{spreads_csv, spreads_json};
+use ssp_core::whatif::threads::spread;
 use std::io::{self, Write};
 use std::path::Path;
 use time::{Date, OffsetDateTime};
+
+const ABOUT_THE_CLOSE: &str = "in the months of the closing auction, 2026-08-03 to 2026-12-06, \
+    the close is 15:15. The options already look to the auction then, and their forward can stand \
+    well away from the index. Part of the error at the close is that gap (gaps.csv), and it is \
+    the same for every rule";
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Least {
@@ -40,6 +48,7 @@ pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -
     let done = match args {
         WhatIfArgs::Measure(args) => measured(args, least),
         WhatIfArgs::Exam(args) => examined(args, least),
+        WhatIfArgs::Spreads(args) => counted(args, least),
     };
     let said = done.and_then(|(code, said)| {
         say(&said, out).map_err(|error| format!("the report could not be written: {error}"))?;
@@ -71,8 +80,8 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
         threads: folders.threads,
     };
     let listing = held.free_days();
-    let mut found = measure(&held.known(), &listing.days, &setting, |day| {
-        held.chain(day)
+    let mut found = measure(held.trading(), &listing.days, &setting, |day| {
+        held.judged(day)
     });
     let unlisted = listing.left_out.into_iter();
     found
@@ -103,6 +112,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let names: Vec<&str> = Form::all().map(Form::name).collect();
     write_json(&folder.path().join("measure.json"), &report).map_err(unwritten)?;
     write(&folder, "days.csv", &days_csv(&found.errors, &names))?;
+    write(&folder, "gaps.csv", &gaps_csv(&found.errors))?;
     write(&folder, "own.csv", &own_csv(&found.own))?;
     write(&folder, "nights.csv", &nights_csv(&found.nights))?;
     let chosen = found.choice.as_ref().map(|choice| choice.form);
@@ -147,6 +157,9 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
     let rows = read_admin_rows(&folders.admin)?;
     let (rule, limits) = chosen(&args.rule)?;
     let mut held = held(folders, &rows, args.question.index(), least)?;
+    if let Some(archive) = &args.archive {
+        held = held.with_quotes(archive.clone())?;
+    }
     let ready = held.ready(args.question, &rule);
     let question = args.question.name();
     let said = |opened: bool| {
@@ -180,15 +193,19 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
         threads: folders.threads,
     };
     let scope = match args.question {
-        Question::RuleSensex => Scope::Sensex,
-        _ => Scope::Year2024,
+        Question::RuleSensex => Some(Scope::Sensex),
+        Question::Rule2024 => Some(Scope::Year2024),
+        _ => None,
     };
+    let quoted = args.archive.is_some();
     let mut found = examine(
-        &held.known(),
         &listing.days,
         (&rule, scope),
         &setting,
-        |day| held.chain(day),
+        |day| match quoted {
+            true => held.quoted(day),
+            false => held.judged(day),
+        },
     );
     let unlisted = listing.left_out.into_iter();
     found
@@ -198,17 +215,71 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
     report.insert("question".to_string(), json!(question));
     report.insert("rule_version".to_string(), json!(rule.version));
     report.insert("form".to_string(), json!(rule.form.name()));
-    report.insert("inputs".to_string(), json!(held.inputs(&listing.days)));
+    let inputs = match quoted {
+        true => held.quoted_inputs(&listing.days),
+        false => held.inputs(&listing.days),
+    };
+    report.insert("inputs".to_string(), json!(inputs));
+    if quoted {
+        report.insert("widest_spread".to_string(), json!(JUDGED_SPREAD));
+        report.insert("about_the_close".to_string(), json!(ABOUT_THE_CLOSE));
+    }
     add(
         &mut report,
         examined_json(&found, &events(&rows, args.question.index())),
     );
     write_json(&folder.path().join("exam.json"), &report).map_err(unwritten)?;
     write(&folder, "days.csv", &days_csv(&found.errors, &["rule"]))?;
+    write(&folder, "gaps.csv", &gaps_csv(&found.errors))?;
     folder.finish().map_err(unwritten)?;
     let mut said = said(true);
     said["judged"] = json!(found.errors.len());
     said["marks"] = json!(passed(&found.marks));
+    Ok((COMPLETE, said))
+}
+
+fn counted(args: &SpreadsArgs, least: &Least) -> Result<(u8, Value), String> {
+    let folders = &args.folders;
+    let rows = read_admin_rows(&folders.admin)?;
+    let folder = begin(&folders.out)?;
+    let held = held(folders, &rows, args.underlying, least)?.with_quotes(args.archive.clone())?;
+    let listing = held.spread_days();
+    let unlisted = listing.left_out.iter();
+    let mut left_out: LeftOut = unlisted
+        .map(|(date, reason)| (*date, reason.name().to_string()))
+        .collect();
+    let read = spread(folders.threads, &listing.days, |day| {
+        held.spreads(day).map_err(|reason| (day.day().date, reason))
+    });
+    let mut days = Vec::new();
+    for found in read {
+        match found {
+            Ok(day) => days.push(day),
+            Err(reason) => left_out.push(reason),
+        }
+    }
+    if days.is_empty() {
+        let why = json!(reasons(&left_out));
+        return Err(format!("no day's bid and ask could be read: {why}"));
+    }
+    let found = spreads_json(&days);
+    let cells = found["cells"].as_array().map_or(0, Vec::len);
+    let mut report = Map::new();
+    report.insert("commit".to_string(), json!(folders.commit));
+    report.insert("underlying".to_string(), json!(args.underlying.name()));
+    let inputs = held.quoted_inputs(&listing.days);
+    report.insert("inputs".to_string(), json!(inputs));
+    report.insert("left_out".to_string(), json!(reasons(&left_out)));
+    add(&mut report, found);
+    write_json(&folder.path().join("spreads.json"), &report).map_err(unwritten)?;
+    write(&folder, "spreads.csv", &spreads_csv(&days))?;
+    let done = folder.finish().map_err(unwritten)?;
+    let said = json!({
+        "out": done.display().to_string(),
+        "days": days.len(),
+        "cells": cells,
+        "vm_hwm_kib": peak_rss_kib(),
+    });
     Ok((COMPLETE, said))
 }
 

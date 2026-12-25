@@ -33,6 +33,11 @@ impl Hours {
         let ends = holds_an_auction(date).then(|| unix_second(date, AUCTION_ENDS));
         ends.filter(|ends| *ends > self.close)
     }
+
+    pub fn are_mostly_held(self, minutes: &Minutes) -> bool {
+        let held = minutes.within(self.open, self.close).count() as u64;
+        2 * held * MINUTE >= self.close - self.open
+    }
 }
 
 pub fn holds_an_auction(date: Date) -> bool {
@@ -67,6 +72,13 @@ impl Minutes {
             }
         }
         minutes
+    }
+
+    pub fn of_closes(closes: impl IntoIterator<Item = (u64, f64)>) -> Self {
+        Self {
+            opens: BTreeMap::new(),
+            closes: closes.into_iter().collect(),
+        }
     }
 
     #[cfg(test)]

@@ -67,6 +67,7 @@ fn day(date: time::Date, days_left: usize) -> DayErrors {
         })
     });
     DayErrors {
+        gaps: [None; 2],
         date,
         days_left,
         vix: 12.0,

@@ -75,6 +75,7 @@ fn an_exam_names_its_question_and_its_rule_and_opens_only_when_told() {
             folders: folders(1),
             question: Question::Rule2024,
             rule: PathBuf::from("/r/rule.json"),
+            archive: None,
             open,
         }))
     };
@@ -89,6 +90,55 @@ fn an_exam_names_its_question_and_its_rule_and_opens_only_when_told() {
         exam("--question paths_2024 --rule /r/rule.json"),
         Err(UsageError::NotAQuestion("paths_2024".to_string())),
         "the paths are not built yet"
+    );
+}
+
+#[test]
+fn only_the_question_of_bid_and_ask_names_an_archive_and_it_must() {
+    let line = "--question rule_quotes --rule /r/rule.json";
+    assert_eq!(
+        exam(&format!("{line} --archive /q")),
+        Ok(WhatIfArgs::Exam(ExamArgs {
+            folders: folders(1),
+            question: Question::RuleQuotes,
+            rule: PathBuf::from("/r/rule.json"),
+            archive: Some(PathBuf::from("/q")),
+            open: false,
+        }))
+    );
+    assert_eq!(exam(line), Err(UsageError::MissingWhatIfFlag("--archive")));
+    assert_eq!(
+        exam("--question rule_2024 --rule /r/rule.json --archive /q"),
+        Err(UsageError::UnknownFlag("--archive".to_string()))
+    );
+}
+
+#[test]
+fn the_spreads_are_counted_in_nifty_s_archive_alone() {
+    let spreads = |more: &str| {
+        whatif(&format!(
+            "check whatif spreads --candles /c --admin /a.json --out /o --commit {COMMIT} {more}"
+        ))
+    };
+    assert_eq!(
+        spreads("--archive /q --underlying NIFTY --threads 2"),
+        Ok(WhatIfArgs::Spreads(SpreadsArgs {
+            folders: folders(2),
+            archive: PathBuf::from("/q"),
+            underlying: Index::Nifty,
+        }))
+    );
+    assert_eq!(
+        spreads("--underlying NIFTY"),
+        Err(UsageError::MissingWhatIfFlag("--archive"))
+    );
+    assert_eq!(
+        spreads("--archive /q --underlying SENSEX"),
+        Err(UsageError::NotMeasured("SENSEX".to_string()))
+    );
+    assert_eq!(
+        spreads("--archive /q --underlying NIFTY --choose"),
+        Err(UsageError::UnknownFlag("--choose".to_string()))
     );
 }
 
@@ -114,6 +164,10 @@ fn what_is_missing_or_unknown_is_named() {
     assert_eq!(
         measure("--underlying NIFTY --open"),
         Err(UsageError::UnknownFlag("--open".to_string()))
+    );
+    assert_eq!(
+        measure("--underlying NIFTY --archive /q"),
+        Err(UsageError::UnknownFlag("--archive".to_string()))
     );
     assert_eq!(
         measure("--underlying NIFTY --choose --choose"),

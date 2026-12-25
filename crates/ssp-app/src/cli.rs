@@ -9,7 +9,7 @@ use crate::cli_signature::parse_signature;
 use crate::cli_span::parse_span;
 pub use crate::cli_span::{LegArg, SpanArgs};
 use crate::cli_whatif::parse_whatif;
-pub use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, WhatIfArgs};
+pub use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, SpreadsArgs, WhatIfArgs};
 use ssp_core::archive::layout::{NAME_BYTES, Underlying, parse_date};
 use ssp_core::store::codec::Codec;
 use ssp_core::store::column::Encoding;
@@ -41,9 +41,11 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check rates --rates <dir> --admin <file> \
                          | check whatif measure --candles <dir> --admin <file> --underlying NIFTY \
                          --out <dir> --commit <hash> [--threads <n>] [--choose] [--without-settled] \
-                         | check whatif exam --question <rule_2024|rule_sensex> --rule <file> \
-                         --candles <dir> --admin <file> --out <dir> --commit <hash> \
-                         [--threads <n>] [--open] \
+                         | check whatif spreads --archive <dir> --candles <dir> --admin <file> \
+                         --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
+                         | check whatif exam --question <rule_2024|rule_sensex|rule_quotes> \
+                         --rule <file> [--archive <dir>] --candles <dir> --admin <file> \
+                         --out <dir> --commit <hash> [--threads <n>] [--open] \
                          | admin reset-password | admin seed-stock-options | admin fresh-start]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,15 +118,15 @@ pub enum UsageError {
     MissingSpan,
     #[error("check rates needs {0}")]
     MissingRatesFlag(&'static str),
-    #[error("check whatif needs what to do: measure or exam")]
+    #[error("check whatif needs what to do: measure, spreads or exam")]
     MissingWhatIf,
-    #[error("check whatif does not know {0}: measure or exam")]
+    #[error("check whatif does not know {0}: measure, spreads or exam")]
     UnknownWhatIf(String),
     #[error("check whatif needs {0}")]
     MissingWhatIfFlag(&'static str),
     #[error("{0} is not measured on: the rule is made on NIFTY, and SENSEX is an exam of it")]
     NotMeasured(String),
-    #[error("{0} is no question an exam of the rule asks: rule_2024 or rule_sensex")]
+    #[error("{0} is no question an exam of the rule asks: rule_2024, rule_sensex or rule_quotes")]
     NotAQuestion(String),
     #[error("{flag} does not take {value}")]
     BadWhatIfValue { flag: &'static str, value: String },

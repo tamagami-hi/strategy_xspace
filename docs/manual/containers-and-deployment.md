@@ -287,16 +287,29 @@ ssp-app check whatif measure --candles <root> --admin admin-rows.json --underlyi
   --out <folder> --commit <git hash of the build> --threads 2 [--choose] [--without-settled]
 ```
 
-- **`--out`** must not exist yet. Its files are written into `.<name>.partial` beside it, which is renamed when complete: `measure.json` (every dial with its range, days and group, every error by form, year, group, time, distance and event, every mark with its number and `passed`, what was left out and why, the checksums of the marks and of the files read, the commit) and `days.csv` (one row a day, side and time, and one for the judged start of a fast day). `own.csv` holds what the rule leaves over, for every minute the step over the five before it: the ratio of the smile's height to the predicted one and the difference of the tilts, with the index's move. `nights.csv` holds one row a night, from the last minute to 09:20 of the next session, where that day is free and has the same expiry. With `--choose` also `rule.json`, version 1, the chosen form and its dials for each year of use.
+- **`--out`** must not exist yet. Its files are written into `.<name>.partial` beside it, which is renamed when complete: `measure.json` (every dial with its range, days and group, every error by form, year, group, time, distance and event, every mark with its number and `passed`, what was left out and why, the checksums of the marks and of the files read, the commit) and `days.csv` (one row a day, side and time, and one for the judged start of a fast day). `gaps.csv` holds one row a day: how far the options' forward stood from the index at 09:20 and at the close, where the options of an auction month look to an auction the index has not made yet. `own.csv` holds what the rule leaves over, for every minute the step over the five before it: the ratio of the smile's height to the predicted one and the difference of the tilts, with the index's move. `nights.csv` holds one row a night, from the last minute to 09:20 of the next session, where that day is free and has the same expiry. With `--choose` also `rule.json`, version 1, the chosen form and its dials for each year of use.
 - **`--without-settled`** leaves options that have settled out of the marks: at the close of an expiry day every rule gives the same price, so such a day can only be a tie. With it, A4 also has a check `by_luck` beside each `days_won`: the chance that a fair coin wins as many of the days, 0.025 at most, since fewer days are easier to win by luck. Without it they count, as the plan was first approved. The report says which (`settled_options`), and the marks' checksum differs.
 - **`--threads`** is 1 when absent. The files are the same to the byte on any number.
 - It exits 0 when it finished, whatever the marks say; 1 when it could not measure, naming why (no day it could judge, a folder already complete); 2 on a usage error. Its summary on stdout holds the days, the form, each mark and `vm_hwm_kib`.
 
 **The admin rows** are the file `check run` takes (below), here with `market_sessions`, `risk_free_rates`, `exchange_holidays`, `full_weekend_sessions` and `market_events` (the days shown apart: rows of the index or of no underlying). A day needs a `cm` row (the index's hours) and an `fo` row (the expiry's) of its exchange in force: the seeded rows start at 2024-10-01, so for earlier days add rows to the **file**, not to the table, with an earlier `effective_from`. A day without them is left out as `no_session`.
 
+**Special sessions.** A weekday counts as a trading day unless `exchange_holidays` lists it, and a weekend day only when `full_weekend_sessions` does; days left and the clock count trading days alone. So the file must list as holidays the weekdays on which only an evening or an hour was traded (Diwali: 2018-11-07, 2021-11-04, 2022-10-24, 2025-10-21, and 2024-11-01 for the exam). A held day the table does not know is left out as `no_trading_day`. A trading day whose index is held for less than half of its session is left out as `short_session`, of the judging and of the clock: one named there is a day to look up. From 2026-08-03 to 2026-12-06 the clock needs the closing auctions of 10 days before it: the first ten sessions of August 2026, and the last days of July whose expiry lies among them, are left out as `no_auction_weight`.
+
 ```bash
 psql "$DATABASE_URL" -tAc "select json_build_object('market_sessions', coalesce((select json_agg(t order by id) from market_sessions t), '[]'), 'risk_free_rates', coalesce((select json_agg(t order by id) from risk_free_rates t), '[]'), 'exchange_holidays', coalesce((select json_agg(t order by id) from exchange_holidays t), '[]'), 'full_weekend_sessions', coalesce((select json_agg(t order by id) from full_weekend_sessions t), '[]'), 'market_events', coalesce((select json_agg(t order by id) from market_events t), '[]'))" > admin-rows.json
 ```
+
+**The spreads** come from the per-second archive, which holds a bid and an ask beside each price, on the days from 1 September 2026 to the year's end:
+
+```bash
+ssp-app check whatif spreads --archive <archive> --candles <root> --admin admin-rows.json --underlying NIFTY \
+  --out <folder> --commit <git hash of the build> --threads 2
+```
+
+- It writes `spreads.json` and `spreads.csv`: one row for each cell (part, out of the money or in it, group of time left, speed, distance) with its days, its quotes, and the middle, the mean and the 90th of 100 of the spread, as a share of the mid and in rupees a unit. The part `made` is September and October, `checked` is November and December; no day is in both.
+- A minute is read at its last second held, from 09:20 to the index's close. **Distance** is |x| over the smile's height, `to_half`, `to_1`, `to_2`, `beyond_2`; **speed** is the index's move over that minute alone against the usual one, `below_1`, `1_to_2`, `above_2`.
+- `days` gives, for each part, its days, those with 0 or 1 left, the fast falls and rises among them, its minutes and quotes, and under `uncounted` every minute without an index or a smile and every quote that is one-sided, crossed or empty.
 
 **An exam opens locked days, once for each question.** Asked without `--open`, it opens nothing: it lists how many of the question's days are ready and why the others are not (from the names of the files and the admin rows alone).
 
@@ -305,9 +318,9 @@ ssp-app check whatif exam --question rule_2024 --rule <chosen folder>/rule.json 
   --admin admin-rows.json --out <folder> --commit <git hash of the build> --threads 2 [--open]
 ```
 
-- The questions are `rule_2024` and `rule_sensex`. With `--open` it first checks everything that can refuse it, then writes the opening (time, commit, the rule's and the marks' checksums) into `openings.json` beside `rule.json`, and only then reads a locked file. A second opening of the same question is refused for good.
+- The questions are `rule_2024`, `rule_sensex` and `rule_quotes`. The last one judges the days from 1 September 2026 against the mid of bid and ask where the spread is at most 10% of it; it takes the per-second archive as `--archive <archive>` as well, reads those days from there, and gives counts and errors but no mark (`marks` is null, and `missed` counts the quotes that were wide, one-sided, crossed or empty). `about_the_close` says what to hold against the errors at the close in the months of the closing auction. With `--open` it first checks everything that can refuse it, then writes the opening (time, commit, the rule's and the marks' checksums) into `openings.json` beside `rule.json`, and only then reads a locked file. A second opening of the same question is refused for good.
 - It is refused, with nothing opened, when `rule.json` is missing, changed by hand, chosen by other marks, or **failed a mark on the free days**; when no day is ready; or when `--out` stands already.
-- It writes `exam.json` and `days.csv`, judged by the marks the rule was chosen with.
+- It writes `exam.json`, `days.csv` and `gaps.csv`, judged by the marks the rule was chosen with.
 
 ## Running a strategy headless (`ssp-app check run`)
 

@@ -2,7 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::whatif::cells::priced;
 use crate::whatif::fast::{FAST, FASTER, largest_in_the_next_hour, largest_within_an_hour};
 use crate::whatif::form::{After, Dial, Key, Shape, Way};
-use crate::whatif::judge::{Contract, JUDGED_WITHIN, Judged, Missed, Pair};
+use crate::whatif::judge::{Contract, FIRST_START, JUDGED_WITHIN, Judged, Missed, Pair};
 use crate::whatif::rules::Rule;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -154,6 +154,7 @@ pub struct DayErrors {
     pub days_left: usize,
     pub vix: f64,
     pub largest: [f64; Way::ALL.len()],
+    pub gaps: [Option<f64>; 2],
     pub rows: Vec<Row>,
     pub fast: Vec<Fast>,
     pub missed: Missed,
@@ -191,8 +192,13 @@ pub trait Dialled: Sync {
 
 type Place = (Key, Hour, Distance, bool);
 
+fn gap(day: &Judged, second: u64) -> Option<f64> {
+    let cut = day.cut(second).ok()?;
+    Some(cut.forward - cut.moment.index)
+}
+
 pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> DayErrors {
-    let mut missed = Missed::new();
+    let mut missed = day.unread.clone();
     let (mut unpriced, mut without) = (0, 0);
     let mut rows: BTreeMap<Place, (u32, Vec<f64>)> = BTreeMap::new();
     let mut starts: Vec<Fast> = Vec::new();
@@ -252,6 +258,7 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
         days_left: day.day.days_left,
         vix: day.vix,
         largest,
+        gaps: [day.hours.open + FIRST_START, day.hours.close].map(|second| gap(day, second)),
         rows: rows
             .into_iter()
             .map(|((key, hour, distance, settled), (options, errors))| Row {

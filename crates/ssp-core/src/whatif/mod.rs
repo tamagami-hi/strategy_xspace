@@ -18,11 +18,13 @@ pub mod measure;
 pub mod nights;
 pub mod numbers;
 pub mod own;
+pub mod quotes;
 pub mod redraw;
 pub mod report;
 pub mod rule;
 pub mod rules;
 pub mod spot;
+pub mod spreads;
 pub mod threads;
 
 #[cfg(test)]

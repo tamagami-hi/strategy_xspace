@@ -1,5 +1,4 @@
 use crate::candles::calendar::{Calendar, CandleDate, Unclassified, chain_expiries, index_days};
-use crate::candles::chain::ChainFrame;
 use crate::candles::names::{Place, Segment};
 use crate::exchange::UnderlyingKind;
 use crate::greeks::expiry_instant_ms;
@@ -8,14 +7,16 @@ use crate::whatif::clock::{LeastDays, NoClock, Past, PastDay};
 use crate::whatif::days::{
     FreeDay, FreeSpot, Index, LeftOut as NotListed, Listing, TradingDays, free_days, free_spots,
 };
-use crate::whatif::judge::{Known, NoDay};
+use crate::whatif::judge::{Judged, Known, Missed, NoDay, Timed};
 use crate::whatif::lock::{
     ChainPermit, Opened, OpenedDay, Permit, Question, chain_of, place, sha256_hex, spot_of, vix_of,
     vix_place,
 };
-use crate::whatif::measure::{LeftOut, NO_RULE};
+use crate::whatif::measure::{LeftOut, NO_RULE, Read};
+use crate::whatif::quotes::{JUDGED_SPREAD, QuoteDay, QuotePermit, Quotes, SpreadDay};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::spot::{Hours, Minutes};
+use crate::whatif::spreads::{SpreadsOfDay, spreads_of};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -40,6 +41,7 @@ pub struct Held<'a> {
     past: Past,
     evenings: BTreeMap<Date, f64>,
     files: BTreeMap<PathBuf, u64>,
+    quotes: Option<Quotes>,
     pub clock_left_out: LeftOut,
 }
 
@@ -90,11 +92,17 @@ impl<'a> Held<'a> {
                 .filter_map(|(date, spot)| Some((*date, spot.vix?)))
                 .collect(),
             files: read.into_values().flat_map(|spot| spot.files).collect(),
+            quotes: None,
             clock_left_out,
             calendar,
             trading,
             root,
         })
+    }
+
+    pub fn with_quotes(mut self, archive: PathBuf) -> Result<Self, String> {
+        self.quotes = Some(Quotes::listed(archive, self.index)?);
+        Ok(self)
     }
 
     pub fn known(&self) -> Known<'_> {
@@ -119,32 +127,48 @@ impl<'a> Held<'a> {
     }
 
     pub fn opened_days<'o>(&self, opened: &'o Opened) -> Listing<OpenedDay<'o>> {
-        opened.days(&self.calendar, &self.trading, |dates| self.expiries(dates))
+        match &self.quotes {
+            None => opened.days(&self.calendar, &self.trading, |dates| self.expiries(dates)),
+            Some(quotes) => opened.days(&quotes.calendar(), &self.trading, |dates| {
+                quotes.expiries(dates)
+            }),
+        }
+    }
+
+    pub fn spread_days(&self) -> Listing<SpreadDay> {
+        let none = Listing {
+            days: Vec::new(),
+            left_out: Vec::new(),
+        };
+        let quotes = self.quotes.as_ref();
+        quotes.map_or(none, |quotes| quotes.spread_days(&self.trading))
+    }
+
+    fn asked(&self) -> Vec<Date> {
+        let traded = self.calendar.days.iter().filter(|day| day.chain);
+        match &self.quotes {
+            None => traded.map(|day| day.date).collect(),
+            Some(quotes) => quotes.dates(),
+        }
     }
 
     pub fn ready(&self, question: Question, rule: &ChosenRule) -> Ready {
-        let asked = self.calendar.days.iter().filter(|day| day.chain);
-        let asked = asked.filter(|day| question.covers(day.date));
-        let (mut days, mut not_ready) = (0, LeftOut::new());
-        for day in asked {
-            days += 1;
-            if let Err(reason) = self.is_ready(day.date, question, rule) {
-                not_ready.push((day.date, reason.to_string()));
+        let mut asked = self.asked();
+        asked.retain(|date| question.covers(*date));
+        let mut not_ready = LeftOut::new();
+        for date in &asked {
+            if let Err(reason) = self.is_ready(*date, &asked, rule) {
+                not_ready.push((*date, reason.to_string()));
             }
         }
         Ready {
-            days,
-            ready: days - not_ready.len(),
+            days: asked.len(),
+            ready: asked.len() - not_ready.len(),
             not_ready,
         }
     }
 
-    fn is_ready(
-        &self,
-        date: Date,
-        question: Question,
-        rule: &ChosenRule,
-    ) -> Result<(), &'static str> {
+    fn is_ready(&self, date: Date, asked: &[Date], rule: &ChosenRule) -> Result<(), &'static str> {
         let (sessions, exchange) = (self.tables.sessions, self.index.exchange());
         if !self.trading.holds(date) {
             return Err(NotListed::NoTradingDay.name());
@@ -156,9 +180,8 @@ impl<'a> Held<'a> {
         rate_in_force(self.tables.rates, date).ok_or(NoDay::NoRate.name())?;
         self.past.knows(date).map_err(NoClock::name)?;
         let evening = self.trading.before(date).ok_or(NoDay::NoVix.name())?;
-        let opens_too = |day: &CandleDate| {
-            day.date == evening && day.chain && day.vix && question.covers(evening)
-        };
+        let opens_too =
+            |day: &CandleDate| day.date == evening && day.vix && asked.contains(&evening);
         let held = self.evenings.contains_key(&evening) || self.calendar.days.iter().any(opens_too);
         held.then_some(()).ok_or(NoDay::NoVix.name())
     }
@@ -179,17 +202,60 @@ impl<'a> Held<'a> {
         }
     }
 
-    pub fn chain(&self, day: &impl ChainPermit) -> Result<Vec<ChainFrame>, String> {
+    pub fn trading(&self) -> &TradingDays {
+        &self.trading
+    }
+
+    pub fn judged(&self, day: &impl ChainPermit) -> Read {
         let read = chain_of(&self.root, day).map_err(|error| error.kind().to_string())?;
-        Ok(read.reading.frames)
+        Judged::read(*day.day(), &read.reading.frames, &self.known())
+            .map_err(|reason| reason.name().to_string())
+    }
+
+    pub fn quoted(&self, day: &OpenedDay<'_>) -> Read {
+        let (_, read) = self.quotes_of(day)?;
+        let mut unread = Missed::new();
+        let mut chain = BTreeMap::new();
+        for (end, frame) in &read.frames {
+            frame.unread(JUDGED_SPREAD, &mut unread);
+            chain.insert(*end, frame.prices(Some(JUDGED_SPREAD)));
+        }
+        let judged = Judged::of(*QuotePermit::day(day), read.minutes, chain, &self.known());
+        let mut judged = judged.map_err(|reason| reason.name().to_string())?;
+        judged.unread = unread;
+        Ok(judged)
+    }
+
+    pub fn spreads(&self, day: &SpreadDay) -> Result<SpreadsOfDay, String> {
+        let (timed, read) = self.quotes_of(day)?;
+        Ok(spreads_of(*day.day(), &read, &timed))
+    }
+
+    fn quotes_of(&self, day: &impl QuotePermit) -> Result<(Timed, QuoteDay), String> {
+        let quotes = self.quotes.as_ref().ok_or("no_archive")?;
+        let timed = Timed::of(*day.day(), &self.known());
+        let timed = timed.map_err(|reason| reason.name().to_string())?;
+        let read = quotes.read(day, timed.hours)?;
+        Ok((timed, read))
     }
 
     pub fn inputs<P: ChainPermit>(&self, days: &[P]) -> Inputs {
-        let mut files = self.files.clone();
         let chains = days
             .iter()
             .map(|day| place(day, Segment::Chain, self.index));
-        files.extend(chains.filter_map(|place| sized(&self.root, &place)));
+        let sized = chains.filter_map(|place| sized(&self.root, &place));
+        self.inputs_with(sized.collect())
+    }
+
+    pub fn quoted_inputs<P: QuotePermit>(&self, days: &[P]) -> Inputs {
+        let dates: Vec<Date> = days.iter().map(|day| day.day().date).collect();
+        let quotes = self.quotes.as_ref();
+        self.inputs_with(quotes.map_or_else(Vec::new, |quotes| quotes.sizes(&dates)))
+    }
+
+    fn inputs_with(&self, chains: Vec<(PathBuf, u64)>) -> Inputs {
+        let mut files = self.files.clone();
+        files.extend(chains);
         let mut listing = String::new();
         for (path, bytes) in &files {
             listing.push_str(&format!("{} {bytes}\n", path.display()));
@@ -237,6 +303,9 @@ impl Spot {
     ) -> Result<PastDay, String> {
         let minutes = self.minutes.as_ref().map_err(String::clone)?;
         let hours = Hours::of(tables.sessions, CLOCK_OF, date).ok_or(NoDay::NoSession.name())?;
+        if !hours.are_mostly_held(minutes) {
+            return Err(NoDay::ShortSession.name().to_string());
+        }
         let (before, evening) = evening.ok_or(NoDay::NoVix.name())?;
         let vix = evening.vix.ok_or(NoDay::NoVix.name())?;
         let last = evening.minutes.as_ref().ok().and_then(Minutes::last);
