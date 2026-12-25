@@ -29,6 +29,31 @@ describe("a worker figure's card", () => {
     expect(names.filter((name) => figureTitle(name) === name || figureLine(name) === null)).toEqual([])
   })
 
+  it('says of a moving line that it is drawn over each run of days, not over the last ones', () => {
+    const moving = ['stability_rolling', 'stability_sharpe', 'edge_stability_sharpe', 'edge_stability_calmar']
+    for (const name of moving) {
+      expect(`${figureTitle(name)} ${figureLine(name)}`).not.toMatch(/lately|the last \d+/)
+    }
+    expect(figureTitle('stability_rolling')).toBe('The average day over each 20 days')
+    expect(figureTitle('edge_stability_sharpe')).toBe('The Sharpe ratio over each 20 and 60 days')
+    expect(figureTitle('edge_stability_calmar')).toBe('The Calmar ratio over each 20 and 60 days')
+    expect(figureLine('edge_stability_positions')).toContain('over the 20 trading days up to each day')
+  })
+
+  it('says the days since the results last shifted, on the chart, its table and its number', () => {
+    expect(figureTitle('breaks_run_length')).toBe('Days since the results last shifted')
+    expect(tableTitle('breaks_bocpd')).toBe('Days since the results last shifted, day by day')
+    expect(ITEM_LABELS['breaks.bocpd.pnl']).toBe('Days since the results last shifted (Bayesian)')
+    expect(ITEM_LABELS['breaks.bocpd.underlying']).toBe('Days since the index last shifted (Bayesian)')
+  })
+
+  it('names what was held by the underlying, since a stock run draws it too', () => {
+    for (const name of ['attribution_held_delta', 'attribution_held_gamma']) {
+      expect(figureLine(name)).toContain('the underlying')
+      expect(figureLine(name)).not.toContain('index')
+    }
+  })
+
   it('never has the name of the group it stands in, so a heading is one thing', () => {
     expect(Object.keys(FIGURES).filter((name) => GROUP_ORDER.includes(figureTitle(name)))).toEqual([])
   })

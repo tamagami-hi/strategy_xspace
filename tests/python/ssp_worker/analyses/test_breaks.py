@@ -145,6 +145,9 @@ def test_the_table_starts_after_the_burn_in_and_the_figures_validate():
     assert rows[0]["date"] == session_dates(len(NETS))[BURN_IN]
     spec = figure_spec(output.figures["breaks_run_length"])
     assert spec["data"][0]["type"] == "heatmap"
+    title = spec["layout"]["title"]["text"]
+    assert title == "Days since the pattern of the daily profit last shifted"
+    assert spec["layout"]["yaxis"]["title"]["text"] == "trading days since a shift"
 
 
 def test_a_long_run_length_is_cut_at_the_heatmap_s_height():

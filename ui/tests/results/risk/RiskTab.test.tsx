@@ -131,6 +131,8 @@ describe('how bad it can get, and how sure the figures are', () => {
     expect(
       await tab.findByText('After a losing day the next traded day lost 45% of the time. After a winning day it lost 30% of the time.'),
     ).toBeInTheDocument()
+    const card = within(tab.getByRole('region', { name: 'Is it getting weaker' }))
+    expect(card.getByText('The average trade over each 20 days beside the average of every trade so far.')).toBeInTheDocument()
   })
 
   it('leaves out the cards the analysis has no answer for, and says once that the ranges are to come', async () => {

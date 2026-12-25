@@ -175,22 +175,23 @@ def tables_of(days: Days, rows: list[dict], sharpes: dict, calmars: dict) -> dic
 
 
 def figures_of(days: Days, rows: list[dict], sharpes, calmars, counted: str) -> dict:
-    names = {ROLLING: f"last {SHORTEST} days", EXPANDING: "every day so far"}
+    names = {ROLLING: f"each {SHORTEST} days", EXPANDING: "every day so far"}
     noun = "trade" if counted == TRADES else "leg"
-    title = f"The average {noun}, lately and over every day so far"
+    title = f"The average {noun} over each {SHORTEST} days and over every day so far"
+    windows = " and ".join(str(window) for window in WINDOWS)
     return drawn(
         {
             POSITIONS: means_figure(rows, names, title, f"₹ for an average {noun}"),
             SHARPE_FIGURE: paths_figure(
                 days.dates,
-                {f"last {window} days": sharpes[window] for window in WINDOWS},
-                "The Sharpe ratio of the last days",
+                {f"each {window} days": sharpes[window] for window in WINDOWS},
+                f"The Sharpe ratio over each {windows} days",
                 "Sharpe ratio",
             ),
             CALMAR_FIGURE: paths_figure(
                 days.dates,
-                {f"last {window} days": calmars[window] for window in WINDOWS},
-                "The Calmar ratio of the last days",
+                {f"each {window} days": calmars[window] for window in WINDOWS},
+                f"The Calmar ratio over each {windows} days",
                 "Calmar ratio",
             ),
         }

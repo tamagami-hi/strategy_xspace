@@ -84,9 +84,9 @@ def run_length_figure(dates: list, posterior: np.ndarray) -> go.Figure:
         ),
         layout=labelled(
             plain_layout(
-                "Days since the daily net profit last changed",
+                "Days since the pattern of the daily profit last shifted",
                 "trading day",
-                "trading days since a change",
+                "trading days since a shift",
             ),
             "y",
         ),

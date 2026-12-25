@@ -91,7 +91,7 @@ function Fading({ report, suite }: { report: AnalysisReport | undefined; suite: 
     return null
   }
   return (
-    <Card title="Is it getting weaker" description="The average trade of the last 20 days beside the average of every trade so far.">
+    <Card title="Is it getting weaker" description="The average trade over each 20 days beside the average of every trade so far.">
       <SuiteFigures suite={suite} names={FADING_CHARTS} />
       {follows && <p className={tabs.said}>{follows}</p>}
     </Card>

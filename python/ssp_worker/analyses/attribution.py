@@ -195,7 +195,7 @@ HELD_PARTS = {
         "₹ for each calendar day",
         lambda row: row["theta"],
     ),
-    f"{HELD}_delta": ("Direction held", "₹ of the index", rupee_delta),
+    f"{HELD}_delta": ("Direction held", "₹ of the underlying", rupee_delta),
     f"{HELD}_gamma": ("Movement held", "₹ for a 1% move", one_percent_gamma),
     f"{HELD}_vega": (
         "Volatility held",

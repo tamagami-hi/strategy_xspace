@@ -56,7 +56,11 @@ def figures_of(days: Days, mean, deviation, values) -> dict:
     }
     return {
         ROLLING: lines(
-            ends, series, f"The last {WINDOW} days", "trading day", "₹ per day"
+            ends,
+            series,
+            f"The average day over each {WINDOW} days",
+            "trading day",
+            "₹ per day",
         ),
         PATH: lines(
             [day.isoformat() for day in days.dates],

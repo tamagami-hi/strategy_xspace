@@ -13,7 +13,7 @@ describe("an analysis's tables", () => {
   })
 
   it('names the loss-follows-loss check in words', () => {
-    expect(tableTitle('dependence_follows')).toBe('The day after a loss and after a win')
+    expect(tableTitle('dependence_follows')).toBe('The next traded day, after a loss and after a win')
     expect(itemLabel('dependence.loss_follows_loss')).toBe('How much likelier a loss is after a loss')
     expect(figureTitle('dependence_follows')).toBe('Do losses come in a row?')
   })

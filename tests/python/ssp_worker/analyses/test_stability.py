@@ -72,6 +72,8 @@ def test_every_figure_validates_and_the_band_is_drawn():
     specs = {name: figure_spec(figure) for name, figure in output.figures.items()}
     levels = [shape["y0"] for shape in specs["stability_cusum"]["layout"]["shapes"]]
     assert levels == [1.36, -1.36]
+    titles = {name: spec["layout"]["title"]["text"] for name, spec in specs.items()}
+    assert titles["stability_rolling"] == "The average day over each 20 days"
     rolling = specs["stability_rolling"]["data"][0]
     assert rolling["y"][0] == pytest.approx(values()[:WINDOW].mean() / 100)
 

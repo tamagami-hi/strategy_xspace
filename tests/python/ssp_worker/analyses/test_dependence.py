@@ -107,6 +107,13 @@ def test_the_table_and_the_figure_show_both_sides_with_their_counts():
     assert bars["text"] == ["5 of 8 days", "2 of 5 days"]
 
 
+def test_its_words_say_the_days_are_the_traded_ones():
+    output = compute(daily_view([-1, 5, 0, -1, 5, 5, -1, 5]), NONE, {})
+    layout = figure_spec(output.figures["dependence_follows"])["layout"]
+    assert layout["xaxis"]["title"]["text"] == "the traded day before"
+    assert layout["yaxis"]["title"]["text"] == "% of the next traded days that lost"
+
+
 def test_the_autocorrelation_tests_are_no_longer_written():
     assert ANALYSIS.items == (AFTER_LOSS, AFTER_WIN, DIFFERENCE)
     assert ANALYSIS.tables == ("dependence_follows",)

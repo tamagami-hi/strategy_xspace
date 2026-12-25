@@ -20,8 +20,8 @@ describe("the edge's stability over time", () => {
       expect(figureTitle(name)).not.toBe(name)
       expect(figureLine(name)).not.toBeNull()
     }
-    expect(tableTitle('edge_stability_positions')).toBe('The average trade, lately and so far')
-    expect(tableTitle('edge_stability_ratios')).toBe('The Sharpe and Calmar ratio lately, day by day')
+    expect(tableTitle('edge_stability_positions')).toBe('The average trade over each 20 days, and so far')
+    expect(tableTitle('edge_stability_ratios')).toBe('The Sharpe and Calmar ratio over each 20 and 60 days')
   })
 
   it('reads its means and their intervals in rupees and its ratios as numbers', () => {

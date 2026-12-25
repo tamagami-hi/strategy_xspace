@@ -244,7 +244,7 @@ def test_what_was_held_is_drawn_apart_each_with_its_own_unit_and_the_clock_s_tim
     }
     assert units == {
         "attribution_held_theta": "₹ for each calendar day",
-        "attribution_held_delta": "₹ of the index",
+        "attribution_held_delta": "₹ of the underlying",
         "attribution_held_gamma": "₹ for a 1% move",
         "attribution_held_vega": "₹ for each point of volatility",
     }

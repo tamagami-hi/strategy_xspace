@@ -103,8 +103,8 @@ def outputs_of(found: dict[str, tuple[int, int]]) -> tuple[dict, dict]:
         [f"after a {SIDES[row['after']]} day" for row in rows],
         [100 * (row["share"] or 0.0) for row in rows],
         "Losing days after a losing day and after a winning day",
-        "the trading day before",
-        "% of the next days that lost",
+        "the traded day before",
+        "% of the next traded days that lost",
         [f"{row['losses']} of {row['days']} days" for row in rows],
     )
     return {FOLLOWS: pa.Table.from_pylist(rows)}, {FOLLOWS: figure}
