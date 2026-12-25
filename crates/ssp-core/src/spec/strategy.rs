@@ -236,7 +236,7 @@ impl<'a> Strategy<'a> {
             return;
         }
         self.reach_bar_close(now.second);
-        self.bars.stepped = now.second;
+        self.bars.step(now.second);
         self.check_source(view, now.second);
         let reported = self.spot_reported;
         self.restart_after_held_exit(sim);

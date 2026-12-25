@@ -86,6 +86,7 @@ describe('what happened', () => {
     ['square_off', 'Squared off', 'plain'],
     ['overall_risk_suspended', 'A leg has no price: the overall stops wait', 'alert'],
     ['overall_risk_resumed', 'The overall stops judge again', 'plain'],
+    ['exit_awaits_price', 'A level on the underlying was reached where the leg had no price: it closes at its next price', 'alert'],
     ['chain_unread', 'The option chain is not read: rules on it wait', 'plain'],
     ['spot_unknown', "The underlying's own price is not known: rules on it wait", 'plain'],
     ['volume_unknown', 'The traded volume is not known: rules on it wait', 'plain'],

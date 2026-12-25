@@ -54,8 +54,8 @@ fn frame(second: u64, spot: i64, premium: i64, spread: i64) -> Vec<u8> {
                 0 => premium,
                 1 => 4_000,
                 2 => 900,
-                5 if spread > 0 => premium - spread,
-                7 if spread > 0 => premium + spread,
+                5 if spread > 0 && premium > 0 => premium - spread,
+                7 if spread > 0 && premium > 0 => premium + spread,
                 _ => 0,
             };
             for _ in AXIS {

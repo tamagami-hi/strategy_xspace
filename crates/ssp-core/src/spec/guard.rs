@@ -119,15 +119,25 @@ impl Guard {
         None
     }
 
+    pub fn judge_unpriced(&self, risk: &LegRisk, spot: Option<i64>) -> Option<Breach> {
+        let entered = self.entered?;
+        let target = || {
+            let level = risk.target.as_ref()?;
+            spot_target(level, entered, spot).then_some(Breach::Target { level: None })
+        };
+        self.spot_stop(entered, spot).or_else(target)
+    }
+
+    fn spot_stop(&self, entered: Entered, spot: Option<i64>) -> Option<Breach> {
+        let (stop, spot) = self.spot.stop.zip(spot)?;
+        let action = spot_action(entered.bullish);
+        let moved = self.spot.stop != self.spot.initial;
+        reached(stop, Bound::Stop, action, spot).then_some(Breach::Stop { moved, level: None })
+    }
+
     fn other_stop(&self, risk: &LegRisk, entered: Entered, reading: Reading) -> Option<Breach> {
-        let spot_hit = reading.spot.is_some_and(|spot| {
-            let action = spot_action(entered.bullish);
-            let stop = self.spot.stop;
-            stop.is_some_and(|stop| reached(stop, Bound::Stop, action, spot))
-        });
-        if spot_hit {
-            let moved = self.spot.stop != self.spot.initial;
-            return Some(Breach::Stop { moved, level: None });
+        if let Some(found) = self.spot_stop(entered, reading.spot) {
+            return Some(found);
         }
         let stop_loss = risk.stop_loss.as_ref();
         let delta_hit = stop_loss
@@ -204,6 +214,14 @@ impl Guard {
     }
 }
 
+fn spot_target(level: &LegLevel, entered: Entered, spot: Option<i64>) -> bool {
+    entered.spot.zip(spot).is_some_and(|(from, spot)| {
+        let found = underlying_level(level, Bound::Target, entered.bullish, from);
+        let action = spot_action(entered.bullish);
+        found.is_some_and(|found| reached(found, Bound::Target, action, spot))
+    })
+}
+
 fn target(risk: &LegRisk, entered: Entered, reading: Reading) -> Option<Breach> {
     let level = risk.target.as_ref()?;
     let (action, price) = (entered.action, reading.premium);
@@ -211,11 +229,7 @@ fn target(risk: &LegRisk, entered: Entered, reading: Reading) -> Option<Breach> 
         return reached(level, Bound::Target, action, price)
             .then_some(Breach::Target { level: Some(level) });
     }
-    let by_spot = entered.spot.zip(reading.spot).is_some_and(|(from, spot)| {
-        let found = underlying_level(level, Bound::Target, entered.bullish, from);
-        let action = spot_action(entered.bullish);
-        found.is_some_and(|found| reached(found, Bound::Target, action, spot))
-    });
+    let by_spot = spot_target(level, entered, reading.spot);
     let by_delta = reading
         .delta
         .is_some_and(|delta| delta_reached(level, Bound::Target, action, delta));

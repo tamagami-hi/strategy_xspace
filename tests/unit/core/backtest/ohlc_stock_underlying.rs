@@ -1,12 +1,13 @@
 use crate::archive::source::opens::take;
 use crate::backtest::ohlc_stock_support::{
-    DAY, ENTRY_MS, equity, future, run_document_in, sids, stock_bench,
+    DAY, ENTRY_MS, equity, future, option, run_document_in, sids, stock_bench,
 };
-use crate::backtest::ohlc_support::{SLIPPAGE, ohlc_fields, on_a_stock};
+use crate::backtest::ohlc_support::{SLIPPAGE, ohlc_fields, on_a_stock, without_candles};
 use crate::candles::support::copied;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
 use crate::results::table::read_table;
+use crate::results::trades::{TRADES_FILE, Trade};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
@@ -18,6 +19,7 @@ const LOW_MS: i64 = ENTRY_MS + 15_000;
 const HIGH_MS: i64 = ENTRY_MS + 30_000;
 const CLOSE_MS: i64 = ENTRY_MS + 45_000;
 const EQUITY: &str = "1MIN/EQUITY/NSE/2026/2026-10-29.bin.zst";
+const CHAIN: &str = "1MIN/CHAIN/NSE/M_M/2026/2026-10-29.bin.zst";
 
 fn underlying(paise: i64) -> Value {
     json!({ "type": "underlying", "value_paise": paise })
@@ -149,4 +151,41 @@ fn a_day_no_leg_opens_says_nothing_of_the_cash_price_its_level_would_have_read()
     let (folder, result) = run_document_in(held.path(), &stock_bench(), ("M&M", document), fields);
     assert_eq!(result.unwrap().days_traded, 0);
     assert!(unknowns(&folder).is_empty(), "{:?}", unknowns(&folder));
+}
+
+#[test]
+fn a_stock_option_whose_level_is_reached_in_its_last_minute_without_a_candle_loses_the_day() {
+    let held = copied(&sids());
+    let axis = [310_000, 320_000, 330_000];
+    without_candles(&held.path().join(CHAIN), (&axis, 320_000), 2..3);
+    let put = risked(option("pe", "PE", "sell"), |risk| {
+        risk["target"] = underlying(200)
+    });
+    let mut document = on_a_stock("M&M", json!([put]));
+    document["timing"]["exit_time"] = json!("15:10:00");
+    let fields = (ohlc_fields(DAY, DAY), SLIPPAGE);
+    let mut bench = stock_bench();
+    let mut lot = bench.lot_sizes.last().unwrap().clone();
+    (lot.id, lot.underlying) = (905, "M&M".into());
+    bench.lot_sizes.push(lot);
+    let (folder, result) = run_document_in(held.path(), &bench, ("M&M", document), fields);
+    result.unwrap();
+    let trades: Vec<Trade> = read_table(&folder.path().join(TRADES_FILE)).unwrap();
+    let exits: Vec<_> = trades
+        .iter()
+        .map(|t| (t.exit_reason, t.exit_price))
+        .collect();
+    assert_eq!(exits, [(FillReason::Target, None)]);
+    let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
+    let said = |kind: &str| -> Vec<(i64, String)> {
+        let of_kind = events.iter().filter(|event| event.kind == kind);
+        of_kind
+            .map(|event| (event.ts, event.detail.clone()))
+            .collect()
+    };
+    let reached = HIGH_MS + 60_000;
+    let detail = r#"{"reason":"target","spot_paise":320350}"#;
+    assert_eq!(said("exit_awaits_price"), [(reached, detail.to_string())]);
+    let unfilled = r#"{"valued":false}"#;
+    assert_eq!(said("unfilled_at_close"), [(reached, unfilled.to_string())]);
 }

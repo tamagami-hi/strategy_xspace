@@ -30,6 +30,8 @@ mod unpriced_legs;
 mod unpriced_said;
 #[path = "holds/unpriced_support.rs"]
 mod unpriced_support;
+#[path = "holds/unpriced_underlying.rs"]
+mod unpriced_underlying;
 #[path = "holds/unpriced_view.rs"]
 mod unpriced_view;
 

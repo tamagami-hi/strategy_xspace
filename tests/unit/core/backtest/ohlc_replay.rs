@@ -1,5 +1,7 @@
 #[path = "golden_candle_replay.rs"]
 mod golden_candle_replay;
+#[path = "ohlc_replay_unpriced.rs"]
+mod unpriced;
 use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::layout::Underlying;
 use crate::archive::source::opens::take;

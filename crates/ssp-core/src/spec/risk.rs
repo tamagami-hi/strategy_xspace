@@ -3,11 +3,13 @@ use super::guard::Breach;
 use super::levels::action_of;
 use super::strategy::{Moment, Strategy};
 use super::values::Span;
-use super::watch::{Watch, fill_second};
+use super::watch::{Watch, fill_second, price_at};
 use crate::results::fills::FillReason;
 use crate::sim::book::Sim;
 use crate::view::{Holds, View};
 use serde_json::json;
+
+const EXIT_AWAITS_PRICE: &str = "exit_awaits_price";
 
 impl Strategy<'_> {
     pub(super) fn leg_risk<D: Holds>(
@@ -49,6 +51,7 @@ impl Strategy<'_> {
                 action,
             };
             let prices = self.prices(view, watch, t, filled);
+            let unpriced = prices.is_empty() && self.judges_unpriced(watch, t, filled);
             let at_range = self.legs[index].range_stop.is_some_and(|stop| {
                 self.breakout
                     .prices
@@ -56,7 +59,7 @@ impl Strategy<'_> {
                     .any(|price| stop.crossed(*price))
             });
             let guard = &mut self.legs[index].guard;
-            let found = if at_range {
+            let judged = if at_range {
                 Some(Breach::Stop {
                     moved: false,
                     level: None,
@@ -66,6 +69,11 @@ impl Strategy<'_> {
                     let reading = beside.with(price);
                     guard.judge(&leg.risk, reading, trailing)
                 })
+            };
+            let awaits = judged.is_none() && unpriced;
+            let found = match awaits {
+                true => guard.judge_unpriced(&leg.risk, beside.spot),
+                false => judged,
             };
             let (reason, on, level) = match found {
                 None => continue,
@@ -78,6 +86,7 @@ impl Strategy<'_> {
                 }
                 Some(Breach::Target { level }) => (FillReason::Target, ReentryOn::Target, level),
             };
+            let waits = awaits && price_at(view, watch, t, filled).is_none();
             let instrument = sim
                 .position(id)
                 .map(|held| (held.instrument.clone(), held.side));
@@ -94,6 +103,10 @@ impl Strategy<'_> {
                 let detail = json!({ "refusal": refusal.name() });
                 self.event(t, "order_refused", Some(index), detail);
                 continue;
+            }
+            if waits {
+                let detail = json!({ "reason": reason.name(), "spot_paise": beside.spot });
+                self.event(t, EXIT_AWAITS_PRICE, Some(index), detail);
             }
             match document.leg_settings.square_off {
                 SquareOff::Complete => {
@@ -150,3 +163,7 @@ impl Strategy<'_> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/spec/ohlc_exits.rs"]
 mod ohlc_exit_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/spec/underlying_unpriced.rs"]
+mod underlying_unpriced_tests;

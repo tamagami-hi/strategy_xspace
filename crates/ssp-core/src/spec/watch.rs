@@ -6,11 +6,13 @@ use super::strategy::{Moment, Strategy};
 use crate::archive::chain::columns::Side as ChainSide;
 use crate::archive::layout::MatrixKind;
 use crate::archive::matrix::columns::Leg as MatrixLeg;
+use crate::clock::unix_second;
 use crate::instrument::InstrumentKey;
 use crate::results::trades::OptionType;
 use crate::sim::book::Sim;
 use crate::sim::quote::{Contract, Instrument, Quotes, walked_side};
 use crate::sim::record::Position;
+use crate::view::bars::{BAR_ORIGIN, Timeframe};
 use crate::view::series::PriceSeries;
 use crate::view::{Holds, View};
 use std::collections::BTreeMap;
@@ -26,14 +28,19 @@ type BarKey = (BarSource, BarTimeframe);
 #[derive(Debug, Default)]
 pub(super) struct BarWatch {
     tracks: BTreeMap<BarKey, usize>,
-    closing: BTreeMap<BarKey, Vec<(u64, i64)>>,
+    closing: BTreeMap<BarKey, Vec<(u64, Option<i64>)>>,
     overall_seen: u64,
     pub(super) stepped: u64,
+    stepped_before: u64,
 }
 
 impl BarWatch {
     pub(super) fn new_day(&mut self) {
         self.tracks.clear();
+    }
+
+    pub(super) fn step(&mut self, second: u64) {
+        self.stepped_before = std::mem::replace(&mut self.stepped, second);
     }
 }
 
@@ -87,6 +94,17 @@ pub(super) fn series_of(instrument: &Instrument) -> PriceSeries {
     }
 }
 
+pub(super) fn price_at<D: Holds>(
+    view: &View<D>,
+    watch: Watch<'_>,
+    second: u64,
+    filled: u64,
+) -> Option<i64> {
+    let held = walked_side(view, side_of(watch.action), filled, second);
+    let quote = Quotes::held_at(view, watch.instrument, second, held)?;
+    watched(&quote, watch.leg.risk.check_on, watch.action)
+}
+
 impl Strategy<'_> {
     fn track<D: Holds>(
         &mut self,
@@ -121,7 +139,7 @@ impl Strategy<'_> {
         closing
             .into_iter()
             .flatten()
-            .copied()
+            .filter_map(|(end, close)| Some((*end, (*close)?)))
             .filter(|(end, _)| *end > after)
             .chain(today[first..].iter().map(|bar| (bar.end, bar.close)))
             .collect()
@@ -160,14 +178,10 @@ impl Strategy<'_> {
             index,
             instrument,
             leg,
-            action,
+            ..
         } = watch;
         let CheckOn::CandleClose { timeframe } = leg.risk.check_on else {
-            let held = walked_side(view, side_of(action), after, second);
-            return Quotes::held_at(view, instrument, second, held)
-                .and_then(|quote| watched(&quote, leg.risk.check_on, action))
-                .into_iter()
-                .collect();
+            return price_at(view, watch, second, after).into_iter().collect();
         };
         let after = after.max(self.legs[index].bar_seen);
         let closes = self.closes_after(view, instrument, timeframe, after);
@@ -175,6 +189,52 @@ impl Strategy<'_> {
             self.legs[index].bar_seen = *end;
         }
         closes.into_iter().map(|(_, close)| close).collect()
+    }
+
+    pub(super) fn judges_unpriced(&mut self, watch: Watch<'_>, second: u64, after: u64) -> bool {
+        let Watch {
+            index,
+            instrument,
+            leg,
+            ..
+        } = watch;
+        if !leg.risk.reads_underlying() {
+            return false;
+        }
+        let CheckOn::CandleClose { timeframe } = leg.risk.check_on else {
+            return true;
+        };
+        let after = after.max(self.legs[index].bar_seen);
+        let key = (BarSource::Contract(instrument.key), timeframe);
+        let closing = self.bars.closing.get(&key).and_then(|bars| bars.last());
+        let overnight = closing.filter(|(_, close)| close.is_none());
+        let stepped = [self.bars.stepped_before, second];
+        let end = self
+            .stepped_bar(timeframe, second, stepped)
+            .or(overnight.map(|(end, _)| *end))
+            .filter(|end| *end > after);
+        if let Some(end) = end {
+            self.legs[index].bar_seen = end;
+        }
+        end.is_some()
+    }
+
+    fn stepped_bar(&self, timeframe: BarTimeframe, by: u64, stepped: [u64; 2]) -> Option<u64> {
+        let ends = stepped.into_iter();
+        ends.filter_map(|second| self.bar_end(timeframe, second))
+            .filter(|end| *end <= by)
+            .max()
+    }
+
+    fn bar_end(&self, timeframe: BarTimeframe, second: u64) -> Option<u64> {
+        let origin = unix_second(self.rules.date, BAR_ORIGIN);
+        let close = unix_second(self.rules.date, self.rules.session_close);
+        let width = match timeframe.derived() {
+            Timeframe::Minutes(minutes) => u64::from(minutes.get()) * 60,
+            Timeframe::Session => close.checked_sub(origin)?,
+        };
+        let within = origin < second && second <= close;
+        within.then(|| (origin + (second - origin).div_ceil(width) * width).min(close))
     }
 
     pub(super) fn closed_mtm<D: Holds>(
@@ -214,16 +274,22 @@ impl Strategy<'_> {
             })
             .collect();
         let stepped = self.bars.stepped;
+        let close = unix_second(self.rules.date, self.rules.session_close);
         let mut closing = BTreeMap::new();
         for position in sim.positions() {
             for timeframe in &timeframes {
                 let track = self.track(view, &position.instrument, *timeframe);
                 let today = view.bars(track).unwrap_or_default();
                 let first = today.partition_point(|bar| bar.end <= stepped);
-                let bars = today[first..].iter().map(|bar| (bar.end, bar.close));
+                let bars = today[first..].iter();
+                let mut bars: Vec<_> = bars.map(|bar| (bar.end, Some(bar.close))).collect();
+                if bars.is_empty() {
+                    let unpriced = self.stepped_bar(*timeframe, close, [stepped; 2]);
+                    bars.extend(unpriced.map(|end| (end, None)));
+                }
                 closing.insert(
                     (BarSource::Contract(position.instrument.key), *timeframe),
-                    bars.collect(),
+                    bars,
                 );
             }
         }

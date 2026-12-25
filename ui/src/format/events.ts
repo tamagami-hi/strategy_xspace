@@ -15,6 +15,7 @@ export const EVENTS = [
   ['entry_delayed', 'Entry later than its time'],
   ['entry_missed', 'Entry missed'],
   ['entry_unfilled', 'Entry not filled'],
+  ['exit_awaits_price', 'Exit waits: the leg had no price where its level was reached'],
   ['exit_condition', 'An exit condition held'],
   ['expiry_session_missing', 'Expiry session missing'],
   ['filled_at_decision_touch', "Filled at the decision's touch"],

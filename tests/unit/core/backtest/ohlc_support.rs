@@ -21,6 +21,7 @@ use crate::spec::document::Document;
 use crate::spec::series::{BarTimeframe, DataMode};
 use crate::tables::{ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use serde_json::{Value, json};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use tempfile::TempDir;
@@ -50,6 +51,41 @@ pub fn moved_lowest_strike(root: &Path, day: Date) {
         raw[place..place + to.len()].copy_from_slice(&to);
     }
     std::fs::write(file, zstd::encode_all(&raw[..], 3).unwrap()).unwrap();
+}
+
+const CANDLE_COLUMNS: usize = 11;
+const WORD: usize = 8;
+
+pub fn without_candles(file: &Path, (axis, strike): (&[i64], i64), minutes: Range<usize>) {
+    let width = axis.len();
+    let mut raw = zstd::decode_all(std::fs::File::open(file).unwrap()).unwrap();
+    let mut listed = (width as u64).to_le_bytes().to_vec();
+    listed.extend(axis.iter().flat_map(|strike| strike.to_le_bytes()));
+    let places: Vec<usize> = (0..raw.len().saturating_sub(listed.len()))
+        .filter(|place| raw[*place..].starts_with(&listed))
+        .collect();
+    let at = axis.iter().position(|listed| *listed == strike).unwrap();
+    let side = WORD + width + CANDLE_COLUMNS * (WORD + WORD * width);
+    for place in &places[minutes] {
+        for side in [place - side, place + listed.len()] {
+            raw[side + WORD + at] = 0;
+            let columns = side + WORD + width;
+            for column in 0..CANDLE_COLUMNS {
+                let cell = columns + column * (WORD + WORD * width) + WORD + WORD * at;
+                raw[cell..cell + WORD].fill(0);
+            }
+        }
+    }
+    std::fs::write(file, zstd::encode_all(&raw[..], 3).unwrap()).unwrap();
+}
+
+pub fn nifty_without_lowest_strike(root: &Path, day: Date, minutes: Range<usize>) {
+    let axis: Vec<i64> = (0..11).map(|step| LOWEST_STRIKE + 5_000 * step).collect();
+    let chain = root.join("1MIN/CHAIN/NSE/NIFTY");
+    let file = chain
+        .join(day.year().to_string())
+        .join(format!("{day}.bin.zst"));
+    without_candles(&file, (&axis, LOWEST_STRIKE), minutes);
 }
 
 pub fn run_week() -> PathBuf {

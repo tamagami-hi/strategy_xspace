@@ -1,3 +1,5 @@
+#[path = "hybrid_awaits.rs"]
+mod awaits;
 #[path = "golden_hybrid.rs"]
 mod golden_hybrid;
 #[path = "hybrid_held.rs"]
