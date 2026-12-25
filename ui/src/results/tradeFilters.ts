@@ -2,6 +2,7 @@ import { type TradeFilters, chosenDte } from '../api/queries/results'
 import type { DayRow, EventRow, TradeRow } from '../api/types'
 import { eventName } from '../format/events'
 import { reasonName } from '../format/reasons'
+import { istDateTime } from '../format/time'
 
 const WHY_LEAD_MS = 60_000
 const MOST_CHIP_DTE = 6
@@ -47,6 +48,11 @@ function reasonOf(detail: unknown) {
   return typeof named === 'string' ? named : null
 }
 
+function tradedAt(detail: unknown) {
+  const ts = typeof detail === 'object' && detail !== null ? (detail as { traded_ts?: unknown }).traded_ts : undefined
+  return typeof ts === 'number' ? `, of ${istDateTime(ts)}` : ''
+}
+
 function belongs(event: EventRow, trade: TradeRow) {
   const sameLeg = event.leg === trade.leg
   const sameSecurity = event.key === null || event.key === trade.key
@@ -60,7 +66,7 @@ export function whyOf(trade: TradeRow, events: EventRow[]) {
     .map((event) => {
       const reason = reasonOf(event.detail)
       const name = eventName(event.kind)
-      return reason === null ? name : `${name}: ${reasonName(reason)}`
+      return reason === null ? `${name}${tradedAt(event.detail)}` : `${name}: ${reasonName(reason)}`
     })
     .join('; ')
 }

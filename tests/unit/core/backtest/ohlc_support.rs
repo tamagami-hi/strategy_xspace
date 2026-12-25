@@ -88,6 +88,17 @@ pub fn nifty_without_lowest_strike(root: &Path, day: Date, minutes: Range<usize>
     without_candles(&file, (&axis, LOWEST_STRIKE), minutes);
 }
 
+pub fn nifty_ending_after(root: &Path, day: Date, minutes: usize) {
+    let file = root.join(format!("1MIN/CHAIN/NSE/NIFTY/{}/{day}.bin.zst", day.year()));
+    let raw = zstd::decode_all(std::fs::File::open(&file).unwrap()).unwrap();
+    let mut end = 0;
+    for _ in 0..=minutes {
+        let length = raw[end..end + 4].try_into().unwrap();
+        end += 4 + u32::from_le_bytes(length) as usize;
+    }
+    std::fs::write(&file, zstd::encode_all(&raw[..end], 3).unwrap()).unwrap();
+}
+
 pub fn run_week() -> PathBuf {
     candle_fixtures().join("RUN")
 }

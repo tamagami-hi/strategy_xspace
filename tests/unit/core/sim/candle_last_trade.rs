@@ -1,10 +1,7 @@
 use super::*;
 use crate::sim::order::Context;
-use time::Date;
-use time::macros::date;
 
 const DAY_SECONDS: u64 = 86_400;
-const DATE: Date = date!(2026 - 10 - 28);
 
 fn exited_untraded(model: Model, frames_after: bool) -> Day {
     let mut script = day_of_ce();
@@ -44,17 +41,106 @@ fn an_exit_whose_contract_last_traded_before_it_is_priced_there_and_charged() {
     );
     assert_eq!((exit.fill_price, exit.fill_delay_seconds), (10_400, 0));
     assert!(exit.unfilled_at_close && exit.charges.total().is_some());
-    assert_eq!(
-        (exit.decision.ltp, exit.spread_slippage),
-        (Some(10_400), Some(0))
-    );
+    assert_eq!((exit.decision.ltp, exit.spread_slippage), (None, None));
     let gross = (10_150 - i64::from(X) - 10_400) * 65;
     assert_eq!(day.totals.gross_pnl, Some(gross));
-    assert!(day.totals.net_pnl.is_some() && day.totals.spread_slippage.is_some());
+    let charges = day.totals.charges.unwrap();
+    assert_eq!(day.totals.net_pnl, Some(gross - charges));
+    assert_eq!(day.totals.spread_slippage, None);
     let traded_ts = ms(frame(2, 4));
     let said = serde_json::json!({ "price_paise": 10_400, "traded_ts": traded_ts });
     assert_eq!(detail_of(&day, "priced_at_last_trade"), [said]);
-    assert!(detail_of(&day, "seen_price_unknown").is_empty());
+}
+
+struct Exit {
+    model: Model,
+    reason: FillReason,
+    at: u64,
+    data_to: u64,
+    close: u64,
+}
+
+impl Exit {
+    fn day(&self) -> Day {
+        let mut script = day_of_ce();
+        let context = Context {
+            date: DATE,
+            model: self.model,
+            close_second: self.close,
+            ..context()
+        };
+        let sim = Sim::new(context, "NIFTY", 1, 1);
+        let mut sim = match self.model {
+            Model::Candle { .. } => sim.with_step(POINT),
+            Model::Touch { .. } | Model::Ltp => sim,
+        };
+        let (entry, touch) = (frame(0, 4), frame(1, 1));
+        script.quote(ce(), entry, 10_200, 10_190, 10_210);
+        script.quote(ce(), touch, 10_150, 10_140, 10_160);
+        script.at_now(entry);
+        let sold = order(ce(), 0, Side::Sell, FillReason::Entry);
+        sim.decide(&script, entry, sold).unwrap();
+        walk(&mut sim, &mut script, entry, self.at);
+        sim.exit(&script, self.at, 0, self.reason).unwrap();
+        walk(&mut sim, &mut script, self.at, self.data_to);
+        sim.close_day()
+    }
+
+    fn price(&self) -> Option<i64> {
+        self.day().trades[0].exit_price
+    }
+}
+
+#[test]
+fn an_exit_on_the_last_step_of_data_that_ends_early_is_lost_and_on_the_session_s_last_is_priced() {
+    let model = Model::Candle { slippage_paise: X };
+    let traded_at = |at: u64, close: u64, reason: FillReason| Exit {
+        model,
+        reason,
+        at,
+        data_to: at,
+        close,
+    };
+    let (own_price, untraded) = (frame(2, 4), frame(4, 2));
+    for (at, last) in [(own_price, 10_400), (untraded, 10_400)] {
+        for reason in [FillReason::TimeExit, FillReason::StopLoss] {
+            let early = traded_at(at, frame(9, 4), reason);
+            let on_the_last_step = traded_at(at, at + POINT, reason);
+            let filled_there = at == own_price && reason == FillReason::StopLoss;
+            let own = filled_there.then_some(last + i64::from(X));
+            assert_eq!(early.price(), own, "{at} {reason:?}");
+            assert_eq!(
+                on_the_last_step.price(),
+                own.or(Some(last)),
+                "{at} {reason:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn per_second_an_exit_due_after_the_archive_s_last_frame_is_priced_only_near_the_close() {
+    let late = |delay_seconds: u64, close: u64| Exit {
+        model: Model::Touch { delay_seconds },
+        reason: FillReason::TimeExit,
+        at: frame(2, 4),
+        data_to: frame(2, 4),
+        close,
+    };
+    for delay in [0, 1, 4] {
+        assert_eq!(late(delay, frame(9, 4)).price(), None, "{delay}");
+        assert_eq!(late(delay, frame(2, 4) + 6).price(), None, "{delay}");
+        assert_eq!(
+            late(delay, frame(2, 4) + 5).price(),
+            Some(10_400),
+            "{delay}"
+        );
+    }
+    let went_on = Exit {
+        data_to: frame(3, 1),
+        ..late(1, frame(9, 4))
+    };
+    assert_eq!(went_on.price(), Some(10_400));
 }
 
 #[test]

@@ -5,8 +5,12 @@ use crate::sim::book::Sim;
 use crate::sim::day::Day;
 use crate::sim::quote::{Instrument, Quotes};
 use crate::sim::support::{OPEN, Script, ce, context, order, pe};
+use time::Date;
+use time::macros::date;
 
 const X: u32 = 50;
+const POINT: u64 = 15;
+const DATE: Date = date!(2026 - 10 - 28);
 
 fn frame(minute: u64, point: u64) -> u64 {
     OPEN + 60 * minute + 15 * point
@@ -24,9 +28,10 @@ fn candle(script: &mut Script, instrument: Instrument, minute: u64, points: [i64
 
 fn sim(slippage_paise: u32, close_second: u64) -> Sim<'static> {
     let mut context = context();
+    context.date = DATE;
     context.model = Model::Candle { slippage_paise };
     context.close_second = close_second;
-    Sim::new(context, "NIFTY", 1, 1)
+    Sim::new(context, "NIFTY", 1, 1).with_step(POINT)
 }
 
 fn walk(sim: &mut Sim<'_>, script: &mut Script, after: u64, to: u64) {

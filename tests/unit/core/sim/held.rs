@@ -159,6 +159,7 @@ fn an_exit_priced_at_the_last_trade_closes_the_leg_so_both_fills_pay_intraday() 
     sim.exit(&script, OPEN + 10, 0, FillReason::TimeExit)
         .unwrap();
     script.at_now(OPEN + 11);
+    sim.fill_pending(&script, OPEN + 11);
     sim.mark(&script, OPEN + 11);
     let day = sim.close_day();
     assert!(day.fills[1].unfilled_at_close);

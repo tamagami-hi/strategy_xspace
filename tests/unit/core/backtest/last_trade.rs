@@ -3,7 +3,7 @@ use crate::adjust::view::{Adjusted, Stored, adjust_run};
 use crate::backtest::candle::CandleRun;
 use crate::backtest::input::RunSummary;
 use crate::backtest::ohlc_support::{
-    FRIDAY, LOWEST_STRIKE, OhlcBench, THURSDAY, WEDNESDAY, candles, leg,
+    FRIDAY, LOWEST_STRIKE, OhlcBench, THURSDAY, WEDNESDAY, candles, leg, nifty_ending_after,
     nifty_without_lowest_strike, ohlc_fields, put_credit, run_week,
 };
 use crate::backtest::record::{RUN_FILE, RunRecord};
@@ -12,15 +12,19 @@ use crate::candles::iv::IvForm;
 use crate::candles::path::PathOrder;
 use crate::candles::support::copied;
 use crate::clock::unix_second;
+use crate::exchange::UnderlyingKind;
 use crate::exposure::support::{attribute_minutes, base_of, parts_sum, row_on};
+use crate::metrics::slippage::{SlippageInput, slippage_analysis};
 use crate::results::daily::{DAILY_FILE, DailyRow, DayStatus};
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{ChargeComponents, FILLS_FILE, Fill};
+use crate::results::floors::SaleFloors;
 use crate::results::json::read_json;
 use crate::results::path::{PATH_FILE, Stretch};
 use crate::results::settings::Settings;
 use crate::results::table::{Table, read_table};
 use crate::results::trades::{TRADES_FILE, Trade};
+use crate::results::view::ViewDay;
 use crate::spec::document::Document;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -28,10 +32,15 @@ use tempfile::TempDir;
 use time::Date;
 use time::macros::time;
 
+const VIEW_TRADES: &str = "analysis/base/view/trades.parquet";
 const GONE_FROM: usize = 200;
-const ENDING: &str = "priced at its contract's last trade";
+const ENDING: &str = "priced at its contract's last price in the data";
 
 fn pair() -> Document {
+    read_only(&pair_of())
+}
+
+fn pair_of() -> Value {
     let mut json = put_credit();
     json["timing"]["entry"]["at"] = json!("10:05:00");
     json["overall_risk"] = Value::Null;
@@ -43,7 +52,7 @@ fn pair() -> Document {
         leg("ce_short", call, "sell", sold),
         leg("pe_short", put, "sell", atm)
     ]);
-    read_only(&json)
+    json
 }
 
 struct Ran {
@@ -53,12 +62,16 @@ struct Ran {
 
 impl Ran {
     fn of(root: &Path) -> Self {
+        Self::with(root, &pair())
+    }
+
+    fn with(root: &Path, document: &Document) -> Self {
         let run = CandleRun {
             iv: Some(IvForm::Black76),
             ..candles(root, PathOrder::Adverse)
         };
         let fields = ohlc_fields(WEDNESDAY, FRIDAY);
-        let (folder, summary) = OhlcBench::new().run(&pair(), fields, &run);
+        let (folder, summary) = OhlcBench::new().run(document, fields, &run);
         let summary = summary.unwrap();
         Self { folder, summary }
     }
@@ -127,8 +140,67 @@ fn a_leg_that_stops_trading_before_its_exit_is_priced_at_its_last_trade_and_its_
     let rupees = format!("{}₹", if net < 0 { "-" } else { "" });
     let label = said(known)[0];
     assert!(label.starts_with(&rupees), "{label}");
-    let ending = " of the net P&L is from 1 day with an exit priced at its contract's last trade";
+    let ending = " of the net P&L is from 1 day with an exit priced at its contract's last price in the data";
     assert!(label.ends_with(ending), "{label}");
+}
+
+#[test]
+fn what_such_an_exit_slipped_is_unknown_and_the_net_is_not() {
+    let root = week_whose_call_stops_trading_on_thursday();
+    let ran = Ran::of(root.path());
+    let days: Vec<DailyRow> = ran.rows(DAILY_FILE);
+    let slipped: Vec<bool> = days
+        .iter()
+        .map(|day| day.spread_slippage.is_some())
+        .collect();
+    assert_eq!(slipped, [true, false, true]);
+    assert!(days.iter().all(|day| day.net_pnl.is_some()));
+    let metrics = &ran.summary.metrics;
+    assert_eq!(metrics.slippage_measured.value, None);
+    let (fills, trades) = (ran.rows(FILLS_FILE), ran.rows(VIEW_TRADES));
+    let analysis = slippage_analysis(&SlippageInput {
+        kind: UnderlyingKind::Index,
+        fills: &fills,
+        trades: &trades,
+        kept: &days.iter().map(|day| day.date).collect(),
+        percentage: None,
+        floors: &SaleFloors::default(),
+        events: &[],
+    });
+    assert_eq!((analysis.unknown_fills, analysis.unknown_trades), (1, 1));
+    assert!(
+        analysis
+            .labels
+            .contains(&"1 fill with no seen price".to_string())
+    );
+    assert!(metrics.net_pnl.value.is_some() && metrics.charges.value.is_some());
+}
+
+fn exiting_at(clock: &str) -> Document {
+    let mut document = pair_of();
+    document["timing"]["exit_time"] = json!(clock);
+    document["timing"]["no_reentry_after"] = Value::Null;
+    read_only(&document)
+}
+
+#[test]
+fn a_file_that_ends_at_the_exit_loses_the_day_and_an_exit_on_the_session_s_last_minute_does_not() {
+    let root = week_whose_call_stops_trading_on_thursday();
+    let status = |root: &Path, clock: &str| {
+        let ran = Ran::with(root, &exiting_at(clock));
+        let view = ran
+            .folder
+            .path()
+            .join("analysis/base/view")
+            .join(DAILY_FILE);
+        let days: Vec<ViewDay> = read_table(&view).unwrap();
+        (days[1].day.status, days[1].day.net_pnl.is_some())
+    };
+    assert_eq!(status(root.path(), "15:29:45"), (DayStatus::Traded, true));
+    assert_eq!(status(root.path(), "14:00:00"), (DayStatus::Traded, true));
+    nifty_ending_after(root.path(), THURSDAY, 285);
+    assert_eq!(status(root.path(), "14:00:00"), (DayStatus::NoData, false));
+    assert_eq!(status(root.path(), "13:59:45"), (DayStatus::Traded, true));
 }
 
 #[test]

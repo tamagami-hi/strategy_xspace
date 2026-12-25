@@ -171,6 +171,12 @@ describe('the trades tab', () => {
     expect(within(region).queryByRole('group', { name: 'Filters set' })).not.toBeInTheDocument()
   })
 
+  it('says in the why from when an exit at the last price in the data is', () => {
+    const detail = { price_paise: 2_030, traded_ts: Date.UTC(2026, 9, 19, 8, 50, 0) }
+    const priced = { ts: TRADE.exit_ts ?? 0, date: '2026-10-19', kind: 'priced_at_last_trade', leg: TRADE.leg, key: TRADE.key, detail }
+    expect(whyOf(TRADE, [priced])).toBe('Exit at the last price in the data, of 2026-10-19 14:20')
+  })
+
   it('reads the "why" of a leg from its day\'s events', async () => {
     const event = {
       ts: TRADE.entry_ts - 1000,

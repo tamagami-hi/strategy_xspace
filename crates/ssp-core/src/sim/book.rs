@@ -16,6 +16,7 @@ use crate::results::events::Event;
 use crate::results::fills::{Fill, FillReason};
 use crate::results::floors::FillFloor;
 use crate::results::trades::Trade;
+use crate::spec::stale::DECISION_FRAME_MAX_AGE;
 use serde_json::json;
 use std::collections::BTreeMap;
 
@@ -44,6 +45,7 @@ pub struct Sim<'a> {
     pub(super) floors: BTreeMap<u32, FillFloor>,
     pub(super) entry_ivs: Vec<EntryIv>,
     pub(super) stepped_to: u64,
+    pub(super) last_step: u64,
 }
 
 impl<'a> Sim<'a> {
@@ -70,7 +72,13 @@ impl<'a> Sim<'a> {
             floors: BTreeMap::new(),
             entry_ivs: Vec::new(),
             stepped_to: 0,
+            last_step: context.close_second.saturating_sub(DECISION_FRAME_MAX_AGE),
         }
+    }
+
+    pub fn with_step(self, step_seconds: u64) -> Self {
+        let last_step = self.context.close_second.saturating_sub(step_seconds);
+        Self { last_step, ..self }
     }
 
     pub fn with_ticks(self, ticks: Option<&'a SaleTicks>) -> Self {

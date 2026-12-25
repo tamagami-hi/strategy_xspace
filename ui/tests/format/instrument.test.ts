@@ -24,6 +24,14 @@ describe('instrumentName', () => {
   })
 })
 
+describe('an event that says when a price is from', () => {
+  it('reads as a time and in rupees', () => {
+    const detail = { price_paise: 203_050, traded_ts: Date.UTC(2018, 9, 17, 8, 50, 0) }
+    expect(readableDetail(detail)).toBe('price ₹2,030.50; traded 2018-10-17 14:20')
+    expect(readableDetail({ spot_paise: null, waited_seconds: 3 })).toBe('spot paise none; waited seconds 3')
+  })
+})
+
 describe('readableDetail', () => {
   it('writes a detail in words, leaving out internal ids, and keeps plain text as it is', () => {
     expect(readableDetail('no second within 60 s')).toBe('no second within 60 s')

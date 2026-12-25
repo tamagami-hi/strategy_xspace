@@ -550,7 +550,7 @@ All files carry a key-value metadata entry `ssp_schema` (an integer) so a reader
 | `stt`, `stt_on_exercise`, `exchange_txn`, `sebi_fee`, `stamp_duty`, `ipft`, `clearing`, `brokerage`, `gst` | decimal(38,0) null | nano-paise each, exact (`rate_ppb × turnover_paise`; GST on the unrounded components, simulator §6); 0 for a component not levied, null for one whose rate is unknown |
 | `fill_delay_seconds` | i32 | seconds beyond the run's fill delay the fill waited for a usable touch (0 normally; simulator §4) |
 | `filled_at_decision_touch` | bool | an exit with no usable touch after its decision before the close, filled at the decision second's own touch (simulator §4) |
-| `unfilled_at_close` | bool | an exit no later trade could fill: priced and charged at the contract's last trade of the day (ENG-29, simulator §4); without any charge in a run made before ENG-29, whose exit's charges stay unknown |
+| `unfilled_at_close` | bool | an exit no later trade could fill: priced and charged at the contract's last price of the day (ENG-29, simulator §4); without any charge in a run made before ENG-29, whose exit's charges stay unknown |
 | `displayed_qty` | i64 null | the quantity shown at the touch at the fill second |
 | `exceeded_displayed_qty` | bool | the order was larger than `displayed_qty` (filled whole, flagged; simulator §4) |
 | `settlement_approximate` | bool | an expiry settlement priced by the archive's proxy (simulator §9) |

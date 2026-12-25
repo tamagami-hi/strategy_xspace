@@ -45,7 +45,7 @@ const SENTENCES: Record<string, string> = {
   overall_reentry_armed: 'The whole strategy waits to enter again',
   overall_risk_resumed: 'The overall stops judge again',
   overall_risk_suspended: 'A leg has no price: the overall stops wait',
-  priced_at_last_trade: 'No later trade before the close: the exit is priced at the last one',
+  priced_at_last_trade: 'No later price in the data before the close: the exit takes the last one',
   range_unknown: "The range's earlier days are not known",
   seen_price_unknown: 'The price at the decision was not seen',
   skip_day: 'The strategy stays out today',

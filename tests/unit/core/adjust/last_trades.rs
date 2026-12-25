@@ -39,7 +39,7 @@ fn a_day_counts_once_however_many_of_its_exits_were_priced_so() {
         net_paise: Some(-12_345_678),
     };
     assert_eq!(found.days, BTreeMap::from([(FIRST, told)]));
-    let label = "-₹1,23,456.78 of the net P&L is from 1 day with an exit priced at its contract's last trade";
+    let label = "-₹1,23,456.78 of the net P&L is from 1 day with an exit priced at its contract's last price in the data";
     assert_eq!(found.label(), label);
     let both = last_trades(&[priced_on(FIRST), priced_on(NEXT)], &days, |date| date).unwrap();
     assert!(

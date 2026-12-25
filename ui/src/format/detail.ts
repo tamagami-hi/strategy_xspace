@@ -1,4 +1,6 @@
 import { isReason, reasonName } from './reasons'
+import { formatRupees } from './rupees'
+import { istDateTime } from './time'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -19,6 +21,20 @@ function partOf(value: unknown): string {
   return typeof value === 'string' && isReason(value) ? reasonName(value) : String(value)
 }
 
+const UNITS: [ending: string, text: (value: number) => string][] = [
+  ['_paise', formatRupees],
+  ['_ts', istDateTime],
+]
+
+function entryText(key: string, value: unknown) {
+  const unit = typeof value === 'number' ? UNITS.find(([ending]) => key.endsWith(ending)) : undefined
+  if (unit === undefined || typeof value !== 'number') {
+    return `${key.replaceAll('_', ' ')} ${said(key, value)}`
+  }
+  const [ending, text] = unit
+  return `${key.slice(0, -ending.length).replaceAll('_', ' ')} ${text(value)}`
+}
+
 function said(key: string, value: unknown) {
   return key === 'reason' && typeof value === 'string' ? reasonName(value) : partOf(value)
 }
@@ -32,7 +48,7 @@ export function readableDetail(detail: unknown): string {
   }
   return Object.entries(detail)
     .filter(([key, value]) => !isInternalId(key, value))
-    .map(([key, value]) => `${key.replaceAll('_', ' ')} ${said(key, value)}`)
+    .map(([key, value]) => entryText(key, value))
     .join('; ')
 }
 

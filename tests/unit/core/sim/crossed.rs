@@ -56,6 +56,8 @@ fn an_exit_at_the_close_never_takes_a_crossed_decision_touch() {
     sim.exit(&script, OPEN + 2, 0, FillReason::TimeExit)
         .unwrap();
     sim.mark(&script, OPEN + 2);
+    script.at_now(OPEN + 3);
+    sim.fill_pending(&script, OPEN + 3);
     let day = sim.close_day();
     assert_eq!(day.fills.len(), 2);
     assert!(!day.fills[1].filled_at_decision_touch);

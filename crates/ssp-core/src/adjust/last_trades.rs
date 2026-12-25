@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use time::Date;
 
 const FROM: &str = "of the net P&L is from";
-const PRICED: &str = "with an exit priced at its contract's last trade";
+const PRICED: &str = "with an exit priced at its contract's last price in the data";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LastTradeDay {

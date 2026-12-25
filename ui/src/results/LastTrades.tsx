@@ -3,7 +3,7 @@ import { counted } from '../format/counts'
 import { formatRupees } from '../format/rupees'
 import styles from '../styles/results.module.css'
 
-export const AT_LAST_TRADE = "with an exit priced at its contract's last trade"
+export const AT_LAST_TRADE = "with an exit priced at its contract's last price in the data"
 
 function madeText(days: DayRow[]) {
   const nets = days.map((day) => day.net_pnl_paise)
@@ -20,9 +20,9 @@ export function LastTrades({ days }: { days: DayRow[] | undefined }) {
     return null
   }
   return (
-    <p role="note" aria-label="Days priced at a last trade" className={styles.note}>
-      On {counted(priced.length, 'days')} a contract did not trade again after its exit was due, so that exit is priced at its
-      last trade of the day: {priced.map((day) => day.date).join(', ')}. {madeText(priced)}
+    <p role="note" aria-label="Days priced at a last price" className={styles.note}>
+      On {counted(priced.length, 'days')} the data holds no later price for a contract whose exit was due, so that exit is
+      priced at its last price of the day: {priced.map((day) => day.date).join(', ')}. {madeText(priced)}
     </p>
   )
 }

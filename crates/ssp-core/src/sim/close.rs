@@ -123,14 +123,16 @@ impl Sim<'_> {
     fn last_trade(&self, waiting: &Pending) -> Option<(u64, i64)> {
         let position = self.position(waiting.order.leg)?;
         let (second, price) = position.last_ltp?;
-        let since_exit = second >= waiting.ready();
-        let on_candles = matches!(self.context.model, Model::Candle { .. });
         let is_todays = second >= unix_second(self.context.date, Time::MIDNIGHT);
-        let has_data_since = self.stepped_to >= waiting.ready();
-        (since_exit || (on_candles && is_todays && has_data_since)).then_some((second, price))
+        let counts = match self.context.model {
+            Model::Candle { .. } => is_todays,
+            Model::Touch { .. } | Model::Ltp => second >= waiting.ready(),
+        };
+        let went_on = self.stepped_to > waiting.ready() || self.stepped_to >= self.last_step;
+        (counts && went_on).then_some((second, price))
     }
 
-    pub(super) fn unfilled(&mut self, mut waiting: Pending) {
+    pub(super) fn unfilled(&mut self, waiting: Pending) {
         let valued = self.last_trade(&waiting);
         self.event(
             waiting.decided,
@@ -146,10 +148,6 @@ impl Sim<'_> {
                     Some(&waiting.order),
                     json!({ "price_paise": price, "traded_ts": traded * 1000 }),
                 );
-                if traded < waiting.ready() {
-                    waiting.decision.ltp = Some(price);
-                    waiting.seen_waits = false;
-                }
                 let second = traded.max(waiting.ready());
                 self.filled(
                     waiting,

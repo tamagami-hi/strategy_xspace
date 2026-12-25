@@ -228,10 +228,16 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         }
         note_unread_volume(&mut strategy, &day, window.open);
         note_unread_chain(&mut strategy, &day, window.open);
+        let sim = Sim::new(context, underlying, start.first_fill, start.first_trade)
+            .with_ticks(setup.ticks);
+        let last_second = window.close.saturating_sub(1);
+        let sim = match day.walked() {
+            Some(walked) => sim.with_step(walked.grid.point_seconds_at(last_second)),
+            None => sim,
+        };
         Ok(Self {
             view,
-            sim: Sim::new(context, underlying, start.first_fill, start.first_trade)
-                .with_ticks(setup.ticks),
+            sim,
             strategy,
             opening: vix.first_from(window.open),
             curve: EquityCurve::default(),

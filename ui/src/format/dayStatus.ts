@@ -35,7 +35,7 @@ export function dayStatusText(day: ShownDay) {
     return 'data lost'
   }
   const text = statusText(day.left_out?.status ?? day.status)
-  return day.last_trades ? `${text}, an exit at its last trade` : text
+  return day.last_trades ? `${text}, an exit at the last price in the data` : text
 }
 
 export function statusText(status: string) {
