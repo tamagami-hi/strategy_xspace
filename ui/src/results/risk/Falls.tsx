@@ -52,7 +52,9 @@ function FallsTable({ falls }: { falls: Fall[] }) {
       <tbody>
         {falls.map((fall) => (
           <tr key={`${fall.start}-${fall.trough}`}>
-            <th scope="row">{wholeRupees(-fall.depth)}</th>
+            <th scope="row" data-amount>
+              {wholeRupees(-fall.depth)}
+            </th>
             <td>{fall.start ? fullDay(fall.start) : FROM_THE_START}</td>
             <td>{known(fall.trough ?? null, fullDay)}</td>
             <td>{fall.recovery ? fullDay(fall.recovery) : 'not yet'}</td>

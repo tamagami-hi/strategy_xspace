@@ -189,10 +189,28 @@ export function themedData(data: unknown[], theme: ChartTheme): unknown[] {
   return themed.some(isDense) ? themed.map((trace) => (isDense(trace) ? squared(trace) : trace)) : themed
 }
 
+function isUnderThePlot(mark: unknown): mark is Plain & { text: string } {
+  return isPlain(mark) && typeof mark.text === 'string' && mark.yref === 'paper' && typeof mark.y === 'number' && mark.y < 0
+}
+
+function marksOf({ annotations }: Plain): unknown[] {
+  return Array.isArray(annotations) ? annotations : []
+}
+
 export function figureNote(layout: object | undefined): string | null {
-  const { title } = { ...layout } as Plain
+  const drawn = { ...layout } as Plain
+  const { title } = drawn
   const subtitle = isPlain(title) && isPlain(title.subtitle) ? title.subtitle.text : null
-  return typeof subtitle === 'string' ? subtitle : null
+  return typeof subtitle === 'string' ? subtitle : (marksOf(drawn).find(isUnderThePlot)?.text ?? null)
+}
+
+function withoutNote(layout: Plain): Plain {
+  const marks = marksOf(layout)
+  if (!marks.some(isUnderThePlot)) {
+    return layout
+  }
+  const { b: _, ...margin } = isPlain(layout.margin) ? layout.margin : {}
+  return { ...layout, margin, annotations: marks.filter((mark) => !isUnderThePlot(mark)) }
 }
 
 function marginOf(margin: unknown, titled: boolean) {
@@ -203,7 +221,7 @@ function marginOf(margin: unknown, titled: boolean) {
 
 export function themedLayout(layout: object | undefined, theme: ChartTheme): object {
   const size = sizes()
-  const { title, margin, legend, ...own } = themedObject({ ...layout }, theme)
+  const { title, margin, legend, ...own } = themedObject(withoutNote({ ...layout }), theme)
   return {
     ...own,
     margin: marginOf(margin, title !== undefined),

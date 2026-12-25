@@ -46,7 +46,7 @@ function LikelyTable({ report, metrics }: { report: AnalysisReport; metrics: Met
         {rows.map((row) => (
           <tr key={row.name}>
             <th scope="row">{row.name}</th>
-            <td>{row.value}</td>
+            <td data-amount>{row.value}</td>
             <td>{row.range}</td>
             <td data-number>{row.sure}</td>
             <td data-number>{row.days === null ? null : countText(row.days)}</td>

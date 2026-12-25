@@ -1,6 +1,6 @@
 import plotly.graph_objects as go
 
-from ssp_worker.figures.diagnostics import plain_layout
+from ssp_worker.figures.diagnostics import plain_layout, with_note
 from ssp_worker.figures.lines import any_known
 
 EXPLAINED = (
@@ -8,15 +8,6 @@ EXPLAINED = (
     "other five leave of the day's profit before costs, with the moments no price "
     "was read."
 )
-NOTE = {
-    "text": EXPLAINED,
-    "xref": "paper",
-    "yref": "paper",
-    "x": 0,
-    "y": -0.28,
-    "showarrow": False,
-    "align": "left",
-}
 
 
 def stack(dates, series: dict, net, title: str) -> go.Figure:
@@ -35,7 +26,5 @@ def stack(dates, series: dict, net, title: str) -> go.Figure:
     layout = plain_layout(title, "trading day", "₹") | {
         "barmode": "relative",
         "showlegend": True,
-        "annotations": [NOTE],
-        "margin": {"b": 110},
     }
-    return go.Figure(bars + [total], layout=layout)
+    return go.Figure(bars + [total], layout=with_note(layout, EXPLAINED))

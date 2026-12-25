@@ -228,7 +228,8 @@ def test_the_stack_shows_the_residual_and_stands_on_the_net():
     assert "charges" in names
     assert names[-1] == "net profit"
     assert spec["layout"]["barmode"] == "relative"
-    note = spec["layout"]["annotations"][0]["text"]
+    assert "annotations" not in spec["layout"]
+    note = spec["layout"]["title"]["subtitle"]["text"]
     assert "spread paid" in note
     residual = next(trace for trace in spec["data"] if trace["name"] == "not explained")
     assert residual["y"][0] == -5.0

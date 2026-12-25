@@ -1,5 +1,5 @@
 import { waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chartTime } from '../../../src/charts/chartTime'
 import { json } from '../../pages/admin/serve'
 import { DAY, DETAIL } from '../fixtures'
@@ -41,6 +41,22 @@ describe('what the first page says of the days run', () => {
     expect(panel.getByRole('region', { name: 'Profit so far, day by day' })).toHaveTextContent('The shaded part is the biggest fall')
     const shaded = POINTS.slice(0, 3).map(({ ts }) => ({ time: chartTime(ts), value: 1 }))
     await waitFor(() => expect(chart.shade.setData).toHaveBeenLastCalledWith(shaded))
+  })
+})
+
+describe('the names under the weeks', () => {
+  const WEEKS = Object.fromEntries(Array.from({ length: 17 }, (_, at) => [`2026-W${String(at + 10)}`, 100_000]))
+  const named = (card: HTMLElement) => within(card).getAllByRole('button').filter((bar) => bar.lastElementChild?.textContent).length
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('are fewer on a narrow screen, where the card has the width of the months', async () => {
+    const wide = await opened({}, { pnl_by_week: keyed(WEEKS) })
+    expect(named(wide.panel.getByRole('region', { name: 'Profit by week' }))).toBe(9)
+    wide.view.unmount()
+    const listeners = { addEventListener: () => undefined, removeEventListener: () => undefined }
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 48rem)', media: query, ...listeners }))
+    const narrow = await opened({}, { pnl_by_week: keyed(WEEKS) })
+    expect(named(narrow.panel.getByRole('region', { name: 'Profit by week' }))).toBe(5)
   })
 })
 

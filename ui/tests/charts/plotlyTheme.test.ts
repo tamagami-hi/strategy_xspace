@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { compactMargin } from '../../src/charts/figures'
-import { themedData, themedLayout } from '../../src/charts/plotlyTheme'
+import { figureNote, themedData, themedLayout } from '../../src/charts/plotlyTheme'
 import { OTHER_THEME, THEME } from './themes'
 
 interface Axis {
@@ -134,6 +134,16 @@ describe("a theme template laid over a worker's figure", () => {
     ])
     expect(shapes[2].fillcolor).toBe('rgba(160, 0, 8, 0.15)')
     expect(WORKER_LAYOUT).toEqual(before)
+  })
+
+  it('says a note drawn under a plot beside it instead, and gives the plot back its room', () => {
+    const under = { text: 'Not explained is what is left.', xref: 'paper', yref: 'paper', x: 0, y: -0.28, showarrow: false }
+    const mark = { text: 'this run', x: 1, yref: 'paper', y: 1, showarrow: false }
+    const stored = { annotations: [under, mark], margin: { b: 110 } }
+    expect(figureNote(stored)).toBe('Not explained is what is left.')
+    expect(themedLayout(stored, THEME)).toMatchObject({ annotations: [mark], margin: compactMargin() })
+    expect(figureNote({ annotations: [mark] })).toBeNull()
+    expect(figureNote({ ...stored, title: { text: 'PBO', subtitle: { text: 'unpurged' } } })).toBe('unpurged')
   })
 
   it('reads the sizes from the root font size when it draws', () => {

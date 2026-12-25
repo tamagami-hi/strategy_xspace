@@ -11,6 +11,7 @@ import { HelpTip } from '../../components/Tooltip'
 import { causesLine } from '../../format/causes'
 import { partOf } from '../../format/counts'
 import { useKept, writeKept } from '../../pages/shell/kept'
+import { useNarrow } from '../../pages/shell/narrow'
 import { IndicatorPicker } from '../../replay/charts/IndicatorPicker'
 import type { IndicatorKey } from '../../replay/charts/indicatorLines'
 import resultStyles from '../../styles/results.module.css'
@@ -209,6 +210,7 @@ export function SummaryTab({
   onTrades: () => void
 }) {
   const sharpe = useSharpeRange(charts)
+  const narrow = useNarrow()
   const open = (filters: Partial<TradeFilters>) => {
     writeKept(`${tradesPlace(run, view)}:filters`, { ...NO_TRADE_FILTERS, ...filters })
     onTrades()
@@ -248,7 +250,7 @@ export function SummaryTab({
             metrics={metrics}
             metricKey={WEEKS}
             periodsOf={weeksOf}
-            room={LETTERS_UNDER_WEEKS}
+            room={narrow ? LETTERS_UNDER_MONTHS : LETTERS_UNDER_WEEKS}
             unknown={basis.unknown}
             extra={` Each bar is one week, named by its Monday.${held}`}
             onOpen={openDays}
