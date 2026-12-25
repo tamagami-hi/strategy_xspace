@@ -44,7 +44,12 @@ weekday_over() {
   echo "$d"
 }
 first_line() { grep -m1 . "$1" 2>/dev/null || true; }
-added() { flock "$1.lock" bash -c 'printf "%s\n" "$2" >> "$1"' _ "$1" "$2"; }
+added() {
+  (
+    flock 7
+    printf '%s\n' "$2" >>"$1"
+  ) 7>"$1.lock"
+}
 finished() {
   flock "$1.lock" python3 - "$1" "$2" <<'PY'
 import os, sys
