@@ -12,6 +12,7 @@ pub mod judge;
 pub mod lock;
 
 pub mod make;
+pub mod marks;
 pub mod numbers;
 pub mod redraw;
 pub mod rules;
