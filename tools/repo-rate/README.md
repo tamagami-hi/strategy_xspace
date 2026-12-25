@@ -41,7 +41,7 @@ node fetch.mjs [--out <folder>] [--file <xlsx>] [--headed]
 
 ## mpc-dates.json
 
-RBI's announced MPC decision dates, the last day of each meeting, each with `source` (the RBI press release) and `check` (how the date was checked against RBI's own data, for the reader only). It holds 2022 to the decision of 2026-12-04. Every rate change in DBIE's weekly table from 2021 to 2026 falls between two weeks that hold exactly one listed date, and a test checks that over the table as read on 2026-12-08. The dates without a rate change could not be checked from here, since `www.rbi.org.in` answers 418; their `check` says so. The meetings of April, June and August 2026 and the next ones are not listed: add them with their press release when you have it.
+RBI's announced MPC decision dates, the last day of each meeting, each with `source` (the RBI press release) and `check` (how the date was checked against RBI's own data, for the reader only). It holds 2022 to the decision of 2027-02-05, the last of RBI's schedule for 2026-27. Every rate change in DBIE's weekly table from 2021 to 2026 falls between two weeks that hold exactly one listed date, and a test checks that over the table as read on 2026-12-08. The dates without a rate change could not be checked from here, since `www.rbi.org.in` answers 418; their `check` says so. RBI publishes the next year's schedule in March: add its dates then, with the press release.
 
 ## Installing it on beonedge
 
@@ -69,7 +69,7 @@ A file you downloaded yourself: put it in the output folder and run `run-in-cont
 
 If DBIE refuses `beonedge` headless, the run exits 1 and says so. A visible browser on the desktop, as span-fetch's `run-on-screen.sh` gives it, would be the next thing to try; it is not built, and nothing gets round a refusal.
 
-The WSS is published on Fridays with the week ended the Friday before, and DBIE's Table 5 then reaches that week (on Monday 2026-12-08 it reached 2026-11-27). The crontab line, 10:00 IST every Saturday, the day after publication; add it with `crontab -e`:
+The WSS is published on Fridays with the week ended the Friday before, and DBIE's Table 5 then reaches that week (on Monday 2026-12-08 it reached 2026-11-27). The crontab line, 10:00 IST every Saturday, the day after publication, in `beonedge`'s crontab since 2026-12-25 (the operator's word); StrategySpace imports a new file by itself after the next close:
 
 ```
 0 10 * * 6 /srv/dev_stack/STRATEGY_SPACE/repo-rate/run-in-container.sh >> /srv/dev_stack/STRATEGY_SPACE/repo-rate.log 2>&1
