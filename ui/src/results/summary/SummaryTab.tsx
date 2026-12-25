@@ -34,8 +34,9 @@ const DONE = 'done'
 
 function useSharpeRange(charts: ViewCharts) {
   const id = charts.suite?.analysis_id ?? ''
-  const analysis = useAnalysis(id, charts.suite !== null)
-  const report = useReport(id, (analysis.data?.status ?? charts.suite?.status) === DONE)
+  const listed = charts.suite?.status
+  const analysis = useAnalysis(id, listed !== undefined && listed !== DONE)
+  const report = useReport(id, listed === DONE || analysis.data?.status === DONE)
   const range = report.data?.items[SHARPE]?.ci
   return Array.isArray(range) && range.every(Number.isFinite) ? (range as [number, number]) : null
 }
@@ -206,7 +207,7 @@ export function SummaryTab({
       {metrics && (
         <div className={styles.pair}>
           <ExpiryTable run={run} view={view} metrics={metrics} onOpen={(dte) => open(dteFilter(dte))} />
-          <BestWorst run={run} view={view} onOpen={(date) => open({ from: date, to: date })} />
+          <BestWorst run={run} view={view} trades={metrics.trades.value} onOpen={(date) => open({ from: date, to: date })} />
         </div>
       )}
     </>

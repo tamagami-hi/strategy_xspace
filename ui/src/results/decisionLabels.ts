@@ -79,8 +79,8 @@ export const DECISION_ITEMS: Record<string, string> = {
 }
 
 export const DECISION_FIGURES: Record<string, readonly [title: string, line: string]> = {
-  entry_time: ['By time of entry, the average trade', 'The average trade by its time of entry, in steps of five minutes, with its likely range (95%, clustered by day).'],
-  entry_dte: ['By days to expiry, the average trade', 'The average trade by its days to expiry at entry, with its likely range (95%, clustered by day).'],
+  entry_time: ['By time of entry, the average trade', 'The average trade by its time of entry, in steps of five minutes, with its likely range (95%, a day’s trades counted together).'],
+  entry_dte: ['By days to expiry, the average trade', 'The average trade by its days to expiry at entry, with its likely range (95%, a day’s trades counted together).'],
   filters_vix_percentile: [
     'By India VIX at entry',
     'The average trade by where India VIX stood at its entry against the days before, in quarters. India VIX looks 30 days ahead, so it carries no expiry-day pattern.',
@@ -111,7 +111,7 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
   exits_premium_captured: ['How much of the premium was kept', 'How many trades kept each share of the premium they took in, before costs.'],
   exits_mtm_path: [
     'The path of an average trade',
-    'The average open profit at each minute after the entry, of the trades still open then, so later minutes show only those that lasted. Before costs and as executed, with its likely range (95%, clustered by day). A per-side strategy’s sides opened at one second are one path, and a trade open beside another is left out.',
+    'The average open profit at each minute after the entry, of the trades still open then, so later minutes show only those that lasted. Before costs and as executed, with its likely range (95%, a day’s trades counted together). A per-side strategy’s sides opened at one second are one path, and a trade open beside another is left out.',
   ],
   triggers_exit_reason: ['By how it closed', 'What an average leg made by the rule that closed it, after costs.'],
   triggers_re_entry: ['First entries against re-entries', 'What an average leg made on its first entry and on each re-entry, after costs.'],

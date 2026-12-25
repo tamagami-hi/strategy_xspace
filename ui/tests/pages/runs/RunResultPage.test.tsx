@@ -140,7 +140,7 @@ describe('the run result', () => {
     renderAt('/runs/r1', runRoutes())
     const facts = await screen.findByRole('group', { name: 'The result in figures' })
     expect(within(facts).getByRole('button', { name: 'About Net profit' })).toHaveAccessibleDescription(
-      'What the view made after charges and slippage.',
+      'The profit after charges and slippage.',
     )
     expect(within(screen.getByRole('group', { name: 'Net profit' })).getByText('-₹3,469')).toHaveAttribute('data-tone', 'loss')
   })
@@ -186,6 +186,22 @@ describe('the run result', () => {
     ).toBeInTheDocument()
     expect((await within(named).findByText(DTE_LABEL)).className).toMatch(/viewWarning/)
     expect(screen.getByText('Brokerage is not in any figure.')).toBeInTheDocument()
+  })
+
+  it('says in words how a run on candles was filled, and when its limits acted', async () => {
+    const labels = [
+      'risk limits acted on P&L before the slippage percentage',
+      'OHLC 1m (FYERS): path adverse, slippage ₹0.25 per unit a fill, IV black76; fills approximate (no quotes)',
+    ]
+    renderAt(
+      '/runs/r1',
+      runRoutes({ [`GET ${RUN}/metrics?adjustment=base`]: json({ view: 'base', metrics: metrics(-346903, 13, labels) }) }),
+    )
+    expect(
+      await screen.findByText(
+        'The stops and targets of the whole strategy acted before the slippage percentage was taken. Tested on 1-minute candles from FYERS, which hold no bid or ask, so every fill is approximate: the end of a candle worse for the open trade comes first, each fill is ₹0.25 a unit worse, IV black76.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('leaves the equity label out when the view has none', async () => {

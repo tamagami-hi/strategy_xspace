@@ -3,7 +3,7 @@ import { counted } from '../../format/counts'
 import { tradeWord } from '../../format/positions'
 import { BROKERAGE_FLOOR, EXCL_BROKERAGE, type TileView, metricOf } from '../Tiles'
 import { type TileBasis, type TileLine, metricTile } from '../tileViews'
-import { numberIn, percentOf, shortDayName, wholeRupees } from './words'
+import { FROM_THE_START, numberIn, percentOf, shortDayName, wholeRupees } from './words'
 
 const RANGE_PLACES = 1
 const RATIO_PLACES = 2
@@ -97,7 +97,10 @@ function factorShown({ metrics }: Asked): Shown | null {
 }
 
 function spanOf({ episode }: Metric) {
-  return episode?.start && episode.trough ? `${shortDayName(episode.start)} to ${shortDayName(episode.trough)}` : null
+  if (!episode?.trough) {
+    return null
+  }
+  return `${episode.start ? shortDayName(episode.start) : FROM_THE_START} to ${shortDayName(episode.trough)}`
 }
 
 function fallShown({ metrics, basis }: Asked): Shown | null {

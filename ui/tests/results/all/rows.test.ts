@@ -34,8 +34,8 @@ describe('every figure of a run, in one list', () => {
   it("puts the analysis's likely range on the engine's own row, and lists the figure once", () => {
     const all = groups()
     expect(rowOf(all, 'Sharpe ratio')).toMatchObject({ value: '1.45', counted: '141 days' })
-    expect(rowOf(all, 'Sharpe ratio')?.range).toMatch(/^-1\.21 to 3\.94/)
-    expect(rowOf(all, 'Net profit')?.range).toBe('-₹1,000.00 to ₹90,000.00')
+    expect(rowOf(all, 'Sharpe ratio')?.range).toBe('-1.21 to 3.94')
+    expect(rowOf(all, 'Net profit')?.range).toBe('-₹1,000 to ₹90,000')
     expect(namesOf(all).filter((name) => name === 'Biggest fall')).toHaveLength(1)
     expect(namesOf(all).filter((name) => name === 'Net profit')).toHaveLength(1)
   })

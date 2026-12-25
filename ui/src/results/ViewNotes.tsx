@@ -13,10 +13,30 @@ const PLAIN: Record<string, string> = {
   [EXCL_BROKERAGE]: 'Brokerage is not in any figure',
   [BROKERAGE_FLOOR]: 'Some of the brokerage is not known, so the charges are at least, and the profit at most, what is shown',
   [SLIPPAGE_UNSET]: 'No slippage percentage is set',
+  'risk limits acted on P&L before the slippage percentage':
+    'The stops and targets of the whole strategy acted before the slippage percentage was taken',
+}
+const ON_CANDLES = /^OHLC (\d+)m \(FYERS\): path (\w+), slippage (₹[\d.]+) per unit a fill, IV (.+); fills approximate \(no quotes\)$/
+const PATHS: Record<string, string> = {
+  adverse: 'the end of a candle worse for the open trade comes first',
+  low_first: 'the low of a candle comes before its high',
+  high_first: 'the high of a candle comes before its low',
+}
+
+function candlesText(label: string) {
+  const [, minutes, path, slippage, iv] = ON_CANDLES.exec(label) ?? []
+  if (minutes === undefined || PATHS[path] === undefined) {
+    return null
+  }
+  return `Tested on ${minutes}-minute candles from FYERS, which hold no bid or ask, so every fill is approximate: ${PATHS[path]}, each fill is ${slippage} a unit worse, IV ${iv}`
+}
+
+function noteOf(label: string) {
+  return PLAIN[label] ?? candlesText(label) ?? label
 }
 
 export function costNotes(labels: string[]) {
-  const said = labels.filter((label) => !SAID_ELSEWHERE.includes(label)).map((label) => PLAIN[label] ?? label)
+  const said = labels.filter((label) => !SAID_ELSEWHERE.includes(label)).map(noteOf)
   return said.length === 0 ? null : `${said.join('. ')}.`
 }
 

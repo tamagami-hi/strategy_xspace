@@ -4,6 +4,8 @@ const PAISE_PER_RUPEE = 100
 const PERCENT = 100
 const PAISE_PART = /\.\d\d$/
 
+export const FROM_THE_START = 'the first day'
+
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const shortDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const month = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' })

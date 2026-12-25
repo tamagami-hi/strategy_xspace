@@ -31,6 +31,13 @@ describe('slippage in three figures', () => {
     expect(all.sample).toBe('₹4,000.00 met at the fills, no percentage is set')
   })
 
+  it('says what slippage below zero means, and says nothing of it otherwise', () => {
+    const [gained] = slippageFacts(straddle({ ...METRICS, slippage_measured: paise(-1_200_000) }), NO_BASIS)
+    expect(gained.value).toBe('-₹1,000.00')
+    expect(gained.more).toEqual(['Below zero, so it added to the profit: the prices met were better than the prices seen'])
+    expect(slippageFacts(straddle(METRICS), NO_BASIS)[0].more).toEqual([])
+  })
+
   it('stays unknown when a part is unknown, never a part of the whole', () => {
     expect(values({ slippage_measured: paise(null) })).toEqual(['unknown', 'unknown', 'unknown'])
     expect(values({ slippage_pct: paise(null) })).toEqual(['unknown', 'unknown', 'unknown'])

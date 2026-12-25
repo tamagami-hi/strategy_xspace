@@ -61,6 +61,14 @@ describe('the eight figures of the first page', () => {
     expect(facts[4].meaning).toEqual(['23 Jan to 24 Feb', 'Not won back yet'])
   })
 
+  it('says a fall that began with the first trade fell from the first day', () => {
+    const first = paise(725_183, 141, { episode: { start: null, trough: '2026-01-05', recovery: '2026-01-19' } })
+    expect(factsOf(straddle({ max_drawdown: first }), { ...BASIS, capitalPaise: null }, null)[4].meaning).toEqual([
+      'the first day to 5 Jan',
+      'Won back by 19 Jan',
+    ])
+  })
+
   it('names the brokerage left out beside the net profit', () => {
     expect(shown({}, ['excl. brokerage'])['Net profit'].meaning).toContain('Brokerage is not in it')
   })

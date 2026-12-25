@@ -178,9 +178,9 @@ describe("the decision analyses' numbers and figures", () => {
     expect(figureLine('exits_target_sweep')).toContain('none when no trade reached one')
   })
 
-  it('says each chart of averages has its likely range clustered by day', () => {
+  it("says each chart of averages has its likely range, a day's trades counted together", () => {
     for (const name of ['charts_leg_mean', 'entry_time', 'entry_dte']) {
-      expect(figureLine(name)).toContain('with its likely range (95%, clustered by day)')
+      expect(figureLine(name)).toContain('with its likely range (95%, a day’s trades counted together)')
     }
   })
 
@@ -188,7 +188,7 @@ describe("the decision analyses' numbers and figures", () => {
     const names = ['charts_book_mean', 'charts_direction_mean', 'charts_holding_mean', 'charts_weekday_mean']
     for (const name of names) {
       expect(placedInTabs(name)).toBe(true)
-      expect(figureLine(name)).toContain('with its likely range (95%, clustered by day)')
+      expect(figureLine(name)).toContain('with its likely range (95%, a day’s trades counted together)')
     }
     expect(figureLine('charts_holding_mean')).toContain('known only at the exit')
   })

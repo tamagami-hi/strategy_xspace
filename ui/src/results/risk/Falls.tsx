@@ -7,7 +7,7 @@ import { LineChart, underwater } from '../Charts'
 import { TileGrid, metricOf } from '../Tiles'
 import { CurveStops } from '../Unknown'
 import { ChartCard } from '../ChartCard'
-import { dayName, wholeRupees } from '../summary/words'
+import { FROM_THE_START, dayName, wholeRupees } from '../summary/words'
 import { type TileBasis, type TileLine, metricTiles } from '../tileViews'
 
 const DEEPEST = 'Five deepest falls'
@@ -45,14 +45,14 @@ function FallsTable({ falls }: { falls: Fall[] }) {
           <th>Began</th>
           <th>Lowest on</th>
           <th>Won back by</th>
-          <th data-number>Trading days</th>
+          <th data-number>Trading days, start to end</th>
         </tr>
       </thead>
       <tbody>
         {falls.map((fall) => (
           <tr key={`${fall.start}-${fall.trough}`}>
             <th scope="row">{wholeRupees(-fall.depth)}</th>
-            <td>{known(fall.start ?? null, fullDay)}</td>
+            <td>{fall.start ? fullDay(fall.start) : FROM_THE_START}</td>
             <td>{known(fall.trough ?? null, fullDay)}</td>
             <td>{fall.recovery ? fullDay(fall.recovery) : 'not yet'}</td>
             <td data-number>{known(fall.trading_days ?? null, String)}</td>

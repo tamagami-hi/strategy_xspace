@@ -9,6 +9,7 @@ import type { TileBasis } from '../tileViews'
 
 const MET = 'slippage_measured'
 const CHARGED = 'slippage_pct'
+const GAINED = 'Below zero, so it added to the profit: the prices met were better than the prices seen'
 
 function paiseOf(metric: Metric | undefined) {
   return typeof metric?.value === 'number' ? metric.value : null
@@ -43,13 +44,14 @@ export function slippageFacts(metrics: Metrics, basis: TileBasis): TileView[] {
     gross !== null && gross <= 0 ? 'there was no profit before charges to share' : '',
     'All the slippage over the profit at the prices filled.',
   )
+  const all = view(
+    'Slippage in all',
+    total === null ? null : formatRupees(total),
+    total === null || met === null ? '' : splitText(met, charged),
+    'The spread and delay met at the fills, and the slippage percentage charged on top.',
+  )
   return [
-    view(
-      'Slippage in all',
-      total === null ? null : formatRupees(total),
-      total === null || met === null ? '' : splitText(met, charged),
-      'The spread and delay met at the fills, and the slippage percentage charged on top.',
-    ),
+    total !== null && total < 0 ? { ...all, more: [GAINED] } : all,
     view(
       'For an average trade',
       total === null || !trades ? null : formatRupees(total / trades),

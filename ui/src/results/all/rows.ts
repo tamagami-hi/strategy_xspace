@@ -4,6 +4,7 @@ import { groupOfItem, GROUP_ORDER, isWorkersOwn, itemLabel, itemPlace } from '..
 import { intervalText as itemRange, methodText, valueText } from '../analysisValues'
 import { tradeUnit } from '../../format/positions'
 import { ENGINE_SECTIONS } from '../categories'
+import { plainRange } from '../risk/likely'
 import { methodOf } from '../tips'
 import { intervalText, metricOf } from '../Tiles'
 import { sentence } from '../summary/words'
@@ -58,7 +59,7 @@ function rangeOf(key: string, metrics: Metrics, items: Items) {
     return stated
   }
   const name = RANGED[key]?.find((each) => items[each]?.ci)
-  return name === undefined ? '' : itemRange(name, items[name])
+  return name === undefined ? '' : (plainRange(items[name]) ?? '')
 }
 
 function engineRow(line: TileLine, metrics: Metrics, basis: TileBasis, items: Items): FigureRow {

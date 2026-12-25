@@ -27,7 +27,7 @@ export const TRADE_FIGURES = new Set([
 ])
 
 export const TIPS: Record<string, string> = {
-  net_pnl: 'What the view made after charges and slippage.',
+  net_pnl: 'The profit after charges and slippage.',
   gross_pnl:
     'What the view made at the prices filled, so the slippage met at the fills is inside it; before the charges and the slippage percentage.',
   charges: 'Brokerage, taxes and exchange charges paid on every fill.',

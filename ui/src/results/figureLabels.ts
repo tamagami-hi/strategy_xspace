@@ -19,7 +19,7 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   stability_sharpe: ['The Sharpe ratio, lately', 'The Sharpe ratio over a moving window.'],
   edge_stability_positions: [
     'Is it still working?',
-    'The average trade over the last 20 trading days beside every day so far, with its likely range (95%, clustered by day). When the recent line sinks below the long one, it is working less well than before.',
+    'The average trade over the last 20 trading days beside every day so far, with its likely range (95%, a day’s trades counted together). When the recent line sinks below the long one, it is working less well than before.',
   ],
   edge_stability_sharpe: ['The Sharpe ratio, lately', 'Over the last 20 and the last 60 trading days; it starts once that many days have been run.'],
   edge_stability_calmar: ['The Calmar ratio, lately', 'Over the last 20 and the last 60 trading days; left out where the profit never fell in the window.'],
@@ -41,7 +41,7 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   conditional_gap: ['By how the day opened', 'The average day by how far the index opened from the last close.'],
   options_rank: ['How high volatility stood', 'India VIX and the option volatility each day, against the days before.'],
   options_iv_realised: ['Volatility paid for against what came', 'The volatility in the option prices beside the volatility that followed.'],
-  options_rank_buckets: ['By how high volatility stood', 'The average trade by the quarter that India VIX and the option volatility stood in at the close before it, with its likely range (95%, clustered by day).'],
+  options_rank_buckets: ['By how high volatility stood', 'The average trade by the quarter that India VIX and the option volatility stood in at the close before it, with its likely range (95%, a day’s trades counted together).'],
   options_variance_premium: ['Was the volatility sold dearer than what came?', 'For each trade, the volatility in the option price less the volatility over the time it was held; above zero favours a seller.'],
   attribution_stack: [
     'Where each day’s profit came from',
@@ -73,14 +73,14 @@ export const FIGURES: Record<string, readonly [title: string, line: string]> = {
   charts_weekday: ['By weekday', 'What the trades made by weekday. A weekday and its days to expiry move together, so read both.'],
   charts_time_of_day: ['By time of entry', 'What the trades made by the time they were entered, in steps of 15 minutes.'],
   charts_leg: ['By leg', 'What each leg made.'],
-  charts_time_of_day_mean: ['By time of entry, the average trade', 'The average trade by its time of entry, in steps of 15 minutes, with its likely range (95%, clustered by day).'],
-  charts_leg_mean: ['By leg, the average', 'What each leg makes on average, with its likely range (95%, clustered by day).'],
-  charts_book_mean: ['By side, the average trade', 'The average trade of each side of a strategy that runs its sides apart, with its likely range (95%, clustered by day).'],
-  charts_direction_mean: ['Sold or bought, the average trade', 'The average trade that sold, bought or did both, with its likely range (95%, clustered by day).'],
+  charts_time_of_day_mean: ['By time of entry, the average trade', 'The average trade by its time of entry, in steps of 15 minutes, with its likely range (95%, a day’s trades counted together).'],
+  charts_leg_mean: ['By leg, the average', 'What each leg makes on average, with its likely range (95%, a day’s trades counted together).'],
+  charts_book_mean: ['By side, the average trade', 'The average trade of each side of a strategy that runs its sides apart, with its likely range (95%, a day’s trades counted together).'],
+  charts_direction_mean: ['Sold or bought, the average trade', 'The average trade that sold, bought or did both, with its likely range (95%, a day’s trades counted together).'],
   charts_holding_mean: [
     'By time held, the average trade',
-    'The average trade by how long it was held, one closed on a later day apart, with its likely range (95%, clustered by day). It is known only at the exit, so it is no filter.',
+    'The average trade by how long it was held, one closed on a later day apart, with its likely range (95%, a day’s trades counted together). It is known only at the exit, so it is no filter.',
   ],
-  charts_weekday_mean: ['By weekday, the average trade', 'The average trade by the weekday of its entry, with its likely range (95%, clustered by day). A weekday and its days to expiry move together, so read both.'],
+  charts_weekday_mean: ['By weekday, the average trade', 'The average trade by the weekday of its entry, with its likely range (95%, a day’s trades counted together). A weekday and its days to expiry move together, so read both.'],
   ...DECISION_FIGURES,
 }

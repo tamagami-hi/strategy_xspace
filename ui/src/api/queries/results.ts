@@ -187,7 +187,7 @@ export function useTrades(id: string, query: string, done: boolean) {
   })
 }
 
-export function usePositionPages(id: string, view: string, filters: TradeFilters) {
+export function usePositionPages(id: string, view: string, filters: TradeFilters, wanted = true) {
   return useInfiniteQuery({
     queryKey: ['runs', id, 'position-pages', view, tradesQuery(view, filters, null)],
     queryFn: ({ pageParam }) =>
@@ -195,6 +195,7 @@ export function usePositionPages(id: string, view: string, filters: TradeFilters
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
     placeholderData: keptFor(id, view),
+    enabled: wanted,
   })
 }
 
@@ -224,11 +225,12 @@ export function useBreakdown(id: string, view: string, by: BreakdownBy, count: T
   })
 }
 
-export function usePositions(id: string, view: string, asked: string) {
+export function usePositions(id: string, view: string, asked: string, wanted: boolean) {
   return useQuery({
     queryKey: ['runs', id, 'positions', view, asked],
     queryFn: () => getJson<PositionsPage>(`/api/v1/runs/${id}/positions?adjustment=${view}&${asked}`),
     placeholderData: keptFor(id, view),
+    enabled: wanted,
   })
 }
 

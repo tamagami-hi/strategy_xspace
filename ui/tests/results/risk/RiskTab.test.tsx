@@ -15,6 +15,7 @@ vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../plotti
 const FALLS = [
   { depth: 1_231_711, start: '2026-01-23', trough: '2026-02-24', recovery: '2026-03-23', trading_days: 38 },
   { depth: 800_000, start: '2026-06-02', trough: '2026-06-09', recovery: null, trading_days: 12 },
+  { depth: 725_183, start: null, trough: '2026-01-05', recovery: '2026-01-19', trading_days: 11 },
 ]
 const NETS = [500, -300, 0, -900, -100, -700, -200, null]
 const DAYS = NETS.map((net, at) => ({
@@ -68,9 +69,10 @@ describe('how bad it can get, and how sure the figures are', () => {
   it('lists the deepest falls as a table with their dates, and says which one is not won back', async () => {
     const { tab } = await opened()
     expect(texts(tab.getByRole('table', { name: 'Five deepest falls' }))).toEqual([
-      ['Fall', 'Began', 'Lowest on', 'Won back by', 'Trading days'],
+      ['Fall', 'Began', 'Lowest on', 'Won back by', 'Trading days, start to end'],
       ['-₹12,317', '23 January 2026', '24 February 2026', '23 March 2026', '38'],
       ['-₹8,000', '2 June 2026', '9 June 2026', 'not yet', '12'],
+      ['-₹7,252', 'the first day', '5 January 2026', '19 January 2026', '11'],
     ])
   })
 
