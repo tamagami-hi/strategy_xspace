@@ -59,7 +59,7 @@ describe('UI-5: a run, sweep or strategy the viewer can only read says so in its
 
   it('says nothing of the kind on the viewer’s own run', async () => {
     renderAt('/runs/r1', runRoutes())
-    await screen.findByRole('group', { name: 'Net P&L' })
+    await screen.findByRole('group', { name: 'Net profit' })
     expect(screen.queryByText(READ_ONLY)).not.toBeInTheDocument()
   })
 

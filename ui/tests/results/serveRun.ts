@@ -1,7 +1,8 @@
 import type { Route } from '../pages/admin/serve'
 import { json } from '../pages/admin/serve'
 import { signedIn } from '../support/routed'
-import { DAY, DETAIL, SLIPPAGE, TRADE, metrics } from './fixtures'
+import type { PositionRow } from '../../src/api/types/positions'
+import { DAY, DETAIL, POSITION, SLIPPAGE, TRADE, metrics } from './fixtures'
 
 export const RUN = '/api/v1/runs/r1'
 export const ME = 'GET /api/v1/auth/me'
@@ -24,6 +25,33 @@ export function tradesPage(view: string, net: number, trades = [TRADE]) {
   return json({ view, items: trades, next_cursor: null, total: trades.length, metrics: metrics(net, trades.length) })
 }
 
+export function positionsPage(view: string, net: number, positions: PositionRow[] = [POSITION]) {
+  return json({
+    view,
+    trades_counted: 'positions',
+    items: positions,
+    next_cursor: null,
+    total: positions.length,
+    metrics: metrics(net, positions.length),
+  })
+}
+
+export const BEST = 'sort=net_pnl&order=desc&limit=2'
+export const WORST = 'sort=net_pnl&order=asc&limit=1'
+
+function wholeTradeRoutes(view: string, net: number): Record<string, Route> {
+  const positions = `GET ${RUN}/positions?adjustment=${view}`
+  const reply = positionsPage(view, net)
+  const by = (key: string) => `GET ${RUN}/breakdown?adjustment=${view}&by=${key}&count=positions`
+  const rows = json({ by: 'dte', trades_counted: 'positions', rows: [] })
+  return {
+    [`${positions}&${BEST}`]: reply,
+    [`${positions}&${WORST}`]: reply,
+    [`${positions}&limit=500`]: reply,
+    ...Object.fromEntries(['dte', 'weekday', 'month', 'hour', 'exit_reason', 'vix_band'].map((key) => [by(key), rows])),
+  }
+}
+
 export function viewRoutes(view: string, net: number, trades: number): Record<string, Route> {
   return {
     [`GET ${RUN}/metrics?adjustment=${view}`]: json({ view, metrics: metrics(net, trades) }),
@@ -36,6 +64,7 @@ export function viewRoutes(view: string, net: number, trades: number): Record<st
     [`GET ${RUN}/trades?adjustment=${view}&limit=20`]: tradesPage(view, net),
     [`GET ${RUN}/trades?adjustment=${view}&limit=500`]: tradesPage(view, net),
     [`GET ${RUN}/slippage?adjustment=${view}`]: json({ view, slippage: SLIPPAGE }),
+    ...wholeTradeRoutes(view, net),
   }
 }
 

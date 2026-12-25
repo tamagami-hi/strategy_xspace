@@ -207,7 +207,7 @@ function fakeChart(box: HTMLElement, options: object) {
     minimumAxis: () => held.minimum,
     addSeries: vi.fn((kind: string, options: Record<string, unknown> = {}, pane = 0) => {
       const made = fakeSeries(kind, options, pane, changed)
-      if (held.series === null) {
+      if (held.series === null && kind !== 'histogram') {
         held.series = made
       } else {
         held.extra = [...held.extra, made]
@@ -250,6 +250,7 @@ export function fakeCharts() {
   return {
     CandlestickSeries: 'candles',
     LineSeries: 'line',
+    HistogramSeries: 'histogram',
     CrosshairMode: { Normal: 0 },
     LineStyle: { Solid: 0, Dotted: 1, Dashed: 2 },
     LineType: { Simple: 0, WithSteps: 1 },

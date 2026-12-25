@@ -6,7 +6,7 @@ import { type IndicatorKey, type IndicatorLine, createIndicatorBook } from '../r
 import type { Stream } from '../replay/charts/indicatorRun'
 import { curveStop, drawnPart } from './curve'
 import type { Mark } from './fillMarks'
-import { type LinePoint, PriceChart } from './PriceChart'
+import { type Band, type LinePoint, PriceChart } from './PriceChart'
 
 const NO_MARKS: Mark[] = []
 const NONE: readonly IndicatorKey[] = []
@@ -61,22 +61,34 @@ function curveIndicators(points: readonly LinePoint[], chosen: readonly Indicato
   return createIndicatorBook().read(chosen, { closes: curveStream(points), vwap: null }).lines
 }
 
+export interface Fall {
+  from: string
+  to: string
+}
+
+function bandOf(fall: Fall | null | undefined): Band | null | undefined {
+  return fall ? { from: dayStart(fall.from), to: dayStart(fall.to) } : fall
+}
+
 export function EquityChart({
   curve,
   fills,
   days,
   indicators = NONE,
+  fall,
 }: {
   curve: EquityCurve | undefined
   fills: FillRow[] | undefined
   days: DayRow[] | undefined
   indicators?: readonly IndicatorKey[]
+  fall?: Fall | null
 }) {
+  const band = useMemo(() => bandOf(fall), [fall])
   const points = useMemo(() => drawnPart(curve?.points ?? []).map(pointOf), [curve])
   const lines = useMemo(() => curveIndicators(points, indicators), [points, indicators])
   const marks = useMemo(
     () => (fills === undefined || curve === undefined ? NO_MARKS : fillMarks(fills, curve, days)),
     [fills, curve, days],
   )
-  return <PriceChart label="Equity" points={points} marks={marks} price={formatRupees} indicators={lines} />
+  return <PriceChart label="Equity" points={points} marks={marks} price={formatRupees} indicators={lines} band={band} />
 }

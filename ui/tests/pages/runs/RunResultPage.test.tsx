@@ -62,9 +62,9 @@ describe('the run result', () => {
     expect(
       await screen.findByText("The base view: the strategy's own filters and slippage percentage"),
     ).toBeInTheDocument()
-    const net = () => within(screen.getByRole('group', { name: 'Net P&L' }))
-    await screen.findByRole('group', { name: 'Net P&L' })
-    expect(await net().findByText('-₹3,469.03')).toBeInTheDocument()
+    const net = () => within(screen.getByRole('group', { name: 'Net profit' }))
+    await screen.findByRole('group', { name: 'Net profit' })
+    expect(await net().findByText('-₹3,469')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Equity' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Adjust' }))
     const drawer = screen.getByRole('dialog', { name: 'Adjust the result' })
@@ -75,10 +75,10 @@ describe('the run result', () => {
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent("Recorded one more trial of the strategy's family: 2 trials")
-    expect(await net().findByText('-₹10,410.01')).toBeInTheDocument()
+    expect(await net().findByText('-₹10,410')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Base view' }))
-    expect(await net().findByText('-₹3,469.03')).toBeInTheDocument()
+    expect(await net().findByText('-₹3,469')).toBeInTheDocument()
   })
 
   it("shows the family's trial count from the last answer, and the least it knows before one", async () => {
@@ -122,61 +122,26 @@ describe('the run result', () => {
     expect(within(trades).queryByRole('button', { name: 'Keep as adjustment' })).not.toBeInTheDocument()
   })
 
-  it('holds the eight category tabs, the overview first', async () => {
+  it('holds the eight category tabs, the summary first', async () => {
     renderAt('/runs/r1', runRoutes())
     const tabs = await screen.findByRole('tablist', { name: 'Run result' })
     expect(
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Overview', 'Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events'])
-    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+    ).toEqual(['Summary', 'Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events'])
+    expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'Statistics' }))
     expect(await screen.findByText('This view has no analysis.')).toBeInTheDocument()
   })
 
-  it('shows the eight headline numbers on the overview, each with what it is', async () => {
+  it('says what each figure of the summary is, and marks a loss', async () => {
     renderAt('/runs/r1', runRoutes())
-    const tiles = await screen.findByLabelText('Headline metrics')
-    expect(
-      within(tiles)
-        .getAllByRole('group')
-        .map((tile) => tile.getAttribute('aria-label')),
-    ).toEqual(['Net P&L', 'Win rate', 'Profit factor', 'Maximum drawdown', 'Sharpe', 'Trades', 'Expectancy', 'Charges'])
-    expect(within(tiles).getByRole('button', { name: 'About Net P&L' })).toHaveAccessibleDescription(
+    const facts = await screen.findByRole('group', { name: 'The result in figures' })
+    expect(within(facts).getByRole('button', { name: 'About Net profit' })).toHaveAccessibleDescription(
       'What the view made after charges and slippage.',
     )
-    expect(within(screen.getByRole('group', { name: 'Net P&L' })).getByText('-₹3,469.03')).toHaveAttribute(
-      'data-tone',
-      'loss',
-    )
-  })
-
-  it('points at the worst drawdown and the busiest exit reason, and opens their tabs', async () => {
-    renderAt(
-      '/runs/r1',
-      runRoutes({
-        [`GET ${RUN}/breakdown?adjustment=base&by=exit_reason`]: json({
-          view: 'base',
-          by: 'exit_reason',
-          rows: [
-            { key: 'stop_loss', trades: 4 },
-            { key: 'time_exit', trades: 9 },
-          ],
-        }),
-      }),
-    )
-    const next = await screen.findByRole('note', { name: 'What to look at next' })
-    await userEvent.click(
-      await within(next).findByRole('button', { name: /^The busiest exit reason, exit time: 9 of 26 legs/ }),
-    )
-    expect(screen.getByRole('tab', { name: 'Breakdowns' })).toHaveAttribute('aria-selected', 'true')
-    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }))
-    const again = await screen.findByRole('note', { name: 'What to look at next' })
-    await userEvent.click(
-      within(again).getByRole('button', { name: /^The worst drawdown, ₹10,408\.47 from 2026-10-23 to 2026-10-28/ }),
-    )
-    expect(screen.getByRole('tab', { name: 'Risk' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(screen.getByRole('group', { name: 'Net profit' })).getByText('-₹3,469')).toHaveAttribute('data-tone', 'loss')
   })
 
   it('groups every number by its category: returns, trades, ratios and costs; drawdowns, tails and the market', async () => {
@@ -187,7 +152,7 @@ describe('the run result', () => {
       within(panel)
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent),
-    ).toEqual(['Scorecard', 'Returns', 'Trade statistics', 'Risk-adjusted ratios', 'Costs', 'Greek attribution'])
+    ).toEqual(['Scorecard', 'Returns', 'Trade statistics', 'Risk-adjusted ratios', 'Costs', 'Margin used', 'Greek attribution'])
     expect(
       within(screen.getByLabelText('Costs', { selector: 'div' })).getByRole('group', { name: 'Measured slippage' }),
     ).toBeInTheDocument()
@@ -215,13 +180,12 @@ describe('the run result', () => {
       error: null,
     }
     renderAt('/runs/r1', runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, job }) }))
-    await screen.findByRole('group', { name: 'Net P&L' })
-    expect(screen.queryByRole('note', { name: '' })?.textContent).toBe(
-      'Lot size from an unverified row: 65, NIFTY index options, from the expiry 2026-01-06',
-    )
+    const rates = await screen.findByRole('note', { name: 'Rates not verified' })
+    expect(within(rates).getByText('Some of the lot sizes used here are not verified yet')).toBeInTheDocument()
+    expect(rates).toHaveTextContent('Lot size from an unverified row: 65, NIFTY index options, from the expiry 2026-01-06')
   })
 
-  it('prints the labels, and shows the equity label beside the name of the view', async () => {
+  it('says in words which costs are not in the figures, and shows the equity label beside the name of the view', async () => {
     const labelled = metrics(-346903, 13, ['excl. brokerage', DTE_LABEL])
     renderAt(
       '/runs/r1',
@@ -232,12 +196,12 @@ describe('the run result', () => {
       within(named).getByText("The base view: the strategy's own filters and slippage percentage"),
     ).toBeInTheDocument()
     expect((await within(named).findByText(DTE_LABEL)).className).toMatch(/viewWarning/)
-    expect(screen.getByText(`excl. brokerage; ${DTE_LABEL}`)).toBeInTheDocument()
+    expect(screen.getByText('Brokerage is not in any figure.')).toBeInTheDocument()
   })
 
   it('leaves the equity label out when the view has none', async () => {
     renderAt('/runs/r1', runRoutes())
-    await screen.findByRole('group', { name: 'Net P&L' })
+    await screen.findByRole('group', { name: 'Net profit' })
     expect(within(screen.getByLabelText('The view shown')).queryByText(DTE_LABEL)).not.toBeInTheDocument()
   })
 

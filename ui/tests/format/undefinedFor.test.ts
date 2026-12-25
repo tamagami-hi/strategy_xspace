@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { undefinedWhy } from '../../src/format/causes'
 import { UNDEFINED_FOR } from '../../src/format/undefinedFor'
-import { EDGE, HEADLINE, PERFORMANCE, RISK } from '../../src/results/categories'
+import { EDGE, PERFORMANCE, RISK } from '../../src/results/categories'
 
 const ALWAYS_HAS_A_VALUE = new Set(['trades', 'days_traded', 'days_kept', 'longest_drawdown', 'family_trials', 'slippage_pct', 'charges_by_component'])
 const BROKERAGE = { part: 'brokerage', fills: 4, trades: 2, days: 2, first_day: '2026-10-19', last_day: '2026-10-20' }
@@ -15,7 +15,7 @@ function metric(value: number | null, needs?: string) {
 describe('why a figure is undefined', () => {
   it('is written for every tile that can have no value', () => {
     const sections = [...PERFORMANCE, ...RISK]
-    const keys = [...HEADLINE, ...EDGE, ...sections.flatMap((section) => section.lines)].map(([key]) => key)
+    const keys = [...EDGE, ...sections.flatMap((section) => section.lines)].map(([key]) => key)
     expect(keys.filter((key) => !ALWAYS_HAS_A_VALUE.has(key) && UNDEFINED_FOR[key] === undefined)).toEqual([])
   })
 

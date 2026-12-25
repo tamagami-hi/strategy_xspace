@@ -49,7 +49,7 @@ function openRun() {
 
 async function equityDrawn() {
   await waitFor(() => expect(chartOf('Equity').data()).toHaveLength(POINTS))
-  return within(await screen.findByRole('region', { name: 'Equity' }))
+  return within(await screen.findByRole('region', { name: 'Profit so far, day by day' }))
 }
 
 async function openMenu() {
@@ -112,7 +112,7 @@ describe("the Fibonacci ladder on the results' equity chart (UI-22)", () => {
     openRun()
     await ladderTicked()
     await userEvent.click(screen.getByRole('tab', { name: 'Risk' }))
-    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Summary' }))
     const card = await equityDrawn()
     expect(card.getByRole('button', { name: 'Indicators 1' })).toBeInTheDocument()
     await waitFor(() => expect(chartOf('Equity').line(LADDER)?.data()).toHaveLength(POINTS))

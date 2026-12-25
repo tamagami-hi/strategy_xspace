@@ -50,7 +50,7 @@ describe("the app's reads", () => {
 
   it('read each thing once while a run opens, and again as its tabs open', async () => {
     const { sent } = renderAt('/runs/r1', runRoutes(), appQueryClient())
-    await waitFor(() => expect(screen.getByRole('group', { name: 'Net P&L' })).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Net profit' })).toBeInTheDocument())
     for (const tab of ['Performance', 'Risk', 'Days', 'Statistics']) {
       await userEvent.click(screen.getByRole('tab', { name: tab }))
     }

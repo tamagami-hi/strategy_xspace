@@ -30,13 +30,13 @@ function cells(row: HTMLElement) {
 describe('an unknown number on the run result', () => {
   it('reads unknown on a headline tile with its cause in one line', async () => {
     await openLate()
-    const net = await tile('Net P&L')
+    const net = await tile('Net profit')
     expect(net.getByText('unknown').tagName).toBe('STRONG')
     expect(net.getByText(LATE_LINE)).toBeInTheDocument()
   })
 
   it('counts the wins as unknown, never 0, when the trades P&L is unknown', async () => {
-    await openLate()
+    await openLate('Performance')
     const rate = await tile('Win rate')
     expect(rate.getByText('unknown wins')).toBeInTheDocument()
     expect(rate.queryByText('0 wins')).toBeNull()
@@ -44,14 +44,14 @@ describe('an unknown number on the run result', () => {
   })
 
   it('names each chart day it cannot draw and why', async () => {
-    await openLate()
+    await openLate('Days')
     const card = within(await screen.findByRole('region', { name: 'Daily P&L' }))
     expect(card.getByText(`1 day with no net P&L is not drawn: ${LATE_LINE}`)).toBeInTheDocument()
   })
 
   it('says where the equity curve stops and why, in place of a count of the days not drawn', async () => {
     await openLate()
-    const card = within(await screen.findByRole('region', { name: 'Equity' }))
+    const card = within(await screen.findByRole('region', { name: 'Profit so far, day by day' }))
     expect(await card.findByText(`The curve stops on 2026-10-19, the first day with no net P&L: ${LATE_LINE}`)).toBeInTheDocument()
     expect(card.queryByText(/not drawn/)).not.toBeInTheDocument()
   })

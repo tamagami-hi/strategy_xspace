@@ -17,7 +17,7 @@ import { TradeFilterBar } from './TradeFilterBar'
 import { tipOf } from './tips'
 import { dteHeader } from './dteHeader'
 import { PINNED, isCandleTrade, tradeColumns } from './tradeColumns'
-import { type KeptDays, dayFilters } from './tradeFilters'
+import { type KeptDays, dayFilters, tradesPlace } from './tradeFilters'
 
 type Field = keyof TradeFilters
 
@@ -157,7 +157,7 @@ export function TradesTab({
   onKeep: ((kept: KeptDays) => void) | null
   trial: boolean
 }) {
-  const place = `run:${run}:${view}:trades`
+  const place = tradesPlace(run, view)
   const [filters, setFilters] = useKept<TradeFilters>(`${place}:filters`, NO_TRADE_FILTERS)
   const [open, setOpen] = useKept<'filter' | 'columns' | null>(`${place}:open`, null)
   const [hidden, setHidden] = useKept<string[]>(`${place}:columns`, [])

@@ -222,7 +222,7 @@ export function metricTile(line: TileLine, metrics: Metrics, basis: TileBasis = 
     return { ...keptView(basis.days), tip }
   }
   if (key === 'longest_drawdown') {
-    return { ...longestView(basis), tip }
+    return { ...longestView(basis), label, tip }
   }
   if (key === 'family_trials') {
     return { ...trialsView(basis.trials), tip }

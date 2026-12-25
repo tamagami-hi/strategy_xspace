@@ -3,11 +3,13 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results'
 import { useMarketStatus } from '../api/queries/session'
 import type { DayRow, DteBasis, GapDay } from '../api/types'
+import type { Unknowns } from '../api/types/unknowns'
 import { type Column, VirtualTable } from '../components/VirtualTable'
 import { dayStatusText, isGap, isLost } from '../format/dayStatus'
 import { spanText } from '../format/duration'
 import { vixText } from '../format/numbers'
 import { istTime } from '../format/time'
+import { Card } from '../components/Card'
 import { ReadFailure } from '../components/ReadFailure'
 import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
@@ -15,7 +17,8 @@ import styles from '../styles/results.module.css'
 import { dteHeader, dteRem } from './dteHeader'
 import { gapsByDate } from './GapCrosses'
 import { money } from './tradeColumns'
-import { shownOr } from './Unknown'
+import { DailyChart } from './Charts'
+import { UnknownDays, shownOr } from './Unknown'
 
 function viewText(day: DayRow) {
   if (isGap(day)) {
@@ -83,12 +86,14 @@ export function DaysTab({
   days,
   dteBasis,
   gaps,
+  unknown,
 }: {
   run: string
   view: string
   days: DayRow[] | undefined
   dteBasis?: DteBasis
   gaps?: GapDay[] | null
+  unknown?: Unknowns
 }) {
   const navigate = useNavigate()
   const market = useMarketStatus(true)
@@ -106,6 +111,12 @@ export function DaysTab({
   }, [asked, read, underlying, held, run, navigate])
   return (
     <section aria-label="Days" className={styles.section}>
+      {days && (
+        <Card title="Daily P&L" description="Each day's net profit; a day the filters removed is greyed.">
+          <DailyChart days={days} caption={false} />
+          <UnknownDays days={days} unknown={unknown} />
+        </Card>
+      )}
       <p className={styles.note}>
         {held
           ? 'While the session is open a day opens without the strategy.'

@@ -34,14 +34,20 @@ export function Unverified({
   rows: ChargeRowUsed[]
   lots: LotSizeRowUsed[]
 }) {
-  const named = [lotsText(lots), chargesText(metrics, rows)].filter((text) => text !== null)
+  const lot = lotsText(lots)
+  const charges = chargesText(metrics, rows)
+  const named = [lot, charges].filter((text) => text !== null)
   if (named.length === 0) {
     return null
   }
+  const which = [lot === null ? '' : 'lot sizes', charges === null ? '' : 'charge rates'].filter(Boolean).join(' and ')
   return (
-    <p role="note" className={styles.unverified}>
-      <WarningIcon />
-      {named.join('. ')}
-    </p>
+    <details role="note" aria-label="Rates not verified" className={styles.unverifiedRates}>
+      <summary>
+        <WarningIcon />
+        Some of the {which} used here are not verified yet
+      </summary>
+      <p>{named.join('. ')}</p>
+    </details>
   )
 }

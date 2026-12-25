@@ -9,6 +9,7 @@ import styles from '../styles/results.module.css'
 import { AttributionGroup, type AttributionView } from './AttributionGroup'
 import { PERFORMANCE, RISK, type Section } from './categories'
 import { LineChart, underwater } from './Charts'
+import { MarginGroup, type MarginView } from './MarginGroup'
 import { ScorecardGroup, type ScorecardView } from './ScorecardGroup'
 import { SlippageSection } from './slippage/SlippageSection'
 import { TileGrid } from './Tiles'
@@ -76,6 +77,7 @@ export function PerformanceTab({
   charts,
   attribution,
   scorecard,
+  margin,
 }: {
   run: string
   view: string
@@ -86,6 +88,7 @@ export function PerformanceTab({
   charts: ViewCharts
   attribution: AttributionView
   scorecard: ScorecardView
+  margin: MarginView
 }) {
   if (!metrics) {
     return <p className={styles.note}>Reading the metrics…</p>
@@ -107,6 +110,7 @@ export function PerformanceTab({
     <>
       <ScorecardGroup {...scorecard} />
       {sections}
+      <MarginGroup {...margin} />
       <AttributionGroup {...attribution} />
     </>
   )

@@ -52,7 +52,7 @@ describe('the days a run left out for its data (PRJ-25)', () => {
     expect(await screen.findByText(`Days this run left out: ${detail}.`)).toBeInTheDocument()
     view.unmount()
     opened()
-    expect(await screen.findByRole('tab', { name: 'Overview' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Summary' })).toBeInTheDocument()
     expect(screen.queryByText(/not in this run/)).not.toBeInTheDocument()
   })
 })

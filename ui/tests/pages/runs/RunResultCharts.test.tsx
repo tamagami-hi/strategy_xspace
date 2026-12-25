@@ -50,7 +50,6 @@ describe('the run result', () => {
       ]),
     )
     expect(screen.getByText(/▲ buy, ▼ sell; point at a mark for its fills/)).toBeInTheDocument()
-    expect(await screen.findByRole('img', { name: 'Daily P&L' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Risk' }))
     expect(await screen.findByRole('img', { name: 'Underwater' })).toBeInTheDocument()
   })

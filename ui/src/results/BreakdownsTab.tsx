@@ -118,7 +118,7 @@ function Rows({ name, by, rows: kept }: { name: string; by: BreakdownBy; rows: B
 
 export function BreakdownsTab({ run, view, charts }: { run: string; view: string; charts: ViewCharts }) {
   const [by, setBy] = useKept<BreakdownBy>(`run:${run}:breakdowns`, 'dte')
-  const breakdown = useBreakdown(run, view, by)
+  const breakdown = useBreakdown(run, view, by, 'legs')
   const shown = breakdown.data?.by ?? by
   const name = KINDS.find(([kind]) => kind === shown)?.[1] ?? shown
   return (

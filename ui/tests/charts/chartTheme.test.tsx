@@ -31,6 +31,7 @@ describe('the chart theme, read from the tokens by name', () => {
       accent: TOKEN_VALUES.light['--color-accent'],
       gain: chartColour('--chart-gain', 'light'),
       loss: chartColour('--chart-loss', 'light'),
+      lossTint: TOKEN_VALUES.light['--color-loss-tint'],
       series: SERIES.map((name) => chartColour(name, 'light')),
       sequential: STEPS.map((step) => chartColour(`--chart-sequential-${step}`, 'light')),
       diverging: STEPS.map((step) => chartColour(`--chart-diverging-${step}`, 'light')),

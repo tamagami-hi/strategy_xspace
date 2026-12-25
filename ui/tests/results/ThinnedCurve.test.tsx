@@ -24,7 +24,7 @@ function curve(count: number, thinned?: object) {
 async function opened(thinned?: object, drawn = 40) {
   const rendered = renderAt('/runs/r1', runRoutes({ [THIN]: curve(drawn, thinned), [WHOLE]: curve(900) }))
   await waitFor(() => expect(chartOf('Equity').data()).toHaveLength(drawn))
-  return { ...rendered, card: within(await screen.findByRole('region', { name: 'Equity' })) }
+  return { ...rendered, card: within(await screen.findByRole('region', { name: 'Profit so far, day by day' })) }
 }
 
 function askedWhole(sent: { url?: string; path?: string }[]) {

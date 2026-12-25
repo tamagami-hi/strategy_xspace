@@ -1,16 +1,6 @@
 import { PSR_BENCHMARK } from './metricList'
 import type { TileLine } from './tileViews'
 
-export const HEADLINE: readonly TileLine[] = [
-  ['net_pnl', 'Net P&L', 'days'],
-  ['win_rate', 'Win rate', 'trades'],
-  ['profit_factor', 'Profit factor', 'trades'],
-  ['max_drawdown', 'Maximum drawdown', 'days'],
-  ['sharpe', 'Sharpe', 'days'],
-  ['trades', 'Trades', 'trades'],
-  ['expectancy_trade', 'Expectancy', 'trades'],
-  ['charges', 'Charges', 'fills'],
-]
 
 export interface Section {
   title: string

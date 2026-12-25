@@ -8,7 +8,7 @@ const DARK = { loss: '#f83c5c', gain: '#1de38f' }
 const LIGHT = { loss: '#b42318', gain: '#43957b' }
 
 function theme(pair: { loss: string; gain: string }): ChartTheme {
-  return { ...pair, text: '#ffffff', soft: '#cccccc', muted: '#888888', grid: '#222222', axis: '#333333', surface: '#000000', accent: '#3366ff', series: ['#111111'], sequential: [], diverging: [], body: 'Inter', mono: 'IBM Plex Mono' }
+  return { ...pair, lossTint: '#220000', text: '#ffffff', soft: '#cccccc', muted: '#888888', grid: '#222222', axis: '#333333', surface: '#000000', accent: '#3366ff', series: ['#111111'], sequential: [], diverging: [], body: 'Inter', mono: 'IBM Plex Mono' }
 }
 
 const BOX: PositionBox = {

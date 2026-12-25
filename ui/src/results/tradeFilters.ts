@@ -4,8 +4,17 @@ import { eventName } from '../format/events'
 import { reasonName } from '../format/reasons'
 
 const WHY_LEAD_MS = 60_000
+const MOST_CHIP_DTE = 6
 
 export const EXIT_REASONS = ['stop_loss', 'target', 'trail', 'time_exit', 'overall_sl', 're_entry', 'expiry', 'signal', 'entry_cancelled']
+
+export function tradesPlace(run: string, view: string) {
+  return `run:${run}:${view}:trades`
+}
+
+export function dteFilter(dte: string): Partial<TradeFilters> {
+  return Number(dte) <= MOST_CHIP_DTE ? { dte: [Number(dte)] } : { moreDte: dte }
+}
 
 export type KeptDays = { dte: number[] | null; weekdays: string[] | null; excluded_dates: string[] | null }
 

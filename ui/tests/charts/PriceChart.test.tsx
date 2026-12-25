@@ -6,6 +6,7 @@ import { TOKEN_VALUES, chartColour, chooseTheme, themeSheet } from './themeSheet
 
 const chart = vi.hoisted(() => {
   const series = { setData: vi.fn(), applyOptions: vi.fn() }
+  const shade = { setData: vi.fn(), applyOptions: vi.fn(), priceScale: () => ({ applyOptions: vi.fn() }) }
   const markers = { setMarkers: vi.fn() }
   const scale = {
     fitContent: vi.fn(),
@@ -15,7 +16,7 @@ const chart = vi.hoisted(() => {
   }
   const pointed: { at: ((param: object) => void) | null } = { at: null }
   const made = {
-    addSeries: vi.fn(() => series),
+    addSeries: vi.fn((kind: string) => (kind === 'histogram' ? shade : series)),
     remove: vi.fn(),
     applyOptions: vi.fn(),
     timeScale: () => scale,
@@ -23,13 +24,14 @@ const chart = vi.hoisted(() => {
       pointed.at = handler
     }),
   }
-  return { series, markers, scale, pointed, made, createChart: vi.fn(() => made), createSeriesMarkers: vi.fn(() => markers) }
+  return { series, shade, markers, scale, pointed, made, createChart: vi.fn(() => made), createSeriesMarkers: vi.fn(() => markers) }
 })
 
 vi.mock('lightweight-charts', () => ({
   createChart: chart.createChart,
   createSeriesMarkers: chart.createSeriesMarkers,
   LineSeries: 'line',
+  HistogramSeries: 'histogram',
 }))
 
 const AT = Date.UTC(2026, 9, 30, 4, 0)
@@ -68,6 +70,27 @@ describe('PriceChart', () => {
       { time: chartTime(AT + 1000) },
       { time: chartTime(AT + 2000), value: 25010 },
     ])
+  })
+
+  it('shades the days of a band behind the line, and takes the shade off when there is none', () => {
+    const day = 86_400_000
+    const from = Date.UTC(2026, 9, 27)
+    const points = [
+      { ts: from - 1, value: 1 },
+      { ts: from, value: 2 },
+      { ts: from + day, value: null },
+      { ts: from + 2 * day - 1, value: 3 },
+      { ts: from + 2 * day, value: 4 },
+    ]
+    const { rerender } = render(<PriceChart label="Equity" points={points} band={{ from, to: from + day }} />)
+    expect(chart.made.addSeries.mock.calls.map(([kind]) => kind)).toEqual(['histogram', 'line'])
+    expect(chart.shade.setData).toHaveBeenLastCalledWith([
+      { time: chartTime(from), value: 1 },
+      { time: chartTime(from + 2 * day - 1), value: 1 },
+    ])
+    rerender(<PriceChart label="Equity" points={points} band={null} />)
+    expect(chart.shade.setData).toHaveBeenLastCalledWith([])
+    expect(chart.made.addSeries).toHaveBeenCalledTimes(2)
   })
 
   it('fits a finished curve to its width from its first point each time its data is set', () => {

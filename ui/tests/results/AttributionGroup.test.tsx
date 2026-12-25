@@ -154,8 +154,8 @@ describe("the performance tab's Greek attribution", () => {
 
   it('reads nothing of the attribution while the run page shows its overview', async () => {
     const { sent } = opened({ [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/report`]: json(REPORT) })
-    await screen.findByRole('tab', { name: 'Overview' })
-    await screen.findByRole('region', { name: 'Equity' })
+    await screen.findByRole('tab', { name: 'Summary' })
+    await screen.findByRole('region', { name: 'Profit so far, day by day' })
     expect(sent.filter((each) => each.path.startsWith(ATTRIBUTION))).toEqual([])
   })
 })

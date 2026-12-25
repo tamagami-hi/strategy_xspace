@@ -1,4 +1,5 @@
 import type { DayRow, LotSizeRowUsed, Metric, Metrics, RunDetail, TradeRow } from '../../src/api/types'
+import type { PositionRow } from '../../src/api/types/positions'
 
 export const LOT: LotSizeRowUsed = {
   id: 3,
@@ -91,6 +92,31 @@ export const TRADE: TradeRow = {
   exit_reason: 'time_exit',
   pct_slippage_nano_paise: null,
 }
+
+export function positionOf(legs: TradeRow[], extra: Partial<PositionRow> = {}): PositionRow {
+  const [first] = legs
+  return {
+    position: first.position ?? null,
+    underlying: first.underlying,
+    entry_ts: first.entry_ts,
+    exit_ts: first.exit_ts,
+    entry_date: first.entry_date,
+    weekday: first.weekday,
+    dte: first.dte,
+    vix_entry_x100: null,
+    exit_reasons: first.exit_reason === null ? [] : [first.exit_reason],
+    holding_seconds: first.holding_seconds,
+    gross_pnl_paise: first.gross_pnl_paise,
+    spread_slippage_paise: first.spread_slippage_paise,
+    charges_nano_paise: first.charges_nano_paise,
+    pct_slippage_nano_paise: first.pct_slippage_nano_paise,
+    net_pnl_nano_paise: first.net_pnl_nano_paise,
+    legs,
+    ...extra,
+  }
+}
+
+export const POSITION = positionOf([TRADE])
 
 export const DETAIL: RunDetail = {
   id: 'r1',

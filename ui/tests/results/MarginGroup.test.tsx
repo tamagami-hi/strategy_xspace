@@ -85,7 +85,12 @@ function opened(routes: Record<string, unknown>, capital: number | null = CAPITA
     '/runs/r1',
     runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, capital_paise: capital, analyses: [listed] }), ...routes } as never),
   )
-  return { ...shown, group: async () => screen.findByRole('region', { name: 'Margin used' }) }
+  return { ...shown, group: marginGroup }
+}
+
+async function marginGroup() {
+  await userEvent.click(await screen.findByRole('tab', { name: 'Performance' }))
+  return screen.findByRole('region', { name: 'Margin used' })
 }
 
 async function tileOf(group: HTMLElement, name: string) {
@@ -93,7 +98,7 @@ async function tileOf(group: HTMLElement, name: string) {
   return tile.textContent ?? ''
 }
 
-describe("the overview's margin group", () => {
+describe("a run's margin group", () => {
   beforeEach(resetCharts)
 
   it('shows the peak with its moment, its share of the capital and both gains once the margin is done', async () => {
@@ -152,7 +157,7 @@ describe("the overview's margin group", () => {
         'POST /api/v1/analyses': json(asked, 202),
       }),
     )
-    const found = await screen.findByRole('region', { name: 'Margin used' })
+    const found = await marginGroup()
     expect(within(found).getByText('No margin has been worked out for this view.')).toBeInTheDocument()
     await userEvent.click(within(found).getByRole('button', { name: 'Work out the margin' }))
     await waitFor(() => expect(changes(sent)).toHaveLength(1))

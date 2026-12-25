@@ -1,0 +1,226 @@
+.verdict {
+  display: grid;
+  gap: var(--space-2);
+}
+.verdict strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-2);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-snug);
+}
+.fact {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+.fact strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.fact strong[data-tone='gain'] {
+  color: var(--color-gain);
+}
+.fact strong[data-tone='loss'] {
+  color: var(--color-loss);
+}
+.fact strong[data-tone='unknown'] {
+  color: var(--color-unknown);
+}
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.meaning {
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+@media (min-width: 64rem) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .pair[data-second='wide'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  height: 14rem;
+  padding-top: var(--space-3);
+}
+.ticks {
+  position: relative;
+  margin-bottom: 1.75rem;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.ticks span {
+  position: absolute;
+  right: var(--space-2);
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+.ticks span[data-zero] {
+  color: var(--color-text-2);
+}
+.columns {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.rules {
+  position: absolute;
+  inset: 0 0 1.75rem;
+}
+.rules span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-bottom: var(--hairline) solid var(--color-rule);
+}
+.rules span[data-zero] {
+  border-color: var(--color-border-strong);
+}
+.column {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr) 1.75rem;
+  justify-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--color-text-2);
+  font-weight: 400;
+}
+.column:hover .well {
+  background: var(--color-surface-2);
+}
+.well {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.bar {
+  position: absolute;
+  left: 50%;
+  width: min(1.5rem, 72%);
+  min-height: 0.125rem;
+  transform: translateX(-50%);
+  background: var(--chart-gain);
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+.bar[data-tone='loss'] {
+  background: var(--chart-loss);
+  border-radius: 0 0 0.25rem 0.25rem;
+}
+.caption {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding-bottom: 0.125rem;
+  transform: translateX(-50%);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.bar[data-tone='loss'] .caption {
+  top: 100%;
+  bottom: auto;
+  padding: 0.125rem 0 0;
+}
+.lacking {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--color-unknown);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.name {
+  overflow: visible;
+  align-self: end;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.plain {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.plain th,
+.plain td {
+  padding: var(--space-2) var(--space-snug) var(--space-2) 0;
+  border-bottom: var(--hairline) solid var(--color-rule);
+  text-align: left;
+  vertical-align: baseline;
+}
+.plain thead th {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+.plain [data-number] {
+  text-align: right;
+}
+.plain tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.plain tbody th {
+  font-weight: 500;
+}
+.open {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-accent);
+  font-weight: 500;
+  text-align: left;
+}

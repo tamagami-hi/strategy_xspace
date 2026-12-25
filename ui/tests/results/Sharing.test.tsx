@@ -84,7 +84,7 @@ describe('sharing a run', () => {
   it('offers a grantee no Share and no controls, and says whose the run is', async () => {
     renderAt('/runs/r1', runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) }))
     expect(await screen.findByText('Read only: shared by ben')).toBeInTheDocument()
-    await screen.findByRole('group', { name: 'Net P&L' })
+    await screen.findByRole('group', { name: 'Net profit' })
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Choose the view' })).toBeInTheDocument()
@@ -94,7 +94,7 @@ describe('sharing a run', () => {
     const notOwner = json({ error: { code: 'not_found', message: 'not found' } }, 404)
     renderAt('/runs/r1', runRoutes({ [ME]: me(), [`GET ${SHARES}`]: notOwner }))
     expect(await screen.findByText("Read only: ann's")).toBeInTheDocument()
-    await screen.findByRole('group', { name: 'Net P&L' })
+    await screen.findByRole('group', { name: 'Net profit' })
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
   })

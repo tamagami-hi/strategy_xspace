@@ -30,11 +30,12 @@ export function analysisPollMs({ data, error }: { data: AnalysisDetail | undefin
   return reading ? ANALYSIS_POLL_MS : false
 }
 
-export function useAnalysis(id: string) {
+export function useAnalysis(id: string, enabled = true) {
   return useQuery({
     queryKey: ['analyses', id],
     queryFn: () => getJson<AnalysisDetail>(`/api/v1/analyses/${id}`),
     refetchInterval: (query) => analysisPollMs(query.state),
+    enabled,
   })
 }
 

@@ -14,26 +14,22 @@ import styles from '../styles/results.module.css'
 import { AdjustmentsPanel, type KeptFilters, outcome } from './AdjustmentsPanel'
 import { BreakdownsTab } from './BreakdownsTab'
 import { PerformanceTab, RiskTab } from './CategoryTabs'
-import { DaysNotRun } from './DaysNotRun'
 import { DaysTab } from './DaysTab'
 import { EventsTab } from './EventsTab'
-import { GapCrosses } from './GapCrosses'
-import { LeftOutCycles } from './LeftOutCycles'
-import { LostDays } from './LostDays'
-import { type Jump, OverviewTab } from './OverviewTab'
 import { baseSettings, settingsText, withChoice } from './panelState'
 import { StatisticsTab } from './StatisticsTab'
+import { SummaryTab } from './summary/SummaryTab'
 import type { FamilyTrials } from './tileViews'
 import { TradesTab } from './TradesTab'
 import type { KeptDays } from './tradeFilters'
-import { Unverified } from './Unverified'
 import { ViewName } from './ViewName'
+import { ViewNotes } from './ViewNotes'
 import { ViewPicker } from './ViewPicker'
 import { analysesOf, attributionOf, marginOf } from './viewAnalyses'
 import { useViewCharts } from './WorkerChart'
 
 const TABS = [
-  ['overview', 'Overview'],
+  ['summary', 'Summary'],
   ['performance', 'Performance'],
   ['risk', 'Risk'],
   ['trades', 'Trades'],
@@ -144,7 +140,7 @@ function useShownView(chosen: string, reads: Settling[]) {
 
 export function RunView({ state }: { state: RunViewState }) {
   const { detail, applied, owner, trials, strategyType } = state
-  const [tab, setTab] = useKept<Tab>(`run:${detail.id}:tab`, 'overview')
+  const [tab, setTab] = useKept<Tab>(`run:${detail.id}:tab`, 'summary')
   const next = [useMetrics(detail.id, state.view, true), useDaily(detail.id, state.view, true)]
   const view = useShownView(state.view, next)
   const metrics = useMetrics(detail.id, view, true)
@@ -183,41 +179,21 @@ export function RunView({ state }: { state: RunViewState }) {
         <ReadFailure what="The metrics" query={metrics} />
         <ReadFailure what="The days" query={daily} />
         {shown && (
-          <>
-            <Unverified
-              metrics={shown}
-              rows={detail.job?.progress?.charge_rows ?? []}
-              lots={detail.job?.progress?.lot_size_rows ?? []}
-            />
-            <LostDays days={days} />
-            <DaysNotRun left={daily.data?.not_run} />
-            <LeftOutCycles cycles={daily.data?.left_out_cycles} />
-            <GapCrosses gaps={daily.data?.crosses_after_gaps} onOpen={() => setTab('days')} />
-            {shown.labels.length > 0 && <p className={styles.note}>{shown.labels.join('; ')}</p>}
-          </>
+          <ViewNotes metrics={shown} days={days} daily={daily.data} detail={detail} onOpenDays={() => setTab('days')} />
         )}
         {detail.candles && <p className={styles.note}>{deltaShown(detail.candles)}</p>}
       </div>
       <Tabs label="Run result" tabs={TABS} chosen={tab} onChoose={setTab}>
-        {tab === 'overview' && (
-          <OverviewTab
+        {tab === 'summary' && (
+          <SummaryTab
             run={detail.id}
             view={view}
+            range={{ from: detail.date_from, to: detail.date_to }}
             metrics={shown}
             days={days}
             basis={basis}
             charts={charts}
-            margin={{
-              run: detail.id,
-              adjustment: charts.adjustment,
-              margin: marginOf(analysesOf(detail, charts.adjustment, applied)),
-              metrics: shown,
-              capitalPaise: detail.capital_paise,
-              canRequest: owner,
-              starts: charts.starts,
-              trial: charts.trial,
-            }}
-            onJump={(to: Jump) => setTab(to)}
+            onTrades={() => setTab('trades')}
           />
         )}
         {tab === 'performance' && (
@@ -239,6 +215,16 @@ export function RunView({ state }: { state: RunViewState }) {
               trial: charts.trial,
             }}
             scorecard={{ charts, margin: marginOf(analysesOf(detail, charts.adjustment, applied)) }}
+            margin={{
+              run: detail.id,
+              adjustment: charts.adjustment,
+              margin: marginOf(analysesOf(detail, charts.adjustment, applied)),
+              metrics: shown,
+              capitalPaise: detail.capital_paise,
+              canRequest: owner,
+              starts: charts.starts,
+              trial: charts.trial,
+            }}
           />
         )}
         {tab === 'risk' && <RiskTab metrics={shown} basis={basis} charts={charts} />}
@@ -261,6 +247,7 @@ export function RunView({ state }: { state: RunViewState }) {
             days={days}
             dteBasis={daily.data?.dte_basis}
             gaps={daily.data?.crosses_after_gaps}
+            unknown={basis.unknown}
           />
         )}
         {tab === 'breakdowns' && <BreakdownsTab run={detail.id} view={view} charts={charts} />}

@@ -103,7 +103,7 @@ describe('a page whose re-read fails keeps what it showed, under a one-line noti
         [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: rows.route,
       }),
     )
-    const net = () => within(screen.getByRole('group', { name: 'Net P&L' })).getByText('-₹3,469.03')
+    const net = () => within(screen.getByRole('group', { name: 'Net profit' })).getByText('-₹3,469')
     await waitFor(() => expect(net()).toBeInTheDocument())
     await failsThenMends(client, numbers, 'The metrics', net)
     await userEvent.click(screen.getByRole('tab', { name: 'Breakdowns' }))

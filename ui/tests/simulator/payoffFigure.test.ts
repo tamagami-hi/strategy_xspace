@@ -13,6 +13,7 @@ const THEME = {
   accent: 'accent',
   gain: 'gain',
   loss: 'loss',
+  lossTint: 'loss tint',
   series: ['one', 'two'],
   sequential: [],
   diverging: [],

@@ -3,17 +3,18 @@ import { vi } from 'vitest'
 import type { Figure } from '../../src/charts/PlotlyFigure'
 
 const series = { setData: vi.fn(), update: vi.fn(), applyOptions: vi.fn() }
+const shade = { setData: vi.fn(), applyOptions: vi.fn(), priceScale: () => ({ applyOptions: vi.fn() }) }
 const markers = { setMarkers: vi.fn() }
 const scale = { fitContent: vi.fn(), applyOptions: vi.fn(), options: () => ({ barSpacing: 6 }), width: () => 0 }
 const made = {
-  addSeries: vi.fn(() => series),
+  addSeries: vi.fn((kind: string) => (kind === 'histogram' ? shade : series)),
   remove: vi.fn(),
   applyOptions: vi.fn(),
   timeScale: () => scale,
   subscribeCrosshairMove: vi.fn(),
 }
 
-export const chart = { series, markers, made }
+export const chart = { series, shade, markers, made }
 export const drawn: { label: string; figure: Figure }[] = []
 
 export function fakeCharts() {
@@ -21,6 +22,7 @@ export function fakeCharts() {
     createChart: vi.fn(() => made),
     createSeriesMarkers: vi.fn(() => markers),
     LineSeries: 'line',
+    HistogramSeries: 'histogram',
     CandlestickSeries: 'candles',
   }
 }
@@ -36,6 +38,7 @@ export function fakeFigure() {
 
 export function resetCharts() {
   series.setData.mockClear()
+  shade.setData.mockClear()
   made.addSeries.mockClear()
   markers.setMarkers.mockClear()
   drawn.length = 0

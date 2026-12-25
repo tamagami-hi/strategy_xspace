@@ -4,8 +4,8 @@ import { isGone } from '../gone'
 import type {
   AdjustmentRow,
   Applied,
+  Breakdown,
   BreakdownBy,
-  BreakdownRow,
   DaysPage,
   EquityCurve,
   EventRow,
@@ -16,6 +16,7 @@ import type {
   Settings,
   TradesPage,
 } from '../types'
+import type { PositionsPage, TradeUnit } from '../types/positions'
 import type { SlippageAnalysis } from '../types/slippage'
 import type { Unknowns } from '../types/unknowns'
 import { useMe, useToken } from './admin'
@@ -214,11 +215,19 @@ export function useEventPages(id: string, filters: EventFilters) {
   })
 }
 
-export function useBreakdown(id: string, view: string, by: BreakdownBy) {
+export function useBreakdown(id: string, view: string, by: BreakdownBy, count: TradeUnit) {
+  const counted = count === 'legs' ? '' : `&count=${count}`
   return useQuery({
-    queryKey: ['runs', id, 'breakdown', view, by],
-    queryFn: () =>
-      getJson<{ by: BreakdownBy; rows: BreakdownRow[] }>(`/api/v1/runs/${id}/breakdown?adjustment=${view}&by=${by}`),
+    queryKey: ['runs', id, 'breakdown', view, by, count],
+    queryFn: () => getJson<Breakdown>(`/api/v1/runs/${id}/breakdown?adjustment=${view}&by=${by}${counted}`),
+    placeholderData: keptFor(id, view),
+  })
+}
+
+export function usePositions(id: string, view: string, asked: string) {
+  return useQuery({
+    queryKey: ['runs', id, 'positions', view, asked],
+    queryFn: () => getJson<PositionsPage>(`/api/v1/runs/${id}/positions?adjustment=${view}&${asked}`),
     placeholderData: keptFor(id, view),
   })
 }

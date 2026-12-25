@@ -12,7 +12,7 @@ const T = Date.UTC(2026, 9, 26, 3, 50)
 const SERIES = ['#000001', '#000002', '#000003', '#000004', '#000005', '#000006', '#000007', '#000008']
 
 function theme(muted: string, accent: string): ChartTheme {
-  return { text: '#fff', soft: '#ccc', muted, grid: '#222', axis: '#333', surface: '#000', accent, gain: '#0f0', loss: '#f00', series: SERIES, sequential: [], diverging: [], body: 'Inter', mono: 'Mono' }
+  return { text: '#fff', soft: '#ccc', muted, grid: '#222', axis: '#333', surface: '#000', accent, gain: '#0f0', loss: '#f00', lossTint: '#200', series: SERIES, sequential: [], diverging: [], body: 'Inter', mono: 'Mono' }
 }
 
 const TRAILING: ConditionLine = {

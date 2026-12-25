@@ -1,4 +1,5 @@
 import {
+  HistogramSeries,
   type IChartApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
@@ -27,10 +28,23 @@ const TICK_REM = 0.75
 const MARK_REACH_REM = 0.75
 const LINE_WIDTH = 2
 const MIN_BAR_SPACING = 0.0001
+const DAY_MS = 86_400_000
+const WHOLE_HEIGHT = { scaleMargins: { top: 0, bottom: 0 } }
 
 export interface LinePoint {
   ts: number
   value: number | null
+}
+
+export interface Band {
+  from: number
+  to: number
+}
+
+function bandData(points: LinePoint[], band: Band | null | undefined) {
+  return points
+    .filter(({ ts, value }) => band && value !== null && ts >= band.from && ts < band.to + DAY_MS)
+    .map(({ ts }) => ({ time: chartTime(ts), value: 1 }))
 }
 
 function lineDatum({ ts, value }: LinePoint) {
@@ -105,21 +119,25 @@ export function PriceChart({
   marks = NO_MARKS,
   price,
   indicators = NO_LINES,
+  band,
 }: {
   label: string
   points: LinePoint[]
   marks?: Mark[]
   price?: (value: number) => string
   indicators?: readonly IndicatorLine[]
+  band?: Band | null
 }) {
   const node = useRef<HTMLDivElement>(null)
   const made = useRef<IChartApi | null>(null)
   const series = useRef<ISeriesApi<'Line'> | null>(null)
+  const shade = useRef<ISeriesApi<'Histogram'> | null>(null)
   const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const layer = useRef<ReturnType<typeof createIndicatorLayer> | null>(null)
   const fills = useRef(NO_FILLS)
   const [tip, setTip] = useState<FillTipAt | null>(null)
   const theme = useChartTheme()
+  const shaded = band !== undefined
   const times = useMemo(() => drawnTimes(points), [points])
   const shown = useMemo(() => placed(marks, times, false), [marks, times])
   useEffect(() => {
@@ -129,6 +147,10 @@ export function PriceChart({
     }
     const chart = createChart(box, firstOptions(chartTheme()))
     const format = price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: 1 } } : {}
+    if (shaded) {
+      shade.current = chart.addSeries(HistogramSeries, { priceScaleId: '', lastValueVisible: false, priceLineVisible: false })
+      shade.current.priceScale().applyOptions(WHOLE_HEIGHT)
+    }
     series.current = chart.addSeries(LineSeries, format)
     markers.current = createSeriesMarkers(series.current, [])
     layer.current = createIndicatorLayer(chart, box, chartTheme())
@@ -138,27 +160,32 @@ export function PriceChart({
       chart.remove()
       made.current = null
       series.current = null
+      shade.current = null
       markers.current = null
       layer.current = null
       setTip(null)
     }
-  }, [price])
+  }, [price, shaded])
   useEffect(() => {
     series.current?.setData(lineData(points))
     made.current?.timeScale().fitContent()
-  }, [points])
+  }, [points, shaded])
+  useEffect(() => {
+    shade.current?.setData(bandData(points, band))
+  }, [points, band])
   useEffect(() => {
     layer.current?.draw(indicators, true)
-  }, [indicators, price])
+  }, [indicators, price, shaded])
   useEffect(() => {
     fills.current = fillsAt(shown)
   }, [shown])
   useEffect(() => {
     made.current?.applyOptions(chartOptions(theme))
     series.current?.applyOptions(seriesOptions(theme))
+    shade.current?.applyOptions({ color: theme.lossTint })
     markers.current?.setMarkers(markersOf(shown, theme))
     layer.current?.setTheme(theme)
-  }, [shown, price, theme])
+  }, [shown, price, shaded, theme])
   return (
     <div className={styles.priceFrame}>
       <div ref={node} role="img" aria-label={label} className={styles.price} />

@@ -357,7 +357,7 @@ export interface EventRow {
   key: string | null
   detail: unknown
 }
-export type { BreakdownBy, BreakdownRow } from './types/breakdown'
+export type { Breakdown, BreakdownBy, BreakdownRow } from './types/breakdown'
 export type { DayRow, DaysPage, DteBasis, GapDay, HeldDay, LeftOutCycle, NotRun } from './types/days'
 export type { TradeCandle } from './types/tradeCandle'
 export type { Settings, AdjustmentRow, Applied, SpecialSessions } from './types/adjustments'

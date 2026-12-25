@@ -78,31 +78,22 @@
   font-weight: 600;
 }
 
-.lookNext {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+.unverifiedRates {
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+}
+.unverifiedRates summary {
+  display: inline-flex;
   align-items: center;
-  gap: 0 var(--space-2);
-  padding: var(--space-1) var(--space-snug);
-  background: var(--color-surface);
-  border: var(--hairline) solid var(--color-border);
-  border-radius: var(--radius-panel);
+  gap: var(--space-2);
+  cursor: pointer;
 }
-.lookNext button {
-  grid-column: 2;
-  justify-self: start;
-  min-height: 2rem;
-  color: var(--color-accent);
-  font-weight: 600;
-  white-space: normal;
-  text-align: left;
+.unverifiedRates svg {
+  flex: none;
+  color: var(--color-warning);
 }
-.lookLabel {
-  grid-row: 1 / span 2;
-  padding-right: var(--space-1);
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
+.unverifiedRates p {
+  margin: var(--space-1) 0 0;
 }
 
 .charts {

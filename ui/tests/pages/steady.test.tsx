@@ -102,7 +102,7 @@ describe('pages that keep still while they read', () => {
     expect(screen.queryByRole('tablist', { name: 'Run result' })).not.toBeInTheDocument()
     shown.answer()
     expect(await screen.findByRole('tablist', { name: 'Run result' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Net P&L' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Net profit' })).toBeInTheDocument()
   })
 
   it('keeps the numbers shown while the next view of the same run is read', async () => {
@@ -118,18 +118,18 @@ describe('pages that keep still while they read', () => {
         }),
       }),
     )
-    const net = () => within(screen.getByRole('group', { name: 'Net P&L' }))
-    expect(await screen.findByRole('group', { name: 'Net P&L' })).toBeInTheDocument()
-    expect(net().getByText('-₹3,469.03')).toBeInTheDocument()
+    const net = () => within(screen.getByRole('group', { name: 'Net profit' }))
+    expect(await screen.findByRole('group', { name: 'Net profit' })).toBeInTheDocument()
+    expect(net().getByText('-₹3,469')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
     await userEvent.click(screen.getByRole('menuitemradio', { name: /^slippage 1\.5%/ }))
-    expect(net().getByText('-₹3,469.03')).toBeInTheDocument()
+    expect(net().getByText('-₹3,469')).toBeInTheDocument()
     expect(screen.queryByText('Reading the view…')).not.toBeInTheDocument()
     const title = () => within(screen.getByLabelText('The view shown'))
     expect(title().getByText(/^The base view/)).toBeInTheDocument()
     expect(title().queryByText(/^An adjustment/)).not.toBeInTheDocument()
     next.answer()
-    await waitFor(() => expect(net().getByText('-₹10,410.01')).toBeInTheDocument())
+    await waitFor(() => expect(net().getByText('-₹10,410')).toBeInTheDocument())
     expect(title().getByText(/^An adjustment: slippage 1\.5%/)).toBeInTheDocument()
   })
 

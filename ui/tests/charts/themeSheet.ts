@@ -13,6 +13,7 @@ const STUDIO = {
   '--color-accent': '#0b6b53',
   '--color-gain': '#0b6b53',
   '--color-loss': '#b42318',
+  '--color-loss-tint': '#fdeceb',
   '--font-body': '"Inter",sans-serif',
   '--font-mono': '"IBM Plex Mono",monospace',
 }
@@ -28,6 +29,7 @@ const TERMINAL = {
   '--color-accent': '#f2a93b',
   '--color-gain': '#1de38f',
   '--color-loss': '#f83c5c',
+  '--color-loss-tint': '#2d1715',
 }
 
 export const TOKEN_VALUES = { light: STUDIO, dark: TERMINAL }

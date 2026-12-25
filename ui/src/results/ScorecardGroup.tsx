@@ -55,7 +55,7 @@ function ruleOf(report: AnalysisReport) {
 
 function marginNote(margin: RunAnalysis | null, report: AnalysisReport | undefined) {
   if (margin === null) {
-    return 'Return on margin: no margin has been worked out for this view; Overview offers it.'
+    return 'Return on margin: no margin has been worked out for this view; the Margin used section offers it.'
   }
   if (margin.status !== DONE) {
     return 'Return on margin: shown once the margin of this view is worked out.'

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { figureTitle } from '../../src/results/analysisLabels'
 import { changes, json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { DETAIL } from './fixtures'
@@ -262,19 +263,10 @@ describe("the worker's charts, each in its category", () => {
     expect(within(performance).queryByText('The analysis of this view drew no such chart.')).not.toBeInTheDocument()
   })
 
-  it('says the analysis drew no such chart when it ended without it, and shows equity as % of capital only with capital', async () => {
-    renderAt(
-      '/runs/r1',
-      drawnRun({
-        [`GET ${RUN}`]: json({
-          ...DETAIL,
-          capital_paise: 50000000,
-          analyses: [{ analysis_id: 'an1', adjustment_id: null, kind: 'full', status: 'done' }],
-        }),
-      }),
-    )
-    const overview = await screen.findByRole('tabpanel', { name: 'Overview' })
-    const percent = await within(overview).findByRole('region', { name: 'Equity, % of capital' })
-    expect(await within(percent).findByText('The analysis of this view drew no such chart.')).toBeInTheDocument()
+  it('says the analysis drew no such chart when it ended without it', async () => {
+    renderAt('/runs/r1', drawnRun())
+    const performance = await tab('Performance')
+    const costs = within(performance).getByRole('region', { name: figureTitle('cost_sensitivity') })
+    expect(await within(costs).findByText('The analysis of this view drew no such chart.')).toBeInTheDocument()
   })
 })

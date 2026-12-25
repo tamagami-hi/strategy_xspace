@@ -92,7 +92,7 @@ describe('a page of something that is not there', () => {
     run.goes()
     await readAgain(client)
     await saysGone('run', 'All runs', '/runs')
-    expect(screen.queryByRole('tab', { name: 'Overview' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Summary' })).not.toBeInTheDocument()
   })
 
   it('says so of a sweep and of an analysis removed while they are shown', async () => {

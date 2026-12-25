@@ -36,7 +36,7 @@ async function tab(name: string, region = name) {
 describe("a sweep's trial on the run page", () => {
   it('draws the equity from its days and reads no error', async () => {
     opened(TRIAL)
-    const equity = await screen.findByRole('region', { name: 'Equity' })
+    const equity = await screen.findByRole('region', { name: 'Profit so far, day by day' })
     expect(await within(equity).findByRole('img', { name: 'Equity' })).toBeInTheDocument()
     expect(within(equity).queryByRole('alert')).not.toBeInTheDocument()
   })
