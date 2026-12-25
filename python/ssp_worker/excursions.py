@@ -110,7 +110,7 @@ def excursion_figure(trades: Trades, credits: Credits) -> go.Figure | None:
     if not drawn.any():
         return None
     traces = []
-    for name, chosen in (("winners", trades.net > 0), ("losers", trades.net <= 0)):
+    for name, chosen in (("won", trades.net > 0), ("lost", trades.net <= 0)):
         picked = drawn & chosen
         traces.append(
             go.Scatter(
@@ -119,16 +119,16 @@ def excursion_figure(trades: Trades, credits: Credits) -> go.Figure | None:
                 mode="markers",
                 name=name,
                 text=[
-                    f"₹{credit / PAISE_PER_RUPEE:,.0f} credit"
+                    f"₹{credit / PAISE_PER_RUPEE:,.0f} premium taken in"
                     for credit in credits.values[picked]
                 ],
             )
         )
-    noun = "position" if trades.counted == "positions" else "leg"
+    noun = "trade" if trades.counted == "positions" else "leg"
     layout = plain_layout(
-        f"MAE against MFE of each {noun}, % of the credit received",
-        "MAE, % of credit",
-        "MFE, % of credit",
+        f"How far each {noun} went against you and for you while open",
+        "worst open loss, % of the premium taken in",
+        "best open profit, % of the premium taken in",
     )
     return go.Figure(traces, layout=layout)
 

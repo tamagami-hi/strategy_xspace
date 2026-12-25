@@ -219,7 +219,9 @@ def test_a_level_no_position_reached_is_never_the_pick():
 def test_the_sweep_figure_marks_the_best_level_in_sample():
     figure = exits.compute(split_view(), NONE, {}).figures[exits.STOP_FIGURE]
     spec = figure_spec(figure)
-    marked = [trace for trace in spec["data"] if trace["name"] == "best in sample"]
+    marked = [
+        trace for trace in spec["data"] if trace["name"] == "best on these same trades"
+    ]
     assert marked[0]["x"] == [pytest.approx(40.0)]
 
 

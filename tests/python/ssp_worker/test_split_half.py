@@ -67,6 +67,6 @@ def test_a_run_of_one_day_has_no_halves():
 
 
 def test_the_verdict_reads_in_words():
-    assert verdict(True) == "same sign in both halves"
-    assert verdict(False) == "sign differs between halves"
-    assert verdict(None) == f"halves unknown: fewer than {FEWEST} in one"
+    assert verdict(True) == "holds in both halves of the run"
+    assert verdict(False) == "differs between the halves of the run"
+    assert verdict(None) == "too few to compare the halves of the run"

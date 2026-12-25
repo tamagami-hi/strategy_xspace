@@ -278,6 +278,6 @@ def test_every_figure_validates_with_the_interval_drawn():
     assert set(output.figures) == {POSITIONS, f"{NAME}_sharpe", f"{NAME}_calmar"}
     specs = {name: figure_spec(figure) for name, figure in output.figures.items()}
     names = [trace.get("name") for trace in specs[POSITIONS]["data"]]
-    assert "rolling 20 sessions" in names and "expanding" in names
+    assert "last 20 days" in names and "every day so far" in names
     sharpe = {trace["name"] for trace in specs[f"{NAME}_sharpe"]["data"]}
-    assert sharpe == {"20 sessions", "60 sessions"}
+    assert sharpe == {"last 20 days", "last 60 days"}

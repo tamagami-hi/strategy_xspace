@@ -43,7 +43,7 @@ ADJUSTED_NET_METHOD = (
 )
 NO_ADJUSTMENT = "no adjustment was made"
 NONE_RE_ENTERED = "no leg was re-entered"
-PER_LEG = "₹ per leg, mean with its 95% interval clustered by day"
+PER_LEG = "₹ for an average leg"
 
 
 def re_entry_label(count) -> str | None:
@@ -132,21 +132,22 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     figures = {
         REASON_FIGURE: mean_bars(
             {None: reasons},
-            "Net P&L per leg by its exit rule",
-            "exit rule",
+            "The average leg by what closed it",
+            "what closed it",
             PER_LEG,
             "legs",
+            "exit_reason",
         ),
         RE_ENTRY_FIGURE: mean_bars(
             {None: entries},
-            "Net P&L per leg by re-entry",
+            "The average leg by re-entry",
             "entry",
             PER_LEG,
             "legs",
         ),
         ADJUSTMENT_FIGURE: mean_bars(
             {None: adjustments},
-            "Net P&L per adjusted leg by the rule that opened it",
+            "The average added leg by the rule that opened it",
             "adjustment",
             PER_LEG,
             "legs",

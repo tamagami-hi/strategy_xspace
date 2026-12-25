@@ -8,6 +8,7 @@ from ssp_worker.figures.calendar import WEEKDAYS
 from ssp_worker.inputs import View
 from ssp_worker.market_hours import IST
 from ssp_worker.mean_interval import day_interval
+from ssp_worker.plain_words import counted_words, days_words, noun_of
 from ssp_worker.series import Trades, rupees
 from ssp_worker.split_half import halves, split_day, verdict
 
@@ -119,12 +120,12 @@ def breakdown_figures(found: dict[str, list[dict]]) -> dict:
             [rupees(row["mean_net_pnl"]) for row in rows],
             [rupees(row["ci_low"]) for row in rows],
             [rupees(row["ci_high"]) for row in rows],
-            f"Mean net P&L per {rows[0]['counted'][:-1]} by {TITLES[name]}, "
-            "with its 95% interval clustered by day",
+            f"The average {noun_of(rows[0]['counted'])} by {TITLES[name]}",
             TITLES[name],
-            "₹",
+            f"₹ for an average {noun_of(rows[0]['counted'])}",
             [
-                f"{row['count']} {row['counted']}, {row['days']} days<br>"
+                f"{counted_words(row['count'], row['counted'])} "
+                f"on {days_words(row['days'])}<br>"
                 + verdict(row["sign_holds_in_halves"])
                 for row in rows
             ],

@@ -1,10 +1,8 @@
-from datetime import date
-
 import numpy as np
 
 from ssp_worker.analyses.breaks import run_length_figure
 from ssp_worker.figures.bars import bars
-from ssp_worker.figures.calendar import calendar_heatmap, heatmap, monthly_heatmap
+from ssp_worker.figures.calendar import heatmap
 from ssp_worker.figures.fan import fan_chart
 from ssp_worker.figures.lines import lines
 from ssp_worker.report import figure_spec
@@ -22,22 +20,10 @@ def fan(steps: np.ndarray):
     return fan_chart(steps, percentiles, "Equity", "trade", "₹")
 
 
-def test_the_monthly_heatmap_prints_each_year_as_a_label_and_keeps_its_number():
-    figure = monthly_heatmap([date(2025, 12, 31), date(2026, 1, 2)], [1.0, -2.0])
-    assert axis(figure, "y").get("type") == LABELS
-    assert figure_spec(figure)["data"][0]["y"] == [2025, 2026]
-
-
 def test_a_heatmap_reads_its_rows_and_columns_as_labels():
     cells = [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]
     figure = heatmap(["0.5", "1"], ["0", "6", "7+"], cells, "Score", "sl", "tp")
     assert axis(figure, "x").get("type") == LABELS
-    assert axis(figure, "y").get("type") == LABELS
-
-
-def test_the_calendar_keeps_its_weeks_as_dates_and_its_weekdays_as_labels():
-    figure = calendar_heatmap([date(2026, 10, 26), date(2026, 11, 2)], [1.0, 2.0])
-    assert "type" not in axis(figure, "x")
     assert axis(figure, "y").get("type") == LABELS
 
 

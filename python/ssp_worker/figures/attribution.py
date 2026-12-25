@@ -32,7 +32,7 @@ def stack(dates, series: dict, net, title: str) -> go.Figure:
         mode="markers",
         marker={"color": "#000000"},
     )
-    layout = plain_layout(title, "session", "₹") | {
+    layout = plain_layout(title, "trading day", "₹") | {
         "barmode": "relative",
         "showlegend": True,
         "annotations": [NOTE],

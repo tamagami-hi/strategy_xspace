@@ -130,10 +130,10 @@ def title_of(output, figure):
 def test_the_legends_are_names_a_reader_knows():
     output = compute(view_over(), NONE, {})
     assert names_in(output, "options_rank") == [
-        "India VIX rank",
-        "India VIX percentile",
-        "ATM IV rank",
-        "ATM IV percentile",
+        "India VIX, its place from its lowest to its highest",
+        "India VIX, the share of earlier days below it",
+        "option volatility, its place from its lowest to its highest",
+        "option volatility, the share of earlier days below it",
     ]
     assert output.tables["options_rank"].column_names == [
         "date",
@@ -148,8 +148,8 @@ def test_a_series_with_no_known_value_is_not_drawn_nor_named_in_the_title():
     rows = [row | {"atm_iv_open": None, "atm_iv_close": None} for row in MARKET]
     output = compute(view_over(rows), NONE, {})
     assert names_in(output, "options_rank") == [
-        "India VIX rank",
-        "India VIX percentile",
+        "India VIX, its place from its lowest to its highest",
+        "India VIX, the share of earlier days below it",
     ]
 
 

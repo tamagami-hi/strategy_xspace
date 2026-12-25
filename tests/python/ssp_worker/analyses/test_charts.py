@@ -1,5 +1,3 @@
-from datetime import date
-
 import numpy as np
 import pytest
 from builders import daily_view, day_row, session_dates, trade_row, view_of
@@ -11,7 +9,6 @@ from ssp_worker.analyses.charts import (
     cost_lines,
     dte_bucket,
 )
-from ssp_worker.figures.calendar import monthly_totals, week_start
 from ssp_worker.inputs import read_view
 from ssp_worker.report import figure_spec
 
@@ -26,11 +23,6 @@ def specs(output):
 def test_every_figure_of_the_fixture_view_validates(folder):
     output = compute(read_view(folder), NONE, {})
     assert set(specs(output)) == {
-        "charts_equity",
-        "charts_equity_percent",
-        "charts_underwater",
-        "charts_calendar",
-        "charts_monthly",
         "charts_costs",
         "charts_mae_mfe_credit",
         "charts_leg_mean",
@@ -40,26 +32,6 @@ def test_every_figure_of_the_fixture_view_validates(folder):
         "charts_dte_weekday",
     }
     assert output.items["charts.days"]["value"] == 8
-
-
-def test_the_equity_is_in_rupees_and_starts_from_the_first_day():
-    spec = figure_spec(
-        compute(daily_view([100, -300, 50]), NONE, {}).figures["charts_equity"]
-    )
-    assert spec["data"][0]["y"] == [1.0, -2.0, -1.5]
-
-
-def test_the_underwater_curve_measures_from_a_peak_of_at_least_zero():
-    output = compute(daily_view([-100, 300, -50, 20]), NONE, {})
-    spec = figure_spec(output.figures["charts_underwater"])
-    assert spec["data"][0]["y"] == pytest.approx([-1.0, 0.0, -0.5, -0.3])
-
-
-def test_percent_of_capital_is_drawn_only_when_capital_is_set():
-    assert "charts_equity_percent" not in compute(daily_view([100]), NONE, {}).figures
-    output = compute(daily_view([1_000, 1_000], capital=100_000), NONE, {})
-    spec = figure_spec(output.figures["charts_equity_percent"])
-    assert spec["data"][0]["y"] == pytest.approx([1.0, 2.0])
 
 
 def test_the_waterfall_reconciles_the_decision_prices_to_net_on_the_fixture(folder):
@@ -77,11 +49,11 @@ def test_the_waterfall_draws_the_spread_slippage_as_its_own_fall(folder):
     spec = figure_spec(compute(read_view(folder), NONE, {}).figures["charts_costs"])
     trace = spec["data"][0]
     assert trace["x"] == [
-        "at the decision prices",
-        "spread slippage",
-        "slippage %",
+        "before costs",
+        "slippage met",
+        "slippage charged",
         "charges",
-        "net",
+        "net profit",
     ]
     assert trace["measure"] == ["absolute", "relative", "relative", "relative", "total"]
     assert trace["y"][0] == pytest.approx((found["gross"] + found["spread"]) / 100)
@@ -116,8 +88,15 @@ def test_an_unknown_spread_slippage_starts_the_waterfall_at_the_fills_saying_so(
     ]
     assert cost_lines(view_of(rows))["spread"] is None
     spec = figure_spec(compute(view_of(rows), NONE, {}).figures["charts_costs"])
-    assert spec["data"][0]["x"] == ["at the fills", "slippage %", "charges", "net"]
-    assert "spread slippage unknown on 1 of 2 days" in spec["layout"]["title"]["text"]
+    assert spec["data"][0]["x"] == [
+        "at the prices filled",
+        "slippage charged",
+        "charges",
+        "net profit",
+    ]
+    assert (
+        "the slippage met is unknown on 1 of 2 days" in spec["layout"]["title"]["text"]
+    )
 
 
 def test_a_day_of_unknown_cost_draws_no_waterfall():
@@ -181,18 +160,19 @@ def test_the_dte_breakdown_is_left_to_the_breakdown_route_the_weekday_is_per_pos
 def test_a_bar_is_the_mean_with_its_interval_and_says_what_it_rests_on():
     spec = figure_spec(compute(trades_view(), NONE, {}).figures["charts_leg_mean"])
     trace = spec["data"][0]
-    assert trace["text"][0] == ("2 legs, 2 days<br>halves unknown: fewer than 5 in one")
+    assert trace["text"][0] == (
+        "2 legs on 2 days<br>too few to compare the halves of the run"
+    )
     assert trace["y"][0] == 0.8
     half = stats.t.ppf(0.975, 1) * np.std([1.0, 0.6], ddof=1) / np.sqrt(2)
     assert trace["error_y"]["array"][0] == pytest.approx(half)
     assert trace["error_y"]["arrayminus"][1] is None
 
 
-def test_the_mean_bars_title_says_its_interval_is_clustered_by_day():
+def test_a_bar_chart_of_means_says_in_words_what_its_bars_are():
     spec = figure_spec(compute(trades_view(), NONE, {}).figures["charts_leg_mean"])
-    assert spec["layout"]["title"]["text"] == (
-        "Mean net P&L per leg by leg, with its 95% interval clustered by day"
-    )
+    assert spec["layout"]["title"]["text"] == "The average leg by leg"
+    assert spec["layout"]["yaxis"]["title"]["text"] == "₹ for an average leg"
 
 
 def test_the_dte_weekday_cells_hold_their_p_and_l_and_count():
@@ -200,38 +180,22 @@ def test_the_dte_weekday_cells_hold_their_p_and_l_and_count():
     trace = spec["data"][0]
     assert trace["x"] == ["Mon", "Tue"]
     assert trace["z"][0][0] == 0.6
-    assert trace["text"][0][0] == "2 trades"
+    assert trace["text"][0][0] == "2 legs"
     assert trace["z"][7][1] == 0.6
     assert trace["z"][1][0] is None
 
 
-def test_mae_and_mfe_split_winners_from_losers():
+def test_mae_and_mfe_split_what_won_from_what_lost():
     figure = compute(trades_view(), NONE, {}).figures["charts_mae_mfe_credit"]
     winners, losers = figure_spec(figure)["data"]
-    assert (winners["name"], losers["name"]) == ("winners", "losers")
+    assert (winners["name"], losers["name"]) == ("won", "lost")
     assert len(winners["x"]) == 2 and len(losers["x"]) == 1
     assert winners["x"][0] == -100 * 1_000 / 650_000
 
 
-def test_a_week_starts_on_monday_and_a_month_sums_its_days():
-    assert week_start(date(2026, 1, 8)) == date(2026, 1, 5)
-    days = [date(2026, 1, 30), date(2026, 2, 2), date(2026, 2, 3)]
-    assert monthly_totals(days, [1.0, 2.0, 3.0]) == {(2026, 1): 1.0, (2026, 2): 5.0}
-
-
-def test_the_calendar_puts_each_day_in_its_week_and_weekday():
-    when = session_dates(6)
-    output = compute(daily_view([100, 200, 300, 400, 500, 600]), NONE, {})
-    trace = figure_spec(output.figures["charts_calendar"])["data"][0]
-    assert trace["x"] == [when[0].isoformat(), when[5].isoformat()]
-    assert trace["y"] == ["Mon", "Tue", "Wed", "Thu", "Fri"]
-    assert trace["z"][0] == [1.0, 6.0]
-    assert trace["z"][1] == [2.0, None]
-
-
-def test_no_trades_still_draws_the_day_figures():
+def test_no_trades_still_draws_the_costs():
     output = compute(daily_view([0, 0]), NONE, {})
-    assert "charts_equity" in output.figures
+    assert "charts_costs" in output.figures
     assert "charts_mae_mfe_credit" not in output.figures
     assert output.tables == {}
 
@@ -253,8 +217,6 @@ def test_every_bucket_axis_prints_its_buckets_as_labels_never_as_numbers():
     assert leg["xaxis"].get("type") == "category"
     layout = figure_spec(figures["charts_dte_weekday"])["layout"]
     assert layout["yaxis"].get("type") == "category"
-    monthly = figure_spec(figures["charts_monthly"])["layout"]
-    assert monthly["yaxis"].get("type") == "category"
 
 
 def equity_legs_view():
@@ -273,10 +235,6 @@ def equity_legs_view():
 def test_a_leg_with_no_expiry_still_gets_every_chart():
     output = compute(equity_legs_view(), NONE, {})
     assert set(specs(output)) >= {
-        "charts_equity",
-        "charts_underwater",
-        "charts_calendar",
-        "charts_monthly",
         "charts_costs",
         "charts_leg_mean",
         "charts_dte_weekday",
@@ -290,7 +248,7 @@ def test_the_dte_weekday_grid_gives_an_unknown_dte_its_own_row():
     trace = spec["data"][0]
     assert trace["y"][-1] == "unknown"
     assert trace["z"][-1] == [0.5, -0.3]
-    assert trace["text"][-1] == ["1 trades", "1 trades"]
+    assert trace["text"][-1] == ["1 leg", "1 leg"]
     assert trace["z"][2] == [1.0, None]
 
 
@@ -301,8 +259,12 @@ def test_a_session_run_s_dte_weekday_chart_says_session_days():
     ids = [str(trade_id) for trade_id in plain.trades.column("trade_id").to_pylist()]
     session = {"days": {}, "trades": {trade_id: 3 for trade_id in ids}}
     view = replace(plain, session_dte=session)
-    layout = figure_spec(compute(view, NONE, {}).figures["charts_dte_weekday"])["layout"]
-    assert layout["yaxis"]["title"]["text"] == "session days to expiry"
-    assert "session days to expiry" in layout["title"]["text"]
-    calendar = figure_spec(compute(plain, NONE, {}).figures["charts_dte_weekday"])["layout"]
+    layout = figure_spec(compute(view, NONE, {}).figures["charts_dte_weekday"])[
+        "layout"
+    ]
+    assert layout["yaxis"]["title"]["text"] == "trading days to expiry"
+    assert "trading days to expiry" in layout["title"]["text"]
+    calendar = figure_spec(compute(plain, NONE, {}).figures["charts_dte_weekday"])[
+        "layout"
+    ]
     assert calendar["yaxis"]["title"]["text"] == "days to expiry"

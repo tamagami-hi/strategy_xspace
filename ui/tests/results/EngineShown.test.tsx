@@ -31,9 +31,9 @@ describe("a report written before the worker left the reshuffled trades to the e
       [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [], tables: [] }),
       [`GET ${ANALYSIS}/report`]: json(OLD_REPORT),
     })
-    const table = await within(region).findByRole('table', { name: 'Uncertainty in numbers' })
-    expect(within(table).getByRole('cell', { name: 'Maximum drawdown, trades resampled' })).toBeTruthy()
-    expect(within(table).queryAllByText(/reshuffled/)).toHaveLength(0)
-    expect(within(region).queryAllByText(/montecarlo\.reshuffled/)).toHaveLength(0)
+    const table = await within(region).findByRole('table', { name: 'How far it could be luck in numbers' })
+    expect(within(table).getByRole('cell', { name: 'Biggest fall, trades drawn again' })).toBeTruthy()
+    expect(within(table).queryAllByRole('cell', { name: /^Biggest fall|losing run/ })).toHaveLength(1)
+    expect(within(region).queryAllByText(/reshuffled/)).toHaveLength(0)
   })
 })

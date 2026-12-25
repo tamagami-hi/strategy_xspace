@@ -49,7 +49,7 @@ def line_label(where: float, text: str) -> dict:
 
 
 def observed_label(observed: float) -> dict:
-    return line_label(observed, "observed")
+    return line_label(observed, "this run")
 
 
 def interval_distribution(
@@ -58,12 +58,11 @@ def interval_distribution(
     ci: list[float],
     title: str,
     axis: str,
-    note: str | None = None,
 ):
     shapes = [vertical(observed, OBSERVED)]
     shapes += [vertical(bound, INTERVAL, "dash") for bound in ci]
     annotations = [observed_label(observed)]
-    return histogram(values, title, axis, "resamples", shapes, annotations, note=note)
+    return histogram(values, title, axis, "times drawn again", shapes, annotations)
 
 
 def split_at_zero(

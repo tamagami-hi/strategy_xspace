@@ -98,7 +98,7 @@ def measure_item(rows: list[dict], measure: str, moment: str, smile: Smile) -> d
 def figure_of(rows: list[dict], moment: str):
     dates = [row["date"].isoformat() for row in rows]
     series = {LEGEND[measure]: [row[measure] for row in rows] for measure in MEASURES}
-    return lines(dates, series, TITLES[moment], "session", "annualised")
+    return lines(dates, series, TITLES[moment], "trading day", "annualised")
 
 
 def needs_chain() -> dict:

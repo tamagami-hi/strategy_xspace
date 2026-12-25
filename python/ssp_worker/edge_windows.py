@@ -93,7 +93,7 @@ def windowed(day, end: int, window: int, session, values, dates) -> dict:
     )
 
 
-def band(x: list, low: list, high: list, side: str) -> go.Scatter:
+def band(x: list, low: list, high: list, side: str, name: str) -> go.Scatter:
     shown = [(at, lo, hi) for at, lo, hi in zip(x, low, high) if None not in (lo, hi)]
     steps = [at for at, _, _ in shown]
     return go.Scatter(
@@ -103,7 +103,7 @@ def band(x: list, low: list, high: list, side: str) -> go.Scatter:
         fillcolor=BAND[side],
         line={"width": 0},
         hoverinfo="skip",
-        name=f"{side} 95% interval",
+        name=f"{name}, likely range",
     )
 
 
@@ -118,21 +118,21 @@ def means_figure(rows: list[dict], names: dict, title: str, unit: str) -> go.Fig
         low = in_rupees([row[f"{side}_low"] for row in rows])
         high = in_rupees([row[f"{side}_high"] for row in rows])
         mean = in_rupees([row[f"{side}_mean"] for row in rows])
-        traces.append(band(x, low, high, side))
+        traces.append(band(x, low, high, side, name))
         line = {"color": SHADES[side], "width": 2}
         traces.append(go.Scatter(x=x, y=mean, mode="lines", name=name, line=line))
-    layout = labelled(plain_layout(title, "session", unit), "x")
+    layout = labelled(plain_layout(title, "trading day", unit), "x")
     return go.Figure(traces, layout=layout)
 
 
-def paths_figure(dates, paths: dict, title: str) -> go.Figure:
+def paths_figure(dates, paths: dict, title: str, unit: str) -> go.Figure:
     x = [day.isoformat() for day in dates]
     traces = [
         go.Scatter(x=x, y=known_list(path), mode="lines", name=name)
         for name, path in paths.items()
         if np.isfinite(path).any()
     ]
-    layout = labelled(plain_layout(title, "session", "annualised"), "x")
+    layout = labelled(plain_layout(title, "trading day", unit), "x")
     return go.Figure(traces, layout=layout)
 
 

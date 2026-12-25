@@ -22,13 +22,17 @@ def band(steps: list, low: np.ndarray, high: np.ndarray, opacity: float, name: s
 
 def fan_chart(steps, percentiles: dict, title: str, axis: str, unit: str) -> go.Figure:
     steps = list(steps)
-    wide = band(steps, percentiles[5], percentiles[95], OPACITY[0], "5th to 95th")
-    narrow = band(steps, percentiles[25], percentiles[75], OPACITY[1], "25th to 75th")
+    wide = band(
+        steps, percentiles[5], percentiles[95], OPACITY[0], "9 in 10 of the draws"
+    )
+    narrow = band(
+        steps, percentiles[25], percentiles[75], OPACITY[1], "half of the draws"
+    )
     median = go.Scatter(
         x=steps,
         y=percentiles[50].tolist(),
         line={"color": MEDIAN, "width": 2},
-        name="median",
+        name="the middle draw",
     )
     return go.Figure(
         [wide, narrow, median],

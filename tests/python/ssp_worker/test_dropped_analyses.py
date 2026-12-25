@@ -18,8 +18,23 @@ def test_a_sweep_s_snooping_keeps_spa_and_the_confidence_set_alone():
     assert SNOOPING.tables == ("snooping",)
 
 
-def test_a_run_s_validation_is_the_bootstrap_and_the_monte_carlo():
-    assert RUN_KINDS["validation"] == ("bootstrap", "montecarlo")
+def test_a_run_s_validation_is_the_scorecard_the_bootstrap_and_the_monte_carlo():
+    assert RUN_KINDS["validation"] == ("scorecard", "bootstrap", "montecarlo")
+
+
+def test_the_worker_draws_no_chart_that_the_run_page_draws_itself():
+    drawn = {name for analysis in ANALYSES.values() for name in analysis.figures}
+    page = {f"charts_{name}" for name in ("equity", "equity_percent", "underwater")}
+    page |= {"charts_calendar", "charts_monthly", "distribution_histogram"}
+    assert drawn & page == set()
+    assert "distribution" not in ANALYSES
+
+
+def test_each_headline_figure_has_one_range_across_the_analyses_of_a_run():
+    asked = {name for name in ANALYSES["bootstrap"].items}
+    assert asked == {"bootstrap.net_pnl", "bootstrap.es_95"}
+    assert {"scorecard.sharpe", "scorecard.calmar"} <= set(ANALYSES["scorecard"].items)
+    assert "montecarlo.days.max_drawdown" in ANALYSES["montecarlo"].items
 
 
 def test_a_run_s_regimes_holds_the_volatility_thirds_beside_the_labels_and_breaks():

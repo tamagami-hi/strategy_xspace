@@ -9,6 +9,7 @@ from ssp_worker.figures.bars import bars
 from ssp_worker.figures.lines import lines
 from ssp_worker.headline import drawdowns
 from ssp_worker.inputs import View
+from ssp_worker.plain_words import bucket_words
 from ssp_worker.report import explained, item
 from ssp_worker.series import (
     NEEDS_MARKET,
@@ -233,10 +234,10 @@ def target_outputs(days: Days, forecast: np.ndarray, sizes: np.ndarray, steps):
         [day.isoformat() for day in dates],
         {
             "as run": (np.cumsum(raw) / PAISE_PER_RUPEE).tolist(),
-            "volatility-targeted": (np.cumsum(targeted) / PAISE_PER_RUPEE).tolist(),
+            "sized by the forecast": (np.cumsum(targeted) / PAISE_PER_RUPEE).tolist(),
         },
-        "Equity as run and at a volatility-targeted size",
-        "session",
+        "The profit as run, and with each day sized by the forecast",
+        "trading day",
         "₹",
     )
     return (
@@ -268,10 +269,10 @@ def pnl_outputs(days: Days, market: Market, steps: dict | None):
         tables = tables | {TERCILES: pa.Table.from_pylist(rows)}
         figures = figures | {
             TERCILES: bars(
-                [row["label"] for row in rows],
+                [bucket_words("tercile", row["label"]) for row in rows],
                 [(row["mean_net_pnl"] or 0.0) / PAISE_PER_RUPEE for row in rows],
-                "Mean daily net P&L by forecast volatility",
-                "forecast volatility tercile",
+                "The average day by how much movement was forecast",
+                "movement forecast from the days before",
                 "₹ per day",
                 [f"{row['days']} days" for row in rows],
             )

@@ -4,7 +4,6 @@ import { counted, unitOf } from '../format/counts'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN } from '../format/unknown'
 import { objectiveOf } from '../pages/sweeps/objectives'
-import { itemLabel } from './analysisLabels'
 import { measureText, percentText, significant, wholeOr } from './measureText'
 
 const PAISE_UNIT = 'paise'
@@ -25,7 +24,8 @@ const COUNTED_UNITS = new Set([
 ])
 const PLAIN_RATIOS = new Set(['bootstrap.calmar', 'bootstrap.profit_factor'])
 const FLAG_UNIT = 'flag'
-const PROMISED = 'interval'
+const PROMISED = new Set(['scorecard.sharpe', 'scorecard.calmar'])
+const ALL_PROMISED = 'bootstrap.'
 const PAISE_PER_RUPEE = 100
 const PERCENT = 100
 const WHOLE_CAPITAL = 1
@@ -138,7 +138,7 @@ export function intervalText(name: string, item: AnalysisItem) {
     return boundsText(name, item, bounds)
   }
   const reason = item.value === null ? null : reasonOf(item)
-  return reason ?? (itemLabel(name).includes(PROMISED) ? UNKNOWN : '')
+  return reason ?? (PROMISED.has(name) || name.startsWith(ALL_PROMISED) ? UNKNOWN : '')
 }
 
 function ruinText(level: unknown) {

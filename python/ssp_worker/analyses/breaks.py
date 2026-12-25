@@ -80,13 +80,13 @@ def run_length_figure(dates: list, posterior: np.ndarray) -> go.Figure:
             x=dates,
             y=list(range(shown.shape[0])),
             z=np.round(shown, 4).tolist(),
-            colorbar={"title": {"text": "probability"}},
+            colorbar={"title": {"text": "chance"}},
         ),
         layout=labelled(
             plain_layout(
-                "Run length of the daily net P&L, day by day",
-                "session",
-                "sessions since a break",
+                "Days since the daily net profit last changed",
+                "trading day",
+                "trading days since a change",
             ),
             "y",
         ),

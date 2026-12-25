@@ -293,7 +293,7 @@ def test_the_bar_stacks_the_three_parts_in_rupees_with_the_label_in_words():
     assert bars["Premium payable"]["y"] == [0.0, 5_000.0]
     assert bars["SPAN"]["x"] == ["2026-11-04", "2026-11-05"]
     layout = spec["layout"]
-    assert layout["xaxis"]["title"]["text"] == "session"
+    assert layout["xaxis"]["title"]["text"] == "trading day"
     assert layout["yaxis"]["title"]["text"] == "₹"
     assert layout["title"]["subtitle"]["text"] == (
         "Exchange margin, latest published parameters, no broker add-ons. "

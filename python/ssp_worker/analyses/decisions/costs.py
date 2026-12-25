@@ -205,9 +205,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     figure = bars(
         [f"{row['slippage_pct'] * 100:g}%" for row in rows],
         [rupees(row["net_pnl"]) for row in rows],
-        f"Net P&L at each slippage percentage, {AS_RUN}",
+        f"Net profit at each slippage percentage, {AS_RUN}",
         "slippage, % of each fill's price",
-        "₹ net P&L",
+        "₹ net profit",
         [f"{row['days']} days" for row in rows],
     )
     return Output(

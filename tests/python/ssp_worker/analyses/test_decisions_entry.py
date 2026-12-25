@@ -118,9 +118,8 @@ def test_the_figures_draw_each_bucket_s_mean_with_its_interval():
     assert bar["type"] == "bar"
     assert list(bar["x"]) == ["09:20", "09:45"]
     assert sorted(figures) == [entry.DTE_FIGURE, entry.TIME_FIGURE]
-    assert spec["layout"]["yaxis"]["title"]["text"] == (
-        "₹ per position, mean with its 95% interval clustered by day"
-    )
+    assert spec["layout"]["yaxis"]["title"]["text"] == "₹ for an average trade"
+    assert bar["error_y"]["array"]
 
 
 def test_an_empty_view_has_no_bucket_and_says_so():
@@ -142,7 +141,9 @@ def test_each_entry_bucket_says_whether_its_sign_holds_in_both_halves():
     assert (row["first_half_mean"], row["second_half_mean"]) == (100.0, -40.0)
     assert row["sign_holds_in_halves"] is False
     spec = figure_spec(output.figures[entry.TIME_FIGURE])
-    assert spec["data"][0]["text"] == ["10 positions<br>sign differs between halves"]
+    assert spec["data"][0]["text"] == [
+        "10 trades<br>differs between the halves of the run"
+    ]
 
 
 def test_a_dte_bucket_splits_on_the_run_s_days_not_its_underlying_s():

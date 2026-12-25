@@ -63,20 +63,20 @@ describe('the analysis page', () => {
     })
     const tables = await screen.findByRole('region', { name: 'Tables' })
     expect(within(tables).getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Volatility rank, day by day',
-      'Results by hidden regime',
+      'How high volatility stood, day by day',
+      'Results by kind of market (hidden Markov)',
     ])
     expect(sent.some((each) => each.path.includes('/tables/'))).toBe(false)
-    const opener = within(tables).getByRole('button', { name: 'Volatility rank, day by day' })
+    const opener = within(tables).getByRole('button', { name: 'How high volatility stood, day by day' })
     expect(opener).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(opener)
     expect(opener).toHaveAttribute('aria-expanded', 'true')
-    const table = await within(tables).findByRole('table', { name: 'Volatility rank, day by day' })
+    const table = await within(tables).findByRole('table', { name: 'How high volatility stood, day by day' })
     expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'Date',
-      'ATM IV rank',
-      'Net P&L',
-      'VIX rank',
+      'At-the-money option volatility rank',
+      'Net profit',
+      'India VIX rank',
     ])
     const [, first, second] = within(table).getAllByRole('row')
     const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map((cell) => cell.textContent)

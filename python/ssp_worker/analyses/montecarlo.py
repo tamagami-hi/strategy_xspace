@@ -160,15 +160,15 @@ def figures_of(simulated: Paths, nets: np.ndarray) -> dict:
     deepest = simulated.max_drawdown / PAISE_PER_RUPEE
     seen = float(drawdowns(nets[None, :])[0][0]) / PAISE_PER_RUPEE
     low, high = np.percentile(deepest, (5, 95))
-    title = "Equity across the days drawn again in blocks"
+    title = "The profit so far, the days drawn again"
     return {
-        FAN: fan_chart(simulated.steps, rupees, title, "session", "₹"),
+        FAN: fan_chart(simulated.steps, rupees, title, "trading day", "₹"),
         DRAWDOWN: interval_distribution(
             deepest,
             seen,
             [float(low), float(high)],
-            "Maximum drawdown across the days drawn again in blocks",
-            "₹",
+            "The biggest fall, the days drawn again",
+            "₹ biggest fall",
         ),
     }
 

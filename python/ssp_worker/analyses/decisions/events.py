@@ -27,10 +27,12 @@ METHODS = {
 }
 BREAKDOWNS = {EVENT_DAY: "event_day", KIND: "kind"}
 TITLES = {
-    EVENT_DAY: ("Net P&L per position on event days and other days", "entry day"),
-    KIND: ("Net P&L per position by the kind of event on its entry day", "event"),
+    EVENT_DAY: ("The average trade on event days and other days", "entry day"),
+    KIND: ("The average trade by the kind of event on its day", "event"),
 }
 NO_CALENDAR = "the job lists no event calendar"
+NO_EVENT = "no trade was entered on a day with an event"
+NO_TRADE = "the view holds no trade"
 UNCOVERED = (
     "{} of {} {} entered on a day the event calendar does not cover: no event "
     "lists it and no span holds it"
@@ -43,6 +45,12 @@ def unknown(book: Book) -> Output:
     return Output(
         items={key: item(None, n, book.counted, METHODS[key], said) for key in METHODS}
     )
+
+
+def none_placed(key: str, placed: int, params: dict) -> dict:
+    if placed:
+        return {}
+    return {"reason": params.get("unknown", NO_EVENT if key == KIND else NO_TRADE)}
 
 
 def by_kind(found: list, held: list, nets: list) -> tuple[list, list, list]:
@@ -96,9 +104,12 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     }
     items, figures = {}, {}
     for key, breakdown in BREAKDOWNS.items():
-        items[key] = item(placed[key], len(held), book.counted, METHODS[key], params)
+        said = params | none_placed(key, placed[key], params)
+        items[key] = item(placed[key], len(held), book.counted, METHODS[key], said)
         title, axis = TITLES[key]
-        figures[f"{NAME}_{breakdown}"] = mean_bars({None: rows[key]}, title, axis)
+        figures[f"{NAME}_{breakdown}"] = mean_bars(
+            {None: rows[key]}, title, axis, breakdown=breakdown
+        )
     keys = (("breakdown", pa.string()), ("bucket", pa.string()))
     found_rows = rows[EVENT_DAY] + rows[KIND]
     return Output(

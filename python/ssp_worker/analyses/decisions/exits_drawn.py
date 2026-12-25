@@ -17,7 +17,10 @@ def sweep_figure(rows: list[dict], title: str) -> go.Figure | None:
             y=[rupees(row["total_net_pnl"]) for row in rows],
             mode="lines+markers",
             name="with the added exit",
-            text=[f"{row['stopped']} of {row['positions']} positions" for row in rows],
+            text=[
+                f"it closes {row['stopped']} of {row['positions']} trades"
+                for row in rows
+            ],
         ),
         go.Scatter(
             x=[levels[0], levels[-1]],
@@ -34,12 +37,12 @@ def sweep_figure(rows: list[dict], title: str) -> go.Figure | None:
                 x=[marked[0]["level"] * PERCENT],
                 y=[rupees(marked[0]["total_net_pnl"])],
                 mode="markers",
-                name="best in sample",
+                name="best on these same trades",
                 marker={"size": 12, "symbol": "diamond"},
-                text=["chosen and scored on the same positions"],
+                text=["picked and scored on the same trades"],
             )
         )
-    layout = plain_layout(title, "% of the credit", "₹ net P&L of the positions")
+    layout = plain_layout(title, "% of the premium taken in", "₹ net profit")
     return go.Figure(traces, layout=layout)
 
 
@@ -48,6 +51,6 @@ def histogram(values, title: str, axis: str) -> go.Figure | None:
         return None
     return go.Figure(
         go.Histogram(x=[value * PERCENT for value in values]),
-        layout=plain_layout(title, f"{axis}, % of the credit", "positions")
+        layout=plain_layout(title, f"{axis}, % of the premium taken in", "trades")
         | {"showlegend": False},
     )

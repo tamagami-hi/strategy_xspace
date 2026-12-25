@@ -6,8 +6,6 @@ from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.analyses.bootstrap_interval import (
     finite_or_none,
     interval,
-    resamples_said,
-    unbounded_said,
 )
 from ssp_worker.figures.distribution import interval_distribution
 from ssp_worker.headline import Frame, frame_of, measures, observed
@@ -19,25 +17,17 @@ REPS = 10_000
 CHUNK = 500
 FEWEST_DAYS = 11
 PAISE = "paise"
-ANNUALISED = "annualised"
 METHOD = "stationary bootstrap of the session days, Politis–White block length"
-SCENARIO = "a scenario distribution, not a confidence interval of a parameter"
 METRICS = {
     "net_pnl": PAISE,
     "es_95": PAISE,
-    "max_drawdown": PAISE,
-    "sharpe": ANNUALISED,
 }
 OTHERWISE = "undefined on these days"
 UNKNOWN_DAY = "a day of unknown P&L"
 ONE_VALUE = "every resample gives the same value"
 NO_VALUE = "no resample has a value"
-NEEDS_CAPITAL = {"sharpe"}
-SCENARIOS = {"max_drawdown"}
 DRAWN = {
-    "net_pnl": ("Net P&L across resamples", "₹", 100.0),
-    "max_drawdown": ("Maximum drawdown across resamples", "₹", 100.0),
-    "sharpe": ("Sharpe ratio across resamples", "annualised", 1.0),
+    "net_pnl": ("Net profit, the days drawn again", "₹ net profit", 100.0),
 }
 
 
@@ -73,29 +63,8 @@ def leave_one_out(frame: Frame) -> dict[str, np.ndarray]:
     return measures(frame, np.stack([np.delete(days, day) for day in days]))
 
 
-def unit_of(metric: str, pi: float) -> str:
-    unit = METRICS[metric]
-    return f"{unit}, π = {pi:.2f}" if unit == ANNUALISED else unit
-
-
-def needs_of(metric: str, frame: Frame) -> str | None:
-    return "capital" if metric in NEEDS_CAPITAL and frame.excess is None else None
-
-
 def sample_of(found: dict) -> int:
     return int(found["days_total"])
-
-
-def label_of(frame: Frame) -> dict:
-    if frame.excess is None or frame.deducted:
-        return {}
-    return {"label": "Sharpe of P&L: no risk-free rate deducted"}
-
-
-def why_none(metric: str, frame: Frame, found: dict, params: dict) -> dict:
-    if needs_of(metric, frame) is not None:
-        return params
-    return explained(params, found[metric], OTHERWISE)
 
 
 def why_unread(metric: str, frame: Frame, found: dict) -> str | None:
@@ -104,15 +73,13 @@ def why_unread(metric: str, frame: Frame, found: dict) -> str | None:
     return UNKNOWN_DAY if np.isnan(frame.net).any() else None
 
 
-def bare_item(metric: str, frame: Frame, found: dict, reason: str) -> dict:
-    needs = needs_of(metric, frame)
+def bare_item(metric: str, found: dict, reason: str) -> dict:
     return item(
         found[metric],
         sample_of(found),
-        unit_of(metric, found["pi"]),
+        METRICS[metric],
         METHOD,
-        params={"reason": reason} if needs is None else {},
-        needs=needs,
+        params={"reason": reason},
     )
 
 
@@ -126,7 +93,7 @@ def why_bare(metric: str, frame: Frame, found: dict, reason: str) -> str:
 def bare_items(frame: Frame, found: dict, reason: str) -> dict:
     return {
         f"{NAME}.{metric}": bare_item(
-            metric, frame, found, why_bare(metric, frame, found, reason)
+            metric, found, why_bare(metric, frame, found, reason)
         )
         for metric in METRICS
     }
@@ -137,17 +104,10 @@ def rupees_of(metric: str, values: np.ndarray, seen: float, ci: list[float]):
     return values / scale, seen / scale, [bound / scale for bound in ci]
 
 
-def beyond_note(values: np.ndarray) -> str | None:
-    infinite = int(np.isinf(values).sum())
-    return f"{infinite} resamples at ±∞ lie beyond the axis" if infinite else None
-
-
 def figure_of(metric: str, values: np.ndarray, seen: float, ci: list[float]):
-    finite = [bound for bound in ci if np.isfinite(bound)]
-    drawn, base, bounds = rupees_of(metric, values[np.isfinite(values)], seen, finite)
+    drawn, base, bounds = rupees_of(metric, values, seen, ci)
     title, axis, _ = DRAWN[metric]
-    note = beyond_note(values)
-    return interval_distribution(drawn, base, bounds, title, axis, note)
+    return interval_distribution(drawn, base, bounds, title, axis)
 
 
 def table_of(rows: list[dict]) -> pa.Table:
@@ -176,40 +136,18 @@ def row_of(metric: str, value: float, ci, method: str | None, defined: int) -> d
     }
 
 
-def reading_of(metric: str) -> dict:
-    return {"reading": SCENARIO} if metric in SCENARIOS else {}
-
-
-def bounded_params(params: dict, values: np.ndarray, ci) -> tuple[list | None, dict]:
-    said = None if ci is None else unbounded_said(values, ci)
-    if said is None:
-        return ci, params
-    bounds = [finite_or_none(bound) for bound in ci]
-    return None, params | {"bounds": bounds, "unbounded": said}
-
-
-def interval_item(metric: str, frame: Frame, found: dict, ci, params, seed) -> dict:
+def interval_item(metric: str, found: dict, ci, params, seed) -> dict:
     if ci is None and np.isfinite(found[metric]):
         params = params | {"reason": ONE_VALUE if params["replicates"] else NO_VALUE}
     return item(
         found[metric],
         sample_of(found),
-        unit_of(metric, found["pi"]),
+        METRICS[metric],
         METHOD,
-        params=why_none(metric, frame, found, params),
+        params=explained(params, found[metric], OTHERWISE),
         ci=ci,
         seed=seed,
-        needs=needs_of(metric, frame),
     )
-
-
-def counts_of(metric: str, values: np.ndarray) -> dict:
-    said = resamples_said(metric)
-    counts = {
-        "infinite": int(np.isinf(values).sum()),
-        "undefined": int(np.isnan(values).sum()),
-    }
-    return counts if said is None else counts | {"resamples": said}
 
 
 def intervals(frame: Frame, found: dict, block: float, seeded: Seeded, reps: int):
@@ -220,11 +158,9 @@ def intervals(frame: Frame, found: dict, block: float, seeded: Seeded, reps: int
         values = drawn[metric]
         ci, method, defined = interval(values, found[metric], jackknife[metric])
         params = {"block": block, "reps": reps, "replicates": defined}
-        params |= counts_of(metric, values) | {"interval": method}
-        params |= label_of(frame) | reading_of(metric)
-        shown, params = bounded_params(params, values, ci)
+        params |= {"interval": method}
         items[f"{NAME}.{metric}"] = interval_item(
-            metric, frame, found, shown, params, seeded.seed
+            metric, found, ci, params, seeded.seed
         )
         rows.append(row_of(metric, found[metric], ci, method, defined))
         if metric in DRAWN and ci is not None:

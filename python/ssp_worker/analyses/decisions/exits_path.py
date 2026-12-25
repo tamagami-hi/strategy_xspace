@@ -149,7 +149,7 @@ def path_figure(rows: list[dict]) -> go.Figure | None:
                 np.array([rupees(row["low"]) for row in banded]),
                 np.array([rupees(row["high"]) for row in banded]),
                 0.2,
-                f"{LEVEL:.0%} interval",
+                "likely range",
             )
         )
     traces.append(
@@ -157,14 +157,14 @@ def path_figure(rows: list[dict]) -> go.Figure | None:
             x=minutes,
             y=[rupees(row["mean_open_pnl"]) for row in rows],
             mode="lines",
-            name="mean open P&L",
+            name="average open profit",
             text=[f"{row['positions']} still open, {row['days']} days" for row in rows],
         )
     )
     layout = plain_layout(
-        "Mean open P&L by minute from the entry, of the positions still open",
-        "minutes from the entry",
-        "₹ gross, mean of those still open",
+        "The path of an average trade while it is open",
+        "minutes after the entry",
+        "₹ before costs, average of the trades still open",
     )
     return go.Figure(traces, layout=layout)
 

@@ -2,8 +2,11 @@ import numpy as np
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
-from ssp_worker.analyses.bootstrap import bounded_params
-from ssp_worker.analyses.bootstrap_interval import finite_or_none, interval
+from ssp_worker.analyses.bootstrap_interval import (
+    bounded_params,
+    finite_or_none,
+    interval,
+)
 from ssp_worker.analyses.montecarlo import CHUNK_CELLS, block_index, block_length
 from ssp_worker.headline import Frame, drawdowns, frame_of, observed, ratios
 from ssp_worker.inputs import View
@@ -138,7 +141,7 @@ def bounded_item(name, frame, value, found, seeded, params) -> dict:
     needs = needs_of(name, frame)
     if needs is None and not np.isfinite(value):
         said |= {"reason": OTHERWISE}
-    elif shown is None and "unbounded" not in said:
+    elif needs is None and shown is None and "unbounded" not in said:
         said |= {"reason": ONE_VALUE}
     return item(
         value,

@@ -143,10 +143,13 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         by_name.setdefault(row["underlying"], []).append(row)
     figures = {
         TIME_FIGURE: mean_bars(
-            {None: times}, "Net P&L per position by time of entry", "entry, IST"
+            {None: times}, "The average trade by time of entry", "time of entry"
         ),
         DTE_FIGURE: mean_bars(
-            by_name, "Net P&L per position by days to expiry", "days to expiry"
+            by_name,
+            "The average trade by days to expiry",
+            "days to expiry",
+            breakdown="dte",
         ),
     }
     return Output(

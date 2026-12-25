@@ -58,7 +58,7 @@ describe("the report's intervals", () => {
     expect(cells.slice(1, 4)).toEqual(['15', '57', 'a day of unknown P&L'])
   })
 
-  it('reads unknown where the label promises an interval and neither number came', () => {
+  it('reads unknown where every figure drawn again has an interval and neither number came', () => {
     const cells = cellsOf('bootstrap.avg_win', { unit: 'paise', method: BOOTSTRAP, params: UNKNOWN_DAY })
     expect(cells[1]).toBe('unknown: a day of unknown P&L')
     expect(cells[3]).toBe('unknown')

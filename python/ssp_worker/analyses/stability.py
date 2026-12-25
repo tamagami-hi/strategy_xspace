@@ -51,19 +51,19 @@ def table_of(days: Days, mean, deviation) -> pa.Table:
 def figures_of(days: Days, mean, deviation, values) -> dict:
     ends = [day.isoformat() for day in days.dates[WINDOW - 1 :]]
     series = {
-        "mean, ₹ per day": (mean / PAISE_PER_RUPEE).tolist(),
-        "volatility, ₹ per day": (deviation / PAISE_PER_RUPEE).tolist(),
+        "average day": (mean / PAISE_PER_RUPEE).tolist(),
+        "usual swing of a day": (deviation / PAISE_PER_RUPEE).tolist(),
     }
     return {
         ROLLING: lines(
-            ends, series, f"Rolling {WINDOW}-session net P&L", "session", "₹ per day"
+            ends, series, f"The last {WINDOW} days", "trading day", "₹ per day"
         ),
         PATH: lines(
             [day.isoformat() for day in days.dates],
-            {"CUSUM": cusum_path(values).tolist()},
-            "CUSUM of the residuals, with its 5% band",
-            "session",
-            "scaled sum",
+            {"drift": cusum_path(values).tolist()},
+            "Drift of the daily net profit, with the band it should stay in",
+            "trading day",
+            "drift",
             [level(CUSUM_BAND), level(-CUSUM_BAND)],
         ),
     }

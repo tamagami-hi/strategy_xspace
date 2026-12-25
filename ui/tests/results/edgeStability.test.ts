@@ -3,14 +3,14 @@ import { cellText } from '../../src/results/AnalysisTables'
 import { ITEM_LABELS, figureLine, figureTitle, groupOfFigure, groupOfItem } from '../../src/results/analysisLabels'
 import { tableTitle } from '../../src/results/tableLabels'
 
-const GROUP = 'Stability and breaks'
+const GROUP = 'Steady or fading'
 const ITEMS = ['mean_per_position_20', 'sharpe_20', 'sharpe_60', 'calmar_20', 'calmar_60'].map(
   (name) => `edge_stability.${name}`,
 )
 const FIGURES = ['edge_stability_positions', 'edge_stability_sharpe', 'edge_stability_calmar']
 
 describe("the edge's stability over time", () => {
-  it('sits with stability and breaks, every item, figure and table named', () => {
+  it('sits with what asks whether it still works, every item, figure and table named', () => {
     for (const key of ITEMS) {
       expect(groupOfItem(key)).toBe(GROUP)
       expect(ITEM_LABELS[key]).toBeDefined()
@@ -20,8 +20,8 @@ describe("the edge's stability over time", () => {
       expect(figureTitle(name)).not.toBe(name)
       expect(figureLine(name)).not.toBeNull()
     }
-    expect(tableTitle('edge_stability_positions')).toBe('Mean P&L per position or leg, rolling and expanding')
-    expect(tableTitle('edge_stability_ratios')).toBe('Rolling Sharpe and Calmar, day by day')
+    expect(tableTitle('edge_stability_positions')).toBe('The average trade, lately and so far')
+    expect(tableTitle('edge_stability_ratios')).toBe('The Sharpe and Calmar ratio lately, day by day')
   })
 
   it('reads its means and their intervals in rupees and its ratios as numbers', () => {

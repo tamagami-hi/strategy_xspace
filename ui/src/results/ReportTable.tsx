@@ -3,7 +3,7 @@ import styles from '../styles/results.module.css'
 import { itemLabel } from './analysisLabels'
 import { intervalText, methodText, valueText } from './analysisValues'
 
-const HEADERS = ['Number', 'Value', 'Basis', 'Interval', 'Method']
+const HEADERS = ['Figure', 'Value', 'Counted over', 'Likely range', 'How it is worked out']
 
 export function ReportTable({ title, items }: { title: string; items: [string, AnalysisItem][] }) {
   const seeded = items.some(([, item]) => item.seed)

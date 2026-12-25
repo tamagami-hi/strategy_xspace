@@ -51,7 +51,7 @@ def regime_bars(regime: str, rows: list[dict]) -> go.Figure:
         [rupees(row["mean_net_pnl"]) for row in placed],
         [rupees(row["ci_low"]) for row in placed],
         [rupees(row["ci_high"]) for row in placed],
-        f"Mean daily net P&L by {named}, with its 95% interval",
+        f"The average day by {named}",
         named,
         "₹ per day",
         [f"{row['days']} days" for row in placed],

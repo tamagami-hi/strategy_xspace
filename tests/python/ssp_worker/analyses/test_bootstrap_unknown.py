@@ -40,6 +40,8 @@ def view_with(day=None, trade=None, grosses=NETS, **record):
 
 
 NO_NET = {"day": {"net_pnl": None}, "trade": {"net_pnl": None}}
+
+
 @pytest.mark.parametrize("metric", NEED_NET)
 def test_a_metric_that_needs_net_stays_unknown_and_says_so(metric):
     found = items_of(view_with(**NO_NET))[f"bootstrap.{metric}"]
@@ -51,12 +53,6 @@ def test_an_unknown_trade_on_known_days_keeps_every_interval():
     items = items_of(view_with(trade={"net_pnl": None}))
     for metric in METRICS:
         assert items[f"bootstrap.{metric}"]["ci"] is not None, metric
-
-
-def test_a_ratio_that_needs_capital_says_only_that_past_an_unknown_day():
-    found = items_of(view_with(**NO_NET, capital=None))["bootstrap.sharpe"]
-    assert (found["value"], found.get("needs")) == (None, "capital")
-    assert "reason" not in found["params"]
 
 
 def test_an_unknown_gross_day_is_an_unknown_day_to_every_metric():
@@ -91,6 +87,7 @@ def test_no_item_lacks_both_an_interval_and_a_reason(view):
 
 
 def test_a_metric_the_same_in_every_resample_says_it_has_no_interval():
-    found = items_of(daily_view(EVERY_DAY, **HELD))["bootstrap.max_drawdown"]
-    assert (found["value"], found["ci"]) == (0, None)
+    view = daily_view([-100] * 25 + [500] * 5, **HELD)
+    found = items_of(view)["bootstrap.es_95"]
+    assert (found["value"], found["ci"]) == (100, None)
     assert found["params"].get("reason") == "every resample gives the same value"

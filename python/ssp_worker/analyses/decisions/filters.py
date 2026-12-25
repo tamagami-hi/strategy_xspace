@@ -40,12 +40,17 @@ BREAKDOWNS = {VIX: "vix_percentile", GAP: "gap_size"}
 ORDERS = {VIX: QUARTERS, GAP: GAPS}
 GROUP_KEYS = (("breakdown", pa.string()), ("bucket", pa.string()))
 TITLES = {
-    VIX: ("Net P&L per position by India VIX percentile at entry", "VIX percentile"),
-    GAP: ("Net P&L per position by the size of the opening gap", "opening gap"),
+    VIX: (
+        "The average trade by how high India VIX was at its entry",
+        "India VIX against the days before",
+    ),
+    GAP: ("The average trade by the size of the opening gap", "opening gap"),
 }
 NO_DAY = "the market table lacks the entry day"
 NO_VIX = "India VIX unknown at the entry second"
 SHORT = f"fewer than {MIN_SESSIONS} earlier sessions with India VIX's close known"
+NO_GAP = "the day's opening gap is unknown"
+SHORT_GAP = f"fewer than {MIN_SESSIONS} earlier sessions with a known opening gap"
 
 
 def nearest_rank(ordered: list, numerator: int) -> float:
@@ -104,7 +109,7 @@ def unknown_text(causes: list, n: int) -> str | None:
     if not counted:
         return None
     said = ", ".join(f"{cause} ({count})" for cause, count in counted.items())
-    return f"{counted.total()} of {n} positions in no bucket: {said}"
+    return f"{counted.total()} of {n} trades could not be placed: {said}"
 
 
 def gaps_of(market: Market) -> np.ndarray:
@@ -112,12 +117,26 @@ def gaps_of(market: Market) -> np.ndarray:
     return np.abs(market.spot_open / closes - 1)
 
 
+def gap_label(gap: float, history: list) -> tuple[str | None, str | None]:
+    label = tercile(gap, history, GAPS)
+    if label is not None:
+        return label, None
+    return None, NO_GAP if math.isnan(gap) else SHORT_GAP
+
+
 def gaps_by_day(market: Market) -> dict:
     gaps = gaps_of(market)
     return {
-        day: tercile(float(gaps[place]), earlier(gaps, place), GAPS)
+        day: gap_label(float(gaps[place]), earlier(gaps, place))
         for place, day in enumerate(market.dates)
     }
+
+
+def unplaced(causes: list, n: int) -> dict:
+    said = unknown_text(causes, n)
+    if said is None:
+        return {}
+    return {"unknown": said} | ({"reason": said} if None not in causes else {})
 
 
 def unknown(book: Book) -> Output:
@@ -134,13 +153,16 @@ def labels_of(market: Market, held: list) -> tuple[dict, dict]:
     places = {day: place for place, day in enumerate(market.dates)}
     vix = [vix_label(market, places, row) for row in held]
     gaps = gaps_by_day(market)
-    labelled = {
-        VIX: [label for label, _ in vix],
-        GAP: [gaps.get(row.entry_date) for row in held],
+    found = {
+        VIX: vix,
+        GAP: [gaps.get(row.entry_date, (None, NO_DAY)) for row in held],
     }
-    shared = {"warm_up_sessions": market.warm_up}
-    said = unknown_text([cause for _, cause in vix], len(held))
-    params = {VIX: shared | ({} if said is None else {"unknown": said}), GAP: shared}
+    labelled = {key: [label for label, _ in rows] for key, rows in found.items()}
+    params = {
+        key: {"warm_up_sessions": market.warm_up}
+        | unplaced([cause for _, cause in rows], len(held))
+        for key, rows in found.items()
+    }
     return labelled, params
 
 
@@ -159,7 +181,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         placed = sum(1 for label in labels if label is not None)
         items[key] = item(placed, len(held), "positions", METHODS[key], params[key])
         title, axis = TITLES[key]
-        figures[f"{NAME}_{breakdown}"] = mean_bars({None: found}, title, axis)
+        figures[f"{NAME}_{breakdown}"] = mean_bars(
+            {None: found}, title, axis, breakdown=breakdown
+        )
     return Output(
         items=items, tables={NAME: table(rows, GROUP_KEYS)}, figures=drawn(figures)
     )

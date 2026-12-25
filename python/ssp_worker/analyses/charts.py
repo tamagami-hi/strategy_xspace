@@ -14,20 +14,13 @@ from ssp_worker.excursions import (
     excursion_table,
     unknown_counts,
 )
-from ssp_worker.figures.calendar import (
-    WEEKDAYS,
-    calendar_heatmap,
-    heatmap,
-    monthly_heatmap,
-)
+from ssp_worker.figures.calendar import WEEKDAYS, heatmap
 from ssp_worker.figures.diagnostics import plain_layout
-from ssp_worker.figures.lines import lines
 from ssp_worker.inputs import View
 from ssp_worker.report import item
 from ssp_worker.series import (
     GAPS,
     PAISE_PER_RUPEE,
-    Days,
     Trades,
     days_of,
     legs_of,
@@ -38,11 +31,6 @@ NAME = "charts"
 DAYS = f"{NAME}.days"
 EXCURSIONS = f"{NAME}.mae_mfe"
 BREAKDOWNS = f"{NAME}_breakdowns"
-EQUITY = f"{NAME}_equity"
-PERCENT = f"{NAME}_equity_percent"
-UNDERWATER = f"{NAME}_underwater"
-CALENDAR = f"{NAME}_calendar"
-MONTHLY = f"{NAME}_monthly"
 MAE_MFE = f"{NAME}_mae_mfe"
 MAE_MFE_CREDIT = f"{NAME}_mae_mfe_credit"
 COSTS = f"{NAME}_costs"
@@ -67,6 +55,10 @@ def weekday_of(day) -> str:
     return WEEKDAYS[day.weekday()]
 
 
+def legs_text(count: int) -> str:
+    return f"{count} leg" if count == 1 else f"{count} legs"
+
+
 def dte_weekday(trades: Trades, session: bool = False) -> go.Figure:
     unknown = [UNKNOWN_DTE] if np.isnan(trades.dte).any() else []
     labels = [*DTE_LABELS, *unknown]
@@ -81,10 +73,10 @@ def dte_weekday(trades: Trades, session: bool = False) -> go.Figure:
         used,
         labels,
         cells,
-        f"Net P&L by {'session ' if session else ''}days to expiry and weekday",
+        f"Net profit by {'trading ' if session else ''}days to expiry and weekday",
         "weekday",
-        "session days to expiry" if session else "days to expiry",
-        [[f"{count} trades" for count in row] for row in counts],
+        "trading days to expiry" if session else "days to expiry",
+        [[legs_text(count) for count in row] for row in counts],
     )
 
 
@@ -141,16 +133,19 @@ def cost_lines(view: View) -> dict | None:
 
 def costs_figure(found: dict) -> go.Figure:
     falls = [-found["slippage"], -found["charges"], found["net"]]
-    steps = ["slippage %", "charges", "net"]
-    title = "From the decision prices to net"
+    steps = ["slippage charged", "charges", "net profit"]
+    title = "From before costs to the net profit"
     if found["spread"] is None:
         unknown, days = found["spread_unknown"]
         paise = [found["gross"], *falls]
-        names = ["at the fills", *steps]
-        title = f"From the fills to net: spread slippage unknown on {unknown} of {days} days"
+        names = ["at the prices filled", *steps]
+        title = (
+            "From the prices filled to the net profit: the slippage met is unknown on "
+            f"{unknown} of {days} days"
+        )
     else:
         paise = [found["gross"] + found["spread"], -found["spread"], *falls]
-        names = ["at the decision prices", "spread slippage", *steps]
+        names = ["before costs", "slippage met", *steps]
     measure = ["absolute", *["relative"] * (len(paise) - 2), "total"]
     return go.Figure(
         go.Waterfall(
@@ -162,35 +157,6 @@ def costs_figure(found: dict) -> go.Figure:
     )
 
 
-def day_figures(days: Days, capital: float | None) -> dict:
-    dates = [day.isoformat() for day in days.dates]
-    equity = np.cumsum(days.net) / PAISE_PER_RUPEE
-    peak = np.maximum.accumulate(np.maximum(equity, 0.0))
-    rupees = (days.net / PAISE_PER_RUPEE).tolist()
-    figures = {
-        EQUITY: lines(dates, {"net": equity.tolist()}, "Equity", "session", "₹"),
-        UNDERWATER: lines(
-            dates,
-            {"drawdown": (equity - peak).tolist()},
-            "Underwater curve",
-            "session",
-            "₹",
-        ),
-        CALENDAR: calendar_heatmap(list(days.dates), rupees),
-        MONTHLY: monthly_heatmap(list(days.dates), rupees),
-    }
-    if capital is not None:
-        percent = 100 * equity * PAISE_PER_RUPEE / capital
-        figures[PERCENT] = lines(
-            dates,
-            {"net": percent.tolist()},
-            "Equity, percent of the capital entered",
-            "session",
-            "%",
-        )
-    return figures
-
-
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     days, trades = days_of(view), legs_of(view)
     size = len(days.net)
@@ -200,8 +166,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             items={DAYS: item(None, size, "days", METHOD, {"reason": reason})}
             | unread(reason, trades_of(view).counted)
         )
-    figures = day_figures(days, view.record["capital_paise"])
-    tables = {}
+    figures, tables = {}, {}
     found = cost_lines(view)
     if found is not None:
         figures[COSTS] = costs_figure(found)
@@ -226,10 +191,6 @@ ANALYSIS = Analysis(
     (DAYS, EXCURSIONS),
     (BREAKDOWNS, MAE_MFE),
     (
-        EQUITY,
-        UNDERWATER,
-        CALENDAR,
-        MONTHLY,
         COSTS,
         MAE_MFE_CREDIT,
         DTE_WEEKDAY,

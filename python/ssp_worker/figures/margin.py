@@ -10,5 +10,5 @@ def stacked(dates, series: dict, title: str, note: str) -> go.Figure:
         for name, values in series.items()
         if any_known(values)
     ]
-    layout = with_note(plain_layout(title, "session", "₹"), note)
+    layout = with_note(plain_layout(title, "trading day", "₹"), note)
     return go.Figure(bars, layout=layout | {"barmode": "stack", "showlegend": True})

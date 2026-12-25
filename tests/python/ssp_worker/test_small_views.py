@@ -261,6 +261,6 @@ def test_runs_that_truly_match_still_say_they_made_the_same_days(tmp_path):
 
 def test_a_ratio_that_needs_capital_says_only_that(tmp_path):
     nets = [100_000 + day for day in range(30)]
-    items = only("bootstrap", daily_view(nets))(tmp_path / "a")
-    assert items["bootstrap.sharpe"]["needs"] == "capital"
-    assert reason_of(items["bootstrap.sharpe"]) is None
+    items = only("scorecard", daily_view(nets))(tmp_path / "a")
+    assert items["scorecard.sharpe"]["needs"] == "capital"
+    assert reason_of(items["scorecard.sharpe"]) is None

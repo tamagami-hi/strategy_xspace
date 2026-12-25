@@ -5,12 +5,6 @@ from scipy import stats
 
 SIZE = 0.95
 TAIL = (1 - SIZE) / 2
-AT_LIMIT = {
-    "sharpe": "a resample whose days do not vary counts at ±∞, by its mean's sign",
-}
-LEFT_OUT = {
-    "sharpe": "every day at the rate",
-}
 SIGNS = {math.inf: "+∞", -math.inf: "−∞"}
 
 
@@ -55,16 +49,6 @@ def interval(
     return [quantile(defined, level) for level in levels], method, len(defined)
 
 
-def resamples_said(metric: str) -> str | None:
-    left = LEFT_OUT.get(metric)
-    parts = [
-        AT_LIMIT.get(metric),
-        None if left is None else f"one with {left} has no value and is left out",
-    ]
-    said = "; ".join(part for part in parts if part)
-    return said or None
-
-
 def unbounded_said(values: np.ndarray, ci: list[float]) -> str | None:
     ends = [bound for bound in ci if math.isinf(bound)]
     if not ends:
@@ -83,3 +67,11 @@ def unbounded_said(values: np.ndarray, ci: list[float]) -> str | None:
 
 def finite_or_none(bound: float) -> float | None:
     return bound if math.isfinite(bound) else None
+
+
+def bounded_params(params: dict, values: np.ndarray, ci) -> tuple[list | None, dict]:
+    said = None if ci is None else unbounded_said(values, ci)
+    if said is None:
+        return ci, params
+    bounds = [finite_or_none(bound) for bound in ci]
+    return None, params | {"bounds": bounds, "unbounded": said}

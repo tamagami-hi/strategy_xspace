@@ -1,9 +1,9 @@
 import numpy as np
 
 FEWEST = 5
-HOLDS = "same sign in both halves"
-FLIPS = "sign differs between halves"
-UNKNOWN = f"halves unknown: fewer than {FEWEST} in one"
+HOLDS = "holds in both halves of the run"
+FLIPS = "differs between the halves of the run"
+UNKNOWN = "too few to compare the halves of the run"
 
 
 def split_day(dates):

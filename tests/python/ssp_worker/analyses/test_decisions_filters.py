@@ -113,7 +113,7 @@ def test_an_unknown_vix_at_entry_stays_unknown_and_says_why():
     found = output.items[filters.VIX]
     assert (found["value"], found["n"]) == (1, 2)
     assert found["params"]["unknown"] == (
-        "1 of 2 positions in no bucket: India VIX unknown at the entry second (1)"
+        "1 of 2 trades could not be placed: India VIX unknown at the entry second (1)"
     )
 
 

@@ -17,7 +17,6 @@ from conftest import SEED, write_job
 
 from ssp_worker.analyses import FULL, bootstrap
 from ssp_worker.child import draws, run
-from ssp_worker.figures.diagnostics import day_histogram
 from ssp_worker.figures.distribution import (
     interval_distribution,
     split_at_zero,
@@ -42,7 +41,6 @@ DRAWN = {
         values, 8.3, [8.3, 8.3], "t", "x"
     ),
     "a split at zero": lambda values: split_at_zero(values, "t", "x", "n", "zero"),
-    "a histogram of days": lambda values: day_histogram(values, "t", "x"),
 }
 
 
@@ -85,13 +83,13 @@ def test_the_metric_s_own_interval_stays_as_it_is(tmp_path):
     block = bootstrap.block_length(frame.net)
     drawn = bootstrap.replicates(frame, block, REPS, draws(int(SEED), "bootstrap"))
     expected = bootstrap.interval(
-        drawn["max_drawdown"],
-        observed(frame)["max_drawdown"],
-        bootstrap.leave_one_out(frame)["max_drawdown"],
+        drawn["es_95"],
+        observed(frame)["es_95"],
+        bootstrap.leave_one_out(frame)["es_95"],
     )[0]
     folder = tmp_path / "analysis"
     report = analysed(folder, view, ("bootstrap",), parameters=PARAMETERS)
-    found = report["items"]["bootstrap.max_drawdown"]
+    found = report["items"]["bootstrap.es_95"]
     assert found.get("ci") == expected
     assert found["ci"] is not None
 

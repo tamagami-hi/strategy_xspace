@@ -7,7 +7,6 @@ from ssp_worker.analyses import (
     conditioning,
     cpcv_paths,
     dependence,
-    distribution,
     edge_stability,
     margin,
     montecarlo,
@@ -38,7 +37,6 @@ BUILT = (
     scorecard.ANALYSIS,
     bootstrap.ANALYSIS,
     montecarlo.ANALYSIS,
-    distribution.ANALYSIS,
     dependence.ANALYSIS,
     stability.ANALYSIS,
     edge_stability.ANALYSIS,
@@ -84,7 +82,7 @@ SWEEP_FULL = tuple(analysis.name for analysis in SWEEP_BUILT)
 WALK_FORWARD_FULL = tuple(analysis.name for analysis in WALK_FORWARD_BUILT)
 RUN_KINDS = {
     "full": FULL,
-    "validation": (bootstrap.NAME, montecarlo.NAME),
+    "validation": (scorecard.NAME, bootstrap.NAME, montecarlo.NAME),
     "monte_carlo": (montecarlo.NAME,),
     "regimes": (conditioning.NAME, conditional.NAME, breaks.NAME),
     "margin": (margin.NAME, tail.NAME),

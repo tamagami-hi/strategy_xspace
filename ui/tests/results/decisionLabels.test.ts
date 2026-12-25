@@ -95,9 +95,9 @@ describe("the decision analyses' numbers and figures", () => {
   })
 
   it("names each adjustment against holding on, its table and its group's line", () => {
-    expect(itemLabel('holding.over_holding_on')).toBe('Each adjustment over holding on, mean')
+    expect(itemLabel('holding.over_holding_on')).toBe('An average adjustment against holding on')
     expect(tableTitle('holding')).toContain('holding the stopped leg')
-    expect(groupAbout('Triggers and costs')).toContain('holding the stopped leg')
+    expect(groupAbout('Triggers and costs')).toContain('against holding on')
   })
 
   it('titles the window table as holding each window\'s efficiency', () => {
@@ -112,9 +112,9 @@ describe("the decision analyses' numbers and figures", () => {
     )
   })
 
-  it('reads IV less realised in quarters of its percentile, as the IV percentile is', () => {
+  it('reads the volatility sold less what came in quarters, as India VIX is', () => {
     for (const name of ['described_iv_minus_realised', 'filters_iv_minus_realised']) {
-      expect(figureLine(name)).toContain('in quarters of its percentile')
+      expect(figureLine(name)).toContain('in quarters')
       expect(figureLine(name)).not.toContain('thirds')
     }
   })
@@ -131,37 +131,37 @@ describe("the decision analyses' numbers and figures", () => {
   it('says the filters group holds what is known at entry, and the described day what is known after', () => {
     expect(groupAbout('Filters and day types')).toContain('known at entry')
     expect(groupAbout('Filters and day types')).not.toContain('shape')
-    expect(groupAbout('Filters and day types')).toContain('India VIX percentile at entry')
+    expect(groupAbout('Filters and day types')).toContain('India VIX')
     expect(groupAbout('Describe the day')).toContain('cannot filter an entry')
-    expect(tableTitle('described')).toBe('P&L per position by the shape of the day and IV less realised')
+    expect(tableTitle('described')).toBe('The average trade by the shape of the day and volatility sold less what came')
   })
 
-  it('reads the VIX percentile at entry, and a stored report\'s IV percentile at the open as it was', () => {
-    expect(itemLabel('filters.vix_percentile')).toBe('Positions by India VIX percentile at entry')
+  it("names India VIX at entry, and a stored report's option volatility at the open as it was", () => {
+    expect(itemLabel('filters.vix_percentile')).toBe('Trades placed by India VIX at entry')
     expect(figureLine('filters_vix_percentile')).toContain('no expiry-day pattern')
-    expect(itemLabel('filters.iv_percentile')).toBe('Positions by opening IV percentile')
-    expect(tableTitle('filters')).toBe('P&L per position by India VIX percentile at entry and opening gap')
+    expect(itemLabel('filters.iv_percentile')).toBe('Trades placed by option volatility at the open')
+    expect(tableTitle('filters')).toBe('The average trade by India VIX at entry and opening gap')
   })
 
   it("names the days the event calendar does not cover beside the event-day counts", () => {
     const unknown = '1 of 2 positions entered on a day the event calendar does not cover: no event lists it and no span holds it'
     const item = { value: 1, n: 2, unit: 'positions', method: 'm', params: { unknown } }
     expect(methodText(item, 'events.event_day')).toBe(`m; ${unknown}`)
-    expect(tableTitle('events')).toBe('P&L per position on event days and by kind of event')
+    expect(tableTitle('events')).toBe('The average trade on event days and by kind of event')
     expect(figureLine('events_kind')).toContain('counts in each')
   })
 
-  it('labels each slippage level and its chart with the charges as run', () => {
+  it('names each slippage level, and says its chart keeps the charges as run', () => {
     const levels = ITEMS.map(([key]) => key).filter((key) => key.startsWith('cost_sensitivity.'))
     expect(levels).toHaveLength(4)
-    expect(levels.filter((key) => !itemLabel(key).endsWith(', charges as run'))).toEqual([])
-    expect(figureTitle('cost_sensitivity')).toContain('charges as run')
+    expect(levels.map(itemLabel)).toEqual(['0%', '0.5%', '1%', '2%'].map((level) => `Net profit at ${level} slippage`))
+    expect(figureLine('cost_sensitivity')).toContain('charges as run')
     expect(tableTitle('cost_sensitivity')).toContain('charges as run')
   })
 
   it('names the minute path, its table and how many positions it reads', () => {
-    expect(itemLabel('exits.mtm_path')).toBe('Positions with a minute path of their open P&L')
-    expect(tableTitle('exits_mtm_path')).toBe('Mean open P&L by minute from the entry, of the positions still open')
+    expect(itemLabel('exits.mtm_path')).toBe('Trades with a minute by minute path')
+    expect(tableTitle('exits_mtm_path')).toBe('The path of an average trade, minute by minute')
     expect(figureLine('exits_mtm_path')).toContain('as executed')
     expect(figureLine('exits_mtm_path')).toContain('only those that lasted')
     expect(figureLine('exits_mtm_path')).toContain('sides opened at one second are one path')
@@ -174,13 +174,13 @@ describe("the decision analyses' numbers and figures", () => {
     const item = { value: -21_000, n: 4, unit: 'paise', method: 'm', params: { reading, counted: 'positions' } }
     expect(valueText('exits.stop_split_half', item)).toBe('-₹210.00')
     expect(methodText(item, 'exits.stop_split_half')).toBe(`m; ${reading}; counted by position`)
-    expect(figureLine('exits_stop_sweep')).toContain('the best of the levels some position reached is marked')
-    expect(figureLine('exits_target_sweep')).toContain('none when no level fired')
+    expect(figureLine('exits_stop_sweep')).toContain('The best level that some trade reached is marked')
+    expect(figureLine('exits_target_sweep')).toContain('none when no trade reached one')
   })
 
-  it('says each mean bar chart of positions or legs has its interval clustered by day', () => {
+  it('says each chart of averages has its likely range clustered by day', () => {
     for (const name of ['charts_leg_mean', 'entry_time', 'entry_dte']) {
-      expect(figureLine(name)).toContain('with its 95% interval clustered by day')
+      expect(figureLine(name)).toContain('with its likely range (95%, clustered by day)')
     }
   })
 
@@ -188,24 +188,24 @@ describe("the decision analyses' numbers and figures", () => {
     const names = ['charts_book_mean', 'charts_direction_mean', 'charts_holding_mean', 'charts_weekday_mean']
     for (const name of names) {
       expect(placedInTabs(name)).toBe(true)
-      expect(figureLine(name)).toContain('with its 95% interval clustered by day')
+      expect(figureLine(name)).toContain('with its likely range (95%, clustered by day)')
     }
     expect(figureLine('charts_holding_mean')).toContain('known only at the exit')
   })
 
-  it("names a strategy's adjustments apart from an adjustment of the result, each by its added legs' net P&L", () => {
+  it("names a strategy's adjustments apart from an adjustment of the result, each by its added legs' net profit", () => {
     expect(itemLabel('triggers.adjustments')).toBe('Adjustments, each a stop or target that opened lazy legs')
-    expect(itemLabel('triggers.adjustment_net_pnl')).toBe("The added legs' net P&L per adjustment, mean")
+    expect(itemLabel('triggers.adjustment_net_pnl')).toBe('What the legs added by an average adjustment made')
     expect(figureLine('triggers_adjustment')).toContain('lazy legs')
     expect(figureLine('triggers_adjustment')).not.toContain('holding on')
     expect(placedInTabs('triggers_adjustment')).toBe(true)
-    expect(tableTitle('triggers')).toBe('P&L per leg by exit rule, re-entry and adjustment')
+    expect(tableTitle('triggers')).toBe('The average leg by how it closed, re-entry and adjustment')
     expect(valueText('triggers.adjustments', { value: 1, n: 2, unit: 'adjustments' })).toBe('1 adjustment')
     expect(valueText('triggers.adjustments', { value: 3, n: 4, unit: 'adjustments' })).toBe('3 adjustments')
   })
 
   it('titles each window of the plateau map by its window', () => {
-    expect(figureTitle('walk_forward_plateau_3')).toBe('The objective over the grid in sample, window 3')
+    expect(figureTitle('walk_forward_plateau_3')).toBe('How each setting did, window 3')
     expect(figureLine('walk_forward_plateau_3')).not.toBeNull()
     expect(groupOfFigure('walk_forward_plateau_3')).toBe('Walk-forward')
   })

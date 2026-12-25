@@ -154,13 +154,15 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
     path, path_table, path_figure = path_parts(view, book)
     figures = {
         PATH_FIGURE: path_figure,
-        STOP_FIGURE: sweep_figure(stops, "A stop at a share of the credit"),
-        TARGET_FIGURE: sweep_figure(targets, "A target at a share of the credit"),
+        STOP_FIGURE: sweep_figure(stops, "With a stop at each share of the premium"),
+        TARGET_FIGURE: sweep_figure(
+            targets, "With a target at each share of the premium"
+        ),
         MAE_FIGURE: histogram(
-            found["mae_share"], "MAE as a share of the credit", "MAE"
+            found["mae_share"], "How far trades went against you", "worst open loss"
         ),
         CAPTURED_FIGURE: histogram(
-            found["captured_share"], "Premium captured", "gross P&L over credit"
+            found["captured_share"], "Share of the premium kept", "kept"
         ),
     }
     return Output(

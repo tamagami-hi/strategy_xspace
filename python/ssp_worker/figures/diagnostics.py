@@ -1,5 +1,4 @@
 import numpy as np
-import plotly.graph_objects as go
 
 NOTE_MARGIN = 130
 ROUNDING = 1e-12
@@ -43,16 +42,3 @@ def with_note(layout: dict, note: str | None) -> dict:
         return layout
     title = layout["title"] | {"subtitle": {"text": note}}
     return layout | {"title": title, "margin": {"t": NOTE_MARGIN}}
-
-
-def day_histogram(values: np.ndarray, title: str, axis: str) -> go.Figure:
-    counts, edges = np.histogram(settled(values), bins="auto")
-    return go.Figure(
-        go.Bar(
-            x=((edges[:-1] + edges[1:]) / 2).tolist(),
-            y=counts.tolist(),
-            width=float(edges[1] - edges[0]),
-            name="days",
-        ),
-        layout=plain_layout(title, axis, "days") | {"bargap": 0, "showlegend": False},
-    )

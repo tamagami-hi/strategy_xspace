@@ -129,7 +129,7 @@ def test_the_figures_draw_every_breakdown():
         figure_spec(figure)["layout"]["yaxis"]["title"]["text"]
         for figure in figures.values()
     }
-    assert axes == {"₹ per leg, mean with its 95% interval clustered by day"}
+    assert axes == {"₹ for an average leg"}
 
 
 def two_adjustments(third=None):

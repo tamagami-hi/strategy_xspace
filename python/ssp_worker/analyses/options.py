@@ -31,12 +31,12 @@ MEASURES = {
     PREMIUM_HOLD: (ANNUALISED, PREMIUM_METHOD),
 }
 LEGEND = {
-    "vix_rank": "India VIX rank",
-    "vix_percentile": "India VIX percentile",
-    "atm_iv_rank": "ATM IV rank",
-    "atm_iv_percentile": "ATM IV percentile",
+    "vix_rank": "India VIX, its place from its lowest to its highest",
+    "vix_percentile": "India VIX, the share of earlier days below it",
+    "atm_iv_rank": "option volatility, its place from its lowest to its highest",
+    "atm_iv_percentile": "option volatility, the share of earlier days below it",
 }
-RANK_TITLE = "IV rank and percentile, each from the sessions before"
+RANK_TITLE = "How high volatility stood against the days before"
 
 
 def ranks(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -80,7 +80,7 @@ def needs_market() -> Output:
 
 def rank_figure(dates: list[str], columns: dict) -> go.Figure:
     series = {LEGEND[name]: known_list(values) for name, values in columns.items()}
-    return lines(dates, series, RANK_TITLE, "session", RATIO)
+    return lines(dates, series, RANK_TITLE, "trading day", "0 lowest, 1 highest")
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:

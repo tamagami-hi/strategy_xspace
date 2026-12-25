@@ -21,8 +21,8 @@ describe("the sweep's figures, read", () => {
         'Walk-forward',
         [
           'Stitched out-of-sample equity',
-          'The objective over the grid in sample, window 0',
-          'The objective over the grid in sample, window 1',
+          'How each setting did, window 0',
+          'How each setting did, window 1',
         ],
       ],
     ])
@@ -63,6 +63,6 @@ describe("the sweep's figures, read", () => {
   })
 
   it("falls back to the run's readable labels, then to the figure's own name", () => {
-    expect(titles(['charts_equity', 'pbo', 'pbo_scatter_x'])).toEqual([['Other figures', ['Equity', 'pbo', 'pbo_scatter_x']]])
+    expect(titles(['charts_equity', 'pbo', 'pbo_scatter_x'])).toEqual([['Other figures', ['Profit so far', 'pbo', 'pbo_scatter_x']]])
   })
 })

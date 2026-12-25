@@ -96,8 +96,7 @@ def test_a_per_side_strategy_breaks_down_by_its_books():
     assert (rows["side 1"]["count"], rows["side 1"]["mean_net_pnl"]) == (2, 80)
     spec = figure_spec(compute(view, NONE, {}).figures["charts_book_mean"])
     assert spec["layout"]["title"]["text"] == (
-        "Mean net P&L per position by side of a per-side strategy, "
-        "with its 95% interval clustered by day"
+        "The average trade by side of a per-side strategy"
     )
 
 
@@ -171,8 +170,8 @@ def test_a_bar_says_beside_its_count_whether_its_sign_holds():
     view = ten_mondays_and_tuesdays(late_monday=-80)
     spec = figure_spec(compute(view, NONE, {}).figures["charts_weekday_mean"])
     assert spec["data"][0]["text"] == [
-        "10 positions, 10 days<br>sign differs between halves",
-        "10 positions, 10 days<br>same sign in both halves",
+        "10 trades on 10 days<br>differs between the halves of the run",
+        "10 trades on 10 days<br>holds in both halves of the run",
     ]
 
 

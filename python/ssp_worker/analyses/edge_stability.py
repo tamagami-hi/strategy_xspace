@@ -17,6 +17,7 @@ from ssp_worker.edge_windows import (
 from ssp_worker.figures.lines import drawn
 from ssp_worker.inputs import View
 from ssp_worker.report import item
+from ssp_worker.series import POSITIONS as TRADES
 from ssp_worker.series import Days, days_of, excess_returns, trades_of
 
 NAME = "edge_stability"
@@ -174,21 +175,23 @@ def tables_of(days: Days, rows: list[dict], sharpes: dict, calmars: dict) -> dic
 
 
 def figures_of(days: Days, rows: list[dict], sharpes, calmars, counted: str) -> dict:
-    names = {ROLLING: f"rolling {SHORTEST} sessions", EXPANDING: "expanding"}
-    singular = counted.removesuffix("s")
-    title = f"Mean net P&L per {singular}, rolling and expanding, with 95% intervals"
+    names = {ROLLING: f"last {SHORTEST} days", EXPANDING: "every day so far"}
+    noun = "trade" if counted == TRADES else "leg"
+    title = f"The average {noun}, lately and over every day so far"
     return drawn(
         {
-            POSITIONS: means_figure(rows, names, title, f"₹ per {singular}"),
+            POSITIONS: means_figure(rows, names, title, f"₹ for an average {noun}"),
             SHARPE_FIGURE: paths_figure(
                 days.dates,
-                {f"{window} sessions": sharpes[window] for window in WINDOWS},
-                "Rolling Sharpe ratio",
+                {f"last {window} days": sharpes[window] for window in WINDOWS},
+                "The Sharpe ratio of the last days",
+                "Sharpe ratio",
             ),
             CALMAR_FIGURE: paths_figure(
                 days.dates,
-                {f"{window} sessions": calmars[window] for window in WINDOWS},
-                "Rolling Calmar ratio",
+                {f"last {window} days": calmars[window] for window in WINDOWS},
+                "The Calmar ratio of the last days",
+                "Calmar ratio",
             ),
         }
     )

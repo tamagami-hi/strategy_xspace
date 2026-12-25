@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from conftest import RESULTS, write_job
 
-from ssp_worker.analyses import bootstrap
+from ssp_worker.analyses import bootstrap, scorecard
 from ssp_worker.analyses.base import Seeded
 from ssp_worker.child import run
 from ssp_worker.headline import frame_of, observed
@@ -98,8 +98,9 @@ def test_the_bootstrap_states_rust_s_headline_figures_where_the_view_has_them(
     assert items["bootstrap.net_pnl"]["value"] == 1_000_000
     assert items["bootstrap.es_95"]["value"] is None
     rust = json.loads(WRITTEN.read_text())
-    for name in ("max_drawdown", "sharpe"):
-        assert items[f"bootstrap.{name}"]["value"] == rust[name]["value"]
+    items = scorecard.compute(view, seeded(), {}).items
+    for name in ("max_drawdown", "sharpe", "calmar"):
+        assert items[f"scorecard.{name}"]["value"] == rust[name]["value"]
 
 
 def test_without_a_metrics_json_the_bootstrap_states_its_own_figures(folder):

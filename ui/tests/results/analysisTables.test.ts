@@ -5,34 +5,36 @@ import { columnTitle, shownColumns, tableTitle } from '../../src/results/tableLa
 
 describe("an analysis's tables", () => {
   it('reads a table by its name in words, a known one by what it holds', () => {
-    expect(tableTitle('clustering_forecast')).toBe('Volatility forecast, day by day')
+    expect(tableTitle('clustering_forecast')).toBe('The market’s expected move, day by day')
     expect(tableTitle('some_new_table')).toBe('Some new table')
-    expect(tableTitle('options_variance_premium')).toBe('Variance premium, position by position')
-    expect(tableTitle('exits_stop_sweep')).toBe('A stop at each share of the credit')
-    expect(tableTitle('walk_forward_plateau')).toBe('Each window’s grid in sample')
+    expect(tableTitle('options_variance_premium')).toBe('Variance sold and what came, trade by trade')
+    expect(tableTitle('exits_stop_sweep')).toBe('What another stop would have made')
+    expect(tableTitle('walk_forward_plateau')).toBe('How each setting did, window by window')
   })
 
   it('names the loss-follows-loss check in words', () => {
     expect(tableTitle('dependence_follows')).toBe('The day after a loss and after a win')
-    expect(itemLabel('dependence.loss_follows_loss')).toBe('Loss follows loss: after a loss less after a win')
-    expect(figureTitle('dependence_follows')).toBe('Loss follows loss')
+    expect(itemLabel('dependence.loss_follows_loss')).toBe('How much likelier a loss is after a loss')
+    expect(figureTitle('dependence_follows')).toBe('Do losses come in a row?')
   })
 
-  it('describes the edge group by the bootstrap, the tests kept for older reports', () => {
-    expect(groupAbout(EDGE_GROUP)).toBe("The bootstrap's intervals; an older report also holds the worker's tests of the mean day.")
+  it('describes what luck could do by the days drawn again, the tests kept for older reports', () => {
+    expect(groupAbout(EDGE_GROUP)).toBe(
+      'How far each figure could be, with the days drawn again; an older report also tests the average day.',
+    )
   })
 
   it('puts what a row is first, leaves its ids out and reads each column in words', () => {
     expect(shownColumns(['avg_win', 'label', 'regime', 'risk_free_rate_id', 'sharpe'])).toEqual(['regime', 'label', 'avg_win', 'sharpe'])
-    expect(columnTitle('ci_low')).toBe('CI low')
+    expect(columnTitle('ci_low')).toBe('Range low')
     expect(shownColumns(['positions', 'bucket', 'underlying'])).toEqual(['underlying', 'bucket', 'positions'])
     expect(shownColumns(['stopped', 'level'])).toEqual(['level', 'stopped'])
     expect(shownColumns(['net_pnl', 'slippage_pct'])).toEqual(['slippage_pct', 'net_pnl'])
     expect(['avg_win', 'forward_paise', 'mean_dte', 'sd_net_pnl'].map(columnTitle)).toEqual([
       'Average win',
       'Forward',
-      'Mean DTE',
-      'Spread of net P&L',
+      'Mean days to expiry',
+      'Spread of net profit',
     ])
   })
 

@@ -15,6 +15,7 @@ from ssp_worker.hold_variance import (
     spread_of,
 )
 from ssp_worker.inputs import View
+from ssp_worker.plain_words import days_words
 from ssp_worker.report import item
 from ssp_worker.series import trades_of
 
@@ -108,14 +109,10 @@ def held_figure(rows: list[dict], dates: tuple) -> go.Figure | None:
     return go.Figure(traces, layout=layout)
 
 
-def days_text(days: int) -> str:
-    return f"{days:,} day" if days == 1 else f"{days:,} days"
-
-
 def counted_causes(holds: list[Hold], counted: str) -> str:
     found, days = causes(holds), cause_days(holds)
     return "; ".join(
-        f"on {days_text(days[reason])}, {count:,} of {len(holds):,} {counted}: {reason}"
+        f"on {days_words(days[reason])}, {count:,} of {len(holds):,} {counted}: {reason}"
         for reason, count in found.items()
     )
 

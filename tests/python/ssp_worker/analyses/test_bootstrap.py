@@ -37,7 +37,7 @@ def view():
     return daily_view(NETS, capital=CAPITAL, rates=RATE, sessions=248.0)
 
 
-@pytest.mark.parametrize("metric", ["sharpe", "net_pnl", "max_drawdown", "es_95"])
+@pytest.mark.parametrize("metric", ["net_pnl", "es_95", "sharpe", "calmar"])
 def test_each_interval_equals_arch_s_own_bca_on_the_fixed_series(view, metric):
     frame = frame_of(view)
     block = 3.0
@@ -89,43 +89,29 @@ def test_the_bootstrap_of_the_mean_centres_on_the_sample_total(view):
 
 def test_an_item_carries_its_interval_block_reps_and_seed(view):
     output = compute(view, seeded(), {"reps": 299})
-    sharpe = output.items["bootstrap.sharpe"]
-    frame = frame_of(view)
-    assert sharpe["value"] == pytest.approx(observed(frame)["sharpe"], rel=1e-12)
-    assert sharpe["n"] == len(NETS)
-    assert sharpe["seed"] == SEED
-    low, high = sharpe["ci"]
-    assert low < sharpe["value"] < high
-    assert sharpe["params"]["reps"] == 299
-    assert sharpe["params"]["block"] == 1.0
-    assert sharpe["unit"] == f"annualised, π = {observed(frame)['pi']:.2f}"
-    assert "label" not in sharpe["params"]
+    net = output.items["bootstrap.net_pnl"]
+    assert net["value"] == sum(NETS)
+    assert net["n"] == len(NETS)
+    assert net["seed"] == SEED
+    low, high = net["ci"]
+    assert low < net["value"] < high
+    assert net["params"]["reps"] == 299
+    assert net["params"]["block"] == 1.0
+    assert net["unit"] == "paise"
     assert set(output.items) == {f"bootstrap.{m}" for m in METRICS}
 
 
-def test_it_keeps_the_four_intervals_the_review_named():
-    assert list(METRICS) == ["net_pnl", "es_95", "max_drawdown", "sharpe"]
-
-
-def test_a_drawdown_is_said_to_be_a_scenario_not_a_parameter(view):
-    output = compute(view, seeded(), {"reps": 99})
-    reading = output.items["bootstrap.max_drawdown"]["params"]["reading"]
-    assert reading.startswith("a scenario distribution")
-    assert "reading" not in output.items["bootstrap.sharpe"]["params"]
+def test_it_leaves_the_sharpe_to_the_scorecard_and_the_fall_to_the_simulation():
+    assert list(METRICS) == ["net_pnl", "es_95"]
 
 
 def test_its_table_lists_every_metric_and_its_figures_validate(view):
     output = compute(view, seeded(), {"reps": 99})
     rows = output.tables["bootstrap"].to_pylist()
     assert [row["metric"] for row in rows] == list(METRICS)
-    sharpe = next(row for row in rows if row["metric"] == "sharpe")
-    item = output.items["bootstrap.sharpe"]
-    assert [sharpe["low"], sharpe["high"]] == item["ci"]
-    assert set(output.figures) == {
-        "bootstrap_net_pnl",
-        "bootstrap_max_drawdown",
-        "bootstrap_sharpe",
-    }
+    net = next(row for row in rows if row["metric"] == "net_pnl")
+    assert [net["low"], net["high"]] == output.items["bootstrap.net_pnl"]["ci"]
+    assert set(output.figures) == {"bootstrap_net_pnl"}
     for figure in output.figures.values():
         spec = figure_spec(figure)
         assert spec["data"][0]["type"] == "bar"
@@ -137,29 +123,12 @@ def test_the_same_seed_gives_the_same_items_and_another_seed_others(view):
     again = compute(view, seeded(1), {"reps": 99}).items
     other = compute(view, seeded(2), {"reps": 99}).items
     assert first == again
-    assert first["bootstrap.sharpe"]["ci"] != other["bootstrap.sharpe"]["ci"]
+    assert first["bootstrap.net_pnl"]["ci"] != other["bootstrap.net_pnl"]["ci"]
 
 
-def test_without_capital_a_ratio_is_null_and_names_what_it_needs():
-    view = daily_view(NETS, sessions=248.0)
-    items = compute(view, seeded(), {"reps": 99}).items
-    assert items["bootstrap.sharpe"]["value"] is None
-    assert items["bootstrap.sharpe"]["needs"] == "capital"
-    assert items["bootstrap.sharpe"]["ci"] is None
-    assert items["bootstrap.net_pnl"]["ci"] is not None
-    assert "needs" not in items["bootstrap.net_pnl"]
-    assert items["bootstrap.max_drawdown"]["ci"] is not None
-
-
-def test_with_no_rate_in_force_the_ratio_says_nothing_was_deducted():
-    view = daily_view(NETS, capital=CAPITAL, rates=[], sessions=248.0)
-    items = compute(view, seeded(), {"reps": 99}).items
-    assert items["bootstrap.sharpe"]["params"]["label"].startswith("Sharpe of P&L")
-
-
-def test_the_sharpe_ratio_takes_the_bias_corrected_interval(view):
+def test_the_net_profit_takes_the_bias_corrected_interval(view):
     items = compute(view, seeded(), {"reps": 299}).items
-    assert items["bootstrap.sharpe"]["params"]["interval"] == "bca"
+    assert items["bootstrap.net_pnl"]["params"]["interval"] == "bca"
 
 
 def test_a_short_series_keeps_its_values_and_has_no_interval():
@@ -181,10 +150,9 @@ def test_a_flat_series_has_no_interval_and_does_not_fail():
 
 def test_every_metric_of_a_flat_series_says_why_it_has_no_interval():
     output = compute(daily_view([0] * 30, sessions=248.0), seeded(), {"reps": 99})
-    for metric in ("net_pnl", "es_95", "max_drawdown"):
+    for metric in METRICS:
         found = output.items[f"bootstrap.{metric}"]
         assert found["params"]["reason"] == "the daily net P&L does not vary"
-    assert output.items["bootstrap.sharpe"]["needs"] == "capital"
 
 
 def test_an_unknown_day_leaves_every_item_null_with_its_reason():

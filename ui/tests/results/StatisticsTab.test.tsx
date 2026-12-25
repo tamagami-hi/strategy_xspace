@@ -67,13 +67,13 @@ describe('the analyses of a view', () => {
       [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [] }),
       [`GET ${ANALYSIS}/report`]: json({ ...REPORT, items }),
     })
-    const table = await within(region).findByRole('table', { name: 'Options in numbers' })
+    const table = await within(region).findByRole('table', { name: 'Volatility and where profit came from in numbers' })
     const cells = (name: string) =>
       within(rowOf(table, name))
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
-    expect(cells('Vega P&L')[1]).toBe('-₹6,300.27')
-    expect(rowOf(table, 'Vega P&L').querySelector('td')).toHaveAttribute('title', 'attribution.vega')
+    expect(cells('From volatility (vega)')[1]).toBe('-₹6,300.27')
+    expect(rowOf(table, 'From volatility (vega)').querySelector('td')).toHaveAttribute('title', 'attribution.vega')
     expect(cells('attribution.daily').slice(1, 4)).toEqual(['₹55.33 per day', '1', '-₹1.50 to ₹60.10 per day'])
   })
 
@@ -138,40 +138,40 @@ describe('the analyses of a view', () => {
       [`GET ${ANALYSIS}/report`]: json(REPORT),
       [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
     })
-    const table = await within(region).findByRole('table', { name: 'Is the edge real in numbers' })
+    const table = await within(region).findByRole('table', { name: 'Is it more than luck? in numbers' })
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Number', 'Value', 'Basis', 'Interval', 'Method', 'Seed'])
-    const row = rowOf(table, 'Mean daily net P&L')
+    ).toEqual(['Figure', 'Value', 'Counted over', 'Likely range', 'How it is worked out', 'Seed'])
+    const row = rowOf(table, 'Average day')
     expect(
       within(row)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual([
-      'Mean daily net P&L',
+      'Average day',
       '₹1,234.56 per day',
       '61',
       '₹1,000.00 to ₹1,500.00 per day',
       'mean of the daily net P&L',
       '',
     ])
-    const pValue = rowOf(table, 'Mean daily net P&L, permutation p-value')
+    const pValue = rowOf(table, 'Chance that luck alone does this well')
     expect(
       within(pValue)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual([
-      'Mean daily net P&L, permutation p-value',
+      'Chance that luck alone does this well',
       'p-value 0.0312',
       '61',
       '',
       'sign-flip permutation test',
       '123',
     ])
-    expect(await within(region).findByRole('img', { name: 'Permutation test' })).toBeInTheDocument()
-    expect(within(region).getByRole('heading', { name: 'Permutation test' })).toBeInTheDocument()
+    expect(await within(region).findByRole('img', { name: 'Could luck alone do this?' })).toBeInTheDocument()
+    expect(within(region).getByRole('heading', { name: 'Could luck alone do this?' })).toBeInTheDocument()
     expect(drawn.at(-1)?.figure).toEqual(FIGURE)
     expect(within(region).getByRole('link', { name: 'Open this analysis' })).toHaveAttribute('href', '/analyses/an1')
   })
@@ -192,7 +192,7 @@ describe('the analyses of a view', () => {
     expect(
       await within(region).findByText('This report is partial: regimes failed; figures not drawn: regimes'),
     ).toBeInTheDocument()
-    const row = rowOf(within(region).getByRole('table', { name: 'Regimes in numbers' }), 'Regimes, hidden Markov model')
+    const row = rowOf(within(region).getByRole('table', { name: 'By kind of market in numbers' }), 'Kinds of market (hidden Markov model)')
     expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('ConvergenceError: no fit')
   })
 
@@ -384,7 +384,7 @@ describe('the analyses of a view', () => {
       [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
       'GET /api/v1/analyses/an2': json({ ...DONE, id: 'an2', status: 'queued', figures: [], tables: [] }),
     })
-    await within(region).findByRole('table', { name: 'Is the edge real in numbers' })
+    await within(region).findByRole('table', { name: 'Is it more than luck? in numbers' })
     await userEvent.selectOptions(within(region).getByLabelText('Analysis'), 'an2')
     expect(await within(region).findByText('analysis queued')).toBeInTheDocument()
   })

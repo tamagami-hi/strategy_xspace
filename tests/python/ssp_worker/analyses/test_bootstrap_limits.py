@@ -5,9 +5,8 @@ import pytest
 from builders import daily_view
 
 from ssp_worker.analyses.base import Seeded
-from ssp_worker.analyses.bootstrap import compute
 from ssp_worker.analyses.bootstrap_interval import interval, quantile
-from ssp_worker.report import figure_spec
+from ssp_worker.analyses.scorecard import compute
 
 NETS = [5000, 4000, -1000, 3000, 2000, 6000, 0, 0, 4500, 3500, 2500, -500]
 ALMOST_FLAT = [1000] * 11 + [2000]
@@ -49,25 +48,17 @@ def test_an_undefined_replicate_is_left_out_and_one_at_infinity_is_kept():
 
 def test_resamples_whose_days_do_not_vary_leave_the_sharpe_unbounded_above():
     output = items_of(ALMOST_FLAT)
-    found = output.items["bootstrap.sharpe"]
+    found = output.items["scorecard.sharpe"]
     assert np.isfinite(found["value"])
     assert found["ci"] is None
     low, high = found["params"]["bounds"]
-    assert high is None
-    assert found["params"]["infinite"] > 0.025 * 2000
+    assert high is None and math.isfinite(low)
     assert "unbounded above" in found["params"]["unbounded"]
-    assert "±∞" in found["params"]["resamples"]
-    rows = {row["metric"]: row for row in output.tables["bootstrap"].to_pylist()}
+    rows = {row["metric"]: row for row in output.tables["scorecard"].to_pylist()}
     assert rows["sharpe"]["high"] is None
-    assert rows["sharpe"]["low"] == low
-    spec = figure_spec(output.figures["bootstrap_sharpe"])
-    assert len(spec["layout"]["shapes"]) == 2
-    assert all(math.isfinite(shape["x0"]) for shape in spec["layout"]["shapes"])
 
 
-def test_a_bounded_interval_keeps_its_ci_and_counts_no_infinite_resample():
-    found = items_of().items["bootstrap.net_pnl"]
+def test_a_bounded_interval_keeps_its_ci_and_no_open_bound():
+    found = items_of().items["scorecard.sharpe"]
     assert found["ci"] is not None
-    assert found["params"]["infinite"] == 0
-    assert found["params"]["undefined"] == 0
     assert "bounds" not in found["params"]

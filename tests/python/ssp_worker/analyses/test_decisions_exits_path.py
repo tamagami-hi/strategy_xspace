@@ -130,8 +130,8 @@ def test_the_path_is_drawn_with_its_interval():
     output = exits.compute(viewed(held, points), NONE, {})
     spec = figure_spec(output.figures[exits.PATH_FIGURE])
     assert [trace["name"] for trace in spec["data"]] == [
-        "95% interval",
-        "mean open P&L",
+        "likely range",
+        "average open profit",
     ]
 
 
@@ -185,6 +185,5 @@ def test_the_path_says_it_averages_the_positions_still_open():
     points = day_points(DAYS[0], 0, (1, 2, 3, 4)) + day_points(DAYS[1], 0, (5, 6, 7, 8))
     output = exits.compute(viewed(held, points), NONE, {})
     layout = figure_spec(output.figures[exits.PATH_FIGURE])["layout"]
-    assert "still open" in layout["title"]["text"]
     assert "still open" in layout["yaxis"]["title"]["text"]
     assert "still open" in output.items[exits.PATH]["method"]

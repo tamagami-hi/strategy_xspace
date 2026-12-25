@@ -33,10 +33,10 @@ METHODS = {
 BREAKDOWNS = {SHAPE: "day_shape", SPREAD: "iv_minus_realised"}
 ORDERS = {SHAPE: SHAPES, SPREAD: QUARTERS}
 TITLES = {
-    SHAPE: ("Net P&L per position by the shape of the day", "the day's shape"),
+    SHAPE: ("The average trade by the shape of its day", "shape of the day"),
     SPREAD: (
-        "Net P&L per position by its IV less the volatility realised over its hold",
-        "IV less realised",
+        "The average trade by implied less actual volatility",
+        "implied less actual volatility, against earlier trades",
     ),
 }
 AT_THE_EXIT = (
@@ -47,6 +47,12 @@ AT_THE_CLOSE = (
     "the day's shape is known only at the close: it describes the day and cannot "
     "filter an entry"
 )
+
+
+NONE_PLACED = {
+    SHAPE: "no trade's day has 20 earlier days of known shape to stand against",
+    SPREAD: "no trade has 20 earlier trades of known volatility to stand against",
+}
 
 
 def shape_ratio(spot_open: float, spot_close: float, variance: float) -> float:
@@ -118,9 +124,14 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         found = grouped({"breakdown": breakdown}, labels, held, nets, ORDERS[key])
         rows += found
         placed = sum(1 for label in labels if label is not None)
-        items[key] = item(placed, len(held), "positions", METHODS[key], params[key])
+        said = {"reason": NONE_PLACED[key]} if held and not placed else {}
+        items[key] = item(
+            placed, len(held), "positions", METHODS[key], params[key] | said
+        )
         title, axis = TITLES[key]
-        figures[f"{NAME}_{breakdown}"] = mean_bars({None: found}, title, axis)
+        figures[f"{NAME}_{breakdown}"] = mean_bars(
+            {None: found}, title, axis, breakdown=breakdown
+        )
     return Output(
         items=items, tables={NAME: table(rows, GROUP_KEYS)}, figures=drawn(figures)
     )
