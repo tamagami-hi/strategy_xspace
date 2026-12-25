@@ -1,3 +1,4 @@
+import { useLocation } from '@tanstack/react-router'
 import { useState } from 'react'
 import { lotRisesKey, meKey, stockSplitsKey, useSend, useStockSplits } from '../../api/queries/admin'
 import type { StockSplitRow } from '../../api/types'
@@ -9,6 +10,7 @@ import { LotRises } from './LotRises'
 import { Panel } from './Panel'
 import { Problems } from './Problems'
 import { KINDS, type NewSplit, type SplitStart, StockSplitForm } from './StockSplitForm'
+import { rowMark, splitRow, useShownRow } from './shownRow'
 import { WideTable } from './WideTable'
 
 interface Edit {
@@ -17,6 +19,8 @@ interface Edit {
 }
 
 const PATH = '/api/v1/admin/stock-splits'
+const HOLDS =
+  "Each stock's splits, bonuses, rights issues and demergers, each with its first day at the new price. Only a confirmed row changes a run."
 const NONE_ENTERED = 'No split or bonus is entered, so no run leaves a day out for one.'
 const CONFIRMS =
   'From then on a run of its futures or options puts its older share prices on minute candles back as they traded, and leaves out the contract month it falls in.'
@@ -53,8 +57,13 @@ function stateOf(row: StockSplitRow) {
     : `Entered by ${row.entered_by.username}, not confirmed`
 }
 
-export function AdminStockSplitsPage() {
+export function AdminStockSplitsRoute() {
+  return <AdminStockSplitsPage shown={useLocation().hash} />
+}
+
+export function AdminStockSplitsPage({ shown = '' }: { shown?: string }) {
   const splits = useStockSplits()
+  useShownRow(shown, splits.data !== undefined)
   const { ask, question } = useConfirm()
   const [editing, setEditing] = useState<StockSplitRow | null>(null)
   const [entered, setEntered] = useState(0)
@@ -99,7 +108,8 @@ export function AdminStockSplitsPage() {
   ].find((each) => each !== false)
   const isBusy = work !== undefined
   return (
-    <section className={styles.page} aria-label="Splits and bonuses">
+    <section className={styles.page} aria-label="Splits, bonuses and rights">
+      <p className={styles.lead}>{HOLDS}</p>
       <ReadFailure what="The splits" query={splits} />
       <StockSplitForm
         key={editing ? `row-${editing.id}` : `new-${entered}`}
@@ -109,10 +119,10 @@ export function AdminStockSplitsPage() {
         onSend={send}
         onCancel={() => setEditing(null)}
       />
-      <LotRises isBusy={isBusy} onEnter={begin} />
+      <LotRises shown={shown} isBusy={isBusy} onEnter={begin} />
       <Problems error={add.error ?? change.error ?? confirm.error ?? remove.error} />
       <Panel
-        title="Splits and bonuses"
+        title="Splits, bonuses and rights"
         count={<span role="status">{work && `${work.does} the ${named(work.split)}. ${WAIT}`}</span>}
       >
         <WideTable empty={emptyText(splits.isPending, rows)}>
@@ -129,7 +139,7 @@ export function AdminStockSplitsPage() {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.id} {...rowMark(splitRow(row.id), shown)}>
                 <td>{row.symbol}</td>
                 <td>{row.first_day}</td>
                 <td>{ratioText(row)}</td>

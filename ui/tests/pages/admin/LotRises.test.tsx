@@ -40,13 +40,16 @@ describe('the lots that rose', () => {
     ])
   })
 
-  it('fill the form with the stock and its first day, ready for the ratio', async () => {
+  it('fill the form with the stock and its first day, ready for the kind', async () => {
     rendered(() => ({ looked: true, items: [TECHM, DLF] }))
     await userEvent.click((await table()).getByRole('button', { name: 'Enter a row for TECHM 2026-11-27' }))
     expect(screen.getByLabelText('Stock')).toHaveValue('TECHM')
     expect(screen.getByLabelText('First day at the new price')).toHaveValue('2026-11-30')
-    await waitFor(() => expect(screen.getByLabelText('New shares')).toHaveFocus())
-    expect(screen.getByRole('button', { name: 'Enter the split' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Kind')).toHaveFocus())
+    expect(screen.getByLabelText('Kind')).toHaveValue('')
+    await userEvent.selectOptions(screen.getByLabelText('Kind'), 'rights issue')
+    expect(screen.getByLabelText('Factor')).toBeInTheDocument()
+    expect(screen.getByLabelText('Stock')).toHaveValue('TECHM')
     await userEvent.click((await table()).getByRole('button', { name: 'Enter a row for DLF 2026-11-27' }))
     expect(screen.getByLabelText('Stock')).toHaveValue('DLF')
     expect(screen.getByLabelText('First day at the new price')).toHaveValue('')
@@ -61,10 +64,10 @@ describe('the lots that rose', () => {
         return new Response(null, { status: 204 })
       },
     })
-    await userEvent.click((await table()).getByRole('button', { name: 'Not a split or rights issue: TECHM 2026-11-27' }))
+    await userEvent.click((await table()).getByRole('button', { name: 'Not a split, rights issue or demerger: TECHM 2026-11-27' }))
     expect(changes(sent)).toEqual([])
     await confirmChange(
-      "Put away the rise of TECHM's lot from 600 to 640 in NSE's file of 2026-11-27: it was no split, bonus or rights issue. The notifications name it no more.",
+      "Put away the rise of TECHM's lot from 600 to 640 in NSE's file of 2026-11-27: it was no split, bonus, rights issue or demerger. The notifications name it no more.",
     )
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0]).toEqual({

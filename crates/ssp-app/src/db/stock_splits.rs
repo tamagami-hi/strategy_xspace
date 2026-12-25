@@ -94,18 +94,20 @@ pub struct Seen {
 
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct EnteredSplit {
+    pub id: i64,
     pub symbol: String,
     pub first_day: Date,
     pub lots_day: Option<Date>,
     pub new_shares: i32,
     pub old_shares: i32,
     pub kind: Option<String>,
+    pub event: Option<String>,
     pub is_confirmed: bool,
 }
 
 pub async fn entered(pool: &PgPool) -> sqlx::Result<Vec<EnteredSplit>> {
     sqlx::query_as(
-        "select symbol, first_day, lots_day, new_shares, old_shares, kind, \
+        "select id, symbol, first_day, lots_day, new_shares, old_shares, kind, event, \
          confirmed_at is not null as is_confirmed from stock_splits \
          where removed_at is null order by first_day desc, symbol",
     )

@@ -13,7 +13,7 @@ const PLAIN = {
 const ADMIN = {
   People: ['Users', 'Usage', 'Audit'],
   'Market data': ['Archive and scans', 'Lots by day', 'Store', 'Holidays', 'Special sessions', 'Events'],
-  'Costs and rates': ['Lot sizes', 'Splits and bonuses', 'Charges', 'Sessions', 'Brokerage plans', 'Freeze quantities', 'Repo rate'],
+  'Costs and rates': ['Lot sizes', 'Splits, bonuses and rights', 'Charges', 'Sessions', 'Brokerage plans', 'Freeze quantities', 'Repo rate'],
   System: ['All jobs', 'Settings', 'Claude connections', 'Service health'],
 }
 const HELP = { Help: ['Docs'] }
@@ -31,7 +31,7 @@ const ADMIN_PATHS = {
   'Special sessions': '/admin/special-sessions',
   Events: '/admin/events',
   'Lot sizes': '/admin/costs',
-  'Splits and bonuses': '/admin/costs/splits',
+  'Splits, bonuses and rights': '/admin/costs/splits',
   Charges: '/admin/costs/charges',
   Sessions: '/admin/costs/sessions',
   'Brokerage plans': '/admin/costs/plans',

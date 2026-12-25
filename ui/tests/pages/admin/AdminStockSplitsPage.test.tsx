@@ -101,7 +101,19 @@ describe('AdminStockSplitsPage', () => {
     const { id, entered_by, entered_ts, confirmed_by, confirmed_ts, ...fields } = PROPOSED
     expect([id, entered_by, entered_ts, confirmed_by, confirmed_ts]).toEqual([7, null, 0, null, null])
     expect(changes(sent)[0]).toMatchObject({ method: 'PATCH', path: `${SPLITS}/7`, body: { ...fields, kind: 'bonus' } })
-    expect(await screen.findByRole('button', { name: 'Enter the split' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Enter this row' })).toBeInTheDocument()
+  })
+
+  it('says what the page holds, and names the row being changed by what it is', async () => {
+    served([PROPOSED, DEMERGER])
+    renderWithClient(<AdminStockSplitsPage />)
+    expect(screen.getByRole('region', { name: 'Splits, bonuses and rights' })).toHaveTextContent(
+      "Each stock's splits, bonuses, rights issues and demergers, each with its first day at the new price. Only a confirmed row changes a run.",
+    )
+    await userEvent.click(within(await rowOf('VEDL')).getByRole('button', { name: 'Edit VEDL 2026-04-30' }))
+    expect(screen.getByRole('form', { name: 'Change the demerger of VEDL on 2026-04-30' })).toBeInTheDocument()
+    await userEvent.click(within(await rowOf('TECHM')).getByRole('button', { name: 'Edit TECHM 2026-11-30' }))
+    expect(screen.getByRole('form', { name: 'Change the split or bonus of TECHM on 2026-11-30' })).toBeInTheDocument()
   })
 
   it('reads the rows again when one changed before it was confirmed', async () => {
@@ -137,7 +149,7 @@ describe('AdminStockSplitsPage', () => {
     answer(Response.json(CONFIRMED))
     await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
     expect(row.getByText('Proposed from the lots, not confirmed')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Enter the split' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Enter this row' })).toBeEnabled()
   })
 
   it('names a removal and an entry while they work', async () => {
@@ -170,7 +182,7 @@ describe('AdminStockSplitsPage', () => {
     expect(screen.getByText('The price as traded over the held one, from 1.02.')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Source'), 'NSE')
     await userEvent.type(screen.getByLabelText('Note'), '757.25 over 284.31')
-    await userEvent.click(screen.getByRole('button', { name: 'Enter the split' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Enter this row' }))
     await confirmChange('Enter the × 2.6634 demerger of VEDL, first day 2026-04-30. It changes no run until it is confirmed.')
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     const entered = { symbol: 'VEDL', first_day: '2026-04-30', event: 'demerger', factor: '2.6634' }
@@ -205,7 +217,7 @@ describe('AdminStockSplitsPage', () => {
     expect(screen.getByLabelText('Kind')).toBeRequired()
     await userEvent.selectOptions(screen.getByLabelText('Kind'), 'split')
     await userEvent.type(screen.getByLabelText('Source'), 'NSE circular')
-    await userEvent.click(screen.getByRole('button', { name: 'Enter the split' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Enter this row' }))
     await confirmChange('Enter the 2-for-1 split of TECHM, first day 2026-11-30. It changes no run until it is confirmed.')
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0]?.body).toEqual({

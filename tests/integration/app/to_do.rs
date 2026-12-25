@@ -54,9 +54,40 @@ async fn proposed(pool: &PgPool, symbol: &str, kind: Option<&str>) -> i64 {
     .unwrap()
 }
 
-fn to_confirm(symbol: &str, kind: Option<&str>) -> Value {
-    json!({"kind": "split_to_confirm", "split": {"symbol": symbol, "first_day": "2026-11-30",
-        "new_shares": 2, "old_shares": 1, "kind": kind}})
+fn to_confirm(id: i64, symbol: &str, kind: Option<&str>) -> Value {
+    json!({"kind": "split_to_confirm", "split": {"id": id, "symbol": symbol,
+        "first_day": "2026-11-30", "new_shares": 2, "old_shares": 1, "kind": kind, "event": null}})
+}
+
+#[tokio::test]
+async fn a_rights_issue_and_a_demerger_wait_as_what_they_are_beside_a_proposal() {
+    let app = TestApp::start().await;
+    let techm = proposed(&app.pool, "TECHM", None).await;
+    sqlx::query(
+        "insert into lot_sizes (underlying, instrument_kind, lot_size, first_expiry, source, note) \
+         select unnest(array['VEDL', 'LT']), 'equity', 1, '2026-01-01', 'a test', ''",
+    )
+    .execute(&app.pool)
+    .await
+    .unwrap();
+    let mut waiting = Vec::new();
+    for (symbol, event, factor, day) in [
+        ("LT", "rights", "1.0888", "2026-12-22"),
+        ("VEDL", "demerger", "2.6634", "2026-12-21"),
+    ] {
+        let row = json!({"symbol": symbol, "first_day": day, "event": event, "factor": factor,
+            "source": "NSE circular"});
+        let entered = sent(&app, Method::POST, SPLITS, Some(row)).await.body;
+        assert_eq!(entered["event"], event);
+        waiting.push(
+            json!({"kind": "split_to_confirm", "split": {"id": entered["id"],
+            "symbol": symbol, "first_day": day, "new_shares": entered["new_shares"],
+            "old_shares": entered["old_shares"], "kind": "split", "event": event}}),
+        );
+    }
+    waiting.push(to_confirm(techm, "TECHM", None));
+    assert_eq!(of_kind(&app, "split_to_confirm").await, waiting);
+    app.stop().await;
 }
 
 #[tokio::test]
@@ -65,8 +96,8 @@ async fn a_split_waits_for_the_admin_until_it_is_confirmed_or_removed() {
     let techm = proposed(&app.pool, "TECHM", None).await;
     let wipro = proposed(&app.pool, "WIPRO", Some("bonus")).await;
     let both = [
-        to_confirm("TECHM", None),
-        to_confirm("WIPRO", Some("bonus")),
+        to_confirm(techm, "TECHM", None),
+        to_confirm(wipro, "WIPRO", Some("bonus")),
     ];
     assert_eq!(of_kind(&app, "split_to_confirm").await, both);
     let seen =

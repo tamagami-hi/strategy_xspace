@@ -65,8 +65,8 @@ async fn listed(app: &TestApp) -> Value {
 }
 
 async fn entered(app: &TestApp, symbol: &str, first_day: &str) -> i64 {
-    let body = json!({"symbol": symbol, "first_day": first_day, "new_shares": 16,
-        "old_shares": 15, "kind": "split", "source": "NSE circular", "note": ""});
+    let body = json!({"symbol": symbol, "first_day": first_day, "event": "rights",
+        "factor": "1.0667", "source": "NSE circular", "note": ""});
     let admin = app.admin().await;
     let reply = app.call(Method::POST, SPLITS, &admin, Some(body)).await;
     assert_eq!(reply.status, 201, "{}", reply.text);

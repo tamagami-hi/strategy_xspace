@@ -1,16 +1,18 @@
 import type { Me, Reminder } from '../../api/types'
 import type { ToDo } from '../../api/types/toDo'
 import { percentOfPpb } from '../../format/numbers'
-import { ratioText } from '../../format/splits'
+import { kindText, ratioText } from '../../format/splits'
 import type { AdminPath } from '../admin/adminPages'
 import { failedText } from '../admin/LotRefreshLine'
 import { importFailedText } from '../admin/RateImport'
 import { reminderText } from '../admin/RateReminder'
+import { risesRow, splitRow } from '../admin/shownRow'
 
 export interface Task {
   key: string
   text: string
   to: AdminPath
+  row?: string
 }
 
 const STOCKS_NAMED = 3
@@ -25,11 +27,12 @@ function stocksText(symbols: readonly string[]) {
 function toDoTask(item: ToDo): Task | null {
   switch (item.kind) {
     case 'split_to_confirm': {
-      const { symbol, first_day: day } = item.split
+      const { id, symbol, first_day: day, event } = item.split
       return {
-        key: `split:${symbol}:${day}`,
-        text: `Confirm the ${ratioText(item.split)} of ${symbol}, first day ${day}`,
+        key: `split:${id}`,
+        text: `Confirm the ${event ? kindText(item.split) : ratioText(item.split)} of ${symbol}, first day ${day}`,
         to: '/admin/costs/splits',
+        row: splitRow(id),
       }
     }
     case 'lot_rises':
@@ -37,6 +40,7 @@ function toDoTask(item: ToDo): Task | null {
         key: `rises:${item.day}`,
         text: `The ${item.symbols.length === 1 ? 'lot' : 'lots'} of ${stocksText(item.symbols)} rose in NSE's file of ${item.day}, not as a clean split. It may be a rights issue, or NSE's own revision: look at the exchange's notice`,
         to: '/admin/costs/splits',
+        row: risesRow(item.day),
       }
     case 'holidays_missing':
       return {

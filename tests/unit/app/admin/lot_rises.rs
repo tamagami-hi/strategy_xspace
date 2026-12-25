@@ -14,12 +14,14 @@ fn rise(day: Date, is_split_or_bonus: bool) -> LotRise {
 
 fn row(first_day: Date, lots_day: Option<Date>) -> EnteredSplit {
     EnteredSplit {
+        id: 1,
         symbol: "TECHM".to_string(),
         first_day,
         lots_day,
         new_shares: 16,
         old_shares: 15,
         kind: None,
+        event: None,
         is_confirmed: false,
     }
 }

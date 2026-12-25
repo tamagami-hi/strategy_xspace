@@ -18,12 +18,14 @@ const LOOK_AFTER: Duration = Duration::days(45);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SplitSeen {
+    pub id: i64,
     pub symbol: String,
     #[serde(with = "iso_date")]
     pub first_day: Date,
     pub new_shares: i32,
     pub old_shares: i32,
     pub kind: Option<String>,
+    pub event: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -60,11 +62,13 @@ fn splits_to_confirm(entered: &[EnteredSplit]) -> impl Iterator<Item = ToDo> {
     let waiting = entered.iter().filter(|split| !split.is_confirmed);
     waiting.map(|split| ToDo::SplitToConfirm {
         split: SplitSeen {
+            id: split.id,
             symbol: split.symbol.clone(),
             first_day: split.first_day,
             new_shares: split.new_shares,
             old_shares: split.old_shares,
             kind: split.kind.clone(),
+            event: split.event.clone(),
         },
     })
 }

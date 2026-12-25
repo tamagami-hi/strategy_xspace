@@ -5,13 +5,23 @@ import { countText } from '../../format/counts'
 import { useConfirm } from './Confirm'
 import { Panel } from './Panel'
 import { Problems } from './Problems'
+import { risesRow, rowMark, useShownRow } from './shownRow'
 import { WideTable } from './WideTable'
 
 const TITLE = 'Lots that rose, not yet explained'
 const NOT_LOOKED = "NSE's files are not looked through yet, so a lot that rose is not known."
 
-export function LotRises({ isBusy, onEnter }: { isBusy: boolean; onEnter: (rise: LotRise) => void }) {
+export function LotRises({
+  shown,
+  isBusy,
+  onEnter,
+}: {
+  shown: string
+  isBusy: boolean
+  onEnter: (rise: LotRise) => void
+}) {
   const rises = useLotRises()
+  useShownRow(shown, rises.data !== undefined)
   const { ask, question } = useConfirm()
   const putAway = useSend<LotRise, undefined>(
     'POST',
@@ -21,7 +31,7 @@ export function LotRises({ isBusy, onEnter }: { isBusy: boolean; onEnter: (rise:
   )
   function askToPutAway(rise: LotRise) {
     ask(
-      `Put away the rise of ${rise.symbol}'s lot from ${rise.was} to ${rise.lot} in NSE's file of ${rise.day}: it was no split, bonus or rights issue. The notifications name it no more.`,
+      `Put away the rise of ${rise.symbol}'s lot from ${rise.was} to ${rise.lot} in NSE's file of ${rise.day}: it was no split, bonus, rights issue or demerger. The notifications name it no more.`,
       () => putAway.mutate(rise, { onError: () => void rises.refetch() }),
     )
   }
@@ -44,8 +54,8 @@ export function LotRises({ isBusy, onEnter }: { isBusy: boolean; onEnter: (rise:
               </tr>
             </thead>
             <tbody>
-              {items.map((rise) => (
-                <tr key={`${rise.symbol}:${rise.day}`}>
+              {items.map((rise, at) => (
+                <tr key={`${rise.symbol}:${rise.day}`} {...(items[at - 1]?.day === rise.day ? {} : rowMark(risesRow(rise.day), shown))}>
                   <td>{rise.day}</td>
                   <td>{rise.symbol}</td>
                   <td>{countText(rise.was)}</td>
@@ -61,11 +71,11 @@ export function LotRises({ isBusy, onEnter }: { isBusy: boolean; onEnter: (rise:
                     </button>
                     <button
                       type="button"
-                      aria-label={`Not a split or rights issue: ${rise.symbol} ${rise.day}`}
+                      aria-label={`Not a split, rights issue or demerger: ${rise.symbol} ${rise.day}`}
                       disabled={isBusy || putAway.isPending}
                       onClick={() => askToPutAway(rise)}
                     >
-                      Not a split or rights issue
+                      Not a split, rights issue or demerger
                     </button>
                   </td>
                 </tr>

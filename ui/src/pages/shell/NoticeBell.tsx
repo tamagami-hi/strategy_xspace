@@ -60,7 +60,7 @@ export function NoticeBell({ username }: { username: string }) {
     key: task.key,
     label: task.text,
     detail: `Opens ${adminPageAt(task.to).name}`,
-    onSelect: () => void navigate({ to: task.to }),
+    onSelect: () => void navigate({ to: task.to, hash: task.row }),
   }))
   const waiting = emptyLine(notices.isFetched, notices.error)
   const entries: MenuItem[] =

@@ -45,7 +45,7 @@ const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
   ],
   'Costs and rates': [
     ['Lot sizes', /\/admin\/costs$/, 'Lot sizes'],
-    ['Splits and bonuses', /\/admin\/costs\/splits$/, 'Splits and bonuses'],
+    ['Splits, bonuses and rights', /\/admin\/costs\/splits$/, 'Splits, bonuses and rights'],
     ['Charges', /\/admin\/costs\/charges$/, 'Charges'],
     ['Sessions', /\/admin\/costs\/sessions$/, 'Sessions'],
     ['Brokerage plans', /\/admin\/costs\/plans$/, 'Brokerage plans'],

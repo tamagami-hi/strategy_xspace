@@ -1,8 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { StockSplitRow } from '../../api/types'
-import { EVENTS, factorOf, type SplitEvent } from '../../format/splits'
+import { EVENTS, factorOf, kindText, type SplitEvent } from '../../format/splits'
 import styles from '../../styles/admin.module.css'
-import { focusFirstEmpty } from './focus'
 import { Fields, Submit } from './Panel'
 import { field } from './Problems'
 
@@ -70,10 +69,11 @@ export function StockSplitForm({
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
     if (start) {
-      focusFirstEmpty(form.current)
+      const next = start.first_day === null ? 'first_day' : 'kind'
+      form.current?.querySelector<HTMLElement>(`[name="${next}"]`)?.focus()
     }
   }, [start])
-  const title = row ? `Change the split of ${row.symbol} on ${row.first_day}` : 'Enter a split, bonus, rights issue or demerger'
+  const title = row ? `Change the ${kindText(row)} of ${row.symbol} on ${row.first_day}` : 'Enter a split, bonus, rights issue or demerger'
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const entry = new FormData(event.currentTarget)
@@ -140,7 +140,7 @@ export function StockSplitForm({
       {eventOf(chosen) && <p id="factor-words">{FACTOR_WORDS}</p>}
       <Submit>
         <button type="submit" data-variant="primary" disabled={isBusy}>
-          {row ? 'Save the change' : 'Enter the split'}
+          {row ? 'Save the change' : 'Enter this row'}
         </button>
         {row && (
           <button type="button" disabled={isBusy} onClick={onCancel}>

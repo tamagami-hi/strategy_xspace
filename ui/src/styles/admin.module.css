@@ -147,6 +147,9 @@
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
+.table tbody tr[aria-current] {
+  background: var(--color-accent-tint);
+}
 .page .table .figure {
   text-align: right;
   white-space: nowrap;

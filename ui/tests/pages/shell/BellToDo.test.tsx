@@ -15,11 +15,19 @@ const FAILED_TS = 1_793_449_800_000
 
 const SPLIT: ToDo = {
   kind: 'split_to_confirm',
-  split: { symbol: 'TECHM', first_day: '2026-11-30', new_shares: 2, old_shares: 1, kind: null },
+  split: { id: 7, symbol: 'TECHM', first_day: '2026-11-30', new_shares: 2, old_shares: 1, kind: null, event: null },
 }
 const EVERYTHING: ToDo[] = [
   SPLIT,
-  { kind: 'split_to_confirm', split: { symbol: 'WIPRO', first_day: '2026-12-02', new_shares: 2, old_shares: 1, kind: 'bonus' } },
+  { kind: 'split_to_confirm', split: { id: 8, symbol: 'WIPRO', first_day: '2026-12-02', new_shares: 2, old_shares: 1, kind: 'bonus' } },
+  {
+    kind: 'split_to_confirm',
+    split: { id: 9, symbol: 'LT', first_day: '2026-12-22', new_shares: 1361, old_shares: 1250, kind: 'split', event: 'rights' },
+  },
+  {
+    kind: 'split_to_confirm',
+    split: { id: 10, symbol: 'VEDL', first_day: '2026-04-30', new_shares: 13_317, old_shares: 5_000, kind: 'split', event: 'demerger' },
+  },
   { kind: 'lot_rises', day: '2026-11-27', symbols: ['GMRAIRPORT', 'TECHM'] },
   { kind: 'holidays_missing', year: 2027, exchanges: ['NSE', 'BSE'] },
   { kind: 'rate_change_undated', rate_ppb: 55_000_000, last_week_before: '2026-10-02', first_week_at_rate: '2026-10-09' },
@@ -31,27 +39,32 @@ const REMINDERS: Reminder[] = [
   { kind: 'rate_import_failed', failed_ts: FAILED_TS, error: null },
 ]
 const TOLD = [
-  ['Confirm the 2-for-1 split or bonus of TECHM, first day 2026-11-30', 'Opens Splits and bonuses', '/admin/costs/splits'],
-  ['Confirm the 1:1 bonus of WIPRO, first day 2026-12-02', 'Opens Splits and bonuses', '/admin/costs/splits'],
+  ['Confirm the 2-for-1 split or bonus of TECHM, first day 2026-11-30', 'Opens Splits, bonuses and rights', '/admin/costs/splits', 'split-7'],
+  ['Confirm the 1:1 bonus of WIPRO, first day 2026-12-02', 'Opens Splits, bonuses and rights', '/admin/costs/splits', 'split-8'],
+  ['Confirm the rights issue of LT, first day 2026-12-22', 'Opens Splits, bonuses and rights', '/admin/costs/splits', 'split-9'],
+  ['Confirm the demerger of VEDL, first day 2026-04-30', 'Opens Splits, bonuses and rights', '/admin/costs/splits', 'split-10'],
   [
     "The lots of GMRAIRPORT and TECHM rose in NSE's file of 2026-11-27, not as a clean split. It may be a rights issue, or NSE's own revision: look at the exchange's notice",
-    'Opens Splits and bonuses',
+    'Opens Splits, bonuses and rights',
     '/admin/costs/splits',
+    'rises-2026-11-27',
   ],
-  ['Enter the exchange holidays of 2027: NSE and BSE have none yet', 'Opens Holidays', '/admin/holidays'],
+  ['Enter the exchange holidays of 2027: NSE and BSE have none yet', 'Opens Holidays', '/admin/holidays', ''],
   [
     "Enter the repo rate change to 5.5%: RBI moved it between 2026-10-02 and 2026-10-09, and its figures do not give the day",
     'Opens Repo rate',
     '/admin/rates',
+    '',
   ],
   [
     'Look at the charges: they usually change on 1 April and 1 October, and no row from 2027-04-01 to 2027-05-16 is entered yet',
     'Opens Charges',
     '/admin/costs/charges',
+    '',
   ],
-  ['Update the repo rate: last entered 9 days ago', 'Opens Repo rate', '/admin/rates'],
-  ['The lot refresh failed at 2026-10-31 18:00: the broker answered 503. No lot size changed.', 'Opens Lots by day', '/admin/lot-days'],
-  ['The rate import failed at 2026-10-31 18:00. No rate was entered.', 'Opens Repo rate', '/admin/rates'],
+  ['Update the repo rate: last entered 9 days ago', 'Opens Repo rate', '/admin/rates', ''],
+  ['The lot refresh failed at 2026-10-31 18:00: the broker answered 503. No lot size changed.', 'Opens Lots by day', '/admin/lot-days', ''],
+  ['The rate import failed at 2026-10-31 18:00. No rate was entered.', 'Opens Repo rate', '/admin/rates', ''],
 ] as const
 const SHARED = {
   id: 'n1',
@@ -100,8 +113,8 @@ describe('what the admin has to do, in the bell', () => {
 
   it('stands above the share notices, each in one line with the page it opens, and is counted', async () => {
     renderBell(meWith('admin', () => EVERYTHING, REMINDERS))
-    const list = await opened('Notifications: 9 to do, 1 unread')
-    expect(screen.getByRole('button', { name: 'Notifications: 9 to do, 1 unread' })).toHaveTextContent('10')
+    const list = await opened('Notifications: 11 to do, 1 unread')
+    expect(screen.getByRole('button', { name: 'Notifications: 11 to do, 1 unread' })).toHaveTextContent('12')
     await list.findByRole('menuitem', { name: 'bob shared the run October with you' })
     const shown = list.getAllByRole('menuitem').map((item) => item.querySelector('span')?.textContent)
     expect(shown).toEqual([...TOLD.map(([text]) => text), 'bob shared the run October with you', 'Mark all read'])
@@ -110,11 +123,12 @@ describe('what the admin has to do, in the bell', () => {
     }
   })
 
-  it.each(TOLD)('%s leads to its page', async (text, _, path) => {
+  it.each(TOLD)('%s leads to its page and its row', async (text, _, path, row) => {
     const { router } = renderBell(meWith('admin', () => EVERYTHING, REMINDERS))
-    const list = await opened('Notifications: 9 to do, 1 unread')
+    const list = await opened('Notifications: 11 to do, 1 unread')
     await userEvent.click(list.getByRole('menuitem', { name: text }))
     await waitFor(() => expect(router.state.location.pathname).toBe(path))
+    expect(router.state.location.hash).toBe(row)
   })
 
   it.each([
@@ -126,7 +140,7 @@ describe('what the admin has to do, in the bell', () => {
     renderBell(meWith('admin', () => [{ kind: 'lot_rises', day: '2026-11-27', symbols }]))
     const list = await opened('Notifications: 1 to do, 1 unread')
     const said = new RegExp(`^${words} in NSE's file of 2026-11-27, not as a clean split\\.`)
-    expect(list.getByRole('menuitem', { name: said })).toHaveAccessibleDescription('Opens Splits and bonuses')
+    expect(list.getByRole('menuitem', { name: said })).toHaveAccessibleDescription('Opens Splits, bonuses and rights')
   })
 
   it('still tells the reminders where the API says nothing of what is to do', async () => {
@@ -173,7 +187,6 @@ describe('what the admin has to do, in the bell', () => {
 })
 
 const ROW = {
-  id: 7,
   ...(SPLIT.kind === 'split_to_confirm' && SPLIT.split),
   source: 'nse',
   note: '',
@@ -247,7 +260,7 @@ describe('what was to do and is done', () => {
       '/admin/costs/splits',
     )
     await screen.findByRole('button', { name: 'Notifications: 1 to do, 1 unread' })
-    await userEvent.click(await screen.findByRole('button', { name: 'Not a split or rights issue: TECHM 2026-11-27' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Not a split, rights issue or demerger: TECHM 2026-11-27' }))
     await confirmChange("Put away the rise of TECHM's lot")
     expect(await screen.findByRole('button', { name: 'Notifications: 1 unread' })).toBeInTheDocument()
   })
