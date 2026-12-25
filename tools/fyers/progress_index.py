@@ -18,6 +18,7 @@ from tools.fyers.coverage import (
 )
 from tools.fyers.greeks import REFUSED
 from tools.fyers.ist import ist_day
+from tools.fyers.listed import CONTRACTS, CONTRACTS_AGAIN
 from tools.fyers.rawstore import relative
 
 FINEST = "1MIN"
@@ -182,10 +183,12 @@ class Index:
         self.underlying_done[parts[2]] += 1
         if parts[1] == "expiries":
             self.expiry_files.setdefault(parts[2], {})[key] = str(entry.get("file", ""))
-        elif parts[1] == "contracts":
-            self.contract_counts[(parts[2], parts[3])] = int(entry.get("candles") or 0)
-            self.contract_files[(parts[2], parts[3])] = str(entry.get("file", ""))
-            self.distinct.pop((parts[2], parts[3]), None)
+        elif parts[1] in (CONTRACTS, CONTRACTS_AGAIN):
+            place, count = (parts[2], parts[3]), int(entry.get("candles") or 0)
+            if parts[1] == CONTRACTS or count > self.contract_counts.get(place, 0):
+                self.contract_counts[place] = count
+                self.contract_files[place] = str(entry.get("file", ""))
+                self.distinct.pop(place, None)
 
     def held(self, place: str, symbol: str) -> Series:
         if place:

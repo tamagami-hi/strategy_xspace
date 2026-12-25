@@ -13,6 +13,7 @@ from tools.fyers.gaps import GapLog
 from tools.fyers.greeks import GREEKS, greekless
 from tools.fyers.ist import day_start, in_session, ist_day, windows
 from tools.fyers.ladder import STEPS, Cover, Refused, Step, climb
+from tools.fyers.listed import contracts_key, fuller, kinds
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import ErrorLog, Raw, relative
 from tools.fyers.reread import parser_pool
@@ -35,10 +36,6 @@ LIST_DAYS = 366
 
 def expiries_key(underlying: str, first: date, last: date) -> str:
     return f"lists/expiries/{underlying}/{first}_{last}"
-
-
-def contracts_key(underlying: str, expiry: date) -> str:
-    return f"lists/contracts/{underlying}/{expiry}"
 
 
 class Backfill(Fetching):
@@ -233,8 +230,7 @@ class Backfill(Fetching):
         )
         if body is None:
             return []
-        options, futures = contract_lists(body)
-        return [(s, "future") for s in futures] + [(s, "option") for s in options]
+        return kinds(fuller(self.raw, underlying, expiry, contract_lists(body)))
 
     @staticmethod
     def expired_job(

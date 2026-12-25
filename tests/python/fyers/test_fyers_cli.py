@@ -61,7 +61,7 @@ class Run:
             sleep=lambda seconds: None,
             repository=self.checkout,
             codec=Plain,
-            candles=Plain,
+            candles=lambda level=None: Plain(),
         )
 
     @property

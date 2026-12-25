@@ -3,11 +3,12 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from statistics import mean, median
 
-from tools.fyers.answers import contract_lists, expiry_lists
+from tools.fyers.answers import expiry_lists
 from tools.fyers.greeks import re_ask_windows
 from tools.fyers.ist import days, windows
 from tools.fyers.ladder import STEPS
 from tools.fyers.limiter import PER_MINUTE
+from tools.fyers.listed import kept_contracts
 from tools.fyers.masters import Master
 from tools.fyers.rawstore import Raw
 from tools.fyers.universe import (
@@ -69,9 +70,9 @@ def kept_lists(
         expiries |= {d for d in (*options, *futures) if d < today}
     counts = {}
     for expiry in expiries or set():
-        text = raw.text(f"lists/contracts/{underlying}/{expiry}")
-        if text is not None:
-            counts[expiry] = sum(map(len, contract_lists(json.loads(text))))
+        lists = kept_contracts(raw, underlying, expiry)
+        if lists is not None:
+            counts[expiry] = sum(map(len, lists))
     return expiries, counts
 
 

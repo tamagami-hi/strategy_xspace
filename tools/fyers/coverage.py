@@ -8,6 +8,7 @@ from tools.fyers.gaps import missing_by_day, runs, weekdays_without
 from tools.fyers.greeks import EXPIRED_ENDPOINTS
 from tools.fyers.ist import in_session, ist_day
 from tools.fyers.ladder import Cover, Step, Window, cutoff, wants_coarser
+from tools.fyers.listed import CONTRACTS_AGAIN
 from tools.fyers.rawstore import relative
 
 SPOT_ENDPOINTS = frozenset({"history"})
@@ -169,7 +170,9 @@ def key_asked_again(
     key: str, day: date, stops_of: Callable[[str, str], Stops | None]
 ) -> bool:
     parts = key.split("/")
-    if parts[0] == LISTS or len(parts) not in (4, 6):
+    if parts[0] == LISTS:
+        return parts[1] != CONTRACTS_AGAIN
+    if len(parts) not in (4, 6):
         return True
     place, symbol = "/".join(parts[2:-2]), parts[-2]
     return asks_again(

@@ -32,6 +32,7 @@ from tools.fyers.fno_command import add_fno, do_fno
 from tools.fyers.frames_command import add_frames, do_frames
 from tools.fyers.ist import IST
 from tools.fyers.limiter import PER_MINUTE, DayBlocked
+from tools.fyers.lists_again import add_lists_again, do_lists_again
 from tools.fyers.login import LoginError
 from tools.fyers.months import add_months, do_months
 from tools.fyers.rawstore import Codec, RawError, Zstd
@@ -59,6 +60,7 @@ COMMANDS = {
     "daily": do_daily,
     "topup": do_topup,
     "greeks-again": do_greeks_again,
+    "lists-again": do_lists_again,
     "check": do_check,
 }
 ARCHIVE = "/srv/data/DATA_DOWNLOADER/ARCHIVE"
@@ -188,6 +190,7 @@ def parser() -> argparse.ArgumentParser:
     add_months(commands)
     add_fno(commands)
     add_unconverted(commands)
+    paced(add_lists_again(commands))
     ours = (masters, plan, download, daily, topup, again, state, days, check)
     for command in ours:
         command.add_argument(

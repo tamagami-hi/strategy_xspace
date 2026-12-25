@@ -144,6 +144,12 @@ def run_log(out: Path, world: World) -> Callable[[str], None]:
     return say
 
 
+def pace(options) -> int:
+    if not 1 <= options.per_minute <= PER_MINUTE:
+        raise Usage(f"--per-minute must be from 1 to {PER_MINUTE}")
+    return options.per_minute
+
+
 def started(options, world: World, kind: type[Backfill]) -> tuple[Backfill, date]:
     token = load_token(
         world.path(options.token, "FYERS_TOKEN", "token"), world.now(), world.repository
@@ -163,14 +169,13 @@ def started(options, world: World, kind: type[Backfill]) -> tuple[Backfill, date
         raise Usage(
             f"the masters of the run date {day} are not under {out}/_raw/masters"
         )
-    if not 1 <= options.per_minute <= PER_MINUTE:
-        raise Usage(f"--per-minute must be from 1 to {PER_MINUTE}")
+    per_minute = pace(options)
     daily = Daily(state / "requests.json")
     limiter = Limiter(
         Breaches(state / "limits.json"),
         world.today,
         sleep=world.sleep,
-        per_minute=options.per_minute,
+        per_minute=per_minute,
         daily=daily,
     )
     limiter.check()

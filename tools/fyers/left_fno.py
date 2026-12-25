@@ -6,8 +6,8 @@ from datetime import date, timedelta
 from itertools import batched
 from pathlib import Path
 
-from tools.fyers.answers import contract_lists, expiry_lists
-from tools.fyers.backfill import LIST_DAYS, Backfill, contracts_key, expiries_key
+from tools.fyers.answers import expiry_lists
+from tools.fyers.backfill import LIST_DAYS, Backfill, expiries_key
 from tools.fyers.fetching import Summary, key_of
 from tools.fyers.files import append_line, lines_of, write_text
 from tools.fyers.ist import day_start, windows
@@ -20,6 +20,7 @@ from tools.fyers.ladder import (
     window_start,
 )
 from tools.fyers.later import LEFT_FOUND, LEFT_STAGE
+from tools.fyers.listed import Lists, contracts_key, kept_contracts, kinds
 from tools.fyers.masters import EQUITY, Master
 from tools.fyers.rawstore import Raw
 from tools.fyers.topup import Span
@@ -76,13 +77,10 @@ def begun(raw: Raw, job: tuple) -> bool:
     return key_of(step.name, endpoint, place, symbol, f"{start}-{end}") in raw.done
 
 
-def contracts_left(raw: Raw, name: str, day: date, text: str) -> Counter[str]:
-    options, futures = contract_lists(json.loads(text))
-    listed = [(s, "future") for s in set(futures)]
-    listed += [(s, "option") for s in set(options)]
+def contracts_left(raw: Raw, name: str, day: date, lists: Lists) -> Counter[str]:
     return Counter(
         kind
-        for symbol, kind in listed
+        for symbol, kind in set(kinds(lists))
         if not begun(raw, Backfill.expired_job(symbol, kind, name, day, FINEST))
     )
 
@@ -102,11 +100,11 @@ def left_lines(raw: Raw, state: Path, names: list[str], span: Span) -> list[str]
         lists += len(texts) - len(held)
         stocks += bool(days)
         for day in (day for day in days if day <= span.last):
-            text = raw.text(contracts_key(name, day))
-            if text is None:
+            named = kept_contracts(raw, name, day)
+            if named is None:
                 contracts += 1
             else:
-                left += contracts_left(raw, name, day, text)
+                left += contracts_left(raw, name, day, named)
     return [
         f"{heading(names, span)}, at most {lists} expiry lists left",
         (
