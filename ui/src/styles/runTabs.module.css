@@ -41,3 +41,10 @@
   white-space: normal;
   text-align: left;
 }
+.every td:nth-child(3),
+.every td:nth-child(4) {
+  min-width: 8rem;
+}
+.every td:last-child {
+  min-width: 20rem;
+}

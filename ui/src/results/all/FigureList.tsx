@@ -70,7 +70,7 @@ export function FigureList({ run, groups, empty, note }: { run: string; groups: 
         </p>
         {kept > 0 && (
           <div className={styles.wide}>
-            <table aria-label={TITLE} className={styles.metrics}>
+            <table aria-label={TITLE} className={`${styles.metrics} ${tabs.every}`}>
               <thead>
                 <tr>
                   {HEADERS.map((header) => (
