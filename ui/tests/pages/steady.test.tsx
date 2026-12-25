@@ -177,6 +177,6 @@ describe('pages that keep still while they read', () => {
     next.answer()
     const weekday = await screen.findByRole('table', { name: 'Weekday' })
     expect(within(weekday).getByRole('cell', { name: 'Tuesday' })).toBeInTheDocument()
-    expect(screen.getByText(/expiry moved from Thursday to Tuesday in 2025/)).toBeInTheDocument()
+    expect(screen.getByText(/weekday of an expiry has changed over the years \(NIFTY's moved from Thursday to Tuesday in 2025\)/)).toBeInTheDocument()
   })
 })

@@ -48,7 +48,7 @@ export const QUESTION_GROUPS: readonly QuestionGroup[] = [
         key: 'weekday',
         name: 'Weekday',
         about:
-          "Each trade by the day it was entered. NIFTY's expiry moved from Thursday to Tuesday in 2025, so a weekday can stand for a different number of days to expiry before and after.",
+          "Each trade by the day it was entered. The weekday of an expiry has changed over the years (NIFTY's moved from Thursday to Tuesday in 2025), so a weekday can stand for a different number of days to expiry before and after.",
         by: 'weekday',
         chart: 'charts_weekday_mean',
       },
