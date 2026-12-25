@@ -80,6 +80,14 @@ describe('every figure of a run, in one list', () => {
     expect(namesOf(groups(twoLots))).toContain('Net profit per lot')
   })
 
+  it('keeps the profit per lot when it and the average trade are unknown, or not given', () => {
+    const none = { value: null, n: 56, unit: 'paise' }
+    const unknown = groups(straddle({ net_pnl_per_lot: none, expectancy_trade: none }))
+    expect(rowOf(unknown, 'Net profit per lot')?.value).toBe('unknown')
+    const older = groups(straddle({ net_pnl_per_lot: undefined, expectancy_trade: undefined }))
+    expect(rowOf(older, 'Net profit per lot')?.value).toBe('not computed yet')
+  })
+
   it('says why each analysis with no answer has none, and keeps it out of the list', () => {
     expect(nothingToShow(ITEMS).map(({ key, why }) => [key, why])).toEqual([
       ['filters.gap_size', 'no day has 20 earlier ones'],

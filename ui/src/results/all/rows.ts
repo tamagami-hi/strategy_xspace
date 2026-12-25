@@ -49,7 +49,7 @@ const ONE_LOT = ['net_pnl_per_lot', 'expectancy_trade'] as const
 
 function sameAsAverage(key: string, metrics: Metrics) {
   const [perLot, average] = ONE_LOT.map((name) => metricOf(metrics, name)?.value)
-  return key === ONE_LOT[0] && perLot === average
+  return key === ONE_LOT[0] && typeof perLot === 'number' && perLot === average
 }
 
 function rangeOf(key: string, metrics: Metrics, items: Items) {
