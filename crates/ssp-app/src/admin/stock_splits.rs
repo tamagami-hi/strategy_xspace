@@ -1,7 +1,8 @@
-use crate::admin::costs::{change as changed, conflict, rebuild_catalogue, record};
+use crate::admin::costs::{change as changed, rebuild_catalogue, record};
 use crate::admin::rates::{date_of, refused, text_of};
 use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::Admin;
+use crate::db::admin_rows::RowError;
 use crate::db::stock_splits::{self, NewSplit, Seen, SplitRow};
 use crate::http::AppState;
 use crate::http::error::{ApiError, Detail};
@@ -24,6 +25,8 @@ const FACTOR: &str = "a number from 1.02 to 100 with at most 6 decimals, such as
 const BY_FACTOR: &str = "a rights issue or a demerger takes a factor in place of shares";
 const CHANGED: &str =
     "the split was confirmed or changed meanwhile: read it as it is now, then confirm it";
+const TWO_EVENTS: &str = "two events of one stock on one day are not supported yet";
+const AN_EVENT: &str = "split, for a rights issue or a demerger, never bonus";
 const CONFIRMED: &str =
     "a confirmed split is not changed: remove it and enter it again if it is wrong";
 
@@ -146,6 +149,9 @@ fn seen_of(fields: &SeenFields) -> Result<Seen, ApiError> {
     if fields.kind.is_none() {
         problems.push(detail("kind", "split or bonus, to confirm it"));
     }
+    if event.is_some() && kind == Some(SplitKind::Bonus) {
+        problems.push(detail("kind", AN_EVENT));
+    }
     match (first_day, kind) {
         (Some(first_day), Some(kind)) if problems.is_empty() => Ok(Seen {
             first_day,
@@ -233,8 +239,14 @@ fn as_it_is(row: &SplitRow) -> Value {
     json!({ "path": row.symbol, "problem": problem, "row": view(row) })
 }
 
-fn named(split: &NewSplit<'_>) -> String {
-    format!("{} on {}", split.symbol, split.first_day)
+fn twice(error: RowError, split: &NewSplit<'_>) -> ApiError {
+    match error {
+        RowError::Taken => ApiError::conflict(format!(
+            "{} has a row on {} already, and {TWO_EVENTS}",
+            split.symbol, split.first_day
+        )),
+        RowError::Database(error) => error.into(),
+    }
 }
 
 pub async fn list(State(state): State<AppState>, _: Admin) -> Result<Json<Value>, ApiError> {
@@ -254,7 +266,7 @@ pub async fn add(
     let (by, now) = ((Some(admin.user.id), None), state.clock.now());
     let id = stock_splits::insert(&mut transaction, &split, by, now)
         .await
-        .map_err(|error| conflict(error, || named(&split)))?;
+        .map_err(|error| twice(error, &split))?;
     let entered = view(&found(&mut transaction, id).await?);
     let (action, detail) = ("stock_split_entered", Some(entered.clone()));
     record(&mut transaction, &state, &admin, action, (KIND, id), detail).await?;
@@ -275,7 +287,7 @@ pub async fn change(
     let was = view(&found(&mut transaction, id).await?);
     let is_changed = stock_splits::change(&mut transaction, id, &split)
         .await
-        .map_err(|error| conflict(error, || named(&split)))?;
+        .map_err(|error| twice(error, &split))?;
     if !is_changed {
         return Err(ApiError::conflict(CONFIRMED));
     }

@@ -242,3 +242,69 @@ async fn a_factor_that_cannot_be_told_from_a_premium_is_refused() {
     }
     app.stop().await;
 }
+
+#[tokio::test]
+async fn two_events_of_one_stock_on_one_day_are_refused_as_not_supported_yet() {
+    let app = stock_app().await;
+    let admin = app.admin().await;
+    settled(&app).await;
+    lot_known(&app, &admin).await;
+    let of_split = sent(
+        &app,
+        &admin,
+        Method::POST,
+        (SPLITS, Some(row("2026-10-30", (2, 1), "split"))),
+    );
+    assert_eq!(of_split.await.status, 201);
+    let words = "M&M has a row on 2026-10-30 already, and two events of one stock on one day are not supported yet";
+    let beside = sent(
+        &app,
+        &admin,
+        Method::POST,
+        (SPLITS, Some(demerger("2.6634"))),
+    )
+    .await;
+    assert_eq!(beside.status, 409, "{}", beside.text);
+    assert_eq!(beside.body["error"]["message"], words);
+    let mut later = demerger("2.6634");
+    later["first_day"] = json!("2026-10-29");
+    let later = sent(&app, &admin, Method::POST, (SPLITS, Some(later))).await;
+    let one = format!("{SPLITS}/{}", later.body["id"]);
+    let moved = sent(
+        &app,
+        &admin,
+        Method::PATCH,
+        (&one, Some(demerger("2.6634"))),
+    )
+    .await;
+    assert_eq!(moved.status, 409, "{}", moved.text);
+    assert_eq!(moved.body["error"]["message"], words);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_rights_issue_or_a_demerger_is_not_confirmed_as_a_bonus() {
+    let app = stock_app().await;
+    let admin = app.admin().await;
+    settled(&app).await;
+    lot_known(&app, &admin).await;
+    let added = sent(
+        &app,
+        &admin,
+        Method::POST,
+        (SPLITS, Some(demerger("2.6634"))),
+    )
+    .await;
+    let confirming = format!("{SPLITS}/{}/confirm", added.body["id"]);
+    let mut seen = added.body.clone();
+    seen["kind"] = json!("bonus");
+    let refused = sent(&app, &admin, Method::POST, (&confirming, Some(seen))).await;
+    assert_eq!(refused.status, 400, "{}", refused.text);
+    let told = &refused.body["error"]["details"][0];
+    assert_eq!(told["path"], "kind");
+    assert_eq!(
+        told["problem"],
+        "split, for a rights issue or a demerger, never bonus"
+    );
+    app.stop().await;
+}

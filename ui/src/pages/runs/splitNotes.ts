@@ -11,10 +11,12 @@ function splitsOf(catalogue: Catalogue | undefined, spec: SetupSpec) {
   return catalogue?.underlyings.find((each) => each.kind === kind && each.name === name)?.splits ?? []
 }
 
+const OTHERS = 'A few other days can be left out too, where the prices do not show their scale; the result names each.'
+
 function putBack(splits: StockSplit[], symbol: string) {
   const named = splits.map((split) => `its ${splitText(split)}`).join(' and ')
   const months = splits.length === 1 ? 'the contract month it falls in' : 'the contract months they fall in'
-  return `Before ${named}, ${symbol}'s share prices on minute candles are put back as they traded; the days of ${months} are left out until then.`
+  return `Before ${named}, ${symbol}'s share prices on minute candles are put back as they traded; the days of ${months} are left out until then. ${OTHERS}`
 }
 
 function leftPosition(split: StockSplit) {

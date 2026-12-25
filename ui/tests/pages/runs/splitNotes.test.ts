@@ -7,7 +7,7 @@ import { BONUS, withSplits } from './splitFixtures'
 
 const RANGE = { from: '2026-10-19', to: '2026-10-30' }
 const PUT_BACK =
-  "Before its 1:1 bonus of 2026-10-28, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract month it falls in are left out until then."
+  "Before its 1:1 bonus of 2026-10-28, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract month it falls in are left out until then. A few other days can be left out too, where the prices do not show their scale; the result names each."
 
 function version(leg: 'future' | 'equity', type: 'intraday' | 'btst' = 'intraday', reads_derivatives = false) {
   const spec = {
@@ -30,7 +30,7 @@ describe('what a range that meets a split puts back and leaves out', () => {
   it('names every split ahead of the range in one sentence, a demerger as what it is', () => {
     const later: StockSplit = { ...BONUS, id: 2, kind: 'split', new_shares: 13_317, old_shares: 5_000, event: 'demerger', first_day: '2026-10-30' }
     expect(splitNotes(withSplits([BONUS, later]), version('future'), RANGE)).toEqual([
-      "Before its 1:1 bonus of 2026-10-28 and its demerger of 2026-10-30, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract months they fall in are left out until then.",
+      "Before its 1:1 bonus of 2026-10-28 and its demerger of 2026-10-30, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract months they fall in are left out until then. A few other days can be left out too, where the prices do not show their scale; the result names each.",
     ])
   })
 

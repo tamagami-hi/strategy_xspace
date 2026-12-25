@@ -11,7 +11,7 @@ const STOCK = { underlying: { type: 'stock', symbol: 'RELIANCE' }, legs: [FUTURE
 const DAY = '?from=2026-10-28&to=2026-10-28'
 const CATALOGUE = withSplits([{ ...BONUS, first_day: '2026-10-29' }])
 const PUT_BACK =
-  "Before its 1:1 bonus of 2026-10-29, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract month it falls in are left out until then."
+  "Before its 1:1 bonus of 2026-10-29, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract month it falls in are left out until then. A few other days can be left out too, where the prices do not show their scale; the result names each."
 
 const MARKET = {
   'GET /api/v1/market/underlyings': json(CATALOGUE),
