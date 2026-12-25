@@ -211,4 +211,4 @@ pub(super) fn listed(
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/days.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -1,7 +1,23 @@
 pub mod average;
+pub mod cells;
+
+pub mod choose;
 pub mod clock;
 pub mod cut;
 pub mod days;
+pub mod errors;
+pub mod fast;
+pub mod form;
+pub mod judge;
 pub mod lock;
+
+pub mod make;
+pub mod numbers;
+pub mod redraw;
 pub mod rules;
 pub mod spot;
+pub mod threads;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/made.rs"]
+pub(crate) mod made;

@@ -33,6 +33,13 @@ impl Settling {
         }
     }
 
+    pub fn forward(self, index: f64) -> f64 {
+        match self {
+            Self::Whole => index,
+            Self::Part { left, mean } => (1.0 - left) * mean + left * index,
+        }
+    }
+
     pub fn share(self) -> f64 {
         match self {
             Self::Whole => 1.0,

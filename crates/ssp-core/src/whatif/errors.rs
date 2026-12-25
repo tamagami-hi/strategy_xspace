@@ -1,0 +1,287 @@
+use crate::archive::chain::columns::Side;
+use crate::whatif::cells::priced;
+use crate::whatif::fast::{FAST, FASTER, largest_in_the_next_hour, largest_within_an_hour};
+use crate::whatif::form::{After, Dial, Key, Shape, Way};
+use crate::whatif::judge::{Contract, JUDGED_WITHIN, Judged, Missed, Pair};
+use crate::whatif::rules::Rule;
+use serde::Serialize;
+use std::collections::BTreeMap;
+use time::Date;
+
+const MORNING_ENDS: u64 = 105 * 60;
+const NOON_ENDS: u64 = 255 * 60;
+const FAR_FROM: f64 = 0.01;
+pub const MOVES: usize = 0;
+pub const KEEPS: usize = 1;
+pub const SIMPLE: usize = 2;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Hour {
+    Morning,
+    Noon,
+    Afternoon,
+}
+
+impl Hour {
+    pub const ALL: [Self; 3] = [Self::Morning, Self::Noon, Self::Afternoon];
+
+    fn of(since_open: u64) -> Self {
+        match since_open {
+            ..MORNING_ENDS => Self::Morning,
+            MORNING_ENDS..=NOON_ENDS => Self::Noon,
+            _ => Self::Afternoon,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Morning => "before_11_00",
+            Self::Noon => "to_13_30",
+            Self::Afternoon => "after_13_30",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Distance {
+    Near,
+    Middle,
+    Far,
+    Beyond,
+}
+
+impl Distance {
+    pub const JUDGED: [Self; 3] = [Self::Near, Self::Middle, Self::Far];
+
+    fn of(distance: f64) -> Self {
+        match distance {
+            d if d < 0.005 => Self::Near,
+            d if d <= FAR_FROM => Self::Middle,
+            d if d <= JUDGED_WITHIN => Self::Far,
+            _ => Self::Beyond,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Near => "below_half_a_percent",
+            Self::Middle => "to_1_percent",
+            Self::Far => "to_3_percent",
+            Self::Beyond => "beyond_3_percent",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Row {
+    pub key: Key,
+    pub hour: Hour,
+    pub distance: Distance,
+    pub options: u32,
+    pub errors: Vec<f64>,
+}
+
+impl Row {
+    pub fn is_judged(&self) -> bool {
+        self.distance != Distance::Beyond
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Far {
+    pub options: u32,
+    pub real: f64,
+    pub predicted: Vec<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fast {
+    pub way: Way,
+    pub after: After,
+    pub start: u64,
+    pub options: u32,
+    pub errors: Vec<f64>,
+    pub puts: Far,
+    pub calls: Far,
+}
+
+impl Far {
+    fn add(&mut self, real: f64, prices: &[f64]) {
+        self.options += 1;
+        self.real += real;
+        self.predicted.resize(prices.len(), 0.0);
+        for (sum, price) in self.predicted.iter_mut().zip(prices) {
+            *sum += price;
+        }
+    }
+}
+
+impl Fast {
+    fn at(pair: &Pair<'_>, rules: usize) -> Self {
+        Self {
+            way: pair.key.way,
+            after: pair.key.after,
+            start: pair.start,
+            options: 0,
+            errors: vec![0.0; rules],
+            puts: Far::default(),
+            calls: Far::default(),
+        }
+    }
+
+    fn add(&mut self, contract: &Contract, distance: Distance, prices: &[f64]) {
+        self.options += 1;
+        for (sum, price) in self.errors.iter_mut().zip(prices) {
+            *sum += (price - contract.real).abs();
+        }
+        if distance == Distance::Far {
+            match contract.side {
+                Side::Put => self.puts.add(contract.real, prices),
+                Side::Call => self.calls.add(contract.real, prices),
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DayErrors {
+    pub date: Date,
+    pub days_left: usize,
+    pub vix: f64,
+    pub largest: [f64; Way::ALL.len()],
+    pub rows: Vec<Row>,
+    pub fast: Vec<Fast>,
+    pub missed: Missed,
+}
+
+impl DayErrors {
+    pub fn is_fast(&self, way: Way) -> bool {
+        self.largest[way as usize] >= FAST
+    }
+
+    pub fn means(&self, wanted: impl Fn(&Row) -> bool) -> Option<Vec<f64>> {
+        let mut options = 0;
+        let mut sums: Vec<f64> = Vec::new();
+        for row in self.rows.iter().filter(|row| wanted(row)) {
+            options += row.options;
+            sums.resize(row.errors.len(), 0.0);
+            for (sum, error) in sums.iter_mut().zip(&row.errors) {
+                *sum += error;
+            }
+        }
+        let count = f64::from(options);
+        (options > 0).then(|| sums.into_iter().map(|sum| sum / count).collect())
+    }
+
+    pub fn is_faster(&self, way: Way) -> bool {
+        self.largest[way as usize] >= FASTER
+    }
+}
+
+pub trait Dialled: Sync {
+    fn shape(&self) -> Shape;
+
+    fn dial(&self, key: Key) -> Option<Dial>;
+}
+
+pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> DayErrors {
+    let mut missed = Missed::new();
+    let (mut unpriced, mut without) = (0, 0);
+    let mut rows: BTreeMap<(Key, Hour, Distance), (u32, Vec<f64>)> = BTreeMap::new();
+    let mut starts: Vec<Fast> = Vec::new();
+    day.each_pair(start_every, &mut missed, |pair| {
+        let dials: Option<Vec<Dial>> = dialled.iter().map(|rule| rule.dial(pair.key)).collect();
+        let Some(dials) = dials else {
+            without += 1;
+            return;
+        };
+        let usual_days = pair.ahead.usual_days();
+        let chosen = dialled
+            .iter()
+            .zip(&dials)
+            .map(|(rule, dial)| rule.shape().rule(dial.at(day.vix, usual_days)));
+        let rules: Vec<Rule> = [Rule::Moves, Rule::Keeps]
+            .into_iter()
+            .chain(chosen)
+            .collect();
+        let hour = Hour::of(pair.start - day.hours.open);
+        let mut start = Fast::at(pair, rules.len());
+        for contract in &pair.contracts {
+            let nothing = |rule: &&Rule| contract.reads.sigma(**rule) <= 0.0;
+            unpriced += rules.iter().filter(nothing).count() as u64;
+            let prices: Vec<f64> = rules
+                .iter()
+                .map(|rule| priced(pair, contract, *rule))
+                .collect();
+            let distance = Distance::of(contract.distance);
+            let (options, errors) = rows
+                .entry((pair.key, hour, distance))
+                .or_insert_with(|| (0, vec![0.0; rules.len()]));
+            *options += 1;
+            for (sum, price) in errors.iter_mut().zip(&prices) {
+                *sum += (price - contract.real).abs();
+            }
+            if distance != Distance::Beyond {
+                start.add(contract, distance, &prices);
+            }
+        }
+        if start.options > 0 {
+            starts.push(start);
+        }
+    });
+    for (reason, count) in [("pair_no_dial", without), ("price_no_volatility", unpriced)] {
+        if count > 0 {
+            missed.insert(reason.to_string(), count);
+        }
+    }
+    let largest = Way::ALL.map(|way| largest_within_an_hour(&day.minutes, day.hours, way));
+    let fast = Way::ALL
+        .into_iter()
+        .filter(|way| largest[*way as usize] >= FAST)
+        .flat_map(|way| judged_start(day, &starts, way))
+        .collect();
+    DayErrors {
+        date: day.day.date,
+        days_left: day.day.days_left,
+        vix: day.vix,
+        largest,
+        rows: rows
+            .into_iter()
+            .map(|((key, hour, distance), (options, errors))| Row {
+                key,
+                hour,
+                distance,
+                options,
+                errors,
+            })
+            .collect(),
+        fast,
+        missed,
+    }
+}
+
+fn judged_start(day: &Judged, starts: &[Fast], way: Way) -> Vec<Fast> {
+    let ahead = |start: u64| largest_in_the_next_hour(&day.minutes, start, way).unwrap_or(0.0);
+    let hours = starts.iter().filter(|start| start.after == After::Sixty);
+    let first_largest = hours.reduce(|best, start| match ahead(start.start) > ahead(best.start) {
+        true => start,
+        false => best,
+    });
+    let Some(chosen) = first_largest.map(|start| start.start) else {
+        return Vec::new();
+    };
+    starts
+        .iter()
+        .filter(|start| start.start == chosen)
+        .map(|start| Fast {
+            way,
+            ..start.clone()
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/errors.rs"]
+mod tests;

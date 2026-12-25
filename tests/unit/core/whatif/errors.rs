@@ -1,0 +1,122 @@
+use super::*;
+use crate::whatif::cells::tests::{judged, market};
+use crate::whatif::judge::Missed;
+
+struct Fixed(Shape, Option<f64>);
+
+impl Dialled for Fixed {
+    fn shape(&self) -> Shape {
+        self.0
+    }
+
+    fn dial(&self, _: Key) -> Option<Dial> {
+        self.1.map(|dial| Dial::One { dial })
+    }
+}
+
+#[test]
+fn a_blend_of_nothing_errs_as_m_and_a_whole_one_as_k_and_every_option_is_in_one_row() {
+    let held = market();
+    let day = judged(&held, 0);
+    let rules: [&dyn Dialled; 2] = [
+        &Fixed(Shape::Blend, Some(0.0)),
+        &Fixed(Shape::Blend, Some(1.0)),
+    ];
+    let errors = day_errors(&day, 1_800, &rules);
+    let mut options = 0;
+    for row in &errors.rows {
+        assert_eq!(row.errors[2], row.errors[MOVES]);
+        assert!((row.errors[3] - row.errors[KEEPS]).abs() < 1e-6);
+        options += row.options as usize;
+    }
+    let (mut counted, mut wide) = (0, 0);
+    day.each_pair(1_800, &mut Missed::new(), |pair| {
+        counted += pair.contracts.len();
+        let beyond = pair.contracts.iter().filter(|c| c.distance > 0.03);
+        wide += beyond.count();
+    });
+    assert_eq!(options, counted);
+    let beyond = errors
+        .rows
+        .iter()
+        .filter(|r| r.distance == Distance::Beyond);
+    assert_eq!(beyond.map(|row| row.options as usize).sum::<usize>(), wide);
+    assert!(wide > 0);
+    let places: Vec<(Key, Hour, Distance)> = errors
+        .rows
+        .iter()
+        .map(|row| (row.key, row.hour, row.distance))
+        .collect();
+    let mut once = places.clone();
+    once.sort();
+    once.dedup();
+    assert_eq!(once.len(), places.len());
+}
+
+#[test]
+fn a_fast_day_has_one_judged_start_the_one_before_its_largest_hour() {
+    let held = market();
+    let day = judged(&held, 0);
+    let right = Fixed(Shape::Height, Some(1.4));
+    let errors = day_errors(&day, 300, &[&right]);
+    assert!(errors.is_fast(Way::Fall) && !errors.is_fast(Way::Rise));
+    assert!(errors.is_faster(Way::Fall));
+    let starts: Vec<u64> = errors.fast.iter().map(|fast| fast.start).collect();
+    assert!(
+        starts
+            .iter()
+            .all(|start| *start == day.hours.open + 100 * 60)
+    );
+    let afters: Vec<After> = errors.fast.iter().map(|fast| fast.after).collect();
+    assert_eq!(afters, After::ALL);
+    let hour = &errors.fast[After::Sixty as usize];
+    assert!(hour.options > 5 && hour.puts.options > 0 && hour.calls.options > 0);
+    assert!(hour.errors[2] < 0.5 * hour.errors[MOVES]);
+    assert!((hour.puts.predicted[2] / hour.puts.real - 1.0).abs() < 0.05);
+    let (mut real, mut options) = (0.0, 0);
+    day.each_pair(300, &mut Missed::new(), |pair| {
+        if pair.start == starts[0] && pair.key.after == After::Sixty {
+            for contract in &pair.contracts {
+                let far = contract.distance > 0.01 && contract.distance <= 0.03;
+                if far && contract.side == Side::Put {
+                    real += contract.real;
+                    options += 1;
+                }
+            }
+        }
+    });
+    assert_eq!((hour.puts.real, hour.puts.options), (real, options));
+}
+
+#[test]
+fn a_pair_a_rule_has_no_dial_for_is_judged_by_none() {
+    let held = market();
+    let day = judged(&held, 0);
+    let errors = day_errors(&day, 1_800, &[&Fixed(Shape::Blend, None)]);
+    assert!(errors.rows.is_empty() && errors.fast.is_empty());
+    assert!(errors.missed["pair_no_dial"] > 10);
+}
+
+#[test]
+fn a_start_s_hour_and_a_strike_s_distance_fall_into_the_plan_s_parts() {
+    assert_eq!(Hour::of(104 * 60 + 59), Hour::Morning);
+    assert_eq!(Hour::of(105 * 60), Hour::Noon);
+    assert_eq!(Hour::of(255 * 60), Hour::Noon);
+    assert_eq!(Hour::of(256 * 60), Hour::Afternoon);
+    let places: Vec<Distance> = [0.0, 0.004_9, 0.005, 0.01, 0.010_1, 0.03, 0.030_1]
+        .into_iter()
+        .map(Distance::of)
+        .collect();
+    assert_eq!(
+        places,
+        [
+            Distance::Near,
+            Distance::Near,
+            Distance::Middle,
+            Distance::Middle,
+            Distance::Far,
+            Distance::Far,
+            Distance::Beyond,
+        ]
+    );
+}

@@ -1,0 +1,195 @@
+use super::*;
+use crate::whatif::clock::LeastDays;
+use crate::whatif::made::{Held, Market, Truth, weekdays};
+use time::macros::date;
+
+fn two_days() -> Held {
+    let truth = Truth::Height {
+        fall: 1.4,
+        rise: 0.8,
+    };
+    Held::of(Market::of(truth, weekdays(date!(2023 - 03 - 01), 4)))
+}
+
+fn read(held: &Held, at: usize) -> Judged {
+    let day = held.market.days()[at];
+    Judged::read(day, &held.market.frames(&day), &held.known()).unwrap()
+}
+
+const OUTSIDE: &str = "contract_outside_the_smile";
+
+fn names(missed: &Missed) -> Vec<&str> {
+    missed.keys().map(String::as_str).collect()
+}
+
+struct Seen {
+    start: u64,
+    key: Key,
+    makes: bool,
+    contracts: usize,
+    furthest: f64,
+}
+
+fn seen(judged: &Judged, every: u64) -> (Vec<Seen>, Missed) {
+    let (mut pairs, mut missed) = (Vec::new(), Missed::new());
+    judged.each_pair(every, &mut missed, |pair| {
+        pairs.push(Seen {
+            start: pair.start,
+            key: pair.key,
+            makes: pair.makes,
+            contracts: pair.contracts.len(),
+            furthest: pair
+                .contracts
+                .iter()
+                .map(|contract| contract.distance)
+                .fold(0.0, f64::max),
+        });
+    });
+    (pairs, missed)
+}
+
+#[test]
+fn the_starts_are_five_minutes_apart_from_09_20_and_each_is_followed_to_the_close() {
+    let held = two_days();
+    let judged = read(&held, 0);
+    let (pairs, missed) = seen(&judged, 300);
+    let open = judged.hours.open;
+    assert_eq!(pairs[0].start, open + 300);
+    let to_close: Vec<u64> = pairs
+        .iter()
+        .filter(|pair| pair.key.after == After::Close)
+        .map(|pair| (pair.start - open) / 300)
+        .collect();
+    assert_eq!(to_close, (1..75).collect::<Vec<u64>>());
+    let hours: Vec<u64> = pairs
+        .iter()
+        .filter(|pair| pair.key.after == After::Sixty)
+        .map(|pair| pair.start)
+        .collect();
+    assert_eq!(hours.last(), Some(&(judged.hours.close - 3_600)));
+    assert_eq!(names(&missed), [OUTSIDE]);
+    assert!(pairs.iter().all(|pair| pair.key.group == Group::OneLeft));
+    assert!(pairs.iter().all(|pair| pair.key.way == Way::Fall));
+    assert!(pairs.iter().all(|pair| pair.makes && pair.contracts > 5));
+    assert!(pairs.iter().any(|pair| pair.furthest > 0.02));
+}
+
+#[test]
+fn the_last_thirty_minutes_of_an_expiry_day_make_no_dial_but_are_judged() {
+    let held = two_days();
+    let judged = read(&held, 1);
+    let (pairs, _) = seen(&judged, 300);
+    let window = judged.hours.close - 1_800;
+    for pair in &pairs {
+        let end = pair.key.after.end(pair.start, judged.hours.close).unwrap();
+        assert_eq!(pair.makes, end < window, "{}", pair.start);
+        let last_hour = pair.start >= judged.hours.close - 3_600;
+        assert_eq!(pair.key.group == Group::LastHour, last_hour);
+    }
+    let late = |pair: &&Seen| pair.start >= window && pair.contracts > 0;
+    assert!(pairs.iter().filter(late).count() > 5);
+}
+
+#[test]
+fn a_contract_is_judged_only_if_it_traded_at_both_ends_and_lies_out_of_the_money_at_the_start() {
+    let held = two_days();
+    let day = held.market.days()[0];
+    let mut frames = held.market.frames(&day);
+    let strike = |judged: &Judged| {
+        let mut found = 0;
+        judged.each_pair(3_600, &mut Missed::new(), |pair| {
+            for contract in &pair.contracts {
+                let index = judged.minutes.at(pair.start).unwrap();
+                if (contract.strike - index).abs() > 1.0 {
+                    assert_eq!(contract.side == Side::Put, contract.strike < index);
+                }
+                let put = contract.side == Side::Put && contract.strike == 24_900.0;
+                found += usize::from(put);
+            }
+        });
+        found
+    };
+    let known = held.known();
+    for frame in &mut frames {
+        frame.puts[14].volume = 10;
+    }
+    assert!(strike(&Judged::read(day, &frames, &known).unwrap()) > 3);
+    for frame in frames.iter_mut().skip(5) {
+        frame.puts[14].volume = 0;
+    }
+    assert_eq!(strike(&Judged::read(day, &frames, &known).unwrap()), 0);
+}
+
+#[test]
+fn a_minute_that_is_not_held_is_missed_by_name() {
+    let held = two_days();
+    let day = held.market.days()[0];
+    let mut frames = held.market.frames(&day);
+    frames.remove(4);
+    let judged = Judged::read(day, &frames, &held.known()).unwrap();
+    let (pairs, missed) = seen(&judged, 300);
+    assert_eq!(pairs[0].start, judged.hours.open + 600);
+    assert_eq!(names(&missed), [OUTSIDE, "start_no_frame"]);
+    assert_eq!(missed["start_no_frame"], 1);
+}
+
+#[test]
+fn a_day_without_a_rate_an_evening_or_a_clock_says_which() {
+    let held = two_days();
+    let day = held.market.days()[0];
+    let frames = held.market.frames(&day);
+    let read = |known: Known<'_>| Judged::read(day, &frames, &known).err();
+    assert_eq!(
+        read(Known {
+            rates: &[],
+            ..held.known()
+        }),
+        Some(NoDay::NoRate)
+    );
+    let nothing = BTreeMap::new();
+    assert_eq!(
+        read(Known {
+            evenings: &nothing,
+            ..held.known()
+        }),
+        Some(NoDay::NoVix)
+    );
+    let short = Past::new(Vec::new(), LeastDays::PLAN);
+    assert_eq!(
+        read(Known {
+            past: &short,
+            ..held.known()
+        }),
+        Some(NoDay::Clock(NoClock::FewDays))
+    );
+    assert_eq!(
+        read(Known {
+            sessions: &[],
+            ..held.known()
+        }),
+        Some(NoDay::NoSession)
+    );
+}
+
+#[test]
+fn an_expiry_day_of_the_auction_months_is_judged_to_the_index_s_last_minute_with_life_left() {
+    let truth = Truth::Moves;
+    let held = Held::of(Market::of(truth, weekdays(date!(2026 - 08 - 10), 2)));
+    let judged = read(&held, 1);
+    assert_eq!(judged.day.days_left, 0);
+    let (open, close) = (judged.hours.open, judged.hours.close);
+    assert_eq!(close - open, 360 * 60);
+    assert_eq!(judged.clock().settles(), close + 900);
+    let (mut alive, mut missed) = (0, Missed::new());
+    judged.each_pair(300, &mut missed, |pair| {
+        let last_hour = pair.start >= close + 900 - 3_600;
+        assert_eq!(pair.key.group == Group::LastHour, last_hour);
+        if pair.key.after == After::Close {
+            assert!(!pair.ahead.is_settled() && !pair.makes);
+            alive += 1;
+        }
+    });
+    let few = missed.get("start_few_strikes").copied().unwrap_or(0);
+    assert!(few <= 1, "{missed:?}");
+    assert_eq!(alive + few, 71);
+}
