@@ -229,7 +229,7 @@ pub fn equity_symbol(exchange: Exchange, name: &str) -> String {
     format!("{}:{name}-EQ", exchange.name())
 }
 
-fn stock_futures(root: &Path, exchange: Exchange, name: &str, date: Date) -> Place {
+pub(super) fn stock_futures(root: &Path, exchange: Exchange, name: &str, date: Date) -> Place {
     let first = day_place(Segment::Futures, exchange, Some(name), date);
     let others = Exchange::ALL.into_iter().filter(|other| *other != exchange);
     std::iter::once(first.clone())

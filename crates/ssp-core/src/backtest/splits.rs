@@ -73,14 +73,6 @@ pub fn reads_derivatives(document: &Document) -> bool {
     trades || trades_options(document) || breaks_out || reads || whole
 }
 
-fn before(split: &StockSplit) -> String {
-    format!(
-        "{}: before its {}; its shares, futures and options are on two price scales",
-        split.symbol,
-        split.words()
-    )
-}
-
 impl Splits {
     pub fn new(document: &Document, rows: &[StockSplit], holidays: &[HolidayRow]) -> Self {
         let mut confirmed: Vec<StockSplit> = rows
@@ -108,7 +100,10 @@ impl Splits {
 
     pub fn leaves_out(&self, date: Date) -> Option<Reason> {
         let split = self.after(date).filter(|_| self.reads_derivatives)?;
-        Some(Reason::new(BEFORE_SPLIT, None, before(split)).with("first_day", split.first_day))
+        Some(
+            Reason::new(BEFORE_SPLIT, None, split.on_two_scales())
+                .with("first_day", split.first_day),
+        )
     }
 
     pub fn unread_before(&self, date: Date) -> Option<&StockSplit> {

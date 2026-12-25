@@ -86,6 +86,14 @@ impl StockSplit {
         self.event.map_or(kind, SplitEvent::words)
     }
 
+    pub fn before(&self, why: &str) -> String {
+        format!("{}: before its {}; {why}", self.symbol, self.words())
+    }
+
+    pub fn on_two_scales(&self) -> String {
+        self.before("its shares, futures and options are on two price scales")
+    }
+
     pub fn scale(&self) -> f64 {
         (f64::from(self.old_shares) / f64::from(self.new_shares)).ln()
     }

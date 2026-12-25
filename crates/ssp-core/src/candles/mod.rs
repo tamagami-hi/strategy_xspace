@@ -18,6 +18,7 @@ pub mod path_day;
 pub mod path_source;
 pub mod read;
 pub mod replay_day;
+pub mod share_scale;
 pub mod stock_bars;
 pub mod stock_matrix;
 pub mod stock_price;
@@ -26,6 +27,9 @@ pub mod stock_traded;
 pub mod stock_vix;
 pub mod year;
 
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/scaled_days.rs"]
+pub(crate) mod scaled_days;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/support.rs"]
 pub(crate) mod support;

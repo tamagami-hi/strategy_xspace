@@ -1,5 +1,3 @@
-#[path = "split_days/files.rs"]
-mod files;
 #[path = "split_days/held.rs"]
 mod held;
 #[path = "split_days/seconds.rs"]
@@ -12,6 +10,7 @@ mod unchanged;
 use super::*;
 use crate::backtest::ohlc_stock_support::{equity, future, option};
 use crate::backtest::support::read_only;
+use crate::candles::scaled_days as files;
 use crate::tables::DayKind;
 use files::Scaled;
 use serde_json::Value;

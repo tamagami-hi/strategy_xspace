@@ -41,6 +41,8 @@ pub enum PathDayError {
     },
     #[error("{file} holds a candle that does not start on the {minutes}-minute grid from 09:15")]
     OffGrid { file: String, minutes: u32 },
+    #[error("{0}")]
+    TwoScales(String),
 }
 
 impl PathDayError {

@@ -42,6 +42,11 @@ impl Bytes {
             .fold(counted, |bytes, value| bytes.number(*value))
     }
 
+    fn unknown(self) -> Self {
+        let empty = self.number(1).put(&[0]);
+        (0..11).fold(empty, |bytes, _| bytes.numbers(&[0]))
+    }
+
     fn cells(self, prices: &[i64]) -> Self {
         let zeros = vec![0; prices.len()];
         let flagged = self
@@ -72,13 +77,13 @@ fn started(schema: &str, version: u32, date: Date) -> Bytes {
         .text(&date.to_string())
 }
 
-fn minutes(date: Date, frame: impl Fn(Bytes) -> Bytes) -> Vec<u8> {
+fn minutes(date: Date, frame: impl Fn(u64, Bytes) -> Bytes) -> Vec<u8> {
     let open = unix_second(date, time!(09:15)) * 1_000;
     let framed = (0..MINUTES).map(|minute| {
         let started = Bytes::tagged(1)
             .number((open + minute * 60_000) as i64)
             .number(minute as i64);
-        frame(started).framed()
+        frame(minute, started).framed()
     });
     framed.flatten().collect()
 }
@@ -100,6 +105,27 @@ fn instrument(header: Bytes, (symbol, kind, expiry): (&str, &str, &str)) -> Byte
         .text("")
 }
 
+pub fn write_future_from(
+    root: &Path,
+    symbol: &str,
+    (date, expiry, price): (Date, Date, i64),
+    first_minute: u64,
+) {
+    let named = format!("NSE:{symbol}{expiry}FUT");
+    let header = started("candles", 2, date)
+        .text("FUTURES")
+        .text("NSE")
+        .text(symbol)
+        .text("fyers")
+        .number(1);
+    let header = instrument(header, (&named, "future", &expiry.to_string()));
+    let frames = minutes(date, |minute, frame| match minute < first_minute {
+        true => frame.unknown(),
+        false => frame.cells(&[price]),
+    });
+    write(root, &format!("FUTURES/NSE/{symbol}"), date, header, frames);
+}
+
 pub fn write_day(root: &Path, symbol: &str, day: &Scaled) {
     let date = day.date;
     let cash = format!("NSE:{symbol}-EQ");
@@ -110,19 +136,10 @@ pub fn write_day(root: &Path, symbol: &str, day: &Scaled) {
         .text("fyers")
         .number(1);
     let header = instrument(header, (&cash, "equity", ""));
-    let frames = minutes(date, |frame| frame.cells(&[day.cash]));
+    let frames = minutes(date, |_, frame| frame.cells(&[day.cash]));
     write(root, "EQUITY/NSE", date, header, frames);
     if let Some((expiry, price)) = day.future {
-        let named = format!("NSE:{symbol}{expiry}FUT");
-        let header = started("candles", 2, date)
-            .text("FUTURES")
-            .text("NSE")
-            .text(symbol)
-            .text("fyers")
-            .number(1);
-        let header = instrument(header, (&named, "future", &expiry.to_string()));
-        let frames = minutes(date, |frame| frame.cells(&[price]));
-        write(root, &format!("FUTURES/NSE/{symbol}"), date, header, frames);
+        write_future_from(root, symbol, (date, expiry, price), 0);
     }
     if let Some((expiry, strike, premium)) = day.chain {
         let header = started("candle-chain", 1, date)
@@ -134,7 +151,7 @@ pub fn write_day(root: &Path, symbol: &str, day: &Scaled) {
             .text("NSE:INDIAVIX-INDEX")
             .number(strike);
         let strikes = [strike - 2_000, strike, strike + 2_000];
-        let frames = minutes(date, |frame| {
+        let frames = minutes(date, |_, frame| {
             frame
                 .candle(day.cash)
                 .candle(1_250)
