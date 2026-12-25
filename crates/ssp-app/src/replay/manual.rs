@@ -11,7 +11,7 @@ use crate::replay::refusal::{NoPrice, Refusal};
 use crate::replay::refused::RefusedOrders;
 use crate::replay::rules::Rules;
 use crate::replay::series::held_strike;
-use serde_json::Value;
+use serde_json::{Value, json};
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::MatrixKind;
@@ -47,6 +47,7 @@ pub struct ManualRows {
     pub futures: Futures,
     pub pricing: OptionPricing,
     pub priced: Priced,
+    pub stand_ins: Vec<String>,
 }
 
 pub struct Asked {
@@ -367,6 +368,9 @@ impl Manual {
         });
         book["refused"] = self.refused.view(&self.rows.underlying);
         book["charges"] = self.charges_view(second, book["total_paise"].as_i64());
+        if !self.rows.stand_ins.is_empty() {
+            book["stand_ins"] = json!(self.rows.stand_ins);
+        }
         self.rules_on(&mut book, view, second);
         book
     }

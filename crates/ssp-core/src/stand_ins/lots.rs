@@ -61,6 +61,10 @@ fn first_row<'a>(
     lot_size_in_force(rows, underlying, kind, first.first_expiry)
 }
 
+pub fn lots_from(rows: &[LotSizeRow], underlying: &str, kind: InstrumentKind) -> Option<Date> {
+    first_row(rows, underlying, kind).map(|row| row.first_expiry)
+}
+
 pub fn bare_lots(
     rows: &[LotSizeRow],
     underlying: &str,

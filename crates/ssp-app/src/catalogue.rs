@@ -2,6 +2,8 @@ use crate::auth::login::unix_ms;
 use crate::db::{source_days, stock_splits, tables};
 use sqlx::PgPool;
 use ssp_core::archive::layout::{INDICES, Underlying};
+use ssp_core::backtest::session::exchange;
+use ssp_core::backtest::stood_in::own_rows_from;
 use ssp_core::calendar::days::{IndexDay, index_days, trading_dates};
 use ssp_core::candles::calendar::{StockDerivativeDays, chain_underlyings, stock_derivative_days};
 use ssp_core::candles::names::Timeframe;
@@ -14,13 +16,13 @@ use ssp_core::catalogue::object::Catalogue;
 use ssp_core::exchange::INDIA_VIX;
 use ssp_core::feed::instruments::Listed;
 use ssp_core::scan::{ScanIndex, Scanned};
-use ssp_core::spec::document::Underlying as Traded;
+use ssp_core::spec::document::{Document, Underlying as Traded};
 use ssp_core::splits::StockSplit;
 use ssp_core::tables::{ChargeRow, LotSizeRow, SessionRow};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
-use time::OffsetDateTime;
+use time::{Date, OffsetDateTime};
 
 #[derive(Debug, Clone)]
 pub struct Sources {
@@ -213,6 +215,12 @@ impl Catalogues {
         };
         let catalogue = build_catalogue(&inputs, query, read.built_ts);
         Some(catalogue.with_splits(&read.splits))
+    }
+
+    pub fn own_rows_from(&self, document: &Document) -> Option<Date> {
+        let read = self.read()?;
+        let exchange = exchange(document).ok()?;
+        own_rows_from(document, exchange, (&read.lot_sizes, &read.charges))
     }
 
     pub fn on_candles(

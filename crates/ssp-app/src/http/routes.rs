@@ -302,6 +302,10 @@ pub(crate) fn routes() -> Router<AppState> {
             post(strategies::add_version),
         )
         .route(
+            "/api/v1/strategies/{id}/versions/{version}/stand-ins",
+            get(stand_ins::stand_ins),
+        )
+        .route(
             "/api/v1/strategies/{id}/versions/{version}",
             get(strategies::read_version),
         )

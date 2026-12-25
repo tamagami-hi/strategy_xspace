@@ -146,6 +146,20 @@ impl FutureTape {
         of_day::future_key(underlying, expiry, self.kind, on)
     }
 
+    pub fn expiries(&self) -> Vec<Date> {
+        match &self.source {
+            Source::Matrix { days, row } => {
+                let matrix = matrix_of(days, self.kind);
+                let expiry = |leg| matrix.and_then(|matrix| matrix.expiry(FIRST_FRAME, *row, leg));
+                FUTURE_LEGS.into_iter().filter_map(expiry).collect()
+            }
+            Source::Candles(day) => day
+                .futures()
+                .map(CandleFutures::expiries)
+                .unwrap_or_default(),
+        }
+    }
+
     pub fn held(&self, expiry: Date, second: u64) -> Result<(), Refusal> {
         match &self.source {
             Source::Matrix { days, row } => matrix_held(days, self.kind, *row, expiry, second),

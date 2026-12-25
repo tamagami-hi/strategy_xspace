@@ -3,11 +3,13 @@ use super::matrix::{name, option_kind, trades_options};
 use crate::archive::matrix::columns::Leg;
 use crate::catalogue::object::Catalogue;
 use crate::clock::sources::SourceDays;
-use crate::spec::document::{Document, FutureSlot, Instrument};
+use crate::exchange::Exchange;
+use crate::spec::document::{Document, FutureSlot, Instrument, StrategyType};
 use crate::spec::underlying::{listed, stand_ins};
 use crate::splits::{SplitCause, Unscaled};
-use crate::stand_ins::{NoLot, StandIns};
-use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow};
+use crate::stand_ins::{NoLot, StandIns, charges_from, lots_from};
+use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment};
+use std::collections::BTreeSet;
 use time::Date;
 
 pub fn stand_ins_of(document: &Document, catalogue: &Catalogue) -> StandIns {
@@ -103,6 +105,38 @@ pub fn contracts_on(document: &Document, day: &SourceDays) -> Vec<(InstrumentKin
         .into_iter()
         .chain(slots.filter_map(expiry))
         .collect()
+}
+
+pub fn kinds_charged(document: &Document) -> Vec<InstrumentKind> {
+    let on = document.underlying.kind();
+    let intraday = document.strategy_type == StrategyType::Intraday;
+    let kinds = document.every_leg().flat_map(|leg| match leg.instrument {
+        Instrument::Option { .. } => vec![InstrumentKind::option_on(on)],
+        Instrument::Future { .. } => vec![InstrumentKind::future_on(on)],
+        Instrument::Equity if intraday => vec![InstrumentKind::EquityIntraday],
+        Instrument::Equity => vec![
+            InstrumentKind::EquityIntraday,
+            InstrumentKind::EquityDelivery,
+        ],
+    });
+    let kinds: BTreeSet<InstrumentKind> = kinds.collect();
+    kinds.into_iter().collect()
+}
+
+pub fn own_rows_from(
+    document: &Document,
+    exchange: Exchange,
+    (lot_sizes, charges): (&[LotSizeRow], &[ChargeRow]),
+) -> Option<Date> {
+    let mut latest = None;
+    for kind in kinds_charged(document) {
+        let from = charges_from(charges, (exchange, kind))?;
+        latest = latest.max(Some(from));
+        if kind.segment() == Segment::Fo {
+            latest = latest.max(Some(lots_from(lot_sizes, name(document), kind)?));
+        }
+    }
+    latest
 }
 
 pub fn without_a_lot(no_lot: &[NoLot], traded: &[(InstrumentKind, Date)]) -> Option<Unscaled> {

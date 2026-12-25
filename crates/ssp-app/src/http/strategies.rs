@@ -253,10 +253,14 @@ pub async fn read_version(
         .await?
         .ok_or_else(ApiError::not_found)?;
     let document = read_alone(&row.spec.0.to_string()).document;
+    let own_rows_from = document
+        .as_ref()
+        .and_then(|document| state.catalogues.own_rows_from(document));
     Ok(Json(json!({
         "version": row.version,
         "one_minute_only": document.as_ref().and_then(one_minute_reason),
         "reads_derivatives": document.as_ref().map(reads_derivatives),
+        "own_rows_from": own_rows_from.map(|date| date.to_string()),
         "spec": row.spec.0,
         "schema_version": row.schema_version,
         "created_ts": unix_ms(row.created_at),

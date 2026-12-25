@@ -2,7 +2,7 @@ use super::candle_open::{candles_asked, open_candles};
 use super::run_day::as_the_run_s_day;
 use super::{day_refused, refused};
 use crate::auth::session::SignedIn;
-use crate::db::{settings, tables};
+use crate::db::{settings, stock_splits, tables};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Body;
@@ -21,6 +21,7 @@ use crate::replay::futures::{Asked, FutureTape, Futures, candle_tape, futures_of
 use crate::replay::manual::ManualRows;
 use crate::replay::step_day::Warm;
 use crate::replay::stock::STOCKS;
+use crate::replay::stood_in::{attached_with_stand_ins, manual_with_stand_ins};
 use crate::replay::{NewSession, open_day};
 use axum::Json;
 use axum::extract::State;
@@ -251,7 +252,8 @@ async fn manual_rows(
         Watched::Index(underlying) => (underlying.name().to_string(), UnderlyingKind::Index),
         Watched::Stock(symbol) => (symbol.clone(), UnderlyingKind::Stock),
     };
-    Ok(ManualRows {
+    let splits = stock_splits::rows(pool).await.map_err(internal)?;
+    let rows = ManualRows {
         kind,
         exchange: exchange_of(kind, &underlying),
         underlying,
@@ -264,7 +266,9 @@ async fn manual_rows(
         futures: futures_held(state, watched, day).await?,
         pricing: OptionPricing::of(day),
         priced: Priced::of_day(day),
-    })
+        stand_ins: Vec::new(),
+    };
+    Ok(manual_with_stand_ins(rows, day, &splits))
 }
 
 pub(super) async fn session_opened(
@@ -274,6 +278,9 @@ pub(super) async fn session_opened(
     watching: Watching,
 ) -> Result<Value, ApiError> {
     let (watched, day, attached) = watching;
+    let attached = attached
+        .map(|attached| attached_with_stand_ins(attached, &day))
+        .transpose()?;
     let manual = match attached {
         Some(_) => None,
         None => Some(manual_rows(state, &watched, &day).await?),

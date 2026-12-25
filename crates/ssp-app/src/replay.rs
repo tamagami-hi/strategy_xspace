@@ -34,6 +34,7 @@ pub mod session;
 pub(crate) mod shown_shares;
 pub mod step_day;
 pub mod stock;
+pub(crate) mod stood_in;
 pub mod vwap;
 
 use crate::catalogue::Sources;

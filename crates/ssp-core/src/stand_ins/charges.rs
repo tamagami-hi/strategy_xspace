@@ -5,7 +5,7 @@ use crate::tables::{
     ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, charge_in_force,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,6 +78,23 @@ impl BareCharge {
             settles: row.basis == ChargeBasis::SettlementValue,
         }
     }
+}
+
+pub fn charges_from(
+    rows: &[ChargeRow],
+    (exchange, kind): (Exchange, InstrumentKind),
+) -> Option<Date> {
+    let mut first: BTreeMap<BareCharge, Date> = BTreeMap::new();
+    let own = rows
+        .iter()
+        .filter(|row| row.exchange == exchange && row.instrument_kind == kind);
+    for row in own {
+        let from = first
+            .entry(BareCharge::of(row))
+            .or_insert(row.effective_from);
+        *from = row.effective_from.min(*from);
+    }
+    first.into_values().max()
 }
 
 pub fn stood_in_charges(

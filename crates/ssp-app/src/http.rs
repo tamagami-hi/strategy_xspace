@@ -47,6 +47,7 @@ pub mod runs;
 mod runs_from;
 pub mod shares;
 pub mod slippage;
+mod stand_ins;
 mod stock_days;
 pub mod stock_lists;
 pub mod strategies;

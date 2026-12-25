@@ -1,11 +1,13 @@
 mod by_name;
 mod charges;
+mod day;
 mod lots;
 mod rows;
 mod words;
 
-pub use charges::{BareCharge, ChargeStandIn, stood_in_charges};
-pub use lots::{BareLots, LotStandIn, NoLot, bare_lots};
+pub use charges::{BareCharge, ChargeStandIn, charges_from, stood_in_charges};
+pub use day::OnADay;
+pub use lots::{BareLots, LotStandIn, NoLot, bare_lots, lots_from};
 
 use serde::{Deserialize, Serialize};
 
