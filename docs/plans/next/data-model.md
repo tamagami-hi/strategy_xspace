@@ -317,6 +317,11 @@ stock_splits     id bigserial, symbol text, first_day date, new_shares int, old_
                  unique (symbol, first_day) among the rows not removed
                                               ENG-23, migration 0027: a stock's splits and bonuses. Only a confirmed
                                               row changes a run; a removed one stays, so it is not proposed again
+lot_rises_put_away
+                 id bigserial, symbol text, day date (NSE's file's), put_away_by uuid, put_away_at
+                 unique (symbol, day)
+                                              UI-28, migration 0031: a lot that rose and was no split, bonus or
+                                              rights issue, by the admin's word; the rises themselves are not stored
 full_weekend_sessions
                  id bigserial, date date check (a Saturday or a Sunday), exchange text ('NSE','BSE'),
                  description text, source text, entered_by uuid, entered_at timestamptz

@@ -7,13 +7,11 @@ use sqlx::{FromRow, PgPool};
 use ssp_core::calendar::market::is_trading_day;
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::HolidayRow;
-use std::collections::BTreeMap;
 use time::{Date, Duration, OffsetDateTime};
 
 pub const SAME_ACTION_DAYS: i32 = 10;
 const MOST_BONUS_SHARES: i32 = 5;
 const LONGEST_BREAK_DAYS: i64 = 10;
-const MOST_STOCKS_OUTSIDE_A_REVISION: usize = 3;
 
 const CHANGED: &str = "with seen as (select day, underlying, expiry, lot_size, file_name, \
     lag(lot_size) over contract as was, lag(day) over contract as was_day from lot_days \
@@ -76,20 +74,16 @@ impl Changed {
     }
 }
 
-fn unexplained_rises(changed: &[Changed]) -> Vec<LotRise> {
-    let mut stocks = BTreeMap::<Date, usize>::new();
-    for change in changed {
-        *stocks.entry(change.day).or_default() += 1;
-    }
-    changed
-        .iter()
-        .filter(|change| change.is_rise && !change.is_split_or_bonus())
-        .filter(|change| stocks[&change.day] <= MOST_STOCKS_OUTSIDE_A_REVISION)
+fn rises_of(changed: &[Changed], holidays: &[HolidayRow]) -> Vec<LotRise> {
+    let risen = changed.iter().filter(|change| change.is_rise);
+    risen
         .map(|change| LotRise {
             symbol: change.underlying.clone(),
             day: change.day,
+            first_day: next_session(holidays, change.day),
             was: change.was,
             lot: change.lot,
+            is_split_or_bonus: change.is_split_or_bonus(),
         })
         .collect()
 }
@@ -101,7 +95,7 @@ pub async fn propose(
 ) -> anyhow::Result<usize> {
     let holidays = tables::holidays(pool).await?;
     let changed: Vec<Changed> = sqlx::query_as(CHANGED).fetch_all(pool).await?;
-    rises.keep(unexplained_rises(&changed));
+    rises.keep(rises_of(&changed, &holidays));
     let mut proposed = 0;
     for change in changed {
         if !change.is_split_or_bonus() {

@@ -51,6 +51,25 @@ pub async fn last_ended(pool: &PgPool, kind: Kind) -> sqlx::Result<Option<Ended>
     .await
 }
 
+pub async fn last_done(pool: &PgPool, kind: Kind) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar(
+        "select id from jobs where kind = $1 and status = 'done' \
+         order by finished_at desc, id desc limit 1",
+    )
+    .bind(kind.name())
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn progress_of(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Value>> {
+    let progress: Option<Option<Value>> =
+        sqlx::query_scalar("select progress from jobs where id = $1")
+            .bind(id)
+            .fetch_optional(pool)
+            .await?;
+    Ok(progress.flatten())
+}
+
 const FILTERED: &str =
     "($1::text is null or j.status = $1) and ($2::uuid is null or j.owner_id = $2)";
 

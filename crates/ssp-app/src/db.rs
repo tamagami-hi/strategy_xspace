@@ -20,6 +20,7 @@ pub mod lot_days;
 pub mod lot_import;
 pub mod lot_lists;
 pub mod lot_refresh;
+pub mod lot_rises;
 pub mod market_event_spans;
 pub mod market_events;
 pub mod mcp_clients;

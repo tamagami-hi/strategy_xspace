@@ -1,11 +1,20 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type Page, expect, test } from '@playwright/test'
+import { storeNseContracts } from './nseContracts'
 import { csrfOf, patiently, signedInAsAdmin } from './support'
 
 const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/todo/shots', import.meta.url))
 const SPLIT = { symbol: 'INFY', first_day: '2026-10-30', new_shares: 2, old_shares: 1, kind: null, source: 'the end-to-end run', note: '' }
+const port = Number(process.env.SSP_E2E_PORT ?? 31450)
+const E2E_DATA = fileURLToPath(new URL('../../../target/e2e-data/', import.meta.url))
+const RISEN_DAY = '2026-10-29'
+const RISEN_LOT = 430
+const LOOKED_WITHIN_MS = 90_000
+const ROSE = /^The lot of INFY rose in NSE's file of 2026-10-29, not as a clean split\./
 const TOLD = 'Confirm the 2-for-1 split or bonus of INFY, first day 2026-10-30'
+
+const THEMES = ['dark', 'light'] as const
 
 function bell(page: Page) {
   return page.getByRole('banner').getByRole('button', { name: /^Notifications/ })
@@ -21,6 +30,17 @@ async function tasksCounted(page: Page) {
   return Number(/(\d+) to do/.exec(name)?.[1] ?? 0)
 }
 
+async function wear(page: Page, theme: (typeof THEMES)[number]) {
+  await page.getByRole('banner').getByLabel('Theme').selectOption(theme)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+}
+
+async function shot(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready)
+  mkdirSync(SHOTS, { recursive: true })
+  await page.screenshot({ path: `${SHOTS}/${name}.png` })
+}
+
 test('the bell tells the admin a split waits, leads to its page, and lets go once it is removed', async ({ page }) => {
   test.setTimeout(60_000)
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -33,15 +53,12 @@ test('the bell tells the admin a split waits, leads to its page, and lets go onc
 
   await page.goto('/jobs')
   await expect(bell(page)).toHaveAccessibleName(new RegExp(`^Notifications: ${before + 1} to do`))
-  for (const theme of ['dark', 'light'] as const) {
-    await page.getByRole('banner').getByLabel('Theme').selectOption(theme)
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+  for (const theme of THEMES) {
+    await wear(page, theme)
     const list = await openBell(page)
     await expect(list.getByRole('menuitem', { name: TOLD })).toHaveAccessibleDescription('Opens Splits and bonuses')
     await expect(list.getByRole('menuitem').first()).toHaveAccessibleName(TOLD)
-    await page.evaluate(() => document.fonts.ready)
-    mkdirSync(SHOTS, { recursive: true })
-    await page.screenshot({ path: `${SHOTS}/bell-${theme}.png` })
+    await shot(page, `bell-${theme}`)
     await page.keyboard.press('Escape')
   }
   await (await openBell(page)).getByRole('menuitem', { name: TOLD }).click()
@@ -52,4 +69,33 @@ test('the bell tells the admin a split waits, leads to its page, and lets go onc
   await page.getByRole('alertdialog', { name: 'Confirm the change' }).getByRole('button', { name: 'Confirm' }).click()
   await expect.poll(() => tasksCounted(page)).toBe(before)
   await expect((await openBell(page)).getByRole('menuitem', { name: TOLD })).toHaveCount(0)
+})
+
+test("a lot that rose is told, starts a row's form, and is put away from its page", async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const database = readFileSync(`${E2E_DATA}${port}.database`, 'utf8').trim()
+  storeNseContracts(`${E2E_DATA}${database}-span`, RISEN_DAY, RISEN_LOT)
+  await signedInAsAdmin(page)
+  await page.goto('/admin/costs/splits')
+  const rises = page.getByRole('table', { name: 'Lots that rose, not yet explained' })
+  await expect(async () => {
+    await page.reload()
+    await expect(rises.getByRole('row').nth(1)).toContainText(`${RISEN_DAY}INFY400430`, { timeout: 2_000 })
+  }).toPass({ timeout: LOOKED_WITHIN_MS })
+  await expect((await openBell(page)).getByRole('menuitem', { name: ROSE })).toHaveAccessibleDescription('Opens Splits and bonuses')
+  await page.keyboard.press('Escape')
+  await rises.getByRole('button', { name: `Enter a row for INFY ${RISEN_DAY}` }).click()
+  await expect(page.getByLabel('Stock', { exact: true })).toHaveValue('INFY')
+  await expect(page.getByLabel('First day at the new price')).toHaveValue('2026-10-30')
+  await expect(page.getByLabel('New shares')).toBeFocused()
+  for (const theme of THEMES) {
+    await wear(page, theme)
+    await shot(page, `rises-${theme}`)
+  }
+  await rises.getByRole('button', { name: `Not a split or rights issue: INFY ${RISEN_DAY}` }).click()
+  await page.getByRole('alertdialog', { name: 'Confirm the change' }).getByRole('button', { name: 'Confirm' }).click()
+  await expect(rises).toHaveCount(0)
+  await expect((await openBell(page)).getByRole('menuitem', { name: ROSE })).toHaveCount(0)
 })

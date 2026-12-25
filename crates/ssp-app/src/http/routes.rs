@@ -220,6 +220,11 @@ pub(crate) fn routes() -> Router<AppState> {
             "/api/v1/admin/special-sessions/{id}",
             delete(special_sessions::remove),
         )
+        .route("/api/v1/admin/lot-rises", get(admin::lot_rises::list))
+        .route(
+            "/api/v1/admin/lot-rises/put-away",
+            post(admin::lot_rises::put_away),
+        )
         .route(
             "/api/v1/admin/stock-splits",
             get(stock_splits::list).post(stock_splits::add),

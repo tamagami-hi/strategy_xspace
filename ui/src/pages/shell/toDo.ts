@@ -13,6 +13,15 @@ export interface Task {
   to: AdminPath
 }
 
+const STOCKS_NAMED = 3
+
+function stocksText(symbols: readonly string[]) {
+  const more = symbols.length - STOCKS_NAMED
+  const named = more > 0 ? [...symbols.slice(0, STOCKS_NAMED), `${more} more`] : symbols
+  const last = named[named.length - 1]
+  return named.length === 1 ? last : `${named.slice(0, -1).join(', ')} and ${last}`
+}
+
 function toDoTask(item: ToDo): Task | null {
   switch (item.kind) {
     case 'split_to_confirm': {
@@ -23,10 +32,10 @@ function toDoTask(item: ToDo): Task | null {
         to: '/admin/costs/splits',
       }
     }
-    case 'lot_rise':
+    case 'lot_rises':
       return {
-        key: `rise:${item.symbol}:${item.day}`,
-        text: `${item.symbol}'s lot rose from ${item.was} to ${item.lot} in NSE's file of ${item.day}. It may be a rights issue: enter it if the exchange's notice says so`,
+        key: `rises:${item.day}`,
+        text: `The ${item.symbols.length === 1 ? 'lot' : 'lots'} of ${stocksText(item.symbols)} rose in NSE's file of ${item.day}, not as a clean split. It may be a rights issue, or NSE's own revision: look at the exchange's notice`,
         to: '/admin/costs/splits',
       }
     case 'holidays_missing':
@@ -44,7 +53,7 @@ function toDoTask(item: ToDo): Task | null {
     case 'charges_to_check':
       return {
         key: `charges:${item.from}`,
-        text: `Look at the charges: they usually change on 1 April and 1 October, and no row from ${item.from} on is entered yet`,
+        text: `Look at the charges: they usually change on 1 April and 1 October, and no row from ${item.from} to ${item.to} is entered yet`,
         to: '/admin/costs/charges',
       }
     default:

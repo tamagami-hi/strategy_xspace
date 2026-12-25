@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { meKey, stockSplitsKey, useSend, useStockSplits } from '../../api/queries/admin'
+import { lotRisesKey, meKey, stockSplitsKey, useSend, useStockSplits } from '../../api/queries/admin'
 import type { StockSplitRow } from '../../api/types'
 import { ReadFailure } from '../../components/ReadFailure'
 import { EVENTS, kindText, ratioText } from '../../format/splits'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
+import { LotRises } from './LotRises'
 import { Panel } from './Panel'
 import { Problems } from './Problems'
-import { KINDS, type NewSplit, StockSplitForm } from './StockSplitForm'
+import { KINDS, type NewSplit, type SplitStart, StockSplitForm } from './StockSplitForm'
 import { WideTable } from './WideTable'
 
 interface Edit {
@@ -19,7 +20,7 @@ const PATH = '/api/v1/admin/stock-splits'
 const NONE_ENTERED = 'No split or bonus is entered, so no run leaves a day out for one.'
 const CONFIRMS =
   'From then on a run of its futures or options puts its older share prices on minute candles back as they traded, and leaves out the contract month it falls in.'
-const REFRESHED = [stockSplitsKey, ['market', 'underlyings'], meKey]
+const REFRESHED = [stockSplitsKey, ['market', 'underlyings'], lotRisesKey, meKey]
 const WAIT = 'This can take half a minute.'
 const WORKING = 'Working…'
 
@@ -57,6 +58,7 @@ export function AdminStockSplitsPage() {
   const { ask, question } = useConfirm()
   const [editing, setEditing] = useState<StockSplitRow | null>(null)
   const [entered, setEntered] = useState(0)
+  const [start, setStart] = useState<SplitStart | null>(null)
   const add = useSend<NewSplit, StockSplitRow>('POST', () => PATH, (split) => split, REFRESHED)
   const change = useSend<Edit, StockSplitRow>('PATCH', ({ row }) => `${PATH}/${row.id}`, ({ split }) => split, REFRESHED)
   const confirm = useSend<StockSplitRow, StockSplitRow>(
@@ -74,8 +76,13 @@ export function AdminStockSplitsPage() {
       return
     }
     ask(`Enter the ${named(split)}. It changes no run until it is confirmed.`, () =>
-      add.mutate(split, { onSuccess: () => setEntered((count) => count + 1) }),
+      add.mutate(split, { onSuccess: () => begin(null) }),
     )
+  }
+  function begin(from: SplitStart | null) {
+    setEditing(null)
+    setStart(from)
+    setEntered((count) => count + 1)
   }
   function askToConfirm(row: StockSplitRow) {
     const note = row.note === '' ? '' : ` Its note: ${row.note}`
@@ -97,10 +104,12 @@ export function AdminStockSplitsPage() {
       <StockSplitForm
         key={editing ? `row-${editing.id}` : `new-${entered}`}
         row={editing}
+        start={editing ? null : start}
         isBusy={isBusy}
         onSend={send}
         onCancel={() => setEditing(null)}
       />
+      <LotRises isBusy={isBusy} onEnter={begin} />
       <Problems error={add.error ?? change.error ?? confirm.error ?? remove.error} />
       <Panel
         title="Splits and bonuses"

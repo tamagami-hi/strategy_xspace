@@ -3,6 +3,7 @@ import { meKey, ratesKey, useRateImport, useRates, useSend } from '../../api/que
 import type { RateRow } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
+import { focusFirstEmpty } from './focus'
 import { Fields, Submit } from './Panel'
 import { Problems, field, optional } from './Problems'
 import { type CorrectionDraft, type EntryDraft, RateDisagreements } from './RateDisagreements'
@@ -27,10 +28,6 @@ const BLANK_ENTRY: EntryDraft = { effective_from: '', rate_pct: '', note: '' }
 function useDraft<Draft>(blank: Draft) {
   const [drafted, setDrafted] = useState<Drafted<Draft>>({ draft: blank, times: 0 })
   return [drafted, (draft: Draft) => setDrafted((was) => ({ draft, times: was.times + 1 }))] as const
-}
-function focusFirstEmpty(form: HTMLFormElement | null) {
-  const inputs = Array.from(form?.querySelectorAll<HTMLInputElement>('input') ?? [])
-  ;(inputs.find((input) => input.value === '') ?? inputs[0])?.focus()
 }
 export function AdminRatesPage() {
   const rates = useRates()

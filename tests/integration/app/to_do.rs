@@ -1,10 +1,16 @@
 use crate::app::{Auth, Reply, START, TestApp};
+use crate::mcp_access::state_of;
 use crate::rate_import::{once_ended, rates_app, rates_case};
 use reqwest::Method;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use ssp_app::admin::to_do;
+use ssp_app::auth::mcp::McpGate;
+use std::io::{self, Write};
+use std::sync::{Arc, Mutex};
 use time::macros::datetime;
 use time::{Duration, OffsetDateTime};
+use uuid::Uuid;
 
 const SPLITS: &str = "/api/v1/admin/stock-splits";
 const HOLIDAYS: &str = "/api/v1/admin/holidays";
@@ -15,7 +21,7 @@ const A_SECOND_TO_APRIL: OffsetDateTime = datetime!(2027-03-31 23:59:59 +05:30);
 const A_SECOND_TO_OCTOBER: OffsetDateTime = datetime!(2027-09-30 23:59:59 +05:30);
 const THURSDAY_EVENING: OffsetDateTime = datetime!(2026-12-10 18:00:00 +05:30);
 
-pub async fn to_do(app: &TestApp, auth: &Auth) -> Vec<Value> {
+pub async fn told(app: &TestApp, auth: &Auth) -> Vec<Value> {
     let me = app.call(Method::GET, "/api/v1/auth/me", auth, None).await;
     assert_eq!(me.status, 200, "{}", me.text);
     let listed = me.body["to_do"].as_array().cloned();
@@ -23,7 +29,7 @@ pub async fn to_do(app: &TestApp, auth: &Auth) -> Vec<Value> {
 }
 
 pub async fn of_kind(app: &TestApp, kind: &str) -> Vec<Value> {
-    let every = to_do(app, &app.admin().await).await;
+    let every = told(app, &app.admin().await).await;
     every
         .into_iter()
         .filter(|each| each["kind"] == kind)
@@ -79,7 +85,7 @@ async fn a_plain_user_is_never_told_what_the_admin_has_to_do() {
     proposed(&app.pool, "TECHM", None).await;
     let admin = app.admin().await;
     let ben = app.user(&admin, "ben").await;
-    let kinds: Vec<Value> = to_do(&app, &admin).await;
+    let kinds: Vec<Value> = told(&app, &admin).await;
     let kinds: Vec<&str> = kinds
         .iter()
         .filter_map(|each| each["kind"].as_str())
@@ -88,7 +94,7 @@ async fn a_plain_user_is_never_told_what_the_admin_has_to_do() {
         kinds,
         ["split_to_confirm", "holidays_missing", "charges_to_check"]
     );
-    assert_eq!(to_do(&app, &ben).await, [Value::Null; 0]);
+    assert_eq!(told(&app, &ben).await, [Value::Null; 0]);
     app.stop().await;
 }
 
@@ -133,63 +139,113 @@ async fn a_repo_rate_change_without_a_date_is_asked_for_until_its_row_is_entered
     app.stop().await;
 }
 
-#[tokio::test]
-async fn an_import_that_can_no_longer_be_read_never_keeps_the_admin_out() {
-    let app = TestApp::start().await;
-    sqlx::query(
+async fn an_import(pool: &PgPool, changes: &str) -> Uuid {
+    let progress = json!({"files": {"changes": changes, "observations": null}});
+    sqlx::query_scalar(
         "insert into jobs (id, kind, target, status, progress, created_at, finished_at) values \
-         (gen_random_uuid(), 'rate_import', '{}', 'done', $1, now(), now())",
+         (gen_random_uuid(), 'rate_import', '{}', 'done', $1, now(), now()) returning id",
     )
-    .bind(json!({"files": {"changes": "torn", "observations": null}}))
+    .bind(progress)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+#[derive(Clone, Default)]
+struct Said(Arc<Mutex<Vec<u8>>>);
+
+impl Write for Said {
+    fn write(&mut self, line: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(line);
+        Ok(line.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn an_import_that_can_no_longer_be_read_is_said_once_and_never_keeps_the_admin_out() {
+    let app = TestApp::start().await;
+    an_import(&app.pool, "torn").await;
+    assert_eq!(of_kind(&app, "rate_change_undated").await, [Value::Null; 0]);
+    let (state, said) = (state_of(&app, McpGate::Closed), Said::default());
+    let writer = said.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(move || writer.clone())
+        .finish();
+    let listening = tracing::subscriber::set_default(subscriber);
+    for _ in 0..3 {
+        to_do::to_do(&state).await.unwrap();
+    }
+    drop(listening);
+    let said = String::from_utf8(said.0.lock().unwrap().clone()).unwrap();
+    assert_eq!(said.matches("not told").count(), 1, "{said}");
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn an_import_is_read_once_until_another_ends_or_a_rate_changes() {
+    let app = TestApp::start().await;
+    let undated = std::fs::read_to_string(rates_case("undated").path().join("changes.json"));
+    let import = an_import(&app.pool, &undated.unwrap()).await;
+    assert_eq!(of_kind(&app, "rate_change_undated").await.len(), 1);
+    sqlx::query(
+        "update jobs set progress = jsonb_set(progress, '{files,changes}', '\"[]\"') where id = $1",
+    )
+    .bind(import)
     .execute(&app.pool)
     .await
     .unwrap();
+    let kept = of_kind(&app, "rate_change_undated").await;
+    assert_eq!(kept.len(), 1, "the import is not read again");
+    an_import(&app.pool, "[]").await;
     assert_eq!(of_kind(&app, "rate_change_undated").await, [Value::Null; 0]);
     app.stop().await;
 }
 
-fn charges_from(day: &str) -> Value {
-    json!({"kind": "charges_to_check", "from": day})
+fn charges_of(from: &str, to: &str) -> Value {
+    json!({"kind": "charges_to_check", "from": from, "to": to})
 }
 
 #[tokio::test]
-async fn the_charges_are_to_be_looked_at_in_the_week_they_usually_change() {
-    for (before, day) in [
-        (A_SECOND_TO_APRIL, "2027-04-01"),
-        (A_SECOND_TO_OCTOBER, "2027-10-01"),
-    ] {
-        let app = TestApp::start_at(before, &[]).await;
+async fn the_charges_are_to_be_looked_at_from_a_week_before_they_usually_change_to_45_days_after() {
+    let windows = [
+        (A_SECOND_TO_APRIL, charges_of("2027-04-01", "2027-05-16")),
+        (A_SECOND_TO_OCTOBER, charges_of("2027-10-01", "2027-11-15")),
+    ];
+    for (before, told) in windows {
+        let app = TestApp::start_at(before - Duration::days(7), &[]).await;
         let asked = |app| of_kind(app, "charges_to_check");
-        assert_eq!(asked(&app).await, [Value::Null; 0], "before {day}");
-        app.clock.advance(Duration::seconds(1));
-        assert_eq!(asked(&app).await, [charges_from(day)]);
-        app.clock.advance(Duration::days(7) - Duration::seconds(1));
         assert_eq!(
             asked(&app).await,
-            [charges_from(day)],
-            "the last of the week"
+            [Value::Null; 0],
+            "a week and more before"
         );
         app.clock.advance(Duration::seconds(1));
-        assert_eq!(asked(&app).await, [Value::Null; 0], "the week after {day}");
+        assert_eq!(asked(&app).await, std::slice::from_ref(&told));
+        app.clock.advance(Duration::days(53) - Duration::seconds(1));
+        assert_eq!(asked(&app).await, [told], "the last of the days");
+        app.clock.advance(Duration::seconds(1));
+        assert_eq!(asked(&app).await, [Value::Null; 0], "46 days after");
         app.stop().await;
     }
 }
 
 #[tokio::test]
-async fn a_charge_entered_from_the_day_they_change_ends_the_look() {
-    let app = TestApp::start_at(A_SECOND_TO_APRIL + Duration::days(2), &[]).await;
+async fn only_a_charge_that_starts_within_the_45_days_ends_the_look() {
+    let app = TestApp::start_at(A_SECOND_TO_APRIL - Duration::days(2), &[]).await;
     let row = |from: &str| {
         json!({"exchange": "BSE", "instrument_kind": "stock_future", "component": "clearing",
             "side": "both", "basis": "turnover", "rate_pct": "0.0001", "effective_from": from})
     };
-    sent(&app, Method::POST, CHARGES, Some(row("2027-03-31"))).await;
-    let told = of_kind(&app, "charges_to_check").await;
-    assert_eq!(
-        told,
-        [charges_from("2027-04-01")],
-        "a row from the day before"
-    );
-    sent(&app, Method::POST, CHARGES, Some(row("2027-04-01"))).await;
+    for outside in ["2027-03-31", "2027-05-17"] {
+        sent(&app, Method::POST, CHARGES, Some(row(outside))).await;
+        let told = of_kind(&app, "charges_to_check").await;
+        assert_eq!(told, [charges_of("2027-04-01", "2027-05-16")], "{outside}");
+    }
+    sent(&app, Method::POST, CHARGES, Some(row("2027-05-16"))).await;
     assert_eq!(of_kind(&app, "charges_to_check").await, [Value::Null; 0]);
     app.stop().await;
 }
@@ -202,6 +258,10 @@ async fn what_is_to_do_stands_beside_the_reminders_and_changes_none() {
     let stale =
         json!([{"kind": "risk_free_rate_stale", "last_entered_ts": null, "last_fetched_ts": null}]);
     assert_eq!(me.body["reminders"], stale);
-    assert_eq!(me.body["to_do"], json!([missing(2026, &["NSE", "BSE"])]));
+    let to_do = [
+        missing(2026, &["NSE", "BSE"]),
+        charges_of("2026-10-01", "2026-11-15"),
+    ];
+    assert_eq!(me.body["to_do"], json!(to_do));
     app.stop().await;
 }

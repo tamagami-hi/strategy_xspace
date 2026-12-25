@@ -215,6 +215,7 @@ pub async fn run_with(
         stock_lists: Arc::default(),
         chain_expiries,
         lot_rises,
+        undated_rates: Arc::default(),
     };
     state.stock_lists.fill(state.db.clone());
     let app = http::router(state, &config.ui_dir);

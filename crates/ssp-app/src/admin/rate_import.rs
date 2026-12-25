@@ -11,8 +11,9 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use ssp_core::rates::files::{Change, digests, parse};
+use ssp_core::rates::files::{Change, RateFiles, digests, parse};
 use ssp_core::rates::plan::{Plan, plan};
+use ssp_core::rates::refusal::Refusal;
 use std::path::Path;
 
 const JOB_COLUMNS: &str =
@@ -63,6 +64,14 @@ pub struct Findings {
     pub open: usize,
 }
 
+pub fn stored_files(progress: &Value) -> Result<Option<RateFiles>, Refusal> {
+    let files = &progress["files"];
+    let changes = files["changes"].as_str();
+    changes
+        .map(|changes| parse(changes, files["observations"].as_str()))
+        .transpose()
+}
+
 pub fn open_changes(planned: &Plan) -> impl Iterator<Item = &Change> {
     let undated = planned.undated.iter();
     undated
@@ -70,29 +79,21 @@ pub fn open_changes(planned: &Plan) -> impl Iterator<Item = &Change> {
         .map(|undated| &undated.change)
 }
 
-pub async fn planned(pool: &PgPool) -> Result<Option<Plan>, ApiError> {
+pub async fn findings(pool: &PgPool) -> Result<Findings, ApiError> {
+    let none = Findings {
+        disagreements: json!([]),
+        undated: json!([]),
+        open: 0,
+    };
     let Some(progress) = last_import(pool, true).await?.and_then(|job| job.progress) else {
-        return Ok(None);
+        return Ok(none);
     };
-    let files = &progress.0["files"];
-    let (Some(changes), observations) = (files["changes"].as_str(), files["observations"].as_str())
-    else {
-        return Ok(None);
+    let Some(read) = stored_files(&progress.0).map_err(ApiError::internal)? else {
+        return Ok(none);
     };
-    let read = parse(changes, observations).map_err(ApiError::internal)?;
     let mut connection = pool.acquire().await?;
     let rows = rate_rows::table(&mut connection).await?;
-    Ok(Some(plan(&rows, &read)))
-}
-
-pub async fn findings(pool: &PgPool) -> Result<Findings, ApiError> {
-    let Some(planned) = planned(pool).await? else {
-        return Ok(Findings {
-            disagreements: json!([]),
-            undated: json!([]),
-            open: 0,
-        });
-    };
+    let planned = plan(&rows, &read);
     Ok(Findings {
         open: planned.disagreements.len() + open_changes(&planned).count(),
         disagreements: json!(planned.disagreements),

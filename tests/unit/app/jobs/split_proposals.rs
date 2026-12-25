@@ -47,34 +47,31 @@ fn changed(underlying: &str, day: Date, (was, lot): (i32, i32)) -> Changed {
     }
 }
 
-fn told(changed: &[Changed]) -> Vec<String> {
-    let rises = unexplained_rises(changed);
-    rises.into_iter().map(|rise| rise.symbol).collect()
-}
-
 #[test]
-fn a_rise_no_split_gives_is_told_and_a_fall_or_a_split_is_not() {
-    let day = date!(2026 - 11 - 27);
+fn every_rise_is_kept_with_its_first_day_and_whether_a_split_gives_it_and_no_fall_is() {
+    let friday = date!(2026 - 11 - 27);
     let bonus = Changed {
         new_shares: 2,
         old_shares: 1,
-        ..changed("TECHM", day, (600, 1_200))
+        ..changed("TECHM", friday, (600, 1_200))
     };
     let two_ratios = Changed {
         is_one_ratio: false,
-        ..changed("GMRAIRPORT", day, (500, 1_000))
+        ..changed("GMRAIRPORT", friday, (500, 1_000))
     };
-    let fall = changed("ITC", day, (3_100, 2_900));
-    assert_eq!(told(&[bonus, two_ratios, fall]), ["GMRAIRPORT"]);
-}
-
-#[test]
-fn a_day_on_which_more_than_three_stocks_change_is_a_revision_and_tells_nothing() {
-    let (busy, quiet) = (date!(2026 - 10 - 27), date!(2026 - 10 - 28));
-    let named = ["DLF", "LT", "ITC", "CIPLA"];
-    let four = named.map(|name| changed(name, busy, (100, 130)));
-    assert_eq!(told(&four), Vec::<String>::new());
-    assert_eq!(told(&four[1..]), ["LT", "ITC", "CIPLA"]);
-    let apart = [&four[1..], &[changed("DLF", quiet, (100, 130))]].concat();
-    assert_eq!(told(&apart).len(), 4);
+    let fall = changed("ITC", friday, (3_100, 2_900));
+    let kept = rises_of(&[bonus, fall, two_ratios], &[]);
+    let rise = |symbol: &str, was, lot, is_split_or_bonus| LotRise {
+        symbol: symbol.to_string(),
+        day: friday,
+        first_day: Some(date!(2026 - 11 - 30)),
+        was,
+        lot,
+        is_split_or_bonus,
+    };
+    let expected = [
+        rise("TECHM", 600, 1_200, true),
+        rise("GMRAIRPORT", 500, 1_000, false),
+    ];
+    assert_eq!(kept, expected);
 }

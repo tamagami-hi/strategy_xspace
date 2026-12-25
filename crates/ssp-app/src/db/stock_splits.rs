@@ -100,14 +100,14 @@ pub struct EnteredSplit {
     pub new_shares: i32,
     pub old_shares: i32,
     pub kind: Option<String>,
-    pub is_waiting: bool,
+    pub is_confirmed: bool,
 }
 
-pub async fn every(pool: &PgPool) -> sqlx::Result<Vec<EnteredSplit>> {
+pub async fn entered(pool: &PgPool) -> sqlx::Result<Vec<EnteredSplit>> {
     sqlx::query_as(
         "select symbol, first_day, lots_day, new_shares, old_shares, kind, \
-         confirmed_at is null and removed_at is null as is_waiting \
-         from stock_splits order by first_day desc, symbol, id",
+         confirmed_at is not null as is_confirmed from stock_splits \
+         where removed_at is null order by first_day desc, symbol",
     )
     .fetch_all(pool)
     .await

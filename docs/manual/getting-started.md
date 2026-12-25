@@ -116,14 +116,14 @@ Open **Share** in the menu. Under **Share or give**, choose **A run** and the ru
 | What it says | When | Page |
 | --- | --- | --- |
 | Confirm the 2-for-1 split or bonus of TECHM, first day 2026-11-30 | a split or bonus, proposed or entered by hand, is not confirmed | Splits and bonuses |
-| TECHM's lot rose from 600 to 640 in NSE's file of 2026-11-27. It may be a rights issue: enter it if the exchange's notice says so | NSE raised the lot of all of a stock's living contracts by no ratio of a split | Splits and bonuses |
+| The lots of TECHM and GMRAIRPORT rose in NSE's file of 2026-11-27, not as a clean split. It may be a rights issue, or NSE's own revision: look at the exchange's notice | NSE raised the lot of all of a stock's living contracts by no ratio of a split or a bonus; one line for each day | Splits and bonuses |
 | Enter the exchange holidays of 2027: NSE and BSE have none yet | from 1 December for the next year, and at any time for this year, while an exchange has none | Holidays |
 | Enter the repo rate change to 5.5%: RBI moved it between 2026-10-02 and 2026-10-09, and its figures do not give the day | the last import of RBI's figures holds a change without a date, and no row stands for it | Repo rate |
-| Look at the charges: they usually change on 1 April and 1 October, and no row from 2027-04-01 on is entered yet | 1 to 7 April and 1 to 7 October, until a charge from that day on is entered | Charges |
+| Look at the charges: they usually change on 1 April and 1 October, and no row from 2027-04-01 to 2027-05-16 is entered yet | from 7 days before 1 April and 1 October to 45 days after, until a charge is entered whose first day lies in those 45 days; a row of another half-year does not count | Charges |
 
 The reminders of the strip under the top bar stand there too: a repo rate not looked at for a week, a failed lot refresh and a failed rate import. **Mark all read** clears the shares alone.
 
-**The rise of a lot is only a sign.** NSE's own revision of its lots can look the same. A day on which more than three stocks' lots change is taken for a revision and says nothing; a smaller revision can still show. A rise is no longer told once the table has a row of that stock within 10 days of it, a removed one too: if there was no rights issue, enter a row and remove it.
+**The rise of a lot is only a sign.** NSE's own revision of its lots can look the same, and no price is checked. Splits and bonuses lists every such rise under **Lots that rose, not yet explained**: NSE's file, the stock, its lot before and now. **Enter a row** starts the form with the stock and the first day; **Not a split or rights issue** puts the rise away for good, with your name in the audit log. The line leaves the bell when every rise of its day is explained or put away. A row explains one rise, the nearest within 10 days, and only while it is in the table: remove it and the rise is told again. Just after a restart, and on a server without the archive, no rise is known until the app has looked through NSE's files; the page says so.
 
 **The admin** sees a third part of the Share page, **Every share and copy** between all users, narrowed by **Shared by or with** to one user, and may stop any run's share after a question that names both users; the owner and the user it was shared with are both told by their bells. The admin never shares or copies another user's work.
 

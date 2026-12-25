@@ -178,11 +178,14 @@ pub async fn charges(pool: &PgPool) -> sqlx::Result<Vec<ChargeRateRow>> {
     .await
 }
 
-pub async fn has_charge_from(pool: &PgPool, day: Date) -> sqlx::Result<bool> {
-    sqlx::query_scalar("select exists (select 1 from charge_rates where effective_from >= $1)")
-        .bind(day)
-        .fetch_one(pool)
-        .await
+pub async fn has_charge_within(pool: &PgPool, from: Date, to: Date) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "select exists (select 1 from charge_rates where effective_from between $1 and $2)",
+    )
+    .bind(from)
+    .bind(to)
+    .fetch_one(pool)
+    .await
 }
 
 pub async fn charge(connection: &mut PgConnection, id: i64) -> sqlx::Result<Option<ChargeRateRow>> {

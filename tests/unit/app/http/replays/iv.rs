@@ -60,6 +60,7 @@ fn unread_state() -> AppState {
         stock_lists: Arc::default(),
         chain_expiries: Arc::default(),
         lot_rises: Arc::default(),
+        undated_rates: Arc::default(),
     }
 }
 

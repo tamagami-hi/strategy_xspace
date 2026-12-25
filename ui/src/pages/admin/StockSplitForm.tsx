@@ -1,7 +1,8 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { StockSplitRow } from '../../api/types'
 import { EVENTS, factorOf, type SplitEvent } from '../../format/splits'
 import styles from '../../styles/admin.module.css'
+import { focusFirstEmpty } from './focus'
 import { Fields, Submit } from './Panel'
 import { field } from './Problems'
 
@@ -24,6 +25,11 @@ interface ByFactor {
 }
 
 export type NewSplit = Entered & (BySharesGiven | ByFactor)
+
+export interface SplitStart {
+  symbol: string
+  first_day: string | null
+}
 
 export const KINDS = ['split', 'bonus'] as const
 
@@ -49,39 +55,47 @@ function ratioOf(form: FormData): BySharesGiven | ByFactor {
 
 export function StockSplitForm({
   row,
+  start = null,
   isBusy,
   onSend,
   onCancel,
 }: {
   row: StockSplitRow | null
+  start?: SplitStart | null
   isBusy: boolean
   onSend: (split: NewSplit) => void
   onCancel: () => void
 }) {
   const [chosen, setChosen] = useState<string>(row?.event ?? row?.kind ?? '')
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (start) {
+      focusFirstEmpty(form.current)
+    }
+  }, [start])
   const title = row ? `Change the split of ${row.symbol} on ${row.first_day}` : 'Enter a split, bonus, rights issue or demerger'
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
+    const entry = new FormData(event.currentTarget)
     onSend({
-      symbol: field(form, 'symbol'),
-      first_day: field(form, 'first_day'),
-      ...ratioOf(form),
-      source: field(form, 'source'),
-      note: field(form, 'note'),
+      symbol: field(entry, 'symbol'),
+      first_day: field(entry, 'first_day'),
+      ...ratioOf(entry),
+      source: field(entry, 'source'),
+      note: field(entry, 'note'),
     })
   }
   return (
-    <form className={styles.form} onSubmit={submit} aria-label={title}>
+    <form ref={form} className={styles.form} onSubmit={submit} aria-label={title}>
       <h2>{title}</h2>
       <Fields>
         <label>
           Stock
-          <input name="symbol" defaultValue={row?.symbol} required />
+          <input name="symbol" defaultValue={row?.symbol ?? start?.symbol} required />
         </label>
         <label>
           First day at the new price
-          <input name="first_day" type="date" defaultValue={row?.first_day} required />
+          <input name="first_day" type="date" defaultValue={row?.first_day ?? start?.first_day ?? undefined} required />
         </label>
         {eventOf(chosen) ? (
           <label>

@@ -43,8 +43,10 @@ const DEMERGER = {
   entered_by: { username: 'admin' },
 }
 
+const NO_RISE = { 'GET /api/v1/admin/lot-rises': json({ looked: true, items: [] }) }
+
 function served(items: unknown[], routes = {}) {
-  return serve({ 'GET /api/v1/auth/me': me(), [`GET ${SPLITS}`]: json({ items }), ...routes })
+  return serve({ 'GET /api/v1/auth/me': me(), [`GET ${SPLITS}`]: json({ items }), ...NO_RISE, ...routes })
 }
 
 async function rowOf(symbol: string) {

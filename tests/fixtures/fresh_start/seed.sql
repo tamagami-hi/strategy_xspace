@@ -25,6 +25,8 @@ insert into market_event_spans (first_day, last_day, source, entered_by, entered
     ('2026-05-01', '2026-05-02', 'admin', '00000000-0000-7000-8000-000000000001', now());
 insert into risk_free_rates (effective_from, rate_ppb, source, entered_by, entered_at) values
     ('2026-01-01', 55000000, 'admin', '00000000-0000-7000-8000-000000000001', now());
+insert into lot_rises_put_away (symbol, day, put_away_by, put_away_at) values
+    ('LT', '2026-10-27', '00000000-0000-7000-8000-000000000001', now());
 insert into freeze_quantities (underlying, instrument_kind, freeze_qty, effective_from, source, note) values
     ('NIFTY', 'index_option', 1800, '2026-01-01', 'admin', 'the test''s row');
 insert into tick_sizes (underlying, instrument_kind, tick_paise, effective_from, source, note) values

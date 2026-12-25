@@ -59,6 +59,7 @@ mod view_metrics;
 pub mod walk_forward;
 pub mod whole_trades;
 
+use crate::admin::undated_rates::UndatedRates;
 use crate::auth::gate::{AccessGate, require_access};
 use crate::auth::mcp::{McpGate, require_mcp_client};
 use crate::catalogue::{Catalogues, Sources};
@@ -99,6 +100,7 @@ pub struct AppState {
     pub stock_lists: Arc<stock_lists::StockLists>,
     pub chain_expiries: Arc<chain_expiries::ChainExpiries>,
     pub lot_rises: Arc<LotRises>,
+    pub undated_rates: Arc<UndatedRates>,
 }
 
 impl AppState {

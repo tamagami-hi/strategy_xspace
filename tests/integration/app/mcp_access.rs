@@ -60,6 +60,7 @@ pub fn state_of(app: &TestApp, gate: McpGate) -> AppState {
         stock_lists: Arc::default(),
         chain_expiries: Arc::default(),
         lot_rises: Arc::default(),
+        undated_rates: Arc::default(),
     }
 }
 
