@@ -100,6 +100,49 @@ describe('how bad it can get, and how sure the figures are', () => {
     ])
   })
 
+  it("gives the run's own fall beside the simulated range, never the simulated middle case", async () => {
+    const { 'scorecard.max_drawdown': _, ...bare } = ITEMS
+    const { tab } = await opened(suiteRoutes({ items: bare }))
+    const table = await tab.findByRole('table', { name: 'Likely ranges' })
+    expect(texts(table).at(-1)).toEqual(['Biggest fall', '₹12,317', '₹7,000 to ₹31,000', '90%', '141'])
+  })
+
+  it("says how sure an older report's range of the fall is by the way it was made", async () => {
+    const older = { 'bootstrap.max_drawdown': item(1_231_711, { ci: [700_000, 3_100_000] }) }
+    const { tab } = await opened(suiteRoutes({ items: older }))
+    const table = await tab.findByRole('table', { name: 'Likely ranges' })
+    expect(texts(table).at(-1)).toEqual(['Biggest fall', '₹12,317', '₹7,000 to ₹31,000', '95%', '141'])
+  })
+
+  it.each([
+    [0.996, 'over 99%'],
+    [0.994, '99%'],
+    [0.004, 'under 1%'],
+    [0.006, '1%'],
+  ])('never rounds a chance of %f to certain', async (chance, said) => {
+    const { tab } = await opened({}, { psr_0: { value: chance, n: 141, unit: 'ratio' } })
+    expect(tab.getByText(`The chance that its true Sharpe ratio is above zero is ${said}.`)).toBeInTheDocument()
+  })
+
+  it('says why a simulated figure has no value', async () => {
+    const short = (extra: object) => item(null, { params: { reason: 'fewer than 11 days: 5' }, ...extra })
+    const items = {
+      'montecarlo.days.final_pnl': short({}),
+      'montecarlo.days.max_drawdown': item(null, { error: 'over its memory limit' }),
+      'montecarlo.days.loss_streak': item(null, { unit: 'days' }),
+      'montecarlo.days.ruin': item(null, { unit: 'probability', needs: 'capital' }),
+    }
+    const { tab } = await opened(suiteRoutes({ items }))
+    const card = within(await tab.findByRole('region', { name: 'What a bad stretch could look like' }))
+    const said = (name: string) => within(card.getByRole('group', { name })).getAllByText(/./).slice(1).map((each) => each.textContent)
+    expect(said('Net profit, the middle case')).toEqual(['unknown', 'fewer than 11 days: 5'])
+    expect(said('Biggest fall, the middle case')).toEqual(['unknown', 'over its memory limit'])
+    expect(said('Losing days in a row, the middle case')).toEqual(['unknown'])
+    expect(said('Chance of losing all the capital')).toEqual(['needs capital'])
+    const row = texts(await tab.findByRole('table', { name: 'Likely ranges' })).at(-1)
+    expect(row?.slice(0, 3)).toEqual(['Biggest fall', '₹12,317', 'over its memory limit'])
+  })
+
   it('says in words how many days are needed and the chance that it truly makes money', async () => {
     const { tab } = await opened()
     const sure = within(tab.getByRole('region', { name: 'How sure are the figures' }))

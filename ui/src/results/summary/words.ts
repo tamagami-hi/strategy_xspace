@@ -22,6 +22,14 @@ export function percentOf(share: number, places = 1) {
   return `${(share * PERCENT).toFixed(places)}%`
 }
 
+export function chanceOf(share: number) {
+  const whole = Math.round(share * PERCENT)
+  if (whole >= PERCENT) {
+    return 'over 99%'
+  }
+  return whole <= 0 ? 'under 1%' : `${whole}%`
+}
+
 export function dayName(date: string, withYear = false) {
   const name = day.format(atDate(date))
   return withYear ? `${name} ${date.slice(0, 4)}` : name

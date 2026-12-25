@@ -1,6 +1,7 @@
+import type { Metrics } from '../../api/types'
 import type { AnalysisItem, AnalysisReport } from '../../api/types/analyses'
 import { counted } from '../../format/counts'
-import { UNKNOWN } from '../../format/unknown'
+import { UNKNOWN, known } from '../../format/unknown'
 import { percentOf, wholeRupees } from '../summary/words'
 
 type Items = AnalysisReport['items']
@@ -9,16 +10,18 @@ type Bound = number | null
 interface Asked {
   name: string
   keys: readonly string[]
-  sure: string
 }
 
+const FALL = 'Biggest fall'
 const ASKED: readonly Asked[] = [
-  { name: 'Net profit', keys: ['bootstrap.net_pnl', 'scorecard.net_pnl'], sure: '95%' },
-  { name: 'Sharpe ratio', keys: ['scorecard.sharpe', 'bootstrap.sharpe'], sure: '95%' },
-  { name: 'Calmar ratio', keys: ['scorecard.calmar', 'bootstrap.calmar'], sure: '95%' },
-  { name: 'Biggest fall', keys: ['montecarlo.days.max_drawdown', 'bootstrap.max_drawdown'], sure: '90%' },
+  { name: 'Net profit', keys: ['bootstrap.net_pnl', 'scorecard.net_pnl'] },
+  { name: 'Sharpe ratio', keys: ['scorecard.sharpe', 'bootstrap.sharpe'] },
+  { name: 'Calmar ratio', keys: ['scorecard.calmar', 'bootstrap.calmar'] },
+  { name: FALL, keys: ['montecarlo.days.max_drawdown', 'bootstrap.max_drawdown'] },
 ]
-const REAL: Record<string, string> = { 'montecarlo.days.max_drawdown': 'scorecard.max_drawdown' }
+const SIMULATED = 'montecarlo.'
+const SURE_OF_A_SIMULATION = '90%'
+const SURE_OF_AN_INTERVAL = '95%'
 const RATIO_PLACES = 2
 const NO_LIMIT = 'no limit'
 
@@ -40,8 +43,11 @@ function amount(value: number, unit = '') {
   return unit === 'probability' ? percentOf(value) : value.toFixed(RATIO_PLACES)
 }
 
-export function plainValue({ value, unit }: AnalysisItem) {
-  return value === null ? UNKNOWN : amount(value, unit)
+export function plainValue({ value, unit, needs }: AnalysisItem) {
+  if (value === null) {
+    return needs ? `needs ${needs}` : UNKNOWN
+  }
+  return amount(value, unit)
 }
 
 export function boundsOf({ ci, params }: AnalysisItem): Bound[] | null {
@@ -59,15 +65,20 @@ export function plainRange(item: AnalysisItem) {
   return `${low} to ${high}`
 }
 
-function whyNone({ params, needs }: AnalysisItem) {
+export function reasonOf({ params, needs, error }: AnalysisItem) {
   if (needs) {
     return `needs ${needs}`
   }
-  return typeof params?.reason === 'string' ? params.reason : UNKNOWN
+  const said = error ?? params?.reason
+  return typeof said === 'string' ? said : null
 }
 
-export function likelyRows(items: Items): Likely[] {
-  return ASKED.flatMap(({ name, keys, sure }) => {
+function sureOf(key: string) {
+  return key.startsWith(SIMULATED) ? SURE_OF_A_SIMULATION : SURE_OF_AN_INTERVAL
+}
+
+export function likelyRows(items: Items, metrics: Metrics): Likely[] {
+  return ASKED.flatMap(({ name, keys }) => {
     const key = keys.find((each) => items[each] !== undefined)
     if (key === undefined) {
       return []
@@ -77,9 +88,9 @@ export function likelyRows(items: Items): Likely[] {
     return [
       {
         name,
-        value: plainValue(items[REAL[key]] ?? item),
-        range: range ?? whyNone(item),
-        sure: range === null ? '' : sure,
+        value: name === FALL ? known(metrics.max_drawdown.value, wholeRupees) : plainValue(item),
+        range: range ?? reasonOf(item) ?? UNKNOWN,
+        sure: range === null ? '' : sureOf(key),
         days: item.n ?? null,
       },
     ]

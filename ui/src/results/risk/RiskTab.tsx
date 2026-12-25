@@ -11,7 +11,7 @@ import { metricOf } from '../Tiles'
 import { FADING_CHARTS } from '../placedCharts'
 import type { ViewCharts } from '../ChartCard'
 import { daysNote } from '../summary/verdict'
-import { numberIn, percentOf } from '../summary/words'
+import { chanceOf, numberIn } from '../summary/words'
 import type { TileBasis } from '../tileViews'
 import { BadDays } from './BadDays'
 import { Falls } from './Falls'
@@ -22,11 +22,11 @@ const LIKELY = 'Likely ranges'
 
 function chanceText(metrics: Metrics) {
   const chance: unknown = metricOf(metrics, 'psr_0')?.value
-  return numberIn(chance) ? `The chance that its true Sharpe ratio is above zero is ${percentOf(chance, 0)}.` : null
+  return numberIn(chance) ? `The chance that its true Sharpe ratio is above zero is ${chanceOf(chance)}.` : null
 }
 
-function LikelyTable({ report }: { report: AnalysisReport }) {
-  const rows = likelyRows(report.items)
+function LikelyTable({ report, metrics }: { report: AnalysisReport; metrics: Metrics }) {
+  const rows = likelyRows(report.items, metrics)
   if (rows.length === 0) {
     return null
   }
@@ -78,7 +78,7 @@ function Sure({
           {line}
         </p>
       ))}
-      {report && <LikelyTable report={report} />}
+      {report && <LikelyTable report={report} metrics={metrics} />}
       <SuiteNote charts={charts} suite={suite} what="The likely ranges come" />
     </Card>
   )

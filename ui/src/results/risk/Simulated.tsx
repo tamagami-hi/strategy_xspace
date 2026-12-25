@@ -1,9 +1,10 @@
-import type { AnalysisReport } from '../../api/types/analyses'
+import type { AnalysisItem, AnalysisReport } from '../../api/types/analyses'
 import { Card } from '../../components/Card'
+import { UNKNOWN } from '../../format/unknown'
 import { type Suite, SuiteFigures } from '../Suite'
 import { TileGrid, type TileView } from '../Tiles'
 import { SIMULATED_CHARTS } from '../placedCharts'
-import { plainRange, plainValue } from './likely'
+import { plainRange, plainValue, reasonOf } from './likely'
 
 const RUIN = 'montecarlo.days.ruin'
 const PROFIT = 'montecarlo.days.final_pnl'
@@ -15,14 +16,22 @@ const LINES = [
   [RUIN, 'Chance of losing all the capital'],
 ] as const
 
+function sampleOf(key: string, item: AnalysisItem) {
+  if (item.value === null) {
+    return item.needs ? '' : (reasonOf(item) ?? '')
+  }
+  const range = NO_RANGE.has(key) ? null : plainRange(item)
+  return range === null ? '' : `9 times in 10, ${range}`
+}
+
 function viewsOf(items: AnalysisReport['items']): TileView[] {
   return LINES.flatMap(([key, label]) => {
     const item = items[key]
     if (item === undefined) {
       return []
     }
-    const range = plainRange(item)
-    return [{ label, value: plainValue(item), sample: range === null || NO_RANGE.has(key) ? '' : `9 times in 10, ${range}` }]
+    const tone = item.value === null && !item.needs ? UNKNOWN : undefined
+    return [{ label, value: plainValue(item), tone, sample: sampleOf(key, item) }]
   })
 }
 
