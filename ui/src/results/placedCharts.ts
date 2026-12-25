@@ -1,4 +1,4 @@
-import { QUESTIONS } from './works/questions'
+import { QUESTIONS, chartsOf } from './works/questions'
 
 export const PATH_CHARTS = [
   'exits_mtm_path',
@@ -12,11 +12,8 @@ export const COST_CHARTS = ['charts_costs']
 export const SLIPPAGE_CHARTS = ['cost_sensitivity']
 export const SIMULATED_CHARTS = ['montecarlo_fan', 'montecarlo_drawdown']
 export const FADING_CHARTS = ['edge_stability_positions']
-const ASKED_CHARTS = QUESTIONS.flatMap((question) => [question.told?.figure, question.toldByLeg?.figure]).filter(
-  (name) => name !== undefined,
-)
+const ASKED_CHARTS = QUESTIONS.flatMap(chartsOf)
 const STORED_CHARTS = [
-  'filters_iv_percentile',
   'filters_day_shape',
   'filters_iv_minus_realised',
   'charts_mae_mfe_credit',

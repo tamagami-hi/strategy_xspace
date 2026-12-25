@@ -3,7 +3,7 @@ import type { PositionRow } from '../../api/types/positions'
 import { reasonName } from '../../format/reasons'
 import { UNKNOWN } from '../../format/unknown'
 import { expiryName } from '../summary/expiryName'
-import { atDate, monthName } from '../summary/words'
+import { atDate, monthName, sentence } from '../summary/words'
 
 const HOURS = 24
 const WEEKDAYS: Record<string, string> = {
@@ -28,10 +28,6 @@ const NAMES: Record<string, Record<string, string>> = {
   terciles: { low: 'Calm', mid: 'Middle', high: 'Wild' },
   vix_percentile: QUARTERS,
   iv_minus_realised: QUARTERS,
-}
-
-function sentence(text: string) {
-  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function closedBy(reasons: readonly string[]) {

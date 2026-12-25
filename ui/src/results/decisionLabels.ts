@@ -123,7 +123,6 @@ export const DECISION_FIGURES: Record<string, readonly [title: string, line: str
 }
 
 export const STORED_AS: Record<string, string> = {
-  filters_iv_percentile: 'filters_vix_percentile',
   'filters.day_shape': 'described.day_shape',
   'filters.iv_minus_realised': 'described.iv_minus_realised',
   filters_day_shape: 'described_day_shape',

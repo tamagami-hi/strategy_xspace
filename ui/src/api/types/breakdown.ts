@@ -5,7 +5,6 @@ export type BreakdownBy = 'dte' | 'weekday' | 'month' | 'hour' | 'exit_reason' |
 export interface BreakdownRow {
   key: string
   trades: number
-  legs?: number
   win_rate: number | null
   net_pnl_paise: number | null
   avg_win_paise: number | null

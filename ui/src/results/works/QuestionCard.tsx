@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { useTable } from '../../api/queries/analyses'
 import { useBreakdown } from '../../api/queries/results'
 import type { BreakdownBy, BreakdownRow, DteBasis } from '../../api/types'
@@ -16,14 +16,14 @@ import { FigureBody } from '../AnalysisView'
 import { type Suite, inSuite } from '../Suite'
 import { shownOr } from '../Unknown'
 import { ChartCard } from '../ChartCard'
-import { percentOf, wholeRupees } from '../summary/words'
+import { figureLine } from '../analysisLabels'
+import { percentOf, sentence, wholeRupees } from '../summary/words'
 import { bucketName } from './bucketNames'
-import { QUESTIONS, type Question, type Told, toldOf } from './questions'
-import { type ToldRow, halvesText, rangeText, toldRows } from './told'
+import { type AnalysisQuestion, type EngineQuestion, QUESTIONS, type Question, isEngines } from './questions'
+import { type ToldRow, type ToldTable, averagedOver, halvesText, lackingText, rangeText, toldTable } from './told'
 
 const ENGINE = ['Won', 'Average trade', 'Net profit', 'Average win', 'Average loss', 'Best', 'Worst']
-const TOLD = ['Average', 'Likely range of the average', 'Net profit', 'Same sign in both halves of the run']
-const BY_DAY = 'terciles'
+const RANGED_LINE = 'Each bar is an average, and the thin line on it is the range it could really be in.'
 
 function averageOf(row: BreakdownRow) {
   return row.net_pnl_paise === null || row.trades === 0 ? null : row.net_pnl_paise / row.trades
@@ -72,26 +72,45 @@ function EngineTable({ name, unit, rows }: { name: string; unit: string; rows: B
   )
 }
 
-function ToldTable({ name, unit, rows }: { name: string; unit: string; rows: ToldRow[] }) {
+function withCause(shown: string, cause: string | null) {
+  return (
+    <>
+      {shown}
+      {cause && <span className={styles.cause}>{cause}</span>}
+    </>
+  )
+}
+
+function toldColumns(unit: string, { ranged, halved }: ToldTable): (readonly [string, (row: ToldRow) => ReactNode])[] {
+  return [
+    [`${sentence(unit)}s`, (row) => known(row.trades, String)],
+    ['Average', (row) => withCause(known(row.average, wholeRupees), averagedOver(row))],
+    ...(ranged ? [['Likely range of the average', rangeText] as const] : []),
+    ['Net profit', (row) => withCause(known(row.net, wholeRupees), lackingText(row, unit))],
+    ...(halved ? [['Same sign in both halves of the run', halvesText] as const] : []),
+  ]
+}
+
+function ToldAnswer({ name, unit, table }: { name: string; unit: string; table: ToldTable }) {
+  const columns = toldColumns(unit, table)
   return (
     <div className={styles.wide}>
       <table aria-label={name} className={styles.table}>
         <thead>
           <tr>
-            {[name, unit, ...TOLD].map((header) => (
+            <th>{name}</th>
+            {columns.map(([header]) => (
               <th key={header}>{header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {table.rows.map((row) => (
             <tr key={row.bucket}>
               <td>{row.bucket}</td>
-              <td>{known(row.trades, String)}</td>
-              <td>{known(row.average, wholeRupees)}</td>
-              <td>{rangeText(row)}</td>
-              <td>{known(row.net, wholeRupees)}</td>
-              <td>{halvesText(row.holds)}</td>
+              {columns.map(([header, cell]) => (
+                <td key={header}>{cell(row)}</td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -100,16 +119,19 @@ function ToldTable({ name, unit, rows }: { name: string; unit: string; rows: Tol
   )
 }
 
-function AverageChart({ suite, told, unit }: { suite: Suite; told: Told; unit: string }) {
-  const name = inSuite(told.figure, suite.figures) ?? told.figure
+function AverageChart({ suite, name, unit, line }: { suite: Suite; name: string; unit: string; line: string | null }) {
   return (
-    <ChartCard title={`The average ${unit}`} line="Each bar is an average, and the thin line on it is the range it could really be in.">
+    <ChartCard title={`The average ${unit}`} line={line}>
       <FigureBody id={suite.id} name={name} />
     </ChartCard>
   )
 }
 
-function named(question: Question, rows: BreakdownRow[], basis: DteBasis | undefined) {
+function questionOf(by: BreakdownBy | undefined) {
+  return QUESTIONS.filter(isEngines).find((each) => each.by === by)
+}
+
+function named(question: EngineQuestion, rows: BreakdownRow[], basis: DteBasis | undefined) {
   return rows.map((row) => {
     const key = question.by === 'leg' ? String(Number(row.key) + 1) : row.key
     return { ...row, key: bucketName(question.key, key, basis) }
@@ -120,24 +142,22 @@ function Broken({
   run,
   view,
   question,
-  by,
   count,
   suite,
 }: {
   run: string
   view: string
-  question: Question
-  by: BreakdownBy
+  question: EngineQuestion
   count: TradeUnit
   suite: Suite
 }) {
-  const breakdown = useBreakdown(run, view, by, count)
+  const breakdown = useBreakdown(run, view, question.by, count)
   const found = breakdown.data
-  const answered = found === undefined || found.by === by ? question : (QUESTIONS.find((each) => each.by === found.by) ?? question)
+  const answered = questionOf(found?.by) ?? question
   const unit = found?.trades_counted ?? 'legs'
   const rows = useMemo(() => named(answered, found?.rows ?? [], found?.dte_basis), [answered, found])
-  const told = unit === 'legs' ? answered.toldByLeg : answered.told
-  const drawn = told !== undefined && inSuite(told.figure, suite.figures) !== null
+  const chart = unit === 'legs' ? answered.chartByLeg : answered.chart
+  const drawn = chart === undefined ? null : inSuite(chart, suite.figures)
   if (found !== undefined && found.rows.every((row) => row.key === UNKNOWN)) {
     return <p className={styles.note}>{found.rows.length === 0 ? 'This view has no trade.' : 'Not known for any trade of this run.'}</p>
   }
@@ -147,8 +167,8 @@ function Broken({
       {found && (
         <div className={tabs.stacked}>
           <EngineTable name={answered.name} unit={unit === 'legs' ? 'Legs' : 'Trades'} rows={rows} />
-          {drawn ? (
-            <AverageChart suite={suite} told={told} unit={unit === 'legs' ? 'leg' : 'trade'} />
+          {drawn !== null ? (
+            <AverageChart suite={suite} name={drawn} unit={unit === 'legs' ? 'leg' : 'trade'} line={RANGED_LINE} />
           ) : (
             <ChartCard title="Net profit" line={null}>
               <BreakdownBars name={answered.name} rows={rows} />
@@ -161,20 +181,19 @@ function Broken({
   )
 }
 
-function Answered({ question, told, suite }: { question: Question; told: Told; suite: Suite }) {
-  const table = useTable(suite.id, told.table, suite.tables.includes(told.table))
-  const rows = toldRows(table.data?.rows ?? [], told.breakdown).map((row) => ({
-    ...row,
-    bucket: bucketName(question.key, row.bucket),
-  }))
-  const unit = question.key === BY_DAY ? 'day' : question.told ? 'trade' : 'leg'
+function Answered({ question, suite }: { question: AnalysisQuestion; suite: Suite }) {
+  const { told, unit } = question
+  const kept = suite.tables.includes(told.table)
+  const answer = useTable(suite.id, told.table, kept)
+  const table = toldTable(answer.data?.rows ?? [], told.breakdown)
+  const rows = table.rows.map((row) => ({ ...row, bucket: bucketName(question.key, row.bucket) }))
+  const name = inSuite(told.figure, suite.figures) ?? told.figure
+  const reading = kept && answer.data === undefined && !answer.isError
   return (
     <div className={tabs.stacked}>
-      <ReadFailure what="The answer" query={table} />
-      {rows.length > 0 && (
-        <ToldTable name={question.name} unit={`${unit.charAt(0).toUpperCase()}${unit.slice(1)}s`} rows={rows} />
-      )}
-      <AverageChart suite={suite} told={told} unit={unit} />
+      <ReadFailure what="The answer" query={answer} />
+      {rows.length > 0 && <ToldAnswer name={question.name} unit={unit} table={{ ...table, rows }} />}
+      <AverageChart suite={suite} name={name} unit={unit} line={reading ? null : table.ranged ? RANGED_LINE : figureLine(name)} />
     </div>
   )
 }
@@ -197,20 +216,21 @@ function CountedBy({ count, onCount }: { count: TradeUnit; onCount: (count: Trad
 
 export function QuestionCard({ run, view, question, suite }: { run: string; view: string; question: Question; suite: Suite }) {
   const [chosen, setChosen] = useKept<TradeUnit>(`run:${run}:works:count`, 'positions')
-  const told = toldOf(question)
+  if (!isEngines(question)) {
+    return (
+      <Card title={question.name} description={question.about}>
+        <Answered question={question} suite={suite} />
+      </Card>
+    )
+  }
   const count = question.legsOnly ? 'legs' : chosen
-  const counts = question.by !== undefined && !question.legsOnly
   return (
     <Card
       title={question.name}
       description={question.about}
-      actions={counts && <CountedBy count={count} onCount={setChosen} />}
+      actions={!question.legsOnly && <CountedBy count={count} onCount={setChosen} />}
     >
-      {question.by !== undefined ? (
-        <Broken run={run} view={view} question={question} by={question.by} count={count} suite={suite} />
-      ) : (
-        told && <Answered question={question} told={told} suite={suite} />
-      )}
+      <Broken run={run} view={view} question={question} count={count} suite={suite} />
     </Card>
   )
 }

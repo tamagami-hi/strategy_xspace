@@ -6,6 +6,7 @@ import { renderAt } from '../../support/routed'
 import { resetCharts } from '../plotting'
 import { RUN, runRoutes } from '../serveRun'
 import { suiteRoutes } from '../suite'
+import { openTab } from '../tabs'
 
 vi.mock('lightweight-charts', async () => (await import('../plotting')).fakeCharts())
 vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../plotting')).fakeFigure())
@@ -149,6 +150,40 @@ describe('on which days and conditions the strategy earns', () => {
       ['Large gap', '3', '₹1,200', 'too few to say', '₹24,000', 'too few to say'],
     ])
     expect(await tab.findByRole('img', { name: 'By opening gap' })).toBeInTheDocument()
+  })
+
+  it('counts the trades of unknown profit in their bucket, and says how many the average leaves out', async () => {
+    const gap = { breakdown: 'gap_size', bucket: 'small', positions: 17, unknown: 3, mean_net_pnl: 120_000, low: -10_000, high: 250_000, total_net_pnl: null, sign_holds_in_halves: true }
+    const none = { ...gap, bucket: 'large', positions: 0, unknown: 1, mean_net_pnl: null, low: null, high: null, sign_holds_in_halves: null }
+    const { tab } = await opened(suiteRoutes({ figures: ['filters_gap_size'], tables: { filters: [gap, none] } }))
+    await userEvent.click(await tab.findByRole('button', { name: 'Opening gap' }))
+    const table = await tab.findByRole('table', { name: 'Opening gap' })
+    expect(texts(table).slice(1)).toEqual([
+      ['Small gap', '20', '₹1,200of the 17 with a known profit', '-₹100 to ₹2,500', 'unknown3 of 20 trades have no known profit', 'yes'],
+      ['Large gap', '1', 'unknown', 'unknown', 'unknown1 of 1 trade has no known profit', 'unknown'],
+    ])
+  })
+
+  it('shows no range and no halves for the days split by movement, whose table has neither', async () => {
+    const calm = { label: 'low', days: 400, active_days: 380, net_pnl: 1_000_000, mean_net_pnl: 2_500 }
+    const { tab } = await opened(suiteRoutes({ figures: ['conditioning_terciles'], tables: { conditioning_terciles: [calm] } }))
+    await userEvent.click(await tab.findByRole('button', { name: 'Calm, middle and wild' }))
+    const table = await tab.findByRole('table', { name: 'Calm, middle and wild' })
+    expect(texts(table)).toEqual([
+      ['Calm, middle and wild', 'Days', 'Average', 'Net profit'],
+      ['Calm', '400', '₹25', '₹10,000'],
+    ])
+    const chart = tab.getByRole('region', { name: 'The average day' })
+    expect(chart).toHaveTextContent('The average day when the market was calm, in between and wild.')
+    expect(chart).not.toHaveTextContent('thin line')
+  })
+
+  it("leaves an older report's chart by option volatility to All figures, never under India VIX", async () => {
+    const { tab } = await opened(suiteRoutes({ figures: ['filters_iv_percentile', 'filters_gap_size'], tables: { filters: [] } }))
+    await tab.findByRole('button', { name: 'Opening gap' })
+    expect(tab.queryByRole('button', { name: 'India VIX against its past' })).not.toBeInTheDocument()
+    const figures = within(await openTab('All figures'))
+    expect(await figures.findByRole('img', { name: 'By option volatility at the open' })).toBeInTheDocument()
   })
 
   it('says that more questions wait for the full analysis, and shows none of its empty cards', async () => {

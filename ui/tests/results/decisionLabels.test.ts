@@ -72,7 +72,6 @@ const FIGURES: [name: string, group: string][] = [
 ]
 
 const STORED_FIGURES: [name: string, group: string, newer: string][] = [
-  ['filters_iv_percentile', 'Filters and day types', 'filters_vix_percentile'],
   ['filters_day_shape', 'Describe the day', 'described_day_shape'],
   ['filters_iv_minus_realised', 'Describe the day', 'described_iv_minus_realised'],
 ]
@@ -126,6 +125,13 @@ describe("the decision analyses' numbers and figures", () => {
     expect(drawnName(newer, [name])).toBe(name)
     expect(drawnName(newer, [newer])).toBe(newer)
     expect(drawnName(newer, [])).toBe(newer)
+  })
+
+  it("keeps a stored report's chart by option volatility under its own title, never in place of India VIX's", () => {
+    expect(figureTitle('filters_iv_percentile')).toBe('By option volatility at the open')
+    expect(groupOfFigure('filters_iv_percentile')).toBe('Filters and day types')
+    expect(placedInTabs('filters_iv_percentile')).toBe(false)
+    expect(drawnName('filters_vix_percentile', ['filters_iv_percentile'])).toBe('filters_vix_percentile')
   })
 
   it('says the filters group holds what is known at entry, and the described day what is known after', () => {

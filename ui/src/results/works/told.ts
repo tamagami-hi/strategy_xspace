@@ -1,9 +1,12 @@
 import type { TableRow, TableValue } from '../../api/types/analyses'
+import { countText, partOf } from '../../format/counts'
+import { UNKNOWN } from '../../format/unknown'
 import { wholeRupees } from '../summary/words'
 
 export interface ToldRow {
   bucket: string
   trades: number | null
+  lacking: number
   average: number | null
   low: number | null
   high: number | null
@@ -11,6 +14,17 @@ export interface ToldRow {
   holds: boolean | null
 }
 
+export interface ToldTable {
+  rows: ToldRow[]
+  ranged: boolean
+  halved: boolean
+}
+
+const LOWS = ['low', 'ci_low']
+const HIGHS = ['high', 'ci_high']
+const LACKING = 'unknown'
+const HOLDS = 'sign_holds_in_halves'
+const TOO_FEW = 'too few to say'
 const COUNTS = ['positions', 'legs', 'count', 'days']
 
 function numberAt(row: TableRow, ...names: string[]) {
@@ -22,25 +36,48 @@ function textAt(value: TableValue | undefined) {
   return typeof value === 'string' ? value : null
 }
 
-export function toldRows(rows: readonly TableRow[], breakdown?: string): ToldRow[] {
-  return rows
-    .filter((row) => breakdown === undefined || row.breakdown === breakdown)
-    .map((row) => ({
-      bucket: textAt(row.bucket) ?? textAt(row.label) ?? '',
-      trades: numberAt(row, ...COUNTS),
-      average: numberAt(row, 'mean_net_pnl'),
-      low: numberAt(row, 'low', 'ci_low'),
-      high: numberAt(row, 'high', 'ci_high'),
-      net: numberAt(row, 'total_net_pnl', 'net_pnl'),
-      holds: typeof row.sign_holds_in_halves === 'boolean' ? row.sign_holds_in_halves : null,
-    }))
+function toldRow(row: TableRow): ToldRow {
+  const lacking = numberAt(row, LACKING) ?? 0
+  const known = numberAt(row, ...COUNTS)
+  const holds = row[HOLDS]
+  return {
+    bucket: textAt(row.bucket) ?? textAt(row.label) ?? '',
+    trades: known === null ? null : known + lacking,
+    lacking,
+    average: numberAt(row, 'mean_net_pnl'),
+    low: numberAt(row, ...LOWS),
+    high: numberAt(row, ...HIGHS),
+    net: numberAt(row, 'total_net_pnl', 'net_pnl'),
+    holds: typeof holds === 'boolean' ? holds : null,
+  }
 }
 
-export function rangeText({ low, high }: Pick<ToldRow, 'low' | 'high'>) {
-  return low === null || high === null ? 'too few to say' : `${wholeRupees(low)} to ${wholeRupees(high)}`
+export function toldTable(rows: readonly TableRow[], breakdown?: string): ToldTable {
+  const asked = rows.filter((row) => breakdown === undefined || row.breakdown === breakdown)
+  const has = (names: readonly string[]) => asked.some((row) => names.some((name) => name in row))
+  return { rows: asked.map(toldRow), ranged: has(LOWS), halved: has([HOLDS]) }
 }
 
-export function halvesText(holds: boolean | null) {
-  return holds === null ? 'too few to say' : holds ? 'yes' : 'no'
+function noneText({ average, lacking }: ToldRow) {
+  return average === null && lacking > 0 ? UNKNOWN : TOO_FEW
+}
+
+export function rangeText(row: ToldRow) {
+  const { low, high } = row
+  return low === null || high === null ? noneText(row) : `${wholeRupees(low)} to ${wholeRupees(high)}`
+}
+
+export function halvesText(row: ToldRow) {
+  return row.holds === null ? noneText(row) : row.holds ? 'yes' : 'no'
+}
+
+export function averagedOver({ trades, lacking, average }: ToldRow) {
+  return trades === null || lacking === 0 || average === null ? null : `of the ${countText(trades - lacking)} with a known profit`
+}
+
+export function lackingText({ trades, lacking }: ToldRow, unit: string) {
+  return trades === null || lacking === 0
+    ? null
+    : `${partOf(lacking, trades, `${unit}s`)} ${lacking === 1 ? 'has' : 'have'} no known profit`
 }
 
