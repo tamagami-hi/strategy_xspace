@@ -255,10 +255,9 @@ impl<'a> Runner<'a> {
     }
 
     pub(super) fn close(&mut self, stop: &AtomicBool, final_day: bool) -> Result<(), RunError> {
-        let Today { mut run, warm, .. } = self
-            .today
-            .take()
-            .expect("a runner closes only the day it opened");
+        let Some(Today { mut run, warm, .. }) = self.today.take() else {
+            return Ok(());
+        };
         if let Some(warm) = warm {
             let ended = warm_end(&mut run, warm);
             self.note_events(ended);

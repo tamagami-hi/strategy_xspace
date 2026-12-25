@@ -262,6 +262,11 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                             runner.model = today;
                             runner.minute_rows = rows;
                             runner.note_named_vix(&named);
+                            if let Some(reason) = splits.refuses(runner.document, &day) {
+                                let out = LeftOut::before_split(*date, reason.message);
+                                runner.left_out(out, None, final_day);
+                                return Ok(());
+                            }
                             runner.open(Arc::clone(&day), vix_day.clone())?;
                             match fused {
                                 true => runner.close(stop, final_day),

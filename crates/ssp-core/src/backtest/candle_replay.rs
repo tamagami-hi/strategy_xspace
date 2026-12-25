@@ -7,9 +7,11 @@ use super::candle_stock::{Walker, share_scale, stock_run_days, stock_survey, sto
 use super::daily::daily_spots;
 use super::input::{FillModel, LeftOut, RunError};
 use super::session::RunDays;
+use super::splits::{BEFORE_SPLIT, Splits};
 use crate::candles::daily::DailySpots;
 use crate::candles::read::ChainDay;
 use crate::candles::replay_day::ReadChain;
+use crate::catalogue::object::Reason;
 use crate::clock::Opens;
 use crate::clock::sources::SourceDays;
 use crate::costs::ticks::{SaleTicks, TickRow};
@@ -51,9 +53,16 @@ pub struct MinuteDay {
     pub daily: Option<DailySpots>,
 }
 
+fn refused(out: LeftOut) -> RunError {
+    match out.status == BEFORE_SPLIT {
+        true => RunError::NotBacktestable(vec![Reason::new(BEFORE_SPLIT, None, out.detail)]),
+        false => RunError::Unsupported(out.detail),
+    }
+}
+
 fn kept(days: &mut RunDays, date: Date) -> Result<(), RunError> {
     if let Some(out) = days.left_out.remove(&date) {
-        return Err(RunError::Unsupported(out.detail));
+        return Err(refused(out));
     }
     match days.dates.contains(&date) {
         true => Ok(()),
@@ -98,10 +107,13 @@ pub fn minute_day(
     let day = match opened {
         Ok(day) => day,
         Err(error) => {
-            let out = LeftOut::of_failed_open(date, error)?;
-            return Err(RunError::Unsupported(out.detail));
+            return Err(refused(LeftOut::of_failed_open(date, error)?));
         }
     };
+    let splits = Splits::new(document, ask.splits, ask.holidays);
+    if let Some(reason) = splits.refuses(document, &day) {
+        return Err(RunError::NotBacktestable(vec![reason]));
+    }
     let bar_seconds = source.grid().bar_seconds();
     let mut events = Vec::new();
     with_bar_events(&mut events, bar_seconds / 60, &surveyed.bars);

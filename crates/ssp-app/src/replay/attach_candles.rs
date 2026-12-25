@@ -7,10 +7,12 @@ use crate::replay::attach::AttachBody;
 use crate::replay::attached::Attached;
 use crate::replay::step_day::{CandleStep, Warm};
 use crate::run_candles::{PREFER, RunCandles};
+use serde_json::json;
 use ssp_core::backtest::RunError;
 use ssp_core::backtest::candle_replay::{MinuteAsk, minute_day};
 use ssp_core::backtest::input::FillModel;
 use ssp_core::candles::replay_day::ReadChain;
+use ssp_core::catalogue::object::Reason;
 use ssp_core::sim::fill::Model;
 use ssp_core::spec::document::Document;
 use ssp_core::spec::expressions::Expressions;
@@ -27,6 +29,7 @@ const BARS: &str = "1m, 3m, 5m, 10m, 15m, 30m or 60m, as the run's";
 const NO_PREFER: &str = "a candle day is walked on its minutes alone, so it takes no prefer";
 const NEXT_BAR_OPEN: &str =
     "next_bar_open: a candle day fills at the next frame, as its minutes run does (SIM-28)";
+const NOT_BACKTESTABLE: &str = "the day cannot back the strategy";
 const PER_SECOND: &str = "next_touch, same_touch or ltp";
 
 pub(crate) enum Walked {
@@ -63,6 +66,13 @@ impl Walked {
             Self::Minutes(..) => Expressions::of_run(document, self.run()),
         }
     }
+}
+
+pub(crate) fn day_not_backtestable(reasons: &[Reason]) -> ApiError {
+    let first = reasons.first();
+    let message = first.map_or(NOT_BACKTESTABLE, |reason| reason.message.as_str());
+    let details = reasons.iter().map(|reason| json!(reason)).collect();
+    ApiError::not_backtestable(message, details)
 }
 
 fn refused(problems: Vec<Detail>) -> ApiError {
@@ -116,6 +126,7 @@ pub(crate) fn minutes_asked(asked: &AttachBody) -> Result<Walked, ApiError> {
 
 fn run_refused(error: RunError) -> ApiError {
     match error {
+        RunError::NotBacktestable(reasons) => day_not_backtestable(&reasons),
         RunError::Unsupported(words) => ApiError::unconfigured(words),
         RunError::OverBudget { bytes, budget, .. } => ApiError::too_large(format!(
             "the day needs {bytes} bytes, more than a replay's {budget}"

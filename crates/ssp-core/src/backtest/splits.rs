@@ -1,6 +1,5 @@
 use super::input::{LeftOut, RunInput};
 use super::matrix::{expression_sources, name, named_sources, trades_options};
-use super::session::RunDays;
 use crate::calendar::market::is_trading_day;
 use crate::catalogue::object::{Catalogue, Reason};
 use crate::clock::unix_second;
@@ -19,6 +18,7 @@ use time::{Date, Time};
 pub const BEFORE_SPLIT: &str = "before_split";
 pub const SPLIT_CROSSED: &str = "split_crossed";
 const STEP_SESSIONS: u32 = 10;
+const LEAST_STEP: f64 = 0.095;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Splits {
@@ -98,28 +98,12 @@ impl Splits {
         self.confirmed.iter().find(|split| date < split.first_day)
     }
 
-    pub fn leaves_out(&self, date: Date) -> Option<Reason> {
-        let split = self.after(date).filter(|_| self.reads_derivatives)?;
-        Some(
-            Reason::new(BEFORE_SPLIT, None, split.on_two_scales())
-                .with("first_day", split.first_day),
-        )
+    pub(super) fn ahead_of(&self, date: Date) -> Option<&StockSplit> {
+        self.after(date).filter(|_| self.reads_derivatives)
     }
 
     pub fn unread_before(&self, date: Date) -> Option<&StockSplit> {
         self.confirmed.iter().rfind(|split| split.first_day <= date)
-    }
-
-    pub(super) fn leave_out(&self, days: &mut RunDays) {
-        let left_out: Vec<(Date, Reason)> = days
-            .dates
-            .iter()
-            .filter_map(|date| Some((*date, self.leaves_out(*date)?)))
-            .collect();
-        for (date, reason) in left_out {
-            let out = LeftOut::before_split(date, reason.message);
-            days.left_out.entry(date).or_insert(out);
-        }
     }
 
     pub(super) fn crossed(&self, night: Night, met: Option<Date>) -> Option<&StockSplit> {
@@ -129,7 +113,8 @@ impl Splits {
         });
         on_its_day.or_else(|| {
             let split = self.after(night.from)?;
-            let near = self.steps_from[&split.first_day] <= night.to;
+            let near =
+                self.steps_from[&split.first_day] <= night.to && split.scale().abs() >= LEAST_STEP;
             let is_first = met != Some(split.first_day);
             (near && is_first && night.is_step_of(split)).then_some(split)
         })

@@ -14,7 +14,7 @@ use super::hybrid_walk::HybridSide;
 use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
 use super::run::applied;
 use super::session::RunDays;
-use super::splits::{Splits, rows_of};
+use super::splits::rows_of;
 use super::trials::{LIVE_TRIAL_BYTES, Trial, WAVE_BUDGET_BYTES};
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
@@ -84,8 +84,7 @@ fn prepared(
             }
         }
         Walker::Stock(stock) => {
-            let mut days = stock_run_days(candles.root, (first, stock.symbol()), range)?;
-            Splits::of(input, first).leave_out(&mut days);
+            let days = stock_run_days(candles.root, (first, stock.symbol()), range)?;
             (days, Survey::default(), Some(Arc::default()))
         }
     };

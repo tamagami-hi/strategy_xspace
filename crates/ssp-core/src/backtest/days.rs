@@ -2,7 +2,6 @@ use super::expressions::named_sources;
 use super::input::{Extras, HeldDay, LeftOut, Progress, RowsUsed, RunError, RunInput};
 use super::left_out::CycleDays;
 use super::session::{RunDays, run_days, traded_underlying};
-use super::splits::Splits;
 use super::unmarked::Bridged;
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
@@ -165,12 +164,6 @@ pub fn simulate_wave(
 }
 
 pub(super) fn run_days_of(input: &RunInput<'_>, document: &Document) -> Result<RunDays, RunError> {
-    let mut days = listed_days(input, document)?;
-    Splits::of(input, document).leave_out(&mut days);
-    Ok(days)
-}
-
-fn listed_days(input: &RunInput<'_>, document: &Document) -> Result<RunDays, RunError> {
     match super::matrix::source_kind(document) {
         Some(kind) if !super::matrix::trades_options(document) => super::matrix::days(input, kind),
         _ => run_days(input, traded_underlying(document)?.0),

@@ -47,6 +47,7 @@ mod runner;
 pub mod session;
 mod source_switch;
 mod spill;
+mod split_day;
 pub mod splits;
 mod state;
 #[cfg(test)]

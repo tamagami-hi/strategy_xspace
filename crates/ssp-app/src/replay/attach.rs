@@ -180,10 +180,6 @@ pub(crate) async fn attached_of(
     checked(&document, (asked.strategy_version, walked.run()), watched)?;
     let rows = stock_splits::rows(pool).await.map_err(internal)?;
     let splits = Splits::new(&document, &rows, &holidays);
-    if let Some(reason) = splits.leaves_out(date) {
-        let message = reason.message.clone();
-        return Err(ApiError::not_backtestable(&message, vec![json!(reason)]));
-    }
     let own: Vec<StockSplit> = rows
         .into_iter()
         .filter(|split| split.symbol == name(&document))

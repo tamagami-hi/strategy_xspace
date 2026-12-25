@@ -158,6 +158,40 @@ fn a_future_per_second_and_in_a_hybrid_run_is_left_out_before_the_split() {
 }
 
 #[test]
+fn a_contract_that_expires_before_the_split_runs_per_second_and_in_a_hybrid_run() {
+    let seconds = Seconds::new();
+    let later = StockSplit {
+        first_day: date!(2026 - 12 - 01),
+        ..row()
+    };
+    let document = within(json!([future()]));
+    for hybrid in [false, true] {
+        let plain = seconds.ran(&document, BOTH, &[], hybrid);
+        let ran = seconds.ran(&document, BOTH, std::slice::from_ref(&later), hybrid);
+        assert_eq!(ran.traded(), [BEFORE, SPLIT], "{hybrid}");
+        assert!(ran.left_out().is_empty());
+        assert_eq!(ran.fills(), plain.fills(), "{hybrid}");
+        assert_eq!(ran.days(), plain.days(), "{hybrid}");
+    }
+    let mut reading = within(json!([equity()]));
+    reading["timing"]["entry"] = json!({ "between": ["09:15:00", "09:16:00"] });
+    let on_expiry = StockSplit {
+        first_day: date!(2026 - 11 - 24),
+        ..row()
+    };
+    for (slot, split, left) in [
+        ("current", &later, 0),
+        ("mid", &later, 2),
+        ("current", &on_expiry, 2),
+    ] {
+        let condition = format!("future(\"{slot}\").ltp > 0");
+        reading["entry"] = json!({ "type": "condition", "expr": condition, "max_entries": 1 });
+        let ran = seconds.ran(&reading, BOTH, std::slice::from_ref(split), false);
+        assert_eq!(ran.left_out().len(), left, "{slot}");
+    }
+}
+
+#[test]
 fn a_share_held_over_the_split_is_left_out_whole_per_second_and_from_candles_to_seconds() {
     let seconds = Seconds::new();
     let document = held(json!([equity()]));

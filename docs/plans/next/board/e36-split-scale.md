@@ -114,7 +114,7 @@ The reasons for a day left out:
 
 - "…before its 1:1 bonus of 2024-10-28; its shares, futures and options are on two price scales" (today's words, for the split's month)
 - "…its future opened at 1.53 times its share, which no confirmed split explains"
-- "…its future first traded at 09:21, after this strategy's first decision at 09:15"
+- "…its future traded later than its share, so the scale is known from 09:21:15, after this strategy's first decision at 09:15:00"
 - "…no future's price tells the scale of its share that day"
 
 **Other places that show such a day:**

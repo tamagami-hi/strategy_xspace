@@ -70,6 +70,7 @@ pub(super) fn finished(
         mut simulated,
         daily,
     } = ran;
+    let survey = &survey.without(&simulated.left_out);
     let bar_seconds = source.grid().bar_seconds();
     with_bar_events(&mut simulated.events, bar_seconds / 60, &survey.bars);
     let mut base = labelled_view(input, &document, &applied, rates, &mut simulated)?;

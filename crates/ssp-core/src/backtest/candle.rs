@@ -1,6 +1,7 @@
 use super::candle_bars::DayBars;
 use super::input::{LeftOut, RunError};
 use super::session::{DayWindow, RunDays};
+use super::splits::BEFORE_SPLIT;
 use crate::archive::layout::Underlying;
 use crate::candles::calendar::{Unclassified, chain_days_at, classified, index_days_at};
 use crate::candles::delta::DeltaForm;
@@ -21,6 +22,7 @@ use crate::market_table::minutes::{
 use crate::results::daily::DayStatus;
 use crate::spec::document::{self, Document};
 use crate::view::Holds;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -88,11 +90,25 @@ pub(super) fn sale_ticks_each(
     Ok((Some(read.with_prices(prices).with_nse(nse, name)), unread))
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct Survey {
     pub(super) expiries: BTreeMap<Date, Date>,
     pub(super) minute_rows: Vec<MinuteRow>,
     pub(super) bars: BTreeMap<Date, DayBars>,
+}
+
+impl Survey {
+    pub(super) fn without(&self, left_out: &[LeftOut]) -> Cow<'_, Self> {
+        let split = left_out.iter().filter(|out| out.status == BEFORE_SPLIT);
+        let gone: BTreeSet<Date> = split.map(|out| out.date).collect();
+        if gone.is_empty() {
+            return Cow::Borrowed(self);
+        }
+        let mut kept = self.clone();
+        kept.expiries.retain(|date, _| !gone.contains(date));
+        kept.bars.retain(|date, _| !gone.contains(date));
+        Cow::Owned(kept)
+    }
 }
 
 #[derive(Debug, Clone, Copy)]

@@ -11,7 +11,7 @@ use crate::clock::ist_date;
 use crate::results::daily::DailyRow;
 use crate::results::trades::Trade;
 use crate::spec::values::ParamValues;
-use crate::splits::StockSplit;
+use crate::splits::{SplitEvent, StockSplit};
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -135,6 +135,24 @@ fn a_real_gap_long_before_a_small_bonus_keeps_its_position() {
 }
 
 #[test]
+fn an_ordinary_night_before_a_rights_issue_of_three_percent_is_not_its_step() {
+    let stock = techm_at([90_000, 90_000, 90_000, 87_600, 87_600, 87_600]);
+    let document = overnight("TECHM", json!([equity()]));
+    let range = (TECHM[0], TECHM[5]);
+    let rights = StockSplit {
+        new_shares: 103,
+        old_shares: 100,
+        event: Some(SplitEvent::Rights),
+        ..small_bonus(date!(2026 - 12 - 03))
+    };
+    let plain = stock.ran(&document, range, &[]);
+    let ran = stock.ran(&document, range, &[rights]);
+    assert_eq!(ran.trades(), plain.trades());
+    assert!(ran.record.left_out_cycles.is_none());
+    assert!(ran.events("split_crossed").is_empty());
+}
+
+#[test]
 fn a_second_gap_in_the_window_of_one_split_drops_no_position() {
     let stock = techm_at([90_000, 84_600, 84_600, 79_500, 79_500, 79_500]);
     let document = overnight("TECHM", json!([equity()]));
@@ -165,12 +183,20 @@ fn an_average_of_bars_starts_again_at_the_step_and_reads_no_price_of_the_old_sca
 }
 
 pub(super) fn trial_of(stock: &Stock, json: &Value, rows: &[StockSplit]) -> (TempDir, Vec<String>) {
-    let days = if stock.symbol == "TECHM" {
-        TECHM
-    } else {
-        BOSCHLTD
+    let days = match stock.symbol {
+        "TECHM" => TECHM,
+        _ => BOSCHLTD,
     };
-    let fields = ohlc_fields(days[1], days[5]);
+    trial_over(stock, json, rows, (days[1], days[5]))
+}
+
+pub(super) fn trial_over(
+    stock: &Stock,
+    json: &Value,
+    rows: &[StockSplit],
+    (from, to): (Date, Date),
+) -> (TempDir, Vec<String>) {
+    let fields = ohlc_fields(from, to);
     let root = stock.root.path();
     let catalogue = stock_catalogue_of(stock.symbol, &stock.bench, root, &fields).with_splits(rows);
     let (document, folder) = (read_only(json), tempfile::tempdir().unwrap());

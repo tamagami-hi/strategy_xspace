@@ -42,20 +42,25 @@ impl Bytes {
             .fold(counted, |bytes, value| bytes.number(*value))
     }
 
-    fn unknown(self) -> Self {
-        let empty = self.number(1).put(&[0]);
-        (0..11).fold(empty, |bytes, _| bytes.numbers(&[0]))
+    fn cells(self, prices: &[i64]) -> Self {
+        let known: Vec<Option<i64>> = prices.iter().copied().map(Some).collect();
+        self.cells_of(&known)
     }
 
-    fn cells(self, prices: &[i64]) -> Self {
-        let zeros = vec![0; prices.len()];
-        let flagged = self
-            .number(prices.len() as i64)
-            .put(&vec![PLAIN_FLAGS; prices.len()]);
-        let priced = (0..4).fold(flagged, |bytes, _| bytes.numbers(prices));
-        let traded = priced.numbers(&vec![900; prices.len()]);
-        let open = traded.numbers(&vec![4_000; prices.len()]);
-        (0..5).fold(open, |bytes, _| bytes.numbers(&zeros))
+    fn cells_of(self, prices: &[Option<i64>]) -> Self {
+        let flags: Vec<u8> = prices
+            .iter()
+            .map(|price| price.map_or(0, |_| PLAIN_FLAGS))
+            .collect();
+        let each = |known: i64| -> Vec<i64> {
+            let values = prices.iter().map(|price| price.map_or(0, |_| known));
+            values.collect()
+        };
+        let known: Vec<i64> = prices.iter().map(|price| price.unwrap_or(0)).collect();
+        let flagged = self.number(prices.len() as i64).put(&flags);
+        let priced = (0..4).fold(flagged, |bytes, _| bytes.numbers(&known));
+        let open = priced.numbers(&each(900)).numbers(&each(4_000));
+        (0..5).fold(open, |bytes, _| bytes.numbers(&each(0)))
     }
 
     fn candle(self, price: i64) -> Self {
@@ -111,19 +116,54 @@ pub fn write_future_from(
     (date, expiry, price): (Date, Date, i64),
     first_minute: u64,
 ) {
-    let named = format!("NSE:{symbol}{expiry}FUT");
+    write_futures(root, symbol, date, &[(expiry, price, first_minute)]);
+}
+
+pub fn write_futures(root: &Path, symbol: &str, date: Date, futures: &[(Date, i64, u64)]) {
     let header = started("candles", 2, date)
         .text("FUTURES")
         .text("NSE")
         .text(symbol)
         .text("fyers")
-        .number(1);
-    let header = instrument(header, (&named, "future", &expiry.to_string()));
-    let frames = minutes(date, |minute, frame| match minute < first_minute {
-        true => frame.unknown(),
-        false => frame.cells(&[price]),
+        .number(futures.len() as i64);
+    let header = futures.iter().fold(header, |header, (expiry, _, _)| {
+        let named = format!("NSE:{symbol}{expiry}FUT");
+        instrument(header, (&named, "future", &expiry.to_string()))
+    });
+    let frames = minutes(date, |minute, frame| {
+        let priced = futures.iter().map(|(_, price, from)| match minute < *from {
+            true => None,
+            false => Some(*price),
+        });
+        frame.cells_of(&priced.collect::<Vec<Option<i64>>>())
     });
     write(root, &format!("FUTURES/NSE/{symbol}"), date, header, frames);
+}
+
+pub fn write_chain(
+    root: &Path,
+    symbol: &str,
+    (date, cash): (Date, i64),
+    (expiry, strikes, premium): (Date, &[i64], i64),
+) {
+    let header = started("candle-chain", 1, date)
+        .text("NSE")
+        .text(symbol)
+        .text(&expiry.to_string())
+        .text("fyers")
+        .text(&format!("NSE:{symbol}-EQ"))
+        .text("NSE:INDIAVIX-INDEX")
+        .number(strikes[strikes.len() / 2]);
+    let premiums = vec![premium; strikes.len()];
+    let frames = minutes(date, |_, frame| {
+        frame
+            .candle(cash)
+            .candle(1_250)
+            .cells(&premiums)
+            .numbers(strikes)
+            .cells(&premiums)
+    });
+    write(root, &format!("CHAIN/NSE/{symbol}"), date, header, frames);
 }
 
 pub fn write_day(root: &Path, symbol: &str, day: &Scaled) {
@@ -142,23 +182,8 @@ pub fn write_day(root: &Path, symbol: &str, day: &Scaled) {
         write_future_from(root, symbol, (date, expiry, price), 0);
     }
     if let Some((expiry, strike, premium)) = day.chain {
-        let header = started("candle-chain", 1, date)
-            .text("NSE")
-            .text(symbol)
-            .text(&expiry.to_string())
-            .text("fyers")
-            .text(&cash)
-            .text("NSE:INDIAVIX-INDEX")
-            .number(strike);
         let strikes = [strike - 2_000, strike, strike + 2_000];
-        let frames = minutes(date, |_, frame| {
-            frame
-                .candle(day.cash)
-                .candle(1_250)
-                .cells(&[premium; 3])
-                .numbers(&strikes)
-                .cells(&[premium; 3])
-        });
-        write(root, &format!("CHAIN/NSE/{symbol}"), date, header, frames);
+        let chain = (expiry, &strikes[..], premium);
+        write_chain(root, symbol, (date, day.cash), chain);
     }
 }

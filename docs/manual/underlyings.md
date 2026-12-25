@@ -28,7 +28,7 @@ For each underlying, indices first and then stocks, by name:
 
 - **its name, its kind** (`index` or `stock`) **and its exchange** from the classifier (`NSE` or `BSE`, with the derivatives segment `NFO` or `BFO`), or `null` when the classifier has no row for it;
 - **which instruments exist** (`spot`, `options`, `futures`, `equity`), each with the archive folder it comes from, its first and last day and its day count; options also give how many of those days have a trusted strike axis;
-- **a stock's splits and bonuses** (`splits`, ENG-23), when the admin's table has any: a run of its futures or options leaves out every day before a confirmed one, and a position held over one is left out of every figure;
+- **a stock's splits and bonuses** (`splits`, ENG-23), when the admin's table has any: a run of its futures or options puts the share's older prices back as they traded and leaves out a confirmed one's own contract month (ENG-28), and a position held over one is left out of every figure;
 - **its untrusted days** (row 28: the schema-1 index days, 2026-07-23 to 2026-08-31) and the days not scanned yet (`unscanned_days`: listed chain days without an accepted scan record);
 - **whether it can be backtested**, per tradable instrument and for the underlying as a whole, with the reasons when it cannot;
 - **which data holds it** (`sources`, `seconds` and `minutes`), and what the minute candles hold of it (`minute_instruments`).

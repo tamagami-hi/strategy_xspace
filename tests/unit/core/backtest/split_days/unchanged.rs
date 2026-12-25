@@ -8,7 +8,7 @@ use crate::backtest::ohlc_support::{OhlcBench, candles, entering_on, ohlc_fields
 use crate::backtest::run::run_with;
 use crate::backtest::support::{Bench, example, fields, read_only};
 use crate::candles::path::PathOrder;
-use crate::splits::StockSplit;
+use crate::splits::{SplitEvent, StockSplit};
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -19,10 +19,16 @@ use time::macros::date;
 const WEEK: (Date, Date) = (date!(2026 - 07 - 27), date!(2026 - 07 - 31));
 const EXAMPLES: (Date, Date) = (date!(2026 - 10 - 26), date!(2026 - 10 - 30));
 
-fn others() -> [StockSplit; 2] {
+fn others() -> [StockSplit; 4] {
     let named = |split: StockSplit, first_day| StockSplit { first_day, ..split };
+    let event = |event, first_day| StockSplit {
+        event: Some(event),
+        ..named(twentyfold(true), first_day)
+    };
     [
         named(twentyfold(true), date!(2026 - 07 - 29)),
+        event(SplitEvent::Demerger, date!(2026 - 07 - 30)),
+        event(SplitEvent::Rights, date!(2026 - 10 - 29)),
         named(twentyfold(true), date!(2026 - 10 - 30)),
     ]
 }

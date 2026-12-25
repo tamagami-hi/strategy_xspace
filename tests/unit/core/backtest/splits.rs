@@ -1,5 +1,7 @@
 #[path = "split_days/held.rs"]
 mod held;
+#[path = "split_days/scaled.rs"]
+mod scaled;
 #[path = "split_days/seconds.rs"]
 mod seconds;
 #[path = "split_days/support.rs"]
@@ -104,7 +106,7 @@ fn a_future_of_twenty_times_its_contract_is_left_out_until_the_split() {
 }
 
 #[test]
-fn a_future_that_would_settle_against_the_adjusted_cash_is_never_entered() {
+fn a_future_that_expires_before_the_split_settles_at_the_price_its_share_traded_at() {
     let stock = techm();
     let mut document = overnight("TECHM", json!([future()]));
     document["timing"]["entry"]["at"] = json!("09:16:00");
@@ -113,17 +115,19 @@ fn a_future_that_would_settle_against_the_adjusted_cash_is_never_entered() {
     assert_eq!(silent.exit_price, Some(90_000));
     assert!(silent.entry_price > 170_000);
     let ran = stock.ran(&document, range, &[bonus(true)]);
-    assert_eq!(ran.left_out().len(), 4);
+    assert_eq!(ran.left_out().len(), 3);
     let trades = ran.trades();
-    assert!(trades.iter().all(|trade| trade.entry_date >= TECHM[4]));
+    assert_eq!(trades[0].entry_price, silent.entry_price);
+    assert_eq!(trades[0].exit_price, Some(180_000));
+    assert!(trades[1..].iter().all(|trade| trade.entry_date >= TECHM[4]));
 }
 
 #[test]
 fn the_shares_and_the_future_together_are_left_out_as_the_future_alone_is() {
     let document = intraday("TECHM", json!([equity(), future()]));
     let ran = techm().ran(&document, (TECHM[0], TECHM[5]), &[bonus(true)]);
-    assert_eq!(ran.traded(), TECHM[4..]);
-    assert_eq!(ran.left_out().len(), 4);
+    assert_eq!(ran.traded(), [TECHM[0], TECHM[4], TECHM[5]]);
+    assert_eq!(ran.left_out().len(), 3);
 }
 
 #[test]
@@ -163,9 +167,9 @@ fn a_day_before_two_splits_is_named_by_the_first_after_it() {
     };
     let document = read_only(&intraday("TECHM", json!([future()])));
     let splits = Splits::new(&document, &[bonus(true), earlier.clone()], &[]);
-    let named = |date: Date| Some(splits.leaves_out(date)?.fields["first_day"].clone());
-    assert_eq!(named(TECHM[1]), Some(TECHM[2].to_string()));
-    assert_eq!(named(TECHM[2]), Some(TECHM[4].to_string()));
+    let named = |date: Date| Some(splits.ahead_of(date)?.first_day);
+    assert_eq!(named(TECHM[1]), Some(TECHM[2]));
+    assert_eq!(named(TECHM[2]), Some(TECHM[4]));
     assert_eq!(named(TECHM[4]), None);
     assert_eq!(splits.unread_before(TECHM[3]), Some(&earlier));
     assert_eq!(splits.unread_before(TECHM[1]), None);

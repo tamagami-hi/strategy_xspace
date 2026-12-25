@@ -62,7 +62,7 @@ pub struct Expressions {
     pub(super) reads_spot: bool,
 }
 
-fn leg_of(slot: FutureSlot) -> Leg {
+pub(crate) fn leg_of(slot: FutureSlot) -> Leg {
     match slot {
         FutureSlot::Current => Leg::FutCurrent,
         FutureSlot::Mid => Leg::FutMid,
