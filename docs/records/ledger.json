@@ -15527,6 +15527,52 @@
           ]
         },
         {
+          "id": "40 What time alone takes, and its proof on the free days",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "For any contract and minute: what it loses by a later minute if the forward stands still, by our clock, the smile carried by M; until the expiry that is its whole time value. A command of its own, check whatif time, over the free days alone. The proof is fixed in measure.md before any premium is seen: the parts 09:30, 11:20, 13:25, 15:00 and 15:30 (15:15 with 0 days left and in the auction months), the smile at a part's end read from real prices and priced with the forward of its start, the error over time's own part within 10%, 2,000 redraws of whole days, trusted, failed or not known. Runs beside or after T12; gate A does not wait for it.",
+          "cites": [
+            "ENG-32",
+            "ENG-30"
+          ],
+          "accept": [
+            "the limits and the parts stand in measure.md in a commit before the code",
+            "a made-up market whose clock is a fifth wrong in the morning fails there and nowhere else",
+            "a part that fails is not shown on the page, and the report says so"
+          ]
+        },
+        {
+          "id": "41 The Greeks by a real step",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "What a real step does to a contract, priced again by the rule: one strike up and one down (50 in NIFTY, 100 in SENSEX), one more hour or until the settlement, one point of the chain's yearly IV; in rupees and for a lot. Delta, gamma, theta and vega by Black beside them under their own names. The delta that counts volatility's answer only after gate A. Theta by our clock for the next hour, never a day. greeks.rs is not touched.",
+          "cites": [
+            "ENG-32"
+          ],
+          "accept": [
+            "the averaging half hour by hand, at half of the window gone",
+            "each Greek says what it holds still"
+          ]
+        },
+        {
+          "id": "42 Time's part and the Greeks on the page",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "Beside a contract's chart: its price split into worth now and time value; what time takes in the next 15 and 60 minutes, by 15:00 and until the expiry, with 1 day left by today's close and by tomorrow's 09:20 too; the move of the index that makes it good, always beside it; a dashed line if nothing moves; the table of the Greeks. Never called income, never for a whole strategy (stage two).",
+          "cites": [
+            "ENG-32",
+            "UI-30",
+            "UI-32"
+          ],
+          "accept": [
+            "the option loses it and its seller keeps it: both said",
+            "the page says in one line why Replay and the Simulator show another theta"
+          ]
+        },
+        {
           "id": "36 The close",
           "track": "main",
           "status": "planned",
@@ -15654,7 +15700,8 @@
         {
           "id": "3 on real data on the test stack and on live, then close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "d1fccec",
           "also": [],
           "covers": [
             "proof"
@@ -15662,7 +15709,8 @@
           "accept": [
             "a run stored by 1.10.0 and a new run both read right in all six tabs",
             "every figure the page shows equals the one the old page showed for the same run"
-          ]
+          ],
+          "landedAt": "2026-12-25T23:29:17.439Z"
         }
       ]
     },
@@ -16818,6 +16866,10 @@
     {
       "commit": "def7518",
       "note": "docs(plans): the page is named What if, and how the rounds of E34 go on"
+    },
+    {
+      "commit": "ae4bec2",
+      "note": "chore(release): v1.11.0"
     }
   ]
 }

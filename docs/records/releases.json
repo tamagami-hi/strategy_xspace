@@ -198,6 +198,17 @@
         "agent": "claude-opus-5-6"
       },
       "notes": "Live since 21:56 IST on 2026-12-25, after GitHub's CI passed on 1fe0e696 (run 51809206548). E33 (ENG-24 to ENG-26, VAL-12 to VAL-15, UI-26, UI-27), migrations 0028 and 0029, rollback 1.9.0. SIM-40's 22 older index lot sizes were entered on live right after; the four indices then start on their chain's first day."
+    },
+    {
+      "version": "1.11.0",
+      "commit": "ae4bec2",
+      "at": "2026-12-25T23:28:32.498Z",
+      "by": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "notes": "Live since 04:54 IST on 2026-12-26, after GitHub's CI passed on 1e0ef2d2 (run 51858930137). E35: a run's results in six tabs, in plain words, every figure in one list, one likely range a figure. No migration; rollback 1.10.0. Checked live: every page a plain user has, all six tabs on two stored runs (75 and 1,931 days), three small new runs."
     }
   ]
 }

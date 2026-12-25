@@ -5062,6 +5062,53 @@
         "a held day with no closing mark never came up in ten real runs: the tests alone cover it",
         "found, not changed: a futures-only strategy that reads an option through bars opens an untrusted day's chain; a hybrid run typed over early dates is accepted on the archive's word although the candle days have no rows"
       ]
+    },
+    {
+      "group": "plans",
+      "milestone": "E35",
+      "title": "The run result in six tabs",
+      "date": "2026-12-26",
+      "markdown": "",
+      "commits": [
+        "0907a3e6",
+        "eb5d292e",
+        "d1fccec8"
+      ],
+      "built": "The run result page in six tabs, each a question: Summary, Trades, When it works, Risk and confidence, Costs and margin, All figures. It counts whole trades, uses plain words with the specialist name in brackets, and gives one likely range a figure. Built by the cloud agent in eight commits, reviewed, corrected and landed here; live in release 1.11.0 since 2026-12-26, 04:54.",
+      "verified": [
+        {
+          "what": "every figure of the old page against the new one on seven real runs",
+          "check": "docs/reports/2026-12-26/e35-run-result.md",
+          "totals": {
+            "faults": 0
+          }
+        },
+        {
+          "what": "Rust, Python and the dashboard",
+          "check": "the landing checks at b27e5dc8 and 47f622b0",
+          "totals": {
+            "rust": 5210,
+            "python": 2027,
+            "vitest": 3467,
+            "failed": 0
+          }
+        },
+        {
+          "what": "GitHub's checks on 1e0ef2d2, the journeys among them",
+          "check": "run 51858930137",
+          "totals": {
+            "failed": 0
+          }
+        }
+      ],
+      "corrected": [
+        "An average that held a total, and trades mixed with legs in some counts, found on real runs before the release.",
+        "Rows of All figures up to 1,000 pixels tall on a phone, now at most 143 on a real run."
+      ],
+      "open": [
+        "A stored report keeps its own words and axes until it is worked out again.",
+        "One unknown charge repeats its whole cause on every tile of Summary."
+      ]
     }
   ]
 }
