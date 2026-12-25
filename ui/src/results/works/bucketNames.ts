@@ -1,4 +1,5 @@
 import type { DteBasis } from '../../api/types'
+import type { PositionRow } from '../../api/types/positions'
 import { reasonName } from '../../format/reasons'
 import { UNKNOWN } from '../../format/unknown'
 import { expiryName } from '../summary/expiryName'
@@ -40,6 +41,13 @@ export function closedBy(reasons: readonly string[]) {
 function hourName(key: string) {
   const hour = Number(key)
   return `${hour}:00 to ${(hour + 1) % HOURS}:00`
+}
+
+export function tradedOn({ dte, legs: [first] }: Pick<PositionRow, 'dte' | 'legs'>, basis: DteBasis | undefined) {
+  if (dte !== null) {
+    return expiryName(String(dte), basis)
+  }
+  return first.expiry === null ? 'no expiry' : UNKNOWN
 }
 
 export function bucketName(question: string, key: string, basis?: DteBasis) {

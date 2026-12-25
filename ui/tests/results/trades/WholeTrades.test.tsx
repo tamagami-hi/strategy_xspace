@@ -78,7 +78,16 @@ describe('a trade counted whole', () => {
     for (const at of [1, 2, 3, 4, 10]) {
       expect(absent[at], headers[at].textContent ?? '').toMatch(/^unknown/)
     }
-    expect(absent[5]).toBe('no expiry')
+    expect(absent[5]).toBe('unknown')
+  })
+
+  it('says no expiry only of a trade whose instrument has none', async () => {
+    const share = { ...TRADE, option_type: null, strike_paise: null, expiry: null, dte: null }
+    const { region } = await openTrades({
+      [`GET ${RUN}/positions?adjustment=base&limit=500`]: positionsPage('base', 0, [positionOf([share])]),
+    })
+    const table = await within(region).findByRole('table', { name: 'Trades' })
+    expect(cells(within(table).getAllByRole('row')[1])[5]).toBe('no expiry')
   })
 
   it('opens a trade to its legs, each with every column it had, and closes it again', async () => {

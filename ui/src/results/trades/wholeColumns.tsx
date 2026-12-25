@@ -10,7 +10,7 @@ import { known } from '../../format/unknown'
 import styles from '../../styles/trades.module.css'
 import { shownOr } from '../Unknown'
 import { nano } from '../tradeColumns'
-import { bucketName, closedBy } from '../works/bucketNames'
+import { bucketName, closedBy, tradedOn } from '../works/bucketNames'
 import { type Listed, idOf } from './tradeRows'
 
 export const WHOLE_PINNED = ['entered', 'net']
@@ -55,7 +55,7 @@ export function wholeColumns(
     { key: 'closed', header: 'How it closed', rem: 17, text: 'wrap', cell: of((trade) => (trade.exit_reasons.length === 0 ? known(null, String) : closedBy(trade.exit_reasons))) },
     { key: 'exit', header: 'Left', rem: 10, cell: of((trade) => shownOr(trade.exit_ts, istDateTime, trade.unknown, 'exit')) },
     { key: 'held', header: 'Time held', rem: 7, cell: of((trade) => known(trade.holding_seconds, spanText)) },
-    { key: 'dte', header: 'Traded on', rem: 11, text: 'line', cell: of((trade) => (trade.dte === null ? 'no expiry' : bucketName('dte', String(trade.dte), basis))) },
+    { key: 'dte', header: 'Traded on', rem: 11, text: 'line', cell: of((trade) => tradedOn(trade, basis)) },
     { key: 'weekday', header: 'Weekday', rem: 7, text: 'line', cell: of((trade) => bucketName('weekday', trade.weekday)) },
     { key: 'underlying', header: 'Underlying', rem: 7.5, text: 'line', cell: of((trade) => trade.underlying) },
     { key: 'legs', header: 'Legs', rem: 4, cell: of((trade) => trade.legs.length) },
