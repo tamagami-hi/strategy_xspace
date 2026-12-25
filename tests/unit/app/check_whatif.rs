@@ -1,5 +1,5 @@
 use super::*;
-use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, SpreadsArgs};
+use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, SpreadsArgs, TimeArgs};
 use serde_json::{Value, json};
 use ssp_core::whatif::clock::LeastDays;
 use ssp_core::whatif::days::Index;
@@ -123,6 +123,13 @@ impl Place {
         ran(&WhatIfArgs::Spreads(SpreadsArgs {
             folders: self.folders(out, threads),
             archive: archive(),
+            underlying: Index::Nifty,
+        }))
+    }
+
+    pub(crate) fn time(&self, out: &str, threads: usize) -> (u8, Value) {
+        ran(&WhatIfArgs::Time(TimeArgs {
+            folders: self.folders(out, threads),
             underlying: Index::Nifty,
         }))
     }

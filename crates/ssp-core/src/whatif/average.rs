@@ -28,6 +28,17 @@ impl Settling {
         })
     }
 
+    pub fn standing(clock: &Clock, (settles_at, rest): (f64, f64), second: u64) -> Self {
+        let Some((from, to)) = clock.window().filter(|(from, _)| second > *from) else {
+            return Self::Whole;
+        };
+        let left = to.saturating_sub(second) as f64 / (to - from) as f64;
+        Self::Part {
+            left,
+            mean: (settles_at - left * rest) / (1.0 - left),
+        }
+    }
+
     pub fn strike(self, strike: f64) -> f64 {
         match self {
             Self::Whole => strike,
@@ -73,6 +84,29 @@ impl Moment {
             index: minutes.at(second)?,
             settling: Settling::at(clock, minutes, second)?,
         })
+    }
+
+    pub fn standing(
+        clock: &Clock,
+        (rate, expires): (f64, u64),
+        (now, rest): (Self, f64),
+        second: u64,
+    ) -> Self {
+        let settles_at = now.settling.forward(rest);
+        Self {
+            tau: clock.left(second),
+            years: years(second, expires),
+            rate,
+            index: now.index,
+            settling: Settling::standing(clock, (settles_at, rest), second),
+        }
+    }
+}
+
+impl Moment {
+    pub fn place(&self, strike: f64, forward: f64) -> Option<f64> {
+        let strike = self.settling.strike(strike);
+        (strike > 0.0).then(|| (strike / forward).ln() / self.tau.sqrt())
     }
 }
 

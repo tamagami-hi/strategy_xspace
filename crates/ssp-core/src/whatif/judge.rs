@@ -90,6 +90,11 @@ impl Timed {
     pub fn moment(&self, minutes: &Minutes, second: u64) -> Option<Moment> {
         Moment::at(&self.clock, minutes, (self.rate, self.expires), second)
     }
+
+    pub fn standing(&self, cut: &Cut, second: u64) -> Moment {
+        let life = (self.rate, self.expires);
+        Moment::standing(&self.clock, life, (cut.moment, cut.forward), second)
+    }
 }
 
 #[derive(Debug)]

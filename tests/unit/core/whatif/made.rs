@@ -41,6 +41,7 @@ pub(crate) struct Market {
     pub delay: u64,
     pub seed: u64,
     pub list_moves: i32,
+    pub morning: f64,
 }
 
 pub(crate) fn weekdays(from: Date, count: usize) -> Vec<Date> {
@@ -65,6 +66,7 @@ impl Market {
             delay: 0,
             seed: 7,
             list_moves: 1,
+            morning: 1.0,
         }
     }
 
@@ -175,7 +177,12 @@ impl Market {
         let mut frames = Vec::new();
         for minute in 1..=MINUTES {
             let second = hours.open + minute * MINUTE;
-            let moment = Moment::at(&clock, &index, (RATE, expires), second).unwrap();
+            let ours = Moment::at(&clock, &index, (RATE, expires), second).unwrap();
+            let ahead = clock.left(second.max(hours.open + 125 * MINUTE));
+            let moment = Moment {
+                tau: ahead + self.morning * (ours.tau - ahead),
+                ..ours
+            };
             let from = match minute {
                 1 => LEVEL,
                 _ => self.level(day.date, minute - 1),

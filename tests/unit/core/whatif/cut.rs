@@ -171,6 +171,28 @@ fn a_strike_whose_volume_is_zero_or_unknown_is_not_read() {
 }
 
 #[test]
+fn an_option_s_price_is_found_by_its_strike_wherever_the_list_starts() {
+    let whole = Prices {
+        strikes: vec![24_900.0, 24_950.0, 25_000.0],
+        calls: vec![Some(181.0), Some(149.5), None],
+        puts: vec![Some(54.0), Some(73.05), Some(96.0)],
+    };
+    let later = Prices {
+        strikes: whole.strikes[1..].to_vec(),
+        calls: whole.calls[1..].to_vec(),
+        puts: whole.puts[1..].to_vec(),
+    };
+    for prices in [&whole, &later] {
+        assert_eq!(prices.price(Side::Put, 24_950.0), Some(73.05));
+        assert_eq!(prices.price(Side::Call, 24_950.0), Some(149.5));
+        assert_eq!(prices.price(Side::Call, 25_000.0), None);
+        assert_eq!(prices.price(Side::Put, 25_050.0), None);
+    }
+    assert_eq!(whole.price(Side::Put, 24_900.0), Some(54.0));
+    assert_eq!(later.price(Side::Put, 24_900.0), None);
+}
+
+#[test]
 fn a_stale_price_beside_a_moved_index_changes_the_cut_only_if_it_traded() {
     let moved = chain(FORWARD - 150.0, moment(), smile);
     let stale = chain(FORWARD, moment(), smile);

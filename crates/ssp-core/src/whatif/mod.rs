@@ -5,6 +5,8 @@ pub mod choose;
 pub mod clock;
 pub mod cut;
 pub mod days;
+pub mod decay;
+pub mod decay_report;
 pub mod errors;
 pub mod fast;
 pub mod form;
@@ -28,7 +30,9 @@ pub mod rules;
 pub mod spot;
 mod spots;
 pub mod spreads;
+pub mod still;
 pub mod threads;
+pub mod verdicts;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/made.rs"]

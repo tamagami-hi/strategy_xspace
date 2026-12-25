@@ -312,6 +312,17 @@ ssp-app check whatif spreads --archive <archive> --candles <root> --admin admin-
 - A minute is read at its last second held, from 09:20 to the index's close. **Distance** is |x| over the smile's height, `to_half`, `to_1`, `to_2`, `beyond_2`; **speed** is the index's move over that minute alone against the usual one, `below_1`, `1_to_2`, `above_2`.
 - `days` gives, for each part, its days, those with 0 or 1 left, the fast falls and rises among them, its minutes and quotes, and under `uncounted` every minute without an index or a smile and every quote that is one-sided, crossed, empty or whose bid is its ask.
 
+**What time alone takes** is proven on the free days with 0 or 1 day left, with a command of its own that opens nothing locked:
+
+```bash
+ssp-app check whatif time --candles <root> --admin admin-rows.json --underlying NIFTY \
+  --out <folder> --commit <git hash of the build> --threads 2
+```
+
+- `time.json` holds, for 0 and 1 day left, each of the day's four parts, the options at the money and further out, and the rules M and K: `real_less_predicted_over_time` (the error with the forward put back, over what time took by our clock), its `range`, its days and its `outcome`: **`trusted`** within 10% either way, **`failed`** outside it, **`not_known`** where the range reaches past 10% on both sides. `rule_used` is the rule the page will take; the outcomes that count are that rule's.
+- Beside each part, shown and judging nothing: `same_contract_over_time`, `forward_moved` with `on_falls` and `on_rises`, and `lean`, what reading a bent smile between two strikes adds by itself. `still_hours` are the hours in which the index hardly moved.
+- `missed` counts what a part did without: `start_…` and `end_…` a minute without a frame, an index or a smile, `no_pair_at_the_money` and `nothing_further_out`. `time.csv` has one row a day, part and place, with the same figures in points. A second look for the same parts by another clock is not foreseen: a part that failed is not shown.
+
 **An exam opens locked days, once for each question.** Asked without `--open`, it opens nothing: it lists how many of the question's days are ready and why the others are not, from the names of the files and the admin rows alone, and checks everything that could refuse it.
 
 ```bash

@@ -154,3 +154,37 @@ fn at_the_settlement_an_option_is_worth_what_the_mean_leaves_it() {
     assert_eq!(worth(Side::Put, 25_015.0), 0.0);
     assert_eq!(worth(Side::Put, 25_040.0), 15.0);
 }
+
+#[test]
+fn if_nothing_moves_the_expected_settlement_stays_where_it_is_through_the_window() {
+    let clock = clock(three(), &[EXPIRY]).unwrap();
+    let life = (RATE, at(time!(15:30)));
+    let forward = INDEX + 12.0;
+    let whole = Moment {
+        index: INDEX,
+        ..Moment::at(&clock, &minutes(|_| INDEX), life, at(time!(14:00))).unwrap()
+    };
+    let standing = |now: Moment, time| Moment::standing(&clock, life, (now, forward), at(time));
+    assert_eq!(standing(whole, time!(15:00)).settling, Settling::Whole);
+    let half = standing(whole, time!(15:15));
+    let expected = Settling::Part {
+        left: 0.5,
+        mean: forward,
+    };
+    assert_eq!((half.settling, half.index), (expected, INDEX));
+    assert_eq!(half.tau, clock.left(at(time!(15:15))));
+    assert_eq!(half.years, years(at(time!(15:15)), at(time!(15:30))));
+    let known = Moment {
+        settling: Settling::Part {
+            left: 0.5,
+            mean: INDEX - 40.0,
+        },
+        ..half
+    };
+    let settles_at = known.settling.forward(forward);
+    for (time, left) in [(time!(15:20), 1.0 / 3.0), (time!(15:30), 0.0)] {
+        let later = standing(known, time).settling;
+        assert!((later.forward(forward) - settles_at).abs() < 1e-9);
+        assert!((later.share() - left).abs() < 1e-12);
+    }
+}

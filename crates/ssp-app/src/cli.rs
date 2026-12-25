@@ -9,7 +9,7 @@ use crate::cli_signature::parse_signature;
 use crate::cli_span::parse_span;
 pub use crate::cli_span::{LegArg, SpanArgs};
 use crate::cli_whatif::parse_whatif;
-pub use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, SpreadsArgs, WhatIfArgs};
+pub use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, SpreadsArgs, TimeArgs, WhatIfArgs};
 use ssp_core::archive::layout::{NAME_BYTES, Underlying, parse_date};
 use ssp_core::store::codec::Codec;
 use ssp_core::store::column::Encoding;
@@ -41,6 +41,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check rates --rates <dir> --admin <file> \
                          | check whatif measure --candles <dir> --admin <file> --underlying NIFTY \
                          --out <dir> --commit <hash> [--threads <n>] [--choose] \
+                         | check whatif time --candles <dir> --admin <file> --underlying NIFTY \
+                         --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif spreads --archive <dir> --candles <dir> --admin <file> \
                          --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif exam --question <rule_2024|rule_sensex|rule_quotes> \
@@ -119,9 +121,9 @@ pub enum UsageError {
     MissingSpan,
     #[error("check rates needs {0}")]
     MissingRatesFlag(&'static str),
-    #[error("check whatif needs what to do: measure, spreads or exam")]
+    #[error("check whatif needs what to do: measure, time, spreads or exam")]
     MissingWhatIf,
-    #[error("check whatif does not know {0}: measure, spreads or exam")]
+    #[error("check whatif does not know {0}: measure, time, spreads or exam")]
     UnknownWhatIf(String),
     #[error("check whatif needs {0}")]
     MissingWhatIfFlag(&'static str),

@@ -38,11 +38,11 @@ pub struct Ahead<'a> {
 
 impl<'a> Ahead<'a> {
     pub fn new(cut: &'a Cut, to: Moment) -> Self {
-        Self {
-            cut,
-            to,
-            forward: cut.forward * to.index / cut.moment.index,
-        }
+        Self::at_forward(cut, to, cut.forward * to.index / cut.moment.index)
+    }
+
+    pub fn at_forward(cut: &'a Cut, to: Moment, forward: f64) -> Self {
+        Self { cut, to, forward }
     }
 
     pub fn strike_at(&self, x: f64) -> f64 {
@@ -71,17 +71,10 @@ impl<'a> Ahead<'a> {
                 lean: 0.0,
             });
         }
-        let root = self.cut.moment.tau.sqrt();
-        let place = |moment: Moment, forward: f64, root: f64| {
-            let strike = moment.settling.strike(strike);
-            (strike > 0.0).then(|| (strike / forward).ln() / root)
-        };
-        let then = place(self.to, self.forward, self.to.tau.sqrt())?;
-        let now = place(self.cut.moment, self.cut.forward, root)?;
         Some(Reads {
-            moves: self.cut.at(then)?,
-            keeps: self.cut.at(now)?,
-            lean: self.cut.tilt * self.movement() / root,
+            moves: self.cut.at(self.to.place(strike, self.forward)?)?,
+            keeps: self.cut.at(self.cut.place(strike)?)?,
+            lean: self.cut.tilt * self.movement() / self.cut.moment.tau.sqrt(),
         })
     }
 

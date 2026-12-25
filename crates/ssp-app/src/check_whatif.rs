@@ -1,6 +1,7 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED};
 use crate::check_whatif_exam::examined;
+use crate::check_whatif_time::timed;
 use crate::cli_whatif::{Folders, MeasureArgs, SpreadsArgs, WhatIfArgs};
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
@@ -49,6 +50,7 @@ pub fn run_whatif(args: &WhatIfArgs, out: &mut impl Write) -> u8 {
 pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -> u8 {
     let done = match args {
         WhatIfArgs::Measure(args) => measured(args, least),
+        WhatIfArgs::Time(args) => timed(args, least),
         WhatIfArgs::Exam(args) => examined(args, least),
         WhatIfArgs::Spreads(args) => counted(args, least),
     };

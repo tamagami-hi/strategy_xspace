@@ -6,6 +6,7 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WhatIfArgs {
     Measure(MeasureArgs),
+    Time(TimeArgs),
     Spreads(SpreadsArgs),
     Exam(ExamArgs),
 }
@@ -24,6 +25,12 @@ pub struct MeasureArgs {
     pub folders: Folders,
     pub underlying: Index,
     pub choose: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimeArgs {
+    pub folders: Folders,
+    pub underlying: Index,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,6 +70,7 @@ const ASKED: [Question; 3] = [
 const SWITCHES: [&str; 2] = ["--choose", "--open"];
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
 const MEASURE: [&str; 2] = ["--underlying", "--choose"];
+const TIME: [&str; 1] = ["--underlying"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
 const COMMIT_DIGITS: std::ops::RangeInclusive<usize> = 7..=40;
@@ -158,6 +166,13 @@ pub(crate) fn parse_whatif(
                 folders: given.folders()?,
                 underlying: given.nifty()?,
                 choose: given.is_set("--choose"),
+            }))
+        }
+        Some("time") => {
+            let mut given = Given::read(args, &TIME)?;
+            Ok(WhatIfArgs::Time(TimeArgs {
+                folders: given.folders()?,
+                underlying: given.nifty()?,
             }))
         }
         Some("spreads") => {

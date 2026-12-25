@@ -203,6 +203,14 @@ impl Cut {
     pub fn at(&self, x: f64) -> Option<f64> {
         line(&self.points, x)
     }
+
+    pub fn place(&self, strike: f64) -> Option<f64> {
+        self.moment.place(strike, self.forward)
+    }
+
+    pub fn settles_at(&self) -> f64 {
+        self.moment.settling.forward(self.forward)
+    }
 }
 
 #[cfg(test)]

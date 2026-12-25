@@ -202,3 +202,26 @@ fn what_is_missing_or_unknown_is_named() {
         );
     }
 }
+
+#[test]
+fn time_names_its_folders_and_nifty_and_takes_no_switch_of_another_task() {
+    let time = |more: &str| {
+        whatif(&format!(
+            "check whatif time --candles /c --admin /a.json --out /o --commit {COMMIT} {more}"
+        ))
+    };
+    assert_eq!(
+        time("--underlying NIFTY --threads 2"),
+        Ok(WhatIfArgs::Time(TimeArgs {
+            folders: folders(2),
+            underlying: Index::Nifty,
+        }))
+    );
+    let flag = |name: &str| Err(UsageError::UnknownFlag(name.to_string()));
+    assert_eq!(time("--underlying NIFTY --choose"), flag("--choose"));
+    assert_eq!(time("--underlying NIFTY --open"), flag("--open"));
+    assert_eq!(
+        time("--underlying SENSEX"),
+        Err(UsageError::NotMeasured("SENSEX".to_string()))
+    );
+}
