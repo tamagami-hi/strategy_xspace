@@ -1,3 +1,4 @@
+import { type KeyboardEvent, useRef, useState } from 'react'
 import { UNKNOWN } from '../../format/unknown'
 import styles from '../../styles/summary.module.css'
 import { type Period, barsScale } from './periods'
@@ -15,6 +16,11 @@ function captioned(periods: Period[]) {
   return new Set([Math.max(...known), Math.min(...known)])
 }
 
+function barAt(key: string, at: number, last: number) {
+  const moved: Record<string, number> = { ArrowLeft: Math.max(at - 1, 0), ArrowRight: Math.min(at + 1, last), Home: 0, End: last }
+  return moved[key]
+}
+
 export function PeriodBars({
   label,
   periods,
@@ -28,6 +34,17 @@ export function PeriodBars({
   const share = (paise: number) => (Math.abs(paise) / (high - low)) * WHOLE
   const at = (paise: number) => ((paise - low) / (high - low)) * WHOLE
   const captions = captioned(periods)
+  const columns = useRef<(HTMLButtonElement | null)[]>([])
+  const last = periods.length - 1
+  const [chosen, setChosen] = useState(0)
+  const stop = Math.min(chosen, last)
+  const onKey = (event: KeyboardEvent) => {
+    const next = barAt(event.key, stop, last)
+    if (next !== undefined) {
+      event.preventDefault()
+      columns.current[next]?.focus()
+    }
+  }
   const every = Math.max(1, Math.ceil(periods.length / MOST_NAMES))
   return (
     <div className={styles.bars} role="group" aria-label={label}>
@@ -38,7 +55,7 @@ export function PeriodBars({
           </span>
         ))}
       </div>
-      <div className={styles.columns}>
+      <div className={styles.columns} onKeyDown={onKey}>
         <div className={styles.rules} aria-hidden>
           {ticks.map((tick) => (
             <span key={tick} style={{ bottom: `${at(tick)}%` }} data-zero={tick === 0 || undefined} />
@@ -50,7 +67,12 @@ export function PeriodBars({
           return (
             <button
               key={key}
+              ref={(column) => {
+                columns.current[index] = column
+              }}
               type="button"
+              tabIndex={index === stop ? 0 : -1}
+              onFocus={() => setChosen(index)}
               className={styles.column}
               aria-label={`${title}: ${paise === null ? UNKNOWN : wholeRupees(paise)}. Open its trades`}
               title={`${title}: ${paise === null ? UNKNOWN : wholeRupees(paise)}`}
