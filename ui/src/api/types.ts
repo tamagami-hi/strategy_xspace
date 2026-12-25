@@ -350,6 +350,7 @@ export interface FillRow {
   brokerage_orders?: number
   freeze_qty?: number | null
   left_out?: boolean
+  counted_on?: string
 }
 export interface EventRow {
   ts: number

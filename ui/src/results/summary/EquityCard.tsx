@@ -64,16 +64,14 @@ function useMarkedFills(run: string) {
   const failed = query.isFetchNextPageError ? query.error : null
   const reading = query.hasNextPage && !query.isError
   const marked = `Marked from the first ${partOf(read, total, 'fills')}`
-  const noteOf = () => {
-    if (reading) {
-      return `Reading the fills: ${countText(read)} of ${countText(total)} so far`
-    }
-    if (failed) {
-      return `${marked}; the rest could not be read: ${failed.message}`
-    }
-    return total > read ? marked : null
+  const missing = failed ? `${marked}; the rest could not be read: ${failed.message}` : total > read ? marked : null
+  return {
+    query,
+    failed,
+    note: reading ? null : missing,
+    reading: reading ? `Reading the fills: ${countText(read)} of ${countText(total)} so far` : null,
+    fills: reading ? undefined : query.data?.items,
   }
-  return { query, failed, note: noteOf(), fills: reading ? undefined : query.data?.items }
 }
 
 export function EquityCard({
@@ -91,7 +89,7 @@ export function EquityCard({
 }) {
   const { capitalPaise, unknown } = basis
   const equity = useEquity(run, view, true)
-  const { query, failed, note, fills } = useMarkedFills(run)
+  const { query, failed, note, reading, fills } = useMarkedFills(run)
   const [indicators, setIndicators] = useKept<IndicatorKey[]>(`run:${run}:equity:indicators`, [])
   const [chosen, setChosen] = useProfitUnit()
   const [every, setEvery] = useState(false)
@@ -124,7 +122,7 @@ export function EquityCard({
       <ReadFailure what="Every point of the equity curve" query={whole} />
       {!failed && <ReadFailure what="The fills" query={query} />}
       {!failedFirst(equity) && (
-        <EquityChart curve={curve} fills={fills} days={days} indicators={drawn} fall={fall} unit={unit} note={note} />
+        <EquityChart curve={curve} fills={fills} days={days} indicators={drawn} fall={fall} unit={unit} note={note} reading={reading} />
       )}
       <ThinnedNote curve={curve} reading={whole.isFetching} onEvery={() => setEvery(true)} />
       <CurveStops curve={curve} unknown={unknown} />

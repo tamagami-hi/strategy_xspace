@@ -15,12 +15,13 @@ import styles from '../styles/components.module.css'
 import { type ChartTheme, chartTheme, useChartTheme } from './chartTheme'
 import { chartTime } from './chartTime'
 import { FillTip, type FillTipAt } from './FillTip'
-import { type Mark, fillsAt, markersOf, placed, tipLines } from './fillMarks'
+import { type Mark, fillsAt, markersOf, placed } from './fillMarks'
 import { rootFontPixels } from './figures'
 import { createMarkLayer } from './markLayer'
 
 const NO_MARKS: Mark[] = []
 const NO_LINES: readonly IndicatorLine[] = []
+const NO_NOTES: readonly string[] = []
 const NO_FILLS: ReadonlyMap<number, readonly string[]> = new Map()
 const TRANSPARENT = 'transparent'
 const TICK_REM = 0.75
@@ -90,7 +91,7 @@ function tipAt(
   if (!point || !lines) {
     return null
   }
-  return { x: point.x, y: point.y, width: box.clientWidth, height: box.clientHeight, lines: tipLines(lines) }
+  return { x: point.x, y: point.y, width: box.clientWidth, height: box.clientHeight, lines }
 }
 
 function crosshairLine(theme: ChartTheme) {
@@ -130,7 +131,9 @@ export function PriceChart({
   step = 1,
   indicators = NO_LINES,
   band,
-  note = null,
+  zoomNote = ZOOM_IN,
+  notes = NO_NOTES,
+  reading = null,
 }: {
   label: string
   points: LinePoint[]
@@ -139,7 +142,9 @@ export function PriceChart({
   step?: number
   indicators?: readonly IndicatorLine[]
   band?: Band | null
-  note?: string | null
+  zoomNote?: string | null
+  notes?: readonly string[]
+  reading?: string | null
 }) {
   const node = useRef<HTMLDivElement>(null)
   const made = useRef<IChartApi | null>(null)
@@ -151,9 +156,10 @@ export function PriceChart({
   const fitted = useRef<readonly LinePoint[] | null>(null)
   const [tip, setTip] = useState<FillTipAt | null>(null)
   const [crowded, setCrowded] = useState(false)
-  const said = crowded || note !== null
-  const [lined, setLined] = useState(said)
-  if (said && !lined) {
+  const said = [crowded ? zoomNote : null, ...notes].filter((note) => note !== null)
+  const hasWords = said.length > 0 || reading !== null
+  const [lined, setLined] = useState(hasWords)
+  if (hasWords && !lined) {
     setLined(true)
   }
   const theme = useChartTheme()
@@ -220,9 +226,13 @@ export function PriceChart({
         {tip && !crowded && <FillTip at={tip} />}
       </div>
       {lined && (
-        <p role="status" className={styles.underChart}>
-          {crowded && <span>{ZOOM_IN}</span>}
-          {note && <span>{note}</span>}
+        <p className={styles.underChart}>
+          {reading && <span>{reading}</span>}
+          <span role="status">
+            {said.map((note) => (
+              <span key={note}>{note}</span>
+            ))}
+          </span>
         </p>
       )}
     </>

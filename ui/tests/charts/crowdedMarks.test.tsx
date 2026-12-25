@@ -53,7 +53,7 @@ describe('a chart of more fills than can be told apart', () => {
     zoomTo(FIRST_FEW)
     expect(sidesKept()).toEqual(both)
     expect(line).toBeInTheDocument()
-    expect(line).toBeEmptyDOMElement()
+    expect(line?.textContent).toBe('')
     expect(chartOf('Equity').scale.fitContent).toHaveBeenCalledOnce()
   })
 
@@ -92,11 +92,37 @@ describe('a chart of more fills than can be told apart', () => {
     expect(container.querySelector('p')).toBeNull()
   })
 
-  it('says what it is told of the fills on the same line', () => {
-    const { rerender } = render(<PriceChart label="Equity" points={POINTS} note="Reading the fills: 500 of 1,000 so far" />)
-    const line = screen.getByText('Reading the fills: 500 of 1,000 so far').closest('p')
+  it('says to zoom in when its fills crowd in one part, with the rest of the chart empty', () => {
+    const { rerender } = render(<PriceChart label="Equity" points={POINTS} />)
+    const { scale } = chartOf('Equity')
+    scale.timeToCoordinate.mockImplementation((time: number) => 400 + (time - FIRST_FEW.from) / 60)
+    rerender(<PriceChart label="Equity" points={POINTS} marks={FILLS.slice(0, 200)} />)
+    expect(drawnArrows()).toEqual([])
+    expect(screen.getByText(ZOOM_IN)).toBeInTheDocument()
+    scale.timeToCoordinate.mockImplementation((time: number) => ((time - FIRST_FEW.from) / 60) * BAR_WIDTH)
+    zoomTo({ from: FIRST_FEW.from, to: FIRST_FEW.from + 199 * 60 })
+    expect(drawnArrows()).toHaveLength(200)
+  })
+
+  it('says what it is told of the fills on the same line, and in its own words when it has others for a crowd', () => {
+    const { rerender } = render(<PriceChart label="Equity" points={POINTS} notes={['Marked from the first 500 of 1,000 fills', 'Not marked: 3 fills']} />)
+    const line = screen.getByText('Marked from the first 500 of 1,000 fills').closest('p')
+    expect(screen.getByText('Not marked: 3 fills').closest('p')).toBe(line)
     rerender(<PriceChart label="Equity" points={POINTS} marks={FILLS} />)
     expect(screen.getByText(ZOOM_IN).closest('p')).toBe(line)
+    rerender(<PriceChart label="Equity" points={POINTS} marks={FILLS} zoomNote={null} notes={['Draw all the points']} />)
+    expect(line).toHaveTextContent(/^Draw all the points$/)
+    expect(drawnArrows()).toEqual([])
+  })
+
+  it('announces what it says of the fills, never how far the reading has come', () => {
+    const { rerender } = render(<PriceChart label="Equity" points={POINTS} reading="Reading the fills: 500 of 1,000 so far" />)
+    const progress = screen.getByText('Reading the fills: 500 of 1,000 so far')
+    expect(progress.closest('[role=status], [role=alert], [aria-live]')).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/)
+    rerender(<PriceChart label="Equity" points={POINTS} marks={FILLS} />)
+    expect(screen.getByRole('status')).toHaveTextContent(ZOOM_IN)
+    expect(screen.queryByText(/^Reading/)).not.toBeInTheDocument()
   })
 })
 

@@ -328,11 +328,14 @@ pub async fn fills(
     let orders = BrokerageOrders::read(&opened.folder).map_err(ApiError::internal)?;
     let fills = orders.as_ref().map(|orders| &orders.fills);
     let slicing = |fill: &Fill| fills.and_then(|fills| fills.get(&fill.fill_id));
-    let gone = gone_fills(&RunFiles::new(&opened))?;
+    let files = RunFiles::new(&opened);
+    let gone = gone_fills(&files)?;
+    let counted_on = files.counted_on()?;
     let items: Vec<Value> = items
         .iter()
         .map(|fill| {
             let row = rows::sliced(rows::fill(fill), slicing(fill));
+            let row = rows::counted_on(row, fill.date, counted_on.date_of(fill.date));
             rows::left_out(row, gone.contains(&fill.fill_id))
         })
         .collect();

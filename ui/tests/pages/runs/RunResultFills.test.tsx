@@ -35,6 +35,8 @@ function timesOf(count: number) {
   return Array.from({ length: count }, (_, at) => chartTime(AT + at * MINUTE))
 }
 
+const THIN = { view: 'base', resolution: 'downsampled', points: MINUTES, thinned: { points_total: 900, steps_per_day: 1 } }
+
 function open(routes: Record<string, Route | Later>) {
   return renderAt('/runs/r1', { ...runRoutes(CURVE), ...routes })
 }
@@ -56,7 +58,8 @@ describe("the fills marked on a run's profit", () => {
   it('are said to be on their way while the curve is already drawn', async () => {
     const second = held()
     open({ [FIRST]: json(pageOf(0, 'second', 1200)), [after('second')]: second.route })
-    expect(await screen.findByText('Reading the fills: 1 of 1,200 so far')).toBeInTheDocument()
+    const progress = await screen.findByText('Reading the fills: 1 of 1,200 so far')
+    expect(progress.closest('[role=status]')).toBeNull()
     expect(screen.getByRole('img', { name: 'Equity' })).toBeInTheDocument()
     expect(markedTimes() ?? []).toEqual([])
     second.answer(pageOf(1, null, 1200))
@@ -85,5 +88,20 @@ describe("the fills marked on a run's profit", () => {
     expect(await screen.findByText('Marked from the first 20 of 24 fills')).toBeInTheDocument()
     expect(markedTimes()).toEqual(timesOf(MOST_PAGES))
     expect(sent.filter(({ path }) => path.includes('/fills?'))).toHaveLength(MOST_PAGES)
+  })
+
+  it('ask for every point of a thinned curve, where an arrow stands at the next point drawn, and never to zoom in on it', async () => {
+    open({ [`GET ${RUN}/equity?adjustment=base`]: json(THIN), [FIRST]: json(pageOf(0, null, 1)) })
+    expect(await screen.findByText('Draw all the points, then zoom in, to see each fill at its own time')).toBeInTheDocument()
+    expect(markedTimes()).toEqual(timesOf(1))
+    expect(screen.queryByText('Zoom in to see the fills')).not.toBeInTheDocument()
+  })
+
+  it('are counted where they cannot be marked', async () => {
+    const page = pageOf(0, null, 2)
+    const removed = { ...page.items[0], fill_id: 9, date: '2026-10-17' }
+    open({ [FIRST]: json({ ...page, items: [...page.items, removed] }) })
+    expect(await screen.findByText('Not marked: 1 fill on days this view leaves out')).toBeInTheDocument()
+    expect(markedTimes()).toEqual(timesOf(1))
   })
 })

@@ -126,3 +126,27 @@ async fn a_day_counted_on_the_next_keeps_its_fills_in_every_figure_of_the_view()
         assert!((-1..=1).contains(&apart), "{ts}: {apart}");
     }
 }
+
+#[tokio::test]
+async fn a_fill_of_a_day_counted_on_the_next_names_that_day_and_no_other_fill_does() {
+    let done = finished().await;
+    let named = |fills: &Value| -> Vec<(String, Option<String>)> {
+        let text = |fill: &Value, of: &str| fill[of].as_str().map(str::to_string);
+        let rows = fills["items"].as_array().unwrap().iter();
+        rows.map(|fill| (text(fill, "date").unwrap(), text(fill, "counted_on")))
+            .collect()
+    };
+    let before = named(&read(&done, "fills?limit=500&").await);
+    assert!(before.iter().all(|(_, counted)| counted.is_none()));
+    let (from, on) = count_the_first_day_on_the_second(&done);
+    let after = named(&read(&done, "fills?limit=500&").await);
+    let (from, on) = (from.to_string(), on.to_string());
+    let counted = |date: &String| (*date == from).then(|| on.clone());
+    let wanted: Vec<(String, Option<String>)> = before
+        .iter()
+        .map(|(date, _)| (date.clone(), counted(date)))
+        .collect();
+    assert!(wanted.iter().any(|(_, counted)| counted.is_some()));
+    assert!(wanted.iter().any(|(_, counted)| counted.is_none()));
+    assert_eq!(after, wanted);
+}

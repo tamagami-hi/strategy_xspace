@@ -5,6 +5,7 @@ use ssp_core::results::equity::EquityPoint;
 use ssp_core::results::events::Event;
 use ssp_core::results::fills::{ChargeComponents, Fill, Side};
 use ssp_core::results::view::{ViewDay, ViewTrade};
+use time::Date;
 
 pub fn nano(value: Option<i128>) -> Value {
     value.map_or(Value::Null, |value| Value::String(value.to_string()))
@@ -66,6 +67,13 @@ pub fn sliced(mut fill: Value, slicing: Option<&Slicing>) -> Value {
     if let Some(slicing) = slicing {
         fill["brokerage_orders"] = json!(slicing.orders);
         fill["freeze_qty"] = json!(slicing.freeze.map(|freeze| freeze.qty));
+    }
+    fill
+}
+
+pub fn counted_on(mut fill: Value, date: Date, counted: Date) -> Value {
+    if counted != date {
+        fill["counted_on"] = json!(counted.to_string());
     }
     fill
 }

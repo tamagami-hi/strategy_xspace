@@ -12,8 +12,12 @@ export function createMarkLayer(chart: IChartApi, series: ISeriesApi<'Line'>, on
 
   function judge() {
     const inView = scale.getVisibleRange()
-    const room = scale.width() / (ARROW_ROOM_REM * rootFontPixels())
-    const next = inView !== null && !toldApart(arrows, inView, room)
+    const across = {
+      width: scale.width(),
+      room: ARROW_ROOM_REM * rootFontPixels(),
+      xOf: (time: Time) => scale.timeToCoordinate(time),
+    }
+    const next = inView !== null && !toldApart(arrows, inView, across)
     if (next !== crowded) {
       crowded = next
       markers.setMarkers(next ? unseen(arrows) : [...arrows])

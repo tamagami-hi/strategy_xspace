@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EquityCurve, FillRow } from '../../src/api/types'
 import { curveStop, drawnPart } from '../../src/charts/curve'
-import { fillMarks } from '../../src/charts/EquityChart'
+import { fillMarks, unmarkedText } from '../../src/charts/EquityChart'
 
 const FILL: FillRow = {
   fill_id: 1,
@@ -78,6 +78,70 @@ describe("the equity chart's fills", () => {
       ['2026-10-20', null],
     ])
     expect(fillMarks([FILL, NEXT], stoppedDaily, KEPT)).toHaveLength(1)
+  })
+})
+
+describe('the fills of a held day counted with the next marked one (ENG-25)', () => {
+  const LATER = [
+    { date: '2026-10-19', kept: false },
+    { date: '2026-10-20', kept: true },
+  ]
+  const ENTRY: FillRow = { ...FILL, counted_on: '2026-10-20' }
+  const TEXT = '2026-10-19 09:20:01 sell 65, leg 1, entry, counted on 2026-10-20'
+  const seconds = fine([
+    ['2026-10-20T09:15:00', 100],
+    ['2026-10-20T15:29:59', 500],
+  ])
+
+  it('are marked on the day that counts them, and say so', () => {
+    expect(fillMarks([ENTRY, NEXT], seconds, LATER)).toEqual([
+      { ts: Date.parse('2026-10-20T00:00:00+05:30'), side: 'sell', text: TEXT },
+      { ts: NEXT.ts, side: 'sell', text: '2026-10-20 09:20:01 sell 65, leg 1, entry' },
+    ])
+    expect(fillMarks([ENTRY], daily([['2026-10-20', 500]]), LATER)).toEqual([
+      { ts: Date.parse('2026-10-20T00:00:00+05:30'), side: 'sell', text: '2026-10-19 sell 65, leg 1, entry, counted on 2026-10-20' },
+    ])
+    expect(unmarkedText([ENTRY, NEXT], seconds, LATER)).toBeNull()
+  })
+
+  it('leave with the day that counts them, and with the curve when it stops there', () => {
+    const removed = LATER.map((day) => ({ ...day, kept: false }))
+    expect(fillMarks([ENTRY], seconds, removed)).toEqual([])
+    const stopped = fine([
+      ['2026-10-18T15:29:59', 100],
+      ['2026-10-20T09:15:00', null],
+    ])
+    expect(fillMarks([ENTRY], stopped, LATER)).toEqual([])
+    expect(unmarkedText([ENTRY], stopped, LATER)).toBe('Not marked: 1 fill after the curve stops')
+    const stoppedDaily = daily([
+      ['2026-10-18', 100],
+      ['2026-10-20', null],
+    ])
+    expect(unmarkedText([ENTRY], stoppedDaily, LATER)).toBe('Not marked: 1 fill after the curve stops')
+  })
+})
+
+describe('the fills that cannot be marked', () => {
+  it('are counted by their cause', () => {
+    const removed = [{ date: '2026-10-19', kept: false }, KEPT[1]]
+    const stopped = fine([
+      ['2026-10-18T15:29:59', 100],
+      ['2026-10-20T09:15:00', null],
+    ])
+    expect(unmarkedText([FILL, FILL, NEXT], WHOLE, removed)).toBe('Not marked: 2 fills on days this view leaves out')
+    expect(unmarkedText([FILL, FILL, NEXT], stopped, removed)).toBe(
+      'Not marked: 2 fills on days this view leaves out and 1 fill after the curve stops',
+    )
+    expect(unmarkedText([FILL, NEXT], WHOLE, KEPT)).toBeNull()
+  })
+
+  it('are not counted before the days are read', () => {
+    expect(unmarkedText([FILL], WHOLE, undefined)).toBeNull()
+  })
+
+  it('leave out no fill of a position the run left out, whose line says so', () => {
+    const [mark] = fillMarks([{ ...FILL, left_out: true }], WHOLE, KEPT)
+    expect(mark.text).toBe('2026-10-19 09:20:01 sell 65, leg 1, entry, left out of every figure')
   })
 })
 

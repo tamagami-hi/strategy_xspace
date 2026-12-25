@@ -162,10 +162,13 @@
 .priceFrame {
   position: relative;
 }
-.underChart {
+.underChart,
+.underChart > [role='status'] {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-3);
+}
+.underChart {
   min-height: 1lh;
   margin: 0;
   color: var(--color-muted);

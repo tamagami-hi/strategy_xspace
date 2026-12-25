@@ -8,6 +8,10 @@ export function curveStop(points: readonly EquityPoint[]): EquityPoint | null {
   return points[known(points)] ?? null
 }
 
+export function lastDrawn(points: readonly EquityPoint[]): EquityPoint | null {
+  return points[known(points) - 1] ?? null
+}
+
 export function drawnPart(points: readonly EquityPoint[]): EquityPoint[] {
   return points.slice(0, known(points))
 }

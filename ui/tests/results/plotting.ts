@@ -10,6 +10,7 @@ const scale = {
   applyOptions: vi.fn(),
   options: () => ({ barSpacing: 6 }),
   width: () => 1200,
+  timeToCoordinate: (time: number) => time,
   getVisibleRange: () => ({ from: Number.NEGATIVE_INFINITY, to: Number.POSITIVE_INFINITY }),
   subscribeVisibleLogicalRangeChange: vi.fn(),
   subscribeSizeChange: vi.fn(),

@@ -3,7 +3,10 @@ import type { ChartTheme } from './chartTheme'
 import { chartTime } from './chartTime'
 
 export const MARKS_CAPTION = '▲ buy, ▼ sell; point at a mark for its fills'
-const TIP_LINES = 6
+export const TIP_LINES = 6
+const MOST_TO_A_PLACE = 3
+const MOST_RUN_TOGETHER = 2 / 3
+const FEW = 2
 
 export type Side = 'buy' | 'sell'
 
@@ -58,10 +61,35 @@ export function markersOf(marks: readonly PlacedMark[], theme: ChartTheme): Seri
   return [...sides.values()].map((mark) => markerOf(mark, theme)).toSorted((left, right) => Number(left.time) - Number(right.time))
 }
 
-export function toldApart(arrows: readonly SeriesMarker<Time>[], { from, to }: IRange<Time>, room: number) {
+export interface Across {
+  width: number
+  room: number
+  xOf: (time: Time) => number | null
+}
+
+function placesOf(xs: readonly number[], apart: number) {
+  return xs.reduce<number[]>((places, x) => (x - (places.at(-1) ?? Number.NEGATIVE_INFINITY) < apart ? places : [...places, x]), [])
+}
+
+function isCrowd(side: readonly SeriesMarker<Time>[], { width, room, xOf }: Across) {
+  if (side.length * room > width) {
+    return true
+  }
+  const places = placesOf(
+    side.map(({ time }) => xOf(time) ?? width),
+    room / 2,
+  )
+  const runTogether = places.filter((x, at) => at > 0 && x - places[at - 1] < room).length
+  const isPile = side.length > places.length * MOST_TO_A_PLACE + FEW
+  const isBand = runTogether > places.length * MOST_RUN_TOGETHER + FEW
+  return isPile || isBand
+}
+
+export function toldApart(arrows: readonly SeriesMarker<Time>[], { from, to }: IRange<Time>, across: Across) {
   const inView = arrows.filter(({ time }) => time >= from && time <= to)
-  const above = inView.filter(({ position }) => position === 'aboveBar').length
-  return Math.max(above, inView.length - above) <= room
+  const above = inView.filter(({ position }) => position === 'aboveBar')
+  const below = inView.filter(({ position }) => position !== 'aboveBar')
+  return !isCrowd(above, across) && !isCrowd(below, across)
 }
 
 export function unseen(arrows: readonly SeriesMarker<Time>[]): SeriesMarker<Time>[] {
@@ -73,7 +101,7 @@ export function fillsAt(marks: readonly PlacedMark[]): ReadonlyMap<number, reado
   return marks.reduce((found, { time, text }) => found.set(time, [...(found.get(time) ?? []), text]), new Map<number, string[]>())
 }
 
-export function tipLines(lines: readonly string[]): string[] {
-  const more = lines.length - TIP_LINES
-  return more > 0 ? [...lines.slice(0, TIP_LINES), `and ${more} more`] : [...lines]
+export function tipLines(lines: readonly string[], most = TIP_LINES): string[] {
+  const more = lines.length - most
+  return more > 0 ? [...lines.slice(0, most), `and ${more} more`] : [...lines]
 }

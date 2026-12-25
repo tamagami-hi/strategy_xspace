@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useChartTheme } from '../../charts/chartTheme'
 import { FillTip } from '../../charts/FillTip'
-import { type Mark, tipLines } from '../../charts/fillMarks'
+import type { Mark } from '../../charts/fillMarks'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/replayCharts.module.css'
 import type { ReplaySession } from '../useReplaySession'
@@ -279,7 +279,7 @@ export function ChartPane({
         <ReadFailure what="The chart" query={series} />
         {series.isPending && mtm === undefined && <p className={styles.reading}>Reading the day…</p>}
         {near && pointed && seen && (
-          <FillTip at={{ x: pointed.x, y: pointed.y, width: seen.clientWidth, height: seen.clientHeight, lines: tipLines(near) }} />
+          <FillTip at={{ x: pointed.x, y: pointed.y, width: seen.clientWidth, height: seen.clientHeight, lines: near }} />
         )}
       </div>
     </section>

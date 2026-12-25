@@ -1,15 +1,18 @@
 import { useMemo } from 'react'
 import type { DayRow, EquityCurve, EquityPoint, FillRow } from '../api/types'
+import { counted } from '../format/counts'
 import { istSeconds } from '../format/time'
 import { type IndicatorKey, type IndicatorLine, createIndicatorBook } from '../replay/charts/indicatorLines'
 import type { Stream } from '../replay/charts/indicatorRun'
-import { curveStop, drawnPart } from './curve'
+import { curveStop, drawnPart, lastDrawn } from './curve'
 import { type CurveUnit, RUPEES } from './curveUnit'
 import type { Mark } from './fillMarks'
 import { type Band, type LinePoint, PriceChart } from './PriceChart'
 
 const NO_MARKS: Mark[] = []
 const NONE: readonly IndicatorKey[] = []
+const DRAW_ALL = 'Draw all the points, then zoom in, to see each fill at its own time'
+const LEFT_OUT = ', left out of every figure'
 
 function dayStart(date: string) {
   return Date.parse(`${date}T00:00:00+05:30`)
@@ -36,25 +39,56 @@ function ordersText({ brokerage_orders: orders, freeze_qty: freeze }: FillRow) {
 function fillLine(fill: FillRow, daily: boolean) {
   const { ts, date, side, quantity, leg, reason } = fill
   const when = daily ? date : `${date} ${istSeconds(ts)}`
-  return `${when} ${side} ${quantity}, leg ${leg + 1}, ${reason}${ordersText(fill)}`
+  const later = fill.counted_on === undefined ? '' : `, counted on ${fill.counted_on}`
+  return `${when} ${side} ${quantity}, leg ${leg + 1}, ${reason}${ordersText(fill)}${later}${fill.left_out ? LEFT_OUT : ''}`
 }
+
+type Curve = Pick<EquityCurve, 'resolution' | 'points'>
+type Days = readonly Pick<DayRow, 'date' | 'kept'>[] | undefined
+type Unmarked = 'day' | 'stop'
 
 function markOf(fill: FillRow, daily: boolean): Mark {
-  return { ts: daily ? dayStart(fill.date) : fill.ts, text: fillLine(fill, daily), side: fill.side }
+  const day = fill.counted_on ?? (daily ? fill.date : undefined)
+  return { ts: day === undefined ? fill.ts : dayStart(day), text: fillLine(fill, daily), side: fill.side }
 }
 
-export function fillMarks(
-  fills: FillRow[],
-  curve: Pick<EquityCurve, 'resolution' | 'points'>,
-  days: Pick<DayRow, 'date' | 'kept'>[] | undefined,
-): Mark[] {
+function sorted(fills: readonly FillRow[], curve: Curve, days: Days): (Mark | Unmarked)[] {
   const kept = new Set(days?.filter((day) => day.kept).map((day) => day.date))
   const stop = curveStop(curve.points)
-  const end = stop === null ? Number.POSITIVE_INFINITY : pointOf(stop).ts
-  return fills
-    .filter((fill) => kept.has(fill.date))
-    .map((fill) => markOf(fill, curve.resolution === 'day'))
-    .filter((mark) => mark.ts < end)
+  const last = lastDrawn(curve.points)
+  const isDrawn = (mark: Mark, isMoved: boolean) =>
+    stop === null || (isMoved ? last !== null && mark.ts <= pointOf(last).ts : mark.ts < pointOf(stop).ts)
+  return fills.map((fill) => {
+    if (!kept.has(fill.counted_on ?? fill.date)) {
+      return 'day'
+    }
+    const mark = markOf(fill, curve.resolution === 'day')
+    return isDrawn(mark, fill.counted_on !== undefined) ? mark : 'stop'
+  })
+}
+
+function marksIn(found: readonly (Mark | Unmarked)[]): Mark[] {
+  return found.filter((each) => typeof each !== 'string')
+}
+
+function unmarkedIn(found: readonly (Mark | Unmarked)[]): string | null {
+  const causes = [
+    ['day', 'on days this view leaves out'],
+    ['stop', 'after the curve stops'],
+  ] as const
+  const parts = causes.flatMap(([cause, words]) => {
+    const count = found.filter((each) => each === cause).length
+    return count > 0 ? [`${counted(count, 'fills')} ${words}`] : []
+  })
+  return parts.length > 0 ? `Not marked: ${parts.join(' and ')}` : null
+}
+
+export function fillMarks(fills: readonly FillRow[], curve: Curve, days: Days): Mark[] {
+  return marksIn(sorted(fills, curve, days))
+}
+
+export function unmarkedText(fills: readonly FillRow[], curve: Curve, days: Days): string | null {
+  return days === undefined ? null : unmarkedIn(sorted(fills, curve, days))
 }
 
 function curveStream(points: readonly LinePoint[]): Stream<number | null> {
@@ -81,7 +115,8 @@ export function EquityChart({
   indicators = NONE,
   fall,
   unit = RUPEES,
-  note,
+  note = null,
+  reading = null,
 }: {
   curve: EquityCurve | undefined
   fills: FillRow[] | undefined
@@ -90,6 +125,7 @@ export function EquityChart({
   fall?: Fall | null
   unit?: CurveUnit
   note?: string | null
+  reading?: string | null
 }) {
   const band = useMemo(() => bandOf(fall), [fall])
   const points = useMemo(() => inUnit(drawnPart(curve?.points ?? []).map(pointOf), unit), [curve, unit])
@@ -98,6 +134,12 @@ export function EquityChart({
     () => (fills === undefined || curve === undefined ? NO_MARKS : fillMarks(fills, curve, days)),
     [fills, curve, days],
   )
+  const unmarked = useMemo(
+    () => (fills === undefined || curve === undefined ? null : unmarkedText(fills, curve, days)),
+    [fills, curve, days],
+  )
+  const thinned = curve?.thinned !== undefined
+  const drawAll = thinned && marks.length > 0 ? DRAW_ALL : null
   return (
     <PriceChart
       label="Equity"
@@ -107,7 +149,9 @@ export function EquityChart({
       step={unit.step}
       indicators={lines}
       band={band}
-      note={note}
+      zoomNote={thinned ? null : undefined}
+      notes={[drawAll, note, unmarked].filter((each) => each !== null)}
+      reading={reading}
     />
   )
 }

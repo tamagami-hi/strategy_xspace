@@ -142,14 +142,16 @@ test('pointing at the chart neither hides the curve under the shaded fall nor wi
       await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))))
       expect(await pixelsIn(page, chart, CURVE), `the curve stays under the pointer at ${x} of ${size.width}`).toBeGreaterThan(away / 2)
       const tip = await page.evaluate(() => {
-        const { left, right } = document.querySelector('[role=tooltip][data-across]')?.getBoundingClientRect() ?? {}
-        return { left, right, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+        const { left, right, top, bottom } = document.querySelector('[role=tooltip][data-across]')?.getBoundingClientRect() ?? {}
+        return { left, right, top, bottom, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }
       })
       expect(tip.over, `no wider than the screen at ${x} of ${size.width}`).toBe(0)
-      if (tip.left !== undefined && tip.right !== undefined) {
+      if (tip.left !== undefined && tip.right !== undefined && tip.top !== undefined && tip.bottom !== undefined) {
         listed += 1
         expect(tip.left, `the fills start in the chart at ${x} of ${size.width}`).toBeGreaterThanOrEqual(box.x - 1)
         expect(tip.right, `the fills end in the chart at ${x} of ${size.width}`).toBeLessThanOrEqual(box.x + box.width + 1)
+        expect(tip.top, `the fills begin below the chart's top at ${x} of ${size.width}`).toBeGreaterThanOrEqual(box.y - 1)
+        expect(tip.bottom, `the fills end above the chart's foot at ${x} of ${size.width}`).toBeLessThanOrEqual(box.y + box.height + 1)
       }
     }
     expect(listed, `fills are listed at ${size.width}`).toBeGreaterThan(0)

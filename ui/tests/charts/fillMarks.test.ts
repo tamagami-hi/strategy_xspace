@@ -59,18 +59,54 @@ describe('how many arrows are drawn at once', () => {
   const arrows = (marks: Mark[]) => markersOf(placed(marks, [], false), THEME)
   const view = (from: number, to: number) => ({ from: chartTime(minute(from)), to: chartTime(minute(to)) })
 
+  const ROOM = 6
+  const apart = (marks: Mark[], width: number, xOf: (at: number) => number | null, seen = view(0, 9)) =>
+    toldApart(arrows(marks), seen, { width, room: ROOM, xOf: (time) => xOf((Number(time) - chartTime(minute(0))) / 60) })
+  const spread = (at: number) => at * ROOM
+
   it('tells arrows apart while those in view have room beside one another, the ends of the view with them', () => {
-    const drawn = arrows(each(10, 'buy'))
-    expect(toldApart(drawn, view(0, 9), 10)).toBe(true)
-    expect(toldApart(drawn, view(0, 9), 9)).toBe(false)
-    expect(toldApart(drawn, view(3, 6), 4)).toBe(true)
-    expect(toldApart(drawn, view(3, 6), 3)).toBe(false)
+    expect(apart(each(10, 'buy'), 10 * ROOM, spread)).toBe(true)
+    expect(apart(each(10, 'buy'), 9 * ROOM, spread)).toBe(false)
+    expect(apart(each(10, 'buy'), 4 * ROOM, spread, view(3, 6))).toBe(true)
+    expect(apart(each(10, 'buy'), 3 * ROOM, spread, view(3, 6))).toBe(false)
   })
 
   it('counts the buys and the sells apart, since one side is drawn below the line and the other above it', () => {
-    const drawn = arrows([...each(6, 'buy'), ...each(4, 'sell')])
-    expect(toldApart(drawn, view(0, 9), 6)).toBe(true)
-    expect(toldApart(drawn, view(0, 9), 5)).toBe(false)
+    const drawn = [...each(6, 'buy'), ...each(4, 'sell')]
+    expect(apart(drawn, 6 * ROOM, spread)).toBe(true)
+    expect(apart(drawn, 5 * ROOM, spread)).toBe(false)
+  })
+
+  describe('with room to spare on the whole chart', () => {
+    const drawn = (count: number, xOf: (at: number) => number, side: Mark['side'] = 'buy') => apart(each(count, side), 200 * ROOM, xOf, view(0, 199))
+    const ofDays = (perDay: number, apartBy: number, wide: number) => (at: number) => Math.floor(at / perDay) * wide + (at % perDay) * apartBy
+
+    it('finds a crowd in one part of it, on either side of the line', () => {
+      expect(drawn(100, (at) => 300 + at / 2)).toBe(false)
+      expect(drawn(100, (at) => 300 + at / 2, 'sell')).toBe(false)
+      expect(drawn(100, (at) => 300 + at * ROOM)).toBe(true)
+    })
+
+    it('finds a band where each arrow covers a part of the next', () => {
+      expect(drawn(100, (at) => 300 + (at * ROOM) / 2)).toBe(false)
+      expect(drawn(100, (at) => 300 + ((at * ROOM) / 6) * 5)).toBe(false)
+      expect(drawn(100, (at) => 300 + at * ROOM)).toBe(true)
+    })
+
+    it('finds ten fills a day piled on one another or run together', () => {
+      expect([0.1, 0.5, 0.8, 1, 2, 3, 5].map((apartBy) => drawn(100, ofDays(10, apartBy, 100)))).toEqual(Array(7).fill(false))
+      expect(drawn(100, ofDays(10, ROOM, 100))).toBe(true)
+    })
+
+    it('finds none in two or three fills a day, whether they lie on one another or beside one another', () => {
+      expect([0.2, 1, 2.9, 3, 4, 5.9].map((apartBy) => drawn(120, ofDays(2, apartBy, 18)))).toEqual(Array(6).fill(true))
+      expect([0.2, 1, 2.9, 3, 4, 5.9].map((apartBy) => drawn(120, ofDays(3, apartBy, 27)))).toEqual(Array(6).fill(true))
+    })
+
+    it('always draws a few', () => {
+      expect(drawn(5, () => 300)).toBe(true)
+      expect(drawn(6, () => 300)).toBe(false)
+    })
   })
 
   it('keeps one arrow of no size for each side drawn, so the price scale stays where the arrows put it', () => {
