@@ -4,7 +4,7 @@ import { groupOfItem, GROUP_ORDER, isWorkersOwn, itemLabel, itemPlace } from '..
 import { intervalText as itemRange, methodText, valueText } from '../analysisValues'
 import { tradeUnit } from '../../format/positions'
 import { ENGINE_SECTIONS } from '../categories'
-import { plainRange } from '../risk/likely'
+import { plainRange, reasonOf } from '../risk/likely'
 import { methodOf } from '../tips'
 import { intervalText, metricOf } from '../Tiles'
 import { sentence } from '../summary/words'
@@ -18,6 +18,7 @@ export interface FigureRow {
   value: string
   tone?: string
   range: string
+  isRange: boolean
   counted: string
   how: string
 }
@@ -52,14 +53,15 @@ function sameAsAverage(key: string, metrics: Metrics) {
   return key === ONE_LOT[0] && typeof perLot === 'number' && perLot === average
 }
 
+function firstSaid(items: AnalysisItem[], text: (item: AnalysisItem) => string | null) {
+  return items.map(text).find((said) => said !== null) ?? null
+}
+
 function rangeOf(key: string, metrics: Metrics, items: Items) {
   const own = metricOf(metrics, key)
-  const stated = own ? intervalText(own) : null
-  if (stated !== null) {
-    return stated
-  }
-  const name = RANGED[key]?.find((each) => items[each]?.ci)
-  return name === undefined ? '' : (plainRange(items[name]) ?? '')
+  const given = (RANGED[key] ?? []).flatMap((each) => items[each] ?? [])
+  const range = (own ? intervalText(own) : null) ?? firstSaid(given, plainRange)
+  return { range: range ?? firstSaid(given, reasonOf) ?? '', isRange: range !== null }
 }
 
 function engineRow(line: TileLine, metrics: Metrics, basis: TileBasis, items: Items): FigureRow {
@@ -67,7 +69,7 @@ function engineRow(line: TileLine, metrics: Metrics, basis: TileBasis, items: It
   const { label, value, sample, more = [], tone } = metricTile(line, metrics, basis)
   const method = methodOf(key, metrics.labels, tradeUnit(metrics))
   const notes = more.filter((each): each is string => each !== null && each !== '' && !INTERVAL.test(each))
-  return { key, name: label, value, tone, range: rangeOf(key, metrics, items), counted: sample, how: [method, ...notes.map((note) => `${sentence(note)}.`)].join(' ') }
+  return { key, name: label, value, tone, ...rangeOf(key, metrics, items), counted: sample, how: [method, ...notes.map((note) => `${sentence(note)}.`)].join(' ') }
 }
 
 function engineGroups(metrics: Metrics, basis: TileBasis, items: Items): FigureGroup[] {
@@ -75,14 +77,6 @@ function engineGroups(metrics: Metrics, basis: TileBasis, items: Items): FigureG
     title,
     rows: lines.filter(([key]) => !sameAsAverage(key, metrics)).map((line) => engineRow(line, metrics, basis, items)),
   }))
-}
-
-function reasonOf({ params, needs, error }: AnalysisItem) {
-  if (needs) {
-    return `needs ${needs}`
-  }
-  const said = error ?? params?.reason
-  return typeof said === 'string' ? said : null
 }
 
 function isNothing(item: AnalysisItem) {
@@ -96,11 +90,13 @@ function shownItems(items: Items) {
 }
 
 function itemRow([key, item]: [string, AnalysisItem]): FigureRow {
+  const range = itemRange(key, item)
   return {
     key,
     name: itemLabel(key),
     value: valueText(key, item),
-    range: itemRange(key, item),
+    range,
+    isRange: range !== '' && plainRange(item) !== null,
     counted: item.n === undefined ? '' : String(item.n),
     how: methodText(item, key),
   }

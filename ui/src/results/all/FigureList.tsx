@@ -25,7 +25,7 @@ function Group({ group }: { group: FigureGroup }) {
           <td data-figure data-tone={row.tone}>
             {row.value}
           </td>
-          <td data-figure={row.range === '' ? undefined : true}>{row.range}</td>
+          <td data-figure={row.isRange || undefined}>{row.range}</td>
           <td>{row.counted}</td>
           <td>{row.how}</td>
         </tr>

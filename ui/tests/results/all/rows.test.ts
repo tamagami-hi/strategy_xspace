@@ -40,6 +40,18 @@ describe('every figure of a run, in one list', () => {
     expect(namesOf(all).filter((name) => name === 'Net profit')).toHaveLength(1)
   })
 
+  it('gives a range with one known bound, and why there is none where there is none', () => {
+    const open = item(1.4, { unit: 'annualised', params: { bounds: [-1.21, null] } })
+    const short = item(1.4, { unit: 'annualised', params: { reason: 'fewer than 11 days: 5' } })
+    const needs = item(null, { needs: 'capital' })
+    const rangeWith = (items: object) => rowOf(groups(straddle(), items as unknown as Items), 'Sharpe ratio')?.range
+    expect(rangeWith({ 'scorecard.sharpe': open })).toBe('-1.21 to no limit')
+    expect(rangeWith({ 'scorecard.sharpe': short })).toBe('fewer than 11 days: 5')
+    expect(rangeWith({ 'scorecard.sharpe': needs })).toBe('needs capital')
+    expect(rangeWith({ 'scorecard.sharpe': short, 'bootstrap.sharpe': open })).toBe('-1.21 to no limit')
+    expect(rangeWith({ 'scorecard.sharpe': item(1.4) })).toBe('')
+  })
+
   it("lists the analysis's own figures under their group, each with how it was worked out", () => {
     const own = groups().find((group) => group.rows.some((row) => row.key === 'montecarlo.days.final_pnl'))
     expect(own?.title).toBe('How far it could be luck')
