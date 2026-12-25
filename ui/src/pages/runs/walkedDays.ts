@@ -11,6 +11,10 @@ export function walkedDates(read: CandleDays, spec: SetupSpec) {
   return [...minutes, ...(read.coarse_days ?? [])]
 }
 
+export function chainDates(read: CandleDays): string[] {
+  return [...read.days.filter((day) => day.chain === true).map((day) => day.date), ...(read.coarse_days ?? [])]
+}
+
 export function walkedDays(read: CandleDays, spec: SetupSpec, range: Range) {
   return walkedDates(read, spec).filter((date) => date >= range.from && date <= range.to).length
 }

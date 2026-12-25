@@ -16,6 +16,8 @@ const MADE_DAYS = ['2018-10-10', '2019-02-15', '2020-01-02', '2021-01-04', '2022
 const LAST = '2026-07-31'
 const YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']
 const WEEKLY = "Starts 2019-02-15, where NIFTY's weekly expiries begin."
+const OTHER = { name: 'BANKNIFTY', spotAlone: '2017-10-03', days: ['2018-10-10', '2020-01-02', '2023-01-02', LAST] }
+const CHAIN = "Starts 2018-10-10, the first day of BANKNIFTY's option chain in minute candles."
 const OWN = { from: '2026-07-28', to: '2026-07-30' }
 
 const held: { app?: FixtureApp } = {}
@@ -23,13 +25,11 @@ const held: { app?: FixtureApp } = {}
 test.beforeAll(async () => {
   test.setTimeout(FIXTURE_HOOK_MS)
   cpSync(HELD, CANDLES, { recursive: true })
-  for (const kind of ['CHAIN', 'INDEX']) {
-    const folder = `${CANDLES}/1MIN/${kind}/NSE/NIFTY`
-    for (const day of MADE_DAYS) {
-      mkdirSync(`${folder}/${day.slice(0, 4)}`, { recursive: true })
-      copyFileSync(`${folder}/2026/${LAST}.bin.zst`, `${folder}/${day.slice(0, 4)}/${day}.bin.zst`)
-    }
+  for (const kind of ['CHAIN', 'INDEX'] as const) {
+    makeDays(kind, 'NIFTY', MADE_DAYS)
+    makeDays(kind, OTHER.name, OTHER.days)
   }
+  makeDays('INDEX', OTHER.name, [OTHER.spotAlone])
   held.app = await startFixtureApp({ env: { SSP_CANDLES_DIR: CANDLES } })
 })
 
@@ -38,17 +38,26 @@ test.afterAll(async () => {
   rmSync(CANDLES, { recursive: true, force: true })
 })
 
+function makeDays(kind: 'CHAIN' | 'INDEX', name: string, days: string[]) {
+  const folder = `${CANDLES}/1MIN/${kind}/NSE`
+  for (const day of days) {
+    const year = `${folder}/${name}/${day.slice(0, 4)}`
+    mkdirSync(year, { recursive: true })
+    copyFileSync(`${folder}/NIFTY/2026/${LAST}.bin.zst`, `${year}/${day}.bin.zst`)
+  }
+}
+
 async function datesAre(page: Page, from: string, to: string) {
   await expect(page.getByLabel('From', { exact: true })).toHaveValue(from)
   await expect(page.getByLabel('To', { exact: true })).toHaveValue(to)
 }
 
-async function shot(page: Page, theme: 'dark' | 'light') {
+async function shot(page: Page, name: string, theme: 'dark' | 'light') {
   await page.getByRole('banner').getByLabel('Theme').selectOption(theme)
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
   await page.evaluate(() => document.fonts.ready)
   mkdirSync(SHOTS, { recursive: true })
-  await page.screenshot({ path: `${SHOTS}/years-${theme}.png` })
+  await page.screenshot({ path: `${SHOTS}/${name}-${theme}.png` })
 }
 
 test('a test starts at the weekly expiries, takes a year by a click, and runs over exactly the dates typed', async ({ page }) => {
@@ -76,7 +85,7 @@ test('a test starts at the weekly expiries, takes a year by a click, and runs ov
   await expect(years.getByRole('button', { name: '2025' })).toHaveAttribute('aria-pressed', 'mixed')
   await page.getByLabel('To', { exact: true }).blur()
   for (const theme of ['dark', 'light'] as const) {
-    await shot(page, theme)
+    await shot(page, 'years', theme)
   }
 
   await page.getByLabel('From', { exact: true }).fill(OWN.from)
@@ -96,4 +105,21 @@ test('a test starts at the weekly expiries, takes a year by a click, and runs ov
   await expect(newest).toContainText('done', { timeout: 60_000 })
   await newest.getByRole('link').first().click()
   await expect(page.getByText(`${OWN.from} to ${OWN.to}`).first()).toBeVisible()
+})
+
+test("another index starts on the first day of its option chain and says so, and takes an earlier date as typed", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signedIn(page)
+  await savedStraddle(page, 'the straddle of another index', OTHER.name)
+  await page.getByRole('radio', { name: 'Minutes: FYERS candles' }).check()
+  await expect(page.getByText(CHAIN)).toBeVisible()
+  await datesAre(page, OTHER.days[0], LAST)
+  await expect(page.getByRole('group', { name: 'Years' }).getByRole('button')).toHaveText([/All$/, /2018$/, /2020$/, /2023$/, /2026$/])
+  for (const theme of ['dark', 'light'] as const) {
+    await shot(page, 'chain-start', theme)
+  }
+  await page.getByLabel('From', { exact: true }).fill(OTHER.spotAlone)
+  await datesAre(page, OTHER.spotAlone, LAST)
+  await expect(page.getByText('Your own dates: the test uses exactly these.')).toBeVisible()
 })

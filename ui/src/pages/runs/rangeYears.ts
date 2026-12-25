@@ -1,4 +1,5 @@
 import type { Range } from '../../api/queries/strategies'
+import type { RangeStart } from './rangeStart'
 import { rangeProblem } from './setup'
 
 export interface YearsOffered {
@@ -36,13 +37,13 @@ export function spanDates(range: Range | null): string[] {
   return [range.from, ...after, range.to]
 }
 
-export function yearsOffered(dates: readonly string[], weeklyStart: string | null): YearsOffered | null {
+export function yearsOffered(dates: readonly string[], startsAt: string | null): YearsOffered | null {
   const sorted = dates.toSorted()
   const last = sorted.at(-1)
   if (last === undefined) {
     return null
   }
-  const from = later(weeklyStart ?? '', sorted[0])
+  const from = later(startsAt ?? '', sorted[0])
   if (from > last) {
     return null
   }
@@ -85,6 +86,6 @@ export function isSameRange(one: Range | null, other: Range | null) {
   return one !== null && other !== null && one.from === other.from && one.to === other.to
 }
 
-export function defaultRange(offered: YearsOffered | null, weeklyStart: string | null, archive: Range | null): Range | null {
-  return weeklyStart === null || offered === null ? archive : offered.all
+export function defaultRange(offered: YearsOffered | null, start: RangeStart | null, archive: Range | null): Range | null {
+  return start === null || offered === null ? archive : offered.all
 }

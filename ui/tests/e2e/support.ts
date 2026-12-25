@@ -57,10 +57,10 @@ export async function signIn(page: Page, who: { username: string; password: stri
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
-export async function savedStraddle(page: Page, name: string) {
+export async function savedStraddle(page: Page, name: string, underlying = 'NIFTY') {
   await fromTheMenu(page, 'New strategy')
-  await expect(page.getByRole('radio', { name: 'NIFTY', exact: true })).toBeEnabled()
-  await page.getByRole('radio', { name: 'NIFTY', exact: true }).check()
+  await expect(page.getByRole('radio', { name: underlying, exact: true })).toBeEnabled()
+  await page.getByRole('radio', { name: underlying, exact: true }).check()
   await page.getByLabel('Name', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: `Run ${name}, version 1` })).toBeVisible()

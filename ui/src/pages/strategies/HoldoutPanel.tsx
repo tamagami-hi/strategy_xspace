@@ -7,7 +7,7 @@ import { Text } from '../../builder/fields'
 import styles from '../../styles/builder.module.css'
 import layout from '../../styles/setup.module.css'
 import { dataOffer } from '../runs/dataChoice'
-import { backing, wholeRange } from '../runs/setup'
+import { backing } from '../runs/setup'
 import { useRangeDays } from '../runs/useRangeDays'
 import { YearChoices } from '../runs/YearChoices'
 import { Confirm } from './Confirm'
@@ -26,7 +26,7 @@ function LockYears({ id, version, range, onYear }: { id: string; version: number
   const whole = backing(everything.data, spec)
   const offer = dataOffer(everything.data, spec, whole)
   const sides = { seconds: offer.seconds === null, minutes: offer.minutes === null }
-  const days = useRangeDays({ spec, archive: wholeRange(whole), sides, timeframe: '' })
+  const days = useRangeDays({ spec, whole, sides, timeframe: '' })
   const waiting = legs.isPending || everything.isPending || days.waiting
   return <YearChoices days={{ ...days, waiting }} range={range} onYear={onYear} />
 }

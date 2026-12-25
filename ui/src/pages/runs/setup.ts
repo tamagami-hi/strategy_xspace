@@ -50,6 +50,7 @@ export interface Backing {
   instruments: InstrumentEntry[]
   reasons: string[]
   backtestable: boolean
+  chainFrom?: string | null
   untrustedDays?: string[]
 }
 
@@ -90,6 +91,7 @@ export function backing(catalogue: Catalogue | undefined, spec: SetupSpec | unde
     instruments,
     reasons: [...new Set([...reasons, ...missing])],
     backtestable: missing.length === 0 && instruments.every((each) => each.backtestable === true),
+    chainFrom: entry.instruments.find((each) => each.instrument === 'options')?.first_date ?? null,
     untrustedDays: entry.untrusted_days,
   }
 }

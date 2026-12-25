@@ -32,9 +32,9 @@ export function useSetupRange({ spec, form, everything, withBoth, timeframe }: A
   const data = chosenData(form.data, judgedFirst, withBoth) ?? chosenData(form.data, wholeOffer, withBoth)
   const hybrid = isHybrid(data, fillsOther(judgedFirst, spec), form.otherDays)
   const sides = sidesRanged(data, hybrid)
-  const days = useRangeDays({ spec, archive, sides, timeframe })
+  const days = useRangeDays({ spec, whole, sides, timeframe })
   const waiting = open && days.waiting
-  const byDefault = defaultRange(days.offered, days.weeklyStart, archive)
+  const byDefault = defaultRange(days.offered, days.start, archive)
   const range: Range | null = rangeOver(own, own !== null && waiting ? null : byDefault)
   const problem = rangeProblem(range)
   const asked = useCatalogue(problem === null ? range : null, form.includeUntrusted)

@@ -136,21 +136,6 @@ describe('run setup: the years', () => {
     expect(dates()).toEqual(['2019-02-15', LAST])
     await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
   })
-
-  it("keeps the archive's days for an underlying with no start set, and offers its candles' years", async () => {
-    const source = 'index:BANKNIFTY'
-    const catalogue = { ...BOTH, underlyings: BOTH.underlyings.map((entry) => (entry.name === 'NIFTY' ? { ...entry, name: 'BANKNIFTY' } : entry)) }
-    await onMinutes(SETUP, {
-      ...strategyRoutes({ underlying: { type: 'index', name: 'BANKNIFTY' } }),
-      'GET /api/v1/market/underlyings': json(catalogue),
-      [`GET /api/v1/market/underlyings${ARCHIVE}`]: json(catalogue),
-      [`GET /api/v1/market/candle-days?source=${source}`]: json({ ...HELD, source }),
-    })
-    expect(await screen.findByText(/no start is set for BANKNIFTY on minute candles/)).toBeInTheDocument()
-    expect(dates()).toEqual(['2026-10-19', '2026-10-28'])
-    await pick('All')
-    expect(dates()).toEqual(['2018-10-10', LAST])
-  })
 })
 
 describe('sweep setup: the years', () => {

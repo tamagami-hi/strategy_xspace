@@ -1,4 +1,5 @@
 import type { Range } from '../../api/queries/strategies'
+import type { RangeStart } from './rangeStart'
 import type { YearsOffered } from './rangeYears'
 import { rangeProblem } from './setup'
 
@@ -9,34 +10,41 @@ const ARCHIVE = 'seconds data'
 export interface Started {
   name: string
   held: string
-  weeklyStart: string | null
+  start: RangeStart | null
   offered: YearsOffered | null
   range: Range | null
   isOwn: boolean
 }
 
-function ownNote({ name, weeklyStart, range }: Started) {
+function ownNote({ name, start, range }: Started) {
   if (range === null || rangeProblem(range) !== null) {
     return null
   }
-  return weeklyStart !== null && range.from < weeklyStart
-    ? `Your own dates, from before ${weeklyStart}, where ${name}'s weekly expiries begin: those days may have monthly expiries only. The test uses exactly these.`
+  return start?.why === 'weekly' && range.from < start.date
+    ? `Your own dates, from before ${start.date}, where ${name}'s weekly expiries begin: those days may have monthly expiries only. The test uses exactly these.`
     : OWN_DATES
 }
 
+function whyThere({ name, held }: Started, { date, why }: RangeStart) {
+  return why === 'weekly'
+    ? `Starts ${date}, where ${name}'s weekly expiries begin.`
+    : `Starts ${date}, the first day of ${name}'s option chain in ${held}.`
+}
+
 export function startNote(started: Started): string | null {
-  const { name, held, weeklyStart, offered, range, isOwn } = started
+  const { name, held, start, offered, range, isOwn } = started
   if (isOwn) {
     return ownNote(started)
   }
+  const noChain = `${held} hold no option chain of ${name} to start from`
   if (range === null) {
-    return offered === null ? null : `No start is set for ${name}: choose a year, All or your own dates.`
+    return offered === null ? null : `No start date: ${noChain}. Choose a year, All or your own dates.`
   }
-  if (range.from === weeklyStart) {
-    return `Starts ${range.from}, where ${name}'s weekly expiries begin.`
+  if (start !== null && range.from === start.date) {
+    return whyThere(started, start)
   }
-  if (offered === null || weeklyStart !== null || range.from === offered.all.from) {
+  if (offered === null || start !== null || range.from === offered.all.from) {
     return `Starts ${range.from}, the first day of ${offered === null ? ARCHIVE : held}.`
   }
-  return `Starts ${range.from}, the first day of ${ARCHIVE}: no start is set for ${name} on ${held}, so choose a year or All for more.`
+  return `Starts ${range.from}, the first day of ${ARCHIVE}: ${noChain}, so choose a year or All for more.`
 }
