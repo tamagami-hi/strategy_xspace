@@ -2,7 +2,8 @@ use crate::admin::users::ordered_request;
 use crate::auth::login::{detail, unix_ms};
 use crate::auth::session::SignedIn;
 use crate::db::admin_rows::RowError;
-use crate::db::caller::{self, Caller};
+use crate::db::caller::{self, Caller, ReadAs};
+use crate::db::holdouts::{self, LockedDates};
 use crate::db::page::{Order, Page, PageQuery};
 use crate::db::strategies::{self, Change, Listed, NewStrategy, StrategyRow};
 use crate::http::AppState;
@@ -125,7 +126,24 @@ fn dated(row: &StrategyRow) -> Value {
     strategy
 }
 
-async fn detailed(state: &AppState, id: Uuid) -> Result<Value, ApiError> {
+fn lock_view(lock: &LockedDates) -> Value {
+    json!({
+        "strategy_id": lock.strategy_id,
+        "strategy_name": lock.strategy_name,
+        "from_date": lock.from_date.to_string(),
+        "to_date": lock.to_date.to_string(),
+    })
+}
+
+async fn locks_told(state: &AppState, id: Uuid, to: ReadAs) -> Result<Value, ApiError> {
+    if to != ReadAs::Owner {
+        return Ok(Value::Null);
+    }
+    let locks = holdouts::locks_on(state.pool()?, id).await?;
+    Ok(locks.iter().map(lock_view).collect())
+}
+
+async fn detailed(state: &AppState, id: Uuid, to: ReadAs) -> Result<Value, ApiError> {
     let pool = state.pool()?;
     let row = strategies::by_id(pool, id)
         .await?
@@ -152,14 +170,14 @@ async fn detailed(state: &AppState, id: Uuid) -> Result<Value, ApiError> {
         "versions": versions,
         "copied_from": copied_from(&row),
         "owner_username": row.owner_username,
+        "locked_holdouts": locks_told(state, id, to).await?,
     }))
 }
 
-async fn readable(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<(), ApiError> {
+async fn readable(state: &AppState, signed: &SignedIn, id: Uuid) -> Result<ReadAs, ApiError> {
     let caller = Caller::of(signed);
     caller::strategy(state.pool()?, &caller, id, state.clock.now())
         .await?
-        .map(|_| ())
         .ok_or_else(ApiError::not_found)
 }
 
@@ -221,8 +239,8 @@ pub async fn read(
     signed: SignedIn,
     Ids(id): Ids<Uuid>,
 ) -> Result<Json<Value>, ApiError> {
-    readable(&state, &signed, id).await?;
-    Ok(Json(detailed(&state, id).await?))
+    let to = readable(&state, &signed, id).await?;
+    Ok(Json(detailed(&state, id, to).await?))
 }
 
 pub async fn read_version(
@@ -266,7 +284,7 @@ pub async fn change(
         Err(RowError::Database(error)) => return Err(error.into()),
     }
     transaction.commit().await?;
-    Ok(Json(detailed(&state, id).await?))
+    Ok(Json(detailed(&state, id, ReadAs::Owner).await?))
 }
 
 pub async fn add_version(

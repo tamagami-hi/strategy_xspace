@@ -53,7 +53,7 @@ Why a null figure is unknown is worked out from the run's files, so it is in `ge
 | `get_chain` | `underlying`, `date`, `time`, `strikes_each_side` (1 to 15) | `GET /market/chain` | the strikes nearest the spot, that many on each side, and `strikes_left_out`. With the spot unknown it refuses and says so, since "nearest" has no meaning then |
 | `get_bars` | `key`, `date`, `timeframe`, `source?` (`derived`, `candles`, both said in its description rather than as an `enum`; since PRJ-26) | `GET /market/bars` | `bars` by `columns`; a day of `1m` candles is at most about 33 KB, so it needs no pages |
 | `list_strategies` | `archived?`, `q?` (a part of a name), `limit?` (100), `cursor?` | `GET /strategies`, newest first | |
-| `get_strategy` | `strategy_id` | `GET /strategies/{id}`: its versions' list, not their documents | |
+| `get_strategy` | `strategy_id` | `GET /strategies/{id}`: its versions' list, not their documents, and `locked_holdouts`, the dates no run of it may touch (UI-27) | |
 | `get_strategy_version` | `strategy_id`, `version` | `GET /strategies/{id}/versions/{version}` | |
 | `validate_strategy` | `spec`, the document as an object | `POST /strategies/validate` | a `400 validation_failed` becomes the normal answer `{"valid":false,"issues":[…]}` from its `details`. Any other refusal stays an error. It saves nothing |
 | `get_holdout` | `strategy_id` | `GET /strategies/{id}/holdout` | a `404` becomes `{"holdout":null,"note":"this strategy has no hold-out, or there is no such strategy of yours"}`, since the route gives both the same answer |

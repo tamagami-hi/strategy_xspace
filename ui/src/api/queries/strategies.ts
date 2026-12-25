@@ -128,12 +128,12 @@ export function useHoldout(id: string) {
 
 export function useLockHoldout(id: string) {
   return useSend<{ from_date: string; to_date: string }, Holdout>('POST', () => `/api/v1/strategies/${id}/holdout`, (dates) => dates, [
-    holdoutKey(id),
+    strategiesKey,
   ])
 }
 
-export function useSpendHoldout(id: string, holdout: string) {
+export function useSpendHoldout(holdout: string) {
   return useSend<HoldoutSpend, { run_id: string; job_id: string }>('POST', () => `/api/v1/holdouts/${holdout}/spend`, (run) => run, [
-    holdoutKey(id),
+    strategiesKey,
   ])
 }

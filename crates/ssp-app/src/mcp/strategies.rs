@@ -68,7 +68,8 @@ pub const GET_STRATEGY: Tool = Tool {
     title: "A strategy",
     description: "One of the caller's strategies: its name, description, times and versions, \
                   each with its underlying, without their documents. get_strategy_version reads \
-                  a version's document; latest_version is the newest.",
+                  a version's document; latest_version is the newest. locked_holdouts are the \
+                  dates no run of it may touch, its own or of another strategy of its copies.",
     less: "read one version with get_strategy_version",
     route: Some(("GET", "/api/v1/strategies/{id}")),
     example: r#"{"strategy_id":"0190a0a0-0000-7000-8000-000000000001"}"#,

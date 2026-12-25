@@ -39,7 +39,7 @@ function walkedOn(data: DataChoice | null, hybrid: boolean) {
 }
 
 export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFull; holdout: Holdout; version: number }) {
-  const spend = useSpendHoldout(detail.id, holdout.holdout_id)
+  const spend = useSpendHoldout(holdout.holdout_id)
   const plans = usePlanChoices()
   const navigate = useNavigate()
   const [name, setName] = useState('')

@@ -15,6 +15,7 @@ import {
 } from './setup'
 import { chosenData, fillsOther, minutesWhyNot, timeframeOf } from './dataChoice'
 import { dataGroups, isHybrid, shows } from './dataGroups'
+import { lockNotes } from './rangeLocks'
 import { isOpen } from './rangeYears'
 import { runParts } from './runBodies'
 import { isWrong, wrongParts } from './setupSections'
@@ -80,8 +81,10 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
   const groups = dataGroups(data, hybrid)
   const secondsWhy = data === null || shows(groups, 'seconds') ? found.reasons : []
   const minutes = data === null && asked.data ? [minutesWhyNot(asked.data, spec) ?? ''] : []
+  const locks = lockNotes(strategy.data?.locked_holdouts, search.strategy, waiting ? null : range)
   const reasons = [
     ...(problem && !everything.isPending && !waiting ? [problem] : []),
+    ...locks,
     ...[everything.error, asked.error].flatMap((error) => (error ? [error.message] : [])),
     ...secondsWhy,
     ...minutes.map((why) => `Minutes: ${why}`),
@@ -89,6 +92,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
   const wrong = wrongParts(form, data, groups, oneMinuteOnly)
   const ready =
     problem === null &&
+    locks.length === 0 &&
     !ranged.settling &&
     !isWrong(wrong) &&
     benchmark.problem === null &&
@@ -111,6 +115,7 @@ export function useSetup(search: SetupSearch, page: SetupPage) {
     hybrid,
     groups,
     wrong,
+    locks,
     reasons: [...new Set(reasons)],
     dte,
     plans: plans.data?.items ?? [],

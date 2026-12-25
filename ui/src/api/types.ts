@@ -140,11 +140,18 @@ export interface StrategySummary {
   runs: number
   underlyings: string[]
 }
+export interface LockedHoldout {
+  strategy_id: string
+  strategy_name: string
+  from_date: string
+  to_date: string
+}
 export interface StrategyDetail {
   id: string
   name: string
   latest_version: number
   versions: { version: number; created_ts: number; underlying: string | null }[]
+  locked_holdouts?: LockedHoldout[] | null
 }
 export interface VixRule {
   op: 'above' | 'below'

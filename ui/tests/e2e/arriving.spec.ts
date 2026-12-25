@@ -379,9 +379,9 @@ test('a hold-out locks a strategy out of its days, and is spent once', async ({ 
   await expect(holdout.getByText(/^Locked: 2026-10-27 to 2026-10-28/)).toBeVisible()
 
   await page.getByRole('link', { name: 'Set up a run' }).click()
-  await roomForJobs(page, RUN_JOBS)
-  await page.getByRole('button', { name: 'Start' }).click()
-  await expect(page.getByRole('alert')).toContainText(/hold-out|2026-10-27/i)
+  const range = page.getByRole('group', { name: 'The range' })
+  await expect(range.getByText(/^These dates touch this strategy's locked hold-out, 2026-10-27 to 2026-10-28\./)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start' })).toBeDisabled()
 
   await page.goBack()
   await page.getByRole('tab', { name: 'Hold-out' }).click()

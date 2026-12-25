@@ -28,6 +28,7 @@ pub struct SpentDates {
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct LockedDates {
     pub own: bool,
+    pub strategy_id: Uuid,
     pub strategy_name: String,
     pub from_date: Date,
     pub to_date: Date,
@@ -59,6 +60,18 @@ macro_rules! family_of_the_user {
     () => {
         "from strategies s join strategies f on f.id = any(strategies_spent_with(s.id)) \
          and f.owner_id = s.owner_id "
+    };
+}
+
+macro_rules! locks_on_the_family {
+    () => {
+        concat!(
+            "select f.id = s.id as own, f.id as strategy_id, f.name as strategy_name, \
+             h.from_date, h.to_date ",
+            family_of_the_user!(),
+            "join holdouts h on h.strategy_id = f.id where s.id = $1 \
+             and (f.id = s.id or f.removed_at is null) and h.spent_at is null "
+        )
     };
 }
 
@@ -127,11 +140,8 @@ pub async fn locked_touching<'e>(
     spending: Option<Uuid>,
 ) -> sqlx::Result<Option<LockedDates>> {
     sqlx::query_as(concat!(
-        "select f.id = s.id as own, f.name as strategy_name, h.from_date, h.to_date ",
-        family_of_the_user!(),
-        "join holdouts h on h.strategy_id = f.id \
-         where s.id = $1 and (f.id = s.id or f.removed_at is null) and h.spent_at is null \
-         and h.from_date <= $3 and h.to_date >= $2 \
+        locks_on_the_family!(),
+        "and h.from_date <= $3 and h.to_date >= $2 \
          and ($4::uuid is null or (h.locked_at, h.id) < \
          (select o.locked_at, o.id from holdouts o where o.id = $4)) \
          order by own desc, h.locked_at, h.id limit 1"
@@ -141,6 +151,16 @@ pub async fn locked_touching<'e>(
     .bind(to)
     .bind(spending)
     .fetch_optional(executor)
+    .await
+}
+
+pub async fn locks_on(pool: &PgPool, strategy: Uuid) -> sqlx::Result<Vec<LockedDates>> {
+    sqlx::query_as(concat!(
+        locks_on_the_family!(),
+        "order by h.locked_at, h.id"
+    ))
+    .bind(strategy)
+    .fetch_all(pool)
     .await
 }
 

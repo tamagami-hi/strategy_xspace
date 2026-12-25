@@ -46,9 +46,14 @@ export function RangeSection({ setup, spec }: { setup: ReturnType<typeof useSetu
           />
         </label>
       </div>
-      <p className={layout.startNote} aria-live="polite">
-        {note}
-      </p>
+      <div className={layout.startNotes} aria-live="polite">
+        <p className={layout.startNote}>{note}</p>
+        {setup.locks.map((lock) => (
+          <p key={lock} className={styles.problem}>
+            {lock}
+          </p>
+        ))}
+      </div>
       <div className={layout.fields}>
         <SpecialSessionsField value={form.specialSessions} onChange={(specialSessions) => onChange({ specialSessions })} />
       </div>

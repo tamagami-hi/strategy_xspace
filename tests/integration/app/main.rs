@@ -85,6 +85,7 @@ mod holdouts_family_dates;
 mod holdouts_family_locks;
 mod holdouts_in_flight;
 mod holdouts_spent_dates;
+mod holdouts_told;
 mod isolation;
 mod isolation_routes;
 mod job_times;
