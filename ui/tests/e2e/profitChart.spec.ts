@@ -21,6 +21,8 @@ const APART_MS = 10_000
 const ZOOM_IN = 'Zoom in to see the fills'
 const MOST_TURNS = 120
 const IN_FROM_THE_LEFT = 300
+const STEP = 12
+const PLOT_SHARE = 0.75
 let runPath = ''
 
 interface Point {
@@ -121,4 +123,35 @@ test('more fills than can be told apart are drawn once zoomed in, and go again z
   await card.screenshot({ path: `${SHOTS}zoomed-in.png` })
   await turnUntil(page, chart, IN_FROM_THE_LEFT, 300, async () => (await pixelsIn(page, chart, BUYS)) === 0)
   await expect(card.getByText(ZOOM_IN)).toBeVisible()
+})
+
+test('pointing at the chart neither hides the curve under the shaded fall nor widens the page, on a desk and on a phone', async ({ page }) => {
+  await signedInAsAdmin(page)
+  await page.goto(runPath)
+  const { chart } = profit(page)
+  for (const size of [DESK, PHONE]) {
+    await page.setViewportSize(size)
+    await chart.scrollIntoViewIfNeeded()
+    await page.mouse.move(0, 0)
+    await drawnIn(page, chart, CURVE)
+    const away = await pixelsIn(page, chart, CURVE)
+    const box = (await chart.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
+    let listed = 0
+    for (let x = STEP; x < box.width * PLOT_SHARE; x += STEP) {
+      await page.mouse.move(box.x + x, box.y + box.height / 2)
+      await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))))
+      expect(await pixelsIn(page, chart, CURVE), `the curve stays under the pointer at ${x} of ${size.width}`).toBeGreaterThan(away / 2)
+      const tip = await page.evaluate(() => {
+        const { left, right } = document.querySelector('[role=tooltip][data-across]')?.getBoundingClientRect() ?? {}
+        return { left, right, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+      })
+      expect(tip.over, `no wider than the screen at ${x} of ${size.width}`).toBe(0)
+      if (tip.left !== undefined && tip.right !== undefined) {
+        listed += 1
+        expect(tip.left, `the fills start in the chart at ${x} of ${size.width}`).toBeGreaterThanOrEqual(box.x - 1)
+        expect(tip.right, `the fills end in the chart at ${x} of ${size.width}`).toBeLessThanOrEqual(box.x + box.width + 1)
+      }
+    }
+    expect(listed, `fills are listed at ${size.width}`).toBeGreaterThan(0)
+  }
 })

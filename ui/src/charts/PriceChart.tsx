@@ -107,6 +107,7 @@ function chartOptions(theme: ChartTheme) {
     },
     grid: { vertLines: { visible: false }, horzLines: { color: theme.grid } },
     crosshair: { vertLine: crosshairLine(theme), horzLine: crosshairLine(theme) },
+    hoveredSeriesOnTop: false,
     rightPriceScale: { borderColor: theme.grid },
     timeScale: { timeVisible: true, secondsVisible: true, borderColor: theme.grid, lockVisibleTimeRangeOnResize: true },
   }

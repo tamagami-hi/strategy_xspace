@@ -96,6 +96,12 @@ describe('PriceChart', () => {
     expect(chart.made.addSeries).toHaveBeenCalledTimes(2)
   })
 
+  it('never lets the shaded days rise over the curve while they are pointed at', () => {
+    render(<PriceChart label="Equity" points={seconds(3)} band={{ from: AT, to: AT }} />)
+    const [, created] = chart.createChart.mock.calls[0] as unknown as [unknown, { hoveredSeriesOnTop?: boolean }]
+    expect(created.hoveredSeriesOnTop).toBe(false)
+  })
+
   it('fits a finished curve to its width from its first point each time its data is set', () => {
     const { rerender } = render(<PriceChart label="Equity" points={seconds(3)} />)
     expect(chart.scale.fitContent).toHaveBeenCalledOnce()
