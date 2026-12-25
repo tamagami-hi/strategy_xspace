@@ -94,6 +94,21 @@ fn read(frame: &ChainFrame) -> Result<Cut, NoCut> {
 }
 
 #[test]
+fn a_price_is_found_by_its_strike_and_a_strike_that_is_not_listed_has_none() {
+    let prices = Prices {
+        strikes: vec![24_900.0, 25_000.0, 25_050.0],
+        calls: vec![Some(140.0), Some(80.0), None],
+        puts: vec![Some(30.0), None, Some(95.0)],
+    };
+    assert_eq!(prices.price(Side::Call, 25_000.0), Some(80.0));
+    assert_eq!(prices.price(Side::Put, 25_050.0), Some(95.0));
+    assert_eq!(prices.price(Side::Put, 25_000.0), None, "untraded");
+    for unlisted in [24_850.0, 24_950.0, 25_100.0] {
+        assert_eq!(prices.price(Side::Call, unlisted), None, "{unlisted}");
+    }
+}
+
+#[test]
 fn a_chain_priced_from_a_known_smile_gives_that_smile_back_within_a_tick() {
     let frame = chain(FORWARD, moment(), smile);
     let cut = read(&frame).unwrap();

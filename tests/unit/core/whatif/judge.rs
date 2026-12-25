@@ -132,6 +132,45 @@ fn a_contract_is_judged_only_if_it_traded_at_both_ends_and_lies_out_of_the_money
 }
 
 #[test]
+fn an_option_is_found_by_its_strike_when_the_list_changes_within_a_quoted_day() {
+    let held = two_days();
+    let day = held.market.days()[0];
+    let then = held.market.frames(&day);
+    let closes = |frame: &ChainFrame| frame.timestamp_ms / 1000 + 60;
+    let shifted = |frame: &ChainFrame| {
+        let mut prices = Prices::traded(frame);
+        prices.strikes.drain(..3);
+        prices.calls.drain(..3);
+        prices.puts.drain(..3);
+        prices
+    };
+    let noon = held.market.index(day.date).within(0, u64::MAX).nth(200);
+    let (noon, _) = noon.unwrap();
+    let chain = then.iter().map(|frame| match closes(frame) > noon {
+        true => (closes(frame), shifted(frame)),
+        false => (closes(frame), Prices::traded(frame)),
+    });
+    let minutes = Minutes::of_chain(&then);
+    let judged = Judged::of(day, minutes, chain.collect(), &held.known()).unwrap();
+    let mut across = 0;
+    judged.each_pair(3_600, &mut Missed::new(), |pair| {
+        let end = pair.key.after.end(pair.start, judged.hours.close).unwrap();
+        let frame = then.iter().find(|frame| closes(frame) == end).unwrap();
+        for contract in &pair.contracts {
+            let paise = (contract.strike * 100.0) as i64;
+            let at = frame.strikes.iter().position(|strike| *strike == paise);
+            let cell = match contract.side {
+                Side::Call => frame.calls[at.unwrap()],
+                Side::Put => frame.puts[at.unwrap()],
+            };
+            assert_eq!(contract.real, cell.close as f64 / 100.0, "{contract:?}");
+            across += usize::from(pair.start <= noon && noon < end);
+        }
+    });
+    assert!(across > 20, "{across}");
+}
+
+#[test]
 fn a_minute_that_is_not_held_is_missed_by_name() {
     let held = two_days();
     let day = held.market.days()[0];

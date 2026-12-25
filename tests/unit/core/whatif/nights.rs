@@ -96,6 +96,28 @@ fn a_night_s_move_runs_from_the_last_minute_to_09_20_and_its_dial_comes_back() {
 }
 
 #[test]
+fn a_night_finds_an_option_by_its_strike_when_the_list_of_strikes_moves() {
+    let nights = |list_moves| {
+        let market = market().market;
+        of(&Held::of(Market {
+            list_moves,
+            strikes_a_side: 20,
+            noise: 0.0,
+            untraded_in: u64::MAX,
+            ..market
+        }))
+    };
+    let (still, moved) = (nights(0), nights(1));
+    assert_eq!((still.len(), moved.len()), (12, 12));
+    for (still, moved) in still.iter().zip(&moved) {
+        assert_eq!(moved.options, still.options, "{}", still.date);
+        for (moved, still) in moved.errors.iter().zip(&still.errors) {
+            assert!((moved - still).abs() < 1e-9, "{moved} for {still}");
+        }
+    }
+}
+
+#[test]
 fn every_night_has_a_line() {
     let nights = of(&market());
     let text = nights_csv(&nights);

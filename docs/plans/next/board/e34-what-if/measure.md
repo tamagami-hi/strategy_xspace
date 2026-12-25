@@ -81,7 +81,7 @@ A dial rests on at least 140 different days **[p]**; with fewer it takes its nei
 
 **Starts and times.** A start every 5 minutes from 09:20 **[p]**; after 1, 5, 15, 60 and 135 minutes, and at the day's close (the index's last minute).
 
-**A judged option:** the strike's option out of the money at t, traded at both t and u, at most 3% from F(t); those further out are shown apart. Its error is |predicted − real close| in rupees a unit. A day's error is the mean over its starts and options. On a fast day the judged start is the one whose next 60 minutes hold the largest fall (or rise), one start for a day; the real move is fed in, so choosing the day by its move is fair here.
+**A judged option:** the strike's option out of the money at t, traded at both t and u and found in both by its strike (the list of strikes moves from day to day), at most 3% from F(t); those further out are shown apart. Its error is |predicted − real close| in rupees a unit. A day's error is the mean over its starts and options. On a fast day the judged start is the one whose next 60 minutes hold the largest fall (or rise), one start for a day; the real move is fed in, so choosing the day by its move is fair here.
 
 **Making a dial:** the value with the least sum of daily errors over its making days, each day once. Its **range** is the middle 90 of 100 values found when whole days are drawn again at random, 2,000 times **[p]**, with a fixed seed.
 

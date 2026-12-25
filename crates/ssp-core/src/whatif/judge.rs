@@ -239,12 +239,12 @@ pub(super) fn contracts(
     let forward = settling.forward(cut.forward);
     let mut outside = 0;
     let mut held = Vec::new();
-    for (at, strike) in then.strikes.iter().enumerate() {
+    for strike in &then.strikes {
         let side = match *strike < forward {
             true => Side::Put,
             false => Side::Call,
         };
-        let traded = |prices: &Prices| prices.of(side).get(at).copied().flatten();
+        let traded = |prices: &Prices| prices.price(side, *strike);
         let (Some(_), Some(real)) = (traded(then), traded(now)) else {
             continue;
         };

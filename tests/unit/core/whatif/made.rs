@@ -23,6 +23,7 @@ const MINUTES: u64 = 375;
 const TILT: f64 = -0.06;
 const BEND: f64 = 1.5;
 const PAISE: f64 = 100.0;
+const STRIKES_MOVED: [i32; 4] = [0, 1, -1, 2];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Truth {
@@ -39,6 +40,7 @@ pub(crate) struct Market {
     pub untraded_in: u64,
     pub delay: u64,
     pub seed: u64,
+    pub list_moves: i32,
 }
 
 pub(crate) fn weekdays(from: Date, count: usize) -> Vec<Date> {
@@ -58,7 +60,15 @@ impl Market {
             untraded_in: 12,
             delay: 0,
             seed: 7,
+            list_moves: 1,
         }
+    }
+
+    pub(crate) fn strikes(&self, date: Date) -> Vec<f64> {
+        let moved = self.list_moves * STRIKES_MOVED[self.at(date) % STRIKES_MOVED.len()];
+        (-self.strikes_a_side..=self.strikes_a_side)
+            .map(|at| LEVEL + f64::from(at + moved) * STEP)
+            .collect()
     }
 
     pub(crate) fn days(&self) -> Vec<Day> {
@@ -145,9 +155,7 @@ impl Market {
         let expires = clock.settles();
         let index = self.index(day.date);
         let mut dice = SplitMix64::new(self.seed ^ self.at(day.date) as u64);
-        let strikes: Vec<f64> = (-self.strikes_a_side..=self.strikes_a_side)
-            .map(|at| LEVEL + f64::from(at) * STEP)
-            .collect();
+        let strikes = self.strikes(day.date);
         let mut height = 0.0085;
         let mut lifts: Vec<f64> = Vec::new();
         let mut before: Option<ChainFrame> = None;

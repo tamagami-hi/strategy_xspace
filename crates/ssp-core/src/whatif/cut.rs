@@ -39,6 +39,12 @@ impl Prices {
             Side::Put => &self.puts,
         }
     }
+
+    pub fn price(&self, side: Side, strike: f64) -> Option<f64> {
+        let listed = |held: &f64| held.total_cmp(&strike);
+        let at = self.strikes.binary_search_by(listed).ok()?;
+        self.of(side).get(at).copied().flatten()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
