@@ -135,7 +135,8 @@ fn per_second() -> Walked {
 
 fn on_candles() -> Walked {
     let ltp = [Column::Price(PriceField::Ltp)];
-    let day = CandleReplayDay::open_stock(&fixtures("candles/SIDS"), "M&M", DAY, &ltp).unwrap();
+    let day =
+        CandleReplayDay::open_stock(&fixtures("candles/SIDS"), "M&M", DAY, &ltp, None).unwrap();
     let day = Arc::new(day);
     let frames = (0..day.len()).map(|frame| day.second(frame)).collect();
     let futures = candle_tape(&day, MatrixKind::Stocks);

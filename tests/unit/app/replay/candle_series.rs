@@ -265,7 +265,7 @@ fn the_chain_is_the_frame_closed_by_the_second_with_its_candles() {
 fn a_stocks_candle_day_serves_its_spot_alone() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles/OHLC");
     let ltp = [Column::Price(PriceField::Ltp)];
-    let day = CandleReplayDay::open_stock(&root, "M&M", date!(2024 - 03 - 28), &ltp).unwrap();
+    let day = CandleReplayDay::open_stock(&root, "M&M", date!(2024 - 03 - 28), &ltp, None).unwrap();
     let spot = candle_series(&day, "spot", None).unwrap();
     assert_eq!(spot["symbol"], "NSE:M&M-EQ");
     assert_eq!(spot["value"][0], 195_000 + CLOSE_OVER_OPEN);

@@ -11,6 +11,7 @@ use crate::candles::error::{CandleFileError, CandleRefusal};
 use crate::candles::frame::Cell;
 use crate::candles::names::{Place, Segment};
 use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles, read_chain};
+use crate::candles::share_scale::ShareScale;
 use crate::clock::sources::SourceDays;
 use crate::exchange::{INDIA_VIX, UnderlyingKind, exchange_of};
 use std::collections::{BTreeMap, BTreeSet};
@@ -78,6 +79,7 @@ pub(super) fn chain_day(
         refused: refused_frames,
         futures,
         files: vec![place],
+        scale: Ok(None),
     };
     Ok((replay, day))
 }
@@ -155,17 +157,17 @@ pub(super) fn spot_day(
         spot_symbol,
         refused: refused_frames,
         futures,
+        scale: Ok(None),
     })
 }
 
 pub(super) fn stock_day(
     root: &Path,
     place: Place,
-    name: &str,
-    symbol: &str,
+    (name, symbol): (&str, &str),
     columns: &[Column],
     fields: &[PriceField],
-    futures: Place,
+    (futures, share): (Place, Option<&ShareScale>),
 ) -> Result<CandleReplayDay, CandleDayError> {
     let asked = [symbol.to_string()];
     let day = read_candles(root, &place, Rows::Symbols(&asked)).map_err(refused(&place))?;
@@ -182,7 +184,18 @@ pub(super) fn stock_day(
         .map(|frame| (frame.timestamp_ms, frame.cells[row]))
         .filter(|(_, cell)| cell.flags != 0)
         .collect();
-    let spot: Vec<Cell> = traded.iter().map(|(_, cell)| *cell).collect();
+    let opens = traded
+        .iter()
+        .filter_map(|(start, cell)| Some((*start, cell.open()?)));
+    let scale = match share {
+        Some(share) => share.on(place.date, opens).map_err(|why| why.to_string()),
+        None => Ok(None),
+    };
+    let put_back = |cell: &Cell| match &scale {
+        Ok(Some(scale)) => scale.traded.cell(cell),
+        _ => *cell,
+    };
+    let spot: Vec<Cell> = traded.iter().map(|(_, cell)| put_back(cell)).collect();
     let stamps: Vec<u64> = traded.iter().map(|(stamp, _)| *stamp).collect();
     let rows = [(name, spot.as_slice())];
     let kind = MatrixKind::Stocks;
@@ -211,6 +224,7 @@ pub(super) fn stock_day(
         refused: refused_frames,
         futures,
         files: vec![place],
+        scale,
     })
 }
 
@@ -261,6 +275,7 @@ pub(super) fn futures_day(
         refused: refused_frames,
         futures: Ok(futures),
         files: Vec::new(),
+        scale: Ok(None),
     })
 }
 

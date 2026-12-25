@@ -331,7 +331,9 @@ pub const GET_BARS: Tool = Tool {
                   per-second archive or, with source candles, the one-minute candle files; \
                   list_market_days and list_candle_days name the days each holds. A minute \
                   with no candle has no bar, gapped is the seconds a bar lacks, and reason \
-                  says why there is none. Prices in paise; ts is Unix ms.",
+                  says why there is none. later_splits names a share's splits after that day: \
+                  its candles are as held, on the new scale or the old, where a run puts them \
+                  back as traded. Prices in paise; ts is Unix ms.",
     less: "ask for a longer timeframe, such as 15m",
     route: Some(("GET", "/api/v1/market/bars")),
     example: r#"{"key":"IDX:NSE:NIFTY","date":"2026-10-29","timeframe":"5m"}"#,

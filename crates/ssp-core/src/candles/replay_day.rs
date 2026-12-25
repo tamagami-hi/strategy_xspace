@@ -10,6 +10,7 @@ use crate::candles::error::{CandleFileError, CandleRefusal};
 use crate::candles::frame::Cell;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::read::ChainDay;
+use crate::candles::share_scale::{DayScale, ShareScale};
 use crate::clock::sources::SourceDays;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use std::collections::BTreeMap;
@@ -57,6 +58,7 @@ pub struct CandleReplayDay {
     vix_symbol: Option<String>,
     refused: BTreeMap<CandleRefusal, u64>,
     futures: Result<CandleFutures, NoCandleFutures>,
+    scale: Result<Option<DayScale>, String>,
 }
 
 impl CandleReplayDay {
@@ -102,6 +104,7 @@ impl CandleReplayDay {
         name: &str,
         date: Date,
         columns: &[Column],
+        share: Option<&ShareScale>,
     ) -> Result<Self, CandleDayError> {
         let fields = candle_fields(columns)?;
         let exchange = classified(UnderlyingKind::Stock, name)?;
@@ -113,11 +116,10 @@ impl CandleReplayDay {
             true => build::stock_day(
                 root,
                 place,
-                name,
-                &symbol,
+                (name, &symbol),
                 columns,
                 &fields,
-                futures.clone(),
+                (futures.clone(), share),
             ),
             false => Err(CandleDayError::Missing {
                 name: name.to_string(),
@@ -140,6 +142,10 @@ impl CandleReplayDay {
 
     pub fn futures(&self) -> Result<&CandleFutures, &NoCandleFutures> {
         self.futures.as_ref()
+    }
+
+    pub fn share_scale(&self) -> Result<Option<DayScale>, &str> {
+        self.scale.as_ref().copied().map_err(String::as_str)
     }
 
     pub fn days(&self) -> Arc<SourceDays> {

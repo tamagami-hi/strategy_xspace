@@ -31,6 +31,7 @@ pub mod refused;
 pub mod rules;
 pub mod series;
 pub mod session;
+pub(crate) mod shown_shares;
 pub mod step_day;
 pub mod stock;
 pub mod vwap;

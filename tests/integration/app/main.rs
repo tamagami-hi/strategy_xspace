@@ -2,6 +2,9 @@
 mod app;
 #[path = "../support/archive.rs"]
 mod archive;
+mod clock {
+    pub use ssp_core::clock::unix_second;
+}
 #[path = "../support/db.rs"]
 mod db;
 #[path = "../support/http.rs"]
@@ -14,6 +17,8 @@ mod mcp;
 mod process;
 #[path = "../support/run_folder.rs"]
 mod run_folder;
+#[path = "../../unit/core/candles/scaled_days.rs"]
+mod scaled_days;
 #[path = "../support/span_days.rs"]
 mod span_days;
 #[path = "../support/strategy.rs"]

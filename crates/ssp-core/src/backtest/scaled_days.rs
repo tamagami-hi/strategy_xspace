@@ -80,6 +80,18 @@ fn words(rows: &[StockSplit], days: &ScaledDays) -> String {
     named.join(" and ")
 }
 
+pub fn put_back_words(rows: &[StockSplit], date: Date, traded: &AsTraded) -> Option<String> {
+    let days = ScaledDays::of(date, traded);
+    let symbol = rows.first()?.symbol.as_str();
+    days.first_day.map(|_| {
+        format!(
+            "{symbol}'s share prices are put back as traded: {}, before {}",
+            times_text(days.new_shares, days.old_shares),
+            words(rows, &days)
+        )
+    })
+}
+
 pub fn scale_labels(rows: &[StockSplit], scales: &[ScaledDays]) -> Vec<String> {
     let mut told: Vec<ScaledDays> = Vec::new();
     for days in scales.iter().filter(|days| days.first_day.is_some()) {

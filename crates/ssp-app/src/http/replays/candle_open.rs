@@ -9,6 +9,7 @@ use crate::replay::attach::{AttachBody, attached_of};
 use crate::replay::attach_candles::{Walked, minute_attached, minutes_asked};
 use crate::replay::candle_future::futures_listed;
 use crate::replay::day::{ReplayDay, Watched};
+use crate::replay::shown_shares::{ShownShares, shown_shares};
 use axum::Json;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
@@ -107,11 +108,24 @@ async fn put_noted(state: &AppState, noted: &Noted) -> Result<(), ApiError> {
     Ok(())
 }
 
+type Opened = (Watching, Value, Option<ReadChain>);
+
+fn with_share_prices((watching, mut candles, chain): Opened, shares: &ShownShares) -> Opened {
+    let words = match &watching.1 {
+        ReplayDay::Candles(day) => shares.words(day),
+        _ => None,
+    };
+    if let Some(words) = words {
+        candles["share_prices"] = json!(words);
+    }
+    (watching, candles, chain)
+}
+
 async fn candle_day(
     watched: Watched,
     budget: usize,
     read: impl FnOnce() -> Read + Send + 'static,
-) -> Result<(Watching, Value, Option<ReadChain>), ApiError> {
+) -> Result<Opened, ApiError> {
     let read = tokio::task::spawn_blocking(read);
     let read = read.await.map_err(ApiError::internal)?;
     let (day, chain) = read.map_err(candle_refused)?;
@@ -163,11 +177,14 @@ pub(super) async fn open_candles(
         None if kinds.contains(&STOCK) || !state.stock_lists.read().is_read(date) => {
             let symbol = body.underlying.clone();
             let watched = Watched::Stock(symbol.clone());
+            let shares = shown_shares(state, (&symbol, date), body.strategy.as_ref()).await?;
+            let scale = shares.scale(&root);
             let read = move || {
-                CandleReplayDay::open_stock(&root, &symbol, date, &LAST_PRICES)
+                CandleReplayDay::open_stock(&root, &symbol, date, &LAST_PRICES, scale.as_ref())
                     .map(|day| (day, None))
             };
-            candle_day(watched, DAY_BUDGET_BYTES, noting(date, &noted, read)).await
+            let opened = candle_day(watched, DAY_BUDGET_BYTES, noting(date, &noted, read)).await;
+            opened.map(|opened| with_share_prices(opened, &shares))
         }
         None => return Err(ApiError::not_found()),
     };

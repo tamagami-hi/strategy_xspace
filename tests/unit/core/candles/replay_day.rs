@@ -6,9 +6,11 @@ use crate::archive::matrix::columns::Leg;
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::path_columns;
 use crate::candles::read::read_chain;
+use crate::candles::scaled_days::{Scaled, write_day};
 use crate::candles::support::{candle_fixtures, ohlc, path_week, place};
 use crate::clock::replay::Replay;
 use crate::clock::unix_second;
+use crate::splits::{SplitKind, StockSplit};
 use crate::view::View;
 use time::macros::{date, time};
 
@@ -142,7 +144,8 @@ fn a_day_with_a_spot_file_and_no_chain_holds_spot_and_vix_only() {
 
 #[test]
 fn a_stock_day_is_its_equity_row_alone() {
-    let day = CandleReplayDay::open_stock(&ohlc(), "M&M", date!(2024 - 03 - 28), &[LTP]).unwrap();
+    let day =
+        CandleReplayDay::open_stock(&ohlc(), "M&M", date!(2024 - 03 - 28), &[LTP], None).unwrap();
     assert_eq!((day.len(), day.spot_symbol()), (29, "NSE:M&M-EQ"));
     let days = day.days();
     let matrix = days.matrix(MatrixKind::Stocks).unwrap();
@@ -154,7 +157,8 @@ fn a_stock_day_is_its_equity_row_alone() {
     let open = open_of(date!(2024 - 03 - 28));
     assert_eq!(day.second(15), open + 17 * 60);
     assert_eq!(day.spot(15).open(), Some(195_000 + 5 * 16));
-    let absent = CandleReplayDay::open_stock(&ohlc(), "ABSENT", date!(2024 - 03 - 28), &[LTP]);
+    let absent =
+        CandleReplayDay::open_stock(&ohlc(), "ABSENT", date!(2024 - 03 - 28), &[LTP], None);
     let not_listed = CandleDayError::NotListed {
         symbol: "NSE:ABSENT-EQ".to_string(),
     };
@@ -163,7 +167,7 @@ fn a_stock_day_is_its_equity_row_alone() {
 
 fn sids_on(name: &str) -> Result<CandleReplayDay, CandleDayError> {
     let root = candle_fixtures().join("SIDS");
-    CandleReplayDay::open_stock(&root, name, date!(2026 - 10 - 29), &[LTP])
+    CandleReplayDay::open_stock(&root, name, date!(2026 - 10 - 29), &[LTP], None)
 }
 
 #[test]
@@ -204,9 +208,9 @@ fn a_stock_day_with_futures_and_no_equity_row_is_its_futures_with_the_spot_unkno
     std::fs::create_dir_all(held.parent().unwrap()).unwrap();
     std::fs::copy(candle_fixtures().join("SIDS").join(file), &held).unwrap();
     let on = date!(2026 - 10 - 29);
-    let alone = CandleReplayDay::open_stock(copy.path(), "NIFTYNXT50", on, &[LTP]).unwrap();
+    let alone = CandleReplayDay::open_stock(copy.path(), "NIFTYNXT50", on, &[LTP], None).unwrap();
     assert_eq!((alone.len(), alone.files().len()), (3, 1));
-    let none = CandleReplayDay::open_stock(copy.path(), "INFY", on, &[LTP]).unwrap_err();
+    let none = CandleReplayDay::open_stock(copy.path(), "INFY", on, &[LTP], None).unwrap_err();
     let missing = CandleDayError::Missing {
         name: "INFY".to_string(),
         date: on,
@@ -297,7 +301,8 @@ fn a_day_with_no_futures_file_names_the_file_it_looked_for() {
         file: "1MIN/FUTURES/NSE/NIFTY/2018/2018-03-01.bin.zst".to_string(),
     };
     assert_eq!(spot.futures().unwrap_err(), &missing);
-    let stock = CandleReplayDay::open_stock(&ohlc(), "M&M", date!(2024 - 03 - 28), &[LTP]).unwrap();
+    let stock =
+        CandleReplayDay::open_stock(&ohlc(), "M&M", date!(2024 - 03 - 28), &[LTP], None).unwrap();
     let missing = NoCandleFutures::NoFile {
         file: "1MIN/FUTURES/NSE/M_M/2024/2024-03-28.bin.zst".to_string(),
     };
@@ -342,4 +347,44 @@ fn a_chain_days_four_points_a_minute_are_the_ones_its_ohlc_run_walks() {
     }
     let spot_only = nifty_on(date!(2018 - 03 - 01));
     assert_eq!(spot_only.path_columns(PathOrder::LowFirst), None);
+}
+
+#[test]
+fn a_stock_s_day_before_a_split_shows_its_share_at_the_price_it_traded_at() {
+    let root = tempfile::tempdir().unwrap();
+    let on = date!(2024 - 09 - 20);
+    let day = Scaled {
+        date: on,
+        cash: 148_850,
+        future: Some((date!(2024 - 09 - 26), 298_000)),
+        chain: None,
+    };
+    write_day(root.path(), "RELIANCE", &day);
+    let split = |new_shares| StockSplit {
+        id: 1,
+        symbol: "RELIANCE".into(),
+        first_day: date!(2024 - 10 - 28),
+        new_shares,
+        old_shares: 1,
+        kind: Some(SplitKind::Split),
+        confirmed: true,
+        event: None,
+    };
+    let shown = |rows: &[StockSplit]| {
+        let share = ShareScale::of(root.path(), "RELIANCE", rows);
+        CandleReplayDay::open_stock(root.path(), "RELIANCE", on, &[LTP], share.as_ref()).unwrap()
+    };
+    let put_back = shown(&[split(2)]);
+    assert_eq!(put_back.spot(0).close(), Some(297_700));
+    let walked = put_back.days().matrices()[0].price(0, 0, Leg::Spot, PriceField::Ltp);
+    assert_eq!(walked, Some(297_700));
+    let futures = put_back.futures().unwrap();
+    assert_eq!(futures.close(0, date!(2024 - 09 - 26)), Some(298_000));
+    let scale = put_back.share_scale().unwrap().unwrap();
+    assert_eq!(scale.traded.ratio(), (2, 1));
+    let unexplained = shown(&[split(3)]);
+    assert_eq!(unexplained.spot(0).close(), Some(148_850));
+    let why = unexplained.share_scale().unwrap_err();
+    assert!(why.ends_with("2.002 times its share, which no confirmed split explains"));
+    assert_eq!(shown(&[]).share_scale(), Ok(None));
 }

@@ -33,7 +33,8 @@ fn only_a_chain_day_asks_for_a_candle_line() {
     assert!(candle_line_asked(&day, "spot", None).is_none());
     let spot_only = opened(date!(2018 - 03 - 01));
     assert!(candle_line_asked(&spot_only, "atm_iv", None).is_none());
-    let stock = CandleReplayDay::open_stock(&root(), "M&M", date!(2024 - 03 - 28), &LTP).unwrap();
+    let stock =
+        CandleReplayDay::open_stock(&root(), "M&M", date!(2024 - 03 - 28), &LTP, None).unwrap();
     assert!(candle_line_asked(&stock, "atm_iv", None).is_none());
 }
 

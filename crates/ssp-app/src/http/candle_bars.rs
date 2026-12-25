@@ -1,4 +1,4 @@
-use crate::db::tables;
+use crate::db::{stock_splits, tables};
 use crate::http::AppState;
 use crate::http::candle_days::candle_root;
 use crate::http::error::ApiError;
@@ -10,7 +10,8 @@ use ssp_core::feed::candle_files::CandleFiles;
 use ssp_core::feed::candle_keys::Asked;
 use ssp_core::feed::candle_pages::CandleRow;
 use ssp_core::feed::candle_years::Years;
-use ssp_core::instrument::InstrumentKey;
+use ssp_core::instrument::{InstrumentKey, Kind};
+use ssp_core::splits::StockSplit;
 use ssp_core::tables::{Segment, SessionRow, session_in_force};
 use std::collections::BTreeSet;
 use time::macros::format_description;
@@ -97,6 +98,23 @@ fn why_unfinished(
     })
 }
 
+async fn later_splits(
+    state: &AppState,
+    key: &InstrumentKey,
+    date: Date,
+) -> Result<Vec<String>, ApiError> {
+    if key.kind() != Kind::Eq {
+        return Ok(Vec::new());
+    }
+    let rows = stock_splits::rows(state.pool()?)
+        .await
+        .map_err(ApiError::internal)?;
+    let later = rows
+        .iter()
+        .filter(|split| split.confirmed && split.symbol == key.name() && date < split.first_day);
+    Ok(later.map(StockSplit::words).collect())
+}
+
 pub(crate) async fn answer(
     state: &AppState,
     key: InstrumentKey,
@@ -113,6 +131,7 @@ pub(crate) async fn answer(
     if let Some(why) = why_unfinished(&key, date, &sessions, state.clock.now()) {
         return Err(ApiError::from_feed(FeedError::NoData(why)));
     }
+    let later = later_splits(state, &key, date).await?;
     let read = move || {
         let close = |key: &InstrumentKey| session_end(key, date, &sessions);
         let day = files.rows_to(&[key], date, frame, &close, &mut Years::default())?;
@@ -127,11 +146,15 @@ pub(crate) async fn answer(
         .map_err(ApiError::internal)?
         .map_err(ApiError::from_feed)?;
     let bars: Vec<Value> = day.rows.iter().map(|row| bar_view(row, frame)).collect();
-    Ok(json!({
+    let mut answer = json!({
         "source": CANDLES,
         "bars": bars,
         "refused_frames": day.refused_frames,
         "day_files": day.day_files,
         "reason": why.map(|message| json!({ "code": NO_CANDLE, "message": message })),
-    }))
+    });
+    if !later.is_empty() {
+        answer["later_splits"] = json!(later);
+    }
+    Ok(answer)
 }

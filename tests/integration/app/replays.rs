@@ -29,6 +29,7 @@ mod books_end;
 pub mod candles;
 mod candles_lines;
 mod candles_series;
+mod candles_split;
 mod candles_stock;
 mod candles_strategy;
 mod chain;

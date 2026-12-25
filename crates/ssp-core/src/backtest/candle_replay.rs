@@ -201,6 +201,10 @@ mod tests;
 mod stock_tests;
 
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/scaled_replay.rs"]
+mod scaled_tests;
+
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/stock_underlying_days.rs"]
 mod stock_underlying_tests;
 
