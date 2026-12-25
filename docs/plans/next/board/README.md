@@ -1,6 +1,6 @@
 # The board: every open task, written for the cloud agent
 
-**Status:** written 2026-12-11 from tally's records at `46b4a6a`, and kept current at each round (round 3 on 2026-12-13; E9 added on 2026-12-16 and landed the same day; the rows' states brought up to date on 2026-12-24, E31's among them) (`docs/records/ledger.json`, `decisions.json`, `questions.json`). The cloud cannot reach tally, so this folder is the plan it builds from. The local session keeps it current at each landing.
+**Status:** written 2026-12-11 from tally's records at `46b4a6a`, and kept current at each round (round 3 on 2026-12-13; E9 added on 2026-12-16 and landed the same day; the rows' states brought up to date on 2026-12-24, E31's among them; E32 to E34 added on 2026-12-25) (`docs/records/ledger.json`, `decisions.json`, `questions.json`). The cloud cannot reach tally, so this folder is the plan it builds from. The local session keeps it current at each landing.
 
 ## How the work flows (the operator, 2026-12-11)
 
@@ -150,6 +150,9 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | 58 | E26 T2, T4: FYERS' 1-minute candles from 3 December, and MCX since 2018 (SRC-22) | local | the operator's FYERS sign-in, each day | open; the downloader is built (T1 `55cfaa27`, T3 `ce5edf28`) and running; the days are then checked and the MCX answers counted. The stocks' minute files reach 23 December; their option chains of the 22nd and 23rd were still missing at 16:47 on the 24th ([report](../../../engine/reports/2026-12-24/e31-day-files-and-rows.md)) | [fyers-historical-data](../../../market_data/reference/fyers-historical-data.md) |
 | 59 | E30: what the closing real-data runs found | local | | T1 `b45a6b94`, T3 `e3c104c8`, T4 `72b2e799` and T5 landed 2026-12-24, live in 1.7.0. T2, the stock option rows, entered on live the same day, equal to the test stack's ([report](../../../engine/reports/2026-12-24/e31-day-files-and-rows.md)). T6, a long run's equity curve sent at the size its chart shows (ANA-44), `ea3fffdc` with `07d1604b`, in release 1.8.0 | [e8-run-kinds](../../../engine/reports/2026-12-24/e8-run-kinds.md) |
 | 60 | **E31: the operator's answers of 2026-12-24, built** (ENG-18 to ENG-23, VAL-11, ANA-44, SRC-23, SRC-24, FEED-6, PRJ-25 to PRJ-27, UI-25), T1 to T29, [below](#e31-task-by-task) | local | the operator's confirmation of TECHM and BOSCHLTD on live | 27 of 29 done 2026-12-24 (`15a32b81` to `5a9d7f80`), in release 1.8.0. Open: T15 in part, T17 | [stage E](../../../reports/2026-12-24/stage-e.md) |
+| 61 | **E32: every raw download has its `.bin.zst`** (SRC-27, SRC-29; the operator, 2026-12-25), T1 to T10 | local | | done and in place on the server 2026-12-25 ([the whole runs](../../../market_data/reports/2026-12-25/whole-conversion.md)). The stocks that left F&O are still downloading; the queue writes their day files as they end | [e32-raw-to-bin](e32-raw-to-bin.md) |
+| 62 | **E33: the operator's answers of 2026-12-25, built** (ENG-24 to ENG-26, VAL-12 to VAL-15, UI-26, UI-27), T1 to T15, [below](#e33-task-by-task) | local | the operator's word for the release | T1 to T7 and T9 to T15 on local `main` 2026-12-25 (`257011e9` to `5319b72b`). Open: T8, on real data on the test stack, then the close | this file |
+| 63 | **E34: what-if paths from a moment of a replay** (the operator, 2026-12-25: research, then a plan they approve, then the build) | local | T1's answers from the operator | T1, the research, 2026-12-25 ([in one document](../../../engine/reference/what-if-paths.md)). T2, the plan, waits for the seven answers its section 8 asks. Nothing is built | [what-if-paths](../../../engine/reference/what-if-paths.md) |
 
 ### E31, task by task
 
@@ -184,6 +187,26 @@ If a check cannot run in the cloud, say which in the report. The local session r
 | T27 | dates chosen by year, from the weekly expiries by default (UI-25) | `ae72ecf3`, `aa21a976`, live in 1.9.0 |
 | T28 | a table of splits keeps a stock's test off prices of two scales (ENG-23) | `02af1c34` to `db6a2a6a`, live in 1.9.0 ([on real data](../../../engine/reports/2026-12-24/e31-splits-test-stack.md)) |
 | T29 | the index option chains before 2026-09-01 leave the archive (SRC-24) | done 2026-12-24: the operator moved the 146 files, and the days' at-the-money IV was blanked on both stacks |
+
+### E33, task by task
+
+| Task | What | Commit |
+| --- | --- | --- |
+| T1 | a leg whose stop, target or trail on the underlying is reached in a minute without a price for the leg closes at its next known price, and an event says so (ENG-24) | `0800ed6d` |
+| T2 | a held day with no closing mark, priced later, is left out by name (ENG-25) | `e7b37c13` |
+| T3 | a holding entered again on its exit morning keeps its entry VIX (ENG-25) | `f1e3a218` |
+| T4 | a true disk error fails an index's run as it fails a stock's (ENG-25) | `d7e40278` |
+| T5 | a daily bar priced 0 is unknown (ENG-25) | `9cf26b6a` |
+| T6 | a copy cannot lock hold-out dates its original spent (VAL-12, migration 0028) | `257011e9` |
+| T7 | every underlying's dates start on its chain's first day (UI-26) | `e0bd0088` |
+| T8 | on real data on the test stack, then the close | open |
+| T9 | a trail on the underlying follows it while the leg has no price (ENG-26) | `4d3c7065` |
+| T10 | a traded day with no closing mark counts with the next marked day (ENG-26) | `b3faa630` |
+| T11 | the option simulator judges a rule on the underlying where the leg has no price (ENG-26) | `5319b72b` |
+| T12 | dates a copy spends are spent for the same user's whole family of copies (VAL-13, migration 0029) | `7a1a1999` |
+| T13 | a copy cannot run over dates its original locked (VAL-14) | `4afd37a2` |
+| T14 | a lock on any strategy of a user's family of copies holds the whole family (VAL-15) | `ad27335a` |
+| T15 | the setups say before Start that the dates touch a lock (UI-27) | `3a1b087d` |
 
 **E9 came first,** and the one live deploy (row 24) followed it on 2026-12-17 as a fresh start (REL-5).
 

@@ -1,14 +1,14 @@
 # E32: every raw download has its `.bin.zst`
 
-**Status: written on 2026-12-25 in a staging folder, waiting for the operator's review** ([the whole runs](../../../market_data/reports/2026-12-25/whole-conversion.md)). Still to come: the files moved into place, the stocks that left F&O once their download ends, and the `FUTURES` files written again by task 10's rule. Decision SRC-27. The operator: "strategyspace never reads any other files than .bin or .bin.zst for the saved data and archives, so every downloaded raw format must be converted into .bin and then .bin.zst for historical data access, like how the existing structures are written".
+**Status: done, in place on the server since 2026-12-25** ([the whole runs, and the install](../../../market_data/reports/2026-12-25/whole-conversion.md)): 443,291 files, with October's 49 short stocks asked again and `FUTURES` written by task 10's rule. The stocks that left F&O are still downloading, and the queue writes their day files itself as each part ends. Decision SRC-27. The operator: "strategyspace never reads any other files than .bin or .bin.zst for the saved data and archives, so every downloaded raw format must be converted into .bin and then .bin.zst for historical data access, like how the existing structures are written".
 
 StrategySpace was checked for this: it opens market data only as `.bin` and `.bin.zst`, and nothing in it names `_raw`. So a candle that is only in `_raw` does not exist for it.
 
-## What is only raw today
+## What was only raw when this was planned
 
 Read once from the downloader's own log (`_state/checkpoints.jsonl`) on 2026-12-25 at 00:45, without walking the saves. Counts are candles in the answers.
 
-| What | Raw | Day files today |
+| What | Raw | Day files then |
 | --- | --- | --- |
 | MCX futures, 32 commodities, 2018 to now | 151 million | none |
 | MCX options, 13 commodities, 2018 to now | 470 million | none |

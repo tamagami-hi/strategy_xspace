@@ -2,7 +2,7 @@
 
 **On `beonedge`, 2026-12-25, 02:28 to 07:27 IST, and checked until 09:57.** The plan is [e32-raw-to-bin](../../../plans/next/board/e32-raw-to-bin.md); how the writers were tried first is in [fno-files](fno-files.md) and [left-stocks-and-coarser-files](left-stocks-and-coarser-files.md).
 
-**The files wait in a staging folder,** `/srv/data/DATA_DOWNLOADER/OHLC_STAGING`, on the same disk as `OHLC`. Nothing in `OHLC` was changed and no program reads the staging folder. Moving them into place is a rename, after the operator's review.
+**The files waited in a staging folder,** `/srv/data/DATA_DOWNLOADER/OHLC_STAGING`, on the same disk as `OHLC`, while they were checked. **They are in place since 11:37 the same day,** on the operator's word ([below](#moving-them-into-place)).
 
 **The result:**
 
@@ -100,7 +100,7 @@ The kinds overlap: an option in no `CHAIN` file can be in no `FNO` file as well.
 
 ## Moving them into place
 
-After the operator's review, with the queue stopped as [left-stocks-and-coarser-files](left-stocks-and-coarser-files.md) says under "Swapping the queue":
+**Done on 2026-12-25 from 11:37 to 13:42,** on the operator's "Yes, install", with the queue stopped as [left-stocks-and-coarser-files](left-stocks-and-coarser-files.md) says under "Swapping the queue". The renames took under a minute:
 
 ```bash
 O=/srv/data/DATA_DOWNLOADER/OHLC; S=/srv/data/DATA_DOWNLOADER/OHLC_STAGING; B=/srv/data/DATA_DOWNLOADER/FNO_BEFORE_E32
@@ -112,4 +112,12 @@ mv -T $S/_state/fno $O/_state/fno
 
 - The coarser steps, the months and December's cash follow that report's "Moving them into place".
 - **To undo it,** the opposite renames. The older wide files stay whole in `FNO_BEFORE_E32`.
-- The server's `OHLC/README.md` is written anew and goes there with the files.
+- The server's `OHLC/README.md` was written anew and went there with the files.
+
+**What followed the renames, the same day:**
+
+- **October 2026 of 49 NSE stocks, asked again** (`lists-again`, SRC-30): all 49 lists came whole, 7,793 contracts by 12:08. Their chains, futures and wide files of 2026 were then written again. HDFCBANK, TCS and NAM-INDIA have whole October chains.
+- **`FUTURES` from 25 September to 30 November written again** by SRC-29's rule ([futures-own-candles](futures-own-candles.md)) and compared with the checked trial: 8,684 files the same, 1,029 with the 49 stocks' October future added, 98 gone, nothing else different.
+- **Five more files against the raw answers,** drawn from the 49 stocks' new wide files: none wrong.
+- **The new queue** started at 12:08 and goes on with the stocks that left F&O. It writes their day files as each download ends.
+- **Kept for an undo,** until the operator says otherwise, under `/srv/data/DATA_DOWNLOADER`: `FNO_BEFORE_E32`, `EQUITY_BEFORE_E32`, `FUTURES_BEFORE_E32_T10` and `OCTOBER_BEFORE_E26`, the last two with a `.list` beside them.
