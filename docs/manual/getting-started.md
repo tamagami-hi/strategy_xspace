@@ -115,7 +115,7 @@ Open **Share** in the menu. Under **Share or give**, choose **A run** and the ru
 
 ## Watching a day: the replay
 
-Open **Replay**, or click a day on a run's Days tab. Pick the underlying, the day and, if you like, a strategy and its version with its fill model, fill delay and brokerage plan, then press **Watch the day**.
+Open **Replay**, or click a day under **Days** on a run's Trades tab. Pick the underlying, the day and, if you like, a strategy and its version with its fill model, fill delay and brokerage plan, then press **Watch the day**.
 
 A day of FYERS minute candles takes a strategy too. It follows the strategy exactly as that day's minutes-only run would, so it shows the run's fills and figures. In place of the fill model you choose the candle settings run setup asks for: the bar timeframe, the candle path, the candle slippage in paise and the IV form. None is chosen for you. The delta is ours unless you choose FYERS' own. A day opened from a minutes-only run takes that run's settings. A day opened from a run that mixed seconds and minutes opens from the data that day ran on: a minutes day with the run's candle settings, a seconds day with its fill model. A stock's strategy follows a minutes day as an index's does. A strategy with a DTE filter on an equity, which has no expiry, says in Events at the day's start that the filter is not applied, as its run does. The strip, the panel and the Strategy lines menu each say the day is minute data.
 
