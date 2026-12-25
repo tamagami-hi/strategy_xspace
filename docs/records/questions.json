@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 329,
+  "nextRow": 332,
   "open": [
     {
       "row": 328,
@@ -8,6 +8,24 @@
       "question": "Hold-outs: may a strategy lock dates that another strategy of the same user's family of copies has already locked and not spent? Today it may, and the two are then spent in the order they were locked, so the later one is a second look at the same dates. Recommendation: refuse the new lock, naming the strategy that holds the dates.",
       "meanwhile": "Allowed as before; overlapping locks of a family are spent in the order they were locked (ad27335a).",
       "asked": "2026-12-25T09:12:33.845Z",
+      "by": "claude",
+      "track": "main"
+    },
+    {
+      "row": 330,
+      "group": "plans",
+      "question": "The year buttons of a test's dates also offer years the run would refuse, because no lot size or charge is entered for them (for a stock's options today every year before 2026, and All). Shall those buttons stay as they are, be greyed out with the reason, or go? Recommendation: stay until the older lot sizes are in (Q-329), since most of them then work; grey out what is left.",
+      "meanwhile": "They stay; the run is refused after Start with the missing lot size named.",
+      "asked": "2026-12-25T11:24:15.975Z",
+      "by": "claude",
+      "track": "main"
+    },
+    {
+      "row": 331,
+      "group": "engine",
+      "question": "Shall the lot sizes of the F&O stocks since 2018 be measured from FYERS' open interest, as the four indices' were (SIM-40), and the stock charges before October 2024 be entered, so that a stock can be tested from 2018? Today a stock's options and futures can be tested on minute candles from about 26 August 2026 only. Recommendation: yes, as a task of its own after release 1.10.0; splits and bonuses change a stock's lot too, so it needs a check against the table of splits.",
+      "meanwhile": "Stocks keep the rows they have; the setups suggest a start from which those exist (E33 T16).",
+      "asked": "2026-12-25T11:27:00.357Z",
       "by": "claude",
       "track": "main"
     }
@@ -2108,6 +2126,23 @@
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 329,
+      "group": "engine",
+      "question": "Older lot sizes, so that tests can start where the data does. Four indices had none before 2025; they were measured from FYERS' open interest on 2026-12-25 (BANKNIFTY 40, 20, 25, 15, 30; FINNIFTY 40, 25; MIDCPNIFTY 75, 50, 120; BANKEX 15; the method finds every NIFTY and SENSEX change known from the circulars at the same expiry) and are on the test stack. (1) May the same rows be entered on live, unverified, naming their source? Recommendation: yes, after the release. (2) Shall the lot sizes of the F&O stocks since 2018 be measured the same way, and stock charges before October 2024 entered, so that a stock can be tested from 2018? Today a stock's minutes can be tested from about 26 August 2026 only. Recommendation: yes, as its own task after the release.",
+      "meanwhile": "Live keeps its rows; the setups suggest a start date from which the rows exist (E33 T16); a typed earlier date is refused with the missing lot size named.",
+      "asked": "2026-12-25T10:24:19.512Z",
+      "by": "claude",
+      "track": "main",
+      "answeredAt": "2026-12-25T11:26:59.984Z",
+      "decision": "SIM-40",
+      "said": "\"yes, enter the older lot sizes on live after the release\"",
+      "via": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude"
       }
     }
   ]

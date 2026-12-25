@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 151,
+  "nextId": 153,
   "reviews": [
     {
       "id": "review-1",
@@ -3060,6 +3060,41 @@
         "agent": "claude-opus-5-5"
       },
       "at": "2026-12-21T12:53:35.688Z"
+    },
+    {
+      "id": "review-151",
+      "milestone": "E33",
+      "task": "14 a lock on any copy holds the user's whole family",
+      "track": "familylocks",
+      "commit": "ad27335",
+      "reviewer": "claude-opus-5-6 (coordinator, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "summary": "Read whole. The family is strategies_spent_with() cut to the owner in one place; the setting lock serialises a run and a lock of one family; locks are told to the owner alone; overlapping family locks spend in the order they were locked. Tried on the test stack the same day as decided.",
+      "by": {
+        "track": "main",
+        "agent": "claude"
+      },
+      "at": "2026-12-25T11:24:14.848Z"
+    },
+    {
+      "id": "review-152",
+      "milestone": "E33",
+      "task": "16 a suggested start date is one the run can start from",
+      "track": "main",
+      "commit": "1e9c289",
+      "reviewer": "claude-opus-5-6 (coordinator, not the builder)",
+      "verdict": "land",
+      "blocking": 0,
+      "findings": {
+        "low": 1
+      },
+      "summary": "Read whole. The start is judged by the refusal's own reason functions, now shared, so the two cannot drift; the engine is untouched; the field is optional for an older server. Low: a stock future's start trusts expiries to grow with the date, so a day whose file lacks its nearest contract could put it slightly early.",
+      "by": {
+        "track": "main",
+        "agent": "claude"
+      },
+      "at": "2026-12-25T11:24:15.450Z"
     }
   ]
 }

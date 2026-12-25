@@ -15186,6 +15186,24 @@
           "landedAt": "2026-12-25T09:08:40.720Z"
         },
         {
+          "id": "16 a suggested start date is one the run can start from",
+          "track": "main",
+          "status": "landed",
+          "commit": "1e9c289",
+          "also": [],
+          "brief": "Found by T8 on real data, 2026-12-25: UI-26's default start on minute candles is the first day of the option chain, and Start is then refused (no_lot_size, no_charge_rate) for BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX and every stock, whose lot sizes and charges begin later. The default start becomes the first chain day from which the run has a lot size and charges, and the line beside the dates says why.",
+          "cites": [
+            "UI-26",
+            "UI-25"
+          ],
+          "accept": [
+            "with today's rows a new minutes setup of each of the four indices and of a stock starts on a day the run accepts",
+            "with older rows entered the start moves back to the chain's first day by itself",
+            "NIFTY, SENSEX, seconds alone and typed dates are as they were"
+          ],
+          "landedAt": "2026-12-25T11:23:37.356Z"
+        },
+        {
           "id": "8 on real data on the test stack, then close",
           "track": "main",
           "status": "planned",
@@ -16187,6 +16205,22 @@
     {
       "commit": "094540b",
       "note": "docs(engine): the simulation is of the market first, strategies later (ENG-27)"
+    },
+    {
+      "commit": "e0e01b9",
+      "note": "docs(engine): release 1.10.0's code on real data, and older index lot sizes"
+    },
+    {
+      "commit": "2d826b0",
+      "note": "fix(ui): spending a hold-out always opens its run"
+    },
+    {
+      "commit": "1a91579",
+      "note": "fix(ui): spending a hold-out always opens its run; replaces 2d826b0, the same code with its message corrected before any push"
+    },
+    {
+      "commit": "2733639",
+      "note": "docs(plans): the board names E33's last task and what is left of it"
     }
   ]
 }

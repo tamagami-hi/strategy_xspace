@@ -4446,6 +4446,17 @@
       "keptFolders": [
         ".temp/closed/familylocks"
       ]
+    },
+    {
+      "name": "runstart",
+      "branch": "track/runstart",
+      "worktree": ".temp/worktrees/runstart",
+      "purpose": "E33 T16: the setups never suggest a start date the run would refuse for a missing lot size or charge",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude"
+      },
+      "openedAt": "2026-12-25T10:24:23.803Z"
     }
   ]
 }

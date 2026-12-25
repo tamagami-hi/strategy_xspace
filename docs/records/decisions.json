@@ -7694,6 +7694,29 @@
         "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
         "agent": "claude"
+      },
+      "confirmed": {
+        "at": "2026-12-25T10:29:06.747Z"
+      }
+    },
+    {
+      "id": "SIM-40",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The older lot sizes of BANKNIFTY, FINNIFTY, MIDCPNIFTY and BANKEX are entered on live after release 1.10.0** (2026-12-25), as measured from FYERS' open interest, for options and futures, 22 rows, unverified, each naming its source: BANKNIFTY 40 from the expiry of 2018-10-11, 20 from 2018-11-01, 25 from 2020-07-30, 15 from 2023-07-27, 30 from 2025-02-27; FINNIFTY 40 from 2021-01-14, 25 from 2024-07-30; MIDCPNIFTY 75 from 2022-07-26, 50 from 2024-07-29, 120 from 2025-02-27; BANKEX 15 from 2023-10-06. The stocks' lot sizes since 2018 are not part of this answer.",
+      "since": "2026-12-25",
+      "status": "decided; on the test stack since 2026-12-25, on live once 1.10.0 is out",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T11:26:59.531Z",
+      "said": "\"yes, enter the older lot sizes on live after the release\"",
+      "via": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude"
+      },
+      "confirmed": {
+        "at": "2026-12-25T11:28:58.478Z"
       }
     }
   ],
