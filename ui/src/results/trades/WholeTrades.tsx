@@ -86,7 +86,7 @@ function FilteredTiles({ metrics, unknown }: { metrics: PositionsPage['metrics']
   const named = cellParts(unknown?.parts ?? [], 'net')
   const lacking =
     unknown && unknown.trades > 0 && named.length > 0
-      ? `${partsText(named)} unknown on ${legs === null ? counted(unknown.trades, 'legs') : partOf(unknown.trades, legs, 'legs')}`
+      ? `${partsText(named)} unknown on ${partOf(unknown.trades, trades.n, unit)}`
       : null
   const cause = (shown: boolean) => (shown ? [lacking] : [])
   const wins = winRate.value === null ? null : avgWin.n

@@ -14,7 +14,7 @@ fn with_trades(trades: &[ViewTrade]) -> SlippageAnalysis {
 }
 
 #[test]
-fn a_trade_whose_slippage_is_unknown_is_counted_and_said_beside_the_per_trade_average() {
+fn a_leg_whose_slippage_is_unknown_is_counted_and_said_beside_the_average_leg() {
     let known = with_trades(&trades());
     assert_eq!((known.unknown_trades, known.labels.len()), (0, 0));
     let mut one = trades();
@@ -24,7 +24,7 @@ fn a_trade_whose_slippage_is_unknown_is_counted_and_said_beside_the_per_trade_av
     assert_eq!(analysis.unknown_trades, 1);
     assert_eq!(
         analysis.labels,
-        ["1 trade with no seen price, left out of the per-trade average"]
+        ["1 leg with no seen price, left out of the per-leg average"]
     );
     let mut two = one;
     two[2].trade.spread_slippage = None;
@@ -34,7 +34,7 @@ fn a_trade_whose_slippage_is_unknown_is_counted_and_said_beside_the_per_trade_av
         (analysis.unknown_trades, analysis.labels),
         (
             2,
-            vec!["2 trades with no seen price, left out of the per-trade average".to_string()]
+            vec!["2 legs with no seen price, left out of the per-leg average".to_string()]
         )
     );
 }

@@ -283,11 +283,11 @@ fn labels(
         many => labels.push(format!("{many} fills with no seen price")),
     }
     labels.extend(touchless_label(fills));
-    let left_out = "with no seen price, left out of the per-trade average";
+    let left_out = "with no seen price, left out of the per-leg average";
     match unknown_trades {
         0 => {}
-        1 => labels.push(format!("1 trade {left_out}")),
-        many => labels.push(format!("{many} trades {left_out}")),
+        1 => labels.push(format!("1 leg {left_out}")),
+        many => labels.push(format!("{many} legs {left_out}")),
     }
     labels
 }

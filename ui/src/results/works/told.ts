@@ -18,6 +18,7 @@ export interface ToldTable {
   rows: ToldRow[]
   ranged: boolean
   halved: boolean
+  counted: string | null
 }
 
 const LOWS = ['low', 'ci_low']
@@ -55,7 +56,7 @@ function toldRow(row: TableRow): ToldRow {
 export function toldTable(rows: readonly TableRow[], breakdown?: string): ToldTable {
   const asked = rows.filter((row) => breakdown === undefined || row.breakdown === breakdown)
   const has = (names: readonly string[]) => asked.some((row) => names.some((name) => name in row))
-  return { rows: asked.map(toldRow), ranged: has(LOWS), halved: has([HOLDS]) }
+  return { rows: asked.map(toldRow), ranged: has(LOWS), halved: has([HOLDS]), counted: textAt(asked.at(0)?.counted) }
 }
 
 function noneText({ average, lacking }: ToldRow) {

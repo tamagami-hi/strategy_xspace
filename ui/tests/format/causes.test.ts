@@ -36,7 +36,7 @@ describe('a cause in words', () => {
     expect(causeText(option)).toBe('Brokerage unknown on 2 fills on 2026-07-23: Flat has no row for stock options')
   })
 
-  it('names a trade with no exit by its entry days and the engine reason in words', () => {
+  it('names a leg with no exit by its entry days and the engine reason in words', () => {
     const exit: Cause = {
       part: 'exit_price',
       trades: 1,
@@ -46,7 +46,7 @@ describe('a cause in words', () => {
       engine: ['run_ended_without_exit'],
     }
     expect(causeText(exit)).toBe(
-      'Exit price unknown on 1 trade entered on 2026-10-29: the run ended with the position open',
+      'Exit price unknown on 1 leg entered on 2026-10-29: the run ended with the position open',
     )
   })
 

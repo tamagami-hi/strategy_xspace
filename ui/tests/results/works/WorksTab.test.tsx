@@ -31,7 +31,7 @@ function broken(by: string, rows: object[], counted: string) {
 
 const BY_DTE = {
   [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: broken('dte', [row('0', 28, 2_800_000, 0.6), row('1', 27, null, null, { unknown: ['charges'] })], 'positions'),
-  [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: broken('dte', [row('0', 110, 2_800_000, 0.2)], 'legs'),
+  [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: broken('dte', [row('0', 110, 2_800_000, 0.2), row('1', 54, null, null, { unknown: ['charges'] })], 'legs'),
 }
 
 async function opened(extra = {}) {
@@ -65,7 +65,17 @@ describe('on which days and conditions the strategy earns', () => {
     const { tab } = await opened()
     await userEvent.click(await tab.findByRole('button', { name: 'Each leg' }))
     await waitFor(() => expect(texts(tab.getByRole('table', { name: 'Days to expiry' }))[1].slice(0, 3)).toEqual(['Expiry day', '110', '20.0%']))
-    expect(texts(tab.getByRole('table', { name: 'Days to expiry' }))[0][1]).toBe('Legs')
+    expect(texts(tab.getByRole('table', { name: 'Days to expiry' }))[0].slice(1, 4)).toEqual(['Legs', 'Won', 'Average leg'])
+    expect(tab.queryByText(/on its trades/)).not.toBeInTheDocument()
+    expect(tab.getByText('No bar for Day before expiry, whose net profit is unknown: charges unknown on its legs')).toBeInTheDocument()
+  })
+
+  it('counts legs under the name of legs when an older report split the legs', async () => {
+    const held = { breakdown: 'holding', bucket: '4 h or more', count: 3, counted: 'legs', mean_net_pnl: 100000, net_pnl: 300000 }
+    const { tab } = await opened(suiteRoutes({ figures: ['charts_holding_mean'], tables: { charts_breakdowns: [held] } }))
+    await userEvent.click(await tab.findByRole('button', { name: 'Time held' }))
+    const table = await tab.findByRole('table', { name: 'Time held' })
+    expect(texts(table)[0].slice(0, 3)).toEqual(['Time held', 'Legs', 'Average'])
   })
 
   it.each([

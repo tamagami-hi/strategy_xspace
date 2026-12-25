@@ -22,32 +22,34 @@ import { bucketName } from './bucketNames'
 import { type AnalysisQuestion, type EngineQuestion, QUESTIONS, type Question, isEngines } from './questions'
 import { type ToldRow, type ToldTable, averagedOver, halvesText, lackingText, rangeText, toldTable } from './told'
 
-const ENGINE = ['Won', 'Average trade', 'Net profit', 'Average win', 'Average loss', 'Best', 'Worst']
+const ENGINE = ['Net profit', 'Average win', 'Average loss', 'Best', 'Worst']
+const COUNTED_LEGS = 'legs'
 const RANGED_LINE = 'Each bar is an average, and the thin line on it is the range it could really be in.'
 
 function averageOf(row: BreakdownRow) {
   return row.net_pnl_paise === null || row.trades === 0 ? null : row.net_pnl_paise / row.trades
 }
 
-function Unbarred({ rows }: { rows: BreakdownRow[] }) {
+function Unbarred({ rows, unit }: { rows: BreakdownRow[]; unit: string }) {
   const unknown = rows.filter((row) => row.net_pnl_paise === null)
   if (unknown.length === 0) {
     return null
   }
   const parts = cellParts([...new Set(unknown.flatMap((row) => row.unknown ?? []))], 'net')
   const keys = unknown.map((row) => row.key).join(', ')
-  const why = parts.length === 0 ? '' : `: ${partsText(parts)} unknown on its trades`
+  const why = parts.length === 0 ? '' : `: ${partsText(parts)} unknown on its ${unit}s`
   return <p className={styles.note}>{`No bar for ${keys}, whose net profit is unknown${why}`}</p>
 }
 
 function EngineTable({ name, unit, rows }: { name: string; unit: string; rows: BreakdownRow[] }) {
+  const headers = [name, `${sentence(unit)}s`, 'Won', `Average ${unit}`, ...ENGINE]
   const money = (row: BreakdownRow, paise: number | null) => shownOr(paise, wholeRupees, row.unknown, 'net')
   return (
     <div className={styles.wide}>
       <table aria-label={name} className={styles.table}>
         <thead>
           <tr>
-            {[name, unit, ...ENGINE].map((header) => (
+            {headers.map((header) => (
               <th key={header}>{header}</th>
             ))}
           </tr>
@@ -154,9 +156,9 @@ function Broken({
   const breakdown = useBreakdown(run, view, question.by, count)
   const found = breakdown.data
   const answered = questionOf(found?.by) ?? question
-  const unit = found?.trades_counted ?? 'legs'
+  const unit = found?.trades_counted === 'positions' ? 'trade' : 'leg'
   const rows = useMemo(() => named(answered, found?.rows ?? [], found?.dte_basis), [answered, found])
-  const chart = unit === 'legs' ? answered.chartByLeg : answered.chart
+  const chart = unit === 'leg' ? answered.chartByLeg : answered.chart
   const drawn = chart === undefined ? null : inSuite(chart, suite.figures)
   if (found !== undefined && found.rows.every((row) => row.key === UNKNOWN)) {
     return <p className={styles.note}>{found.rows.length === 0 ? 'This view has no trade.' : 'Not known for any trade of this run.'}</p>
@@ -166,13 +168,13 @@ function Broken({
       <ReadFailure what="The answer" query={breakdown} alone={problemsOf} />
       {found && (
         <div className={tabs.stacked}>
-          <EngineTable name={answered.name} unit={unit === 'legs' ? 'Legs' : 'Trades'} rows={rows} />
+          <EngineTable name={answered.name} unit={unit} rows={rows} />
           {drawn !== null ? (
-            <AverageChart suite={suite} name={drawn} unit={unit === 'legs' ? 'leg' : 'trade'} line={RANGED_LINE} />
+            <AverageChart suite={suite} name={drawn} unit={unit} line={RANGED_LINE} />
           ) : (
             <ChartCard title="Net profit" line={null}>
               <BreakdownBars name={answered.name} rows={rows} />
-              <Unbarred rows={rows} />
+              <Unbarred rows={rows} unit={unit} />
             </ChartCard>
           )}
         </div>
@@ -182,10 +184,11 @@ function Broken({
 }
 
 function Answered({ question, suite }: { question: AnalysisQuestion; suite: Suite }) {
-  const { told, unit } = question
+  const { told } = question
   const kept = suite.tables.includes(told.table)
   const answer = useTable(suite.id, told.table, kept)
   const table = toldTable(answer.data?.rows ?? [], told.breakdown)
+  const unit = table.counted === COUNTED_LEGS ? 'leg' : question.unit
   const rows = table.rows.map((row) => ({ ...row, bucket: bucketName(question.key, row.bucket) }))
   const name = inSuite(told.figure, suite.figures) ?? told.figure
   const reading = kept && answer.data === undefined && !answer.isError

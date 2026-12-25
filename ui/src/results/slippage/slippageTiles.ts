@@ -52,17 +52,17 @@ export function slippageTiles(analysis: SlippageAnalysis): TileView[] {
     ),
     tile('The spread', split.total.spread, 'fills', SPREAD_TIP),
     tile('The delay', split.total.delay, 'fills', DELAY_TIP),
-    tile('Per trade', analysis.per_trade, 'trades', "A trade's entry and exit slippage, averaged over the trades.", [
+    tile('Per leg', analysis.per_trade, 'legs', "A leg's entry and exit slippage, averaged over the legs.", [
       partsLine(split.per_trade),
-      analysis.unknown_trades > 0 ? `${counted(analysis.unknown_trades, 'trades')} with no seen price left out` : null,
+      analysis.unknown_trades > 0 ? `${counted(analysis.unknown_trades, 'legs')} with no seen price left out` : null,
     ]),
     tile('Per fill', analysis.per_fill, 'fills', 'The measured slippage averaged over the fills with a price.', [
       partsLine(split.per_fill),
     ]),
-    tile('On entries', analysis.entries, 'entry fills', 'The measured slippage of the fills that opened a trade.', [
+    tile('On entries', analysis.entries, 'entry fills', 'The measured slippage of the fills that opened a leg.', [
       partsLine(split.entries),
     ]),
-    tile('On exits', analysis.exits, 'exit fills', 'The measured slippage of the fills that closed a trade.', [
+    tile('On exits', analysis.exits, 'exit fills', 'The measured slippage of the fills that closed a leg.', [
       partsLine(split.exits),
     ]),
     {

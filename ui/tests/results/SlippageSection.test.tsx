@@ -48,7 +48,7 @@ describe('the slippage section of Costs and margin', () => {
       'This run fills each order at the touch 1 s after its decision, and every fill did.',
     )
     expect(tile(section, 'Measured slippage')).toHaveTextContent('₹39.005 fills')
-    expect(tile(section, 'Per trade')).toHaveTextContent('₹13.003 trades')
+    expect(tile(section, 'Per leg')).toHaveTextContent('₹13.003 legs')
     expect(tile(section, 'Per fill')).toHaveTextContent('₹7.80')
     expect(tile(section, 'On entries')).toHaveTextContent('₹32.503 entry fills')
     expect(tile(section, 'On exits')).toHaveTextContent('₹6.502 exit fills')
@@ -64,7 +64,7 @@ describe('the slippage section of Costs and margin', () => {
     await within(section).findByRole('group', { name: 'Measured slippage' })
     expect(tile(section, 'The spread')).toHaveTextContent('₹19.505 fills')
     expect(tile(section, 'The delay')).toHaveTextContent('₹19.505 fills')
-    expect(tile(section, 'Per trade')).toHaveTextContent('spread ₹6.50, delay ₹6.50')
+    expect(tile(section, 'Per leg')).toHaveTextContent('spread ₹6.50, delay ₹6.50')
     expect(tile(section, 'Per fill')).toHaveTextContent('spread ₹3.90, delay ₹3.90')
     expect(tile(section, 'On entries')).toHaveTextContent('spread ₹19.50, delay ₹13.00')
     expect(tile(section, 'On exits')).toHaveTextContent('spread ₹0.00, delay ₹6.50')
@@ -108,17 +108,17 @@ describe('the slippage section of Costs and margin', () => {
     expect(await within(section).findByText(line)).toBeInTheDocument()
   })
 
-  it('says how many trades had no seen price beside the per-trade average', async () => {
-    const left = { ...SLIPPAGE, unknown_trades: 2, labels: ['2 trades with no seen price, left out of the per-trade average'] }
+  it('says how many legs had no seen price beside the average leg', async () => {
+    const left = { ...SLIPPAGE, unknown_trades: 2, labels: ['2 legs with no seen price, left out of the per-leg average'] }
     const section = await slippage({ [ROUTE]: json({ view: 'base', slippage: left }) })
-    const perTrade = await within(section).findByRole('group', { name: 'Per trade' })
-    expect(perTrade).toHaveTextContent('2 trades with no seen price left out')
-    expect(within(section).getByText('2 trades with no seen price, left out of the per-trade average')).toBeInTheDocument()
+    const perTrade = await within(section).findByRole('group', { name: 'Per leg' })
+    expect(perTrade).toHaveTextContent('2 legs with no seen price left out')
+    expect(within(section).getByText('2 legs with no seen price, left out of the per-leg average')).toBeInTheDocument()
   })
 
-  it('names no trade left out when every trade had a seen price', async () => {
+  it('names no leg left out when every leg had a seen price', async () => {
     const section = await slippage()
-    expect(await within(section).findByRole('group', { name: 'Per trade' })).not.toHaveTextContent('left out')
+    expect(await within(section).findByRole('group', { name: 'Per leg' })).not.toHaveTextContent('left out')
   })
 
   it('breaks it down by leg and side, by the hour, and lists the worst fills by their instrument', async () => {

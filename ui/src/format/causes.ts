@@ -75,7 +75,7 @@ function reach(cause: Cause) {
     return `${counted(cause.fills, 'fills')} ${days}`
   }
   if (cause.part === EXIT) {
-    return `${counted(cause.trades, 'trades')} entered ${between(cause)}`
+    return `${counted(cause.trades, 'legs')} entered ${between(cause)}`
   }
   const range = cause.days === 1 ? ` (${cause.first_day})` : `, ${cause.first_day} to ${cause.last_day}`
   return `${counted(cause.days, 'days')}${range}`

@@ -81,6 +81,24 @@ describe('a trade counted whole', () => {
     expect(absent[5]).toBe('unknown')
   })
 
+  it('says on how many whole trades a part is unknown, never of the legs', async () => {
+    const none = { value: null, n: 0, unit: 'paise' }
+    const counts = { trades: { value: 99, n: 99, unit: 'count' }, legs: 396, trades_counted: 'positions' }
+    const { region } = await openTrades({
+      [`GET ${RUN}/positions?adjustment=base&limit=500`]: json({
+        view: 'base',
+        items: [positionOf([TRADE])],
+        next_cursor: null,
+        total: 99,
+        metrics: { ...counts, win_rate: { value: null, n: 99, unit: 'ratio' }, avg_win: none, avg_loss: none },
+        unknown: { parts: ['exit_price'], trades: 2 },
+      }),
+    })
+    const rate = await within(region).findByRole('group', { name: 'Win rate' })
+    expect(rate).toHaveTextContent('exit price unknown on 2 of 99 trades')
+    expect(within(region).getByRole('group', { name: 'Trades' })).toHaveTextContent('396 legs')
+  })
+
   it('says no expiry only of a trade whose instrument has none', async () => {
     const share = { ...TRADE, option_type: null, strike_paise: null, expiry: null, dte: null }
     const { region } = await openTrades({
