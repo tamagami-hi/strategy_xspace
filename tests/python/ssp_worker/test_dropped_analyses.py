@@ -27,6 +27,7 @@ def test_the_worker_draws_no_chart_that_the_run_page_draws_itself():
     page = {f"charts_{name}" for name in ("equity", "equity_percent", "underwater")}
     page |= {"charts_calendar", "charts_monthly", "distribution_histogram"}
     assert drawn & page == set()
+    assert "exits_mae" not in drawn
     assert "distribution" not in ANALYSES
 
 

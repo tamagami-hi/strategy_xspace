@@ -16,18 +16,26 @@ import { FigureBody } from './AnalysisView'
 import { KEPT_PARTS, KEPT_SHARES, keptItems, keptRows } from './keptAttribution'
 
 const ATTRIBUTION = 'attribution'
+const SPLIT = 'profit split'
 const HOLDING = 'holding.over_holding_on'
-const PARTS = ['delta', 'gamma', 'theta', 'vega', 'execution', 'residual', 'unread']
+const PARTS = ['theta', 'delta', 'gamma', 'vega', 'execution', 'residual', 'unread']
 const SHARES = ['residual_share', 'coverage']
-const FIGURES = ['attribution_stack', 'attribution_book']
+const FIGURES = [
+  'attribution_stack',
+  'attribution_held_theta',
+  'attribution_held_delta',
+  'attribution_held_gamma',
+  'attribution_held_vega',
+  'attribution_book',
+]
 const RUPEES = '₹'
 const NOT_IN_REPORT = 'not in this report'
 const DAYS_TABLE = 'attribution_days'
 const ABOUT =
-  "The view's gross P&L split into delta, gamma, theta, vega, execution and a residual, from the market read again " +
-  'at each fill and every 300 seconds while a position was held: a per-second day from the archive, a candle day from ' +
-  "the 1-minute files. Every run works it out once, on its base view, after it ends; an adjustment keeps it to its own days. " +
-  "The same read scores each stop or target that opened lazy legs against holding the stopped leg to the position's own exit."
+  'The profit before charges, split into time decay, direction, movement, volatility, the prices filled at and what none ' +
+  'of them explains. The market is read again at each fill and every 5 minutes while a trade was open: from the ' +
+  'per-second archive, or from the 1-minute files for a run on candles. An adjustment keeps it to its own days. ' +
+  'The same read says what each stop or target that opened new legs made against holding on.'
 
 export interface AttributionView extends ReadView {
   attribution: RunAnalysis | null
@@ -70,14 +78,14 @@ function AttributionTiles({ id }: { id: string }) {
   const analysis = useAnalysis(id)
   const found = report.data
   if (found === undefined) {
-    return report.error ? <ReadFailure what="The attribution" query={report} /> : <p className={styles.note}>Reading the attribution…</p>
+    return report.error ? <ReadFailure what="The profit split" query={report} /> : <p className={styles.note}>Reading the profit split…</p>
   }
   const figures = FIGURES.filter((name) => analysis.data?.figures.includes(name))
   const held = heldOnTile(found)
   const why = unknownDaysText(found.items[`${ATTRIBUTION}.delta`])
   return (
     <>
-      <TileGrid label="The gross by Greek" views={PARTS.map((name) => tileOf(name, found))} />
+      <TileGrid label="Where the profit came from" views={PARTS.map((name) => tileOf(name, found))} />
       <TileGrid label="How much was read" views={SHARES.map((name) => tileOf(name, found))} />
       {why && <p className={styles.unverified}>{why}</p>}
       {held && <TileGrid label="Adjustments against holding on" views={[held]} />}
@@ -91,7 +99,7 @@ function AttributionTiles({ id }: { id: string }) {
         </div>
       )}
       <p className={styles.note}>
-        <OpenLink id={id} /> for its tables, day by day and read by read.
+        <OpenLink id={id} /> for its tables, day by day and moment by moment.
       </p>
     </>
   )
@@ -100,7 +108,7 @@ function AttributionTiles({ id }: { id: string }) {
 function OpenLink({ id }: { id: string }) {
   return (
     <Link to="/analyses/$id" params={{ id }}>
-      Open the attribution
+      Open the profit split
     </Link>
   )
 }
@@ -108,19 +116,19 @@ function OpenLink({ id }: { id: string }) {
 function KeptTiles({ id, days }: { id: string; days: DayRow[] | undefined }) {
   const table = useTable(id, DAYS_TABLE)
   if (table.data === undefined || days === undefined) {
-    return table.error ? <ReadFailure what="The attribution" query={table} /> : <p className={styles.note}>Reading the attribution…</p>
+    return table.error ? <ReadFailure what="The profit split" query={table} /> : <p className={styles.note}>Reading the profit split…</p>
   }
   const report = { items: keptItems(table.data.rows, days) }
   const kept = counted(keptRows(table.data.rows, days).length, 'days')
   const why = unknownDaysText(report.items[`${ATTRIBUTION}.delta`])
   return (
     <>
-      <TileGrid label="The gross by Greek" views={KEPT_PARTS.map((name) => tileOf(name, report))} />
+      <TileGrid label="Where the profit came from" views={KEPT_PARTS.map((name) => tileOf(name, report))} />
       <TileGrid label="How much was read" views={KEPT_SHARES.map((name) => tileOf(name, report))} />
       {why && <p className={styles.unverified}>{why}</p>}
       <p className={styles.note}>
-        The run's attribution, worked out once on its base view and kept to this view's {kept} that held a position; its
-        slippage percentage and charges stay below the gross. <OpenLink id={id} /> for the base view's tables and charts.
+        The run's profit split, worked out once on its base view and kept to this view's {kept} with a trade open; its
+        slippage percentage and charges are not in it. <OpenLink id={id} /> for the base view's tables and charts.
       </p>
     </>
   )
@@ -129,9 +137,9 @@ function KeptTiles({ id, days }: { id: string; days: DayRow[] | undefined }) {
 export function AttributionGroup(view: AttributionView) {
   const kept = view.adjustment !== null
   const shown = (id: string) => (kept ? <KeptTiles id={id} days={view.days} /> : <AttributionTiles id={id} />)
-  const read = { view: { ...view, adjustment: null }, kind: ATTRIBUTION, what: ATTRIBUTION, shown }
+  const read = { view: { ...view, adjustment: null }, kind: ATTRIBUTION, what: SPLIT, shown }
   return (
-    <Card title="Greek attribution" description={ABOUT}>
+    <Card title="Where the profit came from" description={ABOUT}>
       <ReadBody read={read} row={view.attribution} />
     </Card>
   )

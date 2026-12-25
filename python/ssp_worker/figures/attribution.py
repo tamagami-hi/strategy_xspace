@@ -4,9 +4,9 @@ from ssp_worker.figures.diagnostics import plain_layout
 from ssp_worker.figures.lines import any_known
 
 EXPLAINED = (
-    "Execution is the spread paid at the fills, shown apart so it does not swell "
-    "the residual. The residual is what the four Greeks leave of the day's gross; "
-    "it holds what no read covered."
+    "Prices filled at is the spread paid at the fills. Not explained is what the "
+    "other five leave of the day's profit before costs, with the moments no price "
+    "was read."
 )
 NOTE = {
     "text": EXPLAINED,
@@ -28,7 +28,7 @@ def stack(dates, series: dict, net, title: str) -> go.Figure:
     total = go.Scatter(
         x=list(dates),
         y=list(net),
-        name="net P&L",
+        name="net profit",
         mode="markers",
         marker={"color": "#000000"},
     )

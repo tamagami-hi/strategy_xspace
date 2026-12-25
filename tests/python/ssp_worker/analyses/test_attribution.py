@@ -1,7 +1,7 @@
 import json
 import shutil
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 
 import numpy as np
 import pyarrow as pa
@@ -15,6 +15,7 @@ from ssp_worker.analyses.attribution import (
     BOOK,
     COVERAGE,
     DAYS,
+    HELD_FIGURES,
     ITEMS,
     NAME,
     RESIDUAL_SHARE,
@@ -26,6 +27,7 @@ from ssp_worker.attribution_inputs import ATTRIBUTION, BOOK_ROW, read_attributed
 from ssp_worker.child import run
 from ssp_worker.inputs import Attribution, InputRefused
 from ssp_worker.job_record import analyses_of
+from ssp_worker.market_hours import IST
 from ssp_worker.report import figure_spec
 
 NONE = Seeded("1", np.random.default_rng(1))
@@ -215,25 +217,44 @@ def test_the_stack_shows_the_residual_and_stands_on_the_net():
     out = compute(viewed([FIRST, UNKNOWN]), NONE, {})
     spec = figure_spec(out.figures[STACK])
     names = [trace["name"] for trace in spec["data"]]
-    assert names[:6] == ["delta", "gamma", "theta", "vega", "execution", "residual"]
+    assert names[:6] == [
+        "time decay",
+        "direction",
+        "movement",
+        "volatility",
+        "prices filled at",
+        "not explained",
+    ]
     assert "charges" in names
-    assert names[-1] == "net P&L"
+    assert names[-1] == "net profit"
     assert spec["layout"]["barmode"] == "relative"
     note = spec["layout"]["annotations"][0]["text"]
     assert "spread paid" in note
-    assert "does not swell" in note
-    residual = next(trace for trace in spec["data"] if trace["name"] == "residual")
+    residual = next(trace for trace in spec["data"] if trace["name"] == "not explained")
     assert residual["y"][0] == -5.0
     assert residual["y"][1] is None
 
 
-def test_the_book_draws_gamma_per_one_percent_and_delta_in_rupees():
+def test_what_was_held_is_drawn_apart_each_with_its_own_unit_and_the_clock_s_time():
     out = compute(viewed([FIRST]), NONE, {})
-    spec = figure_spec(out.figures[BOOK])
-    traces = {trace["name"]: trace for trace in spec["data"]}
-    assert traces["delta, ₹"]["y"][0] == pytest.approx(-10 * 25_000)
+    specs = {name: figure_spec(out.figures[name]) for name in HELD_FIGURES}
+    assert [len(spec["data"]) for spec in specs.values()] == [1, 1, 1, 1]
+    units = {
+        name: spec["layout"]["yaxis"]["title"]["text"] for name, spec in specs.items()
+    }
+    assert units == {
+        "attribution_held_theta": "₹ for each calendar day",
+        "attribution_held_delta": "₹ of the index",
+        "attribution_held_gamma": "₹ for a 1% move",
+        "attribution_held_vega": "₹ for each point of volatility",
+    }
+    direction = specs["attribution_held_delta"]["data"][0]
+    assert direction["y"][0] == pytest.approx(-10 * 25_000)
     want = 0.5 * -0.02 * (0.01 * 25_000) ** 2
-    assert traces["gamma, ₹ per 1% move"]["y"][0] == pytest.approx(want)
+    movement = specs["attribution_held_gamma"]["data"][0]
+    assert movement["y"][0] == pytest.approx(want)
+    moment = datetime.fromtimestamp(HELD["ts"] / 1000, IST)
+    assert direction["x"][0] == moment.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def test_a_part_no_day_knows_is_not_drawn():
@@ -241,7 +262,7 @@ def test_a_part_no_day_knows_is_not_drawn():
     spec = figure_spec(compute(viewed(rows), NONE, {}).figures[STACK])
     names = [trace["name"] for trace in spec["data"]]
     assert "slippage percentage" not in names
-    assert names[-2:] == ["charges", "net P&L"]
+    assert names[-2:] == ["charges", "net profit"]
 
 
 def test_a_book_whose_greeks_are_all_unknown_draws_no_figure():
@@ -336,7 +357,7 @@ def test_the_child_runs_it_over_the_folder_rust_wrote_and_twice_gives_the_same(
     report = run(folder, job)
     assert report["status"] == "complete"
     assert report["tables"] == sorted([DAYS, BOOK])
-    assert report["figures"] == sorted([STACK, BOOK])
+    assert report["figures"] == sorted([STACK, *HELD_FIGURES])
     found = report["items"]["attribution.delta"]
     assert found["value"] is None
     assert found["params"]["unknown_days"] == {"no_risk_free_rate": 1}

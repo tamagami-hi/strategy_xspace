@@ -90,7 +90,7 @@ describe('the analyses of a view', () => {
       'POST /api/v1/analyses': json({ analysis_id: 'an2', job_id: 'j2', starts_after_ts: null }, 202),
     })
     const form = await requestForm(region)
-    expect(within(form).getByText(/The smile reads each kept day of the chain again/)).toBeInTheDocument()
+    expect(within(form).getByText(/The smile reads each kept day's option prices again/)).toBeInTheDocument()
     await userEvent.selectOptions(within(form).getByLabelText('Kind'), 'smile')
     await userEvent.click(within(form).getByRole('button', { name: 'Request the analysis' }))
     await waitFor(() => expect(changes(sent)).toHaveLength(1))

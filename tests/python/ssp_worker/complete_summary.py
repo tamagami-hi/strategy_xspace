@@ -33,7 +33,6 @@ COMPLETE = {
         "dependence_follows",
         "entry_dte",
         "entry_time",
-        "exits_mae",
         "exits_premium_captured",
         "exits_stop_sweep",
         "exits_target_sweep",

@@ -60,11 +60,11 @@ describe("a sweep's trial on the run page", () => {
   it('says it was not attributed and offers to work it out', async () => {
     opened(TRIAL)
     await openTab('When it works')
-    const group = await screen.findByRole('region', { name: 'Greek attribution' })
+    const group = await screen.findByRole('region', { name: 'Where the profit came from' })
     const note =
-      "A sweep's trial is not analysed when its sweep ends, so it has no attribution: run these parameters as a single run, or ask for it here."
+      "A sweep's trial is not analysed when its sweep ends, so it has no profit split: run these parameters as a single run, or ask for it here."
     expect(await within(group).findByText(note)).toBeInTheDocument()
-    expect(within(group).getByRole('button', { name: 'Work out the attribution' })).toBeInTheDocument()
+    expect(within(group).getByRole('button', { name: 'Work out the profit split' })).toBeInTheDocument()
   })
 
   it('says it has no analysis because a trial is not analysed', async () => {

@@ -187,7 +187,7 @@ def test_the_dte_weekday_cells_hold_their_p_and_l_and_count():
 
 def test_mae_and_mfe_split_what_won_from_what_lost():
     figure = compute(trades_view(), NONE, {}).figures["charts_mae_mfe_credit"]
-    winners, losers = figure_spec(figure)["data"]
+    winners, losers = figure_spec(figure)["data"][:2]
     assert (winners["name"], losers["name"]) == ("won", "lost")
     assert len(winners["x"]) == 2 and len(losers["x"]) == 1
     assert winners["x"][0] == -100 * 1_000 / 650_000

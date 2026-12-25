@@ -82,9 +82,22 @@ def test_a_straddle_s_credit_is_the_premium_its_legs_sold():
     assert found.reasons == (None, None)
 
 
+def test_one_chart_counts_the_worst_open_losses_above_where_each_trade_went():
+    output = compute(two_straddles(), NONE, {})
+    spec = figure_spec(output.figures["charts_mae_mfe_credit"])
+    counted = spec["data"][2]
+    assert counted["type"] == "histogram"
+    assert sorted(counted["x"]) == pytest.approx([-100.0, -50.0])
+    assert (counted["xaxis"], counted["yaxis"]) == ("x", "y2")
+    below, above = spec["layout"]["yaxis"], spec["layout"]["yaxis2"]
+    assert below["domain"][1] < above["domain"][0]
+    assert above["title"]["text"] == "trades"
+
+
 def test_mae_and_mfe_are_drawn_once_per_position_as_a_share_of_its_credit():
     output = compute(two_straddles(), NONE, {})
-    winners, losers = figure_spec(output.figures["charts_mae_mfe_credit"])["data"]
+    spec = figure_spec(output.figures["charts_mae_mfe_credit"])
+    winners, losers = spec["data"][:2]
     assert winners["x"] == pytest.approx([-50.0])
     assert winners["y"] == pytest.approx([20.0])
     assert losers["x"] == pytest.approx([-100.0])

@@ -32,6 +32,11 @@ def lines(
     return go.Figure(traces, layout=layout)
 
 
+def moment_line(moments, values, title: str, unit: str) -> go.Figure:
+    figure = lines(moments, {title: values}, title, "time in India", unit)
+    return figure.update_layout(showlegend=False)
+
+
 def drawn(figures: dict[str, go.Figure]) -> dict[str, go.Figure]:
     return {name: figure for name, figure in figures.items() if figure.data}
 

@@ -14,6 +14,7 @@ UNMATCHED = "its legs could not be matched to it"
 NO_CREDIT = "no credit received: its legs took in no net premium"
 NO_PATH = "the 1-second path gives no MAE and MFE for it"
 PERCENT = 100.0
+BELOW, ABOVE = 0.72, 0.8
 SCHEMA = pa.schema(
     [
         ("position", pa.int64()),
@@ -125,11 +126,18 @@ def excursion_figure(trades: Trades, credits: Credits) -> go.Figure | None:
             )
         )
     noun = "trade" if trades.counted == "positions" else "leg"
+    traces.append(
+        go.Histogram(
+            x=mae[drawn].tolist(), yaxis="y2", xaxis="x", name=f"{noun}s at each loss"
+        )
+    )
     layout = plain_layout(
         f"How far each {noun} went against you and for you while open",
         "worst open loss, % of the premium taken in",
         "best open profit, % of the premium taken in",
     )
+    layout["yaxis"] |= {"domain": [0, BELOW]}
+    layout["yaxis2"] = {"domain": [ABOVE, 1], "title": {"text": f"{noun}s"}}
     return go.Figure(traces, layout=layout)
 
 

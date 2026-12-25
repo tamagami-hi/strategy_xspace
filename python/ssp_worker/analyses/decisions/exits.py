@@ -37,7 +37,6 @@ PATH_TABLE = f"{NAME}_mtm_path"
 PATH_FIGURE = PATH_TABLE
 STOP_FIGURE = STOPS
 TARGET_FIGURE = TARGETS
-MAE_FIGURE = f"{NAME}_mae"
 CAPTURED_FIGURE = f"{NAME}_premium_captured"
 STOP_LEVELS = tuple(level / 100 for level in (*range(10, 201, 10), 250, 300))
 TARGET_LEVELS = tuple(level / 100 for level in range(10, 101, 10))
@@ -158,9 +157,6 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         TARGET_FIGURE: sweep_figure(
             targets, "With a target at each share of the premium"
         ),
-        MAE_FIGURE: histogram(
-            found["mae_share"], "How far trades went against you", "worst open loss"
-        ),
         CAPTURED_FIGURE: histogram(
             found["captured_share"], "Share of the premium kept", "kept"
         ),
@@ -199,6 +195,6 @@ ANALYSIS = Analysis(
     NAME,
     (MAE, MFE, CAPTURED, PATH, *SWEEP_ITEMS),
     (SHARES, STOPS, TARGETS, PATH_TABLE),
-    (STOP_FIGURE, TARGET_FIGURE, MAE_FIGURE, CAPTURED_FIGURE, PATH_FIGURE),
+    (STOP_FIGURE, TARGET_FIGURE, CAPTURED_FIGURE, PATH_FIGURE),
     compute,
 )

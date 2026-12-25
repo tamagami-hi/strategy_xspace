@@ -1,15 +1,15 @@
 import type { DayRow } from '../api/types'
 import type { AnalysisItem, TableRow } from '../api/types/analyses'
 
-export const KEPT_PARTS = ['delta', 'gamma', 'theta', 'vega', 'execution', 'residual', 'unread']
+export const KEPT_PARTS = ['theta', 'delta', 'gamma', 'vega', 'execution', 'residual', 'unread']
 export const KEPT_SHARES = ['residual_share', 'coverage']
 const PAISE_PER_RUPEE = 100
 const RUPEES = '₹'
 const RATIO = 'ratio'
-const NO_ROWS = 'the book held nothing on a kept day'
-const NO_GROSS = 'the days read have no gross'
-const NO_READS = 'no read was made'
-const KEPT_METHOD = "the run's attribution, worked out once on its base view, kept to this view's days"
+const NO_ROWS = 'no trade was open on a kept day'
+const NO_GROSS = 'the days read made nothing before charges'
+const NO_READS = 'the market was not read'
+const KEPT_METHOD = "the run's profit split, worked out once on its base view, kept to this view's days"
 
 function numberOf(row: TableRow, name: string): number | null {
   const value = row[name]

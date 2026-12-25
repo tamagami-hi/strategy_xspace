@@ -57,7 +57,7 @@ function opened(routes: Record<string, unknown>, analyses: object[] = [LISTED], 
   )
   const group = async () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'When it works' }))
-    return screen.findByRole('region', { name: 'Greek attribution' })
+    return screen.findByRole('region', { name: 'Where the profit came from' })
   }
   return { ...shown, group }
 }
@@ -70,7 +70,7 @@ async function tileOf(group: HTMLElement, name: string) {
 describe("where the profit came from", () => {
   beforeEach(resetCharts)
 
-  it('shows each Greek part of the gross, unknown with its reason, and the stack, once the attribution is done', async () => {
+  it('shows each part of the profit, unknown with its reason, and the stack, once the split is done', async () => {
     const { group } = opened({
       [`GET ${ATTRIBUTION}`]: json(DONE),
       [`GET ${ATTRIBUTION}/report`]: json(REPORT),
@@ -84,13 +84,41 @@ describe("where the profit came from", () => {
     expect(vega).toContain(`needs ${NO_RATE}`)
     expect(vega).not.toMatch(/₹/)
     expect(await tileOf(found, 'Share not explained')).toContain('1.25%')
-    expect(await within(found).findByRole('img', { name: 'Where the profit came from' })).toBeInTheDocument()
-    expect(drawn.map((each) => each.label)).toContain('Where the profit came from')
-    expect(within(found).getByRole('link', { name: 'Open the attribution' })).toHaveAttribute('href', '/analyses/g1')
-    expect(within(found).queryByRole('button', { name: 'Work out the attribution' })).not.toBeInTheDocument()
+    expect(await within(found).findByRole('img', { name: 'Where each day’s profit came from' })).toBeInTheDocument()
+    expect(drawn.map((each) => each.label)).toContain('Where each day’s profit came from')
+    expect(within(found).getByRole('link', { name: 'Open the profit split' })).toHaveAttribute('href', '/analyses/g1')
+    expect(within(found).queryByRole('button', { name: 'Work out the profit split' })).not.toBeInTheDocument()
   })
 
-  it('scores the adjustments against holding on beside the Greeks when the read gave them', async () => {
+  it('draws what was held in four charts, one for each unit, in place of one chart on one scale', async () => {
+    const held = ['theta', 'delta', 'gamma', 'vega'].map((part) => `attribution_held_${part}`)
+    const { group } = opened({
+      [`GET ${ATTRIBUTION}`]: json({ ...DONE, figures: ['attribution_stack', ...held] }),
+      [`GET ${ATTRIBUTION}/report`]: json(REPORT),
+      ...Object.fromEntries(['attribution_stack', ...held].map((name) => [`GET ${ATTRIBUTION}/figures/${name}`, json(STACK)])),
+    })
+    const found = await group()
+    await within(found).findByRole('img', { name: 'Volatility held (vega)' })
+    expect(within(found).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      'Where each day’s profit came from',
+      'Time decay held (theta)',
+      'Direction held (delta)',
+      'Movement held (gamma)',
+      'Volatility held (vega)',
+    ])
+  })
+
+  it("still draws an older report's one chart of what was held", async () => {
+    const { group } = opened({
+      [`GET ${ATTRIBUTION}`]: json({ ...DONE, figures: ['attribution_stack', 'attribution_book'] }),
+      [`GET ${ATTRIBUTION}/report`]: json(REPORT),
+      [`GET ${ATTRIBUTION}/figures/attribution_stack`]: json(STACK),
+      [`GET ${ATTRIBUTION}/figures/attribution_book`]: json(STACK),
+    })
+    expect(await within(await group()).findByRole('img', { name: 'What was held, through the run' })).toBeInTheDocument()
+  })
+
+  it('scores the adjustments against holding on beside the parts when the read gave them', async () => {
     const held = { 'holding.over_holding_on': item({ value: -9_750, n: 1, unit: 'paise' }) }
     const { group } = opened({
       [`GET ${ATTRIBUTION}`]: json(DONE),
@@ -129,7 +157,7 @@ describe("where the profit came from", () => {
     const { group } = opened({ [`GET ${ATTRIBUTION}`]: json(queued) }, [{ ...LISTED, status: 'queued' }])
     const found = await group()
     expect(
-      await within(found).findByText('Working out the attribution: analysis queued, starts after 15:40'),
+      await within(found).findByText('Working out the profit split: analysis queued, starts after 15:40'),
     ).toBeInTheDocument()
     expect(within(found).queryByRole('group')).not.toBeInTheDocument()
   })
@@ -138,8 +166,8 @@ describe("where the profit came from", () => {
     const asked = { analysis_id: 'g2', job_id: 'j2', starts_after_ts: null }
     const { sent, group } = opened({ 'POST /api/v1/analyses': json(asked, 202) }, [])
     const found = await group()
-    expect(within(found).getByText('No attribution has been worked out for this view.')).toBeInTheDocument()
-    await userEvent.click(within(found).getByRole('button', { name: 'Work out the attribution' }))
+    expect(within(found).getByText('No profit split has been worked out for this view.')).toBeInTheDocument()
+    await userEvent.click(within(found).getByRole('button', { name: 'Work out the profit split' }))
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'attribution', parameters: {} })
     expect(await within(found).findByText('analysis requested')).toBeInTheDocument()
@@ -148,8 +176,8 @@ describe("where the profit came from", () => {
   it('offers a grantee no request', async () => {
     const { group } = opened({}, [], { shared_by: 'ben' })
     const found = await group()
-    expect(within(found).getByText('No attribution has been worked out for this view.')).toBeInTheDocument()
-    expect(within(found).queryByRole('button', { name: 'Work out the attribution' })).not.toBeInTheDocument()
+    expect(within(found).getByText('No profit split has been worked out for this view.')).toBeInTheDocument()
+    expect(within(found).queryByRole('button', { name: 'Work out the profit split' })).not.toBeInTheDocument()
   })
 
   it('reads nothing of the attribution while the run page shows its overview', async () => {
@@ -193,7 +221,7 @@ const ADJUSTED_DAYS = [
   { ...DAY, date: '2026-10-21' },
 ]
 
-describe("an adjustment's Greek attribution", () => {
+describe("an adjustment's profit split", () => {
   beforeEach(resetCharts)
 
   it("keeps the run's one attribution to the adjustment's own days and asks for nothing more", async () => {
@@ -209,8 +237,8 @@ describe("an adjustment's Greek attribution", () => {
     expect(await tileOf(found, 'From time decay (theta)')).toContain('₹60.00')
     expect(await tileOf(found, 'Share not explained')).toContain('5%')
     expect(within(found).getByText(/kept to this view's 2 days/)).toBeInTheDocument()
-    expect(within(found).getByRole('link', { name: 'Open the attribution' })).toHaveAttribute('href', '/analyses/g1')
-    expect(within(found).queryByRole('button', { name: 'Work out the attribution' })).not.toBeInTheDocument()
+    expect(within(found).getByRole('link', { name: 'Open the profit split' })).toHaveAttribute('href', '/analyses/g1')
+    expect(within(found).queryByRole('button', { name: 'Work out the profit split' })).not.toBeInTheDocument()
     expect(sent.filter((each) => each.method === 'POST')).toEqual([])
     expect(sent.some((each) => each.path === `${ATTRIBUTION}/report`)).toBe(false)
   })
@@ -238,7 +266,7 @@ describe("an adjustment's Greek attribution", () => {
     }
     const { sent, group } = opened(adjusted, [], { current_adjustment_id: 'a1' })
     const found = await group()
-    await userEvent.click(within(found).getByRole('button', { name: 'Work out the attribution' }))
+    await userEvent.click(within(found).getByRole('button', { name: 'Work out the profit split' }))
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0].body).toEqual({ subject_kind: 'run', subject_ids: ['r1'], kind: 'attribution', parameters: {} })
   })

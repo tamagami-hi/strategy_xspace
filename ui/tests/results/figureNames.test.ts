@@ -6,6 +6,7 @@ import { FIGURES } from '../../src/results/figureLabels'
 import { tableTitle } from '../../src/results/tableLabels'
 
 const WORKER = join(process.cwd(), '..', 'tests', 'python', 'ssp_worker', 'complete_summary.py')
+const ATTRIBUTION = join(process.cwd(), '..', 'python', 'ssp_worker', 'analyses', 'attribution.py')
 const UNEXPLAINED = /\b(P&L|MAE|MFE|DTE|IV|CUSUM|ACF|PACF|theta|gamma|vega|delta|bootstrap|resampled|permutation|drawdown|underwater|regime|turbulent|in sample|out of sample|percentile rank|bps)\b|π/i
 const RULE_REGIMES = ['gap', 'realised_vol_tercile', 'trend', 'vix_bucket']
 
@@ -18,6 +19,13 @@ describe("a worker figure's card", () => {
   it('has a name and a line for every figure of a full suite and of every rule regime', () => {
     const names = [...new Set([...drawnByAFullSuite(), ...RULE_REGIMES.map((regime) => `conditional_${regime}`)])]
     expect(names.length).toBeGreaterThan(15)
+    expect(names.filter((name) => figureTitle(name) === name || figureLine(name) === null)).toEqual([])
+  })
+
+  it('has a name and a line for each chart of what was held', () => {
+    const [, block] = /HELD_PARTS = \{([\s\S]*?)\n\}/.exec(readFileSync(ATTRIBUTION, 'utf8')) ?? []
+    const names = [...(block ?? '').matchAll(/f"\{HELD\}(_[a-z]+)"/g)].map(([, part]) => `attribution_held${part}`)
+    expect(names).toHaveLength(4)
     expect(names.filter((name) => figureTitle(name) === name || figureLine(name) === null)).toEqual([])
   })
 

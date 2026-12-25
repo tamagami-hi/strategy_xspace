@@ -151,7 +151,7 @@ describe('the run result', () => {
       within(await openTab(name))
         .queryAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent)
-    expect(await cards('When it works')).toEqual(['Split the trades by', 'Days to expiry', 'Greek attribution'])
+    expect(await cards('When it works')).toEqual(['Split the trades by', 'Days to expiry', 'Where the profit came from'])
     expect(await cards('Risk and confidence')).toEqual(['How far it fell', 'Bad days', 'How sure are the figures'])
     expect(await cards('Costs and margin')).toEqual(['Costs', 'Margin used'])
     const costs = screen.getByLabelText('Costs', { selector: 'div' })

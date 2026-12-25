@@ -1,9 +1,12 @@
+from datetime import datetime
+
 import pyarrow as pa
 
 from ssp_worker.analyses.base import Analysis, Output, Seeded
 from ssp_worker.figures.attribution import stack
-from ssp_worker.figures.lines import drawn, lines
+from ssp_worker.figures.lines import drawn, moment_line
 from ssp_worker.inputs import InputRefused, View
+from ssp_worker.market_hours import IST
 from ssp_worker.report import explained, item
 from ssp_worker.series import PAISE_PER_RUPEE, rupees
 
@@ -11,6 +14,7 @@ NAME = "attribution"
 STACK = f"{NAME}_stack"
 BOOK = f"{NAME}_book"
 DAYS = f"{NAME}_days"
+HELD = f"{NAME}_held"
 PARTS = ("delta", "gamma", "theta", "vega", "execution", "residual")
 BESIDE = ("unread", "pct_slippage", "charges", "net_pnl")
 TOTALS = PARTS + BESIDE
@@ -19,6 +23,16 @@ RESIDUAL_SHARE = f"{NAME}.residual_share"
 COVERAGE = f"{NAME}.coverage"
 ITEMS = tuple(f"{NAME}.{part}" for part in TOTALS) + (RESIDUAL_SHARE, COVERAGE)
 ONE_PERCENT = 0.01
+MS_PER_SECOND = 1000
+CLOCK = "%Y-%m-%d %H:%M:%S"
+SOURCES = {
+    "theta": "time decay",
+    "delta": "direction",
+    "gamma": "movement",
+    "vega": "volatility",
+    "execution": "prices filled at",
+    "residual": "not explained",
+}
 METHOD = {
     "delta": "Σ s·q·Δ·ΔF over each step, the Greeks those of its start",
     "gamma": "Σ s·q·½Γ·ΔF² over each step, the Greeks those of its start",
@@ -146,7 +160,9 @@ def coverage_item(rows: list[dict], params: dict) -> dict:
 
 def stack_of(rows: list[dict]):
     dates = [row["date"].isoformat() for row in rows]
-    series = {part: [rupees(row[part]) for row in rows] for part in PARTS}
+    series = {
+        name: [rupees(row[part]) for row in rows] for part, name in SOURCES.items()
+    }
     below = {
         "slippage percentage": [rupees(row["pct_slippage"]) for row in rows],
         "charges": [rupees(row["charges"]) for row in rows],
@@ -156,7 +172,7 @@ def stack_of(rows: list[dict]):
         for name, values in below.items()
     }
     net = [rupees(row["net_pnl"]) for row in rows]
-    title = "Each day's P&L by Greek, sticky-strike, down to the net"
+    title = "Where each day's profit came from"
     return stack(dates, series | negative, net, title)
 
 
@@ -173,16 +189,33 @@ def rupee_delta(row: dict):
     return row["delta"] * row["forward_paise"] / PAISE_PER_RUPEE
 
 
-def book_of(rows: list[dict]):
-    moments = [row["ts"] for row in rows]
-    series = {
-        "delta, ₹": [rupee_delta(row) for row in rows],
-        "gamma, ₹ per 1% move": [one_percent_gamma(row) for row in rows],
-        "theta, ₹ per calendar day": [row["theta"] for row in rows],
-        "vega, ₹ per volatility point": [row["vega"] for row in rows],
+HELD_PARTS = {
+    f"{HELD}_theta": (
+        "Time decay held",
+        "₹ for each calendar day",
+        lambda row: row["theta"],
+    ),
+    f"{HELD}_delta": ("Direction held", "₹ of the index", rupee_delta),
+    f"{HELD}_gamma": ("Movement held", "₹ for a 1% move", one_percent_gamma),
+    f"{HELD}_vega": (
+        "Volatility held",
+        "₹ for each point of volatility",
+        lambda row: row["vega"],
+    ),
+}
+HELD_FIGURES = tuple(HELD_PARTS)
+
+
+def moment_of(row: dict) -> str:
+    return datetime.fromtimestamp(row["ts"] / MS_PER_SECOND, IST).strftime(CLOCK)
+
+
+def held_figures(rows: list[dict]) -> dict:
+    moments = [moment_of(row) for row in rows]
+    return {
+        name: moment_line(moments, [value_of(row) for row in rows], title, unit)
+        for name, (title, unit, value_of) in HELD_PARTS.items()
     }
-    title = "The book's Greeks at each fill and each day's end"
-    return lines(moments, series, title, "unix ms", "₹")
 
 
 def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
@@ -205,9 +238,9 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
             BOOK: attribution.book,
         },
         figures=drawn(
-            {STACK: stack_of(rows), BOOK: book_of(rows_of(attribution.book))}
+            {STACK: stack_of(rows)} | held_figures(rows_of(attribution.book))
         ),
     )
 
 
-ANALYSIS = Analysis(NAME, ITEMS, (DAYS, BOOK), (STACK, BOOK), compute)
+ANALYSIS = Analysis(NAME, ITEMS, (DAYS, BOOK), (STACK, *HELD_FIGURES), compute)
