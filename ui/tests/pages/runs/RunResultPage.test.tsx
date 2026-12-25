@@ -99,7 +99,7 @@ describe('the run result', () => {
       }),
     )
     await userEvent.click(await screen.findByRole('tab', { name: 'All figures' }))
-    const trials = await screen.findByRole('group', { name: 'Family trials' })
+    const trials = await screen.findByRole('row', { name: /^Versions of the strategy tried/ })
     expect(trials).toHaveTextContent('at least 1')
     await userEvent.click(screen.getByRole('button', { name: 'Adjust' }))
     await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
@@ -108,7 +108,7 @@ describe('the run result', () => {
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
     await waitFor(() =>
-      expect(screen.getByRole('group', { name: 'Family trials' }).querySelector('strong')).toHaveTextContent('6'),
+      expect(within(screen.getByRole('row', { name: /^Versions of the strategy tried/ })).getAllByRole('cell')[1]).toHaveTextContent('6'),
     )
   })
 
@@ -153,9 +153,8 @@ describe('the run result', () => {
         .map((heading) => heading.textContent)
     expect(await cards('When it works')).toEqual(['Split the trades by', 'Days to expiry', 'Where the profit came from'])
     expect(await cards('Risk and confidence')).toEqual(['How far it fell', 'Bad days', 'How sure are the figures'])
-    expect(await cards('Costs and margin')).toEqual(['Costs', 'Margin used'])
-    const costs = screen.getByLabelText('Costs', { selector: 'div' })
-    expect(within(costs).getByRole('group', { name: 'Measured slippage' })).toBeInTheDocument()
+    expect(await cards('Costs and margin')).toEqual(['What trading cost', 'Slippage', 'Margin used'])
+    expect(await cards('All figures')).toEqual(['Every figure', 'Analyses of this view'])
   })
 
   it("names the unverified lot-size row from the run's job", async () => {
@@ -195,13 +194,11 @@ describe('the run result', () => {
     expect(within(screen.getByLabelText('The view shown')).queryByText(DTE_LABEL)).not.toBeInTheDocument()
   })
 
-  it("names the run's benchmark on its tile of the edge", async () => {
+  it("names the run's benchmark on the chance of beating it", async () => {
     renderAt('/runs/r1', runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, benchmark_sharpe: 1.6 }) }))
     await userEvent.click(await screen.findByRole('tab', { name: 'All figures' }))
-    const edge = await screen.findByRole('region', { name: 'Is the edge real' })
-    expect(
-      within(edge).getByRole('group', { name: 'Probabilistic Sharpe against your benchmark of 1.6' }),
-    ).toBeInTheDocument()
+    const figures = within(await screen.findByRole('table', { name: 'Every figure' }))
+    expect(figures.getByRole('cell', { name: 'Chance that it beats your benchmark Sharpe ratio of 1.6' })).toBeInTheDocument()
   })
 
   it('says how far a run that is not done has come', async () => {

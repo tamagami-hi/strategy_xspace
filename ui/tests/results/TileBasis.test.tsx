@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Metrics } from '../../src/api/types'
-import { EDGE, PERFORMANCE, RISK } from '../../src/results/categories'
+import { ENGINE_SECTIONS } from '../../src/results/categories'
 import { TileGrid } from '../../src/results/Tiles'
 import { NO_BASIS, type TileBasis, type TileLine, metricTiles } from '../../src/results/tileViews'
 import { DAY, metrics } from './fixtures'
@@ -27,7 +27,7 @@ const BY_TRADE = [
   'mc_loss_streak_p95',
 ]
 const BY_FILL = ['charges', 'charges_by_component', 'cost_share_of_gross', 'slippage_measured', 'slippage_pct']
-const EVERY = [...PERFORMANCE, ...RISK].flatMap((section) => section.lines).concat(EDGE)
+const EVERY = ENGINE_SECTIONS.flatMap((section) => section.lines)
 const LONGEST: TileLine = ['longest_drawdown', 'Longest drawdown', 'days']
 
 function Tiles({ metrics: shown, basis = NO_BASIS, lines }: { metrics: Metrics; basis?: TileBasis; lines: readonly TileLine[] }) {
@@ -65,7 +65,7 @@ describe("a tile's basis", () => {
     expect(tile('Beta to the index').getByText('-₹699.75 per 1%')).toBeInTheDocument()
     expect(tile('Beta to the index').getByText('48 days')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'About Beta to the index' })).toHaveAccessibleDescription(
-      "How much the daily P&L moved, in rupees, for each 1% of NIFTY's open to close.",
+      "How much the daily profit moved, in rupees, for each 1% of NIFTY's open to close.",
     )
   })
 

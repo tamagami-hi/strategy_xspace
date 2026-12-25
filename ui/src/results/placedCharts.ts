@@ -8,7 +8,8 @@ export const PATH_CHARTS = [
   'exits_stop_sweep',
   'exits_target_sweep',
 ]
-export const COST_CHARTS = ['charts_costs', 'cost_sensitivity']
+export const COST_CHARTS = ['charts_costs']
+export const SLIPPAGE_CHARTS = ['cost_sensitivity']
 export const SIMULATED_CHARTS = ['montecarlo_fan', 'montecarlo_drawdown']
 export const FADING_CHARTS = ['edge_stability_positions']
 const ASKED_CHARTS = QUESTIONS.flatMap((question) => [question.told?.figure, question.toldByLeg?.figure]).filter(
@@ -33,7 +34,16 @@ const DRAWN_BY_THE_PAGE = [
   'distribution_histogram',
 ]
 
-export const PLACED_CHARTS = [...ASKED_CHARTS, ...PATH_CHARTS, ...COST_CHARTS, ...SIMULATED_CHARTS, ...FADING_CHARTS, ...STORED_CHARTS, ...DRAWN_BY_THE_PAGE]
+export const PLACED_CHARTS = [
+  ...ASKED_CHARTS,
+  ...PATH_CHARTS,
+  ...COST_CHARTS,
+  ...SLIPPAGE_CHARTS,
+  ...SIMULATED_CHARTS,
+  ...FADING_CHARTS,
+  ...STORED_CHARTS,
+  ...DRAWN_BY_THE_PAGE,
+]
 
 export function placedInTabs(name: string) {
   return PLACED_CHARTS.includes(name)

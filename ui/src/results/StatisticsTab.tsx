@@ -1,20 +1,16 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useMarketStatus } from '../api/queries/session'
-import type { Applied, Metrics, RunDetail } from '../api/types'
+import type { Applied, RunDetail } from '../api/types'
 import { Choose } from '../builder/fields'
-import { Card } from '../components/Card'
 import { Dialog } from '../components/Dialog'
 import styles from '../styles/results.module.css'
 import { noAnalysisText } from './analysisStatus'
 import { AnalysisView } from './AnalysisView'
 import { PLACED_CHARTS } from './placedCharts'
-import { EDGE } from './categories'
 import { RequestAnalysis } from './RequestAnalysis'
-import { TileGrid } from './Tiles'
 import { isTrial, trialNotAnalysed } from './trialNotes'
 import { analysesOf, firstShownOf } from './viewAnalyses'
-import { type TileBasis, metricTiles } from './tileViews'
 
 function Another({ run, adjustment }: { run: string; adjustment: string | null }) {
   const [open, setOpen] = useState(false)
@@ -35,15 +31,13 @@ export function StatisticsTab({
   view,
   applied,
   canRequest,
-  metrics,
-  basis,
+  suite,
 }: {
   detail: RunDetail
   view: string
   applied: Applied | null
   canRequest: boolean
-  metrics: Metrics | undefined
-  basis: TileBasis
+  suite: string | null
 }) {
   const [chosen, setChosen] = useState<string | null>(null)
   const market = useMarketStatus(true)
@@ -54,11 +48,6 @@ export function StatisticsTab({
   const starts = told ?? market.data?.queued_work_starts_ts ?? null
   return (
     <section aria-label="Analyses" className={styles.section}>
-      {metrics && (
-        <Card title="Is the edge real" description="Whether the mean day could be luck, from the metrics of this view.">
-          <TileGrid label="Is the edge real" views={metricTiles(EDGE, metrics, basis)} />
-        </Card>
-      )}
       <div className={styles.analysisBar}>
         <h2>Analyses of this view</h2>
         {row && (
@@ -86,6 +75,7 @@ export function StatisticsTab({
           starts={starts}
           canAgain={canRequest}
           leaveOut={PLACED_CHARTS}
+          itemsAbove={row.analysis_id === suite}
         />
       ) : (
         <p className={styles.note}>

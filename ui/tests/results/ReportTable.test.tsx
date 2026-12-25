@@ -102,26 +102,26 @@ describe("the report's method and seed", () => {
 })
 
 describe("the report's counted unit", () => {
-  it('says a trade item counted by position, and one kept before positions counted by leg', () => {
-    expect(countedText('montecarlo.resampled.max_drawdown', 'positions')).toBe('counted by position')
-    expect(countedText('montecarlo.resampled.max_drawdown', undefined)).toMatch(/^counted by leg, before positions/)
+  it('says a trade item counted by whole trade, and one kept before that counted by leg', () => {
+    expect(countedText('montecarlo.resampled.max_drawdown', 'positions')).toBe('counted by whole trade')
+    expect(countedText('montecarlo.resampled.max_drawdown', undefined)).toMatch(/^counted by leg: ask for this analysis again/)
     expect(countedText('sign_tests.win_rate', 'legs')).toMatch(/^counted by leg/)
     expect(countedText('sign_tests.wilcoxon', undefined)).toBe('')
     expect(methodText({ value: 1, method: 'm', params: { counted: 'positions' } }, 'sizing.optimal_f')).toBe(
-      'm; counted by position',
+      'm; counted by whole trade',
     )
   })
 
   it('names the clock a hold\'s variance premium was read on', () => {
     const params = { counted: 'positions', clock: 'trading time: a session carrying 0.750' }
     expect(methodText({ value: 1, method: 'm', params }, 'options.variance_premium_hold')).toBe(
-      'm; trading time: a session carrying 0.750; counted by position',
+      'm; trading time: a session carrying 0.750; counted by whole trade',
     )
   })
 
   it('says nothing of trades for a Monte Carlo of whole days', () => {
     expect(countedText('montecarlo.days.max_drawdown', undefined)).toBe('')
     expect(countedText('montecarlo.days.ruin', undefined)).toBe('')
-    expect(countedText('montecarlo.ruin', undefined)).toMatch(/^counted by leg, before positions/)
+    expect(countedText('montecarlo.ruin', undefined)).toMatch(/^counted by leg: ask for this analysis again/)
   })
 })

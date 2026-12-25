@@ -56,10 +56,10 @@ export function SuiteNote({ charts, suite, what }: { charts: ViewCharts; suite: 
   )
 }
 
-export function SuiteFigures({ suite, names }: { suite: Suite; names: readonly string[] }) {
+export function SuiteFigures({ suite, names, quiet = false }: { suite: Suite; names: readonly string[]; quiet?: boolean }) {
   const drawn = names.flatMap((name) => inSuite(name, suite.figures) ?? [])
   if (drawn.length === 0) {
-    const cause = suite.done ? causesOf(suite.unknown, 'net_pnl') : null
+    const cause = suite.done && !quiet ? causesOf(suite.unknown, 'net_pnl') : null
     return cause === null ? null : <p className={styles.note}>Not drawn: {cause}</p>
   }
   return (

@@ -25,8 +25,8 @@ const UNSET = {
 async function slippage(extra = {}) {
   renderAt('/runs/r1', runRoutes({ ...extra }))
   await userEvent.click(await screen.findByRole('tab', { name: 'Costs and margin' }))
-  const costs = await screen.findByRole('region', { name: 'Costs' })
-  return within(costs).getByRole('region', { name: 'Slippage' })
+  await userEvent.click(await screen.findByRole('button', { name: /^Show slippage by leg/ }))
+  return screen.findByRole('region', { name: 'Slippage, fill by fill' })
 }
 
 function tile(section: HTMLElement, name: string) {

@@ -11,6 +11,7 @@ import { UNKNOWN, known } from '../../format/unknown'
 import { problemsOf } from '../../pages/admin/Problems'
 import { useKept } from '../../pages/shell/kept'
 import styles from '../../styles/results.module.css'
+import tabs from '../../styles/runTabs.module.css'
 import { FigureBody } from '../AnalysisView'
 import { type Suite, inSuite } from '../Suite'
 import { shownOr } from '../Unknown'
@@ -144,7 +145,7 @@ function Broken({
     <>
       <ReadFailure what="The answer" query={breakdown} alone={problemsOf} />
       {found && (
-        <div className={styles.stacked}>
+        <div className={tabs.stacked}>
           <EngineTable name={answered.name} unit={unit === 'legs' ? 'Legs' : 'Trades'} rows={rows} />
           {drawn ? (
             <AverageChart suite={suite} told={told} unit={unit === 'legs' ? 'leg' : 'trade'} />
@@ -168,7 +169,7 @@ function Answered({ question, told, suite }: { question: Question; told: Told; s
   }))
   const unit = question.key === BY_DAY ? 'day' : question.told ? 'trade' : 'leg'
   return (
-    <div className={styles.stacked}>
+    <div className={tabs.stacked}>
       <ReadFailure what="The answer" query={table} />
       {rows.length > 0 && (
         <ToldTable name={question.name} unit={`${unit.charAt(0).toUpperCase()}${unit.slice(1)}s`} rows={rows} />
@@ -184,7 +185,7 @@ function CountedBy({ count, onCount }: { count: TradeUnit; onCount: (count: Trad
     ['legs', 'Each leg'],
   ] as const
   return (
-    <div role="group" aria-label="Count" className={styles.switch}>
+    <div role="group" aria-label="Count" className={tabs.switch}>
       {choices.map(([value, label]) => (
         <button key={value} type="button" aria-pressed={count === value} onClick={() => onCount(value)}>
           {label}

@@ -11,6 +11,8 @@ import { ANALYSIS, CLOSE, DONE, FIGURE, LISTED, REPORT, RUN_WITH, openAnalysis }
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
 
+const OTHER = { ...LISTED, kind: 'monte_carlo' }
+
 function rowOf(table: HTMLElement, label: string) {
   return within(table).getByRole('cell', { name: label }).closest('tr') as HTMLElement
 }
@@ -63,7 +65,7 @@ describe('the analyses of a view', () => {
       'attribution.daily': { value: 55.33, n: 1, ci: [-1.5, 60.1], method: 'daily', seed: null, unit: '₹ per day' },
     }
     const { region } = await openAnalysis({
-      [`GET ${RUN}`]: RUN_WITH([LISTED]),
+      [`GET ${RUN}`]: RUN_WITH([OTHER]),
       [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [] }),
       [`GET ${ANALYSIS}/report`]: json({ ...REPORT, items }),
     })
@@ -86,7 +88,7 @@ describe('the analyses of a view', () => {
     })
     const cells = async (item: object) => {
       const { region } = await openAnalysis({
-        [`GET ${RUN}`]: RUN_WITH([LISTED]),
+        [`GET ${RUN}`]: RUN_WITH([OTHER]),
         [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [] }),
         [`GET ${ANALYSIS}/report`]: json(report(item)),
       })
@@ -133,7 +135,7 @@ describe('the analyses of a view', () => {
 
   it("draws each figure the worker returned and lists report.json's numbers with their intervals", async () => {
     const { region } = await openAnalysis({
-      [`GET ${RUN}`]: RUN_WITH([LISTED]),
+      [`GET ${RUN}`]: RUN_WITH([OTHER]),
       [`GET ${ANALYSIS}`]: json(DONE),
       [`GET ${ANALYSIS}/report`]: json(REPORT),
       [`GET ${ANALYSIS}/figures/permutation`]: json(FIGURE),
@@ -185,7 +187,7 @@ describe('the analyses of a view', () => {
       missing: { figures: ['regimes'] },
     }
     const { region } = await openAnalysis({
-      [`GET ${RUN}`]: RUN_WITH([LISTED]),
+      [`GET ${RUN}`]: RUN_WITH([OTHER]),
       [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [] }),
       [`GET ${ANALYSIS}/report`]: json(report),
     })
@@ -376,8 +378,8 @@ describe('the analyses of a view', () => {
   it('chooses between the analyses of a view', async () => {
     const { region } = await openAnalysis({
       [`GET ${RUN}`]: RUN_WITH([
-        LISTED,
-        { analysis_id: 'an2', adjustment_id: null, kind: 'monte_carlo', status: 'queued' },
+        OTHER,
+        { analysis_id: 'an2', adjustment_id: null, kind: 'smile', status: 'queued' },
       ]),
       [`GET ${ANALYSIS}`]: json(DONE),
       [`GET ${ANALYSIS}/report`]: json(REPORT),

@@ -1,6 +1,7 @@
 import { Card } from '../../components/Card'
 import { useKept } from '../../pages/shell/kept'
 import styles from '../../styles/results.module.css'
+import tabs from '../../styles/runTabs.module.css'
 import { AttributionGroup, type AttributionView } from '../AttributionGroup'
 import { SuiteNote, inSuite, useSuite } from '../Suite'
 import type { ViewCharts } from '../ChartCard'
@@ -26,7 +27,7 @@ export function WorksTab({
     <section aria-label="When it works" className={styles.section}>
       <Card title="Split the trades by" description="Pick a question. The answer is below it, counted by whole trade.">
         {QUESTION_GROUPS.map((group) => (
-          <div key={group.name} role="group" aria-label={group.name} className={styles.questions}>
+          <div key={group.name} role="group" aria-label={group.name} className={tabs.questions}>
             <span>{group.name}</span>
             {group.questions.filter(asked).map((each) => (
               <button

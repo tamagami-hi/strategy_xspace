@@ -1,6 +1,6 @@
 import type { Metric, Metrics } from '../../api/types'
 import { counted } from '../../format/counts'
-import { tradeUnit } from '../../format/positions'
+import { tradeWord } from '../../format/positions'
 import { BROKERAGE_FLOOR, EXCL_BROKERAGE, type TileView, metricOf } from '../Tiles'
 import { type TileBasis, type TileLine, metricTile } from '../tileViews'
 import { numberIn, percentOf, shortDayName, wholeRupees } from './words'
@@ -31,10 +31,6 @@ interface Asked {
 function numberOf(metrics: Metrics, key: string) {
   const value: unknown = metricOf(metrics, key)?.value
   return numberIn(value) ? value : null
-}
-
-function tradeWord(metrics: Metrics) {
-  return tradeUnit(metrics) === 'positions' ? 'trades' : 'legs'
 }
 
 function netShown({ metrics }: Asked): Shown | null {

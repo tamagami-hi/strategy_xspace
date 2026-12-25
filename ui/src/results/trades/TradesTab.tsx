@@ -3,7 +3,7 @@ import type { Unknowns } from '../../api/types/unknowns'
 import { CalendarHeatmap } from '../../charts/CalendarHeatmap'
 import { Card } from '../../components/Card'
 import { useKept } from '../../pages/shell/kept'
-import styles from '../../styles/results.module.css'
+import tabs from '../../styles/runTabs.module.css'
 import { DaysTab } from '../DaysTab'
 import { EventsTab } from '../EventsTab'
 import type { ViewCharts } from '../ChartCard'
@@ -50,7 +50,7 @@ export function TradesTab({
   const [part, setPart] = useKept<TradesPart>(partPlace(run), 'trades')
   return (
     <>
-      <div role="group" aria-label="What to list" className={styles.switch}>
+      <div role="group" aria-label="What to list" className={tabs.switch}>
         {PARTS.map(([value, label]) => (
           <button key={value} type="button" aria-pressed={part === value} onClick={() => setPart(value)}>
             {label}

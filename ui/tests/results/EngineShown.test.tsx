@@ -1,4 +1,4 @@
-import { within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { json } from '../pages/admin/serve'
 import { resetCharts } from './plotting'
@@ -26,14 +26,18 @@ describe("a report written before the worker left the reshuffled trades to the e
   beforeEach(resetCharts)
 
   it('lists the resampled drawdown and never a second reshuffled one beside the engine', async () => {
-    const { region } = await openAnalysis({
+    await openAnalysis({
       [`GET ${RUN}`]: RUN_WITH([LISTED]),
       [`GET ${ANALYSIS}`]: json({ ...DONE, figures: [], tables: [] }),
       [`GET ${ANALYSIS}/report`]: json(OLD_REPORT),
     })
-    const table = await within(region).findByRole('table', { name: 'How far it could be luck in numbers' })
-    expect(within(table).getByRole('cell', { name: 'Biggest fall, trades drawn again' })).toBeTruthy()
-    expect(within(table).queryAllByRole('cell', { name: /^Biggest fall|losing run/ })).toHaveLength(1)
-    expect(within(region).queryAllByText(/reshuffled/)).toHaveLength(0)
+    const table = within(await screen.findByRole('table', { name: 'Every figure' }))
+    expect(await table.findByRole('cell', { name: 'Biggest fall, trades drawn again' })).toBeInTheDocument()
+    expect(table.queryAllByRole('cell', { name: /reshuffled/ })).toEqual([])
+    expect(table.getAllByRole('cell', { name: /^Biggest fall, trades/ }).map((cell) => cell.textContent)).toEqual([
+      'Biggest fall, trades shuffled, the middle case',
+      'Biggest fall, trades shuffled, 1 time in 20',
+      'Biggest fall, trades drawn again',
+    ])
   })
 })

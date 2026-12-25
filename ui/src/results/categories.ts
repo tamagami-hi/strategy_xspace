@@ -7,139 +7,128 @@ export interface Section {
   lines: readonly TileLine[]
 }
 
-export const PERFORMANCE: readonly Section[] = [
+export const COSTS: Section = {
+  title: 'What trading cost',
+  about: 'Every charge, and the slippage between the price seen and the price met.',
+  lines: [
+    ['charges', 'Charges', 'fills'],
+    ['cost_per_trade', 'Charges and slippage of an average trade', 'trades'],
+    ['cost_share_of_gross', 'Charges and slippage as a share of the profit before charges', 'fills'],
+  ],
+}
+
+export const ENGINE_SECTIONS: readonly Section[] = [
   {
-    title: 'Returns',
+    title: 'What it made',
     about: 'What the view made, over the days it kept.',
     lines: [
-      ['net_pnl', 'Net P&L', 'days'],
-      ['gross_pnl', 'Gross P&L', 'days'],
-      ['net_pnl_per_lot', 'Net P&L per lot', 'lots'],
+      ['net_pnl', 'Net profit', 'days'],
+      ['gross_pnl', 'Profit at the prices filled, before charges', 'days'],
+      ['net_pnl_per_lot', 'Net profit per lot', 'lots'],
       ['best_day', 'Best day', 'days'],
       ['worst_day', 'Worst day', 'days'],
       ['avg_day', 'Average day', 'days'],
       ['win_days_share', 'Share of winning days', 'days traded'],
       ['days_traded', 'Days traded', 'days'],
       ['days_kept', 'Days kept', 'days'],
-      ['pi', 'Share of days traded, π', 'days'],
-      ['pnl_by_week', 'P&L by week', 'days'],
-      ['pnl_by_month', 'P&L by month', 'days'],
+      ['pi', 'Share of days traded', 'days'],
     ],
   },
   {
-    title: 'Trade statistics',
-    about: 'How the trades came out, one by one.',
+    title: 'How the trades came out',
+    about: 'The trades, one by one.',
     lines: [
+      ['trades', 'Trades', 'trades'],
       ['win_rate', 'Win rate', 'trades'],
+      ['win_rate_ci', 'Win rate, its likely range', 'trades'],
       ['avg_win', 'Average win', 'wins'],
       ['avg_loss', 'Average loss', 'losses'],
-      ['payoff_ratio', 'Payoff ratio', 'trades'],
-      ['expectancy_trade', 'Expectancy', 'trades'],
-      ['expectancy_day', 'Expectancy per day', 'days'],
+      ['payoff_ratio', 'Average win over average loss (payoff ratio)', 'trades'],
+      ['expectancy_trade', 'Average trade (expectancy)', 'trades'],
       ['profit_factor', 'Profit factor', 'trades'],
-      ['sqn', 'System Quality Number', 'trades'],
       ['largest_win_trade', 'Largest winning trade', 'trades'],
       ['largest_loss_trade', 'Largest losing trade', 'trades'],
-      ['streak_win_trades', 'Win streak', 'trades'],
-      ['streak_loss_trades', 'Loss streak', 'trades'],
-      ['edge_ratio', 'Edge ratio', 'trades'],
-      ['avg_holding_seconds', 'Average holding', 'trades'],
-      ['streak_win_days', 'Longest run of winning days', 'days'],
-      ['streak_loss_days', 'Longest run of losing days', 'days'],
-      ['runs_test_p', 'Runs test p-value', 'trades'],
+      ['streak_win_trades', 'Longest winning run, trades', 'trades'],
+      ['streak_loss_trades', 'Longest losing run, trades', 'trades'],
+      ['avg_holding_seconds', 'Average time held', 'trades'],
+      ['edge_ratio', 'Best open profit over worst open loss (edge ratio)', 'trades'],
+      ['sqn', 'System Quality Number', 'trades'],
+      ['runs_test_p', 'Do wins and losses come in runs? (runs test p-value)', 'trades'],
     ],
   },
   {
-    title: 'Risk-adjusted ratios',
-    about: 'Return against the risk taken to make it.',
+    title: 'Return for the risk taken',
+    about: 'What was made against how much it moved or fell.',
     lines: [
-      ['sharpe', 'Sharpe', 'days'],
-      ['sharpe_lo', 'Sharpe, Lo corrected', 'days'],
-      ['sortino', 'Sortino', 'days'],
-      ['calmar', 'Calmar', 'days'],
-      ['omega_0', 'Omega at zero', 'days'],
+      ['sharpe', 'Sharpe ratio', 'days'],
+      ['sharpe_lo', 'Sharpe ratio, allowing for linked days (Lo)', 'days'],
+      ['sortino', 'Sortino ratio', 'days'],
+      ['calmar', 'Calmar ratio', 'days'],
       ['gain_to_pain', 'Gain to pain', 'days'],
-      ['recovery_factor', 'Recovery factor', 'days'],
-      ['ulcer_performance', 'Ulcer performance index', 'days'],
+      ['recovery_factor', 'Net profit over the biggest fall (recovery factor)', 'days'],
+      ['ulcer_performance', 'Return over the depth and length of falls (ulcer performance index)', 'days'],
+    ],
+  },
+  {
+    title: 'Is it more than luck?',
+    about: 'Whether the average day could be luck alone.',
+    lines: [
+      ['psr_0', 'Chance that the true Sharpe ratio is above zero', 'days'],
+      [PSR_BENCHMARK, 'Chance that it beats your benchmark Sharpe ratio', 'days'],
+      ['min_trl', 'Days needed to be sure of this Sharpe ratio', 'days'],
+      ['family_trials', 'Versions of the strategy tried', 'trials'],
+      ['t_stat_nw', 't-statistic of the average day (Newey–West)', 'days'],
+      ['sharpe_se_lo', 'Error of the daily Sharpe ratio (Lo)', 'days'],
+      ['sharpe_se_mo', 'Error of the daily Sharpe ratio (Mertens–Opdyke)', 'days'],
+    ],
+  },
+  {
+    title: 'How far it fell',
+    about: 'How far and how long the profit stood below its best so far.',
+    lines: [
+      ['max_drawdown', 'Biggest fall', 'days'],
+      ['longest_drawdown', 'Longest fall', 'days'],
+      ['time_under_water', 'Share of days spent below the best so far', 'days'],
+      ['drawdowns_top5', 'Five deepest falls', 'days'],
+      ['intraday_max_drawdown', 'Biggest fall counting every moment', 'seconds'],
+      ['intraday_worst', 'Worst open loss inside one day', 'days'],
+      ['ulcer_index', 'Depth and length of falls together (ulcer index)', 'days'],
+      ['mc_max_drawdown_p50', 'Biggest fall, trades shuffled, the middle case', 'trades'],
+      ['mc_max_drawdown_p95', 'Biggest fall, trades shuffled, 1 time in 20', 'trades'],
+      ['mc_loss_streak_p95', 'Longest losing run, trades shuffled, 1 time in 20', 'trades'],
+    ],
+  },
+  {
+    title: 'The bad days',
+    about: 'How bad they were, and how often they came.',
+    lines: [
+      ['var_95', 'One day in 20 loses more than (value at risk, 95%)', 'days'],
+      ['var_99', 'One day in 100 loses more than (value at risk, 99%)', 'days'],
+      ['es_95', 'Average of the worst 5% of days (expected shortfall, 95%)', 'days'],
+      ['es_99', 'Average of the worst 1% of days (expected shortfall, 99%)', 'days'],
+      ['cf_var_95', 'One day in 20, allowing for skew (Cornish–Fisher)', 'days'],
+      ['tail_ratio', 'Best days over worst days (tail ratio)', 'days'],
+      ['skew', 'Which side the extreme days fall on (skew)', 'days'],
+      ['excess_kurtosis', 'How extreme the extreme days are (excess kurtosis)', 'days'],
+      ['jarque_bera_p', 'Are the days spread normally? (Jarque–Bera p-value)', 'days'],
+    ],
+  },
+  {
+    title: 'How it moves with the market',
+    about: 'The daily profit against NIFTY and India VIX.',
+    lines: [
+      ['corr_index_oc', "With NIFTY's move inside the day (correlation)", 'days'],
+      ['corr_vix_change', "With India VIX's change (correlation)", 'days'],
+      ['beta_index', 'For each 1% NIFTY moves (beta)', 'days'],
+    ],
+  },
+  {
+    title: 'Costs',
+    about: 'What trading took out.',
+    lines: [
+      ...COSTS.lines,
+      ['slippage_measured', 'Slippage met at the fills (measured slippage)', 'fills'],
+      ['slippage_pct', 'Slippage charged by the percentage', 'fills'],
     ],
   },
 ]
-
-export const COSTS: Section = {
-  title: 'Costs',
-  about: 'What trading cost, and what it took from the gross.',
-  lines: [
-    ['charges', 'Charges', 'fills'],
-    ['charges_by_component', 'Charges by component', 'fills'],
-    ['cost_share_of_gross', 'Costs as a share of gross', 'fills'],
-    ['cost_per_trade', 'Cost per trade', 'trades'],
-    ['slippage_measured', 'Measured slippage', 'fills'],
-    ['slippage_pct', 'Percentage slippage', 'fills'],
-  ],
-}
-
-export const RISK: readonly Section[] = [
-  {
-    title: 'Drawdowns',
-    about: 'How far and how long the equity fell from its peaks.',
-    lines: [
-      ['max_drawdown', 'Maximum drawdown', 'days'],
-      ['longest_drawdown', 'Longest drawdown', 'days'],
-      ['time_under_water', 'Time under water', 'days'],
-      ['drawdowns_top5', 'Five deepest drawdowns', 'days'],
-      ['intraday_max_drawdown', 'Intraday maximum drawdown', 'seconds'],
-      ['intraday_worst', 'Intraday worst', 'days'],
-    ],
-  },
-  {
-    title: 'Tail risk',
-    about: 'The bad days: how bad, and how often.',
-    lines: [
-      ['var_95', 'Value at risk, 95%', 'days'],
-      ['var_99', 'Value at risk, 99%', 'days'],
-      ['es_95', 'Expected shortfall, 95%', 'days'],
-      ['es_99', 'Expected shortfall, 99%', 'days'],
-      ['cf_var_95', 'Cornish–Fisher value at risk, 95%', 'days'],
-      ['tail_ratio', 'Tail ratio', 'days'],
-      ['skew', 'Skew', 'days'],
-      ['excess_kurtosis', 'Excess kurtosis', 'days'],
-      ['jarque_bera_p', 'Jarque–Bera p-value', 'days'],
-    ],
-  },
-  {
-    title: 'Simulated',
-    about: 'The trades drawn again in random order.',
-    lines: [
-      ['mc_max_drawdown_p50', 'Monte Carlo drawdown, median', 'trades'],
-      ['mc_max_drawdown_p95', 'Monte Carlo drawdown, 95th percentile', 'trades'],
-      ['mc_loss_streak_p95', 'Monte Carlo loss streak, 95th percentile', 'trades'],
-    ],
-  },
-  {
-    title: 'Ulcer index',
-    about: 'Depth and length of the drawdowns together.',
-    lines: [['ulcer_index', 'Ulcer index', 'days']],
-  },
-  {
-    title: 'Market link',
-    about: 'How the daily P&L moved with the market.',
-    lines: [
-      ['corr_index_oc', "Correlation with NIFTY's open to close", 'days'],
-      ['corr_vix_change', "Correlation with India VIX's change", 'days'],
-      ['beta_index', 'Beta to the index', 'days'],
-    ],
-  },
-]
-
-export const EDGE: readonly TileLine[] = [
-  ['t_stat_nw', 't-statistic, Newey–West', 'days'],
-  ['sharpe_se_lo', 'Sharpe standard error, Lo', 'days'],
-  ['sharpe_se_mo', 'Sharpe standard error, Mertens–Opdyke', 'days'],
-  ['psr_0', 'Probabilistic Sharpe against zero', 'days'],
-  [PSR_BENCHMARK, 'Probabilistic Sharpe against your benchmark', 'days'],
-  ['min_trl', 'Minimum track record length', 'days'],
-  ['win_rate_ci', 'Win rate interval', 'trades'],
-  ['family_trials', 'Family trials', 'trials'],
-]
-
-export const ENGINE_SECTIONS: readonly Section[] = [...PERFORMANCE, ...RISK]

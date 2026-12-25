@@ -4,6 +4,7 @@ import type { AnalysisReport } from '../../api/types/analyses'
 import { Card } from '../../components/Card'
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/results.module.css'
+import tabs from '../../styles/runTabs.module.css'
 import plain from '../../styles/summary.module.css'
 import { type Suite, SuiteFigures, SuiteNote, inSuite, useSuite } from '../Suite'
 import { metricOf } from '../Tiles'
@@ -73,7 +74,7 @@ function Sure({
       description="The days drawn again many times, in blocks, show how far each figure could move by luck alone."
     >
       {said.map((line) => (
-        <p key={line} className={styles.said}>
+        <p key={line} className={tabs.said}>
           {line}
         </p>
       ))}
@@ -92,7 +93,7 @@ function Fading({ report, suite }: { report: AnalysisReport | undefined; suite: 
   return (
     <Card title="Is it getting weaker" description="The average trade of the last 20 days beside the average of every trade so far.">
       <SuiteFigures suite={suite} names={FADING_CHARTS} />
-      {follows && <p className={styles.said}>{follows}</p>}
+      {follows && <p className={tabs.said}>{follows}</p>}
     </Card>
   )
 }

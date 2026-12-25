@@ -77,13 +77,13 @@ describe('a result or a list keeps what was left on it across navigation', () =>
     expect(await screen.findByText(ADJUSTED)).toBeInTheDocument()
     expect(screen.getByText(RECORDED)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'All figures' }))
-    await waitFor(() => expect(screen.getByRole('group', { name: 'Family trials' })).not.toHaveTextContent('at least'))
+    await waitFor(() => expect(screen.getByRole('row', { name: /^Versions of the strategy tried/ })).not.toHaveTextContent('at least'))
     await via('Runs', router, '/runs')
     await act(() => router.navigate({ to: '/runs/$id', params: { id: 'r1' } }))
     expect(await screen.findByText(ADJUSTED)).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'All figures', selected: true })).toBeInTheDocument()
     expect(screen.queryByText(RECORDED)).not.toBeInTheDocument()
-    expect(await screen.findByRole('group', { name: 'Family trials' })).toHaveTextContent('at least 2')
+    expect(await screen.findByRole('row', { name: /^Versions of the strategy tried/ })).toHaveTextContent('at least 2')
   })
 
   it("keeps a run's breakdown and its event filters", async () => {

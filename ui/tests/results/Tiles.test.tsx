@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Metrics } from '../../src/api/types'
-import { COSTS, EDGE, ENGINE_SECTIONS } from '../../src/results/categories'
+import { ENGINE_SECTIONS } from '../../src/results/categories'
 import { TileGrid, valueText } from '../../src/results/Tiles'
 import { NO_BASIS, type TileBasis, type TileLine, metricTiles } from '../../src/results/tileViews'
 import { Unverified } from '../../src/results/Unverified'
@@ -48,7 +48,9 @@ function Tiles({
   return <TileGrid label="Tiles" views={metricTiles(lines, shown, basis)} />
 }
 
-const EVERY = [...ENGINE_SECTIONS, COSTS].flatMap((section) => section.lines).concat(EDGE)
+const CHARGES: TileLine = ['charges_by_component', 'Charges by component', 'fills']
+const EVERY = ENGINE_SECTIONS.flatMap((section) => section.lines).concat([CHARGES])
+const LUCK = ENGINE_SECTIONS.find((section) => section.title === 'Is it more than luck?')?.lines ?? []
 
 function tile(name: string) {
   return within(screen.getByRole('group', { name }))
@@ -59,10 +61,10 @@ describe('the headline tiles', () => {
     render(<Tiles metrics={metrics(-346903, 13)} />)
     expect(tile('Net P&L').getByText('-₹3,469.03').tagName).toBe('STRONG')
     expect(tile('Net P&L').getByText('7 days · excl. brokerage')).toBeInTheDocument()
-    expect(tile('Trades').getByText('13 positions')).toBeInTheDocument()
+    expect(tile('Trades').getByText('13 trades')).toBeInTheDocument()
     expect(tile('Trades').getByText('26 legs')).toBeInTheDocument()
     expect(tile('Win rate').getByText('69.2%')).toBeInTheDocument()
-    expect(tile('Win rate').getByText('13 positions')).toBeInTheDocument()
+    expect(tile('Win rate').getByText('13 trades')).toBeInTheDocument()
     expect(tile('Average win').getByText('9 wins')).toBeInTheDocument()
     expect(tile('Charges').getByText('26 fills')).toBeInTheDocument()
     expect(tile('Days traded').getByText('7 days · of 7 days covered')).toBeInTheDocument()
@@ -94,7 +96,7 @@ describe('the headline tiles', () => {
     )
     expect(tile('Net P&L').getByText('1 day · excl. brokerage')).toBeInTheDocument()
     expect(tile('Charges').getByText('1 fill')).toBeInTheDocument()
-    expect(tile('Win rate').getByText('1 position')).toBeInTheDocument()
+    expect(tile('Win rate').getByText('1 trade')).toBeInTheDocument()
     expect(tile('Win rate').getByText('1 win')).toBeInTheDocument()
     expect(tile('Average loss').getByText('1 loss')).toBeInTheDocument()
     expect(tile('Days traded').getByText('7 days · of 1 day covered')).toBeInTheDocument()
@@ -218,7 +220,7 @@ describe('the headline tiles', () => {
     expect(tile('Maximum drawdown').getByText('% needs capital')).toBeInTheDocument()
   })
 
-  it('shows a ratio with its interval, π, and "track record too short" when the sample is below MinTRL', () => {
+  it('shows a ratio with its interval, the days traded, and that it has fewer days than it needs to be sure', () => {
     const shown = {
       ...metrics(0, 1),
       sharpe: { value: 1.84, n: 61, unit: 'number', ci: [0.21, 3.4] },
@@ -227,8 +229,8 @@ describe('the headline tiles', () => {
     render(<Tiles metrics={shown} basis={{ capitalPaise: 50000000, days: null, trials: null }} />)
     expect(tile('Sharpe').getByText('1.84')).toBeInTheDocument()
     expect(tile('Sharpe').getByText('interval 0.21 to 3.40')).toBeInTheDocument()
-    expect(tile('Sharpe').getByText('π 85.7%')).toBeInTheDocument()
-    expect(tile('Sharpe').getByText('track record too short')).toBeInTheDocument()
+    expect(tile('Sharpe').getByText('traded on 85.7% of the days')).toBeInTheDocument()
+    expect(tile('Sharpe').getByText('fewer days than it needs to be sure')).toBeInTheDocument()
   })
 
   it('says "no rate entered" where the risk-free rate a value needs is missing', () => {
@@ -294,25 +296,25 @@ describe('the tiles of every metric', () => {
       psr_0: { value: 0.7478, n: 7, unit: 'ratio' },
       psr_benchmark: { value: null, n: 7, unit: 'ratio', needs: 'benchmark' as const },
     }
-    render(<Tiles metrics={shown} lines={EDGE} basis={{ ...NO_BASIS, capitalPaise: 500000 }} />)
-    expect(values('Probabilistic Sharpe against zero').slice(0, 2)).toEqual(['74.8%', '7 days'])
-    expect(values('Probabilistic Sharpe against your benchmark').slice(0, 2)).toEqual(['needs benchmark', '7 days'])
+    render(<Tiles metrics={shown} lines={LUCK} basis={{ ...NO_BASIS, capitalPaise: 500000 }} />)
+    expect(values('Chance that the true Sharpe ratio is above zero').slice(0, 2)).toEqual(['74.8%', '7 days'])
+    expect(values('Chance that it beats your benchmark Sharpe ratio').slice(0, 2)).toEqual(['needs benchmark', '7 days'])
   })
 
   it('reads a run kept before the benchmark, whose file has no such key, as needing one', () => {
-    render(<Tiles metrics={metrics(0, 7)} lines={EDGE} basis={{ ...NO_BASIS, capitalPaise: 500000 }} />)
-    expect(values('Probabilistic Sharpe against your benchmark')).toEqual(['needs benchmark'])
+    render(<Tiles metrics={metrics(0, 7)} lines={LUCK} basis={{ ...NO_BASIS, capitalPaise: 500000 }} />)
+    expect(values('Chance that it beats your benchmark Sharpe ratio')).toEqual(['needs benchmark'])
   })
 
   it('names the benchmark on the tile once the run has one, and says it needs capital without any', () => {
     const shown = { ...metrics(0, 7), psr_benchmark: { value: 0.6798, n: 7, unit: 'ratio' } }
     const { rerender } = render(
-      <Tiles metrics={shown} lines={EDGE} basis={{ ...NO_BASIS, capitalPaise: 500000, benchmarkSharpe: 1.6 }} />,
+      <Tiles metrics={shown} lines={LUCK} basis={{ ...NO_BASIS, capitalPaise: 500000, benchmarkSharpe: 1.6 }} />,
     )
-    expect(values('Probabilistic Sharpe against your benchmark of 1.6').slice(0, 2)).toEqual(['68.0%', '7 days'])
+    expect(values('Chance that it beats your benchmark Sharpe ratio of 1.6').slice(0, 2)).toEqual(['68.0%', '7 days'])
     const without = { ...metrics(0, 7), psr_benchmark: { value: null, n: 7, unit: 'ratio', needs: 'capital' as const } }
-    rerender(<Tiles metrics={without} lines={EDGE} basis={{ ...NO_BASIS, benchmarkSharpe: 1.6 }} />)
-    expect(values('Probabilistic Sharpe against your benchmark of 1.6')[0]).toBe('needs capital')
+    rerender(<Tiles metrics={without} lines={LUCK} basis={{ ...NO_BASIS, benchmarkSharpe: 1.6 }} />)
+    expect(values('Chance that it beats your benchmark Sharpe ratio of 1.6')[0]).toBe('needs capital')
   })
 
   it('says one of its basis in the singular', () => {
@@ -322,7 +324,7 @@ describe('the tiles of every metric', () => {
       win_days_share: { value: 1, n: 1, unit: 'ratio' },
     }
     render(<Tiles metrics={shown} lines={EVERY} />)
-    expect(values('Value at risk, 95%')[1]).toBe('1 day')
+    expect(values('One day in 20 loses more than (value at risk, 95%)')[1]).toBe('1 day')
     expect(values('Share of winning days')[1]).toBe('1 day traded')
   })
 
@@ -342,15 +344,15 @@ describe('the tiles of every metric', () => {
       win_rate_ci: { value: [0.4, 0.8], n: 13, unit: 'ratio' },
     }
     render(<Tiles metrics={shown} lines={EVERY} />)
-    expect(values('Value at risk, 95%')).toEqual(['-₹5,000.00', '61 days', 'interval -₹6,000.00 to -₹4,000.00'])
+    expect(values('One day in 20 loses more than (value at risk, 95%)')).toEqual(['-₹5,000.00', '61 days', 'interval -₹6,000.00 to -₹4,000.00'])
     expect(values('Charges by component')[0]).toBe('STT ₹50.00, GST ₹12.00')
-    expect(values('Win rate interval')[0]).toBe('40.0%, 80.0%')
-    expect(values('Five deepest drawdowns')[0]).toBe(
+    expect(values('Win rate, its likely range')[0]).toBe('40.0%, 80.0%')
+    expect(values('Five deepest falls')[0]).toBe(
       '₹10,408.47 from 2026-10-23 to 2026-10-28, 2 trading days, not yet recovered; ₹1.00 from ? to ?, not yet recovered',
     )
-    expect(screen.getByRole('group', { name: 'Five deepest drawdowns' })).toHaveAttribute('data-long', 'true')
-    expect(values('Omega at zero')[0]).toBe('needs capital')
-    expect(values('Skew')[0]).toBe('not computed yet')
+    expect(screen.getByRole('group', { name: 'Five deepest falls' })).toHaveAttribute('data-long', 'true')
+    expect(values('Return over the depth and length of falls (ulcer performance index)')[0]).toBe('needs capital')
+    expect(values('Which side the extreme days fall on (skew)')[0]).toBe('not computed yet')
   })
 
   it('gives every tile a line saying what its number is', () => {

@@ -50,7 +50,7 @@ describe('a trade counted whole', () => {
       'Underlying',
       'Legs',
       'India VIX',
-      'Before costs',
+      'Before charges',
       'Slippage met',
       'Slippage charged',
       'Charges',

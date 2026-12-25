@@ -22,6 +22,8 @@ import {
 import { REPLACED, endedText, isReplaced, requestedText, unfinishedText } from './analysisStatus'
 import { ReportTable } from './ReportTable'
 
+const ALL_ABOVE = 'Every figure of this analysis is in the list above, and each of its charts is on the tab that asks about it.'
+
 function partialText({ failed, missing }: AnalysisReport) {
   const parts = [
     failed.length > 0 ? `${failed.join(', ')} failed` : '',
@@ -87,13 +89,13 @@ function Group({
   )
 }
 
-function Finished({ detail, leaveOut }: { detail: AnalysisDetail; leaveOut: readonly string[] }) {
+function Finished({ detail, leaveOut, itemsAbove }: { detail: AnalysisDetail; leaveOut: readonly string[]; itemsAbove: boolean }) {
   const report = useReport(detail.id)
   if (isReplaced(detail) || isGone(report.error)) {
     return <p className={styles.note}>{REPLACED}</p>
   }
   const items = Object.entries(report.data?.items ?? {})
-    .filter(([name]) => isWorkersOwn(name))
+    .filter(([name]) => !itemsAbove && isWorkersOwn(name))
     .toSorted(([left], [right]) => itemPlace(left) - itemPlace(right))
   const groups = GROUP_ORDER.map((title) => ({
     title,
@@ -104,6 +106,7 @@ function Finished({ detail, leaveOut }: { detail: AnalysisDetail; leaveOut: read
     <>
       <ReadFailure what="The report" query={report} alone={problemsOf} />
       {report.data?.status === 'partial' && <p className={styles.unverified}>{partialText(report.data)}</p>}
+      {report.data && itemsAbove && groups.length === 0 && <p className={styles.note}>{ALL_ABOVE}</p>}
       {(report.data || report.error) && groups.map((group) => <Group key={group.title} id={detail.id} {...group} />)}
     </>
   )
@@ -162,6 +165,7 @@ interface ViewProps {
   canAgain: boolean
   onAgain?: () => void
   leaveOut?: readonly string[]
+  itemsAbove?: boolean
 }
 
 function AnalysisState({
@@ -171,6 +175,7 @@ function AnalysisState({
   canAgain,
   onAgain,
   leaveOut = [],
+  itemsAbove = false,
 }: Omit<ViewProps, 'id'> & { analysis: ReturnType<typeof useAnalysis> }) {
   const detail = analysis.data
   const status = detail?.status ?? (analysis.error ? null : listed)
@@ -183,7 +188,7 @@ function AnalysisState({
     return <Failed text={ended} detail={detail} canAgain={canAgain} onAgain={onAgain} />
   }
   if (detail !== undefined) {
-    return <Finished detail={detail} leaveOut={leaveOut} />
+    return <Finished detail={detail} leaveOut={leaveOut} itemsAbove={itemsAbove} />
   }
   if (analysis.error) {
     return <FailedRead what="The analysis" error={analysis.error} />

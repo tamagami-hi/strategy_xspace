@@ -4,7 +4,7 @@ import type { Metric, Metrics } from '../../api/types'
 import type { RunSummary } from '../../api/types/runs'
 import type { Column } from '../../components/VirtualTable'
 import { counted } from '../../format/counts'
-import { tradeUnit, tradesText } from '../../format/positions'
+import { tradeWord, tradesText } from '../../format/positions'
 import { BROKERAGE_FLOOR, EXCL_BROKERAGE, valueText } from '../../results/Tiles'
 import { netBasis, toneOf } from '../../results/tileViews'
 import styles from '../../styles/runs.module.css'
@@ -59,7 +59,7 @@ export function headlineColumns<Row extends Headlined>(): Column<Row>[] {
       key: 'win',
       header: 'Win rate',
       rem: 10.5,
-      cell: ({ metrics }) => <MetricCell metric={metrics?.win_rate} basis={tradeUnit(metrics)} />,
+      cell: ({ metrics }) => <MetricCell metric={metrics?.win_rate} basis={tradeWord(metrics)} />,
     },
     {
       key: 'drawdown',

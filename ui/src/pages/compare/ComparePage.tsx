@@ -10,7 +10,7 @@ import { Card, Chip } from '../../components/Card'
 import { FailedRead } from '../../components/FailedRead'
 import { ReadFailure } from '../../components/ReadFailure'
 import { causesOf, undefinedWhy } from '../../format/causes'
-import { tradeUnit, tradesText } from '../../format/positions'
+import { tradeWord, tradesText } from '../../format/positions'
 import { UNDEFINED } from '../../format/undefinedFor'
 import { isOpen, metricOf, valueText } from '../../results/Tiles'
 import { correlationText, pairsOf } from '../../results/correlation'
@@ -87,7 +87,7 @@ function cell(run: ComparedRun, key: string) {
   const why = undefinedWhy(key, metric, run.unknown)
   const cause = why ?? (isOpen(metric) ? (metric.cause ?? causesOf(run.unknown, key)) : null)
   const shown = key === 'trades' ? tradesText({ ...run.metrics, trades: metric }) : valueText(metric)
-  const unit = TRADE_FIGURES.has(key) && key !== 'trades' ? `by ${tradeUnit(run.metrics) === 'positions' ? 'position' : 'leg'}` : null
+  const unit = TRADE_FIGURES.has(key) && key !== 'trades' ? `by ${tradeWord(run.metrics) === 'trades' ? 'whole trade' : 'leg'}` : null
   return (
     <>
       {why === null ? shown : UNDEFINED}

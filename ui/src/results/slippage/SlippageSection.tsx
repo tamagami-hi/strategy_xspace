@@ -15,7 +15,7 @@ export function SlippageSection({ run, view, delay }: { run: string; view: strin
   const read = useSlippage(run, view)
   const analysis = read.data?.slippage
   return (
-    <Card title="Slippage" description={ABOUT} level={3}>
+    <Card title="Slippage, fill by fill" description={ABOUT} level={3}>
       <ReadFailure what="The slippage analysis" query={read} />
       {isFirstRead(read) && <p className={styles.note}>Reading the fills…</p>}
       {analysis && <p className={styles.note}>{delayText(analysis.fill_delays, delay)}</p>}

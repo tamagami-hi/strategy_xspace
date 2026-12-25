@@ -173,7 +173,7 @@ describe("the decision analyses' numbers and figures", () => {
     const reading = 'picked at 30% of the credit on the first 2 of 4 days (2 positions), scored on the other 2 (2)'
     const item = { value: -21_000, n: 4, unit: 'paise', method: 'm', params: { reading, counted: 'positions' } }
     expect(valueText('exits.stop_split_half', item)).toBe('-₹210.00')
-    expect(methodText(item, 'exits.stop_split_half')).toBe(`m; ${reading}; counted by position`)
+    expect(methodText(item, 'exits.stop_split_half')).toBe(`m; ${reading}; counted by whole trade`)
     expect(figureLine('exits_stop_sweep')).toContain('The best level that some trade reached is marked')
     expect(figureLine('exits_target_sweep')).toContain('none when no trade reached one')
   })

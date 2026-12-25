@@ -1,20 +1,36 @@
 import type { ReactNode } from 'react'
+import { useReport } from '../../api/queries/analyses'
 import type { Metrics } from '../../api/types'
-import { Card } from '../../components/Card'
+import { countedNote, tradeUnit } from '../../format/positions'
+import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/results.module.css'
-import { TileGrid } from '../Tiles'
-import { ENGINE_SECTIONS } from '../categories'
-import { type TileBasis, metricTiles } from '../tileViews'
+import { SuiteNote, useSuite } from '../Suite'
+import type { ViewCharts } from '../ChartCard'
+import type { TileBasis } from '../tileViews'
+import { FigureList } from './FigureList'
+import { figureGroups, nothingToShow } from './rows'
 
-export function AllFigures({ metrics, basis, children }: { metrics: Metrics | undefined; basis: TileBasis; children: ReactNode }) {
+export function AllFigures({
+  run,
+  metrics,
+  basis,
+  charts,
+  children,
+}: {
+  run: string
+  metrics: Metrics | undefined
+  basis: TileBasis
+  charts: ViewCharts
+  children: ReactNode
+}) {
+  const suite = useSuite(charts)
+  const report = useReport(suite.id, suite.done)
+  const items = report.data?.items ?? {}
   return (
     <section aria-label="All figures" className={styles.section}>
-      {metrics &&
-        ENGINE_SECTIONS.map((section) => (
-          <Card key={section.title} title={section.title} description={section.about}>
-            <TileGrid label={section.title} views={metricTiles(section.lines, metrics, basis)} />
-          </Card>
-        ))}
+      <SuiteNote charts={charts} suite={suite} what="More figures come" />
+      <ReadFailure what="The report" query={report} />
+      <FigureList run={run} groups={figureGroups(metrics, basis, items)} empty={nothingToShow(items)} note={countedNote(tradeUnit(metrics))} />
       {children}
     </section>
   )

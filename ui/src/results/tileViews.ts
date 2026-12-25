@@ -2,7 +2,7 @@ import type { DayRow, Metric, Metrics } from '../api/types'
 import type { Unknowns } from '../api/types/unknowns'
 import { causesLine, causesOf, undefinedWhy } from '../format/causes'
 import { counted, unitOf } from '../format/counts'
-import { legsText, tradeUnit } from '../format/positions'
+import { legsText, tradeUnit, tradeWord } from '../format/positions'
 import { UNDEFINED } from '../format/undefinedFor'
 import { UNKNOWN } from '../format/unknown'
 import { longestDrawdown, sessionsOf } from './drawdown'
@@ -106,7 +106,7 @@ function drawdownLines(metrics: Metrics, capitalPaise: number | null) {
 function sharpeLines(metrics: Metrics, metric: Metric) {
   const required = metricOf(metrics, 'min_trl')?.value
   const short = typeof required === 'number' && metric.n < required
-  return [`π ${valueText(metrics.pi)}`, short ? 'track record too short' : null]
+  return [`traded on ${valueText(metrics.pi)} of the days`, short ? 'fewer days than it needs to be sure' : null]
 }
 
 function moreOf(key: string, metric: Metric, metrics: Metrics, basis: TileBasis) {
@@ -141,7 +141,7 @@ function metricView([key, label, sample]: TileLine, metrics: Metrics, basis: Til
   const unset = key === 'slippage_pct' && metrics.labels.includes(SLIPPAGE_UNSET)
   const detail = detailOf(key, metric, metrics)
   const isUndefined = undefinedWhy(key, metric, basis.unknown) !== null
-  const units = sample === 'trades' ? tradeUnit(metrics) : sample
+  const units = sample === 'trades' ? tradeWord(metrics) : sample
   const shown = key === 'trades' ? counted(metric.value, units) : boundOf(key, metric, metrics, shownValue(metric))
   return {
     label,
@@ -219,13 +219,13 @@ export function metricTile(line: TileLine, metrics: Metrics, basis: TileBasis = 
   const [key, label] = line
   const tip = tipOf(key, metrics.labels, tradeUnit(metrics))
   if (key === 'days_kept') {
-    return { ...keptView(basis.days), tip }
+    return { ...keptView(basis.days), label, tip }
   }
   if (key === 'longest_drawdown') {
     return { ...longestView(basis), label, tip }
   }
   if (key === 'family_trials') {
-    return { ...trialsView(basis.trials), tip }
+    return { ...trialsView(basis.trials), label, tip }
   }
   const named = key === PSR_BENCHMARK && basis.benchmarkSharpe != null ? `${label} of ${basis.benchmarkSharpe}` : label
   const view = metricView(line, metrics, basis)

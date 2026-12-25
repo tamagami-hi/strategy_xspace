@@ -82,14 +82,14 @@ describe('the compare page', () => {
     const trades = within(table).getByRole('row', { name: /^Trades/ })
     expect(within(trades).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
       'Trades',
-      '13 positions, 26 legs',
-      '9 positions, 18 legs',
+      '13 trades, 26 legs',
+      '9 trades, 18 legs',
     ])
     const rate = within(table).getByRole('row', { name: /^Win rate/ })
     expect(within(rate).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
       'Win rate',
-      '69.2%by position',
-      '69.2%by position',
+      '69.2%by whole trade',
+      '69.2%by whole trade',
     ])
     const sharpe = within(table).getByRole('row', { name: /^Sharpe/ })
     expect(within(sharpe).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Sharpe', '', ''])

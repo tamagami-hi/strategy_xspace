@@ -22,6 +22,7 @@ const COUNTED_UNITS = new Set([
   'legs',
   'adjustments',
 ])
+const UNIT_WORDS: Record<string, string> = { positions: 'trades' }
 const PLAIN_RATIOS = new Set(['bootstrap.calmar', 'bootstrap.profit_factor'])
 const FLAG_UNIT = 'flag'
 const PROMISED = new Set(['scorecard.sharpe', 'scorecard.calmar'])
@@ -81,7 +82,7 @@ function wordedOf(unit: string, n: number | undefined): Shown | null {
     return { show: (value) => (value ? 'yes' : 'no') }
   }
   if (COUNTED_UNITS.has(unit)) {
-    return { show: wholeOr, after: (value) => ` ${unitOf(value, unit)}` }
+    return { show: wholeOr, after: (value) => ` ${unitOf(value, UNIT_WORDS[unit] ?? unit)}` }
   }
   if (NAMED_UNITS.has(unit)) {
     return { show: significant, before: `${unit} ` }
@@ -169,8 +170,8 @@ const BY_TRADE = new Set([
   'bootstrap.profit_factor',
   'bootstrap.expectancy_trade',
 ])
-const COUNTED_BY_POSITION = 'counted by position'
-const COUNTED_BY_LEG = 'counted by leg, before positions: ask for this analysis again to count positions'
+const COUNTED_BY_POSITION = 'counted by whole trade'
+const COUNTED_BY_LEG = 'counted by leg: ask for this analysis again to count whole trades'
 
 export function countedText(name: string, counted: unknown) {
   if (counted === 'positions') {

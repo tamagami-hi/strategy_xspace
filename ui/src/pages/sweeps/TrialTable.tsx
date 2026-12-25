@@ -5,6 +5,7 @@ import { Card } from '../../components/Card'
 import { type ListFilter, ListView } from '../../components/ListView'
 import type { Column } from '../../components/VirtualTable'
 import { counted } from '../../format/counts'
+import { tradeWord } from '../../format/positions'
 import styles from '../../styles/sweepResult.module.css'
 import { leftOutLabel } from '../../results/leftOutLabel'
 import { netBasis } from '../../results/tileViews'
@@ -35,7 +36,7 @@ const COUNT_REM = 5
 const METRIC_REM = 10
 const TRADES_REM = 8
 const METRIC = 'metric:'
-const MIXED = 'Some trials were counted by leg, before positions: a trade figure ranks each trial only against those counted as it was.'
+const MIXED = 'Some trials were counted by leg, before whole trades were: a trade figure ranks each trial only against those counted as it was.'
 const PARAMETER = 'param:'
 const TRIAL = 'trial'
 
@@ -114,11 +115,11 @@ export function trialColumns(sweep: Sweep, metrics: readonly MetricColumn[], tri
       rem: key === 'trades' ? TRADES_REM : basis === '' ? COUNT_REM : METRIC_REM,
       cell: (trial: Trial) =>
         key === 'trades' ? (
-          counted(trial.metrics?.trades?.value ?? null, unitOf(trial))
+          counted(trial.metrics?.trades?.value ?? null, tradeWord(trial))
         ) : (
           <MetricCell
             metric={trial.metrics?.[key]}
-            basis={basis === 'trades' ? unitOf(trial) : basis}
+            basis={basis === 'trades' ? tradeWord(trial) : basis}
             label={key === 'net_pnl' && trial.metrics ? netBasis(trial.metrics) : undefined}
             toned={key}
           />

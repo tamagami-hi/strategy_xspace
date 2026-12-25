@@ -7,11 +7,11 @@ describe('a run counted by position or by leg', () => {
   it('reads positions with their legs beside', () => {
     const counted = { trades: count(70), legs: count(140), trades_counted: 'positions' as const }
     expect(tradeUnit(counted)).toBe('positions')
-    expect(tradesText(counted)).toBe('70 positions, 140 legs')
+    expect(tradesText(counted)).toBe('70 trades, 140 legs')
     expect(countedNote('positions')).toBe(BY_POSITION_NOTE)
   })
 
-  it('reads a run kept before positions as legs and says so', () => {
+  it('reads a run kept before whole trades as legs and says so', () => {
     const kept: { trades: ReturnType<typeof count>; trades_counted?: 'legs' | 'positions' } = { trades: count(140) }
     expect(tradeUnit(kept)).toBe('legs')
     expect(tradesText(kept)).toBe('140 legs')
@@ -20,7 +20,7 @@ describe('a run counted by position or by leg', () => {
   })
 
   it('says one position and one leg in the singular, and an unknown count as unknown', () => {
-    expect(tradesText({ trades: count(1), legs: count(1), trades_counted: 'positions' })).toBe('1 position, 1 leg')
-    expect(tradesText({ trades: count(null), trades_counted: 'positions' })).toBe('unknown positions')
+    expect(tradesText({ trades: count(1), legs: count(1), trades_counted: 'positions' })).toBe('1 trade, 1 leg')
+    expect(tradesText({ trades: count(null), trades_counted: 'positions' })).toBe('unknown trades')
   })
 })

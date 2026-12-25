@@ -32,6 +32,10 @@ export function monthName(at: number) {
   return month.format(at)
 }
 
+export function sentence(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 export function numberIn(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }

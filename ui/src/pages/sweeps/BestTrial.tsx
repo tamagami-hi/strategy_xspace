@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { Trial } from '../../api/types/sweeps'
 import { Card } from '../../components/Card'
 import { counted } from '../../format/counts'
+import { tradeWord } from '../../format/positions'
 import { EXCL_BROKERAGE, NOT_YET, TileGrid, type TileView, valueText } from '../../results/Tiles'
 import { leftOutLabel } from '../../results/leftOutLabel'
 import { tipOf } from '../../results/tips'
@@ -24,14 +25,15 @@ function tileOf(trial: Trial, [key, label, basis]: MetricColumn, objective: stri
   const brokerage = key === 'net_pnl' && trial.metrics?.labels.includes(EXCL_BROKERAGE)
   const more = [key === objective ? OBJECTIVE_LINE : null, brokerage ? EXCL_BROKERAGE : null]
   const unit = trial.trades_counted ?? 'legs'
+  const word = tradeWord(trial)
   const tip = tipOf(key, trial.metrics?.labels, unit)
   if (metric === undefined) {
     return { label, value: NOT_YET, sample: '', more, tip }
   }
   return {
     label,
-    value: key === 'trades' ? counted(metric.value, unit) : valueText(metric),
-    sample: basis === '' ? '' : counted(metric.n, basis === 'trades' ? unit : basis),
+    value: key === 'trades' ? counted(metric.value, word) : valueText(metric),
+    sample: basis === '' ? '' : counted(metric.n, basis === 'trades' ? word : basis),
     more,
     tip,
     tone: toneOf(key, metric.value),

@@ -22,6 +22,11 @@ async function tile(name: string) {
   return within(await screen.findByRole('group', { name }))
 }
 
+async function listed(name: string) {
+  const table = within(await screen.findByRole('table', { name: 'Every figure' }))
+  return cells(table.getByRole('cell', { name }).closest('tr') as HTMLElement)
+}
+
 function cells(row: HTMLElement) {
   return within(row)
     .getAllByRole('cell')
@@ -38,10 +43,10 @@ describe('an unknown number on the run result', () => {
 
   it('counts the wins as unknown, never 0, when the trades P&L is unknown', async () => {
     await openLate('All figures')
-    const rate = await tile('Win rate')
-    expect(rate.getByText('unknown wins')).toBeInTheDocument()
-    expect(rate.queryByText('0 wins')).toBeNull()
-    expect(rate.getByText(LATE_LINE)).toBeInTheDocument()
+    const [, value, , , how] = await listed('Win rate')
+    expect(value).toBe('unknown')
+    expect(how).toContain('Unknown wins.')
+    expect(how).toContain(LATE_LINE)
   })
 
   it('names each chart day it cannot draw and why', async () => {
@@ -73,16 +78,19 @@ describe('an unknown number on the run result', () => {
     expect(longest.getByText('2 days')).toBeInTheDocument()
   })
 
-  it('names the unknown parts of the charges by component, and reads a figure with nothing missing as undefined, with why', async () => {
+  it('names the unknown parts of the charges, gives no share of a sum that is unknown, and reads a figure with nothing missing as undefined, with why', async () => {
     await openLate('Costs and margin')
-    const parts = await tile('Charges by component')
-    expect(parts.getByText('brokerage unknown, GST unknown, STT ₹9.75')).toBeInTheDocument()
-    expect(parts.getByText(LATE_LINE)).toBeInTheDocument()
+    const parts = within(await screen.findByRole('table', { name: 'Charges by part' })).getAllByRole('row').slice(1)
+    expect(parts.map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
+      ['Brokerage', 'unknown', ''],
+      ['GST', 'unknown', ''],
+      ['STT', '₹9.75', ''],
+    ])
+    expect((await tile('Charges')).getByText(LATE_LINE)).toBeInTheDocument()
     await openTab('All figures')
-    const calmar = await tile('Calmar')
-    expect(calmar.getByText('no drawdown to divide by')).toBeInTheDocument()
-    expect(calmar.getByText('undefined').tagName).toBe('STRONG')
-    expect(calmar.queryByText('unknown')).not.toBeInTheDocument()
+    const [, value, , , how] = await listed('Calmar ratio')
+    expect(value).toBe('undefined')
+    expect(how).toContain('No drawdown to divide by.')
   })
 
   it('names what a day lacks in its unknown cells and leaves its known ones alone', async () => {

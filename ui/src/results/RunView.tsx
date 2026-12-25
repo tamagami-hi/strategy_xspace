@@ -236,15 +236,14 @@ export function RunView({ state }: { state: RunViewState }) {
           />
         )}
         {tab === 'figures' && (
-          <AllFigures metrics={shown} basis={basis}>
+          <AllFigures run={detail.id} metrics={shown} basis={basis} charts={charts}>
             <StatisticsTab
               key={view}
               detail={detail}
               view={view}
               applied={applied}
               canRequest={owner}
-              metrics={shown}
-              basis={basis}
+              suite={charts.suite?.analysis_id ?? null}
             />
           </AllFigures>
         )}

@@ -60,7 +60,7 @@ export function wholeColumns(
     { key: 'underlying', header: 'Underlying', rem: 7.5, text: 'line', cell: of((trade) => trade.underlying) },
     { key: 'legs', header: 'Legs', rem: 4, cell: of((trade) => trade.legs.length) },
     { key: 'vix', header: 'India VIX', rem: 5.5, cell: of((trade) => known(trade.vix_entry_x100, vixText)) },
-    { key: 'gross', header: 'Before costs', rem: 9, cell: of((trade) => shownOr(trade.gross_pnl_paise, formatRupees, trade.unknown, 'gross')) },
+    { key: 'gross', header: 'Before charges', rem: 9, cell: of((trade) => shownOr(trade.gross_pnl_paise, formatRupees, trade.unknown, 'gross')) },
     { key: 'spread', header: 'Slippage met', rem: 9, cell: of((trade) => shownOr(trade.spread_slippage_paise, formatRupees, trade.unknown, 'slippage')) },
     { key: 'pct', header: 'Slippage charged', rem: 9, cell: of((trade) => nano(trade.pct_slippage_nano_paise)) },
     { key: 'charges', header: 'Charges', rem: 8, cell: of((trade) => shownOr(trade.charges_nano_paise, formatNanoPaise, trade.unknown, 'charges')) },

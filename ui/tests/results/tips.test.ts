@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COSTS } from '../../src/results/categories'
+import { ENGINE_SECTIONS } from '../../src/results/categories'
 import { BROKERAGE_FLOOR, EXCL_BROKERAGE } from '../../src/results/Tiles'
 import { DELAY_TIP, SPREAD_TIP, slippageTiles } from '../../src/results/slippage/slippageTiles'
 import { BY_LEG_NOTE, BY_POSITION_NOTE } from '../../src/format/positions'
@@ -15,18 +15,18 @@ function tipOf(key: string, labels: string[] = []) {
 describe('the tooltips, each on its number’s own basis', () => {
   it('says gross P&L is at the fill prices, the measured slippage inside it', () => {
     expect(tipOf('gross_pnl')).toBe(
-      'What the view made at its fill prices, so the measured slippage is inside it; before the charges and the slippage percentage.',
+      'What the view made at the prices filled, so the slippage met at the fills is inside it; before the charges and the slippage percentage.',
     )
   })
 
   it('says the day averages are over every session, and the intraday drawdown falls from a peak of any second', () => {
-    expect(tipOf('avg_day')).toBe('The mean net P&L of a session, a day without a trade counted as 0.')
-    expect(tipOf('expectancy_day')).toBe('What a session made on average, after costs, a day without a trade counted as 0.')
-    expect(tipOf('intraday_max_drawdown')).toBe('The deepest fall of the equity from its peak, second by second.')
+    expect(tipOf('avg_day')).toBe('The average net profit of a day, a day without a trade counted as 0.')
+    expect(tipOf('expectancy_day')).toBe('What a day made on average, after costs, a day without a trade counted as 0.')
+    expect(tipOf('intraday_max_drawdown')).toBe('The deepest fall of the profit so far from its best, second by second.')
   })
 
   it('says gain to pain sums the losing months', () => {
-    expect(tipOf('gain_to_pain')).toBe('Net P&L over the sum of the losing months.')
+    expect(tipOf('gain_to_pain')).toBe('Net profit over the sum of the losing months.')
   })
 
   it('says brokerage is a floor where no freeze quantity was in force', () => {
@@ -43,7 +43,8 @@ describe('the tooltips, each on its number’s own basis', () => {
   })
 
   it('gives the measured slippage one name, and names the spread as the spread', () => {
-    expect(COSTS.lines.find(([key]) => key === 'slippage_measured')?.[1]).toBe('Measured slippage')
+    const listed = ENGINE_SECTIONS.flatMap((section) => section.lines).find(([key]) => key === 'slippage_measured')
+    expect(listed?.[1]).toBe('Slippage met at the fills (measured slippage)')
     const tiles = slippageTiles(SLIPPAGE as SlippageAnalysis)
     const labels = tiles.map((tile) => tile.label)
     expect(labels.slice(0, 3)).toEqual(['Measured slippage', 'The spread', 'The delay'])
@@ -68,23 +69,23 @@ describe('the tips of the trade figures', () => {
   const lines = [...TRADE_FIGURES].map((key) => [key, key, 'trades'] as const)
   const kept = { ...metrics(0, 1), trades_counted: undefined, legs: undefined }
 
-  it('say in full that a view by position counts positions', () => {
+  it('say in full what a trade is in a view counted by whole trade', () => {
     const shown = metricTiles(lines, metrics(0, 1))
     expect(shown.find((tile) => tile.label === 'win_rate')?.tip).toBe(
-      "The share of positions that made money. Counted by position: a book's legs from flat to flat count once.",
+      'The share of trades that made money. A trade is everything held from the first entry until nothing is left open, all its legs together.',
     )
     for (const tile of shown) {
       expect(tile.tip, tile.label).toBe(`${TIPS[tile.label]} ${BY_POSITION_NOTE}`)
     }
   })
 
-  it('say in full that a view kept by leg counts trades, never positions', () => {
+  it('say in full that a view kept by leg counts each leg as a trade of its own', () => {
     const shown = metricTiles(lines, kept)
     expect(shown.find((tile) => tile.label === 'win_rate')?.tip).toBe(
-      'The share of trades that made money. Counted by leg: these figures were kept before positions, each leg counted once.',
+      'The share of trades that made money. Counted by leg: this run was kept before whole trades were counted, so each leg counts as a trade of its own.',
     )
     expect(shown.find((tile) => tile.label === 'trades')?.tip).toBe(
-      'Round trips: each leg entered and exited counts once. Counted by leg: these figures were kept before positions, each leg counted once.',
+      'Round trips: each leg entered and exited counts once. Counted by leg: this run was kept before whole trades were counted, so each leg counts as a trade of its own.',
     )
     for (const tile of shown) {
       expect(tile.tip, tile.label).toMatch(new RegExp(`${BY_LEG_NOTE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))

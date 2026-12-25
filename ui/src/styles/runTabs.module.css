@@ -1,0 +1,41 @@
+.switch,
+.questions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.questions > span {
+  flex: 0 0 12rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.switch button[aria-pressed='true'],
+.questions button[aria-pressed='true'] {
+  color: var(--color-accent);
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+}
+.stacked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.said {
+  margin: 0;
+}
+.reasons {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-2);
+}
+.reasons strong {
+  color: var(--color-text);
+  font-weight: 500;
+}
+.deeper {
+  justify-self: start;
+}
