@@ -1,4 +1,5 @@
 use super::unpriced_support::*;
+use crate::adjust::counted::OWN_DAYS;
 use crate::adjust::curve::view_curve;
 use crate::adjust::view::{Adjusted, Run, Stored, adjust_without};
 use crate::backtest::left_out::left_out_trades;
@@ -140,6 +141,7 @@ fn every_figure_of_a_run_with_a_lost_day_is_known_and_counts_the_kept_days() {
         trades: &found.trades,
         fills: &files.fills,
         events: &files.events,
+        counted_on: &OWN_DAYS,
     };
     assert_eq!(causes(&sources, None), []);
 }

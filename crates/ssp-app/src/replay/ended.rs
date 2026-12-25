@@ -1,5 +1,6 @@
 use crate::replay::attached::{Attached, plan_of};
 use serde_json::{Value, json};
+use ssp_core::adjust::counted::OWN_DAYS;
 use ssp_core::adjust::filters::{SPECIAL_SESSIONS, dte_of, removed_on, without_day_filters};
 use ssp_core::adjust::view::{Adjusted, Run, Stored, adjust_cycles};
 use ssp_core::backtest::day::DayOutcome;
@@ -161,6 +162,7 @@ fn viewed(
         trades: &trades,
         fills: &outcome.fills,
         events: &outcome.events,
+        counted_on: &OWN_DAYS,
     };
     let seen = plan_of(attached).map(|plan| PlanSeen { plan, run_kind });
     let unknown = unknowns(&sources, seen, &metrics);

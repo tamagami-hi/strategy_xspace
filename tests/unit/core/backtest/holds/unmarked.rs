@@ -1,5 +1,5 @@
 use super::support::{FIRST, LAST, NEXT};
-use super::support::{btst, document, gross, ms, simulate};
+use super::support::{btst, document, gross, simulate};
 use super::unpriced_support::*;
 use crate::backtest::days::Simulated;
 use crate::backtest::input::Extras;
@@ -15,14 +15,13 @@ use crate::spec::values::ParamValues;
 use serde_json::{Value, json};
 use std::sync::atomic::AtomicBool;
 use tempfile::tempdir;
-use time::macros::time;
 use time::{Date, Time};
 
-const RISEN: i64 = 11_000;
-const HIGHER: i64 = 11_500;
-const ENTERED: i64 = -10 * LOT;
+pub(super) const RISEN: i64 = 11_000;
+pub(super) const HIGHER: i64 = 11_500;
+pub(super) const ENTERED: i64 = -10 * LOT;
 
-fn held(exit_dte: i16, change: impl FnOnce(&mut Value)) -> Document {
+pub(super) fn held(exit_dte: i16, change: impl FnOnce(&mut Value)) -> Document {
     let kind = json!({
         "type": "positional", "entry_dte": 6, "exit_dte": exit_dte, "exit_at": "09:16:00"
     });
@@ -32,7 +31,7 @@ fn held(exit_dte: i16, change: impl FnOnce(&mut Value)) -> Document {
     })
 }
 
-fn levels(gone: &'static [Date]) -> impl Fn(Date, Time) -> Priced {
+pub(super) fn levels(gone: &'static [Date]) -> impl Fn(Date, Time) -> Priced {
     move |date, _| Priced {
         call: match date {
             _ if gone.contains(&date) => None,
@@ -44,21 +43,21 @@ fn levels(gone: &'static [Date]) -> impl Fn(Date, Time) -> Priced {
     }
 }
 
-fn change(from: i64, to: i64) -> Option<i64> {
+pub(super) fn change(from: i64, to: i64) -> Option<i64> {
     Some((from - to) * LOT)
 }
 
-fn statuses(out: &Simulated) -> Vec<DayStatus> {
+pub(super) fn statuses(out: &Simulated) -> Vec<DayStatus> {
     out.days.iter().map(|day| day.status).collect()
 }
 
-fn why(out: &Simulated, date: Date) -> String {
+pub(super) fn why(out: &Simulated, date: Date) -> String {
     let found = out.left_out.iter().find(|left| left.date == date);
     found.expect("a day left out by name").detail.clone()
 }
 
-const LOST: DayStatus = DayStatus::NoData;
-const TRADED: DayStatus = DayStatus::Traded;
+pub(super) const LOST: DayStatus = DayStatus::NoData;
+pub(super) const TRADED: DayStatus = DayStatus::Traded;
 
 #[test]
 fn a_held_day_with_no_price_of_its_leg_is_left_out_by_name_and_the_next_one_counts_from_the_last() {
@@ -82,7 +81,7 @@ fn a_held_day_with_no_price_of_its_leg_is_left_out_by_name_and_the_next_one_coun
     assert_eq!(out.left_out.len(), 1);
 }
 
-const DAYS_GONE: [Date; 2] = [DAYS[1], DAYS[2]];
+pub(super) const DAYS_GONE: [Date; 2] = [DAYS[1], DAYS[2]];
 
 #[test]
 fn two_held_days_with_no_price_are_both_left_out_and_the_day_after_them_counts_from_the_last() {
@@ -118,7 +117,16 @@ fn a_session_missing_while_a_position_is_held_is_in_the_next_day_s_change_and_sa
 
 #[test]
 fn a_run_with_such_a_day_knows_its_totals_and_so_does_its_view_and_its_trial() {
-    let bench = bench_of(&DAYS[..4], levels(&DAYS_GONE[..1]));
+    let idle = bench_of(&DAYS[..4], levels(&DAYS_GONE[..1]));
+    knows_its_totals(&idle, DAYS[1]);
+    let entered = bench_of(&DAYS[..4], |date, clock| Priced {
+        call: levels(&[])(date, clock).call,
+        ..untraded_on(DAYS[0])(date, clock)
+    });
+    knows_its_totals(&entered, DAYS[0]);
+}
+
+fn knows_its_totals(bench: &Bench, lost: Date) {
     let document = held(1, |_| {});
     let asked = fields(DAYS[0], DAYS[3]);
     let (folder, summary) = bench.run(&document, asked);
@@ -126,12 +134,9 @@ fn a_run_with_such_a_day_knows_its_totals_and_so_does_its_view_and_its_trial() {
     assert!(summary.metrics.net_pnl.value.is_some());
     assert_eq!((summary.days_total, summary.days_traded), (4, 3));
     let record: RunRecord = read_json(&folder.path().join(RUN_FILE)).unwrap();
-    let named: Vec<(Date, &str)> = record
-        .left_out
-        .iter()
-        .map(|out| (out.date, out.status.as_str()))
-        .collect();
-    assert_eq!(named, [(DAYS[1], "no_data")]);
+    let left_out = record.left_out.iter();
+    let named: Vec<(Date, &str)> = left_out.map(|out| (out.date, &*out.status)).collect();
+    assert_eq!(named, [(lost, "no_data")]);
     assert_eq!(record.left_out_cycles, None);
     let view = folder.path().join("analysis/base/view").join(DAILY_FILE);
     let view: Vec<ViewDay> = read_table(&view).unwrap();
@@ -187,33 +192,6 @@ fn a_position_the_range_ends_with_keeps_its_unknown_days_as_they_were() {
 }
 
 #[test]
-fn a_day_that_traded_another_leg_keeps_its_unknown_as_it_was() {
-    let bench = bench_of(&DAYS[..4], |date, clock| Priced {
-        spot: match date == DAYS[1] && clock >= time!(10:00) {
-            true => SPOT + 10_000,
-            false => SPOT,
-        },
-        ..levels(&DAYS_GONE[..1])(date, clock)
-    });
-    let two = held(1, |doc| {
-        let mut put = doc["legs"][0].clone();
-        put["id"] = json!("pe_short");
-        put["instrument"]["side"] = json!("PE");
-        put["strike"]["strike_paise"] = json!(PUT);
-        put["risk"]["target"] = json!({ "type": "underlying", "value_paise": 5_000 });
-        doc["legs"].as_array_mut().unwrap().push(put);
-    });
-    let out = as_before(&bench, &two, DAYS[3]);
-    let exits: Vec<i64> = out
-        .fills
-        .iter()
-        .filter(|f| !f.opens)
-        .map(|f| f.ts)
-        .collect();
-    assert_eq!(exits[0], ms(DAYS[1], time!(10:00:01)));
-}
-
-#[test]
 fn a_position_whose_exit_never_had_a_price_is_left_out_whole_as_before() {
     let bench = bench_of(&DAYS[..4], |date, clock| Priced {
         call: match date == DAYS[3] {
@@ -229,7 +207,7 @@ fn a_position_whose_exit_never_had_a_price_is_left_out_whole_as_before() {
     assert!(out.left_out.is_empty());
 }
 
-fn without_the_second_session(priced: impl Fn(Date, Time) -> Priced) -> Bench {
+pub(super) fn without_the_second_session(priced: impl Fn(Date, Time) -> Priced) -> Bench {
     let bench = bench_of(&DAYS[..4], priced);
     let file = |index: &str| {
         let folder = bench.archive.join("INDICES").join(index);
@@ -259,7 +237,7 @@ fn a_position_entered_the_day_the_bridged_one_leaves_reads_as_any_other() {
     agreed_total(&spoiled, &document);
 }
 
-fn untraded_on(day: Date) -> impl Fn(Date, Time) -> Priced {
+pub(super) fn untraded_on(day: Date) -> impl Fn(Date, Time) -> Priced {
     move |date, clock| Priced {
         volume: match date == day {
             true => 0,
@@ -269,27 +247,16 @@ fn untraded_on(day: Date) -> impl Fn(Date, Time) -> Priced {
     }
 }
 
-#[test]
-fn a_day_after_an_entry_with_no_mark_is_counted_nowhere_and_nothing_says_it_is() {
-    let document = held(1, |_| {});
-    let last = change(RISEN, HIGHER + 10);
-    let unpriced = bench_of(&DAYS[..4], untraded_on(DAYS[0]));
-    let out = ran(&unpriced, &document, DAYS[0], DAYS[3]);
-    assert_eq!(gross(&out), [None, None, None, last]);
-    assert_eq!(statuses(&out), [TRADED; 4]);
-    assert_eq!(out.left_out, []);
-    let missing = without_the_second_session(untraded_on(DAYS[0]));
-    let out = ran(&missing, &document, DAYS[0], DAYS[3]);
-    assert_eq!(gross(&out), [None, None, None, last]);
-    assert_eq!(statuses(&out), [TRADED, LOST, TRADED, TRADED]);
-    assert!(!why(&out, DAYS[1]).contains("counted"), "{:?}", out.left_out);
+pub(super) fn overnight_again(but_on: &[Date]) -> Document {
+    let dates: Vec<String> = but_on.iter().map(Date::to_string).collect();
+    overnight("10:00:00", "09:16:00", |doc| {
+        doc["overall_risk"] = Value::Null;
+        doc["filters"]["excluded_dates"] = json!(dates);
+    })
 }
 
 fn entered_again_on_the_exit_day() -> Document {
-    overnight("10:00:00", "09:16:00", |doc| {
-        doc["overall_risk"] = Value::Null;
-        doc["filters"]["excluded_dates"] = json!([DAYS[3].to_string()]);
-    })
+    overnight_again(&DAYS[3..4])
 }
 
 #[test]
@@ -299,7 +266,11 @@ fn a_day_before_one_whose_own_gain_is_unknown_is_not_said_to_be_counted_on_it() 
     assert_eq!(out.trades.len(), 2);
     assert_eq!(gross(&out), [Some(ENTERED), None, None, None]);
     assert_eq!(statuses(&out), [TRADED, LOST, TRADED, TRADED]);
-    assert!(!why(&out, DAYS[1]).contains("counted"), "{:?}", out.left_out);
+    assert!(
+        !why(&out, DAYS[1]).contains("counted"),
+        "{:?}",
+        out.left_out
+    );
 }
 
 #[test]

@@ -311,9 +311,10 @@ impl<'a> Runner<'a> {
                 self.out.equity.extend(outcome.equity);
             }
         }
-        let row = self.bridge(outcome.row, outcome.cycle.as_ref());
+        let mut cycle = outcome.cycle;
+        let row = self.bridge(outcome.row, cycle.as_mut());
         self.out.days.push(row);
-        if let Some(cycle) = outcome.cycle {
+        if let Some(cycle) = cycle {
             self.settle_bridges(&cycle);
             self.follow_cycle(date, cycle);
         }
@@ -337,7 +338,7 @@ impl<'a> Runner<'a> {
             self.cycle_days.clear();
         }
         if today.held {
-            let without = today.without;
+            let without = today.without.map(|without| without.row);
             self.cycle_days.push(CycleDay { date, without });
         }
         if today.cycle.spoiled {

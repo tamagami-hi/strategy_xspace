@@ -21,12 +21,12 @@ pub struct Carried {
     cycle: Cycle,
     ended: CycleEnd,
     across: Option<String>,
-    idle: bool,
+    counts_from: Option<i64>,
 }
 
 impl Carried {
-    pub fn is_idle(&self) -> bool {
-        self.idle
+    pub fn counts_from(&self) -> Option<i64> {
+        self.counts_from
     }
 
     pub fn is_settled(&self) -> bool {
@@ -194,7 +194,6 @@ impl<'a> Sim<'a> {
     pub fn carry_day(mut self, second: u64, final_day: bool) -> (Day, Carried, Option<i64>, bool) {
         self.end_session(true);
         let ended = self.cycle_end(second);
-        let idle = self.fills.is_empty() && self.trades.is_empty() && self.realised.is_some();
         let exposed = ended.row != DayRow::Whole { exposed: false };
         if final_day {
             let mut carried = Carried {
@@ -242,13 +241,14 @@ impl<'a> Sim<'a> {
             .gross_pnl
             .zip(self.totals.charges)
             .and_then(|(gross, charges)| gross.checked_sub(charges));
+        let of_one_holding = self.realised.is_some() && ended.before.is_none();
         let carried = Carried {
             open: std::mem::take(&mut self.open),
             realised: self.realised,
             cycle: ended.cycle.clone(),
             ended,
             across: None,
-            idle,
+            counts_from: self.day_base.filter(|_| marked.is_none() && of_one_holding),
         };
         (self.into_day(), carried, marked, exposed)
     }

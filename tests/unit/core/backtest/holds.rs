@@ -22,6 +22,10 @@ mod settlement;
 pub(super) mod support;
 #[path = "holds/unmarked.rs"]
 mod unmarked;
+#[path = "holds/unmarked_traded.rs"]
+mod unmarked_traded;
+#[path = "holds/unmarked_view.rs"]
+mod unmarked_view;
 #[path = "holds/unpriced.rs"]
 mod unpriced;
 #[path = "holds/unpriced_analyses.rs"]

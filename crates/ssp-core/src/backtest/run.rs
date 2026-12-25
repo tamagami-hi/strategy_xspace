@@ -8,8 +8,9 @@ use super::record::{RunRecord, crosses_after_gaps, held_decisions, trade_session
 use super::session::exchange;
 use super::splits::{rows_of, split_labels};
 use super::write::write_run;
+use crate::adjust::counted::CountedOn;
 use crate::adjust::filters::without_day_filters;
-use crate::adjust::view::{Adjusted, Run, Stored, adjust_cycles, run_settings};
+use crate::adjust::view::{Adjusted, Run, Stored, adjust_counted, run_settings};
 use crate::catalogue::object::Catalogue;
 use crate::clock::unix_second;
 use crate::costs::charges::Tables;
@@ -260,7 +261,14 @@ fn base_view(
     };
     let settings = base_view_settings(document, input.fields.special_sessions);
     let left_out = left_out_of(simulated, document);
-    Ok(adjust_cycles(&stored, &settings, &run, &left_out))
+    let counted_on = CountedOn::of(&simulated.left_out);
+    Ok(adjust_counted(
+        &stored,
+        &settings,
+        &run,
+        &counted_on,
+        &left_out,
+    ))
 }
 
 pub fn base_view_settings(document: &Document, special_sessions: SpecialSessions) -> Settings {

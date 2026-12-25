@@ -1,3 +1,4 @@
+use super::counted::{CountedOn, OWN_DAYS};
 use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
 use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, fill_kinds, kept_ticks};
@@ -110,7 +111,7 @@ pub fn adjust_without(
     left_out: &BTreeSet<u32>,
 ) -> Adjusted {
     let unpriced = unpriced_label(stored.trades, left_out, &run.books);
-    adjusted(stored, settings, run, (left_out, unpriced))
+    adjusted(stored, settings, run, &OWN_DAYS, (left_out, unpriced))
 }
 
 pub fn adjust_cycles(
@@ -119,8 +120,19 @@ pub fn adjust_cycles(
     run: &Run<'_>,
     cycles: &[LeftOutCycle],
 ) -> Adjusted {
+    adjust_counted(stored, settings, run, &OWN_DAYS, cycles)
+}
+
+pub fn adjust_counted(
+    stored: &Stored<'_>,
+    settings: &Settings,
+    run: &Run<'_>,
+    counted_on: &CountedOn,
+    cycles: &[LeftOutCycle],
+) -> Adjusted {
     let labels = cycle_labels(stored.trades, cycles, &run.books);
-    adjusted(stored, settings, run, (&left_out_trades(cycles), labels))
+    let left_out = left_out_trades(cycles);
+    adjusted(stored, settings, run, counted_on, (&left_out, labels))
 }
 
 pub fn adjust_run(
@@ -130,7 +142,8 @@ pub fn adjust_run(
     record: &RunRecord,
 ) -> Adjusted {
     let cycles = record.left_out_cycles.as_deref().unwrap_or_default();
-    let mut adjusted = adjust_cycles(stored, settings, run, cycles);
+    let counted_on = CountedOn::of(&record.left_out);
+    let mut adjusted = adjust_counted(stored, settings, run, &counted_on, cycles);
     let splits = record.splits.as_deref().unwrap_or_default();
     let labels = split_labels(splits, &record.left_out, record.date_from);
     adjusted.metrics.labels.extend(labels);
@@ -141,6 +154,7 @@ fn adjusted(
     stored: &Stored<'_>,
     settings: &Settings,
     run: &Run<'_>,
+    counted_on: &CountedOn,
     (left_out, labels): (&BTreeSet<u32>, impl IntoIterator<Item = String>),
 ) -> Adjusted {
     let gone_fills = left_out_fills(stored.trades, left_out);
@@ -150,7 +164,8 @@ fn adjusted(
         .map(|day| {
             let special = run.special_days.contains(&day.date);
             let dte = dte_of(run.session_dte.as_ref(), day);
-            (day.date, removed_on(settings, day, special, dte))
+            let entered = counted_on.entered(day, stored.days);
+            (day.date, removed_on(settings, &entered, special, dte))
         })
         .collect();
     let lost = lost_dates(stored.trades, run.intraday);
@@ -160,6 +175,7 @@ fn adjusted(
         .filter(|day| kept(day.status, removed[&day.date]))
         .map(|day| day.date)
         .partition(|date| lost.contains(date));
+    let counted_dates = counted_on.dates_of(&kept_dates);
     let percentage = settings.slippage_pct_ppb.map(|ppb| Percentage {
         ppb,
         scope: settings.slippage_scope,
@@ -167,7 +183,7 @@ fn adjusted(
     let fills: Vec<&Fill> = stored
         .fills
         .iter()
-        .filter(|fill| kept_dates.contains(&fill.date) && !gone_fills.contains(&fill.fill_id))
+        .filter(|fill| counted_dates.contains(&fill.date) && !gone_fills.contains(&fill.fill_id))
         .collect();
     let by_id: BTreeMap<u32, &Fill> = stored
         .fills
@@ -190,11 +206,12 @@ fn adjusted(
         .days
         .iter()
         .map(|day| {
+            let own = |fill: &&&Fill| counted_on.date_of(fill.date) == day.date;
             view_day(
                 day,
                 removed[&day.date],
                 (&gone, &kept_dates),
-                &fills,
+                fills.iter().filter(own).copied(),
                 &booked,
                 run,
                 percentage.is_some(),
@@ -204,7 +221,7 @@ fn adjusted(
     let trades: Vec<ViewTrade> = stored
         .trades
         .iter()
-        .filter(|trade| kept_dates.contains(&trade.entry_date))
+        .filter(|trade| counted_dates.contains(&trade.entry_date))
         .filter(|trade| !left_out.contains(&trade.trade_id))
         .map(|trade| view_trade(trade, &booked))
         .collect();
@@ -217,7 +234,7 @@ fn adjusted(
                     .is_some_and(|charged| charged.unverified)
             }));
     let record = view_record(&days, settings, run);
-    let costs = fill_costs(&fills, &booked);
+    let costs = fill_costs(&fills, &booked, counted_on);
     let charged: Vec<_> = booked
         .values()
         .map(|booked| booked.charged.as_ref().map(|charged| &charged.components))
@@ -266,14 +283,18 @@ fn adjusted(
     }
 }
 
-fn fill_costs(fills: &[&Fill], booked: &BTreeMap<u32, Booked>) -> Vec<FillCost> {
+fn fill_costs(
+    fills: &[&Fill],
+    booked: &BTreeMap<u32, Booked>,
+    counted_on: &CountedOn,
+) -> Vec<FillCost> {
     fills
         .iter()
         .filter_map(|fill| {
             let booked = &booked[&fill.fill_id];
             let charges = booked.charged.as_ref()?.components.total()?;
             Some(FillCost {
-                date: fill.date,
+                date: counted_on.date_of(fill.date),
                 ts: fill.ts,
                 nano: charges + booked.pct_nano.unwrap_or(0),
             })
@@ -281,11 +302,11 @@ fn fill_costs(fills: &[&Fill], booked: &BTreeMap<u32, Booked>) -> Vec<FillCost> 
         .collect()
 }
 
-fn view_day(
+fn view_day<'f>(
     day: &DailyRow,
     removed: Option<&'static str>,
     (gone, kept_dates): (&BTreeSet<Date>, &BTreeSet<Date>),
-    fills: &[&Fill],
+    fills: impl Iterator<Item = &'f Fill>,
     booked: &BTreeMap<u32, Booked>,
     run: &Run<'_>,
     pct_set: bool,
@@ -320,7 +341,7 @@ fn view_day(
     }
     let mut charges = DayCharges::default();
     let mut pct = Some(0i128);
-    for fill in fills.iter().filter(|fill| fill.date == day.date) {
+    for fill in fills {
         let booked = &booked[&fill.fill_id];
         match &booked.charged {
             Some(charged) => charges.add(run.charged_on(fill), booked.kind, charged),

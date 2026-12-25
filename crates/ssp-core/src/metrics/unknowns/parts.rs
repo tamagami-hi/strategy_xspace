@@ -1,4 +1,5 @@
 use super::{EXIT_PRICE, GROSS_PNL, MEASURED_SLIPPAGE};
+use crate::adjust::counted::{CountedOn, OWN_DAYS};
 use crate::results::daily::DailyRow;
 use crate::results::fills::{COMPONENTS, Fill};
 use crate::results::trades::Trade;
@@ -39,9 +40,14 @@ fn named(
 
 impl<'a> RowParts<'a> {
     pub fn new(fills: &'a [Fill]) -> Self {
+        Self::counted(fills, &OWN_DAYS)
+    }
+
+    pub fn counted(fills: &'a [Fill], counted_on: &CountedOn) -> Self {
         let mut by_day: BTreeMap<Date, Vec<&'a Fill>> = BTreeMap::new();
         for fill in fills {
-            by_day.entry(fill.date).or_default().push(fill);
+            let date = counted_on.date_of(fill.date);
+            by_day.entry(date).or_default().push(fill);
         }
         Self {
             by_id: fills.iter().map(|fill| (fill.fill_id, fill)).collect(),

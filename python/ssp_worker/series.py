@@ -1,3 +1,4 @@
+from bisect import bisect_left
 from dataclasses import dataclass
 from datetime import date
 
@@ -92,6 +93,16 @@ def net_series(view: View) -> list[int | None]:
         )
     )
     return [net for _, status, kept, net in days if kept and status not in GAPS]
+
+
+def sessions_of(view: View) -> list[date]:
+    days = view.daily.select(["date", "status"]).to_pylist()
+    return sorted(day["date"] for day in days if day["status"] not in GAPS)
+
+
+def counted_on(sessions: list[date], day: date) -> date | None:
+    place = bisect_left(sessions, day)
+    return sessions[place] if place < len(sessions) else None
 
 
 def days_of(view: View) -> Days:

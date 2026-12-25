@@ -1,3 +1,4 @@
+pub mod counted;
 pub mod curve;
 pub mod filters;
 mod lost;

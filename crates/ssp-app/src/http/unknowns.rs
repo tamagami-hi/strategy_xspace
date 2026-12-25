@@ -97,11 +97,13 @@ pub(crate) async fn unknowns_of(
         },
         run_kind: seen.kind,
     });
+    let counted_on = files.counted_on()?;
     let sources = Sources {
         days,
         trades,
         fills,
         events,
+        counted_on: &counted_on,
     };
     serde_json::to_value(unknowns(&sources, plan, metrics)).map_err(ApiError::internal)
 }

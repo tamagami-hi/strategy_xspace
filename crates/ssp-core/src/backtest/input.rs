@@ -167,6 +167,12 @@ pub struct LeftOut {
     pub date: Date,
     pub status: String,
     pub detail: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "iso_date::option"
+    )]
+    pub counted_on: Option<Date>,
     #[serde(skip)]
     pub refused_candle: Option<RefusedCandle>,
 }
@@ -197,6 +203,7 @@ impl LeftOut {
             date,
             status: status.name().to_string(),
             detail: detail.into(),
+            counted_on: None,
             refused_candle: None,
         }
     }
@@ -206,6 +213,7 @@ impl LeftOut {
             date,
             status: REFUSED_CANDLE_FILE.to_string(),
             detail: format!("{file} is refused: {error}"),
+            counted_on: None,
             refused_candle: RefusedCandle::of(date, file, error),
         }
     }

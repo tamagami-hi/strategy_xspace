@@ -1,5 +1,6 @@
 use crate::http::error::ApiError;
 use crate::http::results::Opened;
+use ssp_core::adjust::counted::CountedOn;
 use ssp_core::backtest::left_out::{LeftOutCycle, counted_events, counted_fills, left_out_trades};
 use ssp_core::backtest::record::{RUN_FILE, RunRecord};
 use ssp_core::metrics::positions::Books;
@@ -86,6 +87,11 @@ impl<'o> RunFiles<'o> {
             .as_ref()
             .and_then(|record| record.left_out_cycles.as_deref());
         Ok(cycles.unwrap_or_default())
+    }
+
+    pub(crate) fn counted_on(&self) -> Result<CountedOn, ApiError> {
+        let record = self.record()?;
+        Ok(record.map_or_else(CountedOn::default, |record| CountedOn::of(&record.left_out)))
     }
 
     pub(crate) fn stored_trades(&self) -> Result<Vec<Trade>, String> {

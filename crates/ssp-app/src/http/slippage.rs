@@ -51,6 +51,7 @@ pub async fn slippage(
         .filter(|viewed| viewed.kept)
         .map(|viewed| viewed.day.date)
         .collect();
+    let kept = files.counted_on()?.dates_of(&kept);
     let settings = &record.settings;
     let percentage = settings.slippage_pct_ppb.map(|ppb| Percentage {
         ppb,

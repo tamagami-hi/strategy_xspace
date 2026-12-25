@@ -2,7 +2,7 @@ use super::day_reads::{note_unread_chain, note_unread_volume};
 use super::input::{AdminRows, RowsUsed, RunError};
 use super::session::{DayWindow, exchange, window};
 pub use super::state::{DayState, NewSince};
-use super::unmarked::Marks;
+use super::unmarked::{DayPart, HeldOver, Marks};
 use super::vix::VixDay;
 use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::dte;
@@ -11,6 +11,7 @@ use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::Walked;
 use crate::costs::brokerage::Plan;
 use crate::costs::charges::Tables;
+use crate::costs::day::DayCharges;
 use crate::costs::freeze::Slicing;
 use crate::costs::lots::{Lot, lot_size};
 use crate::costs::ticks::SaleTicks;
@@ -43,7 +44,6 @@ use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use time::Date;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DaySetup<'a> {
@@ -111,9 +111,10 @@ pub struct DayOutcome {
 pub struct CycleOutcome {
     pub cycle: Cycle,
     pub held: bool,
-    pub without: Option<DailyRow>,
+    pub charges: DayCharges,
+    pub without: Option<DayPart>,
     pub left_out: Option<Cycle>,
-    pub over: Vec<Date>,
+    pub over: HeldOver,
 }
 
 #[derive(Debug)]

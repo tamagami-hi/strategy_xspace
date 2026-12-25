@@ -1,5 +1,6 @@
 import math
 from dataclasses import replace
+from datetime import date
 
 import numpy as np
 import pytest
@@ -12,6 +13,7 @@ from builders import (
     gap_row,
     session_dates,
     table_of,
+    trade_row,
     view_of,
     with_fills,
 )
@@ -24,6 +26,7 @@ from ssp_worker.analyses.conditioning import (
     CAP,
     compute,
     forecast_by_day,
+    lot_steps,
     scaled_sizes,
     whole_lots,
 )
@@ -296,6 +299,20 @@ def test_an_overnight_position_takes_its_lots_from_its_own_entry_fill():
 def test_the_targeted_method_says_charges_scale_with_the_size():
     targeted = compute(view_over(), NONE, {}).items["conditioning.targeted"]
     assert "charges" in targeted["method"]
+
+
+def test_a_leg_that_left_on_a_day_counted_later_gives_its_lots_to_that_later_day():
+    first, second, later = session_dates(3, date(2026, 10, 12))
+    left = trade_row(first, 0, trade_id=1, entry_fill_id=1) | {
+        "exit_ts": trade_row(second, 0)["exit_ts"]
+    }
+    kept = trade_row(first, 0, trade_id=2, entry_fill_id=2) | {
+        "exit_ts": trade_row(later, 0)["exit_ts"]
+    }
+    days = [day_row(first, 1), gap_row(second), day_row(later, 1)]
+    fills = [{"fill_id": 1, "lots": 3}, {"fill_id": 2, "lots": 2}]
+    view = replace(view_of(days, [left, kept]), fills=table_of(fills, FILLS))
+    assert lot_steps(view, [first, later]) == {first: 1, later: 1}
 
 
 def test_without_the_fills_the_targeted_p_and_l_is_unknown_saying_why():

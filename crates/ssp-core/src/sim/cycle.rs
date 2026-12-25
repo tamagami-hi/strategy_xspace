@@ -133,6 +133,7 @@ impl Sim<'_> {
         DayTotals {
             gross_pnl,
             charges,
+            booked: self.charges.clone(),
             net_pnl: net_pnl.and_then(|(gross, charges)| gross.checked_sub(charges)),
             ..self.totals.clone()
         }

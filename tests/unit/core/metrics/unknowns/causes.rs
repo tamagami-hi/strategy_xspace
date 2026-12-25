@@ -3,6 +3,7 @@ use super::support::{
     plan_rows, unexited, unpriced,
 };
 use super::*;
+use crate::adjust::counted::OWN_DAYS;
 use crate::costs::brokerage::Plan;
 use crate::results::fills::ChargeComponents;
 use crate::results::support::charges;
@@ -15,6 +16,7 @@ fn sources(late: &Late) -> Sources<'_> {
         trades: &late.trades,
         fills: &late.fills,
         events: &[],
+        counted_on: &OWN_DAYS,
     }
 }
 

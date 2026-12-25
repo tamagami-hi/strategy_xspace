@@ -13,6 +13,7 @@ use axum::Json;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
+use ssp_core::adjust::counted::CountedOn;
 use ssp_core::adjust::curve::{ViewPoint, moves_prices, view_curve};
 use ssp_core::adjust::thin::{FEWEST_POINTS, MOST_POINTS, Step, Thinning, thinned};
 use ssp_core::metrics::intraday::FillCost;
@@ -86,12 +87,12 @@ fn thinning_view(Thinning { points_total, step }: Thinning) -> Value {
     }
 }
 
-fn charged(fills: &[Fill]) -> Vec<FillCost> {
+fn charged(fills: &[Fill], counted_on: &CountedOn) -> Vec<FillCost> {
     fills
         .iter()
         .filter_map(|fill| {
             Some(FillCost {
-                date: fill.date,
+                date: counted_on.date_of(fill.date),
                 ts: fill.ts,
                 nano: fill.charges.total()?,
             })
@@ -113,7 +114,8 @@ fn base_curve(opened: &Opened, most: usize) -> Result<Curve, ApiError> {
         return Ok(Curve::of_days(day_curve(&days)));
     }
     let files = RunFiles::new(opened);
-    let points = view_curve(&stored, &days, &charged(files.fills()?));
+    let costs = charged(files.fills()?, &files.counted_on()?);
+    let points = view_curve(&stored, &days, &costs);
     Ok(Curve::of_points(points, most))
 }
 

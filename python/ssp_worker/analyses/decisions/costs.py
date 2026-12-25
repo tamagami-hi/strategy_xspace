@@ -9,7 +9,7 @@ from ssp_worker.inputs import View
 from ssp_worker.market_hours import IST
 from ssp_worker.mean_interval import mean_interval
 from ssp_worker.report import item
-from ssp_worker.series import GAPS, rupees
+from ssp_worker.series import GAPS, counted_on, rupees, sessions_of
 
 NAME = "cost_sensitivity"
 LEVELS = (0, 5_000_000, 10_000_000, 20_000_000)
@@ -106,9 +106,11 @@ def day_lines(view: View, ppb: int, scope: str) -> dict:
     kept = {row["date"] for row in kept_days(view)}
     nano = dict.fromkeys(sorted(kept), 0)
     ticks = view.fill_ticks or {}
+    sessions = sessions_of(view)
     for trade in view.trades.to_pylist():
         option = trade["option_type"] is not None
-        for day, price, quantity, opens, settled, fill, sold in fills_of(trade):
+        for filled, price, quantity, opens, settled, fill, sold in fills_of(trade):
+            day = None if filled is None else counted_on(sessions, filled)
             if day not in kept or not in_scope(scope, opens, settled):
                 continue
             if price is None or nano[day] is None:

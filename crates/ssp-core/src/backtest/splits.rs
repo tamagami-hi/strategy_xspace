@@ -126,6 +126,7 @@ impl Splits {
                 date,
                 status: BEFORE_SPLIT.to_string(),
                 detail: reason.message,
+                counted_on: None,
                 refused_candle: None,
             };
             days.left_out.entry(date).or_insert(out);

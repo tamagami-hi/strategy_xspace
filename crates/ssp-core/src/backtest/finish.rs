@@ -2,6 +2,7 @@ use super::carry::Holding;
 use super::day::{CycleOutcome, DayOutcome, DayRun};
 use super::input::{RowsUsed, RunError};
 use super::left_out::told;
+use super::unmarked::DayPart;
 use crate::results::daily::{DailyRow, DataSource, DayStatus};
 use crate::results::equity::EquityPoint;
 use crate::results::settings::DayOfWeek;
@@ -54,7 +55,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             vix_second: None,
         };
         let mut ended = CycleEnd::default();
-        let over = marks.without().to_vec();
+        let over = marks.over().clone();
         let (outcome, result, held, exposed) =
             if strategy.rules_document().strategy_type == StrategyType::Intraday {
                 (
@@ -85,7 +86,6 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 }
                 let (result, mut book, marked, exposed) = sim.carry_day(window.close, final_day);
                 strategy.keep_references(&view, book.positions());
-                let idle = book.is_idle();
                 ended = book.take_ended();
                 let missed = strategy.missed_while_held(&ended.unfilled);
                 outcome
@@ -96,13 +96,15 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 let told = cycles.filter_map(|cycle| told(document, cycle, date, window.close));
                 outcome.events.extend(told);
                 book.told();
+                let held = (&book, ended.left_out.is_some());
+                let marks = marks.after((date, &result), marked, held);
                 (
                     outcome,
                     result,
                     Some(Holding {
                         book,
                         strategy,
-                        marks: marks.after(date, marked, idle),
+                        marks,
                     }),
                     exposed,
                 )
@@ -146,7 +148,10 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         };
         let before = ended.before.as_ref();
         let earlier = &outcome.before_restart;
-        let without = before.map(|before| row_of(before, DayStatus::Traded, earlier));
+        let without = before.map(|before| DayPart {
+            row: row_of(before, DayStatus::Traded, earlier),
+            charges: before.booked.clone(),
+        });
         let entered = match earlier.entered && ended.left_out.is_none() {
             true => earlier.clone(),
             false => EnteredAt {
@@ -157,11 +162,16 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         };
         let whole = row_of(totals, status, &entered);
         let row = match (ended.row, &without) {
-            (DayRow::Before, Some(without)) => without.clone(),
+            (DayRow::Before, Some(without)) => without.row.clone(),
             (DayRow::Before | DayRow::Lost, _) => whole.lost(),
             (DayRow::Whole { .. }, _) => whole,
         };
+        let charges = match (ended.row, &without) {
+            (DayRow::Before, Some(without)) => without.charges.clone(),
+            _ => totals.booked.clone(),
+        };
         let cycle = held.is_some().then(|| CycleOutcome {
+            charges,
             without,
             cycle: ended.cycle.clone(),
             held: ended.held,

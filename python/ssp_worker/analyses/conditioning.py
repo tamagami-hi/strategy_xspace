@@ -1,5 +1,5 @@
 import math
-from bisect import bisect_left, bisect_right
+from bisect import bisect_left
 
 import numpy as np
 import pyarrow as pa
@@ -78,7 +78,7 @@ def whole_lots(wanted: float, step: int) -> int:
 
 def held_days(leg: dict, dates: list) -> list:
     last = dates[-1] if leg["exit_ts"] is None else ist_date(leg["exit_ts"])
-    return dates[bisect_left(dates, leg["entry_date"]) : bisect_right(dates, last)]
+    return dates[bisect_left(dates, leg["entry_date"]) : bisect_left(dates, last) + 1]
 
 
 def lots_by_fill(view: View) -> dict:

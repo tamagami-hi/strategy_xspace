@@ -1,5 +1,5 @@
 use super::book::Sim;
-use super::day::Day;
+use super::day::{Day, DayTotals};
 use super::intent::Intent;
 use super::order::{Pending, decision_touch};
 use super::record::{Filled, trade_row};
@@ -106,7 +106,10 @@ impl Sim<'_> {
             fills: self.fills,
             trades: self.trades,
             events: self.events,
-            totals: self.totals,
+            totals: DayTotals {
+                booked: self.charges,
+                ..self.totals
+            },
             floors: self.floors,
             entry_ivs: self.entry_ivs,
         }

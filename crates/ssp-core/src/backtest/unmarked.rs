@@ -2,29 +2,97 @@ use super::day::CycleOutcome;
 use super::days::Simulated;
 use super::input::LeftOut;
 use super::runner::Runner;
+use crate::costs::day::DayCharges;
 use crate::results::daily::{DailyRow, DayStatus};
+use crate::sim::carry::Carried;
+use crate::sim::day::Day;
 use time::Date;
 
 const NO_PRICE: &str = "no price that day for a position held over it";
 const HELD_OVER: &str = "a position was held over it";
+const ITS_GAIN: &str = "its gain or loss is counted on";
+const ITS_FILLS: &str = "its fills, charges and gain or loss are counted on";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Unmarked {
+    date: Date,
+    traded: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Earlier {
+    trades: i32,
+    spread_slippage: Option<i64>,
+    charges: DayCharges,
+}
+
+impl Default for Earlier {
+    fn default() -> Self {
+        Self {
+            trades: 0,
+            spread_slippage: Some(0),
+            charges: DayCharges::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DayPart {
+    pub row: DailyRow,
+    pub charges: DayCharges,
+}
+
+fn added(sum: Option<i64>, part: Option<i64>) -> Option<i64> {
+    sum.zip(part).and_then(|(sum, part)| sum.checked_add(part))
+}
+
+impl Earlier {
+    fn with(self, day: &Day) -> Self {
+        Self {
+            trades: self.trades + day.totals.trades,
+            spread_slippage: added(self.spread_slippage, day.totals.spread_slippage),
+            charges: self.charges.with(&day.totals.booked),
+        }
+    }
+
+    fn on(&self, day: DayPart) -> DailyRow {
+        let DayPart { row, charges } = day;
+        let charges = charges.with(&self.charges).total_paise();
+        let net = row.gross_pnl.zip(charges);
+        DailyRow {
+            trades: row.trades + self.trades,
+            spread_slippage: added(row.spread_slippage, self.spread_slippage),
+            charges,
+            net_pnl: net.and_then(|(gross, charges)| gross.checked_sub(charges)),
+            ..row
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HeldOver {
+    days: Vec<Unmarked>,
+    earlier: Earlier,
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Marks {
     known: Option<i64>,
-    without: Vec<Date>,
+    over: HeldOver,
 }
 
 impl Marks {
     pub(super) fn at(known: Option<i64>) -> Self {
         Self {
             known,
-            without: Vec::new(),
+            over: HeldOver::default(),
         }
     }
 
     pub(super) fn past(mut self, date: Date) -> Self {
         if self.known.is_some() {
-            self.without.push(date);
+            let traded = false;
+            self.over.days.push(Unmarked { date, traded });
         }
         self
     }
@@ -33,14 +101,32 @@ impl Marks {
         self.known
     }
 
-    pub(super) fn without(&self) -> &[Date] {
-        &self.without
+    pub(super) fn over(&self) -> &HeldOver {
+        &self.over
     }
 
-    pub(super) fn after(self, date: Date, marked: Option<i64>, idle: bool) -> Self {
-        match (marked, idle) {
-            (None, true) => self.past(date),
-            _ => Self::at(marked),
+    pub(super) fn after(
+        self,
+        (date, day): (Date, &Day),
+        marked: Option<i64>,
+        (book, began_again): (&Carried, bool),
+    ) -> Self {
+        let Some(from) = book.counts_from() else {
+            return Self::at(marked);
+        };
+        let held = match began_again {
+            true => Self::at(Some(from)),
+            false => self,
+        };
+        let HeldOver { mut days, earlier } = held.over;
+        let traded = !day.fills.is_empty() || !day.trades.is_empty();
+        days.push(Unmarked { date, traded });
+        Self {
+            known: Some(from),
+            over: HeldOver {
+                days,
+                earlier: earlier.with(day),
+            },
         }
     }
 }
@@ -48,9 +134,15 @@ impl Marks {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bridged {
     cycle: u32,
-    days: Vec<Date>,
+    days: Vec<Unmarked>,
     row: DailyRow,
     once_left_out: bool,
+}
+
+impl Bridged {
+    fn holds(&self, date: Date) -> bool {
+        self.days.iter().any(|day| day.date == date)
+    }
 }
 
 fn unbridged(row: DailyRow) -> DailyRow {
@@ -77,26 +169,32 @@ impl CycleOutcome {
 }
 
 impl Runner<'_> {
-    pub(super) fn bridge(&mut self, row: DailyRow, today: Option<&CycleOutcome>) -> DailyRow {
+    pub(super) fn bridge(&mut self, row: DailyRow, today: Option<&mut CycleOutcome>) -> DailyRow {
         let Some((today, cycle)) = today.zip(self.cycle_from) else {
             return row;
         };
-        if today.over.is_empty() || today.left_out_first(cycle) {
+        if today.over.days.is_empty() || today.left_out_first(cycle) {
             return row;
         }
+        let HeldOver { days, earlier } = std::mem::take(&mut today.over);
+        if let Some(without) = &mut today.without {
+            without.row = earlier.on(without.clone());
+        }
         let held = self.held.as_ref();
-        if held.is_none_or(|held| held.marks.without().is_empty()) {
+        if held.is_none_or(|held| held.marks.over().days.is_empty()) {
+            let whole = DayPart {
+                row: row.clone(),
+                charges: std::mem::take(&mut today.charges),
+            };
+            let without = today.without.as_ref().map(|without| without.row.clone());
             let counted = match row.gross_pnl {
-                Some(_) => Some((cycle, row.clone(), false)),
-                None => today
-                    .without
-                    .clone()
-                    .map(|without| (today.cycle.first_fill, without, true)),
+                Some(_) => Some((cycle, earlier.on(whole), false)),
+                None => without.map(|without| (today.cycle.first_fill, without, true)),
             };
             self.waiting
                 .extend(counted.map(|(cycle, row, once_left_out)| Bridged {
                     cycle,
-                    days: today.over.clone(),
+                    days,
                     row,
                     once_left_out,
                 }));
@@ -124,19 +222,19 @@ impl Runner<'_> {
 impl Simulated {
     fn note_bridged(&mut self, bridged: Bridged) {
         let counted = bridged.row.date;
-        for date in &bridged.days {
-            let place = self.left_out.partition_point(|out| out.date < *date);
-            match self.left_out.get_mut(place).filter(|out| out.date == *date) {
-                Some(out) => {
-                    let named = format!("{HELD_OVER}, its gain or loss is counted on {counted}");
-                    out.detail = format!("{}; {named}", out.detail);
-                }
-                None => {
-                    let detail = format!("{NO_PRICE}, its gain or loss is counted on {counted}");
-                    let out = LeftOut::new(*date, DayStatus::NoData, detail);
-                    self.left_out.insert(place, out);
-                }
+        for Unmarked { date, traded } in bridged.days.iter().copied() {
+            let place = self.left_out.partition_point(|out| out.date < date);
+            if self.left_out.get(place).is_none_or(|out| out.date != date) {
+                let out = LeftOut::new(date, DayStatus::NoData, "");
+                self.left_out.insert(place, out);
             }
+            let out = &mut self.left_out[place];
+            let what = if traded { ITS_FILLS } else { ITS_GAIN };
+            out.detail = match out.detail.as_str() {
+                "" => format!("{NO_PRICE}, {what} {counted}"),
+                why => format!("{why}; {HELD_OVER}, {what} {counted}"),
+            };
+            out.counted_on = Some(counted);
         }
         self.bridged.push(bridged);
         self.leave_out_cycles();
@@ -147,11 +245,11 @@ impl Simulated {
             for row in &mut self.days {
                 if row.date == bridged.row.date {
                     *row = bridged.row.clone();
-                } else if bridged.days.contains(&row.date) {
+                } else if bridged.holds(row.date) {
                     *row = row.clone().lost();
                 }
             }
-            let kept = |date: Date| !bridged.days.contains(&date);
+            let kept = |date: Date| !bridged.holds(date);
             self.equity.retain(|point| kept(point.date));
             self.path.retain(|stretch| kept(stretch.date));
         }

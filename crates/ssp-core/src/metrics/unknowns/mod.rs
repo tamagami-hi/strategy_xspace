@@ -3,6 +3,7 @@ mod charged;
 mod engine;
 pub mod parts;
 
+use crate::adjust::counted::CountedOn;
 use crate::costs::brokerage::Plan;
 use crate::results::events::Event;
 use crate::results::fills::Fill;
@@ -25,6 +26,7 @@ pub struct Sources<'a> {
     pub trades: &'a [ViewTrade],
     pub fills: &'a [Fill],
     pub events: &'a [Event],
+    pub counted_on: &'a CountedOn,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -103,6 +105,7 @@ impl<'a> Scope<'a> {
             .filter(|viewed| viewed.kept && !viewed.day.status.is_gap())
             .map(|viewed| viewed.day.date)
             .collect();
+        let kept = sources.counted_on.dates_of(&kept);
         let traded = sources
             .trades
             .iter()

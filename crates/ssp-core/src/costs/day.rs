@@ -24,6 +24,16 @@ impl DayCharges {
         self.segments.insert((exchange, kind.segment()), None);
     }
 
+    pub fn with(mut self, other: &Self) -> Self {
+        for (segment, part) in &other.segments {
+            let total = self.segments.entry(*segment).or_insert(Some(0));
+            *total = total
+                .zip(*part)
+                .and_then(|(sum, part)| sum.checked_add(part));
+        }
+        self
+    }
+
     pub fn segment_paise(&self, exchange: Exchange, segment: Segment) -> Option<i64> {
         let exact = self
             .segments

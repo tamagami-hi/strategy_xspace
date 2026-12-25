@@ -182,7 +182,7 @@ pub async fn daily(
     if let Some(sessions) = &sessions {
         sessions.on_days(&mut days);
     }
-    let parts = RowParts::new(files.fills()?);
+    let parts = RowParts::counted(files.fills()?, &files.counted_on()?);
     let left_out = left_out_of(record);
     let kept: Vec<Value> = days
         .iter()

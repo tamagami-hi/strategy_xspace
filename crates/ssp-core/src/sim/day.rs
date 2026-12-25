@@ -1,3 +1,4 @@
+use crate::costs::day::DayCharges;
 use crate::costs::freeze::Slicing;
 use crate::results::entry_iv::EntryIv;
 use crate::results::events::Event;
@@ -12,6 +13,7 @@ pub struct DayTotals {
     pub gross_pnl: Option<i64>,
     pub spread_slippage: Option<i64>,
     pub charges: Option<i64>,
+    pub booked: DayCharges,
     pub net_pnl: Option<i64>,
     pub max_open_profit: i64,
     pub max_open_loss: i64,
@@ -32,6 +34,7 @@ impl DayTotals {
             gross_pnl: Some(0),
             spread_slippage: Some(0),
             charges: None,
+            booked: DayCharges::default(),
             net_pnl: None,
             max_open_profit: 0,
             max_open_loss: 0,

@@ -68,6 +68,25 @@ def test_an_exit_on_the_next_day_counts_on_that_day():
     assert lines == {DAY: 10_000 * HALF * 75 // 10**9, NEXT: 8_000 * HALF * 75 // 10**9}
 
 
+def test_fills_of_a_day_with_no_closing_mark_count_on_the_next_marked_day():
+    marked = date(2026, 10, 15)
+    left = sold(DAY, 1, 10_000, 8_000) | {"exit_ts": at(NEXT, 9, 30)}
+    held = sold(NEXT, 2, 6_000, 5_000) | {"exit_ts": at(marked, 9, 30)}
+    lost = day_row(NEXT, None, status="no_data", kept=False)
+    empty = day_row(date(2026, 10, 14), None, status="no_data", kept=False)
+    days = [day_row(DAY, 0), lost, empty, day_row(marked, 0)]
+    lines = costs.day_lines(view_with([left, held], days), HALF, "every_fill")
+    entry, counted = 10_000, 8_000 + 6_000 + 5_000
+    assert lines == {
+        DAY: entry * HALF * 75 // 10**9,
+        marked: counted * HALF * 75 // 10**9,
+    }
+    never = view_with([left, held], days[:3])
+    assert costs.day_lines(never, HALF, "every_fill") == {
+        DAY: entry * HALF * 75 // 10**9
+    }
+
+
 def test_the_view_s_own_percentage_gives_back_its_own_net():
     trades = [sold(DAY, 1, 10_000, 8_000)]
     line = (10_000 + 8_000) * HALF * 75 // 10**9
