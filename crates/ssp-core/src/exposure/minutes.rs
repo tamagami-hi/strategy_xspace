@@ -3,6 +3,7 @@ use crate::archive::chain::columns::{Column, PriceField, Side};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
 use crate::backtest::input::DAY_BUDGET_BYTES;
+use crate::backtest::scaled_days::ScaledDays;
 use crate::candles::iv::{CandleIv, IvForm};
 use crate::candles::names::Timeframe;
 use crate::candles::path_source::{PathDayError, chain_place};
@@ -42,6 +43,7 @@ pub struct MinuteDays {
     pub quoted: Vec<QuotedMinutes>,
     pub iv: Option<IvForm>,
     pub dates: BTreeSet<Date>,
+    pub share_scales: Vec<ScaledDays>,
 }
 
 impl MinuteDays {
@@ -54,7 +56,8 @@ impl MinuteDays {
             true => Some(self.chain(date)?),
             false => None,
         };
-        let matrices = quoted_matrices(&self.root, date, &self.quoted)?;
+        let traded = ScaledDays::traded_on(&self.share_scales, date);
+        let matrices = quoted_matrices(&self.root, date, (&self.quoted, traded))?;
         let (columns, iv) = chain.unzip();
         let opened = SourceDays::new(date, columns, matrices);
         let opened = match iv.flatten() {
@@ -83,6 +86,10 @@ impl MinuteDays {
             file: relative.display().to_string(),
             error,
         })?;
+        let day = match ScaledDays::traded_on(&self.share_scales, date) {
+            Some(traded) => traded.chain(day),
+            None => day,
+        };
         let iv = (self.iv == Some(IvForm::Fyers)).then(|| CandleIv::of(&day));
         let columns = minute_columns(&day, underlying).of_underlying_kind(self.kind);
         Ok((columns, iv))

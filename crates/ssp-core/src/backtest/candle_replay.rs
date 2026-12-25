@@ -6,6 +6,7 @@ use super::candle_sources::path_source_on;
 use super::candle_stock::{Walker, share_scale, stock_run_days, stock_survey, stock_walker_on};
 use super::daily::daily_spots;
 use super::input::{FillModel, LeftOut, RunError};
+use super::scaled_days::{ScaledDays, scale_labels};
 use super::session::RunDays;
 use super::splits::{BEFORE_SPLIT, Splits};
 use crate::candles::daily::DailySpots;
@@ -117,7 +118,16 @@ pub fn minute_day(
     let bar_seconds = source.grid().bar_seconds();
     let mut events = Vec::new();
     with_bar_events(&mut events, bar_seconds / 60, &surveyed.bars);
-    let mut labels = candle_labels(candles, document, bar_seconds, &surveyed.bars);
+    let scaled = day
+        .share_scale()
+        .map(|scale| ScaledDays::of(date, &scale.traded));
+    let mut labels = scale_labels(ask.splits, scaled.as_slice());
+    labels.extend(candle_labels(
+        candles,
+        document,
+        bar_seconds,
+        &surveyed.bars,
+    ));
     labels.extend(daily.as_ref().and_then(DailySpots::label));
     Ok(MinuteDay {
         day: Arc::new(day),

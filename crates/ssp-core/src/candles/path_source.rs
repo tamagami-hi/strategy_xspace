@@ -4,7 +4,6 @@ use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::built::built_bars;
 use crate::candles::calendar::Unclassified;
 use crate::candles::cells::CandleCells;
-use crate::candles::chain::ChainFrame;
 use crate::candles::delta::CandleDelta;
 use crate::candles::error::CandleFileError;
 use crate::candles::iv::{CandleIv, IvForm};
@@ -12,7 +11,7 @@ use crate::candles::minutes::CandleMinutes;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::{FrameGrid, off_grid, walked_columns};
-use crate::candles::read::{ChainDay, Reading, read_chain};
+use crate::candles::read::{ChainDay, read_chain};
 use crate::candles::replay_day::{ReadChain, equity_symbol};
 use crate::candles::share_scale::ShareScale;
 use crate::candles::stock_vix::CandleVix;
@@ -315,17 +314,9 @@ impl PathSource {
         let Some(scale) = share.on(day.place.date, opens)? else {
             return Ok(day);
         };
-        let frames = day.reading.frames.into_iter().map(|frame| ChainFrame {
-            spot: scale.traded.cell(&frame.spot),
-            ..frame
-        });
         Ok(ChainDay {
-            reading: Reading {
-                frames: frames.collect(),
-                ..day.reading
-            },
             scale: Some(scale),
-            ..day
+            ..scale.traded.chain(day)
         })
     }
 }

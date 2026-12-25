@@ -278,6 +278,9 @@ impl<'a> Runner<'a> {
             let found = day_candles((cells, walked), &outcome.fills, &self.marks);
             self.out.candle_fills.extend(found);
         }
+        if let Some(scale) = day.share_scale() {
+            self.out.share_scales.insert(date, scale.traded);
+        }
         drop(day);
         self.note_named_vix(&[]);
         self.held = held;

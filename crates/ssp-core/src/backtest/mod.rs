@@ -44,6 +44,7 @@ pub mod record;
 pub mod run;
 pub mod run_source;
 mod runner;
+pub mod scaled_days;
 pub mod session;
 mod source_switch;
 mod spill;

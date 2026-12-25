@@ -49,6 +49,7 @@ fn sold_put(symbol: &str, strike: i64) -> StoredView {
         days: vec![day],
         exchange: Exchange::Nse,
         iv: Some(IvForm::Black76),
+        share_scales: Vec::new(),
     }
 }
 

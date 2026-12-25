@@ -8,6 +8,7 @@ use crate::archive::layout::{MatrixKind, Underlying};
 use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::backtest::left_out::left_out_trades;
 use crate::backtest::record::{RUN_FILE, RunRecord};
+use crate::backtest::scaled_days::ScaledDays;
 use crate::candles::iv::IvForm;
 use crate::clock::sources::{ChainSource, MatrixSource, Sources};
 use crate::exchange::{Exchange, UnderlyingKind};
@@ -34,6 +35,7 @@ pub struct StoredView {
     pub kind: UnderlyingKind,
     pub exchange: Exchange,
     pub iv: Option<IvForm>,
+    pub share_scales: Vec<ScaledDays>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -64,6 +66,7 @@ impl StoredView {
             days: read_table(&view.join(DAILY_FILE))?,
             underlying: record.underlying,
             exchange,
+            share_scales: record.share_scales.unwrap_or_default(),
             iv: record
                 .candles
                 .and_then(|candles| candles.iv)
@@ -94,6 +97,7 @@ impl StoredView {
             quoted: quoted_of(&holdings),
             iv,
             dates: minute_dates(&self.days),
+            share_scales: self.share_scales.clone(),
         }
     }
 

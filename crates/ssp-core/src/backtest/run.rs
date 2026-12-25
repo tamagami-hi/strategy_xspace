@@ -5,6 +5,7 @@ use super::input::{
 };
 use super::left_out::{LeftOutCycle, left_out_cycles};
 use super::record::{RunRecord, crosses_after_gaps, held_decisions, trade_session_dte};
+use super::scaled_days::{scale_labels, scaled_days};
 use super::session::exchange;
 use super::splits::{rows_of, split_labels};
 use super::write::write_run;
@@ -105,6 +106,8 @@ pub(super) fn labelled_view(
     let first = input.fields.date_from;
     let labels = split_labels(&splits, &simulated.left_out, first);
     base.metrics.labels.extend(labels);
+    let scales = scaled_days(&simulated.share_scales);
+    base.metrics.labels.extend(scale_labels(&splits, &scales));
     let opening = not_applied_events(document, input.fields.date_from);
     simulated.events.splice(0..0, opening);
     Ok(base)
@@ -325,6 +328,7 @@ pub(super) fn record(
         held_decisions: Some(held_decisions(&simulated.events)),
         left_out_cycles: Some(left_out_of(simulated, document)).filter(|found| !found.is_empty()),
         splits: Some(rows_of(document, input.catalogue)).filter(|rows| !rows.is_empty()),
+        share_scales: Some(scaled_days(&simulated.share_scales)).filter(|days| !days.is_empty()),
         ssp_core_version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }

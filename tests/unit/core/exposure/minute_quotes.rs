@@ -52,6 +52,7 @@ fn minute_view(trade: Trade, gross: i64) -> StoredView {
         days: vec![day],
         exchange: Exchange::Nse,
         iv: None,
+        share_scales: Vec::new(),
     }
 }
 

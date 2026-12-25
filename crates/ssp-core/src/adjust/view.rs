@@ -6,6 +6,7 @@ use crate::backtest::left_out::{
     LeftOutCycle, cycle_labels, left_out_fills, left_out_trades, unpriced_label,
 };
 use crate::backtest::record::RunRecord;
+use crate::backtest::scaled_days::scale_labels;
 use crate::backtest::splits::split_labels;
 use crate::costs::charges::Tables;
 use crate::costs::day::DayCharges;
@@ -147,6 +148,8 @@ pub fn adjust_run(
     let splits = record.splits.as_deref().unwrap_or_default();
     let labels = split_labels(splits, &record.left_out, record.date_from);
     adjusted.metrics.labels.extend(labels);
+    let scales = record.share_scales.as_deref().unwrap_or_default();
+    adjusted.metrics.labels.extend(scale_labels(splits, scales));
     adjusted
 }
 

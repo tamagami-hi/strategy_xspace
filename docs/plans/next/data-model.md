@@ -452,6 +452,11 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
                                               splits (ENG-23): the stock_splits rows of the run's stock as it read them, each
                                               {id, symbol, first_day, new_shares, old_shares, kind, confirmed}, with event for a
                                               rights issue or a demerger (ENG-28); absent when there is none
+                                              share_scales (ENG-28): the days before a split whose share prices the run read by
+                                              a factor of its own, in stretches of days on one factor, each {from, to, days,
+                                              new_shares, old_shares, first_day}: the price as traded is the held one times
+                                              new_shares over old_shares, and first_day is the last split in it, absent for the
+                                              factor 1 of a file never adjusted. Absent when the run had no such day
       brokerage_orders.json                   a run with a brokerage plan (SIM-29): per fill_id, {orders, freeze}, the orders
                                               its brokerage counted and the freeze row that sliced it ({qty, row, verified}),
                                               or null where none was in force (one order, its brokerage a floor); an equity (cash) fill has no entry, being one order with no freeze quantity (SIM-30); a run

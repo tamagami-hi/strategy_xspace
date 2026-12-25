@@ -10,10 +10,10 @@ use std::collections::BTreeSet;
 use time::Date;
 use time::macros::date;
 
-const DAYS: [Date; 2] = [date!(2026 - 11 - 19), date!(2026 - 11 - 20)];
-const NOVEMBER: Date = date!(2026 - 11 - 24);
-const TRADED: i64 = 297_706;
-const FUTURE: i64 = 297_900;
+pub(super) const DAYS: [Date; 2] = [date!(2026 - 11 - 19), date!(2026 - 11 - 20)];
+pub(super) const NOVEMBER: Date = date!(2026 - 11 - 24);
+pub(super) const TRADED: i64 = 297_706;
+pub(super) const FUTURE: i64 = 297_900;
 const PREMIUM: i64 = 5_000;
 const LOT: i32 = 250;
 const SPLIT: &str = "TECHM: before its 1:1 bonus of 2026-11-30; ";
@@ -22,7 +22,7 @@ fn strikes() -> Vec<i64> {
     (0..=62).map(|step| 244_000 + step * 2_000).collect()
 }
 
-fn stock_at(ratio: f64, futures: &[(Date, i64, u64)]) -> Stock {
+pub(super) fn stock_at(ratio: f64, futures: &[(Date, i64, u64)]) -> Stock {
     let cash = (TRADED as f64 / ratio).round() as i64;
     let days = DAYS.map(|date| Scaled {
         date,
@@ -39,11 +39,11 @@ fn stock_at(ratio: f64, futures: &[(Date, i64, u64)]) -> Stock {
     stock
 }
 
-fn doubled() -> Stock {
+pub(super) fn doubled() -> Stock {
     stock_at(2.0, &[(NOVEMBER, FUTURE, 0), (DECEMBER, FUTURE, 0)])
 }
 
-fn straddle() -> Value {
+pub(super) fn straddle() -> Value {
     intraday(
         "TECHM",
         json!([option("ce", "CE", "sell"), option("pe", "PE", "sell")]),
@@ -56,7 +56,7 @@ fn sold(ran: &Ran) -> BTreeSet<i64> {
         .collect()
 }
 
-const RANGE: (Date, Date) = (DAYS[0], DAYS[1]);
+pub(super) const RANGE: (Date, Date) = (DAYS[0], DAYS[1]);
 
 #[test]
 fn a_day_before_the_split_sells_the_strike_its_share_traded_at() {

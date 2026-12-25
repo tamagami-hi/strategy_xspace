@@ -6,6 +6,8 @@ mod scaled;
 mod seconds;
 #[path = "split_days/support.rs"]
 mod support;
+#[path = "split_days/told.rs"]
+mod told;
 #[path = "split_days/unchanged.rs"]
 mod unchanged;
 

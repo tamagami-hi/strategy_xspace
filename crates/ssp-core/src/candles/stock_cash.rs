@@ -74,10 +74,7 @@ impl StockSource {
             None => None,
         };
         let minutes = match scale {
-            Some(scale) => minutes
-                .iter()
-                .map(|(start, cell)| (*start, scale.traded.cell(cell)))
-                .collect(),
+            Some(scale) => scale.traded.minutes(&minutes),
             None => minutes,
         };
         Ok(Cash {

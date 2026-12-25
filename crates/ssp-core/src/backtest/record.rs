@@ -1,5 +1,6 @@
 use super::input::{LeftOut, RowsUsed};
 use super::left_out::LeftOutCycle;
+use super::scaled_days::ScaledDays;
 use crate::calendar::session_dte::session_dte;
 use crate::exchange::{Exchange, UnderlyingKind};
 use crate::results::events::Event;
@@ -78,6 +79,8 @@ pub struct RunRecord {
     pub left_out_cycles: Option<Vec<LeftOutCycle>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub splits: Option<Vec<StockSplit>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub share_scales: Option<Vec<ScaledDays>>,
     pub ssp_core_version: String,
 }
 

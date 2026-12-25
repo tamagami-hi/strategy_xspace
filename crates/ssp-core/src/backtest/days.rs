@@ -7,6 +7,7 @@ use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
 use crate::calendar::market::{Unannualised, sessions_before};
 use crate::candles::daily::DailySpots;
+use crate::candles::share_scale::AsTraded;
 use crate::clock::Clock;
 use crate::costs::freeze::Slicing;
 use crate::costs::ticks::SaleTicks;
@@ -51,6 +52,7 @@ pub struct Simulated {
     pub candle_fills: Vec<FillCandle>,
     pub left_out_cycles: Vec<CycleDays>,
     pub bridged: Vec<Bridged>,
+    pub share_scales: BTreeMap<Date, AsTraded>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

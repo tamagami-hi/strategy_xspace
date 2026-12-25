@@ -8,6 +8,7 @@ use crate::archive::matrix::header::MAX_FUTURES;
 use crate::candles::names::Timeframe;
 use crate::candles::path::PathOrder;
 use crate::candles::path_source::PathDayError;
+use crate::candles::share_scale::AsTraded;
 use crate::candles::stock_matrix::{Minutes, StockMinutes};
 use crate::candles::stock_source::{StockNeeds, StockSource};
 use std::collections::{BTreeMap, BTreeSet};
@@ -79,11 +80,16 @@ fn read_minutes(
 pub fn quoted_matrices(
     root: &Path,
     date: Date,
-    quoted: &[QuotedMinutes],
+    (quoted, traded): (&[QuotedMinutes], Option<AsTraded>),
 ) -> Result<Vec<MatrixDay>, PathDayError> {
     let mut kinds: BTreeMap<MatrixKind, Vec<(String, StockMinutes)>> = BTreeMap::new();
     for wanted in quoted {
-        let minutes = read_minutes(root, date, wanted)?;
+        let held = read_minutes(root, date, wanted)?;
+        let equity = match (&held.equity, traded) {
+            (Some(equity), Some(traded)) => Some(traded.minutes(equity)),
+            _ => held.equity,
+        };
+        let minutes = StockMinutes { equity, ..held };
         let rows = kinds.entry(wanted.kind).or_default();
         rows.push((wanted.symbol.clone(), minutes));
     }

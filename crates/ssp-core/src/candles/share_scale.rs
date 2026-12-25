@@ -1,9 +1,11 @@
+use crate::candles::chain::ChainFrame;
 use crate::candles::frame::{Cell, VOLUME};
 use crate::candles::names::Place;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathDayError;
-use crate::candles::read::{Rows, read_candles};
+use crate::candles::read::{ChainDay, Reading, Rows, read_candles};
 use crate::candles::replay_day::stock_futures;
+use crate::candles::stock_matrix::Minutes;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::splits::StockSplit;
 use std::collections::BTreeMap;
@@ -100,6 +102,25 @@ impl AsTraded {
     fn volume(&self, held: u64) -> u64 {
         let traded = rounded(i128::from(held), (self.shares.old, self.shares.new));
         u64::try_from(traded).unwrap_or(u64::MAX)
+    }
+
+    pub fn minutes(&self, held: &Minutes) -> Minutes {
+        let traded = held.iter().map(|(start, cell)| (*start, self.cell(cell)));
+        traded.collect()
+    }
+
+    pub fn chain(&self, held: ChainDay) -> ChainDay {
+        let frames = held.reading.frames.into_iter().map(|frame| ChainFrame {
+            spot: self.cell(&frame.spot),
+            ..frame
+        });
+        ChainDay {
+            reading: Reading {
+                frames: frames.collect(),
+                ..held.reading
+            },
+            ..held
+        }
     }
 
     pub fn cell(&self, held: &Cell) -> Cell {

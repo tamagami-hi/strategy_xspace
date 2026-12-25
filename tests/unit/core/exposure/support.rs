@@ -201,5 +201,6 @@ pub fn hand_view(trades: Vec<Trade>, days: Vec<ViewDay>) -> StoredView {
         kind: crate::exchange::UnderlyingKind::Index,
         exchange: Exchange::Nse,
         iv: None,
+        share_scales: Vec::new(),
     }
 }
