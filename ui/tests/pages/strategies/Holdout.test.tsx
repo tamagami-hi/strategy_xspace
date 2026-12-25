@@ -99,7 +99,7 @@ describe('the hold-out', () => {
     expect(changes(sent)).toEqual([])
     expect(
       panel.getByText(
-        'No run, sweep or analysis of this strategy, or of your own copies of it, may touch 2026-10-01 to 2026-10-28 until the hold-out is spent, once. It cannot be unlocked.',
+        'No run, sweep or analysis of this strategy, or of any strategy of yours in its family of copies, may touch 2026-10-01 to 2026-10-28 until the hold-out is spent, once. It cannot be unlocked.',
       ),
     ).toBeInTheDocument()
     await userEvent.click(panel.getByRole('button', { name: 'Yes, lock it' }))
@@ -143,7 +143,7 @@ describe('the hold-out', () => {
       'POST /api/v1/holdouts/h1/spend': json({ run_id: 'r9', job_id: 'j9' }, 202),
       'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
     })
-    expect(panel.getByText('Locked: 2026-10-01 to 2026-10-28. No run, sweep or analysis of this strategy, or of your own copies of it, may touch them.')).toBeInTheDocument()
+    expect(panel.getByText('Locked: 2026-10-01 to 2026-10-28. No run, sweep or analysis of this strategy, or of any strategy of yours in its family of copies, may touch them.')).toBeInTheDocument()
     expect(panel.queryByLabelText('Hold-out from')).not.toBeInTheDocument()
     expect(panel.queryByLabelText('From')).not.toBeInTheDocument()
     await userEvent.type(panel.getByLabelText('Run name'), 'the last look')

@@ -39,7 +39,7 @@ function Lock({ id, version, spent }: { id: string; version: number; spent: Hold
   return (
     <>
       <p className={styles.note}>
-        Keep the most recent dates of the archive for one last run: nothing of this strategy, or of your own copies of it, may touch them until the hold-out is spent.
+        Keep the most recent dates of the archive for one last run: nothing of this strategy, or of any strategy of yours in its family of copies, may touch them until the hold-out is spent.
       </p>
       <LockYears
         id={id}
@@ -61,7 +61,7 @@ function Lock({ id, version, spent }: { id: string; version: number; spent: Hold
       )}
       <Confirm
         action="Lock a hold-out"
-        question={`No run, sweep or analysis of this strategy, or of your own copies of it, may touch ${from} to ${to} until the hold-out is spent, once. It cannot be unlocked.`}
+        question={`No run, sweep or analysis of this strategy, or of any strategy of yours in its family of copies, may touch ${from} to ${to} until the hold-out is spent, once. It cannot be unlocked.`}
         yes="Yes, lock it"
         disabled={from === '' || to === '' || already !== null || lock.isPending}
         onYes={() => lock.mutate({ from_date: from, to_date: to })}
@@ -97,7 +97,7 @@ function Locked({
 }) {
   return (
     <>
-      <p>{`Locked: ${holdout.from_date} to ${holdout.to_date}. No run, sweep or analysis of this strategy, or of your own copies of it, may touch them.`}</p>
+      <p>{`Locked: ${holdout.from_date} to ${holdout.to_date}. No run, sweep or analysis of this strategy, or of any strategy of yours in its family of copies, may touch them.`}</p>
       {canChange && <SpendHoldout detail={detail} holdout={holdout} version={version} />}
     </>
   )

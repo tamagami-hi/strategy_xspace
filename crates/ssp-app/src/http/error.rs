@@ -24,6 +24,10 @@ pub struct ApiError {
     pub retry_after: Option<u64>,
 }
 
+pub(crate) fn of_the_family(name: &str) -> String {
+    format!("your strategy \"{name}\", of the same family of copies")
+}
+
 impl ApiError {
     fn new(status: StatusCode, code: &'static str, message: impl Into<String>) -> Self {
         Self {
@@ -216,11 +220,11 @@ impl ApiError {
 
     pub fn holdout_locked(locked: &LockedDates) -> Self {
         let (from_date, to_date) = (locked.from_date, locked.to_date);
-        let message = match locked.original.as_ref() {
-            None => format!("the strategy's hold-out from {from_date} to {to_date} is locked"),
-            Some(name) => format!(
-                "the hold-out from {from_date} to {to_date} of your strategy \"{name}\", \
-                 which this one was copied from, is locked"
+        let message = match locked.own {
+            true => format!("the strategy's hold-out from {from_date} to {to_date} is locked"),
+            false => format!(
+                "the hold-out from {from_date} to {to_date} of {}, is locked",
+                of_the_family(&locked.strategy_name)
             ),
         };
         let mut error = Self::new(StatusCode::CONFLICT, "holdout_locked", message);

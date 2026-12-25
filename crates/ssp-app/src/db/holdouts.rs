@@ -27,14 +27,16 @@ pub struct SpentDates {
 
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct LockedDates {
+    pub own: bool,
+    pub strategy_name: String,
     pub from_date: Date,
     pub to_date: Date,
-    pub original: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct Working {
-    pub copy: Option<String>,
+    pub own: bool,
+    pub strategy_name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +52,13 @@ macro_rules! holdout_select {
     () => {
         "select id, owner_id, strategy_id, from_date, to_date, locked_at, spent_at, spent_run_id \
          from holdouts "
+    };
+}
+
+macro_rules! family_of_the_user {
+    () => {
+        "from strategies s join strategies f on f.id = any(strategies_spent_with(s.id)) \
+         and f.owner_id = s.owner_id "
     };
 }
 
@@ -117,17 +126,16 @@ pub async fn locked_touching<'e>(
     to: Date,
     spending: Option<Uuid>,
 ) -> sqlx::Result<Option<LockedDates>> {
-    sqlx::query_as(
-        "select h.from_date, h.to_date, \
-         case when holder.id <> s.id then holder.name end as original \
-         from strategies s \
-         join strategies holder on holder.id = s.id or (holder.id = any(s.copied_line) \
-         and holder.owner_id = s.owner_id and holder.removed_at is null) \
-         join holdouts h on h.strategy_id = holder.id \
-         where s.id = $1 and h.spent_at is null and h.from_date <= $3 and h.to_date >= $2 \
-         and ($4::uuid is null or h.id <> $4) \
-         order by holder.id <> s.id, h.from_date, h.id limit 1",
-    )
+    sqlx::query_as(concat!(
+        "select f.id = s.id as own, f.name as strategy_name, h.from_date, h.to_date ",
+        family_of_the_user!(),
+        "join holdouts h on h.strategy_id = f.id \
+         where s.id = $1 and (f.id = s.id or f.removed_at is null) and h.spent_at is null \
+         and h.from_date <= $3 and h.to_date >= $2 \
+         and ($4::uuid is null or (h.locked_at, h.id) < \
+         (select o.locked_at, o.id from holdouts o where o.id = $4)) \
+         order by own desc, h.locked_at, h.id limit 1"
+    ))
     .bind(strategy)
     .bind(from)
     .bind(to)
@@ -142,16 +150,13 @@ pub async fn work_touching(
     from: Date,
     to: Date,
 ) -> sqlx::Result<Option<Working>> {
-    sqlx::query_as(
-        "select case when w.id <> s.id then w.name end as copy \
-         from strategies s \
-         join strategies w on w.id = s.id \
-         or (s.id = any(w.copied_line) and w.owner_id = s.owner_id) \
-         join runs r on r.strategy_id = w.id \
+    sqlx::query_as(concat!(
+        "select f.id = s.id as own, f.name as strategy_name ",
+        family_of_the_user!(),
+        "join runs r on r.strategy_id = f.id \
          where s.id = $1 and r.status in ('queued', 'running') \
-         and r.date_from <= $3 and r.date_to >= $2 \
-         order by w.id <> s.id, w.name limit 1",
-    )
+         and r.date_from <= $3 and r.date_to >= $2 order by own desc, f.name limit 1"
+    ))
     .bind(strategy)
     .bind(from)
     .bind(to)

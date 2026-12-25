@@ -6,7 +6,7 @@ use crate::db::holdouts::{self, HoldoutRow, Locking, SpentDates};
 use crate::db::runs::{self, NewRun};
 use crate::db::settings;
 use crate::http::AppState;
-use crate::http::error::ApiError;
+use crate::http::error::{ApiError, of_the_family};
 use crate::http::extract::{Body, Ids};
 use crate::http::limits::admission::admit;
 use crate::http::run_ohlc::Purpose;
@@ -100,10 +100,10 @@ pub async fn lock(
         }
     };
     if let Some(working) = holdouts::work_touching(&mut transaction, id, from, to).await? {
-        let whose = working.copy.map_or_else(
-            || "this strategy".to_string(),
-            |name| format!("your copy \"{name}\""),
-        );
+        let whose = match working.own {
+            true => "this strategy".to_string(),
+            false => of_the_family(&working.strategy_name) + ",",
+        };
         return Err(ApiError::conflict(format!(
             "a run or sweep of {whose} over these dates has not ended"
         )));
@@ -126,7 +126,7 @@ fn whose(first: &SpentDates, more: &str) -> String {
         return format!("{spent} a strategy this copy came from");
     };
     let on = run.map_or_else(String::new, |name| format!(", on the run \"{name}\""));
-    format!("{spent} your strategy \"{strategy}\", of the same family of copies{on}")
+    format!("{spent} {}{on}", of_the_family(strategy))
 }
 
 fn dates_spent(spent: &[SpentDates]) -> ApiError {
