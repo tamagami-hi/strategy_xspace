@@ -7907,6 +7907,96 @@
         "crates/ssp-app/src/**",
         "ui/src/**"
       ]
+    },
+    {
+      "id": "UI-29",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**Replay, Simulator and What-if stand together in a group of their own in the side menu, near its top, just below Build** (2026-12-26). What-if, the market scenarios of E34, is a page of its own and joins the group when it is built; Replay and Simulator move there before.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T19:31:56.007Z",
+      "said": "\"And this what if scenario engine goes into strategy space as a separate page, okay. And it should be near the top, I mean, the replay simulation and this what if scenario, these three should be grouped at a grouped and in the navigation bar, and should be moved towards the top side of it. I mean, just below the strategies where I'm actually running, where I'm actually creating new strategies and then running them.\" (spoken, through speech recognition)",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "Replay and Simulator are in one group directly below Build, above Test",
+        "the route test, the search, the breadcrumbs and the journeys know the new place",
+        "What-if joins the group with its page"
+      ],
+      "paths": [
+        "ui/src/pages/shell/**"
+      ]
+    },
+    {
+      "id": "ENG-30",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The market of what-if is simulated as the plan of E34 says** (2026-12-26, docs/plans/next/board/e34-what-if/): how option volatility answers the index is measured first, by pass marks fixed before anything is measured, with 2024 and every day from 1 September 2026 locked and opened once; 2,000 paths from past surprises scaled to the size expected now, made again at every minute with the same dice and only from what is known at that minute; the edges are the 20th lowest and highest level, the highlighted lines the real paths nearest the lower edge, the middle and the upper edge; stage 2 is built only if stage 1 passes; no percentages until the marks for paths and prices pass. The code is a module of its own beside the engine, which no run uses. Strategies on the same scenarios are a second stage, planned after the first real results: the paths that hurt and suit the strategy and the turning day, centred on it, and first of all getting out at the price on the screen.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T20:12:53.855Z",
+      "said": "\"Approve the plan\"; before it, spoken: \"I would like to add all highly probabilistic scenarios in the chart, with the most extreme, the normal, and with the both extremes, the normal one as highlighted separately, and as well as the actual data\"; \"it's not going to be able to see that what the actual market is played out afterwards\"; \"at every next minute data in the simulation what if should be redrawn, I mean remade for those 2000 variations\"; \"the turning day and related artifacts should be centered around the strategy, not just put in there with normal day analysis\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "gate A: marks A hold on the free days and on 2024 before any path is built",
+        "gate B: marks B and C hold over all days together",
+        "the same minute with the rest of the day altered or missing gives byte-identical paths, lines and prices",
+        "a run's results are byte-identical with and without the module"
+      ]
+    },
+    {
+      "id": "ENG-31",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What E34 measures stays off the public repository** (2026-12-26): the dials, the spreads and the full reports live on the server and with the operator; the repository holds the method, the code and, for each mark, passed or failed. The app reads the rule from its data folder and offers no start without one; the tests use a made-up rule.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T20:12:54.275Z",
+      "said": "\"Approve the plan\", asked as: \"Do you approve the what-if plan, with the measured numbers kept off GitHub?\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "no dial, spread or measured error stands in a commit",
+        "without an installed rule the page says so and starts nothing"
+      ]
+    },
+    {
+      "id": "UI-30",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The What-if page is one long page of charts** (2026-12-26): the spot on top with the cloud, both extremes, the normal line and the real day; below it as many charts as wanted, each a strike's premium, a straddle or an IV as chosen, with one pointer through all; then the option chain at the pointer's minute, why a price moved, the smile, the table of index moves against volatility moves, and the warnings with their counts. Everyone who can sign in may use it; opening it closes a Replay or Simulator, as those two do now.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T20:12:54.668Z",
+      "said": "\"it should not be capped at like 4 charts of screen, or 2 charts of screen. It should be like a long page where I scroll down I would like to add more chart on it\"; \"the first chart will be about the spot\"; \"below it, I would like to have an option to add more underlying option strikes, or like, let's say, call side LTP, I mean premium, or put side premium, or even ATM straddle, okay, so or even IVs as well\"; \"it should be accessible to every user\" (spoken, through speech recognition)",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "thirty charts cost what four do: only those in view are drawn and asked for",
+        "no percentage stands on the cloud before its marks pass"
+      ]
     }
   ],
   "replaced": [

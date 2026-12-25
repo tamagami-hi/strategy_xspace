@@ -15224,10 +15224,10 @@
       "id": "E34",
       "stage": "E",
       "group": "engine",
-      "name": "What-if paths from a moment of a replay",
+      "name": "What-if, the market simulated from any minute of a past day",
       "track": "main",
       "weight": 1,
-      "waits": "the research, then a plan the operator approves; nothing is built before",
+      "waits": "the cloud agent's measuring code, T3 to T11, on claude/strategy-space-work",
       "tasks": [
         {
           "id": "1 the research: models, surfaces and how firms use them",
@@ -15241,12 +15241,251 @@
         {
           "id": "2 the plan, for the operator's approval",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "9e30e61",
           "also": [],
           "brief": "ENG-27: the market simulation alone, as exact as our data allows (what-if levels, extreme days, drawn paths, the whole chain adjusted along each, tested on past days); strategies on the same scenarios are a later part. From docs/engine/reference/what-if-paths.md and the operator's answers to its section 8.",
           "cites": [
             "ENG-27"
+          ],
+          "landedAt": "2026-12-25T20:13:08.167Z"
+        },
+        {
+          "id": "3 The days, their locks, and the record of an opening",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "docs/plans/next/board/e34-what-if/measure.md; T3 to T11 by the cloud agent on made-up days",
+          "cites": [
+            "ENG-30"
           ]
+        },
+        {
+          "id": "4 The clock that counts how much the market moves",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "5 One minute's forward and smile, from what traded",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "6 The two simple rules, the dial, and the settlement average",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "7 The errors in rupees, and the making of a rule year by year",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "8 Marks A, worked out by code",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "9 ssp-app check whatif measure, proven on a made-up market",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "10 Volatility's own part, and the nights",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "11 Spreads, and the exam against bid and ask",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "12 Run on the free days, choose the rule, the report",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local, on the server's candles; what is measured stays off the repository",
+          "cites": [
+            "ENG-30",
+            "ENG-31"
+          ]
+        },
+        {
+          "id": "13 The locked days opened: gate A",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local; pass, or stage 2 does not start",
+          "cites": [
+            "ENG-30"
+          ]
+        },
+        {
+          "id": "14 The table of past minutes, kept up to date",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "docs/plans/next/board/e34-what-if/market.md; T14 to T20 after gate A",
+          "cites": [
+            "ENG-30"
+          ]
+        },
+        {
+          "id": "15 What is known at a minute: the guard",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "16 The draws: the same dice from one minute to the next",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "17 The 2,000 paths, index and volatility together",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "18 The cloud, the edges, the lines and their table",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "19 Prices along the paths, the settlement, halts, spreads",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "21 Run on the free days, then on 2024: gate B",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local",
+          "cites": [
+            "ENG-30"
+          ]
+        },
+        {
+          "id": "22 The redraw timed on the server: gate C",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local",
+          "cites": [
+            "ENG-30"
+          ]
+        },
+        {
+          "id": "23 The what-if inside the replay session",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "24 The routes",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "25 Checked against each new day by itself",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "26 a chart with a cloud",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "docs/plans/next/board/e34-what-if/page.md; T26 to T32 after gates B and C",
+          "cites": [
+            "UI-30",
+            "UI-29"
+          ]
+        },
+        {
+          "id": "27 the page, its question and its clock",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "28 the long page of charts",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "29 the added line, the table of the lines and the switches",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "30 the chain, and why a price moved",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "31 trust, warnings and states",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "32 The manual, the documents, the journeys",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "33 The full local CI, the test stack, the operator's look",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local"
+        },
+        {
+          "id": "34 Over the nights to the expiry, by the same marks",
+          "track": "main",
+          "status": "planned",
+          "also": []
+        },
+        {
+          "id": "35 Live",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local, on the operator's word"
+        },
+        {
+          "id": "36 The close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local"
         }
       ]
     },
@@ -15466,6 +15705,26 @@
           ],
           "cites": [
             "ENG-29"
+          ]
+        },
+        {
+          "id": "10 Replay and Simulator in a group of their own below Build",
+          "track": "alerts",
+          "status": "planned",
+          "also": [],
+          "brief": "UI-29: the side menu gains the group Explore with Replay and Simulator, directly below Build and above Test; What-if joins it with E34.",
+          "paths": [
+            "ui/src/pages/shell/**",
+            "ui/tests/**",
+            "docs/plans/next/dashboard.md",
+            "docs/manual/**"
+          ],
+          "cites": [
+            "UI-29"
+          ],
+          "accept": [
+            "the menu, its tests, the docs and the journeys that open the menu know the new group",
+            "a group folded before keeps its state"
           ]
         },
         {

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextId": 154,
+  "nextId": 155,
   "reviews": [
     {
       "id": "review-1",
@@ -3116,6 +3116,27 @@
         "agent": "claude-opus-5-6"
       },
       "at": "2026-12-25T18:52:53.438Z"
+    },
+    {
+      "id": "review-154",
+      "milestone": "E36",
+      "task": "6 old share prices on the scale the options were written on",
+      "track": "scale",
+      "commit": "d9b3527",
+      "reviewer": "rust-reviewer subagent",
+      "verdict": "fix",
+      "blocking": 4,
+      "findings": {
+        "high": 1,
+        "medium": 5,
+        "low": 1
+      },
+      "summary": "No reader of a share's price on the wrong scale and none scaled twice. To fix: a factor of 1.02 to 1.045 can pick the wrong candidate silently, a first day entered too early is never noticed, the tick rule on an event's first day reads the old scale, a sweep wave takes its scale from the first trial.",
+      "by": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "at": "2026-12-25T19:49:11.276Z"
     }
   ]
 }
