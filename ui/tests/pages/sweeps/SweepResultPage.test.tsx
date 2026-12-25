@@ -40,13 +40,14 @@ describe('the sweep result', () => {
   })
 
   it('names above the trials every lot size and charge that stood in, once for all of them', async () => {
-    const standing = [0, 1].map((index) => {
+    const earlier = LOT.replace('2026-07-28 to 2026-08-04', '2026-06-30 to 2026-07-21')
+    const standing = [[LOT], [earlier, CHARGES]].map((named, index) => {
       const one = trial(index, 5000)
-      return { ...one, metrics: { ...one.metrics, labels: ['excl. brokerage', LOT, ...(index === 0 ? [] : [CHARGES])] } }
+      return { ...one, metrics: { ...one.metrics, labels: ['excl. brokerage', ...named] } }
     })
     renderAt(PATH, { ...routes(), [TRIALS]: json(page(standing)) })
     const note = await screen.findByRole('note', { name: 'Lot sizes and charges that stand in' })
-    expect(within(note).getAllByRole('listitem').map((item) => item.textContent)).toEqual([LOT, CHARGES])
+    expect(within(note).getAllByRole('listitem').map((item) => item.textContent)).toEqual([LOT.replace('2026-07-28 to', '2026-06-30 to'), CHARGES])
   })
 
   it("shows the best trial's headline numbers, each with its basis, and the objective first when it is not one", async () => {

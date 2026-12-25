@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getJson } from '../client'
 import type { StandInsFound } from '../types/runs'
-import { keptFor } from './kept'
 import type { Range } from './strategies'
 
 const ONE_MINUTE = '1m'
@@ -31,6 +30,5 @@ export function useStandIns(asked: StandInsAsked) {
     queryKey: ['stand-ins', strategy, version, path],
     queryFn: () => getJson<StandInsFound>(path),
     enabled: strategy !== '' && version !== undefined && range !== null && mode !== null,
-    placeholderData: keptFor(strategy),
   })
 }

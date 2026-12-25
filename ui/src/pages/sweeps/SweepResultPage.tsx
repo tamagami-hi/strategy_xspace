@@ -12,7 +12,7 @@ import { ReadAgain } from '../../components/ReadAgain'
 import { StandIns } from '../../components/StandIns'
 import { Tabs } from '../../components/Tabs'
 import { counted, partOf } from '../../format/counts'
-import { standInsIn } from '../../format/standIns'
+import { joinedStandIns, standInsIn } from '../../format/standIns'
 import { ReadOnlyLine } from '../../results/ReadOnlyLine'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/sweepResult.module.css'
@@ -78,7 +78,7 @@ function WithTrials({ sweep, children }: { sweep: Sweep; children: (trials: Tria
 }
 
 function standInsOver(trials: Trial[]) {
-  return [...new Set(trials.flatMap((trial) => standInsIn(trial.metrics?.labels)))]
+  return joinedStandIns(trials.flatMap((trial) => standInsIn(trial.metrics?.labels)))
 }
 
 function Summary({ sweep }: { sweep: Sweep }) {

@@ -1,11 +1,11 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { standInsMode } from '../../../src/pages/runs/StandInNotes'
 import { DAY, PATH, PICKING, pickTheStraddle, replayRoutes } from '../../replay/page'
 import { renderAt, signedIn } from '../../support/routed'
 import { CHARGES, LOT, asked } from '../../support/standIns'
-import { json } from '../admin/serve'
+import { held, json } from '../admin/serve'
 import { PARAMETERS } from '../sweeps/fixtures'
 import { RANGE, SETUP, strategyRoutes } from './setupFixtures'
 import { CATALOGUE } from '../../builder/catalogue'
@@ -16,6 +16,7 @@ const NAME = 'Lot sizes and charges that stand in'
 const FOUND = json({ notes: [LOT, CHARGES] })
 const MARKET = { [`GET /api/v1/market/underlyings${RANGE}`]: json(CATALOGUE) }
 const SETTLED_MS = 400
+const READING = 'Reading which lot sizes and charges stand in…'
 const OLDER = { own_rows_from: '2026-10-20' }
 const IN_RANGE = asked(1, 'from=2026-10-19&to=2026-10-28', 'per_second')
 
@@ -28,6 +29,28 @@ describe('what would stand in is named before the run', () => {
   it('in run setup, for the range and the data chosen', async () => {
     renderAt(SETUP, { ...strategyRoutes({}, OLDER), ...MARKET, [IN_RANGE]: FOUND })
     expect(await named()).toEqual([LOT, CHARGES])
+  })
+
+  it('and says it is being read until it is, never the lines of the dates before', async () => {
+    const later = held()
+    const from = 'from=2026-10-18&to=2026-10-28'
+    const routes = {
+      ...strategyRoutes({}, OLDER),
+      ...MARKET,
+      [`GET /api/v1/market/underlyings?${from}`]: json(CATALOGUE),
+      [IN_RANGE]: FOUND,
+      [asked(1, from, 'per_second')]: later.route,
+    }
+    renderAt(SETUP, routes)
+    expect(await named()).toEqual([LOT, CHARGES])
+    expect(screen.queryByText(READING)).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-18' } })
+    expect(await screen.findByText(READING)).toBeInTheDocument()
+    expect(screen.queryByRole('note', { name: NAME })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+    later.answer({ notes: [LOT] })
+    expect(await named()).toEqual([LOT])
+    expect(screen.queryByText(READING)).not.toBeInTheDocument()
   })
 
   it('and says so when it cannot be read', async () => {

@@ -22,3 +22,11 @@
   margin: var(--space-1) 0 0;
   padding-left: var(--space-3);
 }
+.standIns button {
+  margin-top: var(--space-1);
+}
+.reading {
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: 0.8125rem;
+}
