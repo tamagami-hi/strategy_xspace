@@ -48,7 +48,7 @@ Of the free ones, 123 falls and 108 rises lie in the tested years; 2020 alone ho
 
 **The forward** F at minute t is the app's own rule (put-call parity at the strike where call and put are closest, `greeks.rs`), taken only over strikes whose call and put both traded in the minute, with the repo rate in force. None: the minute has no smile. The command also reports how far the median of the five nearest such strikes lies from it.
 
-**The clock.** A usual day is worth 1. A day is cut into 5-minute slots from 09:15 to the last minute the index itself trades (`market_sessions`, segment `cm`: 15:30, 15:15 from 2026-08-03, 15:30 from 2026-12-07), and the nights are three kinds: ordinary, weekend, holiday. The weight of a slot or a night for a start on day D is the mean, **over the free days before D**, of (its move ÷ India VIX of the evening before)², all divided so that one day with an ordinary night makes 1. Fewer than 200 days before D **[p]**: no clock, and the start is left out. **τ(u)** is the clock left from minute u to the expiry's settlement.
+**The clock.** A usual day is worth 1. A day is cut into 5-minute slots from 09:15 to the last minute the index itself trades (`market_sessions`, segment `cm`: 15:30, 15:15 from 2026-08-03, 15:30 from 2026-12-07), and the nights are three kinds: ordinary, weekend, holiday. The weight of a slot or a night for a start on day D is the mean, **over the free days before D**, of (its move ÷ India VIX of the evening before)², all divided so that one day with an ordinary night makes 1. Fewer than 200 days before D **[p]**: no clock, and the start is left out. In the months of the closing auction, 2026-08-03 to 2026-12-06, the index stands from 15:15 until the auction sets it between 15:28 and 15:30, and the options trade on through it: there the time from 15:15 to the auction's value is one slot of its own, **the closing auction**, since the index makes in one step what it holds back in that time. Its weight is made like every other, over the auction days before D alone; fewer than 10 of them **[p]**: no clock, `no_auction_weight`. Ten are half a month of auctions: the weight is a rough one, and it settles as the months go on. Locked days never teach it, so from September on it is August's. **τ(u)** is the clock left from minute u to the expiry's settlement, which in those months is 15:30; starts and the day's close stay with the index's last minute.
 
 **The settlement average** (`average.rs`). The rule of the date is `sim::settle::ProxyKind::on`: the mean of the index over [15:00, 15:30) until 2026-07-31 and from 2026-12-07 ([the exchange's circular of 15 October 2026](https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792079571420.pdf)), the last value of the closing auction between. Under the mean, that window counts for a third of its clock while it lies ahead. Inside it, with a share f still to come, m the mean so far and S the index: the forward is (1 − f)·m + f·S, and the volatility left is that of f·S over a third of the clock left.
 
@@ -104,7 +104,7 @@ Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes a
 | A1 | It beats both simple rules over all days | the sum of daily errors at least **5%** below each rule's |
 | A2 | It beats both on fast days, falls and rises each | at least **15%** below each rule's |
 | A3 | The gain is not luck | whole days drawn again 2,000 times: the gains of A1 and A2 stay above zero in at least **95 of 100** |
-| A4 | It wins on most fast days, not only on average | a smaller error than M on at least **60 of 100** fast days, and than K on at least 60 of 100, falls and rises each. Over 108 or 123 days luck alone does that in about 2 of 100 tries |
+| A4 | It wins on most fast days, not only on average | a smaller error than M on at least **60 of 100** fast days, and than K on at least 60 of 100, falls and rises each. Over 108 or 123 days luck alone does that in about 2 of 100 tries. On marks without settled options (below) it also asks for a count that luck alone reaches in at most **2.5 of 100** tries |
 | A5 | Two days do not carry it | A2 and A4 again without the two days of the largest gain |
 | A6 | One year does not carry it | A2 and A4 again without 2020 |
 | A7 | No group pays for the others | no group of time left, time of day (start before 11:00, to 13:30, after **[p]**) or strike distance (below 0.5%, to 1%, to 3% **[p]**) is more than **5%** worse than the better simple rule |
@@ -132,6 +132,7 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 
 - `measure.json`: every dial with its range, its days and its group; every error by form, year, group, time and distance; every mark with its number and `passed`; what was left out and why, counted; the checksums of the plan's marks, the code's git hash and the inputs' listing.
 - `days.csv`: one row a day, side and time: the errors of M, K and the six forms.
+- `gaps.csv`: one row a day: the forward less the index at 09:20 and at the close. In the months of the closing auction the options look to it before the index moves; that gap is in the error at the close, the same for every rule.
 - `own.csv`, `nights.csv`, `spreads.csv`.
 - `rule.json`, only from `--choose`: the chosen form and its dials **for each year of use**, each made only from free days before that year, with a version number; a rule never changes under its version.
 
@@ -149,7 +150,7 @@ Tests: a locked day is absent from the list; reading one without `Opened` does n
 
 `clock.rs`: `Clock::for_day(past, day, sessions)` with `past` only days before; `left(u)`, `between(a, b)`. The past days' slots are kept as sums, so a day adds one row.
 
-Tests: weights by hand on three made-up days; a day after D changes nothing; the slot after the index's last minute weighs nothing; the averaging window counts a third; too few days is `NoClock`. Control: include D itself.
+Tests: weights by hand on three made-up days; a day after D changes nothing; the slot after the settlement weighs nothing; the closing auction weighs what the auction days before give it, and too few of them is `NoClock` too; the averaging window counts a third; too few days is `NoClock`. Control: include D itself.
 
 ### T5: one minute's forward and smile
 
