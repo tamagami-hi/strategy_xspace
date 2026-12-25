@@ -43,12 +43,15 @@ test('a run whose plan starts mid-range names why its net figures are unknown', 
   await expect(net.getByText(cause)).toBeVisible()
   const rate = page.getByRole('group', { name: 'Win rate' })
   await expect(rate.locator('strong')).toHaveText('unknown')
+  await expect(rate).toContainText('unknown wins')
   await expect(rate).not.toContainText('0 wins')
   await expect(
     page.getByRole('region', { name: 'Profit so far, day by day' }).getByText(/^The curve stops on 2026-10-\d\d, the first day with no net P&L: Brokerage/),
   ).toBeVisible()
   await openPart(page, 'Days')
-  await expect(page.getByRole('region', { name: 'Calendar' }).getByText(/with no net P&L (is|are) not drawn: Brokerage/)).toBeVisible()
+  for (const chart of ['Calendar', 'Daily P&L']) {
+    await expect(page.getByRole('region', { name: chart }).getByText(/with no net P&L (is|are) not drawn: Brokerage/)).toBeVisible()
+  }
   const early = page.getByRole('table', { name: 'Days' }).getByRole('row', { name: /^2026-10-19/ })
   await expect(early).toContainText('unknownbrokerage, GST')
   await expect(page.getByRole('alert')).toHaveCount(0)

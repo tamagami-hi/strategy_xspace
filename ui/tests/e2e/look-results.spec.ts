@@ -8,6 +8,8 @@ import {
   declareParameter,
   fromTheMenu,
   menu,
+  openPart,
+  TRADES_PARTS,
   roomForJobs,
   secondPage,
   signIn,
@@ -135,6 +137,10 @@ for (const theme of Object.keys(THEMES) as Theme[]) {
     await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
     await expect(page.getByText(/^Read only:/)).toHaveCount(0)
     await everyTab(page, theme, 'run', RUN_TABS)
+    for (const part of TRADES_PARTS) {
+      await openPart(page, part)
+      await looksRight(page, theme, `run-trades-${part.toLowerCase().replaceAll(' ', '-')}`)
+    }
 
     await page.goto('/shared')
     await expect(page.getByRole('link', { name: 'the shared look straddle' }).first()).toBeVisible()

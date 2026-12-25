@@ -39,6 +39,7 @@ describe('an unknown number on the run result', () => {
     const net = await tile('Net profit')
     expect(net.getByText('unknown').tagName).toBe('STRONG')
     expect(net.getByText(LATE_LINE)).toBeInTheDocument()
+    expect((await tile('Win rate')).getByText('unknown wins')).toBeInTheDocument()
   })
 
   it.each(['month', 'week'])('keeps the card of the profit by %s, unknown with its cause', async (period) => {

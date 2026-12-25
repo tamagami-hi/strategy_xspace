@@ -16,8 +16,8 @@ async function panel(page: Page, name: string) {
   return page.getByRole('tabpanel', { name })
 }
 
-async function drawnIn(page: Page, section: string, chart: string) {
-  const card = page.getByRole('region', { name: section, exact: true }).getByRole('region', { name: chart, exact: true })
+async function drawnIn(page: Page, section: string, chart: string, titled = chart) {
+  const card = page.getByRole('region', { name: section, exact: true }).getByRole('region', { name: titled, exact: true })
   await expect(card.getByRole('img', { name: chart }).first()).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
   return card
 }
@@ -29,7 +29,9 @@ test('every chart of a run sits once, on the tab that asks about it', async ({ p
   await buildAndRun(page, 'the charted straddle')
   runPath = new URL(page.url()).pathname
   await analysedInFull(page)
-  await drawnIn(page, 'Charts', PAIRS)
+  const others = page.getByRole('region', { name: 'Analyses' }).getByRole('region', { name: 'Charts', exact: true })
+  await expect(others.getByRole('img', { name: PAIRS, exact: true })).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
+  expect(await page.getByRole('img', { name: PAIRS, exact: true }).count()).toBe(1)
 
   const summary = await panel(page, 'Summary')
   await expect(
@@ -45,7 +47,7 @@ test('every chart of a run sits once, on the tab that asks about it', async ({ p
   await drawnIn(page, 'Paths and exits', 'How far each trade went against you and for you')
 
   await panel(page, 'When it works')
-  await drawnIn(page, 'Days to expiry', 'By days to expiry, the average trade')
+  await drawnIn(page, 'Days to expiry', 'By days to expiry, the average trade', 'The average trade')
 
   await panel(page, 'Risk and confidence')
   await expect(page.getByRole('region', { name: SPREAD }).getByRole('img', { name: 'Return histogram' })).toBeVisible()

@@ -7,7 +7,7 @@ async function runsMade(page: Page) {
 }
 
 async function overHowMany(page: Page) {
-  return (await page.getByRole('group', { name: 'Net profit' }).getByText(/^Over \d+ trades/).textContent()) ?? ''
+  return (await page.getByRole('group', { name: 'Net profit' }).getByText(/^Over \d+ trades? in /).textContent()) ?? ''
 }
 
 test('sign in, build the straddle, run it, read its trades, and adjust it with no new run', async ({ page }) => {

@@ -183,11 +183,18 @@ export async function cellsOf(table: Locator, name: string) {
   return row.getByRole('cell').allTextContents()
 }
 
-export type TradesPart = 'Trades' | 'Days' | 'Paths and exits' | 'Events'
+export const TRADES_PARTS = ['Days', 'Paths and exits', 'Events', 'Trades'] as const
+export type TradesPart = (typeof TRADES_PARTS)[number]
+
+export async function choosePart(page: Page, part: TradesPart) {
+  const choice = page.getByRole('group', { name: 'What to list' }).getByRole('button', { name: part, exact: true })
+  await choice.click()
+  await expect(choice).toHaveAttribute('aria-pressed', 'true')
+}
 
 export async function openPart(page: Page, part: TradesPart) {
   await page.getByRole('tab', { name: 'Trades', exact: true }).click()
-  await page.getByRole('group', { name: 'What to list' }).getByRole('button', { name: part, exact: true }).click()
+  await choosePart(page, part)
 }
 
 export async function analysedInFull(page: Page) {

@@ -48,6 +48,7 @@ test("a run's margin is worked out by itself and reads its peak, its label and i
     await expect(bar).toContainText(part)
   }
   await expect(analysis.getByText(/^What the exchange would have blocked for the trades held/)).toBeVisible()
+  await expect(analysis.getByText(/^Exchange margin, latest published parameters.*Not in it: delivery margin/)).toBeVisible()
 
   await page.goto(`/analyses/${id}`)
   const tables = page.getByRole('region', { name: 'Tables' })

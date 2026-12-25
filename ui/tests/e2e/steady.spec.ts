@@ -1,6 +1,6 @@
 import { type Page, expect } from '@playwright/test'
 import { READ_FRESH_MS } from '../../src/api/queryClient'
-import { ADMIN } from './support'
+import { ADMIN, TRADES_PARTS, choosePart, openPart } from './support'
 import {
   DESKTOP,
   LONG_TASK_LIMIT_MS,
@@ -111,6 +111,13 @@ for (const [label, viewport] of [
       await page.getByRole('tab', { name: tab }).click()
       report(await measured(page, `${label} run tab ${tab}`))
     }
+    await page.getByRole('tab', { name: 'Trades' }).click()
+    await settle(page)
+    for (const part of TRADES_PARTS) {
+      await forget(page)
+      await choosePart(page, part)
+      report(await measured(page, `${label} run tab Trades, ${part}`))
+    }
   })
 }
 
@@ -141,7 +148,7 @@ test('the jobs list and the job indicator keep their content through two polls',
 })
 
 test('a finished run keeps its charts through the refreshes a running job brings', async ({ page }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   await signedInWatched(page)
   await holdActive(page, ACTIVE_JOBS_PAGE, oneJobRunning)
   await jobEventsEvery(page, EVENTS_EVERY_MS)
@@ -153,6 +160,10 @@ test('a finished run keeps its charts through the refreshes a running job brings
   for (const tab of ['Trades', 'When it works', 'Risk and confidence', 'Costs and margin', 'All figures']) {
     await page.getByRole('tab', { name: tab }).click()
     reportPolls(await throughPolls(page, `run tab ${tab}`, new RegExp(`/api/v1/runs/${run}/daily`)))
+  }
+  for (const part of TRADES_PARTS) {
+    await openPart(page, part)
+    reportPolls(await throughPolls(page, `run tab Trades, ${part}`, new RegExp(`/api/v1/runs/${run}/daily`)))
   }
 })
 

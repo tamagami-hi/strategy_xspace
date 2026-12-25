@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, lotMasterAnswers, signedInAsAdmin, patiently, analysedInFull } from './support'
+import { buildAndRun, lotMasterAnswers, signedInAsAdmin, patiently, analysedInFull, openPart, TRADES_PARTS } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -113,6 +113,10 @@ test('at 375 px the run page and the admin pages keep to the screen, the removal
   for (const tab of RUN_TABS) {
     await page.getByRole('tab', { name: tab }).click()
     await fitsThePhone(page, `the ${tab} tab`)
+  }
+  for (const part of TRADES_PARTS) {
+    await openPart(page, part)
+    await fitsThePhone(page, `the ${part} part of the Trades tab`)
   }
   const asked = await askToRemove(page)
   await expect(asked.getByText(/^Its results, adjustments and analyses go with it/)).toBeInViewport({ ratio: 1 })
