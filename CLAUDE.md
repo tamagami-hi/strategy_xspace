@@ -59,7 +59,7 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
   - **Live is release 1.10.0** (2026-12-25, 21:56), with all of the above and the older lot sizes of BANKNIFTY, FINNIFTY, MIDCPNIFTY and BANKEX (SIM-40); E28, an MCP server so Claude can read StrategySpace, and E29, the market data API on the candles, both closed until their Access applications exist; hybrid sweeps grouped (E27 T23); and overnight strategies fixed (E30, ENG-16 and ENG-17). [The stage E report](docs/reports/2026-12-24/stage-e.md) says what is open.
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **100%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 95%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **99%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 91%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
@@ -69,11 +69,13 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
 | E | E28 An MCP server, so Claude can read StrategySpace | main+mcpfix | 13 of 16 tasks landed; main next: 12 Cloudflare, the live release, the first real connection; 11 the full local CI, then Claude Code against the test stack landed in part: Claude Code itself asking the questions: its command-line sign-in had expired, so a stand-in asked them |
 | E | E29 The market data API serves the candles, and goes live | main | 14 of 16 tasks landed; main next: 14 Cloudflare, the release, the first application |
 | E | E31 The operator's answers of 2026-12-24, built | main+mtmgreen+years | 28 of 29 tasks landed; main next: 17 close; 15 the leftovers removed landed in part: the two retired registry folders' files on the server, by the operator's sudo |
-| E | E34 What-if paths from a moment of a replay | main | 1 of 2 tasks landed; main next: 2 the plan, for the operator's approval |
+| E | E34 What-if, the market simulated from any minute of a past day | main | 2 of 36 tasks landed; main next: 3 The days, their locks, and the record of an opening |
+| E | E35 A run's results in six tabs, in plain words | main+results | 2 of 3 tasks landed, 1 built; main next: 3 on real data on the test stack and on live, then close |
+| E | E36 Stocks tested from 2018, and the three answers of 2026-12-25 | main+scale+alerts | 0 of 8 tasks landed, 3 built; main next: 1 the stocks' older lot sizes and the older charges worked out; scale next: 6 old share prices on the scale the options were written on; alerts next: 7 the admin's notifications name what to enter and what to confirm |
 
 105 finished milestones are not listed; the board's Done page has them.
 
-Tracks: runstart (`.temp/worktrees/runstart`, `track/runstart`). Open questions: 328 (engine), 330 (plans), 331 (engine); the next row is 332.
+Tracks: results (`.temp/worktrees/results`, `track/results`); scale (`.temp/worktrees/scale`, `track/scale`); alerts (`.temp/worktrees/alerts`, `track/alerts`). Open questions: none; the next row is 333.
 Each commit names its task in a trailer line, a last paragraph of its own: `Task: MILESTONE:TASK`, or `Task: other` for a commit that is no task's.
 <!-- /tally:standing -->
 
