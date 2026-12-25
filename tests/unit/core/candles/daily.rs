@@ -1,11 +1,12 @@
 use super::{DailySpots, Earlier};
-use crate::candles::support::candle_fixtures;
+use crate::candles::support::{candle_fixtures, copied, repriced};
+use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::expr::Bar;
 use crate::tables::{DayKind, HolidayRow};
 use std::sync::atomic::AtomicBool;
 use time::Date;
-use time::macros::date;
+use time::macros::{date, time};
 
 const MONDAY: Date = date!(2026 - 07 - 27);
 const WEDNESDAY: Date = date!(2026 - 07 - 29);
@@ -130,4 +131,25 @@ fn row_on(date: Date) -> HolidayRow {
         exchange: Exchange::Nse,
         kind: DayKind::Holiday,
     }
+}
+
+#[test]
+fn a_session_with_a_price_of_0_has_no_bar_and_is_named() {
+    let root = copied(&candle_fixtures().join("RUN"));
+    let file = root
+        .path()
+        .join("1MIN/INDEX/NSE/NIFTY/2026/2026-07-29.bin.zst");
+    let ten = (unix_second(WEDNESDAY, time!(10:00)) * 1_000, (0, 2));
+    repriced(&file, ten.0, ten.1, 0);
+    let go = AtomicBool::new(false);
+    let named = ("NIFTY", Exchange::Nse);
+    let daily = DailySpots::read(root.path(), named, (&[FRIDAY], 3), &[], &go).unwrap();
+    let earlier = daily.before(FRIDAY);
+    assert_eq!(ranges(&earlier), [QUIET]);
+    let missing = earlier.missing.unwrap();
+    assert_eq!(missing.date, WEDNESDAY);
+    assert_eq!(
+        missing.why,
+        "a 1-minute spot candle of NIFTY has a price of 0"
+    );
 }

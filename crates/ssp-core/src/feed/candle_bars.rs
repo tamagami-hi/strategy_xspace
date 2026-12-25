@@ -174,6 +174,7 @@ fn day_bar(at: usize, minutes: &[&Minute], date: Date) -> Option<CandleRow> {
     let held = minutes.iter().filter(|minute| minute.start_ms >= opening);
     let cell = merged(held.map(|minute| &minute.cell));
     let start = day_start_ms(date);
+    let cell = cell.has_every_price().then_some(cell)?;
     let mut row = row_of(at, start, start + DAY_MS, &cell)?;
     row.built = Some(true);
     Some(row)

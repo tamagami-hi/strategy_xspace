@@ -181,7 +181,12 @@ fn session_bar(root: &Path, (name, exchange): (&str, Exchange), date: Date) -> R
         ));
     }
     let day = read_candles(root, &place, Rows::All).map_err(|error| error.to_string())?;
-    bar_of(&day).ok_or_else(|| format!("no 1-minute spot candle of {name} from 09:15"))
+    let bar = bar_of(&day);
+    let bar = bar.ok_or_else(|| format!("no 1-minute spot candle of {name} from 09:15"))?;
+    match [bar.open, bar.high, bar.low, bar.close].contains(&0) {
+        true => Err(format!("a 1-minute spot candle of {name} has a price of 0")),
+        false => Ok(bar),
+    }
 }
 
 fn bar_of(day: &CandleDay) -> Option<Bar> {

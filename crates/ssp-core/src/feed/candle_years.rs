@@ -57,6 +57,7 @@ impl CandleFiles {
             };
             let row = cell
                 .and_then(|cell| frame.cells.get(cell))
+                .filter(|cell| cell.has_every_price())
                 .and_then(|cell| row_of(at, start, start + DAY_MS, cell));
             if let Some(mut row) = row {
                 row.built = Some(false);

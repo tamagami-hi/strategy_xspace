@@ -31,6 +31,10 @@ impl Cell {
         self.flags & PRESENT != 0
     }
 
+    pub fn has_every_price(&self) -> bool {
+        self.exists() && ![self.open, self.high, self.low, self.close].contains(&0)
+    }
+
     pub fn open(&self) -> Option<i64> {
         self.exists().then_some(self.open)
     }

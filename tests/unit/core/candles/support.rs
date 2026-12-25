@@ -146,3 +146,17 @@ pub fn path_week() -> PathBuf {
 pub fn cas_week() -> PathBuf {
     candle_fixtures().join("RUN_CAS")
 }
+
+const WORD: usize = 8;
+
+pub fn repriced(file: &Path, stamp_ms: u64, (at, price): (usize, usize), paise: i64) {
+    let mut raw = zstd::decode_all(fs::File::open(file).unwrap()).unwrap();
+    let stamp = [1u32.to_le_bytes().as_slice(), &stamp_ms.to_le_bytes()].concat();
+    let frame = raw.windows(stamp.len()).position(|bytes| bytes == stamp);
+    let flags = frame.expect("a frame at that stamp") + stamp.len() + WORD;
+    let width = u64::from_le_bytes(raw[flags..flags + WORD].try_into().unwrap()) as usize;
+    let column = flags + WORD + width + price * (WORD + WORD * width) + WORD;
+    let cell = column + WORD * at;
+    raw[cell..cell + WORD].copy_from_slice(&paise.to_le_bytes());
+    fs::write(file, zstd::encode_all(&raw[..], 3).unwrap()).unwrap();
+}

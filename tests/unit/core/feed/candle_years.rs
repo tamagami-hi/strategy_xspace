@@ -1,6 +1,7 @@
 use super::*;
 use crate::archive::source::opens::take;
-use crate::candles::support::{candle_fixtures, copied};
+use crate::candles::read::read_candles;
+use crate::candles::support::{candle_fixtures, copied, place, repriced};
 use crate::feed::FeedError;
 use crate::feed::candle_bars::FileFrame;
 use crate::feed::candle_files::CandleFiles;
@@ -232,4 +233,52 @@ fn only_the_year_in_hand_is_kept() {
         assert!(!years.held.is_empty());
         assert!(years.held.keys().all(|place| place.year == year), "{year}");
     }
+}
+
+const EQUITY_YEAR: &str = "1DAY/EQUITY/NSE/2024.bin.zst";
+const EQUITY_MINUTES: &str = "1MIN/EQUITY/NSE/2024/2024-03-28.bin.zst";
+
+#[test]
+fn a_daily_candle_with_a_price_of_0_is_no_candle_and_its_minutes_stay_shut() {
+    for price in 0..4 {
+        let root = held();
+        let file = root.path().join(EQUITY_YEAR);
+        repriced(&file, day_start_ms(QUIET), (0, price), 0);
+        take(root.path());
+        let read = day(root.path(), &[MM, NIFTY], QUIET, &mut Years::default());
+        let instruments: Vec<usize> = read.rows.iter().map(|row| row.instrument).collect();
+        assert_eq!(instruments, [1], "price {price}");
+        let opened = take(root.path());
+        assert!(opened.keys().all(|path| path.starts_with("1DAY")));
+    }
+}
+
+#[test]
+fn a_daily_candle_of_one_paisa_keeps_its_price() {
+    let root = held();
+    let file = root.path().join(EQUITY_YEAR);
+    repriced(&file, day_start_ms(QUIET), (0, 2), 1);
+    let read = day(root.path(), &[MM], QUIET, &mut Years::default());
+    assert_eq!(read.rows[0].low, 1);
+}
+
+#[test]
+fn a_daily_bar_built_from_minutes_one_of_which_is_priced_0_is_no_bar() {
+    let root = held();
+    let files = CandleFiles {
+        root: root.path().to_path_buf(),
+    };
+    let minutes = files.minutes(&[key(RELIANCE)], MINUTES_ONLY).unwrap();
+    let first = minutes.rows[0].start_ms;
+    let listed = read_candles(
+        root.path(),
+        &place(EQUITY_MINUTES),
+        Rows::Symbols(&["NSE:RELIANCE-EQ".to_string()]),
+    );
+    let column = listed.unwrap().rows[0];
+    let keys = [RELIANCE, NIFTY];
+    repriced(&root.path().join(EQUITY_MINUTES), first, (column, 2), 0);
+    let read = day(root.path(), &keys, MINUTES_ONLY, &mut Years::default());
+    let instruments: Vec<usize> = read.rows.iter().map(|row| row.instrument).collect();
+    assert_eq!(instruments, [1]);
 }
