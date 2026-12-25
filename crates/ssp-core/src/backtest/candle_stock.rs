@@ -10,7 +10,7 @@ use crate::candles::calendar::stock_days;
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
-use crate::candles::share_scale::ShareScale;
+use crate::candles::share_scale::{ScaleTables, ShareScale};
 use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens};
@@ -68,11 +68,12 @@ pub(super) fn share_scale(
     root: &Path,
     document: &Document,
     rows: &[StockSplit],
+    tables: ScaleTables<'_>,
 ) -> Option<ShareScale> {
     let Underlying::Stock { symbol } = &document.underlying else {
         return None;
     };
-    ShareScale::of(root, symbol, rows).filter(|_| reads_derivatives(document))
+    ShareScale::of(root, symbol, rows, tables).filter(|_| reads_derivatives(document))
 }
 
 pub(super) fn stock_walker_on(

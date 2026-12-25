@@ -12,6 +12,7 @@ use super::splits::{BEFORE_SPLIT, Splits};
 use crate::candles::daily::DailySpots;
 use crate::candles::read::ChainDay;
 use crate::candles::replay_day::ReadChain;
+use crate::candles::share_scale::{ScaleTables, ShareScale};
 use crate::catalogue::object::Reason;
 use crate::clock::Opens;
 use crate::clock::sources::SourceDays;
@@ -40,6 +41,16 @@ pub struct MinuteAsk<'a> {
     pub ticks: &'a [TickRow],
     pub holidays: &'a [HolidayRow],
     pub splits: &'a [StockSplit],
+}
+
+impl MinuteAsk<'_> {
+    fn share_scale(&self) -> Option<ShareScale> {
+        let tables = ScaleTables {
+            rates: self.risk_free_rates,
+            holidays: self.holidays,
+        };
+        share_scale(self.candles.root, self.document, self.splits, tables)
+    }
 }
 
 #[derive(Debug)]
@@ -97,7 +108,7 @@ pub fn minute_day(
     let date = ask.date;
     kept(&mut days, date)?;
     let ticks = sale_ticks(candles, document, &[date], ask.ticks)?;
-    let share = share_scale(candles.root, document, ask.splits);
+    let share = ask.share_scale();
     let ticks = ticks.map(|ticks| ticks.with_share(share));
     let earlier = (candles.root, ask.holidays);
     let daily = daily_spots(document, earlier, &[date], stop)?;
@@ -151,7 +162,7 @@ struct Walked {
 fn stock_walked(ask: &MinuteAsk<'_>, symbol: &str, stop: &AtomicBool) -> Result<Walked, RunError> {
     let (document, candles) = (ask.document, &ask.candles);
     let source = stock_walker_on((document, symbol), candles, (ask.bar, ask.sessions))?;
-    let source = source.with_share(share_scale(candles.root, document, ask.splits));
+    let source = source.with_share(ask.share_scale());
     let range = (ask.date, ask.date);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
     let surveyed = stock_survey(&source, &mut days, stop)?;

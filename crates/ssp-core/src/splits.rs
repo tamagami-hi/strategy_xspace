@@ -94,6 +94,14 @@ impl StockSplit {
         self.before("its shares, futures and options are on two price scales")
     }
 
+    pub fn dated_too_early(&self, ratio: f64) -> String {
+        format!(
+            "{}: its future opened at {ratio:.3} times its share, as before its {}, so that row's first day is too early",
+            self.symbol,
+            self.words()
+        )
+    }
+
     pub fn scale(&self) -> f64 {
         (f64::from(self.old_shares) / f64::from(self.new_shares)).ln()
     }

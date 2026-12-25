@@ -132,6 +132,27 @@ fn a_day_no_confirmed_ratio_explains_is_left_out_by_name() {
 }
 
 #[test]
+fn a_row_dated_too_early_leaves_its_days_out_and_says_so() {
+    let early = StockSplit {
+        first_day: DAYS[0],
+        ..bonus(true)
+    };
+    let ran = doubled().ran(&straddle(), RANGE, std::slice::from_ref(&early));
+    assert!(ran.fills().is_empty());
+    let words = "TECHM: its future opened at 2.001 times its share, as before its 1:1 bonus of 2026-11-19, so that row's first day is too early";
+    assert_eq!(
+        ran.left_out(),
+        DAYS.map(|date| (date, "before_split", words))
+    );
+    let said = "2 days left out: TECHM's 1:1 bonus of 2026-11-19 is dated too early".to_string();
+    assert!(ran.labels.contains(&said), "{:?}", ran.labels);
+    let true_to_its_day = stock_at(1.0, &[(NOVEMBER, FUTURE, 0)]);
+    let ran = true_to_its_day.ran(&straddle(), RANGE, &[early]);
+    assert_eq!(ran.traded(), DAYS);
+    assert_eq!(ran.record.share_scales, None);
+}
+
+#[test]
 fn a_scale_known_only_after_the_first_decision_leaves_the_day_out() {
     let stock = stock_at(2.0, &[(NOVEMBER, FUTURE, 6)]);
     let entering = |at: &str| {

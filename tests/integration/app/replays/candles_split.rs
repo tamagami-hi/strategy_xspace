@@ -154,3 +154,23 @@ async fn a_share_s_candle_bars_name_the_splits_after_their_day_and_stay_as_held(
     assert_eq!(future["later_splits"], Value::Null);
     split.held.app.stop().await;
 }
+
+#[tokio::test]
+async fn a_replay_of_a_day_after_a_row_dated_too_early_names_the_row() {
+    let split = split().await;
+    sqlx::query("update stock_splits set first_day = '2026-10-20' where symbol = 'TECHM'")
+        .execute(&split.held.app.pool)
+        .await
+        .unwrap();
+    let opened = open_candles(&split.held, &BEFORE.to_string(), STOCK).await;
+    let id = id_of(&opened);
+    let why = "TECHM: its future opened at 2.001 times its share, as before its 1:1 bonus of 2026-10-20, so that row's first day is too early";
+    let words = format!("{why}; its share prices are shown as they are held");
+    assert_eq!(opened.body["candles"]["share_prices"], words);
+    let (app, ann) = (&split.held.app, &split.held.ann);
+    assert_eq!(state(app, ann, &id).await["spot_paise"], HELD);
+    let shares = followed(&split, BEFORE, json!({ "type": "equity" })).await;
+    id_of(&shares);
+    assert_eq!(shares.body["candles"]["share_prices"], Value::Null);
+    split.held.app.stop().await;
+}

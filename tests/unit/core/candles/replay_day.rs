@@ -7,6 +7,7 @@ use crate::candles::path::PathOrder;
 use crate::candles::path_day::path_columns;
 use crate::candles::read::read_chain;
 use crate::candles::scaled_days::{Scaled, write_day};
+use crate::candles::share_scale::ScaleTables;
 use crate::candles::support::{candle_fixtures, ohlc, path_week, place};
 use crate::clock::replay::Replay;
 use crate::clock::unix_second;
@@ -371,7 +372,7 @@ fn a_stock_s_day_before_a_split_shows_its_share_at_the_price_it_traded_at() {
         event: None,
     };
     let shown = |rows: &[StockSplit]| {
-        let share = ShareScale::of(root.path(), "RELIANCE", rows);
+        let share = ShareScale::of(root.path(), "RELIANCE", rows, ScaleTables::default());
         CandleReplayDay::open_stock(root.path(), "RELIANCE", on, &[LTP], share.as_ref()).unwrap()
     };
     let put_back = shown(&[split(2)]);

@@ -1,8 +1,9 @@
 use super::*;
-use crate::candles::frame::PRESENT;
+use crate::candles::frame::{Cell, PRESENT, VOLUME};
 use crate::candles::scaled_days::{MINUTES, Scaled, write_day, write_future_from};
 use crate::clock::unix_second;
 use crate::splits::{SplitEvent, SplitKind};
+use crate::tables::{DayKind, HolidayRow, RiskFreeRateRow};
 use tempfile::TempDir;
 use time::macros::{date, time};
 
@@ -54,9 +55,19 @@ fn opens(from: u64) -> impl Iterator<Item = (u64, i64)> {
     (from..MINUTES).map(move |minute| (open + minute * 60_000, CASH))
 }
 
+const RATE: RiskFreeRateRow = RiskFreeRateRow {
+    id: 1,
+    effective_from: date!(2024 - 01 - 01),
+    rate_ppb: 65_000_000,
+};
+
+fn scale_of(root: &TempDir, rows: &[StockSplit], rates: &[RiskFreeRateRow]) -> Option<ShareScale> {
+    let holidays = &[];
+    ShareScale::of(root.path(), STOCK, rows, ScaleTables { rates, holidays })
+}
+
 fn scaled(root: &TempDir, rows: &[StockSplit]) -> Result<Option<DayScale>, PathDayError> {
-    let scale = ShareScale::of(root.path(), STOCK, rows).unwrap();
-    scale.on(DAY, opens(0))
+    scale_of(root, rows, &[]).unwrap().on(DAY, opens(0))
 }
 
 fn times(root: &TempDir, rows: &[StockSplit]) -> Option<(i64, i64)> {
@@ -110,6 +121,39 @@ fn a_rights_issue_of_three_percent_is_told_from_an_ordinary_premium() {
     assert!(why(&at(1.015), &rows).contains("1.015 times"));
 }
 
+fn found(times: f64, (new, old): (i32, i32), rates: &[RiskFreeRateRow]) -> Option<(i64, i64)> {
+    let a_month_away = date!(2024 - 10 - 24);
+    let root = day(Some((a_month_away, (CASH as f64 * times) as i64)));
+    let scale = scale_of(&root, &[rights(BONUS, (new, old))], rates).unwrap();
+    let found = scale.on(DAY, opens(0)).ok()?;
+    Some(found.unwrap().traded.ratio())
+}
+
+#[test]
+fn the_carry_in_a_future_s_price_is_taken_off_before_a_factor_is_picked() {
+    let of_two_percent = |times, rates: &[RiskFreeRateRow]| found(times, (51, 50), rates);
+    assert_eq!(of_two_percent(1.014, &[RATE]), None);
+    assert_eq!(of_two_percent(1.012, &[RATE]), Some((1, 1)));
+    assert_eq!(of_two_percent(1.026, &[RATE]), Some((51, 50)));
+    assert_eq!(of_two_percent(1.012, &[]), None);
+    let later = RiskFreeRateRow {
+        effective_from: BONUS,
+        ..RATE
+    };
+    assert_eq!(of_two_percent(1.012, &[later]), None);
+}
+
+#[test]
+fn a_factor_further_off_than_a_third_of_the_step_to_the_next_is_not_picked() {
+    let of_three_percent = |times| found(times, (103, 100), &[]);
+    assert_eq!(of_three_percent(1.009), Some((1, 1)));
+    assert_eq!(of_three_percent(1.011), None);
+    assert_eq!(of_three_percent(1.021), Some((103, 100)));
+    assert_eq!(of_three_percent(1.039), Some((103, 100)));
+    assert_eq!(of_three_percent(1.042), None);
+    assert_eq!(of_three_percent(0.989), None);
+}
+
 #[test]
 fn a_contract_that_lived_through_the_split_gives_no_scale() {
     let words = "RELIANCE: before its 1:1 bonus of 2024-10-28; its shares, futures and options are on two price scales";
@@ -124,7 +168,7 @@ fn a_day_without_a_future_s_price_beside_a_share_s_gives_no_scale() {
     let rows = [split(BONUS, (2, 1))];
     let words = "RELIANCE: before its 1:1 bonus of 2024-10-28; no future's price tells the scale of its shares that day";
     assert_eq!(why(&day(None), &rows), words);
-    let scale = ShareScale::of(at(2.0).path(), STOCK, &rows).unwrap();
+    let scale = scale_of(&at(2.0), &rows, &[]).unwrap();
     let error = scale.on(DAY, std::iter::empty()).unwrap_err();
     assert_eq!(error.to_string(), words);
 }
@@ -137,7 +181,7 @@ fn a_future_that_trades_later_than_the_share_says_from_when_the_scale_is_known()
     assert_eq!(found.traded.ratio(), (2, 1));
     let known = unix_second(DAY, time!(09:21:15));
     assert_eq!(found.known_late, Some(known));
-    let scale = ShareScale::of(root.path(), STOCK, &[split(BONUS, (2, 1))]).unwrap();
+    let scale = scale_of(&root, &[split(BONUS, (2, 1))], &[]).unwrap();
     let share_as_late = scale.on(DAY, opens(6)).unwrap().unwrap();
     assert_eq!(share_as_late.known_late, None);
 }
@@ -145,7 +189,7 @@ fn a_future_that_trades_later_than_the_share_says_from_when_the_scale_is_known()
 #[test]
 fn only_a_day_before_a_confirmed_row_of_the_stock_itself_is_looked_at() {
     let unread = tempfile::tempdir().unwrap();
-    let of = |rows: &[StockSplit]| ShareScale::of(unread.path(), STOCK, rows);
+    let of = |rows: &[StockSplit]| scale_of(&unread, rows, &[]);
     let proposed = StockSplit {
         confirmed: false,
         ..split(BONUS, (2, 1))
@@ -158,6 +202,65 @@ fn only_a_day_before_a_confirmed_row_of_the_stock_itself_is_looked_at() {
     assert_eq!(of(&[]), None);
     let scale = of(&[split(BONUS, (2, 1))]).unwrap();
     assert_eq!(scale.on(BONUS, opens(0)), Ok(None));
+}
+
+fn watched(
+    root: &TempDir,
+    rows: &[StockSplit],
+    holidays: &[HolidayRow],
+) -> Result<Option<(i64, i64)>, String> {
+    let tables = ScaleTables {
+        rates: &[],
+        holidays,
+    };
+    let scale = ShareScale::of(root.path(), STOCK, rows, tables).unwrap();
+    let found = scale.on(DAY, opens(0)).map_err(|why| why.to_string())?;
+    Ok(found.map(|found| found.traded.ratio()))
+}
+
+#[test]
+fn a_row_dated_too_early_is_told_on_its_first_ten_sessions() {
+    let early = |first_day| [split(first_day, (2, 1))];
+    let on_the_day = early(DAY);
+    let words = "RELIANCE: its future opened at 2.005 times its share, as before its 1:1 bonus of 2024-09-20, so that row's first day is too early";
+    assert_eq!(
+        watched(&at(2.005), &on_the_day, &[]),
+        Err(words.to_string())
+    );
+    assert_eq!(watched(&at(1.004), &on_the_day, &[]), Ok(None));
+    assert_eq!(watched(&at(1.5), &on_the_day, &[]), Ok(None));
+    assert_eq!(watched(&day(None), &on_the_day, &[]), Ok(None));
+    let tenth = early(date!(2024 - 09 - 09));
+    assert!(watched(&at(2.0), &tenth, &[]).is_err());
+    let eleventh = early(date!(2024 - 09 - 06));
+    assert_eq!(watched(&at(2.0), &eleventh, &[]), Ok(None));
+    let holiday = HolidayRow {
+        date: date!(2024 - 09 - 16),
+        exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
+    };
+    assert!(watched(&at(2.0), &eleventh, &[holiday]).is_err());
+}
+
+#[test]
+fn a_row_dated_too_early_is_told_beside_a_later_split_s_factor() {
+    let rows = |later| [split(date!(2024 - 09 - 18), (2, 1)), split(BONUS, later)];
+    let of = |times, later| watched(&at(times), &rows(later), &[]);
+    assert_eq!(of(5.0, (5, 1)), Ok(Some((5, 1))));
+    assert_eq!(of(1.0, (5, 1)), Ok(Some((1, 1))));
+    for times in [10.0, 2.0] {
+        let why = of(times, (5, 1)).unwrap_err();
+        assert!(
+            why.ends_with("of 2024-09-18, so that row's first day is too early"),
+            "{why}"
+        );
+    }
+    assert_eq!(of(2.0, (2, 1)), Ok(Some((2, 1))));
+    assert!(
+        of(3.0, (5, 1))
+            .unwrap_err()
+            .contains("which no confirmed split explains")
+    );
 }
 
 fn held() -> Cell {

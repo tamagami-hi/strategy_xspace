@@ -145,29 +145,33 @@ pub fn unread(split: &StockSplit) -> Reason {
     Reason::new(BEFORE_SPLIT, None, message).with("first_day", split.first_day)
 }
 
-fn days_left_out(split: &StockSplit, from: Option<Date>, left_out: &[LeftOut]) -> Option<String> {
-    let own = left_out.iter().filter(|out| {
-        let since = from.is_none_or(|from| from <= out.date);
-        out.status == BEFORE_SPLIT && since && out.date < split.first_day
-    });
-    let (count, days) = match own.count() {
-        0 => return None,
-        1 => (1, "day"),
-        many => (many, "days"),
-    };
-    Some(format!(
-        "{count} {days} left out: {} before its {}",
-        split.symbol,
-        split.words()
-    ))
+fn days_left_out(left_out: &[LeftOut], within: impl Fn(Date) -> bool) -> Option<String> {
+    let own = left_out
+        .iter()
+        .filter(|out| out.status == BEFORE_SPLIT && within(out.date));
+    match own.count() {
+        0 => None,
+        1 => Some("1 day left out".to_string()),
+        many => Some(format!("{many} days left out")),
+    }
 }
 
 pub fn split_labels(rows: &[StockSplit], left_out: &[LeftOut], first: Date) -> Vec<String> {
     let mut labels = Vec::new();
-    let mut since = None;
+    let mut last: Option<&StockSplit> = None;
     for split in rows.iter().filter(|split| split.confirmed) {
-        labels.extend(days_left_out(split, since, left_out));
-        since = Some(split.first_day);
+        let since = last.map(|last| last.first_day);
+        let days = days_left_out(left_out, |date| {
+            since.is_none_or(|since| since <= date) && date < split.first_day
+        });
+        let (symbol, words) = (&split.symbol, split.words());
+        labels.extend(days.map(|days| format!("{days}: {symbol} before its {words}")));
+        last = Some(split);
+    }
+    if let Some(split) = last {
+        let days = days_left_out(left_out, |date| split.first_day <= date);
+        let (symbol, words) = (&split.symbol, split.words());
+        labels.extend(days.map(|days| format!("{days}: {symbol}'s {words} is dated too early")));
     }
     let proposed = rows
         .iter()

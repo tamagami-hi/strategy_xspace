@@ -178,6 +178,15 @@ One commit each. They land together, since the days come back in task 4 and the 
 - **The first `rights` and `demerger` factors were checked against the held prices.** Putting a held price back must land on the 5-paise steps it traded in, and over 1,400 prices or more one factor alone does that. It is 1.08911 for BHARTIARTL and 1.031476 for ADANIENT, which are the exchange's factors, and 1.042488 for UPL, where NSE's gives 1.042199.
 - **For a demerger the published close over the held close is up to 0.5% off:** 2.0210 for SIEMENS where the held prices carry 2.0115, 1.6419 for TMPV where they carry 1.65, 2.6652 for VEDL where they carry 2.67. NSE's close is the average of the last half hour, and ours is the last minute's price. The published close over the opening price of the special session is nearer: 2.0115, 1.6519 and 2.6722.
 
+**After the independent review (2026-12-26):**
+
+- **Small factors.** With *f* = 1.02 a day whose future opened 1.4% over its share took the factor, although 1 was true. What the future costs to carry is now taken off first, and a factor must be closer than a third of the step to the next one. More days of ADANIENT (1.031476) and UPL (1.042488) are left out by it; task 8 counts them.
+- **A row dated too early** is measured on its first ten sessions and named in the reason.
+- **The tick rule's last close** stepped back past a day whose scale was unknown to a close of weeks before, on the old scale. It is now put on the sale's day's scale, or is unknown with its cause.
+- **Two events of one stock on one day** are refused in those words.
+- **A demerger's factor** is the one found in the held prices, since the row undoes what was done to them: 2.01151 for SIEMENS, 1.65 for TMPV, 2.67 for VEDL. The published prices and the factor they give stand in the row's note as the check.
+- **A sweep's trials** cannot differ in what they trade or read, so one scale for all of them is right; a test holds it.
+
 ## 10. The two questions, answered on 2026-12-25
 
 1. **A demerger has no published factor. May it be NSE's published close over the held close, with both in the note?** Yes. The admin confirms each row.

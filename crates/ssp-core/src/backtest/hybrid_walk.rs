@@ -11,6 +11,7 @@ use super::run_source::{RunSource, run_source};
 use super::splits::rows_of;
 use super::vix::{VixSource, vix_from_own_day, vix_origin};
 use super::walk::{CandleDays, Feed};
+use crate::candles::share_scale::ScaleTables;
 use crate::clock::sources::Sources;
 use crate::market_table::minutes::Pricing;
 use crate::spec::document::Document;
@@ -61,7 +62,12 @@ pub(super) fn prepared(
         .first()
         .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
     let candles = &hybrid.candles;
-    let share = share_scale(candles.root, first, &rows_of(first, input.catalogue));
+    let tables = ScaleTables {
+        rates: extras.risk_free_rates,
+        holidays: input.tables.holidays,
+    };
+    let rows = rows_of(first, input.catalogue);
+    let share = share_scale(candles.root, first, &rows, tables);
     let source = key.candles.walker.with_share(share.clone());
     let reads = key.candles.reads;
     let mut split = match &source {

@@ -239,6 +239,10 @@ impl SaleTicks {
         spot.or_else(|| self.prices.as_ref()?.last_before(date, second))
     }
 
+    pub fn unpriced(&self, date: Date, second: u64) -> Option<String> {
+        self.prices.as_ref()?.known_before(date, second).err()
+    }
+
     pub fn read(
         folder: &Path,
         dates: &[Date],

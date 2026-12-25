@@ -5,6 +5,7 @@ use super::quote::Quotes;
 use super::record::{Filled, Position, fill_row, trade_row};
 use super::seen::Unseen;
 use crate::costs::charges::Charged;
+use crate::costs::ticks::TickSource;
 use crate::exchange::Exchange;
 use crate::results::floors::FillFloor;
 use crate::results::trades::Trade;
@@ -56,6 +57,14 @@ impl Sim<'_> {
         }
     }
 
+    fn tick_note(&self, source: TickSource, note: &str, decided: u64) -> String {
+        let ticks = self.ticks.filter(|_| source == TickSource::Unknown);
+        match ticks.and_then(|ticks| ticks.unpriced(self.context.date, decided)) {
+            Some(why) => format!("{note}; {why}"),
+            None => note.to_string(),
+        }
+    }
+
     pub(super) fn filled(&mut self, mut waiting: Pending, filled: Filled) {
         if self.closes_on_entry_day(&waiting, filled) {
             waiting.order.instrument = waiting.order.instrument.intraday();
@@ -85,7 +94,7 @@ impl Sim<'_> {
                 "tick_source": floor.source.name(),
             });
             if let Some(note) = floor.source.note() {
-                detail["tick_note"] = json!(note);
+                detail["tick_note"] = json!(self.tick_note(floor.source, note, waiting.decided));
             }
             self.event(filled.second, "sale_floored", Some(&waiting.order), detail);
         }

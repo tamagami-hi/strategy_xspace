@@ -46,15 +46,38 @@ impl StockPrices {
     }
 
     pub fn last_before(&self, date: Date, second: u64) -> Option<i64> {
-        let equity = latest(&self.equity, date, |on| self.equity_close(on, date, second));
-        equity.or_else(|| {
-            latest(&self.futures, date, |on| {
-                self.future_close(on, date, second)
-            })
-        })
+        self.known_before(date, second).ok().flatten()
     }
 
-    fn equity_close(&self, on: Date, date: Date, second: u64) -> Option<i64> {
+    pub fn known_before(&self, date: Date, second: u64) -> Result<Option<i64>, String> {
+        for on in self.equity.iter().rev().filter(|on| **on <= date) {
+            if let Some(close) = self.equity_close(*on, date, second)? {
+                return Ok(Some(close));
+            }
+        }
+        let futures = latest(&self.futures, date, |on| {
+            self.future_close(on, date, second)
+        });
+        Ok(futures.map(|(_, close)| close))
+    }
+
+    fn equity_close(&self, on: Date, date: Date, second: u64) -> Result<Option<i64>, String> {
+        let Some((held, opens)) = self.held_close(on, limit(on, date, second)) else {
+            return Ok(None);
+        };
+        let Some(share) = &self.share else {
+            return Ok(Some(held));
+        };
+        let beside = || self.future_close(date, date, second);
+        if let Some(carried) = share.carried((on, held), date, beside) {
+            return carried.map(Some);
+        }
+        let scale = share.on(on, opens.into_iter());
+        let scale = scale.map_err(|error| error.to_string())?;
+        Ok(Some(scale.map_or(held, |scale| scale.traded.price(held))))
+    }
+
+    fn held_close(&self, on: Date, until: Option<u64>) -> Option<(i64, Vec<(u64, i64)>)> {
         let symbol = equity_symbol(self.exchange, &self.symbol);
         let asked = [symbol.clone()];
         let place = equity_place(self.exchange, on);
@@ -62,18 +85,14 @@ impl StockPrices {
         let cell = day.cell_of(&symbol)?;
         let row = day.rows[cell];
         let is_equity = day.header.instruments[row].kind == EQUITY_KIND;
-        let held = last_close(&day, cell, limit(on, date, second)).filter(|_| is_equity)?;
+        let held = last_close(&day, cell, until).filter(|_| is_equity)?;
         let frames = day.reading.frames.iter();
         let opens =
             frames.filter_map(|frame| Some((frame.timestamp_ms, frame.cells[cell].open()?)));
-        let scale = match &self.share {
-            Some(share) => share.on(on, opens).ok()?,
-            None => None,
-        };
-        Some(scale.map_or(held, |scale| scale.traded.price(held)))
+        Some((held, opens.collect()))
     }
 
-    fn future_close(&self, on: Date, date: Date, second: u64) -> Option<i64> {
+    fn future_close(&self, on: Date, date: Date, second: u64) -> Option<(Date, i64)> {
         let place = self.futures_place(on)?;
         let day = read_candles(&self.root, &place, Rows::All).ok()?;
         let mut futures: Vec<(Date, usize)> = day
@@ -92,7 +111,7 @@ impl StockPrices {
         let until = limit(on, date, second);
         futures
             .into_iter()
-            .find_map(|(_, cell)| last_close(&day, cell, until))
+            .find_map(|(expiry, cell)| Some((expiry, last_close(&day, cell, until)?)))
     }
 
     fn futures_place(&self, on: Date) -> Option<Place> {
@@ -112,7 +131,7 @@ impl StockPrices {
     }
 }
 
-fn latest(dates: &[Date], date: Date, close: impl Fn(Date) -> Option<i64>) -> Option<i64> {
+fn latest<T>(dates: &[Date], date: Date, close: impl Fn(Date) -> Option<T>) -> Option<T> {
     let earlier = dates.iter().rev().filter(|on| **on <= date);
     earlier.copied().find_map(close)
 }

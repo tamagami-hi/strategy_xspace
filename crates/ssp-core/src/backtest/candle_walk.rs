@@ -19,6 +19,7 @@ use super::trials::{LIVE_TRIAL_BYTES, Trial, WAVE_BUDGET_BYTES};
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
 use crate::candles::daily::DailySpots;
+use crate::candles::share_scale::ScaleTables;
 use crate::clock::sources::SourceDays;
 use crate::clock::{Clock, Opens};
 use crate::costs::ticks::SaleTicks;
@@ -62,7 +63,12 @@ fn prepared(
         .first()
         .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
     let range = (input.fields.date_from, input.fields.date_to);
-    let share = share_scale(candles.root, first, &rows_of(first, input.catalogue));
+    let tables = ScaleTables {
+        rates: extras.risk_free_rates,
+        holidays: input.tables.holidays,
+    };
+    let rows = rows_of(first, input.catalogue);
+    let share = share_scale(candles.root, first, &rows, tables);
     let source = source.with_share(share.clone());
     let (days, surveyed, book) = match &source {
         Walker::Index(path) => {

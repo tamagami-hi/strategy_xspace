@@ -1,3 +1,4 @@
+pub(crate) mod as_traded;
 pub mod built;
 pub mod calendar;
 pub mod cells;
