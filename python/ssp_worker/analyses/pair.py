@@ -5,7 +5,7 @@ from ssp_worker.compare_inputs import CompareView
 from ssp_worker.comparison import compare, why_uncompared
 from ssp_worker.inputs import Trial
 from ssp_worker.report import item
-from ssp_worker.series import days_from, excess_returns
+from ssp_worker.series import NO_RATE_DEDUCTED, days_from, excess_returns
 
 NAME = "compared_sharpe"
 DIFFERENCE = f"{NAME}.difference"
@@ -73,7 +73,7 @@ def compute(subject: CompareView, seeded: Seeded, parameters: dict) -> Output:
         "reading": LOW_POWER,
     }
     if not deducted:
-        params["label"] = "Sharpe of P&L: no risk-free rate deducted"
+        params["label"] = NO_RATE_DEDUCTED
     result = item(found.difference, size, UNIT, METHOD, params, found.ci, seeded.seed)
     return Output(items={DIFFERENCE: result})
 

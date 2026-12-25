@@ -11,6 +11,7 @@ from ssp_worker.analyses.montecarlo import CHUNK_CELLS, block_index, block_lengt
 from ssp_worker.headline import Frame, drawdowns, frame_of, observed, ratios
 from ssp_worker.inputs import View
 from ssp_worker.report import item
+from ssp_worker.series import NO_RATE_DEDUCTED
 
 NAME = "scorecard"
 NET = f"{NAME}.net_pnl"
@@ -192,9 +193,15 @@ def enough_item(frame: Frame, values: dict) -> dict:
     return plain_item("enough_data", frame, np.nan, params | {"reason": NO_LENGTH})
 
 
+def label_of(frame: Frame) -> dict:
+    if frame.excess is None or frame.deducted:
+        return {}
+    return {"label": NO_RATE_DEDUCTED}
+
+
 def scored(frame: Frame, values: dict, seeded: Seeded, reps: int) -> dict:
     days = len(frame.net)
-    extra = {"sharpe": {}, "calmar": {"sessions": days}}
+    extra = {"sharpe": label_of(frame), "calmar": {"sessions": days}}
     found = interval_items(frame, values, seeded, reps, extra)
     for name in ("net_pnl", "max_drawdown", "psr_0"):
         found[name] = plain_item(name, frame, values[name], {})

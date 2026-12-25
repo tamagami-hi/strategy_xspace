@@ -12,6 +12,7 @@ LEGS = "legs"
 POSITIONS = "positions"
 NANO_PER_PAISA = 1e9
 PPB = 1e9
+NO_RATE_DEDUCTED = "Sharpe of P&L: no risk-free rate deducted"
 PAISE_PER_RUPEE = 100.0
 NEEDS_MARKET = "market table"
 WARM_UP_SESSIONS = 120

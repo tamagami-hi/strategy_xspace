@@ -23,6 +23,7 @@ from ssp_worker.headline import frame_of, observed
 
 CAPITAL = 5_000_000
 PER_YEAR = 248.0
+RATE = [{"id": 1, "effective_from": "2025-01-01", "rate_ppb": 55_000_000}]
 REPS = {"reps": 2_000}
 
 
@@ -35,8 +36,9 @@ def nets(days, mean=400.0, spread=1_500.0, seed=11):
     return np.round(found).tolist()
 
 
-def view(days=60, capital=CAPITAL, **changed):
-    return daily_view(nets(days, **changed), capital=capital, sessions=PER_YEAR)
+def view(days=60, capital=CAPITAL, rates=(), **changed):
+    found = nets(days, **changed)
+    return daily_view(found, capital=capital, rates=rates, sessions=PER_YEAR)
 
 
 def rust(**changed):
@@ -115,6 +117,19 @@ def test_without_capital_the_figures_on_capital_need_it_and_calmar_does_not():
         assert found[key]["value"] is None
         assert found[key]["needs"] == "capital"
     assert found[CALMAR]["ci"] is not None
+
+
+@pytest.mark.parametrize("days", [60, 8])
+def test_with_no_rate_in_force_the_ratio_says_nothing_was_deducted(days):
+    params = items(view(days))[SHARPE]["params"]
+    assert params.get("label", "").startswith("Sharpe of P&L")
+
+
+def test_a_ratio_that_deducts_a_rate_or_lacks_its_capital_has_no_such_label():
+    assert "label" not in items(view(rates=RATE))[SHARPE]["params"]
+    without = items(view(capital=None))
+    assert "label" not in without[SHARPE]["params"]
+    assert "label" not in items(view())[CALMAR]["params"]
 
 
 def test_too_few_days_give_values_without_intervals():
