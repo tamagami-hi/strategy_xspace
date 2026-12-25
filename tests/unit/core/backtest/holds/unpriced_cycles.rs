@@ -235,7 +235,7 @@ fn one_book_unpriced(gone: Date) -> impl Fn(Date, Time) -> Priced {
         },
         call: (day != gone || clock < time!(10:00)).then_some(level(day) + 200),
         put: Some(level(day)),
-        quoted: true,
+        ..QUIET
     }
 }
 

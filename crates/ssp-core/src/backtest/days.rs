@@ -3,6 +3,7 @@ use super::input::{Extras, HeldDay, LeftOut, Progress, RowsUsed, RunError, RunIn
 use super::left_out::CycleDays;
 use super::session::{RunDays, run_days, traded_underlying};
 use super::splits::Splits;
+use super::unmarked::Bridged;
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
 use crate::calendar::market::{Unannualised, sessions_before};
@@ -50,6 +51,7 @@ pub struct Simulated {
     pub session_dte: Option<BTreeMap<Date, Option<i16>>>,
     pub candle_fills: Vec<FillCandle>,
     pub left_out_cycles: Vec<CycleDays>,
+    pub bridged: Vec<Bridged>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

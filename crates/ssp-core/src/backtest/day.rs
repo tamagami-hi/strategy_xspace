@@ -2,6 +2,7 @@ use super::day_reads::{note_unread_chain, note_unread_volume};
 use super::input::{AdminRows, RowsUsed, RunError};
 use super::session::{DayWindow, exchange, window};
 pub use super::state::{DayState, NewSince};
+use super::unmarked::Marks;
 use super::vix::VixDay;
 use crate::archive::chain::day::DayColumns;
 use crate::calendar::days::dte;
@@ -42,6 +43,7 @@ use crate::view::{Holds, View};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use time::Date;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DaySetup<'a> {
@@ -111,6 +113,7 @@ pub struct CycleOutcome {
     pub held: bool,
     pub without: Option<DailyRow>,
     pub left_out: Option<Cycle>,
+    pub over: Vec<Date>,
 }
 
 #[derive(Debug)]
@@ -126,6 +129,7 @@ pub struct DayRun<'a, D = Arc<DayColumns>> {
     pub(super) strategy: Strategy<'a>,
     pub(super) curve: EquityCurve,
     pub(super) realised_before: Option<i64>,
+    pub(super) marks: Marks,
     pub(super) opening: Option<(u64, Option<i64>)>,
     pub(super) frames: (usize, usize),
     pub(super) seconds: Vec<u64>,
@@ -231,6 +235,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             opening: vix.first_from(window.open),
             curve: EquityCurve::default(),
             realised_before: start.realised_before,
+            marks: Marks::default(),
             frames: (0, after),
             seconds,
             next: 0,

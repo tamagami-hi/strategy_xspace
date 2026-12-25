@@ -54,6 +54,7 @@ mod state;
 pub(crate) mod support;
 mod threads;
 pub mod trials;
+mod unmarked;
 pub mod vix;
 mod walk;
 mod warm;

@@ -11,6 +11,7 @@ use super::record::TRIAL_EVENT_KINDS;
 use super::source_switch::{SourceSwitch, restarted};
 use super::spill::{DayRows, RowSpill};
 use super::splits::{Night, Splits, crossing};
+use super::unmarked::Bridged;
 use super::vix::VixDay;
 use super::warm::Warms;
 use crate::calendar::days::IndexDay;
@@ -50,6 +51,7 @@ pub(super) struct Runner<'a> {
     pub(super) held: Option<Holding<'a>>,
     pub(super) cycle_from: Option<u32>,
     pub(super) cycle_days: Vec<CycleDay>,
+    pub(super) waiting: Vec<Bridged>,
     pub(super) archived_dates: Arc<BTreeSet<Date>>,
     pub(super) past: Past,
     pub(super) expressions: Option<ExpressionDay<'a>>,
@@ -309,8 +311,10 @@ impl<'a> Runner<'a> {
                 self.out.equity.extend(outcome.equity);
             }
         }
-        self.out.days.push(outcome.row);
+        let row = self.bridge(outcome.row, outcome.cycle.as_ref());
+        self.out.days.push(row);
         if let Some(cycle) = outcome.cycle {
+            self.settle_bridges(&cycle);
             self.follow_cycle(date, cycle);
         }
         self.note_events(outcome.events);

@@ -1,5 +1,6 @@
 use super::day::{DayRun, DaySetup, Start};
 use super::input::RunError;
+use super::unmarked::Marks;
 use super::vix::VixDay;
 use crate::clock::unix_second;
 use crate::results::events::Event;
@@ -17,13 +18,13 @@ use time::{Date, Time};
 pub(super) struct Holding<'a> {
     pub(super) book: Carried,
     pub(super) strategy: Strategy<'a>,
-    pub(super) marked: Option<i64>,
+    pub(super) marks: Marks,
 }
 
 impl Holding<'_> {
     pub(super) fn gap(&mut self, date: Date) -> Event {
         if self.book.has_positions() {
-            self.marked = None;
+            self.marks = std::mem::take(&mut self.marks).past(date);
         }
         Event {
             ts: (unix_second(date, Time::MIDNIGHT) * 1000) as i64,
@@ -78,12 +79,13 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         opened.realised_before = Some(0);
         match held {
             Some(held) if held.book.is_across_a_split() => {
-                opened.sim = opened.sim.resume(held.book, held.marked);
+                opened.sim = opened.sim.resume(held.book, held.marks.known());
                 opened.sim.begin_cycle();
                 opened.strategy = opened.strategy.with_holding_days(dates);
             }
             Some(held) => {
-                opened.sim = opened.sim.resume(held.book, held.marked);
+                opened.sim = opened.sim.resume(held.book, held.marks.known());
+                opened.marks = held.marks;
                 opened.strategy = held.strategy.resume_day(opened.strategy, &mut opened.sim);
             }
             None => opened.strategy = opened.strategy.with_holding_days(dates),

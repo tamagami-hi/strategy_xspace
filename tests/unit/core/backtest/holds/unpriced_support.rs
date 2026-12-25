@@ -71,6 +71,7 @@ pub struct Priced {
     pub call: Option<i64>,
     pub put: Option<i64>,
     pub quoted: bool,
+    pub volume: i64,
 }
 
 pub const QUIET: Priced = Priced {
@@ -78,14 +79,15 @@ pub const QUIET: Priced = Priced {
     call: Some(LTP),
     put: Some(LTP),
     quoted: true,
+    volume: 900,
 };
 
-fn cell(ltp: i64, quoted: bool) -> Cell {
+fn cell(ltp: i64, quoted: bool, volume: i64) -> Cell {
     let touch = |price: i64| if quoted { price } else { 0 };
     Cell {
         ltp,
         oi: 4_000,
-        volume: 900,
+        volume,
         bid: touch(ltp - 10),
         ask: touch(ltp + 10),
     }
@@ -102,12 +104,13 @@ pub fn bench_of(days: &[Date], priced: impl Fn(Date, Time) -> Priced) -> Bench {
                     call,
                     put,
                     quoted,
+                    volume,
                 } = priced(*day, *clock);
-                let other = cell(LTP, true);
+                let other = cell(LTP, true, QUIET.volume);
                 let rows: Vec<(i64, Cell, Cell)> = [
                     Some((CALL - 5_000, other, other)),
-                    call.map(|ltp| (CALL, cell(ltp, quoted), other)),
-                    put.map(|ltp| (PUT, other, cell(ltp, quoted))),
+                    call.map(|ltp| (CALL, cell(ltp, quoted, volume), other)),
+                    put.map(|ltp| (PUT, other, cell(ltp, quoted, volume))),
                     Some((PUT + 5_000, other, other)),
                 ]
                 .into_iter()

@@ -64,11 +64,12 @@ fn a_rolled_chain_leaves_the_old_contracts_exit_unknown_instead_of_switching_exp
 }
 
 #[test]
-fn a_missing_session_keeps_the_position_and_marks_both_the_gap_and_next_increment_unknown() {
+fn a_missing_session_keeps_the_position_and_the_next_day_counts_from_the_last_mark() {
     let out = simulate("missing", &btst(), FIRST, LAST);
     assert_eq!(out.fills.iter().filter(|fill| fill.opens).count(), 1);
     assert_eq!(out.days[1].status, DayStatus::NoData);
-    assert_eq!(gross(&out), [Some(65_000), None, None]);
+    let from_the_last_mark = (9_000 - 7_020) * 65;
+    assert_eq!(gross(&out), [Some(65_000), None, Some(from_the_last_mark)]);
     assert!(out.fills.iter().all(|fill| fill.date != NEXT));
     assert_eq!(out.trades[0].entry_date, FIRST);
     assert!(

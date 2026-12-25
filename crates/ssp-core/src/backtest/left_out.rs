@@ -219,6 +219,7 @@ impl Simulated {
     }
 
     pub(super) fn leave_out_cycles(&mut self) {
+        self.leave_out_unmarked();
         let cycles = &self.left_out_cycles;
         if cycles.is_empty() {
             return;

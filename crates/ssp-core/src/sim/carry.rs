@@ -21,9 +21,18 @@ pub struct Carried {
     cycle: Cycle,
     ended: CycleEnd,
     across: Option<String>,
+    idle: bool,
 }
 
 impl Carried {
+    pub fn is_idle(&self) -> bool {
+        self.idle
+    }
+
+    pub fn is_settled(&self) -> bool {
+        self.open.is_empty() && self.realised.is_some()
+    }
+
     pub fn cross(&mut self, split: &StockSplit) {
         self.across = Some(split.words());
     }
@@ -185,6 +194,7 @@ impl<'a> Sim<'a> {
     pub fn carry_day(mut self, second: u64, final_day: bool) -> (Day, Carried, Option<i64>, bool) {
         self.end_session(true);
         let ended = self.cycle_end(second);
+        let idle = self.fills.is_empty() && self.trades.is_empty() && self.realised.is_some();
         let exposed = ended.row != DayRow::Whole { exposed: false };
         if final_day {
             let mut carried = Carried {
@@ -238,6 +248,7 @@ impl<'a> Sim<'a> {
             cycle: ended.cycle.clone(),
             ended,
             across: None,
+            idle,
         };
         (self.into_day(), carried, marked, exposed)
     }

@@ -1,6 +1,6 @@
 use crate::backtest::ohlc_support::{
     FRIDAY, LOWEST_STRIKE, OhlcBench, THURSDAY, WEDNESDAY, candles, leg, moved_lowest_strike,
-    ohlc_fields, put_credit, run_week,
+    nifty_without_lowest_strike, ohlc_fields, put_credit, run_week,
 };
 use crate::backtest::support::read_only;
 use crate::candles::path::PathOrder;
@@ -122,4 +122,41 @@ fn a_day_a_filter_would_have_removed_missed_no_entry() {
             .iter()
             .all(|event| event.kind != "entry_missed")
     );
+}
+
+#[test]
+fn a_held_candle_day_without_its_leg_s_candles_is_left_out_and_the_next_one_counts_from_the_last() {
+    let mut json = put_credit();
+    json["strategy_type"] = json!({
+        "type": "positional", "entry_dte": 6, "exit_dte": 4, "exit_at": "09:16:00"
+    });
+    json["timing"] = json!({
+        "entry": { "at": "10:05:00" }, "exit_time": null, "no_reentry_after": null
+    });
+    json["overall_risk"] = serde_json::Value::Null;
+    let call = json!({ "type": "option", "side": "CE" });
+    let strike = json!({ "type": "exact_strike", "strike_paise": LOWEST_STRIKE });
+    json["legs"] = json!([leg("ce_short", call, "sell", strike)]);
+    let document = read_only(&json);
+    let root = copied(&run_week());
+    nifty_without_lowest_strike(root.path(), THURSDAY, 0..375);
+    let run = candles(root.path(), PathOrder::Adverse);
+    let (folder, summary) = OhlcBench::new().run(&document, ohlc_fields(WEDNESDAY, FRIDAY), &run);
+    let summary = summary.unwrap();
+    assert!(summary.metrics.net_pnl.value.is_some());
+    let days: Vec<DailyRow> = read_table(&folder.path().join(DAILY_FILE)).unwrap();
+    let trades: Vec<Trade> = read_table(&folder.path().join(TRADES_FILE)).unwrap();
+    let gross: Vec<Option<i64>> = days.iter().map(|day| day.gross_pnl).collect();
+    let whole = trades[0].gross_pnl.unwrap();
+    let marked = gross[0].unwrap();
+    assert_eq!(gross, [Some(marked), None, Some(whole - marked)]);
+    assert!(days[1].is_lost() && trades.len() == 1);
+    let named: Vec<(Date, &str)> = summary
+        .left_out
+        .iter()
+        .map(|out| (out.date, out.detail.as_str()))
+        .collect();
+    let detail =
+        "no price that day for a position held over it, its gain or loss is counted on 2026-07-31";
+    assert_eq!(named, [(THURSDAY, detail)]);
 }

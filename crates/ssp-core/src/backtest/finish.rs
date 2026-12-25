@@ -41,6 +41,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             mut strategy,
             mut curve,
             opening,
+            marks,
             ..
         } = self;
         let date = day.date();
@@ -53,6 +54,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             vix_second: None,
         };
         let mut ended = CycleEnd::default();
+        let over = marks.without().to_vec();
         let (outcome, result, held, exposed) =
             if strategy.rules_document().strategy_type == StrategyType::Intraday {
                 (
@@ -83,6 +85,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                 }
                 let (result, mut book, marked, exposed) = sim.carry_day(window.close, final_day);
                 strategy.keep_references(&view, book.positions());
+                let idle = book.is_idle();
                 ended = book.take_ended();
                 let missed = strategy.missed_while_held(&ended.unfilled);
                 outcome
@@ -99,7 +102,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
                     Some(Holding {
                         book,
                         strategy,
-                        marked,
+                        marks: marks.after(date, marked, idle),
                     }),
                     exposed,
                 )
@@ -159,6 +162,7 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
             cycle: ended.cycle.clone(),
             held: ended.held,
             left_out: ended.left_out.clone(),
+            over,
         });
         let mut rows = RowsUsed::default();
         match window.special {
