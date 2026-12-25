@@ -71,3 +71,19 @@ Release 1.9.0 was started on the database that migrations 0028 and 0029 had chan
 - **The route** answers in 0.1 to 0.6 s the first time and 0.04 s after; two stocks took 7 and 9 s the first time, as before.
 - **Seven of the backtests again,** overnight, per second, hybrid and a stock's: every figure as on the build before.
 - No error in the app's or the worker's log.
+
+## 7. On live
+
+Release 1.10.0 (`8a0afcef`) runs on live since 21:56 on 2026-12-25, after GitHub's CI passed on `1fe0e696`. Release 1.9.0 is its rollback.
+
+- **The older lot sizes** (SIM-40): the 22 rows were entered through the admin's own route, unverified, each naming its source.
+
+| | Suggested start before the rows | After |
+| --- | --- | --- |
+| BANKNIFTY | 2025-06-27 | 2018-10-10 |
+| FINNIFTY | 2025-01-31 | 2021-01-11 |
+| MIDCPNIFTY | 2025-06-27 | 2022-07-25 |
+| BANKEX | 2025-01-29 | 2023-10-06 |
+
+- **Three runs of a straddle made for the check:** BANKNIFTY on minute candles from 2018-10-10 to 2018-11-02 ran its 17 days, with lots of 40 to the expiry of 25 October 2018 and 20 from that of 1 November; the same from a day earlier ran the 16 days held to 31 October; NIFTY by the second from 2026-12-21 to 2026-12-24 ran its 4 days. The runs were then removed and their two strategies archived, as a strategy with trials cannot be removed.
+- **Every page** of the menu, the admin's included, opened with no failed request and no error in the logs.
