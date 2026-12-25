@@ -72,6 +72,7 @@ pub struct Priced {
     pub put: Option<i64>,
     pub quoted: bool,
     pub volume: i64,
+    pub vix: i64,
 }
 
 pub const QUIET: Priced = Priced {
@@ -80,7 +81,9 @@ pub const QUIET: Priced = Priced {
     put: Some(LTP),
     quoted: true,
     volume: 900,
+    vix: 1_234,
 };
+const VIX_BYTES: std::ops::Range<usize> = 28..36;
 
 fn cell(ltp: i64, quoted: bool, volume: i64) -> Cell {
     let touch = |price: i64| if quoted { price } else { 0 };
@@ -105,6 +108,7 @@ pub fn bench_of(days: &[Date], priced: impl Fn(Date, Time) -> Priced) -> Bench {
                     put,
                     quoted,
                     volume,
+                    vix,
                 } = priced(*day, *clock);
                 let other = cell(LTP, true, QUIET.volume);
                 let rows: Vec<(i64, Cell, Cell)> = [
@@ -116,7 +120,9 @@ pub fn bench_of(days: &[Date], priced: impl Fn(Date, Time) -> Priced) -> Bench {
                 .into_iter()
                 .flatten()
                 .collect();
-                cell_frame(unix_second(*day, *clock) * 1_000, spot, &rows)
+                let mut frame = cell_frame(unix_second(*day, *clock) * 1_000, spot, &rows);
+                frame[VIX_BYTES].copy_from_slice(&vix.to_le_bytes());
+                frame
             })
             .collect();
         let records: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();

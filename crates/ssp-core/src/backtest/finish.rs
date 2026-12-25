@@ -147,9 +147,13 @@ impl<'a, D: Holds + Clone> DayRun<'a, D> {
         let before = ended.before.as_ref();
         let earlier = &outcome.before_restart;
         let without = before.map(|before| row_of(before, DayStatus::Traded, earlier));
-        let entered = EnteredAt {
-            vix: outcome.vix_entry,
-            regime_labels: outcome.regime_labels.clone(),
+        let entered = match earlier.entered && ended.left_out.is_none() {
+            true => earlier.clone(),
+            false => EnteredAt {
+                entered: false,
+                vix: outcome.vix_entry,
+                regime_labels: outcome.regime_labels.clone(),
+            },
         };
         let whole = row_of(totals, status, &entered);
         let row = match (ended.row, &without) {

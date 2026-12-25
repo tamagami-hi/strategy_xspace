@@ -97,6 +97,7 @@ pub struct Outcome {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct EnteredAt {
+    pub entered: bool,
     pub vix: Option<i64>,
     pub regime_labels: BTreeMap<String, String>,
 }

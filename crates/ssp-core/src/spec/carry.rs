@@ -142,6 +142,7 @@ impl<'a> Strategy<'a> {
             let events = std::mem::take(&mut self.events);
             let watch = std::mem::take(&mut self.breakout);
             let entered = EnteredAt {
+                entered: sim.fills().iter().any(|fill| fill.opens),
                 vix: self.vix_entry,
                 regime_labels: std::mem::take(&mut self.labels),
             };
