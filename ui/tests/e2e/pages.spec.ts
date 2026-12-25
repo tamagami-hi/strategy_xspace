@@ -58,7 +58,7 @@ test('build, run and read every tab of the result', async ({ page }) => {
 
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
-  await expect(trades.getByRole('cell', { name: /exit time/ }).first()).toBeVisible()
+  await expect(trades.getByRole('cell', { name: 'Exit time', exact: true }).first()).toBeVisible()
   await trades.getByRole('button', { name: /show its legs$/ }).first().click()
   await expect(trades.getByRole('table', { name: /^Legs of the trade entered/ })).toBeVisible()
   await expect(trades.getByText(/^All \d+ trades? of this view/)).toBeVisible()

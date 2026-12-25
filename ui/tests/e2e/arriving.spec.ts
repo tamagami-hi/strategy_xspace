@@ -80,7 +80,7 @@ test('a run reads its breakdowns and its analysis, drawn by a real worker', asyn
   await expect(page.getByRole('table', { name: 'Days to expiry' })).toBeVisible()
   await analysedInFull(page)
   const analysis = page.getByRole('region', { name: 'Analyses' })
-  await expect(analysis.getByRole('img', { name: 'Where the profit could have landed' })).toBeVisible()
+  await expect(analysis.getByRole('img', { name: 'Days to expiry and weekday together' })).toBeVisible()
   await expect(analysis.getByRole('alert')).toHaveCount(0)
   await analysis.getByRole('link', { name: 'Open this analysis' }).click()
   await expect(page.getByRole('heading', { name: /^Analysis:/ })).toBeVisible()

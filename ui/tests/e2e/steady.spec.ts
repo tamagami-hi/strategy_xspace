@@ -1,6 +1,6 @@
 import { type Page, expect } from '@playwright/test'
 import { READ_FRESH_MS } from '../../src/api/queryClient'
-import { ADMIN, TRADES_PARTS, choosePart, openPart } from './support'
+import { ADMIN, TRADES_PARTS, openPart } from './support'
 import {
   DESKTOP,
   LONG_TASK_LIMIT_MS,
@@ -34,6 +34,10 @@ import {
 } from './steadyMade'
 
 const RUN_TABS = ['Trades', 'When it works', 'Risk and confidence', 'Costs and margin', 'All figures', 'Summary']
+const RUN_PLACES: [name: string, open: (page: Page) => Promise<void>][] = [
+  ...TRADES_PARTS.map((part): (typeof RUN_PLACES)[number] => [`Trades, ${part}`, (page) => openPart(page, part)]),
+  ...RUN_TABS.map((tab): (typeof RUN_PLACES)[number] => [tab, (page) => page.getByRole('tab', { name: tab }).click()]),
+]
 const EVENTS_EVERY_MS = 1_500
 const FIRST_JOBS_PAGE = /\/api\/v1\/jobs\?limit=100$/
 const FRESH_MARGIN_MS = 500
@@ -106,17 +110,10 @@ for (const [label, viewport] of [
       await page.goto(path)
       report(await measured(page, `${label} load ${path}`))
     }
-    for (const tab of RUN_TABS) {
+    for (const [name, open] of RUN_PLACES) {
       await forget(page)
-      await page.getByRole('tab', { name: tab }).click()
-      report(await measured(page, `${label} run tab ${tab}`))
-    }
-    await page.getByRole('tab', { name: 'Trades' }).click()
-    await settle(page)
-    for (const part of TRADES_PARTS) {
-      await forget(page)
-      await choosePart(page, part)
-      report(await measured(page, `${label} run tab Trades, ${part}`))
+      await open(page)
+      report(await measured(page, `${label} run tab ${name}`))
     }
   })
 }
@@ -157,13 +154,9 @@ test('a finished run keeps its charts through the refreshes a running job brings
   await page.goto(made.run)
   const run = idOf(made.run)
   reportPolls(await throughPolls(page, 'run tab Summary', new RegExp(`/api/v1/runs/${run}/equity`)))
-  for (const tab of ['Trades', 'When it works', 'Risk and confidence', 'Costs and margin', 'All figures']) {
-    await page.getByRole('tab', { name: tab }).click()
-    reportPolls(await throughPolls(page, `run tab ${tab}`, new RegExp(`/api/v1/runs/${run}/daily`)))
-  }
-  for (const part of TRADES_PARTS) {
-    await openPart(page, part)
-    reportPolls(await throughPolls(page, `run tab Trades, ${part}`, new RegExp(`/api/v1/runs/${run}/daily`)))
+  for (const [name, open] of RUN_PLACES) {
+    await open(page)
+    reportPolls(await throughPolls(page, `run tab ${name}`, new RegExp(`/api/v1/runs/${run}/daily`)))
   }
 })
 
@@ -237,7 +230,7 @@ test('a new view or a new trade filter keeps the shown numbers until its own arr
   )
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
-  await expect(trades.getByRole('cell', { name: /exit time/ }).first()).toBeVisible()
+  await expect(trades.getByRole('cell', { name: 'Exit time', exact: true }).first()).toBeVisible()
   reportChange(
     await throughChange(page, 'a trade filter', 'section[aria-label="Trades"] table', async () => {
       await trades.getByRole('button', { name: 'Filter' }).click()

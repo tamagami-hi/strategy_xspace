@@ -38,13 +38,13 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await newest.getByRole('link').first().click()
 
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Net profit' })).toContainText('brokerage')
+  await expect(page.getByRole('group', { name: 'Net profit' })).toContainText('Brokerage is not in it')
   const baseNet = await tile(page, 'Net profit')
   const baseTrades = await overHowMany(page)
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
   await expect(trades.getByRole('row')).not.toHaveCount(1)
-  await expect(trades.getByRole('cell', { name: /exit time/ }).first()).toBeVisible()
+  await expect(trades.getByRole('cell', { name: 'Exit time', exact: true }).first()).toBeVisible()
   await page.getByRole('tab', { name: 'Summary' }).click()
 
   await page.getByRole('button', { name: 'Adjust' }).click()
