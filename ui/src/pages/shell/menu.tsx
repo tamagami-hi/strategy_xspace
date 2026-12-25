@@ -104,6 +104,13 @@ export const MENU: readonly MenuGroup[] = [
     ],
   },
   {
+    group: 'Explore',
+    items: [
+      { to: '/replay', name: 'Replay', icon: <ReplayIcon /> },
+      { to: '/simulator', name: 'Simulator', icon: <SimulatorIcon /> },
+    ],
+  },
+  {
     group: 'Test',
     items: [
       { to: '/runs/new', name: 'New run', icon: <NewIcon /> },
@@ -112,8 +119,6 @@ export const MENU: readonly MenuGroup[] = [
       { to: '/sweeps', name: 'Sweeps', icon: <SweepsIcon /> },
       { to: '/analyses', name: 'Analyses', icon: <AnalysesIcon /> },
       { to: '/compare', name: 'Compare', icon: <CompareIcon /> },
-      { to: '/replay', name: 'Replay', icon: <ReplayIcon /> },
-      { to: '/simulator', name: 'Simulator', icon: <SimulatorIcon /> },
     ],
   },
   {

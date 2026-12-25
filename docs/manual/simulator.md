@@ -1,6 +1,6 @@
 # Trading a day by hand: the option simulator
 
-The **Simulator** page, in the menu's Test group, lets you pick an underlying and a day, place option and futures orders by hand at the day's recorded prices, and then move time forward and watch the book: its MTM, its payoff at expiry and today, its Greeks and the margin it would need. Nothing on the page is a backtest and nothing is stored as a run. It answers "what if I had placed these legs at 09:16 on this day".
+The **Simulator** page, in the menu's Explore group, lets you pick an underlying and a day, place option and futures orders by hand at the day's recorded prices, and then move time forward and watch the book: its MTM, its payoff at expiry and today, its Greeks and the margin it would need. Nothing on the page is a backtest and nothing is stored as a run. It answers "what if I had placed these legs at 09:16 on this day".
 
 Every signed-in user sees it, and each user's book is their own.
 

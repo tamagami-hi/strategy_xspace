@@ -1,13 +1,21 @@
+import { mkdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { type Page, expect, test } from '@playwright/test'
 import { menu, signedInAsAdmin } from './support'
 
 const PHONE = { width: 375, height: 812 }
+const LOW = { width: 1280, height: 480 }
+const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/menu/shots', import.meta.url))
 
 const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
   Dashboard: [['Home', /\/$/, 'Home']],
   Build: [
     ['Strategies', /\/strategies$/, 'Strategies'],
     ['New strategy', /\/strategies\/new$/, 'New strategy'],
+  ],
+  Explore: [
+    ['Replay', /\/replay$/, ''],
+    ['Simulator', /\/simulator$/, 'Simulator'],
   ],
   Test: [
     ['New run', /\/runs\/new(\?strategy=)?$/, 'New run'],
@@ -16,8 +24,6 @@ const GROUPS: Record<string, readonly (readonly [string, RegExp, string])[]> = {
     ['Sweeps', /\/sweeps$/, 'Sweeps'],
     ['Analyses', /\/analyses$/, 'Analyses'],
     ['Compare', /\/compare$/, 'Compare'],
-    ['Replay', /\/replay$/, ''],
-    ['Simulator', /\/simulator$/, 'Simulator'],
   ],
   Activity: [
     ['Jobs', /\/jobs$/, 'Jobs'],
@@ -103,6 +109,30 @@ test('a group folds, stays folded after a reload, and unfolds', async ({ page })
   await menu(page).getByRole('button', { name: 'Costs and rates' }).click()
   await expect(menu(page).getByRole('link', { name: 'Brokerage plans' })).toBeVisible()
 })
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`in the ${theme} theme Explore stands below Build, and a low window scrolls the menu to its last entry`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await signedInAsAdmin(page)
+    await page.getByRole('banner').getByLabel('Theme').selectOption(theme)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    const tops = await menu(page)
+      .getByRole('button', { name: /^(Build|Explore|Test)$/ })
+      .evaluateAll((buttons) => buttons.map((button) => [button.textContent, button.getBoundingClientRect().top] as const))
+    expect(tops.toSorted((one, other) => one[1] - other[1]).map(([name]) => name)).toEqual(['Build', 'Explore', 'Test'])
+    await expect(menu(page).getByRole('link', { name: 'Simulator' })).toBeInViewport({ ratio: 1 })
+    mkdirSync(SHOTS, { recursive: true })
+    await page.screenshot({ path: `${SHOTS}/${theme}.png` })
+    await page.setViewportSize(LOW)
+    const last = menu(page).getByRole('button', { name: 'Sign out' })
+    await expect(last).not.toBeInViewport()
+    await menu(page).getByRole('link', { name: 'Home' }).hover()
+    await page.mouse.wheel(0, 5_000)
+    await expect(last).toBeInViewport({ ratio: 1 })
+    await page.screenshot({ path: `${SHOTS}/${theme}-low.png` })
+  })
+}
 
 test('the menu folds to its icons and keeps every page reachable', async ({ page }) => {
   await signedInAsAdmin(page)

@@ -6,7 +6,8 @@ import { renderAt, signedIn } from '../../support/routed'
 const PLAIN = {
   Dashboard: ['Home'],
   Build: ['Strategies', 'New strategy'],
-  Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare', 'Replay', 'Simulator'],
+  Explore: ['Replay', 'Simulator'],
+  Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare'],
   Activity: ['Jobs', 'Shared with me', 'Share'],
 }
 const ADMIN = {
@@ -17,8 +18,8 @@ const ADMIN = {
 }
 const HELP = { Help: ['Docs'] }
 const ACCOUNT = { Account: ['Change password'] }
-const ADMIN_ORDER = ['Dashboard', 'Build', 'Test', 'Activity', 'Admin', 'People', 'Market data', 'Costs and rates', 'System', 'Help', 'Account']
-const PLAIN_ORDER = ['Dashboard', 'Build', 'Test', 'Activity', 'Help', 'Account']
+const ADMIN_ORDER = ['Dashboard', 'Build', 'Explore', 'Test', 'Activity', 'Admin', 'People', 'Market data', 'Costs and rates', 'System', 'Help', 'Account']
+const PLAIN_ORDER = ['Dashboard', 'Build', 'Explore', 'Test', 'Activity', 'Help', 'Account']
 const ADMIN_PATHS = {
   Users: '/admin/users',
   Usage: '/admin/usage',
@@ -115,6 +116,8 @@ describe('the side menu holds every page (navigation-overhaul.md §2.1)', () => 
     ['/admin/users/u2', 'Users'],
     ['/change-password', 'Change password'],
     ['/docs', 'Docs'],
+    ['/replay', 'Replay'],
+    ['/simulator', 'Simulator'],
   ])('marks at %s the one entry %s', async (path, name) => {
     renderAt(path, { 'GET /api/v1/auth/me': signedIn('admin') })
     const nav = await menu()
@@ -141,6 +144,16 @@ describe('the side menu holds every page (navigation-overhaul.md §2.1)', () => 
     await userEvent.click(within(again).getByRole('button', { name: 'Test' }))
     expect(within(again).getByRole('link', { name: 'Runs' })).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('ssp-menu-folded') ?? '[]')).toEqual(['Costs and rates'])
+    localStorage.clear()
+  })
+
+  it('keeps Test folded for who folded it before Explore was there, which starts open', async () => {
+    localStorage.setItem('ssp-menu-folded', JSON.stringify(['Test']))
+    renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
+    const nav = await menu()
+    expect(within(nav).getByRole('button', { name: 'Test' })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(nav).getByRole('button', { name: 'Explore' })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(nav).getByRole('link', { name: 'Simulator' })).toBeVisible()
     localStorage.clear()
   })
 

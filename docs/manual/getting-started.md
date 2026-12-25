@@ -25,14 +25,14 @@ The side menu holds every page. At its top, **New** opens a new strategy, run or
 | Dashboard | Home | your latest finished run, what data the archive holds (with a calendar of its days), recent results, jobs and your strategies |
 | Build | Strategies | your strategies, each with its versions, runs and hold-out |
 | Build | New strategy | the builder, which writes a strategy step by step |
+| Explore | Replay | one day played back, with a strategy or without |
+| Explore | Simulator | a day traded by hand: options and futures placed at the day's prices, with the book's payoff, Greeks, margin and alerts |
 | Test | New run | sets up a backtest of a strategy's version |
 | Test | Runs | every run, its status and headline numbers; tick runs to compare them |
 | Test | New sweep | sets up a sweep: one strategy run many times over its parameters |
 | Test | Sweeps | every sweep, with its best trial |
 | Test | Analyses | the Python analyses of your runs and sweeps |
 | Test | Compare | up to six finished runs side by side |
-| Test | Replay | one day played back, with a strategy or without |
-| Test | Simulator | a day traded by hand: options and futures placed at the day's prices, with the book's payoff, Greeks, margin and alerts |
 | Activity | Jobs | every run, sweep and analysis job, with its progress; cancel a run or a sweep here |
 | Activity | Shared with me | runs other users shared with you, read-only |
 | Activity | Share | share a run or give a copy of a strategy to users you pick, and see and stop what you shared |

@@ -124,6 +124,13 @@ describe('search (navigation-overhaul.md §2.2)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/runs/r1'))
   })
 
+  it('names the group a page stands in, and finds its pages by it', async () => {
+    renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
+    await opened()
+    await userEvent.keyboard('explore')
+    expect(options()).toEqual(['ReplayExplore', 'SimulatorExplore'])
+  })
+
   it('says what it could not read, and still finds the pages', async () => {
     renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
     await opened()
