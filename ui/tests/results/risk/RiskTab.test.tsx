@@ -117,6 +117,15 @@ describe('how bad it can get, and how sure the figures are', () => {
     expect(card.getAllByRole('region')).toHaveLength(1)
   })
 
+  it('gives net profit one likely range, though an older report gives the simulated profit one too', async () => {
+    const { tab } = await opened(suiteRoutes({ items: ITEMS }))
+    const table = await tab.findByRole('table', { name: 'Likely ranges' })
+    expect(texts(table)).toContainEqual(['Net profit', '₹54,532', '-₹9,000 to ₹1,20,000', '95%', '141'])
+    const profit = tab.getByRole('group', { name: 'Net profit, the middle case' })
+    expect(profit).toHaveTextContent('₹53,000')
+    expect(profit).not.toHaveTextContent(' to ')
+  })
+
   it('says whether a loss follows a loss, and leaves the card out when nothing is known of it', async () => {
     const { tab } = await opened(suiteRoutes({ items: ITEMS }))
     expect(

@@ -6,8 +6,10 @@ import { SIMULATED_CHARTS } from '../placedCharts'
 import { plainRange, plainValue } from './likely'
 
 const RUIN = 'montecarlo.days.ruin'
+const PROFIT = 'montecarlo.days.final_pnl'
+const NO_RANGE: ReadonlySet<string> = new Set([PROFIT, RUIN])
 const LINES = [
-  ['montecarlo.days.final_pnl', 'Net profit, the middle case'],
+  [PROFIT, 'Net profit, the middle case'],
   ['montecarlo.days.max_drawdown', 'Biggest fall, the middle case'],
   ['montecarlo.days.loss_streak', 'Losing days in a row, the middle case'],
   [RUIN, 'Chance of losing all the capital'],
@@ -20,7 +22,7 @@ function viewsOf(items: AnalysisReport['items']): TileView[] {
       return []
     }
     const range = plainRange(item)
-    return [{ label, value: plainValue(item), sample: range === null || key === RUIN ? '' : `9 times in 10, ${range}` }]
+    return [{ label, value: plainValue(item), sample: range === null || NO_RANGE.has(key) ? '' : `9 times in 10, ${range}` }]
   })
 }
 

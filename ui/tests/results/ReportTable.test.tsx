@@ -68,6 +68,11 @@ describe("the report's intervals", () => {
     expect(cellsOf('bootstrap.trades', { unit: 'count', value: 15 })[3]).toBe('unknown')
   })
 
+  it("shows no range for the simulated profit, whose spread an older report kept as one", () => {
+    const spread = { unit: 'paise', value: 5_400_000, ci: [-500_000, 11_000_000] as [number, number] }
+    expect(cellsOf('montecarlo.days.final_pnl', spread)[3]).toBe('')
+  })
+
   it('is blank where no interval is promised', () => {
     expect(cellsOf('options.vix_rank', { unit: 'ratio', value: 0.93 })[3]).toBe('')
   })

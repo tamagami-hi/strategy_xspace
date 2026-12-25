@@ -46,6 +46,15 @@ describe('every figure of a run, in one list', () => {
     expect(own?.rows[0]).toMatchObject({ value: '₹54,000.00', counted: '141', how: 'whole days drawn again' })
   })
 
+  it("lists no second likely range of net profit for an older report's simulated profit", () => {
+    const ranged = item(5_400_000, { ci: [-500_000, 11_000_000] })
+    const items = { ...ITEMS, 'montecarlo.days.final_pnl': ranged, 'montecarlo.resampled.final_pnl': ranged }
+    const all = groups(straddle(), items as unknown as Items)
+    expect(rowOf(all, 'Net profit')?.range).toBe('-₹1,000 to ₹90,000')
+    expect(rowOf(all, 'Final profit, days drawn again')).toMatchObject({ value: '₹54,000.00', range: '' })
+    expect(rowOf(all, 'Final profit, trades drawn again')).toMatchObject({ value: '₹54,000.00', range: '' })
+  })
+
   it('puts a figure of the analysis in the group of the engine with the same name, never in a second one', () => {
     const luck = item(0.03, { unit: 'p-value' })
     const all = groups(straddle(), { ...ITEMS, 'permutation.p_value': luck } as unknown as Items)

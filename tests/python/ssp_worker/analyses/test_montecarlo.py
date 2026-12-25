@@ -21,6 +21,8 @@ from ssp_worker.report import figure_spec
 
 DAYS = [500, -200, 300, -100, -150, 700, -50, 250, -400, 100, 60, -30, 0, 90]
 PATHS = 2000
+FINAL = "montecarlo.days.final_pnl"
+SPREAD_KEY = "spread_of_paths"
 SPLIT = 10_000_000.0
 
 
@@ -224,8 +226,25 @@ def test_the_same_seed_gives_the_same_items_and_another_others():
     first = compute(view, seeded(1), {"reps": 200}).items
     assert first == compute(view, seeded(1), {"reps": 200}).items
     other = compute(view, seeded(2), {"reps": 200}).items
-    key = "montecarlo.days.final_pnl"
-    assert first[key]["ci"] != other[key]["ci"]
+    assert first[FINAL]["params"][SPREAD_KEY] != other[FINAL]["params"][SPREAD_KEY]
+    fall = "montecarlo.days.max_drawdown"
+    assert first[fall]["ci"] != other[fall]["ci"]
+
+
+def test_the_simulated_profit_gives_the_spread_of_its_paths_and_no_likely_range():
+    output = compute(view_of_days(), seeded(), {"reps": 500})
+    found = output.items[FINAL]
+    assert found["ci"] is None
+    low, high = found["params"][SPREAD_KEY]
+    assert low < found["value"] < high
+    rows = {
+        row["percentile"]: row["value"]
+        for row in output.tables["montecarlo"].to_pylist()
+        if row["measure"] == "final_pnl"
+    }
+    assert [rows[5], rows[50], rows[95]] == [low, found["value"], high]
+    assert "simulated paths" in found["params"]["reading"]
+    assert "interval" not in found["params"]
 
 
 def reason(view):

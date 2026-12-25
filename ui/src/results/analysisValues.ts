@@ -27,6 +27,7 @@ const PLAIN_RATIOS = new Set(['bootstrap.calmar', 'bootstrap.profit_factor'])
 const FLAG_UNIT = 'flag'
 const PROMISED = new Set(['scorecard.sharpe', 'scorecard.calmar'])
 const ALL_PROMISED = 'bootstrap.'
+const SIMULATED_PROFITS = new Set(['montecarlo.days.final_pnl', 'montecarlo.resampled.final_pnl'])
 const PAISE_PER_RUPEE = 100
 const PERCENT = 100
 const WHOLE_CAPITAL = 1
@@ -134,6 +135,9 @@ function boundsText(name: string, item: AnalysisItem, [low, high]: (number | nul
 }
 
 export function intervalText(name: string, item: AnalysisItem) {
+  if (SIMULATED_PROFITS.has(name)) {
+    return ''
+  }
   const bounds = item.ci ?? openBounds(item)
   if (bounds) {
     return boundsText(name, item, bounds)

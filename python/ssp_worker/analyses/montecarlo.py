@@ -39,6 +39,11 @@ MEASURES = {
     "loss_streak": "days",
     "final_pnl": "paise",
 }
+PROFIT = "final_pnl"
+PROFIT_READING = (
+    "the middle of the simulated paths; their spread, the 5th to the 95th percentile, "
+    "is what the same days could have made, not the likely range of the net profit"
+)
 ASSUMES = "days depend on one another no further than about a block"
 SPREAD_METHOD = "Monte Carlo over the daily net P&L, a stationary block bootstrap"
 RUIN_METHOD = "share of the paths of days whose equity touches capital × (1 − level)"
@@ -123,15 +128,22 @@ def ruin_of(lowest: np.ndarray, capital: float, level: float) -> tuple[float, li
     return ruined / len(lowest), [float(found.low), float(found.high)]
 
 
-def spread_params() -> dict:
-    return {"assumes": ASSUMES, "sampling": SAMPLING, "interval": SPREAD}
+def spread_params(measure: str) -> dict:
+    said = {"assumes": ASSUMES, "sampling": SAMPLING}
+    if measure == PROFIT:
+        return said | {"reading": PROFIT_READING}
+    return said | {"interval": SPREAD}
 
 
 def spread_item(values, measure, size, params, seed) -> dict:
     low, median, high = np.percentile(values, (5, 50, 95))
-    ci = [float(low), float(high)]
+    spread = [float(low), float(high)]
+    said = spread_params(measure) | params
+    if measure == PROFIT:
+        said |= {"spread_of_paths": spread}
+    ci = None if measure == PROFIT else spread
     unit = MEASURES[measure]
-    return item(float(median), size, unit, SPREAD_METHOD, params, ci, seed)
+    return item(float(median), size, unit, SPREAD_METHOD, said, ci, seed)
 
 
 def quantile_rows(simulated: Paths) -> list[dict]:
@@ -185,7 +197,9 @@ def ruin_item(view: View, simulated: Paths, level: float, size, params, seed):
 def unknown_items(reason: str, size: int, level: float) -> dict:
     said = {"reason": reason}
     found = {
-        key: item(None, size, MEASURES[measure], SPREAD_METHOD, spread_params() | said)
+        key: item(
+            None, size, MEASURES[measure], SPREAD_METHOD, spread_params(measure) | said
+        )
         for key, measure in SPREADS.items()
     }
     params = {"ruin_level": level, "assumes": ASSUMES, "interval": RUIN_INTERVAL}
@@ -210,7 +224,7 @@ def compute(view: View, seeded: Seeded, parameters: dict) -> Output:
         return Output(items=unknown_items(reason, size, level))
     block = block_length(days.net)
     simulated = simulate(days.net, block, reps, seeded.rng)
-    params = spread_params() | {"paths": reps, "block": block}
+    params = {"paths": reps, "block": block}
     items = {
         key: spread_item(
             getattr(simulated, measure), measure, size, params, seeded.seed
