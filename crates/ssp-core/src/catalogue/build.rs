@@ -1,15 +1,15 @@
 use crate::archive::layout::{INDICES, Underlying};
 use crate::calendar::days::IndexDay;
+use crate::catalogue::judged::Judged;
 use crate::catalogue::matrix::{
     EQUITY, FUTURES, Holdings, MatrixDays, SPOT, holdings, index_fno_instruments, stock_entry,
 };
 use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, Reason, UnderlyingEntry};
-use crate::catalogue::reasons::{
-    no_charge_rates, no_days, no_lot_size, no_session, span, unclassified,
-};
+use crate::catalogue::reasons::{charges, lots, no_days, no_session, span, unclassified};
 use crate::catalogue::sources::{mark_seconds, sort_entries};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::scan::ScanIndex;
+use crate::stand_ins::StandIns;
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
@@ -105,14 +105,12 @@ fn index_entry(
         option_expiries = expiries.into_iter().collect();
         let source = format!("{INDICES}/{name}");
         let trusted = days.iter().filter(|day| !day.axis_untrusted()).count() as u64;
-        let reasons = option_reasons(inputs, query, underlying, exchange, days, trusted);
+        let judged = option_reasons(inputs, query, underlying, exchange, days, trusted);
         let mut spot = instrument(SPOT, &source, days);
         spot.canonical = Some(true);
         let mut options = instrument(OPTIONS, &source, days);
         options.trusted_days = Some(trusted);
-        options.backtestable = Some(reasons.is_empty());
-        options.reasons = Some(reasons);
-        instruments.extend([spot, options]);
+        instruments.extend([spot, options.judged(judged)]);
         untrusted_days = dates(days, |day| day.axis_untrusted());
         unscanned_days = dates(days, |day| !inputs.scans.accepted(day.files.date, &source));
     }
@@ -177,7 +175,7 @@ fn option_reasons(
     exchange: Option<Exchange>,
     days: &[&IndexDay],
     trusted: u64,
-) -> Vec<Reason> {
+) -> Judged {
     let name = underlying.name();
     let mut reasons = Vec::new();
     if exchange.is_none() {
@@ -201,33 +199,30 @@ fn option_reasons(
             to,
         ));
     }
+    let judged = Judged::refused(reasons);
     let Some(exchange) = exchange else {
-        return reasons;
+        return judged;
     };
     let kind = InstrumentKind::IndexOption;
     let traded = days
         .iter()
-        .filter(|day| query.include_untrusted_days || !day.axis_untrusted())
-        .filter_map(|day| day.expiry_date());
-    reasons.extend(no_lot_size(OPTIONS, name, kind, traded, inputs.lot_sizes));
+        .filter(|day| query.include_untrusted_days || !day.axis_untrusted());
+    let expiries = traded.clone().filter_map(|day| day.expiry_date());
+    let judged = judged.and(lots(OPTIONS, name, kind, expiries, inputs.lot_sizes));
     let Some(date) = from else {
-        return reasons;
+        return judged;
     };
-    reasons.extend(no_charge_rates(
-        OPTIONS,
-        inputs.charges,
-        exchange,
-        kind,
-        date,
-    ));
-    reasons.extend(no_session(
-        OPTIONS,
-        inputs.sessions,
-        exchange,
-        Segment::Fo,
-        date,
-    ));
-    reasons
+    let dates = traded.map(|day| day.files.date);
+    let session = no_session(OPTIONS, inputs.sessions, exchange, Segment::Fo, date);
+    judged
+        .and(charges(
+            OPTIONS,
+            inputs.charges,
+            (exchange, kind),
+            date,
+            dates,
+        ))
+        .and(Judged::refused(session))
 }
 
 fn instrument(instrument: &'static str, source: &str, days: &[&IndexDay]) -> InstrumentEntry {
@@ -241,6 +236,8 @@ fn instrument(instrument: &'static str, source: &str, days: &[&IndexDay]) -> Ins
         trusted_days: None,
         backtestable: None,
         reasons: None,
+        stand_ins: StandIns::default(),
+        bare_lots: None,
     }
 }
 

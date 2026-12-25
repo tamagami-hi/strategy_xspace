@@ -466,6 +466,10 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
                                               new_shares, old_shares, first_day}: the price as traded is the held one times
                                               new_shares over old_shares, and first_day is the last split in it, absent for the
                                               factor 1 of a file never adjusted. Absent when the run had no such day
+                                              stand_ins (SIM-41): the lot sizes and charges the run's dates had no row for and
+                                              the first rows entered stood in for, and the contracts no lot could serve:
+                                              {lot_sizes, charges, no_lot}, each member absent when empty, its rows as
+                                              http-api §8's `stand_ins`. Absent when every date had rows of its own
       brokerage_orders.json                   a run with a brokerage plan (SIM-29): per fill_id, {orders, freeze}, the orders
                                               its brokerage counted and the freeze row that sliced it ({qty, row, verified}),
                                               or null where none was in force (one order, its brokerage a floor); an equity (cash) fill has no entry, being one order with no freeze quantity (SIM-30); a run

@@ -85,6 +85,10 @@ pub(super) async fn context_of(
     let viewed: StoredRates = read_json(&view.join(VIEW_FILE)).map_err(ApiError::internal)?;
     let summary = rows_of(connection, run, folder).await?;
     let charges = charged::charges_of(&summary).map_err(ApiError::internal)?;
+    let charges = match &record.stand_ins {
+        Some(stood) => stood.charge_rows(&charges),
+        None => charges,
+    };
     let plan = match &record.brokerage_plan {
         None => None,
         Some(name) => {

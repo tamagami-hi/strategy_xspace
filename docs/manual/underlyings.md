@@ -37,7 +37,7 @@ The dashboard's underlying picker, the builder's validation and a run's refusal 
 
 ## When something cannot be backtested
 
-Each reason names what is missing. Nothing is filled in (RULES.md rule 7).
+Each reason names what is missing. Nothing is filled in (RULES.md rule 7) but a lot size or a charge from before the first one entered: the first one stands in, and the setups, the run and its result name it (SIM-41).
 
 | reason | what it means | what to do |
 | --- | --- | --- |
@@ -46,8 +46,8 @@ Each reason names what is missing. Nothing is filled in (RULES.md rule 7).
 | `no_tradable_instrument` | the archive holds no option, future or equity of it (India VIX) | nothing: strategies read India VIX as a filter |
 | `no_days` | the range holds no day of that instrument | choose a range the archive holds |
 | `no_trusted_days` | every options day in the range has an untrusted strike axis (row 28) | choose later days, or ask for untrusted days explicitly |
-| `no_lot_size` | no lot size applies to a contract the range's days trade, whether or not it expires in the range (each options day's own expiry, and from B3 each future listed on those days) | enter it on the admin's costs page (`/admin/costs`) |
-| `no_charge_rate` | a charge the table levies for that exchange and kind has no rate in force on the range's first day, or the table has no trading rows of that kind at all; the message says "settlement rate" when the missing one is charged at expiry rather than on a trade | enter or verify the rate on `/admin/costs/charges` |
+| `no_lot_size` | no lot size applies to, or can stand in for, a contract the range's days trade, whether or not it expires in the range (each options day's own expiry, and from B3 each future listed on those days) | enter it on the admin's costs page (`/admin/costs`) |
+| `no_charge_rate` | a charge the table levies for that exchange and kind has no rate in force on the range's first day and none that can stand in, or the table has no trading rows of that kind at all; the message says "settlement rate" when the missing one is charged at expiry rather than on a trade | enter or verify the rate on `/admin/costs/charges` |
 | `no_session` | no F&O (or cash, for equity) session of that exchange is in force on the range's first day | enter the session on `/admin/costs/sessions` |
 
 ## A new underlying

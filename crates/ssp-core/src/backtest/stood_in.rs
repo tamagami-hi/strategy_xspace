@@ -1,0 +1,130 @@
+use super::input::{AdminRows, RunInput};
+use super::matrix::{name, option_kind, trades_options};
+use crate::archive::matrix::columns::Leg;
+use crate::catalogue::object::Catalogue;
+use crate::clock::sources::SourceDays;
+use crate::spec::document::{Document, FutureSlot, Instrument};
+use crate::spec::underlying::{listed, stand_ins};
+use crate::splits::{SplitCause, Unscaled};
+use crate::stand_ins::{NoLot, StandIns};
+use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow};
+use time::Date;
+
+pub fn stand_ins_of(document: &Document, catalogue: &Catalogue) -> StandIns {
+    listed(document, catalogue).map_or_else(StandIns::default, |entry| stand_ins(document, entry))
+}
+
+pub(super) fn stand_in_labels(input: &RunInput<'_>, document: &Document) -> Vec<String> {
+    stand_ins_of(document, input.catalogue).sentences(name(document))
+}
+
+pub(super) fn catalogue_of_both(
+    document: &Document,
+    seconds: &Catalogue,
+    minutes: &Catalogue,
+) -> Option<Catalogue> {
+    let named = stand_ins_of(document, minutes);
+    if named.is_empty() {
+        return None;
+    }
+    let mut both = seconds.clone();
+    let own = listed(document, minutes)?;
+    match both
+        .underlyings
+        .iter_mut()
+        .find(|entry| (entry.kind, &entry.name) == (own.kind, &own.name))
+    {
+        Some(entry) => {
+            for other in &own.instruments {
+                let held = entry.instruments.iter_mut();
+                match held
+                    .into_iter()
+                    .find(|held| held.instrument == other.instrument)
+                {
+                    Some(held) => held.stand_ins.join(other.stand_ins.clone()),
+                    None => entry.instruments.push(other.clone()),
+                }
+            }
+        }
+        None => both.underlyings.push(own.clone()),
+    }
+    Some(both)
+}
+
+#[derive(Debug)]
+pub(super) struct StoodIn {
+    lot_sizes: Vec<LotSizeRow>,
+    charges: Vec<ChargeRow>,
+}
+
+impl StoodIn {
+    pub(super) fn of(input: &RunInput<'_>, document: &Document) -> Option<Self> {
+        let named = stand_ins_of(document, input.catalogue);
+        (!named.is_empty()).then(|| Self {
+            lot_sizes: named.lot_rows(input.tables.lot_sizes),
+            charges: named.charge_rows(input.tables.charges),
+        })
+    }
+
+    pub(super) fn over<'a>(held: Option<&'a Self>, input: &RunInput<'a>) -> RunInput<'a> {
+        let tables = held.map_or(input.tables, |held| AdminRows {
+            lot_sizes: &held.lot_sizes,
+            charges: &held.charges,
+            ..input.tables
+        });
+        RunInput { tables, ..*input }
+    }
+}
+
+fn slot_leg(slot: FutureSlot) -> Leg {
+    match slot {
+        FutureSlot::Current => Leg::FutCurrent,
+        FutureSlot::Mid => Leg::FutMid,
+        FutureSlot::Far => Leg::FutFar,
+    }
+}
+
+pub fn contracts_on(document: &Document, day: &SourceDays) -> Vec<(InstrumentKind, Date)> {
+    let chain = day.chain().filter(|_| trades_options(document));
+    let options = chain.map(|chain| (option_kind(document), chain.expiry_date()));
+    let kind = InstrumentKind::future_on(document.underlying.kind());
+    let slots = document.every_leg().filter_map(|leg| match leg.instrument {
+        Instrument::Future { slot } => Some(slot_leg(slot)),
+        Instrument::Option { .. } | Instrument::Equity => None,
+    });
+    let expiry = |leg| {
+        let own = day.matrices().iter().find_map(|matrix| {
+            let row = matrix.row_of(name(document))?;
+            (0..matrix.len()).find_map(|frame| matrix.expiry(frame, row, leg))
+        });
+        own.map(|expiry| (kind, expiry))
+    };
+    options
+        .into_iter()
+        .chain(slots.filter_map(expiry))
+        .collect()
+}
+
+pub fn without_a_lot(no_lot: &[NoLot], traded: &[(InstrumentKind, Date)]) -> Option<Unscaled> {
+    let (gap, expiry) = no_lot.iter().find_map(|gap| {
+        let mut own = traded
+            .iter()
+            .filter(|(kind, _)| *kind == gap.instrument_kind);
+        let (_, expiry) = own.find(|(_, expiry)| (gap.from..=gap.to).contains(expiry))?;
+        Some((gap, *expiry))
+    })?;
+    let why = format!(
+        "{}: no lot size for its contract expiring {expiry}: {}",
+        gap.underlying,
+        gap.why()
+    );
+    let cause = SplitCause {
+        first_day: gap.first_day,
+        dated_too_early: false,
+    };
+    Some(Unscaled { cause, why })
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/stood_in.rs"]
+mod tests;

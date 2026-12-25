@@ -8,6 +8,7 @@ pub use super::hybrid_days::Prefer;
 use super::hybrid_walk::{hybrid_key, prepared};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary};
 use super::run::{applied, backtestable, checked};
+use super::stood_in::{StoodIn, catalogue_of_both};
 use super::trials::Trial;
 use crate::catalogue::object::Catalogue;
 use crate::results::daily::{DailyRow, DataSource};
@@ -30,6 +31,10 @@ pub fn run_hybrid(
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
     let document = refused(input, hybrid, extras.accepted)?;
+    let both = catalogue_of_both(&document, input.catalogue, hybrid.candle_catalogue);
+    let input = &over_both(both.as_ref(), input);
+    let stood = StoodIn::of(input, &document);
+    let input = &StoodIn::over(stood.as_ref(), input);
     let key = hybrid_key(input, hybrid, &applied(&document))?;
     let walking = Walking {
         input,
@@ -44,6 +49,13 @@ pub fn run_hybrid(
         |applied| prepared(input, hybrid, extras, (key, applied), stop),
         progress,
     )
+}
+
+pub(super) fn over_both<'a>(both: Option<&'a Catalogue>, input: &RunInput<'a>) -> RunInput<'a> {
+    RunInput {
+        catalogue: both.unwrap_or(input.catalogue),
+        ..*input
+    }
 }
 
 pub(super) fn walk_groups(

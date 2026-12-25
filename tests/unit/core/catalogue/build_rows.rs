@@ -15,12 +15,13 @@ fn a_missing_lot_size_charge_or_session_is_named_in_the_table_s_order() {
     let mut late_stt = charges();
     late_stt
         .retain(|row| !(row.exchange == Exchange::Bse && row.component == ChargeComponent::Stt));
-    late_stt.push(charge(
+    let later = charge(
         Exchange::Bse,
         ChargeComponent::Stt,
         ChargeSide::Sell,
         date!(2026 - 11 - 01),
-    ));
+    );
+    late_stt.extend([later.clone(), later]);
     let nse_only: Vec<SessionRow> = sessions()
         .into_iter()
         .filter(|row| row.exchange == Exchange::Nse)
@@ -54,10 +55,15 @@ fn a_missing_lot_size_charge_or_session_is_named_in_the_table_s_order() {
         &sessions(),
         Query::default(),
     );
-    let nifty = &entry(&unlotted, "NIFTY")["instruments"][1]["reasons"][0];
+    let nifty = &entry(&unlotted, "NIFTY")["instruments"][1];
+    assert_eq!(nifty["reasons"], json!([]));
     assert_eq!(
-        (&nifty["code"], &nifty["expiry"]),
-        (&json!("no_lot_size"), &json!("2026-09-01"))
+        nifty["stand_ins"],
+        json!({ "lot_sizes": [{
+            "row": 0, "underlying": "NIFTY", "instrument_kind": "index_option",
+            "lot_size": 65, "row_lot_size": 65, "first_expiry": "2026-09-02",
+            "from": "2026-09-01", "to": "2026-09-01"
+        }] })
     );
     let october = Query {
         from: Some(date!(2026 - 10 - 29)),
@@ -74,7 +80,7 @@ fn a_missing_lot_size_charge_or_session_is_named_in_the_table_s_order() {
         Exchange::Nse,
         ChargeComponent::Stt,
         ChargeSide::Sell,
-        date!(2026 - 09 - 01),
+        date!(2026 - 10 - 01),
     ));
     let first_day = built(
         &fixture,
@@ -83,10 +89,23 @@ fn a_missing_lot_size_charge_or_session_is_named_in_the_table_s_order() {
         &sessions(),
         Query::default(),
     );
-    let stt = &entry(&first_day, "NIFTY")["instruments"][1]["reasons"][0];
+    let stt = &entry(&first_day, "NIFTY")["instruments"][1];
     assert_eq!(
-        (&stt["code"], &stt["date"]),
-        (&json!("no_charge_rate"), &json!("2026-08-27"))
+        (&stt["reasons"], &stt["backtestable"]),
+        (&json!([]), &json!(true))
+    );
+    let stood = &stt["stand_ins"]["charges"][0];
+    assert_eq!(
+        [
+            &stood["component"],
+            &stood["side"],
+            &stood["effective_from"]
+        ],
+        [&json!("stt"), &json!("sell"), &json!("2026-10-01")]
+    );
+    assert_eq!(
+        [&stood["from"], &stood["to"]],
+        [&json!("2026-09-01"), &json!("2026-09-01")]
     );
 }
 

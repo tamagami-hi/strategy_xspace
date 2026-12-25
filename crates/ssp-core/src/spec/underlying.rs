@@ -2,6 +2,7 @@ use super::document::{Document, Instrument, StrategyType, Underlying};
 use super::holding::dte_weekends;
 use super::issue::{Code, Issue, Pointer};
 use crate::catalogue::object::{Catalogue, Reason, UnderlyingEntry};
+use crate::stand_ins::StandIns;
 use crate::tables::InstrumentKind;
 use std::collections::BTreeSet;
 
@@ -62,6 +63,22 @@ pub fn reasons(document: &Document, entry: &UnderlyingEntry) -> Vec<Reason> {
                 found.push(reason);
             }
         }
+    }
+    found
+}
+
+pub fn stand_ins(document: &Document, entry: &UnderlyingEntry) -> StandIns {
+    let mut found = StandIns::default();
+    let traded = traded(document);
+    let own = entry.instruments.iter();
+    for listed in own.filter(|listed| traded.contains(listed.instrument)) {
+        found.join(listed.stand_ins.clone());
+    }
+    if document.strategy_type == StrategyType::Intraday {
+        let delivery = InstrumentKind::EquityDelivery;
+        found
+            .charges
+            .retain(|charge| charge.instrument_kind != delivery);
     }
     found
 }

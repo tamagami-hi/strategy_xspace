@@ -7,6 +7,7 @@ use super::session::RunDays;
 use super::source_switch::SourceSwitch;
 use super::spill::RowSpill;
 use super::splits::Splits;
+use super::stood_in::{contracts_on, stand_ins_of, without_a_lot};
 use super::threads::each;
 use super::vix::{VixDay, VixSource};
 use super::warm::{Warms, walk};
@@ -113,6 +114,7 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
         candle,
     } = feed;
     let splits = Splits::of(input, document);
+    let no_lot = stand_ins_of(document, input.catalogue).no_lot;
     let special_sessions = input.fields.special_sessions;
     let settings: Vec<Settings> = wave
         .documents
@@ -262,7 +264,16 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                             runner.model = today;
                             runner.minute_rows = rows;
                             runner.note_named_vix(&named);
-                            if let Some(unscaled) = splits.refuses(runner.document, &day) {
+                            let own = runner.document;
+                            let lacks = || {
+                                let traded = match no_lot.is_empty() {
+                                    true => Vec::new(),
+                                    false => contracts_on(own, &day),
+                                };
+                                without_a_lot(&no_lot, &traded)
+                            };
+                            let refused = splits.refuses(own, &day).or_else(lacks);
+                            if let Some(unscaled) = refused {
                                 let out = LeftOut::before_split(*date, unscaled);
                                 runner.left_out(out, None, final_day);
                                 return Ok(());

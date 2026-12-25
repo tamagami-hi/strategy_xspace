@@ -349,10 +349,12 @@ async fn a_refresh_rebuilds_the_catalogue_from_the_rows_as_they_stand() {
         .unwrap();
     let path = "/api/v1/market/underlyings";
     let before = app.call(Method::GET, path, &admin, None).await;
-    assert!(!before.text.contains("no_lot_size"), "{}", before.text);
+    let stands_in = r#""stand_ins":{"lot_sizes":[{""#;
+    assert!(!before.text.contains(stands_in), "{}", before.text);
     app.clock.advance(Duration::hours(39));
     once_ended(&app, 1).await;
     let after = app.call(Method::GET, path, &admin, None).await;
-    assert!(after.text.contains("no_lot_size"), "{}", after.text);
+    assert!(after.text.contains(stands_in), "{}", after.text);
+    assert!(!after.text.contains("no_lot_size"), "{}", after.text);
     app.stop().await;
 }

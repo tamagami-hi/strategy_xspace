@@ -1,4 +1,5 @@
 use crate::splits::StockSplit;
+use crate::stand_ins::{BareLots, StandIns};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use time::Date;
@@ -51,6 +52,10 @@ pub struct InstrumentEntry {
     pub backtestable: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reasons: Option<Vec<Reason>>,
+    #[serde(skip_serializing_if = "StandIns::is_empty")]
+    pub stand_ins: StandIns,
+    #[serde(skip)]
+    pub bare_lots: Option<BareLots>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

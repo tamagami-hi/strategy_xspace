@@ -6,6 +6,8 @@ mod labels;
 mod scaled;
 #[path = "split_days/seconds.rs"]
 mod seconds;
+#[path = "split_days/stood_in.rs"]
+mod stood_in;
 #[path = "split_days/support.rs"]
 mod support;
 #[path = "split_days/sweeps.rs"]

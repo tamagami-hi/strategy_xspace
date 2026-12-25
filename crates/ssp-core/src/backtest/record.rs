@@ -11,6 +11,7 @@ use crate::sim::carry::HOLDING_UNCLOSED;
 use crate::spec::cross_events::CROSS_FIRED;
 use crate::spec::stale::{DECISIONS_HELD_TO_CLOSE, DECISIONS_RESUMED};
 use crate::splits::StockSplit;
+use crate::stand_ins::StandIns;
 use crate::tables::HolidayRow;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -81,6 +82,8 @@ pub struct RunRecord {
     pub splits: Option<Vec<StockSplit>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub share_scales: Option<Vec<ScaledDays>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stand_ins: Option<StandIns>,
     pub ssp_core_version: String,
 }
 

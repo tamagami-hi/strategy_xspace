@@ -144,6 +144,9 @@ pub fn adjust_run(
     adjusted.metrics.labels.extend(labels);
     let scales = record.share_scales.as_deref().unwrap_or_default();
     adjusted.metrics.labels.extend(scale_labels(splits, scales));
+    let stood = record.stand_ins.as_ref();
+    let stood = stood.map(|stood| stood.sentences(&record.underlying));
+    adjusted.metrics.labels.extend(stood.into_iter().flatten());
     adjusted
 }
 

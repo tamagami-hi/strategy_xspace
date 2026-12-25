@@ -259,7 +259,7 @@ fn a_missing_lot_size_charge_or_session_is_named_for_futures_and_equity() {
         ChargeComponent::Stt,
     );
     late.effective_from = date!(2026 - 11 - 01);
-    charges.push(late);
+    charges.extend([late.clone(), late]);
     let fo_only: Vec<SessionRow> = sessions()
         .into_iter()
         .filter(|row| row.segment == Segment::Fo)
@@ -293,4 +293,48 @@ fn a_missing_lot_size_charge_or_session_is_named_for_futures_and_equity() {
         )
     );
     assert_eq!(entry(&all, "SENSEX")["backtestable"], true);
+}
+
+#[test]
+fn a_future_s_lot_and_an_equity_s_charge_of_a_later_date_stand_in_by_name() {
+    let fixture = fixture_of(three_roots());
+    let mut lots = lots();
+    for row in lots.iter_mut().filter(|row| row.underlying == "M&M") {
+        row.first_expiry = date!(2027 - 03 - 30);
+    }
+    let mut charges = charges();
+    let intraday = |row: &&mut ChargeRow| row.instrument_kind == InstrumentKind::EquityIntraday;
+    for row in charges.iter_mut().filter(intraday) {
+        row.effective_from = date!(2026 - 11 - 01);
+    }
+    let all = built(&fixture, (&lots, &charges, &sessions()), Query::default());
+    let found = &entry(&all, "M&M")["instruments"];
+    assert_eq!(
+        (&found[0]["reasons"], &found[1]["reasons"]),
+        (&json!([]), &json!([]))
+    );
+    let lot = &found[0]["stand_ins"]["lot_sizes"][0];
+    assert_eq!(
+        [&lot["instrument_kind"], &lot["first_expiry"], &lot["from"]],
+        [
+            &json!("stock_future"),
+            &json!("2027-03-30"),
+            &json!("2026-11-24")
+        ]
+    );
+    let charge = &found[1]["stand_ins"]["charges"][0];
+    assert_eq!(
+        [
+            &charge["instrument_kind"],
+            &charge["effective_from"],
+            &charge["from"],
+            &charge["to"]
+        ],
+        [
+            &json!("equity_intraday"),
+            &json!("2026-11-01"),
+            &json!("2026-10-29"),
+            &json!("2026-10-29")
+        ]
+    );
 }

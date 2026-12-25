@@ -51,6 +51,7 @@ mod spill;
 mod split_day;
 pub mod splits;
 mod state;
+pub mod stood_in;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/support.rs"]
 pub(crate) mod support;

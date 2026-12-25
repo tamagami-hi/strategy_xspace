@@ -1,10 +1,12 @@
 use crate::archive::layout::{INDICES_FNO, STOCKS, Underlying};
 use crate::catalogue::build::{Inputs, Query};
-use crate::catalogue::object::{InstrumentEntry, Reason, UnderlyingEntry};
-use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_session, unclassified};
+use crate::catalogue::judged::Judged;
+use crate::catalogue::object::{InstrumentEntry, UnderlyingEntry};
+use crate::catalogue::reasons::{charges, lots, no_days, no_session, unclassified};
 use crate::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
 use crate::instrument::Kind;
 use crate::scan::{ScanKind, ScanRecord, ScanState};
+use crate::stand_ins::StandIns;
 use crate::tables::{InstrumentKind, Segment};
 use std::collections::{BTreeMap, BTreeSet};
 use time::Date;
@@ -191,7 +193,7 @@ pub(crate) fn futures_reasons(
     exchange: Option<Exchange>,
     kind: InstrumentKind,
     held: &Held,
-) -> Vec<Reason> {
+) -> Judged {
     let (from, to) = first_and_last(query, held);
     let mut reasons = Vec::new();
     if exchange.is_none() {
@@ -200,29 +202,26 @@ pub(crate) fn futures_reasons(
     if held.days.is_empty() {
         reasons.push(no_days(FUTURES, name, from, to));
     }
+    let judged = Judged::refused(reasons);
     let Some(exchange) = exchange else {
-        return reasons;
+        return judged;
     };
     let expiries = held.expiries.iter().copied();
-    reasons.extend(no_lot_size(FUTURES, name, kind, expiries, inputs.lot_sizes));
+    let judged = judged.and(lots(FUTURES, name, kind, expiries, inputs.lot_sizes));
     let Some(date) = from else {
-        return reasons;
+        return judged;
     };
-    reasons.extend(no_charge_rates(
-        FUTURES,
-        inputs.charges,
-        exchange,
-        kind,
-        date,
-    ));
-    reasons.extend(no_session(
-        FUTURES,
-        inputs.sessions,
-        exchange,
-        Segment::Fo,
-        date,
-    ));
-    reasons
+    let days = held.days.iter().copied();
+    let session = no_session(FUTURES, inputs.sessions, exchange, Segment::Fo, date);
+    judged
+        .and(charges(
+            FUTURES,
+            inputs.charges,
+            (exchange, kind),
+            date,
+            days,
+        ))
+        .and(Judged::refused(session))
 }
 
 pub(crate) fn equity_reasons(
@@ -231,35 +230,23 @@ pub(crate) fn equity_reasons(
     name: &str,
     exchange: Option<Exchange>,
     held: &Held,
-) -> Vec<Reason> {
+) -> Judged {
     let (from, to) = first_and_last(query, held);
-    let mut reasons = Vec::new();
-    if held.days.is_empty() {
-        reasons.push(no_days(EQUITY, name, from, to));
-    }
+    let none = held.days.is_empty();
+    let mut judged = Judged::refused(none.then(|| no_days(EQUITY, name, from, to)));
     let (Some(exchange), Some(date)) = (exchange, from) else {
-        return reasons;
+        return judged;
     };
     for kind in [
         InstrumentKind::EquityIntraday,
         InstrumentKind::EquityDelivery,
     ] {
-        reasons.extend(no_charge_rates(
-            EQUITY,
-            inputs.charges,
-            exchange,
-            kind,
-            date,
-        ));
+        let days = held.days.iter().copied();
+        let traded = (exchange, kind);
+        judged = judged.and(charges(EQUITY, inputs.charges, traded, date, days));
     }
-    reasons.extend(no_session(
-        EQUITY,
-        inputs.sessions,
-        exchange,
-        Segment::Cm,
-        date,
-    ));
-    reasons
+    let session = no_session(EQUITY, inputs.sessions, exchange, Segment::Cm, date);
+    judged.and(Judged::refused(session))
 }
 
 fn entry(instrument: &'static str, source: &str, held: &Held) -> InstrumentEntry {
@@ -273,6 +260,8 @@ fn entry(instrument: &'static str, source: &str, held: &Held) -> InstrumentEntry
         trusted_days: None,
         backtestable: None,
         reasons: None,
+        stand_ins: StandIns::default(),
+        bare_lots: None,
     }
 }
 
@@ -280,12 +269,9 @@ pub(crate) fn tradable(
     instrument: &'static str,
     source: &str,
     held: &Held,
-    reasons: Vec<Reason>,
+    judged: Judged,
 ) -> InstrumentEntry {
-    let mut found = entry(instrument, source, held);
-    found.backtestable = Some(reasons.is_empty());
-    found.reasons = Some(reasons);
-    found
+    entry(instrument, source, held).judged(judged)
 }
 
 #[cfg(test)]

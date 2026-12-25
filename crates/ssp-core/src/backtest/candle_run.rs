@@ -8,6 +8,7 @@ use super::hybrid::{Prefer, hybrid_label};
 use super::input::{Accepted, Extras, Progress, RunError, RunInput, RunSummary, refused_candles};
 use super::record::{CandlesRecord, RunRecord};
 use super::run::{backtestable, checked, labelled_view, record};
+use super::stood_in::{StoodIn, stand_in_labels};
 use super::write::write_run;
 use crate::candles::names::Timeframe;
 use crate::expr::{ExtraColumn, Program};
@@ -34,6 +35,8 @@ pub fn run_on_candles(
     stop: &AtomicBool,
 ) -> Result<RunSummary, RunError> {
     let document = refused(input, candles, extras.accepted)?;
+    let stood = StoodIn::of(input, &document);
+    let input = &StoodIn::over(stood.as_ref(), input);
     walk_one(input, candles, extras, &document, progress, stop)
 }
 
@@ -83,6 +86,9 @@ pub(super) fn finished(
             .labels
             .push(hybrid_label(&simulated.days, prefer));
     }
+    base.metrics
+        .labels
+        .extend(stand_in_labels(input, &document));
     base.metrics.trades_dropped = dropped;
     let shared = record(input, &document, &simulated)?;
     let record = RunRecord {

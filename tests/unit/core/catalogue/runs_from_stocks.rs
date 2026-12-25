@@ -147,7 +147,7 @@ fn a_stock_s_options_futures_and_shares_each_run_from_their_own_first_day() {
     ];
     for (at, (rows, expected)) in cases.iter().enumerate() {
         let accepted = stock_accepted(rows, held.path());
-        assert_eq!(accepted, *expected, "case {at}: the refusal itself");
+        assert_eq!(accepted, *expected, "case {at}: the catalogue itself");
         assert_eq!(stock_first(rows, held.path()), *expected, "case {at}");
     }
 }

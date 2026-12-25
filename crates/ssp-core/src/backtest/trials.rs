@@ -7,6 +7,7 @@ use super::purge::{Settled, label_of, settled};
 use super::run::{applied, labelled_view, record, refuse};
 use super::session::RunDays;
 use super::spill::RowSpill;
+use super::stood_in::{StoodIn, stand_in_labels};
 use super::write::write_trial;
 use crate::results::daily::DayStatus;
 use crate::spec::document::Document;
@@ -93,6 +94,8 @@ pub fn run_trials(
     let Some(first) = documents.first() else {
         return Ok(());
     };
+    let stood = StoodIn::of(input, first);
+    let input = &StoodIn::over(stood.as_ref(), input);
     let run_days = run_days_of(input, first)?;
     let warm = warm_dates_of(input, &documents, &run_days)?;
     let size = pass_size(documents.len());
@@ -150,6 +153,7 @@ pub fn run_trials(
                 &mut simulated,
             )?;
             base.metrics.labels.extend(dropped.and_then(label_of));
+            base.metrics.labels.extend(stand_in_labels(input, document));
             base.metrics.trades_dropped = dropped;
             let kept = record(input, document, &simulated)?;
             write_trial(wave_trials[index].folder, &simulated, &kept, &base)?;

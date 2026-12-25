@@ -46,16 +46,17 @@ fn a_range_without_a_chain_day_is_refused_with_no_days() {
 }
 
 #[test]
-fn a_chain_expiry_without_a_lot_row_is_refused_naming_it() {
+fn a_chain_expiry_with_two_first_lot_rows_of_one_date_is_refused_naming_it() {
     let mut bench = OhlcBench::new();
-    bench.lot_sizes = vec![LotSizeRow {
-        id: 1,
+    let row = |id| LotSizeRow {
+        id,
         underlying: "NIFTY".to_string(),
         instrument_kind: InstrumentKind::IndexOption,
         lot_size: 65,
         first_expiry: date!(2026 - 08 - 04),
         verified: false,
-    }];
+    };
+    bench.lot_sizes = vec![row(1), row(2)];
     let error = refused(&bench, put_credit(), ohlc_fields(MONDAY, THURSDAY));
     assert_eq!(
         codes(&error),

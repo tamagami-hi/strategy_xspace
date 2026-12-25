@@ -54,11 +54,14 @@ pub(crate) fn adjusted(
 ) -> Result<Metrics, Refused> {
     let (_, exchange) = traded_underlying(&given.document).map_err(|error| Refused::of(&error))?;
     let kind = matrix::kind(&given.document).map_err(|error| Refused::of(&error))?;
+    let own = &given.rows.charges;
+    let stood = stored.record.stand_ins.as_ref();
+    let stood = stood.map(|stood| stood.charge_rows(own));
     let run = Run {
         exchange,
         kind,
         tables: Tables {
-            charges: &given.rows.charges,
+            charges: stood.as_ref().unwrap_or(own),
             plan: None,
         },
         unverified_rates: base.labels.iter().any(|label| label == UNVERIFIED_RATES),

@@ -75,7 +75,7 @@ fn a_chain_week_with_its_rows_is_backtestable_on_its_chain_days() {
 }
 
 #[test]
-fn each_chain_expiry_needs_its_lot_row() {
+fn a_chain_expiry_before_the_first_lot_row_takes_that_row_s_lot_by_name() {
     let later = [LotSizeRow {
         first_expiry: date!(2026 - 08 - 04),
         ..lot_sizes()[1].clone()
@@ -86,15 +86,31 @@ fn each_chain_expiry_needs_its_lot_row() {
         date!(2026 - 07 - 27),
         date!(2026 - 07 - 31),
     );
-    assert!(!found.backtestable);
-    assert_eq!(codes(&found), [("no_lot_size", Some("2026-07-28"))]);
+    assert!(found.backtestable);
+    assert_eq!(codes(&found), []);
+    let lots = &found.instruments[0].stand_ins.lot_sizes;
+    let expiry = date!(2026 - 07 - 28);
+    let named: Vec<_> = lots
+        .iter()
+        .map(|lot| (lot.row, lot.lot_size, lot.first_expiry, lot.from, lot.to))
+        .collect();
+    assert_eq!(named, [(2, 65, date!(2026 - 08 - 04), expiry, expiry)]);
+    assert_eq!(found.instruments[0].stand_ins.charges, []);
     let after = entry(
         &later,
         "NIFTY",
         date!(2026 - 07 - 29),
         date!(2026 - 07 - 31),
     );
-    assert!(after.backtestable);
+    assert!(after.backtestable && after.instruments[0].stand_ins.is_empty());
+}
+
+#[test]
+fn a_chain_expiry_with_no_lot_row_to_take_is_refused() {
+    let none = entry(&[], "NIFTY", date!(2026 - 07 - 27), date!(2026 - 07 - 31));
+    assert!(!none.backtestable);
+    assert_eq!(codes(&none), [("no_lot_size", Some("2026-07-28"))]);
+    assert!(none.instruments[0].stand_ins.is_empty());
 }
 
 #[test]

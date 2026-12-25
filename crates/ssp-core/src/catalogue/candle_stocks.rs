@@ -3,6 +3,7 @@ use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::read::candle_header;
 use crate::catalogue::build::{Inputs, Query};
 use crate::catalogue::candles::{CandleInputs, option_row_reasons};
+use crate::catalogue::judged::Judged;
 use crate::catalogue::matrix::{
     EQUITY, FUTURES, Held, MatrixDays, STOCK, equity_reasons, futures_reasons, tradable,
 };
@@ -12,6 +13,7 @@ use crate::catalogue::sources::MINUTES;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::scan::ScanIndex;
 use crate::spec::underlying::OPTIONS;
+use crate::stand_ins::StandIns;
 use crate::tables::InstrumentKind;
 use std::collections::BTreeSet;
 use time::Date;
@@ -104,9 +106,9 @@ fn options_entry(
     query: &Query,
     days: &BTreeSet<Date>,
 ) -> InstrumentEntry {
-    let reasons = match (exchange, days.first()) {
-        (None, _) => vec![unclassified(symbol, Some(OPTIONS))],
-        (Some(_), None) => vec![no_days(OPTIONS, symbol, query.from, query.to)],
+    let judged = match (exchange, days.first()) {
+        (None, _) => Judged::refused([unclassified(symbol, Some(OPTIONS))]),
+        (Some(_), None) => Judged::refused([no_days(OPTIONS, symbol, query.from, query.to)]),
         (Some(exchange), Some(first)) => {
             let expiries = days.iter().filter_map(|date| {
                 let place = Place {
@@ -119,7 +121,8 @@ fn options_entry(
                 inputs.expiries.expiry(inputs.root, &place)
             });
             let traded = (symbol, exchange, InstrumentKind::StockOption);
-            option_row_reasons(inputs, traded, query.from.unwrap_or(*first), expiries)
+            let from = (query.from.unwrap_or(*first), days.iter().copied());
+            option_row_reasons(inputs, traded, from, expiries)
         }
     };
     InstrumentEntry {
@@ -130,9 +133,12 @@ fn options_entry(
         last_date: days.last().map(Date::to_string),
         days: days.len() as u64,
         trusted_days: None,
-        backtestable: Some(reasons.is_empty()),
-        reasons: Some(reasons),
+        backtestable: None,
+        reasons: None,
+        stand_ins: StandIns::default(),
+        bare_lots: None,
     }
+    .judged(judged)
 }
 
 fn folder(segment: Segment, name: Option<&str>) -> String {

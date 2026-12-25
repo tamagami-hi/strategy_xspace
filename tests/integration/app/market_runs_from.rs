@@ -33,7 +33,7 @@ async fn lot_entered(app: &TestApp, admin: &Auth, (name, kind): (&str, &str), fi
 }
 
 #[tokio::test]
-async fn an_index_names_the_first_day_a_run_on_its_candles_is_accepted_from() {
+async fn an_index_names_the_first_day_its_candles_have_rows_of_their_own_from() {
     let held = candle_app(Some(&candle_week())).await;
     let app = &held.app;
     let admin = app.admin().await;
@@ -56,11 +56,16 @@ async fn an_index_names_the_first_day_a_run_on_its_candles_is_accepted_from() {
         body["date_to"] = json!("2026-07-31");
         body
     };
-    let refused = post_run(app, &admin, from("2026-07-28")).await;
+    for day in ["2026-07-28", "2026-07-29"] {
+        let accepted = post_run(app, &admin, from(day)).await;
+        assert_eq!(accepted.status, 202, "{day}: {}", accepted.text);
+    }
+    without_lots(app, "NIFTY").await;
+    let banknifty = ("BANKNIFTY", "index_option");
+    lot_entered(app, &admin, banknifty, "2020-01-02").await;
+    let refused = post_run(app, &admin, from("2026-07-29")).await;
     let expected = (422, Some("not_backtestable"));
     assert_eq!(code(&refused), expected, "{}", refused.text);
-    let accepted = post_run(app, &admin, from("2026-07-29")).await;
-    assert_eq!(accepted.status, 202, "{}", accepted.text);
     lot_entered(app, &admin, option, "2026-07-28").await;
     let older = days_of(app, &admin, nifty).await;
     assert_eq!(older[RUNS_FROM], json!({ "options": "2026-07-27" }));

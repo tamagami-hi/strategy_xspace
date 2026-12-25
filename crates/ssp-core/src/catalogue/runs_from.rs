@@ -65,11 +65,11 @@ pub fn stock_runs_from(
         let expiries = rest.iter().map(listed).find(|listed| !listed.is_empty());
         let held = Held::new(BTreeSet::from([*first]), expiries.unwrap_or_default());
         let kind = InstrumentKind::StockFuture;
-        futures_reasons(&rows, &from(*first), symbol, Some(exchange), kind, &held).is_empty()
+        futures_reasons(&rows, &from(*first), symbol, Some(exchange), kind, &held).on_own_rows()
     });
     let equity = first_backed(&held(|day| day.spot), |first, _| {
         let held = Held::new(BTreeSet::from([*first]), BTreeSet::new());
-        equity_reasons(&rows, &from(*first), symbol, Some(exchange), &held).is_empty()
+        equity_reasons(&rows, &from(*first), symbol, Some(exchange), &held).on_own_rows()
     });
     let traded = (symbol, exchange, InstrumentKind::StockOption);
     BTreeMap::from([
@@ -95,7 +95,8 @@ fn options_from(
     };
     let first = first_backed(chain, |(date, _), rest| {
         let expiries = rest.iter().filter_map(|(_, expiry)| *expiry);
-        option_row_reasons(&inputs, traded, *date, expiries).is_empty()
+        let days = (*date, std::iter::once(*date));
+        option_row_reasons(&inputs, traded, days, expiries).on_own_rows()
     });
     first.map(|(date, _)| date)
 }

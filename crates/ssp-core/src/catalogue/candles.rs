@@ -5,10 +5,12 @@ use crate::candles::path_source::chain_place_at;
 use crate::candles::read::chain_header;
 use crate::catalogue::build::Query;
 use crate::catalogue::candle_stocks::candle_stock_entry;
-use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, Reason, UnderlyingEntry};
-use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_session, unclassified};
+use crate::catalogue::judged::Judged;
+use crate::catalogue::object::{Catalogue, InstrumentEntry, RangeAsked, UnderlyingEntry};
+use crate::catalogue::reasons::{charges, lots, no_days, no_session, unclassified};
 use crate::catalogue::sources::MINUTES;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
+use crate::stand_ins::StandIns;
 use crate::tables::{ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow};
 use std::fmt::Debug;
 use std::path::Path;
@@ -87,8 +89,8 @@ fn candle_entry(
         .into_iter()
         .filter(|(date, _)| query.holds(*date))
         .collect();
-    let reasons = match exchange {
-        None => vec![unclassified(name, Some(OPTIONS))],
+    let judged = match exchange {
+        None => Judged::refused([unclassified(name, Some(OPTIONS))]),
         Some(exchange) => option_reasons(inputs, (underlying, exchange), query, &chain_days),
     };
     let options = InstrumentEntry {
@@ -99,9 +101,12 @@ fn candle_entry(
         last_date: chain_days.last().map(|(date, _)| date.to_string()),
         days: chain_days.len() as u64,
         trusted_days: None,
-        backtestable: Some(reasons.is_empty()),
-        reasons: Some(reasons),
-    };
+        backtestable: None,
+        reasons: None,
+        stand_ins: StandIns::default(),
+        bare_lots: None,
+    }
+    .judged(judged);
     UnderlyingEntry {
         name: name.to_string(),
         kind: INDEX,
@@ -127,29 +132,32 @@ fn option_reasons(
     (underlying, exchange): (Underlying, Exchange),
     query: &Query,
     chain_days: &[(Date, Timeframe)],
-) -> Vec<Reason> {
+) -> Judged {
     let name = underlying.name();
     let Some(first) = chain_days.first().map(|(date, _)| *date) else {
-        return vec![no_days(OPTIONS, name, query.from, query.to)];
+        return Judged::refused([no_days(OPTIONS, name, query.from, query.to)]);
     };
     let expiries = chain_days.iter().filter_map(|(date, folder)| {
         let place = chain_place_at(*folder, exchange, underlying, *date);
         inputs.expiries.expiry(inputs.root, &place)
     });
     let traded = (name, exchange, InstrumentKind::IndexOption);
-    option_row_reasons(inputs, traded, query.from.unwrap_or(first), expiries)
+    let days = chain_days.iter().map(|(date, _)| *date);
+    let from = query.from.unwrap_or(first);
+    option_row_reasons(inputs, traded, (from, days), expiries)
 }
 
 pub(crate) fn option_row_reasons(
     inputs: &CandleInputs<'_>,
     (name, exchange, kind): (&str, Exchange, InstrumentKind),
-    from: Date,
+    (from, days): (Date, impl Iterator<Item = Date> + Clone),
     expiries: impl Iterator<Item = Date>,
-) -> Vec<Reason> {
-    let lot = no_lot_size(OPTIONS, name, kind, expiries, inputs.lot_sizes);
-    let charges = no_charge_rates(OPTIONS, inputs.charges, exchange, kind, from);
+) -> Judged {
+    let charged = charges(OPTIONS, inputs.charges, (exchange, kind), from, days);
     let session = no_session(OPTIONS, inputs.sessions, exchange, Segment::Fo, from);
-    lot.into_iter().chain(charges).chain(session).collect()
+    lots(OPTIONS, name, kind, expiries, inputs.lot_sizes)
+        .and(charged)
+        .and(Judged::refused(session))
 }
 
 #[cfg(test)]

@@ -194,8 +194,7 @@ async fn the_route_answers_each_reason_of_the_catalogue() {
     assert_eq!(option_codes(&untrusted, "NIFTY"), ["no_trusted_days"]);
     for change in [
         "delete from lot_sizes where underlying = 'NIFTY' and instrument_kind = 'index_option'",
-        "update charge_rates set effective_from = effective_from + 730 where exchange = 'NSE' \
-         and instrument_kind = 'index_option' and component = 'ipft'",
+        "delete from charge_rates where exchange = 'NSE' and instrument_kind = 'index_option'",
         "update market_sessions set effective_from = effective_from + 730 \
          where exchange = 'NSE' and segment = 'fo'",
     ] {

@@ -25,6 +25,7 @@ pub mod smile;
 pub mod span;
 pub mod spec;
 pub mod splits;
+pub mod stand_ins;
 pub mod store;
 pub mod sweep;
 pub mod tables;

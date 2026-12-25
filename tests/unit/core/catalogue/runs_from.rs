@@ -134,7 +134,8 @@ fn first_accepted(
         });
         let listed = catalogue.underlyings[0].instruments.iter();
         let mut wanted = listed.filter(|entry| entry.instrument == instrument);
-        wanted.next().unwrap().backtestable == Some(true)
+        let found = wanted.next().unwrap();
+        found.backtestable == Some(true) && found.stand_ins.is_empty()
     };
     let mut days = days;
     days.find(accepted)
@@ -149,7 +150,7 @@ fn index_accepted(rows: &Rows, root: &Path, timeframe: Timeframe) -> Option<Date
 }
 
 #[test]
-fn an_index_runs_from_the_first_chain_day_the_refusal_would_let_through() {
+fn an_index_runs_from_the_first_chain_day_the_catalogue_runs_on_its_own_rows() {
     let root = candle_fixtures().join("RUN");
     let thursday = date!(2026 - 07 - 30);
     let without = |rows: Rows| Rows {
@@ -186,7 +187,7 @@ fn an_index_runs_from_the_first_chain_day_the_refusal_would_let_through() {
     ];
     for (at, (rows, expected)) in cases.iter().enumerate() {
         let accepted = index_accepted(rows, &root, Timeframe::MINUTE);
-        assert_eq!(accepted, *expected, "case {at}: the refusal itself");
+        assert_eq!(accepted, *expected, "case {at}: the catalogue itself");
         let first = index_first(rows, &root, Timeframe::MINUTE);
         assert_eq!(first, *expected, "case {at}");
     }
@@ -208,7 +209,7 @@ fn an_older_row_moves_the_first_day_back() {
 }
 
 #[test]
-fn a_chain_whose_header_is_not_read_needs_no_lot_as_in_the_refusal() {
+fn a_chain_whose_header_is_not_read_needs_no_lot_as_in_the_catalogue() {
     let held = copied(&candle_fixtures().join("RUN"));
     let unread = "1MIN/CHAIN/NSE/NIFTY/2026/2026-07-28.bin.zst";
     fs::write(held.path().join(unread), b"not a candle file").unwrap();

@@ -1,10 +1,10 @@
+use crate::catalogue::judged::Judged;
 use crate::catalogue::object::Reason;
 use crate::exchange::Exchange;
+use crate::stand_ins::{BareCharge, bare_lots, stood_in_charges};
 use crate::tables::{
-    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment,
-    SessionRow, charge_in_force, lot_size_in_force, session_in_force,
+    ChargeBasis, ChargeRow, InstrumentKind, LotSizeRow, Segment, SessionRow, session_in_force,
 };
-use std::collections::BTreeSet;
 use time::Date;
 
 fn text(date: Option<Date>) -> String {
@@ -34,73 +34,81 @@ pub(crate) fn no_days(
     span(Reason::new("no_days", Some(instrument), message), from, to)
 }
 
-pub(crate) fn no_lot_size(
+pub(crate) fn lots(
     instrument: &'static str,
     name: &str,
     kind: InstrumentKind,
     expiries: impl Iterator<Item = Date>,
     lot_sizes: &[LotSizeRow],
-) -> Option<Reason> {
-    let expiry = expiries
-        .filter(|expiry| lot_size_in_force(lot_sizes, name, kind, *expiry).is_none())
-        .min()?;
+) -> Judged {
+    match bare_lots(lot_sizes, name, kind, expiries) {
+        Ok(bare_lots) => Judged {
+            bare_lots,
+            ..Judged::default()
+        },
+        Err(expiry) => Judged::refused([no_lot_size(instrument, name, kind, expiry)]),
+    }
+}
+
+fn no_lot_size(instrument: &'static str, name: &str, kind: InstrumentKind, expiry: Date) -> Reason {
     let message = format!(
         "no {} lot size of {name} applies to the contract expiring on {expiry}",
         kind.name()
     );
     let reason = Reason::new("no_lot_size", Some(instrument), message);
-    Some(reason.with("kind", kind.name()).with("expiry", expiry))
+    reason.with("kind", kind.name()).with("expiry", expiry)
 }
 
-pub(crate) fn no_charge_rates(
+pub(crate) fn charges(
     instrument: &'static str,
     charges: &[ChargeRow],
-    exchange: Exchange,
-    kind: InstrumentKind,
+    (exchange, kind): (Exchange, InstrumentKind),
     date: Date,
-) -> Vec<Reason> {
-    let of_kind = |row: &&ChargeRow| row.exchange == exchange && row.instrument_kind == kind;
-    let settles = |row: &ChargeRow| row.basis == ChargeBasis::SettlementValue;
-    let (settling, trading): (Vec<ChargeRow>, Vec<ChargeRow>) =
-        charges.iter().filter(of_kind).cloned().partition(settles);
-    if trading.is_empty() {
+    days: impl Iterator<Item = Date> + Clone,
+) -> Judged {
+    let trades = |row: &ChargeRow| {
+        let own = row.exchange == exchange && row.instrument_kind == kind;
+        own && row.basis != ChargeBasis::SettlementValue
+    };
+    if !charges.iter().any(trades) {
         let message = format!("{} has no {} charge rates", exchange.name(), kind.name());
         let reason = Reason::new("no_charge_rate", Some(instrument), message)
             .with("exchange", exchange.name())
             .with("kind", kind.name());
-        return vec![reason];
+        return Judged::refused([reason]);
     }
-    let held: BTreeSet<(ChargeComponent, ChargeSide, bool)> = trading
-        .iter()
-        .chain(&settling)
-        .map(|row| (row.component, row.side, settles(row)))
-        .collect();
-    let missing = held.into_iter().filter(|(component, side, settled)| {
-        let rows = if *settled { &settling } else { &trading };
-        charge_in_force(rows, exchange, kind, *component, *side, date).is_none()
-    });
-    missing
-        .map(|(component, side, settled)| {
-            let message = format!(
-                "no {}{} rate for {} on {} {} is in force on {date}",
-                component.name(),
-                if settled { " settlement" } else { "" },
-                side.name(),
-                exchange.name(),
-                kind.name()
-            );
-            let reason = Reason::new("no_charge_rate", Some(instrument), message)
-                .with("exchange", exchange.name())
-                .with("kind", kind.name())
-                .with("component", component.name())
-                .with("side", side.name())
-                .with("date", date);
-            match settled {
-                true => reason.with("basis", ChargeBasis::SettlementValue.name()),
-                false => reason,
-            }
-        })
-        .collect()
+    let (stood, bare) = stood_in_charges(charges, (exchange, kind), date, days);
+    let reasons = bare
+        .into_iter()
+        .map(|bare| no_charge_rate((instrument, exchange, kind), bare, date));
+    Judged {
+        charges: stood,
+        ..Judged::refused(reasons)
+    }
+}
+
+fn no_charge_rate(
+    (instrument, exchange, kind): (&'static str, Exchange, InstrumentKind),
+    bare: BareCharge,
+    date: Date,
+) -> Reason {
+    let (component, side) = (bare.component.name(), bare.side.name());
+    let message = format!(
+        "no {component}{} rate for {side} on {} {} is in force on {date}",
+        if bare.settles { " settlement" } else { "" },
+        exchange.name(),
+        kind.name()
+    );
+    let reason = Reason::new("no_charge_rate", Some(instrument), message)
+        .with("exchange", exchange.name())
+        .with("kind", kind.name())
+        .with("component", component)
+        .with("side", side)
+        .with("date", date);
+    match bare.settles {
+        true => reason.with("basis", ChargeBasis::SettlementValue.name()),
+        false => reason,
+    }
 }
 
 pub(crate) fn no_session(

@@ -151,6 +151,9 @@ impl Catalogue {
             let own = splits.iter().filter(|split| split.symbol == entry.name);
             entry.splits = own.cloned().collect();
             entry.splits.sort_by_key(|split| split.first_day);
+            for instrument in &mut entry.instruments {
+                instrument.stand_in_lots(&entry.splits);
+            }
         }
         self
     }
