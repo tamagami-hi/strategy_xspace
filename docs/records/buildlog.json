@@ -4964,6 +4964,104 @@
         "the operator's seven answers, then the plan (T2)",
         "how strongly the volatility of NIFTY and SENSEX options with under a week left reacts to the index: published nowhere, to be measured on the data held"
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E33",
+      "title": "The operator's answers of 2026-12-25, built",
+      "date": "2026-12-25",
+      "markdown": "",
+      "commits": [
+        "0800ed6d",
+        "e7b37c13",
+        "f1e3a218",
+        "d7e40278",
+        "9cf26b6a",
+        "257011ea",
+        "e0bd0088",
+        "4d3c7065",
+        "b3faa630",
+        "5319b72b",
+        "7a1a1999",
+        "4afd37a2",
+        "ad27335a",
+        "3a1b087d",
+        "1e9c2896",
+        "1a91579f"
+      ],
+      "built": "A leg with no price when its rule on the underlying is reached closes at its next known price, in runs and in the simulator, and a trail follows the underlying meanwhile; a held day with no closing mark counts with the next marked one; the entry VIX kept on a re-entry, a disk error failing an index's run, daily bars of 0 unknown. Hold-out dates spent or locked by any strategy of a user's family of copies hold the whole family, said in the setups before Start (migrations 0028 and 0029). Every underlying's dates start on the first day of its option chain that a run accepts. Spending a hold-out always opens its run.",
+      "verified": [
+        {
+          "what": "the Rust tests on the final tree",
+          "check": "tools/ci/local.sh --only rust --plain",
+          "totals": {
+            "passed": 5344,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the Python tests",
+          "check": "tools/ci/local.sh --only python",
+          "totals": {
+            "passed": 2027,
+            "skipped": 9
+          }
+        },
+        {
+          "what": "the dashboard's tests",
+          "check": "tools/ci/local.sh --only dashboard",
+          "totals": {
+            "passed": 3309,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the journeys, three shards side by side",
+          "check": "tools/ci/local.sh --only e2e --shards 3; the one failure is the chart-speed journey at 219 ms, which passes alone at 156, 148 and 148 ms against 200",
+          "totals": {
+            "passed": 231,
+            "failed": 1
+          }
+        },
+        {
+          "what": "26 backtests on the server's data, the old build against the new",
+          "check": "file by file on the test stack",
+          "totals": {
+            "the same": 23,
+            "changed by ENG-24 as meant": 3
+          }
+        },
+        {
+          "what": "seven of them again on the final build",
+          "check": "file by file on the test stack",
+          "totals": {
+            "the same": 7
+          }
+        }
+      ],
+      "decided": [
+        "ENG-24",
+        "ENG-25",
+        "ENG-26",
+        "VAL-12",
+        "VAL-13",
+        "VAL-14",
+        "VAL-15",
+        "UI-26",
+        "UI-27",
+        "SIM-40"
+      ],
+      "corrected": [
+        "UI-26's default start dates were refused by the run for want of lot sizes and charges: found on real data, fixed by T16",
+        "UI-27 made the page that spends a hold-out stay put in about half the tries: found by T16's builder, fixed in 1a91579f before any release"
+      ],
+      "open": [
+        "the release, on the operator's word",
+        "SIM-40's 22 lot sizes on live after it",
+        "Q-328, Q-330 and Q-331",
+        "a held day with no closing mark never came up in ten real runs: the tests alone cover it",
+        "found, not changed: a futures-only strategy that reads an option through bars opens an untrusted day's chain; a hybrid run typed over early dates is accepted on the archive's word although the candle days have no rows"
+      ]
     }
   ]
 }

@@ -15206,7 +15206,8 @@
         {
           "id": "8 on real data on the test stack, then close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "1cda634",
           "also": [],
           "brief": "The full local CI, the answers tried on beonedge's data, the plans and docs in line, the build log record.",
           "cites": [
@@ -15214,7 +15215,8 @@
             "ENG-25",
             "VAL-12",
             "UI-26"
-          ]
+          ],
+          "landedAt": "2026-12-25T12:11:20.647Z"
         }
       ]
     },
@@ -16221,6 +16223,10 @@
     {
       "commit": "2733639",
       "note": "docs(plans): the board names E33's last task and what is left of it"
+    },
+    {
+      "commit": "4dce4d3",
+      "note": "docs: CLAUDE.md's standing block after E32 and E33"
     }
   ]
 }
