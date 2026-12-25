@@ -34,6 +34,12 @@ pub enum RuleEvent {
         reason: ExitReason,
         price_paise: i64,
     },
+    Awaits {
+        second: u64,
+        leg: u16,
+        reason: ExitReason,
+        spot_paise: Option<i64>,
+    },
     Reentry {
         second: u64,
         leg: u16,
@@ -51,6 +57,7 @@ impl RuleEvent {
     pub fn second(&self) -> u64 {
         match self {
             Self::Exit { second, .. }
+            | Self::Awaits { second, .. }
             | Self::Reentry { second, .. }
             | Self::Refused { second, .. } => *second,
         }

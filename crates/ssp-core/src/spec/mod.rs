@@ -56,7 +56,7 @@ mod reentry;
 pub mod regimes;
 pub mod resolve;
 mod resolve_strike;
-mod risk;
+pub mod risk;
 mod run_market;
 pub mod schema;
 pub mod series;

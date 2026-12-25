@@ -9,7 +9,7 @@ use crate::sim::book::Sim;
 use crate::view::{Holds, View};
 use serde_json::json;
 
-const EXIT_AWAITS_PRICE: &str = "exit_awaits_price";
+pub const EXIT_AWAITS_PRICE: &str = "exit_awaits_price";
 
 impl Strategy<'_> {
     pub(super) fn leg_risk<D: Holds>(

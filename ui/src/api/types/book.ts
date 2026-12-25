@@ -43,9 +43,10 @@ export interface LegRulesAsked {
 }
 export interface LegRuleEvent {
   ts: number
-  kind: 'exit' | 'reentry' | 'refused'
+  kind: 'exit' | 'exit_awaits_price' | 'reentry' | 'refused'
   leg?: number
   reason?: string
+  spot_paise?: number | null
   price_paise?: number
   side?: BookSide
   code?: string

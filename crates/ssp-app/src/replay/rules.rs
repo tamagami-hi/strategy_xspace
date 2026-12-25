@@ -10,7 +10,7 @@ use ssp_core::results::fills::Side;
 use ssp_core::spec::leg_rules::LegRules;
 use std::collections::BTreeMap;
 
-pub use market::{Asked, RuleMarket, Walk};
+pub use market::{Asked, Point, RuleMarket, Walk};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RuleSet {
@@ -40,6 +40,7 @@ pub(crate) struct Pending {
     root: u16,
     at: u64,
     act: Act,
+    awaits_under: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -106,3 +107,7 @@ impl Rules {
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/replay/rules.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/rules_unpriced.rs"]
+mod unpriced_tests;

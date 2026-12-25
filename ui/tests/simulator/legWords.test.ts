@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LegRuleState, LevelAsked } from '../../src/api/types/book'
-import { stopWords, targetWords } from '../../src/simulator/legWords'
+import { eventName } from '../../src/format/events'
+import { eventWords, stopWords, targetWords } from '../../src/simulator/legWords'
 
 const HELD: LegRuleState = {
   leg: 1,
@@ -33,5 +34,20 @@ describe('a level on the underlying', () => {
     expect(stopWords(HELD, null)).toBe('No stop')
     expect(targetWords(HELD)).toBe('No target')
     expect(stopWords({ ...HELD, leg: null }, ON_THE_UNDERLYING)).toBe('No stop')
+  })
+})
+
+describe("a rule's event", () => {
+  const ts = Date.parse('2026-10-29T10:00:05+05:30')
+
+  it("says an exit waits for the leg's price in the words of a run's event", () => {
+    const event = { ts, kind: 'exit_awaits_price', leg: 2, reason: 'trail', spot_paise: 2_506_000 } as const
+    expect(eventWords(event)).toBe(`10:00:05 leg 2, trailed stop, underlying ₹25,060.00. ${eventName('exit_awaits_price')}`)
+    expect(eventWords({ ...event, spot_paise: null })).toBe(`10:00:05 leg 2, trailed stop. ${eventName('exit_awaits_price')}`)
+  })
+
+  it('names an exit by its reason and price', () => {
+    const event = { ts, kind: 'exit', leg: 1, reason: 'stop', price_paise: 10_400 } as const
+    expect(eventWords(event)).toBe('10:00:05 leg 1 exited by its stop at ₹104.00')
   })
 })

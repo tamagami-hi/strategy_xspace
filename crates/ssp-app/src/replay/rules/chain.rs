@@ -1,11 +1,11 @@
 use super::events::{Mark, Readings, RuleEvent};
-use super::market::{Asked, RuleMarket};
+use super::market::{Asked, Point, RuleMarket};
 use super::{Act, Pending, RuleSet};
 use crate::replay::book::{ExitReason, Leg, ManualBook};
 use crate::replay::payoff::open_lots_at;
 use ssp_core::results::fills::Side;
 use ssp_core::spec::document::{Action, LegRisk, Reentry, ReentryKind, ReentryOn};
-use ssp_core::spec::guard::{Breach, Entered, Guard, Reading};
+use ssp_core::spec::guard::{Breach, Entered, Guard};
 use ssp_core::spec::levels::{
     Bound, action_of, bullish, came_back, scaled_level, underlying_level,
 };
@@ -66,6 +66,13 @@ fn reason_of(breach: Breach) -> ExitReason {
         Breach::Stop { moved: false, .. } => ExitReason::Stop,
         Breach::Stop { moved: true, .. } => ExitReason::Trail,
         Breach::Target { .. } => ExitReason::Target,
+    }
+}
+
+fn judged(guard: &mut Guard, risk: &LegRisk, point: &Point, trailing: bool) -> Option<Breach> {
+    match point.premium {
+        Some(premium) => guard.judge(risk, point.beside.with(premium), trailing),
+        None => guard.judge_unpriced(risk, point.beside.spot, trailing),
     }
 }
 
@@ -229,12 +236,12 @@ impl Chain {
         let found = walk
             .acting
             .iter()
-            .find_map(|reading| guard.judge(risk, *reading, trailing));
+            .find_map(|point| Some((judged(guard, risk, point, trailing)?, point)));
         if let Some(close) = walk.close {
             self.judge_close(leg.id, risk, close, trailing, second);
         }
         self.mark_stops(second);
-        let breach = found?;
+        let (breach, point) = found?;
         let reason = reason_of(breach);
         let readings = self.readings.entry(leg.id).or_default();
         readings.candles = walk.close.is_some();
@@ -243,34 +250,33 @@ impl Chain {
             Breach::Target { .. } => readings.acted.target = Some(second),
         }
         self.phase = Phase::Exiting;
+        let awaits = point.premium.is_none() && market.fill(&leg.instrument, second).is_err();
+        if awaits {
+            self.events.push(RuleEvent::Awaits {
+                second,
+                leg: id,
+                reason,
+                spot_paise: point.beside.spot,
+            });
+        }
         Some(Pending {
             root: self.root,
             at: second + 1,
             act: Act::Exit { leg: id, reason },
+            awaits_under: awaits.then_some(version.0),
         })
     }
 
-    fn judge_close(
-        &mut self,
-        leg: u16,
-        risk: &LegRisk,
-        close: Reading,
-        trailing: bool,
-        second: u64,
-    ) {
+    fn judge_close(&mut self, leg: u16, risk: &LegRisk, close: Point, trailing: bool, second: u64) {
         let readings = self.readings.entry(leg).or_default();
         readings.candles = true;
         if readings.close.stop.is_none()
-            && self.closes[0]
-                .judge(&stop_only(risk), close, trailing)
-                .is_some()
+            && judged(&mut self.closes[0], &stop_only(risk), &close, trailing).is_some()
         {
             readings.close.stop = Some(second);
         }
         if readings.close.target.is_none()
-            && self.closes[1]
-                .judge(&target_only(risk), close, false)
-                .is_some()
+            && judged(&mut self.closes[1], &target_only(risk), &close, false).is_some()
         {
             readings.close.target = Some(second);
         }
@@ -298,7 +304,8 @@ impl Chain {
         let back = walk
             .acting
             .iter()
-            .any(|reading| came_back(action, reading.premium, root.entry_paise));
+            .filter_map(|point| point.premium)
+            .any(|premium| came_back(action, premium, root.entry_paise));
         if !back {
             return None;
         }
@@ -315,6 +322,7 @@ impl Chain {
             root: self.root,
             at,
             act: Act::Enter { side },
+            awaits_under: None,
         }
     }
 

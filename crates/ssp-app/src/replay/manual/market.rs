@@ -4,13 +4,13 @@ use crate::replay::book::{Contract, Instrument};
 use crate::replay::payoff::unit_delta;
 use crate::replay::payoff_market::{Market, Tables};
 use crate::replay::refusal::Refusal;
-use crate::replay::rules::{Asked, RuleMarket, Walk};
+use crate::replay::rules::{Asked, Point, RuleMarket, Walk};
 use ssp_core::archive::chain::columns::{PriceField, Side as ChainSide};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::candles::frame::Cell;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::results::fills::Side;
-use ssp_core::spec::guard::Reading;
+use ssp_core::spec::guard::Beside;
 use ssp_core::view::{Holds, View};
 use std::sync::Arc;
 
@@ -63,22 +63,17 @@ impl<D: Holds> DayMarket<'_, D> {
     }
 
     fn second_walk(&self, asked: &Asked<'_>, second: u64) -> Walk {
-        let Some(premium) = self.premium_at(asked.instrument, second) else {
-            return Walk::default();
-        };
+        let premium = self.premium_at(asked.instrument, second);
         let spot = asked.spot.then(|| self.spot_at(second)).flatten();
         let delta = match asked.instrument.contract {
-            Contract::Option { side, strike_paise } if asked.delta => {
+            Contract::Option { side, strike_paise } if asked.delta && premium.is_some() => {
                 self.frame_delta(side, strike_paise, second)
             }
             _ => None,
         };
+        let beside = Beside { spot, delta };
         Walk {
-            acting: vec![Reading {
-                premium,
-                spot,
-                delta,
-            }],
+            acting: Point { premium, beside }.seen().into_iter().collect(),
             close: None,
         }
     }
@@ -97,10 +92,11 @@ impl<D: Holds> DayMarket<'_, D> {
         let held = frame
             .zip(position)
             .filter(|_| day.expiry() == Some(asked.instrument.expiry));
-        let Some(cell) = held.and_then(|(frame, position)| day.leg(frame, side, position)) else {
+        let Some((frame, position)) = held else {
             return Walk::default();
         };
-        let spot = frame.map(|frame| day.spot(frame)).unwrap_or_default();
+        let cell = day.leg(frame, side, position).unwrap_or_default();
+        let spot = day.spot(frame);
         let premiums = walked(&cell, asked.side == Side::Sell);
         let spots = walked(&spot, !asked.bullish);
         let delta = asked
@@ -110,25 +106,19 @@ impl<D: Holds> DayMarket<'_, D> {
                 unit_delta(&market, side, strike)
             })
             .flatten();
-        let on_spot = |price: Option<i64>| price.filter(|_| asked.spot);
+        let point = |premium: Option<i64>, spot: Option<i64>, delta: Option<f64>| {
+            let beside = Beside {
+                spot: spot.filter(|_| asked.spot),
+                delta: delta.filter(|_| premium.is_some()),
+            };
+            Point { premium, beside }.seen()
+        };
         let last = premiums.len() - 1;
-        let acting = premiums
-            .iter()
-            .zip(spots)
-            .enumerate()
-            .filter_map(|(point, (premium, spot))| {
-                Some(Reading {
-                    premium: (*premium)?,
-                    spot: on_spot(spot),
-                    delta: delta.filter(|_| point == last),
-                })
-            })
+        let acting = premiums.into_iter().zip(spots).enumerate();
+        let acting = acting
+            .filter_map(|(at, (premium, spot))| point(premium, spot, delta.filter(|_| at == last)))
             .collect();
-        let close = cell.close().map(|premium| Reading {
-            premium,
-            spot: on_spot(spot.close()),
-            delta,
-        });
+        let close = point(cell.close(), spot.close(), delta);
         Walk { acting, close }
     }
 }

@@ -7,6 +7,7 @@ use crate::replay::grid::MILLIS;
 use serde_json::{Value, json};
 use ssp_core::spec::document::{LegLevel, LegRisk, ReentryKind};
 use ssp_core::spec::levels::{Bound, ONE, scaled_level, underlying_level};
+use ssp_core::spec::risk::EXIT_AWAITS_PRICE;
 
 fn paise(level: Option<i128>) -> Value {
     level.map_or(Value::Null, |level| json!(level as f64 / ONE as f64))
@@ -45,6 +46,18 @@ fn event_view(event: &RuleEvent) -> Value {
             "leg": leg,
             "reason": reason.name(),
             "price_paise": price_paise,
+        }),
+        RuleEvent::Awaits {
+            second,
+            leg,
+            reason,
+            spot_paise,
+        } => json!({
+            "ts": second * MILLIS,
+            "kind": EXIT_AWAITS_PRICE,
+            "leg": leg,
+            "reason": reason.name(),
+            "spot_paise": spot_paise,
         }),
         RuleEvent::Reentry {
             second,

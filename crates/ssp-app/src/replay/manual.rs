@@ -379,3 +379,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/replay/stock_rules.rs"]
 mod stock_rule_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/leg_unpriced.rs"]
+mod leg_unpriced_tests;

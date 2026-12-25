@@ -1,4 +1,5 @@
 import type { LegReading, LegRuleEvent, LegRuleState, LegRulesAsked, LevelAsked, LockAsked, StepAsked } from '../api/types/book'
+import { eventName } from '../format/events'
 import { formatRupees } from '../format/rupees'
 import { istSeconds, istTime } from '../format/time'
 import type { LevelUnit } from './legRules'
@@ -104,6 +105,10 @@ export function eventWords(event: LegRuleEvent) {
   const price = event.price_paise === undefined ? '' : ` at ${money(event.price_paise)}`
   if (event.kind === 'exit') {
     return `${at} leg ${event.leg} exited by its ${REASONS[event.reason ?? ''] ?? event.reason}${price}`
+  }
+  if (event.kind === 'exit_awaits_price') {
+    const spot = event.spot_paise == null ? '' : `, underlying ${money(event.spot_paise)}`
+    return `${at} leg ${event.leg}, ${REASONS[event.reason ?? ''] ?? event.reason}${spot}. ${eventName(event.kind)}`
   }
   if (event.kind === 'reentry') {
     return `${at} re-entered as leg ${event.leg}, ${event.side === 'buy' ? 'bought' : 'sold'}${price}`

@@ -19,10 +19,10 @@ impl Rules {
         let last = frames.partition_point(|second| *second <= to);
         if self.has_rules() {
             for second in frames[first..last.max(first)].iter().copied() {
-                self.run_pending(book, market, second);
+                self.run_pending(book, market, second, true);
                 self.judge_frame(book, market, second);
             }
-            self.run_pending(book, market, to);
+            self.run_pending(book, market, to, false);
         }
         self.through = Some(through.map_or(to, |through| through.max(to)));
     }
@@ -45,16 +45,28 @@ impl Rules {
         }
     }
 
-    fn run_pending(&mut self, book: &mut ManualBook, market: &dyn RuleMarket, upto: u64) {
+    fn run_pending(
+        &mut self,
+        book: &mut ManualBook,
+        market: &dyn RuleMarket,
+        upto: u64,
+        is_frame: bool,
+    ) {
         loop {
             self.pending
                 .sort_by_key(|pending| (pending.at, pending.root));
-            let due = self.pending.iter().position(|pending| pending.at <= upto);
+            let due = self.pending.iter().position(|pending| {
+                pending.at <= upto && (is_frame || pending.awaits_under.is_none())
+            });
             let Some(at) = due else {
                 return;
             };
             let pending = self.pending.remove(at);
-            self.execute(book, market, pending);
+            let at = match pending.awaits_under {
+                Some(_) => upto,
+                None => pending.at,
+            };
+            self.execute(book, market, Pending { at, ..pending });
         }
     }
 
@@ -76,15 +88,30 @@ impl Rules {
         let reentry = self
             .in_force(pending.root, pending.at)
             .and_then(|set| set.rules.reentry.clone());
+        let under = self
+            .judging(pending.root, pending.at)
+            .map(|(index, _)| index);
         let Some(chain) = self.chains.get_mut(&pending.root) else {
             return;
         };
+        if pending
+            .awaits_under
+            .is_some_and(|decided| under != Some(decided))
+        {
+            chain.phase = Phase::Holding(leg);
+            return;
+        }
         let Some(instrument) = book.leg(leg).map(|held| held.instrument) else {
             chain.phase = Phase::Done;
             return;
         };
         let price = match market.fill(&instrument, pending.at) {
             Ok(price) => price,
+            Err(_) if pending.awaits_under.is_some() => {
+                let at = pending.at + 1;
+                self.pending.push(Pending { at, ..pending });
+                return;
+            }
             Err(refusal) => {
                 let event = RuleEvent::Refused {
                     second: pending.at,

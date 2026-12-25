@@ -1,37 +1,38 @@
 use super::*;
 use crate::replay::book::{Contract, ExitReason, Instrument, ManualBook, Order};
-use crate::replay::refusal::Refusal;
+use crate::replay::refusal::{NoPrice, Refusal};
 use serde_json::json;
 use ssp_core::archive::chain::columns::Side as ChainSide;
 use ssp_core::costs::lots::Lot;
 use ssp_core::instrument::of_day::option_key;
-use ssp_core::spec::guard::Reading;
+use ssp_core::spec::guard::Beside;
 use ssp_core::spec::leg_rules::{RuledLeg, read_leg_rules};
 use std::collections::BTreeMap;
 use time::macros::date;
 
-const LOT: Lot = Lot {
+pub(super) const LOT: Lot = Lot {
     size: 65,
     verified: false,
     row: 1,
 };
-const OPEN: u64 = 1_000;
+pub(super) const OPEN: u64 = 1_000;
 
 #[derive(Debug, Clone, Copy, Default)]
-struct Frame {
-    premium: i64,
-    spot: Option<i64>,
-    delta: Option<f64>,
-    candle: Option<[i64; 4]>,
-    spot_candle: Option<[i64; 4]>,
+pub(super) struct Frame {
+    pub(super) premium: i64,
+    pub(super) unpriced: bool,
+    pub(super) spot: Option<i64>,
+    pub(super) delta: Option<f64>,
+    pub(super) candle: Option<[i64; 4]>,
+    pub(super) spot_candle: Option<[i64; 4]>,
 }
 
 #[derive(Debug, Default)]
-struct Tape {
-    frames: BTreeMap<u64, Frame>,
+pub(super) struct Tape {
+    pub(super) frames: BTreeMap<u64, Frame>,
 }
 
-fn walked(points: [i64; 4], high_first: bool) -> [i64; 4] {
+pub(super) fn walked(points: [i64; 4], high_first: bool) -> [i64; 4] {
     let [open, high, low, close] = points;
     match high_first {
         true => [open, high, low, close],
@@ -46,13 +47,12 @@ impl RuleMarket for Tape {
         };
         let spot = frame.spot.filter(|_| asked.spot);
         let delta = frame.delta.filter(|_| asked.delta);
+        let priced = |premium: i64| (!frame.unpriced).then_some(premium);
         let Some(candle) = frame.candle else {
-            let premium = frame.premium;
             return Walk {
-                acting: vec![Reading {
-                    premium,
-                    spot,
-                    delta,
+                acting: vec![Point {
+                    premium: priced(frame.premium),
+                    beside: Beside { spot, delta },
                 }],
                 close: None,
             };
@@ -60,19 +60,21 @@ impl RuleMarket for Tape {
         let premiums = walked(candle, asked.side == Side::Sell);
         let spots = frame.spot_candle.map(|spots| walked(spots, !asked.bullish));
         let acting = (0..4)
-            .map(|point| Reading {
-                premium: premiums[point],
-                spot: spots.map(|spots| spots[point]).filter(|_| asked.spot),
-                delta: delta.filter(|_| point == 3),
+            .map(|point| Point {
+                premium: priced(premiums[point]),
+                beside: Beside {
+                    spot: spots.map(|spots| spots[point]).filter(|_| asked.spot),
+                    delta: delta.filter(|_| point == 3),
+                },
             })
             .collect();
-        let close = Reading {
-            premium: candle[3],
-            spot: frame
-                .spot_candle
-                .map(|spots| spots[3])
-                .filter(|_| asked.spot),
-            delta,
+        let spot = frame.spot_candle.map(|spots| spots[3]);
+        let close = Point {
+            premium: priced(candle[3]),
+            beside: Beside {
+                spot: spot.filter(|_| asked.spot),
+                delta,
+            },
         };
         Walk {
             acting,
@@ -91,12 +93,18 @@ impl RuleMarket for Tape {
             .next_back()
             .ok_or(Refusal::NoChain)?;
         let price = frame.candle.map_or(frame.premium, |candle| candle[3]);
-        let _ = (instrument, at);
-        Ok(price)
+        match frame.unpriced {
+            false => Ok(price),
+            true => Err(Refusal::NoPrice {
+                instrument: *instrument,
+                second: *at,
+                why: NoPrice::NoTrade,
+            }),
+        }
     }
 }
 
-fn instrument(side: ChainSide) -> Instrument {
+pub(super) fn instrument(side: ChainSide) -> Instrument {
     Instrument {
         expiry: date!(2026 - 11 - 03),
         contract: Contract::Option {
@@ -106,7 +114,7 @@ fn instrument(side: ChainSide) -> Instrument {
     }
 }
 
-fn order(side: ChainSide, action: Side) -> Order {
+pub(super) fn order(side: ChainSide, action: Side) -> Order {
     let instrument = instrument(side);
     Order {
         instrument,
@@ -117,7 +125,7 @@ fn order(side: ChainSide, action: Side) -> Order {
     }
 }
 
-fn rules(risk: serde_json::Value, reentry: serde_json::Value) -> RuleSet {
+pub(super) fn rules(risk: serde_json::Value, reentry: serde_json::Value) -> RuleSet {
     let text = json!({ "risk": risk, "reentry": reentry });
     let read = read_leg_rules(&text.to_string(), RuledLeg { option: true });
     RuleSet {
@@ -126,15 +134,15 @@ fn rules(risk: serde_json::Value, reentry: serde_json::Value) -> RuleSet {
     }
 }
 
-fn risk(stop: serde_json::Value, target: serde_json::Value) -> serde_json::Value {
+pub(super) fn risk(stop: serde_json::Value, target: serde_json::Value) -> serde_json::Value {
     json!({ "stop_loss": stop, "target": target, "check_on": { "type": "ltp" } })
 }
 
-fn pct(value: i64) -> serde_json::Value {
+pub(super) fn pct(value: i64) -> serde_json::Value {
     json!({ "type": "pct", "value": value })
 }
 
-fn tape(premiums: &[i64]) -> Tape {
+pub(super) fn tape(premiums: &[i64]) -> Tape {
     let frames = premiums.iter().enumerate().map(|(at, premium)| {
         let frame = Frame {
             premium: *premium,
@@ -147,13 +155,13 @@ fn tape(premiums: &[i64]) -> Tape {
     }
 }
 
-struct Run {
-    book: ManualBook,
-    rules: Rules,
-    frames: Vec<u64>,
+pub(super) struct Run {
+    pub(super) book: ManualBook,
+    pub(super) rules: Rules,
+    pub(super) frames: Vec<u64>,
 }
 
-fn sold(tape: &Tape, side: ChainSide, set: RuleSet) -> Run {
+pub(super) fn sold(tape: &Tape, side: ChainSide, set: RuleSet) -> Run {
     let mut book = ManualBook::default();
     let entry = tape.frames[&OPEN].premium;
     book.place(&order(side, Side::Sell), OPEN, entry).unwrap();
@@ -167,13 +175,13 @@ fn sold(tape: &Tape, side: ChainSide, set: RuleSet) -> Run {
 }
 
 impl Run {
-    fn to(mut self, tape: &Tape, second: u64) -> Self {
+    pub(super) fn to(mut self, tape: &Tape, second: u64) -> Self {
         self.rules
             .advance(&mut self.book, tape, &self.frames, second);
         self
     }
 
-    fn exits(&self) -> Vec<(u16, u64, i64, ExitReason)> {
+    pub(super) fn exits(&self) -> Vec<(u16, u64, i64, ExitReason)> {
         let legs = self.book.legs().iter();
         legs.flat_map(|leg| {
             let exits = leg.exits.iter();
@@ -328,7 +336,7 @@ fn a_bought_put_takes_its_delta_target_and_an_unknown_delta_never_does() {
     );
 }
 
-fn candles(minutes: &[[i64; 4]]) -> Tape {
+pub(super) fn candles(minutes: &[[i64; 4]]) -> Tape {
     let frames = minutes.iter().enumerate().map(|(at, candle)| {
         let frame = Frame {
             premium: candle[3],
