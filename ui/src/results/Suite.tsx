@@ -44,7 +44,7 @@ function partTitle(analysis: string) {
   return group === OTHER_GROUP ? analysis : `${group} (${analysis})`
 }
 
-function Partial({ failed }: { failed: readonly string[] }) {
+export function Partial({ failed }: { failed: readonly string[] }) {
   if (failed.length === 0) {
     return null
   }

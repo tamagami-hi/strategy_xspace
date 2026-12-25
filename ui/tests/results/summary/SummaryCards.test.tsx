@@ -4,7 +4,8 @@ import { chartTime } from '../../../src/charts/chartTime'
 import { json } from '../../pages/admin/serve'
 import { DAY, DETAIL } from '../fixtures'
 import { chart, resetCharts } from '../plotting'
-import { RUN } from '../serveRun'
+import { RUN, VERSION, version } from '../serveRun'
+import { ANALYSIS, item, suiteRoutes } from '../suite'
 import { CAPITAL, keyed, paise } from './made'
 import { EVERY, FIRST, LOST, POINTS, SECOND, UNPRICED, opened, page, row, texts } from './serveSummary'
 
@@ -13,6 +14,7 @@ vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../plotti
 
 const RUN_DAYS = POINTS.map(({ date }) => ({ ...DAY, date }))
 const DAILY = `GET ${RUN}/daily?adjustment=base`
+const HELD = /A trade held overnight counts on each day it was held; the bar opens the trades entered in it\./
 
 describe('what the first page says of the days run', () => {
   beforeEach(resetCharts)
@@ -39,6 +41,24 @@ describe('what the first page says of the days run', () => {
     expect(panel.getByRole('region', { name: 'Profit so far, day by day' })).toHaveTextContent('The shaded part is the biggest fall')
     const shaded = POINTS.slice(0, 3).map(({ ts }) => ({ time: chartTime(ts), value: 1 }))
     await waitFor(() => expect(chart.shade.setData).toHaveBeenLastCalledWith(shaded))
+  })
+})
+
+describe('the bars of a strategy that holds overnight', () => {
+  it('say that a bar counts each day held and opens the trades entered in it', async () => {
+    const { panel } = await opened({ [VERSION]: json(version('btst')) })
+    for (const name of ['Profit by month', 'Profit by week']) {
+      await waitFor(() => expect(panel.getByRole('region', { name })).toHaveTextContent(HELD))
+    }
+  })
+
+  it('say so to a grantee, who cannot see how the strategy holds, and never of an intraday one', async () => {
+    const shared = await opened({ [`GET ${RUN}`]: json({ ...DETAIL, shared_by: 'ben' }) })
+    expect(shared.panel.getByRole('region', { name: 'Profit by month' })).toHaveTextContent(HELD)
+    shared.view.unmount()
+    const own = await opened()
+    await waitFor(() => expect(own.sent.map(({ path }) => path)).toContain('/api/v1/strategies/s1/versions/1'))
+    expect(own.panel.getByRole('region', { name: 'Profit by month' })).not.toHaveTextContent(HELD)
   })
 })
 
@@ -76,6 +96,28 @@ describe('the days to expiry beyond the first rows', () => {
       [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: json({ by: 'dte', trades_counted: 'positions', rows }),
     })
     expect(await panel.findByText(said)).toBeInTheDocument()
+  })
+})
+
+describe('the likely range of the Sharpe ratio on the first page', () => {
+  const sharpe = (items: object, failed: string[] = []) => suiteRoutes({ items: items as Record<string, object>, failed })
+
+  it('names the part of the analysis that failed', async () => {
+    const { panel } = await opened(sharpe({}, ['scorecard', 'exits']))
+    expect(
+      await panel.findByText('The full analysis of this view is partial. These parts failed, so nothing from them is shown: Scorecard (scorecard).'),
+    ).toBeInTheDocument()
+  })
+
+  it('says when it could not be read', async () => {
+    const { panel } = await opened({ ...sharpe({}), [`GET ${ANALYSIS}/report`]: json({ error: { code: 'refused', message: 'no' } }, 403) })
+    expect(await panel.findByText(/^The likely range of the Sharpe ratio could not be read/)).toBeInTheDocument()
+  })
+
+  it('gives a range open at one end', async () => {
+    const open = item(1.45, { unit: 'annualised', params: { bounds: [-1.21, null] } })
+    const { panel } = await opened(sharpe({ 'scorecard.sharpe': open }))
+    await waitFor(() => expect(panel.getByRole('group', { name: 'Sharpe ratio' })).toHaveTextContent('Could really be anything from -1.2 up'))
   })
 })
 

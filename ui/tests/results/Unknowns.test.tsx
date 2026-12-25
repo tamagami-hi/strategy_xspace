@@ -41,6 +41,13 @@ describe('an unknown number on the run result', () => {
     expect(net.getByText(LATE_LINE)).toBeInTheDocument()
   })
 
+  it.each(['month', 'week'])('keeps the card of the profit by %s, unknown with its cause', async (period) => {
+    await openLate()
+    const card = within(await screen.findByRole('region', { name: `Profit by ${period}` }))
+    expect(card.getByText(`Unknown. ${LATE_LINE}`)).toBeInTheDocument()
+    expect(card.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('says why no trade is named best or worst, in place of an empty table', async () => {
     await openLate()
     const card = within(await screen.findByRole('region', { name: 'Best and worst trades' }))

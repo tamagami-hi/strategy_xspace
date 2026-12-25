@@ -44,7 +44,7 @@ export function plainValue({ value, unit }: AnalysisItem) {
   return value === null ? UNKNOWN : amount(value, unit)
 }
 
-function boundsOf({ ci, params }: AnalysisItem): Bound[] | null {
+export function boundsOf({ ci, params }: AnalysisItem): Bound[] | null {
   const open = params?.bounds
   const readable = Array.isArray(open) && open.length === 2 && open.some((bound) => typeof bound === 'number')
   return ci ?? (readable ? (open as Bound[]) : null)

@@ -89,6 +89,12 @@ describe('the eight figures of the first page', () => {
     expect(facts[4].meaning).toEqual(['23 Dec 2024 to 24 Feb 2025', 'Won back by 23 Mar 2026'])
   })
 
+  it('says a range open at one end is open', () => {
+    const open = (range: [number | null, number | null]) => factsOf(straddle(), BASIS, range)[5].meaning[1]
+    expect(open([-1.2, null])).toBe('Could really be anything from -1.2 up')
+    expect(open([null, 3.5])).toBe('Could really be anything up to 3.5')
+  })
+
   it('claims no range before the analysis gives one', () => {
     expect(shown({}, [], null)['Sharpe ratio'].meaning).toEqual(['Yearly return against its ups and downs'])
   })

@@ -20,6 +20,8 @@ export const LATE_METRICS = {
   best_day: none(2),
   worst_day: none(2),
   max_drawdown: none(2),
+  pnl_by_month: none(2),
+  pnl_by_week: none(2),
   charges_by_component: { value: { brokerage: null, gst: null, stt: 975 }, n: 8, unit: 'paise' },
   calmar: none(2, 'number'),
 } as unknown as Metrics
@@ -36,7 +38,7 @@ export const LATE_UNKNOWN: Unknowns = {
     { part: 'gst', ...SPAN, follows: 'brokerage' },
   ],
   metrics: Object.fromEntries(
-    ['net_pnl', 'charges', 'charges_by_component', 'win_rate', 'avg_win', 'avg_loss', 'best_day', 'worst_day', 'max_drawdown'].map((key) => [
+    ['net_pnl', 'charges', 'charges_by_component', 'win_rate', 'avg_win', 'avg_loss', 'best_day', 'worst_day', 'max_drawdown', 'pnl_by_month', 'pnl_by_week'].map((key) => [
       key,
       [0, 1],
     ]),

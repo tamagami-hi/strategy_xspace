@@ -39,6 +39,8 @@ const TABS = [
 
 type Tab = (typeof TABS)[number][0]
 
+const INTRADAY = 'intraday'
+
 function viewTitle(view: string, settings: string | null) {
   if (view === 'base') {
     return "The base view: the strategy's own filters and slippage percentage"
@@ -137,7 +139,7 @@ function useShownView(chosen: string, reads: Settling[]) {
 }
 
 export function RunView({ state }: { state: RunViewState }) {
-  const { detail, applied, owner, trials, strategyType } = state
+  const { detail, applied, owner, checking, trials, strategyType } = state
   const [tab, setTab] = useKept<Tab>(`run:${detail.id}:tab`, 'summary')
   const [, setPart] = useKept<TradesPart>(partPlace(detail.id), 'trades')
   const openTrades = (part: TradesPart) => {
@@ -193,6 +195,7 @@ export function RunView({ state }: { state: RunViewState }) {
           <SummaryTab
             run={detail.id}
             view={view}
+            overnight={strategyType === null ? !owner && !checking : strategyType !== INTRADAY}
             metrics={shown}
             days={days}
             basis={basis}
@@ -211,7 +214,7 @@ export function RunView({ state }: { state: RunViewState }) {
             gaps={daily.data?.crosses_after_gaps}
             unknown={basis.unknown}
             charts={charts}
-            onKeep={owner && strategyType === 'intraday' ? state.keep : null}
+            onKeep={owner && strategyType === INTRADAY ? state.keep : null}
           />
         )}
         {tab === 'works' && (

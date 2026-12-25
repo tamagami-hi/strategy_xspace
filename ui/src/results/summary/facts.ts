@@ -22,10 +22,12 @@ interface Shown {
   meaning: string[]
 }
 
+export type Range = readonly (number | null)[]
+
 interface Asked {
   metrics: Metrics
   basis: TileBasis
-  range: readonly [number, number] | null
+  range: Range | null
   withYear: boolean
 }
 
@@ -126,14 +128,23 @@ function fallShown({ metrics, basis, withYear }: Asked): Shown | null {
   }
 }
 
+function rangeLine(range: Range | null) {
+  if (range === null) {
+    return []
+  }
+  const [low, high] = range.map((bound) => (bound === null ? null : bound.toFixed(RANGE_PLACES)))
+  if (low === null) {
+    return [`Could really be anything up to ${high}`]
+  }
+  return [high === null ? `Could really be anything from ${low} up` : `Could really be anywhere from ${low} to ${high}`]
+}
+
 function sharpeShown({ metrics, range }: Asked): Shown | null {
   const sharpe = numberOf(metrics, 'sharpe')
   if (sharpe === null) {
     return null
   }
-  const [low, high] = (range ?? []).map((bound) => bound.toFixed(RANGE_PLACES))
-  const wide = low === undefined ? [] : [`Could really be anywhere from ${low} to ${high}`]
-  return { value: sharpe.toFixed(RATIO_PLACES), meaning: ['Yearly return against its ups and downs', ...wide] }
+  return { value: sharpe.toFixed(RATIO_PLACES), meaning: ['Yearly return against its ups and downs', ...rangeLine(range)] }
 }
 
 function calmarShown({ metrics }: Asked): Shown | null {
@@ -164,7 +175,7 @@ const FACTS: readonly (readonly [label: string, line: TileLine, shown: (asked: A
   ['Winning and losing runs', ['streak_win_trades', 'Winning and losing runs', 'trades'], runsShown],
 ]
 
-export function factsOf(metrics: Metrics, basis: TileBasis, range: readonly [number, number] | null, withYear = false): Fact[] {
+export function factsOf(metrics: Metrics, basis: TileBasis, range: Range | null, withYear = false): Fact[] {
   return FACTS.map(([label, line, shown]) => {
     const { value, tone, tip, more } = metricTile(line, metrics, basis)
     const cause = (more ?? []).filter((text): text is string => Boolean(text) && metricOf(metrics, line[0])?.value === null)

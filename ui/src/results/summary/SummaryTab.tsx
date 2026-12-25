@@ -1,23 +1,27 @@
 import { useState } from 'react'
 import { useAnalysis, useReport } from '../../api/queries/analyses'
 import { type TradeFilters, NO_TRADE_FILTERS, useEquity, useFills, useWholeEquity } from '../../api/queries/results'
-import type { DayRow, Metrics } from '../../api/types'
+import type { DayRow, Metric, Metrics } from '../../api/types'
+import type { Unknowns } from '../../api/types/unknowns'
 import { EquityChart, type Fall } from '../../charts/EquityChart'
 import { MARKS_CAPTION } from '../../charts/fillMarks'
 import { Card } from '../../components/Card'
 import { ReadFailure, failedFirst } from '../../components/ReadFailure'
 import { HelpTip } from '../../components/Tooltip'
+import { causesLine } from '../../format/causes'
 import { partOf } from '../../format/counts'
 import { useKept, writeKept } from '../../pages/shell/kept'
 import { IndicatorPicker } from '../../replay/charts/IndicatorPicker'
 import type { IndicatorKey } from '../../replay/charts/indicatorLines'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/summary.module.css'
+import { Partial } from '../Suite'
 import { ThinnedNote } from '../ThinnedNote'
 import { metricOf } from '../Tiles'
 import { CurveStops } from '../Unknown'
 import type { ViewCharts } from '../ChartCard'
 import type { TileBasis } from '../tileViews'
+import { boundsOf } from '../risk/likely'
 import { dteFilter, tradesPlace } from '../tradeFilters'
 import { BestWorst } from './BestWorst'
 import { ExpiryTable } from './ExpiryTable'
@@ -30,16 +34,21 @@ import { verdictOf } from './verdict'
 const EQUITY_INDICATORS: readonly IndicatorKey[] = ['ladder']
 const NO_INDICATORS: readonly IndicatorKey[] = []
 const ALWAYS_AVAILABLE = {}
-const SHARPE = 'scorecard.sharpe'
+const SCORECARD = 'scorecard'
+const SHARPE = `${SCORECARD}.sharpe`
 const DONE = 'done'
+const MONTHS = 'pnl_by_month'
+const WEEKS = 'pnl_by_week'
+const HELD_OVERNIGHT = ' A trade held overnight counts on each day it was held; the bar opens the trades entered in it.'
 
 function useSharpeRange(charts: ViewCharts) {
   const id = charts.suite?.analysis_id ?? ''
   const listed = charts.suite?.status
   const analysis = useAnalysis(id, listed !== undefined && listed !== DONE)
   const report = useReport(id, listed === DONE || analysis.data?.status === DONE)
-  const range = report.data?.items[SHARPE]?.ci
-  return Array.isArray(range) && range.every(Number.isFinite) ? (range as [number, number]) : null
+  const item = report.data?.items[SHARPE]
+  const failed = (report.data?.failed ?? []).filter((part) => part === SCORECARD)
+  return { report, failed, range: item === undefined ? null : boundsOf(item) }
 }
 
 function Verdict({ metrics, basis, ran }: { metrics: Metrics; basis: TileBasis; ran: Span | null }) {
@@ -141,16 +150,31 @@ function EquityCard({
 function PeriodCard({
   title,
   units,
-  periods,
-  extra = '',
+  metrics,
+  metricKey,
+  periodsOf,
+  unknown,
+  extra,
   onOpen,
 }: {
   title: string
   units: string
-  periods: Period[]
-  extra?: string
+  metrics: Metrics
+  metricKey: string
+  periodsOf: (metric: Metric | undefined) => Period[]
+  unknown: Unknowns | undefined
+  extra: string
   onOpen: (period: Period) => void
 }) {
+  const metric = metricOf(metrics, metricKey)
+  if (metric?.value === null) {
+    return (
+      <Card title={title}>
+        <p className={resultStyles.note}>{['Unknown', causesLine(unknown, metricKey)].filter((part) => part !== null).join('. ')}</p>
+      </Card>
+    )
+  }
+  const periods = periodsOf(metric)
   if (periods.length === 0) {
     return null
   }
@@ -164,6 +188,7 @@ function PeriodCard({
 export function SummaryTab({
   run,
   view,
+  overnight,
   metrics,
   days,
   basis,
@@ -172,6 +197,7 @@ export function SummaryTab({
 }: {
   run: string
   view: string
+  overnight: boolean
   metrics: Metrics | undefined
   days: DayRow[] | undefined
   basis: TileBasis
@@ -184,29 +210,45 @@ export function SummaryTab({
     onTrades()
   }
   const ran = spanRun(days)
-  const months = monthsOf(metrics && metricOf(metrics, 'pnl_by_month'))
-  const weeks = weeksOf(metrics && metricOf(metrics, 'pnl_by_week'))
+  const held = overnight ? HELD_OVERNIGHT : ''
+  const openDays = ({ from, to }: Period) => open({ from, to })
   return (
     <>
       {metrics && <Verdict metrics={metrics} basis={basis} ran={ran} />}
       {metrics && (
         <div className={styles.facts} aria-label="The result in figures" role="group">
-          {factsOf(metrics, basis, sharpe, ran === null || ofManyYears(ran)).map((fact) => (
+          {factsOf(metrics, basis, sharpe.range, ran === null || ofManyYears(ran)).map((fact) => (
             <FactTile key={fact.label} {...fact} />
           ))}
         </div>
       )}
+      <ReadFailure what="The likely range of the Sharpe ratio" query={sharpe.report} />
+      <Partial failed={sharpe.failed} />
       <EquityCard run={run} view={view} days={days} metrics={metrics} basis={basis} />
-      <div className={styles.pair} data-second="wide">
-        <PeriodCard title="Profit by month" units="months" periods={months} onOpen={({ from, to }) => open({ from, to })} />
-        <PeriodCard
-          title="Profit by week"
-          units="weeks"
-          periods={weeks}
-          extra=" Each bar is one week, named by its Monday."
-          onOpen={({ from, to }) => open({ from, to })}
-        />
-      </div>
+      {metrics && (
+        <div className={styles.pair} data-second="wide">
+          <PeriodCard
+            title="Profit by month"
+            units="months"
+            metrics={metrics}
+            metricKey={MONTHS}
+            periodsOf={monthsOf}
+            unknown={basis.unknown}
+            extra={held}
+            onOpen={openDays}
+          />
+          <PeriodCard
+            title="Profit by week"
+            units="weeks"
+            metrics={metrics}
+            metricKey={WEEKS}
+            periodsOf={weeksOf}
+            unknown={basis.unknown}
+            extra={` Each bar is one week, named by its Monday.${held}`}
+            onOpen={openDays}
+          />
+        </div>
+      )}
       {metrics && (
         <div className={styles.pair}>
           <ExpiryTable run={run} view={view} metrics={metrics} onOpen={(dte) => open(dteFilter(dte))} />
