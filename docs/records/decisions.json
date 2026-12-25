@@ -7161,10 +7161,10 @@
       "group": "market_data",
       "text": "**The minute chains of every expiry are kept for NIFTY and SENSEX, and for no other underlying** (2026-12-24). Step 1, decided: a day file for each expiry of a day beyond the nearest one, written from the answers FYERS already gave, in a folder of their own so that nothing that reads the nearest chain changes. Not decided yet: StrategySpace trading them (the engine is frozen), and who brings new days' expiries once FYERS ends.",
       "since": "2026-12-24",
-      "status": "step 1 decided, not built",
-      "state": "decided, not built",
+      "status": "step 1 built, 2026-12-25: every expiry of NIFTY (21,395 day files, 430 expiries) and SENSEX (2,664, 181 expiries) in 1MIN/EXPIRY; StrategySpace does not read them yet",
+      "state": "partly built",
       "by": "operator",
-      "on": "2026-12-24T16:35:44.548Z",
+      "on": "2026-12-24T20:59:30.549Z",
       "said": "\"there is another thing i am thinking of adding market data for all the expiries available for NIFTY and SENSEX only. currently i think there is only for the nearest expiry.\"; then \"Yes, build them\", to \"Build the all-expiry day files for NIFTY and SENSEX now?\"",
       "via": {
         "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
@@ -7178,7 +7178,67 @@
         "for each day, one chain file for every expiry beyond the nearest that has kept answers, NIFTY since October 2018 and SENSEX since August 2023",
         "the nearest chain's files and everything that reads them are unchanged",
         "a sample equals the raw answers candle by candle, and a missing value stays unknown"
+      ],
+      "statusVia": {
+        "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-24T20:59:30.549Z"
+      }
+    },
+    {
+      "id": "SRC-27",
+      "group": "market_data",
+      "text": "**Every candle downloaded raw also has a `.bin.zst` day file, in the layouts that exist** (2026-12-25). StrategySpace reads saved market data and archives from `.bin` and `.bin.zst` alone, so nothing may stay only in `_raw`. Chosen by the builder for what had no day file: `1MIN/FNO/<exchange>/<name>/<year>/<day>` (the `candles` schema, one file a day for each underlying with every strike, every expiry and its futures) for every F&O underlying of NSE and BSE and for MCX; an MCX commodity's futures alone in `1MIN/FUTURES/MCX`; the chains and futures of the stocks that left F&O in `CHAIN` and `FUTURES` as any other stock's. `_raw` stays as the source: no script removes any of it. StrategySpace trading what is new there is not decided.",
+      "since": "2026-12-24",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-24T19:27:07.221Z",
+      "said": "\"another thing to do over night which you should handle here in this session (because its related to strategyspace) with subagents is that strategyspace never reads anyother files than .bin or .bin.zstd for the saved data and archives, so every downloaded raw format must be converted into .bin and then .bin.zstd for historical data access, like how the existing structures are written (the .bin/.bin.zstd frames; archives) look into it properly.\"",
+      "via": {
+        "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "a command names every raw answer that holds a candle no day file carries, and it names none",
+        "a sample of each kind equals the raw answers candle by candle, and a missing value stays unknown",
+        "the files that StrategySpace reads today keep their bytes",
+        "the market scan's time and memory with the new files are measured on the test stack"
       ]
+    },
+    {
+      "id": "SRC-28",
+      "group": "market_data",
+      "text": "**The nightly Dhan candle job is built in market_data_dwndr now, writes the day files StrategySpace already reads, and keeps no raw answers** (2026-12-25). It is the second writer under the OHLC folder beside `tools/fyers`, and never writes a day that FYERS wrote. No map table and no engine change: Dhan's own list spells the underlying, expiry, strike and side of each contract in columns, all 224 NSE F&O names and all 2,829 NSE `-EQ` stocks match what the folders hold, the reader takes a contract from the header's expiry, strike and side and not from its symbol, and Dhan's ids are unique only with their exchange and segment. Only some index names need a short spelling table. The answers are written straight into the `.bin.zst` files, which are then the only copy: every contract asked is in one (`FNO` holds every strike and expiry), a night's working data is removed only once its files are written and read back equal, and a file gains later contracts only by a merge that loses nothing. Raw answers are kept for the trial nights alone, until the comparison with FYERS is settled. The operator's times: the token is fetched at 08:31:37 each morning; no download between 09:00 and 16:00 from Monday to Friday unless the day is a holiday; what the week left undone is finished on Saturday and Sunday. FYERS' `_raw` is not touched by this.",
+      "since": "2026-12-24",
+      "status": "decided, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-24T19:37:20.735Z",
+      "said": "\"yeah that's a great idea instead of saving raws we can do is write bins directly with the frame (chains) already in place, and no raw responses.\"; before it \"i would like you to weigh this option before selecting the path, whether map table or a onetime engine change.\" and \"if mon - fri no data download is complete they shpuld any how complete the download for that week in sat-sun. also the dhan access token fetch happens at 8:31:37 in the morning everyday but there shall be no downloads that should happen between 9:00-16:00 monday-friday unless its a holiday.\"",
+      "via": {
+        "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "id": "PRJ-28",
+      "group": "plans",
+      "text": "**Trading MCX is StrategySpace's next major version, 2.x.y, and is not started now** (2026-12-25). It waits until the current list is shorter, and then begins with a plan, since the engine is frozen. Until then MCX is only collected: FYERS' history as day files (SRC-27), and Dhan's live contracts by its nightly job.",
+      "since": "2026-12-24",
+      "status": "decided, not started; waits for the operator's word",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-24T19:41:44.124Z",
+      "said": "\"yes mcx trading, i mean this was the next major update for strategyspace i was thinking of making it in version 2.x.y for strategy space but not now, after the current list thins a little bit. but dhan should download mcx data if available.\"",
+      "via": {
+        "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
     }
   ],
   "replaced": [
@@ -7545,6 +7605,13 @@
       "was": "**The seconds days whose strike axis is not trusted will be removed from the archive, by the operator** (2026-12-24): the schema-1 days of SRC-7. No rule is built or changed for them any more; what exists stays until they are gone.",
       "replaced": "2026-12-24, by SRC-24",
       "why": "the operator settled which files go, after the archive was listed"
+    },
+    {
+      "id": "SRC-28",
+      "group": "market_data",
+      "was": "**The nightly Dhan candle job is built in market_data_dwndr now, and writes the day files StrategySpace already reads** (2026-12-25). It is the second writer under the OHLC folder beside `tools/fyers`, and never writes a day that has a file. The operator left the choice between a name map and a change to the engine to be weighed: no map table and no engine change. Dhan's own list spells the underlying, expiry, strike and side of each contract in columns, all 224 NSE F&O names and all 2,829 NSE `-EQ` stocks match what the folders hold, the reader takes a contract from the header's expiry, strike and side and not from its symbol, and Dhan's ids are unique only with their exchange and segment, so a Dhan-shaped file could not be read without Dhan's list of its day. Only some index names need a short spelling table. Dhan's answers are kept as they came as well. The operator's times: the token is fetched at 08:31:37 each morning; no download between 09:00 and 16:00 from Monday to Friday unless the day is a holiday; what the week left undone is finished on Saturday and Sunday.",
+      "replaced": "2026-12-24, by SRC-28",
+      "why": "The operator, 2026-12-25, after the choice of names by rule was explained: no raw Dhan answers are kept, the .bin.zst files are written directly."
     }
   ]
 }

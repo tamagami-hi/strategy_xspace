@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextRow": 321,
+  "nextRow": 323,
   "open": [
     {
       "row": 316,
@@ -35,6 +35,24 @@
       "question": "Which default start date should BANKNIFTY, FINNIFTY, MIDCPNIFTY, BANKEX and the stocks have in the setups (UI-25 names only NIFTY and SENSEX)?",
       "meanwhile": "They start at the seconds archive's first day; every year and All are offered.",
       "asked": "2026-12-24T15:27:34.015Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 321,
+      "group": "market_data",
+      "question": "Should the FUTURES day files leave out a live future's candles up to the last futures expiry before it was downloaded, in place of SRC-14's cut at its listing? FYERS answers a live future with whichever contract held its rank then, so NIFTY26DECFUT of 30 September to 23 November 2026 holds the October or November contract's prices, and so do December's and January's contracts of every NSE and BSE underlying. A run on a next-month or far future of those days gets wrong prices; the nearest future and the chains are right. Recommended: yes. Those candles become unknown; December's come back right once it has expired and is asked whole.",
+      "meanwhile": "FUTURES follows SRC-14 and still holds them; the new FNO files leave them out.",
+      "asked": "2026-12-24T21:39:13.578Z",
+      "by": "claude-opus-5-6",
+      "track": "main"
+    },
+    {
+      "row": 322,
+      "group": "market_data",
+      "question": "January's futures have no right candles of their own name for 28 October to 23 November 2026 (BSE to 26 November), and FYERS can give them only after 25 January, when Prime has ended. FYERS' series go by rank, so February's kept answers hold January's prices for those days (98.9% of the third future's minutes equalled the contract that held that rank). May the FUTURES and FNO files take January's days from February's answers? Recommended: decide after 30 December, when December's own answers show how exact this is, and after the Dhan trial, which may give January's days directly.",
+      "meanwhile": "Those days of January's futures stay unknown; the kept answers stay in _raw, so nothing is lost by waiting.",
+      "asked": "2026-12-24T23:28:22.837Z",
       "by": "claude-opus-5-6",
       "track": "main"
     }

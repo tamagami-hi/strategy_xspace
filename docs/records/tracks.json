@@ -4266,6 +4266,67 @@
       "keptFolders": [
         ".temp/closed/allexp"
       ]
+    },
+    {
+      "name": "fnofiles",
+      "branch": "track/fnofiles",
+      "worktree": ".temp/worktrees/fnofiles",
+      "purpose": "E32 T1 to T3: FNO day files of every underlying and MCX, and the check that nothing stays only raw (SRC-27)",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs/market_data"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T19:27:35.053Z",
+      "closedAt": "2026-12-24T21:37:07.675Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-24T19:27:35.053Z",
+      "keptFolders": [
+        ".temp/closed/fnofiles"
+      ]
+    },
+    {
+      "name": "leftfiles",
+      "branch": "track/leftfiles",
+      "worktree": ".temp/worktrees/leftfiles",
+      "purpose": "E32 T4 to T6: day files of the stocks that left F&O, new listings, coarser steps, and the queue converting what it downloads (SRC-27)",
+      "paths": [
+        "tools/fyers",
+        "tests/python/fyers",
+        "docs/market_data"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T19:27:35.861Z",
+      "closedAt": "2026-12-24T20:57:46.125Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-24T19:27:35.861Z",
+      "keptFolders": [
+        ".temp/closed/leftfiles"
+      ]
+    },
+    {
+      "name": "ownfut",
+      "branch": "track/ownfut",
+      "worktree": ".temp/worktrees/ownfut",
+      "purpose": "A future's own candles: an expired one asked whole from FYERS before Prime ends, and FUTURES without other contracts' candles",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-24T21:39:13.981Z"
     }
   ]
 }

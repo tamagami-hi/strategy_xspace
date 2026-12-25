@@ -13770,6 +13770,21 @@
             "a sample equals the raw answers candle by candle"
           ],
           "landedAt": "2026-12-24T17:43:27.326Z"
+        },
+        {
+          "id": "7 October 2026's short contract lists asked again",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "FYERS answered the contract lists of the 27 October 2026 expiry for 49 NSE stocks (HDFCBANK, TCS, BAJFINANCE, BHARTIARTL and others) with 138 contracts in all and no future, where about 7,800 are normal, and a kept list is never asked again. Ask those lists once more under a key of their own, keep the first answer, and download what the new ones add. Before Prime ends, about 2 January 2027. One request tells first whether FYERS answers in full now. Names and counts: docs/market_data/reports/2026-12-25/futures-own-candles.md. Waits for the operator's word and login.",
+          "cites": [
+            "SRC-25"
+          ],
+          "accept": [
+            "each of the 49 lists asked again once, the first answer kept",
+            "the contracts a new list adds are downloaded and get their day files",
+            "a list FYERS still answers short is named"
+          ]
         }
       ]
     },
@@ -14806,6 +14821,168 @@
           "also": []
         }
       ]
+    },
+    {
+      "id": "E32",
+      "stage": "E",
+      "group": "market_data",
+      "name": "Every raw download has its .bin.zst",
+      "track": "main+fnofiles+leftfiles",
+      "weight": 1,
+      "tasks": [
+        {
+          "id": "7 the whole runs, the samples, the scan's cost and the server's README",
+          "track": "main",
+          "status": "landed",
+          "commit": "af67ace",
+          "also": [],
+          "brief": "Run every converter over the whole raw store on beonedge after hours; compare a sample of each kind with the raw answers; measure the market scan's time and ssp-app's memory on the test stack; bring OHLC/README.md up to date.",
+          "cites": [
+            "SRC-27"
+          ],
+          "accept": [
+            "unconverted names nothing but what is still downloading",
+            "a sample of each kind equals the raw answers",
+            "the scan's cost is measured before live sees the files"
+          ],
+          "deferred": [
+            {
+              "what": "the staged files and the new README moved into place, after the operator's review",
+              "to": "E32:8 close"
+            }
+          ],
+          "landedAt": "2026-12-25T04:28:37.611Z"
+        },
+        {
+          "id": "1 FNO day files of every NSE and BSE underlying",
+          "track": "fnofiles",
+          "status": "landed",
+          "commit": "1e87e27",
+          "also": [],
+          "brief": "docs/plans/next/board/e32-raw-to-bin.md: the fno command, one unit an underlying and a year, each answer read once, a record with a digest, parts to run side by side.",
+          "cites": [
+            "SRC-27"
+          ],
+          "accept": [
+            "a file equals the raw answers cell by cell, unknown staying unknown",
+            "an existing FNO file loses no value",
+            "a live future's candles before its own listing are left out",
+            "a restart rewrites nothing"
+          ],
+          "landedAt": "2026-12-24T21:36:53.659Z"
+        },
+        {
+          "id": "2 MCX in the same files, and its futures alone",
+          "track": "fnofiles",
+          "status": "landed",
+          "commit": "4e5f21e",
+          "also": [],
+          "brief": "FNO/MCX and FUTURES/MCX, a day being the calendar day in IST.",
+          "cites": [
+            "SRC-27",
+            "SRC-22"
+          ],
+          "landedAt": "2026-12-24T21:36:53.659Z"
+        },
+        {
+          "id": "3 a command that names what is still only raw",
+          "track": "fnofiles",
+          "status": "landed",
+          "commit": "7116183",
+          "also": [],
+          "brief": "tools.fyers unconverted, from the records and the log, exit 0 when nothing is left.",
+          "cites": [
+            "SRC-27"
+          ],
+          "landedAt": "2026-12-24T21:36:53.659Z"
+        },
+        {
+          "id": "4 CHAIN and FUTURES of the stocks that left F&O, and the new listings",
+          "track": "leftfiles",
+          "status": "landed",
+          "commit": "fe00d56",
+          "also": [
+            "092a814"
+          ],
+          "brief": "frames --stage 8 from _state/left-fno.txt; stocks and indices listed after the run date get their day files.",
+          "cites": [
+            "SRC-27",
+            "SRC-25"
+          ],
+          "accept": [
+            "a left stock's files are built as any other stock's",
+            "no file StrategySpace reads today changes but by the new listings"
+          ],
+          "landedAt": "2026-12-24T20:57:32.124Z"
+        },
+        {
+          "id": "5 the coarser steps, the month and the day futures",
+          "track": "leftfiles",
+          "status": "landed",
+          "commit": "b929871",
+          "also": [],
+          "brief": "INDEX, EQUITY, FUTURES and FNO of 3MIN to 240MIN, 1MONTH and 1DAY futures; never a coarser CHAIN.",
+          "cites": [
+            "SRC-27"
+          ],
+          "landedAt": "2026-12-24T20:57:32.124Z"
+        },
+        {
+          "id": "6 the queue converts what it downloads",
+          "track": "leftfiles",
+          "status": "landed",
+          "commit": "6706252",
+          "also": [],
+          "brief": "A new queue script beside the running one: each stage's download is followed by its day files.",
+          "cites": [
+            "SRC-27"
+          ],
+          "landedAt": "2026-12-24T20:57:32.124Z"
+        },
+        {
+          "id": "9 an expired future asked whole, so its early days are its own",
+          "track": "ownfut",
+          "status": "landed",
+          "commit": "49f50ca",
+          "also": [],
+          "brief": "topup asks an NSE or BSE future that has expired for its whole life from FYERS' expired route when its kept answers are only live ones, as MCX's are. December 2026's expire on 29 and 31 December; Prime ends about 2 January.",
+          "cites": [
+            "SRC-27",
+            "SRC-25"
+          ],
+          "accept": [
+            "a future whose early days were asked while it was live is asked whole once expired, and once only",
+            "nothing else a top-up asks changes",
+            "the writers take the expired answer's candles over the live ones'"
+          ],
+          "landedAt": "2026-12-24T23:27:08.187Z"
+        },
+        {
+          "id": "10 FUTURES leaves out a live future's candles of other contracts",
+          "track": "ownfut",
+          "status": "planned",
+          "also": [],
+          "waits": "the operator's answer to Q-321; built at f1ef8f42 on track/ownfut",
+          "brief": "The rule of rolls.own_since in place of SRC-14's listing in frames, if the operator says so (the question of 2026-12-25). Built and tried, not landed before the answer.",
+          "cites": [
+            "SRC-14",
+            "SRC-27"
+          ],
+          "accept": [
+            "no future in FUTURES holds another contract's candles",
+            "every other candle of the files is unchanged"
+          ]
+        },
+        {
+          "id": "8 close",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "cites": [
+            "SRC-27"
+          ]
+        }
+      ]
     }
   ],
   "other": [
@@ -15720,6 +15897,38 @@
     {
       "commit": "329a06a",
       "note": "the Dhan plan after SRC-25: FYERS takes first what Dhan cannot give"
+    },
+    {
+      "commit": "f774c2d",
+      "note": "E32's plan, and the Dhan plan with SRC-27 and SRC-28"
+    },
+    {
+      "commit": "dc5a505",
+      "note": "docs(rules): a commit names its task, and tally records it (tally 0.14)"
+    },
+    {
+      "commit": "f3368d4",
+      "note": "docs(candles): the Dhan job keeps no raw answers and writes the day files directly (SRC-28)"
+    },
+    {
+      "commit": "1b547de",
+      "note": "docs(candles): Dhan's MCX from the first night, its IV and Greeks not taken (SRC-28, PRJ-28)"
+    },
+    {
+      "commit": "710c617",
+      "note": "docs(candles): the trials of the left stocks' files, the coarser steps and the queue (E32 T4 to T6)"
+    },
+    {
+      "commit": "4e98ea0",
+      "note": "docs(candles): the trials of the wide files and unconverted (E32 T1 to T3)"
+    },
+    {
+      "commit": "e108d72",
+      "note": "perf(fyers): the queue writes the left stocks' wide files in one call"
+    },
+    {
+      "commit": "b29e6b5",
+      "note": "docs: where the build stands after the night of 25 December"
     }
   ]
 }

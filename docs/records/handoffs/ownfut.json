@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "track": "ownfut",
+  "history": [],
+  "current": {
+    "from": "claude-opus-5-6",
+    "track": "ownfut",
+    "at": "2026-12-24T23:20:55.865Z",
+    "lines": [
+      "Three commits on track/ownfut, in order: 49f50ca4 (E32:9), e108d72d (Task: other, the queue), f1ef8f42 (E32:10, the operator's to approve, Q-321). Land the first two alone by leaving the last out.",
+      "Each commit passes: 726 passed, 9 skipped at the last and at the one before it.",
+      "The whole task-10 output is kept on beonedge in /srv/dev_stack/E32_OWNFUT/task10 (9,709 files, 82 MB), checked against OHLC.",
+      "Before 29 December 16:00: top up stages 1, 2 and 4 to 28 December, or the January and February futures lose 28 December for good; BSE's to 30 December before the 31st's expiry.",
+      "49 NSE stocks lack October 2026's future and options: FYERS' contract lists of 2026-10-27 were short and are never asked again. Names in reports/2026-12-25/futures-own-candles.md. No command asks them again yet.",
+      "My check scripts are in .temp/ownfut/scripts: compare.py compares two FUTURES trees value by value."
+    ]
+  }
+}

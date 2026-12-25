@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 194,
+  "nextNumber": 196,
   "notes": [
     {
       "id": "note-1",
@@ -3423,6 +3423,34 @@
       "kind": "heads-up",
       "text": "track allexp was closed: its work is on main and it sat idle for 67 minutes. Its notes are in .temp/closed/allexp.",
       "at": "2026-12-24T17:43:28.470Z",
+      "replies": []
+    },
+    {
+      "id": "note-194",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track leftfiles was closed: its work is on main and it sat idle for 90 minutes. Its notes are in .temp/closed/leftfiles.",
+      "at": "2026-12-24T20:57:46.125Z",
+      "replies": []
+    },
+    {
+      "id": "note-195",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track fnofiles was closed: its work is on main and it sat idle for 129 minutes. Its notes are in .temp/closed/fnofiles.",
+      "at": "2026-12-24T21:37:07.675Z",
       "replies": []
     }
   ]
