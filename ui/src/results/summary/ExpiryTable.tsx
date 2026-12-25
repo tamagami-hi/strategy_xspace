@@ -2,10 +2,12 @@ import { useBreakdown } from '../../api/queries/results'
 import type { BreakdownRow, DteBasis, Metrics } from '../../api/types'
 import { Card } from '../../components/Card'
 import { ReadFailure } from '../../components/ReadFailure'
+import { countText } from '../../format/counts'
 import { UNKNOWN, known } from '../../format/unknown'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/summary.module.css'
 import { metricOf } from '../Tiles'
+import { shownOr } from '../Unknown'
 import { expiryName } from './expiryName'
 import { numberIn, percentOf, wholeRupees } from './words'
 
@@ -20,6 +22,7 @@ interface Line {
   average: number | null
   net: number | null
   dte?: string
+  unknown: string[]
 }
 
 function lineOf(row: BreakdownRow, basis: DteBasis | undefined): Line {
@@ -30,10 +33,11 @@ function lineOf(row: BreakdownRow, basis: DteBasis | undefined): Line {
     average: row.net_pnl_paise === null ? null : row.net_pnl_paise / row.trades,
     net: row.net_pnl_paise,
     dte: row.key === UNKNOWN ? undefined : row.key,
+    unknown: row.unknown ?? [],
   }
 }
 
-function whole(metrics: Metrics, name: string): Line {
+function whole(metrics: Metrics, name: string, rows: BreakdownRow[]): Line {
   const numberAt = (key: string) => {
     const value: unknown = metricOf(metrics, key)?.value
     return numberIn(value) ? value : null
@@ -44,11 +48,12 @@ function whole(metrics: Metrics, name: string): Line {
     won: numberAt('win_rate'),
     average: numberAt('expectancy_trade'),
     net: numberAt('net_pnl'),
+    unknown: [...new Set(rows.flatMap((row) => row.unknown ?? []))],
   }
 }
 
 function Row({ line, onOpen }: { line: Line; onOpen: (dte: string) => void }) {
-  const { name, trades, won, average, net, dte } = line
+  const { name, trades, won, average, net, dte, unknown } = line
   return (
     <tr>
       <th scope="row">
@@ -61,9 +66,9 @@ function Row({ line, onOpen }: { line: Line; onOpen: (dte: string) => void }) {
         )}
       </th>
       <td data-number>{known(trades, String)}</td>
-      <td data-number>{known(won, (share) => percentOf(share, 0))}</td>
-      <td data-number>{known(average, wholeRupees)}</td>
-      <td data-number>{known(net, wholeRupees)}</td>
+      <td data-number>{shownOr(won, (share) => percentOf(share, 0), unknown, 'net')}</td>
+      <td data-number>{shownOr(average, wholeRupees, unknown, 'net')}</td>
+      <td data-number>{shownOr(net, wholeRupees, unknown, 'net')}</td>
     </tr>
   )
 }
@@ -87,6 +92,7 @@ export function ExpiryTable({
   const pair = rows.length > 0 && rows.every((row) => EXPIRY_AND_BEFORE.includes(row.key))
   const title = pair && rows.length > 1 ? 'Expiry day against the day before' : 'By days to expiry'
   const shown = rows.slice(0, MOST_ROWS)
+  const rest = rows.length - shown.length
   return (
     <Card title={title}>
       <ReadFailure what="The trades by days to expiry" query={breakdown} />
@@ -105,11 +111,11 @@ export function ExpiryTable({
           {shown.map((row) => (
             <Row key={row.key} line={lineOf(row, breakdown.data?.dte_basis)} onOpen={onOpen} />
           ))}
-          {rows.length > 1 && <Row line={whole(metrics, pair ? 'Both' : 'All')} onOpen={onOpen} />}
+          {rows.length > 1 && <Row line={whole(metrics, pair ? 'Both' : 'All', rows)} onOpen={onOpen} />}
         </tbody>
       </table>
-      {rows.length > shown.length && (
-        <p className={resultStyles.note}>The other {rows.length - shown.length} are in When it works.</p>
+      {rest > 0 && (
+        <p className={resultStyles.note}>The other {rest === 1 ? 'row is' : `${countText(rest)} are`} in When it works.</p>
       )}
     </Card>
   )

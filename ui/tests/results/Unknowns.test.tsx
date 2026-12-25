@@ -41,6 +41,20 @@ describe('an unknown number on the run result', () => {
     expect(net.getByText(LATE_LINE)).toBeInTheDocument()
   })
 
+  it('says why no trade is named best or worst, in place of an empty table', async () => {
+    await openLate()
+    const card = within(await screen.findByRole('region', { name: 'Best and worst trades' }))
+    expect(await card.findByText(`1 trade is left out, its net profit unknown: ${NAMED} unknown.`)).toBeInTheDocument()
+    expect(card.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('names what a row of the days to expiry lacks', async () => {
+    await openLate()
+    const table = await screen.findByRole('table', { name: 'By days to expiry' })
+    await within(table).findByText('Day before expiry')
+    expect(cells(within(table).getAllByRole('row')[1])).toEqual(['1', ...Array(3).fill(`unknown${NAMED}`)])
+  })
+
   it('counts the wins as unknown, never 0, when the trades P&L is unknown', async () => {
     await openLate('All figures')
     const [, value, , , how] = await listed('Win rate')

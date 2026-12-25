@@ -2,9 +2,12 @@ import { NO_TRADE_FILTERS, PAGE_ROWS, usePositionPages, usePositions } from '../
 import type { PositionRow, PositionsPage } from '../../api/types/positions'
 import { Card } from '../../components/Card'
 import { ReadFailure } from '../../components/ReadFailure'
+import { cellParts, partsText } from '../../format/causes'
+import { counted } from '../../format/counts'
 import { known } from '../../format/unknown'
+import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/summary.module.css'
-import { expiryName } from './expiryName'
+import { tradedOn } from '../works/bucketNames'
 import { dayName, wholeRupees } from './words'
 
 const NANO_PER_PAISE = 1e9
@@ -31,7 +34,21 @@ function useExtremes(run: string, view: string, trades: number | null) {
   const ranked = bestFirst(page)
   const top = ranked.slice(0, BEST_SHOWN)
   const last = (listed ? ranked.slice(-1) : bestFirst(worst.data)).filter((row) => !top.some((each) => idOf(each) === idOf(row)))
-  return { rows: [...top, ...last], dteBasis: page?.dte_basis, read: listed ? every : best.isError ? best : worst }
+  return { rows: [...top, ...last], page, read: listed ? every : best.isError ? best : worst }
+}
+
+function LeftOut({ unknown }: { unknown: PositionsPage['unknown'] }) {
+  if (!unknown || unknown.trades === 0) {
+    return null
+  }
+  const parts = cellParts(unknown.parts, 'net')
+  const why = parts.length === 0 ? '' : `: ${partsText(parts)} unknown`
+  const [are, their] = unknown.trades === 1 ? ['is', 'its'] : ['are', 'their']
+  return (
+    <p className={resultStyles.note}>
+      {counted(unknown.trades, 'trades')} {are} left out, {their} net profit unknown{why}.
+    </p>
+  )
 }
 
 export function BestWorst({
@@ -45,8 +62,15 @@ export function BestWorst({
   trades: number | null
   onOpen: (date: string) => void
 }) {
-  const { rows, dteBasis, read } = useExtremes(run, view, trades)
-  const dated = rows.some((row) => row.dte !== null)
+  const { rows, page, read } = useExtremes(run, view, trades)
+  const dated = rows.some((row) => row.dte !== null || row.legs[0].expiry !== null)
+  if (page !== undefined && rows.length === 0) {
+    return (
+      <Card title={TITLE}>
+        {page.unknown?.trades ? <LeftOut unknown={page.unknown} /> : <p className={resultStyles.note}>This view has no trade.</p>}
+      </Card>
+    )
+  }
   return (
     <Card title={TITLE}>
       <ReadFailure what={TITLE} query={read} />
@@ -63,15 +87,16 @@ export function BestWorst({
             <tr key={idOf(row)}>
               <th scope="row">
                 <button type="button" className={styles.open} onClick={() => onOpen(row.entry_date)}>
-                  {dayName(row.entry_date)} {row.entry_date.slice(0, 4)}
+                  {dayName(row.entry_date, true)}
                 </button>
               </th>
-              {dated && <td>{known(row.dte, (dte) => expiryName(String(dte), dteBasis))}</td>}
+              {dated && <td>{tradedOn(row, page?.dte_basis)}</td>}
               <td data-number>{known(row.net_pnl_nano_paise, (net) => wholeRupees(Number(net) / NANO_PER_PAISE))}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      <LeftOut unknown={page?.unknown} />
     </Card>
   )
 }

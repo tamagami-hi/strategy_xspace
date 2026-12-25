@@ -1,114 +1,24 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { appQueryClient } from '../../../src/api/queryClient'
 import { chartTime } from '../../../src/charts/chartTime'
 import { json } from '../../pages/admin/serve'
-import { renderAt } from '../../support/routed'
-import { DAY, DETAIL, TRADE } from '../fixtures'
+import { DAY, DETAIL } from '../fixtures'
 import { chart, resetCharts } from '../plotting'
-import { RUN, runRoutes, tradesPage } from '../serveRun'
-import { CAPITAL, RANGE, keyed, straddle } from './made'
+import { RUN, tradesPage } from '../serveRun'
+import { ANALYSIS } from '../suite'
+import { CAPITAL } from './made'
+import { BEST_TWO, EVERY, POINTS, WORST_ONE, opened, readsOf, row, texts } from './serveSummary'
 
 vi.mock('lightweight-charts', async () => (await import('../plotting')).fakeCharts())
 vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../plotting')).fakeFigure())
 
-const ANALYSIS = '/api/v1/analyses/an1'
-const MONTHS = { '2026-01': -320_000, '2026-02': 910_500, '2026-03': null }
-const WEEKS = { '2026-W02': -725_183, '2026-W03': 410_000 }
-const NANO = 1_000_000_000
-const START = Date.parse('2026-01-05T09:20:00+05:30')
-const DAY_MS = 86_400_000
-
-function row(key: string, trades: number, net: number, won: number) {
-  return { key, trades, legs: trades * 4, gross_pnl_paise: net, net_pnl_paise: net, win_rate: won, wins: trades }
-}
-
-function position(id: number, date: string, net: number, dte: number) {
-  return {
-    position: id,
-    underlying: 'NIFTY',
-    entry_ts: 1_792_381_801_000,
-    exit_ts: 1_792_403_101_000,
-    entry_date: date,
-    weekday: 'tue',
-    dte,
-    vix_entry_x100: 1400,
-    exit_reasons: ['time_exit'],
-    holding_seconds: 21_300,
-    gross_pnl_paise: net,
-    spread_slippage_paise: 0,
-    charges_nano_paise: '0',
-    pct_slippage_nano_paise: null,
-    net_pnl_nano_paise: String(BigInt(net) * BigInt(NANO)),
-    legs: [{ ...TRADE, trade_id: id, position: id }],
-  }
-}
-
-function page(items: object[]) {
-  return json({ view: 'base', items, next_cursor: null, total: 56, metrics: straddle() })
-}
-
-const FIRST = position(31, '2026-07-14', 3_282_228, 0)
-const SECOND = position(12, '2026-03-10', 911_000, 0)
-const LOST = position(1, '2026-01-05', -725_183, 1)
-const UNPRICED = { ...position(3, '2026-01-12', 0, 1), net_pnl_nano_paise: null }
-const EVERY = `GET ${RUN}/positions?adjustment=base&limit=500`
-const BEST_TWO = `GET ${RUN}/positions?adjustment=base&sort=net_pnl&order=desc&limit=2`
-const WORST_ONE = `GET ${RUN}/positions?adjustment=base&sort=net_pnl&order=asc&limit=1`
 const FOUND = [
   ['Date', 'Traded on', 'Net profit'],
   ['14 July 2026', 'Expiry day', '₹32,822'],
   ['10 March 2026', 'Expiry day', '₹9,110'],
   ['5 January 2026', 'Day before expiry', '-₹7,252'],
 ]
-
-const POINTS = Array.from({ length: 6 }, (_, at) => ({
-  ts: START + at * DAY_MS,
-  date: new Date(START + at * DAY_MS).toISOString().slice(0, 10),
-  equity_paise: at * 100,
-}))
-
-function routes(extra = {}, made: Record<string, unknown> = {}) {
-  return runRoutes({
-    [`GET ${RUN}`]: json({ ...DETAIL, capital_paise: CAPITAL, date_from: RANGE.from, date_to: RANGE.to }),
-    [`GET ${RUN}/metrics?adjustment=base`]: json({
-      view: 'base',
-      metrics: straddle({
-        pnl_by_month: keyed(MONTHS),
-        pnl_by_week: keyed(WEEKS),
-        max_drawdown: { value: 1_231_711, n: 141, unit: 'paise', episode: { start: '2026-01-06', trough: '2026-01-07', recovery: '2026-01-08' } },
-        ...made,
-      }),
-    }),
-    [`GET ${RUN}/equity?adjustment=base`]: json({ view: 'base', resolution: 'downsampled', points: POINTS }),
-    [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: json({
-      by: 'dte',
-      trades_counted: 'positions',
-      dte_basis: 'calendar',
-      rows: [row('0', 28, 3_920_000, 0.75), row('1', 28, 1_533_213, 17 / 28)],
-    }),
-    [EVERY]: page([LOST, position(2, '2026-01-06', 120_000, 0), UNPRICED, SECOND, FIRST]),
-    [BEST_TWO]: page([FIRST, SECOND]),
-    [WORST_ONE]: page([LOST]),
-    ...extra,
-  })
-}
-
-async function opened(extra = {}, made = {}) {
-  const rendered = renderAt('/runs/r1', routes(extra, made), appQueryClient())
-  return { ...rendered, panel: within(await screen.findByRole('tabpanel', { name: 'Summary' })) }
-}
-
-function readsOf(sent: { method: string; path: string }[], part: string) {
-  return sent.filter(({ path }) => path.includes(part)).map(({ method, path }) => `${method} ${path}`)
-}
-
-function texts(table: HTMLElement) {
-  return within(table)
-    .getAllByRole('row')
-    .map((each) => [...each.children].map((cell) => cell.textContent))
-}
 
 describe('the first page of a run, in plain words', () => {
   beforeEach(resetCharts)

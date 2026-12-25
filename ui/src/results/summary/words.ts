@@ -22,12 +22,14 @@ export function percentOf(share: number, places = 1) {
   return `${(share * PERCENT).toFixed(places)}%`
 }
 
-export function dayName(date: string) {
-  return day.format(atDate(date))
+export function dayName(date: string, withYear = false) {
+  const name = day.format(atDate(date))
+  return withYear ? `${name} ${date.slice(0, 4)}` : name
 }
 
-export function shortDayName(date: string) {
-  return shortDay.format(atDate(date)).replace('Sept', 'Sep')
+export function shortDayName(date: string, withYear = false) {
+  const name = shortDay.format(atDate(date)).replace('Sept', 'Sep')
+  return withYear ? `${name} ${date.slice(0, 4)}` : name
 }
 
 export function monthName(at: number) {
