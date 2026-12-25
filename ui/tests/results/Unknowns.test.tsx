@@ -105,6 +105,13 @@ describe('an unknown number on the run result', () => {
     expect(cells(priced)[6]).toBe('₹1,734.86')
   })
 
+  it('names the days the calendar leaves out and why', async () => {
+    await openLate()
+    await openPart('Days')
+    const card = within(await screen.findByRole('region', { name: 'Calendar' }))
+    expect(card.getByText(`1 day with no net P&L is not drawn: ${LATE_LINE}`)).toBeInTheDocument()
+  })
+
   it('names what a trade lacks in its net and charges, and the filtered tiles how many trades lack it', async () => {
     await openLate('Trades')
     const table = await screen.findByRole('table', { name: 'Trades' })

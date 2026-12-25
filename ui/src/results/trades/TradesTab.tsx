@@ -8,6 +8,7 @@ import { DaysTab } from '../DaysTab'
 import { EventsTab } from '../EventsTab'
 import type { ViewCharts } from '../ChartCard'
 import type { KeptDays } from '../tradeFilters'
+import { UnknownDays } from '../Unknown'
 import { PathsPart } from './PathsPart'
 import { WholeTrades } from './WholeTrades'
 
@@ -65,6 +66,7 @@ export function TradesTab({
           {days && (
             <Card title="Calendar" description="Each day's net profit on its week and weekday.">
               <CalendarHeatmap days={days} />
+              <UnknownDays days={days} unknown={unknown} />
             </Card>
           )}
           <DaysTab run={run} view={view} days={days} dteBasis={dteBasis} gaps={gaps} unknown={unknown} />
