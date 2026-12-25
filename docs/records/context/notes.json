@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nextNumber": 199,
+  "nextNumber": 202,
   "notes": [
     {
       "id": "note-1",
@@ -3493,6 +3493,48 @@
       "kind": "heads-up",
       "text": "track setups was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/setups-2026-12-25T06-02-04Z.",
       "at": "2026-12-25T06:02:04.021Z",
+      "replies": []
+    },
+    {
+      "id": "note-199",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track copylocks was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/copylocks.",
+      "at": "2026-12-25T07:16:43.744Z",
+      "replies": []
+    },
+    {
+      "id": "note-200",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track engfix was closed: its work is on main and it sat idle for 247 minutes. Its notes are in .temp/closed/engfix-2026-12-25T09-09-08Z.",
+      "at": "2026-12-25T09:09:08.713Z",
+      "replies": []
+    },
+    {
+      "id": "note-201",
+      "from": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "to": [
+        "main"
+      ],
+      "kind": "heads-up",
+      "text": "track familylocks was closed: its work is on main and it sat idle for 60 minutes. Its notes are in .temp/closed/familylocks.",
+      "at": "2026-12-25T09:26:39.112Z",
       "replies": []
     }
   ]

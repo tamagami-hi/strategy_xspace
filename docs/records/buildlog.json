@@ -4865,6 +4865,105 @@
         "Walk-forward windows on coarse bars (BAR-8).",
         "Stage E's gate, which is the operator's; the report is docs/reports/2026-12-24/stage-e.md."
       ]
+    },
+    {
+      "group": "market_data",
+      "milestone": "E32",
+      "title": "Every raw download has its .bin.zst",
+      "date": "2026-12-25",
+      "markdown": "",
+      "commits": [
+        "1e87e27",
+        "4e5f21e",
+        "7116183",
+        "fe00d56",
+        "b929871",
+        "0bd7607",
+        "49f50ca",
+        "bdfe179",
+        "9084ed9f",
+        "af67ace"
+      ],
+      "built": "Writers for the wide day files of every NSE, BSE and MCX underlying, the stocks that left F&O, the coarser steps and the months; a command that names what is still only raw; a queue that converts what it downloads; an expired future asked whole; a live future's files without other contracts' candles; short contract lists asked again. 443,291 files are in place on the server.",
+      "verified": [
+        {
+          "what": "the app's own reader over the staged files of NSE and BSE",
+          "check": "ssp-app check candles, release 1.9.0",
+          "totals": {
+            "files": 361375,
+            "frames": 134005159,
+            "refused": 0
+          }
+        },
+        {
+          "what": "a random sample against FYERS' raw answers, by a reader that shares no code",
+          "check": "78 files drawn with seed 20261225, and 5 more after October was asked again",
+          "totals": {
+            "candles": 1968972,
+            "wrong": 0
+          }
+        },
+        {
+          "what": "the futures written again on the server against the checked trial",
+          "check": "file by file",
+          "totals": {
+            "same": 8684,
+            "gained": 1029,
+            "gone": 98
+          }
+        },
+        {
+          "what": "the downloader's tests",
+          "check": "pytest tests/fyers on main",
+          "totals": {
+            "passed": 770,
+            "skipped": 9
+          }
+        }
+      ],
+      "decided": [
+        "SRC-27",
+        "SRC-29",
+        "SRC-30",
+        "SRC-32: Dhan fills a live future's missing days, built in market_data_dwndr"
+      ],
+      "open": [
+        "the stocks that left F&O are still downloading; the queue writes their files as each part ends",
+        "December's futures are asked whole after 29 and 31 December",
+        "the four backup folders on the server, until the operator says"
+      ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E34",
+      "title": "What-if paths from a moment of a replay: the research",
+      "date": "2026-12-25",
+      "markdown": "",
+      "commits": [
+        "79fd9319"
+      ],
+      "built": "Nothing in the app. Two research reports, one on models of paths and volatility and one on how exchanges, firms and tools do it, joined into docs/engine/reference/what-if-paths.md with worked examples and seven decisions for the operator.",
+      "verified": [
+        {
+          "what": "the option prices and the chances of the worked examples",
+          "check": "recomputed with Black's formula in a separate script; every figure within 0.1 of the report's",
+          "totals": {
+            "checked": 12,
+            "wrong": 0
+          }
+        },
+        {
+          "what": "the settlement rule since 7 December 2026",
+          "check": "SEBI's circular of 15 October 2026 read in full, against ProxyKind::on in crates/ssp-core/src/sim/settle.rs",
+          "totals": {
+            "dates right": 2
+          }
+        }
+      ],
+      "open": [
+        "the operator's seven answers, then the plan (T2)",
+        "how strongly the volatility of NIFTY and SENSEX options with under a week left reacts to the index: published nowhere, to be measured on the data held"
+      ]
     }
   ]
 }

@@ -1,41 +1,14 @@
 {
   "schema": 1,
-  "nextRow": 326,
+  "nextRow": 329,
   "open": [
     {
-      "row": 322,
-      "group": "market_data",
-      "question": "January's futures have no right candles of their own name for 28 October to 23 November 2026 (BSE to 26 November), and FYERS can give them only after 25 January, when Prime has ended. FYERS' series go by rank, so February's kept answers hold January's prices for those days (98.9% of the third future's minutes equalled the contract that held that rank). May the FUTURES and FNO files take January's days from February's answers? Recommended: decide after 30 December, when December's own answers show how exact this is, and after the Dhan trial, which may give January's days directly.",
-      "meanwhile": "Those days of January's futures stay unknown; the kept answers stay in _raw, so nothing is lost by waiting.",
-      "asked": "2026-12-24T23:28:22.837Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
-    },
-    {
-      "row": 323,
+      "row": 328,
       "group": "engine",
-      "question": "Should hold-out dates that a copy spends also be spent for its original and for the other copies? VAL-12 binds a copy to what its original spent, and not the other way round. Recommended: yes, between strategies of the same user only; across users it would tell the original's owner which dates someone else tested.",
-      "meanwhile": "A copy's spend binds neither its original nor another copy.",
-      "asked": "2026-12-25T05:33:06.185Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
-    },
-    {
-      "row": 324,
-      "group": "engine",
-      "question": "May a copy of a strategy be run over dates its original has locked as a hold-out and not spent yet? A lock stops only the runs of the strategy that holds it, so copying your own strategy gets around your own lock. Recommended: no, refuse it between strategies of the same user.",
-      "meanwhile": "It may, as before.",
-      "asked": "2026-12-25T05:33:06.559Z",
-      "by": "claude-opus-5-6",
-      "track": "main"
-    },
-    {
-      "row": 325,
-      "group": "engine",
-      "question": "Three points beside ENG-24 and ENG-25 (the engine is frozen): (1) should a move of the underlying made while a leg has no price advance the leg's trail on the underlying; (2) a held day with no closing mark that also traded, such as the entry day of an option that never traded again that day, still makes the run's totals unknown: count its fills and charges with the next marked day; (3) the option simulator's own leg rules have ENG-24's gap: give them the same rule. Recommended: all three.",
-      "meanwhile": "A trail moves only where the leg has a price; such a day and the run's totals stay unknown, with the cause named; the simulator does not judge the rule in such a minute.",
-      "asked": "2026-12-25T05:58:28.106Z",
-      "by": "claude-opus-5-6",
+      "question": "Hold-outs: may a strategy lock dates that another strategy of the same user's family of copies has already locked and not spent? Today it may, and the two are then spent in the order they were locked, so the later one is a second look at the same dates. Recommendation: refuse the new lock, naming the strategy that holds the dates.",
+      "meanwhile": "Allowed as before; overlapping locks of a family are spent in the order they were locked (ad27335a).",
+      "asked": "2026-12-25T09:12:33.845Z",
+      "by": "claude",
       "track": "main"
     }
   ],
@@ -2029,6 +2002,108 @@
       "answeredAt": "2026-12-25T05:01:15.735Z",
       "decision": "SRC-29",
       "said": "\"All as recommended\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 323,
+      "group": "engine",
+      "question": "Should hold-out dates that a copy spends also be spent for its original and for the other copies? VAL-12 binds a copy to what its original spent, and not the other way round. Recommended: yes, between strategies of the same user only; across users it would tell the original's owner which dates someone else tested.",
+      "meanwhile": "A copy's spend binds neither its original nor another copy.",
+      "asked": "2026-12-25T05:33:06.185Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T06:16:19.627Z",
+      "decision": "VAL-13",
+      "said": "\"all as recommended for the new questions as well\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 324,
+      "group": "engine",
+      "question": "May a copy of a strategy be run over dates its original has locked as a hold-out and not spent yet? A lock stops only the runs of the strategy that holds it, so copying your own strategy gets around your own lock. Recommended: no, refuse it between strategies of the same user.",
+      "meanwhile": "It may, as before.",
+      "asked": "2026-12-25T05:33:06.559Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T06:16:20.033Z",
+      "decision": "VAL-14",
+      "said": "\"all as recommended for the new questions as well\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 325,
+      "group": "engine",
+      "question": "Three points beside ENG-24 and ENG-25 (the engine is frozen): (1) should a move of the underlying made while a leg has no price advance the leg's trail on the underlying; (2) a held day with no closing mark that also traded, such as the entry day of an option that never traded again that day, still makes the run's totals unknown: count its fills and charges with the next marked day; (3) the option simulator's own leg rules have ENG-24's gap: give them the same rule. Recommended: all three.",
+      "meanwhile": "A trail moves only where the leg has a price; such a day and the run's totals stay unknown, with the cause named; the simulator does not judge the rule in such a minute.",
+      "asked": "2026-12-25T05:58:28.106Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T06:16:20.428Z",
+      "decision": "ENG-26",
+      "said": "\"all as recommended for the new questions as well\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 326,
+      "group": "engine",
+      "question": "Should a hold-out locked on a copy also stop runs of its original and of the other copies over those dates, for the same user? VAL-14 works down the line only, so a user can lock dates on a copy and run the original over them. Recommended: yes, to match VAL-13; the cost is that a lock on any experimental copy holds the whole family.",
+      "meanwhile": "A lock stops the strategy that holds it and the copies made from it, not its original or its siblings.",
+      "asked": "2026-12-25T07:01:48.877Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T08:26:38.179Z",
+      "decision": "VAL-15",
+      "said": "\"Okay, yes to both 326 and 327.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 327,
+      "group": "plans",
+      "question": "Should the setups say before Start that the chosen dates touch a locked hold-out, the strategy's own or its original's? Today only the refusal after Start says it. Recommended: yes, as a small later task.",
+      "meanwhile": "The refusal names the dates and the strategy that holds the lock.",
+      "asked": "2026-12-25T07:01:49.449Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T08:26:38.644Z",
+      "decision": "UI-27",
+      "said": "\"Okay, yes to both 326 and 327.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      }
+    },
+    {
+      "row": 322,
+      "group": "market_data",
+      "question": "January's futures have no right candles of their own name for 28 October to 23 November 2026 (BSE to 26 November), and FYERS can give them only after 25 January, when Prime has ended. FYERS' series go by rank, so February's kept answers hold January's prices for those days (98.9% of the third future's minutes equalled the contract that held that rank). May the FUTURES and FNO files take January's days from February's answers? Recommended: decide after 30 December, when December's own answers show how exact this is, and after the Dhan trial, which may give January's days directly.",
+      "meanwhile": "Those days of January's futures stay unknown; the kept answers stay in _raw, so nothing is lost by waiting.",
+      "asked": "2026-12-24T23:28:22.837Z",
+      "by": "claude-opus-5-6",
+      "track": "main",
+      "answeredAt": "2026-12-25T08:28:07.547Z",
+      "decision": "SRC-32",
+      "said": "\"Just make it as a feature that for upcoming futures there will be a retry every day so that the prices can be fetched and saved in the archives.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",

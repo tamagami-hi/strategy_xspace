@@ -14988,11 +14988,13 @@
         {
           "id": "8 close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "5981d56",
           "also": [],
           "cites": [
             "SRC-27"
-          ]
+          ],
+          "landedAt": "2026-12-25T09:14:28.837Z"
         }
       ]
     },
@@ -15007,52 +15009,62 @@
         {
           "id": "1 a leg without a price when its underlying rule is reached closes at its next price",
           "track": "engfix",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0800ed6",
           "also": [],
           "brief": "ENG-24: a stop, target or trail on the underlying reached in a frame where the leg has no price closes the leg at its next known price, with an event naming the wait.",
           "cites": [
             "ENG-24"
-          ]
+          ],
+          "landedAt": "2026-12-25T09:08:54.717Z"
         },
         {
           "id": "2 a held day with no closing mark is left out by name",
           "track": "engfix",
-          "status": "planned",
+          "status": "landed",
+          "commit": "e7b37c1",
           "also": [],
           "brief": "ENG-25 (1): its exit is priced later; the day no longer makes the run's totals unknown.",
           "cites": [
             "ENG-25"
-          ]
+          ],
+          "landedAt": "2026-12-25T09:08:54.717Z"
         },
         {
           "id": "3 a holding entered again on its exit morning keeps its entry VIX",
           "track": "engfix",
-          "status": "planned",
+          "status": "landed",
+          "commit": "f1e3a21",
           "also": [],
           "brief": "ENG-25 (2): a VIX filter no longer drops the day.",
           "cites": [
             "ENG-25"
-          ]
+          ],
+          "landedAt": "2026-12-25T09:08:54.717Z"
         },
         {
           "id": "4 a disk error fails an index's run as it fails a stock's",
           "track": "engfix",
-          "status": "planned",
+          "status": "landed",
+          "commit": "d7e4027",
           "also": [],
           "brief": "ENG-25 (3): a true I/O error is not a day left out.",
           "cites": [
             "ENG-25"
-          ]
+          ],
+          "landedAt": "2026-12-25T09:08:54.717Z"
         },
         {
           "id": "5 a daily bar priced 0 is unknown",
           "track": "engfix",
-          "status": "planned",
+          "status": "landed",
+          "commit": "9cf26b6",
           "also": [],
           "brief": "ENG-25 (4): four stock daily bars of 2017.",
           "cites": [
             "ENG-25"
-          ]
+          ],
+          "landedAt": "2026-12-25T09:08:54.717Z"
         },
         {
           "id": "6 a copy cannot lock dates its original spent",
@@ -15081,6 +15093,99 @@
           "landedAt": "2026-12-25T05:32:55.350Z"
         },
         {
+          "id": "9 a trail follows the underlying while the leg has no price",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "4d3c706",
+          "also": [],
+          "brief": "ENG-26 (1).",
+          "cites": [
+            "ENG-26",
+            "ENG-24"
+          ],
+          "landedAt": "2026-12-25T09:08:54.717Z"
+        },
+        {
+          "id": "10 a traded day with no closing mark counts with the next marked day",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "b3faa63",
+          "also": [],
+          "brief": "ENG-26 (2): its fills and charges with it.",
+          "cites": [
+            "ENG-26",
+            "ENG-25"
+          ],
+          "landedAt": "2026-12-25T09:08:54.717Z"
+        },
+        {
+          "id": "11 the simulator judges a rule on the underlying where the leg has no price",
+          "track": "engfix",
+          "status": "landed",
+          "commit": "5319b72",
+          "also": [],
+          "brief": "ENG-26 (3): ssp-app's manual replay legs.",
+          "cites": [
+            "ENG-26",
+            "ENG-24"
+          ],
+          "landedAt": "2026-12-25T09:08:54.717Z"
+        },
+        {
+          "id": "12 dates a copy spends are spent for its original and other copies",
+          "track": "copylocks",
+          "status": "landed",
+          "commit": "7a1a199",
+          "also": [],
+          "brief": "VAL-13, between strategies of the same user only.",
+          "cites": [
+            "VAL-13",
+            "VAL-12",
+            "VAL-11"
+          ],
+          "landedAt": "2026-12-25T07:01:47.442Z"
+        },
+        {
+          "id": "13 a copy cannot run over dates its original locked",
+          "track": "copylocks",
+          "status": "landed",
+          "commit": "4afd37a",
+          "also": [],
+          "brief": "VAL-14, between strategies of the same user only.",
+          "cites": [
+            "VAL-14",
+            "VAL-3"
+          ],
+          "landedAt": "2026-12-25T07:01:47.442Z"
+        },
+        {
+          "id": "14 a lock on any copy holds the user's whole family",
+          "track": "familylocks",
+          "status": "landed",
+          "commit": "ad27335",
+          "also": [],
+          "brief": "VAL-15: it widens VAL-14, same user only.",
+          "cites": [
+            "VAL-15",
+            "VAL-14",
+            "VAL-13"
+          ],
+          "landedAt": "2026-12-25T09:08:40.720Z"
+        },
+        {
+          "id": "15 the setups say before Start that the dates touch a lock",
+          "track": "familylocks",
+          "status": "landed",
+          "commit": "3a1b087",
+          "also": [],
+          "brief": "UI-27: run setup, sweep setup and walk-forward.",
+          "cites": [
+            "UI-27",
+            "VAL-15"
+          ],
+          "landedAt": "2026-12-25T09:08:40.720Z"
+        },
+        {
           "id": "8 on real data on the test stack, then close",
           "track": "main",
           "status": "planned",
@@ -15091,6 +15196,36 @@
             "ENG-25",
             "VAL-12",
             "UI-26"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E34",
+      "stage": "E",
+      "group": "engine",
+      "name": "What-if paths from a moment of a replay",
+      "track": "main",
+      "weight": 1,
+      "waits": "the research, then a plan the operator approves; nothing is built before",
+      "tasks": [
+        {
+          "id": "1 the research: models, surfaces and how firms use them",
+          "track": "main",
+          "status": "landed",
+          "commit": "79fd931",
+          "also": [],
+          "brief": "The operator, on a voice call of 2026-12-25: \"I want everything researched properly, such that I understand and every plan makes sense\"; \"only after that we will move further with the builds\". At a moment of a replay, many possible paths of the underlying, the whole option chain repriced along each with a surface that moves with the spot, and any strategy judged on every path: which lose, which gain.",
+          "landedAt": "2026-12-25T09:13:22.790Z"
+        },
+        {
+          "id": "2 the plan, for the operator's approval",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-27: the market simulation alone, as exact as our data allows (what-if levels, extreme days, drawn paths, the whole chain adjusted along each, tested on past days); strategies on the same scenarios are a later part. From docs/engine/reference/what-if-paths.md and the operator's answers to its section 8.",
+          "cites": [
+            "ENG-27"
           ]
         }
       ]
@@ -16044,6 +16179,14 @@
     {
       "commit": "6fec031",
       "note": "docs: tally's service is 0.15.4"
+    },
+    {
+      "commit": "369ac73",
+      "note": "test(e2e): a journey waits for room outside its own time, before every job"
+    },
+    {
+      "commit": "094540b",
+      "note": "docs(engine): the simulation is of the market first, strategies later (ENG-27)"
     }
   ]
 }

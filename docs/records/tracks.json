@@ -4376,7 +4376,16 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-25T05:01:47.278Z"
+      "openedAt": "2026-12-25T05:01:47.278Z",
+      "closedAt": "2026-12-25T09:09:08.713Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-25T05:01:47.278Z",
+      "keptFolders": [
+        ".temp/closed/engfix-2026-12-25T09-09-08Z"
+      ]
     },
     {
       "name": "setups",
@@ -4396,6 +4405,46 @@
       "closedWhy": "landed, and idle since 2026-12-25T05:01:48.187Z",
       "keptFolders": [
         ".temp/closed/setups-2026-12-25T06-02-04Z"
+      ]
+    },
+    {
+      "name": "copylocks",
+      "branch": "track/copylocks",
+      "worktree": ".temp/worktrees/copylocks",
+      "purpose": "hold-outs across a user's own copies: spent dates both ways, and an original's lock (VAL-13, VAL-14)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T06:16:43.037Z",
+      "closedAt": "2026-12-25T07:16:43.744Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-25T06:16:43.037Z",
+      "keptFolders": [
+        ".temp/closed/copylocks"
+      ]
+    },
+    {
+      "name": "familylocks",
+      "branch": "track/familylocks",
+      "worktree": ".temp/worktrees/familylocks",
+      "purpose": "a lock holds the user's whole family of copies, and the setups say it before Start (VAL-15, UI-27)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T08:26:39.071Z",
+      "closedAt": "2026-12-25T09:26:39.112Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "tally"
+      },
+      "closedWhy": "landed, and idle since 2026-12-25T08:26:39.071Z",
+      "keptFolders": [
+        ".temp/closed/familylocks"
       ]
     }
   ]

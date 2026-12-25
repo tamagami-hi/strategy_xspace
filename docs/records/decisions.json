@@ -4094,10 +4094,10 @@
       "group": "market_data",
       "text": "Security ids cover every kind of data, per-second and FYERS minute candles alike: an instrument seen only in the candle files gets an id, and the same contract has one id whatever its timeframe. The registry is appended to as SID-3 says, readable by the previous release (rule 9).",
       "since": "2026-12-11",
-      "status": "partly built in E4 T3 (93dc745), T7 (e98b159), T8 (2aa224a) and T9 (0285399); a stock whose name is not capitals and digits waits for the board's Q307, the key form proposed in E4 T10 (b3019b3), parked there for the operator",
-      "state": "partly built",
+      "status": "built in E4 T3, T7, T8 and T9; the numbered ids were then retired for keys (SID-8), and the four stock names left open are spelled as SID-10 says, built in E9 T6c (ce6296a)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T09:31:29.397Z",
+      "on": "2026-12-25T09:12:51.547Z",
       "said": "Q95 security id's should cover every kind of data including seconds and minus cause you know they have the same underlying, just different time frames.",
       "via": {
         "session": "cc3a116f-bf04-42d7-8471-ed80265fa44d",
@@ -4108,10 +4108,10 @@
         "at": "2026-12-11T05:00:47.394Z"
       },
       "statusVia": {
-        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
-        "agent": "claude-opus",
-        "at": "2026-12-15T09:31:29.397Z"
+        "agent": "claude",
+        "at": "2026-12-25T09:12:51.547Z"
       }
     },
     {
@@ -4511,10 +4511,10 @@
       "group": "market_data",
       "text": "A stock option has a security-id key, OPT:NFO:<STOCK>:<expiry>:<strike>:<CE|PE>, spelled like the index options' keys in security-id-plan §2 and appended as SID-3 says (row 160, PRJ-17).",
       "since": "2026-12-13",
-      "status": "partly built in E1 T3 (7df64b6) and T11 (96d45a7); BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA wait for the board's Q307, the key form proposed in E4 T10 (b3019b3), parked there for the operator",
-      "state": "partly built",
+      "status": "built in E1 T3 (7df64b6) and T11 (96d45a7); BAJAJ-AUTO, GVT&D, M&M and NAM-INDIA as SID-10 spells them, built in E9 T6c (ce6296a)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-15T09:31:29.756Z",
+      "on": "2026-12-25T09:12:52.069Z",
       "said": "Answer every row by its number... Ask Rahul on any row you can't settle yourself. (2026-12-13; the local session settled this row from the records, in docs/engine/reports/2026-12-13/answers.md)",
       "via": {
         "session": "8935e385-c999-4993-9e18-ca2e89c934e5",
@@ -4525,10 +4525,10 @@
         "at": "2026-12-13T16:31:33.001Z"
       },
       "statusVia": {
-        "session": "ef75f204-6d30-49c1-a4de-2c32eab93f93",
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
-        "agent": "claude-opus",
-        "at": "2026-12-15T09:31:29.756Z"
+        "agent": "claude",
+        "at": "2026-12-25T09:12:52.069Z"
       }
     },
     {
@@ -5955,10 +5955,10 @@
       "section": "Decided",
       "text": "**The candle chain's IV and Greeks: FYERS' own where the candle carries them, computed only in the gaps** (2026-12-17, replaced 2026-12-18): options whose kept Greek answers are null, and options that were live at the download's run date, are asked again from FYERS' expired endpoint with Greeks (E17 T1, T3). Where a minute's candle carries FYERS' IV or delta, that value is used and nothing is computed. Where it has none, on any date, the value is computed (Black-76, from the candle's close, the future and the repo rate in force) and shown as computed; with no rate in force or no forward it stays unknown with its reason.",
       "since": "2026-12-18",
-      "status": "partly built: E17 and E20 (81eca5e, fb6a1bc, 9311140, ece1574); a stock's chain is not priced (greeks.rs looks up an index only), which waits for the operator",
-      "state": "partly built",
+      "status": "built: E17 and E20 for indices (81eca5e, fb6a1bc, 9311140, ece1574), a stock's chain in E31 T3 (37e4da81)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-23T19:20:20.733Z",
+      "on": "2026-12-25T09:12:52.573Z",
       "said": "2026-12-17: \"i would prefer to ask fyers again but check if previous dates have any missing iv and greeks. if not then from 1sep 2026 moving forward ... we calculate.\" 2026-12-18, asked whether a candle run's delta should be Black-76 from each close or FYERS' own: \"for the gaps the engine should calculate and for the data that is present there should not be any calculations.\"",
       "via": {
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
@@ -5980,10 +5980,10 @@
         "crates/ssp-core/src/spec"
       ],
       "statusVia": {
-        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
-        "agent": "claude (operator session)",
-        "at": "2026-12-23T19:20:20.733Z"
+        "agent": "claude",
+        "at": "2026-12-25T09:12:52.573Z"
       }
     },
     {
@@ -6129,10 +6129,10 @@
       "section": "Decided",
       "text": "**Candle runs read an option's delta** (2026-12-18): a `closest_delta` or `delta_range` strike rule, and a leg's `delta` stop or target (SPEC-37), run on candles. The delta is SRC-16's: FYERS' own where the minute's candle carries it, Black-76 from the candle's close only where it does not. It is known at the candle's close, so a strategy that reads delta decides its entries and re-entries, and judges its delta levels, at closes. The engine stays frozen otherwise; this change is approved for the delta-sell study.",
       "since": "2026-12-18",
-      "status": "partly built: for indices in E20 T1 (ece1574); a stock's delta reads unknown, which waits for the operator",
-      "state": "partly built",
+      "status": "built: for indices in E20 T1 (ece1574), for stocks in E31 T3 (37e4da81)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-23T19:20:21.768Z",
+      "on": "2026-12-25T09:12:53.056Z",
       "said": "Told that candle runs refuse a delta strike rule and never fire a delta stop or target, and asked \"Shall I change the frozen engine so candle runs price delta and take a ₹30 floor?\": \"yes change.\" On the source of delta: \"for the gaps the engine should calculate and for the data that is present there should not be any calculations.\"",
       "via": {
         "session": "65ecea35-c1d6-45cd-8659-baed40d723b7",
@@ -6152,10 +6152,10 @@
         "crates/ssp-core/src/candles"
       ],
       "statusVia": {
-        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
-        "agent": "claude (operator session)",
-        "at": "2026-12-23T19:20:21.768Z"
+        "agent": "claude",
+        "at": "2026-12-25T09:12:53.056Z"
       }
     },
     {
@@ -6307,10 +6307,10 @@
       "section": "Decided",
       "text": "**A candle run decides on our own delta by default; FYERS' delta is an opt-in** (2026-12-18): a run's `candles.delta` setting is `black76` or `fyers`. `black76` is Black-76 on each strike's candle close at close frames, with the forward from the closes and the repo rate in force; FYERS' delta is never read. `fyers` is SRC-16: FYERS' own where the minute's candle carries it, and Black-76 only in the gaps. A new run, sweep, walk-forward, hold-out or candle replay that does not name it takes `black76` and stores the value it used. A stored run without it reads as `fyers`, so every earlier run reproduces. The chain view keeps showing FYERS' values where present (SRC-16).",
       "since": "2026-12-18",
-      "status": "partly built: for indices in E20 T12 and T13 (8f240e8); a stock's own delta reads unknown, which waits for the operator",
-      "state": "partly built",
+      "status": "built: for indices in E20 T12 and T13 (8f240e8), for stocks in E31 T3 (37e4da81)",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-23T19:20:21.294Z",
+      "on": "2026-12-25T09:12:53.569Z",
       "said": "After the three-delta comparison (.temp/studies/delta-compare/report.md: the 0.25-delta strike differs from a per-second run on bars in 5.6% of minutes on FYERS' delta, 0.8% on our own), asked \"what do you think we should do, should we calculate our own delta or use fyers data\", told my recommendation, and asked \"Should candle runs default to our own delta, keeping FYERS as an opt-in?\": \"Yes, own delta default\". Earlier the same day: \"you can add it, but lets check one thing first.\"",
       "via": {
         "session": "cb5b602d-f408-4a80-8c36-019927a1b0ee",
@@ -6334,10 +6334,10 @@
         "ui/src"
       ],
       "statusVia": {
-        "session": "2682da3e-712c-4224-8014-35527610ddf9",
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
-        "agent": "claude (operator session)",
-        "at": "2026-12-23T19:20:21.294Z"
+        "agent": "claude",
+        "at": "2026-12-25T09:12:53.569Z"
       }
     },
     {
@@ -7191,10 +7191,10 @@
       "group": "market_data",
       "text": "**Every candle downloaded raw also has a `.bin.zst` day file, in the layouts that exist** (2026-12-25). StrategySpace reads saved market data and archives from `.bin` and `.bin.zst` alone, so nothing may stay only in `_raw`. Chosen by the builder for what had no day file: `1MIN/FNO/<exchange>/<name>/<year>/<day>` (the `candles` schema, one file a day for each underlying with every strike, every expiry and its futures) for every F&O underlying of NSE and BSE and for MCX; an MCX commodity's futures alone in `1MIN/FUTURES/MCX`; the chains and futures of the stocks that left F&O in `CHAIN` and `FUTURES` as any other stock's. `_raw` stays as the source: no script removes any of it. StrategySpace trading what is new there is not decided.",
       "since": "2026-12-24",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built and in place on the server 2026-12-25, 443,291 files; what is still downloading (the stocks that left F&O) is converted by the queue as it ends",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-24T19:27:07.221Z",
+      "on": "2026-12-25T09:12:33.387Z",
       "said": "\"another thing to do over night which you should handle here in this session (because its related to strategyspace) with subagents is that strategyspace never reads anyother files than .bin or .bin.zstd for the saved data and archives, so every downloaded raw format must be converted into .bin and then .bin.zstd for historical data access, like how the existing structures are written (the .bin/.bin.zstd frames; archives) look into it properly.\"",
       "via": {
         "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
@@ -7209,7 +7209,13 @@
         "a sample of each kind equals the raw answers candle by candle, and a missing value stays unknown",
         "the files that StrategySpace reads today keep their bytes",
         "the market scan's time and memory with the new files are measured on the test stack"
-      ]
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:33.387Z"
+      }
     },
     {
       "id": "SRC-28",
@@ -7255,15 +7261,18 @@
       "section": "Decided",
       "text": "**The `FUTURES` day files hold only a live future's own candles** (2026-12-25): a live future's candles count from the day after the last futures expiry before it was asked, in place of SRC-14's cut at its listing, because FYERS answers a live future with whichever contract held its rank then. The days left out become unknown, not zero, and come back once the contract has expired and is asked whole. The nearest future, the chains and every expired contract stay as they are.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (bdfe1796); the server's files are written again with the install",
-      "state": "partly built",
+      "status": "built 2026-12-25 (bdfe1796); the server's files from 25 September to 30 November 2026 written again by it the same day and compared",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-25T05:29:42.904Z",
+      "on": "2026-12-25T09:12:32.514Z",
       "said": "\"All as recommended\", to \"Wrong futures prices: remove other contracts' prices from the December and January futures, 25 September to 26 November? Recommend yes.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:30.554Z"
       },
       "accept": [
         "no future in FUTURES holds another contract's candles",
@@ -7273,10 +7282,10 @@
         "tools/fyers/**"
       ],
       "statusVia": {
-        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
-        "agent": "claude-opus-5-6",
-        "at": "2026-12-25T05:29:42.904Z"
+        "agent": "claude",
+        "at": "2026-12-25T09:12:32.514Z"
       }
     },
     {
@@ -7285,15 +7294,18 @@
       "section": "Decided",
       "text": "**FYERS is asked once more for the short contract lists of October 2026's expiries, before Prime ends** (2026-12-25): a small command asks the list again for each NSE stock whose kept list of 27 October 2026 is short (49 stocks, HDFCBANK and TCS among them), keeps the longer list beside the old one, and the top-up then downloads the contracts it adds. Nothing kept is removed, and FYERS' limits hold as for every other request.",
       "since": "2026-12-25",
-      "status": "built 2026-12-25 (9084ed9f, `lists-again`); to be run once on the server before FYERS Prime ends",
-      "state": "partly built",
+      "status": "built (9084ed9f, `lists-again`) and run on the server on 2026-12-25: all 49 lists came whole, 7,793 contracts, their day files written again",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-25T05:29:43.476Z",
+      "on": "2026-12-25T09:12:32.939Z",
       "said": "\"All as recommended\", to \"Missing October contracts: build a small command to ask FYERS again for the 49 stocks, before FYERS ends? Recommend yes.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:31.842Z"
       },
       "accept": [
         "each of the 49 stocks' lists is asked once more and the longer answer is the one used",
@@ -7304,10 +7316,10 @@
         "tools/fyers/**"
       ],
       "statusVia": {
-        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
         "track": "main",
-        "agent": "claude-opus-5-6",
-        "at": "2026-12-25T05:29:43.476Z"
+        "agent": "claude",
+        "at": "2026-12-25T09:12:32.939Z"
       }
     },
     {
@@ -7325,6 +7337,9 @@
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:33.308Z"
       }
     },
     {
@@ -7333,15 +7348,18 @@
       "section": "Decided",
       "text": "**The engine freeze is lifted for one rule: a leg whose stop, target or trail on the underlying's price is reached while the leg itself has no price closes at its next known price, and an event says so** (2026-12-25). Before, the rule was not judged in such a minute and nothing said so. The exit is never priced by a guess: until the leg has a price it stays open, and one that never gets a price that day is left out as ENG-18's fault A says. Only runs that meet the case change; the freeze stands for everything else.",
       "since": "2026-12-25",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built 2026-12-25 (0800ed6d); not released yet",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-25T05:00:55.725Z",
+      "on": "2026-12-25T09:12:28.463Z",
       "said": "\"All as recommended\", to \"Stop reached while the option has no price that minute: close it at its next known price and say so? Recommend yes.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:34.332Z"
       },
       "accept": [
         "a leg whose underlying stop is reached in a minute without a price for the leg closes at its next known price, with an event naming the wait",
@@ -7350,7 +7368,13 @@
       ],
       "paths": [
         "crates/ssp-core/src/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:28.463Z"
+      }
     },
     {
       "id": "ENG-25",
@@ -7358,15 +7382,18 @@
       "section": "Decided",
       "text": "**The engine freeze is lifted for four small points** (2026-12-25), each its own commit. (1) A held day with no closing mark, whose exit is priced later, is left out by name instead of making the run's totals unknown. (2) A holding that enters again on the morning of its exit day keeps its entry VIX, so a VIX filter no longer drops the day. (3) A true disk error fails an index's run as it fails a stock's, instead of leaving the day out by name. (4) The four stock daily bars of 2017 priced 0 are read as unknown. No other run changes, and the freeze stands for everything else.",
       "since": "2026-12-25",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built 2026-12-25 (e7b37c13, f1e3a218, d7e40278, 9cf26b6a); not released yet",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-25T05:00:56.087Z",
+      "on": "2026-12-25T09:12:28.834Z",
       "said": "\"All as recommended\", to \"Four small engine fixes: I recommend all four. Leave out, by name, a held day that has no closing price. Keep the entry VIX when a position re-enters on its exit morning. Fail an index run on a real disk error, as a stock run does. Treat four stock prices of 0 from 2017 as unknown.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:35.519Z"
       },
       "accept": [
         "each point has a test that failed first",
@@ -7374,7 +7401,13 @@
       ],
       "paths": [
         "crates/ssp-core/src/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:28.834Z"
+      }
     },
     {
       "id": "VAL-12",
@@ -7382,15 +7415,18 @@
       "section": "Decided",
       "text": "**A copy of a strategy may not lock hold-out dates its original has already spent** (2026-12-25): VAL-11's refusal follows the line of copies, so a hold-out that overlaps one spent by the strategy a copy came from, at any distance, is refused, naming the spent one's dates.",
       "since": "2026-12-25",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built 2026-12-25 (257011ea, migration 0028); not released yet",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-25T05:00:56.530Z",
+      "on": "2026-12-25T09:14:36.517Z",
       "said": "\"All as recommended\", to \"Copied strategies: may a copy reuse hold-out dates the original has already used? Recommend no.\"",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:38.250Z"
       },
       "accept": [
         "a copy's hold-out over dates its original spent is refused, naming them",
@@ -7399,7 +7435,13 @@
       ],
       "paths": [
         "crates/ssp-app/src/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:14:36.517Z"
+      }
     },
     {
       "id": "UI-26",
@@ -7407,15 +7449,18 @@
       "section": "Decided",
       "text": "**Every other underlying's range of dates starts by default on the first day its option chain is held** (2026-12-25), beside UI-25's own dates for NIFTY and SENSEX: BANKNIFTY 2018-10-10, FINNIFTY 2021-01-11, MIDCPNIFTY 2022-07-25, BANKEX 2023-10-06, and each stock its own first day. The day is read from the data held, not written into the page, with UI-25's short explanation beside it. A date the user sets themselves is used as set.",
       "since": "2026-12-25",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "status": "built 2026-12-25 (e0bd0088); not released yet",
+      "state": "built",
       "by": "operator",
-      "on": "2026-12-25T05:00:56.914Z",
+      "on": "2026-12-25T09:12:31.590Z",
       "said": "\"All as recommended\", to \"Default start dates: I recommend the first day we hold each one's option chain. BANKNIFTY: 10 October 2018, FINNIFTY: 11 January 2021, MIDCPNIFTY: 25 July 2022, BANKEX: 6 October 2023, Stocks: each one's own first day\".",
       "via": {
         "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:39.668Z"
       },
       "accept": [
         "a new setup of each of the four indices starts at its chain's first day on minute candles, and says why",
@@ -7425,7 +7470,231 @@
       "paths": [
         "ui/src/**",
         "crates/ssp-app/src/**"
-      ]
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:31.590Z"
+      }
+    },
+    {
+      "id": "VAL-13",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Hold-out dates a copy spends are spent for its original and its other copies too, between strategies of the same user** (2026-12-25): a new hold-out that overlaps one spent anywhere in the family of copies of the same user is refused, naming the dates. Between users VAL-12 stands alone, up the line only, so that nobody learns which dates someone else tested.",
+      "since": "2026-12-25",
+      "status": "built 2026-12-25 (7a1a1999, migration 0029); not released yet",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-25T09:12:30.151Z",
+      "said": "\"all as recommended for the new questions as well\", to \"Dates a copy uses up: should they also count as used for the original and its other copies? Recommend yes, but only between strategies of the same user.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:41.022Z"
+      },
+      "accept": [
+        "the original's hold-out over dates its own user's copy spent is refused, naming them; so is another copy's of the same user",
+        "another user's copy never binds the original, and nothing tells its owner of it"
+      ],
+      "paths": [
+        "crates/ssp-app/src/**",
+        "migrations/**"
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:30.151Z"
+      }
+    },
+    {
+      "id": "VAL-14",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A copy may not be run over dates its original has locked as a hold-out and not spent yet, between strategies of the same user** (2026-12-25): the lock stops the copy's runs, sweeps and walk-forwards exactly as it stops those of the strategy that holds it, at any distance up the line of copies. A copy of another user's strategy is not stopped and not told.",
+      "since": "2026-12-25",
+      "status": "built 2026-12-25 (4afd37a2), widened by VAL-15; not released yet",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-25T09:12:30.654Z",
+      "said": "\"all as recommended for the new questions as well\", to \"Locked dates: may a copy be tested on dates its original has locked but not used yet? Today it can, so copying your own strategy gets around your own lock. Recommend no, for the same user.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:43.320Z"
+      },
+      "accept": [
+        "a run, a sweep and a walk-forward of a copy over its original's locked dates are refused as the original's own are",
+        "a copy of another user's strategy runs as before and learns nothing"
+      ],
+      "paths": [
+        "crates/ssp-app/src/**"
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:30.654Z"
+      }
+    },
+    {
+      "id": "ENG-26",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine freeze is lifted for the three points beside ENG-24 and ENG-25** (2026-12-25). (1) A trail on the underlying follows the underlying's price while the leg itself has no price. (2) A held day with no closing mark that also traded has its fills and charges counted with the next marked day, and is left out by name as ENG-25's first point says. (3) The option simulator judges a leg's stop, target or trail on the underlying where the leg has no price, as ENG-24 says for runs. No other run changes, and the freeze stands for everything else.",
+      "since": "2026-12-25",
+      "status": "built 2026-12-25 (4d3c7065, b3faa630, 5319b72b); not released yet",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-25T09:12:29.242Z",
+      "said": "\"all as recommended for the new questions as well\", to \"the builder found three related gaps. I recommend closing all three: 1. Let a trailing stop follow the index or stock while the option has no price. 2. Count a held day that also traded but has no closing price with the next priced day. 3. Give the option simulator the same missing-price stop rule.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:21:46.541Z"
+      },
+      "accept": [
+        "each point has a test that failed first",
+        "the days, the trades and the equity curve still add up to the paisa",
+        "a run that meets none of the three gives the same bytes as before"
+      ],
+      "paths": [
+        "crates/ssp-core/src/**",
+        "crates/ssp-app/src/replay/manual/**"
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:29.242Z"
+      }
+    },
+    {
+      "id": "VAL-15",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A hold-out locked on any strategy of a user's family of copies stops the whole family over those dates** (2026-12-25): the original, its copies and their copies, as long as they belong to the same user, until it is spent. It widens VAL-14, which worked down the line only, and matches VAL-13. The lock of a removed strategy holds nobody but what it held before. Between users nothing changes and nothing is told.",
+      "since": "2026-12-25",
+      "status": "built 2026-12-25 (ad27335a); not released yet",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-25T09:12:31.109Z",
+      "said": "\"Okay, yes to both 326 and 327.\" (spoken on a voice call from this session), to question 326, with the recommendation \"yes. The catch is that locking any experimental copy then holds the whole family.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:30:30.665Z"
+      },
+      "accept": [
+        "a run, sweep, walk-forward and attached replay of the original or a sibling over dates a copy of the same user locked is refused, naming the strategy that holds the lock",
+        "another user's lock stops nobody else and is told to nobody"
+      ],
+      "paths": [
+        "crates/ssp-app/src/**",
+        "ui/src/**"
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:31.109Z"
+      }
+    },
+    {
+      "id": "UI-27",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The setups say before Start that the chosen dates touch a locked hold-out** (2026-12-25): run setup, sweep setup and walk-forward name the locked dates and the strategy that holds the lock, the strategy's own or one of the same user's family of copies, beside the date fields, as the refusal after Start does.",
+      "since": "2026-12-25",
+      "status": "built 2026-12-25 (3a1b087d); not released yet",
+      "state": "built",
+      "by": "operator",
+      "on": "2026-12-25T09:12:32.054Z",
+      "said": "\"Okay, yes to both 326 and 327.\" (spoken on a voice call from this session), to question 327, with the recommendation \"yes, as a small task for later.\"",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:30:28.490Z"
+      },
+      "accept": [
+        "a range that touches a lock says so before Start, with the lock's dates and the strategy's name",
+        "a lock of another user's strategy is never mentioned"
+      ],
+      "paths": [
+        "ui/src/**",
+        "crates/ssp-app/src/**"
+      ],
+      "statusVia": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude",
+        "at": "2026-12-25T09:12:32.054Z"
+      }
+    },
+    {
+      "id": "SRC-32",
+      "group": "market_data",
+      "section": "Decided",
+      "text": "**The days a live future still lacks are asked again every night until they are saved, from Dhan** (2026-12-25): the nightly Dhan job asks, for every live future, the days its own candles are missing from the day files, January 2027's of 28 October to 23 November 2026 (BSE to 26 November) among them, and adds them once Dhan gives them. Only missing contract-days are added; no candle already in a file is changed. Nothing is taken from February's answers. The builder's part: Dhan's trial of 25 December found that Dhan gives each live future its own candles, which FYERS does only after expiry; and the adding begins when Dhan takes over the files (SRC-31), so that the FYERS writers do not write over it, the answers being kept from now on.",
+      "since": "2026-12-25",
+      "status": "decided, being built in market_data_dwndr; the operator's \"Yes, use Dhan\" of 2026-12-25, after Dhan's and FYERS' prices were compared, settles that Dhan fills the days while a contract lives",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T08:40:40.280Z",
+      "said": "\"there is no need to worry. Just make it as a feature that for upcoming futures there will be a retry every day so that the prices can be fetched and saved in the archives.\" (spoken on a voice call from this session), about question 322",
+      "via": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-25T08:30:26.860Z"
+      },
+      "accept": [
+        "each night asks every live future for the days its own candles lack, until each is saved or named as not served",
+        "January 2027's futures have their own candles for 28 October to 26 November 2026 before they expire on 25 January",
+        "no candle already in a day file changes"
+      ],
+      "statusVia": {
+        "session": "a66caaa0-3d2b-4eb0-9bdc-afdcc96e73ed",
+        "track": "main",
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-25T08:40:40.280Z"
+      }
+    },
+    {
+      "id": "ENG-27",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The simulation is of the market first, and strategies come only after it** (2026-12-25): from a moment of a replay the tool simulates what-if scenarios, extreme moves and any other movement the data can support, with the underlying's prices and the whole option chain adjusted along each, as close to the real market as our own data allows. Testing strategies on those scenarios, and where they stand at each point, is a later part, begun when the operator is satisfied with the market part.",
+      "since": "2026-12-25",
+      "status": "decided, not built; the plan (E34 T2) waits for the operator's approval",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T09:39:23.120Z",
+      "said": "\"Yes, yes, only about the market scenarios, not just everything like check strategies or anything like that.\" and then \"no, no. Actually, first I want the market scenarios to be as much exact as possible. Like the what if scenarios of extreme market movements, and as well as any other market movements which we can simulate. Because I think we have enough data to actually mimic the market movements. [...] as well as produce a version of our own to actually mimic the real market. So there is that, and after the simulation work for the market is done and we are satisfied with it, I would like to next test my strategies and where they stand at each point, and each what if scenarios as well.\" (spoken on a voice call from this session)",
+      "via": {
+        "session": "75207948-0e34-4f63-8bdf-1383899a0583",
+        "track": "main",
+        "agent": "claude"
+      }
     }
   ],
   "replaced": [
