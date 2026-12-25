@@ -123,8 +123,8 @@ pub fn minute_day(
         }
     };
     let splits = Splits::new(document, ask.splits, ask.holidays);
-    if let Some(reason) = splits.refuses(document, &day) {
-        return Err(RunError::NotBacktestable(vec![reason]));
+    if let Some(unscaled) = splits.refuses(document, &day) {
+        return Err(RunError::NotBacktestable(vec![unscaled.into()]));
     }
     let bar_seconds = source.grid().bar_seconds();
     let mut events = Vec::new();

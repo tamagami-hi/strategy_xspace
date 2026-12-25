@@ -56,9 +56,17 @@ impl StockPrices {
             }
         }
         let futures = latest(&self.futures, date, |on| {
-            self.future_close(on, date, second)
+            Some((on, self.future_close(on, date, second)?.1))
         });
-        Ok(futures.map(|(_, close)| close))
+        let split = futures.and_then(|(on, _)| self.share.as_ref()?.crossed(on, date));
+        match futures.zip(split) {
+            Some(((on, _), split)) => Err(format!(
+                "{}: its last price is its future's of {on}, before its {}",
+                split.symbol,
+                split.words()
+            )),
+            None => Ok(futures.map(|(_, close)| close)),
+        }
     }
 
     fn equity_close(&self, on: Date, date: Date, second: u64) -> Result<Option<i64>, String> {

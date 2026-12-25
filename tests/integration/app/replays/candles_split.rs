@@ -65,6 +65,13 @@ async fn split() -> Split {
     .execute(pool)
     .await
     .unwrap();
+    sqlx::query(
+        "insert into risk_free_rates (effective_from, rate_ppb, entered_by, entered_at) \
+         select '2026-01-01', 52500000, id, now() from users where username = 'admin'",
+    )
+    .execute(pool)
+    .await
+    .unwrap();
     Split { held, _root: root }
 }
 
@@ -98,9 +105,19 @@ async fn a_replay_of_a_day_before_the_split_shows_the_shares_where_their_future_
 }
 
 async fn followed(split: &Split, date: Date, instrument: Value) -> Reply {
+    followed_by(split, date, &[instrument]).await
+}
+
+async fn followed_by(split: &Split, date: Date, instruments: &[Value]) -> Reply {
     let (app, ann) = (&split.held.app, &split.held.ann);
     let mut spec = equity_of(STOCK);
-    spec["legs"][0]["instrument"] = instrument;
+    let legs = instruments.iter().enumerate().map(|(at, instrument)| {
+        let mut leg = spec["legs"][0].clone();
+        leg["id"] = json!(format!("leg_{at}"));
+        leg["instrument"] = instrument.clone();
+        leg
+    });
+    spec["legs"] = legs.collect();
     let name = format!("on {date} {}", spec["legs"][0]["instrument"]["type"]);
     let made = create(app, ann, &name, spec).await;
     assert_eq!(made.status, 201, "{}", made.text);
@@ -172,5 +189,27 @@ async fn a_replay_of_a_day_after_a_row_dated_too_early_names_the_row() {
     let shares = followed(&split, BEFORE, json!({ "type": "equity" })).await;
     id_of(&shares);
     assert_eq!(shares.body["candles"]["share_prices"], Value::Null);
+    split.held.app.stop().await;
+}
+
+#[tokio::test]
+async fn a_day_with_no_rate_in_force_shows_the_shares_as_held_and_says_why() {
+    let split = split().await;
+    sqlx::query("delete from risk_free_rates")
+        .execute(&split.held.app.pool)
+        .await
+        .unwrap();
+    let why = "TECHM: before its 1:1 bonus of 2026-10-30; no risk-free rate is in force that day, so what its future costs to carry is unknown";
+    let opened = open_candles(&split.held, &BEFORE.to_string(), STOCK).await;
+    id_of(&opened);
+    let words = format!("{why}; its share prices are shown as they are held");
+    assert_eq!(opened.body["candles"]["share_prices"], words);
+    let both = [
+        json!({ "type": "equity" }),
+        json!({ "type": "future", "slot": "current" }),
+    ];
+    let refused = followed_by(&split, BEFORE, &both).await;
+    assert_eq!(refused.status, 422, "{}", refused.text);
+    assert_eq!(refused.body["error"]["message"], why);
     split.held.app.stop().await;
 }

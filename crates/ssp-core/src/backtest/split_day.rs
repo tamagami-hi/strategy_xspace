@@ -1,8 +1,7 @@
 use super::matrix::{expression_sources, name, named_sources, trades_options};
-use super::splits::{BEFORE_SPLIT, Splits};
+use super::splits::Splits;
 use crate::archive::chain::header::IST;
 use crate::archive::matrix::columns::Leg;
-use crate::catalogue::object::Reason;
 use crate::clock::sources::SourceDays;
 use crate::clock::unix_second;
 use crate::expr::Source;
@@ -10,6 +9,7 @@ use crate::spec::document::{
     BreakoutSource, Document, Entry, EntryTime, FutureSlot, Instrument, StrategyType,
 };
 use crate::spec::expressions::leg_of;
+use crate::splits::Unscaled;
 use time::{Date, OffsetDateTime};
 
 fn slots(document: &Document) -> Vec<Leg> {
@@ -75,18 +75,17 @@ fn clock_text(second: u64) -> String {
 }
 
 impl Splits {
-    pub fn refuses(&self, document: &Document, day: &SourceDays) -> Option<Reason> {
+    pub fn refuses(&self, document: &Document, day: &SourceDays) -> Option<Unscaled> {
         let date = day.date();
         let split = self.ahead_of(date)?;
-        let refused = |why| Reason::new(BEFORE_SPLIT, None, why).with("first_day", split.first_day);
         if last_expiry(document, day).is_some_and(|expiry| split.first_day <= expiry) {
-            return Some(refused(split.on_two_scales()));
+            return Some(split.unscaled(split.on_two_scales()));
         }
         let known = day.share_scale()?.known_late?;
         let first = first_decision(document, date);
         (first < known).then(|| {
             let (told, decides) = (clock_text(known), clock_text(first));
-            refused(split.before(&format!(
+            split.unscaled(split.before(&format!(
                 "its future traded later than its share, so the scale is known from {told}, after this strategy's first decision at {decides}"
             )))
         })

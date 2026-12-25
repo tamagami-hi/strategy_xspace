@@ -18,6 +18,7 @@ use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, unix_second, within_budget};
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
+use crate::splits::Unscaled;
 use crate::tables::{InstrumentKind, SessionRow, session_for};
 use std::fs;
 use std::io::ErrorKind;
@@ -42,8 +43,8 @@ pub enum PathDayError {
     },
     #[error("{file} holds a candle that does not start on the {minutes}-minute grid from 09:15")]
     OffGrid { file: String, minutes: u32 },
-    #[error("{0}")]
-    TwoScales(String),
+    #[error(transparent)]
+    TwoScales(Unscaled),
 }
 
 impl PathDayError {

@@ -182,7 +182,8 @@ One commit each. They land together, since the days come back in task 4 and the 
 
 - **Small factors.** With *f* = 1.02 a day whose future opened 1.4% over its share took the factor, although 1 was true. What the future costs to carry is now taken off first, and a factor must be closer than a third of the step to the next one. More days of ADANIENT (1.031476) and UPL (1.042488) are left out by it; task 8 counts them.
 - **A row dated too early** is measured on its first ten sessions and named in the reason.
-- **The tick rule's last close** stepped back past a day whose scale was unknown to a close of weeks before, on the old scale. It is now put on the sale's day's scale, or is unknown with its cause.
+- **No rate, no scale:** a day with no risk-free rate in force is left out by name. So is one of a split's first ten sessions whose future fits no scale, or whose futures file is refused.
+- **The tick rule's last close** stepped back past a day whose scale was unknown to a close of weeks before, on the old scale. It is now put on the sale's day's scale, or is unknown with its cause. It is unknown as well where the factors stand too close together for the sessions between.
 - **Two events of one stock on one day** are refused in those words.
 - **A demerger's factor** is the one found in the held prices, since the row undoes what was done to them: 2.01151 for SIEMENS, 1.65 for TMPV, 2.67 for VEDL. The published prices and the factor they give stand in the row's note as the check.
 - **A sweep's trials** cannot differ in what they trade or read, so one scale for all of them is right; a test holds it.

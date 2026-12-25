@@ -1,9 +1,9 @@
 use super::*;
 use crate::archive::source::opens::take;
 use crate::candles::scaled_days::{Scaled, write_day};
-use crate::candles::share_scale::{ScaleTables, ShareScale};
+use crate::candles::share_scale::ShareScale;
 use crate::candles::stock_price::StockPrices;
-use crate::candles::support::{candle_fixtures, copied};
+use crate::candles::support::{RATED, candle_fixtures, copied};
 use crate::costs::ticks::{SaleTicks, TickRow, TickSource, kept_name};
 use crate::exchange::Exchange;
 use crate::results::floors::FillFloor;
@@ -166,29 +166,29 @@ fn with_no_price_of_the_stock_known_at_all_the_sale_floors_at_1_paisa_flagged() 
 fn a_sale_floored_for_want_of_a_known_scale_names_the_cause() {
     let (root, stock) = (tempfile::tempdir().unwrap(), "RELIANCE");
     let day = Scaled {
-        date: date!(2024 - 10 - 25),
+        date: date!(2026 - 10 - 27),
         cash: 148_850,
-        future: Some((date!(2024 - 10 - 31), 298_000)),
+        future: Some((date!(2026 - 11 - 24), 298_000)),
         chain: None,
     };
     write_day(root.path(), stock, &day);
     let bonus = StockSplit {
         id: 1,
         symbol: stock.into(),
-        first_day: date!(2024 - 10 - 28),
+        first_day: date!(2026 - 10 - 28),
         new_shares: 2,
         old_shares: 1,
         kind: Some(SplitKind::Bonus),
         confirmed: true,
         event: None,
     };
-    let share = ShareScale::of(root.path(), stock, &[bonus], ScaleTables::default());
+    let share = ShareScale::of(root.path(), stock, &[bonus], RATED);
     let prices = StockPrices::of(root.path(), stock);
     let ticks = SaleTicks::default().with_prices(prices).with_share(share);
     let day = sold_at_30(idea_ce(), date!(2026 - 10 - 28), None, Some(&ticks));
     let detail = said(&day);
     assert_eq!(detail["tick_source"], "unknown");
-    let note = "tick unknown: floored at 1 paisa; RELIANCE: its last close is of 2024-10-25, before its 1:1 bonus of 2024-10-28; no future's price tells the scale of that close";
+    let note = "tick unknown: floored at 1 paisa; RELIANCE: its last close is of 2026-10-27, before its 1:1 bonus of 2026-10-28; no future's price tells the scale of that close";
     assert_eq!(detail["tick_note"], note);
 }
 

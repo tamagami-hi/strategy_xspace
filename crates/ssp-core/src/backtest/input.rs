@@ -18,6 +18,7 @@ use crate::sim::fill::Model;
 use crate::spec::document::Document;
 use crate::spec::issue::Issue;
 use crate::spec::series::{BarTimeframe, DataMode};
+use crate::splits::{SplitCause, Unscaled};
 use crate::store::day_source::StoreAccess;
 use crate::tables::{ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow};
 use serde::{Deserialize, Serialize};
@@ -174,6 +175,8 @@ pub struct LeftOut {
         with = "iso_date::option"
     )]
     pub counted_on: Option<Date>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split: Option<SplitCause>,
     #[serde(skip)]
     pub refused_candle: Option<RefusedCandle>,
 }
@@ -205,16 +208,18 @@ impl LeftOut {
             status: status.name().to_string(),
             detail: detail.into(),
             counted_on: None,
+            split: None,
             refused_candle: None,
         }
     }
 
-    pub fn before_split(date: Date, why: String) -> Self {
+    pub fn before_split(date: Date, unscaled: Unscaled) -> Self {
         Self {
             date,
             status: BEFORE_SPLIT.to_string(),
-            detail: why,
+            detail: unscaled.why,
             counted_on: None,
+            split: Some(unscaled.cause),
             refused_candle: None,
         }
     }
@@ -225,6 +230,7 @@ impl LeftOut {
             status: REFUSED_CANDLE_FILE.to_string(),
             detail: format!("{file} is refused: {error}"),
             counted_on: None,
+            split: None,
             refused_candle: RefusedCandle::of(date, file, error),
         }
     }

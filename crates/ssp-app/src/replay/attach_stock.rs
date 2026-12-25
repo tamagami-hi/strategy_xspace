@@ -111,8 +111,8 @@ pub(crate) fn stock_day_with(
     let sources = with_ltp(day_sources(archive, documents).map_err(ApiError::internal)?);
     let day = opened(opening, sources.clone(), opening.date)?;
     let refuses = |day: &StockDay| attached.splits.refuses(&attached.document, &day.days());
-    if let Some(reason) = day.as_ref().and_then(refuses) {
-        return Err(day_not_backtestable(&[reason]));
+    if let Some(unscaled) = day.as_ref().and_then(refuses) {
+        return Err(day_not_backtestable(&[unscaled.into()]));
     }
     attached.archived_dates =
         Arc::new(archived_dates(archive, STOCKS).map_err(ApiError::internal)?);

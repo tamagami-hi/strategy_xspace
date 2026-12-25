@@ -61,13 +61,20 @@ const RATE: RiskFreeRateRow = RiskFreeRateRow {
     rate_ppb: 65_000_000,
 };
 
+const FREE: RiskFreeRateRow = RiskFreeRateRow {
+    rate_ppb: 0,
+    ..RATE
+};
+const NO_RATE: &str =
+    "no risk-free rate is in force that day, so what its future costs to carry is unknown";
+
 fn scale_of(root: &TempDir, rows: &[StockSplit], rates: &[RiskFreeRateRow]) -> Option<ShareScale> {
     let holidays = &[];
     ShareScale::of(root.path(), STOCK, rows, ScaleTables { rates, holidays })
 }
 
 fn scaled(root: &TempDir, rows: &[StockSplit]) -> Result<Option<DayScale>, PathDayError> {
-    scale_of(root, rows, &[]).unwrap().on(DAY, opens(0))
+    scale_of(root, rows, &[FREE]).unwrap().on(DAY, opens(0))
 }
 
 fn times(root: &TempDir, rows: &[StockSplit]) -> Option<(i64, i64)> {
@@ -121,31 +128,47 @@ fn a_rights_issue_of_three_percent_is_told_from_an_ordinary_premium() {
     assert!(why(&at(1.015), &rows).contains("1.015 times"));
 }
 
-fn found(times: f64, (new, old): (i32, i32), rates: &[RiskFreeRateRow]) -> Option<(i64, i64)> {
+fn found(
+    times: f64,
+    (new, old): (i32, i32),
+    rates: &[RiskFreeRateRow],
+) -> Result<(i64, i64), String> {
     let a_month_away = date!(2024 - 10 - 24);
     let root = day(Some((a_month_away, (CASH as f64 * times) as i64)));
     let scale = scale_of(&root, &[rights(BONUS, (new, old))], rates).unwrap();
-    let found = scale.on(DAY, opens(0)).ok()?;
-    Some(found.unwrap().traded.ratio())
+    let found = scale.on(DAY, opens(0)).map_err(|why| why.to_string())?;
+    Ok(found.unwrap().traded.ratio())
 }
 
 #[test]
 fn the_carry_in_a_future_s_price_is_taken_off_before_a_factor_is_picked() {
-    let of_two_percent = |times, rates: &[RiskFreeRateRow]| found(times, (51, 50), rates);
-    assert_eq!(of_two_percent(1.014, &[RATE]), None);
-    assert_eq!(of_two_percent(1.012, &[RATE]), Some((1, 1)));
-    assert_eq!(of_two_percent(1.026, &[RATE]), Some((51, 50)));
-    assert_eq!(of_two_percent(1.012, &[]), None);
+    let of_two_percent = |times, rate| found(times, (51, 50), &[rate]);
+    assert!(of_two_percent(1.014, RATE).is_err());
+    assert_eq!(of_two_percent(1.012, RATE), Ok((1, 1)));
+    assert_eq!(of_two_percent(1.026, RATE), Ok((51, 50)));
+    assert!(of_two_percent(1.012, FREE).is_err());
+}
+
+#[test]
+fn a_day_with_no_rate_in_force_gives_no_scale_and_says_so() {
     let later = RiskFreeRateRow {
         effective_from: BONUS,
         ..RATE
     };
-    assert_eq!(of_two_percent(1.012, &[later]), None);
+    for rates in [&[][..], &[later]] {
+        let words = format!("RELIANCE: before its rights issue of 2024-10-28; {NO_RATE}");
+        assert_eq!(found(1.026, (51, 50), rates), Err(words));
+        let root = at(1.0);
+        let scale = scale_of(&root, &[split(DAY, (2, 1))], rates).unwrap();
+        let words =
+            format!("RELIANCE: on the first sessions of its 1:1 bonus of 2024-09-20; {NO_RATE}");
+        assert_eq!(scale.on(DAY, opens(0)).unwrap_err().to_string(), words);
+    }
 }
 
 #[test]
 fn a_factor_further_off_than_a_third_of_the_step_to_the_next_is_not_picked() {
-    let of_three_percent = |times| found(times, (103, 100), &[]);
+    let of_three_percent = |times| found(times, (103, 100), &[FREE]).ok();
     assert_eq!(of_three_percent(1.009), Some((1, 1)));
     assert_eq!(of_three_percent(1.011), None);
     assert_eq!(of_three_percent(1.021), Some((103, 100)));
@@ -168,7 +191,7 @@ fn a_day_without_a_future_s_price_beside_a_share_s_gives_no_scale() {
     let rows = [split(BONUS, (2, 1))];
     let words = "RELIANCE: before its 1:1 bonus of 2024-10-28; no future's price tells the scale of its shares that day";
     assert_eq!(why(&day(None), &rows), words);
-    let scale = scale_of(&at(2.0), &rows, &[]).unwrap();
+    let scale = scale_of(&at(2.0), &rows, &[FREE]).unwrap();
     let error = scale.on(DAY, std::iter::empty()).unwrap_err();
     assert_eq!(error.to_string(), words);
 }
@@ -181,7 +204,7 @@ fn a_future_that_trades_later_than_the_share_says_from_when_the_scale_is_known()
     assert_eq!(found.traded.ratio(), (2, 1));
     let known = unix_second(DAY, time!(09:21:15));
     assert_eq!(found.known_late, Some(known));
-    let scale = scale_of(&root, &[split(BONUS, (2, 1))], &[]).unwrap();
+    let scale = scale_of(&root, &[split(BONUS, (2, 1))], &[FREE]).unwrap();
     let share_as_late = scale.on(DAY, opens(6)).unwrap().unwrap();
     assert_eq!(share_as_late.known_late, None);
 }
@@ -210,7 +233,7 @@ fn watched(
     holidays: &[HolidayRow],
 ) -> Result<Option<(i64, i64)>, String> {
     let tables = ScaleTables {
-        rates: &[],
+        rates: &[FREE],
         holidays,
     };
     let scale = ShareScale::of(root.path(), STOCK, rows, tables).unwrap();
@@ -228,7 +251,8 @@ fn a_row_dated_too_early_is_told_on_its_first_ten_sessions() {
         Err(words.to_string())
     );
     assert_eq!(watched(&at(1.004), &on_the_day, &[]), Ok(None));
-    assert_eq!(watched(&at(1.5), &on_the_day, &[]), Ok(None));
+    let unlike = "RELIANCE: on the first sessions of its 1:1 bonus of 2024-09-20; its future opened at 1.500 times its share, which no confirmed split explains";
+    assert_eq!(watched(&at(1.5), &on_the_day, &[]), Err(unlike.to_string()));
     assert_eq!(watched(&day(None), &on_the_day, &[]), Ok(None));
     let tenth = early(date!(2024 - 09 - 09));
     assert!(watched(&at(2.0), &tenth, &[]).is_err());
@@ -240,6 +264,53 @@ fn a_row_dated_too_early_is_told_on_its_first_ten_sessions() {
         kind: DayKind::Holiday,
     };
     assert!(watched(&at(2.0), &eleventh, &[holiday]).is_err());
+}
+
+#[test]
+fn a_refused_futures_file_leaves_a_split_s_first_sessions_out_as_a_day_before_it() {
+    let root = at(1.0);
+    let place = stock_futures(root.path(), Exchange::Nse, STOCK, DAY);
+    std::fs::write(root.path().join(place.relative()), b"not a day file").unwrap();
+    for first_day in [DAY, BONUS] {
+        let error = scaled(&root, &[split(first_day, (2, 1))]).unwrap_err();
+        assert!(matches!(error, PathDayError::Refused { .. }), "{error}");
+    }
+}
+
+fn carried(new: i32, old: i32, on: Date, future: i64) -> Result<i64, String> {
+    let rows = [rights(BONUS, (new, old))];
+    let scale = scale_of(&at(1.0), &rows, &[RATE]).unwrap();
+    let beside = || Some((OCTOBER, future));
+    scale.carried((on, 100_000), BONUS, beside).unwrap()
+}
+
+#[test]
+fn an_older_close_is_refused_where_the_factors_stand_too_close_for_the_sessions_between() {
+    let (ten_before, one_before) = (date!(2024 - 10 - 14), date!(2024 - 10 - 25));
+    let of = |on: Date, sessions: &str| {
+        format!(
+            "RELIANCE: its last close is of {on}, before its rights issue of 2024-10-28; its factors stand too close together to be told apart over {sessions}"
+        )
+    };
+    let after_a_fall = 95_500;
+    let close = Err(of(ten_before, "10 sessions"));
+    assert_eq!(carried(53, 50, ten_before, after_a_fall), close);
+    assert_eq!(
+        carried(53, 50, one_before, 100_000),
+        Err(of(one_before, "1 session"))
+    );
+    assert_eq!(carried(2, 1, ten_before, 98_000), Ok(100_000));
+    assert_eq!(carried(2, 1, ten_before, 49_000), Ok(50_000));
+    let far = date!(2024 - 09 - 20);
+    assert_eq!(carried(3, 2, far, 100_000), Err(of(far, "26 sessions")));
+}
+
+#[test]
+fn an_older_close_with_no_rate_in_force_is_unknown() {
+    let scale = scale_of(&at(1.0), &[split(BONUS, (2, 1))], &[]).unwrap();
+    let beside = || Some((OCTOBER, 100_000));
+    let why = scale.carried((date!(2024 - 10 - 25), 100_000), BONUS, beside);
+    assert!(why.unwrap().unwrap_err().ends_with(NO_RATE));
 }
 
 #[test]

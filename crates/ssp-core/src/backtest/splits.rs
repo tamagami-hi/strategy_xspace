@@ -9,7 +9,7 @@ use crate::results::events::Event;
 use crate::spec::document::{BreakoutSource, Document, Entry, Instrument};
 use crate::spec::expr_texts::programs;
 use crate::spec::underlying::listed;
-use crate::splits::StockSplit;
+use crate::splits::{LEAST_STEP, SplitCause, StockSplit, Unscaled};
 use crate::tables::HolidayRow;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -18,7 +18,6 @@ use time::{Date, Time};
 pub const BEFORE_SPLIT: &str = "before_split";
 pub const SPLIT_CROSSED: &str = "split_crossed";
 const STEP_SESSIONS: u32 = 10;
-const LEAST_STEP: f64 = 0.095;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Splits {
@@ -136,6 +135,13 @@ pub(super) fn crossing(split: &StockSplit, date: Date) -> Event {
     }
 }
 
+impl From<Unscaled> for Reason {
+    fn from(unscaled: Unscaled) -> Self {
+        let Unscaled { cause, why } = unscaled;
+        Self::new(BEFORE_SPLIT, None, why).with("first_day", cause.first_day)
+    }
+}
+
 pub fn unread(split: &StockSplit) -> Reason {
     let message = format!(
         "{}: a day before its {} is on another price scale",
@@ -145,34 +151,57 @@ pub fn unread(split: &StockSplit) -> Reason {
     Reason::new(BEFORE_SPLIT, None, message).with("first_day", split.first_day)
 }
 
-fn days_left_out(left_out: &[LeftOut], within: impl Fn(Date) -> bool) -> Option<String> {
-    let own = left_out
-        .iter()
-        .filter(|out| out.status == BEFORE_SPLIT && within(out.date));
-    match own.count() {
-        0 => None,
-        1 => Some("1 day left out".to_string()),
-        many => Some(format!("{many} days left out")),
-    }
+fn cause_of(rows: &[StockSplit], out: &LeftOut) -> Option<SplitCause> {
+    let own = Some(out).filter(|out| out.status == BEFORE_SPLIT)?;
+    own.split.or_else(|| {
+        let mut confirmed = rows.iter().filter(|split| split.confirmed);
+        let next = confirmed.find(|split| own.date < split.first_day)?;
+        Some(SplitCause {
+            first_day: next.first_day,
+            dated_too_early: false,
+        })
+    })
+}
+
+fn days_left_out(split: &StockSplit, left_out: &[(Date, SplitCause)]) -> Vec<String> {
+    let (symbol, words) = (&split.symbol, split.words());
+    let first_day = split.first_day;
+    let told = |is_told: &dyn Fn(Date, bool) -> bool, why: String| {
+        let days = left_out.iter().filter(|(date, cause)| {
+            cause.first_day == first_day && is_told(*date, cause.dated_too_early)
+        });
+        match days.count() {
+            0 => None,
+            1 => Some(format!("1 day left out: {why}")),
+            many => Some(format!("{many} days left out: {why}")),
+        }
+    };
+    let labels = [
+        told(
+            &|date, early| !early && date < first_day,
+            format!("{symbol} before its {words}"),
+        ),
+        told(
+            &|_, early| early,
+            format!("{symbol}'s {words} is dated too early"),
+        ),
+        told(
+            &|date, early| !early && first_day <= date,
+            format!("{symbol} on the first sessions of its {words}"),
+        ),
+    ];
+    labels.into_iter().flatten().collect()
 }
 
 pub fn split_labels(rows: &[StockSplit], left_out: &[LeftOut], first: Date) -> Vec<String> {
-    let mut labels = Vec::new();
-    let mut last: Option<&StockSplit> = None;
-    for split in rows.iter().filter(|split| split.confirmed) {
-        let since = last.map(|last| last.first_day);
-        let days = days_left_out(left_out, |date| {
-            since.is_none_or(|since| since <= date) && date < split.first_day
-        });
-        let (symbol, words) = (&split.symbol, split.words());
-        labels.extend(days.map(|days| format!("{days}: {symbol} before its {words}")));
-        last = Some(split);
-    }
-    if let Some(split) = last {
-        let days = days_left_out(left_out, |date| split.first_day <= date);
-        let (symbol, words) = (&split.symbol, split.words());
-        labels.extend(days.map(|days| format!("{days}: {symbol}'s {words} is dated too early")));
-    }
+    let causes = left_out
+        .iter()
+        .filter_map(|out| Some((out.date, cause_of(rows, out)?)));
+    let causes: Vec<(Date, SplitCause)> = causes.collect();
+    let confirmed = rows.iter().filter(|split| split.confirmed);
+    let mut labels: Vec<String> = confirmed
+        .flat_map(|split| days_left_out(split, &causes))
+        .collect();
     let proposed = rows
         .iter()
         .filter(|split| !split.confirmed && first < split.first_day);

@@ -1,15 +1,27 @@
 use crate::candles::frame::Cell;
 use crate::candles::names::Place;
+use crate::candles::share_scale::ScaleTables;
+use crate::tables::RiskFreeRateRow;
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use tempfile::TempDir;
+use time::macros::date;
 
 pub const OVERLAP_CHAIN: &str = "1MIN/CHAIN/NSE/NIFTY/2026/2026-10-29.bin.zst";
 pub const WIDE_CHAIN: &str = "1MIN/CHAIN/BSE/SENSEX/2024/2024-03-28.bin.zst";
 pub const EQUITY_V2: &str = "1MIN/EQUITY/NSE/2024/2024-03-28.bin.zst";
 pub const EQUITY_V1: &str = "1MIN/EQUITY/NSE/2024/2024-03-27.bin.zst";
+
+pub const RATED: ScaleTables<'static> = ScaleTables {
+    rates: &[RiskFreeRateRow {
+        id: 1,
+        effective_from: date!(2024 - 01 - 01),
+        rate_ppb: 65_000_000,
+    }],
+    holidays: &[],
+};
 
 pub fn candle_fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles")

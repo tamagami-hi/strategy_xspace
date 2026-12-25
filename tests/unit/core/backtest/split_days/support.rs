@@ -1,5 +1,5 @@
 use super::files::{Scaled, write_day};
-use crate::backtest::ohlc_stock_support::{stock_bench, stock_catalogue_of};
+use crate::backtest::ohlc_stock_support::{rated_stock_bench, stock_catalogue_of};
 use crate::backtest::ohlc_support::{OhlcBench, candles, ohlc_fields, on_a_stock};
 use crate::backtest::record::{RUN_FILE, RunRecord};
 use crate::backtest::support::read_only;
@@ -150,7 +150,7 @@ impl Stock {
         for day in days {
             write_day(root.path(), symbol, day);
         }
-        let mut bench = stock_bench();
+        let mut bench = rated_stock_bench();
         for (id, instrument_kind, lot_size) in [
             (971, InstrumentKind::Equity, 1),
             (972, InstrumentKind::StockFuture, lot),

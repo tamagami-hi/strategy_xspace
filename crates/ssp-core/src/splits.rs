@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use time::Date;
 
 const STOCK: &str = "stock";
+pub const LEAST_STEP: f64 = 0.095;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -70,7 +71,35 @@ pub struct StockSplit {
     pub event: Option<SplitEvent>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SplitCause {
+    #[serde(with = "iso_date")]
+    pub first_day: Date,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dated_too_early: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{why}")]
+pub struct Unscaled {
+    pub cause: SplitCause,
+    pub why: String,
+}
+
 impl StockSplit {
+    pub fn unscaled(&self, why: String) -> Unscaled {
+        let cause = SplitCause {
+            first_day: self.first_day,
+            dated_too_early: false,
+        };
+        Unscaled { cause, why }
+    }
+
+    pub fn on_its_first_sessions(&self, why: &str) -> String {
+        let (symbol, words) = (&self.symbol, self.words());
+        format!("{symbol}: on the first sessions of its {words}; {why}")
+    }
+
     pub fn words(&self) -> String {
         let (new, old) = (self.new_shares, self.old_shares);
         let ratio = match (self.event, self.kind) {
@@ -94,12 +123,17 @@ impl StockSplit {
         self.before("its shares, futures and options are on two price scales")
     }
 
-    pub fn dated_too_early(&self, ratio: f64) -> String {
-        format!(
+    pub fn dated_too_early(&self, ratio: f64) -> Unscaled {
+        let why = format!(
             "{}: its future opened at {ratio:.3} times its share, as before its {}, so that row's first day is too early",
             self.symbol,
             self.words()
-        )
+        );
+        let cause = SplitCause {
+            first_day: self.first_day,
+            dated_too_early: true,
+        };
+        Unscaled { cause, why }
     }
 
     pub fn scale(&self) -> f64 {

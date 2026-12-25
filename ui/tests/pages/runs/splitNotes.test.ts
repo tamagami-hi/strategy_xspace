@@ -24,7 +24,21 @@ describe('what a range that meets a split puts back and leaves out', () => {
     expect(splitNotes(catalogue, version('future'), RANGE)).toEqual([PUT_BACK])
     expect(splitNotes(catalogue, version('equity', 'intraday', true), RANGE)).toEqual([PUT_BACK])
     expect(splitNotes(catalogue, version('future'), { ...RANGE, to: '2026-10-27' })).toEqual([PUT_BACK])
-    expect(splitNotes(catalogue, version('future'), { from: '2026-10-28', to: '2026-10-30' })).toEqual([])
+    expect(splitNotes(catalogue, version('future'), { from: '2026-11-20', to: '2026-11-30' })).toEqual([])
+  })
+
+  it('says that days in its first ten sessions can be left out too, where the range begins in them', () => {
+    const catalogue = withSplits([BONUS])
+    const watched =
+      "In the first ten sessions from its 1:1 bonus of 2026-10-28, RELIANCE's share on minute candles is checked against its future; a day that still stands on the old prices, or on no known scale, is left out and the result names it."
+    for (const from of ['2026-10-28', '2026-11-10']) {
+      expect(splitNotes(catalogue, version('future'), { from, to: '2026-11-30' })).toEqual([watched])
+    }
+    expect(splitNotes(catalogue, version('equity'), { from: '2026-10-28', to: '2026-11-30' })).toEqual([])
+    const later: StockSplit = { ...BONUS, id: 2, first_day: '2026-12-01' }
+    const both = splitNotes(withSplits([BONUS, later]), version('future'), { from: '2026-11-02', to: '2026-12-31' })
+    expect(both).toHaveLength(2)
+    expect(both[1]).toBe(watched)
   })
 
   it('names every split ahead of the range in one sentence, a demerger as what it is', () => {

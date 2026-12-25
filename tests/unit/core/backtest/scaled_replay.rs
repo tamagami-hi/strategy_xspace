@@ -3,7 +3,7 @@ use crate::backtest::RunError;
 use crate::backtest::candle_replay::{MinuteAsk, MinuteDay, minute_day};
 use crate::backtest::input::FillModel;
 use crate::backtest::ohlc_stock_support::{
-    equity, future, option, stock_bench, stock_catalogue_of,
+    equity, future, option, rated_stock_bench, stock_catalogue_of,
 };
 use crate::backtest::ohlc_support::{OhlcBench, candles, ohlc_fields, on_a_stock};
 use crate::backtest::support::read_only;
@@ -79,7 +79,7 @@ fn watched(bench: &OhlcBench, document: &Document, root: &TempDir) -> Result<Min
 
 #[test]
 fn a_day_before_a_split_stepped_gives_its_run_on_the_scale_it_traded_at() {
-    let (mut bench, root) = (stock_bench(), root(NOVEMBER));
+    let (mut bench, root) = (rated_stock_bench(), root(NOVEMBER));
     let own = bench.lot_sizes.iter().find(|row| row.underlying == STOCK);
     let shares = crate::tables::LotSizeRow {
         id: 990,
@@ -117,7 +117,7 @@ fn a_day_before_a_split_stepped_gives_its_run_on_the_scale_it_traded_at() {
 
 #[test]
 fn a_day_whose_contract_lives_through_the_split_is_refused_by_its_reason() {
-    let (bench, root) = (stock_bench(), root(DECEMBER));
+    let (bench, root) = (rated_stock_bench(), root(DECEMBER));
     let document = read_only(&on_a_stock(STOCK, json!([future()])));
     let Err(RunError::NotBacktestable(reasons)) = watched(&bench, &document, &root) else {
         panic!("the split's own month is refused");

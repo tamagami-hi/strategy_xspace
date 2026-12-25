@@ -444,6 +444,8 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
                                               in an OHLC run, which does not check (SIM-34); the daily route returns it
                                               counted_on in a left_out entry (ENG-25, ENG-26): the day that counts a held
                                              day with no closing mark, its fills and charges with it; no other entry has it
+                                              split in a left_out entry (ENG-28): {first_day, dated_too_early?}, the row of
+                                              the stock's splits a before_split day was left out for
                                              left_out_cycles (ENG-18): each held cycle left out for an exit with no price,
                                               {entered, from_ts, until_ts, legs, trades, last_mark_paise, last_mark_ts}, its
                                               trades and fills in no figure of any view; absent when there is none, so the

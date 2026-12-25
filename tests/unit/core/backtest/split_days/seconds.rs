@@ -2,7 +2,9 @@ use super::support::{Ran, bonus};
 use crate::archive::support::fixtures;
 use crate::backtest::hybrid::{HybridRun, Prefer, run_hybrid};
 use crate::backtest::input::{AdminRows, Extras, RunFields, RunInput};
-use crate::backtest::ohlc_stock_support::{equity, future, sids, stock_bench, stock_catalogue_of};
+use crate::backtest::ohlc_stock_support::{
+    equity, future, rated_stock_bench, sids, stock_catalogue_of,
+};
 use crate::backtest::ohlc_support::{OhlcBench, candles, ohlc_fields, on_a_stock};
 use crate::backtest::run::run_with;
 use crate::backtest::support::{fields, read_only, strategy};
@@ -47,7 +49,7 @@ impl Seconds {
         copy_into(&held, &stocks);
         std::fs::create_dir_all(archive.path().join("INDICES")).unwrap();
         Self {
-            bench: stock_bench(),
+            bench: rated_stock_bench(),
             archive,
         }
     }

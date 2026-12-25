@@ -1,5 +1,7 @@
 #[path = "split_days/held.rs"]
 mod held;
+#[path = "split_days/labels.rs"]
+mod labels;
 #[path = "split_days/scaled.rs"]
 mod scaled;
 #[path = "split_days/seconds.rs"]

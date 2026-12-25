@@ -262,8 +262,8 @@ pub(super) fn walk_wave<S: Opens<Day = SourceDays>>(
                             runner.model = today;
                             runner.minute_rows = rows;
                             runner.note_named_vix(&named);
-                            if let Some(reason) = splits.refuses(runner.document, &day) {
-                                let out = LeftOut::before_split(*date, reason.message);
+                            if let Some(unscaled) = splits.refuses(runner.document, &day) {
+                                let out = LeftOut::before_split(*date, unscaled);
                                 runner.left_out(out, None, final_day);
                                 return Ok(());
                             }

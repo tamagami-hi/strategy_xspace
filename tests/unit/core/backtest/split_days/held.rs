@@ -226,7 +226,10 @@ pub(super) fn trial_over(
     run_trials_on_candles(
         &input,
         &candles(root, PathOrder::Adverse),
-        &Extras::default(),
+        &Extras {
+            risk_free_rates: &stock.bench.rates,
+            ..Extras::default()
+        },
         &trials,
         1,
         (&mut |_| {}, &mut |_, summary| {

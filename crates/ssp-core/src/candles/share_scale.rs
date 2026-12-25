@@ -6,7 +6,7 @@ use crate::candles::path_source::PathDayError;
 use crate::candles::read::{Rows, read_candles};
 use crate::candles::replay_day::stock_futures;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
-use crate::splits::StockSplit;
+use crate::splits::{LEAST_STEP, StockSplit};
 use crate::tables::{HolidayRow, RiskFreeRateRow, rate_in_force};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -22,6 +22,9 @@ const WATCHED_SESSIONS: usize = 10;
 const PPB: f64 = 1_000_000_000.0;
 const YEAR_DAYS: f64 = 365.0;
 const NO_FUTURE_BESIDE: &str = "no future's price tells the scale of that close";
+const NO_RATE: &str =
+    "no risk-free rate is in force that day, so what its future costs to carry is unknown";
+const TOO_CLOSE: &str = "its factors stand too close together to be told apart over";
 const MILLIS: u64 = 1_000;
 const NO_FUTURE: &str = "no future's price tells the scale of its shares that day";
 
@@ -49,6 +52,7 @@ pub struct ShareScale {
     exchange: Exchange,
     splits: Arc<[StockSplit]>,
     rates: Arc<[RiskFreeRateRow]>,
+    holidays: Arc<[HolidayRow]>,
     watched_to: Arc<[Date]>,
 }
 
@@ -69,15 +73,23 @@ impl ShareScale {
             root: root.to_path_buf(),
             exchange: exchange_of(UnderlyingKind::Stock, symbol)?,
             rates: tables.rates.into(),
+            holidays: tables.holidays.into(),
             watched_to: watched.collect(),
             splits: splits.into(),
         })
         .filter(|scale| !scale.splits.is_empty())
     }
 
-    fn carry(&self, date: Date, expiry: Date) -> f64 {
-        let rate = rate_in_force(&self.rates, date).map_or(0, |row| row.rate_ppb);
-        rate as f64 / PPB * (expiry - date).whole_days() as f64 / YEAR_DAYS
+    fn carry(&self, date: Date, expiry: Date) -> Option<f64> {
+        let rate = rate_in_force(&self.rates, date)?.rate_ppb;
+        Some(rate as f64 / PPB * (expiry - date).whole_days() as f64 / YEAR_DAYS)
+    }
+
+    fn sessions_between(&self, on: Date, date: Date) -> usize {
+        let days = std::iter::successors(on.next_day(), |day| day.next_day());
+        let days = days.take_while(|day| *day <= date);
+        days.filter(|day| is_trading_day(&self.holidays, Exchange::Nse, *day))
+            .count()
     }
 
     fn early(&self, date: Date, past: usize) -> Option<&StockSplit> {
@@ -95,7 +107,7 @@ impl ShareScale {
         let Some(next) = ahead.first() else {
             return early.map_or(Ok(None), |early| self.dated_right(date, opens, early));
         };
-        let two_scales = |why: String| PathDayError::TwoScales(why);
+        let two_scales = |why: String| PathDayError::TwoScales(next.unscaled(why));
         let place = stock_futures(&self.root, self.exchange, &next.symbol, date);
         let Some((expiry, future)) = front_future(&self.root, &place)? else {
             return Err(two_scales(next.before(NO_FUTURE)));
@@ -106,17 +118,18 @@ impl ShareScale {
         let Some(met) = Met::first(&future, opens) else {
             return Err(two_scales(next.before(NO_FUTURE)));
         };
-        let measured = met.ratio.ln() - self.carry(date, expiry);
-        match picked(measured, ahead, early) {
+        let Some(carry) = self.carry(date, expiry) else {
+            return Err(two_scales(next.before(NO_RATE)));
+        };
+        match picked(met.ratio.ln() - carry, ahead, early) {
             Some(Picked::Traded(traded)) => Ok(Some(DayScale {
                 traded,
                 known_late: (met.start > met.share_from).then(|| met.known()),
             })),
-            Some(Picked::Early(split)) => Err(two_scales(split.dated_too_early(met.ratio))),
-            None => Err(two_scales(next.before(&format!(
-                "its future opened at {:.3} times its share, which no confirmed split explains",
-                met.ratio
-            )))),
+            Some(Picked::Early(split)) => {
+                Err(PathDayError::TwoScales(split.dated_too_early(met.ratio)))
+            }
+            None => Err(two_scales(next.before(&met.unexplained()))),
         }
     }
 
@@ -136,21 +149,37 @@ impl ShareScale {
                 "{symbol}: its last close is of {on}, before its {words}; {why}"
             ))
         };
-        let Some((expiry, future)) = future().filter(|_| close > 0) else {
-            return Some(refused(NO_FUTURE_BESIDE.to_string()));
-        };
         let base = crossed
             .iter()
             .try_fold(Ratio::ONE, |ratio, split| ratio.over(split))?;
         let candidates: Vec<AsTraded> = products(AsTraded::priced(base), since).collect();
+        let sessions = self.sessions_between(on, date);
+        if closest_step(&candidates) < LEAST_STEP * (sessions as f64).sqrt() {
+            let sessions = match sessions {
+                1 => "1 session".to_string(),
+                many => format!("{many} sessions"),
+            };
+            return Some(refused(format!("{TOO_CLOSE} {sessions}")));
+        }
+        let Some((expiry, future)) = future().filter(|_| close > 0) else {
+            return Some(refused(NO_FUTURE_BESIDE.to_string()));
+        };
+        let Some(carry) = self.carry(date, expiry) else {
+            return Some(refused(NO_RATE.to_string()));
+        };
         let ratio = future as f64 / close as f64;
-        let told = nearest(ratio.ln() - self.carry(date, expiry), &candidates);
+        let told = nearest(ratio.ln() - carry, &candidates);
         Some(match told {
             Some(at) => Ok(candidates[at].price(close)),
             None => refused(format!(
                 "its future stands at {ratio:.3} times that close, which no confirmed split explains"
             )),
         })
+    }
+
+    pub fn crossed(&self, on: Date, date: Date) -> Option<&StockSplit> {
+        let mut splits = self.splits.iter();
+        splits.find(|split| on < split.first_day && split.first_day <= date)
     }
 
     fn dated_right(
@@ -160,17 +189,25 @@ impl ShareScale {
         early: &StockSplit,
     ) -> Result<Option<DayScale>, PathDayError> {
         let place = stock_futures(&self.root, self.exchange, &early.symbol, date);
-        let Ok(Some((expiry, future))) = front_future(&self.root, &place) else {
+        let Some((expiry, future)) = front_future(&self.root, &place)? else {
             return Ok(None);
         };
-        let met = Met::first(&future, opens);
-        let is_early = |met: &Met| {
-            let measured = met.ratio.ln() - self.carry(date, expiry);
-            matches!(picked(measured, &[], Some(early)), Some(Picked::Early(_)))
+        let Some(met) = Met::first(&future, opens) else {
+            return Ok(None);
         };
-        match met.filter(is_early) {
-            Some(met) => Err(PathDayError::TwoScales(early.dated_too_early(met.ratio))),
-            None => Ok(None),
+        let unscaled = |why: &str| {
+            let why = early.on_its_first_sessions(why);
+            Err(PathDayError::TwoScales(early.unscaled(why)))
+        };
+        let Some(carry) = self.carry(date, expiry) else {
+            return unscaled(NO_RATE);
+        };
+        match picked(met.ratio.ln() - carry, &[], Some(early)) {
+            Some(Picked::Traded(_)) => Ok(None),
+            Some(Picked::Early(split)) => {
+                Err(PathDayError::TwoScales(split.dated_too_early(met.ratio)))
+            }
+            None => unscaled(&met.unexplained()),
         }
     }
 }
@@ -194,6 +231,13 @@ impl Met {
             })
         });
         met.next()
+    }
+
+    fn unexplained(&self) -> String {
+        let ratio = self.ratio;
+        format!(
+            "its future opened at {ratio:.3} times its share, which no confirmed split explains"
+        )
     }
 
     fn known(&self) -> u64 {
@@ -230,6 +274,18 @@ fn picked<'s>(
     let scales: Vec<AsTraded> = candidates.iter().map(|(traded, _)| *traded).collect();
     let (traded, early) = candidates[nearest(measured, &scales)?];
     Some(early.map_or(Picked::Traded(traded), Picked::Early))
+}
+
+fn closest_step(candidates: &[AsTraded]) -> f64 {
+    let mut scales: Vec<f64> = candidates
+        .iter()
+        .map(|traded| traded.price.value().ln())
+        .collect();
+    scales.sort_by(f64::total_cmp);
+    let steps = scales.windows(2).map(|pair| pair[1] - pair[0]);
+    steps
+        .filter(|step| *step > 0.0)
+        .fold(f64::INFINITY, f64::min)
 }
 
 fn nearest(measured: f64, candidates: &[AsTraded]) -> Option<usize> {

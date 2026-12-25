@@ -3,8 +3,9 @@ use crate::archive::chain::columns::PriceField;
 use crate::archive::matrix::columns::Leg;
 use crate::candles::cells::CandleCells;
 use crate::candles::scaled_days::{MINUTES, Scaled, write_day, write_future_from};
-use crate::candles::share_scale::{ScaleTables, ShareScale};
+use crate::candles::share_scale::ShareScale;
 use crate::candles::stock_price::StockPrices;
+use crate::candles::support::RATED;
 use crate::clock::{ClockError, Opens};
 use crate::splits::{SplitKind, StockSplit};
 use tempfile::TempDir;
@@ -51,7 +52,7 @@ fn held(date: Date, future: i64) -> TempDir {
 
 fn source(root: &TempDir, needs: StockNeeds, rows: &[StockSplit]) -> StockSource {
     let source = StockSource::new(root.path().into(), STOCK, PathOrder::Adverse, needs);
-    let share = ShareScale::of(root.path(), STOCK, rows, ScaleTables::default());
+    let share = ShareScale::of(root.path(), STOCK, rows, RATED);
     source.unwrap().with_share(share)
 }
 
@@ -131,7 +132,7 @@ fn the_price_behind_a_sale_s_tick_is_the_traded_one() {
     let root = held(DAY, FUTURE);
     let second = unix_second(DAY, time!(10:00));
     let last = |rows: &[StockSplit]| {
-        let share = ShareScale::of(root.path(), STOCK, rows, ScaleTables::default());
+        let share = ShareScale::of(root.path(), STOCK, rows, RATED);
         let prices = StockPrices::of(root.path(), STOCK).unwrap();
         prices.with_share(share).last_before(DAY, second)
     };
@@ -158,7 +159,7 @@ fn over_the_bonus(before: i64, future: Option<i64>) -> TempDir {
 }
 
 fn known(root: &TempDir, date: Date) -> Result<Option<i64>, String> {
-    let share = ShareScale::of(root.path(), STOCK, &[bonus()], ScaleTables::default());
+    let share = ShareScale::of(root.path(), STOCK, &[bonus()], RATED);
     let prices = StockPrices::of(root.path(), STOCK).unwrap();
     let second = unix_second(date, time!(10:00));
     prices.with_share(share).known_before(date, second)
@@ -184,6 +185,20 @@ fn a_close_whose_scale_is_unknown_is_no_price_and_says_why() {
     assert_eq!(known(&unlike, BONUS), Err(words.into()));
     let within = known(&over_the_bonus(HELD, None), BEFORE).unwrap_err();
     assert!(within.ends_with("are on two price scales"), "{within}");
+}
+
+#[test]
+fn a_future_s_older_close_is_no_price_across_a_split() {
+    let root = tempfile::tempdir().unwrap();
+    let futures = |date, price| {
+        write_future_from(root.path(), STOCK, (date, OCTOBER, price), 0);
+    };
+    futures(BEFORE, FUTURE);
+    let words = "RELIANCE: its last price is its future's of 2024-10-25, before its 1:1 bonus of 2024-10-28";
+    assert_eq!(known(&root, BONUS), Err(words.into()));
+    assert_eq!(known(&root, date!(2024 - 10 - 26)), Ok(Some(FUTURE)));
+    futures(BONUS, HELD);
+    assert_eq!(known(&root, BONUS), Ok(Some(HELD)));
 }
 
 #[test]

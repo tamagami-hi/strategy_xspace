@@ -12,8 +12,8 @@ use crate::exchange::Exchange;
 use crate::results::fills::{FILLS_FILE, Fill, Side};
 use crate::results::table::read_table;
 use crate::tables::{
-    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow, Segment,
-    SessionRow,
+    ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, InstrumentKind, LotSizeRow,
+    RiskFreeRateRow, Segment, SessionRow,
 };
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -73,6 +73,16 @@ pub fn stock_bench() -> OhlcBench {
             verified: true,
         });
     }
+    bench
+}
+
+pub fn rated_stock_bench() -> OhlcBench {
+    let mut bench = stock_bench();
+    bench.rates.push(RiskFreeRateRow {
+        id: 981,
+        effective_from: date!(2026 - 01 - 01),
+        rate_ppb: 52_500_000,
+    });
     bench
 }
 

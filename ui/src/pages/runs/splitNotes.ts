@@ -19,6 +19,18 @@ function putBack(splits: StockSplit[], symbol: string) {
   return `Before ${named}, ${symbol}'s share prices on minute candles are put back as they traded; the days of ${months} are left out until then. ${OTHERS}`
 }
 
+const WATCHED_DAYS = 20
+const DAY_MS = 86_400_000
+
+function startsWatched(split: StockSplit, range: Range) {
+  const past = (Date.parse(range.from) - Date.parse(split.first_day)) / DAY_MS
+  return split.confirmed && past >= 0 && past <= WATCHED_DAYS
+}
+
+function watched(split: StockSplit) {
+  return `In the first ten sessions from its ${splitText(split)}, ${split.symbol}'s share on minute candles is checked against its future; a day that still stands on the old prices, or on no known scale, is left out and the result names it.`
+}
+
 function leftPosition(split: StockSplit) {
   return `A position held over the ${ratioText(split)} of ${split.symbol} on ${split.first_day} is left out of every figure.`
 }
@@ -32,12 +44,14 @@ export function splitNotes(catalogue: Catalogue | undefined, version: SplitVersi
     return []
   }
   const { spec, reads_derivatives } = version
-  const ahead = splitsOf(catalogue, spec).filter((split) => range.from < split.first_day)
+  const splits = splitsOf(catalogue, spec)
+  const ahead = splits.filter((split) => range.from < split.first_day)
   const confirmed = ahead.filter((split) => split.confirmed)
   const waiting = ahead.filter((split) => !split.confirmed).map(proposed)
   const derivatives = reads_derivatives === true || spec.legs.some((leg) => leg.instrument.type !== 'equity')
   if (derivatives) {
-    return [...(confirmed.length === 0 ? [] : [putBack(confirmed, confirmed[0].symbol)]), ...waiting]
+    const begun = splits.filter((split) => startsWatched(split, range)).map(watched)
+    return [...(confirmed.length === 0 ? [] : [putBack(confirmed, confirmed[0].symbol)]), ...begun, ...waiting]
   }
   const crossed = confirmed.filter((split) => split.first_day <= range.to)
   return [...(spec.strategy_type.type === 'intraday' ? [] : crossed.map(leftPosition)), ...waiting]
