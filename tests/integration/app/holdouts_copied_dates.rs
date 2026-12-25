@@ -2,7 +2,7 @@ use crate::app::{Auth, Reply};
 use crate::copies::support::{copied_id, copy};
 use crate::db::TestDatabase;
 use crate::holdouts::{FROM, TO};
-use crate::holdouts_spent_dates::{EXCLUSION_VIOLATION, SPEND, insert, spent};
+use crate::holdouts_spent_dates::{Dates, EXCLUSION_VIOLATION, SPEND, insert, lock_as, spent};
 use crate::strategy::STRATEGIES;
 use crate::sweeps::{Held, held};
 use reqwest::Method;
@@ -21,19 +21,13 @@ const LINE: &str = "select copied_line from strategies where id = $1";
 const STRATEGY: &str = "insert into strategies (id, owner_id, name, latest_version, archived, \
      copied_from_strategy_id, copied_from_version) values ($1, $2, $3, 1, false, $4, 1)";
 
-async fn given(held: &Held, giver: &Auth, source: Uuid, receiver: &str) -> Uuid {
+pub async fn given(held: &Held, giver: &Auth, source: Uuid, receiver: &str) -> Uuid {
     let reply = copy(&held.app, giver, source, receiver, None).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
     copied_id(&reply)
 }
 
-async fn lock(held: &Held, owner: &Auth, strategy: Uuid, from: &str, to: &str) -> Reply {
-    let path = format!("{STRATEGIES}/{strategy}/holdout");
-    let body = json!({"from_date": from, "to_date": to});
-    held.app.call(Method::POST, &path, owner, Some(body)).await
-}
-
-async fn spent_row(held: &Held, strategy: Uuid, from: &str, to: &str) {
+pub async fn spent_row(held: &Held, strategy: Uuid, (from, to): Dates<'_>) {
     sqlx::query(SPENT_ROW)
         .bind(Uuid::now_v7())
         .bind(strategy)
@@ -44,11 +38,11 @@ async fn spent_row(held: &Held, strategy: Uuid, from: &str, to: &str) {
         .unwrap();
 }
 
-fn dates_alone(from: &str, to: &str) -> Value {
+pub fn dates_alone(from: &str, to: &str) -> Value {
     json!({"holdout_id": null, "from_date": from, "to_date": to, "spent_run_id": null})
 }
 
-fn refused_by_dates_alone(reply: &Reply) {
+pub fn refused_by_dates_alone(reply: &Reply) {
     assert_eq!(reply.status, 409, "{}", reply.text);
     let error = &reply.body["error"];
     assert_eq!(error["code"], "holdout_spent", "{}", reply.text);
@@ -61,15 +55,12 @@ async fn a_copy_is_refused_the_dates_its_original_spent_and_locks_the_days_besid
     let held = held().await;
     let bob = held.app.user(&held.admin, "bob").await;
     spent(&held, FROM, TO).await;
-    let own = given(&held, &held.ann, held.strategy, "ann").await;
-    let theirs = given(&held, &held.ann, held.strategy, "bob").await;
-    for (owner, copied) in [(&held.ann, own), (&bob, theirs)] {
-        for (from, to) in [(FROM, TO), ("2026-10-01", FROM), (TO, "2026-10-30")] {
-            refused_by_dates_alone(&lock(&held, owner, copied, from, to).await);
-        }
-        let beside = lock(&held, owner, copied, "2026-10-29", "2026-10-30").await;
-        assert_eq!(beside.status, 201, "{}", beside.text);
+    let copied = given(&held, &held.ann, held.strategy, "bob").await;
+    for dates in [(FROM, TO), ("2026-10-01", FROM), (TO, "2026-10-30")] {
+        refused_by_dates_alone(&lock_as(&held, &bob, copied, dates).await);
     }
+    let beside = lock_as(&held, &bob, copied, ("2026-10-29", "2026-10-30")).await;
+    assert_eq!(beside.status, 201, "{}", beside.text);
     held.app.stop().await;
 }
 
@@ -81,12 +72,12 @@ async fn the_refusal_reaches_up_the_line_past_a_deleted_copy_and_names_nobody() 
     let between = given(&held, &held.ann, held.strategy, "bob").await;
     let last = given(&held, &bob, between, "cara").await;
     let (holdout, run) = spent(&held, FROM, TO).await;
-    let near = lock(&held, &bob, between, FROM, TO).await;
+    let near = lock_as(&held, &bob, between, (FROM, TO)).await;
     refused_by_dates_alone(&near);
     let path = format!("{STRATEGIES}/{between}");
     let deleted = held.app.call(Method::DELETE, &path, &bob, None).await;
     assert_eq!(deleted.status, 204, "{}", deleted.text);
-    let far = lock(&held, &cara, last, FROM, TO).await;
+    let far = lock_as(&held, &cara, last, (FROM, TO)).await;
     refused_by_dates_alone(&far);
     assert_eq!(far.body["error"], near.body["error"]);
     let ids = [held.strategy, between, run].map(|id| id.to_string());
@@ -100,25 +91,33 @@ async fn the_refusal_reaches_up_the_line_past_a_deleted_copy_and_names_nobody() 
 #[tokio::test]
 async fn an_original_no_route_finds_any_more_still_binds_its_copy() {
     let held = held().await;
+    let bob = held.app.user(&held.admin, "bob").await;
     spent(&held, FROM, TO).await;
-    let own = given(&held, &held.ann, held.strategy, "ann").await;
+    let copied = given(&held, &held.ann, held.strategy, "bob").await;
     sqlx::query("update strategies set removed_at = now(), archived = true where id = $1")
         .bind(held.strategy)
         .execute(&held.app.pool)
         .await
         .unwrap();
-    refused_by_dates_alone(&lock(&held, &held.ann, own, FROM, TO).await);
+    refused_by_dates_alone(&lock_as(&held, &bob, copied, (FROM, TO)).await);
     held.app.stop().await;
 }
 
 #[tokio::test]
-async fn a_copy_s_spend_binds_neither_its_original_nor_another_copy() {
+async fn another_user_s_spend_binds_neither_the_original_nor_the_copies_of_others() {
     let held = held().await;
-    let one = given(&held, &held.ann, held.strategy, "ann").await;
-    let other = given(&held, &held.ann, held.strategy, "ann").await;
-    spent_row(&held, one, FROM, TO).await;
-    for free in [held.strategy, other] {
-        let reply = lock(&held, &held.ann, free, FROM, TO).await;
+    let cara = held.app.user(&held.admin, "cara").await;
+    drop(held.app.user(&held.admin, "bob").await);
+    let spending = given(&held, &held.ann, held.strategy, "bob").await;
+    let own = given(&held, &held.ann, held.strategy, "ann").await;
+    let theirs = given(&held, &held.ann, held.strategy, "cara").await;
+    spent_row(&held, spending, (FROM, TO)).await;
+    for (owner, free) in [
+        (&held.ann, held.strategy),
+        (&held.ann, own),
+        (&cara, theirs),
+    ] {
+        let reply = lock_as(&held, owner, free, (FROM, TO)).await;
         assert_eq!(reply.status, 201, "{}", reply.text);
     }
     held.app.stop().await;
@@ -127,13 +126,15 @@ async fn a_copy_s_spend_binds_neither_its_original_nor_another_copy() {
 #[tokio::test]
 async fn a_copy_s_own_spent_hold_out_is_named_first_and_shared_dates_are_told_once() {
     let held = held().await;
-    let first = given(&held, &held.ann, held.strategy, "ann").await;
-    let last = given(&held, &held.ann, first, "ann").await;
+    let bob = held.app.user(&held.admin, "bob").await;
+    let cara = held.app.user(&held.admin, "cara").await;
+    let first = given(&held, &held.ann, held.strategy, "cara").await;
+    let last = given(&held, &cara, first, "bob").await;
     for above in [first, held.strategy] {
-        spent_row(&held, above, "2026-10-01", "2026-10-05").await;
+        spent_row(&held, above, ("2026-10-01", "2026-10-05")).await;
     }
-    spent_row(&held, last, "2026-10-20", "2026-10-21").await;
-    let reply = lock(&held, &held.ann, last, "2026-10-01", "2026-10-30").await;
+    spent_row(&held, last, ("2026-10-20", "2026-10-21")).await;
+    let reply = lock_as(&held, &bob, last, ("2026-10-01", "2026-10-30")).await;
     assert_eq!(reply.status, 409, "{}", reply.text);
     let details = reply.body["error"]["details"].as_array().unwrap();
     assert_eq!(details.len(), 2, "{}", reply.text);

@@ -1,4 +1,4 @@
-use crate::app::Reply;
+use crate::app::{Auth, Reply};
 use crate::holdouts::spend_body;
 use crate::strategy::STRATEGIES;
 use crate::sweeps::{Held, held};
@@ -10,31 +10,44 @@ use uuid::Uuid;
 
 const FROM: &str = "2026-10-27";
 const TO: &str = "2026-10-28";
+pub type Dates<'a> = (&'a str, &'a str);
+
 pub const EXCLUSION_VIOLATION: &str = "23P01";
 const INSERT: &str = "insert into holdouts (id, owner_id, strategy_id, from_date, to_date, locked_at) \
      select $1, owner_id, id, $3::date, $4::date, now() from strategies where id = $2";
 pub const SPEND: &str = "update holdouts set spent_at = now() where strategy_id = $1";
 
 async fn lock(held: &Held, strategy: Uuid, from: &str, to: &str) -> Reply {
-    let path = format!("{STRATEGIES}/{strategy}/holdout");
-    let body = json!({"from_date": from, "to_date": to});
-    held.app
-        .call(Method::POST, &path, &held.ann, Some(body))
-        .await
+    lock_as(held, &held.ann, strategy, (from, to)).await
 }
 
-async fn spend(held: &Held, holdout: &str) -> Reply {
+pub async fn lock_as(held: &Held, owner: &Auth, strategy: Uuid, (from, to): Dates<'_>) -> Reply {
+    let path = format!("{STRATEGIES}/{strategy}/holdout");
+    let body = json!({"from_date": from, "to_date": to});
+    held.app.call(Method::POST, &path, owner, Some(body)).await
+}
+
+pub async fn spend(held: &Held, owner: &Auth, holdout: &str) -> Reply {
     let path = format!("/api/v1/holdouts/{holdout}/spend");
     held.app
-        .call(Method::POST, &path, &held.ann, Some(spend_body()))
+        .call(Method::POST, &path, owner, Some(spend_body()))
         .await
 }
 
 pub async fn spent(held: &Held, from: &str, to: &str) -> (String, Uuid) {
-    let locked = lock(held, held.strategy, from, to).await;
+    spent_as(held, &held.ann, held.strategy, (from, to)).await
+}
+
+pub async fn spent_as(
+    held: &Held,
+    owner: &Auth,
+    strategy: Uuid,
+    dates: Dates<'_>,
+) -> (String, Uuid) {
+    let locked = lock_as(held, owner, strategy, dates).await;
     assert_eq!(locked.status, 201, "{}", locked.text);
     let holdout = locked.body["holdout_id"].as_str().unwrap().to_string();
-    let reply = spend(held, &holdout).await;
+    let reply = spend(held, owner, &holdout).await;
     assert_eq!(reply.status, 202, "{}", reply.text);
     let run = reply.body["run_id"].as_str().unwrap().parse().unwrap();
     (holdout, run)

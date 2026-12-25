@@ -180,7 +180,7 @@ Each of these used to be accepted. In the first the rule then never held, and in
 
 - **A stock strategy with no option leg that reads an option's price,** such as `straddle("atm")`: "it reads an option chain (…), which a stock strategy (M&M) with no option leg does not open". Add an option leg, or write the rule on the stock's own price.
 - **A stock strategy with a regime filter.** The regimes are worked out for indices only. Take the filter off; VIX, DTE, weekday and date filters stay.
-- **A hold-out over dates already spent.** Once a hold-out is spent its dates cannot be locked again, whatever became of its run, nor by a copy of the strategy. Choose other dates ([sweeps.md](sweeps.md#the-hold-out)).
+- **A hold-out over dates already spent.** Once a hold-out is spent its dates cannot be locked again, whatever became of its run, nor by a copy of the strategy; among your own strategies, dates a copy spent are spent for its original and its other copies too. Choose other dates ([sweeps.md](sweeps.md#the-hold-out)).
 
 ### What a result can now say
 

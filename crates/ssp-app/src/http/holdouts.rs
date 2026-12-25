@@ -110,14 +110,19 @@ pub async fn lock(
 
 fn whose(first: &SpentDates, more: &str) -> String {
     let (from, to) = (first.from_date, first.to_date);
-    if !first.own {
+    let run = first.run_name.as_ref();
+    if first.own {
+        let by = run.map_or_else(String::new, |name| format!(", by the run \"{name}\""));
         return format!(
-            "a hold-out from {from} to {to}{more}, already spent by a strategy this copy came from"
+            "this strategy's hold-out from {from} to {to}{by}{more}, which is already spent"
         );
     }
-    let run = first.run_name.as_ref();
-    let by = run.map_or_else(String::new, |name| format!(", by the run \"{name}\""));
-    format!("this strategy's hold-out from {from} to {to}{by}{more}, which is already spent")
+    let spent = format!("a hold-out from {from} to {to}{more}, already spent by");
+    let Some(strategy) = first.by_own_strategy.as_ref() else {
+        return format!("{spent} a strategy this copy came from");
+    };
+    let on = run.map_or_else(String::new, |name| format!(", on the run \"{name}\""));
+    format!("{spent} your strategy \"{strategy}\", of the same family of copies{on}")
 }
 
 fn dates_spent(spent: &[SpentDates]) -> ApiError {

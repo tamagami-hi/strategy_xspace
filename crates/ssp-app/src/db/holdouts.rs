@@ -17,6 +17,7 @@ pub struct HoldoutRow {
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct SpentDates {
     pub own: bool,
+    pub by_own_strategy: Option<String>,
     pub from_date: Date,
     pub to_date: Date,
     pub id: Option<Uuid>,
@@ -80,10 +81,12 @@ pub async fn spent_touching(
 ) -> sqlx::Result<Vec<SpentDates>> {
     sqlx::query_as(
         "select distinct h.strategy_id = s.id as own, h.from_date, h.to_date, \
-         case when h.strategy_id = s.id then h.id end as id, \
-         case when h.strategy_id = s.id then r.id end as run_id, \
-         case when h.strategy_id = s.id then r.name end as run_name \
-         from strategies s join holdouts h on h.strategy_id = any(array_prepend(s.id, s.copied_line)) \
+         case when h.owner_id = s.owner_id then spender.name end as by_own_strategy, \
+         case when h.owner_id = s.owner_id then h.id end as id, \
+         case when h.owner_id = s.owner_id then r.id end as run_id, \
+         case when h.owner_id = s.owner_id then r.name end as run_name \
+         from strategies s join holdouts h on h.strategy_id = any(strategies_spent_with(s.id)) \
+         join strategies spender on spender.id = h.strategy_id \
          left join runs r on r.id = h.spent_run_id \
          where s.id = $1 and h.spent_at is not null and h.from_date <= $3 and h.to_date >= $2 \
          order by own desc, h.from_date, h.to_date, id",
