@@ -15481,6 +15481,52 @@
           "brief": "local, on the operator's word"
         },
         {
+          "id": "37 stage 1 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local, when T3 to T11 are pushed and before T12. All checks on the branch's tip; the mathematics and the ideas read from the plan and the code by a reviewer who has not seen the builder's reasoning, worked examples done again by hand or by a second small program; faults fixed in commits on top; landed; a report on GitHub with passed or failed only, the numbers kept off it.",
+          "cites": [
+            "ENG-30",
+            "ENG-31"
+          ],
+          "accept": [
+            "every formula of measure.md is checked against the code by a second working",
+            "a locked day cannot be read before its opening, tried by hand",
+            "the report names each fault, its cause and its fix, and what the next part builds on"
+          ]
+        },
+        {
+          "id": "38 stage 2 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local, when T14 to T20 are pushed and before T21, the same way as 37",
+          "cites": [
+            "ENG-30",
+            "ENG-31"
+          ],
+          "accept": [
+            "the guard against the rest of the day is tried by hand: the later day altered or missing changes no byte",
+            "paths, edges and prices are worked out a second time on a small case and agree"
+          ]
+        },
+        {
+          "id": "39 the routes and the page checked: every check, each figure on the page against the command's",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "local, when T23 to T32 are pushed and before T33, the same way as 37; the page is named What if",
+          "cites": [
+            "UI-30",
+            "UI-32"
+          ],
+          "accept": [
+            "each figure on the page equals the command's on the same day, minute and seed",
+            "the menu, the title, the search and the breadcrumbs say What if"
+          ]
+        },
+        {
           "id": "36 The close",
           "track": "main",
           "status": "planned",
