@@ -142,6 +142,10 @@ fn a_target_on_the_underlying_reached_while_the_leg_has_no_price_closes_it_at_it
 }
 
 fn trailed_call() -> Document {
+    trailed(|_| {})
+}
+
+fn trailed(edit: impl FnOnce(&mut Value)) -> Document {
     risked(|doc| {
         doc["legs"][0]["action"] = json!("buy");
         doc["legs"][0]["risk"]["stop_loss"] = underlying(15_000);
@@ -149,6 +153,7 @@ fn trailed_call() -> Document {
             "x": { "type": "underlying", "value_paise": 10_000 },
             "y": { "type": "underlying", "value_paise": 10_000 }
         });
+        edit(doc);
     })
 }
 
@@ -177,16 +182,70 @@ fn a_trail_on_the_underlying_reached_while_the_leg_has_no_price_closes_it_at_its
     }
 }
 
+const RUN_UP: i64 = ABOVE + 20_000;
+const BACK: (i64, i64) = (ABOVE + 4_000, 10_200);
+const PULLED_BACK: [Priced; 2] = [[(ABOVE, PREMIUM), (RUN_UP, GONE), BACK, BACK], [BACK; LAST]];
+
 #[test]
-fn a_move_of_the_underlying_while_the_leg_has_no_price_leaves_its_trail_where_it_was() {
-    let back = (ABOVE + 4_000, 10_200);
+fn a_trail_on_the_underlying_follows_a_move_it_makes_while_the_leg_has_no_price() {
+    for fills in EVERY_MODEL {
+        let (exits, said) = walked(trailed_call(), &PULLED_BACK, fills);
+        let price = sold_at(10_200, fills);
+        let filled = match fills {
+            Fills::Touch => OPEN + 120,
+            Fills::Ltp | Fills::Candles => OPEN + 105,
+        };
+        assert_eq!(
+            exits,
+            [(filled, CALL, Side::Sell, price, FillReason::Trail)],
+            "{fills:?}"
+        );
+        assert_eq!(said, [], "{fills:?}");
+    }
+}
+
+#[test]
+fn a_trail_moved_and_reached_while_the_leg_has_no_price_closes_it_at_its_next_one() {
     let minutes = [
-        [(ABOVE, PREMIUM), (ABOVE + 20_000, GONE), back, back],
-        [back; LAST],
+        [
+            (ABOVE, PREMIUM),
+            (RUN_UP, GONE),
+            (ABOVE + 4_000, GONE),
+            (RUN_UP, 10_900),
+        ],
+        [(RUN_UP, 10_900); LAST],
     ];
     for fills in EVERY_MODEL {
         let (exits, said) = walked(trailed_call(), &minutes, fills);
-        assert_eq!((exits, said), (vec![], vec![]), "{fills:?}");
+        let price = sold_at(10_900, fills);
+        assert_eq!(
+            exits,
+            [(OPEN + 120, CALL, Side::Sell, price, FillReason::Trail)],
+            "{fills:?}"
+        );
+        let expected = (OPEN + 105, Some(CALL), waited("trail", ABOVE + 4_000));
+        assert_eq!(said, [expected], "{fills:?}");
+    }
+}
+
+#[test]
+fn what_no_price_of_the_leg_moves_is_a_trail_that_has_not_started_or_is_on_its_premium() {
+    let not_started = trailed(|doc| {
+        doc["legs"][0]["risk"]["timed_trailing"] = json!({ "start_after": "10m" });
+    });
+    let on_premium = risked(|doc| {
+        doc["legs"][0]["action"] = json!("buy");
+        doc["legs"][0]["risk"]["stop_loss"] = json!({ "type": "points", "value_paise": 1_500 });
+        doc["legs"][0]["risk"]["trailing"] = json!({
+            "x": { "type": "points", "value_paise": 100 },
+            "y": { "type": "points", "value_paise": 100 }
+        });
+    });
+    for fills in EVERY_MODEL {
+        for document in [&not_started, &on_premium] {
+            let (exits, said) = walked(document.clone(), &PULLED_BACK, fills);
+            assert_eq!((exits, said), (vec![], vec![]), "{fills:?}");
+        }
     }
 }
 

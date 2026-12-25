@@ -286,3 +286,36 @@ fn a_bar_a_gap_ends_is_judged_after_it_and_waits_only_where_the_leg_has_no_price
         assert_eq!(said(&out, "exit_awaits_price"), says, "{back}");
     }
 }
+
+#[test]
+fn a_trail_on_the_underlying_follows_it_through_a_day_the_leg_has_no_price() {
+    let bench = |lowest: i64| {
+        bench_of(&DAYS[..4], move |date, clock| Priced {
+            spot: match date {
+                _ if date == DAYS[1] && clock >= time!(10:00) => lowest,
+                _ if date >= DAYS[2] => SPOT - 500,
+                _ => SPOT,
+            },
+            call: (date != DAYS[1]).then_some(LTP),
+            ..QUIET
+        })
+    };
+    let kind = json!({
+        "type": "positional", "entry_dte": 6, "exit_dte": 1, "exit_at": "15:00:00"
+    });
+    let trailed = document(kind, |doc| {
+        doc["timing"]["entry"] = json!({ "at": "09:20:00" });
+        stop_on_the_underlying(doc);
+        let step = json!({ "type": "underlying", "value_paise": 1_000 });
+        doc["legs"][0]["risk"]["trailing"] = json!({ "x": step, "y": step });
+    });
+    let on_time = (ms(DAYS[3], time!(15:00)), FillReason::TimeExit);
+    let on_the_trail = (ms(DAYS[2], time!(09:15)), FillReason::Trail);
+    for (lowest, ended) in [(SPOT - 500, on_time), (SPOT - 6_000, on_the_trail)] {
+        let out = ran(&bench(lowest), &trailed, DAYS[0], DAYS[3]);
+        let exit = exits(&out)[0];
+        assert_eq!((exit.0, exit.4), ended, "{lowest}");
+        assert_eq!(said(&out, "exit_awaits_price"), [], "{lowest}");
+        agreed_total(&out, &trailed);
+    }
+}

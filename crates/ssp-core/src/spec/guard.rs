@@ -109,23 +109,39 @@ impl Guard {
             return Some(found);
         }
         self.best = self.best.max(favourable(action, entered.premium, price));
-        if let Some((from, spot)) = entered.spot.zip(reading.spot) {
-            let moved = favourable(spot_action(entered.bullish), from, spot);
-            self.spot.best = self.spot.best.max(moved);
-        }
+        self.follow_spot(entered, reading.spot);
         if trailing {
             self.trail(risk, entered);
         }
         None
     }
 
-    pub fn judge_unpriced(&self, risk: &LegRisk, spot: Option<i64>) -> Option<Breach> {
+    pub fn judge_unpriced(
+        &mut self,
+        risk: &LegRisk,
+        spot: Option<i64>,
+        trailing: bool,
+    ) -> Option<Breach> {
         let entered = self.entered?;
         let target = || {
             let level = risk.target.as_ref()?;
             spot_target(level, entered, spot).then_some(Breach::Target { level: None })
         };
-        self.spot_stop(entered, spot).or_else(target)
+        if let Some(found) = self.spot_stop(entered, spot).or_else(target) {
+            return Some(found);
+        }
+        self.follow_spot(entered, spot);
+        if trailing {
+            self.trail_spot(risk, entered);
+        }
+        None
+    }
+
+    fn follow_spot(&mut self, entered: Entered, spot: Option<i64>) {
+        if let Some((from, spot)) = entered.spot.zip(spot) {
+            let moved = favourable(spot_action(entered.bullish), from, spot);
+            self.spot.best = self.spot.best.max(moved);
+        }
     }
 
     fn spot_stop(&self, entered: Entered, spot: Option<i64>) -> Option<Breach> {
@@ -165,7 +181,12 @@ impl Guard {
         for level in [by_steps, by_lock].into_iter().flatten() {
             self.tighten(action, level);
         }
-        let spot_steps = risk.trailing.as_ref().filter(|_| on_spot);
+        self.trail_spot(risk, entered);
+    }
+
+    fn trail_spot(&mut self, risk: &LegRisk, entered: Entered) {
+        let steps = risk.trailing.as_ref();
+        let spot_steps = steps.filter(|_| risk.stop_on_underlying());
         let spot_trail = spot_steps
             .zip(self.spot.initial)
             .zip(entered.spot)

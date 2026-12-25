@@ -72,7 +72,7 @@ impl Strategy<'_> {
             };
             let awaits = judged.is_none() && unpriced;
             let found = match awaits {
-                true => guard.judge_unpriced(&leg.risk, beside.spot),
+                true => guard.judge_unpriced(&leg.risk, beside.spot, trailing),
                 false => judged,
             };
             let (reason, on, level) = match found {
