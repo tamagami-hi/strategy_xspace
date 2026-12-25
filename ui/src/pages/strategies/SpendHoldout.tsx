@@ -88,7 +88,10 @@ export function SpendHoldout({ detail, holdout, version }: { detail: StrategyFul
     const onCandles = minutesOf(own, candles, oneMinuteOnly)
     const run = choice.data === 'seconds' && !hybrid ? own : onCandles && (hybrid ? firstOf(own, onCandles, minutes ? 'minutes' : 'seconds') : onCandles)
     if (run !== null) {
-      spend.mutate(run, { onSuccess: ({ run_id: id }) => navigate({ to: '/runs/$id', params: { id } }) })
+      spend.mutateAsync(run).then(
+        ({ run_id: id }) => navigate({ to: '/runs/$id', params: { id } }),
+        () => undefined,
+      )
     }
   }
   const spec = legs.data?.spec

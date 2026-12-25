@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { straddle, toDocument } from '../../../src/builder/draft'
 import { CATALOGUE } from '../../builder/catalogue'
 import { renderAt, signedIn } from '../../support/routed'
-import { changes, json } from '../admin/serve'
+import { changes, held, json } from '../admin/serve'
 
 const STRATEGY = '/api/v1/strategies/s1'
 const DETAIL = {
@@ -175,6 +175,23 @@ describe('the hold-out', () => {
     ])
   })
 
+  it('opens the run it was spent on although the page has by then read that the hold-out is spent', async () => {
+    const after = { spent: false }
+    const slow = held()
+    const { panel, router } = await opened({
+      [`GET ${STRATEGY}`]: (body: unknown) => (after.spent ? slow.route(body) : json(DETAIL)(body)),
+      [`GET ${STRATEGY}/holdout`]: () => Response.json(after.spent ? { ...LOCKED, spent_ts: Date.UTC(2026, 9, 30), spent_run_id: 'r9' } : LOCKED),
+      'POST /api/v1/holdouts/h1/spend': () => {
+        after.spent = true
+        return Response.json({ run_id: 'r9', job_id: 'j9' }, { status: 202 })
+      },
+      'GET /api/v1/runs/r9': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    await spent(panel)
+    expect(await panel.findByText('Spent: 2026-10-01 to 2026-10-28, once.')).toBeInTheDocument()
+    slow.answer(DETAIL)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/runs/r9'))
+  })
   it('spends with fills delayed by whole seconds, the same touch at 0, and not on a delay that is none', async () => {
     const { sent, panel } = await opened({
       [`GET ${STRATEGY}/holdout`]: json(LOCKED),
