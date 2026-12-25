@@ -9,7 +9,8 @@ import { planChoices } from '../pages/runs/planCover'
 import { modelChosen } from '../pages/runs/setup'
 import styles from '../styles/replay.module.css'
 import { CandleFields } from '../pages/runs/DataFields'
-import type { CandleForm } from '../pages/runs/dataChoice'
+import { type CandleForm, timeframeOf } from '../pages/runs/dataChoice'
+import { StandInNotes } from '../pages/runs/StandInNotes'
 import { DelayField } from './DelayField'
 import { type StrategyChoice, tradesIt } from './useStrategyChoice'
 import { ReadFailure, failedFirst } from '../components/ReadFailure'
@@ -20,13 +21,28 @@ const FILL_MODELS: [FillModel, string][] = [
   ['ltp', "the second's last traded price, the most optimistic"],
 ]
 
-function Covered({ choice, range }: { choice: StrategyChoice; range: Range | null }) {
-  const { plan, plans, rows, legs, kinds } = choice.covering
+interface CoveredProps {
+  choice: StrategyChoice
+  range: Range | null
+  candles: boolean
+  timeframe: string
+}
+
+function Covered({ choice, range, candles, timeframe }: CoveredProps) {
+  const { strategy, version, plan, plans, rows, legs, kinds } = choice.covering
   return (
     <>
       <ReadFailure what="The brokerage plans" query={plans} alone={problemsOf} />
       <ReadFailure what="The legs of the version" query={legs} alone={problemsOf} />
       <PlanCover plans={rows} chosen={plan} kinds={kinds} range={range} />
+      <StandInNotes
+        strategy={strategy}
+        version={version}
+        range={range}
+        mode={candles ? 'ohlc' : 'per_second'}
+        timeframe={timeframe}
+        includeUntrusted={false}
+      />
     </>
   )
 }
@@ -58,7 +74,7 @@ function RunNote({ choice, range }: { choice: StrategyChoice; range: Range | nul
   return (
     <>
       <p className={styles.note}>{attachesText(choice)}</p>
-      <Covered choice={choice} range={range} />
+      <Covered choice={choice} range={range} candles={choice.runOnMinutes} timeframe={run.data?.bar_timeframe ?? ''} />
     </>
   )
 }
@@ -135,7 +151,7 @@ function PickedDetails({ choice, range, candles }: { choice: StrategyChoice; ran
         options={planChoices(covering.rows)}
         onChange={(plan) => onPicked({ ...picked, plan })}
       />
-      <Covered choice={choice} range={range} />
+      <Covered choice={choice} range={range} candles={candles} timeframe={timeframeOf(picked.candles, null)} />
     </div>
   )
 }

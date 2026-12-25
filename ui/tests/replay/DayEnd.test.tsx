@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ReplayEnd } from '../../src/api/types/replay'
 import { DayEnd } from '../../src/replay/DayEnd'
+import { CHARGES, LOT } from '../support/standIns'
 
 function figure(name: string) {
   return within(screen.getByRole('group', { name })).getByText(/₹|unknown|^\d+$/)
@@ -54,6 +55,12 @@ describe('DayEnd', () => {
     expect(ended()).toHaveTextContent(said)
     rerender(<DayEnd end={{ summary: NOTHING }} />)
     expect(ended()).not.toHaveTextContent('left out')
+  })
+
+  it('names the lot size and the charges that stood in for the day', () => {
+    render(<DayEnd end={{ summary: { ...NOTHING, labels: ['excl. brokerage', LOT, CHARGES] } }} />)
+    const note = within(ended()).getByRole('note', { name: 'Lot sizes and charges that stand in' })
+    expect(within(note).getAllByRole('listitem').map((item) => item.textContent)).toEqual([LOT, CHARGES])
   })
 
   it('says an unknown net P&L in words, with no tone', () => {

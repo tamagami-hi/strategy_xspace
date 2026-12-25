@@ -1,4 +1,6 @@
 import type { DayRow, DaysPage, Metrics, RunDetail } from '../api/types'
+import { StandIns } from '../components/StandIns'
+import { isStandIn, standInsIn } from '../format/standIns'
 import styles from '../styles/results.module.css'
 import { DaysNotRun } from './DaysNotRun'
 import { GapCrosses } from './GapCrosses'
@@ -38,7 +40,7 @@ function noteOf(label: string) {
 }
 
 export function costNotes(labels: string[]) {
-  const own = labels.filter((label) => !SAID_ELSEWHERE.includes(label) && !label.endsWith(AT_LAST_TRADE))
+  const own = labels.filter((label) => !SAID_ELSEWHERE.includes(label) && !label.endsWith(AT_LAST_TRADE) && !isStandIn(label))
   const said = own.map(noteOf)
   return said.length === 0 ? null : `${said.join('. ')}.`
 }
@@ -64,6 +66,7 @@ export function ViewNotes({
         rows={detail.job?.progress?.charge_rows ?? []}
         lots={detail.job?.progress?.lot_size_rows ?? []}
       />
+      <StandIns notes={standInsIn(metrics.labels)} isRun />
       <LostDays days={days} />
       <LastTrades days={days} />
       <DaysNotRun left={daily?.not_run} />

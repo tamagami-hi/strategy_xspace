@@ -68,6 +68,7 @@ const STRATEGY = {
 export const PICKING: Record<string, Route> = {
   'GET /api/v1/strategies?limit=500': json(STRATEGIES),
   'GET /api/v1/strategies/s1': json(STRATEGY),
+  'GET /api/v1/strategies/s1/versions/3': json({ version: 3, spec: {} }),
 }
 
 export function futuresPath(underlying: string, date = DAY, kind: 'FUT' | 'SFUT' = 'FUT') {

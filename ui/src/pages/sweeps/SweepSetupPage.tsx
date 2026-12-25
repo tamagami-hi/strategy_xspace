@@ -13,6 +13,7 @@ import { RunFields } from '../runs/RunFields'
 import { SetupData } from '../runs/SetupData'
 import { SetupProblems } from '../runs/SetupSection'
 import { SplitNotes } from '../runs/SplitNotes'
+import { StandInNotes, standInsMode } from '../runs/StandInNotes'
 import {
   BaseViewSection,
   DteSection,
@@ -103,6 +104,14 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
         <div className={layout.form}>
           <SetupData setup={setup} spec={spec} withBoth={false} />
           <SplitNotes version={version} range={setup.range} includeUntrusted={setup.form.includeUntrusted} />
+          <StandInNotes
+            strategy={strategy.id}
+            version={version.version}
+            range={setup.range}
+            mode={standInsMode(setup.data, setup.hybrid)}
+            timeframe={setup.timeframe}
+            includeUntrusted={setup.form.includeUntrusted}
+          />
           <RunFields
             form={setup.form}
             onChange={setup.onChange}

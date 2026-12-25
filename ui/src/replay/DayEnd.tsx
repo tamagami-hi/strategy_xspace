@@ -9,6 +9,8 @@ import { regimeName } from '../format/regimes'
 import { formatRupees } from '../format/rupees'
 import { UNKNOWN, known } from '../format/unknown'
 import { EXCL_BROKERAGE, valueText } from '../results/Tiles'
+import { StandIns } from '../components/StandIns'
+import { standInsIn } from '../format/standIns'
 import { leftOutLabel } from '../results/leftOutLabel'
 import styles from '../styles/replay.module.css'
 import endStyles from '../styles/replayEnd.module.css'
@@ -124,6 +126,7 @@ export function DayEnd({ end }: { end: ReplayEnd }) {
         ))}
       </div>
       {leftOut && <p className={endStyles.leftOut}>{leftOut}</p>}
+      <StandIns notes={standInsIn(labels)} isRun />
       {unpriced && <p className={endStyles.leftOut}>{unpriced}</p>}
       {why && (
         <p className={styles.why}>

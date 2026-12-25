@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { BookChargesShown } from '../../src/api/types/book'
 import { json } from '../pages/admin/serve'
+import { LOT } from '../support/standIns'
 import { bookOf, leg, simRoutes, simState, simulate } from './page'
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
@@ -41,6 +42,17 @@ describe('the manual book’s charges', () => {
     expect(screen.queryByRole('group', { name: 'Charges' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Brokerage plan' })).not.toBeInTheDocument()
     expect(sent.some((each) => each.path === PLANS_PATH)).toBe(false)
+  })
+
+  it('names the lot size that stands in for a day without its own', async () => {
+    await simulate(simRoutes(), simState(0, bookOf(0, [leg()], { stand_ins: [LOT] })))
+    await userEvent.click(screen.getByRole('tab', { name: 'Positions' }))
+    expect(screen.getByRole('note', { name: 'Lot sizes and charges that stand in' })).toHaveTextContent(LOT)
+  })
+
+  it('names no stand-in on a day with rows of its own', async () => {
+    await positions()
+    expect(screen.queryByRole('note', { name: 'Lot sizes and charges that stand in' })).toBeNull()
   })
 
   it('turns the charges on, shows them and the net, and charges a chosen brokerage plan', async () => {

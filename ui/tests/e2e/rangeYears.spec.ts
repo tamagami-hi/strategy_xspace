@@ -17,7 +17,7 @@ const LAST = '2026-07-31'
 const YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']
 const WEEKLY = "Starts 2019-02-15, where NIFTY's weekly expiries begin."
 const OTHER = { name: 'BANKNIFTY', spotAlone: '2017-10-03', days: ['2018-10-10', '2020-01-02', '2023-01-02', '2025-01-02', LAST], runsFrom: '2025-01-02' }
-const ROWS = 'Starts 2025-01-02, the first day with a lot size and charges for BANKNIFTY. Its option chain is held from 2018-10-10.'
+const ROWS = 'Starts 2025-01-02, the first day with a lot size and charges for BANKNIFTY. Its option chain is held from 2018-10-10; a test from an earlier day uses the nearest ones entered and names them, or is refused and says why.'
 const OWN = { from: '2026-07-28', to: '2026-07-30' }
 
 const held: { app?: FixtureApp } = {}

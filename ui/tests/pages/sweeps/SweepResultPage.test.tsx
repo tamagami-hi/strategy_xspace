@@ -5,6 +5,7 @@ import { windowsOf } from '../../../src/pages/sweeps/WindowsSection'
 import { json } from '../admin/serve'
 import { page } from '../runs/fixtures'
 import { renderAt } from '../../support/routed'
+import { CHARGES, LOT } from '../../support/standIns'
 import { trial } from './fixtures'
 import { API, PATH, SURFACE, SURFACE_REPLY, TRIALS, routes } from './sweepRoutes'
 import { openTab } from './tabs'
@@ -36,6 +37,16 @@ describe('the sweep result', () => {
     expect(within(best).getByRole('link', { name: 'Open the run' })).toHaveAttribute('href', '/runs/t2')
     expect(screen.getByText('The strategy has 42 trials in its lifetime; the deflated Sharpe ratio counts every one')).toBeInTheDocument()
     expect(screen.getByText("Each figure is a trial's base view; a trial opens as a run, where it can be adjusted")).toBeInTheDocument()
+  })
+
+  it('names above the trials every lot size and charge that stood in, once for all of them', async () => {
+    const standing = [0, 1].map((index) => {
+      const one = trial(index, 5000)
+      return { ...one, metrics: { ...one.metrics, labels: ['excl. brokerage', LOT, ...(index === 0 ? [] : [CHARGES])] } }
+    })
+    renderAt(PATH, { ...routes(), [TRIALS]: json(page(standing)) })
+    const note = await screen.findByRole('note', { name: 'Lot sizes and charges that stand in' })
+    expect(within(note).getAllByRole('listitem').map((item) => item.textContent)).toEqual([LOT, CHARGES])
   })
 
   it("shows the best trial's headline numbers, each with its basis, and the objective first when it is not one", async () => {

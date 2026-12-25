@@ -18,10 +18,10 @@ const SPEC = {
 export const SETUP = '/runs/new?strategy=s1&version=1'
 export const RANGE = '?from=2026-10-19&to=2026-10-28'
 
-export function strategyRoutes(spec: object = {}) {
+export function strategyRoutes(spec: object = {}, version: object = {}) {
   return {
     'GET /api/v1/strategies/s1': json({ id: 's1', name: 'straddle', latest_version: 1, versions: [] }),
-    'GET /api/v1/strategies/s1/versions/1': json({ version: 1, spec: { ...SPEC, ...spec } }),
+    'GET /api/v1/strategies/s1/versions/1': json({ version: 1, spec: { ...SPEC, ...spec }, ...version }),
     'GET /api/v1/market/underlyings': json(CATALOGUE),
   }
 }

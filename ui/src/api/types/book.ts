@@ -119,6 +119,7 @@ export interface ManualBook {
   total_paise: number | null
   refused: BookRefused[]
   charges: BookChargesShown | null
+  stand_ins?: string[]
 }
 export interface ChargesAsked {
   on: boolean

@@ -38,13 +38,13 @@ function whyThere({ name, held, chainFrom, needs }: Started, { date, why }: Rang
   }
   return why === 'chain'
     ? `Starts ${date}, the first day of ${name}'s option chain in ${held}.`
-    : `Starts ${date}, the first day with ${needs} for ${name}. Its option chain is held from ${chainFrom}.`
+    : `Starts ${date}, the first day with ${needs} for ${name}. Its option chain is held from ${chainFrom}; a test from an earlier day uses the nearest ones entered and names them, or is refused and says why.`
 }
 
 function noStart({ name, held, chainFrom, needs, range }: Started) {
   const starts = range === null ? 'No start date' : `Starts ${range.from}, the first day of ${ARCHIVE}`
   if (chainFrom !== null) {
-    return `${starts}: no day of ${name}'s option chain in ${held} has ${needs}, so a test there is refused until an admin enters them.`
+    return `${starts}: no day of ${name}'s option chain in ${held} has ${needs} of its own. A test there uses the nearest ones entered and names them, or is refused and says why.`
   }
   const noChain = `${held} hold no option chain of ${name} to start from`
   return `${starts}: ${noChain}${range === null ? '. Choose a year, All or your own dates.' : ', so choose a year or All for more.'}`

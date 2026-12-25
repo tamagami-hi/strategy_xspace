@@ -160,16 +160,16 @@ describe('the words beside the range', () => {
   it('names the rows a later start waited for, and when the chain begins', () => {
     const later = { ...other, start: ROWS, range: { from: ROWS.date, to: '2026-12-23' } }
     expect(startNote(later)).toBe(
-      'Starts 2020-06-01, the first day with a lot size and charges for BANKNIFTY. Its option chain is held from 2018-10-10.',
+      'Starts 2020-06-01, the first day with a lot size and charges for BANKNIFTY. Its option chain is held from 2018-10-10; a test from an earlier day uses the nearest ones entered and names them, or is refused and says why.',
     )
     expect(startNote({ ...later, needs: 'charges' })).toBe(
-      'Starts 2020-06-01, the first day with charges for BANKNIFTY. Its option chain is held from 2018-10-10.',
+      'Starts 2020-06-01, the first day with charges for BANKNIFTY. Its option chain is held from 2018-10-10; a test from an earlier day uses the nearest ones entered and names them, or is refused and says why.',
     )
   })
 
   it('says no day has the rows where the chain is held but none can be started from', () => {
     const none = { ...other, start: null }
-    const lacks = "no day of BANKNIFTY's option chain in minute candles has a lot size and charges, so a test there is refused until an admin enters them."
+    const lacks = "no day of BANKNIFTY's option chain in minute candles has a lot size and charges of its own. A test there uses the nearest ones entered and names them, or is refused and says why."
     expect(startNote({ ...none, range: null })).toBe(`No start date: ${lacks}`)
     expect(startNote({ ...none, range: ARCHIVE })).toBe(`Starts 2026-09-01, the first day of seconds data: ${lacks}`)
     expect(startNote({ ...none, range: { from: CHAIN.date, to: '2026-12-23' } })).toBe(`Starts 2018-10-10, the first day of seconds data: ${lacks}`)

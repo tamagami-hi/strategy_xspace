@@ -135,7 +135,7 @@ function usePlanCovering(runId: string | undefined, run: RunToAttach | undefined
   const legs = useVersion(strategy, plan === '' ? undefined : version)
   const rows = plans.data?.items ?? []
   const name = rows.find((row) => String(row.id) === plan)?.name ?? null
-  return { plan, plans, rows, name, legs, kinds: legs.data ? kindsTraded(legs.data.spec) : [] }
+  return { strategy, version, plan, plans, rows, name, legs, kinds: legs.data ? kindsTraded(legs.data.spec) : [] }
 }
 
 export function tradesIt(underlyings: readonly string[], underlying: string) {

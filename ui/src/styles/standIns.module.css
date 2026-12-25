@@ -1,0 +1,24 @@
+.standIns {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  padding: var(--space-snug) 0.875rem;
+  border: var(--hairline) solid var(--color-warning-border);
+  border-radius: var(--radius);
+  background: var(--color-warning-tint);
+  color: var(--color-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.standIns > svg {
+  flex: none;
+  margin-top: 0.0625rem;
+  color: var(--color-warning);
+}
+.standIns p {
+  margin: 0;
+}
+.standIns ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-3);
+}

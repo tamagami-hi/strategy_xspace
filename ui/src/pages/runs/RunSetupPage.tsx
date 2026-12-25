@@ -23,6 +23,7 @@ import { namedPart } from './runBodies'
 import { SetupData } from './SetupData'
 import { setupEntries, setupMarks } from './setupSections'
 import { SplitNotes } from './SplitNotes'
+import { StandInNotes, standInsMode } from './StandInNotes'
 import { useSetup } from './useSetup'
 
 type Setup = ReturnType<typeof useSetup>
@@ -110,6 +111,14 @@ function Setup({ search }: { search: { strategy: string; version?: number } }) {
         <div className={layout.form}>
           <SetupData setup={setup} spec={spec} withBoth />
           <SplitNotes version={version} range={range} includeUntrusted={form.includeUntrusted} />
+          <StandInNotes
+            strategy={strategy.id}
+            version={version.version}
+            range={range}
+            mode={standInsMode(setup.data, setup.hybrid)}
+            timeframe={setup.timeframe}
+            includeUntrusted={form.includeUntrusted}
+          />
           <FailedRead what="The brokerage plans" error={setup.plansError} />
           <RunFields
             form={form}

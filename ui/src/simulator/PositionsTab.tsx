@@ -1,4 +1,5 @@
 import type { BookLeg, ManualBook, OrderAsked } from '../api/types/book'
+import { StandIns } from '../components/StandIns'
 import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
 import { known } from '../format/unknown'
@@ -120,6 +121,7 @@ export function PositionsTab({ session, book, left, onLeave, onOrder }: Position
         <Figure label="Unrealised" paise={book?.unrealised_paise ?? null} cause={UNPRICED} />
         <Figure label="Total" paise={book?.total_paise ?? null} cause={UNPRICED} note={GROSS} />
       </div>
+      <StandIns notes={book?.stand_ins ?? []} />
       <BookCharges id={session.id} book={book} />
       <BookFile session={session} />
     </div>

@@ -9,8 +9,10 @@ import { Gone } from '../../components/Gone'
 import { RemoveButton } from '../../components/RemoveButton'
 import { PendingHeader } from '../../components/PendingHeader'
 import { ReadAgain } from '../../components/ReadAgain'
+import { StandIns } from '../../components/StandIns'
 import { Tabs } from '../../components/Tabs'
 import { counted, partOf } from '../../format/counts'
+import { standInsIn } from '../../format/standIns'
 import { ReadOnlyLine } from '../../results/ReadOnlyLine'
 import resultStyles from '../../styles/results.module.css'
 import styles from '../../styles/sweepResult.module.css'
@@ -75,11 +77,22 @@ function WithTrials({ sweep, children }: { sweep: Sweep; children: (trials: Tria
   )
 }
 
+function standInsOver(trials: Trial[]) {
+  return [...new Set(trials.flatMap((trial) => standInsIn(trial.metrics?.labels)))]
+}
+
 function Summary({ sweep }: { sweep: Sweep }) {
   return (
     <>
       {sweep.best_trial && <BestTrial trial={sweep.best_trial} objective={sweep.objective} />}
-      <WithTrials sweep={sweep}>{(trials) => <TrialTable sweep={sweep} trials={trials} />}</WithTrials>
+      <WithTrials sweep={sweep}>
+        {(trials) => (
+          <>
+            <StandIns notes={standInsOver(trials)} isRun />
+            <TrialTable sweep={sweep} trials={trials} />
+          </>
+        )}
+      </WithTrials>
     </>
   )
 }

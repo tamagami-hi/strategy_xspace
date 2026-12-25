@@ -69,10 +69,14 @@ export interface SetupSpec {
   filters: SetupFilters
   slippage: { pct_of_premium: number | ParamRef | null }
 }
+export interface StandInsFound {
+  notes: string[]
+}
 export interface SetupVersion {
   version: number
   one_minute_only?: string | null
   reads_derivatives?: boolean | null
+  own_rows_from?: string | null
   spec: SetupSpec
 }
 export interface RunCandles {

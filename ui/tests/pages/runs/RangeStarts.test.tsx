@@ -177,7 +177,7 @@ describe("the first day of an underlying's option chain (UI-26)", () => {
 })
 
 describe('the first day a run can start from', () => {
-  const HELD_FROM = 'Its option chain is held from 2018-10-10.'
+  const HELD_FROM = 'Its option chain is held from 2018-10-10; a test from an earlier day uses the nearest ones entered and names them, or is refused and says why.'
   const year = (name: string) => within(screen.getByRole('group', { name: 'Years' })).getByRole('button', { name })
 
   it.each([SETUP, '/sweeps/new?strategy=s1&version=1'])('is where another index starts on minutes, with the years as they were, at %s', async (path) => {
@@ -223,7 +223,7 @@ describe('the first day a run can start from', () => {
     await onMinutes({ underlying: INDEX, days: BANKNIFTY_DAYS, runsFrom: { options: null } })
     expect(
       await screen.findByText(
-        "Starts 2026-10-19, the first day of seconds data: no day of BANKNIFTY's option chain in minute candles has a lot size and charges, so a test there is refused until an admin enters them.",
+        "Starts 2026-10-19, the first day of seconds data: no day of BANKNIFTY's option chain in minute candles has a lot size and charges of its own. A test there uses the nearest ones entered and names them, or is refused and says why.",
       ),
     ).toBeInTheDocument()
     expect(dates()).toEqual(['2026-10-19', '2026-10-28'])
