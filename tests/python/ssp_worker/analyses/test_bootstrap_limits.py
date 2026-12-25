@@ -56,6 +56,7 @@ def test_resamples_whose_days_do_not_vary_leave_the_sharpe_unbounded_above():
     assert "unbounded above" in found["params"]["unbounded"]
     rows = {row["metric"]: row for row in output.tables["scorecard"].to_pylist()}
     assert rows["sharpe"]["high"] is None
+    assert rows["sharpe"]["low"] == low
 
 
 def test_a_bounded_interval_keeps_its_ci_and_no_open_bound():

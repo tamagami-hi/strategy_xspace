@@ -4,7 +4,6 @@ import pyarrow as pa
 from ssp_worker.analyses.base import Analysis, Output, Seeded, repetitions
 from ssp_worker.analyses.bootstrap_interval import (
     bounded_params,
-    finite_or_none,
     interval,
 )
 from ssp_worker.analyses.montecarlo import CHUNK_CELLS, block_index, block_length
@@ -214,9 +213,7 @@ def scored(frame: Frame, values: dict, seeded: Seeded, reps: int) -> dict:
 
 
 def row_of(name: str, found: dict) -> dict:
-    low, high = (
-        (None, None) if found["ci"] is None else map(finite_or_none, found["ci"])
-    )
+    low, high = found["ci"] or found["params"].get("bounds") or (None, None)
     return {
         "metric": name,
         "value": found["value"],
