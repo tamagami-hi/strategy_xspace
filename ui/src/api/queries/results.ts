@@ -1,4 +1,5 @@
-import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { getJson, sendJson } from '../client'
 import { isGone } from '../gone'
 import type {
@@ -25,6 +26,7 @@ import { jobsKey } from './runs'
 
 const RUN_POLL_MS = 2_000
 export const PAGE_ROWS = 500
+const MOST_FILL_PAGES = 20
 
 export interface TradeFilters {
   dte: number[]
@@ -172,11 +174,26 @@ export function useWholeEquity(id: string, view: string, wanted: boolean) {
   })
 }
 
-export function useFills(id: string) {
-  return useQuery({
+function fillsRead({ pages }: InfiniteData<Page<FillRow>>) {
+  return { items: pages.flatMap((page) => page.items), total: pages[0].total }
+}
+
+export function useEveryFill(id: string) {
+  const fills = useInfiniteQuery({
     queryKey: ['runs', id, 'fills'],
-    queryFn: () => getJson<Page<FillRow>>(`/api/v1/runs/${id}/fills?limit=${PAGE_ROWS}`),
+    queryFn: ({ pageParam }) => getJson<Page<FillRow>>(`/api/v1/runs/${id}/fills?${pageParts(PAGE_ROWS, pageParam).join('&')}`),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page, read) => (read.length < MOST_FILL_PAGES ? page.next_cursor : null),
+    select: fillsRead,
+    staleTime: Number.POSITIVE_INFINITY,
   })
+  const { data, hasNextPage, isFetching, isError, fetchNextPage } = fills
+  useEffect(() => {
+    if (hasNextPage && !isFetching && !isError) {
+      void fetchNextPage()
+    }
+  }, [data, hasNextPage, isFetching, isError, fetchNextPage])
+  return fills
 }
 
 export function useTrades(id: string, query: string, done: boolean) {

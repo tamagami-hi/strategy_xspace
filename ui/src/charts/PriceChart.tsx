@@ -2,13 +2,11 @@ import {
   HistogramSeries,
   type IChartApi,
   type ISeriesApi,
-  type ISeriesMarkersPluginApi,
   type ITimeScaleApi,
   LineSeries,
   type MouseEventParams,
   type Time,
   createChart,
-  createSeriesMarkers,
 } from 'lightweight-charts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createIndicatorLayer } from '../replay/charts/indicatorLayer'
@@ -19,6 +17,7 @@ import { chartTime } from './chartTime'
 import { FillTip, type FillTipAt } from './FillTip'
 import { type Mark, fillsAt, markersOf, placed, tipLines } from './fillMarks'
 import { rootFontPixels } from './figures'
+import { createMarkLayer } from './markLayer'
 
 const NO_MARKS: Mark[] = []
 const NO_LINES: readonly IndicatorLine[] = []
@@ -28,6 +27,7 @@ const TICK_REM = 0.75
 const MARK_REACH_REM = 0.75
 const LINE_WIDTH = 2
 const MIN_BAR_SPACING = 0.0001
+const ZOOM_IN = 'Zoom in to see the fills'
 const DAY_MS = 86_400_000
 const WHOLE_HEIGHT = { scaleMargins: { top: 0, bottom: 0 } }
 
@@ -63,6 +63,14 @@ function lineData(points: LinePoint[]) {
 
 function drawnTimes(points: LinePoint[]): number[] {
   return points.filter((point) => point.value !== null).map((point) => chartTime(point.ts))
+}
+
+function sameTimes(left: readonly LinePoint[] | null, right: readonly LinePoint[]) {
+  return left !== null && left.length === right.length && left.every(({ ts }, at) => ts === right[at].ts)
+}
+
+function formatOf(price: ((value: number) => string) | undefined, step: number) {
+  return price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: step } } : {}
 }
 
 function nearestFills(fills: ReadonlyMap<number, readonly string[]>, scale: ITimeScaleApi<Time>, x: number) {
@@ -118,24 +126,35 @@ export function PriceChart({
   points,
   marks = NO_MARKS,
   price,
+  step = 1,
   indicators = NO_LINES,
   band,
+  note = null,
 }: {
   label: string
   points: LinePoint[]
   marks?: Mark[]
   price?: (value: number) => string
+  step?: number
   indicators?: readonly IndicatorLine[]
   band?: Band | null
+  note?: string | null
 }) {
   const node = useRef<HTMLDivElement>(null)
   const made = useRef<IChartApi | null>(null)
   const series = useRef<ISeriesApi<'Line'> | null>(null)
   const shade = useRef<ISeriesApi<'Histogram'> | null>(null)
-  const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+  const arrows = useRef<ReturnType<typeof createMarkLayer> | null>(null)
   const layer = useRef<ReturnType<typeof createIndicatorLayer> | null>(null)
   const fills = useRef(NO_FILLS)
+  const fitted = useRef<readonly LinePoint[] | null>(null)
   const [tip, setTip] = useState<FillTipAt | null>(null)
+  const [crowded, setCrowded] = useState(false)
+  const said = crowded || note !== null
+  const [lined, setLined] = useState(said)
+  if (said && !lined) {
+    setLined(true)
+  }
   const theme = useChartTheme()
   const shaded = band !== undefined
   const times = useMemo(() => drawnTimes(points), [points])
@@ -146,13 +165,12 @@ export function PriceChart({
       return undefined
     }
     const chart = createChart(box, firstOptions(chartTheme()))
-    const format = price ? { priceFormat: { type: 'custom' as const, formatter: price, minMove: 1 } } : {}
     if (shaded) {
       shade.current = chart.addSeries(HistogramSeries, { priceScaleId: '', lastValueVisible: false, priceLineVisible: false })
       shade.current.priceScale().applyOptions(WHOLE_HEIGHT)
     }
-    series.current = chart.addSeries(LineSeries, format)
-    markers.current = createSeriesMarkers(series.current, [])
+    series.current = chart.addSeries(LineSeries, formatOf(price, step))
+    arrows.current = createMarkLayer(chart, series.current, setCrowded)
     layer.current = createIndicatorLayer(chart, box, chartTheme())
     chart.subscribeCrosshairMove((param) => setTip(tipAt(param, fills.current, chart, box)))
     made.current = chart
@@ -161,21 +179,29 @@ export function PriceChart({
       made.current = null
       series.current = null
       shade.current = null
-      markers.current = null
+      arrows.current = null
       layer.current = null
+      fitted.current = null
       setTip(null)
     }
-  }, [price, shaded])
+  }, [shaded])
+  useEffect(() => {
+    series.current?.applyOptions(formatOf(price, step))
+    series.current?.priceScale().applyOptions({ autoScale: true })
+  }, [price, step, shaded])
   useEffect(() => {
     series.current?.setData(lineData(points))
-    made.current?.timeScale().fitContent()
+    if (!sameTimes(fitted.current, points)) {
+      made.current?.timeScale().fitContent()
+    }
+    fitted.current = points
   }, [points, shaded])
   useEffect(() => {
     shade.current?.setData(bandData(points, band))
   }, [points, band])
   useEffect(() => {
     layer.current?.draw(indicators, true)
-  }, [indicators, price, shaded])
+  }, [indicators, shaded])
   useEffect(() => {
     fills.current = fillsAt(shown)
   }, [shown])
@@ -183,13 +209,21 @@ export function PriceChart({
     made.current?.applyOptions(chartOptions(theme))
     series.current?.applyOptions(seriesOptions(theme))
     shade.current?.applyOptions({ color: theme.lossTint })
-    markers.current?.setMarkers(markersOf(shown, theme))
+    arrows.current?.draw(markersOf(shown, theme))
     layer.current?.setTheme(theme)
-  }, [shown, price, shaded, theme])
+  }, [shown, shaded, theme])
   return (
-    <div className={styles.priceFrame}>
-      <div ref={node} role="img" aria-label={label} className={styles.price} />
-      {tip && <FillTip at={tip} />}
-    </div>
+    <>
+      <div className={styles.priceFrame}>
+        <div ref={node} role="img" aria-label={label} className={styles.price} />
+        {tip && !crowded && <FillTip at={tip} />}
+      </div>
+      {lined && (
+        <p role="status" className={styles.underChart}>
+          {crowded && <span>{ZOOM_IN}</span>}
+          {note && <span>{note}</span>}
+        </p>
+      )}
+    </>
   )
 }

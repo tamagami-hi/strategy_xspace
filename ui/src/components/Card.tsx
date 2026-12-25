@@ -8,6 +8,7 @@ export function Card({
   actions,
   label,
   wide = false,
+  beside = false,
   level = 2,
   children,
 }: {
@@ -16,6 +17,7 @@ export function Card({
   actions?: ReactNode
   label?: string
   wide?: boolean
+  beside?: boolean
   level?: 2 | 3
   children: ReactNode
 }) {
@@ -24,7 +26,7 @@ export function Card({
   return (
     <section className={styles.card} aria-label={named} data-wide={wide || undefined} data-level={level}>
       {(title || actions) && (
-        <div className={styles.cardHead}>
+        <div className={styles.cardHead} data-beside={beside || undefined}>
           <div className={styles.cardTitle}>
             {title && <Heading>{title}</Heading>}
             {description && <p>{description}</p>}

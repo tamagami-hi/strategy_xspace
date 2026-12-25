@@ -1,4 +1,4 @@
-import type { SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts'
+import type { IRange, SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts'
 import type { ChartTheme } from './chartTheme'
 import { chartTime } from './chartTime'
 
@@ -56,6 +56,17 @@ function markerOf({ time, side }: PlacedMark, theme: ChartTheme): SeriesMarker<T
 export function markersOf(marks: readonly PlacedMark[], theme: ChartTheme): SeriesMarker<Time>[] {
   const sides = new Map(marks.map((mark) => [`${mark.time} ${mark.side}`, mark] as const))
   return [...sides.values()].map((mark) => markerOf(mark, theme)).toSorted((left, right) => Number(left.time) - Number(right.time))
+}
+
+export function toldApart(arrows: readonly SeriesMarker<Time>[], { from, to }: IRange<Time>, room: number) {
+  const inView = arrows.filter(({ time }) => time >= from && time <= to)
+  const above = inView.filter(({ position }) => position === 'aboveBar').length
+  return Math.max(above, inView.length - above) <= room
+}
+
+export function unseen(arrows: readonly SeriesMarker<Time>[]): SeriesMarker<Time>[] {
+  const sides = new Map(arrows.map((arrow) => [arrow.position, arrow] as const))
+  return arrows.filter((arrow) => sides.get(arrow.position) === arrow).map((arrow) => ({ ...arrow, size: 0 }))
 }
 
 export function fillsAt(marks: readonly PlacedMark[]): ReadonlyMap<number, readonly string[]> {

@@ -5,13 +5,16 @@ import { PriceChart } from '../../src/charts/PriceChart'
 import { TOKEN_VALUES, chartColour, chooseTheme, themeSheet } from './themeSheet'
 
 const chart = vi.hoisted(() => {
-  const series = { setData: vi.fn(), applyOptions: vi.fn() }
+  const series = { setData: vi.fn(), applyOptions: vi.fn(), priceScale: () => ({ applyOptions: vi.fn() }) }
   const shade = { setData: vi.fn(), applyOptions: vi.fn(), priceScale: () => ({ applyOptions: vi.fn() }) }
   const markers = { setMarkers: vi.fn() }
   const scale = {
     fitContent: vi.fn(),
     applyOptions: vi.fn(),
     width: () => 600,
+    getVisibleRange: () => ({ from: Number.NEGATIVE_INFINITY, to: Number.POSITIVE_INFINITY }),
+    subscribeVisibleLogicalRangeChange: vi.fn(),
+    subscribeSizeChange: vi.fn(),
     timeToCoordinate: vi.fn((_time: number): number | null => null),
   }
   const pointed: { at: ((param: object) => void) | null } = { at: null }

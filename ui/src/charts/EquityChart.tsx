@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import type { DayRow, EquityCurve, EquityPoint, FillRow } from '../api/types'
-import { formatRupees } from '../format/rupees'
 import { istSeconds } from '../format/time'
 import { type IndicatorKey, type IndicatorLine, createIndicatorBook } from '../replay/charts/indicatorLines'
 import type { Stream } from '../replay/charts/indicatorRun'
 import { curveStop, drawnPart } from './curve'
+import { type CurveUnit, RUPEES } from './curveUnit'
 import type { Mark } from './fillMarks'
 import { type Band, type LinePoint, PriceChart } from './PriceChart'
 
@@ -17,6 +17,10 @@ function dayStart(date: string) {
 
 function pointOf({ ts, date, equity_paise: value }: EquityPoint): LinePoint {
   return { ts: ts ?? dayStart(date), value }
+}
+
+function inUnit(points: readonly LinePoint[], unit: CurveUnit): LinePoint[] {
+  return points.map(({ ts, value }) => ({ ts, value: value === null ? null : unit.of(value) }))
 }
 
 function ordersText({ brokerage_orders: orders, freeze_qty: freeze }: FillRow) {
@@ -76,19 +80,34 @@ export function EquityChart({
   days,
   indicators = NONE,
   fall,
+  unit = RUPEES,
+  note,
 }: {
   curve: EquityCurve | undefined
   fills: FillRow[] | undefined
   days: DayRow[] | undefined
   indicators?: readonly IndicatorKey[]
   fall?: Fall | null
+  unit?: CurveUnit
+  note?: string | null
 }) {
   const band = useMemo(() => bandOf(fall), [fall])
-  const points = useMemo(() => drawnPart(curve?.points ?? []).map(pointOf), [curve])
+  const points = useMemo(() => inUnit(drawnPart(curve?.points ?? []).map(pointOf), unit), [curve, unit])
   const lines = useMemo(() => curveIndicators(points, indicators), [points, indicators])
   const marks = useMemo(
     () => (fills === undefined || curve === undefined ? NO_MARKS : fillMarks(fills, curve, days)),
     [fills, curve, days],
   )
-  return <PriceChart label="Equity" points={points} marks={marks} price={formatRupees} indicators={lines} band={band} />
+  return (
+    <PriceChart
+      label="Equity"
+      points={points}
+      marks={marks}
+      price={unit.text}
+      step={unit.step}
+      indicators={lines}
+      band={band}
+      note={note}
+    />
+  )
 }

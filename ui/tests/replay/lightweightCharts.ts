@@ -15,6 +15,7 @@ export interface Marker {
   shape: string
   color: string
   text?: string
+  size?: number
 }
 export interface PriceLine {
   price: number
@@ -29,6 +30,7 @@ export interface Pointing {
 
 export const BAR_WIDTH = 10
 export const PRICE_TOP = 30_000
+export const PLOT_WIDTH = 1200
 
 function inOrder(data: readonly Datum[]) {
   if (data.some((datum, at) => at > 0 && datum.time <= data[at - 1].time)) {
@@ -105,6 +107,9 @@ interface Held {
   minimum: number
   planned: boolean
   resized: (() => void)[]
+  zoomed: (() => void)[]
+  inView: { from: number; to: number } | null
+  plotWidth: number
   shown: { from: number; to: number } | null
   autoScale: boolean[]
 }
@@ -128,6 +133,9 @@ function fakeChart(box: HTMLElement, options: object) {
     minimum: 0,
     planned: false,
     resized: [],
+    zoomed: [],
+    inView: null,
+    plotWidth: PLOT_WIDTH,
     shown: null,
     autoScale: [],
   }
@@ -163,12 +171,19 @@ function fakeChart(box: HTMLElement, options: object) {
     }),
     coordinateToLogical: vi.fn((x: number) => x / BAR_WIDTH),
     logicalToCoordinate: vi.fn((logical: number) => logical * BAR_WIDTH),
-    subscribeVisibleLogicalRangeChange: vi.fn(),
+    subscribeVisibleLogicalRangeChange: vi.fn((handler: () => void) => {
+      held.zoomed = [...held.zoomed, handler]
+    }),
     unsubscribeVisibleLogicalRangeChange: vi.fn(),
     setVisibleLogicalRange: vi.fn((range: { from: number; to: number }) => {
       held.shown = range
     }),
     getVisibleLogicalRange: vi.fn(() => held.shown),
+    getVisibleRange: vi.fn(() => {
+      const every = times()
+      return held.inView ?? (every.length === 0 ? null : { from: every[0], to: every[every.length - 1] })
+    }),
+    width: vi.fn(() => held.plotWidth),
     timeToIndex: vi.fn((time: number): number | null => {
       const found = times().indexOf(time)
       return found === -1 ? null : found
@@ -203,6 +218,14 @@ function fakeChart(box: HTMLElement, options: object) {
     },
     laysOutAlone: changed,
     sizeChanged: () => held.resized.forEach((handler) => handler()),
+    zoomTo: (range: { from: number; to: number } | null) => {
+      held.inView = range
+      held.zoomed.forEach((handler) => handler())
+    },
+    drawnAcross: (width: number) => {
+      held.plotWidth = width
+      held.resized.forEach((handler) => handler())
+    },
     axisWidth: () => held.axis,
     minimumAxis: () => held.minimum,
     addSeries: vi.fn((kind: string, options: Record<string, unknown> = {}, pane = 0) => {

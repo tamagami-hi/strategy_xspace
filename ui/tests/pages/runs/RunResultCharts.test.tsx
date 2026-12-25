@@ -84,21 +84,6 @@ describe('the run result', () => {
     expect(options.priceFormat?.formatter(-346903)).toBe('-₹3,469.03')
   })
 
-  it('says when only the first fills are marked', async () => {
-    renderAt(
-      '/runs/r1',
-      runRoutes({
-        [`GET ${RUN}/fills?limit=500`]: json({
-          view: 'base',
-          items: [{ fill_id: 1, ts: AT, date: '2026-10-19', leg: 0, side: 'buy', quantity: 65, reason: 'entry' }],
-          next_cursor: 'more',
-          total: 1200,
-        }),
-      }),
-    )
-    expect(await screen.findByText('Marked from the first 1 of 1,200 fills')).toBeInTheDocument()
-  })
-
   it("puts an adjustment's fills on its days, and leaves a removed day's out", async () => {
     renderAt(
       '/runs/r1',

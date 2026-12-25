@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chartTime } from '../../src/charts/chartTime'
-import { type Mark, fillsAt, markersOf, placed, tipLines } from '../../src/charts/fillMarks'
+import { type Mark, fillsAt, markersOf, placed, tipLines, toldApart, unseen } from '../../src/charts/fillMarks'
 import { THEME } from './themes'
 
 const AT = Date.UTC(2026, 9, 30, 4, 0)
@@ -50,5 +50,36 @@ describe('fill marks (UI-6)', () => {
     expect(tipLines(lines)).toEqual([...lines.slice(0, 6), 'and 2 more'])
     expect(tipLines(lines.slice(0, 6))).toEqual(lines.slice(0, 6))
     expect(tipLines(lines.slice(0, 7))).toEqual([...lines.slice(0, 6), 'and 1 more'])
+  })
+})
+
+describe('how many arrows are drawn at once', () => {
+  const minute = (at: number) => AT + at * 60 * SECOND
+  const each = (count: number, side: Mark['side']) => Array.from({ length: count }, (_, at) => mark(minute(at), side))
+  const arrows = (marks: Mark[]) => markersOf(placed(marks, [], false), THEME)
+  const view = (from: number, to: number) => ({ from: chartTime(minute(from)), to: chartTime(minute(to)) })
+
+  it('tells arrows apart while those in view have room beside one another, the ends of the view with them', () => {
+    const drawn = arrows(each(10, 'buy'))
+    expect(toldApart(drawn, view(0, 9), 10)).toBe(true)
+    expect(toldApart(drawn, view(0, 9), 9)).toBe(false)
+    expect(toldApart(drawn, view(3, 6), 4)).toBe(true)
+    expect(toldApart(drawn, view(3, 6), 3)).toBe(false)
+  })
+
+  it('counts the buys and the sells apart, since one side is drawn below the line and the other above it', () => {
+    const drawn = arrows([...each(6, 'buy'), ...each(4, 'sell')])
+    expect(toldApart(drawn, view(0, 9), 6)).toBe(true)
+    expect(toldApart(drawn, view(0, 9), 5)).toBe(false)
+  })
+
+  it('keeps one arrow of no size for each side drawn, so the price scale stays where the arrows put it', () => {
+    const sides = (marks: Mark[]) => unseen(arrows(marks)).map(({ position, size }) => [position, size])
+    expect(sides([...each(6, 'buy'), ...each(4, 'sell')])).toEqual([
+      ['aboveBar', 0],
+      ['belowBar', 0],
+    ])
+    expect(sides(each(6, 'buy'))).toEqual([['belowBar', 0]])
+    expect(sides([])).toEqual([])
   })
 })
