@@ -12,6 +12,11 @@ describe('profit by week and by month', () => {
     ])
   })
 
+  it('gives the week its year too where the run spans two', () => {
+    const weeks = weeksOf(keyed({ '2025-W02': 1, '2026-W02': 2 }))
+    expect(weeks.map(({ name }) => name)).toEqual(['6 Jan 25', '5 Jan 26'])
+  })
+
   it('names a month by its name, with the year where the run spans two', () => {
     const one = monthsOf(keyed({ '2026-01': 68_141, '2026-02': null }))
     expect(one.map(({ name, title, from, to }) => [name, title, from, to])).toEqual([

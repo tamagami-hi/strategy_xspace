@@ -24,6 +24,7 @@ import { ExpiryTable } from './ExpiryTable'
 import { PeriodBars } from './PeriodBars'
 import { type Fact, factsOf } from './facts'
 import { type Period, monthsOf, weeksOf, wonLine } from './periods'
+import { type Span, ofManyYears, spanRun } from './span'
 import { verdictOf } from './verdict'
 
 const EQUITY_INDICATORS: readonly IndicatorKey[] = ['ladder']
@@ -41,8 +42,8 @@ function useSharpeRange(charts: ViewCharts) {
   return Array.isArray(range) && range.every(Number.isFinite) ? (range as [number, number]) : null
 }
 
-function Verdict({ metrics, basis, range }: { metrics: Metrics; basis: TileBasis; range: { from: string; to: string } }) {
-  const { line, notes } = verdictOf(metrics, basis.capitalPaise, range)
+function Verdict({ metrics, basis, ran }: { metrics: Metrics; basis: TileBasis; ran: Span | null }) {
+  const { line, notes } = verdictOf(metrics, basis.capitalPaise, ran)
   return (
     <Card label="The result">
       <div className={styles.verdict}>
@@ -78,8 +79,12 @@ function FactTile({ label, value, tone, meaning, tip }: Fact) {
 
 function fallOf(metrics: Metrics | undefined, days: DayRow[] | undefined): Fall | null {
   const episode = metrics?.max_drawdown.episode
-  const to = episode?.recovery ?? days?.at(-1)?.date
-  return episode?.start && to ? { from: episode.start, to } : null
+  if (!episode?.trough) {
+    return null
+  }
+  const from = episode.start ?? days?.at(0)?.date
+  const to = episode.recovery ?? days?.at(-1)?.date
+  return from && to ? { from, to } : null
 }
 
 function EquityCard({
@@ -102,7 +107,6 @@ function EquityCard({
   const whole = useWholeEquity(run, view, equity.data?.thinned !== undefined && (every || indicators.length > 0))
   const curve = whole.data ?? equity.data
   const drawn = curve?.thinned ? NO_INDICATORS : indicators
-  const start = metrics?.max_drawdown.episode?.start
   const [fall, setFall] = useState<Fall | null>(null)
   const next = fallOf(metrics, days)
   if (next?.from !== fall?.from || next?.to !== fall?.to) {
@@ -116,7 +120,7 @@ function EquityCard({
   return (
     <Card
       title="Profit so far, day by day"
-      description={`The running total in rupees.${start ? ' The shaded part is the biggest fall and the climb back.' : ''} ${MARKS_CAPTION}.`}
+      description={`The running total in rupees.${next ? ' The shaded part is the biggest fall and the climb back.' : ''} ${MARKS_CAPTION}.`}
       actions={picker}
     >
       <ReadFailure what="The equity curve" query={equity} />
@@ -160,7 +164,6 @@ function PeriodCard({
 export function SummaryTab({
   run,
   view,
-  range,
   metrics,
   days,
   basis,
@@ -169,7 +172,6 @@ export function SummaryTab({
 }: {
   run: string
   view: string
-  range: { from: string; to: string }
   metrics: Metrics | undefined
   days: DayRow[] | undefined
   basis: TileBasis
@@ -181,14 +183,15 @@ export function SummaryTab({
     writeKept(`${tradesPlace(run, view)}:filters`, { ...NO_TRADE_FILTERS, ...filters })
     onTrades()
   }
+  const ran = spanRun(days)
   const months = monthsOf(metrics && metricOf(metrics, 'pnl_by_month'))
   const weeks = weeksOf(metrics && metricOf(metrics, 'pnl_by_week'))
   return (
     <>
-      {metrics && <Verdict metrics={metrics} basis={basis} range={range} />}
+      {metrics && <Verdict metrics={metrics} basis={basis} ran={ran} />}
       {metrics && (
         <div className={styles.facts} aria-label="The result in figures" role="group">
-          {factsOf(metrics, basis, sharpe).map((fact) => (
+          {factsOf(metrics, basis, sharpe, ran === null || ofManyYears(ran)).map((fact) => (
             <FactTile key={fact.label} {...fact} />
           ))}
         </div>

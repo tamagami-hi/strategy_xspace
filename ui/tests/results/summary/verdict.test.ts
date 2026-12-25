@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { spanRun } from '../../../src/results/summary/span'
 import { verdictOf } from '../../../src/results/summary/verdict'
+import { DAY } from '../fixtures'
 import { CAPITAL, RANGE, paise, straddle } from './made'
 
 function said(extra: Record<string, unknown> = {}, labels: string[] = [], capital: number | null = CAPITAL) {
@@ -30,8 +32,27 @@ describe('the sentence the first page opens on', () => {
     expect(said({}, [], null).line).toBe('It made ₹54,532 after all costs in 7 months.')
   })
 
+  it('says that no trade was made, never that it came out even', () => {
+    const none = said({ trades: { value: 0, n: 0, unit: 'count' }, net_pnl: paise(0) })
+    expect(none).toEqual({ line: 'No trade was made in 7 months.', notes: [] })
+  })
+
+  it('counts the days when the first and the last day run are not known', () => {
+    expect(verdictOf(straddle(), null, null).line).toBe('It made ₹54,532 after all costs in 141 trading days.')
+  })
+
   it('names an unknown profit as unknown', () => {
     expect(said({ net_pnl: paise(null) })).toEqual({ line: 'The net profit of this view is unknown.', notes: [] })
+  })
+})
+
+describe('the days a run covers', () => {
+  it('goes from the first day run to the last, whatever was asked for', () => {
+    const day = (date: string, status = 'traded') => ({ ...DAY, date, status })
+    const days = [day('2025-12-01', 'no_data'), day('2026-01-05'), day('2026-04-06', 'no_trade'), day('2026-07-31', 'axis_untrusted')]
+    expect(spanRun(days)).toEqual({ from: '2026-01-05', to: '2026-04-06' })
+    expect(spanRun([day('2026-01-05', 'no_data')])).toBeNull()
+    expect(spanRun(undefined)).toBeNull()
   })
 })
 
@@ -49,6 +70,12 @@ describe('the notes under the sentence', () => {
 
   it('names the worst day of a losing run instead', () => {
     expect(said({ net_pnl: paise(-346_903) }).notes[0]).toBe('The worst day, 5 January, lost ₹7,252.')
+  })
+
+  it('gives a day its year when the run is of more than one', () => {
+    const years = { from: '2024-06-03', to: '2026-07-31' }
+    expect(verdictOf(straddle(), CAPITAL, years).notes[0]).toMatch(/^The best day, 14 July 2026, made/)
+    expect(verdictOf(straddle({ net_pnl: paise(-346_903) }), CAPITAL, years).notes[0]).toMatch(/^The worst day, 5 January 2026, lost/)
   })
 
   it('says how many days are tested and how many are needed', () => {

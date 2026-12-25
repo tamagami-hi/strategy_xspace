@@ -193,7 +193,6 @@ export function RunView({ state }: { state: RunViewState }) {
           <SummaryTab
             run={detail.id}
             view={view}
-            range={{ from: detail.date_from, to: detail.date_to }}
             metrics={shown}
             days={days}
             basis={basis}

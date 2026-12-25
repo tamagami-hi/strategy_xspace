@@ -83,6 +83,12 @@ describe('the eight figures of the first page', () => {
     ])
   })
 
+  it('gives the dates of a fall their year when the run is of more than one', () => {
+    const fall = paise(1_231_711, 700, { episode: { start: '2024-12-23', trough: '2025-02-24', recovery: '2026-03-23' } })
+    const facts = factsOf(straddle({ max_drawdown: fall }), { ...BASIS, capitalPaise: null }, null, true)
+    expect(facts[4].meaning).toEqual(['23 Dec 2024 to 24 Feb 2025', 'Won back by 23 Mar 2026'])
+  })
+
   it('claims no range before the analysis gives one', () => {
     expect(shown({}, [], null)['Sharpe ratio'].meaning).toEqual(['Yearly return against its ups and downs'])
   })

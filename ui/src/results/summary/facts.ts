@@ -26,6 +26,7 @@ interface Asked {
   metrics: Metrics
   basis: TileBasis
   range: readonly [number, number] | null
+  withYear: boolean
 }
 
 function numberOf(metrics: Metrics, key: string) {
@@ -98,14 +99,14 @@ function factorShown({ metrics }: Asked): Shown | null {
   return { value, meaning: [`₹${value} won for every ₹1 lost`] }
 }
 
-function spanOf({ episode }: Metric) {
+function spanOf({ episode }: Metric, withYear: boolean) {
   if (!episode?.trough) {
     return null
   }
-  return `${episode.start ? shortDayName(episode.start) : FROM_THE_START} to ${shortDayName(episode.trough)}`
+  return `${episode.start ? shortDayName(episode.start, withYear) : FROM_THE_START} to ${shortDayName(episode.trough, withYear)}`
 }
 
-function fallShown({ metrics, basis }: Asked): Shown | null {
+function fallShown({ metrics, basis, withYear }: Asked): Shown | null {
   const depth = numberOf(metrics, 'max_drawdown')
   if (depth === null) {
     return null
@@ -119,8 +120,8 @@ function fallShown({ metrics, basis }: Asked): Shown | null {
     value: wholeRupees(-depth),
     tone: 'loss',
     meaning: [
-      [share, spanOf(metrics.max_drawdown)].filter((part) => part !== null).join(', '),
-      recovery ? `Won back by ${shortDayName(recovery)}` : 'Not won back yet',
+      [share, spanOf(metrics.max_drawdown, withYear)].filter((part) => part !== null).join(', '),
+      recovery ? `Won back by ${shortDayName(recovery, withYear)}` : 'Not won back yet',
     ],
   }
 }
@@ -163,10 +164,10 @@ const FACTS: readonly (readonly [label: string, line: TileLine, shown: (asked: A
   ['Winning and losing runs', ['streak_win_trades', 'Winning and losing runs', 'trades'], runsShown],
 ]
 
-export function factsOf(metrics: Metrics, basis: TileBasis, range: readonly [number, number] | null): Fact[] {
+export function factsOf(metrics: Metrics, basis: TileBasis, range: readonly [number, number] | null, withYear = false): Fact[] {
   return FACTS.map(([label, line, shown]) => {
     const { value, tone, tip, more } = metricTile(line, metrics, basis)
     const cause = (more ?? []).filter((text): text is string => Boolean(text) && metricOf(metrics, line[0])?.value === null)
-    return { label, tip, ...(shown({ metrics, basis, range }) ?? { value, tone, meaning: cause }) }
+    return { label, tip, ...(shown({ metrics, basis, range, withYear }) ?? { value, tone, meaning: cause }) }
   })
 }

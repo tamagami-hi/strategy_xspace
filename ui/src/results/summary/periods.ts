@@ -37,21 +37,32 @@ function mondayOf(year: number, week: number) {
   return fourth + ((week - 1) * WEEK_DAYS - weekday) * DAY_MS
 }
 
+function inYears(entries: [string, number | null][]) {
+  return new Set(entries.map(([key]) => key.slice(0, 4))).size > 1
+}
+
+function named(name: string, year: string, withYear: boolean) {
+  return withYear ? `${name} ${year.slice(2)}` : name
+}
+
 export function weeksOf(metric: Metric | undefined): Period[] {
-  return entriesOf(metric).flatMap(([key, paise]) => {
+  const entries = entriesOf(metric)
+  const withYear = inYears(entries)
+  return entries.flatMap(([key, paise]) => {
     const [, year, week] = WEEK_KEY.exec(key) ?? []
     if (year === undefined) {
       return []
     }
     const from = isoDate(mondayOf(Number(year), Number(week)))
     const to = isoDate(atDate(from) + (WEEK_DAYS - 1) * DAY_MS)
-    return [{ key, name: shortDayName(from), title: `Week of ${dayName(from)} ${from.slice(0, 4)}`, from, to, paise }]
+    const name = named(shortDayName(from), from.slice(0, 4), withYear)
+    return [{ key, name, title: `Week of ${dayName(from, true)}`, from, to, paise }]
   })
 }
 
 export function monthsOf(metric: Metric | undefined): Period[] {
   const entries = entriesOf(metric)
-  const years = new Set(entries.map(([key]) => key.slice(0, 4)))
+  const withYear = inYears(entries)
   return entries.map(([key, paise]) => {
     const [year, month] = key.split('-').map(Number)
     const first = Date.UTC(year, month - 1, 1)
@@ -59,7 +70,7 @@ export function monthsOf(metric: Metric | undefined): Period[] {
     const short = name.slice(0, SHORT_MONTH)
     return {
       key,
-      name: years.size > 1 ? `${short} ${key.slice(2, 4)}` : short,
+      name: named(short, key.slice(0, 4), withYear),
       title: `${name} ${year}`,
       from: isoDate(first),
       to: isoDate(Date.UTC(year, month, 0)),
