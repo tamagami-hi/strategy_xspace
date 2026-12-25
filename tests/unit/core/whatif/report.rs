@@ -3,6 +3,8 @@ use crate::whatif::form::Way;
 use crate::whatif::made::Market;
 use crate::whatif::make::tests::years;
 use crate::whatif::measure::tests::{TRUE, setting, true_market, whole_of};
+use crate::whatif::nights::nights_csv;
+use crate::whatif::own::own_csv;
 
 fn events() -> Vec<(Date, String)> {
     let first = true_market().errors[0].date;
@@ -28,10 +30,13 @@ fn the_report_is_the_same_to_the_byte_on_one_thread_and_on_three() {
         (
             serde_json::to_string(&measured_json(&measured, &events())).unwrap(),
             days_csv(&measured.errors, &names()),
+            own_csv(&measured.own),
+            nights_csv(&measured.nights),
         )
     };
     let one = by(1);
     assert!(one.0.len() > 10_000 && one.1.len() > 10_000);
+    assert!(one.2.lines().count() > 5_000 && one.3.lines().count() > 10);
     assert_eq!(by(3), one);
 }
 
@@ -63,6 +68,10 @@ fn the_report_holds_every_dial_every_error_and_every_mark() {
             .iter()
             .all(|dial| !dial["ranges"].as_array().unwrap().is_empty())
     );
+    assert!(!report["own"].as_array().unwrap().is_empty());
+    let nights = report["nights"].as_array().unwrap();
+    let counted: u64 = nights.iter().filter_map(|row| row["nights"].as_u64()).sum();
+    assert_eq!(counted, 36);
     let marks = report["marks"]["each"].as_array().unwrap();
     assert_eq!(
         (marks.len(), &report["marks"]["all_passed"]),

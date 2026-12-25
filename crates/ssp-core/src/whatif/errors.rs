@@ -218,7 +218,7 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
             unpriced += rules.iter().filter(nothing).count() as u64;
             let prices: Vec<f64> = rules
                 .iter()
-                .map(|rule| priced(pair, contract, *rule))
+                .map(|rule| priced(&pair.ahead, contract, *rule))
                 .collect();
             let distance = Distance::of(contract.distance);
             let (options, errors) = rows

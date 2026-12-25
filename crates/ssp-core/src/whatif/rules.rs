@@ -45,6 +45,11 @@ impl<'a> Ahead<'a> {
         }
     }
 
+    pub fn strike_at(&self, x: f64) -> f64 {
+        let rest = self.forward * (x * self.to.tau.sqrt()).exp();
+        self.to.settling.forward(rest)
+    }
+
     pub fn movement(&self) -> f64 {
         (self.forward / self.cut.forward).ln()
     }

@@ -100,20 +100,7 @@ pub fn cut(prices: &Prices, moment: Moment) -> Result<Cut, NoCut> {
             (strike > 0.0).then(|| point(side, forward, strike, moment, price))?
         })
         .collect();
-    let below = points.partition_point(|point| point.x < 0.0);
-    if below < LEAST_A_SIDE || points.len() - below < LEAST_A_SIDE {
-        return Err(NoCut::FewStrikes);
-    }
-    let height = line(&points, 0.0).ok_or(NoCut::FewStrikes)?;
-    let near: Vec<Point> = points
-        .iter()
-        .filter(|point| point.x.abs() <= height)
-        .copied()
-        .collect();
-    let tilt = match near.len() < 2 {
-        true => slope(&points[below - 1..=below]),
-        false => slope(&near),
-    };
+    let (height, tilt) = height_and_tilt(&points).ok_or(NoCut::FewStrikes)?;
     let wings = line(&points, -height).zip(line(&points, height));
     Ok(Cut {
         moment,
@@ -124,6 +111,24 @@ pub fn cut(prices: &Prices, moment: Moment) -> Result<Cut, NoCut> {
         curve: wings.map(|(low, high)| (low + high) / 2.0 - height),
         points,
     })
+}
+
+pub(super) fn height_and_tilt(points: &[Point]) -> Option<(f64, f64)> {
+    let below = points.partition_point(|point| point.x < 0.0);
+    if below < LEAST_A_SIDE || points.len() - below < LEAST_A_SIDE {
+        return None;
+    }
+    let height = line(points, 0.0)?;
+    let near: Vec<Point> = points
+        .iter()
+        .filter(|point| point.x.abs() <= height)
+        .copied()
+        .collect();
+    let tilt = match near.len() < 2 {
+        true => slope(&points[below - 1..=below]),
+        false => slope(&near),
+    };
+    Some((height, tilt))
 }
 
 fn forward(prices: &Prices, moment: Moment) -> Result<(f64, Option<f64>), NoCut> {

@@ -3,6 +3,7 @@ use crate::whatif::days::{FreeDay, Index, free_days};
 use crate::whatif::form::{After, Dial, Form, Group, Key, Kind, Shape};
 use crate::whatif::made::{Held, Market, Truth};
 use crate::whatif::make::tests::{small, years};
+use crate::whatif::own::own_json;
 use crate::whatif::rule::FIRST_VERSION;
 use std::sync::OnceLock;
 
@@ -70,6 +71,14 @@ fn seventy_two_made_up_days_give_the_market_s_truth_back_and_pass_every_mark() {
     let tested: Vec<i32> = measured.years.iter().map(|rule| rule.year).collect();
     assert_eq!(tested, [2020, 2021, 2022]);
     assert_eq!(measured.errors.len(), 48);
+    assert_eq!((measured.own.len(), measured.nights.len()), (72, 36));
+    let years = |year: i32| measured.own.iter().filter(move |day| day.rule_year == year);
+    assert_eq!((years(2020).count(), years(2021).count()), (48, 24));
+    let own = own_json(&measured.own);
+    let hour = own.as_array().unwrap().iter();
+    let mut hour = hour.filter(|row| row["after"] == "60" && row["group"] == "1");
+    let explained = hour.next().unwrap()["explained"].as_f64().unwrap();
+    assert!(explained > 0.8, "{explained}");
     let one = Form {
         shape: Shape::Height,
         kind: Kind::One,

@@ -1,7 +1,7 @@
 use crate::whatif::form::{Key, Shape};
 use crate::whatif::judge::{Contract, JUDGED_WITHIN, Judged, Missed, Pair};
 use crate::whatif::numbers::Numbers;
-use crate::whatif::rules::Rule;
+use crate::whatif::rules::{Ahead, Rule};
 use std::collections::BTreeMap;
 use time::Date;
 
@@ -57,7 +57,8 @@ impl Gathered {
             self.options += 1;
             for (shape, curve) in Shape::ALL.into_iter().zip(&mut curves) {
                 for (sum, dial) in curve.iter_mut().zip(&numbers.nodes) {
-                    *sum += (priced(pair, contract, shape.rule(*dial)) - contract.real).abs();
+                    *sum +=
+                        (priced(&pair.ahead, contract, shape.rule(*dial)) - contract.real).abs();
                 }
             }
         }
@@ -87,9 +88,9 @@ impl Gathered {
     }
 }
 
-pub(super) fn priced(pair: &Pair<'_>, contract: &Contract, rule: Rule) -> f64 {
+pub(super) fn priced(ahead: &Ahead<'_>, contract: &Contract, rule: Rule) -> f64 {
     let sigma = contract.reads.sigma(rule);
-    let price = pair.ahead.price(contract.side, contract.strike, sigma);
+    let price = ahead.price(contract.side, contract.strike, sigma);
     price.unwrap_or(f64::NAN)
 }
 

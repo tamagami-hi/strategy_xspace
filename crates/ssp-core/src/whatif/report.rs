@@ -5,7 +5,9 @@ use crate::whatif::form::{After, Form, Group, Key, Way};
 use crate::whatif::make::{YearRule, median};
 use crate::whatif::marks::Mark;
 use crate::whatif::measure::{Examined, LeftOut, Measured};
+use crate::whatif::nights::nights_json;
 use crate::whatif::numbers::Numbers;
+use crate::whatif::own::own_json;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -52,6 +54,8 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
         "fast_days": fast_days(largest.collect()),
         "forward_gap": spread_of(gaps.collect()),
         "missed": missed(&measured.errors),
+        "own": own_json(&measured.own),
+        "nights": nights_json(&measured.nights, &measured.numbers),
     })
 }
 
@@ -308,7 +312,7 @@ fn line(
     debug_assert!(written.is_ok());
 }
 
-fn time_of(second: u64) -> String {
+pub(super) fn time_of(second: u64) -> String {
     let at = i64::try_from(second)
         .ok()
         .and_then(|second| OffsetDateTime::from_unix_timestamp(second).ok());

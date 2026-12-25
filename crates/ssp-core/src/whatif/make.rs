@@ -91,10 +91,10 @@ struct Making<'a> {
     year: i32,
 }
 
-struct Found {
-    values: [f64; 2],
-    ranges: Vec<[f64; 2]>,
-    inside: bool,
+pub(super) struct Found {
+    pub(super) values: [f64; 2],
+    pub(super) ranges: Vec<[f64; 2]>,
+    pub(super) inside: bool,
 }
 
 impl Making<'_> {
@@ -179,56 +179,69 @@ impl Making<'_> {
         if rows.len() < self.numbers.least_days {
             return None;
         }
-        let mut nearest: Vec<usize> = (0..values.len()).collect();
-        nearest.sort_by(|a, b| {
-            let size = |at: &usize| (values[*at][1].abs(), values[*at][0].abs());
-            size(a).partial_cmp(&size(b)).unwrap_or(Ordering::Equal)
-        });
-        let least = |sums: &[f64]| {
-            nearest
-                .iter()
-                .copied()
-                .reduce(|best, at| match sums[at] < sums[best] {
-                    true => at,
-                    false => best,
-                })
+        let redraws = match self.ranges {
+            Ranges::Drawn => self.numbers.redraws,
+            Ranges::None => 0,
         };
-        let mut sums = vec![0.0; values.len()];
-        for row in rows {
-            add(&mut sums, row, 1.0);
-        }
-        let best = values[least(&sums)?];
-        let inside = (0..2).all(|part| {
-            let parts = values.iter().map(|value| value[part]);
-            let (low, high) = parts.fold((f64::MAX, f64::MIN), |(low, high), value| {
-                (low.min(value), high.max(value))
-            });
-            low == high || (best[part] > low && best[part] < high)
-        });
-        let mut ranges = Vec::new();
-        if self.ranges == Ranges::Drawn {
-            let mut found: Vec<[f64; 2]> = Vec::with_capacity(self.numbers.redraws);
-            drawn(rows.len(), self.numbers.redraws, self.seed(of), |counts| {
-                sums.fill(0.0);
-                for (row, count) in rows.iter().zip(counts).filter(|(_, count)| **count > 0) {
-                    add(&mut sums, row, f64::from(*count));
-                }
-                found.extend(least(&sums).map(|at| values[at]));
-            });
-            ranges = (0..2)
-                .filter_map(|part| middle_90(found.iter().map(|value| value[part]).collect()))
-                .collect();
-        }
-        Some(Found {
-            values: best,
-            ranges,
-            inside,
-        })
+        least(rows, values, redraws, self.seed(of))
     }
 
     fn seed(&self, (form, key): (Form, Key)) -> u64 {
         SEED ^ ((self.year as u64) << 16 | place(form, key) as u64)
     }
+}
+
+pub(super) fn least(
+    rows: &[&[f32]],
+    values: &[[f64; 2]],
+    redraws: usize,
+    seed: u64,
+) -> Option<Found> {
+    let mut nearest: Vec<usize> = (0..values.len()).collect();
+    nearest.sort_by(|a, b| {
+        let size = |at: &usize| (values[*at][1].abs(), values[*at][0].abs());
+        size(a).partial_cmp(&size(b)).unwrap_or(Ordering::Equal)
+    });
+    let best_of = |sums: &[f64]| {
+        nearest
+            .iter()
+            .copied()
+            .reduce(|best, at| match sums[at] < sums[best] {
+                true => at,
+                false => best,
+            })
+    };
+    let mut sums = vec![0.0; values.len()];
+    for row in rows {
+        add(&mut sums, row, 1.0);
+    }
+    let best = values[best_of(&sums)?];
+    let inside = (0..2).all(|part| {
+        let parts = values.iter().map(|value| value[part]);
+        let (low, high) = parts.fold((f64::MAX, f64::MIN), |(low, high), value| {
+            (low.min(value), high.max(value))
+        });
+        low == high || (best[part] > low && best[part] < high)
+    });
+    let mut ranges = Vec::new();
+    if redraws > 0 {
+        let mut found: Vec<[f64; 2]> = Vec::with_capacity(redraws);
+        drawn(rows.len(), redraws, seed, |counts| {
+            sums.fill(0.0);
+            for (row, count) in rows.iter().zip(counts).filter(|(_, count)| **count > 0) {
+                add(&mut sums, row, f64::from(*count));
+            }
+            found.extend(best_of(&sums).map(|at| values[at]));
+        });
+        ranges = (0..2)
+            .filter_map(|part| middle_90(found.iter().map(|value| value[part]).collect()))
+            .collect();
+    }
+    Some(Found {
+        values: best,
+        ranges,
+        inside,
+    })
 }
 
 fn add(sums: &mut [f64], row: &[f32], count: f64) {

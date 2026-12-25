@@ -13,7 +13,9 @@ use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::lock::{Asked, Question, RULE_FILE, open};
 use ssp_core::whatif::marks::{Mark, Scope};
 use ssp_core::whatif::measure::{Measured, Setting, examine, measure};
+use ssp_core::whatif::nights::nights_csv;
 use ssp_core::whatif::numbers::Numbers;
+use ssp_core::whatif::own::own_csv;
 use ssp_core::whatif::report::{days_csv, examined_json, measured_json, reasons};
 use ssp_core::whatif::rule::{ChosenRule, FIRST_VERSION};
 use std::io::{self, Write};
@@ -101,6 +103,8 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let names: Vec<&str> = Form::all().map(Form::name).collect();
     write_json(&folder.path().join("measure.json"), &report).map_err(unwritten)?;
     write(&folder, "days.csv", &days_csv(&found.errors, &names))?;
+    write(&folder, "own.csv", &own_csv(&found.own))?;
+    write(&folder, "nights.csv", &nights_csv(&found.nights))?;
     let chosen = found.choice.as_ref().map(|choice| choice.form);
     if let Some(form) = chosen.filter(|_| args.choose) {
         rule_of(&found, form, folders, &setting.limits, inputs.sha256)

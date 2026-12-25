@@ -118,7 +118,10 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
     let place = Place::new();
     let (code, said) = place.measure("measured", 1, false);
     assert_eq!(code, 0, "{said}");
-    assert_eq!(place.listed("measured"), ["days.csv", "measure.json"]);
+    assert_eq!(
+        place.listed("measured"),
+        ["days.csv", "measure.json", "nights.csv", "own.csv"]
+    );
     let report = place.json("measured/measure.json");
     assert_eq!(report["commit"], COMMIT);
     assert_eq!(report["underlying"], "NIFTY");
@@ -142,6 +145,17 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
     assert!(budget.iter().all(|row| row["of"] == "budget"));
     let days = fs::read_to_string(place.path("measured/days.csv")).unwrap();
     assert!(days.contains("\n2025-01-02,0,"), "{days}");
+    let nights = fs::read_to_string(place.path("measured/nights.csv")).unwrap();
+    let nights: Vec<&str> = nights.lines().skip(1).map(|line| &line[..21]).collect();
+    assert_eq!(
+        nights,
+        [
+            "2020-12-29,2020-12-30",
+            "2020-12-30,2020-12-31",
+            "2021-01-05,2021-01-06",
+            "2021-01-06,2021-01-07",
+        ]
+    );
     assert_eq!(said["judged"], 7);
     assert_eq!(said["marks"]["A1"], report["marks"]["each"][0]["passed"]);
 }
@@ -152,7 +166,16 @@ fn one_thread_and_three_write_the_same_bytes() {
     assert_eq!(place.measure("one", 1, true).0, 0);
     assert_eq!(place.measure("three", 3, true).0, 0);
     let names = place.listed("one");
-    assert_eq!(names, ["days.csv", "measure.json", "rule.json"]);
+    assert_eq!(
+        names,
+        [
+            "days.csv",
+            "measure.json",
+            "nights.csv",
+            "own.csv",
+            "rule.json"
+        ]
+    );
     for name in names {
         let read = |folder: &str| fs::read(place.path(folder).join(&name)).unwrap();
         assert!(read("one") == read("three"), "{name}");
@@ -165,7 +188,10 @@ fn a_finished_folder_is_never_written_over() {
     assert_eq!(place.measure("measured", 1, false).0, 0);
     let before = fs::read(place.path("measured/measure.json")).unwrap();
     assert_eq!(place.measure("measured", 1, true).0, 1);
-    assert_eq!(place.listed("measured"), ["days.csv", "measure.json"]);
+    assert_eq!(
+        place.listed("measured"),
+        ["days.csv", "measure.json", "nights.csv", "own.csv"]
+    );
     assert_eq!(
         fs::read(place.path("measured/measure.json")).unwrap(),
         before
@@ -203,7 +229,7 @@ fn an_exam_says_what_it_would_judge_and_opens_nothing_until_told() {
                               "first": "2024-01-03", "last": "2024-01-03"}]})
     );
     assert!(!place.path("exam").exists());
-    assert_eq!(place.listed("chosen").len(), 3);
+    assert_eq!(place.listed("chosen").len(), 5);
     let (code, said) = place.exam(Question::Rule2024, true);
     assert_eq!(code, 0, "{said}");
     assert_eq!(place.listed("exam"), ["days.csv", "exam.json"]);

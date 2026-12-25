@@ -12,7 +12,7 @@ use crate::whatif::spot::{Hours, MINUTE, Minutes};
 use std::collections::BTreeMap;
 
 pub const JUDGED_WITHIN: f64 = 0.03;
-const FIRST_START: u64 = 300;
+pub const FIRST_START: u64 = 300;
 const LAST_PART: u64 = 1800;
 const PPB: f64 = 1e9;
 const MILLIS: u64 = 1000;
@@ -124,6 +124,14 @@ impl Judged {
         )
     }
 
+    pub(super) fn prices(&self, second: u64) -> Option<&Prices> {
+        self.chain.get(&second)
+    }
+
+    pub(super) fn rate_and_expiry(&self) -> (f64, u64) {
+        (self.rate, self.expires)
+    }
+
     pub fn clock(&self) -> &Clock {
         &self.clock
     }
@@ -190,7 +198,12 @@ impl Judged {
     }
 }
 
-fn contracts(cut: &Cut, ahead: &Ahead<'_>, then: &Prices, now: &Prices) -> (Vec<Contract>, usize) {
+pub(super) fn contracts(
+    cut: &Cut,
+    ahead: &Ahead<'_>,
+    then: &Prices,
+    now: &Prices,
+) -> (Vec<Contract>, usize) {
     let settling = cut.moment.settling;
     let forward = settling.forward(cut.forward);
     let mut outside = 0;

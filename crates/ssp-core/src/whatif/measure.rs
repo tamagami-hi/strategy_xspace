@@ -9,7 +9,9 @@ use crate::whatif::limits::Limits;
 use crate::whatif::lock::ChainPermit;
 use crate::whatif::make::{Ranges, Ruled, YearRule, make_year, median};
 use crate::whatif::marks::{Mark, Scope, marks};
+use crate::whatif::nights::{Evening, Morning, Night, evening, morning, nights};
 use crate::whatif::numbers::Numbers;
+use crate::whatif::own::{OwnDay, own_day};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::threads::spread;
 use time::Date;
@@ -36,6 +38,8 @@ pub struct Measured {
     pub errors: Vec<DayErrors>,
     pub choice: Option<Choice>,
     pub marks: Vec<Mark>,
+    pub own: Vec<OwnDay>,
+    pub nights: Vec<Night>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -69,24 +73,24 @@ pub fn measure<P: ChainPermit>(
     let every: Vec<&P> = days.iter().collect();
     let mut numbers = setting.numbers.clone();
     let mut widened = 0;
-    let (looked, cells, mut left_out) = loop {
+    let (first, mut left_out) = loop {
         let (held, left_out) = run.each(&every, |judged| Ok(looked_at(judged, &numbers)));
-        let (looked, cells): (Vec<Looked>, Vec<DayCells>) = held.into_iter().unzip();
-        let made = made(&cells, &numbers, Ranges::None, threads);
+        let first = First::of(held);
+        let made = made(&first.cells, &numbers, Ranges::None, threads);
         if widened == WIDENED_AT_MOST || made.iter().all(YearRule::all_inside) {
-            break (looked, cells, left_out);
+            break (first, left_out);
         }
         numbers = numbers.wider();
         widened += 1;
     };
-    let years = made(&cells, &numbers, Ranges::Drawn, threads);
-    drop(cells);
+    let years = made(&first.cells, &numbers, Ranges::Drawn, threads);
+    let nights = nights(&first.evenings, &first.mornings, known.trading, &numbers);
+    let looked = first.looked;
     let of_year = |date: Date| years.iter().find(|rule| rule.year == date.year());
-    let mut tested = every;
-    tested.retain(|day| {
-        let read = looked.iter().any(|held| held.date == day.date());
-        read && of_year(day.date()).is_some()
-    });
+    let mut read = every;
+    read.retain(|day| looked.iter().any(|held| held.date == day.date()));
+    let mut tested = read.clone();
+    tested.retain(|day| of_year(day.date()).is_some());
     let (errors, unread) = run.each(&tested, |judged| {
         let rule = of_year(judged.day.date).ok_or(NO_RULE)?;
         let ruled: Vec<Ruled<'_>> = Form::all().map(|form| Ruled { form, rule }).collect();
@@ -100,7 +104,20 @@ pub fn measure<P: ChainPermit>(
         let of = (Scope::FreeDays, &setting.limits);
         marks(&errors, rule, of, numbers.redraws)
     });
+    let own = choice.as_ref().map(|choice| {
+        let form = choice.form;
+        let (own, unread) = run.each(&read, |judged| {
+            let year = judged.day.date.year();
+            let rule = of_year(judged.day.date).or_else(|| years.iter().find(|r| r.year > year));
+            let rule = rule.ok_or(NO_RULE)?;
+            Ok(own_day(judged, rule.year, &Ruled { form, rule }))
+        });
+        left_out.extend(unread);
+        own
+    });
     Measured {
+        own: own.unwrap_or_default(),
+        nights,
         numbers,
         looked,
         left_out,
@@ -170,14 +187,38 @@ impl<F> Run<'_, F> {
     }
 }
 
-fn looked_at(judged: &Judged, numbers: &Numbers) -> (Looked, DayCells) {
+type FirstLook = (Looked, DayCells, Option<Evening>, Option<Morning>);
+
+#[derive(Default)]
+struct First {
+    looked: Vec<Looked>,
+    cells: Vec<DayCells>,
+    evenings: Vec<Evening>,
+    mornings: Vec<Morning>,
+}
+
+impl First {
+    fn of(held: Vec<FirstLook>) -> Self {
+        let mut first = Self::default();
+        for (looked, cells, evening, morning) in held {
+            first.looked.push(looked);
+            first.cells.push(cells);
+            first.evenings.extend(evening);
+            first.mornings.extend(morning);
+        }
+        first
+    }
+}
+
+fn looked_at(judged: &Judged, numbers: &Numbers) -> FirstLook {
     let looked = Looked {
         date: judged.day.date,
         days_left: judged.day.days_left,
         largest: Way::ALL.map(|way| largest_within_an_hour(&judged.minutes, judged.hours, way)),
         forward_gap: forward_gap(judged, numbers.start_every),
     };
-    (looked, day_cells(judged, numbers))
+    let cells = day_cells(judged, numbers);
+    (looked, cells, evening(judged), morning(judged))
 }
 
 fn forward_gap(judged: &Judged, start_every: u64) -> Option<f64> {
