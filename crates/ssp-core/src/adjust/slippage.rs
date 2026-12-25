@@ -122,7 +122,7 @@ pub fn trade_kind(
             InstrumentKind::StockFuture | InstrumentKind::StockOption
         );
     let closed_on_entry_day =
-        exit.is_some_and(|exit| exit.date == trade.entry_date && !exit.unfilled_at_close);
+        exit.is_some_and(|exit| exit.date == trade.entry_date && exit.is_charged());
     match (trade.option_type, trade.expiry) {
         (Some(_), _) if stock => InstrumentKind::StockOption,
         (Some(_), _) => InstrumentKind::IndexOption,
@@ -144,7 +144,7 @@ pub fn book(
         return Booked {
             kind,
             pct_nano: percentage.map(|_| 0),
-            charged: (!fill.unfilled_at_close).then(|| stored_settlement(fill)),
+            charged: fill.is_charged().then(|| stored_settlement(fill)),
         };
     }
     let moved = percentage.filter(|percentage| in_scope(percentage.scope, fill));
@@ -153,7 +153,7 @@ pub fn book(
         None => i128::from(fill.fill_price) * NANO,
     };
     let pct_nano = percentage.map(|percentage| floored_cost_nano(fill, percentage, tick));
-    let charged = (!fill.unfilled_at_close).then(|| {
+    let charged = fill.is_charged().then(|| {
         charge(
             tables,
             &Trade {

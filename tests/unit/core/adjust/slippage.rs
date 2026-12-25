@@ -1,6 +1,6 @@
 use super::*;
 use crate::costs::support::{tables, trade};
-use crate::results::fills::FillReason;
+use crate::results::fills::{ChargeComponents, FillReason};
 use crate::results::floors::{FillFloor, SaleFloors};
 use crate::results::support::fill;
 
@@ -127,6 +127,7 @@ fn with_no_percentage_nothing_moves_and_an_unfilled_exit_carries_no_charge() {
     assert_eq!(booked.charged, Some(charge(&tables(true), &unmoved)));
     let unfilled = Fill {
         unfilled_at_close: true,
+        charges: ChargeComponents::default(),
         ..sold
     };
     let booked = book(
@@ -138,6 +139,23 @@ fn with_no_percentage_nothing_moves_and_an_unfilled_exit_carries_no_charge() {
         None,
     );
     assert_eq!(booked.charged, None);
+    let known = ChargeComponents {
+        stt: Some(0),
+        ..ChargeComponents::default()
+    };
+    let at_the_last_trade = Fill {
+        charges: known,
+        ..unfilled
+    };
+    let booked = book(
+        &at_the_last_trade,
+        None,
+        &tables(true),
+        Exchange::Nse,
+        InstrumentKind::IndexOption,
+        None,
+    );
+    assert_eq!(booked.charged, Some(charge(&tables(true), &unmoved)));
 }
 
 #[test]

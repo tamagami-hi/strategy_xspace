@@ -1,6 +1,6 @@
 use super::book::Sim;
 use super::order::Pending;
-use super::record::{Filled, Position};
+use super::record::Position;
 use crate::costs::charges::{Trade, charge};
 use crate::costs::units::NANO;
 use crate::tables::InstrumentKind;
@@ -11,9 +11,8 @@ impl Sim<'_> {
             && position.entry.date == self.context.date
     }
 
-    pub(super) fn closes_on_entry_day(&self, waiting: &Pending, filled: Filled) -> bool {
+    pub(super) fn closes_on_entry_day(&self, waiting: &Pending) -> bool {
         !waiting.opens
-            && !filled.unfilled_at_close
             && self
                 .position(waiting.order.leg)
                 .is_some_and(|position| self.entry_waits(position))
@@ -43,7 +42,7 @@ impl Sim<'_> {
         if let Some(fill) = self.fills.iter_mut().find(|fill| fill.fill_id == fill_id) {
             fill.charges = charged.components;
         }
-        self.book_charge((exchange, kind), Some(&charged), "unfilled_at_close");
+        self.book_charge((exchange, kind), &charged);
     }
 
     pub(super) fn book_held_entries(&mut self) {

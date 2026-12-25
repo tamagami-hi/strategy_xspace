@@ -162,6 +162,14 @@ impl Fill {
     pub fn is_settlement(&self) -> bool {
         !self.opens && self.reason == FillReason::Expiry
     }
+
+    pub fn is_charged(&self) -> bool {
+        !self.unfilled_at_close || self.charges.each().iter().any(Option::is_some)
+    }
+
+    pub fn at_last_trade(&self) -> bool {
+        self.unfilled_at_close && self.is_charged()
+    }
 }
 
 pub const COMPONENTS: [&str; 9] = [

@@ -187,6 +187,9 @@ mod named_reads;
 #[path = "../../../../tests/unit/core/backtest/futures_on_a_chain.rs"]
 mod futures_on_a_chain;
 #[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/last_trade.rs"]
+mod last_trade;
+#[cfg(test)]
 #[path = "../../../../tests/unit/core/backtest/one_at_a_time.rs"]
 mod one_at_a_time;
 #[cfg(test)]

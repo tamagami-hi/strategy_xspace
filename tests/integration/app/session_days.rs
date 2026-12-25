@@ -4,8 +4,9 @@ use reqwest::Method;
 use serde_json::{Value, json};
 use ssp_core::backtest::record::{GapDay, HeldDay, RUN_FILE, RunRecord};
 use ssp_core::results::daily::{DAILY_FILE, DailyRow};
+use ssp_core::results::fills::{ChargeComponents, FILLS_FILE, Fill};
 use ssp_core::results::json::{read_json, write_json};
-use ssp_core::results::table::read_table;
+use ssp_core::results::table::{read_table, write_table};
 use ssp_core::results::trades::{TRADES_FILE, Trade};
 use std::collections::BTreeMap;
 
@@ -86,6 +87,35 @@ async fn the_days_name_each_day_a_crossing_bridged_a_gap_with_its_longest() {
         after.body["crosses_after_gaps"],
         json!([{"date": days[0].date.to_string(), "longest_gap_seconds": 252}])
     );
+}
+
+#[tokio::test]
+async fn a_day_with_an_exit_at_its_contract_s_last_trade_counts_such_exits_in_its_row() {
+    let done = finished().await;
+    let daily = format!("{RUNS}/{}/daily", done.run);
+    let path = done.folder.join(FILLS_FILE);
+    let mut fills: Vec<Fill> = read_table(&path).unwrap();
+    let last = fills.iter_mut().rfind(|fill| !fill.opens).unwrap();
+    let date = last.date.to_string();
+    last.unfilled_at_close = true;
+    let charges = last.charges;
+    let mut counts = Vec::new();
+    for charges in [charges, ChargeComponents::default()] {
+        fills.iter_mut().rfind(|fill| !fill.opens).unwrap().charges = charges;
+        write_table(&path, &fills).unwrap();
+        let read = done.app.call(Method::GET, &daily, &done.ann, None).await;
+        let days = read.body["days"].as_array().unwrap();
+        let on = |own: bool| {
+            let own = days
+                .iter()
+                .filter(|day| (day["date"] == json!(date)) == own);
+            own.map(|day| day.get("last_trades").cloned())
+                .collect::<Vec<_>>()
+        };
+        assert!(on(false).iter().all(Option::is_none));
+        counts.push(on(true));
+    }
+    assert_eq!(counts, [vec![Some(json!(1))], vec![None]]);
 }
 
 #[tokio::test]

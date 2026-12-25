@@ -5,7 +5,7 @@ use crate::clock::unix_second;
 use crate::exchange::Exchange;
 use crate::exposure::attribution::{Attributed, Attribution, Given, STEP_SECONDS};
 use crate::exposure::day::Market;
-use crate::exposure::minutes::MinuteBasis;
+use crate::exposure::minutes::{MinuteBasis, Mixed};
 use crate::exposure::rows::AttributionRow;
 use crate::exposure::step::ViewPart;
 use crate::exposure::stored::StoredView;
@@ -45,6 +45,35 @@ pub struct Read {
 
 pub fn attribute(archive: &Path, stored: &StoredView, rates: &[RiskFreeRateRow]) -> Read {
     attribute_in(archive, stored, rates, &sessions())
+}
+
+pub fn attribute_minutes(root: &Path, stored: &StoredView, sessions: &[SessionRow]) -> Attributed {
+    let (empty, rates) = (tempfile::tempdir().unwrap(), rates());
+    let minutes = MinuteBasis {
+        folder: true,
+        iv: stored.iv,
+    };
+    let mut part = Attribution::new(Given {
+        view: "base",
+        kind: stored.kind,
+        trades: &stored.trades,
+        days: &stored.days,
+        market: Market {
+            exchange: stored.exchange,
+            rates: &rates,
+            sessions,
+            step_seconds: STEP_SECONDS,
+        },
+        minutes,
+    });
+    let opened = part.dates();
+    let source = Mixed {
+        seconds: stored.sources(empty.path()),
+        minutes: Some(stored.minute_days(root, stored.iv)),
+    };
+    let stop = AtomicBool::new(false);
+    walk(source, opened, &mut part, &mut |_, _| {}, &stop).unwrap();
+    part.finish()
 }
 
 pub fn attribute_in(

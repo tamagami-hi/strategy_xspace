@@ -22,6 +22,7 @@ export interface DayRow {
   removed_by: string | null
   unknown?: string[]
   left_out?: { status: string; detail: string } | null
+  last_trades?: number
 }
 export type DteBasis = 'calendar' | 'session'
 export interface GapDay {

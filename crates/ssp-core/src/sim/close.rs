@@ -1,11 +1,16 @@
 use super::book::Sim;
 use super::day::{Day, DayTotals};
+use super::fill::Model;
 use super::intent::Intent;
 use super::order::{Pending, decision_touch};
 use super::record::{Filled, trade_row};
 use super::settle::SpotProxy;
+use crate::clock::unix_second;
 use crate::tables::InstrumentKind;
 use serde_json::json;
+use time::Time;
+
+pub const PRICED_AT_LAST_TRADE: &str = "priced_at_last_trade";
 
 impl Sim<'_> {
     pub fn close_day(mut self) -> Day {
@@ -115,11 +120,18 @@ impl Sim<'_> {
         }
     }
 
-    pub(super) fn unfilled(&mut self, waiting: Pending) {
-        let valued = self
-            .position(waiting.order.leg)
-            .and_then(|position| position.last_ltp)
-            .filter(|(second, _)| *second >= waiting.ready());
+    fn last_trade(&self, waiting: &Pending) -> Option<(u64, i64)> {
+        let position = self.position(waiting.order.leg)?;
+        let (second, price) = position.last_ltp?;
+        let since_exit = second >= waiting.ready();
+        let on_candles = matches!(self.context.model, Model::Candle { .. });
+        let is_todays = second >= unix_second(self.context.date, Time::MIDNIGHT);
+        let has_data_since = self.stepped_to >= waiting.ready();
+        (since_exit || (on_candles && is_todays && has_data_since)).then_some((second, price))
+    }
+
+    pub(super) fn unfilled(&mut self, mut waiting: Pending) {
+        let valued = self.last_trade(&waiting);
         self.event(
             waiting.decided,
             "unfilled_at_close",
@@ -127,17 +139,30 @@ impl Sim<'_> {
             json!({ "valued": valued.is_some() }),
         );
         match valued {
-            Some((second, price)) => self.filled(
-                waiting,
-                Filled {
-                    second,
-                    price,
-                    displayed: None,
-                    at_decision_touch: false,
-                    unfilled_at_close: true,
-                    floored_from: None,
-                },
-            ),
+            Some((traded, price)) => {
+                self.event(
+                    waiting.decided,
+                    PRICED_AT_LAST_TRADE,
+                    Some(&waiting.order),
+                    json!({ "price_paise": price, "traded_ts": traded * 1000 }),
+                );
+                if traded < waiting.ready() {
+                    waiting.decision.ltp = Some(price);
+                    waiting.seen_waits = false;
+                }
+                let second = traded.max(waiting.ready());
+                self.filled(
+                    waiting,
+                    Filled {
+                        second,
+                        price,
+                        displayed: None,
+                        at_decision_touch: false,
+                        unfilled_at_close: true,
+                        floored_from: None,
+                    },
+                )
+            }
             None => {
                 self.today.unfilled.push(waiting.order.leg);
                 let Some(index) = self

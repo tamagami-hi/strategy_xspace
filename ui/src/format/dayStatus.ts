@@ -27,10 +27,15 @@ export function isLost(day: RanDay) {
 
 interface ShownDay extends RanDay {
   left_out?: { status: string; detail: string } | null
+  last_trades?: number
 }
 
 export function dayStatusText(day: ShownDay) {
-  return isLost(day) ? 'data lost' : statusText(day.left_out?.status ?? day.status)
+  if (isLost(day)) {
+    return 'data lost'
+  }
+  const text = statusText(day.left_out?.status ?? day.status)
+  return day.last_trades ? `${text}, an exit at its last trade` : text
 }
 
 export function statusText(status: string) {

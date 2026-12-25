@@ -104,8 +104,14 @@ fn an_equity_trade_is_charged_by_when_it_closed_not_by_the_run_s_strategy_type()
 }
 
 #[test]
-fn an_equity_trade_with_no_real_exit_stays_delivery() {
+fn an_equity_trade_with_no_charged_exit_stays_delivery() {
     assert_eq!(kind_of(None, EquityDelivery), EquityDelivery);
+    let mut at_the_last_trade = exit(ENTRY, true);
+    at_the_last_trade.charges.stt = Some(0);
+    assert_eq!(
+        kind_of(Some(&at_the_last_trade), EquityDelivery),
+        EquityIntraday
+    );
     assert_eq!(
         kind_of(Some(&exit(ENTRY, true)), EquityDelivery),
         EquityDelivery

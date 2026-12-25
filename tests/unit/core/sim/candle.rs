@@ -209,7 +209,7 @@ fn a_leg_with_no_price_at_the_frame_it_fills_at_waits_for_its_next_priced_frame(
 }
 
 #[test]
-fn at_the_close_an_entry_still_waiting_is_dropped_and_an_exit_is_left_unfilled() {
+fn at_the_close_an_entry_still_waiting_is_dropped_and_an_exit_takes_the_last_trade() {
     let mut script = day_of_ce();
     candle(&mut script, pe(), 2, [8_700, 8_750, 8_600, 8_650]);
     let close_second = frame(2, 4);
@@ -231,7 +231,7 @@ fn at_the_close_an_entry_still_waiting_is_dropped_and_an_exit_is_left_unfilled()
     let exit = &day.fills[1];
     assert_eq!((exit.ts, exit.fill_price), (ms(last), 10_450));
     assert!(exit.unfilled_at_close && !exit.filled_at_decision_touch);
-    assert_eq!(day.totals.charges, None);
+    assert!(day.totals.charges.is_some());
     let said: Vec<(&str, Option<u16>)> = day
         .events
         .iter()
@@ -240,7 +240,11 @@ fn at_the_close_an_entry_still_waiting_is_dropped_and_an_exit_is_left_unfilled()
         .collect();
     assert_eq!(
         said,
-        [("unfilled_at_close", Some(0)), ("entry_unfilled", Some(1))]
+        [
+            ("unfilled_at_close", Some(0)),
+            ("priced_at_last_trade", Some(0)),
+            ("entry_unfilled", Some(1))
+        ]
     );
 }
 
@@ -345,3 +349,6 @@ mod identity;
 
 #[path = "candle_round.rs"]
 mod round;
+
+#[path = "candle_last_trade.rs"]
+mod last_trade;

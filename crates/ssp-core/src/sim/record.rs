@@ -52,25 +52,20 @@ pub fn fill_row(
     pending: &Pending,
     filled: Filled,
     fill_id: u32,
-) -> (Fill, Option<Charged>) {
+) -> (Fill, Charged) {
     let order = &pending.order;
     let quantity = order.quantity();
-    let charged = (!filled.unfilled_at_close).then(|| {
-        charge(
-            &context.tables,
-            &Charge {
-                date: context.date,
-                exchange: order.instrument.charged_on(context.exchange),
-                kind: order.instrument.kind(),
-                side: order.side,
-                price_nano: i128::from(filled.price) * NANO,
-                quantity,
-            },
-        )
-    });
-    let components = charged
-        .as_ref()
-        .map_or(ChargeComponents::default(), |charged| charged.components);
+    let charged = charge(
+        &context.tables,
+        &Charge {
+            date: context.date,
+            exchange: order.instrument.charged_on(context.exchange),
+            kind: order.instrument.kind(),
+            side: order.side,
+            price_nano: i128::from(filled.price) * NANO,
+            quantity,
+        },
+    );
     let delay = filled.second.saturating_sub(context.model.due(pending));
     let fill = Fill {
         fill_id,
@@ -88,7 +83,7 @@ pub fn fill_row(
         fill_price: filled.price,
         decision: pending.decision,
         spread_slippage: spread_slippage(order.side, filled.price, pending.decision.ltp, quantity),
-        charges: components,
+        charges: charged.components,
         fill_delay_seconds: if filled.at_decision_touch {
             0
         } else {

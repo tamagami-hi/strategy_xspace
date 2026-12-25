@@ -353,7 +353,7 @@ These belong to each run, not to the document. Run setup, sweep setup, the hold-
 | `benchmark_sharpe` | the annual Sharpe ratio `psr_benchmark` measures against, or `null` |
 | `include_untrusted_days` | `false` by default; `true` also runs over the earliest index days, 2026-07-23 to 2026-08-31, recorded in an older format whose strike axis may be wrong |
 
-A second missing for the instrument fills at the next captured second. An option entry waits for OI above 0. An exit whose delay runs past the close fills at the last touch it saw (`filled_before_its_delay`), or its decision second's touch, else it is `unfilled_at_close` and valued at the last LTP. The slippage each fill met is measured and shown beside the slippage percentage.
+A second missing for the instrument fills at the next captured second. An option entry waits for OI above 0. An exit whose delay runs past the close fills at the last touch it saw (`filled_before_its_delay`), or its decision second's touch, else it is `unfilled_at_close`: the contract did not trade again that day, so the exit is priced and charged at its last trade, and the result names the day and what it adds. The slippage each fill met is measured and shown beside the slippage percentage.
 
 ## Validation codes
 

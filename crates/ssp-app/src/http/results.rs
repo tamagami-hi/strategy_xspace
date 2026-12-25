@@ -24,6 +24,7 @@ use axum::Json;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
+use ssp_core::adjust::last_trades::last_trades;
 use ssp_core::backtest::record::{ANALYSIS_DIR, BASE_VIEW};
 use ssp_core::metrics::report::METRICS_FILE;
 use ssp_core::metrics::unknowns::parts::RowParts;
@@ -182,7 +183,9 @@ pub async fn daily(
     if let Some(sessions) = &sessions {
         sessions.on_days(&mut days);
     }
-    let parts = RowParts::counted(files.fills()?, &files.counted_on()?);
+    let counted_on = files.counted_on()?;
+    let parts = RowParts::counted(files.fills()?, &counted_on);
+    let priced = last_trades(files.fills()?, &days, |date| counted_on.date_of(date));
     let left_out = left_out_of(record);
     let kept: Vec<Value> = days
         .iter()
@@ -192,7 +195,12 @@ pub async fn daily(
         })
         .map(|viewed| {
             let row = marked(rows::day(viewed), parts.day(&viewed.day));
-            with_left_out(row, left_out.get(&viewed.day.date))
+            let mut row = with_left_out(row, left_out.get(&viewed.day.date));
+            let own = priced.as_ref();
+            if let Some(day) = own.and_then(|priced| priced.days.get(&viewed.day.date)) {
+                row["last_trades"] = json!(day.exits);
+            }
+            row
         })
         .collect();
     let basis = basis(sessions.as_ref());

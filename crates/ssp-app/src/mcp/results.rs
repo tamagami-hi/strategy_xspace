@@ -89,7 +89,8 @@ pub const GET_RUN_DAILY: Tool = Tool {
     title: "A run's days",
     description: "A done run's result for each day from date_from to date_to, as columns and \
                   rows, optionally only some days to expiry or weekdays; a row's left_out is why \
-                  the run did not count that day. not_run holds the days its data left out and \
+                  the run did not count that day, and last_trades how many of its exits were \
+                  priced at their contract's last trade, as it never traded again. not_run holds the days its data left out and \
                   left_out_cycles the positions left out for an exit with no price, at most the \
                   first 5 in the range. About a year fits in one answer. Money is in paise.",
     less: "ask for a shorter range between date_from and date_to: about a year fits",

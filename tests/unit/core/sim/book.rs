@@ -1,6 +1,6 @@
 use super::*;
 use crate::costs::charges::{Trade as Charge, charge};
-use crate::costs::support::tables;
+use crate::costs::support::{tables, trade};
 use crate::results::fills::Side;
 use crate::sim::support::{CLOSE, OPEN, Script, ce, context, order, pe};
 use crate::tables::InstrumentKind;
@@ -246,7 +246,7 @@ fn an_exit_with_no_later_touch_before_the_close_fills_at_its_decision_touch() {
 }
 
 #[test]
-fn an_exit_with_no_touch_at_all_is_unfilled_and_valued_at_the_last_ltp_after_its_decision() {
+fn an_exit_with_no_touch_at_all_is_priced_and_charged_at_the_last_ltp_after_its_decision() {
     let mut script = Script::default();
     let mut sim = sim();
     short_ce(&mut script, &mut sim);
@@ -262,10 +262,23 @@ fn an_exit_with_no_touch_at_all_is_unfilled_and_valued_at_the_last_ltp_after_its
     let exit = &day.fills[1];
     assert!(exit.unfilled_at_close);
     assert_eq!(exit.fill_price, 11_900);
-    assert_eq!(exit.charges.total(), None);
-    assert_eq!(day.trades[0].gross_pnl, Some((10_140 - 11_900) * 65));
-    assert_eq!(day.totals.charges, None);
-    assert_eq!(day.totals.net_pnl, None);
+    let gross = (10_140 - 11_900) * 65;
+    assert_eq!(day.trades[0].gross_pnl, Some(gross));
+    let (date, on) = (context().date, context().exchange);
+    let bought = trade(date, on, InstrumentKind::IndexOption, Side::Buy, 11_900, 65);
+    assert_eq!(exit.charges, charge(&context().tables, &bought).components);
+    let charges = day.totals.charges.unwrap();
+    assert_eq!(day.totals.net_pnl, Some(gross - charges));
+    let said = day
+        .events
+        .iter()
+        .find(|event| event.kind == "priced_at_last_trade");
+    let detail: serde_json::Value = serde_json::from_str(&said.unwrap().detail).unwrap();
+    let traded_ts = (CLOSE - 1) * 1000;
+    assert_eq!(
+        detail,
+        json!({ "price_paise": 11_900, "traded_ts": traded_ts })
+    );
 }
 
 #[test]

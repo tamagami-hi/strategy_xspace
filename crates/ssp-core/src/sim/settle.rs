@@ -215,11 +215,14 @@ impl Sim<'_> {
                     },
                 )
             });
-            self.book_charge(
-                (instrument.charged_on(context.exchange), kind),
-                charged.as_ref(),
-                proxy.unknown.unwrap_or("settlement_overflow"),
-            );
+            let charged_as = (instrument.charged_on(context.exchange), kind);
+            match &charged {
+                Some(charged) => self.book_charge(charged_as, charged),
+                None => {
+                    let unknown = proxy.unknown.unwrap_or("settlement_overflow");
+                    self.book_unknown_charge(charged_as, unknown);
+                }
+            }
             let fill = cash.zip(charged.as_ref()).map(|(cash, charged)| {
                 let fill = settlement_fill(
                     &context,

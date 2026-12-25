@@ -44,6 +44,7 @@ export const EVENTS = [
   ['overall_stop', 'Overall stop reached'],
   ['overall_target', 'Overall target reached'],
   ['overall_trail', 'Overall trailing stop reached'],
+  ['priced_at_last_trade', "Exit priced at the contract's last trade"],
   ['range_day_not_backtestable', 'A day of the range cannot be read'],
   ['range_unknown', 'Range unknown'],
   ['re_entry_armed', 'Re-entry armed'],

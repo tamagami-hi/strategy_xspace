@@ -43,6 +43,7 @@ pub struct Sim<'a> {
     pub(super) ticks: Option<&'a SaleTicks>,
     pub(super) floors: BTreeMap<u32, FillFloor>,
     pub(super) entry_ivs: Vec<EntryIv>,
+    pub(super) stepped_to: u64,
 }
 
 impl<'a> Sim<'a> {
@@ -68,6 +69,7 @@ impl<'a> Sim<'a> {
             ticks: None,
             floors: BTreeMap::new(),
             entry_ivs: Vec::new(),
+            stepped_to: 0,
         }
     }
 
@@ -315,6 +317,7 @@ impl<'a> Sim<'a> {
         if now >= self.context.close_second {
             return;
         }
+        self.stepped_to = self.stepped_to.max(now);
         self.see_first_trades(quotes, now);
         let model = self.context.model;
         let pending = std::mem::take(&mut self.pending);

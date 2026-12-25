@@ -1,5 +1,6 @@
 use super::counted::{CountedOn, OWN_DAYS};
 use super::filters::{SPECIAL_SESSIONS, dte_of, kept, removed_on};
+use super::last_trades::last_trades;
 use super::lost::lost_dates;
 use super::slippage::{Booked, Percentage, book, fill_kinds, kept_ticks};
 use crate::backtest::left_out::{
@@ -236,6 +237,9 @@ fn adjusted(
                     .as_ref()
                     .is_some_and(|charged| charged.unverified)
             }));
+    let last_trades = last_trades(fills.iter().copied(), &days, |date| {
+        counted_on.date_of(date)
+    });
     let record = view_record(&days, settings, run);
     let costs = fill_costs(&fills, &booked, counted_on);
     let charged: Vec<_> = booked
@@ -276,6 +280,9 @@ fn adjusted(
         metrics.labels.push(NO_SPECIAL_SESSION.to_string());
     }
     metrics.labels.extend(labels);
+    metrics
+        .labels
+        .extend(last_trades.map(|found| found.label()));
     Adjusted {
         days,
         trades,

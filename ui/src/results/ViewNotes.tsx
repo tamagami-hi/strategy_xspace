@@ -3,6 +3,7 @@ import styles from '../styles/results.module.css'
 import { DaysNotRun } from './DaysNotRun'
 import { GapCrosses } from './GapCrosses'
 import { LeftOutCycles } from './LeftOutCycles'
+import { AT_LAST_TRADE, LastTrades } from './LastTrades'
 import { LostDays } from './LostDays'
 import { BROKERAGE_FLOOR, EXCL_BROKERAGE, SLIPPAGE_UNSET, UNVERIFIED } from './Tiles'
 import { Unverified } from './Unverified'
@@ -37,7 +38,8 @@ function noteOf(label: string) {
 }
 
 export function costNotes(labels: string[]) {
-  const said = labels.filter((label) => !SAID_ELSEWHERE.includes(label)).map(noteOf)
+  const own = labels.filter((label) => !SAID_ELSEWHERE.includes(label) && !label.endsWith(AT_LAST_TRADE))
+  const said = own.map(noteOf)
   return said.length === 0 ? null : `${said.join('. ')}.`
 }
 
@@ -63,6 +65,7 @@ export function ViewNotes({
         lots={detail.job?.progress?.lot_size_rows ?? []}
       />
       <LostDays days={days} />
+      <LastTrades days={days} />
       <DaysNotRun left={daily?.not_run} />
       <LeftOutCycles cycles={daily?.left_out_cycles} />
       <GapCrosses gaps={daily?.crosses_after_gaps} onOpen={onOpenDays} />

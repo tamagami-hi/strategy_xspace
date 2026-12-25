@@ -146,7 +146,7 @@ impl<'a> Sim<'a> {
             sim.book_trade(trade);
             let instrument = &position.instrument;
             let charged_on = (instrument.charged_on(context.exchange), instrument.kind());
-            sim.book_charge(charged_on, None, "no_expiry_session");
+            sim.book_unknown_charge(charged_on, "no_expiry_session");
             sim.events.push(Event {
                 ts: (unix_second(context.date, time!(00:00)) * 1000) as i64,
                 date: context.date,

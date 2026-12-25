@@ -148,7 +148,7 @@ fn a_leg_closed_and_reopened_and_held_splits_into_an_intraday_and_a_delivery_tra
 }
 
 #[test]
-fn an_exit_left_unfilled_at_the_close_did_not_close_the_leg_so_its_entry_stays_delivery() {
+fn an_exit_priced_at_the_last_trade_closes_the_leg_so_both_fills_pay_intraday() {
     let rows = rows();
     let mut script = Script::default();
     let mut sim = Sim::new(on(FIRST, &rows), "M&M", 1, 1);
@@ -162,9 +162,10 @@ fn an_exit_left_unfilled_at_the_close_did_not_close_the_leg_so_its_entry_stays_d
     sim.mark(&script, OPEN + 11);
     let day = sim.close_day();
     assert!(day.fills[1].unfilled_at_close);
-    assert_eq!(exchange_txn(&day), [Some(1_300 * NANO), None]);
-    assert_eq!(day.totals.charges, None);
-    assert_eq!(day.totals.charge_rows, BTreeSet::from([DELIVERY_ROW]));
+    let known = 683 * NANO - NANO / 2;
+    assert_eq!(exchange_txn(&day), [Some(650 * NANO), Some(known)]);
+    assert_eq!(day.totals.charges, Some(1_333));
+    assert_eq!(day.totals.charge_rows, BTreeSet::from([INTRADAY_ROW]));
 }
 
 #[test]

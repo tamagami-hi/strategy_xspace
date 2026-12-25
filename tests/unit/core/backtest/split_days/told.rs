@@ -6,19 +6,14 @@ use crate::archive::matrix::columns::Leg;
 use crate::backtest::ohlc_stock_support::{equity, future};
 use crate::backtest::record::RUN_FILE;
 use crate::backtest::scaled_days::ScaledDays;
-use crate::exposure::attribution::{Attributed, Attribution, Given, STEP_SECONDS};
-use crate::exposure::day::Market;
-use crate::exposure::minutes::{MinuteBasis, MinuteDays, Mixed};
-use crate::exposure::step::ViewPart;
+use crate::exposure::minutes::MinuteDays;
 use crate::exposure::stored::StoredView;
-use crate::exposure::support::{base_of, parts_sum, rates, row_on};
-use crate::exposure::walk::walk;
+use crate::exposure::support::{attribute_minutes, base_of, parts_sum, row_on};
 use crate::results::path::{PATH_FILE, Stretch};
 use crate::results::settings::Settings;
 use crate::results::table::read_table;
 use crate::splits::StockSplit;
 use serde_json::{Value, json};
-use std::sync::atomic::AtomicBool;
 
 const LABEL: &str = "TECHM's share prices are put back as traded on 2 days: × 2, before its 1:1 bonus of 2026-11-30";
 
@@ -80,42 +75,13 @@ fn a_run_that_scales_nothing_writes_no_such_key() {
     }
 }
 
-fn attributed(stock: &Stock, stored: &StoredView) -> Attributed {
-    let empty = tempfile::tempdir().unwrap();
-    let rates = rates();
-    let mut part = Attribution::new(Given {
-        view: "base",
-        kind: stored.kind,
-        trades: &stored.trades,
-        days: &stored.days,
-        market: Market {
-            exchange: stored.exchange,
-            rates: &rates,
-            sessions: &stock.bench.sessions,
-            step_seconds: STEP_SECONDS,
-        },
-        minutes: MinuteBasis {
-            folder: true,
-            iv: stored.iv,
-        },
-    });
-    let opened = part.dates();
-    let source = Mixed {
-        seconds: stored.sources(empty.path()),
-        minutes: Some(stored.minute_days(stock.root.path(), stored.iv)),
-    };
-    let stop = AtomicBool::new(false);
-    walk(source, opened, &mut part, &mut |_, _| {}, &stop).unwrap();
-    part.finish()
-}
-
 #[test]
 fn attribution_reads_the_shares_by_the_run_s_own_factor() {
     let stock = doubled();
     let document = intraday("TECHM", json!([equity(), future()]));
     let ran = stock.ran(&document, RANGE, &[bonus(true)]);
     let stored = base_of(ran.folder.path());
-    let attributed = attributed(&stock, &stored);
+    let attributed = attribute_minutes(stock.root.path(), &stored, &stock.bench.sessions);
     let row = row_on(&attributed, DAYS[0]);
     assert_eq!(row.unknown, None, "{row:?}");
     let gross = ran.days()[0].gross_pnl.unwrap();

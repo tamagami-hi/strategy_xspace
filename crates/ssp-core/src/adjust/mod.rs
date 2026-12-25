@@ -1,6 +1,7 @@
 pub mod counted;
 pub mod curve;
 pub mod filters;
+pub mod last_trades;
 mod lost;
 pub mod slippage;
 #[cfg(test)]

@@ -76,7 +76,7 @@ fn a_position_s_p_and_l_carries_its_direction() {
 }
 
 #[test]
-fn an_unfilled_exit_s_row_carries_no_charge_and_a_filled_one_its_charges() {
+fn an_exit_at_the_last_trade_carries_its_charges_as_a_filled_one_does() {
     let mut exit = pending();
     exit.opens = false;
     let unfilled = Filled {
@@ -88,8 +88,9 @@ fn an_unfilled_exit_s_row_carries_no_charge_and_a_filled_one_its_charges() {
         floored_from: None,
     };
     let (row, charged) = fill_row(&context(), &exit, unfilled, 2);
-    assert!(charged.is_none());
-    assert_eq!(row.charges.total(), None);
+    assert_eq!(row.charges, charged.components);
+    assert!(row.unfilled_at_close && row.is_charged());
+    let at_the_last_trade = row.charges;
     assert_eq!(row.fill_delay_seconds, 8);
     assert_eq!(row.displayed_qty, None);
     let (row, charged) = fill_row(
@@ -102,7 +103,8 @@ fn an_unfilled_exit_s_row_carries_no_charge_and_a_filled_one_its_charges() {
         },
         3,
     );
-    assert_eq!(row.charges, charged.unwrap().components);
+    assert_eq!(row.charges, charged.components);
+    assert_eq!(row.charges, at_the_last_trade);
     assert!(row.charges.total().is_some());
 }
 
@@ -187,7 +189,7 @@ fn non_option_fills_read_their_own_kind_rows_and_trades_keep_nullable_metadata()
             1,
         );
         assert_eq!(fill.charges.exchange_txn, Some([20, 40, 60, 80][i] * NANO));
-        assert_eq!(charged.unwrap().rows, [101 + i as i64]);
+        assert_eq!(charged.rows, [101 + i as i64]);
         assert_eq!(fill.displayed_qty, Some(0));
         assert!(fill.exceeded_displayed_qty);
         let position = Position {

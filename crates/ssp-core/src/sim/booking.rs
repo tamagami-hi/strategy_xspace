@@ -66,16 +66,14 @@ impl Sim<'_> {
     }
 
     pub(super) fn filled(&mut self, mut waiting: Pending, filled: Filled) {
-        if self.closes_on_entry_day(&waiting, filled) {
+        if self.closes_on_entry_day(&waiting) {
             waiting.order.instrument = waiting.order.instrument.intraday();
         }
         let kind = waiting.order.instrument.kind();
         let exchange = waiting.order.instrument.charged_on(self.context.exchange);
         let (fill, charged) = fill_row(&self.context, &waiting, filled, self.next_fill);
         self.next_fill += 1;
-        let slicing = charged
-            .as_ref()
-            .and_then(|charged| charged.brokerage_slicing);
+        let slicing = charged.brokerage_slicing;
         self.totals
             .brokerage_orders
             .extend(slicing.map(|slicing| (fill.fill_id, slicing)));
@@ -99,7 +97,7 @@ impl Sim<'_> {
             self.event(filled.second, "sale_floored", Some(&waiting.order), detail);
         }
         if !waiting.opens || kind != InstrumentKind::EquityDelivery {
-            self.book_charge((exchange, kind), charged.as_ref(), "unfilled_at_close");
+            self.book_charge((exchange, kind), &charged);
         }
         if waiting.seen_waits {
             self.unseen.push(Unseen {
@@ -153,21 +151,24 @@ impl Sim<'_> {
     pub(super) fn book_charge(
         &mut self,
         (exchange, kind): (Exchange, InstrumentKind),
-        charged: Option<&Charged>,
+        charged: &Charged,
+    ) {
+        self.charges.add(exchange, kind, charged);
+        self.totals
+            .unknown_charges
+            .extend(charged.unknown.iter().copied());
+        self.totals.unverified_rates |= charged.unverified;
+        self.totals.charge_rows.extend(charged.rows.iter().copied());
+        self.totals.brokerage_rows.extend(charged.brokerage_row);
+    }
+
+    pub(super) fn book_unknown_charge(
+        &mut self,
+        (exchange, kind): (Exchange, InstrumentKind),
         unknown: &'static str,
     ) {
-        if let Some(charged) = charged {
-            self.charges.add(exchange, kind, charged);
-            self.totals
-                .unknown_charges
-                .extend(charged.unknown.iter().copied());
-            self.totals.unverified_rates |= charged.unverified;
-            self.totals.charge_rows.extend(charged.rows.iter().copied());
-            self.totals.brokerage_rows.extend(charged.brokerage_row);
-        } else {
-            self.charges.add_unknown(exchange, kind);
-            self.totals.unknown_charges.insert(unknown);
-        }
+        self.charges.add_unknown(exchange, kind);
+        self.totals.unknown_charges.insert(unknown);
     }
 
     pub(super) fn book_trade(&mut self, trade: Trade) {

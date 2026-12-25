@@ -3,6 +3,8 @@ use crate::backtest::ohlc_stock_support::{
     DAY, ENTRY_MS, equity, future, option, run_document_in, sids, stock_bench,
 };
 use crate::backtest::ohlc_support::{SLIPPAGE, ohlc_fields, on_a_stock, without_candles};
+use crate::candles::names::Place;
+use crate::candles::read::read_chain;
 use crate::candles::support::copied;
 use crate::results::events::{EVENTS_FILE, Event};
 use crate::results::fills::{FILLS_FILE, Fill, FillReason};
@@ -154,7 +156,8 @@ fn a_day_no_leg_opens_says_nothing_of_the_cash_price_its_level_would_have_read()
 }
 
 #[test]
-fn a_stock_option_whose_level_is_reached_in_its_last_minute_without_a_candle_loses_the_day() {
+fn a_stock_option_whose_level_is_reached_in_its_last_minute_without_a_candle_takes_its_last_trade()
+{
     let held = copied(&sids());
     let axis = [310_000, 320_000, 330_000];
     without_candles(&held.path().join(CHAIN), (&axis, 320_000), 2..3);
@@ -175,7 +178,10 @@ fn a_stock_option_whose_level_is_reached_in_its_last_minute_without_a_candle_los
         .iter()
         .map(|t| (t.exit_reason, t.exit_price))
         .collect();
-    assert_eq!(exits, [(FillReason::Target, None)]);
+    let place = Place::of_relative(Path::new(CHAIN)).unwrap();
+    let chain = read_chain(held.path(), &place).unwrap();
+    let last = chain.reading.frames[1].puts[1].close;
+    assert_eq!(exits, [(FillReason::Target, Some(last))]);
     let events: Vec<Event> = read_table(&folder.path().join(EVENTS_FILE)).unwrap();
     let said = |kind: &str| -> Vec<(i64, String)> {
         let of_kind = events.iter().filter(|event| event.kind == kind);
@@ -186,6 +192,8 @@ fn a_stock_option_whose_level_is_reached_in_its_last_minute_without_a_candle_los
     let reached = HIGH_MS + 60_000;
     let detail = r#"{"reason":"target","spot_paise":320350}"#;
     assert_eq!(said("exit_awaits_price"), [(reached, detail.to_string())]);
-    let unfilled = r#"{"valued":false}"#;
+    let unfilled = r#"{"valued":true}"#;
     assert_eq!(said("unfilled_at_close"), [(reached, unfilled.to_string())]);
+    let priced = format!(r#"{{"price_paise":{last},"traded_ts":{CLOSE_MS}}}"#);
+    assert_eq!(said("priced_at_last_trade"), [(reached, priced)]);
 }
