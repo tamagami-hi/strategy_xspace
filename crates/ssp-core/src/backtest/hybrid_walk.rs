@@ -1,6 +1,6 @@
 use super::candle::{Profile, sale_ticks};
 use super::candle_sources::{CandleKey, candle_key};
-use super::candle_stock::Walker;
+use super::candle_stock::{Walker, share_scale};
 use super::candle_walk::CandleWalk;
 use super::expressions::{named_sources, named_vix, warm_sources};
 use super::hybrid::{HybridRun, Prefer};
@@ -8,7 +8,7 @@ use super::hybrid_days::{HybridSource, hybrid_days};
 use super::hybrid_stock::stock_hybrid_days;
 use super::input::{Extras, FillModel, RunError, RunInput};
 use super::run_source::{RunSource, run_source};
-use super::splits::Splits;
+use super::splits::{Splits, rows_of};
 use super::vix::{VixSource, vix_from_own_day, vix_origin};
 use super::walk::{CandleDays, Feed};
 use crate::clock::sources::Sources;
@@ -61,7 +61,9 @@ pub(super) fn prepared(
         .first()
         .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
     let candles = &hybrid.candles;
-    let (source, reads) = (key.candles.walker, key.candles.reads);
+    let share = share_scale(candles.root, first, &rows_of(first, input.catalogue));
+    let source = key.candles.walker.with_share(share.clone());
+    let reads = key.candles.reads;
     let mut split = match &source {
         Walker::Stock(stock) => {
             let traded = (first, stock.symbol(), hybrid.prefer);
@@ -83,6 +85,7 @@ pub(super) fn prepared(
     };
     let run_dates = split.days.run_dates();
     let ticks = sale_ticks(candles, first, &run_dates, input.tables.ticks)?;
+    let ticks = ticks.map(|ticks| ticks.with_share(share));
     let fields = &input.fields;
     let side = HybridSide {
         prefer: hybrid.prefer,

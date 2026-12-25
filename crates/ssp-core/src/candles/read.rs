@@ -7,6 +7,7 @@ use crate::candles::error::{CandleFileError, CandleRefusal};
 use crate::candles::frame::{CandleFrame, decode_candles};
 use crate::candles::header::{CandleHeader, ChainHeader, parse_candle_header, parse_chain_header};
 use crate::candles::names::Place;
+use crate::candles::share_scale::DayScale;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -58,6 +59,7 @@ pub struct ChainDay {
     pub header: ChainHeader,
     pub reading: Reading<ChainFrame>,
     pub built: Option<Built>,
+    pub scale: Option<DayScale>,
 }
 
 impl ChainDay {
@@ -120,6 +122,7 @@ pub fn read_chain(root: &Path, place: &Place) -> Result<ChainDay, CandleFileErro
         header,
         reading,
         built: None,
+        scale: None,
     })
 }
 

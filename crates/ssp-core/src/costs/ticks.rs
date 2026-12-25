@@ -1,3 +1,4 @@
+use crate::candles::share_scale::ShareScale;
 use crate::candles::stock_price::StockPrices;
 use crate::exchange::Exchange;
 use crate::results::trades::OptionType;
@@ -215,6 +216,14 @@ impl SaleTicks {
 
     pub fn with_prices(self, prices: Option<StockPrices>) -> Self {
         Self { prices, ..self }
+    }
+
+    pub fn with_share(self, share: Option<ShareScale>) -> Self {
+        let prices = self.prices;
+        Self {
+            prices: prices.map(|prices| prices.with_share(share)),
+            ..self
+        }
     }
 
     pub fn with_nse(self, rows: &[TickRow], underlying: &str) -> Self {

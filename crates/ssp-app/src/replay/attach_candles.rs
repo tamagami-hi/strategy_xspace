@@ -146,6 +146,7 @@ pub(crate) async fn minute_attached(
             date,
             ticks: &attached.ticks,
             holidays: &attached.holidays,
+            splits: &attached.split_rows,
         };
         let minute = minute_day(&ask, chain, &AtomicBool::new(false));
         (attached, minute)

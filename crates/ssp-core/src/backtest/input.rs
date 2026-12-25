@@ -1,3 +1,4 @@
+use super::splits::BEFORE_SPLIT;
 use crate::candles::error::CandleFileError;
 use crate::candles::names::Place;
 use crate::candles::path_source::PathDayError;
@@ -208,6 +209,16 @@ impl LeftOut {
         }
     }
 
+    pub fn before_split(date: Date, why: String) -> Self {
+        Self {
+            date,
+            status: BEFORE_SPLIT.to_string(),
+            detail: why,
+            counted_on: None,
+            refused_candle: None,
+        }
+    }
+
     fn refused_candle(date: Date, file: &str, error: &CandleFileError) -> Self {
         Self {
             date,
@@ -233,6 +244,7 @@ impl LeftOut {
             ClockError::Candles(PathDayError::Refused { file, error }) => {
                 Ok(Self::refused_candle(date, &file, &error))
             }
+            ClockError::Candles(PathDayError::TwoScales(why)) => Ok(Self::before_split(date, why)),
             ClockError::UntrustedAxis => {
                 Ok(Self::new(date, DayStatus::AxisUntrusted, error.to_string()))
             }

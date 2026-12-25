@@ -28,6 +28,7 @@ use ssp_core::sim::fill::Model;
 use ssp_core::spec::breakout::DayRange;
 use ssp_core::spec::document::{Document, StrategyType};
 use ssp_core::spec::expressions::{ExpressionDay, Expressions};
+use ssp_core::splits::StockSplit;
 use ssp_core::tables::{
     BrokeragePlanRow, ChargeRow, HolidayRow, LotSizeRow, RiskFreeRateRow, SessionRow,
 };
@@ -65,6 +66,7 @@ pub struct Attached {
     pub opening: Vec<Event>,
     pub candle: Option<CandleStep>,
     pub splits: Splits,
+    pub split_rows: Vec<StockSplit>,
 }
 
 pub struct Stepper<'a, D = Arc<DayColumns>> {

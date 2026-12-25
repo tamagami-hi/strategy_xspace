@@ -53,6 +53,7 @@ fn ask<'a>(
         date,
         ticks: &[],
         holidays: &bench.holidays,
+        splits: &[],
     }
 }
 

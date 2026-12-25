@@ -117,13 +117,7 @@ impl Splits {
             .filter_map(|date| Some((*date, self.leaves_out(*date)?)))
             .collect();
         for (date, reason) in left_out {
-            let out = LeftOut {
-                date,
-                status: BEFORE_SPLIT.to_string(),
-                detail: reason.message,
-                counted_on: None,
-                refused_candle: None,
-            };
+            let out = LeftOut::before_split(date, reason.message);
             days.left_out.entry(date).or_insert(out);
         }
     }

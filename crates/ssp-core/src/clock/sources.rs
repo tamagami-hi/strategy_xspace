@@ -12,6 +12,7 @@ use crate::candles::delta::CandleDelta;
 use crate::candles::iv::CandleIv;
 use crate::candles::minutes::CandleMinutes;
 use crate::candles::path_source::Walked;
+use crate::candles::share_scale::DayScale;
 use crate::candles::stock_source::Settlement;
 use crate::candles::stock_traded::StockTraded;
 use crate::candles::stock_vix::CandleVix;
@@ -59,6 +60,7 @@ pub struct SourceDays {
     walked: Option<Walked>,
     built: Option<Built>,
     candle_cells: Option<CandleCells>,
+    share_scale: Option<DayScale>,
 }
 
 impl SourceDays {
@@ -79,6 +81,7 @@ impl SourceDays {
             walked: None,
             built: None,
             candle_cells: None,
+            share_scale: None,
         }
     }
 
@@ -204,6 +207,17 @@ impl SourceDays {
         self.built.as_ref()
     }
 
+    pub fn with_share_scale(self, share_scale: Option<DayScale>) -> Self {
+        Self {
+            share_scale,
+            ..self
+        }
+    }
+
+    pub fn share_scale(&self) -> Option<DayScale> {
+        self.share_scale
+    }
+
     pub fn is_from_store(&self) -> bool {
         self.from_store
     }
@@ -297,6 +311,7 @@ impl Opens for Sources {
             walked: None,
             built: None,
             candle_cells: None,
+            share_scale: None,
         })
     }
 }

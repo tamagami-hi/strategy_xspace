@@ -4,6 +4,7 @@ use crate::backtest::input::DAY_BUDGET_BYTES;
 use crate::candles::built::built_bars;
 use crate::candles::calendar::Unclassified;
 use crate::candles::cells::CandleCells;
+use crate::candles::chain::ChainFrame;
 use crate::candles::delta::CandleDelta;
 use crate::candles::error::CandleFileError;
 use crate::candles::iv::{CandleIv, IvForm};
@@ -11,8 +12,9 @@ use crate::candles::minutes::CandleMinutes;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::{FrameGrid, off_grid, walked_columns};
-use crate::candles::read::{ChainDay, read_chain};
+use crate::candles::read::{ChainDay, Reading, read_chain};
 use crate::candles::replay_day::{ReadChain, equity_symbol};
+use crate::candles::share_scale::ShareScale;
 use crate::candles::stock_vix::CandleVix;
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens, unix_second, within_budget};
@@ -46,6 +48,10 @@ pub enum PathDayError {
 }
 
 impl PathDayError {
+    pub fn is_two_scales(&self) -> bool {
+        matches!(self, Self::TwoScales(_))
+    }
+
     pub fn is_failure(&self) -> bool {
         matches!(
             self,
@@ -78,6 +84,7 @@ pub struct PathSource {
     vix: bool,
     day_budget_bytes: usize,
     sessions: Arc<[SessionRow]>,
+    share: Option<ShareScale>,
 }
 
 impl PathSource {
@@ -119,6 +126,7 @@ impl PathSource {
             vix: false,
             day_budget_bytes: DAY_BUDGET_BYTES,
             sessions: Arc::from([]),
+            share: None,
         })
     }
 
@@ -147,6 +155,10 @@ impl PathSource {
 
     pub fn with_sessions(self, sessions: Arc<[SessionRow]>) -> Self {
         Self { sessions, ..self }
+    }
+
+    pub fn with_share(self, share: Option<ShareScale>) -> Self {
+        Self { share, ..self }
     }
 
     pub fn day_budget_bytes(&self) -> usize {
@@ -291,7 +303,30 @@ impl PathSource {
             error,
         };
         let day = read_chain(&self.root, &place).map_err(refused)?;
-        self.checked(day, file, timeframe)
+        self.scaled(self.checked(day, file, timeframe)?)
+    }
+
+    fn scaled(&self, day: ChainDay) -> Result<ChainDay, PathDayError> {
+        let Some(share) = &self.share else {
+            return Ok(day);
+        };
+        let frames = day.reading.frames.iter();
+        let opens = frames.filter_map(|frame| Some((frame.timestamp_ms, frame.spot.open()?)));
+        let Some(scale) = share.on(day.place.date, opens)? else {
+            return Ok(day);
+        };
+        let frames = day.reading.frames.into_iter().map(|frame| ChainFrame {
+            spot: scale.traded.cell(&frame.spot),
+            ..frame
+        });
+        Ok(ChainDay {
+            reading: Reading {
+                frames: frames.collect(),
+                ..day.reading
+            },
+            scale: Some(scale),
+            ..day
+        })
     }
 }
 

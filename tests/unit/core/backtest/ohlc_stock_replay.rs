@@ -39,6 +39,7 @@ fn the_same(symbol: &str, legs: Value) -> Ran {
         date: DAY,
         ticks: &[],
         holidays: &bench.holidays,
+        splits: &[],
     };
     let minute = minute_day(&ask, None, &AtomicBool::new(false)).unwrap();
     assert!(minute.minute_rows.is_empty());

@@ -8,7 +8,7 @@ use crate::candles::path::PathOrder;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::{PathDayError, PathSource, Walked};
 use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles};
-use crate::candles::replay_day::equity_symbol;
+use crate::candles::share_scale::{DayScale, ShareScale};
 use crate::candles::stock_bars::stock_bars;
 use crate::candles::stock_matrix::{Minutes, StockMinutes, walked_matrix};
 use crate::clock::sources::SourceDays;
@@ -44,12 +44,14 @@ pub struct StockSource {
     timeframe: Timeframe,
     sessions: Arc<[SessionRow]>,
     day_budget_bytes: usize,
+    share: Option<ShareScale>,
 }
 
 struct Files {
     minutes: StockMinutes,
     held: BTreeSet<u64>,
     spot_unread: Option<String>,
+    scale: Option<DayScale>,
 }
 
 impl StockSource {
@@ -74,6 +76,7 @@ impl StockSource {
             timeframe: Timeframe::MINUTE,
             sessions: Arc::from([]),
             day_budget_bytes: DAY_BUDGET_BYTES,
+            share: None,
         })
     }
 
@@ -102,6 +105,15 @@ impl StockSource {
 
     pub fn with_sessions(self, sessions: Arc<[SessionRow]>) -> Self {
         Self { sessions, ..self }
+    }
+
+    pub fn with_share(self, share: Option<ShareScale>) -> Self {
+        let chain = self.chain;
+        Self {
+            chain: chain.map(|chain| chain.with_share(share.clone())),
+            share,
+            ..self
+        }
     }
 
     pub fn chain(&self) -> Option<&PathSource> {
@@ -189,8 +201,8 @@ impl StockSource {
 
     fn files(&self, date: Date) -> Result<Files, PathDayError> {
         let mut held = BTreeSet::new();
-        let (equity, spot_unread) = match self.needs.equity {
-            true => (Some(self.equity(date, &mut held)?), None),
+        let cash = match self.needs.equity {
+            true => self.equity(date, &mut held)?,
             false => self.cash_beside(date)?,
         };
         let (futures, futures_exchange) = match self.needs.futures {
@@ -201,57 +213,16 @@ impl StockSource {
             false => (Vec::new(), None),
         };
         let minutes = StockMinutes {
-            equity,
+            equity: cash.minutes,
             futures,
             futures_exchange,
         };
         Ok(Files {
             minutes,
             held,
-            spot_unread,
+            spot_unread: cash.unread,
+            scale: cash.scale,
         })
-    }
-
-    fn cash_beside(&self, date: Date) -> Result<(Option<Minutes>, Option<String>), PathDayError> {
-        match self.cash {
-            true => self.equity_beside(date),
-            false => Ok((None, None)),
-        }
-    }
-
-    fn equity_beside(&self, date: Date) -> Result<(Option<Minutes>, Option<String>), PathDayError> {
-        match self.equity(date, &mut BTreeSet::new()) {
-            Ok(minutes) => Ok((Some(minutes), None)),
-            Err(PathDayError::NoEquity { symbol, date }) => {
-                let why = format!(
-                    "no {symbol} candle in the EQUITY file of {date}, whose price is the stock's spot"
-                );
-                Ok((None, Some(why)))
-            }
-            Err(error) if error.is_failure() => Err(error),
-            Err(error) => Ok((None, Some(error.to_string()))),
-        }
-    }
-
-    fn equity(&self, date: Date, held: &mut BTreeSet<u64>) -> Result<Minutes, PathDayError> {
-        let place = self.equity_place(date);
-        let symbol = equity_symbol(self.exchange, &self.symbol);
-        let missing = || PathDayError::NoEquity {
-            symbol: symbol.clone(),
-            date,
-        };
-        if !self.root.join(place.relative()).is_file() {
-            return Err(missing());
-        }
-        let asked = [symbol.clone()];
-        let day =
-            read_candles(&self.root, &place, Rows::Symbols(&asked)).map_err(refused(&place))?;
-        let row = day
-            .cell_of(&symbol)
-            .filter(|row| day.header.instruments[day.rows[*row]].kind == EQUITY_KIND)
-            .ok_or_else(missing)?;
-        held.extend(frames_of(&day));
-        Ok(minutes_of(&day, row))
     }
 
     fn futures(
@@ -335,6 +306,9 @@ fn place(segment: Segment, exchange: Exchange, name: Option<&str>, date: Date) -
     }
 }
 
+#[path = "stock_cash.rs"]
+mod cash;
+
 #[path = "stock_open.rs"]
 mod open;
 pub use open::StockRead;
@@ -346,3 +320,7 @@ pub use settlement::{OwnSpots, Settlement};
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/candles/stock_source.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/candles/stock_scale.rs"]
+mod scale_tests;

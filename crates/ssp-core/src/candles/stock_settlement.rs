@@ -48,9 +48,12 @@ impl Settlement {
     }
 
     fn read_spots(&self) -> Result<OwnSpots, PathDayError> {
-        let cash = match self.source.equity_beside(self.date)? {
-            (Some(cash), _) => cash,
-            (None, why) => return Ok(OwnSpots::Unknown(why.unwrap_or_default())),
+        let read = match self.source.equity_beside(self.date) {
+            Err(error) if error.is_two_scales() => return Ok(OwnSpots::Unknown(error.to_string())),
+            read => read?,
+        };
+        let Some(cash) = read.minutes else {
+            return Ok(OwnSpots::Unknown(read.unread.unwrap_or_default()));
         };
         let minutes = StockMinutes {
             equity: Some(cash),

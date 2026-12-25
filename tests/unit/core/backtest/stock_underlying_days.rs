@@ -44,6 +44,7 @@ fn day_of(document: &Document) -> MinuteDay {
         date: DAY,
         ticks: &[],
         holidays: &bench.holidays,
+        splits: &[],
     };
     minute_day(&ask, None, &AtomicBool::new(false)).unwrap()
 }

@@ -3,6 +3,7 @@ use crate::candles::equity::equity_place;
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::read::{CandleDay, Rows, read_candles};
 use crate::candles::replay_day::equity_symbol;
+use crate::candles::share_scale::ShareScale;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use std::path::{Path, PathBuf};
 use time::Date;
@@ -17,6 +18,7 @@ pub struct StockPrices {
     exchange: Exchange,
     equity: Vec<Date>,
     futures: Vec<Date>,
+    share: Option<ShareScale>,
 }
 
 impl StockPrices {
@@ -35,7 +37,12 @@ impl StockPrices {
             exchange,
             equity: held(|day| day.spot),
             futures: held(|day| day.futures),
+            share: None,
         })
+    }
+
+    pub fn with_share(self, share: Option<ShareScale>) -> Self {
+        Self { share, ..self }
     }
 
     pub fn last_before(&self, date: Date, second: u64) -> Option<i64> {
@@ -54,9 +61,16 @@ impl StockPrices {
         let day = read_candles(&self.root, &place, Rows::Symbols(&asked)).ok()?;
         let cell = day.cell_of(&symbol)?;
         let row = day.rows[cell];
-        (day.header.instruments[row].kind == EQUITY_KIND)
-            .then(|| last_close(&day, cell, limit(on, date, second)))
-            .flatten()
+        let is_equity = day.header.instruments[row].kind == EQUITY_KIND;
+        let held = last_close(&day, cell, limit(on, date, second)).filter(|_| is_equity)?;
+        let frames = day.reading.frames.iter();
+        let opens =
+            frames.filter_map(|frame| Some((frame.timestamp_ms, frame.cells[cell].open()?)));
+        let scale = match &self.share {
+            Some(share) => share.on(on, opens).ok()?,
+            None => None,
+        };
+        Some(scale.map_or(held, |scale| scale.traded.price(held)))
     }
 
     fn future_close(&self, on: Date, date: Date, second: u64) -> Option<i64> {

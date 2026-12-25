@@ -3,7 +3,7 @@ use super::candle::{
 };
 use super::candle_run::minute_reads;
 use super::candle_sources::{grouped, walker_of};
-use super::candle_stock::{Walker, stock_run_days};
+use super::candle_stock::{Walker, share_scale, stock_run_days};
 use super::candle_survey::{SurveyBook, Surveying};
 use super::candle_trials::Told;
 use super::daily::{group_spots, lookback};
@@ -14,7 +14,7 @@ use super::hybrid_walk::HybridSide;
 use super::input::{Extras, Progress, RunError, RunInput, RunSummary};
 use super::run::applied;
 use super::session::RunDays;
-use super::splits::Splits;
+use super::splits::{Splits, rows_of};
 use super::trials::{LIVE_TRIAL_BYTES, Trial, WAVE_BUDGET_BYTES};
 use super::vix::VixSource;
 use super::walk::{Feed, walk_wave};
@@ -62,6 +62,8 @@ fn prepared(
         .first()
         .ok_or_else(|| RunError::Unsupported("a wave holds no trial".into()))?;
     let range = (input.fields.date_from, input.fields.date_to);
+    let share = share_scale(candles.root, first, &rows_of(first, input.catalogue));
+    let source = source.with_share(share.clone());
     let (days, surveyed, book) = match &source {
         Walker::Index(path) => {
             let mut days = candle_days(candles.root, path.underlying(), path.timeframe(), range)?;
@@ -93,6 +95,7 @@ fn prepared(
         Some(_) => sale_ticks_each(candles, first, &run_dates, nse)?,
         None => (sale_ticks(candles, first, &run_dates, nse)?, Vec::new()),
     };
+    let ticks = ticks.map(|ticks| ticks.with_share(share));
     let daily = match &source {
         Walker::Index(_) => {
             let earlier = (candles.root, input.tables.holidays);

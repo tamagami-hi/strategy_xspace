@@ -133,6 +133,7 @@ fn walked(document: &Document, next: impl FnOnce(&StockMinutes) -> StockMinutes)
         date: DAY,
         ticks: &[],
         holidays: &bench.holidays,
+        splits: &[],
     };
     let model = minute_day(&ask, None, &AtomicBool::new(false)).unwrap();
     let walked = (Some(BAR), bench.sessions.as_slice());

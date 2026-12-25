@@ -233,6 +233,7 @@ pub(crate) async fn attached_of(
         opening: not_applied_events(&saved, date),
         candle: None,
         splits,
+        split_rows: own,
     })
 }
 

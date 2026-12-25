@@ -83,6 +83,7 @@ pub fn built_bars(minutes: &ChainDay, timeframe: Timeframe, close: Option<u64>) 
             partial,
             minute_spots,
         }),
+        scale: minutes.scale,
     }
 }
 

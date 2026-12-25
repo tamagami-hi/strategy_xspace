@@ -203,6 +203,7 @@ fn without_chain_spot(document: &Document, minutes: &[usize]) -> DayOutcome {
         date: DAY,
         ticks: &[],
         holidays: &bench.holidays,
+        splits: &[],
     };
     let whole = minute_day(&ask, None, &AtomicBool::new(false)).unwrap();
     let walked = (Some(BAR), bench.sessions.as_slice());

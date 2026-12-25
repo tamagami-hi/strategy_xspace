@@ -3,7 +3,7 @@ use super::candle_bars::with_bar_events;
 use super::candle_refusals::refuse_document;
 use super::candle_run::{ONE_FRAME, candle_labels, candle_timeframe, minute_reads};
 use super::candle_sources::path_source_on;
-use super::candle_stock::{Walker, stock_run_days, stock_survey, stock_walker_on};
+use super::candle_stock::{Walker, share_scale, stock_run_days, stock_survey, stock_walker_on};
 use super::daily::daily_spots;
 use super::input::{FillModel, LeftOut, RunError};
 use super::session::RunDays;
@@ -18,6 +18,7 @@ use crate::results::events::Event;
 use crate::sim::fill::Model;
 use crate::spec::document::{Document, Underlying};
 use crate::spec::series::BarTimeframe;
+use crate::splits::StockSplit;
 use crate::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -35,6 +36,7 @@ pub struct MinuteAsk<'a> {
     pub date: Date,
     pub ticks: &'a [TickRow],
     pub holidays: &'a [HolidayRow],
+    pub splits: &'a [StockSplit],
 }
 
 #[derive(Debug)]
@@ -85,6 +87,8 @@ pub fn minute_day(
     let date = ask.date;
     kept(&mut days, date)?;
     let ticks = sale_ticks(candles, document, &[date], ask.ticks)?;
+    let share = share_scale(candles.root, document, ask.splits);
+    let ticks = ticks.map(|ticks| ticks.with_share(share));
     let earlier = (candles.root, ask.holidays);
     let daily = daily_spots(document, earlier, &[date], stop)?;
     let opened = match (held, &source) {
@@ -125,6 +129,7 @@ struct Walked {
 fn stock_walked(ask: &MinuteAsk<'_>, symbol: &str, stop: &AtomicBool) -> Result<Walked, RunError> {
     let (document, candles) = (ask.document, &ask.candles);
     let source = stock_walker_on((document, symbol), candles, (ask.bar, ask.sessions))?;
+    let source = source.with_share(share_scale(candles.root, document, ask.splits));
     let range = (ask.date, ask.date);
     let mut days = stock_run_days(candles.root, (document, symbol), range)?;
     let surveyed = stock_survey(&source, &mut days, stop)?;

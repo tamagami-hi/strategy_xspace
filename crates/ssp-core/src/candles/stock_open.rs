@@ -4,6 +4,7 @@ use crate::candles::built::Built;
 use crate::candles::cells::CandleCells;
 use crate::candles::path_source::{PathDayError, Walked};
 use crate::candles::read::ChainDay;
+use crate::candles::share_scale::DayScale;
 use crate::candles::stock_matrix::StockMinutes;
 use crate::candles::stock_traded::StockTraded;
 use crate::candles::stock_vix::CandleVix;
@@ -19,6 +20,7 @@ pub struct StockRead {
     pub chain: Option<ChainDay>,
     pub spot_unread: Option<String>,
     pub settlement: Option<Settlement>,
+    pub scale: Option<DayScale>,
 }
 
 impl StockSource {
@@ -34,14 +36,16 @@ impl StockSource {
             Some(files) => Settlement::waiting(self, date, (&files.minutes, &files.held)),
             None => None,
         };
-        let (minutes, spot_unread) = match read {
-            Some(files) => (Some(files.minutes), files.spot_unread),
-            None => (None, None),
+        let (minutes, spot_unread, scale) = match read {
+            Some(files) => (Some(files.minutes), files.spot_unread, files.scale),
+            None => (None, None, None),
         };
+        let chain = self.read_chain(date)?;
         Ok(StockRead {
+            scale: scale.or(chain.as_ref().and_then(|chain| chain.scale)),
             minutes,
             bars,
-            chain: self.read_chain(date)?,
+            chain,
             spot_unread,
             settlement,
         })
@@ -54,6 +58,7 @@ impl StockSource {
             chain: chain_day,
             spot_unread,
             settlement,
+            scale,
         } = read;
         let (bars, built) = match bars {
             Some((bars, built)) => (Some(bars), Some(built)),
@@ -90,6 +95,7 @@ impl StockSource {
         };
         let walked = walked
             .with_spot_unread(spot_unread)
+            .with_share_scale(scale)
             .with_settlement(settlement);
         let walked = walked.with_candle_cells(CandleCells::Stock {
             minutes: bars.or(read),
@@ -106,7 +112,7 @@ impl StockSource {
             return traded;
         }
         match self.equity(date, &mut BTreeSet::new()) {
-            Ok(minutes) => traded.with_equity(&minutes),
+            Ok(cash) => traded.with_equity(&cash.minutes.unwrap_or_default()),
             Err(PathDayError::NoEquity { symbol, date }) => traded.with_unread(format!(
                 "no {symbol} candle in the EQUITY file of {date}, whose minute volume a stock's spot VWAP and bar volume read"
             )),

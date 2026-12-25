@@ -4,17 +4,20 @@ use super::candle_run::{candle_timeframe, reads_volume};
 use super::input::RunError;
 use super::matrix::{expression_sources, trades_options};
 use super::session::RunDays;
+use super::splits::reads_derivatives;
 use super::vix::reads_india_vix_file;
 use crate::candles::calendar::stock_days;
 use crate::candles::path::PathOrder;
 use crate::candles::path_day::FrameGrid;
 use crate::candles::path_source::PathSource;
+use crate::candles::share_scale::ShareScale;
 use crate::candles::stock_source::{StockNeeds, StockSource};
 use crate::clock::sources::SourceDays;
 use crate::clock::{ClockError, Opens};
 use crate::expr::Source;
-use crate::spec::document::{BreakoutSource, Document, Entry, Instrument};
+use crate::spec::document::{BreakoutSource, Document, Entry, Instrument, Underlying};
 use crate::spec::series::BarTimeframe;
+use crate::splits::StockSplit;
 use crate::tables::SessionRow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -35,6 +38,13 @@ impl Walker {
         }
     }
 
+    pub(super) fn with_share(self, share: Option<ShareScale>) -> Self {
+        match self {
+            Self::Index(source) => Self::Index(source),
+            Self::Stock(source) => Self::Stock(source.with_share(share)),
+        }
+    }
+
     pub(super) fn grid(&self) -> FrameGrid {
         match self {
             Self::Index(source) => source.grid(),
@@ -52,6 +62,17 @@ impl Opens for Walker {
             Self::Stock(source) => source.open(date),
         }
     }
+}
+
+pub(super) fn share_scale(
+    root: &Path,
+    document: &Document,
+    rows: &[StockSplit],
+) -> Option<ShareScale> {
+    let Underlying::Stock { symbol } = &document.underlying else {
+        return None;
+    };
+    ShareScale::of(root, symbol, rows).filter(|_| reads_derivatives(document))
 }
 
 pub(super) fn stock_walker_on(

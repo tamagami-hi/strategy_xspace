@@ -133,6 +133,7 @@ pub(super) fn edited_day_by(
         date: WEDNESDAY,
         ticks: &[],
         holidays: &bench.holidays,
+        splits: &[],
     };
     let minute = minute_day(&ask, None, &AtomicBool::new(false)).unwrap();
     let source = path_source_on(document, &on, Some(BarTimeframe::M1), &bench.sessions).unwrap();
