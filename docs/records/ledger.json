@@ -15666,18 +15666,6 @@
           ]
         },
         {
-          "id": "4 a test over dates without rows uses the nearest ones and names them",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "covers": [
-            "standins"
-          ],
-          "cites": [
-            "SIM-41"
-          ]
-        },
-        {
           "id": "6 old share prices on the scale the options were written on",
           "track": "scale",
           "status": "planned",
@@ -15740,7 +15728,7 @@
         },
         {
           "id": "11 the profit chart: rupees or percent, and every fill marked",
-          "track": "main",
+          "track": "chart",
           "status": "planned",
           "also": [],
           "brief": "UI-31, and the marks beyond the first 500 fills (the operator's run of 544 fills lost its arrows after June 2026). Notes and drafted tests: .temp/scratch/e36/marks/. After the results page has landed.",
@@ -15758,6 +15746,18 @@
             "every fill of a run up to 10,000 is marked, read page after page",
             "a run with thousands of fills keeps a readable line: arrows only while those in view can be told apart",
             "the switch changes the axis, the last value and the shaded fall's words"
+          ]
+        },
+        {
+          "id": "4 a test over dates without rows uses the nearest ones and names them",
+          "track": "standins",
+          "status": "planned",
+          "also": [],
+          "covers": [
+            "standins"
+          ],
+          "cites": [
+            "SIM-41"
           ]
         },
         {
@@ -16766,6 +16766,10 @@
     {
       "commit": "3f98705",
       "note": "docs: where the ledger stands after the plan of what-if"
+    },
+    {
+      "commit": "def7518",
+      "note": "docs(plans): the page is named What if, and how the rounds of E34 go on"
     }
   ]
 }

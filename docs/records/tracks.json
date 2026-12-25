@@ -4509,6 +4509,17 @@
         "agent": "claude-opus-5-6"
       },
       "openedAt": "2026-12-25T20:21:58.578Z"
+    },
+    {
+      "name": "chart",
+      "branch": "track/chart",
+      "worktree": ".temp/worktrees/chart",
+      "purpose": "E36: the profit chart in rupees or percent, and every fill marked (UI-31)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T21:11:04.850Z"
     }
   ]
 }

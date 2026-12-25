@@ -8022,6 +8022,26 @@
         "ui/src/results/summary/**",
         "ui/src/charts/**"
       ]
+    },
+    {
+      "id": "UI-32",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The page of E34 is named \"What if\"** (2026-12-26), two words and no hyphen, wherever the app shows it: the menu, the page's title, the search, the breadcrumbs and the manual. Its address stays `/what-if`. UI-29 and UI-30 called it What-if.",
+      "since": "2026-12-25",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-25T21:13:53.432Z",
+      "said": "\"the page should be named what if\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "the menu, the title, the search and the breadcrumbs say What if"
+      ]
     }
   ],
   "replaced": [
