@@ -48,3 +48,20 @@
 .every td:last-child {
   min-width: 20rem;
 }
+.long summary {
+  cursor: pointer;
+  list-style: none;
+}
+.long summary::-webkit-details-marker {
+  display: none;
+}
+.long summary span {
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+.long[open] summary span {
+  display: none;
+}
+.long p {
+  margin: 0;
+}

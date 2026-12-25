@@ -4,6 +4,7 @@ import { counted, partOf } from '../../format/counts'
 import { useKept } from '../../pages/shell/kept'
 import styles from '../../styles/results.module.css'
 import tabs from '../../styles/runTabs.module.css'
+import { LongWords } from './LongWords'
 import { type FigureGroup, type Nothing, countOf, found } from './rows'
 
 const HEADERS = ['Figure', 'This run', 'Likely range', 'Counted over', 'How it is worked out']
@@ -27,7 +28,9 @@ function Group({ group }: { group: FigureGroup }) {
           </td>
           <td data-figure={row.isRange || undefined}>{row.range}</td>
           <td>{row.counted}</td>
-          <td>{row.how}</td>
+          <td>
+            <LongWords text={row.how} />
+          </td>
         </tr>
       ))}
     </Fragment>
