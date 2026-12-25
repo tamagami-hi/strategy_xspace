@@ -79,14 +79,20 @@ def test_codes_are_said_in_words_and_an_unnamed_one_loses_its_underscores():
     ]
 
 
-def test_a_breakdown_that_places_no_trade_says_why():
+def test_a_breakdown_that_places_no_trade_says_the_cause_that_is_true_of_it():
     market = market_rows(HISTORY - 10)
     held = [straddle(market[-1]["date"], 1, 400, vix=1100)]
     view = positions_view(held, market=market)
     items = (
         filters.compute(view, NONE, {}).items | described.compute(view, NONE, {}).items
     )
-    assert len(items) == 4
+    causes = {
+        "filters.vix_percentile": "fewer than 20 earlier sessions with India VIX's",
+        "filters.gap_size": "fewer than 20 earlier sessions with a known opening gap",
+        "described.day_shape": "fewer than 20 earlier sessions of known shape",
+        "described.iv_minus_realised": "the run keeps no ATM IV at its entries",
+    }
+    assert set(items) == set(causes)
     for name, found in items.items():
         assert found["value"] == 0, name
-        assert "earlier" in found["params"]["reason"], name
+        assert causes[name] in found["params"]["reason"], name

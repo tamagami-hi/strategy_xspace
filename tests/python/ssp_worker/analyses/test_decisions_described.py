@@ -8,6 +8,7 @@ from test_decisions_filters import HISTORY, NONE, entry_days, market_rows
 
 from ssp_worker.analyses import FULL, READS_ENTRY_IV
 from ssp_worker.analyses.decisions import described
+from ssp_worker.analyses.decisions.filters import NO_DAY
 from ssp_worker.hold_variance import NO_ENTRY_READ
 from ssp_worker.market_hours import Session
 from ssp_worker.trading_clock import FEWEST_NIGHTS
@@ -57,6 +58,12 @@ HOURS = tuple(
     for exchange in ("NSE", "BSE")
 )
 EARLIER = 20
+SHORT_SPREAD = (
+    "fewer than 20 trades of known implied less actual volatility had ended by its "
+    "entry"
+)
+NO_SHAPE = "the day's open, close or realised variance is unknown or zero"
+SHORT_SHAPE = "fewer than 20 earlier sessions of known shape"
 
 
 def spread_view(last_iv, earlier=EARLIER):
@@ -102,4 +109,46 @@ def test_a_hold_whose_iv_less_realised_is_unknown_falls_in_no_bucket_saying_why(
     view = replace(view, entry_iv=None)
     found, counted = spread_rows(view)
     assert found == []
-    assert counted["params"]["unknown"] == {NO_ENTRY_READ: EARLIER + 1}
+    every = EARLIER + 1
+    said = f"{every} of {every} trades could not be placed: {NO_ENTRY_READ} ({every})"
+    assert counted["params"]["unknown"] == said
+    assert counted["params"]["reason"] == said
+
+
+def test_the_holds_placed_leave_the_others_counted_by_cause_and_no_reason():
+    _, counted = spread_rows(spread_view(0.90))
+    assert counted["value"] == 1
+    said = f"{EARLIER} of {EARLIER + 1} trades could not be placed: "
+    assert counted["params"]["unknown"] == f"{said}{SHORT_SPREAD} ({EARLIER})"
+    assert "reason" not in counted["params"]
+
+
+def one_trade_shape(market, day):
+    view = positions_view([straddle(day, 1, 100)], market=market)
+    return described.compute(view, NONE, {}).items[described.SHAPE]
+
+
+def test_a_day_with_no_realised_variance_is_named_for_that_and_not_for_its_history():
+    market = market_rows(HISTORY + 1, variances={HISTORY: None})
+    shape = one_trade_shape(market, market[-1]["date"])
+    assert shape["value"] == 0
+    assert shape["params"]["reason"] == (
+        f"1 of 1 trades could not be placed: {NO_SHAPE} (1)"
+    )
+
+
+def test_a_trade_whose_day_the_market_table_lacks_is_named_for_that():
+    market = market_rows(HISTORY + 2)
+    shape = one_trade_shape(market[:-1], market[-1]["date"])
+    assert shape["value"] == 0
+    assert shape["params"]["reason"] == (
+        f"1 of 1 trades could not be placed: {NO_DAY} (1)"
+    )
+
+
+def test_a_day_with_too_little_history_says_so():
+    market = market_rows(HISTORY - 10)
+    shape = one_trade_shape(market, market[-1]["date"])
+    assert shape["params"]["reason"] == (
+        f"1 of 1 trades could not be placed: {SHORT_SHAPE} (1)"
+    )
