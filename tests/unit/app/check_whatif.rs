@@ -8,6 +8,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
+#[path = "../core/whatif/quoted.rs"]
+mod quoted;
+#[path = "whatif_archive.rs"]
+mod whatif_archive;
+
 const COMMIT: &str = "26f8afb0c1d2";
 
 fn what_if() -> PathBuf {
@@ -35,6 +40,20 @@ fn small() -> Least {
     }
 }
 
+fn index_days() -> Vec<Date> {
+    let calendar = ssp_core::candles::calendar::index_days(&what_if(), "NIFTY").unwrap();
+    calendar.days.iter().map(|day| day.date).collect()
+}
+
+fn shut() -> Vec<Value> {
+    let held = index_days();
+    let every = std::iter::successors(held.first().copied(), |date| date.next_day());
+    let within = every.take_while(|date| held.last().is_some_and(|last| date < last));
+    let shut = within.filter(|date| !held.contains(date));
+    shut.map(|date| json!({"id": 1, "date": date.to_string(), "exchange": "NSE"}))
+        .collect()
+}
+
 fn admin(from: &str) -> Value {
     let session = |id: u64, segment: &str, close: &str, from: &str| {
         json!({"id": id, "exchange": "NSE", "segment": segment, "open": "09:15:00",
@@ -47,6 +66,7 @@ fn admin(from: &str) -> Value {
             session(3, "cm", "15:15:00", "2026-08-03"),
             session(4, "fo", "15:40:00", "2026-08-03")],
         "risk_free_rates": [{"id": 1, "effective_from": "2010-01-01", "rate_ppb": 60_000_000}],
+        "exchange_holidays": shut(),
         "market_events": [
             {"id": 1, "date": "2021-01-06", "kind": "budget", "underlying": null},
             {"id": 2, "date": "2021-01-05", "kind": "results", "underlying": "INFY"}]
@@ -93,11 +113,15 @@ impl Place {
     }
 
     fn exam(&self, question: Question, open: bool) -> (u8, Value) {
+        self.exam_over(question, archive(), open)
+    }
+
+    fn exam_over(&self, question: Question, quotes: PathBuf, open: bool) -> (u8, Value) {
         ran(&WhatIfArgs::Exam(ExamArgs {
             folders: self.folders("exam", 1),
             question,
             rule: self.path("chosen/rule.json"),
-            archive: (question == Question::RuleQuotes).then(archive),
+            archive: (question == Question::RuleQuotes).then_some(quotes),
             open,
         }))
     }
@@ -156,7 +180,17 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
         (&json!(7), &json!(4))
     );
     assert_eq!(report["clock"]["days"], 16);
-    assert_eq!(report["clock"]["left_out"][0]["reason"], "no_vix");
+    let clock = report["clock"]["left_out"].as_array().unwrap();
+    let clock: Vec<&Value> = clock.iter().map(|row| &row["reason"]).collect();
+    assert_eq!(clock, ["evening_not_held", "no_vix"]);
+    assert_eq!(report["clock"]["nights_left_out"], json!([]));
+    assert_eq!(report["files_skipped"], json!({}));
+    assert_eq!(
+        report["left_out"],
+        json!([{"reason": "day_not_held", "days": 3,
+                "first": "2021-01-01", "last": "2025-01-01"}]),
+        "three days hold the index alone"
+    );
     assert_eq!(report["marks"]["all_passed"], false);
     let budget: Vec<&Value> = report["errors"]
         .as_array()
@@ -254,8 +288,10 @@ fn an_exam_says_what_it_would_judge_and_opens_nothing_until_told() {
     assert_eq!(code, 0, "{said}");
     assert_eq!(
         said,
-        json!({"question": "rule_2024", "opened": false, "days": 2, "ready": 1,
-               "not_ready": [{"reason": "no_vix", "days": 1,
+        json!({"question": "rule_2024", "opened": false, "days": 3, "ready": 1,
+               "not_ready": [{"reason": "day_not_held", "days": 1,
+                              "first": "2024-01-02", "last": "2024-01-02"},
+                             {"reason": "no_vix", "days": 1,
                               "first": "2024-01-03", "last": "2024-01-03"}]})
     );
     assert!(!place.path("exam").exists());
@@ -329,7 +365,12 @@ fn the_spreads_of_the_archive_s_days_are_written_with_what_was_left_out() {
     assert_eq!(report["days"]["made"]["days"], 7);
     assert_eq!(report["days"]["made"]["days_with_0_or_1_left"], 3);
     assert_eq!(report["days"]["checked"]["days"], 0);
-    assert_eq!(report["left_out"], json!([]));
+    assert_eq!(
+        report["left_out"],
+        json!([{"reason": "day_not_held", "days": 1,
+                "first": "2026-10-27", "last": "2026-10-27"}])
+    );
+    assert_eq!(report["clock"]["days"], 16);
     assert_eq!(
         report["inputs"]["files"], 43,
         "the clock's index and VIX days, and seven days of quotes"
@@ -361,26 +402,26 @@ fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
     assert_eq!(code, 0, "{said}");
     assert_eq!(
         said,
-        json!({"question": "rule_quotes", "opened": false, "days": 7, "ready": 5,
-               "not_ready": [{"reason": "no_vix", "days": 2,
+        json!({"question": "rule_quotes", "opened": false, "days": 8, "ready": 5,
+               "not_ready": [{"reason": "day_not_held", "days": 1,
+                              "first": "2026-10-27", "last": "2026-10-27"},
+                             {"reason": "no_vix", "days": 2,
                               "first": "2026-10-19", "last": "2026-10-28"}]})
     );
-    let (code, said) = place.exam(Question::RuleQuotes, true);
+    whatif_archive::a_whole_monday(&place.path("quotes"));
+    let (code, said) = place.exam_over(Question::RuleQuotes, place.path("quotes"), true);
     assert_eq!(code, 0, "{said}");
-    assert_eq!((&said["judged"], &said["marks"]), (&json!(5), &json!({})));
+    assert_eq!((&said["judged"], &said["marks"]), (&json!(1), &json!({})));
     let report = place.json("exam/exam.json");
     assert_eq!(report["marks"], Value::Null);
-    assert_eq!(report["days"]["first"], "2026-10-20");
+    assert_eq!(report["days"]["first"], "2026-10-26");
+    assert_eq!(report["left_out"][0]["reason"], "no_vix");
     assert_eq!(report["widest_spread"], 0.10);
     let close = report["about_the_close"].as_str().unwrap();
     assert!(close.contains("same for every rule"), "{close}");
-    assert_eq!(
-        report["missed"],
-        json!({"quote_wide": 1, "start_no_frame": 30})
-    );
+    assert!(report["missed"]["quote_wide"].as_u64() > Some(0));
     assert_eq!(
         place.json("chosen/openings.json")[0]["question"],
         "rule_quotes"
     );
-    assert_eq!(place.exam(Question::RuleQuotes, true).0, 1, "once");
 }

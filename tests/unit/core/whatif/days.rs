@@ -17,8 +17,32 @@ pub(crate) fn calendar(dates: &[Date]) -> Calendar {
     }
 }
 
+pub(crate) fn closed(held: &[Date]) -> Vec<HolidayRow> {
+    let first = held.first().copied();
+    let every = std::iter::successors(first, |date| date.next_day());
+    every
+        .take_while(|date| held.last().is_some_and(|last| date < last))
+        .filter(|date| !held.contains(date))
+        .map(|date| holiday(date, DayKind::Holiday))
+        .collect()
+}
+
+fn holiday(date: Date, kind: DayKind) -> HolidayRow {
+    HolidayRow {
+        date,
+        exchange: Exchange::Nse,
+        kind,
+    }
+}
+
 fn trading(calendar: &Calendar) -> TradingDays {
-    TradingDays::held(calendar, Exchange::Nse, &[])
+    let held: Vec<Date> = calendar.days.iter().map(|day| day.date).collect();
+    TradingDays::held(calendar, Exchange::Nse, &closed(&held))
+}
+
+fn left_out(listing: &Listing<FreeDay>) -> Vec<(Date, &'static str)> {
+    let named = listing.left_out.iter();
+    named.map(|(date, reason)| (*date, reason.name())).collect()
 }
 
 fn one_expiry(expiry: Date) -> impl FnOnce(&[Date]) -> BTreeMap<Date, Date> {
@@ -121,14 +145,9 @@ fn an_evening_session_on_a_holiday_is_no_trading_day_and_a_full_saturday_is_one(
         date!(2020 - 11 - 14),
         date!(2021 - 11 - 04),
     ]);
-    let row = |date, kind| HolidayRow {
-        date,
-        exchange: Exchange::Nse,
-        kind,
-    };
     let holidays = [
-        row(date!(2020 - 02 - 01), DayKind::FullSession),
-        row(date!(2021 - 11 - 04), DayKind::Holiday),
+        holiday(date!(2020 - 02 - 01), DayKind::FullSession),
+        holiday(date!(2021 - 11 - 04), DayKind::Holiday),
     ];
     let trading = TradingDays::held(&held, Exchange::Nse, &holidays);
     assert_eq!(
@@ -170,4 +189,96 @@ fn the_days_before_and_after_a_date_are_the_nearest_held_ones() {
         None
     );
     assert!(held.holds(date!(2023 - 03 - 08)));
+}
+
+const LAST_WEEK: [Date; 4] = [
+    date!(2020 - 12 - 28),
+    date!(2020 - 12 - 29),
+    date!(2020 - 12 - 30),
+    date!(2020 - 12 - 31),
+];
+
+#[test]
+fn a_trading_day_without_a_file_is_named_and_no_day_is_counted_across_it() {
+    let [monday, tuesday, wednesday, thursday] = LAST_WEEK;
+    let held = calendar(&[monday, tuesday, thursday]);
+    let gone = TradingDays::held(&held, Exchange::Nse, &[]);
+    let listing = free_days(Index::Nifty, &held, &gone, one_expiry(thursday));
+    assert_eq!(
+        left_out(&listing),
+        [
+            (monday, "path_not_held"),
+            (tuesday, "path_not_held"),
+            (wednesday, "day_not_held"),
+        ]
+    );
+    let left: Vec<(Date, usize)> = listing
+        .days
+        .iter()
+        .map(|day| (day.day().date, day.day().days_left))
+        .collect();
+    assert_eq!(left, [(thursday, 0)]);
+    assert_eq!((gone.before(thursday), gone.after(tuesday)), (None, None));
+    assert_eq!(gone.before(tuesday), Some(monday));
+    let closed = [holiday(wednesday, DayKind::Holiday)];
+    let shut = TradingDays::held(&held, Exchange::Nse, &closed);
+    let listing = free_days(Index::Nifty, &held, &shut, one_expiry(thursday));
+    assert_eq!(left_out(&listing), []);
+    assert_eq!(listing.days[1].day().days_left, 1);
+    assert_eq!(shut.before(thursday), Some(tuesday));
+}
+
+#[test]
+fn a_trading_day_whose_options_alone_are_not_held_is_named_and_its_neighbours_stay_as_they_were() {
+    let [monday, tuesday, wednesday, thursday] = LAST_WEEK;
+    let whole = calendar(&LAST_WEEK);
+    let mut without = whole.clone();
+    without.days[2].chain = false;
+    let listing = free_days(
+        Index::Nifty,
+        &without,
+        &trading(&without),
+        one_expiry(thursday),
+    );
+    assert_eq!(left_out(&listing), [(wednesday, "day_not_held")]);
+    let left: Vec<(Date, usize)> = listing
+        .days
+        .iter()
+        .map(|day| (day.day().date, day.day().days_left))
+        .collect();
+    assert_eq!(left, [(monday, 3), (tuesday, 2), (thursday, 0)]);
+}
+
+#[test]
+fn a_locked_day_without_a_file_is_not_named_among_the_free_ones() {
+    let held = calendar(&[
+        date!(2023 - 12 - 28),
+        date!(2024 - 01 - 02),
+        date!(2025 - 01 - 01),
+    ]);
+    let gone = TradingDays::held(&held, Exchange::Nse, &[]);
+    let listing = free_days(Index::Nifty, &held, &gone, |_| BTreeMap::new());
+    assert_eq!(
+        left_out(&listing),
+        [
+            (date!(2023 - 12 - 28), "no_expiry"),
+            (date!(2023 - 12 - 29), "day_not_held"),
+            (date!(2025 - 01 - 01), "no_expiry"),
+        ]
+    );
+}
+
+#[test]
+fn an_option_file_of_a_day_the_index_is_not_held_on_is_no_holiday_s() {
+    let index = calendar(&LAST_WEEK[..2]);
+    let gone = TradingDays::held(&index, Exchange::Nse, &[]);
+    let options = calendar(&LAST_WEEK);
+    let listing = free_days(Index::Nifty, &options, &gone, one_expiry(LAST_WEEK[1]));
+    assert_eq!(
+        left_out(&listing),
+        [
+            (LAST_WEEK[2], "day_not_held"),
+            (LAST_WEEK[3], "day_not_held")
+        ]
+    );
 }

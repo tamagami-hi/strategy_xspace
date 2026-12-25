@@ -6,6 +6,7 @@ use crate::sweep::seeded::SplitMix64;
 use crate::tables::RiskFreeRateRow;
 use crate::whatif::average::{Moment, Settling};
 use crate::whatif::clock::{Clock, LeastDays, NightKind, Past, PastDay};
+use crate::whatif::days::tests::{calendar, closed};
 use crate::whatif::days::{Day, Index, TradingDays};
 use crate::whatif::judge::Known;
 use crate::whatif::spot::tests::sessions;
@@ -15,7 +16,6 @@ use time::macros::date;
 use time::{Date, Weekday};
 
 pub(crate) const RATE: f64 = 0.06;
-const BEFORE: Date = date!(2010 - 01 - 01);
 const LEVEL: f64 = 25_000.0;
 const STEP: f64 = 50.0;
 const TICK: f64 = 0.05;
@@ -45,9 +45,13 @@ pub(crate) struct Market {
 
 pub(crate) fn weekdays(from: Date, count: usize) -> Vec<Date> {
     std::iter::successors(Some(from), |date| date.next_day())
-        .filter(|date| !matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday))
+        .filter(is_a_weekday)
         .take(count)
         .collect()
+}
+
+fn is_a_weekday(date: &Date) -> bool {
+    !matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday)
 }
 
 impl Market {
@@ -85,9 +89,17 @@ impl Market {
     }
 
     pub(crate) fn trading(&self) -> TradingDays {
-        let held: Vec<Date> = std::iter::once(BEFORE).chain(self.dates.clone()).collect();
-        let calendar = crate::whatif::days::tests::calendar(&held);
-        TradingDays::held(&calendar, Index::Nifty.exchange(), &[])
+        let held: Vec<Date> = std::iter::once(self.evening_before())
+            .chain(self.dates.clone())
+            .collect();
+        let closed = closed(&held);
+        TradingDays::held(&calendar(&held), Index::Nifty.exchange(), &closed)
+    }
+
+    fn evening_before(&self) -> Date {
+        std::iter::successors(self.dates[0].previous_day(), |date| date.previous_day())
+            .find(is_a_weekday)
+            .expect("a weekday before it")
     }
 
     fn at(&self, date: Date) -> usize {
@@ -105,7 +117,7 @@ impl Market {
     }
 
     pub(crate) fn evenings(&self) -> BTreeMap<Date, f64> {
-        let before = std::iter::once((BEFORE, 13.0));
+        let before = std::iter::once((self.evening_before(), 13.0));
         let held = self.dates.iter().enumerate();
         before
             .chain(held.map(|(at, date)| (*date, self.vix(at))))

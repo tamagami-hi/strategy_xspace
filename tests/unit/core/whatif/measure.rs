@@ -5,6 +5,7 @@ use crate::whatif::made::{Held, Market, Truth};
 use crate::whatif::make::tests::{small, years};
 use crate::whatif::own::own_json;
 use crate::whatif::rule::FIRST_VERSION;
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub(crate) struct Whole {
@@ -150,11 +151,9 @@ fn a_day_that_cannot_be_read_is_left_out_by_name_and_the_others_stay() {
     assert_eq!(measured.errors.len(), 47);
 }
 
-#[test]
-fn an_exam_judges_the_chosen_rule_alone_on_the_days_it_is_given() {
-    let measured = true_market();
+fn chosen_from(measured: &Measured) -> ChosenRule {
     let form = measured.choice.as_ref().unwrap().form;
-    let mut rule = ChosenRule {
+    ChosenRule {
         version: FIRST_VERSION,
         made_on: "NIFTY".to_string(),
         form,
@@ -163,7 +162,38 @@ fn an_exam_judges_the_chosen_rule_alone_on_the_days_it_is_given() {
         marks_passed: true,
         inputs_sha256: String::new(),
         years: ChosenRule::dials_of(form, &measured.years),
+    }
+}
+
+#[test]
+fn a_day_on_which_no_option_has_a_price_is_not_judged_and_says_so() {
+    let whole = whole(TRUE);
+    let silent = whole.days[30].day().date;
+    let read = |day: &FreeDay| match day.day().date == silent {
+        true => {
+            let minutes = whole.held.market.index(silent);
+            Judged::of(*day.day(), minutes, BTreeMap::new(), &whole.held.known())
+                .map_err(|reason| reason.name().to_string())
+        }
+        false => whole.read(day),
     };
+    let expected = [(silent, NO_OPTION.to_string())];
+    let measured = measure(&whole.held.trading, &whole.days, &setting(4), read);
+    assert_eq!(measured.left_out, expected);
+    assert_eq!((measured.looked.len(), measured.errors.len()), (71, 47));
+    let rule = chosen_from(true_market());
+    let examined = examine(&whole.days[24..48], (&rule, None), &setting(3), read);
+    assert_eq!(
+        (examined.errors.len(), examined.left_out),
+        (23, expected.into())
+    );
+}
+
+#[test]
+fn an_exam_judges_the_chosen_rule_alone_on_the_days_it_is_given() {
+    let measured = true_market();
+    let mut rule = chosen_from(measured);
+    let form = rule.form;
     let whole = whole(TRUE);
     let exam = |rule: &ChosenRule| {
         examine(

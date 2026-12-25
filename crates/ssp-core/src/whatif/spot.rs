@@ -4,6 +4,7 @@ use crate::candles::read::CandleDay;
 use crate::clock::unix_second;
 use crate::sim::settle::ProxyKind;
 use crate::tables::{Segment, SessionRow, session_in_force};
+use crate::whatif::clock::SLOT;
 use crate::whatif::days::Index;
 use std::collections::BTreeMap;
 use time::macros::time;
@@ -37,6 +38,18 @@ impl Hours {
     pub fn are_mostly_held(self, minutes: &Minutes) -> bool {
         let held = minutes.within(self.open, self.close).count() as u64;
         2 * held * MINUTE >= self.close - self.open
+    }
+
+    pub fn last_word(self, minutes: &Minutes) -> Option<(u64, f64)> {
+        let near_the_close = |(second, _): &(u64, f64)| second + SLOT > self.close;
+        let last = minutes.last().filter(near_the_close)?;
+        self.are_mostly_held(minutes).then_some(last)
+    }
+
+    pub fn last_index(self, date: Date, minutes: &Minutes) -> Option<f64> {
+        let (second, index) = self.last_word(minutes)?;
+        let auction = self.auction_ends(date);
+        auction.is_none_or(|ends| second >= ends).then_some(index)
     }
 }
 

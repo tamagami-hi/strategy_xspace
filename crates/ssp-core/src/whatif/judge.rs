@@ -27,7 +27,9 @@ pub enum NoDay {
     NoTradingDays,
     #[error("the index is held for less than half of its session")]
     ShortSession,
-    #[error("India VIX of the evening before is unknown")]
+    #[error("the trading day before it is not held")]
+    EveningNotHeld,
+    #[error("India VIX near the close of the evening before is unknown")]
     NoVix,
     #[error(transparent)]
     Clock(#[from] NoClock),
@@ -40,6 +42,7 @@ impl NoDay {
             Self::NoSession => "no_session",
             Self::NoTradingDays => "no_trading_days",
             Self::ShortSession => "short_session",
+            Self::EveningNotHeld => "evening_not_held",
             Self::NoVix => "no_vix",
             Self::Clock(reason) => reason.name(),
         }
@@ -125,11 +128,7 @@ impl Judged {
         let chain = frames
             .iter()
             .map(|frame| (closes(frame), Prices::traded(frame)));
-        let judged = Self::of(day, Minutes::of_chain(frames), chain.collect(), known)?;
-        match judged.hours.are_mostly_held(&judged.minutes) {
-            true => Ok(judged),
-            false => Err(NoDay::ShortSession),
-        }
+        Self::of(day, Minutes::of_chain(frames), chain.collect(), known)
     }
 
     pub fn of(
@@ -139,10 +138,15 @@ impl Judged {
         known: &Known<'_>,
     ) -> Result<Self, NoDay> {
         let timed = Timed::of(day, known)?;
-        let evening = known.trading.before(day.date).ok_or(NoDay::NoVix)?;
+        let evening = known.trading.before(day.date);
+        let evening = evening.ok_or(NoDay::EveningNotHeld)?;
+        let vix = *known.evenings.get(&evening).ok_or(NoDay::NoVix)?;
+        if !timed.hours.are_mostly_held(&minutes) {
+            return Err(NoDay::ShortSession);
+        }
         Ok(Self {
             day,
-            vix: *known.evenings.get(&evening).ok_or(NoDay::NoVix)?,
+            vix,
             hours: timed.hours,
             minutes,
             unread: Missed::new(),

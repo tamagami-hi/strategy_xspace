@@ -1,5 +1,5 @@
 use crate::calendar::market::is_trading_day;
-use crate::candles::calendar::Calendar;
+use crate::candles::calendar::{Calendar, chain_dates};
 use crate::exchange::Exchange;
 use crate::tables::HolidayRow;
 use std::collections::BTreeMap;
@@ -54,20 +54,31 @@ impl Lock {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TradingDays {
+    exchange: Exchange,
+    holidays: Vec<HolidayRow>,
     dates: Vec<Date>,
+    not_held: Vec<Date>,
 }
 
 impl TradingDays {
     pub fn held(calendar: &Calendar, exchange: Exchange, holidays: &[HolidayRow]) -> Self {
-        let dates = calendar
-            .days
-            .iter()
-            .map(|day| day.date)
-            .filter(|date| is_trading_day(holidays, exchange, *date))
+        let trades = |date: &Date| is_trading_day(holidays, exchange, *date);
+        let listed = calendar.days.iter().map(|day| day.date);
+        let dates: Vec<Date> = listed.filter(trades).collect();
+        let first = dates.first().copied();
+        let every = std::iter::successors(first, |date| date.next_day());
+        let not_held = every
+            .take_while(|date| dates.last().is_some_and(|last| date < last))
+            .filter(|date| trades(date) && dates.binary_search(date).is_err())
             .collect();
-        Self { dates }
+        Self {
+            exchange,
+            holidays: holidays.to_vec(),
+            dates,
+            not_held,
+        }
     }
 
     pub fn dates(&self) -> &[Date] {
@@ -78,20 +89,47 @@ impl TradingDays {
         self.dates.binary_search(&date).is_ok()
     }
 
+    pub fn missing(&self, files: &[Date]) -> Vec<Date> {
+        let (Some(first), Some(last)) = (files.first(), files.last()) else {
+            return Vec::new();
+        };
+        let trading = self.dates.iter().chain(&self.not_held).copied();
+        let mut missing: Vec<Date> = trading
+            .filter(|date| (first..=last).contains(&date) && files.binary_search(date).is_err())
+            .collect();
+        missing.sort();
+        missing
+    }
+
     pub fn before(&self, date: Date) -> Option<Date> {
         let at = self.dates.partition_point(|held| *held < date);
-        self.dates[..at].last().copied()
+        let before = self.dates[..at].last().copied()?;
+        self.is_whole(before, date).then_some(before)
     }
 
     pub fn after(&self, date: Date) -> Option<Date> {
         let at = self.dates.partition_point(|held| *held <= date);
-        self.dates.get(at).copied()
+        let after = self.dates.get(at).copied()?;
+        self.is_whole(date, after).then_some(after)
     }
 
     pub fn through(&self, date: Date, expiry: Date) -> Option<&[Date]> {
         let from = self.dates.binary_search(&date).ok()?;
         let to = self.dates.binary_search(&expiry).ok()?;
-        self.dates.get(from..=to)
+        let days = self.dates.get(from..=to)?;
+        self.is_whole(date, expiry).then_some(days)
+    }
+
+    fn is_whole(&self, from: Date, to: Date) -> bool {
+        let at = self.not_held.partition_point(|date| *date <= from);
+        self.not_held.get(at).is_none_or(|date| *date >= to)
+    }
+
+    pub(super) fn unlisted(&self, date: Date) -> LeftOut {
+        match is_trading_day(&self.holidays, self.exchange, date) {
+            true => LeftOut::DayNotHeld,
+            false => LeftOut::NoTradingDay,
+        }
     }
 }
 
@@ -105,16 +143,20 @@ pub struct Day {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LeftOut {
     NoTradingDay,
+    DayNotHeld,
     NoExpiry,
     ExpiryNotHeld,
+    PathNotHeld,
 }
 
 impl LeftOut {
     pub fn name(self) -> &'static str {
         match self {
             Self::NoTradingDay => "no_trading_day",
+            Self::DayNotHeld => "day_not_held",
             Self::NoExpiry => "no_expiry",
             Self::ExpiryNotHeld => "expiry_not_held",
+            Self::PathNotHeld => "path_not_held",
         }
     }
 }
@@ -176,37 +218,42 @@ pub(super) fn listed(
     wanted: impl Fn(Date) -> bool,
     expiries: impl FnOnce(&[Date]) -> BTreeMap<Date, Date>,
 ) -> Listing<Day> {
-    let held: Vec<Date> = calendar
-        .days
-        .iter()
-        .filter(|day| day.chain && wanted(day.date))
-        .map(|day| day.date)
-        .collect();
-    let (dates, evenings): (Vec<Date>, Vec<Date>) =
-        held.into_iter().partition(|date| trading.holds(*date));
+    let chains = chain_dates(&calendar.days);
+    let missing = trading.missing(&chains).into_iter();
+    let missing = missing.map(|date| (date, LeftOut::DayNotHeld));
+    let held = chains.into_iter().filter(|date| wanted(*date));
+    let (dates, others): (Vec<Date>, Vec<Date>) = held.partition(|date| trading.holds(*date));
     let expiries = expiries(&dates);
+    let others = others.into_iter();
     let mut listing = Listing {
         days: Vec::new(),
-        left_out: evenings
-            .into_iter()
-            .map(|date| (date, LeftOut::NoTradingDay))
+        left_out: others
+            .map(|date| (date, trading.unlisted(date)))
+            .chain(missing.filter(|(date, _)| wanted(*date)))
             .collect(),
     };
     for date in dates {
-        match expiries.get(&date) {
-            None => listing.left_out.push((date, LeftOut::NoExpiry)),
-            Some(expiry) => match trading.through(date, *expiry) {
-                None => listing.left_out.push((date, LeftOut::ExpiryNotHeld)),
-                Some(days) => listing.days.push(Day {
-                    date,
-                    expiry: *expiry,
-                    days_left: days.len() - 1,
-                }),
-            },
+        match on_the_way(trading, date, expiries.get(&date)) {
+            Ok(day) => listing.days.push(day),
+            Err(reason) => listing.left_out.push((date, reason)),
         }
     }
     listing.left_out.sort();
     listing
+}
+
+fn on_the_way(trading: &TradingDays, date: Date, expiry: Option<&Date>) -> Result<Day, LeftOut> {
+    let expiry = *expiry.ok_or(LeftOut::NoExpiry)?;
+    let days = trading.through(date, expiry);
+    let days = days.ok_or_else(|| match trading.holds(expiry) {
+        true => LeftOut::PathNotHeld,
+        false => LeftOut::ExpiryNotHeld,
+    })?;
+    Ok(Day {
+        date,
+        expiry,
+        days_left: days.len() - 1,
+    })
 }
 
 #[cfg(test)]

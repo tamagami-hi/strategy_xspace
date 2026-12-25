@@ -1,6 +1,6 @@
 use crate::archive::chain::columns::{Column, PriceField, Side};
 use crate::archive::chain::day::DayColumns;
-use crate::archive::layout::{ChainDayFiles, Underlying, list_chain_days};
+use crate::archive::layout::{ChainDayFiles, Ignored, Underlying, list_chain_days};
 use crate::calendar::days::IndexDay;
 use crate::candles::calendar::{Calendar, CandleDate};
 use crate::whatif::cut::Prices;
@@ -186,6 +186,7 @@ pub struct Quotes {
     root: PathBuf,
     index: Index,
     files: Vec<ChainDayFiles>,
+    ignored: Vec<Ignored>,
 }
 
 impl Quotes {
@@ -197,7 +198,12 @@ impl Quotes {
             root,
             index,
             files: listing.days,
+            ignored: listing.ignored,
         })
+    }
+
+    pub fn ignored(&self) -> impl Iterator<Item = &'static str> {
+        self.ignored.iter().map(|ignored| ignored.reason.name())
     }
 
     pub fn dates(&self) -> Vec<Date> {

@@ -31,6 +31,14 @@ NIFTY's minute chains from 2018-10-10, SENSEX's from 2023-08-07, India VIX and t
 | Every new day from now on | Unseen by nature; checked by itself (T25) |
 | **SENSEX, whole: locked** | An exam of whether NIFTY's rule carries over. Never used to make it |
 
+**What is held of a day.** A trading day is a weekday the holiday table does not list, or a weekend day its full sessions do.
+
+- **`day_not_held`**: a trading day between the first and the last held one without a file. It is named, and so is every day it touches: the day after it, whose evening is unknown (`evening_not_held`), and each day whose way to its expiry crosses it (`path_not_held`), since the trading days left are counted along that way. The others stay as they were.
+- **`short_session`**: a day is judged, and teaches the clock, only if at least half of its session's index minutes are held; of a per-second day the same.
+- **The evening before.** India VIX of the evening is its last minute held, and it counts only near the close: in the last of the clock's five-minute slots, or after it, on a day mostly held as above. Otherwise the day after has `no_vix`. The index's close, from which the clock counts a night, follows the same rule, and in the months of the closing auction it is known only once the auction has ended; without it that night is `night_not_held` and the day keeps its slots.
+- **`no_option_priced`**: a day on which no option has a price at both ends of any time is not counted as judged.
+- A folder that cannot be listed stops the command, because its days would be missed unseen. File names that are no day's are counted (`files_skipped`).
+
 **How many fast days there are** decides what can be proved. A **fast fall** is a day on which NIFTY's minute close stands 0.75% or more below its highest close of the 60 minutes before; a **fast rise** the same upwards; the night's gap is not counted. Counted on 2026-12-26 from the index alone, with 0 or 1 trading day left:
 
 | | Free days | 2024 | From 1 Sep 2026 |

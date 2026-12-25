@@ -1,34 +1,39 @@
 use crate::candles::calendar::{Calendar, CandleDate, Unclassified, chain_expiries, index_days};
-use crate::candles::names::{Place, Segment};
+use crate::candles::names::Segment;
 use crate::exchange::UnderlyingKind;
 use crate::greeks::expiry_instant_ms;
 use crate::tables::{HolidayRow, RiskFreeRateRow, SessionRow, rate_in_force};
-use crate::whatif::clock::{LeastDays, NoClock, Past, PastDay};
-use crate::whatif::days::{
-    FreeDay, FreeSpot, Index, LeftOut as NotListed, Listing, TradingDays, free_days, free_spots,
-};
+use crate::whatif::clock::{LeastDays, NoClock, Past};
+use crate::whatif::days::{FreeDay, Index, LeftOut as NotListed, Listing, TradingDays, free_days};
+use crate::whatif::inputs::{Files, Inputs, sized};
 use crate::whatif::judge::{Judged, Known, Missed, NoDay, Timed};
-use crate::whatif::lock::{
-    ChainPermit, Opened, OpenedDay, Permit, Question, chain_of, place, sha256_hex, spot_of, vix_of,
-    vix_place,
-};
+use crate::whatif::lock::{ChainPermit, Opened, OpenedDay, Permit, Question, chain_of, place};
 use crate::whatif::measure::{LeftOut, NO_RULE, Read};
 use crate::whatif::quotes::{JUDGED_SPREAD, QuoteDay, QuotePermit, Quotes, SpreadDay};
 use crate::whatif::rule::ChosenRule;
-use crate::whatif::spot::{Hours, Minutes};
+use crate::whatif::spot::Hours;
+use crate::whatif::spots::{CLOCK_OF, learned, vix_at_the_close};
 use crate::whatif::spreads::{SpreadsOfDay, spreads_of};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use time::Date;
-
-const CLOCK_OF: Index = Index::Nifty;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Tables<'a> {
     pub sessions: &'a [SessionRow],
     pub rates: &'a [RiskFreeRateRow],
     pub holidays: &'a [HolidayRow],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum NotRead {
+    #[error(transparent)]
+    Unclassified(#[from] Unclassified),
+    #[error("--candles names no folder: {0}")]
+    NoFolder(String),
+    #[error("a folder of day files cannot be listed, and its days would be missed: {0}")]
+    Unlisted(String),
 }
 
 #[derive(Debug)]
@@ -40,9 +45,11 @@ pub struct Held<'a> {
     trading: TradingDays,
     past: Past,
     evenings: BTreeMap<Date, f64>,
-    files: BTreeMap<PathBuf, u64>,
+    files: Files,
     quotes: Option<Quotes>,
     pub clock_left_out: LeftOut,
+    pub clock_nights_left_out: LeftOut,
+    pub files_skipped: BTreeMap<&'static str, u64>,
 }
 
 impl<'a> Held<'a> {
@@ -52,9 +59,20 @@ impl<'a> Held<'a> {
         tables: Tables<'a>,
         least_days: LeastDays,
         threads: usize,
-    ) -> Result<Self, Unclassified> {
-        let listed = |index: Index| {
+    ) -> Result<Self, NotRead> {
+        if !root.is_dir() {
+            return Err(NotRead::NoFolder(root.display().to_string()));
+        }
+        let mut files_skipped = BTreeMap::new();
+        let mut listed = |index: Index| {
             let calendar = index_days(&root, index.name())?;
+            if let Some(folder) = calendar.unreadable.first() {
+                let folder = root.join(folder).display().to_string();
+                return Err(NotRead::Unlisted(folder));
+            }
+            for (skip, count) in &calendar.skipped {
+                *files_skipped.entry(skip.name()).or_default() += count;
+            }
             let trading = TradingDays::held(&calendar, index.exchange(), tables.holidays);
             Ok((calendar, trading))
         };
@@ -63,37 +81,19 @@ impl<'a> Held<'a> {
             true => None,
             false => Some(listed(CLOCK_OF)?),
         };
-        let (learned, sessions) = match &clock_s {
-            None => (&calendar, &trading),
-            Some((learned, sessions)) => (learned, sessions),
-        };
-        let spots = free_spots(CLOCK_OF, learned, sessions);
-        let read = spread(threads, &spots, |spot| Spot::read(&root, spot));
-        let read: BTreeMap<Date, Spot> = spots.iter().map(|spot| spot.date()).zip(read).collect();
-        let mut clock_left_out = LeftOut::new();
-        let mut past = Vec::new();
-        for (date, spot) in &read {
-            let evening = sessions.before(*date);
-            match spot.past_day(
-                *date,
-                evening.and_then(|date| Some((date, read.get(&date)?))),
-                tables,
-            ) {
-                Ok(day) => past.push(day),
-                Err(reason) => clock_left_out.push((*date, reason)),
-            }
-        }
+        let clock_s = clock_s.as_ref();
+        let of_the_clock = clock_s.map_or((&calendar, &trading), |(days, trading)| (days, trading));
+        let learned = learned(&root, of_the_clock, tables, least_days, threads);
         Ok(Self {
             index,
             tables,
-            past: Past::new(past, least_days),
-            evenings: read
-                .iter()
-                .filter_map(|(date, spot)| Some((*date, spot.vix?)))
-                .collect(),
-            files: read.into_values().flat_map(|spot| spot.files).collect(),
+            past: learned.past,
+            evenings: learned.evenings,
+            files: learned.files,
             quotes: None,
-            clock_left_out,
+            clock_left_out: learned.left_out,
+            clock_nights_left_out: learned.nights_left_out,
+            files_skipped,
             calendar,
             trading,
             root,
@@ -101,7 +101,11 @@ impl<'a> Held<'a> {
     }
 
     pub fn with_quotes(mut self, archive: PathBuf) -> Result<Self, String> {
-        self.quotes = Some(Quotes::listed(archive, self.index)?);
+        let quotes = Quotes::listed(archive, self.index)?;
+        for reason in quotes.ignored() {
+            *self.files_skipped.entry(reason).or_default() += 1;
+        }
+        self.quotes = Some(quotes);
         Ok(self)
     }
 
@@ -153,17 +157,22 @@ impl<'a> Held<'a> {
     }
 
     pub fn ready(&self, question: Question, rule: &ChosenRule) -> Ready {
-        let mut asked = self.asked();
+        let files = self.asked();
+        let mut missing = self.trading.missing(&files);
+        missing.retain(|date| question.covers(*date));
+        let mut asked = files;
         asked.retain(|date| question.covers(*date));
-        let mut not_ready = LeftOut::new();
+        let named = |date: &Date| (*date, NotListed::DayNotHeld.name().to_string());
+        let mut not_ready: LeftOut = missing.iter().map(named).collect();
         for date in &asked {
             if let Err(reason) = self.is_ready(*date, &asked, rule) {
                 not_ready.push((*date, reason.to_string()));
             }
         }
+        let days = asked.len() + missing.len();
         Ready {
-            days: asked.len(),
-            ready: asked.len() - not_ready.len(),
+            days,
+            ready: days - not_ready.len(),
             not_ready,
         }
     }
@@ -171,7 +180,7 @@ impl<'a> Held<'a> {
     fn is_ready(&self, date: Date, asked: &[Date], rule: &ChosenRule) -> Result<(), &'static str> {
         let (sessions, exchange) = (self.tables.sessions, self.index.exchange());
         if !self.trading.holds(date) {
-            return Err(NotListed::NoTradingDay.name());
+            return Err(self.trading.unlisted(date).name());
         }
         rule.for_year(date.year()).ok_or(NO_RULE)?;
         Hours::of(sessions, self.index, date)
@@ -179,7 +188,8 @@ impl<'a> Held<'a> {
             .ok_or(NoDay::NoSession.name())?;
         rate_in_force(self.tables.rates, date).ok_or(NoDay::NoRate.name())?;
         self.past.knows(date).map_err(NoClock::name)?;
-        let evening = self.trading.before(date).ok_or(NoDay::NoVix.name())?;
+        let evening = self.trading.before(date);
+        let evening = evening.ok_or(NoDay::EveningNotHeld.name())?;
         let opens_too =
             |day: &CandleDate| day.date == evening && day.vix && asked.contains(&evening);
         let held = self.evenings.contains_key(&evening) || self.calendar.days.iter().any(opens_too);
@@ -192,7 +202,7 @@ impl<'a> Held<'a> {
 
     pub fn read_evenings<P: Permit>(&mut self, days: &[P], threads: usize) {
         let read = spread(threads, days, |day| {
-            (day.date(), vix_at_the_close(&self.root, day))
+            (day.date(), vix_at_the_close(&self.root, day, self.tables))
         });
         for (date, (vix, file)) in read {
             self.files.extend(file);
@@ -256,15 +266,7 @@ impl<'a> Held<'a> {
     fn inputs_with(&self, chains: Vec<(PathBuf, u64)>) -> Inputs {
         let mut files = self.files.clone();
         files.extend(chains);
-        let mut listing = String::new();
-        for (path, bytes) in &files {
-            listing.push_str(&format!("{} {bytes}\n", path.display()));
-        }
-        Inputs {
-            files: files.len() as u64,
-            bytes: files.values().sum(),
-            sha256: sha256_hex(listing.as_bytes()),
-        }
+        Inputs::of(&files)
     }
 }
 
@@ -273,65 +275,6 @@ pub struct Ready {
     pub days: usize,
     pub ready: usize,
     pub not_ready: LeftOut,
-}
-
-struct Spot {
-    minutes: Result<Minutes, String>,
-    vix: Option<f64>,
-    files: Vec<(PathBuf, u64)>,
-}
-
-impl Spot {
-    fn read(root: &Path, spot: &FreeSpot) -> Self {
-        let minutes = spot_of(root, spot)
-            .map(|day| Minutes::of_candles(&day))
-            .map_err(|error| error.kind().to_string());
-        let (vix, file) = vix_at_the_close(root, spot);
-        let index = sized(root, &place(spot, Segment::Index, CLOCK_OF));
-        Self {
-            minutes,
-            vix,
-            files: index.into_iter().chain(file).collect(),
-        }
-    }
-
-    fn past_day(
-        &self,
-        date: Date,
-        evening: Option<(Date, &Spot)>,
-        tables: Tables<'_>,
-    ) -> Result<PastDay, String> {
-        let minutes = self.minutes.as_ref().map_err(String::clone)?;
-        let hours = Hours::of(tables.sessions, CLOCK_OF, date).ok_or(NoDay::NoSession.name())?;
-        if !hours.are_mostly_held(minutes) {
-            return Err(NoDay::ShortSession.name().to_string());
-        }
-        let (before, evening) = evening.ok_or(NoDay::NoVix.name())?;
-        let vix = evening.vix.ok_or(NoDay::NoVix.name())?;
-        let last = evening.minutes.as_ref().ok().and_then(Minutes::last);
-        let close = last.map(|(_, close)| (before, close));
-        Ok(PastDay::of(date, hours, minutes, vix, close))
-    }
-}
-
-fn vix_at_the_close(root: &Path, permit: &impl Permit) -> (Option<f64>, Option<(PathBuf, u64)>) {
-    let day = vix_of(root, permit).ok();
-    let last = day.and_then(|day| Minutes::of_candles(&day).last());
-    let vix = last.map(|(_, vix)| vix);
-    (vix, sized(root, &vix_place(permit)))
-}
-
-fn sized(root: &Path, place: &Place) -> Option<(PathBuf, u64)> {
-    let relative = place.relative();
-    let bytes = std::fs::metadata(root.join(&relative)).ok()?.len();
-    Some((relative, bytes))
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct Inputs {
-    pub files: u64,
-    pub bytes: u64,
-    pub sha256: String,
 }
 
 #[cfg(test)]

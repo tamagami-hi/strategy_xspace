@@ -9,6 +9,7 @@ pub mod errors;
 pub mod fast;
 pub mod form;
 pub mod held;
+pub mod inputs;
 pub mod judge;
 pub mod limits;
 pub mod lock;
@@ -24,9 +25,14 @@ pub mod report;
 pub mod rule;
 pub mod rules;
 pub mod spot;
+mod spots;
 pub mod spreads;
 pub mod threads;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/made.rs"]
 pub(crate) mod made;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/quoted.rs"]
+pub(crate) mod quoted;

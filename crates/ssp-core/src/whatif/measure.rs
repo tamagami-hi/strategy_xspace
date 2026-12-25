@@ -17,6 +17,7 @@ use crate::whatif::threads::spread;
 use time::Date;
 
 pub const NO_RULE: &str = "no_rule_for_its_year";
+pub const NO_OPTION: &str = "no_option_priced";
 const WIDENED_AT_MOST: usize = 3;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -70,7 +71,7 @@ pub fn measure<P: ChainPermit>(
     let mut numbers = setting.numbers.clone();
     let mut widened = 0;
     let (first, mut left_out) = loop {
-        let (held, left_out) = run.each(&every, |judged| Ok(looked_at(judged, &numbers)));
+        let (held, left_out) = run.each(&every, |judged| looked_at(judged, &numbers));
         let first = First::of(held);
         let made = made(&first.cells, &numbers, Ranges::None, threads);
         if widened == WIDENED_AT_MOST || made.iter().all(YearRule::all_inside) {
@@ -91,7 +92,7 @@ pub fn measure<P: ChainPermit>(
         let rule = of_year(judged.day.date).ok_or(NO_RULE)?;
         let ruled: Vec<Ruled<'_>> = Form::all().map(|form| Ruled { form, rule }).collect();
         let dialled: Vec<&dyn Dialled> = ruled.iter().map(|rule| rule as &dyn Dialled).collect();
-        Ok(day_errors(judged, numbers.start_every, &dialled))
+        priced(day_errors(judged, numbers.start_every, &dialled))
     });
     left_out.extend(unread);
     let choice = choose(&errors, numbers.redraws);
@@ -138,7 +139,7 @@ pub fn examine<P: ChainPermit>(
     let every: Vec<&P> = days.iter().collect();
     let (errors, left_out) = run.each(&every, |judged| {
         let in_year = rule.for_year(judged.day.date.year()).ok_or(NO_RULE)?;
-        Ok(day_errors(judged, numbers.start_every, &[&in_year]))
+        priced(day_errors(judged, numbers.start_every, &[&in_year]))
     });
     Examined {
         marks: scope.map_or_else(Vec::new, |scope| {
@@ -146,6 +147,13 @@ pub fn examine<P: ChainPermit>(
         }),
         errors,
         left_out,
+    }
+}
+
+fn priced(errors: DayErrors) -> Result<DayErrors, &'static str> {
+    match errors.rows.is_empty() {
+        true => Err(NO_OPTION),
+        false => Ok(errors),
     }
 }
 
@@ -202,15 +210,18 @@ impl First {
     }
 }
 
-fn looked_at(judged: &Judged, numbers: &Numbers) -> FirstLook {
+fn looked_at(judged: &Judged, numbers: &Numbers) -> Result<FirstLook, &'static str> {
+    let cells = day_cells(judged, numbers);
+    if cells.cells.is_empty() {
+        return Err(NO_OPTION);
+    }
     let looked = Looked {
         date: judged.day.date,
         days_left: judged.day.days_left,
         largest: Way::ALL.map(|way| largest_within_an_hour(&judged.minutes, judged.hours, way)),
         forward_gap: forward_gap(judged, numbers.start_every),
     };
-    let cells = day_cells(judged, numbers);
-    (looked, cells, evening(judged), morning(judged))
+    Ok((looked, cells, evening(judged), morning(judged)))
 }
 
 fn forward_gap(judged: &Judged, start_every: u64) -> Option<f64> {

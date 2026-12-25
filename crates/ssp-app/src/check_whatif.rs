@@ -98,13 +98,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let mut report = head(folders, &setting.limits);
     report.insert("underlying".to_string(), json!(args.underlying.name()));
     report.insert("inputs".to_string(), json!(inputs));
-    report.insert(
-        "clock".to_string(),
-        json!({
-            "days": held.days_of_the_clock(),
-            "left_out": reasons(&held.clock_left_out),
-        }),
-    );
+    add(&mut report, read_with(&held));
     add(
         &mut report,
         measured_json(&found, &events(&rows, args.underlying)),
@@ -220,6 +214,7 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
         false => held.inputs(&listing.days),
     };
     report.insert("inputs".to_string(), json!(inputs));
+    add(&mut report, read_with(&held));
     if quoted {
         report.insert("widest_spread".to_string(), json!(JUDGED_SPREAD));
         report.insert("about_the_close".to_string(), json!(ABOUT_THE_CLOSE));
@@ -270,6 +265,7 @@ fn counted(args: &SpreadsArgs, least: &Least) -> Result<(u8, Value), String> {
     let inputs = held.quoted_inputs(&listing.days);
     report.insert("inputs".to_string(), json!(inputs));
     report.insert("left_out".to_string(), json!(reasons(&left_out)));
+    add(&mut report, read_with(&held));
     add(&mut report, found);
     write_json(&folder.path().join("spreads.json"), &report).map_err(unwritten)?;
     write(&folder, "spreads.csv", &spreads_csv(&days))?;
@@ -316,6 +312,17 @@ fn held<'a>(
     let root = folders.candles.clone();
     Held::read(root, index, tables, least.clock_days, folders.threads)
         .map_err(|error| error.to_string())
+}
+
+fn read_with(held: &Held<'_>) -> Value {
+    json!({
+        "files_skipped": held.files_skipped,
+        "clock": {
+            "days": held.days_of_the_clock(),
+            "left_out": reasons(&held.clock_left_out),
+            "nights_left_out": reasons(&held.clock_nights_left_out),
+        },
+    })
 }
 
 fn events(rows: &AdminRows, index: Index) -> Vec<(Date, String)> {
