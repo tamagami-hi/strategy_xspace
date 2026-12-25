@@ -25,6 +25,15 @@ describe('slippage in three figures', () => {
     expect(facts[0].sample).toBe('₹4,000.00 met at the fills, ₹11,000.00 charged by the percentage')
   })
 
+  it('speaks of legs in a run counted by leg', () => {
+    const facts = slippageFacts(straddle({ ...METRICS, trades_counted: 'legs' }), NO_BASIS)
+    expect(facts[1]).toMatchObject({
+      label: 'For an average leg',
+      sample: '56 legs',
+      tip: 'All the slippage over the number of legs.',
+    })
+  })
+
   it('counts only what was met when no percentage is set, and says so', () => {
     const [all] = slippageFacts(straddle({ ...METRICS, slippage_pct: paise(null) }, ['slippage % not set']), NO_BASIS)
     expect(all.value).toBe('₹4,000.00')

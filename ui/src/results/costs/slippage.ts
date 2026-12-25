@@ -1,6 +1,7 @@
 import type { Metric, Metrics } from '../../api/types'
 import { causesLine } from '../../format/causes'
 import { counted } from '../../format/counts'
+import { tradeWord } from '../../format/positions'
 import { formatRupees } from '../../format/rupees'
 import { UNKNOWN } from '../../format/unknown'
 import { SLIPPAGE_UNSET, type TileView, metricOf } from '../Tiles'
@@ -27,6 +28,7 @@ export function slippageFacts(metrics: Metrics, basis: TileBasis): TileView[] {
   const total = met === null || (charged === null && !unset) ? null : met + (charged ?? 0)
   const gross = paiseOf(metrics.gross_pnl)
   const trades = metrics.trades.value
+  const word = tradeWord(metrics)
   const cause = causesLine(basis.unknown, met === null ? MET : CHARGED)
   const lacking = total === null ? [cause] : []
   const view = (label: string, value: string | null, sample: string, tip: string): TileView => ({
@@ -53,10 +55,10 @@ export function slippageFacts(metrics: Metrics, basis: TileBasis): TileView[] {
   return [
     total !== null && total < 0 ? { ...all, more: [GAINED] } : all,
     view(
-      'For an average trade',
+      `For an average ${word.slice(0, -1)}`,
       total === null || !trades ? null : formatRupees(total / trades),
-      counted(trades, 'trades'),
-      'All the slippage over the number of trades.',
+      counted(trades, word),
+      `All the slippage over the number of ${word}.`,
     ),
     share === null && total !== null && gross !== null ? { ...shareView, value: 'none', tone: undefined } : shareView,
   ]
