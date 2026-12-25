@@ -149,6 +149,7 @@ function layoutTemplate(theme: ChartTheme, size: (rems: number) => number) {
 
 function dataTemplate(theme: ChartTheme, size: (rems: number) => number) {
   const gapped = { marker: { line: { color: theme.surface, width: size(HAIRLINE_REM) } } }
+  const ranged = { ...gapped, error_y: { color: theme.text } }
   const colorbar = {
     outlinewidth: 0,
     thickness: size(COLORBAR_REM),
@@ -156,7 +157,7 @@ function dataTemplate(theme: ChartTheme, size: (rems: number) => number) {
     title: { font: { family: theme.body, color: theme.soft, size: size(LABEL_REM) } },
   }
   return {
-    bar: [gapped],
+    bar: [ranged],
     histogram: [gapped],
     waterfall: [
       {

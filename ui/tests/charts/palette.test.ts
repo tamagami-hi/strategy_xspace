@@ -143,6 +143,13 @@ describe('the chart palette, one per UI-2 theme', () => {
         expect(categoricalFailures(series, mode)).toEqual([])
       })
 
+      it('has a text colour that clears 3:1 on both surfaces and on the first series, for the range drawn over a bar', () => {
+        const text = declarations(TOKENS, mode === 'light' ? LIGHT : DARK_CHOSEN)['--color-text'] ?? ''
+        const [bar] = steps(block, 'series', SERIES)
+        expect(contrastFailures([text], mode)).toEqual([])
+        expect(contrast(text, bar)).toBeGreaterThanOrEqual(MARK_CONTRAST)
+      })
+
       it('has a gain and a loss that differ in lightness, not in hue alone, and clear 3:1 on both surfaces', () => {
         expect(poleFailures(gain, loss, mode)).toEqual([])
       })

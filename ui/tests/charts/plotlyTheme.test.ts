@@ -26,7 +26,7 @@ interface Template {
   data: {
     waterfall: { increasing: { marker: { color: string } }; decreasing: { marker: { color: string } } }[]
     heatmap: { colorscale: [number, string][] }[]
-    bar: { marker: { line: { color: string } } }[]
+    bar: { marker: { line: { color: string } }; error_y: { color: string } }[]
   }
 }
 
@@ -97,6 +97,12 @@ describe("a theme template laid over a worker's figure", () => {
       annotations: WORKER_LAYOUT.annotations,
       autosize: true,
     })
+  })
+
+  it('draws the range on a bar in the colour of the text, light on dark and dark on light', () => {
+    for (const theme of [THEME, OTHER_THEME]) {
+      expect(templateOf(themedLayout(WORKER_LAYOUT, theme)).data.bar[0].error_y.color).toBe(theme.text)
+    }
   })
 
   it('drops the title its card already gives, with the room kept for it, and leaves the rest of its margins', () => {
