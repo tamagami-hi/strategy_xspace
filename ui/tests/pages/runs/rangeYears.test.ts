@@ -6,25 +6,36 @@ import { defaultRange, spanDates, yearPicked, yearRange, yearState, yearsOffered
 const NIFTY = '2019-02-15'
 const WEEKLY = { date: NIFTY, why: 'weekly' } as const
 const CHAIN = { date: '2018-10-10', why: 'chain' } as const
+const ROWS = { date: '2020-06-01', why: 'rows' } as const
 const HELD = ['2018-10-10', '2019-02-14', '2019-02-18', '2020-06-01', '2022-03-01', '2024-01-02', '2026-12-23']
 const OFFERED = yearsOffered(HELD, NIFTY)!
 const ARCHIVE = { from: '2026-09-01', to: '2026-12-23' }
 
 describe('where a range starts', () => {
   const index = (name: string) => ({ kind: 'index' as const, name })
+  const all = (held: readonly string[]) => ({ held, runnable: held })
+  const OTHERS = ['BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'BANKEX']
 
   it("is the operator's date for NIFTY and SENSEX, whatever chain is held before it", () => {
-    expect(rangeStartOf(index('NIFTY'), HELD)).toEqual(WEEKLY)
-    expect(rangeStartOf(index('SENSEX'), HELD)).toEqual({ date: '2023-08-07', why: 'weekly' })
-    expect(rangeStartOf(index('NIFTY'), [])).toEqual(WEEKLY)
+    expect(rangeStartOf(index('NIFTY'), all(HELD))).toEqual(WEEKLY)
+    expect(rangeStartOf(index('SENSEX'), all(HELD))).toEqual({ date: '2023-08-07', why: 'weekly' })
+    expect(rangeStartOf(index('NIFTY'), all([]))).toEqual(WEEKLY)
+    expect(rangeStartOf(index('NIFTY'), { held: HELD, runnable: [] })).toEqual(WEEKLY)
   })
 
   it('is the first day an option chain is held for every other underlying, and unknown without one', () => {
-    for (const name of ['BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'BANKEX']) {
-      expect(rangeStartOf(index(name), HELD.toReversed())).toEqual(CHAIN)
-      expect(rangeStartOf(index(name), [])).toBeNull()
+    for (const name of OTHERS) {
+      expect(rangeStartOf(index(name), all(HELD.toReversed()))).toEqual(CHAIN)
+      expect(rangeStartOf(index(name), all([]))).toBeNull()
     }
-    expect(rangeStartOf({ kind: 'stock', name: 'NIFTY' }, ['2021-03-04'])).toEqual({ date: '2021-03-04', why: 'chain' })
+    expect(rangeStartOf({ kind: 'stock', name: 'NIFTY' }, all(['2021-03-04']))).toEqual({ date: '2021-03-04', why: 'chain' })
+  })
+
+  it('is the first of those days a run can start from, and unknown where it can start from none', () => {
+    for (const name of OTHERS) {
+      expect(rangeStartOf(index(name), { held: HELD, runnable: ['2024-01-02', '2020-06-01'] })).toEqual(ROWS)
+      expect(rangeStartOf(index(name), { held: HELD, runnable: [] })).toBeNull()
+    }
   })
 })
 
@@ -99,10 +110,24 @@ describe('the default range', () => {
     expect(defaultRange(yearsOffered(HELD, null), null, null)).toBeNull()
     expect(defaultRange(null, WEEKLY, ARCHIVE)).toEqual(ARCHIVE)
   })
+
+  it('begins at the start where the years offered begin before it', () => {
+    expect(defaultRange(yearsOffered(HELD, CHAIN.date), ROWS, ARCHIVE)).toEqual({ from: ROWS.date, to: '2026-12-23' })
+    expect(defaultRange(yearsOffered(HELD.slice(4), null), ROWS, ARCHIVE)).toEqual({ from: '2022-03-01', to: '2026-12-23' })
+  })
 })
 
 describe('the words beside the range', () => {
-  const STARTED = { name: 'NIFTY', held: 'minute candles', start: WEEKLY, offered: OFFERED, range: OFFERED.all, isOwn: false }
+  const STARTED = {
+    name: 'NIFTY',
+    held: 'minute candles',
+    start: WEEKLY,
+    chainFrom: CHAIN.date,
+    needs: 'a lot size and charges',
+    offered: OFFERED,
+    range: OFFERED.all,
+    isOwn: false,
+  }
   const seconds = { ...STARTED, held: 'seconds data', offered: yearsOffered(spanDates(ARCHIVE), NIFTY), range: ARCHIVE }
 
   it('says why the default starts where it does', () => {
@@ -123,13 +148,31 @@ describe('the words beside the range', () => {
   })
 
   it('says there is no option chain to start from where the data holds none', () => {
-    const none = { ...other, name: 'TCS', start: null, offered: yearsOffered(HELD, null) }
+    const none = { ...other, name: 'TCS', start: null, chainFrom: null, offered: yearsOffered(HELD, null) }
     expect(startNote({ ...none, range: ARCHIVE })).toBe(
       'Starts 2026-09-01, the first day of seconds data: minute candles hold no option chain of TCS to start from, so choose a year or All for more.',
     )
     expect(startNote({ ...none, range: null })).toBe(
       'No start date: minute candles hold no option chain of TCS to start from. Choose a year, All or your own dates.',
     )
+  })
+
+  it('names the rows a later start waited for, and when the chain begins', () => {
+    const later = { ...other, start: ROWS, range: { from: ROWS.date, to: '2026-12-23' } }
+    expect(startNote(later)).toBe(
+      'Starts 2020-06-01, the first day with a lot size and charges for BANKNIFTY. Its option chain is held from 2018-10-10.',
+    )
+    expect(startNote({ ...later, needs: 'charges' })).toBe(
+      'Starts 2020-06-01, the first day with charges for BANKNIFTY. Its option chain is held from 2018-10-10.',
+    )
+  })
+
+  it('says no day has the rows where the chain is held but none can be started from', () => {
+    const none = { ...other, start: null }
+    const lacks = "no day of BANKNIFTY's option chain in minute candles has a lot size and charges, so a test there is refused until an admin enters them."
+    expect(startNote({ ...none, range: null })).toBe(`No start date: ${lacks}`)
+    expect(startNote({ ...none, range: ARCHIVE })).toBe(`Starts 2026-09-01, the first day of seconds data: ${lacks}`)
+    expect(startNote({ ...none, range: { from: CHAIN.date, to: '2026-12-23' } })).toBe(`Starts 2018-10-10, the first day of seconds data: ${lacks}`)
   })
 
   it("says the user's own dates are the ones used, and when they start before the weekly expiries", () => {

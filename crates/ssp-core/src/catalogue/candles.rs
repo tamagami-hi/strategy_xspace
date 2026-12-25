@@ -132,34 +132,24 @@ fn option_reasons(
     let Some(first) = chain_days.first().map(|(date, _)| *date) else {
         return vec![no_days(OPTIONS, name, query.from, query.to)];
     };
-    let kind = InstrumentKind::IndexOption;
-    let mut reasons = Vec::new();
-    reasons.extend(no_lot_size(
-        OPTIONS,
-        name,
-        kind,
-        chain_days.iter().filter_map(|(date, folder)| {
-            let place = chain_place_at(*folder, exchange, underlying, *date);
-            inputs.expiries.expiry(inputs.root, &place)
-        }),
-        inputs.lot_sizes,
-    ));
-    let date = query.from.unwrap_or(first);
-    reasons.extend(no_charge_rates(
-        OPTIONS,
-        inputs.charges,
-        exchange,
-        kind,
-        date,
-    ));
-    reasons.extend(no_session(
-        OPTIONS,
-        inputs.sessions,
-        exchange,
-        Segment::Fo,
-        date,
-    ));
-    reasons
+    let expiries = chain_days.iter().filter_map(|(date, folder)| {
+        let place = chain_place_at(*folder, exchange, underlying, *date);
+        inputs.expiries.expiry(inputs.root, &place)
+    });
+    let traded = (name, exchange, InstrumentKind::IndexOption);
+    option_row_reasons(inputs, traded, query.from.unwrap_or(first), expiries)
+}
+
+pub(crate) fn option_row_reasons(
+    inputs: &CandleInputs<'_>,
+    (name, exchange, kind): (&str, Exchange, InstrumentKind),
+    from: Date,
+    expiries: impl Iterator<Item = Date>,
+) -> Vec<Reason> {
+    let lot = no_lot_size(OPTIONS, name, kind, expiries, inputs.lot_sizes);
+    let charges = no_charge_rates(OPTIONS, inputs.charges, exchange, kind, from);
+    let session = no_session(OPTIONS, inputs.sessions, exchange, Segment::Fo, from);
+    lot.into_iter().chain(charges).chain(session).collect()
 }
 
 #[cfg(test)]

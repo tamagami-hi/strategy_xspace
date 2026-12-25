@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { InstrumentEntry, UnderlyingEntry } from '../../../src/api/types'
-import type { CandleDay } from '../../../src/api/types/market'
+import type { CandleDay, CandleDays } from '../../../src/api/types/market'
 import { CATALOGUE } from '../../builder/catalogue'
 import { renderAt, signedIn } from '../../support/routed'
 import { changes, json } from '../admin/serve'
@@ -35,11 +35,12 @@ interface World {
   underlying: { type: string; name?: string; symbol?: string }
   legs?: object[]
   days: CandleDay[]
+  runsFrom?: CandleDays['runs_from']
   instruments?: (Partial<InstrumentEntry> & Pick<InstrumentEntry, 'instrument'>)[]
   over?: [string, string][]
 }
 
-function worldOf({ underlying, legs = [OPTION_LEG], days, instruments = [{ instrument: 'options' }], over = [] }: World) {
+function worldOf({ underlying, legs = [OPTION_LEG], days, runsFrom, instruments = [{ instrument: 'options' }], over = [] }: World) {
   const [kind, name] = [underlying.type as 'index' | 'stock', underlying.name ?? underlying.symbol ?? '']
   const entry = {
     ...CATALOGUE.underlyings[1],
@@ -63,6 +64,7 @@ function worldOf({ underlying, legs = [OPTION_LEG], days, instruments = [{ instr
       skipped: { partial: 0, misnamed: 0, wrong_year: 0 },
       unreadable: [],
       reason: null,
+      ...(runsFrom && { runs_from: runsFrom }),
     }),
     'GET /api/v1/sweeps?strategy_id=s1&limit=1': json({ items: [], next_cursor: null, total: 0 }),
   }
@@ -171,5 +173,80 @@ describe("the first day of an underlying's option chain (UI-26)", () => {
     await screen.findByRole('button', { name: '2018' })
     expect(years()).toEqual(['2018', '2020', '2026'])
     expect(['Hold-out from', 'Hold-out to'].map((label) => (screen.getByLabelText(label) as HTMLInputElement).value)).toEqual(['', ''])
+  })
+})
+
+describe('the first day a run can start from', () => {
+  const HELD_FROM = 'Its option chain is held from 2018-10-10.'
+  const year = (name: string) => within(screen.getByRole('group', { name: 'Years' })).getByRole('button', { name })
+
+  it.each([SETUP, '/sweeps/new?strategy=s1&version=1'])('is where another index starts on minutes, with the years as they were, at %s', async (path) => {
+    const over: [string, string][] = [['2020-01-02', LAST], ['2018-10-10', LAST]]
+    await onMinutes({ underlying: INDEX, days: BANKNIFTY_DAYS, runsFrom: { options: '2020-01-02' }, over }, { path })
+    expect(await screen.findByText(`Starts 2020-01-02, the first day with a lot size and charges for BANKNIFTY. ${HELD_FROM}`)).toBeInTheDocument()
+    expect(dates()).toEqual(['2020-01-02', LAST])
+    expect(years()).toEqual(['All', '2018', '2020', '2026'])
+    expect(year('All')).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(year('All'))
+    expect(dates()).toEqual(['2018-10-10', LAST])
+    expect(screen.getByText(OWN)).toBeInTheDocument()
+  })
+
+  it('is the chain\'s first day, said as before, where its rows go back that far', async () => {
+    await onMinutes({ underlying: INDEX, days: BANKNIFTY_DAYS, runsFrom: { options: '2018-10-10' }, over: [['2018-10-10', LAST]] })
+    expect(await screen.findByText("Starts 2018-10-10, the first day of BANKNIFTY's option chain in minute candles.")).toBeInTheDocument()
+    expect(dates()).toEqual(['2018-10-10', LAST])
+  })
+
+  it('leaves NIFTY on its own date', async () => {
+    const days = [day('2018-10-10', 'chain'), day('2019-02-15', 'chain'), day(LAST, 'chain')]
+    await onMinutes({ underlying: { type: 'index', name: 'NIFTY' }, days, runsFrom: { options: LAST }, over: [['2019-02-15', LAST]] })
+    expect(await screen.findByText("Starts 2019-02-15, where NIFTY's weekly expiries begin.")).toBeInTheDocument()
+    expect(dates()).toEqual(['2019-02-15', LAST])
+  })
+
+  const STOCK_DAYS = ['2018-10-10', '2024-10-01', '2026-08-26', LAST].map((date) => day(date, 'chain', 'futures', 'spot'))
+  const STOCK_FROM = { options: '2026-08-26', futures: '2026-08-26', equity: '2024-10-01' }
+
+  it.each([
+    ['options', OPTION_LEG, '2026-08-26', 'a lot size and charges'],
+    ['futures', FUTURE_LEG, '2026-08-26', 'a lot size and charges'],
+    ['equity', EQUITY_LEG, '2024-10-01', 'charges'],
+  ] as const)('is judged by the rows of the %s a stock strategy trades alone', async (instrument, leg, from, needs) => {
+    const world = { underlying: STOCK, legs: [leg], days: STOCK_DAYS, runsFrom: STOCK_FROM, instruments: [{ instrument }] }
+    await onMinutes({ ...world, over: [[from, LAST]] })
+    expect(await screen.findByText(`Starts ${from}, the first day with ${needs} for RELIANCE. ${HELD_FROM}`)).toBeInTheDocument()
+    expect(dates()).toEqual([from, LAST])
+  })
+
+  it("is not made up where no day has the rows: the archive's days stay, and the words say why", async () => {
+    await onMinutes({ underlying: INDEX, days: BANKNIFTY_DAYS, runsFrom: { options: null } })
+    expect(
+      await screen.findByText(
+        "Starts 2026-10-19, the first day of seconds data: no day of BANKNIFTY's option chain in minute candles has a lot size and charges, so a test there is refused until an admin enters them.",
+      ),
+    ).toBeInTheDocument()
+    expect(dates()).toEqual(['2026-10-19', '2026-10-28'])
+    expect(years()).toEqual(['All', '2018', '2020', '2026'])
+  })
+
+  it("counts the archive's first day, which the archive backs wherever the run may read both", async () => {
+    const days = [day('2018-10-10', 'chain'), day(LAST, 'chain')]
+    renderAt(SETUP, worldOf({ underlying: INDEX, days, runsFrom: { options: LAST }, over: [['2026-10-19', LAST]] }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: OTHER_DAYS }))
+    expect(await screen.findByText(`Starts 2026-10-19, the first day with a lot size and charges for BANKNIFTY. ${HELD_FROM}`)).toBeInTheDocument()
+    expect(dates()).toEqual(['2026-10-19', LAST])
+  })
+
+  it("leaves the years a hold-out's form offers as they were", async () => {
+    renderAt('/strategies/s1', {
+      ...worldOf({ underlying: INDEX, days: BANKNIFTY_DAYS, runsFrom: { options: '2020-01-02' } }),
+      'GET /api/v1/auth/me': signedIn('user'),
+      'GET /api/v1/strategies/s1': json({ ...STRATEGY, versions: [{ version: 1, created_ts: 0 }] }),
+      'GET /api/v1/strategies/s1/holdout': json({ error: { code: 'not_found', message: 'not found' } }, 404),
+    })
+    await userEvent.click(await screen.findByRole('tab', { name: 'Hold-out' }))
+    await screen.findByRole('button', { name: '2018' })
+    expect(years()).toEqual(['2018', '2020', '2026'])
   })
 })

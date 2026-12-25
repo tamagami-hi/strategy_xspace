@@ -3,7 +3,7 @@ import type { SetupSpec } from '../../api/types/runs'
 import styles from '../../styles/runs.module.css'
 import layout from '../../styles/setup.module.css'
 import type { DataSides } from './dataGroups'
-import { READING_DAYS, startNote } from './rangeNote'
+import { READING_DAYS, needsOf, startNote } from './rangeNote'
 import { isSameRange } from './rangeYears'
 import { underlyingOf } from './setup'
 import { SetupSection } from './SetupSection'
@@ -24,7 +24,7 @@ export function RangeSection({ setup, spec }: { setup: ReturnType<typeof useSetu
   const onAll = (all: Range) => chosen(isSameRange(all, byDefault) ? null : all)
   const beside = waiting ? { from: own?.from ?? null, to: own?.to ?? null } : { from: range?.from ?? '', to: range?.to ?? '' }
   const onDate = (date: Partial<Range>) => onChange({ range: { ...beside, ...date, of: name } })
-  const note = waiting ? READING_DAYS : startNote({ ...days, name, held: heldWords(sides), range, isOwn: own !== null })
+  const note = waiting ? READING_DAYS : startNote({ ...days, name, needs: needsOf(spec), held: heldWords(sides), range, isOwn: own !== null })
   return (
     <SetupSection title={SETUP_TITLES.range} id={setupId('range')}>
       <YearChoices days={days} range={range} onYear={chosen} onAll={onAll} />

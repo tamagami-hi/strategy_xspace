@@ -2,18 +2,17 @@ use crate::candles::calendar::{CandleDate, stock_days};
 use crate::candles::names::{Place, Segment, Timeframe, folder_name};
 use crate::candles::read::candle_header;
 use crate::catalogue::build::{Inputs, Query};
-use crate::catalogue::candles::CandleInputs;
+use crate::catalogue::candles::{CandleInputs, option_row_reasons};
 use crate::catalogue::matrix::{
     EQUITY, FUTURES, Held, MatrixDays, STOCK, equity_reasons, futures_reasons, tradable,
 };
 use crate::catalogue::object::{InstrumentEntry, UnderlyingEntry};
-use crate::catalogue::reasons::{no_charge_rates, no_days, no_lot_size, no_session, unclassified};
+use crate::catalogue::reasons::{no_days, unclassified};
 use crate::catalogue::sources::MINUTES;
 use crate::exchange::{Exchange, UnderlyingKind, exchange_of};
 use crate::scan::ScanIndex;
 use crate::spec::underlying::OPTIONS;
 use crate::tables::InstrumentKind;
-use crate::tables::Segment::Fo;
 use std::collections::BTreeSet;
 use time::Date;
 
@@ -32,14 +31,7 @@ pub(crate) fn candle_stock_entry(
         .filter(|day| query.holds(day.date))
         .collect();
     let (scans, matrix) = (ScanIndex::default(), MatrixDays::default());
-    let rows = Inputs {
-        days: &[],
-        scans: &scans,
-        matrix: &matrix,
-        lot_sizes: inputs.lot_sizes,
-        charges: inputs.charges,
-        sessions: inputs.sessions,
-    };
+    let rows = rows_of(inputs, &scans, &matrix);
     let held = |wanted: fn(&CandleDate) -> bool| -> BTreeSet<Date> {
         days.iter()
             .filter(|day| wanted(day))
@@ -91,6 +83,21 @@ pub(crate) fn candle_stock_entry(
     }
 }
 
+pub(crate) fn rows_of<'a>(
+    inputs: &CandleInputs<'a>,
+    scans: &'a ScanIndex,
+    matrix: &'a MatrixDays,
+) -> Inputs<'a> {
+    Inputs {
+        days: &[],
+        scans,
+        matrix,
+        lot_sizes: inputs.lot_sizes,
+        charges: inputs.charges,
+        sessions: inputs.sessions,
+    }
+}
+
 fn options_entry(
     inputs: &CandleInputs<'_>,
     (symbol, exchange): (&str, Option<Exchange>),
@@ -101,7 +108,6 @@ fn options_entry(
         (None, _) => vec![unclassified(symbol, Some(OPTIONS))],
         (Some(_), None) => vec![no_days(OPTIONS, symbol, query.from, query.to)],
         (Some(exchange), Some(first)) => {
-            let kind = InstrumentKind::StockOption;
             let expiries = days.iter().filter_map(|date| {
                 let place = Place {
                     timeframe: Timeframe::MINUTE,
@@ -112,24 +118,8 @@ fn options_entry(
                 };
                 inputs.expiries.expiry(inputs.root, &place)
             });
-            let date = query.from.unwrap_or(*first);
-            let mut reasons = Vec::new();
-            reasons.extend(no_lot_size(
-                OPTIONS,
-                symbol,
-                kind,
-                expiries,
-                inputs.lot_sizes,
-            ));
-            reasons.extend(no_charge_rates(
-                OPTIONS,
-                inputs.charges,
-                exchange,
-                kind,
-                date,
-            ));
-            reasons.extend(no_session(OPTIONS, inputs.sessions, exchange, Fo, date));
-            reasons
+            let traded = (symbol, exchange, InstrumentKind::StockOption);
+            option_row_reasons(inputs, traded, query.from.unwrap_or(*first), expiries)
         }
     };
     InstrumentEntry {
@@ -155,7 +145,7 @@ fn folder(segment: Segment, name: Option<&str>) -> String {
     )
 }
 
-fn futures_expiries(
+pub(crate) fn futures_expiries(
     inputs: &CandleInputs<'_>,
     symbol: &str,
     days: &BTreeSet<Date>,

@@ -76,7 +76,7 @@ fn skipped(partial: u64, misnamed: u64, wrong_year: u64) -> Value {
     json!({"partial": partial, "misnamed": misnamed, "wrong_year": wrong_year})
 }
 
-fn listed(source: &str, days: Value, skips: Value) -> Value {
+fn listed(source: &str, days: Value, skips: Value, runs_from: Value) -> Value {
     let skips = match skips {
         Value::Null => skipped(0, 0, 0),
         given => given,
@@ -89,6 +89,7 @@ fn listed(source: &str, days: Value, skips: Value) -> Value {
         "skipped": skips,
         "unreadable": [],
         "reason": null,
+        "runs_from": {"options": runs_from},
     })
 }
 
@@ -103,12 +104,19 @@ async fn an_index_lists_its_spot_chain_and_vix_days_and_counts_the_files_it_skip
         {"date": "2026-10-29", "spot": true, "chain": true, "vix": true, "futures": true, "seconds": true, "expiry": "2026-11-03"},
     ]);
     let skips = skipped(1, 2, 1);
-    assert_eq!(nifty.body, listed("index:NIFTY", expected, skips));
+    let nifty_from = json!("2026-10-29");
+    assert_eq!(
+        nifty.body,
+        listed("index:NIFTY", expected, skips, nifty_from)
+    );
     let sensex = days(&held, "index:SENSEX").await;
     let expected = json!([
         {"date": "2024-03-28", "spot": true, "chain": true, "vix": true, "futures": true, "seconds": false, "expiry": "2024-04-05"}
     ]);
-    assert_eq!(sensex.body, listed("index:SENSEX", expected, NO_SKIPS));
+    assert_eq!(
+        sensex.body,
+        listed("index:SENSEX", expected, NO_SKIPS, Value::Null)
+    );
     held.app.stop().await;
 }
 

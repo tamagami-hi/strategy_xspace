@@ -123,6 +123,23 @@ pub fn on_candle_files(
     Ok(catalogue)
 }
 
+impl Read {
+    fn on_candles<'a>(
+        &'a self,
+        (root, timeframe): (&'a Path, Timeframe),
+        expiries: &'a dyn ChainExpiry,
+    ) -> CandleInputs<'a> {
+        CandleInputs {
+            root,
+            timeframe,
+            lot_sizes: &self.lot_sizes,
+            charges: &self.charges,
+            sessions: &self.sessions,
+            expiries,
+        }
+    }
+}
+
 impl Catalogues {
     pub async fn rebuild(
         &self,
@@ -200,20 +217,23 @@ impl Catalogues {
 
     pub fn on_candles(
         &self,
-        (root, timeframe): (&Path, Timeframe),
+        at: (&Path, Timeframe),
         traded: &Traded,
         (query, expiries): (&Query, &dyn ChainExpiry),
     ) -> Option<Result<Catalogue, String>> {
         let read = self.read()?;
-        let inputs = CandleInputs {
-            root,
-            timeframe,
-            lot_sizes: &read.lot_sizes,
-            charges: &read.charges,
-            sessions: &read.sessions,
-            expiries,
-        };
+        let inputs = read.on_candles(at, expiries);
         let catalogue = on_candle_files(&inputs, traded, query, read.built_ts);
         Some(catalogue.map(|catalogue| catalogue.with_splits(&read.splits)))
+    }
+
+    pub fn judged<T>(
+        &self,
+        at: (&Path, Timeframe),
+        expiries: &dyn ChainExpiry,
+        judge: impl FnOnce(&CandleInputs<'_>) -> T,
+    ) -> Option<T> {
+        let read = self.read()?;
+        Some(judge(&read.on_candles(at, expiries)))
     }
 }

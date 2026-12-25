@@ -425,7 +425,7 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
 
 **The days the FYERS candle files hold for one name** (D73, [candles-plan](../../market_data/next/candles-plan.md) §3), listed from the files' names, and for a stock from each EQUITY day's header, read once and kept (§8); the replay picker merges them with `GET /market/days`, and for a name the catalogue lists as `minutes_only` reads them alone. The home's data calendar (UI-16, E4 T5) does not read this route: `GET /market/days`'s `minute_days` and `minutes_unreadable` give it the same days in one read. Any signed-in user may read it. A stock's cash days come from the EQUITY scan records, a day not scanned yet reading `unread`; it never answers `409 scan_unread`.
 
-**Query:** `source`, required: `index:<NAME>` or `stock:<SYMBOL>`, a name as the catalogue spells it (`index:NIFTY`, `stock:M&M`, percent-encoded in the URL). `timeframe`, optional (ENG-19): a run's `bar_timeframe`, `1m` to `60m` (`400` `validation_failed` for any other). The answer then adds `coarse_days`, the dates whose option chain only that timeframe's own folder holds, which a run at that timeframe walks beside the days it builds from `1MIN` (BAR-8, `candles::calendar::chain_days_at`): empty at `1m` and for a stock, whose days `1MIN` alone holds. `days` and every other member are the same with it and without.
+**Query:** `source`, required: `index:<NAME>` or `stock:<SYMBOL>`, a name as the catalogue spells it (`index:NIFTY`, `stock:M&M`, percent-encoded in the URL). `timeframe`, optional (ENG-19): a run's `bar_timeframe`, `1m` to `60m` (`400` `validation_failed` for any other). The answer then adds `coarse_days`, the dates whose option chain only that timeframe's own folder holds, which a run at that timeframe walks beside the days it builds from `1MIN` (BAR-8, `candles::calendar::chain_days_at`): empty at `1m` and for a stock, whose days `1MIN` alone holds. `runs_from` then counts those days too; every other member is the same with it and without.
 
 ```json
 { "source": "index:NIFTY", "timeframe": "1MIN", "step_seconds": 60,
@@ -433,7 +433,8 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
             { "date": "2024-03-28", "spot": true, "chain": true,  "vix": true, "futures": true,  "seconds": false, "expiry": "2024-03-28" } ],
   "skipped": { "partial": 0, "misnamed": 0, "wrong_year": 0 },
   "unreadable": [],
-  "reason": null }
+  "reason": null,
+  "runs_from": { "options": "2024-03-28" } }
 ```
 
 | Field | Type | Meaning |
@@ -446,6 +447,7 @@ These read through `ssp-core`'s `feed` module, as `ssp-feed` does, with the dash
 | `skipped` | object | files under the name's folders that were not read: a `.partial` (`partial`), a name other than `<YYYY-MM-DD>.bin.zst` (`misnamed`), a file under another year's folder (`wrong_year`) |
 | `unreadable` | array of strings | folders that could not be listed, as paths under the root; their days are missing from `days`. For a stock, also each EQUITY file whose header was refused; its day is listed with `spot` null |
 | `reason` | `null`, or `{"code","message"}` | why a name gets no days: `not_in_catalogue`, for an index "the catalogue lists no index {name}, and the candle files hold no option chain of it, so it is no underlying (SRC-13)", for a stock, once every EQUITY header is read, "the catalogue lists no stock {name}, and no EQUITY day read lists it, so it is no underlying (SRC-13)", or `unclassified`, "{name} has no exchange classified, so no candle folder is read" |
+| `runs_from` | object, left out with a `reason` | for each instrument, the first of its days from which an `ohlc` run to the last day held is accepted, or null when there is none (E33 T16): `options` for an index; `options`, `futures` and `equity` for a stock. It is worked out from the admin's rows of the moment by the same rules as `422 not_backtestable` (`catalogue::runs_from`): every expiry from that day on has a lot size (shares need none), and the exchange's charges and session are in force on it. Older rows entered move it back. A strategy of several instruments runs from the latest of theirs. No header is opened for the options, whose expiries `days` names; a stock's futures are found by halving, which opens about 11 headers in 2,000 days and trusts the expiries to grow with the date |
 
 **Errors:** `400` on `source` when it is missing, has neither prefix, or names nothing; `422 unconfigured` "no candle data" when `SSP_CANDLES_DIR` is unset.
 

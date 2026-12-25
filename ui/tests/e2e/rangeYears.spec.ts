@@ -16,8 +16,8 @@ const MADE_DAYS = ['2018-10-10', '2019-02-15', '2020-01-02', '2021-01-04', '2022
 const LAST = '2026-07-31'
 const YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']
 const WEEKLY = "Starts 2019-02-15, where NIFTY's weekly expiries begin."
-const OTHER = { name: 'BANKNIFTY', spotAlone: '2017-10-03', days: ['2018-10-10', '2020-01-02', '2023-01-02', LAST] }
-const CHAIN = "Starts 2018-10-10, the first day of BANKNIFTY's option chain in minute candles."
+const OTHER = { name: 'BANKNIFTY', spotAlone: '2017-10-03', days: ['2018-10-10', '2020-01-02', '2023-01-02', '2025-01-02', LAST], runsFrom: '2025-01-02' }
+const ROWS = 'Starts 2025-01-02, the first day with a lot size and charges for BANKNIFTY. Its option chain is held from 2018-10-10.'
 const OWN = { from: '2026-07-28', to: '2026-07-30' }
 
 const held: { app?: FixtureApp } = {}
@@ -50,6 +50,13 @@ function makeDays(kind: 'CHAIN' | 'INDEX', name: string, days: string[]) {
 async function datesAre(page: Page, from: string, to: string) {
   await expect(page.getByLabel('From', { exact: true })).toHaveValue(from)
   await expect(page.getByLabel('To', { exact: true })).toHaveValue(to)
+}
+
+async function candleFields(page: Page) {
+  await page.getByLabel('Bar timeframe').selectOption('1m')
+  await page.getByLabel('Candle path').selectOption('adverse')
+  await page.getByLabel('Candle slippage, paise').fill('0')
+  await page.getByLabel('IV form').selectOption('black76')
 }
 
 async function shot(page: Page, name: string, theme: 'dark' | 'light') {
@@ -91,10 +98,7 @@ test('a test starts at the weekly expiries, takes a year by a click, and runs ov
   await page.getByLabel('From', { exact: true }).fill(OWN.from)
   await page.getByLabel('To', { exact: true }).fill(OWN.to)
   await expect(page.getByText('Your own dates: the test uses exactly these.')).toBeVisible()
-  await page.getByLabel('Bar timeframe').selectOption('1m')
-  await page.getByLabel('Candle path').selectOption('adverse')
-  await page.getByLabel('Candle slippage, paise').fill('0')
-  await page.getByLabel('IV form').selectOption('black76')
+  await candleFields(page)
   await datesAre(page, OWN.from, OWN.to)
   const started = startedJob(page, 'runs')
   await page.getByRole('button', { name: 'Start' }).click()
@@ -107,19 +111,27 @@ test('a test starts at the weekly expiries, takes a year by a click, and runs ov
   await expect(page.getByText(`${OWN.from} to ${OWN.to}`).first()).toBeVisible()
 })
 
-test("another index starts on the first day of its option chain and says so, and takes an earlier date as typed", async ({ page }) => {
+test('another index starts on the first day a run is accepted from and says so, and an earlier date typed is refused by the server', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await signedIn(page)
   await savedStraddle(page, 'the straddle of another index', OTHER.name)
   await page.getByRole('radio', { name: 'Minutes: FYERS candles' }).check()
-  await expect(page.getByText(CHAIN)).toBeVisible()
-  await datesAre(page, OTHER.days[0], LAST)
-  await expect(page.getByRole('group', { name: 'Years' }).getByRole('button')).toHaveText([/All$/, /2018$/, /2020$/, /2023$/, /2026$/])
+  await expect(page.getByText(ROWS)).toBeVisible()
+  await datesAre(page, OTHER.runsFrom, LAST)
+  await expect(page.getByRole('group', { name: 'Years' }).getByRole('button')).toHaveText([/All$/, /2018$/, /2020$/, /2023$/, /2025$/, /2026$/])
   for (const theme of ['dark', 'light'] as const) {
-    await shot(page, 'chain-start', theme)
+    await shot(page, 'rows-start', theme)
   }
   await page.getByLabel('From', { exact: true }).fill(OTHER.spotAlone)
   await datesAre(page, OTHER.spotAlone, LAST)
   await expect(page.getByText('Your own dates: the test uses exactly these.')).toBeVisible()
+  await candleFields(page)
+  await page.getByRole('button', { name: 'Start' }).click()
+  await expect(page.getByText('the catalogue cannot back BANKNIFTY over the range asked')).toBeVisible()
+  await page.getByLabel('From', { exact: true }).fill(OTHER.runsFrom)
+  const started = startedJob(page, 'runs')
+  await page.getByRole('button', { name: 'Start' }).click()
+  expect((await started).request().postDataJSON().date_from).toBe(OTHER.runsFrom)
+  await expect(page).toHaveURL(/\/jobs$/)
 })

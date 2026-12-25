@@ -87,5 +87,5 @@ export function isSameRange(one: Range | null, other: Range | null) {
 }
 
 export function defaultRange(offered: YearsOffered | null, start: RangeStart | null, archive: Range | null): Range | null {
-  return start === null || offered === null ? archive : offered.all
+  return start === null || offered === null ? archive : { from: later(start.date, offered.all.from), to: offered.all.to }
 }

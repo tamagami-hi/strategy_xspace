@@ -116,6 +116,7 @@ mod market_read_margin;
 mod market_read_margin_removed;
 mod market_read_runner;
 mod market_read_smile;
+mod market_runs_from;
 mod market_scan;
 mod market_series;
 mod market_stock_minutes;

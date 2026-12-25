@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Catalogue } from '../../../src/api/types'
 import type { CandleDays } from '../../../src/api/types/market'
 import type { SetupSpec } from '../../../src/api/types/runs'
-import { walkedDays } from '../../../src/pages/runs/walkedDays'
+import { runnableDates, walkedDays } from '../../../src/pages/runs/walkedDays'
 import { CATALOGUE } from '../../builder/catalogue'
 import { renderAt } from '../../support/routed'
 import { json } from '../admin/serve'
@@ -55,6 +55,35 @@ describe('the candle days a run would walk', () => {
     expect(walkedDays(days, trading(FUTURE_LEG), OCTOBER)).toBe(2)
     expect(walkedDays(days, trading(EQUITY_LEG), OCTOBER)).toBe(2)
     expect(walkedDays(days, trading(FUTURE_LEG, EQUITY_LEG), OCTOBER)).toBe(1)
+  })
+})
+
+describe('the chain days a run can start from', () => {
+  const from = (runs: CandleDays['runs_from'], days = CHAIN_AND_SPOT, coarse?: string[]) => ({ ...read(days, coarse), runs_from: runs })
+  const CHAIN = ['2026-10-16', '2026-10-19', '2026-10-21']
+
+  it('are every chain day where the server names no first day', () => {
+    expect(runnableDates(read(CHAIN_AND_SPOT), trading(OPTION_LEG))).toEqual(CHAIN)
+    expect(runnableDates(from({ equity: '2026-10-21' }), trading(OPTION_LEG))).toEqual(CHAIN)
+  })
+
+  it("begin at the server's first day for the options, a coarser day of the chain included", () => {
+    expect(runnableDates(from({ options: '2026-10-19' }), trading(OPTION_LEG))).toEqual(CHAIN.slice(1))
+    const five = from({ options: '2026-10-18' }, CHAIN_AND_SPOT, ['2026-10-15', '2026-10-18'])
+    expect(runnableDates(five, trading(OPTION_LEG))).toEqual(['2026-10-19', '2026-10-21', '2026-10-18'])
+  })
+
+  it('are none where no day has the rows of an instrument the strategy trades', () => {
+    expect(runnableDates(from({ options: null }), trading(OPTION_LEG))).toEqual([])
+    expect(runnableDates(from({ options: null, equity: '2026-10-19' }), trading(EQUITY_LEG))).toEqual(['2026-10-19'])
+    expect(runnableDates(from({ options: null, equity: '2026-10-19' }), trading(OPTION_LEG, EQUITY_LEG))).toEqual([])
+  })
+
+  it('are from the latest first day of the instruments traded, and none after the last day walked', () => {
+    const days = CHAIN_AND_SPOT.map((day) => ({ ...day, futures: day.date < '2026-10-21' }))
+    const runs = { options: '2026-10-16', futures: '2026-10-19', equity: '2026-10-21' }
+    expect(runnableDates(from(runs, days), trading(OPTION_LEG, FUTURE_LEG))).toEqual(['2026-10-19'])
+    expect(runnableDates(from({ ...runs, futures: '2026-10-21' }, days), trading(FUTURE_LEG))).toEqual([])
   })
 })
 

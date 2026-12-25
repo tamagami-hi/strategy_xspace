@@ -113,7 +113,9 @@ pub const LIST_CANDLE_DAYS: Tool = Tool {
     title: "Days the minute candles hold",
     description: "The days the FYERS one-minute candle files hold for index:<NAME> or \
                   stock:<SYMBOL>, from one date to another, at most 366 days, with which of \
-                  spot, chain, VIX and futures each day has. Dates are IST.",
+                  spot, chain, VIX and futures each day has. runs_from names the first day an \
+                  ohlc run of its options, futures or equity is accepted from, by the lot sizes \
+                  and charges entered, null for none. Dates are IST.",
     less: "ask for a shorter range between from and to",
     route: Some(("GET", "/api/v1/market/candle-days")),
     example: r#"{"source":"index:NIFTY","from":"2026-10-01","to":"2026-10-31"}"#,

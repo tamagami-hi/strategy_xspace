@@ -1,12 +1,13 @@
 use crate::http::AppState;
 use crate::http::candle_days::{STOCK, answer, hidden_message, listed_kinds, reason, with_expiry};
-use crate::http::chain_expiries::ChainExpiries;
 use crate::http::error::ApiError;
+use crate::http::runs_from::{Judge, with_runs_from};
 use crate::http::stock_lists::{StockLists, stock_exchange};
 use axum::Json;
 use serde_json::{Value, json};
 use ssp_core::candles::calendar::{Calendar, chain_dates, stock_days};
 use ssp_core::candles::equity::equity_place;
+use ssp_core::catalogue::runs_from::RunsFrom;
 use ssp_core::exchange::UnderlyingKind;
 use ssp_core::feed::stock_spot::StockSpot as Spot;
 use std::path::PathBuf;
@@ -17,17 +18,16 @@ struct StockRead {
     days: Vec<Value>,
     unread: u64,
     no_cash: u64,
+    runs_from: Option<RunsFrom>,
 }
 
-fn read_stock(
-    (lists, kept): (&StockLists, &ChainExpiries),
-    root: &std::path::Path,
-    name: &str,
-) -> Option<StockRead> {
+fn read_stock(lists: &StockLists, judge: Judge<'_>, name: &str) -> Option<StockRead> {
+    let root = judge.root;
     let exchange = stock_exchange()?;
     let mut calendar = stock_days(root, name).ok()?;
     let dates = chain_dates(&calendar.days);
-    let expiries = kept.of(root, UnderlyingKind::Stock, name, &dates);
+    let expiries = judge.kept.of(root, UnderlyingKind::Stock, name, &dates);
+    let runs_from = judge.stock(name, &calendar.days, &expiries);
     let lists = lists.read();
     let (mut unread, mut no_cash) = (0, 0);
     let mut days = Vec::new();
@@ -57,6 +57,7 @@ fn read_stock(
         days,
         unread,
         no_cash,
+        runs_from,
     })
 }
 
@@ -71,14 +72,25 @@ pub(crate) async fn stock_answer(
     let lists = Arc::clone(&state.stock_lists);
     let kept = Arc::clone(&state.chain_expiries);
     let named = name.to_string();
-    let read = tokio::task::spawn_blocking(move || read_stock((&lists, &kept), &root, &named));
+    let catalogues = Arc::clone(&state.catalogues);
+    let read = tokio::task::spawn_blocking(move || {
+        let judge = Judge {
+            catalogues: &catalogues,
+            root: &root,
+            kept: &kept,
+        };
+        read_stock(&lists, judge, &named)
+    });
     let read = read.await.map_err(ApiError::internal)?;
     let Some(read) = read else {
         return Ok(Json(answer(source, &Calendar::default(), Vec::new(), None)));
     };
     let (mut answered, no_cash) = if listed || read.unread > 0 {
         (
-            answer(source, &read.calendar, read.days, None),
+            with_runs_from(
+                answer(source, &read.calendar, read.days, None),
+                read.runs_from,
+            ),
             read.no_cash,
         )
     } else {

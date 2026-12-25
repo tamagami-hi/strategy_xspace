@@ -1,3 +1,5 @@
+import type { Traded } from './runs'
+
 export type GreeksUnknown =
   | 'no_risk_free_rate'
   | 'unclassified'
@@ -76,4 +78,5 @@ export interface CandleDays {
   unreadable: string[]
   reason: { code: string; message: string } | null
   coarse_days?: string[]
+  runs_from?: Partial<Record<Traded, string | null>>
 }

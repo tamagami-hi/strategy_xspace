@@ -2,14 +2,23 @@ import { weeklyStartOf } from './weeklyStarts'
 
 export interface RangeStart {
   date: string
-  why: 'weekly' | 'chain'
+  why: 'weekly' | 'chain' | 'rows'
 }
 
-export function rangeStartOf(named: { kind: 'index' | 'stock'; name: string }, chainDates: readonly string[]): RangeStart | null {
+export interface ChainDates {
+  held: readonly string[]
+  runnable: readonly string[]
+}
+
+export function firstOf(dates: readonly string[]): string | null {
+  return dates.toSorted().at(0) ?? null
+}
+
+export function rangeStartOf(named: { kind: 'index' | 'stock'; name: string }, { held, runnable }: ChainDates): RangeStart | null {
   const weekly = weeklyStartOf(named)
   if (weekly !== null) {
     return { date: weekly, why: 'weekly' }
   }
-  const first = chainDates.toSorted().at(0)
-  return first === undefined ? null : { date: first, why: 'chain' }
+  const first = firstOf(runnable)
+  return first === null ? null : { date: first, why: first === firstOf(held) ? 'chain' : 'rows' }
 }

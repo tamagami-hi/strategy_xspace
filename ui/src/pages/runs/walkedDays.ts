@@ -15,6 +15,13 @@ export function chainDates(read: CandleDays): string[] {
   return [...read.days.filter((day) => day.chain === true).map((day) => day.date), ...(read.coarse_days ?? [])]
 }
 
+export function runnableDates(read: CandleDays, spec: SetupSpec): string[] {
+  const from = tradedBy(spec).map((each) => read.runs_from?.[each])
+  const last = walkedDates(read, spec).toSorted().at(-1) ?? ''
+  const runs = (date: string) => date <= last && from.every((first) => first === undefined || (first !== null && first <= date))
+  return chainDates(read).filter(runs)
+}
+
 export function walkedDays(read: CandleDays, spec: SetupSpec, range: Range) {
   return walkedDates(read, spec).filter((date) => date >= range.from && date <= range.to).length
 }
