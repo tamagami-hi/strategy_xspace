@@ -146,6 +146,19 @@ Indian Stamp Act 1899 as amended by the Finance Act 2019 (No. 7 of 2019). It is 
 
 **Earlier NIFTY revision.** Before the window of interest, NIFTY went 50 → 25 for contracts from 2024-04-26 ([NSE/FAOP/61415](https://nsearchives.nseindia.com/content/circulars/FAOP61415.pdf)).
 
+**Older index lot sizes, measured (2026-12-25).** Not from circulars: each is the largest multiple of 5 that divides at least 97% of the open interest of every fifth minute, over all strikes of the nearest expiry, in FYERS' minute chains on one day of that expiry. An exchange counts open interest in whole lots.
+
+| index | lot, from the expiry of | expiries read |
+| --- | --- | --- |
+| BANKNIFTY | 40 from 2018-10-11, 20 from 2018-11-01, 25 from 2020-07-30, 15 from 2023-07-27, 30 from 2025-02-27 | 345 |
+| FINNIFTY | 40 from 2021-01-14, 25 from 2024-07-30 | 228 |
+| MIDCPNIFTY | 75 from 2022-09-06, 50 from 2024-07-29, 120 from 2025-02-27 | 109 |
+| BANKEX | 15 from 2023-10-06 | 85 |
+
+- **Why it can be trusted:** the same method finds every change known from the circulars above at the same expiry: NIFTY's 50, 25, 75, 25 (2025-01-30), 75 and 65 over 416 expiries, SENSEX's 10 and 20 over 176, BANKNIFTY's 30, 35 and 30, FINNIFTY's 65 and 60, MIDCPNIFTY's 120, 140 and 120.
+- **What it does not show:** quarterly contracts whose lot was converted while they lived keep a share of odd holdings, so some quarter ends read as a divisor of the true lot (NIFTY's of June 2025 reads 25). MIDCPNIFTY's first two expiries, 26 July and 16 August 2022, have no open interest at all; that of 30 August fits 75.
+- FYERS' volumes cannot be used the same way: before August 2026 they are not multiples of the lot.
+
 **Stock F&O lot sizes: read them, do not type them**
 
 - **NSE `fo_mktlots.csv`** at `https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv` gives the lot per symbol per expiry month. Dated copies are kept as `fo_mktlots_DDMMYYYY.csv`.
