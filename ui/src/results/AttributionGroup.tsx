@@ -11,7 +11,7 @@ import { valueText } from './analysisValues'
 import { unknownDaysText } from './attributionUnknown'
 import { ReadBody, type ReadView } from './ReadGroup'
 import { TileGrid, type TileView } from './Tiles'
-import { ChartCard } from './WorkerChart'
+import { ChartCard } from './ChartCard'
 import { FigureBody } from './AnalysisView'
 import { KEPT_PARTS, KEPT_SHARES, keptItems, keptRows } from './keptAttribution'
 

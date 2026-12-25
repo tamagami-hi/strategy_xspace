@@ -5,8 +5,8 @@ import type { TradeCandle, TradeRow } from '../../src/api/types'
 import { CandleCell } from '../../src/results/TradeCandle'
 import { tradeColumns } from '../../src/results/tradeColumns'
 import { renderAt } from '../support/routed'
-import { TRADE } from './fixtures'
-import { RUN, runRoutes, tradesPage } from './serveRun'
+import { TRADE, positionOf } from './fixtures'
+import { RUN, runRoutes, positionsPage } from './serveRun'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -98,11 +98,12 @@ describe("a candle trade's candles", () => {
     expect(screen.getByText('unknown')).toBeInTheDocument()
   })
 
-  it("appear in the trades tab of a candle run, and in no other run's", async () => {
-    const page = `GET ${RUN}/trades?adjustment=base&limit=500`
-    const candled = renderAt('/runs/r1', runRoutes({ [page]: tradesPage('base', 0, [CANDLE_TRADE]) }))
+  it("appear among the legs of a candle run, and in no other run's", async () => {
+    const page = `GET ${RUN}/positions?adjustment=base&limit=500`
+    const candled = renderAt('/runs/r1', runRoutes({ [page]: positionsPage('base', 0, [positionOf([CANDLE_TRADE])]) }))
     await userEvent.click(await screen.findByRole('tab', { name: 'Trades' }))
     const region = await screen.findByRole('region', { name: 'Trades' })
+    await userEvent.click(await within(region).findByRole('button', { name: /show its legs$/ }))
     expect(await within(region).findByRole('columnheader', { name: 'Entry candle' })).toBeInTheDocument()
     expect(within(region).getByRole('columnheader', { name: 'Exit candle' })).toBeInTheDocument()
     candled.view.unmount()

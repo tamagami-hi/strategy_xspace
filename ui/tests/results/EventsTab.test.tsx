@@ -5,6 +5,7 @@ import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { CALL_KEY } from './fixtures'
 import { RUN, runRoutes } from './serveRun'
+import { openPart } from './tabs'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -32,7 +33,7 @@ function page(items: unknown[], next: string | null = null, total = items.length
 
 async function openEvents(extra = {}) {
   const shown = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/events?limit=500`]: page([EVENT, MISSED]), ...extra }))
-  await userEvent.click(await screen.findByRole('tab', { name: 'Events' }))
+  await openPart('Events')
   return shown
 }
 

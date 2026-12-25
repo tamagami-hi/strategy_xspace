@@ -5,6 +5,7 @@ import { json } from '../pages/admin/serve'
 import { CLOSED, renderAt } from '../support/routed'
 import { DAY } from './fixtures'
 import { RUN, runRoutes, tradesPage } from './serveRun'
+import { openPart } from './tabs'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -45,7 +46,7 @@ async function openDays(extra = {}) {
     '/runs/r1',
     runRoutes({ [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days: [DAY, REMOVED, GAP] }), ...extra }),
   )
-  await userEvent.click(await screen.findByRole('tab', { name: 'Days' }))
+  await openPart('Days')
   return { ...shown, table: await screen.findByRole('table', { name: 'Days' }) }
 }
 

@@ -7,9 +7,8 @@ import { Card } from '../components/Card'
 import { Dialog } from '../components/Dialog'
 import styles from '../styles/results.module.css'
 import { noAnalysisText } from './analysisStatus'
-import { CHARTS_GROUP } from './analysisLabels'
 import { AnalysisView } from './AnalysisView'
-import { PLACED_CHARTS } from './decisionCharts'
+import { PLACED_CHARTS } from './placedCharts'
 import { EDGE } from './categories'
 import { RequestAnalysis } from './RequestAnalysis'
 import { TileGrid } from './Tiles'
@@ -54,14 +53,14 @@ export function StatisticsTab({
   const told = applied?.adjustment_id === view ? applied.analysis_starts_after_ts : null
   const starts = told ?? market.data?.queued_work_starts_ts ?? null
   return (
-    <section aria-label="Statistics" className={styles.section}>
+    <section aria-label="Analyses" className={styles.section}>
       {metrics && (
         <Card title="Is the edge real" description="Whether the mean day could be luck, from the metrics of this view.">
           <TileGrid label="Is the edge real" views={metricTiles(EDGE, metrics, basis)} />
         </Card>
       )}
       <div className={styles.analysisBar}>
-        <h2>The worker's analysis</h2>
+        <h2>Analyses of this view</h2>
         {row && (
           <Link to="/analyses/$id" params={{ id: row.analysis_id }}>
             Open this analysis
@@ -86,7 +85,7 @@ export function StatisticsTab({
           listed={row.status}
           starts={starts}
           canAgain={canRequest}
-          leaveOut={[CHARTS_GROUP, ...PLACED_CHARTS]}
+          leaveOut={PLACED_CHARTS}
         />
       ) : (
         <p className={styles.note}>

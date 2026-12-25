@@ -28,7 +28,7 @@ describe("a run's delta on candles", () => {
 
   it('names no delta for a run on seconds', async () => {
     onCandles(null)
-    await screen.findByRole('tab', { name: 'Events' })
+    await screen.findByRole('tab', { name: 'Trades' })
     expect(screen.queryByText(/^Delta: /)).not.toBeInTheDocument()
   })
 })

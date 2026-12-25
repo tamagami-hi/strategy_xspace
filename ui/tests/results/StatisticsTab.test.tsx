@@ -15,7 +15,7 @@ function rowOf(table: HTMLElement, label: string) {
   return within(table).getByRole('cell', { name: label }).closest('tr') as HTMLElement
 }
 
-describe('the statistics tab', () => {
+describe('the analyses of a view', () => {
   beforeEach(resetCharts)
 
   it('says "analysis queued" with when it starts, until it is done', async () => {
@@ -324,7 +324,7 @@ describe('the statistics tab', () => {
     await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
     await screen.findByText("Recorded one more trial of the strategy's family: 2 trials")
-    await userEvent.click(screen.getByRole('tab', { name: 'Statistics' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'All figures' }))
     expect(await screen.findByText('analysis queued, starts after 15:40')).toBeInTheDocument()
   })
 
@@ -368,7 +368,7 @@ describe('the statistics tab', () => {
     await userEvent.type(await screen.findByLabelText('Slippage %'), '1.5')
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
     await screen.findByText("Recorded one more trial of the strategy's family: 2 trials")
-    await userEvent.click(screen.getByRole('tab', { name: 'Statistics' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'All figures' }))
     expect(await screen.findByText('This view has no analysis.')).toBeInTheDocument()
     expect(screen.queryByText(/analysis queued/)).not.toBeInTheDocument()
   })

@@ -5,7 +5,7 @@ import { compactMargin } from '../../charts/figures'
 import { type Figure, PlotlyFigure } from '../../charts/PlotlyFigure'
 import { formatRupees } from '../../format/rupees'
 import styles from '../../styles/results.module.css'
-import { ChartCard } from '../WorkerChart'
+import { ChartCard } from '../ChartCard'
 
 const PAISE_PER_RUPEE = 100
 const LEGEND_ROOM_REM = 2.5

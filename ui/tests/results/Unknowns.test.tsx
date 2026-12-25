@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderAt } from '../support/routed'
 import { LATE_LINE, lateRoutes } from './late'
 import { runRoutes } from './serveRun'
+import { openPart, openTab } from './tabs'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -36,7 +37,7 @@ describe('an unknown number on the run result', () => {
   })
 
   it('counts the wins as unknown, never 0, when the trades P&L is unknown', async () => {
-    await openLate('Performance')
+    await openLate('All figures')
     const rate = await tile('Win rate')
     expect(rate.getByText('unknown wins')).toBeInTheDocument()
     expect(rate.queryByText('0 wins')).toBeNull()
@@ -44,8 +45,8 @@ describe('an unknown number on the run result', () => {
   })
 
   it('names each chart day it cannot draw and why', async () => {
-    await openLate('Days')
-    const card = within(await screen.findByRole('region', { name: 'Daily P&L' }))
+    await openLate('Risk and confidence')
+    const card = within(await screen.findByRole('region', { name: 'How the days are spread' }))
     expect(card.getByText(`1 day with no net P&L is not drawn: ${LATE_LINE}`)).toBeInTheDocument()
   })
 
@@ -56,16 +57,16 @@ describe('an unknown number on the run result', () => {
     expect(card.queryByText(/not drawn/)).not.toBeInTheDocument()
   })
 
-  it('says where the underwater curve, drawn from the same equity, stops and why', async () => {
-    await openLate('Risk')
-    const card = within(await screen.findByRole('region', { name: 'Underwater' }))
+  it('says where the curve below the best so far, drawn from the same equity, stops and why', async () => {
+    await openLate('Risk and confidence')
+    const card = within(await screen.findByRole('region', { name: 'Below the best so far' }))
     expect(await card.findByText(`The curve stops on 2026-10-19, the first day with no net P&L: ${LATE_LINE}`)).toBeInTheDocument()
     expect(card.queryByText(/not drawn/)).not.toBeInTheDocument()
   })
 
   it('reads the longest drawdown unknown with its cause when a session has no net, never none', async () => {
-    await openLate('Risk')
-    const longest = await tile('Longest drawdown')
+    await openLate('Risk and confidence')
+    const longest = await tile('Longest fall')
     expect(longest.getByText('unknown').tagName).toBe('STRONG')
     expect(longest.getByText('unknown')).toHaveAttribute('data-tone', 'unknown')
     expect(longest.getByText(LATE_LINE)).toBeInTheDocument()
@@ -73,10 +74,11 @@ describe('an unknown number on the run result', () => {
   })
 
   it('names the unknown parts of the charges by component, and reads a figure with nothing missing as undefined, with why', async () => {
-    await openLate('Performance')
+    await openLate('Costs and margin')
     const parts = await tile('Charges by component')
     expect(parts.getByText('brokerage unknown, GST unknown, STT ₹9.75')).toBeInTheDocument()
     expect(parts.getByText(LATE_LINE)).toBeInTheDocument()
+    await openTab('All figures')
     const calmar = await tile('Calmar')
     expect(calmar.getByText('no drawdown to divide by')).toBeInTheDocument()
     expect(calmar.getByText('undefined').tagName).toBe('STRONG')
@@ -84,7 +86,8 @@ describe('an unknown number on the run result', () => {
   })
 
   it('names what a day lacks in its unknown cells and leaves its known ones alone', async () => {
-    await openLate('Days')
+    await openLate()
+    await openPart('Days')
     const table = await screen.findByRole('table', { name: 'Days' })
     const [early, priced] = within(table).getAllByRole('row').slice(1)
     const shown = cells(early)
@@ -98,20 +101,20 @@ describe('an unknown number on the run result', () => {
     await openLate('Trades')
     const table = await screen.findByRole('table', { name: 'Trades' })
     const shown = cells(within(table).getAllByRole('row')[1])
-    expect(shown[3]).toBe(`unknown${NAMED}`)
-    expect(shown).toContain(`unknown${NAMED}`)
+    expect(shown[1]).toBe(`unknown${NAMED}`)
+    expect(shown.at(-1)).toBe(`unknown${NAMED}`)
     const rate = await tile('Win rate')
     expect(rate.getByText(`${NAMED} unknown on 1 of 1 leg`)).toBeInTheDocument()
     expect((await tile('Average win')).getByText('unknown wins')).toBeInTheDocument()
   })
 
   it('names what a bucket lacks in its cells and under its bars', async () => {
-    await openLate('Breakdowns')
-    const table = await screen.findByRole('table', { name: 'By DTE' })
+    await openLate('When it works')
+    const table = await screen.findByRole('table', { name: 'Days to expiry' })
     const shown = cells(within(table).getAllByRole('row')[1])
-    expect(shown.slice(2)).toEqual(Array(6).fill(`unknown${NAMED}`))
+    expect(shown.slice(2)).toEqual(Array(7).fill(`unknown${NAMED}`))
     expect(
-      screen.getByText(`No bar for 1, whose net P&L is unknown: ${NAMED} unknown on its trades`),
+      screen.getByText(`No bar for Day before expiry, whose net profit is unknown: ${NAMED} unknown on its trades`),
     ).toBeInTheDocument()
   })
 })

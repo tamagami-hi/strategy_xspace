@@ -44,6 +44,7 @@ export function VirtualTable<Row>({
   rows,
   rowKey,
   onRow,
+  whole,
   empty = 'Nothing to show',
 }: {
   label: string
@@ -51,6 +52,7 @@ export function VirtualTable<Row>({
   rows: Row[]
   rowKey: (row: Row) => Key
   onRow?: (row: Row) => void
+  whole?: (row: Row) => ReactNode | null
   empty?: string
 }) {
   const scroller = useRef<HTMLDivElement>(null)
@@ -103,6 +105,14 @@ export function VirtualTable<Row>({
           {above > 0 && <tr aria-hidden style={{ height: above }} />}
           {items.map((item) => {
             const row = rows[item.index]
+            const across = whole?.(row) ?? null
+            if (across !== null) {
+              return (
+                <tr key={item.key} ref={virtual.measureElement} data-index={item.index} aria-rowindex={item.index + 2} data-across>
+                  <td colSpan={columns.length}>{across}</td>
+                </tr>
+              )
+            }
             return (
               <tr
                 key={item.key}

@@ -8,11 +8,10 @@ import {
   groupOfItem,
   itemLabel,
   itemPlace,
-  shownIn,
 } from '../../src/results/analysisLabels'
 import { methodText, valueText } from '../../src/results/analysisValues'
 import { tableTitle } from '../../src/results/tableLabels'
-import { BREAKDOWN_CHARTS, SECTION_CHARTS, placedInTabs } from '../../src/results/decisionCharts'
+import { PLACED_CHARTS, placedInTabs } from '../../src/results/placedCharts'
 
 const ITEMS: [key: string, group: string][] = [
   ['entry.positions', 'Entry and expiry'],
@@ -185,16 +184,13 @@ describe("the decision analyses' numbers and figures", () => {
     }
   })
 
-  it('breaks positions down by side, sold or bought, time held and weekday in the Breakdowns tab', () => {
+  it('breaks positions down by side, sold or bought, time held and weekday under When it works', () => {
     const names = ['charts_book_mean', 'charts_direction_mean', 'charts_holding_mean', 'charts_weekday_mean']
     for (const name of names) {
-      expect(BREAKDOWN_CHARTS).toContain(name)
+      expect(placedInTabs(name)).toBe(true)
       expect(figureLine(name)).toContain('with its 95% interval clustered by day')
     }
     expect(figureLine('charts_holding_mean')).toContain('known only at the exit')
-    expect(shownIn('charts_book_mean', [])).toBe(false)
-    expect(shownIn('charts_book_mean', ['charts_book_mean'])).toBe(true)
-    expect(shownIn('charts_weekday_mean', [])).toBe(true)
   })
 
   it("names a strategy's adjustments apart from an adjustment of the result, each by its added legs' net P&L", () => {
@@ -202,7 +198,7 @@ describe("the decision analyses' numbers and figures", () => {
     expect(itemLabel('triggers.adjustment_net_pnl')).toBe("The added legs' net P&L per adjustment, mean")
     expect(figureLine('triggers_adjustment')).toContain('lazy legs')
     expect(figureLine('triggers_adjustment')).not.toContain('holding on')
-    expect(BREAKDOWN_CHARTS).toContain('triggers_adjustment')
+    expect(placedInTabs('triggers_adjustment')).toBe(true)
     expect(tableTitle('triggers')).toBe('P&L per leg by exit rule, re-entry and adjustment')
     expect(valueText('triggers.adjustments', { value: 1, n: 2, unit: 'adjustments' })).toBe('1 adjustment')
     expect(valueText('triggers.adjustments', { value: 3, n: 4, unit: 'adjustments' })).toBe('3 adjustments')
@@ -216,10 +212,9 @@ describe("the decision analyses' numbers and figures", () => {
 })
 
 describe("the decision figures' tabs", () => {
-  it('places every decision figure in one category tab, and only once', () => {
-    const placed = [...BREAKDOWN_CHARTS, ...Object.values(SECTION_CHARTS).flat()]
-    expect(new Set(placed).size).toBe(placed.length)
-    expect(FIGURES.map(([name]) => name).filter((name) => !placed.includes(name))).toEqual([])
+  it('places every decision figure in one tab, and only once', () => {
+    expect(new Set(PLACED_CHARTS).size).toBe(PLACED_CHARTS.length)
+    expect(FIGURES.map(([name]) => name).filter((name) => !placedInTabs(name))).toEqual([])
   })
 
   it('leaves out of the statistics only the figures a tab shows', () => {

@@ -1,5 +1,4 @@
 import { screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chartTime } from '../../../src/charts/chartTime'
 import { DETAIL } from '../../results/fixtures'
@@ -7,6 +6,7 @@ import { chart, drawn, resetCharts } from '../../results/plotting'
 import { RUN, runRoutes, viewRoutes } from '../../results/serveRun'
 import { json } from '../admin/serve'
 import { renderAt } from '../../support/routed'
+import { openPart, openTab } from '../../results/tabs'
 
 vi.mock('lightweight-charts', async () => (await import('../../results/plotting')).fakeCharts())
 vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../../results/plotting')).fakeFigure())
@@ -50,8 +50,8 @@ describe('the run result', () => {
       ]),
     )
     expect(screen.getByText(/▲ buy, ▼ sell; point at a mark for its fills/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('tab', { name: 'Risk' }))
-    expect(await screen.findByRole('img', { name: 'Underwater' })).toBeInTheDocument()
+    await openTab('Risk and confidence')
+    expect(await screen.findByRole('img', { name: 'Below the best so far' })).toBeInTheDocument()
   })
 
   it('draws the equity only to where it stops', async () => {
@@ -161,14 +161,13 @@ describe('the run result', () => {
     )
   })
 
-  it('draws the calendar heatmap and the return histogram from the daily rows', async () => {
+  it('draws the calendar beside the days, and how the days are spread beside the bad ones', async () => {
     renderAt('/runs/r1', runRoutes())
-    await userEvent.click(await screen.findByRole('tab', { name: 'Performance' }))
+    await openPart('Days')
     expect(await screen.findByRole('img', { name: 'Calendar of daily P&L' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Return histogram' })).toBeInTheDocument()
-    const types = drawn
-      .filter(({ label }) => !label.toLowerCase().includes('slippage'))
-      .map(({ figure }) => (figure.data[0] as { type: string }).type)
+    await openTab('Risk and confidence')
+    expect(await screen.findByRole('img', { name: 'Return histogram' })).toBeInTheDocument()
+    const types = drawn.map(({ figure }) => (figure.data[0] as { type: string }).type)
     expect(new Set(types)).toEqual(new Set(['heatmap', 'histogram']))
   })
 
@@ -178,8 +177,8 @@ describe('the run result', () => {
       runRoutes({ [`GET ${RUN}/daily?adjustment=base`]: json({ error: { code: 'internal', message: 'no' } }, 500) }),
     )
     expect(await screen.findByRole('img', { name: 'Equity' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('tab', { name: 'Performance' }))
-    await screen.findByRole('region', { name: 'Returns' })
+    await openTab('Risk and confidence')
+    await screen.findByRole('region', { name: 'Bad days' })
     expect(screen.queryByRole('img', { name: 'Return histogram' })).not.toBeInTheDocument()
   })
 })

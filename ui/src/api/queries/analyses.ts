@@ -54,10 +54,11 @@ export function useFigure(id: string, name: string) {
   })
 }
 
-export function useTable(id: string, name: string) {
+export function useTable(id: string, name: string, enabled = true) {
   return useQuery({
     queryKey: ['analyses', id, 'tables', name],
     queryFn: () => getJson<AnalysisTable>(`/api/v1/analyses/${id}/tables/${name}`),
+    enabled,
   })
 }
 

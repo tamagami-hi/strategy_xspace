@@ -12,31 +12,29 @@ import { deltaShown } from '../pages/runs/dataChoice'
 import { useKept } from '../pages/shell/kept'
 import styles from '../styles/results.module.css'
 import { AdjustmentsPanel, type KeptFilters, outcome } from './AdjustmentsPanel'
-import { BreakdownsTab } from './BreakdownsTab'
-import { PerformanceTab, RiskTab } from './CategoryTabs'
-import { DaysTab } from './DaysTab'
-import { EventsTab } from './EventsTab'
+import { AllFigures } from './all/AllFigures'
+import { CostsTab } from './costs/CostsTab'
 import { baseSettings, settingsText, withChoice } from './panelState'
+import { RiskTab } from './risk/RiskTab'
 import { StatisticsTab } from './StatisticsTab'
 import { SummaryTab } from './summary/SummaryTab'
 import type { FamilyTrials } from './tileViews'
-import { TradesTab } from './TradesTab'
+import { TradesTab, type TradesPart, partPlace } from './trades/TradesTab'
 import type { KeptDays } from './tradeFilters'
 import { ViewName } from './ViewName'
 import { ViewNotes } from './ViewNotes'
 import { ViewPicker } from './ViewPicker'
 import { analysesOf, attributionOf, marginOf } from './viewAnalyses'
-import { useViewCharts } from './WorkerChart'
+import { useViewCharts } from './ChartCard'
+import { WorksTab } from './works/WorksTab'
 
 const TABS = [
   ['summary', 'Summary'],
-  ['performance', 'Performance'],
-  ['risk', 'Risk'],
   ['trades', 'Trades'],
-  ['days', 'Days'],
-  ['breakdowns', 'Breakdowns'],
-  ['statistics', 'Statistics'],
-  ['events', 'Events'],
+  ['works', 'When it works'],
+  ['risk', 'Risk and confidence'],
+  ['costs', 'Costs and margin'],
+  ['figures', 'All figures'],
 ] as const
 
 type Tab = (typeof TABS)[number][0]
@@ -141,6 +139,11 @@ function useShownView(chosen: string, reads: Settling[]) {
 export function RunView({ state }: { state: RunViewState }) {
   const { detail, applied, owner, trials, strategyType } = state
   const [tab, setTab] = useKept<Tab>(`run:${detail.id}:tab`, 'summary')
+  const [, setPart] = useKept<TradesPart>(partPlace(detail.id), 'trades')
+  const openTrades = (part: TradesPart) => {
+    setPart(part)
+    setTab('trades')
+  }
   const next = [useMetrics(detail.id, state.view, true), useDaily(detail.id, state.view, true)]
   const view = useShownView(state.view, next)
   const metrics = useMetrics(detail.id, view, true)
@@ -150,6 +153,8 @@ export function RunView({ state }: { state: RunViewState }) {
   const shown = metrics.data?.metrics
   const days = daily.data?.days
   const charts = useViewCharts(detail, view, applied, owner, metrics.data?.unknown)
+  const margin = marginOf(analysesOf(detail, charts.adjustment, applied))
+  const asked = { run: detail.id, canRequest: owner, starts: charts.starts, trial: charts.trial }
   const basis = {
     capitalPaise: detail.capital_paise,
     days: days ?? null,
@@ -179,7 +184,7 @@ export function RunView({ state }: { state: RunViewState }) {
         <ReadFailure what="The metrics" query={metrics} />
         <ReadFailure what="The days" query={daily} />
         {shown && (
-          <ViewNotes metrics={shown} days={days} daily={daily.data} detail={detail} onOpenDays={() => setTab('days')} />
+          <ViewNotes metrics={shown} days={days} daily={daily.data} detail={detail} onOpenDays={() => openTrades('days')} />
         )}
         {detail.candles && <p className={styles.note}>{deltaShown(detail.candles)}</p>}
       </div>
@@ -193,76 +198,56 @@ export function RunView({ state }: { state: RunViewState }) {
             days={days}
             basis={basis}
             charts={charts}
-            onTrades={() => setTab('trades')}
+            onTrades={() => openTrades('trades')}
           />
         )}
-        {tab === 'performance' && (
-          <PerformanceTab
-            run={detail.id}
-            view={view}
-            delay={detail.fill_delay_seconds}
-            metrics={shown}
-            days={days}
-            basis={basis}
-            charts={charts}
-            attribution={{
-              run: detail.id,
-              adjustment: charts.adjustment,
-              attribution: attributionOf(analysesOf(detail, null, applied)),
-              days,
-              canRequest: owner,
-              starts: charts.starts,
-              trial: charts.trial,
-            }}
-            scorecard={{ charts, margin: marginOf(analysesOf(detail, charts.adjustment, applied)) }}
-            margin={{
-              run: detail.id,
-              adjustment: charts.adjustment,
-              margin: marginOf(analysesOf(detail, charts.adjustment, applied)),
-              metrics: shown,
-              capitalPaise: detail.capital_paise,
-              canRequest: owner,
-              starts: charts.starts,
-              trial: charts.trial,
-            }}
-          />
-        )}
-        {tab === 'risk' && <RiskTab metrics={shown} basis={basis} charts={charts} />}
         {tab === 'trades' && (
           <TradesTab
-            key={view}
             run={detail.id}
             view={view}
             from={detail.date_from}
             to={detail.date_to}
-            days={days ?? []}
-            onKeep={owner && strategyType === 'intraday' ? state.keep : null}
-            trial={charts.trial}
-          />
-        )}
-        {tab === 'days' && (
-          <DaysTab
-            run={detail.id}
-            view={view}
             days={days}
             dteBasis={daily.data?.dte_basis}
             gaps={daily.data?.crosses_after_gaps}
             unknown={basis.unknown}
+            charts={charts}
+            onKeep={owner && strategyType === 'intraday' ? state.keep : null}
           />
         )}
-        {tab === 'breakdowns' && <BreakdownsTab run={detail.id} view={view} charts={charts} />}
-        {tab === 'statistics' && (
-          <StatisticsTab
-            key={view}
-            detail={detail}
+        {tab === 'works' && (
+          <WorksTab
+            run={detail.id}
             view={view}
-            applied={applied}
-            canRequest={owner}
+            charts={charts}
+            attribution={{ ...asked, adjustment: charts.adjustment, attribution: attributionOf(analysesOf(detail, null, applied)), days }}
+          />
+        )}
+        {tab === 'risk' && <RiskTab metrics={shown} days={days} basis={basis} charts={charts} />}
+        {tab === 'costs' && (
+          <CostsTab
+            run={detail.id}
+            view={view}
+            delay={detail.fill_delay_seconds}
             metrics={shown}
             basis={basis}
+            charts={charts}
+            margin={{ ...asked, adjustment: charts.adjustment, margin, metrics: shown, capitalPaise: detail.capital_paise }}
           />
         )}
-        {tab === 'events' && <EventsTab run={detail.id} trial={charts.trial} />}
+        {tab === 'figures' && (
+          <AllFigures metrics={shown} basis={basis}>
+            <StatisticsTab
+              key={view}
+              detail={detail}
+              view={view}
+              applied={applied}
+              canRequest={owner}
+              metrics={shown}
+              basis={basis}
+            />
+          </AllFigures>
+        )}
       </Tabs>
     </>
   )

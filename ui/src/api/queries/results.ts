@@ -187,11 +187,11 @@ export function useTrades(id: string, query: string, done: boolean) {
   })
 }
 
-export function useTradePages(id: string, view: string, filters: TradeFilters) {
+export function usePositionPages(id: string, view: string, filters: TradeFilters) {
   return useInfiniteQuery({
-    queryKey: ['runs', id, 'trade-pages', view, tradesQuery(view, filters, null)],
+    queryKey: ['runs', id, 'position-pages', view, tradesQuery(view, filters, null)],
     queryFn: ({ pageParam }) =>
-      getJson<TradesPage>(`/api/v1/runs/${id}/trades?${tradesQuery(view, filters, pageParam)}`),
+      getJson<PositionsPage>(`/api/v1/runs/${id}/positions?${tradesQuery(view, filters, pageParam)}`),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
     placeholderData: keptFor(id, view),

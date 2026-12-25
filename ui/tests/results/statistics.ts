@@ -50,6 +50,6 @@ export const RUN_WITH = (analyses: unknown[]) => json({ ...DETAIL, analyses })
 
 export async function openAnalysis(extra = {}) {
   const shown = renderAt('/runs/r1', runRoutes(extra))
-  await userEvent.click(await screen.findByRole('tab', { name: 'Statistics' }))
-  return { ...shown, region: await screen.findByRole('region', { name: 'Statistics' }) }
+  await userEvent.click(await screen.findByRole('tab', { name: 'All figures' }))
+  return { ...shown, region: await screen.findByRole('region', { name: 'Analyses' }) }
 }

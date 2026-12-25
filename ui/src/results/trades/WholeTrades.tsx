@@ -1,23 +1,28 @@
 import { useState } from 'react'
-import { NO_TRADE_FILTERS, type TradeFilters, useTradePages } from '../api/queries/results'
-import type { DayRow, TradeRow, TradesPage } from '../api/types'
-import { Chip } from '../components/Card'
-import { ReadFailure } from '../components/ReadFailure'
-import { VirtualTable } from '../components/VirtualTable'
-import { FilterIcon } from '../components/icons'
-import { cellParts, partsText } from '../format/causes'
-import { counted, partOf } from '../format/counts'
-import { tradeUnit } from '../format/positions'
-import { problemsOf } from '../pages/admin/Problems'
-import { useKept } from '../pages/shell/kept'
-import styles from '../styles/results.module.css'
-import tileStyles from '../styles/tiles.module.css'
-import { Tile, valueText } from './Tiles'
-import { TradeFilterBar } from './TradeFilterBar'
-import { tipOf } from './tips'
-import { dteHeader } from './dteHeader'
-import { PINNED, isCandleTrade, tradeColumns } from './tradeColumns'
-import { type KeptDays, dayFilters, tradesPlace } from './tradeFilters'
+import { NO_TRADE_FILTERS, type TradeFilters, usePositionPages } from '../../api/queries/results'
+import type { DayRow } from '../../api/types'
+import type { PositionsPage } from '../../api/types/positions'
+import { Chip } from '../../components/Card'
+import { ReadFailure } from '../../components/ReadFailure'
+import { VirtualTable } from '../../components/VirtualTable'
+import { FilterIcon } from '../../components/icons'
+import { cellParts, partsText } from '../../format/causes'
+import { counted, partOf } from '../../format/counts'
+import { tradeUnit } from '../../format/positions'
+import { istDateTime } from '../../format/time'
+import { problemsOf } from '../../pages/admin/Problems'
+import { useKept } from '../../pages/shell/kept'
+import styles from '../../styles/results.module.css'
+import tileStyles from '../../styles/tiles.module.css'
+import { Tile, valueText } from '../Tiles'
+import { TradeFilterBar } from '../TradeFilterBar'
+import { tipOf } from '../tips'
+import { dteHeader } from '../dteHeader'
+import { PINNED, isCandleTrade, tradeColumns } from '../tradeColumns'
+import { type KeptDays, dayFilters, tradesPlace } from '../tradeFilters'
+import { LegsTable } from './LegsTable'
+import { idOf, listed } from './tradeRows'
+import { WHOLE_PINNED, wholeColumns } from './wholeColumns'
 
 type Field = keyof TradeFilters
 
@@ -44,17 +49,19 @@ function setChips(filters: TradeFilters) {
 }
 
 function ColumnPicker({
+  legend,
   names,
   hidden,
   onChange,
 }: {
+  legend: string
   names: [string, string][]
   hidden: string[]
   onChange: (hidden: string[]) => void
 }) {
   return (
     <fieldset className={styles.columnPicker}>
-      <legend>Columns shown</legend>
+      <legend>{legend}</legend>
       {names.map(([key, header]) => (
         <label key={key}>
           <input
@@ -71,10 +78,11 @@ function ColumnPicker({
   )
 }
 
-function FilteredTiles({ metrics, unknown }: { metrics: TradesPage['metrics']; unknown: TradesPage['unknown'] }) {
+function FilteredTiles({ metrics, unknown }: { metrics: PositionsPage['metrics']; unknown: PositionsPage['unknown'] }) {
   const { trades, win_rate: winRate, avg_win: avgWin, avg_loss: avgLoss } = metrics
-  const unit = tradeUnit(metrics)
-  const legs = unit === 'positions' ? (metrics.legs ?? null) : trades.n
+  const whole = tradeUnit(metrics) === 'positions'
+  const unit = whole ? 'trades' : 'legs'
+  const legs = whole ? (metrics.legs ?? null) : trades.n
   const named = cellParts(unknown?.parts ?? [], 'net')
   const lacking =
     unknown && unknown.trades > 0 && named.length > 0
@@ -88,15 +96,15 @@ function FilteredTiles({ metrics, unknown }: { metrics: TradesPage['metrics']; u
       <Tile
         label="Trades"
         value={counted(trades.value, unit)}
-        sample={unit === 'positions' ? counted(legs, 'legs') : 'counted by leg'}
-        tip={tipOf('trades', [], unit)}
+        sample={whole ? counted(legs, 'legs') : 'counted by leg'}
+        tip={tipOf('trades', [], tradeUnit(metrics))}
       />
       <Tile
         label="Win rate"
         value={valueText(winRate)}
         sample={counted(winRate.n, unit)}
         more={cause(winRate.value === null)}
-        tip={tipOf('win_rate', [], unit)}
+        tip={tipOf('win_rate', [], tradeUnit(metrics))}
       />
       <Tile
         label="Average win"
@@ -140,7 +148,7 @@ function Keep({ filters, days, onKeep }: { filters: TradeFilters; days: DayRow[]
   )
 }
 
-export function TradesTab({
+export function WholeTrades({
   run,
   view,
   from,
@@ -161,14 +169,20 @@ export function TradesTab({
   const [filters, setFilters] = useKept<TradeFilters>(`${place}:filters`, NO_TRADE_FILTERS)
   const [open, setOpen] = useKept<'filter' | 'columns' | null>(`${place}:open`, null)
   const [hidden, setHidden] = useKept<string[]>(`${place}:columns`, [])
+  const [hiddenLegs, setHiddenLegs] = useKept<string[]>(`${place}:legColumns`, [])
+  const [shown, setShown] = useKept<number[]>(`${place}:shown`, [])
   const chips = setChips(filters)
-  const pages = useTradePages(run, view, filters)
+  const pages = usePositionPages(run, view, filters)
   const fetched = pages.data?.pages ?? []
-  const rows: TradeRow[] = fetched.flatMap((page) => page.items)
+  const rows = fetched.flatMap((page) => page.items)
   const first = fetched.at(0)
-  const columns = tradeColumns(run, rows.some(isCandleTrade), first?.dte_basis, trial)
-  const total = first?.total ?? rows.length
   const leftOut = first?.left_out ?? []
+  const candles = [...rows.flatMap((trade) => trade.legs), ...leftOut].some(isCandleTrade)
+  const legColumns = tradeColumns(run, candles, first?.dte_basis, trial)
+  const legsShown = legColumns.filter((column) => !hiddenLegs.includes(column.key))
+  const onOpen = (id: number) => setShown((current) => (current.includes(id) ? current.filter((each) => each !== id) : [...current, id]))
+  const columns = wholeColumns(first?.dte_basis, shown, onOpen)
+  const total = first?.total ?? rows.length
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_TRADE_FILTERS)
   return (
     <section aria-label="Trades" className={styles.section}>
@@ -214,11 +228,20 @@ export function TradesTab({
         </div>
       )}
       {open === 'columns' && (
-        <ColumnPicker
-          names={columns.filter((column) => !PINNED.includes(column.key)).map((column) => [column.key, column.header])}
-          hidden={hidden}
-          onChange={setHidden}
-        />
+        <>
+          <ColumnPicker
+            legend="Columns of a trade"
+            names={columns.filter((column) => !WHOLE_PINNED.includes(column.key)).map((column) => [column.key, column.header])}
+            hidden={hidden}
+            onChange={setHidden}
+          />
+          <ColumnPicker
+            legend="Columns of its legs"
+            names={legColumns.filter((column) => !PINNED.includes(column.key)).map((column) => [column.key, column.header])}
+            hidden={hiddenLegs}
+            onChange={setHiddenLegs}
+          />
+        </>
       )}
       {onKeep && <Keep filters={filters} days={days} onKeep={onKeep} />}
       <ReadFailure what="The trades" query={pages} alone={problemsOf} />
@@ -228,13 +251,21 @@ export function TradesTab({
             {filtered ? `The filter keeps ${counted(total, 'trades')}` : `All ${counted(total, 'trades')} of this view`}
           </p>
           <FilteredTiles metrics={first.metrics} unknown={first.unknown} />
+          {tradeUnit(first.metrics) === 'legs' && total > 0 && (
+            <p className={styles.note}>This run was kept before whole trades were, so each leg stands on its own here.</p>
+          )}
         </>
       )}
       <VirtualTable
         label="Trades"
         columns={columns.filter((column) => !hidden.includes(column.key))}
-        rows={rows}
-        rowKey={(trade) => trade.trade_id}
+        rows={listed(rows, shown)}
+        rowKey={({ trade, legs }) => `${idOf(trade)}${legs ? '-legs' : ''}`}
+        whole={({ trade, legs }) =>
+          legs ? (
+            <LegsTable label={`Legs of the trade entered ${istDateTime(trade.entry_ts)}`} columns={legsShown} legs={trade.legs} />
+          ) : null
+        }
         empty={pages.isPending ? 'Reading the trades…' : 'No trades match'}
       />
       <div className={styles.paging}>
@@ -248,11 +279,11 @@ export function TradesTab({
       {leftOut.length > 0 && (
         <>
           <p className={styles.note}>
-            {counted(leftOut.length, 'legs')} left out of every figure: an exit of the position had no price, or a split came while it was held
+            {counted(leftOut.length, 'legs')} left out of every figure: an exit of the trade had no price, or a split came while it was held
           </p>
           <VirtualTable
             label="Trades left out"
-            columns={columns.filter((column) => LEFT_OUT_COLUMNS.includes(column.key))}
+            columns={legColumns.filter((column) => LEFT_OUT_COLUMNS.includes(column.key))}
             rows={leftOut}
             rowKey={(trade) => trade.trade_id}
             empty="No trade is left out"

@@ -111,7 +111,7 @@ describe("the Fibonacci ladder on the results' equity chart (UI-22)", () => {
   it("keeps the ladder ticked with the run's page, and takes it off when unticked", async () => {
     openRun()
     await ladderTicked()
-    await userEvent.click(screen.getByRole('tab', { name: 'Risk' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Risk and confidence' }))
     await userEvent.click(screen.getByRole('tab', { name: 'Summary' }))
     const card = await equityDrawn()
     expect(card.getByRole('button', { name: 'Indicators 1' })).toBeInTheDocument()

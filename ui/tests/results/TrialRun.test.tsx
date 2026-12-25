@@ -5,6 +5,7 @@ import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
 import { DETAIL } from './fixtures'
 import { RUN, runRoutes } from './serveRun'
+import { openPart, openTab } from './tabs'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -28,9 +29,9 @@ function opened(detail: object, routes: object = {}) {
   )
 }
 
-async function tab(name: string, region = name) {
-  await userEvent.click(await screen.findByRole('tab', { name }))
-  return screen.findByRole('region', { name: region })
+async function events() {
+  await openPart('Events')
+  return screen.findByRole('region', { name: 'Events' })
 }
 
 describe("a sweep's trial on the run page", () => {
@@ -43,21 +44,23 @@ describe("a sweep's trial on the run page", () => {
 
   it('says it keeps no event log, where a run would read its events', async () => {
     opened(TRIAL)
-    const events = await tab('Events')
-    expect(await within(events).findByText(NO_LOG)).toBeInTheDocument()
-    expect(within(events).queryByRole('alert')).not.toBeInTheDocument()
-    expect(within(events).queryByRole('table', { name: 'Events' })).not.toBeInTheDocument()
+    const log = await events()
+    expect(await within(log).findByText(NO_LOG)).toBeInTheDocument()
+    expect(within(log).queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(log).queryByRole('table', { name: 'Events' })).not.toBeInTheDocument()
   })
 
   it("says a trade's why was not logged rather than unknown", async () => {
     opened(TRIAL)
-    await tab('Trades')
+    await openTab('Trades')
+    await userEvent.click(await screen.findByRole('button', { name: /show its legs$/ }))
     expect(await screen.findByRole('cell', { name: "not logged: a sweep's trial keeps no event log" })).toBeInTheDocument()
   })
 
   it('says it was not attributed and offers to work it out', async () => {
     opened(TRIAL)
-    const group = await tab('Performance', 'Greek attribution')
+    await openTab('When it works')
+    const group = await screen.findByRole('region', { name: 'Greek attribution' })
     const note =
       "A sweep's trial is not analysed when its sweep ends, so it has no attribution: run these parameters as a single run, or ask for it here."
     expect(await within(group).findByText(note)).toBeInTheDocument()
@@ -66,25 +69,26 @@ describe("a sweep's trial on the run page", () => {
 
   it('says it has no analysis because a trial is not analysed', async () => {
     opened(TRIAL)
-    const statistics = await tab('Statistics')
+    await openTab('All figures')
+    const analyses = await screen.findByRole('region', { name: 'Analyses' })
     const note =
       "A sweep's trial is not analysed when its sweep ends, so it has no analysis: run these parameters as a single run, or ask for it here."
-    expect(await within(statistics).findByText(note)).toBeInTheDocument()
+    expect(await within(analyses).findByText(note)).toBeInTheDocument()
   })
 })
 
 describe('a run that is no trial', () => {
   it('still lists its events', async () => {
     opened(DETAIL, { [`GET ${RUN}/events?limit=500`]: json({ items: [EVENT], next_cursor: null, total: 1 }) })
-    const events = await tab('Events')
-    expect(await within(events).findByRole('table', { name: 'Events' })).toBeInTheDocument()
-    expect(within(events).queryByText(NO_LOG)).not.toBeInTheDocument()
+    const log = await events()
+    expect(await within(log).findByRole('table', { name: 'Events' })).toBeInTheDocument()
+    expect(within(log).queryByText(NO_LOG)).not.toBeInTheDocument()
   })
 
   it('keeps a failed read of its events an error', async () => {
     opened(DETAIL)
-    const events = await tab('Events')
-    expect(await within(events).findByRole('alert')).toHaveTextContent('not found')
-    expect(within(events).queryByText(NO_LOG)).not.toBeInTheDocument()
+    const log = await events()
+    expect(await within(log).findByRole('alert')).toHaveTextContent('not found')
+    expect(within(log).queryByText(NO_LOG)).not.toBeInTheDocument()
   })
 })

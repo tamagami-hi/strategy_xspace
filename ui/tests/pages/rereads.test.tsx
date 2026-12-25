@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { metrics } from '../results/fixtures'
 import { resetCharts } from '../results/plotting'
-import { RUN, runRoutes, tradesPage } from '../results/serveRun'
+import { RUN, runRoutes, positionsPage } from '../results/serveRun'
 import { type Route, json } from './admin/serve'
 import { JOBS_PATH, RUNS_PATH, SHARED_PATH, STRATEGIES_PATH, job, page, run, shared } from './runs/fixtures'
 import { renderAt } from '../support/routed'
@@ -100,21 +100,21 @@ describe('a page whose re-read fails keeps what it showed, under a one-line noti
       '/runs/r1',
       runRoutes({
         [`GET ${RUN}/metrics?adjustment=base`]: numbers.route,
-        [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: rows.route,
+        [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: rows.route,
       }),
     )
     const net = () => within(screen.getByRole('group', { name: 'Net profit' })).getByText('-₹3,469')
     await waitFor(() => expect(net()).toBeInTheDocument())
     await failsThenMends(client, numbers, 'The metrics', net)
-    await userEvent.click(screen.getByRole('tab', { name: 'Breakdowns' }))
-    const table = () => screen.getByRole('table', { name: 'By DTE' })
+    await userEvent.click(screen.getByRole('tab', { name: 'When it works' }))
+    const table = () => screen.getByRole('table', { name: 'Days to expiry' })
     await waitFor(() => expect(table()).toBeInTheDocument())
-    await failsThenMends(client, rows, 'The breakdown', table)
+    await failsThenMends(client, rows, 'The answer', table)
   })
 
   it("the run's trades", async () => {
-    const read = switchable(tradesPage('base', -346903))
-    const { client } = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/trades?adjustment=base&limit=500`]: read.route }))
+    const read = switchable(positionsPage('base', -346903))
+    const { client } = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/positions?adjustment=base&limit=500`]: read.route }))
     await userEvent.click(await screen.findByRole('tab', { name: 'Trades' }))
     const region = await screen.findByRole('region', { name: 'Trades' })
     const shown = () => within(region).getByText('All 1 trade of this view')

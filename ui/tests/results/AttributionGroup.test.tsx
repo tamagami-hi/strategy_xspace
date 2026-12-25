@@ -56,7 +56,7 @@ function opened(routes: Record<string, unknown>, analyses: object[] = [LISTED], 
     runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, ...detail, analyses }), ...routes } as never),
   )
   const group = async () => {
-    await userEvent.click(await screen.findByRole('tab', { name: 'Performance' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'When it works' }))
     return screen.findByRole('region', { name: 'Greek attribution' })
   }
   return { ...shown, group }
@@ -67,7 +67,7 @@ async function tileOf(group: HTMLElement, name: string) {
   return tile.textContent ?? ''
 }
 
-describe("the performance tab's Greek attribution", () => {
+describe("where the profit came from", () => {
   beforeEach(resetCharts)
 
   it('shows each Greek part of the gross, unknown with its reason, and the stack, once the attribution is done', async () => {

@@ -217,8 +217,8 @@ describe('removing an analysis from its page', () => {
     await userEvent.click(asked.getByRole('button', { name: YES }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/analyses'))
     await router.navigate({ to: '/runs/$id', params: { id: 'r1' } })
-    await userEvent.click(await screen.findByRole('tab', { name: 'Statistics' }))
-    const region = within(await screen.findByRole('region', { name: 'Statistics' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'All figures' }))
+    const region = within(await screen.findByRole('region', { name: 'Analyses' }))
     expect(await region.findByText('This view has no analysis.')).toBeInTheDocument()
     expect(region.queryByRole('link', { name: 'Open this analysis' })).not.toBeInTheDocument()
   })
@@ -251,8 +251,8 @@ describe('an analysis whose outputs a newer one replaced', () => {
       [`GET ${ONE}`]: json(FULL),
       [`GET ${ONE}/report`]: NO_REPORT,
     })
-    await userEvent.click(await screen.findByRole('tab', { name: 'Statistics' }))
-    const region = within(await screen.findByRole('region', { name: 'Statistics' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'All figures' }))
+    const region = within(await screen.findByRole('region', { name: 'Analyses' }))
     expect(await region.findByText(REPLACED)).toBeInTheDocument()
     expect(region.queryByText(/not found/)).not.toBeInTheDocument()
   })

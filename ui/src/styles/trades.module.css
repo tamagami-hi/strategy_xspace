@@ -1,0 +1,51 @@
+.entered {
+  gap: var(--space-1);
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-accent);
+  font-weight: 500;
+}
+.entered svg {
+  flex: none;
+  width: 0.875rem;
+  transform: rotate(-90deg);
+  transition: transform var(--motion);
+}
+.entered[aria-expanded='true'] svg {
+  transform: none;
+}
+.legs {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+.legs table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--text-sm);
+}
+.legs th,
+.legs td {
+  padding: var(--space-1) var(--space-snug);
+  border-bottom: var(--hairline) solid var(--color-rule);
+  text-align: right;
+  white-space: nowrap;
+}
+.legs tbody tr:last-child td {
+  border-bottom: 0;
+}
+.legs th[data-text],
+.legs td[data-text],
+.legs th:first-child,
+.legs td:first-child {
+  text-align: left;
+}
+.legs td[data-text='wrap'] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

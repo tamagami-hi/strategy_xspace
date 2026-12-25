@@ -35,9 +35,9 @@ describe('the days a crossing bridged an unknown gap', () => {
     const open = vi.fn()
     render(<GapCrosses gaps={GAPS} onOpen={open} />)
     expect(screen.getByRole('note')).toHaveTextContent(
-      'A crossing fired across an unknown sample on 2 days, the longest gap 4 min 12 s: each is marked on the Days tab.',
+      'A crossing fired across an unknown sample on 2 days, the longest gap 4 min 12 s: each is marked in the list of days.',
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Open the Days tab' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open the days' }))
     expect(open).toHaveBeenCalledOnce()
   })
 

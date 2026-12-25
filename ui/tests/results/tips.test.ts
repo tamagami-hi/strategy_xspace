@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PERFORMANCE } from '../../src/results/categories'
+import { COSTS } from '../../src/results/categories'
 import { BROKERAGE_FLOOR, EXCL_BROKERAGE } from '../../src/results/Tiles'
 import { DELAY_TIP, SPREAD_TIP, slippageTiles } from '../../src/results/slippage/slippageTiles'
 import { BY_LEG_NOTE, BY_POSITION_NOTE } from '../../src/format/positions'
@@ -43,8 +43,7 @@ describe('the tooltips, each on its number’s own basis', () => {
   })
 
   it('gives the measured slippage one name, and names the spread as the spread', () => {
-    const costs = PERFORMANCE.find((section) => section.title === 'Costs')
-    expect(costs?.lines.find(([key]) => key === 'slippage_measured')?.[1]).toBe('Measured slippage')
+    expect(COSTS.lines.find(([key]) => key === 'slippage_measured')?.[1]).toBe('Measured slippage')
     const tiles = slippageTiles(SLIPPAGE as SlippageAnalysis)
     const labels = tiles.map((tile) => tile.label)
     expect(labels.slice(0, 3)).toEqual(['Measured slippage', 'The spread', 'The delay'])

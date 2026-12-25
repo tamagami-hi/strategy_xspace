@@ -24,7 +24,7 @@ const UNSET = {
 
 async function slippage(extra = {}) {
   renderAt('/runs/r1', runRoutes({ ...extra }))
-  await userEvent.click(await screen.findByRole('tab', { name: 'Performance' }))
+  await userEvent.click(await screen.findByRole('tab', { name: 'Costs and margin' }))
   const costs = await screen.findByRole('region', { name: 'Costs' })
   return within(costs).getByRole('region', { name: 'Slippage' })
 }
@@ -39,7 +39,7 @@ function cells(row: HTMLElement) {
     .map((cell) => cell.textContent)
 }
 
-describe('the slippage section of Performance, Costs', () => {
+describe('the slippage section of Costs and margin', () => {
   beforeEach(resetCharts)
 
   it('shows what the fills met, worked out by hand, beside what the percentage takes', async () => {

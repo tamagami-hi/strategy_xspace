@@ -28,13 +28,13 @@ async function risk(days: object[]) {
       [`GET ${RUN}/equity?adjustment=base`]: json({ view: 'base', resolution: 'downsampled', points: HIDING, thinned }),
     }),
   )
-  await userEvent.click(await screen.findByRole('tab', { name: 'Risk' }))
-  const card = await screen.findByRole('region', { name: 'Underwater' })
-  await within(card).findByRole('img', { name: 'Underwater' })
+  await userEvent.click(await screen.findByRole('tab', { name: 'Risk and confidence' }))
+  const card = await screen.findByRole('region', { name: 'Below the best so far' })
+  await within(card).findByRole('img', { name: 'Below the best so far' })
   return card
 }
 
-describe("the app's own underwater chart", () => {
+describe("the curve below the best so far", () => {
   it('shows each day below the peak of the days, whatever points a thinned curve holds', async () => {
     const drawn = heights(await risk(DAYS))
     expect(drawn).toHaveLength(NETS.length)

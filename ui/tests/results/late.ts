@@ -1,7 +1,7 @@
 import type { Metric, Metrics } from '../../src/api/types'
 import type { Unknowns } from '../../src/api/types/unknowns'
 import { json } from '../pages/admin/serve'
-import { DAY, TRADE, metrics } from './fixtures'
+import { DAY, TRADE, metrics, positionOf } from './fixtures'
 import { RUN } from './serveRun'
 
 function none(n: number, unit = 'paise'): Metric {
@@ -55,10 +55,11 @@ const DAYS_BETWEEN_MS = 3 * 86_400_000
 
 const TRADES = json({
   view: 'base',
-  items: [EARLY_TRADE],
+  items: [positionOf([EARLY_TRADE], { unknown: PARTS })],
   next_cursor: null,
   total: 1,
-  metrics: { trades: { value: 1, n: 1, unit: 'count' }, win_rate: none(1, 'ratio'), avg_win: none(0), avg_loss: none(0) },
+  trades_counted: 'positions',
+  metrics: { trades: { value: 1, n: 1, unit: 'count' }, legs: 1, trades_counted: 'positions', win_rate: none(1, 'ratio'), avg_win: none(0), avg_loss: none(0) },
   unknown: { parts: PARTS, trades: 1 },
 })
 
@@ -86,8 +87,7 @@ export function lateRoutes() {
         { ts: EARLY_OPEN + DAYS_BETWEEN_MS, date: PRICED_DAY.date, equity_paise: null },
       ],
     }),
-    [`GET ${RUN}/trades?adjustment=base&limit=500`]: TRADES,
-    [`GET ${RUN}/trades?adjustment=base&limit=20`]: TRADES,
-    [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: json({ by: 'dte', rows: [BUCKET] }),
+    [`GET ${RUN}/positions?adjustment=base&limit=500`]: TRADES,
+    [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: json({ by: 'dte', trades_counted: 'positions', rows: [BUCKET] }),
   }
 }

@@ -1,7 +1,6 @@
 import { PSR_BENCHMARK } from './metricList'
 import type { TileLine } from './tileViews'
 
-
 export interface Section {
   title: string
   about: string
@@ -64,19 +63,20 @@ export const PERFORMANCE: readonly Section[] = [
       ['ulcer_performance', 'Ulcer performance index', 'days'],
     ],
   },
-  {
-    title: 'Costs',
-    about: 'What trading cost, and what it took from the gross.',
-    lines: [
-      ['charges', 'Charges', 'fills'],
-      ['charges_by_component', 'Charges by component', 'fills'],
-      ['cost_share_of_gross', 'Costs as a share of gross', 'fills'],
-      ['cost_per_trade', 'Cost per trade', 'trades'],
-      ['slippage_measured', 'Measured slippage', 'fills'],
-      ['slippage_pct', 'Percentage slippage', 'fills'],
-    ],
-  },
 ]
+
+export const COSTS: Section = {
+  title: 'Costs',
+  about: 'What trading cost, and what it took from the gross.',
+  lines: [
+    ['charges', 'Charges', 'fills'],
+    ['charges_by_component', 'Charges by component', 'fills'],
+    ['cost_share_of_gross', 'Costs as a share of gross', 'fills'],
+    ['cost_per_trade', 'Cost per trade', 'trades'],
+    ['slippage_measured', 'Measured slippage', 'fills'],
+    ['slippage_pct', 'Percentage slippage', 'fills'],
+  ],
+}
 
 export const RISK: readonly Section[] = [
   {
@@ -141,3 +141,5 @@ export const EDGE: readonly TileLine[] = [
   ['win_rate_ci', 'Win rate interval', 'trades'],
   ['family_trials', 'Family trials', 'trials'],
 ]
+
+export const ENGINE_SECTIONS: readonly Section[] = [...PERFORMANCE, ...RISK]

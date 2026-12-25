@@ -6,6 +6,7 @@ import { DETAIL } from '../results/fixtures'
 import { RUN, runRoutes } from '../results/serveRun'
 import { type Route, json } from './admin/serve'
 import { renderAt, signedIn } from '../support/routed'
+import { openPart } from '../results/tabs'
 
 vi.mock('lightweight-charts', async () => (await import('../results/plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('../results/plotting')).fakeFigure())
@@ -51,7 +52,7 @@ describe('a run result whose read fails says so', () => {
   })
 
   it('says the trades could not be read on their tab', async () => {
-    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/trades?adjustment=base&limit=500`]: FAILED }))
+    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/positions?adjustment=base&limit=500`]: FAILED }))
     await userEvent.click(await screen.findByRole('tab', { name: 'Trades' }))
     const region = await screen.findByRole('region', { name: 'Trades' })
     expect(await within(region).findByRole('alert')).toHaveTextContent('the server failed')
@@ -80,7 +81,7 @@ describe('a run result whose read fails says so', () => {
 describe('the Days tab, when the trades cannot be read', () => {
   it('says so, and opens no replay without an underlying', async () => {
     const { router } = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/trades?adjustment=base&limit=20`]: FAILED }))
-    await userEvent.click(await screen.findByRole('tab', { name: 'Days' }))
+    await openPart('Days')
     const region = await screen.findByRole('region', { name: 'Days' })
     expect(await within(region).findByRole('alert')).toHaveTextContent(
       'The underlying could not be read: the server failed',
@@ -97,8 +98,8 @@ describe('an analysis whose read fails', () => {
       '/runs/r1',
       runRoutes({ [`GET ${RUN}`]: json({ ...DETAIL, analyses: listed }), 'GET /api/v1/analyses/an1': FAILED }),
     )
-    await userEvent.click(await screen.findByRole('tab', { name: 'Statistics' }))
-    const region = await screen.findByRole('region', { name: 'Statistics' })
+    await userEvent.click(await screen.findByRole('tab', { name: 'All figures' }))
+    const region = await screen.findByRole('region', { name: 'Analyses' })
     expect(await within(region).findByRole('alert')).toHaveTextContent(
       'The analysis could not be read: the server failed',
     )
@@ -113,9 +114,9 @@ describe('an analysis whose read fails', () => {
 
 describe('a breakdown whose read fails', () => {
   it('shows the failure, not "not served yet"', async () => {
-    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: FAILED }))
-    await userEvent.click(await screen.findByRole('tab', { name: 'Breakdowns' }))
-    const region = await screen.findByRole('region', { name: 'Breakdowns' })
+    renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: FAILED }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'When it works' }))
+    const region = await screen.findByRole('region', { name: 'When it works' })
     expect(await within(region).findByRole('alert')).toHaveTextContent('the server failed')
     expect(within(region).queryByText(/not served yet/)).not.toBeInTheDocument()
   })

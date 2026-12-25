@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Metrics } from '../../src/api/types'
-import { EDGE, PERFORMANCE, RISK } from '../../src/results/categories'
+import { COSTS, EDGE, ENGINE_SECTIONS } from '../../src/results/categories'
 import { TileGrid, valueText } from '../../src/results/Tiles'
 import { NO_BASIS, type TileBasis, type TileLine, metricTiles } from '../../src/results/tileViews'
 import { Unverified } from '../../src/results/Unverified'
@@ -48,7 +48,7 @@ function Tiles({
   return <TileGrid label="Tiles" views={metricTiles(lines, shown, basis)} />
 }
 
-const EVERY = [...PERFORMANCE, ...RISK].flatMap((section) => section.lines).concat(EDGE)
+const EVERY = [...ENGINE_SECTIONS, COSTS].flatMap((section) => section.lines).concat(EDGE)
 
 function tile(name: string) {
   return within(screen.getByRole('group', { name }))

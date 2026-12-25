@@ -5,8 +5,8 @@ import { NO_TRADE_FILTERS, tradesQuery } from '../../src/api/queries/results'
 import { dayFilters, whyOf } from '../../src/results/tradeFilters'
 import { json } from '../pages/admin/serve'
 import { renderAt } from '../support/routed'
-import { CALL_KEY, DAY, DETAIL, TRADE, metrics } from './fixtures'
-import { RUN, runRoutes, tradesPage } from './serveRun'
+import { CALL_KEY, DAY, DETAIL, POSITION, TRADE, metrics, positionOf } from './fixtures'
+import { RUN, positionsPage, runRoutes } from './serveRun'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -20,7 +20,7 @@ async function openTrades(extra = {}) {
 }
 
 function asked(sent: { path: string }[], query: string) {
-  return sent.map((each) => each.path).includes(`${RUN}/trades?${query}`)
+  return sent.map((each) => each.path).includes(`${RUN}/positions?${query}`)
 }
 
 describe('the trades tab', () => {
@@ -49,10 +49,10 @@ describe('the trades tab', () => {
   })
 
   it('filters by DTE and weekday through the query, and says how many trades it keeps', async () => {
-    const page = tradesPage('base', 0)
+    const page = positionsPage('base', 0)
     const { sent, region } = await openTrades({
-      [`GET ${RUN}/trades?adjustment=base&dte=0&limit=500`]: page,
-      [`GET ${RUN}/trades?adjustment=base&dte=0&weekday=mon&limit=500`]: page,
+      [`GET ${RUN}/positions?adjustment=base&dte=0&limit=500`]: page,
+      [`GET ${RUN}/positions?adjustment=base&dte=0&weekday=mon&limit=500`]: page,
     })
     await userEvent.click(within(within(region).getByRole('group', { name: 'DTE' })).getByLabelText('0'))
     await userEvent.click(within(within(region).getByRole('group', { name: 'Weekday' })).getByLabelText('mon'))
@@ -60,11 +60,11 @@ describe('the trades tab', () => {
     expect(await within(region).findByText(/The filter keeps 1 trade/)).toBeInTheDocument()
   })
 
-  it('lists the legs of a position left out apart from the trades it counts', async () => {
+  it('lists the legs of a trade left out apart from the trades it counts', async () => {
     const left = { ...TRADE, trade_id: 9, exit_ts: null, exit_price_paise: null, gross_pnl_paise: null }
-    const page = { ...((await tradesPage('base', 0)(null).json()) as object), left_out: [left] }
+    const page = { ...((await positionsPage('base', 0)(null).json()) as object), left_out: [left] }
     const { region } = await openTrades({
-      [`GET ${RUN}/trades?adjustment=base&limit=500`]: json(page),
+      [`GET ${RUN}/positions?adjustment=base&limit=500`]: json(page),
     })
     expect(await within(region).findByText(/1 leg left out of every figure/)).toBeInTheDocument()
     expect(within(region).getByRole('table', { name: 'Trades left out' })).toBeInTheDocument()
@@ -72,7 +72,7 @@ describe('the trades tab', () => {
 
   it('takes any DTE typed, and refuses what is no list of days', async () => {
     const { sent, region } = await openTrades({
-      [`GET ${RUN}/trades?adjustment=base&dte=11&limit=500`]: tradesPage('base', 0),
+      [`GET ${RUN}/positions?adjustment=base&dte=11&limit=500`]: positionsPage('base', 0),
     })
     await userEvent.type(within(region).getByLabelText('Other DTE'), '11')
     await waitFor(() => expect(asked(sent, 'adjustment=base&dte=11&limit=500')).toBe(true))
@@ -83,7 +83,7 @@ describe('the trades tab', () => {
   it('filters by month, leg, exit reason, win or loss and date range', async () => {
     const query =
       'adjustment=base&month=2026-10&date_from=2026-10-20&date_to=2026-10-21&leg=1&exit_reason=target&result=win&limit=500'
-    const { sent, region } = await openTrades({ [`GET ${RUN}/trades?${query}`]: tradesPage('base', 0) })
+    const { sent, region } = await openTrades({ [`GET ${RUN}/positions?${query}`]: positionsPage('base', 0) })
     const inside = within(region)
     await userEvent.selectOptions(inside.getByLabelText('Month'), '2026-10')
     await userEvent.type(inside.getByLabelText('Leg'), '2')
@@ -97,7 +97,7 @@ describe('the trades tab', () => {
   it('recomputes the tiles above the table for the filtered set', async () => {
     const page = json({
       view: 'base',
-      items: [TRADE],
+      items: [POSITION],
       next_cursor: null,
       total: 1,
       metrics: {
@@ -109,7 +109,7 @@ describe('the trades tab', () => {
         trades_counted: 'positions',
       },
     })
-    const { region } = await openTrades({ [`GET ${RUN}/trades?adjustment=base&result=win&limit=500`]: page })
+    const { region } = await openTrades({ [`GET ${RUN}/positions?adjustment=base&result=win&limit=500`]: page })
     await userEvent.selectOptions(within(region).getByLabelText('Win or loss'), 'win')
     const tiles = await within(region).findByLabelText('Metrics of the filtered trades')
     expect(
@@ -117,18 +117,18 @@ describe('the trades tab', () => {
     ).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average win' })).getByText('₹1,316.86')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average loss' })).getByText('unknown')).toBeInTheDocument()
-    expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('1 position')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('1 trade')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Trades' })).getByText('2 legs')).toBeInTheDocument()
-    expect(within(within(tiles).getByRole('group', { name: 'Win rate' })).getByText('1 position')).toBeInTheDocument()
+    expect(within(within(tiles).getByRole('group', { name: 'Win rate' })).getByText('1 trade')).toBeInTheDocument()
     expect(within(within(tiles).getByRole('group', { name: 'Average win' })).getByText('1 win')).toBeInTheDocument()
     expect(within(region).getByText('The filter keeps 1 trade')).toBeInTheDocument()
     expect(within(region).getByText('Showing 1 of 1 trade')).toBeInTheDocument()
   })
 
-  it('never reads the legs of a page counted by position from its count of positions', async () => {
+  it('never reads the legs of a page from its count of whole trades', async () => {
     const page = json({
       view: 'base',
-      items: [TRADE],
+      items: [POSITION],
       next_cursor: null,
       total: 1,
       metrics: {
@@ -139,111 +139,31 @@ describe('the trades tab', () => {
         trades_counted: 'positions',
       },
     })
-    const { region } = await openTrades({ [`GET ${RUN}/trades?adjustment=base&result=win&limit=500`]: page })
+    const { region } = await openTrades({ [`GET ${RUN}/positions?adjustment=base&result=win&limit=500`]: page })
     await userEvent.selectOptions(within(region).getByLabelText('Win or loss'), 'win')
     const tiles = await within(region).findByLabelText('Metrics of the filtered trades')
     const trades = within(tiles).getByRole('group', { name: 'Trades' })
     expect(await within(trades).findByText('unknown legs')).toBeInTheDocument()
-    expect(within(trades).getByText('1 position')).toBeInTheDocument()
-  })
-
-  it('shows every column of the trade, unknown where the value is absent', async () => {
-    const open = {
-      ...TRADE,
-      trade_id: 2,
-      exit_ts: null,
-      exit_price_paise: null,
-      net_pnl_nano_paise: null,
-      gross_pnl_paise: null,
-      exit_reason: null,
-      holding_seconds: null,
-      option_type: null,
-      strike_paise: null,
-      expiry: null,
-      dte: null,
-    }
-    const { region } = await openTrades({
-      [`GET ${RUN}/trades?adjustment=base&limit=500`]: tradesPage('base', 0, [TRADE, open]),
-    })
-    const table = await within(region).findByRole('table', { name: 'Trades' })
-    const headers = within(table)
-      .getAllByRole('columnheader')
-      .map((header) => header.textContent)
-    expect(headers).toEqual([
-      'Entry',
-      'Leg',
-      'Side',
-      'Net',
-      'Exit reason',
-      'Position',
-      'Exit',
-      'Instrument',
-      'DTE',
-      'Day',
-      'Qty',
-      'Entry price',
-      'Exit price',
-      'Gross',
-      'Measured slippage',
-      '% slippage',
-      'Charges',
-      'MAE',
-      'MFE',
-      'Why',
-    ])
-    expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .filter((header) => header.hasAttribute('data-pinned'))
-        .map((header) => header.textContent),
-    ).toEqual(['Entry', 'Leg', 'Side', 'Net', 'Exit reason'])
-    const rows = within(table).getAllByRole('row')
-    const cells = (row: HTMLElement) =>
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent)
-    expect(cells(rows[1])).toEqual([
-      '2026-10-19 09:20',
-      '1',
-      'sell',
-      '₹1,316.86',
-      'exit time',
-      '1',
-      '2026-10-19 15:15',
-      'NIFTY 25,000 CE 2026-10-20',
-      '1',
-      'mon',
-      '65',
-      '₹101.70',
-      '₹80.30',
-      '₹1,391.00',
-      '₹13.00',
-      'unknown',
-      '₹14.99',
-      '-₹420.00',
-      '₹1,510.00',
-      'unknown',
-    ])
-    const absent = cells(rows[2])
-    expect(absent[6]).toBe('unknown')
-    expect(absent[7]).toBe('NIFTY')
-    expect(absent[8]).toBe('unknown')
-    expect(absent[12]).toBe('unknown')
-    expect(absent[13]).toBe('unknown')
-    expect(absent[3]).toBe('unknown')
-    expect(absent[4]).toBe('unknown')
+    expect(within(trades).getByText('1 trade')).toBeInTheDocument()
   })
 
   it('hides a column from its picker, never a pinned one, and shows each filter set as a chip that removes it', async () => {
-    const page = tradesPage('base', 0)
-    const { region } = await openTrades({ [`GET ${RUN}/trades?adjustment=base&dte=0&limit=500`]: page })
+    const page = positionsPage('base', 0)
+    const { region } = await openTrades({ [`GET ${RUN}/positions?adjustment=base&dte=0&limit=500`]: page })
     await userEvent.click(within(region).getByRole('button', { name: 'Columns' }))
-    const picker = within(region).getByRole('group', { name: 'Columns shown' })
-    expect(within(picker).queryByLabelText('Entry')).not.toBeInTheDocument()
-    await userEvent.click(within(picker).getByLabelText('MAE'))
+    const picker = within(region).getByRole('group', { name: 'Columns of a trade' })
+    expect(within(picker).queryByLabelText('Entered')).not.toBeInTheDocument()
+    await userEvent.click(within(picker).getByLabelText('India VIX'))
+    const ofLegs = within(region).getByRole('group', { name: 'Columns of its legs' })
+    expect(within(ofLegs).queryByLabelText('Entry')).not.toBeInTheDocument()
+    await userEvent.click(within(ofLegs).getByLabelText('MAE'))
     const table = within(region).getByRole('table', { name: 'Trades' })
-    expect(within(table).queryByRole('columnheader', { name: 'MAE' })).not.toBeInTheDocument()
-    expect(within(table).getByRole('columnheader', { name: 'MFE' })).toBeInTheDocument()
+    expect(within(table).queryByRole('columnheader', { name: 'India VIX' })).not.toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: 'Charges' })).toBeInTheDocument()
+    await userEvent.click(within(region).getByRole('button', { name: /show its legs$/ }))
+    const legs = within(region).getByRole('table', { name: /^Legs of the trade/ })
+    expect(within(legs).queryByRole('columnheader', { name: 'MAE' })).not.toBeInTheDocument()
+    expect(within(legs).getByRole('columnheader', { name: 'MFE' })).toBeInTheDocument()
     await userEvent.click(within(region).getByRole('button', { name: 'Filter' }))
     await userEvent.click(within(within(region).getByRole('group', { name: 'DTE' })).getByLabelText('0'))
     const chips = within(region).getByRole('group', { name: 'Filters set' })
@@ -251,7 +171,7 @@ describe('the trades tab', () => {
     expect(within(region).queryByRole('group', { name: 'Filters set' })).not.toBeInTheDocument()
   })
 
-  it('reads the "why" of a trade from its day\'s events', async () => {
+  it('reads the "why" of a leg from its day\'s events', async () => {
     const event = {
       ts: TRADE.entry_ts - 1000,
       date: '2026-10-19',
@@ -263,6 +183,7 @@ describe('the trades tab', () => {
     const { region } = await openTrades({
       [`GET ${RUN}/events?date=2026-10-19&limit=500`]: json({ items: [event], next_cursor: null, total: 1 }),
     })
+    await userEvent.click(await within(region).findByRole('button', { name: /show its legs$/ }))
     expect(await within(region).findByRole('cell', { name: 'Order: entry' })).toBeInTheDocument()
     expect(
       whyOf(TRADE, [
@@ -280,14 +201,14 @@ describe('the trades tab', () => {
     const page = (cursor: string | null, trade: number) =>
       json({
         view: 'base',
-        items: [{ ...TRADE, trade_id: trade, entry_date: `2026-10-2${trade}` }],
+        items: [positionOf([{ ...TRADE, trade_id: trade, entry_date: `2026-10-2${trade}` }])],
         next_cursor: cursor,
         total: 2,
         metrics: metrics(0, 2),
       })
     const { sent, region } = await openTrades({
-      [`GET ${RUN}/trades?adjustment=base&limit=500`]: page('next', 1),
-      [`GET ${RUN}/trades?adjustment=base&limit=500&cursor=next`]: page(null, 2),
+      [`GET ${RUN}/positions?adjustment=base&limit=500`]: page('next', 1),
+      [`GET ${RUN}/positions?adjustment=base&limit=500&cursor=next`]: page(null, 2),
     })
     expect(await within(region).findByText('Showing 1 of 2 trades')).toBeInTheDocument()
     await userEvent.click(within(region).getByRole('button', { name: 'More trades' }))
@@ -300,9 +221,9 @@ describe('the trades tab', () => {
     const days = [DAY, { ...DAY, date: '2026-10-20' }, { ...DAY, date: '2026-10-21' }]
     const { region, sent } = await openTrades({
       [`GET ${RUN}/daily?adjustment=base`]: json({ view: 'base', days }),
-      [`GET ${RUN}/trades?adjustment=base&dte=0&limit=500`]: tradesPage('base', 0),
-      [`GET ${RUN}/trades?adjustment=base&dte=0&weekday=mon&limit=500`]: tradesPage('base', 0),
-      [`GET ${RUN}/trades?adjustment=base&dte=0&weekday=mon&date_from=2026-10-20&limit=500`]: tradesPage('base', 0),
+      [`GET ${RUN}/positions?adjustment=base&dte=0&limit=500`]: positionsPage('base', 0),
+      [`GET ${RUN}/positions?adjustment=base&dte=0&weekday=mon&limit=500`]: positionsPage('base', 0),
+      [`GET ${RUN}/positions?adjustment=base&dte=0&weekday=mon&date_from=2026-10-20&limit=500`]: positionsPage('base', 0),
       [`POST ${RUN}/adjustments`]: json(
         { adjustment_id: 'a1', settings: {}, metrics: metrics(0, 1), trial_recorded: true },
         201,

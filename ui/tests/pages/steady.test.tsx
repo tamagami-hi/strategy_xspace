@@ -139,16 +139,16 @@ describe('pages that keep still while they read', () => {
       '/runs/r1',
       runRoutes({
         ...viewRoutes('a1', -1041001, 7),
-        [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: json({ by: 'dte', rows: [BUCKET] }),
-        [`GET ${RUN}/breakdown?adjustment=a1&by=dte`]: next.later,
+        [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: json({ by: 'dte', trades_counted: 'positions', rows: [BUCKET] }),
+        [`GET ${RUN}/breakdown?adjustment=a1&by=dte&count=positions`]: next.later,
         [`GET ${RUN}/adjustments`]: json({
           current_adjustment_id: null,
           items: [{ adjustment_id: 'a1', settings: ADJUSTED, created_ts: 0, created_by: 'ann', metrics: metrics(-1041001, 7) }],
         }),
       }),
     )
-    await userEvent.click(await screen.findByRole('tab', { name: 'Breakdowns' }))
-    const table = () => screen.queryByRole('table', { name: 'By DTE' })
+    await userEvent.click(await screen.findByRole('tab', { name: 'When it works' }))
+    const table = () => screen.queryByRole('table', { name: 'Days to expiry' })
     await waitFor(() => expect(table()).toBeInTheDocument())
     await userEvent.click(screen.getByRole('button', { name: 'Choose the view' }))
     await userEvent.click(screen.getByRole('menuitemradio', { name: /^slippage 1\.5%/ }))
@@ -157,27 +157,26 @@ describe('pages that keep still while they read', () => {
     )
     expect(table()).not.toBeInTheDocument()
     next.answer()
-    await waitFor(() => expect(within(table() as HTMLElement).getByRole('cell', { name: '9' })).toBeInTheDocument())
+    await waitFor(() => expect(within(table() as HTMLElement).getByRole('cell', { name: '9 days before expiry' })).toBeInTheDocument())
   })
 
   it('keeps a breakdown under its own name while the next one is read', async () => {
-    const next = held(json({ by: 'weekday', rows: [{ ...BUCKET, key: 'tue' }] }))
+    const next = held(json({ by: 'weekday', trades_counted: 'positions', rows: [{ ...BUCKET, key: 'tue' }] }))
     renderAt(
       '/runs/r1',
       runRoutes({
-        [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: json({ by: 'dte', rows: [BUCKET] }),
-        [`GET ${RUN}/breakdown?adjustment=base&by=weekday`]: next.later,
+        [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: json({ by: 'dte', trades_counted: 'positions', rows: [BUCKET] }),
+        [`GET ${RUN}/breakdown?adjustment=base&by=weekday&count=positions`]: next.later,
       }),
     )
-    await userEvent.click(await screen.findByRole('tab', { name: 'Breakdowns' }))
-    expect(await screen.findByRole('table', { name: 'By DTE' })).toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Break down by'), 'weekday')
-    expect(within(screen.getByRole('table', { name: 'By DTE' })).getByRole('cell', { name: '0' })).toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: 'By Weekday' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/expiry moved from Thursday to Tuesday in 2025, so weekday and DTE are confounded/)).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('tab', { name: 'When it works' }))
+    expect(await screen.findByRole('table', { name: 'Days to expiry' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Weekday' }))
+    expect(within(screen.getByRole('table', { name: 'Days to expiry' })).getByRole('cell', { name: 'Expiry day' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Weekday' })).not.toBeInTheDocument()
     next.answer()
-    const weekday = await screen.findByRole('table', { name: 'By Weekday' })
-    expect(within(weekday).getByRole('cell', { name: 'tue' })).toBeInTheDocument()
-    expect(screen.getByText(/expiry moved from Thursday to Tuesday in 2025, so weekday and DTE are confounded/)).toBeInTheDocument()
+    const weekday = await screen.findByRole('table', { name: 'Weekday' })
+    expect(within(weekday).getByRole('cell', { name: 'Tuesday' })).toBeInTheDocument()
+    expect(screen.getByText(/expiry moved from Thursday to Tuesday in 2025/)).toBeInTheDocument()
   })
 })

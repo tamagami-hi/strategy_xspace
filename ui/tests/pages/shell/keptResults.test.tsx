@@ -7,6 +7,7 @@ import { RUN, runRoutes, tradesPage, viewRoutes } from '../../results/serveRun'
 import { json } from '../admin/serve'
 import { RUNS_PATH, page, run } from '../runs/fixtures'
 import { renderAt } from '../../support/routed'
+import { openPart, openTab } from '../../results/tabs'
 
 vi.mock('lightweight-charts', async () => (await import('../../results/plotting')).fakeCharts())
 vi.mock('../../../src/charts/PlotlyFigure', async () => (await import('../../results/plotting')).fakeFigure())
@@ -75,12 +76,12 @@ describe('a result or a list keeps what was left on it across navigation', () =>
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
     expect(await screen.findByText(ADJUSTED)).toBeInTheDocument()
     expect(screen.getByText(RECORDED)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('tab', { name: 'Statistics' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'All figures' }))
     await waitFor(() => expect(screen.getByRole('group', { name: 'Family trials' })).not.toHaveTextContent('at least'))
     await via('Runs', router, '/runs')
     await act(() => router.navigate({ to: '/runs/$id', params: { id: 'r1' } }))
     expect(await screen.findByText(ADJUSTED)).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Statistics', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'All figures', selected: true })).toBeInTheDocument()
     expect(screen.queryByText(RECORDED)).not.toBeInTheDocument()
     expect(await screen.findByRole('group', { name: 'Family trials' })).toHaveTextContent('at least 2')
   })
@@ -89,21 +90,21 @@ describe('a result or a list keeps what was left on it across navigation', () =>
     const { router } = renderAt(
       '/runs/r1',
       runRoutes({
-        [`GET ${RUN}/breakdown?adjustment=base&by=dte`]: json({ by: 'dte', rows: [] }),
-        [`GET ${RUN}/breakdown?adjustment=base&by=weekday`]: json({ by: 'weekday', rows: [] }),
+        [`GET ${RUN}/breakdown?adjustment=base&by=dte&count=positions`]: json({ by: 'dte', rows: [] }),
+        [`GET ${RUN}/breakdown?adjustment=base&by=weekday&count=positions`]: json({ by: 'weekday', rows: [] }),
         [`GET ${RUN}/events?limit=500`]: json(page([])),
         [`GET ${RUN}/events?date=2026-10-20&limit=500`]: json(page([])),
       }),
     )
-    await userEvent.click(await screen.findByRole('tab', { name: 'Breakdowns' }))
-    await userEvent.selectOptions(await screen.findByLabelText('Break down by'), 'weekday')
-    await userEvent.click(screen.getByRole('tab', { name: 'Events' }))
+    await openTab('When it works')
+    await userEvent.click(await screen.findByRole('button', { name: 'Weekday' }))
+    await openPart('Events')
     await userEvent.type(await screen.findByLabelText('Day'), '2026-10-20')
     await via('Runs', router, '/runs')
     await act(() => router.navigate({ to: '/runs/$id', params: { id: 'r1' } }))
     expect(await screen.findByLabelText('Day')).toHaveValue('2026-10-20')
-    await userEvent.click(screen.getByRole('tab', { name: 'Breakdowns' }))
-    expect(await screen.findByLabelText('Break down by')).toHaveValue('weekday')
+    await openTab('When it works')
+    expect(await screen.findByRole('button', { name: 'Weekday' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it("keeps a list's search and its chips", async () => {

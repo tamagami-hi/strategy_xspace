@@ -89,7 +89,7 @@ function opened(routes: Record<string, unknown>, capital: number | null = CAPITA
 }
 
 async function marginGroup() {
-  await userEvent.click(await screen.findByRole('tab', { name: 'Performance' }))
+  await userEvent.click(await screen.findByRole('tab', { name: 'Costs and margin' }))
   return screen.findByRole('region', { name: 'Margin used' })
 }
 

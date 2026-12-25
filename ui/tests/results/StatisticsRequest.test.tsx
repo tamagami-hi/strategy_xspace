@@ -17,7 +17,7 @@ async function requestForm(region: HTMLElement) {
   })
 }
 
-describe('the statistics tab', () => {
+describe('the analyses of a view', () => {
   beforeEach(resetCharts)
 
   it("lets the owner ask for another analysis in http-api §6's shape, and says when it starts", async () => {
