@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 
+import pytest
 from builders import daily_view, fixed_market, fixed_series, write_market, write_view
 from conftest import (
     LIMITS,
@@ -18,6 +19,7 @@ from conftest import (
 from test_supervisor import children_of, drive, ended, supervisor
 
 from ssp_worker.analyses import FULL
+from ssp_worker.inputs import MEMORY_EXCEEDED
 from ssp_worker.supervisor import Limits, environment
 
 GIB = 2**30
@@ -137,6 +139,46 @@ SEGV_NAMING_AN_ANALYSIS = re.compile(
     re.escape(SEGV_UNDER_64_MIB)
     + r"; its last line: analysis [a-z0-9_]+ exceeded its memory limit"
 )
+
+
+ENDED_BY = """
+import errno, sys
+from ssp_worker import child
+ZSTD = "ZSTD compression failed: Allocation error : not enough memory"
+raised = {
+    "compressing": OSError(ZSTD),
+    "mapping": OSError(errno.ENOMEM, "Cannot allocate memory"),
+    "disk": OSError(errno.ENOSPC, "No space left on device"),
+}
+def run(folder, job):
+    raise raised[sys.argv[2]]
+child.run = run
+raise SystemExit(child.ended(sys.argv[1:2]))
+"""
+
+
+def ended_by(folder, error):
+    write_job(folder)
+    return subprocess.run(
+        [sys.executable, "-I", "-c", ENDED_BY, str(folder), error],
+        cwd=folder,
+        env=environment(folder),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+
+@pytest.mark.parametrize("error", ["compressing", "mapping"])
+def test_a_library_out_of_memory_ends_the_child_as_its_memory_limit(folder, error):
+    ran = ended_by(folder, error)
+    assert ran.returncode == MEMORY_EXCEEDED, ran.stderr[-2000:]
+
+
+def test_a_file_error_that_is_not_about_memory_ends_the_child_as_itself(folder):
+    ran = ended_by(folder, "disk")
+    assert ran.returncode == 1
+    assert "No space left on device" in ran.stderr
 
 
 def test_a_child_ended_by_signal_11_fails_the_job_naming_its_memory_limit(

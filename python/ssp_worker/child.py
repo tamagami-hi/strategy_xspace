@@ -1,4 +1,5 @@
 import atexit
+import errno
 import hashlib
 import importlib.metadata
 import logging
@@ -43,6 +44,7 @@ from ssp_worker.sweep_inputs import read_sweep
 JOB = "job.json"
 REPORT_SECONDS = 5
 CPU_TEXT = "the analysis exceeded its CPU limit"
+LIBRARY_OUT_OF_MEMORY = "not enough memory"
 log = logging.getLogger("ssp_worker.child")
 
 
@@ -124,6 +126,12 @@ def said_of(view: View | SweepView | CompareView) -> dict:
     return {} if left_out is None else {"left_out": left_out}
 
 
+def out_of_memory(error: BaseException) -> bool:
+    if isinstance(error, OSError):
+        return error.errno == errno.ENOMEM or LIBRARY_OUT_OF_MEMORY in str(error)
+    return isinstance(error, MemoryError)
+
+
 def over_its_memory(job: dict) -> MemoryError:
     mib = job.get("limits", {}).get("memory_mib")
     return MemoryError(
@@ -183,7 +191,7 @@ def run_one(folder: Path, job: dict, view, seed: int, name: str, analysis, writt
         stop(job, name, analysis, written)
         return
     except Exception as error:
-        if isinstance(error, MemoryError):
+        if out_of_memory(error):
             log.warning("analysis %s exceeded its memory limit", name)
             error = over_its_memory(job)
         else:
@@ -268,7 +276,9 @@ def main(argv: list[str]) -> int:
     except InputRefused as refused:
         print(f"input refused: {refused}", file=sys.stderr)
         return INPUT_REFUSED
-    except MemoryError:
+    except (MemoryError, OSError) as error:
+        if not out_of_memory(error):
+            raise
         os._exit(MEMORY_EXCEEDED)
     except CpuExceeded:
         signal.signal(signal.SIGXCPU, signal.SIG_DFL)

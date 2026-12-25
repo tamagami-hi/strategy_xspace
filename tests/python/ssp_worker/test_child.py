@@ -153,6 +153,22 @@ def test_an_analysis_stopped_by_its_memory_limit_is_named_and_the_others_written
     assert (folder / "figures" / f"{FOLLOWS}.json").is_file()
 
 
+def compressing(view, rng, parameters):
+    raise OSError("ZSTD compression failed: Allocation error : not enough memory")
+
+
+def test_an_analysis_out_of_memory_inside_a_library_is_named_its_memory_limit(folder):
+    packed = Analysis("packed", ("packed.value",), ("packed",), (), compressing)
+    job = write_job(folder, analyses=("dependence", "packed"))
+    run(folder, job, {**ANALYSES, "packed": packed})
+    report = report_of(folder)
+    assert (report["status"], report["failed"]) == ("partial", ["packed"])
+    assert report["items"]["packed.value"]["error"] == (
+        "MemoryError: the analysis exceeded its memory limit, "
+        "SSP_WORKER_MEMORY_MIB=4096"
+    )
+
+
 def drawn_view(folder):
     write_view(folder, daily_view(VARIED))
     return folder
