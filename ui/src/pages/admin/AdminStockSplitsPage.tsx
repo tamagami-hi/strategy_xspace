@@ -10,7 +10,7 @@ import { LotRises } from './LotRises'
 import { Panel } from './Panel'
 import { Problems } from './Problems'
 import { KINDS, type NewSplit, type SplitStart, StockSplitForm } from './StockSplitForm'
-import { rowMark, splitRow, useShownRow } from './shownRow'
+import { NO_ROW, type Shown, rowMark, splitRow, useShownRow } from './shownRow'
 import { WideTable } from './WideTable'
 
 interface Edit {
@@ -58,12 +58,13 @@ function stateOf(row: StockSplitRow) {
 }
 
 export function AdminStockSplitsRoute() {
-  return <AdminStockSplitsPage shown={useLocation().hash} />
+  const { hash, state } = useLocation()
+  return <AdminStockSplitsPage shown={{ row: hash, asked: state.asked }} />
 }
 
-export function AdminStockSplitsPage({ shown = '' }: { shown?: string }) {
+export function AdminStockSplitsPage({ shown = NO_ROW }: { shown?: Shown }) {
   const splits = useStockSplits()
-  useShownRow(shown, splits.data !== undefined)
+  useShownRow(shown, splits.data)
   const { ask, question } = useConfirm()
   const [editing, setEditing] = useState<StockSplitRow | null>(null)
   const [entered, setEntered] = useState(0)
@@ -93,6 +94,13 @@ export function AdminStockSplitsPage({ shown = '' }: { shown?: string }) {
     setStart(from)
     setEntered((count) => count + 1)
   }
+  function askToBegin(from: SplitStart) {
+    if (editing === null) {
+      begin(from)
+      return
+    }
+    ask(`Leave the change of ${editing.symbol} on ${editing.first_day}, not saved, and start a row for ${from.symbol}.`, () => begin(from))
+  }
   function askToConfirm(row: StockSplitRow) {
     const note = row.note === '' ? '' : ` Its note: ${row.note}`
     ask(`Confirm the ${named(row)}. ${CONFIRMS}${note}`, () =>
@@ -119,7 +127,7 @@ export function AdminStockSplitsPage({ shown = '' }: { shown?: string }) {
         onSend={send}
         onCancel={() => setEditing(null)}
       />
-      <LotRises shown={shown} isBusy={isBusy} onEnter={begin} />
+      <LotRises shown={shown} isBusy={isBusy} onEnter={askToBegin} />
       <Problems error={add.error ?? change.error ?? confirm.error ?? remove.error} />
       <Panel
         title="Splits, bonuses and rights"

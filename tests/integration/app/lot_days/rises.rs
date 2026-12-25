@@ -44,7 +44,8 @@ fn line(day: &str, symbols: &[&str]) -> Value {
 }
 
 fn rise(symbol: &str, (day, first_day): (&str, &str), (was, lot): (i32, i32)) -> Value {
-    json!({"symbol": symbol, "day": day, "first_day": first_day, "was": was, "lot": lot})
+    json!({"symbol": symbol, "day": day, "first_day": first_day, "earliest": null,
+        "was": was, "lot": lot})
 }
 
 async fn lines(app: &TestApp, count: usize) -> Vec<Value> {
@@ -135,7 +136,15 @@ async fn a_row_explains_the_nearest_rise_alone_and_a_removed_one_explains_none()
         rights,
         "beside a split of the week before"
     );
-    assert_eq!(of_kind(&app, "split_to_confirm").await.len(), 1);
+    let mut unread = rise("TECHM", ("2026-12-21", "2026-12-22"), (1_200, 1_280));
+    unread["earliest"] = json!("2026-12-17");
+    assert_eq!(
+        listed(&app).await["items"],
+        json!([unread]),
+        "no file of 16 to 18 December"
+    );
+    let proposed = of_kind(&app, "split_to_confirm").await;
+    assert_eq!(proposed.len(), 1);
     let row = entered(&app, "TECHM", "2026-12-22").await;
     assert_eq!(of_kind(&app, "lot_rises").await, [Value::Null; 0]);
     let admin = app.admin().await;
@@ -143,6 +152,37 @@ async fn a_row_explains_the_nearest_rise_alone_and_a_removed_one_explains_none()
     let removed = app.call(Method::DELETE, &removing, &admin, None).await;
     assert_eq!(removed.status, 204, "{}", removed.text);
     assert_eq!(of_kind(&app, "lot_rises").await, rights, "once removed");
+    let split = format!("{SPLITS}/{}", proposed[0]["split"]["id"]);
+    let removed = app.call(Method::DELETE, &split, &admin, None).await;
+    assert_eq!(removed.status, 204, "{}", removed.text);
+    assert_eq!(
+        of_kind(&app, "lot_rises").await,
+        rights,
+        "a proposal refused"
+    );
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_split_beside_a_row_of_another_event_is_told_since_it_is_not_proposed() {
+    let span = TempDir::new().unwrap();
+    store(span.path(), "2026-12-15", &[("TECHM", 640, 640)]);
+    store(span.path(), "2026-12-16", &[("TECHM", 640, 640)]);
+    let app = read_app(span.path(), 2).await;
+    entered(&app, "TECHM", "2026-12-10").await;
+    store(span.path(), "2026-12-17", &[("TECHM", 1_280, 1_280)]);
+    looked_again(&app).await;
+    files_read(&app, "nse", 3).await;
+    looked_again(&app).await;
+    let doubled = [line("2026-12-17", &["TECHM"])];
+    assert_eq!(lines(&app, 1).await, doubled);
+    assert_eq!(of_kind(&app, "split_to_confirm").await.len(), 1);
+    let split = json!({"symbol": "TECHM", "first_day": "2026-12-18", "new_shares": 2,
+        "old_shares": 1, "kind": "split", "source": "NSE circular", "note": ""});
+    let admin = app.admin().await;
+    let reply = app.call(Method::POST, SPLITS, &admin, Some(split)).await;
+    assert_eq!(reply.status, 201, "{}", reply.text);
+    assert_eq!(of_kind(&app, "lot_rises").await, [Value::Null; 0]);
     app.stop().await;
 }
 

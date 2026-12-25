@@ -11,7 +11,7 @@ const E2E_DATA = fileURLToPath(new URL('../../../target/e2e-data/', import.meta.
 const RISEN_DAY = '2026-10-29'
 const RISEN_LOT = 430
 const LOOKED_WITHIN_MS = 90_000
-const ROSE = /^The lot of INFY rose in NSE's file of 2026-10-29, not as a clean split\./
+const ROSE = /^The lot of INFY rose in NSE's file of 2026-10-29, and no row explains it\./
 const TOLD = 'Confirm the 2-for-1 split or bonus of INFY, first day 2026-10-30'
 
 const THEMES = ['dark', 'light'] as const
@@ -83,7 +83,7 @@ test("a lot that rose is told, starts a row's form, and is put away from its pag
   const rises = page.getByRole('table', { name: 'Lots that rose, not yet explained' })
   await expect(async () => {
     await page.reload()
-    await expect(rises.getByRole('row').nth(1)).toContainText(`${RISEN_DAY}INFY400430`, { timeout: 2_000 })
+    await expect(rises.getByRole('row').nth(1)).toContainText(`${RISEN_DAY}INFY4004302026-10-30`, { timeout: 2_000 })
   }).toPass({ timeout: LOOKED_WITHIN_MS })
   const told = (await openBell(page)).getByRole('menuitem', { name: ROSE })
   await expect(told).toHaveAccessibleDescription('Opens Splits, bonuses and rights')

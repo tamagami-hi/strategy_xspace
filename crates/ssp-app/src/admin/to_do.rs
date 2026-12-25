@@ -1,3 +1,4 @@
+use crate::admin::charges_look::days_to_look;
 use crate::admin::lot_rises::open_rises;
 use crate::db::stock_splits::{self, EnteredSplit};
 use crate::db::{admin_rows, cost_rows};
@@ -10,11 +11,7 @@ use ssp_core::archive::chain::header::IST;
 use ssp_core::exchange::Exchange;
 use ssp_core::results::settings::iso_date;
 use std::collections::BTreeMap;
-use time::{Date, Duration, Month};
-
-const CHARGES_CHANGE_FROM: [Month; 2] = [Month::April, Month::October];
-const LOOK_BEFORE: Duration = Duration::days(7);
-const LOOK_AFTER: Duration = Duration::days(45);
+use time::{Date, Month};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SplitSeen {
@@ -26,6 +23,19 @@ pub struct SplitSeen {
     pub old_shares: i32,
     pub kind: Option<String>,
     pub event: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct HolidaysHeld {
+    pub exchange: &'static str,
+    pub held: i64,
+    pub year_before: i64,
+}
+
+impl HolidaysHeld {
+    fn is_short(&self) -> bool {
+        self.held == 0 || self.held * 3 < self.year_before * 2
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -41,7 +51,7 @@ pub enum ToDo {
     },
     HolidaysMissing {
         year: i32,
-        exchanges: Vec<&'static str>,
+        exchanges: Vec<HolidaysHeld>,
     },
     RateChangeUndated {
         rate_ppb: i64,
@@ -55,11 +65,14 @@ pub enum ToDo {
         from: Date,
         #[serde(with = "iso_date")]
         to: Date,
+        exchanges: Vec<String>,
     },
 }
 
 fn splits_to_confirm(entered: &[EnteredSplit]) -> impl Iterator<Item = ToDo> {
-    let waiting = entered.iter().filter(|split| !split.is_confirmed);
+    let waiting = entered
+        .iter()
+        .filter(|split| !split.is_confirmed && !split.is_removed);
     waiting.map(|split| ToDo::SplitToConfirm {
         split: SplitSeen {
             id: split.id,
@@ -88,18 +101,23 @@ fn years_wanted(today: Date) -> impl Iterator<Item = i32> {
 }
 
 async fn holidays_to_enter(pool: &PgPool, today: Date) -> sqlx::Result<Vec<ToDo>> {
-    let held = admin_rows::holiday_years(pool, today.year()).await?;
-    let missing = |year: i32| {
-        let is_missing = |exchange: &Exchange| {
-            !held
-                .iter()
-                .any(|(held, name)| *held == year && name == exchange.name())
-        };
-        let names = Exchange::ALL.into_iter().filter(is_missing);
-        names.map(Exchange::name).collect::<Vec<_>>()
+    let counts = admin_rows::holiday_counts(pool, today.year() - 1).await?;
+    let count = |year: i32, exchange: &str| {
+        let mut own = counts.iter();
+        own.find(|(held, name, _)| *held == year && name == exchange)
+            .map_or(0, |(_, _, count)| *count)
+    };
+    let short = |year: i32| {
+        let every = Exchange::ALL.map(Exchange::name).into_iter();
+        let held = every.map(|exchange| HolidaysHeld {
+            exchange,
+            held: count(year, exchange),
+            year_before: count(year - 1, exchange),
+        });
+        held.filter(HolidaysHeld::is_short).collect::<Vec<_>>()
     };
     Ok(years_wanted(today)
-        .map(|year| (year, missing(year)))
+        .map(|year| (year, short(year)))
         .filter(|(_, exchanges)| !exchanges.is_empty())
         .map(|(year, exchanges)| ToDo::HolidaysMissing { year, exchanges })
         .collect())
@@ -115,20 +133,17 @@ async fn rate_changes_to_enter(state: &AppState, pool: &PgPool) -> Result<Vec<To
     Ok(undated.collect())
 }
 
-fn charges_change_within(today: Date) -> Option<(Date, Date)> {
-    CHARGES_CHANGE_FROM
-        .into_iter()
-        .filter_map(|month| Date::from_calendar_date(today.year(), month, 1).ok())
-        .map(|from| (from, from + LOOK_AFTER))
-        .find(|(from, to)| (*from - LOOK_BEFORE..=*to).contains(&today))
-}
-
 async fn charges_to_check(pool: &PgPool, today: Date) -> sqlx::Result<Option<ToDo>> {
-    let Some((from, to)) = charges_change_within(today) else {
+    let Some((from, to)) = days_to_look(today) else {
         return Ok(None);
     };
-    let is_entered = cost_rows::has_charge_within(pool, from, to).await?;
-    Ok((!is_entered).then_some(ToDo::ChargesToCheck { from, to }))
+    let exchanges = cost_rows::exchanges_to_look_at(pool, (from, to)).await?;
+    let is_due = !exchanges.is_empty();
+    Ok(is_due.then_some(ToDo::ChargesToCheck {
+        from,
+        to,
+        exchanges,
+    }))
 }
 
 pub async fn to_do(state: &AppState) -> Result<Vec<ToDo>, ApiError> {

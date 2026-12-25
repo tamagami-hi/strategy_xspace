@@ -1,5 +1,5 @@
 import type { Me, Reminder } from '../../api/types'
-import type { ToDo } from '../../api/types/toDo'
+import type { HolidaysHeld, ToDo } from '../../api/types/toDo'
 import { percentOfPpb } from '../../format/numbers'
 import { kindText, ratioText } from '../../format/splits'
 import type { AdminPath } from '../admin/adminPages'
@@ -24,6 +24,15 @@ function stocksText(symbols: readonly string[]) {
   return named.length === 1 ? last : `${named.slice(0, -1).join(', ')} and ${last}`
 }
 
+function holidaysText(year: number, exchanges: readonly HolidaysHeld[]) {
+  const none = exchanges.filter((each) => each.held === 0).map((each) => each.exchange)
+  const few = exchanges.filter((each) => each.held > 0)
+  return [
+    ...few.map(({ exchange, held, year_before: before }) => `${exchange} has ${held}, against ${before} in ${year - 1}`),
+    ...(none.length === 0 ? [] : [`${none.join(' and ')} ${none.length === 1 ? 'has' : 'have'} none yet`]),
+  ].join('; ')
+}
+
 function toDoTask(item: ToDo): Task | null {
   switch (item.kind) {
     case 'split_to_confirm': {
@@ -38,14 +47,14 @@ function toDoTask(item: ToDo): Task | null {
     case 'lot_rises':
       return {
         key: `rises:${item.day}`,
-        text: `The ${item.symbols.length === 1 ? 'lot' : 'lots'} of ${stocksText(item.symbols)} rose in NSE's file of ${item.day}, not as a clean split. It may be a rights issue, or NSE's own revision: look at the exchange's notice`,
+        text: `The ${item.symbols.length === 1 ? 'lot' : 'lots'} of ${stocksText(item.symbols)} rose in NSE's file of ${item.day}, and no row explains it. It may be a rights issue, a split or bonus, or NSE's own revision: look at the exchange's notice`,
         to: '/admin/costs/splits',
         row: risesRow(item.day),
       }
     case 'holidays_missing':
       return {
         key: `holidays:${item.year}`,
-        text: `Enter the exchange holidays of ${item.year}: ${item.exchanges.join(' and ')} ${item.exchanges.length === 1 ? 'has' : 'have'} none yet`,
+        text: `Enter the exchange holidays of ${item.year}: ${holidaysText(item.year, item.exchanges)}`,
         to: '/admin/holidays',
       }
     case 'rate_change_undated':
@@ -57,7 +66,7 @@ function toDoTask(item: ToDo): Task | null {
     case 'charges_to_check':
       return {
         key: `charges:${item.from}`,
-        text: `Look at the charges: they usually change on 1 April and 1 October, and no row from ${item.from} to ${item.to} is entered yet`,
+        text: `Look at the charges of ${item.exchanges.join(' and ')}: they usually change on 1 April and 1 October, and no row from ${item.from} to ${item.to} is entered yet`,
         to: '/admin/costs/charges',
       }
     default:

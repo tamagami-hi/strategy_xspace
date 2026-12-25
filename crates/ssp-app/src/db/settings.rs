@@ -27,6 +27,7 @@ pub const NSE_FREEZES_READ: &str = "nse_freezes_read";
 pub const NSE_TICKS_READ: &str = "nse_ticks_read";
 pub const JOB_ROOM: &str = "job_room";
 pub const BUILDER_MEMORY: &str = "builder_job_memory_mib";
+pub const CHARGES_LOOKED_AT: &str = "charges_looked_at:";
 pub const SWEEP_THREADS_CANDLES: &str = "sweep_threads_candles";
 pub const SWEEP_THREADS_SECONDS: &str = "sweep_threads_seconds";
 pub const THREAD_KEYS: [&str; 2] = [SWEEP_THREADS_CANDLES, SWEEP_THREADS_SECONDS];
@@ -225,13 +226,13 @@ pub async fn lock(connection: &mut PgConnection) -> sqlx::Result<()> {
     Ok(())
 }
 
-pub async fn set(
+pub async fn keep(
     connection: &mut PgConnection,
     key: &str,
     value: &Value,
     actor: Uuid,
     now: OffsetDateTime,
-) -> sqlx::Result<SettingRow> {
+) -> sqlx::Result<()> {
     sqlx::query(
         "insert into settings (key, value, updated_by, updated_at) values ($1, $2, $3, $4) \
         on conflict (key) do update set value = excluded.value, updated_by = excluded.updated_by, \
@@ -241,8 +242,19 @@ pub async fn set(
     .bind(value)
     .bind(actor)
     .bind(now)
-    .execute(&mut *connection)
+    .execute(connection)
     .await?;
+    Ok(())
+}
+
+pub async fn set(
+    connection: &mut PgConnection,
+    key: &str,
+    value: &Value,
+    actor: Uuid,
+    now: OffsetDateTime,
+) -> sqlx::Result<SettingRow> {
+    keep(connection, key, value, actor, now).await?;
     sqlx::query_as(sqlx::AssertSqlSafe(format!("{ROWS} where known.key = $3")))
         .bind(KEYS.as_slice())
         .bind(PROFILE_KEYS.as_slice())

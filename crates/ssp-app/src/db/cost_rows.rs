@@ -1,5 +1,6 @@
 use crate::db::admin_rows::RowError;
-use sqlx::{FromRow, PgConnection, PgPool};
+use crate::db::settings::CHARGES_LOOKED_AT;
+use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
 use time::{Date, OffsetDateTime, Time};
 use uuid::Uuid;
 
@@ -178,13 +179,20 @@ pub async fn charges(pool: &PgPool) -> sqlx::Result<Vec<ChargeRateRow>> {
     .await
 }
 
-pub async fn has_charge_within(pool: &PgPool, from: Date, to: Date) -> sqlx::Result<bool> {
+pub async fn exchanges_to_look_at<'e>(
+    executor: impl PgExecutor<'e>,
+    (from, to): (Date, Date),
+) -> sqlx::Result<Vec<String>> {
     sqlx::query_scalar(
-        "select exists (select 1 from charge_rates where effective_from between $1 and $2)",
+        "select c.exchange from charge_rates c group by c.exchange \
+         having not bool_or(c.effective_from between $1 and $2) \
+         and not exists (select 1 from settings s where s.key = $3 || c.exchange \
+         and s.value = to_jsonb($1::date::text)) order by c.exchange desc",
     )
     .bind(from)
     .bind(to)
-    .fetch_one(pool)
+    .bind(CHARGES_LOOKED_AT)
+    .fetch_all(executor)
     .await
 }
 

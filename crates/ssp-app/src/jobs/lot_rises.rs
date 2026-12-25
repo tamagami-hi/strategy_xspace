@@ -6,6 +6,7 @@ pub struct LotRise {
     pub symbol: String,
     pub day: Date,
     pub first_day: Option<Date>,
+    pub earliest: Option<Date>,
     pub was: i32,
     pub lot: i32,
     pub is_split_or_bonus: bool,

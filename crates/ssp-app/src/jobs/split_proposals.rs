@@ -53,6 +53,11 @@ pub fn next_session(holidays: &[HolidayRow], day: Date) -> Option<Date> {
 }
 
 impl Changed {
+    fn earliest(&self, holidays: &[HolidayRow]) -> Option<Date> {
+        let unread = next_session(holidays, self.was_day).filter(|day| *day < self.day);
+        unread.and_then(|day| next_session(holidays, day))
+    }
+
     fn is_split_or_bonus(&self) -> bool {
         self.is_one_ratio && is_given_by_a_split(self.new_shares, self.old_shares)
     }
@@ -81,6 +86,7 @@ fn rises_of(changed: &[Changed], holidays: &[HolidayRow]) -> Vec<LotRise> {
             symbol: change.underlying.clone(),
             day: change.day,
             first_day: next_session(holidays, change.day),
+            earliest: change.earliest(holidays),
             was: change.was,
             lot: change.lot,
             is_split_or_bonus: change.is_split_or_bonus(),
@@ -105,9 +111,8 @@ pub async fn propose(
             tracing::warn!("no session of NSE follows {} within days", change.day);
             continue;
         };
-        let unread = next_session(&holidays, change.was_day).filter(|day| *day < change.day);
-        let earliest = unread.and_then(|day| next_session(&holidays, day));
-        proposed += usize::from(enter(pool, &change, (first_day, earliest), now).await?);
+        let days = (first_day, change.earliest(&holidays));
+        proposed += usize::from(enter(pool, &change, days, now).await?);
     }
     Ok(proposed)
 }

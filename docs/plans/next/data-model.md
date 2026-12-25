@@ -355,6 +355,8 @@ settings         key text primary key, value jsonb, updated_by uuid, updated_at
                  -- once more, adding only the lot_days rows it lacks; then deleted, Q227),
                  -- 'nse_freezes_read' and 'nse_ticks_read' (true once every stored NSE file has been read for its freeze
                  -- quantities, SIM-30, and its ticks, SIM-35),
+                 -- 'charges_looked_at:NSE' and 'charges_looked_at:BSE' (UI-28: the 1 April or 1 October from which the
+                 -- admin last said that exchange's charges did not change; not listed by Admin → Settings),
                  -- 'job_room' and 'builder_job_memory_mib' (the test stack's alone, written each minute by its profile,
                  -- DEP-20: true after hours, when a builder job starts by the app's free room and the count rows are
                  -- not read, with that budget in MiB, null until measured; listed read-only by Admin → Settings where

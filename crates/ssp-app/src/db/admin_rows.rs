@@ -88,10 +88,10 @@ pub async fn holidays(pool: &PgPool, table: DayTable) -> sqlx::Result<Vec<Holida
     .await
 }
 
-pub async fn holiday_years(pool: &PgPool, from: i32) -> sqlx::Result<Vec<(i32, String)>> {
+pub async fn holiday_counts(pool: &PgPool, from: i32) -> sqlx::Result<Vec<(i32, String, i64)>> {
     sqlx::query_as(
-        "select distinct extract(year from date)::int4, exchange from exchange_holidays \
-         where date >= make_date($1, 1, 1)",
+        "select extract(year from date)::int4 as year, exchange, count(*) \
+         from exchange_holidays where date >= make_date($1, 1, 1) group by year, exchange",
     )
     .bind(from)
     .fetch_all(pool)

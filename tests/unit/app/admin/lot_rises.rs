@@ -6,6 +6,7 @@ fn rise(day: Date, is_split_or_bonus: bool) -> LotRise {
         symbol: "TECHM".to_string(),
         day,
         first_day: None,
+        earliest: None,
         was: 600,
         lot: 640,
         is_split_or_bonus,
@@ -23,6 +24,7 @@ fn row(first_day: Date, lots_day: Option<Date>) -> EnteredSplit {
         kind: None,
         event: None,
         is_confirmed: false,
+        is_removed: false,
     }
 }
 
@@ -56,6 +58,45 @@ fn a_split_s_own_row_leaves_the_rise_of_the_week_after() {
         [MONDAY],
         "proposed from Tuesday's file"
     );
+}
+
+#[test]
+fn a_split_beside_another_event_s_row_is_left_to_be_told() {
+    let rights = |first_day| EnteredSplit {
+        event: Some("rights".to_string()),
+        ..row(first_day, None)
+    };
+    let own_rise = [rise(TUESDAY, false), rise(MONDAY, true)];
+    let first = rights(date!(2026 - 12 - 16));
+    assert_eq!(days_left(&own_rise, std::slice::from_ref(&first)), [MONDAY]);
+    let alone = [rise(MONDAY, true)];
+    assert_eq!(
+        days_left(&alone, &[first]),
+        [MONDAY],
+        "its own lot did not rise"
+    );
+    let edited = EnteredSplit {
+        lots_day: Some(MONDAY),
+        ..rights(date!(2026 - 12 - 22))
+    };
+    assert_eq!(days_left(&alone, &[edited]), [Date::MIN; 0]);
+}
+
+#[test]
+fn a_proposal_removed_puts_its_split_away_and_no_other_rise() {
+    let removed = |lots_day| EnteredSplit {
+        is_removed: true,
+        ..row(date!(2026 - 12 - 22), lots_day)
+    };
+    let split = [rise(MONDAY, true)];
+    assert_eq!(days_left(&split, &[removed(Some(MONDAY))]), [Date::MIN; 0]);
+    assert_eq!(
+        days_left(&split, &[removed(None)]),
+        [MONDAY],
+        "entered by hand"
+    );
+    let rights = [rise(MONDAY, false)];
+    assert_eq!(days_left(&rights, &[removed(Some(MONDAY))]), [MONDAY]);
 }
 
 #[test]

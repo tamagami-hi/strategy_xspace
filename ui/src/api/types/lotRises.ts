@@ -2,6 +2,7 @@ export interface LotRise {
   symbol: string
   day: string
   first_day: string | null
+  earliest: string | null
   was: number
   lot: number
 }

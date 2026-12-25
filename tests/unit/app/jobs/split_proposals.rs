@@ -65,6 +65,7 @@ fn every_rise_is_kept_with_its_first_day_and_whether_a_split_gives_it_and_no_fal
         symbol: symbol.to_string(),
         day: friday,
         first_day: Some(date!(2026 - 11 - 30)),
+        earliest: None,
         was,
         lot,
         is_split_or_bonus,
@@ -74,4 +75,17 @@ fn every_rise_is_kept_with_its_first_day_and_whether_a_split_gives_it_and_no_fal
         rise("GMRAIRPORT", 500, 1_000, false),
     ];
     assert_eq!(kept, expected);
+}
+
+#[test]
+fn a_rise_after_a_file_not_read_keeps_the_earliest_day_it_can_be_from() {
+    let wednesday = date!(2026 - 12 - 23);
+    let after = |was_day| Changed {
+        was_day,
+        ..changed("LT", wednesday, (100, 130))
+    };
+    let earliest = |was_day| rises_of(&[after(was_day)], &[])[0].earliest;
+    assert_eq!(earliest(date!(2026 - 12 - 22)), None);
+    let friday = date!(2026 - 12 - 18);
+    assert_eq!(earliest(friday), Some(date!(2026 - 12 - 22)));
 }

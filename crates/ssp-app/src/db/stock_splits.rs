@@ -103,13 +103,14 @@ pub struct EnteredSplit {
     pub kind: Option<String>,
     pub event: Option<String>,
     pub is_confirmed: bool,
+    pub is_removed: bool,
 }
 
 pub async fn entered(pool: &PgPool) -> sqlx::Result<Vec<EnteredSplit>> {
     sqlx::query_as(
         "select id, symbol, first_day, lots_day, new_shares, old_shares, kind, event, \
-         confirmed_at is not null as is_confirmed from stock_splits \
-         where removed_at is null order by first_day desc, symbol",
+         confirmed_at is not null as is_confirmed, removed_at is not null as is_removed \
+         from stock_splits order by first_day desc, symbol, id",
     )
     .fetch_all(pool)
     .await

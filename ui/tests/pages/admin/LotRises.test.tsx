@@ -7,8 +7,9 @@ import { type Route, changes, confirmChange, json, me, renderWithClient, serve }
 
 const RISES = '/api/v1/admin/lot-rises'
 const SPLITS = '/api/v1/admin/stock-splits'
-const TECHM: LotRise = { symbol: 'TECHM', day: '2026-11-27', first_day: '2026-11-30', was: 600, lot: 640 }
-const DLF: LotRise = { symbol: 'DLF', day: '2026-11-27', first_day: null, was: 1_000, lot: 1_300 }
+const TECHM: LotRise = { symbol: 'TECHM', day: '2026-11-27', first_day: '2026-11-30', earliest: null, was: 600, lot: 640 }
+const DLF: LotRise = { symbol: 'DLF', day: '2026-11-27', first_day: null, earliest: null, was: 1_000, lot: 1_300 }
+const LT: LotRise = { symbol: 'LT', day: '2026-12-23', first_day: '2026-12-24', earliest: '2026-12-22', was: 100, lot: 130 }
 const TITLE = 'Lots that rose, not yet explained'
 
 function rendered(rises: () => LotRises, routes: Record<string, Route> = {}) {
@@ -31,12 +32,13 @@ function reads(sent: { method: string; path: string }[], path: string) {
 }
 
 describe('the lots that rose', () => {
-  it('stand on the page with their day, stock and lots', async () => {
-    rendered(() => ({ looked: true, items: [TECHM, DLF] }))
+  it('stand on the page with their day, stock, lots and first day, or the days it lies between', async () => {
+    rendered(() => ({ looked: true, items: [TECHM, DLF, LT] }))
     const rows = (await table()).getAllByRole('row').slice(1)
-    expect(rows.map((row) => within(row).getAllByRole('cell').slice(0, 4).map((cell) => cell.textContent))).toEqual([
-      ['2026-11-27', 'TECHM', '600', '640'],
-      ['2026-11-27', 'DLF', '1,000', '1,300'],
+    expect(rows.map((row) => within(row).getAllByRole('cell').slice(0, 5).map((cell) => cell.textContent))).toEqual([
+      ['2026-11-27', 'TECHM', '600', '640', '2026-11-30'],
+      ['2026-11-27', 'DLF', '1,000', '1,300', 'not known'],
+      ['2026-12-23', 'LT', '100', '130', '2026-12-22 to 2026-12-24: a file between is missing'],
     ])
   })
 
@@ -56,6 +58,32 @@ describe('the lots that rose', () => {
     await waitFor(() => expect(screen.getByLabelText('First day at the new price')).toHaveFocus())
   })
 
+  it('leave the first day empty where a missing file leaves more than one day possible', async () => {
+    rendered(() => ({ looked: true, items: [LT] }))
+    await userEvent.click((await table()).getByRole('button', { name: 'Enter a row for LT 2026-12-23' }))
+    expect(screen.getByLabelText('Stock')).toHaveValue('LT')
+    expect(screen.getByLabelText('First day at the new price')).toHaveValue('')
+    await waitFor(() => expect(screen.getByLabelText('First day at the new price')).toHaveFocus())
+  })
+
+  it('ask before a row that is being changed is dropped for a new one', async () => {
+    const row = { id: 9, symbol: 'INFY', first_day: '2026-10-30', new_shares: 2, old_shares: 1, kind: null, event: null }
+    const kept = { source: 'nse', note: '', entered_by: null, entered_ts: 0, confirmed_by: null, confirmed_ts: null }
+    rendered(() => ({ looked: true, items: [TECHM] }), { [`GET ${SPLITS}`]: json({ items: [{ ...row, ...kept }] }) })
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit INFY 2026-10-30' }))
+    await userEvent.type(screen.getByLabelText('Note'), 'half written')
+    const starting = (await table()).getByRole('button', { name: 'Enter a row for TECHM 2026-11-27' })
+    await userEvent.click(starting)
+    const asked = await screen.findByRole('alertdialog', { name: 'Confirm the change' })
+    expect(asked).toHaveTextContent('Leave the change of INFY on 2026-10-30, not saved, and start a row for TECHM.')
+    await userEvent.click(within(asked).getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByLabelText('Note')).toHaveValue('half written')
+    await userEvent.click(starting)
+    await confirmChange('Leave the change of INFY')
+    expect(screen.getByLabelText('Stock')).toHaveValue('TECHM')
+    expect(screen.getByLabelText('Note')).toHaveValue('')
+  })
+
   it('are put away one by one once it is confirmed, and leave the page', async () => {
     let items = [TECHM, DLF]
     const sent = rendered(() => ({ looked: true, items }), {
@@ -67,7 +95,7 @@ describe('the lots that rose', () => {
     await userEvent.click((await table()).getByRole('button', { name: 'Not a split, rights issue or demerger: TECHM 2026-11-27' }))
     expect(changes(sent)).toEqual([])
     await confirmChange(
-      "Put away the rise of TECHM's lot from 600 to 640 in NSE's file of 2026-11-27: it was no split, bonus, rights issue or demerger. The notifications name it no more.",
+      "Put away the rise of TECHM's lot from 600 to 640 in NSE's file of 2026-11-27: it was no split, bonus, rights issue or demerger. This is for good: it is not told again, though a row can still be entered by hand.",
     )
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0]).toEqual({

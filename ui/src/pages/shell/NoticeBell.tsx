@@ -1,5 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useMe } from '../../api/queries/admin'
+import { lotRisesKey, stockSplitsKey, useMe } from '../../api/queries/admin'
 import { useMarkAllRead, useMarkRead, useNotices } from '../../api/queries/sharing'
 import type { Notice } from '../../api/types/sharing'
 import { Menu, type MenuItem } from '../../components/Menu'
@@ -8,7 +9,7 @@ import { istDateTime } from '../../format/time'
 import styles from '../../styles/shell.module.css'
 import { adminPageAt } from '../admin/adminPages'
 import { noticeLink, noticeText } from './noticeText'
-import { tasksOf } from './toDo'
+import { type Task, tasksOf } from './toDo'
 
 const MOST_SHOWN = 99
 
@@ -34,6 +35,7 @@ export function NoticeBell({ username }: { username: string }) {
   const read = useMarkRead()
   const readAll = useMarkAllRead()
   const navigate = useNavigate()
+  const client = useQueryClient()
   const shown = notices.data?.items ?? []
   const unread = notices.data?.unread_count ?? 0
   const tasks = tasksOf(me.data, Date.now())
@@ -49,6 +51,14 @@ export function NoticeBell({ username }: { username: string }) {
     }
   }
 
+  function start({ to, row }: Task) {
+    if (row) {
+      void client.invalidateQueries({ queryKey: stockSplitsKey })
+      void client.invalidateQueries({ queryKey: lotRisesKey })
+    }
+    void navigate({ to, hash: row, state: { asked: Date.now() } })
+  }
+
   function readAgain() {
     void notices.refetch()
     if (me.data?.user.role === 'admin') {
@@ -60,7 +70,7 @@ export function NoticeBell({ username }: { username: string }) {
     key: task.key,
     label: task.text,
     detail: `Opens ${adminPageAt(task.to).name}`,
-    onSelect: () => void navigate({ to: task.to, hash: task.row }),
+    onSelect: () => start(task),
   }))
   const waiting = emptyLine(notices.isFetched, notices.error)
   const entries: MenuItem[] =

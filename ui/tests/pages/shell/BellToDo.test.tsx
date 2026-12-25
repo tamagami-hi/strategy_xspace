@@ -17,6 +17,7 @@ const SPLIT: ToDo = {
   kind: 'split_to_confirm',
   split: { id: 7, symbol: 'TECHM', first_day: '2026-11-30', new_shares: 2, old_shares: 1, kind: null, event: null },
 }
+const none = (exchange: string) => ({ exchange, held: 0, year_before: 15 })
 const EVERYTHING: ToDo[] = [
   SPLIT,
   { kind: 'split_to_confirm', split: { id: 8, symbol: 'WIPRO', first_day: '2026-12-02', new_shares: 2, old_shares: 1, kind: 'bonus' } },
@@ -29,9 +30,9 @@ const EVERYTHING: ToDo[] = [
     split: { id: 10, symbol: 'VEDL', first_day: '2026-04-30', new_shares: 13_317, old_shares: 5_000, kind: 'split', event: 'demerger' },
   },
   { kind: 'lot_rises', day: '2026-11-27', symbols: ['GMRAIRPORT', 'TECHM'] },
-  { kind: 'holidays_missing', year: 2027, exchanges: ['NSE', 'BSE'] },
+  { kind: 'holidays_missing', year: 2027, exchanges: [none('NSE'), none('BSE')] },
   { kind: 'rate_change_undated', rate_ppb: 55_000_000, last_week_before: '2026-10-02', first_week_at_rate: '2026-10-09' },
-  { kind: 'charges_to_check', from: '2027-04-01', to: '2027-05-16' },
+  { kind: 'charges_to_check', from: '2027-04-01', to: '2027-05-16', exchanges: ['NSE', 'BSE'] },
 ]
 const REMINDERS: Reminder[] = [
   { kind: 'risk_free_rate_stale', last_entered_ts: NOW - 9 * DAY_MS, last_fetched_ts: null },
@@ -44,7 +45,7 @@ const TOLD = [
   ['Confirm the rights issue of LT, first day 2026-12-22', 'Opens Splits, bonuses and rights', '/admin/costs/splits', 'split-9'],
   ['Confirm the demerger of VEDL, first day 2026-04-30', 'Opens Splits, bonuses and rights', '/admin/costs/splits', 'split-10'],
   [
-    "The lots of GMRAIRPORT and TECHM rose in NSE's file of 2026-11-27, not as a clean split. It may be a rights issue, or NSE's own revision: look at the exchange's notice",
+    "The lots of GMRAIRPORT and TECHM rose in NSE's file of 2026-11-27, and no row explains it. It may be a rights issue, a split or bonus, or NSE's own revision: look at the exchange's notice",
     'Opens Splits, bonuses and rights',
     '/admin/costs/splits',
     'rises-2026-11-27',
@@ -57,7 +58,7 @@ const TOLD = [
     '',
   ],
   [
-    'Look at the charges: they usually change on 1 April and 1 October, and no row from 2027-04-01 to 2027-05-16 is entered yet',
+    'Look at the charges of NSE and BSE: they usually change on 1 April and 1 October, and no row from 2027-04-01 to 2027-05-16 is entered yet',
     'Opens Charges',
     '/admin/costs/charges',
     '',
@@ -139,7 +140,7 @@ describe('what the admin has to do, in the bell', () => {
   ])('names the stocks of a day, the first three of many: %j', async (symbols, words) => {
     renderBell(meWith('admin', () => [{ kind: 'lot_rises', day: '2026-11-27', symbols }]))
     const list = await opened('Notifications: 1 to do, 1 unread')
-    const said = new RegExp(`^${words} in NSE's file of 2026-11-27, not as a clean split\\.`)
+    const said = new RegExp(`^${words} in NSE's file of 2026-11-27, and no row explains it\\.`)
     expect(list.getByRole('menuitem', { name: said })).toHaveAccessibleDescription('Opens Splits, bonuses and rights')
   })
 
@@ -162,11 +163,21 @@ describe('what the admin has to do, in the bell', () => {
     ])
   })
 
-  it('names the one exchange without holidays, and passes over a kind it does not know', async () => {
-    const later = { kind: 'something_later' } as unknown as ToDo
-    renderBell(meWith('admin', () => [later, { kind: 'holidays_missing', year: 2026, exchanges: ['BSE'] }]))
+  it.each([
+    [[none('BSE')], 'BSE has none yet'],
+    [[{ exchange: 'NSE', held: 1, year_before: 15 }], 'NSE has 1, against 15 in 2026'],
+    [[{ exchange: 'NSE', held: 1, year_before: 15 }, none('BSE')], 'NSE has 1, against 15 in 2026; BSE has none yet'],
+  ])('says how many holidays a year holds beside the one before: %j', async (exchanges, words) => {
+    renderBell(meWith('admin', () => [{ kind: 'holidays_missing', year: 2027, exchanges }]))
     const list = await opened('Notifications: 1 to do, 1 unread')
-    expect(list.getByRole('menuitem', { name: 'Enter the exchange holidays of 2026: BSE has none yet' })).toBeInTheDocument()
+    expect(list.getByRole('menuitem', { name: `Enter the exchange holidays of 2027: ${words}` })).toBeInTheDocument()
+  })
+
+  it('passes over a kind it does not know', async () => {
+    const later = { kind: 'something_later' } as unknown as ToDo
+    renderBell(meWith('admin', () => [later, SPLIT]))
+    const list = await opened('Notifications: 1 to do, 1 unread')
+    expect(list.getByRole('menuitem', { name: TOLD[0][0] })).toBeInTheDocument()
   })
 
   it('tells a plain user nothing of it', async () => {
@@ -266,7 +277,7 @@ describe('what was to do and is done', () => {
   })
 
   it('leaves the bell once the holidays are entered', async () => {
-    let waiting: ToDo[] = [{ kind: 'holidays_missing', year: 2027, exchanges: ['NSE'] }]
+    let waiting: ToDo[] = [{ kind: 'holidays_missing', year: 2027, exchanges: [none('NSE')] }]
     const day = { id: 1, date: '2027-01-26', exchange: 'NSE', description: 'Republic Day', source: 'NSE' }
     const { sent } = renderBell(
       meWith('admin', () => waiting),
@@ -292,7 +303,7 @@ describe('what was to do and is done', () => {
   })
 
   it('leaves the bell once a charge row is changed to the day they change', async () => {
-    let waiting: ToDo[] = [{ kind: 'charges_to_check', from: '2027-04-01', to: '2027-05-16' }]
+    let waiting: ToDo[] = [{ kind: 'charges_to_check', from: '2027-04-01', to: '2027-05-16', exchanges: ['NSE', 'BSE'] }]
     renderBell(
       meWith('admin', () => waiting),
       {

@@ -253,6 +253,10 @@ pub(crate) fn routes() -> Router<AppState> {
             "/api/v1/admin/charges",
             get(charges::list).post(charges::add),
         )
+        .route(
+            "/api/v1/admin/charges/looked-at",
+            post(admin::charges_look::nothing_changed),
+        )
         .route("/api/v1/admin/charges/{id}", patch(charges::change_row))
         .route("/api/v1/admin/charges/{id}/verify", post(charges::verify))
         .route(

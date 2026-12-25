@@ -29,6 +29,7 @@ fn explained_by<'a>(split: &EnteredSplit, rises: &'a [LotRise]) -> Option<&'a Lo
     let proposed_from = own().find(|rise| split.lots_day == Some(rise.day));
     proposed_from.or_else(|| {
         own()
+            .filter(|rise| split.event.is_none() || !rise.is_split_or_bonus)
             .filter(|rise| apart(rise) <= i64::from(SAME_ACTION_DAYS))
             .min_by_key(|rise| (apart(rise), rise.day))
     })
@@ -39,17 +40,23 @@ pub fn unexplained(
     entered: &[EnteredSplit],
     put_away: &[RiseKey],
 ) -> Vec<LotRise> {
-    let explained: Vec<&LotRise> = entered
-        .iter()
+    let in_table = entered.iter().filter(|split| !split.is_removed);
+    let explained: Vec<&LotRise> = in_table
         .filter_map(|split| explained_by(split, rises))
         .collect();
+    let is_refused = |rise: &LotRise| {
+        let mut removed = entered.iter().filter(|split| split.is_removed);
+        let is_own =
+            |split: &EnteredSplit| split.symbol == rise.symbol && split.lots_day == Some(rise.day);
+        rise.is_split_or_bonus && removed.any(is_own)
+    };
     let is_put_away = |rise: &LotRise| {
         let mut keys = put_away.iter();
         keys.any(|(symbol, day)| *symbol == rise.symbol && *day == rise.day)
     };
     rises
         .iter()
-        .filter(|rise| !rise.is_split_or_bonus && !explained.contains(rise) && !is_put_away(rise))
+        .filter(|rise| !explained.contains(rise) && !is_refused(rise) && !is_put_away(rise))
         .cloned()
         .collect()
 }
@@ -70,6 +77,7 @@ fn view(rise: &LotRise) -> Value {
         "symbol": rise.symbol,
         "day": rise.day.to_string(),
         "first_day": rise.first_day.map(|day| day.to_string()),
+        "earliest": rise.earliest.map(|day| day.to_string()),
         "was": rise.was,
         "lot": rise.lot,
     })

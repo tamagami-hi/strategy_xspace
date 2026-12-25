@@ -1,4 +1,17 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    asked?: number
+  }
+}
+
+export interface Shown {
+  row: string
+  asked?: number
+}
+
+export const NO_ROW: Shown = { row: '' }
 
 export function splitRow(id: number) {
   return `split-${id}`
@@ -8,14 +21,18 @@ export function risesRow(day: string) {
   return `rises-${day}`
 }
 
-export function useShownRow(shown: string, isRead: boolean) {
+export function useShownRow({ row, asked }: Shown, rows: unknown) {
+  const found = useRef('')
   useEffect(() => {
-    if (isRead && shown !== '') {
-      document.getElementById(shown)?.querySelector('button')?.focus()
+    const wanted = `${row} ${asked ?? ''}`
+    const button = row === '' || found.current === wanted ? null : document.getElementById(row)?.querySelector('button')
+    if (button) {
+      found.current = wanted
+      button.focus()
     }
-  }, [shown, isRead])
+  }, [row, asked, rows])
 }
 
-export function rowMark(id: string, shown: string) {
-  return { id, 'aria-current': id === shown || undefined }
+export function rowMark(id: string, shown: Shown) {
+  return { id, 'aria-current': id === shown.row || undefined }
 }
