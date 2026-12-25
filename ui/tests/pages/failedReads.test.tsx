@@ -80,7 +80,7 @@ describe('a run result whose read fails says so', () => {
 
 describe('the Days tab, when the trades cannot be read', () => {
   it('says so, and opens no replay without an underlying', async () => {
-    const { router } = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/trades?adjustment=base&limit=20`]: FAILED }))
+    const { router } = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/positions?adjustment=base&limit=500`]: FAILED, [`GET ${RUN}/trades?adjustment=base&limit=20`]: FAILED }))
     await openPart('Days')
     const region = await screen.findByRole('region', { name: 'Days' })
     expect(await within(region).findByRole('alert')).toHaveTextContent(

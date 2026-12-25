@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
-import { NO_TRADE_FILTERS, tradesQuery, useTrades } from '../api/queries/results'
+import { NO_TRADE_FILTERS, tradesQuery, usePositionPages, useTrades } from '../api/queries/results'
 import { useMarketStatus } from '../api/queries/session'
 import type { DayRow, DteBasis, GapDay } from '../api/types'
 import type { Unknowns } from '../api/types/unknowns'
@@ -80,6 +80,14 @@ function crossedColumn(gaps: Map<string, number>): Column<DayRow> {
 
 export const DAY_COLUMNS = dayColumns()
 
+function useUnderlying(run: string, view: string) {
+  const listed = usePositionPages(run, view, NO_TRADE_FILTERS, false)
+  const lacking = listed.data === undefined && !listed.isFetching
+  const few = useTrades(run, tradesQuery(view, NO_TRADE_FILTERS, null, UNDERLYING_FROM_TRADES), lacking)
+  const found = listed.data?.pages.at(0) ?? few.data
+  return { few, read: found !== undefined, underlying: found?.items.at(0)?.underlying }
+}
+
 export function DaysTab({
   run,
   view,
@@ -97,11 +105,9 @@ export function DaysTab({
 }) {
   const navigate = useNavigate()
   const market = useMarketStatus(true)
-  const trades = useTrades(run, tradesQuery(view, NO_TRADE_FILTERS, null, UNDERLYING_FROM_TRADES), true)
+  const { few, read, underlying } = useUnderlying(run, view)
   const [asked, setAsked] = useState<DayRow | null>(null)
   const held = market.data?.work_held === true
-  const read = trades.data !== undefined
-  const underlying = trades.data?.items.at(0)?.underlying
   useEffect(() => {
     if (asked !== null && read) {
       const attached = held ? undefined : run
@@ -122,7 +128,7 @@ export function DaysTab({
           ? 'While the session is open a day opens without the strategy.'
           : 'A click opens the day in the replay, with the strategy attached.'}
       </p>
-      <ReadFailure what="The underlying" query={trades} />
+      <ReadFailure what="The underlying" query={few} />
       <VirtualTable
         label="Days"
         columns={dayColumns(dteBasis, gapsByDate(gaps))}

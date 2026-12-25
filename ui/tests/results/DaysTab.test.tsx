@@ -1,11 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { json } from '../pages/admin/serve'
+import { writeKept } from '../../src/pages/shell/kept'
+import { partPlace } from '../../src/results/trades/TradesTab'
+import { held, json } from '../pages/admin/serve'
 import { CLOSED, renderAt } from '../support/routed'
-import { DAY } from './fixtures'
-import { RUN, runRoutes, tradesPage } from './serveRun'
-import { openPart } from './tabs'
+import { DAY, metrics } from './fixtures'
+import { RUN, positionsPage, runRoutes, tradesPage } from './serveRun'
+import { openPart, openTab } from './tabs'
 
 vi.mock('lightweight-charts', async () => (await import('./plotting')).fakeCharts())
 vi.mock('../../src/charts/PlotlyFigure', async () => (await import('./plotting')).fakeFigure())
@@ -40,6 +42,13 @@ const GAP = {
   gaps: 23000,
 }
 const LOST = { ...GAP, date: '2026-10-22', first_entry_ts: 1792467361000, dte_nearest: 1, gaps: 15668 }
+
+const EVERY = `GET ${RUN}/positions?adjustment=base&limit=500`
+const TWENTY = `GET ${RUN}/trades?adjustment=base&limit=20`
+
+function asked(sent: { path: string }[], start: string) {
+  return sent.filter(({ path }) => path.startsWith(start))
+}
 
 async function openDays(extra = {}) {
   const shown = renderAt(
@@ -198,7 +207,8 @@ describe('the days tab', () => {
   it('opens a day clicked before its underlying is read once the read arrives', async () => {
     let answer: (trades: Response) => void = () => undefined
     const { table, router } = await openDays({
-      [`GET ${RUN}/trades?adjustment=base&limit=20`]: (() => new Promise((done) => (answer = done))) as never,
+      [EVERY]: json({ error: { code: 'refused', message: 'no' } }, 403),
+      [TWENTY]: (() => new Promise((done) => (answer = done))) as never,
     })
     await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
     expect(router.state.location.pathname).toBe('/runs/r1')
@@ -207,11 +217,41 @@ describe('the days tab', () => {
     expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY', run: 'r1' })
   })
 
+  it('takes the underlying from the trades the page has read, and asks for no more', async () => {
+    const { table, router, sent } = await openDays()
+    await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
+    expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY', run: 'r1' })
+    expect(asked(sent, `${RUN}/trades?`)).toEqual([])
+  })
+
+  it('waits for the trades still being read rather than asking for others', async () => {
+    const trades = held()
+    const { table, router, sent } = await openDays({ [EVERY]: trades.route as never })
+    await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
+    expect(router.state.location.pathname).toBe('/runs/r1')
+    trades.answer(await positionsPage('base', 1)(undefined).json())
+    await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
+    expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY', run: 'r1' })
+    expect(asked(sent, `${RUN}/trades?`)).toEqual([])
+  })
+
+  it('asks for a few trades in a run whose list the page has not read', async () => {
+    writeKept(partPlace('r1'), 'days')
+    const many = json({ view: 'base', metrics: metrics(1, 501) })
+    const { router, sent } = renderAt('/runs/r1', runRoutes({ [`GET ${RUN}/metrics?adjustment=base`]: many }))
+    await openTab('Trades')
+    const table = await screen.findByRole('table', { name: 'Days' })
+    await waitFor(() => expect(asked(sent, `${RUN}/trades?`)).toHaveLength(1))
+    expect(sent.map(({ path }) => path)).not.toContain(EVERY.slice('GET '.length))
+    await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
+    expect(router.state.location.search).toEqual({ date: '2026-10-19', underlying: 'NIFTY', run: 'r1' })
+  })
+
   it('opens a day with no underlying when no trade names one', async () => {
-    const { table, router, sent } = await openDays({
-      [`GET ${RUN}/trades?adjustment=base&limit=20`]: tradesPage('base', 0, []),
-    })
-    await waitFor(() => expect(sent.map((each) => each.path)).toContain(`${RUN}/trades?adjustment=base&limit=20`))
+    const { table, router, sent } = await openDays({ [EVERY]: positionsPage('base', 0, []) })
+    await waitFor(() => expect(asked(sent, `${RUN}/positions?`)).not.toHaveLength(0))
     await userEvent.click(within(table).getByRole('cell', { name: '2026-10-19' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/replay'))
     expect(router.state.location.search).toEqual({ date: '2026-10-19', run: 'r1' })
