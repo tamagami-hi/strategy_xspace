@@ -10,7 +10,7 @@ use crate::http::error::{ApiError, Detail};
 use crate::http::extract::{Ids, Params};
 use crate::http::fill_candles::{candles_of, with_candles};
 use crate::http::filters::{
-    self, DailyQuery, DayAsked, EventsQuery, FillsQuery, TradeAsked, TradesQuery, ViewQuery,
+    self, DailyQuery, DayAsked, EventsQuery, FillsQuery, TradesQuery, ViewQuery,
 };
 use crate::http::left_out::{gone_fills, left_out_rows};
 use crate::http::positions::{by_position, positions_of, shown_figures, with_position};
@@ -228,20 +228,7 @@ pub async fn trades(
 ) -> Result<Json<Value>, ApiError> {
     let opened = opened(&state, &signed, id, query.adjustment.as_deref()).await?;
     let mut problems = Vec::new();
-    let asked = TradeAsked {
-        days: DayAsked {
-            dte: query.dte.as_deref(),
-            weekday: query.weekday.as_deref(),
-            month: query.month.as_deref(),
-            date_from: query.date_from.as_deref(),
-            date_to: query.date_to.as_deref(),
-        },
-        side: query.side.as_deref(),
-        leg: query.leg.as_deref(),
-        exit_reason: query.exit_reason.as_deref(),
-        result: query.result.as_deref(),
-    };
-    let filter = filters::trade_filter(&asked, &mut problems);
+    let filter = filters::trade_filter(&query.asked(), &mut problems);
     let (by, descending) =
         filters::sort_of(query.sort.as_deref(), query.order.as_deref(), &mut problems);
     let paged = filters::paged(query.limit, query.cursor.as_deref(), &mut problems);

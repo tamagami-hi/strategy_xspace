@@ -57,6 +57,7 @@ pub mod sweeps;
 pub mod unknowns;
 mod view_metrics;
 pub mod walk_forward;
+pub mod whole_trades;
 
 use crate::auth::gate::{AccessGate, require_access};
 use crate::auth::mcp::{McpGate, require_mcp_client};

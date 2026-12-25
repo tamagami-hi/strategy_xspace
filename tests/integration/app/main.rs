@@ -204,4 +204,5 @@ mod view_metrics;
 mod walk_forward;
 mod walk_forward_held;
 mod weekend_sessions;
+mod whole_trades;
 mod worker_files;

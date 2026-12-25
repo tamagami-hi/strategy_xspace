@@ -26,6 +26,8 @@ async fn every_route_of_a_run_reads_a_trial_adjustments_included() {
         "/trades",
         "/fills",
         "/breakdown?by=dte",
+        "/breakdown?by=dte&count=positions",
+        "/positions",
     ] {
         let path = format!("{run}{route}");
         let reply = work.app.call(Method::GET, &path, &work.owner, None).await;

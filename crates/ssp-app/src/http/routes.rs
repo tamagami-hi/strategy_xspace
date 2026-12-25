@@ -90,6 +90,7 @@ pub(crate) fn routes() -> Router<AppState> {
         .route("/api/v1/runs/{id}/metrics", get(results::metrics))
         .route("/api/v1/runs/{id}/daily", get(results::daily))
         .route("/api/v1/runs/{id}/trades", get(results::trades))
+        .route("/api/v1/runs/{id}/positions", get(whole_trades::positions))
         .route("/api/v1/runs/{id}/fills", get(results::fills))
         .route("/api/v1/runs/{id}/equity", get(equity::equity))
         .route("/api/v1/runs/{id}/events", get(results::events))

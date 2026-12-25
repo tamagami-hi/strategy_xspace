@@ -44,6 +44,24 @@ pub struct TradesQuery {
     pub cursor: Option<String>,
 }
 
+impl TradesQuery {
+    pub fn asked(&self) -> TradeAsked<'_> {
+        TradeAsked {
+            days: DayAsked {
+                dte: self.dte.as_deref(),
+                weekday: self.weekday.as_deref(),
+                month: self.month.as_deref(),
+                date_from: self.date_from.as_deref(),
+                date_to: self.date_to.as_deref(),
+            },
+            side: self.side.as_deref(),
+            leg: self.leg.as_deref(),
+            exit_reason: self.exit_reason.as_deref(),
+            result: self.result.as_deref(),
+        }
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 pub struct FillsQuery {
     pub adjustment: Option<String>,
@@ -258,6 +276,18 @@ pub fn sort_of(
     let sort = checked(sort, "sort", problem, by, problems);
     let order = checked(order, "order", "asc or desc", descending, problems);
     (sort.unwrap_or(SortBy::EntryTs), order.unwrap_or(false))
+}
+
+pub fn whole_sort_of(
+    sort: Option<&str>,
+    order: Option<&str>,
+    problems: &mut Vec<Detail>,
+) -> (SortBy, bool) {
+    if sort.is_some_and(|sort| !["entry_ts", "net_pnl"].contains(&sort)) {
+        problems.push(detail("sort", "entry_ts or net_pnl"));
+        return (SortBy::EntryTs, false);
+    }
+    sort_of(sort, order, problems)
 }
 
 pub fn sorted(trades: &mut [ViewTrade], by: SortBy, descending: bool) {
