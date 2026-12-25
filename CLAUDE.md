@@ -59,21 +59,21 @@ At `89ba7f5` 877 Python and 1,387 Vitest tests passed, and the whole suite passe
   - **Live is release 1.9.0** (2026-12-24, 20:53), with all of the above; E28, an MCP server so Claude can read StrategySpace, and E29, the market data API on the candles, both closed until their Access applications exist; hybrid sweeps grouped (E27 T23); and overnight strategies fixed (E30, ENG-16 and ENG-17). [The stage E report](docs/reports/2026-12-24/stage-e.md) says what is open.
 
 <!-- tally:standing -->
-**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **100%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 96%.
+**Where the ledger stands** (written whole by `tally views claude` from `docs/records/`; never edit between these markers): **100%** overall; stage A the thin slice 100%, stage B widen every part 100%, stage C waits on the operator 100%, stage D after the first run 100%, stage E after C and D 95%.
 
 | Stage | Milestone | Track | Where it stands |
 | --- | --- | --- | --- |
 | E | E15 the market data inventory audited again | main | 0 of 1 tasks landed; main next: 1 the inventory audited again and the feed's plan |
 | E | E18 the answers to E9's questions built | main | 1 of 2 tasks landed; main next: 2 candle-only indices as spot-only underlyings |
-| E | E26 FYERS 1-minute candles after 2 December | main+leftfno+allexp | 4 of 7 tasks landed; main next: 2 the days from 3 December downloaded, converted and checked |
+| E | E26 FYERS 1-minute candles after 2 December | main+leftfno+allexp+octlists | 5 of 7 tasks landed; main next: 2 the days from 3 December downloaded, converted and checked |
 | E | E28 An MCP server, so Claude can read StrategySpace | main+mcpfix | 13 of 16 tasks landed; main next: 12 Cloudflare, the live release, the first real connection; 11 the full local CI, then Claude Code against the test stack landed in part: Claude Code itself asking the questions: its command-line sign-in had expired, so a stand-in asked them |
 | E | E29 The market data API serves the candles, and goes live | main | 14 of 16 tasks landed; main next: 14 Cloudflare, the release, the first application |
 | E | E31 The operator's answers of 2026-12-24, built | main+mtmgreen+years | 28 of 29 tasks landed; main next: 17 close; 15 the leftovers removed landed in part: the two retired registry folders' files on the server, by the operator's sudo |
-| E | E32 Every raw download has its .bin.zst | main+fnofiles+leftfiles+ownfut | 8 of 10 tasks landed, 1 built; main next: 8 close; 10 FUTURES leaves out a live future's candles of other contracts: waits for the operator's answer to Q-321; built at f1ef8f42 on track/ownfut; 7 the whole runs, the samples, the scan's cost and the server's README landed in part: the staged files and the new README moved into place, after the operator's review |
+| E | E34 What-if paths from a moment of a replay | main | 1 of 2 tasks landed; main next: 2 the plan, for the operator's approval |
 
-103 finished milestones are not listed; the board's Done page has them.
+105 finished milestones are not listed; the board's Done page has them.
 
-Tracks: ownfut (`.temp/worktrees/ownfut`, `track/ownfut`). Open questions: 316 (engine), 317 (engine), 318 (engine), 319 (plans), 321 (market_data), 322 (market_data); the next row is 323.
+Tracks: runstart (`.temp/worktrees/runstart`, `track/runstart`). Open questions: 328 (engine), 330 (plans), 331 (engine); the next row is 332.
 Each commit names its task in a trailer line, a last paragraph of its own: `Task: MILESTONE:TASK`, or `Task: other` for a commit that is no task's.
 <!-- /tally:standing -->
 
