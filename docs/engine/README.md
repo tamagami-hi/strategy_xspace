@@ -39,6 +39,7 @@ Its decisions are in [decisions.md](decisions.md), its open questions in [questi
 | --- | --- |
 | [validation-and-overfitting.md](reference/validation-and-overfitting.md) | Hypothesis tests on a strategy's returns, Sharpe-ratio inference (PSR, MinTRL, DSR), multiple testing, White's Reality Check and Hansen's SPA, the probability of backtest overfitting, walk-forward and purged cross-validation, block bootstraps, what the platform must record. Researched 2026-10-29. |
 | [return-risk-and-regime-analytics.md](reference/return-risk-and-regime-analytics.md) | Return construction, performance and risk metrics, trade analytics, position sizing, distribution tests, volatility clustering, regime detection, options analytics and P&L attribution, benchmark-relative measures, the chart for each. Researched 2026-10-29. |
+| [what-if-paths.md](reference/what-if-paths.md) | Many possible paths from a moment of a replay, the option chain moved along each and a strategy judged on every one: how paths are drawn, how volatility moves with the index, the two kinds of chance, how to check it, a suggested order and the decisions it needs. Joined from two research reports of 2026-12-25. Nothing is built. |
 
 The cost and contract facts the simulator's admin tables are seeded from are the platform's: [indian-market-costs-and-contracts.md](../plans/reference/indian-market-costs-and-contracts.md).
 
