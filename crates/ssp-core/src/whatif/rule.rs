@@ -1,0 +1,133 @@
+use crate::results::json::{read_json, write_json};
+use crate::whatif::errors::Dialled;
+use crate::whatif::form::{Dial, Form, Group, Key, Shape};
+use crate::whatif::lock::sha256_hex;
+use crate::whatif::make::YearRule;
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+pub const FIRST_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeyDial {
+    pub key: Key,
+    pub dial: Dial,
+    pub ranges: Vec<[f64; 2]>,
+    pub days: usize,
+    pub from: Group,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct YearDials {
+    pub year: i32,
+    pub dials: Vec<KeyDial>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChosenRule {
+    pub version: u32,
+    pub made_on: String,
+    pub form: Form,
+    pub commit: String,
+    pub marks_sha256: String,
+    pub marks_passed: bool,
+    pub inputs_sha256: String,
+    pub years: Vec<YearDials>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sealed {
+    checksum: String,
+    rule: ChosenRule,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum RuleError {
+    #[error("no rule can be read from it: {0}")]
+    Unreadable(String),
+    #[error("its checksum does not fit what it holds")]
+    Checksum,
+    #[error("a rule's version starts at 1")]
+    Version,
+    #[error("the rule could not be written: {0}")]
+    Write(String),
+}
+
+impl ChosenRule {
+    pub fn dials_of(form: Form, rules: &[YearRule]) -> Vec<YearDials> {
+        let of_year = |rule: &YearRule| YearDials {
+            year: rule.year,
+            dials: Key::all()
+                .filter_map(|key| {
+                    let made = rule.at(form, key)?;
+                    Some(KeyDial {
+                        key,
+                        dial: made.dial,
+                        ranges: made.ranges.clone(),
+                        days: made.days,
+                        from: made.from,
+                    })
+                })
+                .collect(),
+        };
+        let held = rules.iter().filter(|rule| !rule.is_empty());
+        held.map(of_year).collect()
+    }
+
+    pub fn for_year(&self, year: i32) -> Option<InYear<'_>> {
+        let held = self.years.iter().find(|held| held.year == year)?;
+        Some(InYear {
+            shape: self.form.shape,
+            dials: &held.dials,
+        })
+    }
+
+    fn checksum(&self) -> String {
+        sha256_hex(&serde_json::to_vec(self).unwrap_or_default())
+    }
+
+    pub fn write(&self, path: &Path) -> Result<(), RuleError> {
+        let sealed = Sealed {
+            checksum: self.checksum(),
+            rule: self.clone(),
+        };
+        write_json(path, &sealed).map_err(|error| RuleError::Write(error.to_string()))
+    }
+
+    pub fn read(path: &Path) -> Result<Self, RuleError> {
+        let sealed: Sealed =
+            read_json(path).map_err(|error| RuleError::Unreadable(error.to_string()))?;
+        if sealed.rule.checksum() != sealed.checksum {
+            return Err(RuleError::Checksum);
+        }
+        if sealed.rule.version < FIRST_VERSION {
+            return Err(RuleError::Version);
+        }
+        Ok(sealed.rule)
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct InYear<'a> {
+    shape: Shape,
+    dials: &'a [KeyDial],
+}
+
+impl Dialled for InYear<'_> {
+    fn shape(&self) -> Shape {
+        self.shape
+    }
+
+    fn dial(&self, key: Key) -> Option<Dial> {
+        let held = self.dials.iter().find(|held| held.key == key)?;
+        Some(held.dial)
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/rule.rs"]
+mod tests;

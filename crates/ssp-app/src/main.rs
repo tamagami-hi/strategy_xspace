@@ -7,6 +7,7 @@ use ssp_app::check_scan;
 use ssp_app::check_signature;
 use ssp_app::check_span;
 use ssp_app::check_store;
+use ssp_app::check_whatif;
 use ssp_app::cli::{self, Command, USAGE};
 use ssp_app::config::AppConfig;
 use std::process::ExitCode;
@@ -66,6 +67,10 @@ fn main() -> ExitCode {
         Ok(Command::CheckRates(args)) => {
             ExitCode::from(check_rates::run_rates(&args, &mut std::io::stdout().lock()))
         }
+        Ok(Command::CheckWhatIf(args)) => ExitCode::from(check_whatif::run_whatif(
+            &args,
+            &mut std::io::stdout().lock(),
+        )),
         Ok(Command::AdminResetPassword) => {
             ExitCode::from(console::run_reset_password(&mut std::io::stdin().lock()))
         }

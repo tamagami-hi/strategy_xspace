@@ -88,6 +88,11 @@ impl Minutes {
         self.closes.get(&second).copied()
     }
 
+    pub fn last(&self) -> Option<(u64, f64)> {
+        let (second, price) = self.closes.last_key_value()?;
+        Some((*second, *price))
+    }
+
     pub fn within(&self, after: u64, to: u64) -> impl Iterator<Item = (u64, f64)> + '_ {
         self.closes
             .range(after + 1..=to.max(after + 1))

@@ -1,0 +1,202 @@
+use crate::candles::chain::ChainFrame;
+use crate::whatif::cells::{DayCells, day_cells};
+use crate::whatif::choose::{Choice, choose};
+use crate::whatif::errors::{DayErrors, Dialled, SIMPLE, day_errors};
+use crate::whatif::fast::largest_within_an_hour;
+use crate::whatif::form::{Form, Way};
+use crate::whatif::judge::{Judged, Known};
+use crate::whatif::limits::Limits;
+use crate::whatif::lock::ChainPermit;
+use crate::whatif::make::{Ranges, Ruled, YearRule, make_year, median};
+use crate::whatif::marks::{Mark, Scope, marks};
+use crate::whatif::numbers::Numbers;
+use crate::whatif::rule::ChosenRule;
+use crate::whatif::threads::spread;
+use time::Date;
+
+pub const NO_RULE: &str = "no_rule_for_its_year";
+const WIDENED_AT_MOST: usize = 3;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Looked {
+    pub date: Date,
+    pub days_left: usize,
+    pub largest: [f64; Way::ALL.len()],
+    pub forward_gap: Option<f64>,
+}
+
+pub type LeftOut = Vec<(Date, String)>;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Measured {
+    pub numbers: Numbers,
+    pub looked: Vec<Looked>,
+    pub left_out: LeftOut,
+    pub years: Vec<YearRule>,
+    pub errors: Vec<DayErrors>,
+    pub choice: Option<Choice>,
+    pub marks: Vec<Mark>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Examined {
+    pub errors: Vec<DayErrors>,
+    pub left_out: LeftOut,
+    pub marks: Vec<Mark>,
+}
+
+pub type Frames = Result<Vec<ChainFrame>, String>;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Setting {
+    pub numbers: Numbers,
+    pub limits: Limits,
+    pub threads: usize,
+}
+
+pub fn measure<P: ChainPermit>(
+    known: &Known<'_>,
+    days: &[P],
+    setting: &Setting,
+    read: impl Fn(&P) -> Frames + Sync,
+) -> Measured {
+    let threads = setting.threads;
+    let run = Run {
+        known,
+        threads,
+        read,
+    };
+    let every: Vec<&P> = days.iter().collect();
+    let mut numbers = setting.numbers.clone();
+    let mut widened = 0;
+    let (looked, cells, mut left_out) = loop {
+        let (held, left_out) = run.each(&every, |judged| Ok(looked_at(judged, &numbers)));
+        let (looked, cells): (Vec<Looked>, Vec<DayCells>) = held.into_iter().unzip();
+        let made = made(&cells, &numbers, Ranges::None, threads);
+        if widened == WIDENED_AT_MOST || made.iter().all(YearRule::all_inside) {
+            break (looked, cells, left_out);
+        }
+        numbers = numbers.wider();
+        widened += 1;
+    };
+    let years = made(&cells, &numbers, Ranges::Drawn, threads);
+    drop(cells);
+    let of_year = |date: Date| years.iter().find(|rule| rule.year == date.year());
+    let mut tested = every;
+    tested.retain(|day| {
+        let read = looked.iter().any(|held| held.date == day.date());
+        read && of_year(day.date()).is_some()
+    });
+    let (errors, unread) = run.each(&tested, |judged| {
+        let rule = of_year(judged.day.date).ok_or(NO_RULE)?;
+        let ruled: Vec<Ruled<'_>> = Form::all().map(|form| Ruled { form, rule }).collect();
+        let dialled: Vec<&dyn Dialled> = ruled.iter().map(|rule| rule as &dyn Dialled).collect();
+        Ok(day_errors(judged, numbers.start_every, &dialled))
+    });
+    left_out.extend(unread);
+    let choice = choose(&errors, numbers.redraws);
+    let marks = choice.as_ref().map_or_else(Vec::new, |choice| {
+        let rule = SIMPLE + choice.form.at();
+        let of = (Scope::FreeDays, &setting.limits);
+        marks(&errors, rule, of, numbers.redraws)
+    });
+    Measured {
+        numbers,
+        looked,
+        left_out,
+        years,
+        errors,
+        choice,
+        marks,
+    }
+}
+
+pub fn examine<P: ChainPermit>(
+    known: &Known<'_>,
+    days: &[P],
+    (rule, scope): (&ChosenRule, Scope),
+    setting: &Setting,
+    read: impl Fn(&P) -> Frames + Sync,
+) -> Examined {
+    let run = Run {
+        known,
+        threads: setting.threads,
+        read,
+    };
+    let numbers = &setting.numbers;
+    let every: Vec<&P> = days.iter().collect();
+    let (errors, left_out) = run.each(&every, |judged| {
+        let in_year = rule.for_year(judged.day.date.year()).ok_or(NO_RULE)?;
+        Ok(day_errors(judged, numbers.start_every, &[&in_year]))
+    });
+    Examined {
+        marks: marks(&errors, SIMPLE, (scope, &setting.limits), numbers.redraws),
+        errors,
+        left_out,
+    }
+}
+
+struct Run<'a, F> {
+    known: &'a Known<'a>,
+    threads: usize,
+    read: F,
+}
+
+impl<F> Run<'_, F> {
+    fn each<P: ChainPermit, T: Send>(
+        &self,
+        days: &[&P],
+        work: impl Fn(&Judged) -> Result<T, &'static str> + Sync,
+    ) -> (Vec<T>, LeftOut)
+    where
+        F: Fn(&P) -> Frames + Sync,
+    {
+        let done = spread(self.threads, days, |day| {
+            let named = |reason: String| (day.date(), reason);
+            let frames = (self.read)(day).map_err(named)?;
+            let judged = Judged::read(*day.day(), &frames, self.known)
+                .map_err(|reason| named(reason.name().to_string()))?;
+            drop(frames);
+            work(&judged).map_err(|reason| named(reason.to_string()))
+        });
+        let (mut held, mut left_out) = (Vec::new(), Vec::new());
+        for found in done {
+            match found {
+                Ok(value) => held.push(value),
+                Err(reason) => left_out.push(reason),
+            }
+        }
+        (held, left_out)
+    }
+}
+
+fn looked_at(judged: &Judged, numbers: &Numbers) -> (Looked, DayCells) {
+    let looked = Looked {
+        date: judged.day.date,
+        days_left: judged.day.days_left,
+        largest: Way::ALL.map(|way| largest_within_an_hour(&judged.minutes, judged.hours, way)),
+        forward_gap: forward_gap(judged, numbers.start_every),
+    };
+    (looked, day_cells(judged, numbers))
+}
+
+fn forward_gap(judged: &Judged, start_every: u64) -> Option<f64> {
+    let cuts = judged.starts(start_every).map(|start| judged.cut(start));
+    let gaps = cuts.filter_map(|cut| cut.ok()?.forward_gap.map(f64::abs));
+    median(gaps.collect())
+}
+
+fn made(cells: &[DayCells], numbers: &Numbers, ranges: Ranges, threads: usize) -> Vec<YearRule> {
+    let years = cells.iter().map(|day| day.date.year());
+    let (Some(first), Some(last)) = (years.clone().min(), years.max()) else {
+        return Vec::new();
+    };
+    (first + 1..=last + 1)
+        .map(|year| make_year(cells, year, numbers, ranges, threads))
+        .filter(|rule| !rule.is_empty())
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/measure.rs"]
+pub(crate) mod tests;

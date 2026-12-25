@@ -79,6 +79,7 @@ pub struct Row {
     pub key: Key,
     pub hour: Hour,
     pub distance: Distance,
+    pub settled: bool,
     pub options: u32,
     pub errors: Vec<f64>,
 }
@@ -101,6 +102,7 @@ pub struct Fast {
     pub way: Way,
     pub after: After,
     pub start: u64,
+    pub settled: bool,
     pub options: u32,
     pub errors: Vec<f64>,
     pub puts: Far,
@@ -124,6 +126,7 @@ impl Fast {
             way: pair.key.way,
             after: pair.key.after,
             start: pair.start,
+            settled: pair.ahead.is_settled(),
             options: 0,
             errors: vec![0.0; rules],
             puts: Far::default(),
@@ -186,10 +189,12 @@ pub trait Dialled: Sync {
     fn dial(&self, key: Key) -> Option<Dial>;
 }
 
+type Place = (Key, Hour, Distance, bool);
+
 pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> DayErrors {
     let mut missed = Missed::new();
     let (mut unpriced, mut without) = (0, 0);
-    let mut rows: BTreeMap<(Key, Hour, Distance), (u32, Vec<f64>)> = BTreeMap::new();
+    let mut rows: BTreeMap<Place, (u32, Vec<f64>)> = BTreeMap::new();
     let mut starts: Vec<Fast> = Vec::new();
     day.each_pair(start_every, &mut missed, |pair| {
         let dials: Option<Vec<Dial>> = dialled.iter().map(|rule| rule.dial(pair.key)).collect();
@@ -217,7 +222,7 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
                 .collect();
             let distance = Distance::of(contract.distance);
             let (options, errors) = rows
-                .entry((pair.key, hour, distance))
+                .entry((pair.key, hour, distance, start.settled))
                 .or_insert_with(|| (0, vec![0.0; rules.len()]));
             *options += 1;
             for (sum, price) in errors.iter_mut().zip(&prices) {
@@ -249,10 +254,11 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
         largest,
         rows: rows
             .into_iter()
-            .map(|((key, hour, distance), (options, errors))| Row {
+            .map(|((key, hour, distance, settled), (options, errors))| Row {
                 key,
                 hour,
                 distance,
+                settled,
                 options,
                 errors,
             })

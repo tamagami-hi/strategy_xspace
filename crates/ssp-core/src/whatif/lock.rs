@@ -265,14 +265,17 @@ pub fn spot_of(root: &Path, permit: &impl Permit) -> Result<CandleDay, CandleFil
 }
 
 pub fn vix_of(root: &Path, permit: &impl Permit) -> Result<CandleDay, CandleFileError> {
-    let place = Place {
-        folder: Some(INDIA_VIX.to_string()),
-        ..place(permit, Segment::Index, Index::Nifty)
-    };
-    read_candles(root, &place, Rows::All)
+    read_candles(root, &vix_place(permit), Rows::All)
 }
 
-fn place(permit: &impl Permit, segment: Segment, index: Index) -> Place {
+pub(super) fn vix_place(permit: &impl Permit) -> Place {
+    Place {
+        folder: Some(INDIA_VIX.to_string()),
+        ..place(permit, Segment::Index, Index::Nifty)
+    }
+}
+
+pub(super) fn place(permit: &impl Permit, segment: Segment, index: Index) -> Place {
     Place {
         timeframe: Timeframe::MINUTE,
         segment,

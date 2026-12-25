@@ -4,11 +4,11 @@ use crate::whatif::judge::Missed;
 use crate::whatif::made::weekdays;
 use time::macros::date;
 
-const RULE: usize = SIMPLE;
-const M: f64 = 1.0;
+pub(crate) const RULE: usize = SIMPLE;
+pub(crate) const M: f64 = 1.0;
 const K: f64 = 1.1;
 
-fn set() -> Vec<DayErrors> {
+pub(crate) fn set() -> Vec<DayErrors> {
     let years = [
         date!(2020 - 03 - 02),
         date!(2021 - 03 - 01),
@@ -40,6 +40,7 @@ fn day(date: time::Date, days_left: usize) -> DayErrors {
                         },
                         hour,
                         distance,
+                        settled: false,
                         options: 2,
                         errors: vec![2.0 * M, 2.0 * K, 2.0 * 0.7],
                     });
@@ -58,6 +59,7 @@ fn day(date: time::Date, days_left: usize) -> DayErrors {
             way,
             after,
             start: 0,
+            settled: false,
             options: 4,
             errors: vec![4.0 * M, 4.0 * K, 4.0 * 0.7],
             puts: far.clone(),
@@ -75,21 +77,21 @@ fn day(date: time::Date, days_left: usize) -> DayErrors {
     }
 }
 
-fn failing(days: &[DayErrors]) -> Vec<&'static str> {
-    marks(days, RULE, Scope::FreeDays, 400)
+pub(crate) fn failing(days: &[DayErrors]) -> Vec<&'static str> {
+    marks(days, RULE, (Scope::FreeDays, &Limits::PLAN), 400)
         .into_iter()
         .filter(|mark| !mark.passed)
         .map(|mark| mark.name)
         .collect()
 }
 
-fn mark(days: &[DayErrors], scope: Scope, name: &str) -> Mark {
-    let marks = marks(days, RULE, scope, 400);
+pub(crate) fn mark(days: &[DayErrors], scope: Scope, name: &str) -> Mark {
+    let marks = marks(days, RULE, (scope, &Limits::PLAN), 400);
     let found = marks.into_iter().find(|mark| mark.name == name);
     found.unwrap_or_else(|| panic!("no mark {name}"))
 }
 
-fn fast_error(day: &mut DayErrors, way: Way, error: f64) {
+pub(crate) fn fast_error(day: &mut DayErrors, way: Way, error: f64) {
     for fast in day.fast.iter_mut().filter(|fast| fast.way == way) {
         fast.errors[RULE] = 4.0 * error;
     }
@@ -98,7 +100,7 @@ fn fast_error(day: &mut DayErrors, way: Way, error: f64) {
 #[test]
 fn a_rule_a_third_better_everywhere_passes_every_mark_with_its_counts() {
     let days = set();
-    let names: Vec<&str> = marks(&days, RULE, Scope::FreeDays, 100)
+    let names: Vec<&str> = marks(&days, RULE, (Scope::FreeDays, &Limits::PLAN), 100)
         .iter()
         .map(|mark| mark.name)
         .collect();
@@ -252,7 +254,7 @@ fn a8_fails_alone_when_far_puts_on_fast_falls_are_priced_too_low() {
 #[test]
 fn days_with_two_or_more_left_and_the_options_beyond_3_percent_carry_no_mark() {
     let mut days = set();
-    let clean = marks(&days, RULE, Scope::FreeDays, 100);
+    let clean = marks(&days, RULE, (Scope::FreeDays, &Limits::PLAN), 100);
     let mut far = day(date!(2022 - 06 - 01), 1);
     far.days_left = 3;
     for row in &mut far.rows {
@@ -267,7 +269,10 @@ fn days_with_two_or_more_left_and_the_options_beyond_3_percent_carry_no_mark() {
         beyond.errors[RULE] = 500.0;
         day.rows.push(beyond);
     }
-    assert_eq!(marks(&days, RULE, Scope::FreeDays, 100), clean);
+    assert_eq!(
+        marks(&days, RULE, (Scope::FreeDays, &Limits::PLAN), 100),
+        clean
+    );
 }
 
 #[test]
@@ -276,7 +281,7 @@ fn in_2024_fast_falls_and_rises_are_judged_together_and_37_days_need_23_wins() {
     for (at, day) in days.iter_mut().enumerate() {
         day.fast.retain(|fast| fast.way == Way::Fall || at < 13);
     }
-    let names: Vec<&str> = marks(&days, RULE, Scope::Year2024, 100)
+    let names: Vec<&str> = marks(&days, RULE, (Scope::Year2024, &Limits::PLAN), 100)
         .iter()
         .map(|mark| mark.name)
         .collect();
@@ -298,7 +303,7 @@ fn in_2024_fast_falls_and_rises_are_judged_together_and_37_days_need_23_wins() {
 #[test]
 fn sensex_is_asked_for_a1_and_for_a2_on_its_fast_days_together() {
     let days = set();
-    let held = marks(&days, RULE, Scope::Sensex, 100);
+    let held = marks(&days, RULE, (Scope::Sensex, &Limits::PLAN), 100);
     let names: Vec<&str> = held.iter().map(|mark| mark.name).collect();
     assert_eq!(names, ["A1", "A2"]);
     assert!(held[1].checks.iter().all(|check| check.on == "fast_days"));
@@ -307,20 +312,9 @@ fn sensex_is_asked_for_a1_and_for_a2_on_its_fast_days_together() {
 
 #[test]
 fn a_mark_without_a_day_is_not_passed() {
-    let held = marks(&[], RULE, Scope::FreeDays, 100);
+    let held = marks(&[], RULE, (Scope::FreeDays, &Limits::PLAN), 100);
     assert_eq!(held.len(), 8);
     assert!(held.iter().all(|mark| !mark.passed));
     let none = &held[0].checks[0];
     assert_eq!((none.found, none.days), (None, 0));
-}
-
-#[test]
-fn the_limits_have_one_checksum_that_any_change_changes() {
-    let plan = Limits::PLAN.sha256();
-    assert_eq!(plan.len(), 64);
-    let easier = Limits {
-        worst_group: 0.06,
-        ..Limits::PLAN
-    };
-    assert_ne!(easier.sha256(), plan);
 }

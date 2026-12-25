@@ -48,6 +48,15 @@ fn known_market() -> &'static [DayCells] {
     })
 }
 
+pub(crate) fn known_rules() -> &'static [YearRule] {
+    static RULES: OnceLock<Vec<YearRule>> = OnceLock::new();
+    RULES.get_or_init(|| {
+        (2019..=2022)
+            .map(|year| make_year(known_market(), year, &small(), Ranges::Drawn, 4))
+            .collect()
+    })
+}
+
 const ONE: Form = Form {
     shape: Shape::Height,
     kind: Kind::One,

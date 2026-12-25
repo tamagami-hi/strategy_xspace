@@ -134,6 +134,10 @@ impl Judged {
         cut(prices, moment).map_err(|reason| reason.name())
     }
 
+    pub fn starts(&self, every: u64) -> impl Iterator<Item = u64> {
+        (self.hours.open + FIRST_START..self.hours.close).step_by(every as usize)
+    }
+
     pub fn each_pair(
         &self,
         start_every: u64,
@@ -144,7 +148,7 @@ impl Judged {
             *missed.entry(format!("{what}_{reason}")).or_default() += 1;
         };
         let close = self.hours.close;
-        for start in (self.hours.open + FIRST_START..close).step_by(start_every as usize) {
+        for start in self.starts(start_every) {
             let cut = match self.cut(start) {
                 Ok(cut) => cut,
                 Err(reason) => {

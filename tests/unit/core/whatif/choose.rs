@@ -19,6 +19,7 @@ fn day(at: usize, days_left: usize, errors: impl Fn(Form) -> f64) -> DayErrors {
         },
         hour: Hour::Morning,
         distance,
+        settled: false,
         options: 2,
         errors: [9.0, 9.0]
             .into_iter()

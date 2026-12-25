@@ -120,8 +120,8 @@ impl Market {
     }
 
     fn level(&self, date: Date, minute: u64) -> f64 {
-        let slow = 0.000_025 * minute as f64;
-        let quick = 0.000_15 * minute.saturating_sub(100).min(60) as f64;
+        let slow = 0.000_005 * minute as f64;
+        let quick = 0.000_17 * minute.saturating_sub(100).min(60) as f64;
         let way = match self.falls(date) {
             true => -1.0,
             false => 1.0,

@@ -245,7 +245,7 @@ fn check_register_is_no_check_now() {
 fn check_alone_names_every_check() {
     assert_eq!(
         UsageError::MissingCheck.to_string(),
-        "check needs what to check: decode, scan, run, store, signature, span, candles or rates"
+        "check needs what to check: decode, scan, run, store, signature, span, candles, rates or whatif"
     );
 }
 

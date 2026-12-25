@@ -18,6 +18,14 @@ pub struct AdminRows {
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
     pub holidays: Vec<HolidayRow>,
+    pub events: Vec<MarketEvent>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MarketEvent {
+    pub date: Date,
+    pub kind: String,
+    pub underlying: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -29,6 +37,7 @@ struct File {
     charge_rates: Vec<Charge>,
     exchange_holidays: Vec<Holiday>,
     full_weekend_sessions: Vec<Holiday>,
+    market_events: Vec<Event>,
 }
 
 #[derive(Deserialize)]
@@ -49,6 +58,14 @@ struct Holiday {
     id: i64,
     date: String,
     exchange: String,
+}
+
+#[derive(Deserialize)]
+struct Event {
+    id: i64,
+    date: String,
+    kind: String,
+    underlying: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -154,6 +171,11 @@ pub fn read_admin_rows(path: &Path) -> Result<AdminRows, String> {
             DayKind::FullSession,
         ))
         .collect::<Result<_, _>>()?,
+        events: file
+            .market_events
+            .iter()
+            .map(event)
+            .collect::<Result<_, _>>()?,
     })
 }
 
@@ -194,6 +216,18 @@ fn days<'a>(
             exchange: row.named("exchange", &found.exchange, Exchange::from_name)?,
             kind,
         })
+    })
+}
+
+fn event(found: &Event) -> Result<MarketEvent, String> {
+    let row = Row {
+        table: "market_events",
+        id: found.id,
+    };
+    Ok(MarketEvent {
+        date: row.date(&found.date)?,
+        kind: found.kind.clone(),
+        underlying: found.underlying.clone(),
     })
 }
 

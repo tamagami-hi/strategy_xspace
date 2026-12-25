@@ -8,6 +8,8 @@ pub use crate::cli_signature::SignatureArgs;
 use crate::cli_signature::parse_signature;
 use crate::cli_span::parse_span;
 pub use crate::cli_span::{LegArg, SpanArgs};
+use crate::cli_whatif::parse_whatif;
+pub use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, WhatIfArgs};
 use ssp_core::archive::layout::{NAME_BYTES, Underlying, parse_date};
 use ssp_core::store::codec::Codec;
 use ssp_core::store::column::Encoding;
@@ -37,6 +39,11 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:<strike>:<CE|PE>:<units>]... \
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:FUT:<units>]... \
                          | check rates --rates <dir> --admin <file> \
+                         | check whatif measure --candles <dir> --admin <file> --underlying NIFTY \
+                         --out <dir> --commit <hash> [--threads <n>] [--choose] [--without-settled] \
+                         | check whatif exam --question <rule_2024|rule_sensex> --rule <file> \
+                         --candles <dir> --admin <file> --out <dir> --commit <hash> \
+                         [--threads <n>] [--open] \
                          | admin reset-password | admin seed-stock-options | admin fresh-start]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +57,7 @@ pub enum Command {
     CheckSpan(SpanArgs),
     CheckCandles(CandlesArgs),
     CheckRates(RatesArgs),
+    CheckWhatIf(WhatIfArgs),
     AdminResetPassword,
     AdminSeedStockOptions,
     AdminFreshStart,
@@ -85,7 +93,7 @@ pub enum UsageError {
     #[error("unknown command: {0}")]
     UnknownCommand(String),
     #[error(
-        "check needs what to check: decode, scan, run, store, signature, span, candles or rates"
+        "check needs what to check: decode, scan, run, store, signature, span, candles, rates or whatif"
     )]
     MissingCheck,
     #[error("unknown check: {0}")]
@@ -108,6 +116,18 @@ pub enum UsageError {
     MissingSpan,
     #[error("check rates needs {0}")]
     MissingRatesFlag(&'static str),
+    #[error("check whatif needs what to do: measure or exam")]
+    MissingWhatIf,
+    #[error("check whatif does not know {0}: measure or exam")]
+    UnknownWhatIf(String),
+    #[error("check whatif needs {0}")]
+    MissingWhatIfFlag(&'static str),
+    #[error("{0} is not measured on: the rule is made on NIFTY, and SENSEX is an exam of it")]
+    NotMeasured(String),
+    #[error("{0} is no question an exam of the rule asks: rule_2024 or rule_sensex")]
+    NotAQuestion(String),
+    #[error("{flag} does not take {value}")]
+    BadWhatIfValue { flag: &'static str, value: String },
     #[error("check candles needs --candles")]
     MissingCandles,
     #[error("check run --attribution reads the archive's quotes, which a --candles run has not")]
@@ -162,6 +182,7 @@ fn parse_check(mut args: impl Iterator<Item = String>) -> Result<Command, UsageE
         Some("span") => parse_span(args).map(Command::CheckSpan),
         Some("candles") => parse_candles(args).map(Command::CheckCandles),
         Some("rates") => parse_rates(args).map(Command::CheckRates),
+        Some("whatif") => parse_whatif(args).map(Command::CheckWhatIf),
         Some(other) => Err(UsageError::UnknownCheck(other.to_string())),
     }
 }

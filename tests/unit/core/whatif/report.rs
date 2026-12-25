@@ -1,0 +1,169 @@
+use super::*;
+use crate::whatif::form::Way;
+use crate::whatif::made::Market;
+use crate::whatif::make::tests::years;
+use crate::whatif::measure::tests::{TRUE, setting, true_market, whole_of};
+
+fn events() -> Vec<(Date, String)> {
+    let first = true_market().errors[0].date;
+    vec![(first, "budget".to_string())]
+}
+
+fn names() -> Vec<&'static str> {
+    Form::all().map(Form::name).collect()
+}
+
+#[test]
+fn the_report_is_the_same_to_the_byte_on_one_thread_and_on_three() {
+    let dates = years().into_iter().enumerate();
+    let dates = dates.filter(|(at, _)| at % 24 < 8).map(|(_, date)| date);
+    let whole = whole_of(Market {
+        strikes_a_side: 10,
+        ..Market::of(TRUE, dates.collect())
+    });
+    let by = |threads| {
+        let mut setting = setting(threads);
+        setting.numbers.least_days = 2;
+        let measured = whole.measured(&setting);
+        (
+            serde_json::to_string(&measured_json(&measured, &events())).unwrap(),
+            days_csv(&measured.errors, &names()),
+        )
+    };
+    let one = by(1);
+    assert!(one.0.len() > 10_000 && one.1.len() > 10_000);
+    assert_eq!(by(3), one);
+}
+
+#[test]
+fn the_report_holds_every_dial_every_error_and_every_mark() {
+    let measured = true_market();
+    let report = measured_json(measured, &events());
+    assert_eq!(report["days"]["judged"], 72);
+    assert_eq!(report["days"]["tested"], 48);
+    let dials = report["dials"].as_array().unwrap();
+    let made: usize = measured
+        .years
+        .iter()
+        .map(|rule| {
+            let all = Form::all().flat_map(|form| {
+                crate::whatif::form::Key::all().filter_map(move |key| rule.at(form, key))
+            });
+            all.count()
+        })
+        .sum();
+    assert_eq!(dials.len(), made);
+    for name in [
+        "year", "form", "after", "group", "way", "dial", "ranges", "days", "from",
+    ] {
+        assert!(dials[0].get(name).is_some(), "{name}");
+    }
+    assert!(
+        dials
+            .iter()
+            .all(|dial| !dial["ranges"].as_array().unwrap().is_empty())
+    );
+    let marks = report["marks"]["each"].as_array().unwrap();
+    assert_eq!(
+        (marks.len(), &report["marks"]["all_passed"]),
+        (8, &json!(true))
+    );
+    assert!(marks.iter().all(|mark| mark["passed"] == true));
+    let errors = report["errors"].as_array().unwrap();
+    let by: std::collections::BTreeSet<&str> =
+        errors.iter().filter_map(|row| row["by"].as_str()).collect();
+    assert_eq!(
+        by.into_iter().collect::<Vec<&str>>(),
+        [
+            "all", "distance", "event", "fast", "group", "hour", "option", "year"
+        ]
+    );
+    let falls = errors
+        .iter()
+        .find(|row| row["by"] == "fast" && row["of"] == "fall" && row["after"] == "60")
+        .unwrap();
+    let held = measured.errors.iter().flat_map(|day| &day.fast);
+    let held = held.filter(|fast| fast.way == Way::Fall && fast.after == After::Sixty);
+    let means: Vec<f64> = held
+        .map(|fast| fast.errors[0] / f64::from(fast.options))
+        .collect();
+    assert_eq!(falls["days"], means.len());
+    let mean = means.iter().sum::<f64>() / means.len() as f64;
+    assert!((falls["m"].as_f64().unwrap() - mean).abs() < 1e-9);
+    let budget = errors.iter().find(|row| row["of"] == "budget").unwrap();
+    assert_eq!(budget["days"], 1);
+    assert!(budget["m"].as_f64().is_some() && budget["b_one"].as_f64().is_some());
+}
+
+#[test]
+fn the_fast_days_are_counted_by_year_with_0_or_1_day_left() {
+    let report = measured_json(true_market(), &[]);
+    let fast = report["fast_days"].as_array().unwrap();
+    let years: Vec<i64> = fast.iter().filter_map(|row| row["year"].as_i64()).collect();
+    assert_eq!(years, [2019, 2020, 2021]);
+    for row in fast {
+        assert_eq!(
+            (row["falls"].as_u64(), row["rises"].as_u64()),
+            (Some(12), Some(12))
+        );
+        assert_eq!(row["falls_of_1_percent"], 12);
+    }
+}
+
+#[test]
+fn a_day_s_line_holds_its_side_its_time_and_the_error_of_every_rule() {
+    let measured = true_market();
+    let text = days_csv(&measured.errors, &names());
+    let mut lines = text.lines();
+    assert_eq!(
+        lines.next(),
+        Some(
+            "date,days_left,side,after,start,options,m,k,a_one,a_calm_nervous,a_grows,\
+             b_one,b_calm_nervous,b_grows"
+        )
+    );
+    let first = &measured.errors[0];
+    let way = match first.is_fast(Way::Fall) {
+        true => Way::Fall,
+        false => Way::Rise,
+    };
+    let held: Vec<Vec<&str>> = lines
+        .map(|line| line.split(',').collect())
+        .take_while(|cells: &Vec<&str>| cells[0] == first.date.to_string())
+        .collect();
+    assert!(held.iter().all(|cells| cells.len() == 14));
+    let of = |side: String, after: &str| {
+        let found = held
+            .iter()
+            .find(|cells| cells[2] == side && cells[3] == after);
+        found.unwrap_or_else(|| panic!("{side} {after}"))
+    };
+    let written = |cells: &[&str]| -> Vec<f64> {
+        cells[6..]
+            .iter()
+            .map(|cell| cell.parse().unwrap())
+            .collect()
+    };
+    let near = |written: Vec<f64>, means: Vec<f64>| {
+        assert_eq!(written.len(), means.len());
+        let pairs = written.iter().zip(&means);
+        assert!(
+            pairs.clone().all(|(a, b)| (a - b).abs() < 1e-6),
+            "{pairs:?}"
+        );
+    };
+    let whole = of(way.name().to_string(), "60");
+    assert_eq!((whole[1], whole[4]), (&*first.days_left.to_string(), ""));
+    let hour = |row: &Row| row.key.after == After::Sixty && row.is_judged();
+    near(written(whole), first.means(hour).unwrap());
+    let start = of(format!("fast_{}", way.name()), "close");
+    let fast = first.fast.iter().find(|fast| fast.after == After::Close);
+    let fast = fast.unwrap();
+    assert_eq!(start[4], "11:24");
+    assert_eq!(start[5], fast.options.to_string());
+    let options = f64::from(fast.options);
+    near(
+        written(start),
+        fast.errors.iter().map(|error| error / options).collect(),
+    );
+}

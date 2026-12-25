@@ -25,7 +25,11 @@ const EVERY_TABLE: &str = r#"{
      "side": "both", "basis": "charges", "rate_ppb": 180000000,
      "applies_to": ["brokerage", "exchange_txn", "sebi_fee"], "effective_from": "2024-10-01"}],
   "exchange_holidays": [{"id": 4, "date": "2025-02-26", "exchange": "NSE"}],
-  "full_weekend_sessions": [{"id": 5, "date": "2025-02-01", "exchange": "NSE"}]
+  "full_weekend_sessions": [{"id": 5, "date": "2025-02-01", "exchange": "NSE"}],
+  "market_events": [
+    {"id": 6, "date": "2025-02-01", "kind": "budget", "description": "the Union budget",
+     "source": "a circular", "underlying": null},
+    {"id": 8, "date": "2025-04-17", "kind": "results", "underlying": "INFY"}]
 }"#;
 
 #[test]
@@ -105,6 +109,21 @@ fn an_admin_rows_file_gives_each_table_s_rows_by_their_column_names() {
                 date: date!(2025 - 02 - 01),
                 exchange: Exchange::Nse,
                 kind: DayKind::FullSession,
+            },
+        ]
+    );
+    assert_eq!(
+        rows.events,
+        [
+            MarketEvent {
+                date: date!(2025 - 02 - 01),
+                kind: "budget".to_string(),
+                underlying: None,
+            },
+            MarketEvent {
+                date: date!(2025 - 04 - 17),
+                kind: "results".to_string(),
+                underlying: Some("INFY".to_string()),
             },
         ]
     );

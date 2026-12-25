@@ -1,0 +1,82 @@
+use super::*;
+use crate::whatif::form::{After, Kind, Way};
+use crate::whatif::limits::Limits;
+use crate::whatif::make::tests::known_rules;
+
+const FORM: Form = Form {
+    shape: Shape::Height,
+    kind: Kind::One,
+};
+
+pub(crate) fn chosen() -> ChosenRule {
+    ChosenRule {
+        version: FIRST_VERSION,
+        made_on: "NIFTY".to_string(),
+        form: FORM,
+        commit: "26f8afb".to_string(),
+        marks_sha256: Limits::PLAN.sha256(),
+        marks_passed: true,
+        inputs_sha256: "00".to_string(),
+        years: ChosenRule::dials_of(FORM, known_rules()),
+    }
+}
+
+const KEY: Key = Key {
+    after: After::Sixty,
+    group: Group::OneLeft,
+    way: Way::Fall,
+};
+
+#[test]
+fn a_written_rule_reads_back_the_same_with_the_dials_of_each_year() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("rule.json");
+    let rule = chosen();
+    let years: Vec<i32> = rule.years.iter().map(|held| held.year).collect();
+    assert_eq!(years, [2020, 2021, 2022]);
+    rule.write(&path).unwrap();
+    let back = ChosenRule::read(&path).unwrap();
+    assert_eq!(back, rule);
+    for made in known_rules().iter().filter(|made| !made.is_empty()) {
+        let in_year = back.for_year(made.year).unwrap();
+        assert_eq!(in_year.shape(), Shape::Height);
+        for key in Key::all() {
+            let expected = made.at(FORM, key).map(|made| made.dial);
+            assert_eq!(in_year.dial(key), expected);
+        }
+        assert!(in_year.dial(KEY).is_some());
+    }
+}
+
+#[test]
+fn a_year_no_rule_was_made_for_has_none() {
+    let rule = chosen();
+    assert!(rule.for_year(2019).is_none());
+    assert!(rule.for_year(2023).is_none());
+}
+
+#[test]
+fn a_rule_changed_by_hand_is_refused() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("rule.json");
+    chosen().write(&path).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    let bent = text.replacen("\"commit\": \"26f8afb\"", "\"commit\": \"26f8afc\"", 1);
+    assert_ne!(bent, text);
+    std::fs::write(&path, bent).unwrap();
+    let refused = ChosenRule::read(&path);
+    assert!(matches!(refused, Err(RuleError::Checksum)), "{refused:?}");
+    let none = ChosenRule {
+        version: 0,
+        ..chosen()
+    };
+    none.write(&path).unwrap();
+    let refused = ChosenRule::read(&path);
+    assert!(matches!(refused, Err(RuleError::Version)), "{refused:?}");
+    std::fs::write(&path, "{\"rule\":1}").unwrap();
+    let refused = ChosenRule::read(&path);
+    assert!(
+        matches!(refused, Err(RuleError::Unreadable(_))),
+        "{refused:?}"
+    );
+}

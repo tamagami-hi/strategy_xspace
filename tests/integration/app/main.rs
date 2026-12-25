@@ -72,6 +72,7 @@ mod check_scan;
 mod check_signature;
 mod check_span;
 mod check_store;
+mod check_whatif;
 mod commit_races;
 mod compression;
 mod console;
