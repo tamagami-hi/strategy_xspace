@@ -31,3 +31,4 @@ pub mod sweep;
 pub mod tables;
 pub mod validation;
 pub mod view;
+pub mod whatif;
