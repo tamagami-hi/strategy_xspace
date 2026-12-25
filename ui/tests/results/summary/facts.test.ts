@@ -73,6 +73,16 @@ describe('the eight figures of the first page', () => {
     expect(shown({}, ['excl. brokerage'])['Net profit'].meaning).toContain('Brokerage is not in it')
   })
 
+  it('says the net profit is at most what is shown when some of the brokerage is not known', () => {
+    const net = shown({}, ['brokerage at least: no freeze quantity in force'])['Net profit']
+    expect(net.value).toBe('at most ₹54,532')
+    expect(net.meaning).toEqual([
+      'Over 56 trades in 141 trading days',
+      'at most ₹974 for an average trade',
+      'Some of the brokerage is not known',
+    ])
+  })
+
   it('claims no range before the analysis gives one', () => {
     expect(shown({}, [], null)['Sharpe ratio'].meaning).toEqual(['Yearly return against its ups and downs'])
   })

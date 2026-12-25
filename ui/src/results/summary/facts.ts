@@ -41,14 +41,16 @@ function netShown({ metrics }: Asked): Shown | null {
   const average = numberOf(metrics, 'expectancy_trade')
   const word = tradeWord(metrics)
   const over = `Over ${counted(metrics.trades.value, word)} in ${counted(metrics.days_total.value, 'trading days')}`
+  const floored = metrics.labels.includes(BROKERAGE_FLOOR)
+  const most = floored ? 'at most ' : ''
   const brokerage = metrics.labels.includes(EXCL_BROKERAGE)
     ? 'Brokerage is not in it'
-    : metrics.labels.includes(BROKERAGE_FLOOR)
+    : floored
       ? 'Some of the brokerage is not known'
       : null
-  const each = average === null ? null : `${wholeRupees(average)} for an average ${word.slice(0, -1)}`
+  const each = average === null ? null : `${most}${wholeRupees(average)} for an average ${word.slice(0, -1)}`
   return {
-    value: wholeRupees(net),
+    value: `${most}${wholeRupees(net)}`,
     tone: net > 0 ? 'gain' : net < 0 ? 'loss' : undefined,
     meaning: [over, each, brokerage].filter((line) => line !== null),
   }
