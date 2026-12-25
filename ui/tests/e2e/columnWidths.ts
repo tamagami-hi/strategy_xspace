@@ -1,6 +1,7 @@
 import { type Locator, type Page, expect } from '@playwright/test'
 import { READ_FRESH_MS } from '../../src/api/queryClient'
 import type { Made } from './steadyMade'
+import { type TradesPart, openPart } from './support'
 
 export type Item = Record<string, unknown>
 
@@ -56,6 +57,11 @@ export function scaled(metrics: unknown) {
 export async function tab(page: Page, path: string, name: string) {
   await page.goto(path)
   await page.getByRole('tab', { name, exact: true }).click()
+}
+
+export async function part(page: Page, path: string, name: TradesPart) {
+  await page.goto(path)
+  await openPart(page, name)
 }
 
 async function servedWide(page: Page, view: WidthView) {

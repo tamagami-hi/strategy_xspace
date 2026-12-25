@@ -154,7 +154,7 @@ test('the admin filters every share by user and stops one, naming both users, wh
     }),
   ).toBeVisible()
   await takerPage.goto(`/runs/${made.run}`)
-  await expect(takerPage.getByRole('group', { name: 'Net P&L' })).toHaveCount(0)
+  await expect(takerPage.getByRole('group', { name: 'Net profit' })).toHaveCount(0)
   await takerPage.context().close()
 })
 

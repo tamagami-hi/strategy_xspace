@@ -1,5 +1,5 @@
 import { type Browser, type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, closeTheSessionToday, declareParameter, signIn, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS } from './support'
+import { fromTheMenu, buildAndRun, closeTheSessionToday, declareParameter, signIn, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, analysedInFull, openPart } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -94,8 +94,7 @@ test('the admin makes a reader, who runs a strategy, and the admin sweeps one', 
   await expect(first).not.toHaveURL(/\/change-password$/)
   await buildAndRun(first, 'the read straddle')
   found.run = new URL(first.url()).pathname
-  await first.getByRole('tab', { name: 'Statistics' }).click()
-  await expect(first.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
+  await analysedInFull(first)
   const opened = first.getByRole('link', { name: 'Open this analysis' })
   found.analysis = new URL((await opened.getAttribute('href')) ?? '', first.url()).pathname
   await first.context().close()
@@ -152,7 +151,7 @@ test('a plain user reads every page of their own with names, never ids', async (
   }
   await page.waitForTimeout(BETWEEN_PAGES_MS)
   await page.goto(found.run)
-  await page.getByRole('tab', { name: 'Days' }).click()
+  await openPart(page, 'Days')
   await page.getByRole('cell', { name: '2026-10-28' }).first().click()
   await page.getByRole('button', { name: 'Watch the day' }).click()
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '60x' }).click()

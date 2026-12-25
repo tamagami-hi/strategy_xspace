@@ -158,6 +158,7 @@ export async function startTheRun(page: Page, { from, to, capital, benchmark, pl
 }
 
 const ANALYSED_WITHIN_MS = 90_000
+const LAST_OF_THE_FULL_ANALYSIS = /^Net profit at 2% slippage/
 export const RUN_JOBS = 4
 export const ONE_JOB = 1
 
@@ -182,9 +183,23 @@ export async function cellsOf(table: Locator, name: string) {
   return row.getByRole('cell').allTextContents()
 }
 
+export type TradesPart = 'Trades' | 'Days' | 'Paths and exits' | 'Events'
+
+export async function openPart(page: Page, part: TradesPart) {
+  await page.getByRole('tab', { name: 'Trades', exact: true }).click()
+  await page.getByRole('group', { name: 'What to list' }).getByRole('button', { name: part, exact: true }).click()
+}
+
+export async function analysedInFull(page: Page) {
+  await page.getByRole('tab', { name: 'All figures' }).click()
+  const figures = page.getByRole('table', { name: 'Every figure' })
+  await expect(figures.getByRole('row', { name: LAST_OF_THE_FULL_ANALYSIS })).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
+  return figures
+}
+
 export async function askFor(page: Page, kind: string, section: string) {
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  const analysis = page.getByRole('region', { name: 'Statistics' })
+  await page.getByRole('tab', { name: 'All figures' }).click()
+  const analysis = page.getByRole('region', { name: 'Analyses' })
   await analysis.getByRole('button', { name: 'Another analysis' }).click()
   const asked = page.getByRole('dialog', { name: 'Another analysis' })
   await asked.getByLabel('Kind').selectOption(kind)
@@ -196,8 +211,8 @@ export async function askFor(page: Page, kind: string, section: string) {
 }
 
 export async function shownAnalysis(page: Page, kind: string, section: string) {
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  const analysis = page.getByRole('region', { name: 'Statistics' })
+  await page.getByRole('tab', { name: 'All figures' }).click()
+  const analysis = page.getByRole('region', { name: 'Analyses' })
   const listed = analysis.getByRole('combobox', { name: 'Analysis', exact: true })
   const row = listed.getByRole('option', { name: new RegExp(`^${kind},`) })
   await expect(row).toBeAttached()

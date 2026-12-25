@@ -6,6 +6,10 @@ async function runsMade(page: Page) {
   return listed.items.length
 }
 
+async function overHowMany(page: Page) {
+  return (await page.getByRole('group', { name: 'Net profit' }).getByText(/^Over \d+ trades/).textContent()) ?? ''
+}
+
 test('sign in, build the straddle, run it, read its trades, and adjust it with no new run', async ({ page }) => {
   test.setTimeout(120_000)
   await signIn(page)
@@ -34,14 +38,14 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await newest.getByRole('link').first().click()
 
   await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Net P&L' })).toContainText('excl. brokerage')
-  const baseNet = await tile(page, 'Net P&L')
-  const baseTrades = await tile(page, 'Trades')
+  await expect(page.getByRole('group', { name: 'Net profit' })).toContainText('brokerage')
+  const baseNet = await tile(page, 'Net profit')
+  const baseTrades = await overHowMany(page)
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
   await expect(trades.getByRole('row')).not.toHaveCount(1)
-  await expect(trades.getByRole('cell', { name: 'exit time' }).first()).toBeVisible()
-  await page.getByRole('tab', { name: 'Overview' }).click()
+  await expect(trades.getByRole('cell', { name: /exit time/ }).first()).toBeVisible()
+  await page.getByRole('tab', { name: 'Summary' }).click()
 
   await page.getByRole('button', { name: 'Adjust' }).click()
   const adjust = page.getByRole('dialog', { name: 'Adjust the result' })
@@ -53,8 +57,8 @@ test('sign in, build the straddle, run it, read its trades, and adjust it with n
   await expect(page.getByText('An adjustment: slippage 1.5%; VIX above 15.00; every DTE; every weekday')).toBeVisible()
   await expect(adjust).toHaveCount(0)
   await expect(page.getByText(/Recorded one more trial of the strategy's family: \d+ trials/)).toBeVisible()
-  await expect.poll(() => tile(page, 'Net P&L')).not.toBe(baseNet)
-  expect(await tile(page, 'Trades')).not.toBe(baseTrades)
+  await expect.poll(() => tile(page, 'Net profit')).not.toBe(baseNet)
+  expect(await overHowMany(page)).not.toBe(baseTrades)
 
   await fromTheMenu(page, 'Jobs')
   await expect(page.getByRole('row', { name: /^Analysis / }).first()).toBeVisible()

@@ -1,5 +1,5 @@
 import { signedInAsAdmin } from './support'
-import { type Item, LONG, WIDTH_TEST_MS, WINDOW, type WidthView, heldSteady, scaled, tab, widest } from './columnWidths'
+import { type Item, LONG, WIDTH_TEST_MS, WINDOW, type WidthView, heldSteady, part, scaled, widest } from './columnWidths'
 import { test } from './steadyMade'
 
 test.describe.configure({ mode: 'serial', timeout: WIDTH_TEST_MS })
@@ -67,7 +67,7 @@ const VIEWS: readonly WidthView[] = [
       kind: widest(at, again) ? 'position_marked_overnight' : base.kind,
       detail: widest(at, again) ? { reason: LONG } : base.detail,
     }),
-    open: (page, made) => tab(page, made.run, 'Events'),
+    open: (page, made) => part(page, made.run, 'Events'),
     refetch: 'focus',
     newestFirst: false,
   },

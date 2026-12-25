@@ -83,9 +83,9 @@ test('an analysis is removed from its page, its run then has none, and its addre
   await expect(page.getByRole('row').filter({ hasText: run.name })).toHaveCount(0)
 
   await page.goto(`/runs/${run.id}`)
-  await expect(page.getByRole('group', { name: 'Net P&L' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  await expect(page.getByRole('region', { name: 'Statistics' }).getByText('This view has no analysis.')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Net profit' })).toBeVisible()
+  await page.getByRole('tab', { name: 'All figures' }).click()
+  await expect(page.getByRole('region', { name: 'Analyses' }).getByText('This view has no analysis.')).toBeVisible()
 
   await page.goto(`/analyses/${analysis}`)
   await expect(page.getByRole('heading', { level: 1, name: 'This analysis is not here' })).toBeVisible()

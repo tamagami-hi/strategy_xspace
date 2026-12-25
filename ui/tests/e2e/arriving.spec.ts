@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, ONE_JOB, patiently } from './support'
+import { fromTheMenu, buildAndRun, declareParameter, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, ONE_JOB, patiently, openPart, analysedInFull } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -76,12 +76,11 @@ test('a run reads its breakdowns and its analysis, drawn by a real worker', asyn
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the arriving straddle')
   runPath = new URL(page.url()).pathname
-  await page.getByRole('tab', { name: 'Breakdowns' }).click()
-  await expect(page.getByRole('table', { name: 'By DTE' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  const analysis = page.getByRole('region', { name: 'Statistics' })
-  await expect(analysis.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible({ timeout: 60_000 })
-  await expect(analysis.getByRole('img', { name: 'Daily P&L histogram' })).toBeVisible()
+  await page.getByRole('tab', { name: 'When it works' }).click()
+  await expect(page.getByRole('table', { name: 'Days to expiry' })).toBeVisible()
+  await analysedInFull(page)
+  const analysis = page.getByRole('region', { name: 'Analyses' })
+  await expect(analysis.getByRole('img', { name: 'Where the profit could have landed' })).toBeVisible()
   await expect(analysis.getByRole('alert')).toHaveCount(0)
   await analysis.getByRole('link', { name: 'Open this analysis' }).click()
   await expect(page.getByRole('heading', { name: /^Analysis:/ })).toBeVisible()
@@ -118,7 +117,7 @@ test('a day opens from the result with the strategy attached, and it trades', as
   test.setTimeout(90_000)
   await signedInAsAdmin(page)
   await page.goto(runPath)
-  await page.getByRole('tab', { name: 'Days' }).click()
+  await openPart(page, 'Days')
   await page.getByRole('cell', { name: DAY }).first().click()
   await expect(page).toHaveURL(/\/replay\?/)
   const run = await (await patiently(() => page.request.get(`/api/v1${runPath}`))).json()

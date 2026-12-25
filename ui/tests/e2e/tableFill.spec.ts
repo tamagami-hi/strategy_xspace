@@ -1,6 +1,6 @@
 import { type Page, expect } from '@playwright/test'
 import { type Made, idOf, test } from './steadyMade'
-import { csrfOf, signedInAsAdmin, patiently } from './support'
+import { type TradesPart, csrfOf, openPart, signedInAsAdmin, patiently } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -55,6 +55,11 @@ async function tab(page: Page, path: string, name: string) {
   await page.getByRole('tab', { name, exact: true }).click()
 }
 
+async function part(page: Page, path: string, name: TradesPart) {
+  await page.goto(path)
+  await openPart(page, name)
+}
+
 const NO_HOLIDAY = 'No holiday is entered, so the session holds work on every weekday.'
 const NO_SPECIAL_SESSION = 'No special session is entered, so every day runs in the regular session in force.'
 
@@ -71,7 +76,7 @@ const VIEWS: readonly View[] = [
     open: (page) => page.goto('/admin/special-sessions'),
   },
   { name: 'Runs', shows: 'Runs', empty: false, long: true, open: (page) => page.goto('/runs') },
-  { name: 'Days', shows: 'Days', empty: false, long: true, open: (page, made) => tab(page, made.run, 'Days') },
+  { name: 'Days', shows: 'Days', empty: false, long: true, open: (page, made) => part(page, made.run, 'Days') },
   { name: "A sweep's trials", shows: 'Trials', empty: false, long: true, open: (page, made) => tab(page, made.sweep, 'Summary') },
 ]
 

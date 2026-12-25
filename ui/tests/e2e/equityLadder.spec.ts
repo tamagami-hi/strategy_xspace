@@ -87,8 +87,8 @@ test("the run's equity offers the Fibonacci ladder alone, off until ticked, and 
   for (const theme of THEMES) {
     await page.goto(runPath)
     await inTheme(page, theme)
-    await page.getByRole('tab', { name: 'Overview' }).click()
-    const equity = page.getByRole('region', { name: 'Equity' })
+    await page.getByRole('tab', { name: 'Summary' }).click()
+    const equity = page.getByRole('region', { name: 'Profit so far, day by day' })
     const chart = equity.getByRole('img', { name: 'Equity' })
     const indicators = equity.getByRole('button', { name: /^Indicators/ })
     await page.mouse.move(0, 0)

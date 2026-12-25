@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { ACTIVE_JOBS, RUN_JOBS, fromTheMenu, closeTheSessionToday, declareParameter, roomForJobs, signedInAsAdmin, startTheRun, patiently } from './support'
+import { ACTIVE_JOBS, RUN_JOBS, type TradesPart, fromTheMenu, openPart, closeTheSessionToday, declareParameter, roomForJobs, signedInAsAdmin, startTheRun, patiently } from './support'
 
 const NAME = 'the traced straddle'
 const DRAWN_WITHIN_MS = 120_000
@@ -19,16 +19,17 @@ interface Traced {
   type: string
   where: 'run' | 'sweep'
   tab: string
+  part?: TradesPart
   chart: string
   served?: boolean
 }
 
 const TRACES: Traced[] = [
-  { type: 'scatter', where: 'run', tab: 'Performance', chart: 'MAE and MFE, % of credit' },
-  { type: 'bar', where: 'run', tab: 'Breakdowns', chart: 'Net P&L by DTE' },
-  { type: 'histogram', where: 'run', tab: 'Performance', chart: 'Return histogram' },
-  { type: 'heatmap', where: 'run', tab: 'Performance', chart: 'Calendar of daily P&L' },
-  { type: 'waterfall', where: 'run', tab: 'Performance', chart: 'From gross to net' },
+  { type: 'scatter', where: 'run', tab: 'Trades', part: 'Paths and exits', chart: 'How far each trade went against you and for you' },
+  { type: 'bar', where: 'run', tab: 'When it works', chart: 'By days to expiry, the average trade' },
+  { type: 'histogram', where: 'run', tab: 'Risk and confidence', chart: 'Return histogram' },
+  { type: 'heatmap', where: 'run', tab: 'Trades', part: 'Days', chart: 'Calendar of daily P&L' },
+  { type: 'waterfall', where: 'run', tab: 'Costs and margin', chart: 'From before costs to the net profit' },
   { type: 'scattergl', where: 'sweep', tab: 'Analysis', chart: 'The chosen trial in and out of sample', served: true },
 ]
 
@@ -112,7 +113,7 @@ test('a run and a sweep whose charts hold every trace type in use', async ({ pag
     .toBe(0)
 })
 
-for (const { type, where, tab, chart, served } of TRACES) {
+for (const { type, where, tab, part, chart, served } of TRACES) {
   test(`a ${type} trace draws as a ${type}: ${chart}`, async ({ page }) => {
     test.setTimeout(180_000)
     await signedInAsAdmin(page)
@@ -120,7 +121,11 @@ for (const { type, where, tab, chart, served } of TRACES) {
       await servedPbo(page)
     }
     await page.goto(await placeOf(page, where))
-    await page.getByRole('tab', { name: tab, exact: true }).click()
+    if (part === undefined) {
+      await page.getByRole('tab', { name: tab, exact: true }).click()
+    } else {
+      await openPart(page, part)
+    }
     const traced = await drawnTraces(page, chart)
     console.log(`traces ${chart}: asked ${traced.asked.join(',')}, drawn ${traced.drawn.join(',')}`)
     expect(traced.asked, `${chart} asks for a ${type}`).toContain(type)

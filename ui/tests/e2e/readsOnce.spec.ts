@@ -1,6 +1,6 @@
 import { type Page, type Request, expect, test } from '@playwright/test'
 import { jobsBeyond } from './jobsBeyond'
-import { ACTIVE_JOBS, buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin, RUN_JOBS, patiently } from './support'
+import { ACTIVE_JOBS, buildAndRun, closeTheSessionToday, roomForJobs, signedInAsAdmin, RUN_JOBS, patiently, openPart } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -61,7 +61,7 @@ test('from sign-in to Play, the run page and the replay read each thing once, we
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Runs', exact: true }).click()
   await page.locator(`a[href="${runPath}"]`).first().click()
   await expect(page).toHaveURL(new RegExp(`${runPath}$`))
-  await page.getByRole('tab', { name: 'Days' }).click()
+  await openPart(page, 'Days')
   await page.getByRole('cell', { name: DAY }).first().click()
   await expect(page).toHaveURL(/\/replay\?/)
   await page.getByRole('button', { name: 'Watch the day' }).click()

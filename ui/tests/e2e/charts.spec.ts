@@ -1,11 +1,14 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
-import { buildAndRun, closeTheSessionToday, signedInAsAdmin } from './support'
+import { buildAndRun, closeTheSessionToday, signedInAsAdmin, openPart, analysedInFull } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
 const ANALYSED_WITHIN_MS = 90_000
 const THEMES = ['light', 'dark'] as const
 const DESKTOP = { width: 1280, height: 800 }
+const PAIRS = 'Days to expiry and weekday together'
+const SPREAD = 'How the days are spread'
+const UNDER = 'Below the best so far'
 let runPath = ''
 
 async function panel(page: Page, name: string) {
@@ -14,66 +17,60 @@ async function panel(page: Page, name: string) {
 }
 
 async function drawnIn(page: Page, section: string, chart: string) {
-  const card = page.getByRole('region', { name: section }).getByRole('region', { name: chart })
+  const card = page.getByRole('region', { name: section, exact: true }).getByRole('region', { name: chart, exact: true })
   await expect(card.getByRole('img', { name: chart }).first()).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
   return card
 }
 
-test('every chart of a run sits once in the tab and section whose numbers it shows', async ({ page }) => {
+test('every chart of a run sits once, on the tab that asks about it', async ({ page }) => {
   test.setTimeout(180_000)
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
   await buildAndRun(page, 'the charted straddle')
   runPath = new URL(page.url()).pathname
-  const statistics = await panel(page, 'Statistics')
-  await expect(statistics.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible({
-    timeout: ANALYSED_WITHIN_MS,
-  })
-  await expect(statistics.getByRole('region', { name: 'Charts' })).toHaveCount(0)
+  await analysedInFull(page)
+  await drawnIn(page, 'Charts', PAIRS)
 
-  const overview = await panel(page, 'Overview')
-  await expect(overview.getByRole('region', { name: 'Equity' }).getByRole('img', { name: 'Equity' })).toBeVisible()
+  const summary = await panel(page, 'Summary')
   await expect(
-    overview.getByRole('region', { name: 'Daily P&L' }).getByRole('img', { name: 'Daily P&L' }),
+    summary.getByRole('region', { name: 'Profit so far, day by day' }).getByRole('img', { name: 'Equity' }),
   ).toBeVisible()
-
-  await panel(page, 'Performance')
-  for (const chart of ['Calendar', 'Return histogram', 'Monthly P&L']) {
-    const card = page.getByRole('region', { name: 'Returns' }).getByRole('region', { name: chart })
-    await expect(card.getByRole('heading', { name: chart })).toBeVisible()
+  for (const chart of ['Profit by month', 'Profit by week']) {
+    await expect(summary.getByRole('group', { name: chart }).getByRole('button').first()).toBeVisible()
   }
-  await drawnIn(page, 'Returns', 'Monthly P&L')
-  await drawnIn(page, 'Trade statistics', 'MAE and MFE, % of credit')
-  await expect(
-    page.getByRole('region', { name: 'Costs' }).getByRole('region', { name: 'From gross to net' }),
-  ).toBeVisible()
 
-  await panel(page, 'Risk')
-  await drawnIn(page, 'Drawdowns', 'Underwater')
-  expect(await page.getByRole('img', { name: 'Underwater' }).count()).toBe(1)
+  await openPart(page, 'Days')
+  await expect(page.getByRole('region', { name: 'Calendar' }).getByRole('img', { name: 'Calendar of daily P&L' })).toBeVisible()
+  await openPart(page, 'Paths and exits')
+  await drawnIn(page, 'Paths and exits', 'How far each trade went against you and for you')
 
-  const breakdowns = await panel(page, 'Breakdowns')
-  await expect(breakdowns.getByRole('region', { name: 'Net P&L by dte' })).toBeVisible()
-  await expect(
-    breakdowns.getByRole('region', { name: 'DTE by weekday' }).getByRole('img', { name: 'DTE by weekday' }),
-  ).toBeVisible()
+  await panel(page, 'When it works')
+  await drawnIn(page, 'Days to expiry', 'By days to expiry, the average trade')
+
+  await panel(page, 'Risk and confidence')
+  await expect(page.getByRole('region', { name: SPREAD }).getByRole('img', { name: 'Return histogram' })).toBeVisible()
+  await drawnIn(page, 'How far it fell', UNDER)
+  expect(await page.getByRole('img', { name: UNDER }).count()).toBe(1)
+
+  await panel(page, 'Costs and margin')
+  await drawnIn(page, 'What trading cost', 'From before costs to the net profit')
+  await drawnIn(page, 'Slippage', 'The profit at other slippage percentages')
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
-test('a chart no analysis has drawn says so, and offers the owner the analysis that draws it', async ({ page }) => {
+test('a tab whose charts no analysis has drawn says so once, and offers the owner the analysis that draws them', async ({ page }) => {
   await signedInAsAdmin(page)
   await page.route(`**/api/v1${runPath}`, async (route) => {
     const answer = await route.fetch()
     route.fulfill({ response: answer, json: { ...(await answer.json()), analyses: [] } })
   })
   await page.goto(runPath)
-  await panel(page, 'Performance')
-  const monthly = page.getByRole('region', { name: 'Returns' }).getByRole('region', { name: 'Monthly P&L' })
-  await expect(monthly.getByText('Not drawn yet: the full analysis of this view draws it.')).toBeVisible()
-  await monthly.getByRole('button', { name: 'Request the charts analysis' }).click()
-  await expect(monthly.getByText(/^analysis requested/)).toBeVisible()
-  await panel(page, 'Risk')
-  await expect(page.getByRole('region', { name: 'Underwater' }).getByRole('img', { name: 'Underwater' })).toBeVisible()
+  await panel(page, 'Risk and confidence')
+  await expect(page.getByRole('region', { name: UNDER }).getByRole('img', { name: UNDER })).toBeVisible()
+  const costs = await panel(page, 'Costs and margin')
+  await expect(costs.getByText('Not drawn yet: the full analysis of this view draws it.')).toHaveCount(1)
+  await costs.getByRole('button', { name: 'Request the charts analysis' }).click()
+  await expect(costs.getByText(/^analysis requested/)).toBeVisible()
 })
 
 async function chosen(page: Page, theme: (typeof THEMES)[number]) {
@@ -109,23 +106,26 @@ test("the run's own and worker charts redraw in each theme's palette and fonts, 
   await page.setViewportSize(DESKTOP)
   await signedInAsAdmin(page)
   await page.goto(runPath)
-  await panel(page, 'Performance')
   const histogram = page.getByRole('img', { name: 'Return histogram', exact: true })
-  const monthly = (await drawnIn(page, 'Returns', 'Monthly P&L')).getByRole('img', { name: 'Monthly P&L' }).first()
-  for (const plot of [histogram, monthly]) {
-    await expect(plot).toHaveClass(/js-plotly-plot/, { timeout: ANALYSED_WITHIN_MS })
-  }
-  const words = (await drawnWith(monthly)).across
+  const pairs = page.getByRole('img', { name: PAIRS, exact: true })
+  await analysedInFull(page)
+  await expect(pairs).toHaveClass(/js-plotly-plot/, { timeout: ANALYSED_WITHIN_MS })
+  const words = (await drawnWith(pairs)).across
   expect(words).not.toBe('')
   for (const theme of THEMES) {
     const expected = await chosen(page, theme)
-    await expect.poll(async () => (await drawnWith(histogram)).marker, { message: `the histogram in ${theme}` }).toBe(expected.first)
-    await expect.poll(async () => (await drawnWith(monthly)).scale, { message: `Monthly P&L in ${theme}` }).toBe(expected.loss)
-    const drawn = await drawnWith(monthly)
+    await expect.poll(async () => (await drawnWith(pairs)).scale, { message: `${PAIRS} in ${theme}` }).toBe(expected.loss)
+    const drawn = await drawnWith(pairs)
     expect(drawn.colorway, `the worker's figure takes the ${theme} palette`).toBe(expected.first)
     expect(drawn.family, `ticks in the ${theme} theme's figures font`).toBe(expected.mono)
     expect(drawn.across, "the worker's figure keeps its axes' words").toBe(words)
     expect(drawn.title, 'the card alone gives the title').toBe('')
+  }
+  await panel(page, 'Risk and confidence')
+  await expect(histogram).toHaveClass(/js-plotly-plot/, { timeout: ANALYSED_WITHIN_MS })
+  for (const theme of THEMES) {
+    const expected = await chosen(page, theme)
+    await expect.poll(async () => (await drawnWith(histogram)).marker, { message: `the histogram in ${theme}` }).toBe(expected.first)
   }
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

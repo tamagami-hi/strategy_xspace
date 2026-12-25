@@ -33,7 +33,7 @@ import {
   throughTheMenu,
 } from './steadyMade'
 
-const RUN_TABS = ['Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events', 'Overview']
+const RUN_TABS = ['Trades', 'When it works', 'Risk and confidence', 'Costs and margin', 'All figures', 'Summary']
 const EVENTS_EVERY_MS = 1_500
 const FIRST_JOBS_PAGE = /\/api\/v1\/jobs\?limit=100$/
 const FRESH_MARGIN_MS = 500
@@ -149,8 +149,8 @@ test('a finished run keeps its charts through the refreshes a running job brings
   const made = await theMade(page)
   await page.goto(made.run)
   const run = idOf(made.run)
-  reportPolls(await throughPolls(page, 'run tab Overview', new RegExp(`/api/v1/runs/${run}/equity`)))
-  for (const tab of ['Performance', 'Risk', 'Breakdowns', 'Statistics', 'Days']) {
+  reportPolls(await throughPolls(page, 'run tab Summary', new RegExp(`/api/v1/runs/${run}/equity`)))
+  for (const tab of ['Trades', 'When it works', 'Risk and confidence', 'Costs and margin', 'All figures']) {
     await page.getByRole('tab', { name: tab }).click()
     reportPolls(await throughPolls(page, `run tab ${tab}`, new RegExp(`/api/v1/runs/${run}/daily`)))
   }
@@ -204,10 +204,10 @@ test('the watch sees the charts drawn again when a poll brings new data', async 
   const made = await theMade(page)
   await page.goto(made.run)
   const run = idOf(made.run)
-  const equity = await throughPolls(page, 'control: Overview, new equity', new RegExp(`/api/v1/runs/${run}/equity`))
+  const equity = await throughPolls(page, 'control: Summary, new equity', new RegExp(`/api/v1/runs/${run}/equity`))
   expect(equity.draws, 'the equity chart is drawn again').toBeGreaterThan(0)
-  await page.getByRole('tab', { name: 'Performance' }).click()
-  const daily = await throughPolls(page, 'control: Performance, new days', new RegExp(`/api/v1/runs/${run}/daily`))
+  await page.getByRole('tab', { name: 'Risk and confidence' }).click()
+  const daily = await throughPolls(page, 'control: Risk and confidence, new days', new RegExp(`/api/v1/runs/${run}/daily`))
   expect(daily.chart, 'the Plotly charts are drawn again').toBeGreaterThan(0)
 })
 
@@ -218,7 +218,7 @@ test('a new view or a new trade filter keeps the shown numbers until its own arr
   await page.goto(made.run)
   await expect(page.getByText(/^An adjustment: slippage 1\.5%/)).toBeVisible()
   reportChange(
-    await throughChange(page, 'the view chosen', '[aria-label="Headline metrics"]', async () => {
+    await throughChange(page, 'the view chosen', '[aria-label="The result in figures"]', async () => {
       await page.getByRole('button', { name: 'Choose the view' }).click()
       await page.getByRole('menuitemradio', { name: /^Base view/ }).click()
       await expect(page.getByText("The base view: the strategy's own filters and slippage percentage")).toBeVisible()
@@ -226,7 +226,7 @@ test('a new view or a new trade filter keeps the shown numbers until its own arr
   )
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
-  await expect(trades.getByRole('cell', { name: 'exit time' }).first()).toBeVisible()
+  await expect(trades.getByRole('cell', { name: /exit time/ }).first()).toBeVisible()
   reportChange(
     await throughChange(page, 'a trade filter', 'section[aria-label="Trades"] table', async () => {
       await trades.getByRole('button', { name: 'Filter' }).click()
@@ -273,13 +273,13 @@ test(`a page draws its first chart with no long task over ${FIRST_CHART_LIMIT_MS
   await chartsPreloaded(page)
   await throughTheMenu(page, 'Runs', false)
   await page.locator(`main a[href="${made.run}"]`).first().click()
-  await expect(page.getByRole('tab', { name: 'Performance' })).toBeVisible()
-  reportFirstChart(await measured(page, 'first chart: run Overview'))
+  await expect(page.getByRole('tab', { name: 'Costs and margin' })).toBeVisible()
+  reportFirstChart(await measured(page, 'first chart: run Summary'))
   await forget(page)
-  await page.getByRole('tab', { name: 'Performance' }).click()
+  await page.getByRole('tab', { name: 'Costs and margin' }).click()
   await plotsDrawn(page, 2)
-  reportFirstChart(await measured(page, 'first chart: run Performance'))
-  await page.getByRole('tab', { name: 'Statistics' }).click()
+  reportFirstChart(await measured(page, 'first chart: run Costs and margin'))
+  await page.getByRole('tab', { name: 'All figures' }).click()
   await settle(page)
   await forget(page)
   await page.getByRole('link', { name: 'Open this analysis' }).click()
@@ -353,7 +353,7 @@ test('a failed re-read keeps the shown data, with a one-line notice', async ({ p
     ['sweep', made.sweep, new RegExp(`/api/v1${made.sweep}$`), running, null, title],
     ['analysis', made.analysis, new RegExp(`/api/v1${made.analysis}$`), running, null, title],
     ['list of runs', '/runs', /\/api\/v1\/runs\?limit=500$/, asRead, null, page.getByRole('table', { name: 'Runs' })],
-    ['breakdown', made.run, /\/breakdown\?adjustment=[^&]+&by=dte$/, asRead, 'Breakdowns', page.getByRole('table', { name: 'By DTE' })],
+    ['breakdown', made.run, /\/breakdown\?adjustment=[^&]+&by=dte&count=positions$/, asRead, 'When it works', page.getByRole('table', { name: 'Days to expiry' })],
   ] as const
   for (const [what, path, polled, edit, tab, shownBy] of places) {
     const held = await holdActive(page, polled, edit)

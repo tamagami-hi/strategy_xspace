@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin, startTheRun, patiently, roomForJobs, ONE_JOB } from './support'
+import { csrfOf, fromTheMenu, savedStraddle, signedInAsAdmin, startTheRun, patiently, roomForJobs, ONE_JOB, openPart } from './support'
 
 const DAY = '2026-10-26'
 const RANGE = { from: DAY, to: '2026-10-28' }
@@ -27,10 +27,10 @@ async function enterTheSpecialSession(page: Page) {
 }
 
 async function theDayReads(page: Page, view: RegExp) {
-  await page.getByRole('tab', { name: 'Days' }).click()
+  await openPart(page, 'Days')
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: DAY, exact: true }) })
   await expect(row.first()).toContainText(view)
-  await page.getByRole('tab', { name: 'Overview' }).click()
+  await page.getByRole('tab', { name: 'Summary' }).click()
 }
 
 test.afterEach(async ({ page }) => {

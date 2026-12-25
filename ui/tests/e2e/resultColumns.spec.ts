@@ -1,5 +1,5 @@
 import { signedInAsAdmin } from './support'
-import { type Item, LONG, SEVEN_FIGURE_PAISE, WIDTH_TEST_MS, WINDOW, type WidthView, heldSteady, tab, widest } from './columnWidths'
+import { type Item, LONG, SEVEN_FIGURE_PAISE, WIDTH_TEST_MS, WINDOW, type WidthView, heldSteady, part, tab, widest } from './columnWidths'
 import { test } from './steadyMade'
 
 test.describe.configure({ mode: 'serial', timeout: WIDTH_TEST_MS })
@@ -30,21 +30,20 @@ const VIEWS: readonly WidthView[] = [
   {
     name: 'Trades',
     table: 'Trades',
-    served: /\/api\/v1\/runs\/[^/]+\/trades\?/,
+    served: /\/api\/v1\/runs\/[^/]+\/positions\?/,
     base: (items) => items[0],
     row: (base, at, again) => {
       const wide = widest(at, again)
       return {
         ...base,
-        trade_id: keyedAt(base, 'trade_id', at),
+        position: keyedAt(base, 'position', at),
+        entry_ts: Number(base.entry_ts) + at * 1_000,
         net_pnl_nano_paise: wide ? String(BigInt(SEVEN_FIGURE_PAISE) * NANO_PER_PAISA) : base.net_pnl_nano_paise,
         gross_pnl_paise: wide ? SEVEN_FIGURE_PAISE : base.gross_pnl_paise,
         spread_slippage_paise: wide ? -SEVEN_FIGURE_PAISE : base.spread_slippage_paise,
-        mae_paise: wide ? SEVEN_FIGURE_PAISE : base.mae_paise,
-        mfe_paise: wide ? -SEVEN_FIGURE_PAISE : base.mfe_paise,
       }
     },
-    open: (page, made) => tab(page, made.run, 'Trades'),
+    open: (page, made) => part(page, made.run, 'Trades'),
     refetch: 'focus',
     newestFirst: false,
     figures: ['Net', 'Gross', 'Measured slippage', 'MAE', 'MFE'],
@@ -67,7 +66,7 @@ const VIEWS: readonly WidthView[] = [
         max_open_loss_paise: wide ? SEVEN_FIGURE_PAISE : base.max_open_loss_paise,
       }
     },
-    open: (page, made) => tab(page, made.run, 'Days'),
+    open: (page, made) => part(page, made.run, 'Days'),
     refetch: 'focus',
     newestFirst: false,
     figures: ['Net', 'Gross', 'Max open profit', 'Max open loss'],

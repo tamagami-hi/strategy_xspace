@@ -120,8 +120,8 @@ test('on their own run a plain user has every owner control', async ({ browser }
   await expect(
     page.getByRole('region', { name: 'Trades' }).getByRole('button', { name: 'Keep as adjustment' }),
   ).toBeVisible()
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  await page.getByRole('region', { name: 'Statistics' }).getByRole('button', { name: 'Another analysis' }).click()
+  await page.getByRole('tab', { name: 'All figures' }).click()
+  await page.getByRole('region', { name: 'Analyses' }).getByRole('button', { name: 'Another analysis' }).click()
   await expect(
     page.getByRole('dialog', { name: 'Another analysis' }).getByRole('button', { name: 'Request the analysis' }),
   ).toBeVisible()
@@ -164,15 +164,15 @@ test("the admin reads the plain user's run and strategy read-only, with the owne
     .click()
   await expect(page).toHaveURL(new RegExp(`${runPath}$`))
   await expect(page.getByText(`Read only: ${PLAIN.username}'s`)).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Net P&L' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Net profit' })).toBeVisible()
   for (const name of ['Adjust', 'Share', 'Remove this run']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   }
   await page.getByRole('tab', { name: 'Trades' }).click()
   await expect(page.getByRole('region', { name: 'Trades' }).getByRole('row').nth(1)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Keep as adjustment' })).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  await expect(page.getByRole('region', { name: 'Statistics' })).toBeVisible()
+  await page.getByRole('tab', { name: 'All figures' }).click()
+  await expect(page.getByRole('region', { name: 'Analyses' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Another analysis' })).toHaveCount(0)
 
   await page.goBack()

@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { buildAndRun, lotMasterAnswers, signedInAsAdmin, patiently } from './support'
+import { buildAndRun, lotMasterAnswers, signedInAsAdmin, patiently, analysedInFull } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -7,7 +7,7 @@ const REFUSED = 503
 const ANSWERED = 200
 const ENDED_WITHIN_MS = 30_000
 const PHONE = { width: 375, height: 812 }
-const RUN_TABS = ['Overview', 'Performance', 'Risk', 'Trades', 'Days', 'Breakdowns', 'Statistics', 'Events']
+const RUN_TABS = ['Summary', 'Trades', 'When it works', 'Risk and confidence', 'Costs and margin', 'All figures']
 const ADMIN_PAGES = [
   'users',
   'usage',
@@ -81,8 +81,7 @@ test('a run is removed through its confirm step and is gone', async ({ page }) =
   await signedInAsAdmin(page)
   await buildAndRun(page, 'the removed straddle')
   const path = new URL(page.url()).pathname
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  await expect(page.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible({ timeout: 60_000 })
+  await analysedInFull(page)
   await analysesEnded(page, path)
 
   const asked = await askToRemove(page)
@@ -93,7 +92,7 @@ test('a run is removed through its confirm step and is gone', async ({ page }) =
   await page.keyboard.press('Escape')
   await expect(asked).toHaveCount(0)
   await expect(page).toHaveURL(path)
-  await expect(page.getByRole('table', { name: 'Is the edge real in numbers' })).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Every figure' })).toBeVisible()
 
   await (await askToRemove(page)).getByRole('button', { name: 'Remove the run' }).click()
   await expect(page).toHaveURL(/\/runs$/)
@@ -101,7 +100,7 @@ test('a run is removed through its confirm step and is gone', async ({ page }) =
 
   await page.goto(path)
   await expect(page.getByRole('heading', { level: 1, name: 'This run is not here' })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Net P&L' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Net profit' })).toHaveCount(0)
   await page.getByRole('main').getByRole('link', { name: 'All runs' }).click()
   await expect(page).toHaveURL(/\/runs$/)
 })

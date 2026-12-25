@@ -48,7 +48,7 @@ test('a strategy with a side for the put credit and one for the call credit save
   await page.getByRole('button', { name: 'Save as version 1' }).click()
   await expect(page.getByRole('heading', { name: 'Run the e2e one book, version 1' })).toBeVisible()
   await startTheRun(page)
-  await expect(page.getByRole('group', { name: 'Trades' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Net profit' })).toBeVisible()
 
   await fromTheMenu(page, 'Strategies')
   await page.getByRole('link', { name: 'the e2e one book' }).first().click()

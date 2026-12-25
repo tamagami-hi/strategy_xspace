@@ -9,22 +9,25 @@ function paise(text: string | null) {
   return Math.round(rupees * PAISE_PER_RUPEE)
 }
 
-test('a run shows the slippage its fills met, in Performance, Costs, beside what its percentage takes', async ({
+test('a run shows its slippage in three figures, and what its fills met behind a button, beside what its percentage takes', async ({
   page,
 }) => {
   test.setTimeout(120_000)
   await signedInAsAdmin(page)
   await closeTheSessionToday(page)
   await buildAndRun(page, 'the slipped straddle')
-  await page.getByRole('tab', { name: 'Performance' }).click()
-  const costs = page.getByRole('region', { name: 'Costs' })
-  const section = costs.getByRole('region', { name: 'Slippage', exact: true })
+  await page.getByRole('tab', { name: 'Costs and margin' }).click()
+  const slippage = page.getByRole('region', { name: 'Slippage', exact: true })
+  const inAll = slippage.getByRole('group', { name: 'Slippage in all' })
+  await expect(inAll).toContainText(/₹[\d,.]+ met at the fills, ₹[\d,.]+ charged by the percentage/)
+  await expect(slippage.getByRole('table')).toHaveCount(0)
+  await slippage.getByRole('button', { name: /^Show slippage by leg/ }).click()
+  const section = slippage.getByRole('region', { name: 'Slippage, fill by fill' })
   const measured = section.getByRole('group', { name: 'Measured slippage' })
   await expect(measured).toContainText('₹')
   await expect(measured).toContainText(/\d+ fills/)
-  const tile = costs.locator('div[aria-label="Costs"]').getByRole('group', { name: 'Measured slippage' })
-  const total = await tile.locator('strong').textContent()
-  await expect(measured.locator('strong')).toHaveText(total ?? '')
+  const total = await measured.locator('strong').textContent()
+  await expect(inAll).toContainText(`${total} met at the fills`)
   const part = (name: string) => section.getByRole('group', { name, exact: true }).locator('strong').textContent()
   const [spread, delay] = [await part('The spread'), await part('The delay')]
   expect(paise(spread) + paise(delay)).toBe(paise(total))

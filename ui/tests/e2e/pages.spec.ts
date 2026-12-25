@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, menu, secondPage, signIn, signOut, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, patiently } from './support'
+import { ADMIN, buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, menu, secondPage, signIn, signOut, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, patiently, openPart } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -53,32 +53,32 @@ test('build, run and read every tab of the result', async ({ page }) => {
   await buildAndRun(page, 'the pages straddle')
   runPath = new URL(page.url()).pathname
 
-  await expect(page.getByRole('group', { name: 'Net P&L' })).toContainText('excl. brokerage')
-  await expect(page.getByRole('group', { name: 'Trades' }).locator('strong')).not.toHaveText('0')
-  await expect(page.getByRole('group', { name: 'Trades' }).locator('strong')).toHaveText(/^\d+ positions?$/)
-  await expect(page.getByRole('group', { name: 'Trades' })).toContainText(/\d+ legs?/)
+  await expect(page.getByRole('region', { name: 'The result' })).toContainText(/brokerage/)
+  await expect(page.getByRole('group', { name: 'Net profit' })).toContainText(/Over [1-9]\d* trades? in \d+ trading days/)
 
   await page.getByRole('tab', { name: 'Trades' }).click()
   const trades = page.getByRole('region', { name: 'Trades' })
-  await expect(trades.getByRole('cell', { name: 'exit time' }).first()).toBeVisible()
-  await expect(trades.getByRole('columnheader', { name: 'Position' })).toBeVisible()
+  await expect(trades.getByRole('cell', { name: /exit time/ }).first()).toBeVisible()
+  await trades.getByRole('button', { name: /show its legs$/ }).first().click()
+  await expect(trades.getByRole('table', { name: /^Legs of the trade entered/ })).toBeVisible()
   await expect(trades.getByText(/^All \d+ trades? of this view/)).toBeVisible()
   await trades.getByRole('button', { name: 'Filter' }).click()
   await trades.getByRole('group', { name: 'DTE' }).getByLabel('0', { exact: true }).check()
   await expect(trades.getByRole('group', { name: 'Filters set' })).toContainText('DTE 0')
   await expect(trades.getByText(/^The filter keeps \d+ trades?/)).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Days' }).click()
+  await openPart(page, 'Days')
   await expect(page.getByRole('cell', { name: '2026-10-19' }).first()).toBeVisible()
-  await page.getByRole('tab', { name: 'Events' }).click()
+  await openPart(page, 'Events')
   await expect(page.getByRole('region', { name: 'Events' }).getByRole('row').nth(1)).toBeVisible()
-  await page.getByRole('tab', { name: 'Statistics' }).click()
-  await expect(page.getByRole('region', { name: 'Statistics' })).toBeVisible()
-  const edge = page.getByRole('region', { name: 'Is the edge real' }).filter({ hasText: 'Whether the mean day could be luck' })
-  await expect(edge).toBeVisible()
+  await page.getByRole('tab', { name: 'All figures' }).click()
+  await expect(page.getByRole('region', { name: 'Analyses' })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Find a figure' }).fill('sharpe above zero')
+  await expect(page.getByRole('row', { name: /^Chance that the true Sharpe ratio is above zero/ })).toBeVisible()
   for (const [tab, section] of [
-    ['Performance', 'Returns'],
-    ['Risk', 'Drawdowns'],
+    ['When it works', 'Split the trades by'],
+    ['Risk and confidence', 'How far it fell'],
+    ['Costs and margin', 'What trading cost'],
   ]) {
     await page.getByRole('tab', { name: tab }).click()
     await expect(page.getByRole('region', { name: section })).toBeVisible()
@@ -110,7 +110,7 @@ test('share the run with a second user, who reads it and can change nothing', as
     .first()
     .click()
   await expect(second.getByText(new RegExp(ADMIN.username)).first()).toBeVisible()
-  await expect(second.getByRole('group', { name: 'Net P&L' })).toBeVisible()
+  await expect(second.getByRole('group', { name: 'Net profit' })).toBeVisible()
   await expect(second.getByRole('button', { name: 'Apply' })).toHaveCount(0)
   await expect(second.getByRole('button', { name: 'Share' })).toHaveCount(0)
   await signOut(second, SECOND.username)
@@ -160,7 +160,7 @@ test('a user who is not the admin chooses a brokerage plan for a run (ACC-6)', a
   const run = await rowOfStarted(second, started)
   await expect(run).toContainText('done', { timeout: 45_000 })
   await run.getByRole('link').first().click()
-  await expect(second.getByRole('group', { name: 'Net P&L' })).not.toContainText('excl. brokerage')
+  await expect(second.getByRole('group', { name: 'Net profit' })).not.toContainText('Brokerage is not in it')
   await second.context().close()
 })
 

@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
-import { fromTheMenu, buildAndRun, closeTheSessionToday, csrfOf, signedInAsAdmin, patiently } from './support'
+import { fromTheMenu, buildAndRun, closeTheSessionToday, csrfOf, signedInAsAdmin, patiently, openPart } from './support'
 
 const LATE_PLAN = 'the late plan'
 const PLAN_STARTS = '2026-10-22'
@@ -38,17 +38,17 @@ test('a run whose plan starts mid-range names why its net figures are unknown', 
   const cause = new RegExp(
     `^Brokerage unknown on \\d+ fills over \\d+ days, 2026-10-19 to 2026-10-2\\d: ${LATE_PLAN} has no row in force for index options before ${PLAN_STARTS}`,
   )
-  const net = page.getByRole('group', { name: 'Net P&L' })
+  const net = page.getByRole('group', { name: 'Net profit' })
   await expect(net.locator('strong')).toHaveText('unknown')
   await expect(net.getByText(cause)).toBeVisible()
   const rate = page.getByRole('group', { name: 'Win rate' })
-  await expect(rate).toContainText('unknown wins')
+  await expect(rate.locator('strong')).toHaveText('unknown')
   await expect(rate).not.toContainText('0 wins')
-  await expect(page.getByRole('region', { name: 'Daily P&L' }).getByText(/with no net P&L (is|are) not drawn: Brokerage/)).toBeVisible()
   await expect(
-    page.getByRole('region', { name: 'Equity' }).getByText(/^The curve stops on 2026-10-\d\d, the first day with no net P&L: Brokerage/),
+    page.getByRole('region', { name: 'Profit so far, day by day' }).getByText(/^The curve stops on 2026-10-\d\d, the first day with no net P&L: Brokerage/),
   ).toBeVisible()
-  await page.getByRole('tab', { name: 'Days' }).click()
+  await openPart(page, 'Days')
+  await expect(page.getByRole('region', { name: 'Calendar' }).getByText(/with no net P&L (is|are) not drawn: Brokerage/)).toBeVisible()
   const early = page.getByRole('table', { name: 'Days' }).getByRole('row', { name: /^2026-10-19/ })
   await expect(early).toContainText('unknownbrokerage, GST')
   await expect(page.getByRole('alert')).toHaveCount(0)

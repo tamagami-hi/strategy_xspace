@@ -1,15 +1,14 @@
 import { type Locator, type Page, expect, test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { buildAndRun, closeTheSessionToday, fromTheMenu, signedInAsAdmin } from './support'
+import { buildAndRun, closeTheSessionToday, fromTheMenu, signedInAsAdmin, analysedInFull } from './support'
 
 test.describe.configure({ mode: 'serial' })
 
 const SHOTS = fileURLToPath(new URL('../../../.temp/e2e/chartfix/shots/', import.meta.url))
 const VIEWPORT = { width: 1280, height: 800 }
 const THEMES = ['dark', 'light'] as const
-const TABS = ['Overview', 'Performance', 'Risk', 'Breakdowns'] as const
-const ANALYSED_WITHIN_MS = 90_000
+const TABS = ['Summary', 'When it works', 'Risk and confidence', 'Costs and margin'] as const
 const STRATEGY = 'the marked straddle'
 const DAY = '2026-10-28'
 const CAPTION = '▲ buy, ▼ sell; point at a mark for its fills'
@@ -153,9 +152,7 @@ test('the marked straddle runs and is analysed', async ({ page }) => {
   await closeTheSessionToday(page)
   await buildAndRun(page, STRATEGY, { slippage: '' })
   runPath = new URL(page.url()).pathname
-  await page.getByRole('tab', { name: 'Performance' }).click()
-  const monthly = page.getByRole('region', { name: 'Returns' }).getByRole('region', { name: 'Monthly P&L' })
-  await expect(monthly.getByRole('img', { name: 'Monthly P&L' }).first()).toBeVisible({ timeout: ANALYSED_WITHIN_MS })
+  await analysedInFull(page)
 })
 
 test("the run's equity fills its width from its first point and lists a mark's fills on pointing, in both themes at 1280", async ({
@@ -166,8 +163,8 @@ test("the run's equity fills its width from its first point and lists a mark's f
   await page.goto(runPath)
   for (const theme of THEMES) {
     await inTheme(page, theme)
-    await page.getByRole('tab', { name: 'Overview' }).click()
-    const equity = page.getByRole('region', { name: 'Equity' })
+    await page.getByRole('tab', { name: 'Summary' }).click()
+    const equity = page.getByRole('region', { name: 'Profit so far, day by day' })
     await expect(equity.getByText(CAPTION)).toBeVisible()
     const chart = equity.getByRole('img', { name: 'Equity' })
     await page.mouse.move(0, 0)
@@ -182,7 +179,7 @@ test("the run's equity fills its width from its first point and lists a mark's f
     for (const tab of TABS) {
       await page.getByRole('tab', { name: tab }).click()
       await expect(page.getByRole('tabpanel', { name: tab })).toBeVisible()
-      await shot(page, tab.toLowerCase(), theme)
+      await shot(page, tab.toLowerCase().replaceAll(' ', '-'), theme)
     }
     await expect(page.getByRole('alert')).toHaveCount(0)
   }

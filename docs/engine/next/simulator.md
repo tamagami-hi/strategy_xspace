@@ -190,7 +190,7 @@ The prefetched day and the store's next blocks are held where the view cannot re
 
 Until 2026-12-25 such a level was not judged there, and no event said so.
 
-**Displayed quantity.** Options carry L1 bid and ask quantity; futures and stocks carry five levels. **The order fills in full at the touch**, and when its quantity exceeded the displayed quantity at that level, the fill is flagged `exceeded_displayed_qty` with the displayed quantity, so the result can show how often a strategy outran the book: Performance, Costs, Slippage shows the share of fills with a displayed size that were past it (`metrics::fill_quality::past_displayed`, RA-C1), and prices nothing for the excess. Walking the five levels is not in v1.
+**Displayed quantity.** Options carry L1 bid and ask quantity; futures and stocks carry five levels. **The order fills in full at the touch**, and when its quantity exceeded the displayed quantity at that level, the fill is flagged `exceeded_displayed_qty` with the displayed quantity, so the result can show how often a strategy outran the book: Costs and margin, Slippage shows the share of fills with a displayed size that were past it (`metrics::fill_quality::past_displayed`, RA-C1), and prices nothing for the excess. Walking the five levels is not in v1.
 
 **One pending order per leg.** A leg has at most one order waiting to fill. A leg whose exit is pending is no longer open: later steps in the same second (an overall stop, `square_off: complete`, a time exit) skip it, so no leg is exited twice; a leg whose entry is pending is not yet open, so no risk rule reads it.
 
