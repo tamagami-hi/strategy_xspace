@@ -1,6 +1,7 @@
 use super::input::{RunError, RunInput};
-use super::matrix::{needs_chain, needs_matrix, sources};
+use super::matrix::{chosen_by_chain, needs_chain, needs_matrix, sources};
 use super::session::no_chain_file;
+use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::{Underlying as Folder, chain_day_files, matrix_day_files};
 use crate::calendar::days::IndexDay;
 use crate::clock::sources::{SourceDays, Sources};
@@ -17,6 +18,7 @@ pub(super) struct RunSource {
     matrix_optional: bool,
     chain_optional: bool,
     untrusted: bool,
+    asks_axis: bool,
 }
 
 pub fn readable_chain(archive: &Path, underlying: Folder, date: Date, untrusted: bool) -> bool {
@@ -64,8 +66,11 @@ impl Opens for RunSource {
                 let store = store.clone();
                 StoredSources { sources, store }.open(date)
             }
-        };
-        Ok(day?.with_chain_unread(unread))
+        }?;
+        if self.asks_axis && day.chain().is_some_and(DayColumns::axis_untrusted) {
+            return Err(ClockError::UntrustedAxis);
+        }
+        Ok(day.with_chain_unread(unread))
     }
 }
 
@@ -82,5 +87,6 @@ pub(super) fn run_source(
         matrix_optional: needs_matrix(document).is_none(),
         chain_optional: !needs_chain(document),
         untrusted: input.fields.include_untrusted_days,
+        asks_axis: !input.fields.include_untrusted_days && chosen_by_chain(document),
     })
 }

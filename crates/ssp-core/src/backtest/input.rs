@@ -225,6 +225,9 @@ impl LeftOut {
             ClockError::Candles(PathDayError::Refused { file, error }) => {
                 Ok(Self::refused_candle(date, &file, &error))
             }
+            ClockError::UntrustedAxis => {
+                Ok(Self::new(date, DayStatus::AxisUntrusted, error.to_string()))
+            }
             error => Ok(Self::new(date, DayStatus::NoData, error.to_string())),
         }
     }

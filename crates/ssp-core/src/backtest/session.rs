@@ -1,4 +1,5 @@
 use super::input::{LeftOut, RunError, RunInput};
+use crate::archive::error::DayError;
 use crate::archive::layout::{Underlying as Folder, list_chain_days};
 use crate::calendar::days::IndexDay;
 use crate::catalogue::object::Reason;
@@ -54,6 +55,7 @@ pub fn run_days(input: &RunInput<'_>, underlying: Folder) -> Result<RunDays, Run
     for date in &dates {
         let reason = match days.get(date) {
             None => Some((DayStatus::NoData, no_chain_file(underlying.name()))),
+            Some(day) if day.error().is_some_and(DayError::is_on_disk) => None,
             Some(day) => day.left_out(fields.include_untrusted_days),
         };
         if let Some((status, detail)) = reason {
@@ -136,3 +138,7 @@ pub fn window(
         end: end.max(start),
     })
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/backtest/index_disk.rs"]
+mod disk_tests;

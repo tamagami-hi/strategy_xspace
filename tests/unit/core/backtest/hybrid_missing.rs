@@ -4,7 +4,7 @@ use crate::archive::support::fixtures;
 use crate::backtest::hybrid::Prefer;
 use crate::backtest::input::{REFUSED_CANDLE_FILE, RunError};
 use crate::backtest::ohlc_stock_support::sids;
-use crate::backtest::ohlc_support::{MONDAY, put_credit};
+use crate::backtest::ohlc_support::{MONDAY, hybrid_seam, put_credit};
 use crate::backtest::support::read_only;
 use crate::backtest::walk::SOURCE_FALLBACK;
 use crate::candles::support::copied;
@@ -253,4 +253,40 @@ fn a_stocks_file_the_disk_refuses_or_that_is_no_day_fails_the_run_and_never_take
         let failed = matches!(&result, Err(RunError::DayFailed { date, cause }) if *date == CANDLE_DAY && cause.contains(why));
         assert!(failed, "{why}: {result:?}");
     }
+}
+
+#[test]
+fn an_index_s_file_the_disk_refuses_fails_the_hybrid_run_and_never_takes_the_candles() {
+    let archive = copied(&fixtures().join("examples"));
+    let day = archive.path().join("INDICES/NIFTY/2026-10-23.bin.zst");
+    fs::remove_file(&day).unwrap();
+    symlink("/proc/self/mem", &day).unwrap();
+    let bench = HybridBench::new().on_archive_of(archive.path());
+    let document = read_only(&put_credit());
+    for prefer in Prefer::ALL {
+        let asked = hybrid_fields(MONDAY, LAST_SECOND_DAY);
+        let (_folder, result) = bench.run_first(&document, asked, prefer);
+        let failed = matches!(&result, Err(RunError::DayFailed { date, cause }) if date.day() == 23 && cause.contains("Input/output error"));
+        assert!(failed, "{prefer:?}: {result:?}");
+    }
+}
+
+#[test]
+fn a_minutes_first_run_never_reads_the_archive_s_broken_day_its_candles_hold() {
+    let archive = copied(&fixtures().join("examples"));
+    let seam = Date::from_calendar_date(2026, time::Month::October, 16).unwrap();
+    let day = archive.path().join(format!("INDICES/NIFTY/{seam}.bin.zst"));
+    symlink("/proc/self/mem", day).unwrap();
+    let bench = HybridBench::over(hybrid_seam()).on_archive_of(archive.path());
+    let document = read_only(&put_credit());
+    let asked = hybrid_fields(seam, seam);
+    let (folder, result) = bench.run_first(&document, asked, Prefer::Minutes);
+    assert!(result.unwrap().left_out.is_empty());
+    let from: Vec<_> = sources(folder.path()).iter().map(|day| day.1).collect();
+    assert_eq!(from, [Some(DataSource::Candles)]);
+    let (_folder, result) = bench.run_first(&document, asked, Prefer::Seconds);
+    assert!(
+        matches!(result, Err(RunError::DayFailed { .. })),
+        "{result:?}"
+    );
 }

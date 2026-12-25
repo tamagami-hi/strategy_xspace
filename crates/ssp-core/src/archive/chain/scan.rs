@@ -7,7 +7,7 @@ use crate::archive::order::{FrameRef, Merged};
 use crate::archive::segment::{self, Format, FrameEntry};
 use crate::archive::source;
 use std::collections::BTreeMap;
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::time::Duration;
 use time::Date;
 
@@ -71,7 +71,10 @@ pub fn scan_header(
     underlying: Underlying,
     date: Date,
 ) -> Result<ChainHeader, FileError> {
-    let read = |error: std::io::Error| FileError::Read(error.to_string());
+    let read = |error: std::io::Error| match error.raw_os_error() {
+        Some(_) if error.kind() != ErrorKind::NotFound => FileError::Disk(error.to_string()),
+        _ => FileError::Read(error.to_string()),
+    };
     #[cfg(test)]
     source::opens::note_header(&file.path);
     let opened = source::open(&file.path).map_err(read)?;

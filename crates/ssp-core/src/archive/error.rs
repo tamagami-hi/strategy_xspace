@@ -38,6 +38,8 @@ pub enum FileError {
     #[error("the file could not be read: {0}")]
     Read(String),
     #[error("the file could not be read: {0}")]
+    Disk(String),
+    #[error("the file could not be read: {0}")]
     CutOff(String),
     #[error("the file has no header record")]
     NoHeader,
@@ -71,6 +73,16 @@ pub enum DayError {
 }
 
 impl DayError {
+    pub fn is_on_disk(&self) -> bool {
+        matches!(
+            self,
+            Self::FileRefused {
+                error: FileError::Disk(_),
+                ..
+            }
+        )
+    }
+
     pub fn kind(&self) -> &'static str {
         match self {
             Self::Missing { .. } => "missing",
@@ -84,7 +96,7 @@ impl DayError {
 impl FileError {
     pub fn kind(&self) -> &'static str {
         match self {
-            Self::Read(_) | Self::CutOff(_) => "read",
+            Self::Read(_) | Self::Disk(_) | Self::CutOff(_) => "read",
             Self::NoHeader => "no_header",
             Self::UnknownSchema(_) => "unknown_schema",
             Self::BadHeader(_) => "bad_header",

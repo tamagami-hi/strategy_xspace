@@ -9,6 +9,7 @@ use crate::archive::chain::once::open_day;
 use crate::archive::chain::plan::files_of_day;
 use crate::archive::error::{DayError, FileError};
 use crate::archive::layout::Underlying;
+use crate::calendar::days::UNTRUSTED_AXIS;
 use crate::candles::path_source::PathDayError;
 use opening::Opening;
 use std::any::Any;
@@ -39,6 +40,8 @@ pub enum ClockError {
     Prefetch(String),
     #[error("the run was stopped while the day opened")]
     Stopped,
+    #[error("{UNTRUSTED_AXIS}")]
+    UntrustedAxis,
     #[error(transparent)]
     Candles(#[from] PathDayError),
 }
@@ -52,7 +55,7 @@ impl ClockError {
                 Self::Prefetch(_)
                     | Self::Day(DayError::Listing(_))
                     | Self::Day(DayError::FileRefused {
-                        error: FileError::Read(_),
+                        error: FileError::Read(_) | FileError::Disk(_),
                         ..
                     })
             ),

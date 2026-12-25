@@ -86,6 +86,10 @@ pub(super) fn needs_chain(document: &Document) -> bool {
         || (index && expression_sources(document).iter().any(on_a_chain))
 }
 
+pub(super) fn chosen_by_chain(document: &Document) -> bool {
+    source_kind(document).is_none() || trades_options(document)
+}
+
 pub(crate) fn reads_chain(document: &Document) -> bool {
     let index = matches!(document.underlying, Underlying::Index { .. });
     let whole = || programs(document).iter().any(Program::reads_whole_chain);
