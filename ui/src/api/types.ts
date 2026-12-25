@@ -2,6 +2,7 @@ import type { SplitRatio } from '../format/splits'
 import type { SpecialSessions } from './types/adjustments'
 import type { DteBasis } from './types/days'
 import type { Counted, TradeUnit } from './types/positions'
+import type { ToDo } from './types/toDo'
 import type { TradeCandle } from './types/tradeCandle'
 export type ServiceStatus = 'ok' | 'unconfigured'
 
@@ -52,6 +53,7 @@ export interface Me {
   access_email: string
   session_expires_ts: number
   reminders: Reminder[]
+  to_do?: ToDo[]
   unread_notifications?: number
 }
 export interface Account {

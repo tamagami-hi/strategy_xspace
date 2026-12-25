@@ -45,6 +45,7 @@ fn state_with(configured: bool, gate: AccessGate) -> AppState {
         limits: Arc::new(limits::Limits::default()),
         stock_lists: Arc::default(),
         chain_expiries: Arc::default(),
+        lot_rises: Arc::default(),
     }
 }
 

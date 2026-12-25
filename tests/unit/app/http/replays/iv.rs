@@ -59,6 +59,7 @@ fn unread_state() -> AppState {
         limits: Arc::new(Limits::default()),
         stock_lists: Arc::default(),
         chain_expiries: Arc::default(),
+        lot_rises: Arc::default(),
     }
 }
 

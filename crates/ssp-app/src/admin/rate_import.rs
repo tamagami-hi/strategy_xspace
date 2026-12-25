@@ -11,8 +11,8 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use ssp_core::rates::files::{digests, parse};
-use ssp_core::rates::plan::plan;
+use ssp_core::rates::files::{Change, digests, parse};
+use ssp_core::rates::plan::{Plan, plan};
 use std::path::Path;
 
 const JOB_COLUMNS: &str =
@@ -63,30 +63,38 @@ pub struct Findings {
     pub open: usize,
 }
 
-pub async fn findings(pool: &PgPool) -> Result<Findings, ApiError> {
-    let none = Findings {
-        disagreements: json!([]),
-        undated: json!([]),
-        open: 0,
-    };
+pub fn open_changes(planned: &Plan) -> impl Iterator<Item = &Change> {
+    let undated = planned.undated.iter();
+    undated
+        .filter(|undated| undated.resolved_by.is_none())
+        .map(|undated| &undated.change)
+}
+
+pub async fn planned(pool: &PgPool) -> Result<Option<Plan>, ApiError> {
     let Some(progress) = last_import(pool, true).await?.and_then(|job| job.progress) else {
-        return Ok(none);
+        return Ok(None);
     };
     let files = &progress.0["files"];
     let (Some(changes), observations) = (files["changes"].as_str(), files["observations"].as_str())
     else {
-        return Ok(none);
+        return Ok(None);
     };
     let read = parse(changes, observations).map_err(ApiError::internal)?;
     let mut connection = pool.acquire().await?;
     let rows = rate_rows::table(&mut connection).await?;
-    let planned = plan(&rows, &read);
-    let unresolved = planned
-        .undated
-        .iter()
-        .filter(|undated| undated.resolved_by.is_none());
+    Ok(Some(plan(&rows, &read)))
+}
+
+pub async fn findings(pool: &PgPool) -> Result<Findings, ApiError> {
+    let Some(planned) = planned(pool).await? else {
+        return Ok(Findings {
+            disagreements: json!([]),
+            undated: json!([]),
+            open: 0,
+        });
+    };
     Ok(Findings {
-        open: planned.disagreements.len() + unresolved.count(),
+        open: planned.disagreements.len() + open_changes(&planned).count(),
         disagreements: json!(planned.disagreements),
         undated: json!(planned.undated),
     })

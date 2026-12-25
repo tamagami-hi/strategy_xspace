@@ -64,6 +64,7 @@ use crate::auth::mcp::{McpGate, require_mcp_client};
 use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::http::error::ApiError;
+use crate::jobs::lot_rises::LotRises;
 use crate::mcp;
 use crate::replay::Replays;
 use axum::extract::DefaultBodyLimit;
@@ -97,6 +98,7 @@ pub struct AppState {
     pub limits: Arc<limits::Limits>,
     pub stock_lists: Arc<stock_lists::StockLists>,
     pub chain_expiries: Arc<chain_expiries::ChainExpiries>,
+    pub lot_rises: Arc<LotRises>,
 }
 
 impl AppState {

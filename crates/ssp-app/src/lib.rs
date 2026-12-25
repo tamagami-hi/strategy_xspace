@@ -47,6 +47,7 @@ use http::AppState;
 use jobs::builder::{self, Builder};
 use jobs::lot_days::LotDays;
 use jobs::lot_refresh::{self, LotRefresh};
+use jobs::lot_rises::LotRises;
 use jobs::market_read::{self, MarketRead};
 use jobs::market_scan::{self, MarketScan};
 use jobs::queue::{self, Kind};
@@ -153,6 +154,7 @@ pub async fn run_with(
     };
     let catalogues = Arc::new(Catalogues::default());
     let chain_expiries = Arc::new(ChainExpiries::kept_in(config.app_data_dir.as_deref()));
+    let lot_rises = Arc::new(LotRises::default());
     let sources = match (&config.archive_dir, &config.app_data_dir) {
         (Some(archive), Some(_)) => Some(Sources {
             archive: archive.clone(),
@@ -169,6 +171,7 @@ pub async fn run_with(
                 rates: config.rates_dir.clone(),
                 candles: config.candles_dir.clone(),
                 chain_expiries: chain_expiries.clone(),
+                lot_rises: lot_rises.clone(),
             };
             let started = start_jobs(pool, &runtime, &catalogues, sources, app_data, optional);
             Some(started.await?)
@@ -211,6 +214,7 @@ pub async fn run_with(
         limits: Arc::new(http::limits::Limits::default()),
         stock_lists: Arc::default(),
         chain_expiries,
+        lot_rises,
     };
     state.stock_lists.fill(state.db.clone());
     let app = http::router(state, &config.ui_dir);
@@ -237,6 +241,7 @@ struct Optional {
     rates: Option<PathBuf>,
     candles: Option<PathBuf>,
     chain_expiries: Arc<ChainExpiries>,
+    lot_rises: Arc<LotRises>,
 }
 
 async fn start_jobs(
@@ -254,6 +259,7 @@ async fn start_jobs(
         rates,
         candles,
         chain_expiries,
+        lot_rises,
     } = optional;
     let archive = &sources.archive;
     if !queue::has_queued(pool, Kind::MarketScan).await? {
@@ -362,6 +368,7 @@ async fn start_jobs(
         catalogues: catalogues.clone(),
         sources: sources.clone(),
         clock: runtime.clock.clone(),
+        rises: lot_rises,
     });
     let tick = runtime.job_tick;
     Ok(tokio::spawn(async move {

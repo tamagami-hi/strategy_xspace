@@ -1,0 +1,272 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Reminder } from '../../../src/api/types'
+import type { ToDo } from '../../../src/api/types/toDo'
+import { renderAt } from '../../support/routed'
+import { type Route, changes, confirmChange, json } from '../admin/serve'
+
+const ME = 'GET /api/v1/auth/me'
+const NOTICES = 'GET /api/v1/notifications?limit=20'
+const SPLITS = '/api/v1/admin/stock-splits'
+const NOW = Date.UTC(2026, 11, 25, 6, 0)
+const DAY_MS = 86_400_000
+const FAILED_TS = 1_793_449_800_000
+
+const SPLIT: ToDo = {
+  kind: 'split_to_confirm',
+  split: { symbol: 'TECHM', first_day: '2026-11-30', new_shares: 2, old_shares: 1, kind: null },
+}
+const EVERYTHING: ToDo[] = [
+  SPLIT,
+  { kind: 'split_to_confirm', split: { symbol: 'WIPRO', first_day: '2026-12-02', new_shares: 2, old_shares: 1, kind: 'bonus' } },
+  { kind: 'lot_rise', symbol: 'GMRAIRPORT', day: '2026-11-27', was: 500, lot: 533 },
+  { kind: 'holidays_missing', year: 2027, exchanges: ['NSE', 'BSE'] },
+  { kind: 'rate_change_undated', rate_ppb: 55_000_000, last_week_before: '2026-10-02', first_week_at_rate: '2026-10-09' },
+  { kind: 'charges_to_check', from: '2027-04-01' },
+]
+const REMINDERS: Reminder[] = [
+  { kind: 'risk_free_rate_stale', last_entered_ts: NOW - 9 * DAY_MS, last_fetched_ts: null },
+  { kind: 'lot_refresh_failed', failed_ts: FAILED_TS, error: 'the broker answered 503' },
+  { kind: 'rate_import_failed', failed_ts: FAILED_TS, error: null },
+]
+const TOLD = [
+  ['Confirm the 2-for-1 split or bonus of TECHM, first day 2026-11-30', 'Opens Splits and bonuses', '/admin/costs/splits'],
+  ['Confirm the 1:1 bonus of WIPRO, first day 2026-12-02', 'Opens Splits and bonuses', '/admin/costs/splits'],
+  [
+    "GMRAIRPORT's lot rose from 500 to 533 in NSE's file of 2026-11-27. It may be a rights issue: enter it if the exchange's notice says so",
+    'Opens Splits and bonuses',
+    '/admin/costs/splits',
+  ],
+  ['Enter the exchange holidays of 2027: NSE and BSE have none yet', 'Opens Holidays', '/admin/holidays'],
+  [
+    "Enter the repo rate change to 5.5%: RBI moved it between 2026-10-02 and 2026-10-09, and its figures do not give the day",
+    'Opens Repo rate',
+    '/admin/rates',
+  ],
+  [
+    'Look at the charges: they usually change on 1 April and 1 October, and no row from 2027-04-01 on is entered yet',
+    'Opens Charges',
+    '/admin/costs/charges',
+  ],
+  ['Update the repo rate: last entered 9 days ago', 'Opens Repo rate', '/admin/rates'],
+  ['The lot refresh failed at 2026-10-31 18:00: the broker answered 503. No lot size changed.', 'Opens Lots by day', '/admin/lot-days'],
+  ['The rate import failed at 2026-10-31 18:00. No rate was entered.', 'Opens Repo rate', '/admin/rates'],
+] as const
+const SHARED = {
+  id: 'n1',
+  kind: 'run_shared',
+  actor: { id: 'u2', username: 'bob' },
+  owner: { username: 'bob' },
+  receiver: { username: 'admin' },
+  subject: { kind: 'run', id: 'r1', name: 'October' },
+  created_ts: FAILED_TS,
+  read_ts: null,
+}
+
+function meWith(role: 'admin' | 'user', toDo: () => ToDo[], reminders: Reminder[] = []): Route {
+  return () =>
+    Response.json({
+      user: { id: 'u1', username: 'admin', role, must_change_password: false },
+      csrf_token: 'the-csrf',
+      access_email: 'admin@example.com',
+      session_expires_ts: 0,
+      reminders,
+      to_do: toDo(),
+      unread_notifications: 1,
+    })
+}
+
+function renderBell(me: Route, routes = {}, path = '/strategies') {
+  return renderAt(path, {
+    [ME]: me,
+    [NOTICES]: json({ items: [SHARED], next_cursor: null, total: 1, unread_count: 1 }),
+    ...routes,
+  })
+}
+
+async function opened(name: string) {
+  await userEvent.click(await screen.findByRole('button', { name }))
+  return within(await screen.findByRole('menu', { name: 'Notifications' }))
+}
+
+describe('what the admin has to do, in the bell', () => {
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('stands above the share notices, each in one line with the page it opens, and is counted', async () => {
+    renderBell(meWith('admin', () => EVERYTHING, REMINDERS))
+    const list = await opened('Notifications: 9 to do, 1 unread')
+    expect(screen.getByRole('button', { name: 'Notifications: 9 to do, 1 unread' })).toHaveTextContent('10')
+    await list.findByRole('menuitem', { name: 'bob shared the run October with you' })
+    const shown = list.getAllByRole('menuitem').map((item) => item.querySelector('span')?.textContent)
+    expect(shown).toEqual([...TOLD.map(([text]) => text), 'bob shared the run October with you', 'Mark all read'])
+    for (const [text, opens] of TOLD) {
+      expect(list.getByRole('menuitem', { name: text })).toHaveAccessibleDescription(opens)
+    }
+  })
+
+  it.each(TOLD)('%s leads to its page', async (text, _, path) => {
+    const { router } = renderBell(meWith('admin', () => EVERYTHING, REMINDERS))
+    const list = await opened('Notifications: 9 to do, 1 unread')
+    await userEvent.click(list.getByRole('menuitem', { name: text }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(path))
+  })
+
+  it('names the one exchange without holidays, and passes over a kind it does not know', async () => {
+    const later = { kind: 'something_later' } as unknown as ToDo
+    renderBell(meWith('admin', () => [later, { kind: 'holidays_missing', year: 2026, exchanges: ['BSE'] }]))
+    const list = await opened('Notifications: 1 to do, 1 unread')
+    expect(list.getByRole('menuitem', { name: 'Enter the exchange holidays of 2026: BSE has none yet' })).toBeInTheDocument()
+  })
+
+  it('tells a plain user nothing of it', async () => {
+    renderBell(meWith('user', () => EVERYTHING, REMINDERS))
+    const list = await opened('Notifications: 1 unread')
+    await list.findByRole('menuitem', { name: 'bob shared the run October with you' })
+    expect(list.getAllByRole('menuitem')).toHaveLength(2)
+  })
+
+  it('reads what is to do again when the bell is opened', async () => {
+    let waiting: ToDo[] = []
+    renderBell(meWith('admin', () => waiting))
+    await screen.findByRole('button', { name: 'Notifications: 1 unread' })
+    waiting = [SPLIT]
+    const list = await opened('Notifications: 1 unread')
+    expect(await list.findByRole('menuitem', { name: TOLD[0][0] })).toBeInTheDocument()
+  })
+})
+
+const ROW = {
+  id: 7,
+  ...(SPLIT.kind === 'split_to_confirm' && SPLIT.split),
+  source: 'nse',
+  note: '',
+  entered_by: null,
+  entered_ts: 0,
+  confirmed_by: null,
+  confirmed_ts: null,
+}
+
+const CHARGE = {
+  id: 2,
+  exchange: 'NSE',
+  instrument_kind: 'index_option',
+  component: 'stt',
+  side: 'sell',
+  basis: 'premium_turnover',
+  rate_pct: '0.15',
+  applies_to: null,
+  effective_from: '2026-04-01',
+  source: 'the budget',
+  verified: true,
+  verified_ts: null,
+  note: '',
+}
+const RATE = {
+  id: 7,
+  effective_from: '2026-10-07',
+  rate_ppb: 52_500_000,
+  rate_pct: '5.25',
+  source: 'admin',
+  entered_by: { username: 'admin' },
+  entered_ts: 0,
+  note: null,
+  verified: null,
+  evidence: null,
+}
+
+describe('what was to do and is done', () => {
+  it('leaves the bell once the split is removed', async () => {
+    let waiting: ToDo[] = [SPLIT]
+    renderBell(
+      meWith('admin', () => waiting),
+      {
+        [`GET ${SPLITS}`]: json({ items: [ROW] }),
+        [`DELETE ${SPLITS}/7`]: () => {
+          waiting = []
+          return new Response(null, { status: 204 })
+        },
+      },
+      '/admin/costs/splits',
+    )
+    await screen.findByRole('button', { name: 'Notifications: 1 to do, 1 unread' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove TECHM 2026-11-30' }))
+    await confirmChange('Remove the 2-for-1 split or bonus of TECHM')
+    expect(await screen.findByRole('button', { name: 'Notifications: 1 unread' })).toBeInTheDocument()
+  })
+
+  it('leaves the bell once the holidays are entered', async () => {
+    let waiting: ToDo[] = [{ kind: 'holidays_missing', year: 2027, exchanges: ['NSE'] }]
+    const day = { id: 1, date: '2027-01-26', exchange: 'NSE', description: 'Republic Day', source: 'NSE' }
+    const { sent } = renderBell(
+      meWith('admin', () => waiting),
+      {
+        'GET /api/v1/admin/holidays': json({ items: [] }),
+        'GET /api/v1/admin/weekend-sessions': json({ items: [] }),
+        'POST /api/v1/admin/holidays': () => {
+          waiting = []
+          return Response.json(day, { status: 201 })
+        },
+      },
+      '/admin/holidays',
+    )
+    await screen.findByRole('button', { name: 'Notifications: 1 to do, 1 unread' })
+    const form = within(await screen.findByRole('form', { name: 'Enter a holiday' }))
+    fireEvent.change(form.getByLabelText('Date'), { target: { value: day.date } })
+    await userEvent.type(form.getByLabelText('Description'), day.description)
+    await userEvent.type(form.getByLabelText('Source'), day.source)
+    await userEvent.click(form.getByRole('button', { name: 'Enter the holiday' }))
+    await confirmChange('Enter the NSE holiday on 2027-01-26, Republic Day')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    expect(await screen.findByRole('button', { name: 'Notifications: 1 unread' })).toBeInTheDocument()
+  })
+
+  it('leaves the bell once a charge row is changed to the day they change', async () => {
+    let waiting: ToDo[] = [{ kind: 'charges_to_check', from: '2027-04-01' }]
+    renderBell(
+      meWith('admin', () => waiting),
+      {
+        'GET /api/v1/admin/charges': json({ items: [CHARGE] }),
+        'PATCH /api/v1/admin/charges/2': () => {
+          waiting = []
+          return Response.json({ ...CHARGE, effective_from: '2027-04-01' })
+        },
+      },
+      '/admin/costs/charges',
+    )
+    await screen.findByRole('button', { name: 'Notifications: 1 to do, 1 unread' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Change NSE index_option stt on sell from 2026-04-01' }))
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2027-04-01' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Change the row' }))
+    await confirmChange('NSE index_option stt on sell at 0.15% from 2027-04-01')
+    expect(await screen.findByRole('button', { name: 'Notifications: 1 unread' })).toBeInTheDocument()
+  })
+
+  it('leaves the bell once a rate is corrected to the one RBI moved to', async () => {
+    let waiting: ToDo[] = [
+      { kind: 'rate_change_undated', rate_ppb: 55_000_000, last_week_before: '2026-10-02', first_week_at_rate: '2026-10-09' },
+    ]
+    renderBell(
+      meWith('admin', () => waiting),
+      {
+        'GET /api/v1/admin/risk-free-rates': json({ items: [RATE] }),
+        'PATCH /api/v1/admin/risk-free-rates/7': () => {
+          waiting = []
+          return Response.json({ ...RATE, rate_pct: '5.50' })
+        },
+      },
+      '/admin/rates',
+    )
+    await screen.findByRole('button', { name: 'Notifications: 1 to do, 1 unread' })
+    await userEvent.type(await screen.findByLabelText('Corrected rate, %'), '5.50')
+    await userEvent.type(screen.getByLabelText('Why'), 'the release')
+    await userEvent.click(screen.getByRole('button', { name: 'Correct the rate' }))
+    await confirmChange('Correct the rate from 2026-10-07 to 5.50%: the release')
+    expect(await screen.findByRole('button', { name: 'Notifications: 1 unread' })).toBeInTheDocument()
+  })
+})

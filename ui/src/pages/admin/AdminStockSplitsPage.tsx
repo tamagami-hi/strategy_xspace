@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { stockSplitsKey, useSend, useStockSplits } from '../../api/queries/admin'
+import { meKey, stockSplitsKey, useSend, useStockSplits } from '../../api/queries/admin'
 import type { StockSplitRow } from '../../api/types'
 import { ReadFailure } from '../../components/ReadFailure'
 import { EVENTS, kindText, ratioText } from '../../format/splits'
@@ -19,7 +19,7 @@ const PATH = '/api/v1/admin/stock-splits'
 const NONE_ENTERED = 'No split or bonus is entered, so no run leaves a day out for one.'
 const CONFIRMS =
   'From then on a run of its futures or options puts its older share prices on minute candles back as they traded, and leaves out the contract month it falls in.'
-const REFRESHED = [stockSplitsKey, ['market', 'underlyings']]
+const REFRESHED = [stockSplitsKey, ['market', 'underlyings'], meKey]
 const WAIT = 'This can take half a minute.'
 const WORKING = 'Working…'
 

@@ -21,6 +21,7 @@ mod nse_days;
 mod reading;
 mod rederived;
 mod reread;
+mod rises;
 mod routes;
 mod splits;
 mod standing;

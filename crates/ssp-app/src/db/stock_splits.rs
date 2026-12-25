@@ -92,6 +92,27 @@ pub struct Seen {
     pub event: Option<SplitEvent>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, FromRow)]
+pub struct EnteredSplit {
+    pub symbol: String,
+    pub first_day: Date,
+    pub lots_day: Option<Date>,
+    pub new_shares: i32,
+    pub old_shares: i32,
+    pub kind: Option<String>,
+    pub is_waiting: bool,
+}
+
+pub async fn every(pool: &PgPool) -> sqlx::Result<Vec<EnteredSplit>> {
+    sqlx::query_as(
+        "select symbol, first_day, lots_day, new_shares, old_shares, kind, \
+         confirmed_at is null and removed_at is null as is_waiting \
+         from stock_splits order by first_day desc, symbol, id",
+    )
+    .fetch_all(pool)
+    .await
+}
+
 const SELECT: &str = "select s.id, s.symbol, s.first_day, s.new_shares, s.old_shares, s.kind, \
     s.event, s.source, s.note, e.username as entered_by_username, s.entered_at, \
     c.username as confirmed_by_username, s.confirmed_at from stock_splits s \

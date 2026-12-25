@@ -6,12 +6,19 @@ import { Menu, type MenuItem } from '../../components/Menu'
 import { BellIcon } from '../../components/icons'
 import { istDateTime } from '../../format/time'
 import styles from '../../styles/shell.module.css'
+import { adminPageAt } from '../admin/adminPages'
 import { noticeLink, noticeText } from './noticeText'
+import { tasksOf } from './toDo'
 
 const MOST_SHOWN = 99
 
-function countText(unread: number) {
-  return unread > MOST_SHOWN ? `${MOST_SHOWN}+` : String(unread)
+function countText(waiting: number) {
+  return waiting > MOST_SHOWN ? `${MOST_SHOWN}+` : String(waiting)
+}
+
+function bellLabel(tasks: number, unread: number) {
+  const counts = [tasks > 0 && `${tasks} to do`, unread > 0 && `${unread} unread`].filter((each) => each !== false)
+  return counts.length === 0 ? 'Notifications' : `Notifications: ${counts.join(', ')}`
 }
 
 function emptyLine(fetched: boolean, error: Error | null) {
@@ -22,12 +29,15 @@ function emptyLine(fetched: boolean, error: Error | null) {
 }
 
 export function NoticeBell({ username }: { username: string }) {
-  const notices = useNotices(useMe().data?.unread_notifications ?? 0)
+  const me = useMe()
+  const notices = useNotices(me.data?.unread_notifications ?? 0)
   const read = useMarkRead()
   const readAll = useMarkAllRead()
   const navigate = useNavigate()
   const shown = notices.data?.items ?? []
   const unread = notices.data?.unread_count ?? 0
+  const tasks = tasksOf(me.data, Date.now())
+  const waitingCount = tasks.length + unread
 
   function open(notice: Notice) {
     if (notice.read_ts === null) {
@@ -39,6 +49,19 @@ export function NoticeBell({ username }: { username: string }) {
     }
   }
 
+  function readAgain() {
+    void notices.refetch()
+    if (me.data?.user.role === 'admin') {
+      void me.refetch()
+    }
+  }
+
+  const toDo: MenuItem[] = tasks.map((task) => ({
+    key: task.key,
+    label: task.text,
+    detail: `Opens ${adminPageAt(task.to).name}`,
+    onSelect: () => void navigate({ to: task.to }),
+  }))
   const waiting = emptyLine(notices.isFetched, notices.error)
   const entries: MenuItem[] =
     shown.length === 0
@@ -58,21 +81,21 @@ export function NoticeBell({ username }: { username: string }) {
   return (
     <span className={styles.bellSlot}>
       <Menu
-        label={unread > 0 ? `Notifications: ${unread} unread` : 'Notifications'}
+        label={bellLabel(tasks.length, unread)}
         listLabel="Notifications"
         wide
-        onOpen={() => void notices.refetch()}
+        onOpen={readAgain}
         button={
           <>
             <BellIcon />
-            {unread > 0 && (
+            {waitingCount > 0 && (
               <span className={styles.badge} aria-hidden="true">
-                {countText(unread)}
+                {countText(waitingCount)}
               </span>
             )}
           </>
         }
-        items={[...entries, markAll]}
+        items={[...toDo, ...entries, markAll]}
       />
     </span>
   )

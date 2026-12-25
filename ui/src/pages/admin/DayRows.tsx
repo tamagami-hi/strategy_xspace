@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { useSend } from '../../api/queries/admin'
+import { meKey, useSend } from '../../api/queries/admin'
 import type { HolidayRow, Items } from '../../api/types'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
@@ -26,8 +26,9 @@ interface NewDay {
 }
 export function DayRows({ kind, days }: { kind: DayKind; days: UseQueryResult<Items<HolidayRow>> }) {
   const { ask, question } = useConfirm()
-  const add = useSend<NewDay, HolidayRow>('POST', () => kind.path, (input) => input, [kind.queryKey])
-  const remove = useSend<HolidayRow, undefined>('DELETE', (row) => `${kind.path}/${row.id}`, () => undefined, [kind.queryKey])
+  const refresh = [kind.queryKey, meKey]
+  const add = useSend<NewDay, HolidayRow>('POST', () => kind.path, (input) => input, refresh)
+  const remove = useSend<HolidayRow, undefined>('DELETE', (row) => `${kind.path}/${row.id}`, () => undefined, refresh)
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)

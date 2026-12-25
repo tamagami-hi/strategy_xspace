@@ -3,6 +3,7 @@ use crate::app::TestClock;
 use serde_json::{Value, json};
 use ssp_app::clock::Clock;
 use ssp_app::jobs::lot_days::LotDays;
+use ssp_app::jobs::lot_rises::LotRises;
 use ssp_app::jobs::split_proposals::propose;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -108,8 +109,8 @@ async fn a_lot_changed_on_every_living_contract_is_proposed_once_for_the_next_se
     let told: Vec<Value> = audited(&app, "stock_split_proposed").await;
     assert_eq!(told.len(), 2);
     assert_eq!(told[0]["symbol"], json!("TECHM"));
-    let now = app.clock.now();
-    assert_eq!(propose(&app.pool, now).await.unwrap(), 0);
+    let (now, rises) = (app.clock.now(), LotRises::default());
+    assert_eq!(propose(&app.pool, &rises, now).await.unwrap(), 0);
     sqlx::query("update stock_splits set removed_at = now() where symbol = 'TECHM'")
         .execute(&app.pool)
         .await
@@ -121,12 +122,12 @@ async fn a_lot_changed_on_every_living_contract_is_proposed_once_for_the_next_se
     .execute(&app.pool)
     .await
     .unwrap();
-    assert_eq!(propose(&app.pool, now).await.unwrap(), 0);
+    assert_eq!(propose(&app.pool, &rises, now).await.unwrap(), 0);
     sqlx::query("delete from stock_splits")
         .execute(&app.pool)
         .await
         .unwrap();
-    assert_eq!(propose(&app.pool, now).await.unwrap(), 2);
+    assert_eq!(propose(&app.pool, &rises, now).await.unwrap(), 2);
     app.stop().await;
 }
 
@@ -171,6 +172,7 @@ impl Reader {
                 candles: None,
             },
             clock: clock.clone(),
+            rises: Arc::default(),
         });
         let watching = tokio::spawn(reader.watch(Wait::from_millis(10)));
         Self {
@@ -271,7 +273,10 @@ async fn a_gap_in_the_files_is_named_with_the_earliest_day_it_leaves_possible() 
         ("2026-11-30", "TECHM", "stock_future", 1_200),
     ];
     stored(&pool, &days).await;
-    assert_eq!(propose(&pool, START).await.unwrap(), 1);
+    assert_eq!(
+        propose(&pool, &LotRises::default(), START).await.unwrap(),
+        1
+    );
     let (first_day, note): (Date, String) =
         sqlx::query_as("select first_day, note from stock_splits")
             .fetch_one(&pool)

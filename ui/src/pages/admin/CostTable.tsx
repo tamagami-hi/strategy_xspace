@@ -1,5 +1,5 @@
 import { type FormEvent, useRef, useState } from 'react'
-import { useItems, useSend } from '../../api/queries/admin'
+import { meKey, useItems, useSend } from '../../api/queries/admin'
 import type { CostRow } from '../../api/types/admin'
 import { Chips } from '../../builder/fields'
 import { type Column, VirtualTable } from '../../components/VirtualTable'
@@ -92,7 +92,7 @@ function Entry({ field, value, onChange }: { field: Field; value: string; onChan
 export function CostTable<Row extends CostRow, Input>({ spec }: { spec: CostSpec<Row, Input> }) {
   const rows = useItems<Row>(spec.queryKey, spec.path)
   const { ask, question } = useConfirm()
-  const refresh = [spec.queryKey]
+  const refresh = [spec.queryKey, meKey]
   const enter = useSend<Input, Row>('POST', () => spec.path, (input) => input, refresh)
   const change = useSend<{ row: Row; input: Input }, Row>(
     'PATCH',

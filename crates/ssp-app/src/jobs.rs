@@ -16,6 +16,7 @@ pub mod lot_nse;
 pub mod lot_plan;
 pub mod lot_refresh;
 pub mod lot_reread;
+pub mod lot_rises;
 pub mod market;
 pub mod market_read;
 pub mod market_scan;

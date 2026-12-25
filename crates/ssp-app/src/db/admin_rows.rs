@@ -88,6 +88,16 @@ pub async fn holidays(pool: &PgPool, table: DayTable) -> sqlx::Result<Vec<Holida
     .await
 }
 
+pub async fn holiday_years(pool: &PgPool, from: i32) -> sqlx::Result<Vec<(i32, String)>> {
+    sqlx::query_as(
+        "select distinct extract(year from date)::int4, exchange from exchange_holidays \
+         where date >= make_date($1, 1, 1)",
+    )
+    .bind(from)
+    .fetch_all(pool)
+    .await
+}
+
 pub async fn day_entered(
     connection: &mut PgConnection,
     table: DayTable,

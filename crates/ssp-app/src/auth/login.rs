@@ -1,3 +1,4 @@
+use crate::admin::to_do;
 use crate::auth::cookie;
 use crate::auth::gate::AccessEmail;
 use crate::auth::password::{self, PasswordProblem};
@@ -165,13 +166,13 @@ pub async fn me(
     Changing(signed): Changing,
 ) -> Result<Json<Value>, ApiError> {
     let pool = state.pool()?;
-    let reminders = if signed.user.is_admin() {
+    let (reminders, to_do) = if signed.user.is_admin() {
         let mut reminders = rate_reminder(pool, state.clock.now()).await?;
         reminders.extend(lot_refresh_reminder(pool).await?);
         reminders.extend(rate_import_reminder(pool).await?);
-        reminders
+        (reminders, to_do::to_do(&state).await?)
     } else {
-        Vec::new()
+        (Vec::new(), Vec::new())
     };
     let unread = notifications::unread(pool, signed.user.id).await?;
     Ok(Json(json!({
@@ -180,6 +181,7 @@ pub async fn me(
         "access_email": signed.access_email,
         "session_expires_ts": unix_ms(signed.session.expires_at),
         "reminders": reminders,
+        "to_do": to_do,
         "unread_notifications": unread,
     })))
 }

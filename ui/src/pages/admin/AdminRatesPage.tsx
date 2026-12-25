@@ -42,7 +42,7 @@ export function AdminRatesPage() {
     'PATCH',
     (input) => `/api/v1/admin/risk-free-rates/${input.id}`,
     ({ rate_pct, note }) => ({ rate_pct, note }),
-    [ratesKey],
+    [ratesKey, meKey],
   )
   const [entry, setEntry] = useDraft(BLANK_ENTRY)
   const [correction, setCorrection] = useDraft<CorrectionDraft | null>(null)

@@ -1,16 +1,19 @@
 use crate::db::audit::{self, AuditEvent};
 use crate::db::stock_splits::{self, NewSplit};
 use crate::db::tables;
+use crate::jobs::lot_rises::{LotRise, LotRises};
 use serde_json::json;
 use sqlx::{FromRow, PgPool};
 use ssp_core::calendar::market::is_trading_day;
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::HolidayRow;
+use std::collections::BTreeMap;
 use time::{Date, Duration, OffsetDateTime};
 
-const SAME_ACTION_DAYS: i32 = 10;
+pub const SAME_ACTION_DAYS: i32 = 10;
 const MOST_BONUS_SHARES: i32 = 5;
 const LONGEST_BREAK_DAYS: i64 = 10;
+const MOST_STOCKS_OUTSIDE_A_REVISION: usize = 3;
 
 const CHANGED: &str = "with seen as (select day, underlying, expiry, lot_size, file_name, \
     lag(lot_size) over contract as was, lag(day) over contract as was_day from lot_days \
@@ -19,11 +22,12 @@ const CHANGED: &str = "with seen as (select day, underlying, expiry, lot_size, f
     select underlying, day, max(was_day) as was_day, min(file_name) as file_name, \
     min(lot_size / gcd(lot_size, was)) as new_shares, min(was / gcd(lot_size, was)) as old_shares, \
     min(expiry) as expiry, (array_agg(lot_size order by expiry))[1] as lot, \
-    (array_agg(was order by expiry))[1] as was from seen where was is not null \
-    group by underlying, day having bool_and(lot_size <> was) and count(distinct \
-    (lot_size / gcd(lot_size, was), was / gcd(lot_size, was))) = 1 order by day, underlying";
+    (array_agg(was order by expiry))[1] as was, bool_and(lot_size > was) as is_rise, \
+    bool_and(lot_size <> was) and count(distinct (lot_size / gcd(lot_size, was), \
+    was / gcd(lot_size, was))) = 1 as is_one_ratio from seen where was is not null \
+    group by underlying, day having bool_or(lot_size <> was) order by day, underlying";
 
-#[derive(Debug, FromRow)]
+#[derive(Debug, Clone, FromRow)]
 struct Changed {
     underlying: String,
     day: Date,
@@ -34,6 +38,8 @@ struct Changed {
     expiry: Date,
     lot: i32,
     was: i32,
+    is_rise: bool,
+    is_one_ratio: bool,
 }
 
 pub fn is_given_by_a_split(new_shares: i32, old_shares: i32) -> bool {
@@ -49,6 +55,10 @@ pub fn next_session(holidays: &[HolidayRow], day: Date) -> Option<Date> {
 }
 
 impl Changed {
+    fn is_split_or_bonus(&self) -> bool {
+        self.is_one_ratio && is_given_by_a_split(self.new_shares, self.old_shares)
+    }
+
     fn note(&self, earliest: Option<Date>) -> String {
         let gap = earliest.map_or_else(String::new, |earliest| {
             format!(
@@ -66,12 +76,35 @@ impl Changed {
     }
 }
 
-pub async fn propose(pool: &PgPool, now: OffsetDateTime) -> anyhow::Result<usize> {
+fn unexplained_rises(changed: &[Changed]) -> Vec<LotRise> {
+    let mut stocks = BTreeMap::<Date, usize>::new();
+    for change in changed {
+        *stocks.entry(change.day).or_default() += 1;
+    }
+    changed
+        .iter()
+        .filter(|change| change.is_rise && !change.is_split_or_bonus())
+        .filter(|change| stocks[&change.day] <= MOST_STOCKS_OUTSIDE_A_REVISION)
+        .map(|change| LotRise {
+            symbol: change.underlying.clone(),
+            day: change.day,
+            was: change.was,
+            lot: change.lot,
+        })
+        .collect()
+}
+
+pub async fn propose(
+    pool: &PgPool,
+    rises: &LotRises,
+    now: OffsetDateTime,
+) -> anyhow::Result<usize> {
     let holidays = tables::holidays(pool).await?;
     let changed: Vec<Changed> = sqlx::query_as(CHANGED).fetch_all(pool).await?;
+    rises.keep(unexplained_rises(&changed));
     let mut proposed = 0;
     for change in changed {
-        if !is_given_by_a_split(change.new_shares, change.old_shares) {
+        if !change.is_split_or_bonus() {
             continue;
         }
         let Some(first_day) = next_session(&holidays, change.day) else {

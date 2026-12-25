@@ -18,7 +18,7 @@ Everyone reaches the app through the company's sign-in page first. Then you sign
 
 ## The pages
 
-The side menu holds every page. At its top, **New** opens a new strategy, run or sweep in one click. The top bar has search (Ctrl K, or ⌘ K on a Mac), whether the market is open, the jobs running and queued, the bell with what was shared with you, the theme (light, dark or the system's) and your account menu.
+The side menu holds every page. At its top, **New** opens a new strategy, run or sweep in one click. The top bar has search (Ctrl K, or ⌘ K on a Mac), whether the market is open, the jobs running and queued, the bell with what was shared with you and, for an admin, what there is to enter or confirm, the theme (light, dark or the system's) and your account menu.
 
 | Group | Page | What it is for |
 | --- | --- | --- |
@@ -110,6 +110,20 @@ Open **Share** in the menu. Under **Share or give**, choose **A run** and the ru
 - The run's own **Share** and the strategy's **Give a copy**, on its Sharing tab, use the same list of users.
 
 **The bell** in the top bar counts what is new for you: a run shared with you, a copy given to you, and a share stopped, each saying who did it and when. Open it to read the list; choosing one marks it read and opens the run or the copied strategy. A notice that a share was stopped opens the run only for its owner; for anyone else it is only marked read. **Mark all read** clears the count. The bell reads again about once a minute, so a share made by someone else shows within a minute.
+
+**For an admin, the bell also says what there is to do,** above the shares and in its count ("Notifications: 2 to do, 1 unread"). Each line opens the page where the thing is done, and goes by itself once it is done:
+
+| What it says | When | Page |
+| --- | --- | --- |
+| Confirm the 2-for-1 split or bonus of TECHM, first day 2026-11-30 | a split or bonus, proposed or entered by hand, is not confirmed | Splits and bonuses |
+| TECHM's lot rose from 600 to 640 in NSE's file of 2026-11-27. It may be a rights issue: enter it if the exchange's notice says so | NSE raised the lot of all of a stock's living contracts by no ratio of a split | Splits and bonuses |
+| Enter the exchange holidays of 2027: NSE and BSE have none yet | from 1 December for the next year, and at any time for this year, while an exchange has none | Holidays |
+| Enter the repo rate change to 5.5%: RBI moved it between 2026-10-02 and 2026-10-09, and its figures do not give the day | the last import of RBI's figures holds a change without a date, and no row stands for it | Repo rate |
+| Look at the charges: they usually change on 1 April and 1 October, and no row from 2027-04-01 on is entered yet | 1 to 7 April and 1 to 7 October, until a charge from that day on is entered | Charges |
+
+The reminders of the strip under the top bar stand there too: a repo rate not looked at for a week, a failed lot refresh and a failed rate import. **Mark all read** clears the shares alone.
+
+**The rise of a lot is only a sign.** NSE's own revision of its lots can look the same. A day on which more than three stocks' lots change is taken for a revision and says nothing; a smaller revision can still show. A rise is no longer told once the table has a row of that stock within 10 days of it, a removed one too: if there was no rights issue, enter a row and remove it.
 
 **The admin** sees a third part of the Share page, **Every share and copy** between all users, narrowed by **Shared by or with** to one user, and may stop any run's share after a question that names both users; the owner and the user it was shared with are both told by their bells. The admin never shares or copies another user's work.
 

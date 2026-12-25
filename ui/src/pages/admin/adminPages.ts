@@ -66,13 +66,14 @@ export type AdminGroup = (typeof ADMIN_GROUPS)[number]
 
 export type AdminPath = AdminGroup['pages'][number][0]
 
-export function adminPageAt(pathname: string): { group: AdminGroup; path: AdminPath } {
+export function adminPageAt(pathname: string): { group: AdminGroup; path: AdminPath; name: string } {
   const trimmed = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   for (const group of ADMIN_GROUPS) {
     const page = group.pages.find(([path]) => path === trimmed)
     if (page) {
-      return { group, path: page[0] }
+      return { group, path: page[0], name: page[1] }
     }
   }
-  return { group: ADMIN_GROUPS[0], path: ADMIN_GROUPS[0].pages[0][0] }
+  const [path, name] = ADMIN_GROUPS[0].pages[0]
+  return { group: ADMIN_GROUPS[0], path, name }
 }

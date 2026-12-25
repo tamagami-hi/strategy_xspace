@@ -8,6 +8,7 @@ use crate::db::settings;
 use crate::db::tables::TablesError;
 use crate::db::tick_sizes;
 use crate::jobs::lot_nse::{NseLots, contract_file, read_nse};
+use crate::jobs::lot_rises::LotRises;
 use crate::jobs::runner::ARCHIVE_POLL;
 use crate::jobs::split_proposals;
 use aws_lc_rs::digest::{Digest, SHA256, digest};
@@ -31,6 +32,7 @@ pub struct LotDays {
     pub catalogues: Arc<Catalogues>,
     pub sources: Sources,
     pub clock: Arc<dyn Clock>,
+    pub rises: Arc<LotRises>,
 }
 
 pub struct Seen {
@@ -263,7 +265,8 @@ impl LotDays {
     }
 
     async fn propose_splits(&self, scanned: &mut bool) -> bool {
-        let proposed = split_proposals::propose(&self.pool, self.clock.now()).await;
+        let now = self.clock.now();
+        let proposed = split_proposals::propose(&self.pool, &self.rises, now).await;
         *scanned = proposed.is_ok();
         proposed
             .inspect_err(|error| tracing::warn!("lot_days: no split was proposed: {error}"))
