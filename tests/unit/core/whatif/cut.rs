@@ -1,6 +1,7 @@
 use super::*;
 use crate::candles::frame::{OI, PRESENT, VOLUME};
 use crate::greeks::black76;
+use crate::whatif::average::Settling;
 
 pub(crate) const RATE: f64 = 0.055;
 pub(crate) const FORWARD: f64 = 25_012.0;
@@ -12,6 +13,8 @@ pub(crate) fn moment() -> Moment {
         tau: 1.6,
         years: 1.3 / 365.0,
         rate: RATE,
+        index: 25_000.0,
+        settling: Settling::Whole,
     }
 }
 
@@ -39,10 +42,29 @@ pub(crate) fn value(side: Side, forward: f64, strike: f64, moment: Moment, sigma
         .price
 }
 
-pub(crate) fn chain(forward: f64, moment: Moment, smile: impl Fn(f64) -> f64) -> ChainFrame {
-    let strikes: Vec<f64> = (-12..=12)
+fn strikes() -> Vec<f64> {
+    (-12..=12)
         .map(|at| 25_000.0 + f64::from(at) * STEP)
-        .collect();
+        .collect()
+}
+
+pub(crate) fn exact(forward: f64, moment: Moment, smile: impl Fn(f64) -> f64) -> Prices {
+    let side = |side| {
+        let priced = |strike: &f64| {
+            let x = (strike / forward).ln() / moment.tau.sqrt();
+            Some(value(side, forward, *strike, moment, smile(x)))
+        };
+        strikes().iter().map(priced).collect()
+    };
+    Prices {
+        strikes: strikes(),
+        calls: side(Side::Call),
+        puts: side(Side::Put),
+    }
+}
+
+pub(crate) fn chain(forward: f64, moment: Moment, smile: impl Fn(f64) -> f64) -> ChainFrame {
+    let strikes = strikes();
     let side = |side| {
         strikes
             .iter()
@@ -183,6 +205,8 @@ fn a_minute_without_a_forward_without_strikes_or_without_time_says_which() {
         tau,
         years,
         rate: RATE,
+        index: 25_000.0,
+        settling: Settling::Whole,
     };
     let prices = Prices::traded(&frame);
     assert_eq!(cut(&prices, over(0.0, 1.0)), Err(NoCut::Expired));
@@ -202,6 +226,8 @@ fn the_tilt_is_read_within_one_usual_move_of_the_forward_and_from_its_neighbours
         tau: 0.04,
         years: 0.04 / 365.0,
         rate: RATE,
+        index: 25_000.0,
+        settling: Settling::Whole,
     };
     let steep = |x: f64| 0.0075 - 0.02 * x;
     let frame = chain(FORWARD, last, steep);

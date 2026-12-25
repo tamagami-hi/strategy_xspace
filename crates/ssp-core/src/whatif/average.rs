@@ -1,0 +1,76 @@
+use crate::greeks::years_between;
+use crate::whatif::clock::Clock;
+use crate::whatif::spot::Minutes;
+
+const MILLIS: u64 = 1000;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Settling {
+    Whole,
+    Part { left: f64, mean: f64 },
+}
+
+impl Settling {
+    pub fn at(clock: &Clock, minutes: &Minutes, second: u64) -> Option<Self> {
+        let Some((from, to)) = clock.window().filter(|(from, _)| second > *from) else {
+            return Some(Self::Whole);
+        };
+        let (count, sum) = minutes
+            .within(from, second.min(to))
+            .fold((0_u32, 0.0), |(count, sum), (_, price)| {
+                (count + 1, sum + price)
+            });
+        (count > 0).then(|| Self::Part {
+            left: to.saturating_sub(second) as f64 / (to - from) as f64,
+            mean: sum / f64::from(count),
+        })
+    }
+
+    pub fn strike(self, strike: f64) -> f64 {
+        match self {
+            Self::Whole => strike,
+            Self::Part { left, mean } => (strike - (1.0 - left) * mean) / left,
+        }
+    }
+
+    pub fn share(self) -> f64 {
+        match self {
+            Self::Whole => 1.0,
+            Self::Part { left, .. } => left,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Moment {
+    pub tau: f64,
+    pub years: f64,
+    pub rate: f64,
+    pub index: f64,
+    pub settling: Settling,
+}
+
+impl Moment {
+    pub fn at(
+        clock: &Clock,
+        minutes: &Minutes,
+        (rate, expires): (f64, u64),
+        second: u64,
+    ) -> Option<Self> {
+        Some(Self {
+            tau: clock.left(second),
+            years: years(second, expires),
+            rate,
+            index: minutes.at(second)?,
+            settling: Settling::at(clock, minutes, second)?,
+        })
+    }
+}
+
+fn years(second: u64, expires: u64) -> f64 {
+    years_between(second * MILLIS, expires * MILLIS).unwrap_or(0.0)
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/average.rs"]
+mod tests;

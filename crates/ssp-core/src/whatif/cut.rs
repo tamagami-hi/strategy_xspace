@@ -2,6 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::candles::chain::ChainFrame;
 use crate::candles::frame::Cell;
 use crate::greeks::implied_volatility;
+use crate::whatif::average::{Moment, Settling};
 
 const PAISE: f64 = 100.0;
 const LEAST_A_SIDE: usize = 2;
@@ -38,13 +39,6 @@ impl Prices {
             Side::Put => &self.puts,
         }
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Moment {
-    pub tau: f64,
-    pub years: f64,
-    pub rate: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -88,18 +82,22 @@ pub fn cut(prices: &Prices, moment: Moment) -> Result<Cut, NoCut> {
     if !(moment.tau > 0.0 && moment.years > 0.0) {
         return Err(NoCut::Expired);
     }
-    let (forward, forward_gap) = forward(prices, moment)?;
+    let (forward, forward_gap) = match moment.settling {
+        Settling::Whole => forward(prices, moment)?,
+        Settling::Part { .. } => (moment.index, None),
+    };
     let points: Vec<Point> = prices
         .strikes
         .iter()
         .enumerate()
         .filter_map(|(at, strike)| {
-            let side = match *strike < forward {
+            let strike = moment.settling.strike(*strike);
+            let side = match strike < forward {
                 true => Side::Put,
                 false => Side::Call,
             };
-            let price = prices.of(side)[at]?;
-            point(side, forward, *strike, moment, price)
+            let price = prices.of(side)[at]? / moment.settling.share();
+            (strike > 0.0).then(|| point(side, forward, strike, moment, price))?
         })
         .collect();
     let below = points.partition_point(|point| point.x < 0.0);
