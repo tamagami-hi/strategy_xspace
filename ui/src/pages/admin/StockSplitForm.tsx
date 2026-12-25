@@ -1,19 +1,50 @@
-import type { FormEvent } from 'react'
+import { type FormEvent, useState } from 'react'
 import type { StockSplitRow } from '../../api/types'
-import type { SplitRatio } from '../../format/splits'
+import { EVENTS, factorOf, type SplitEvent } from '../../format/splits'
 import styles from '../../styles/admin.module.css'
 import { Fields, Submit } from './Panel'
 import { field } from './Problems'
 
-export interface NewSplit extends SplitRatio {
+interface Entered {
+  symbol: string
+  first_day: string
   source: string
   note: string
 }
 
+interface BySharesGiven {
+  new_shares: number
+  old_shares: number
+  kind: 'split' | 'bonus' | null
+}
+
+interface ByFactor {
+  event: SplitEvent
+  factor: string
+}
+
+export type NewSplit = Entered & (BySharesGiven | ByFactor)
+
 export const KINDS = ['split', 'bonus'] as const
+
+const EVENT_NAMES = Object.keys(EVENTS) as SplitEvent[]
+const FACTOR_WORDS = 'The price as traded over the held one, from 1.02.'
 
 function kindOf(chosen: string) {
   return KINDS.find((kind) => kind === chosen) ?? null
+}
+
+function eventOf(chosen: string) {
+  return EVENT_NAMES.find((event) => event === chosen)
+}
+
+function ratioOf(form: FormData): BySharesGiven | ByFactor {
+  const event = eventOf(field(form, 'kind'))
+  if (event) {
+    return { event, factor: field(form, 'factor') }
+  }
+  const shares = { new_shares: Number(field(form, 'new_shares')), old_shares: Number(field(form, 'old_shares')) }
+  return { ...shares, kind: kindOf(field(form, 'kind')) }
 }
 
 export function StockSplitForm({
@@ -27,16 +58,15 @@ export function StockSplitForm({
   onSend: (split: NewSplit) => void
   onCancel: () => void
 }) {
-  const title = row ? `Change the split of ${row.symbol} on ${row.first_day}` : 'Enter a split or bonus'
+  const [chosen, setChosen] = useState<string>(row?.event ?? row?.kind ?? '')
+  const title = row ? `Change the split of ${row.symbol} on ${row.first_day}` : 'Enter a split, bonus, rights issue or demerger'
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     onSend({
       symbol: field(form, 'symbol'),
       first_day: field(form, 'first_day'),
-      new_shares: Number(field(form, 'new_shares')),
-      old_shares: Number(field(form, 'old_shares')),
-      kind: kindOf(field(form, 'kind')),
+      ...ratioOf(form),
       source: field(form, 'source'),
       note: field(form, 'note'),
     })
@@ -53,20 +83,34 @@ export function StockSplitForm({
           First day at the new price
           <input name="first_day" type="date" defaultValue={row?.first_day} required />
         </label>
-        <label>
-          New shares
-          <input name="new_shares" type="number" min={1} step={1} defaultValue={row?.new_shares} required />
-        </label>
-        <label>
-          For old shares
-          <input name="old_shares" type="number" min={1} step={1} defaultValue={row?.old_shares} required />
-        </label>
+        {eventOf(chosen) ? (
+          <label>
+            Factor
+            <input name="factor" inputMode="decimal" defaultValue={row?.event ? factorOf(row) : undefined} aria-describedby="factor-words" required />
+          </label>
+        ) : (
+          <>
+            <label>
+              New shares
+              <input name="new_shares" type="number" min={1} step={1} defaultValue={row?.new_shares} required />
+            </label>
+            <label>
+              For old shares
+              <input name="old_shares" type="number" min={1} step={1} defaultValue={row?.old_shares} required />
+            </label>
+          </>
+        )}
         <label>
           Kind
-          <select name="kind" defaultValue={row?.kind ?? ''} required={row === null}>
+          <select name="kind" value={chosen} onChange={(event) => setChosen(event.target.value)} required={row === null}>
             <option value="">{row ? 'not known yet' : 'choose'}</option>
             {KINDS.map((kind) => (
               <option key={kind}>{kind}</option>
+            ))}
+            {EVENT_NAMES.map((event) => (
+              <option key={event} value={event}>
+                {EVENTS[event]}
+              </option>
             ))}
           </select>
         </label>
@@ -79,6 +123,7 @@ export function StockSplitForm({
           <input name="note" defaultValue={row?.note} />
         </label>
       </Fields>
+      {eventOf(chosen) && <p id="factor-words">{FACTOR_WORDS}</p>}
       <Submit>
         <button type="submit" data-variant="primary" disabled={isBusy}>
           {row ? 'Save the change' : 'Enter the split'}

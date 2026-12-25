@@ -112,6 +112,7 @@ export function UnderlyingFacts({ session, state, moves }: { session: ReplaySess
       <span className={styles.spot}>{session.noSpot ? `Spot unknown: ${session.noSpot}` : known(spot, formatRupees)}</span>
       {session.noSpot ? null : <Change session={session} spot={spot} />}
       <NearFuture session={session} ts={state.ts} toggles={toggles} />
+      {session.sharePrices && <span className={styles.muted}>{session.sharePrices}</span>}
     </div>
   )
 }

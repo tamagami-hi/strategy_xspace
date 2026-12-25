@@ -1,6 +1,6 @@
 # E36 T6: old share prices on the scale the contracts were written on
 
-**Status: approved as written on 2026-12-25, and being built.** Decision ENG-28; ENG-23 is what stood before it. Task 6 of milestone E36, track `scale`.
+**Status: approved as written on 2026-12-25. Tasks 1 to 7 are built; task 8 is open.** Decision ENG-28; ENG-23 is what stood before it. Task 6 of milestone E36, track `scale`.
 
 ## 1. The rule
 
@@ -170,6 +170,13 @@ One commit each. They land together, since the days come back in task 4 and the 
 - **Rows under 1.02.** RELIANCE's rights issue of 2020 leaves its price 0.9% low before it, and HINDUNILVR's demerger 1.4%: at most a strike or two.
 - **The archive's own lot for a contract that lived through a split.** About 20 days for each new split.
 - **Finding a missing row from prices.** A stock without any row runs as today, right or wrong.
+
+**Found while building:**
+
+- **A strategy of futures alone reads no share price,** so it needs no factor on a day but the one its contract expires on, where it settles. If that day's scale is unknown its settlement is unknown, as it is on a day with no cash candle.
+- **The simulator takes no order for shares,** only for futures and options, so task 6's test orders the future beside them.
+- **The first `rights` and `demerger` factors were checked against the held prices.** Putting a held price back must land on the 5-paise steps it traded in, and over 1,400 prices or more one factor alone does that. It is 1.08911 for BHARTIARTL and 1.031476 for ADANIENT, which are the exchange's factors, and 1.042488 for UPL, where NSE's gives 1.042199.
+- **For a demerger the published close over the held close is up to 0.5% off:** 2.0210 for SIEMENS where the held prices carry 2.0115, 1.6419 for TMPV where they carry 1.65, 2.6652 for VEDL where they carry 2.67. NSE's close is the average of the last half hour, and ours is the last minute's price. The published close over the opening price of the special session is nearer: 2.0115, 1.6519 and 2.6722.
 
 ## 10. The two questions, answered on 2026-12-25
 

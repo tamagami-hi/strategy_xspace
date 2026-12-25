@@ -1,3 +1,5 @@
+import type { SplitEvent } from '../../format/splits'
+
 export interface RateRow {
   id: number
   effective_from: string
@@ -39,6 +41,7 @@ export interface StockSplitRow {
   new_shares: number
   old_shares: number
   kind: 'split' | 'bonus' | null
+  event?: SplitEvent | null
   source: string
   note: string
   entered_by: { username: string } | null

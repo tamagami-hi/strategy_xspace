@@ -49,6 +49,7 @@ export interface CandleFiles {
   no_spot?: string | null
   futures?: CandleFuture[]
   no_futures?: string | null
+  share_prices?: string
 }
 export interface ReplayOpened {
   replay_id: string

@@ -120,6 +120,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
           <FullScreen of={root} onRefused={(refused) => setRefusals((held) => (refused ? held + 1 : 0))} />
         </div>
       </div>
+      {session.sharePrices && <p className={styles.view}>{session.sharePrices}</p>}
       <div ref={work} className={styles.work}>
         <div className={styles.main}>
           <div className={styles.charts}>

@@ -34,6 +34,8 @@ const OPENED = {
   candles: FILES,
 }
 
+const PUT_BACK = "TECHM's share prices are put back as traded: × 2, before its 1:1 bonus of 2026-11-30"
+
 const HYBRID = {
     id: 'run1',
     name: 'straddle both ways',
@@ -317,6 +319,18 @@ describe('candle days in the picker', () => {
       },
       run_id: 'run1',
     })
+  })
+
+  it.each([
+    ['says on which scale the share is shown before a split (ENG-28)', { ...FILES, share_prices: PUT_BACK }, 1],
+    ['says nothing of a scale on any other day', FILES, 0],
+  ] as const)('%s', async (_, candles, shown) => {
+    const reply = { ...OPENED, candles }
+    renderAt('/replay?underlying=NIFTY', candleRoutes({ 'POST /api/v1/replays': json(reply, 201) }))
+    await chooseDay(OLD)
+    await pressWatch()
+    await screen.findByRole('timer', { name: 'Replay clock' })
+    expect(screen.queryAllByText(PUT_BACK)).toHaveLength(shown)
   })
 
   it("opens a hybrid run's per-second day from the archive, with the run's fill model", async () => {

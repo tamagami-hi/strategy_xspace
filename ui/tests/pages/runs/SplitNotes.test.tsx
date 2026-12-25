@@ -10,8 +10,8 @@ import { BONUS, withSplits } from './splitFixtures'
 const STOCK = { underlying: { type: 'stock', symbol: 'RELIANCE' }, legs: [FUTURE_LEG] }
 const DAY = '?from=2026-10-28&to=2026-10-28'
 const CATALOGUE = withSplits([{ ...BONUS, first_day: '2026-10-29' }])
-const LEFT =
-  'No day of this range is run: before the 1:1 bonus of RELIANCE on 2026-10-29, its shares, futures and options are on two price scales.'
+const PUT_BACK =
+  "Before its 1:1 bonus of 2026-10-29, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract month it falls in are left out until then."
 
 const MARKET = {
   'GET /api/v1/market/underlyings': json(CATALOGUE),
@@ -21,7 +21,7 @@ const MARKET = {
 describe('a split in the range is named before the run', () => {
   it('in run setup', async () => {
     renderAt(SETUP, { ...strategyRoutes(STOCK), ...MARKET })
-    expect(await screen.findByText(LEFT)).toBeInTheDocument()
+    expect(await screen.findByText(PUT_BACK)).toBeInTheDocument()
   })
 
   it('in sweep setup', async () => {
@@ -30,7 +30,7 @@ describe('a split in the range is named before the run', () => {
       ...MARKET,
       'GET /api/v1/sweeps?strategy_id=s1&limit=1': json({ items: [], next_cursor: null, total: 0 }),
     })
-    expect(await screen.findByText(LEFT)).toBeInTheDocument()
+    expect(await screen.findByText(PUT_BACK)).toBeInTheDocument()
   })
 
   it('in the hold-out form, for the hold-out dates', async () => {
@@ -52,6 +52,6 @@ describe('a split in the range is named before the run', () => {
     })
     await userEvent.click(await screen.findByRole('tab', { name: 'Hold-out' }))
     const panel = within(await screen.findByRole('group', { name: 'Hold-out' }))
-    expect(await panel.findByText(LEFT)).toBeInTheDocument()
+    expect(await panel.findByText(PUT_BACK)).toBeInTheDocument()
   })
 })

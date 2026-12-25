@@ -26,6 +26,7 @@ export interface ReplaySession {
   noSpot?: string | null
   candleFutures?: readonly CandleFuture[]
   noFutures?: string | null
+  sharePrices?: string | null
 }
 
 const NOT_FOUND = 404
@@ -36,6 +37,7 @@ function candleParts(candles: CandleFiles | undefined) {
     noSpot: candles?.no_spot ?? null,
     candleFutures: candles?.futures ?? [],
     noFutures: candles?.no_futures ?? null,
+    sharePrices: candles?.share_prices ?? null,
   }
 }
 const ELSEWHERE = 'An older replay of yours was closed first.'

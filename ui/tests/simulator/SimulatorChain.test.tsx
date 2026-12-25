@@ -67,6 +67,14 @@ describe('the simulator option chain', () => {
     expect(underlying()).not.toHaveTextContent(/since|holds no spot/)
   })
 
+  it('says on which scale a stock’s share stands before a split (ENG-28)', async () => {
+    const words = "TECHM's share prices are put back as traded: × 2, before its 1:1 bonus of 2026-11-30"
+    const candles = { files: [], refused_frames: {}, no_chain: null, futures: [], no_futures: null, share_prices: words }
+    const opened = { replay_id: 'r1', grid: { ...GRID, step_seconds: 60 }, chain: null, source: 'candles', candles }
+    await simulate(simRoutes({ 'POST /api/v1/replays': json(opened, 201) }))
+    await waitFor(() => expect(underlying()).toHaveTextContent(words))
+  })
+
   it('says when no future is listed for the day', async () => {
     await simulate()
     await waitFor(() => expect(underlying()).toHaveTextContent('No future is listed for this day'))

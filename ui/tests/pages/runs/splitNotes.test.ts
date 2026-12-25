@@ -6,8 +6,8 @@ import { CATALOGUE } from '../../builder/catalogue'
 import { BONUS, withSplits } from './splitFixtures'
 
 const RANGE = { from: '2026-10-19', to: '2026-10-30' }
-const LEFT =
-  'The days before 2026-10-28 are left out: before the 1:1 bonus of RELIANCE on 2026-10-28, its shares, futures and options are on two price scales.'
+const PUT_BACK =
+  "Before its 1:1 bonus of 2026-10-28, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract month it falls in are left out until then."
 
 function version(leg: 'future' | 'equity', type: 'intraday' | 'btst' = 'intraday', reads_derivatives = false) {
   const spec = {
@@ -18,21 +18,20 @@ function version(leg: 'future' | 'equity', type: 'intraday' | 'btst' = 'intraday
   return { spec, reads_derivatives }
 }
 
-describe('what a range that meets a split leaves out', () => {
-  it('names the days before it for a strategy that trades or reads futures or options', () => {
+describe('what a range that meets a split puts back and leaves out', () => {
+  it('says the prices are put back for a strategy that trades or reads futures or options', () => {
     const catalogue = withSplits([BONUS])
-    expect(splitNotes(catalogue, version('future'), RANGE)).toEqual([LEFT])
-    expect(splitNotes(catalogue, version('equity', 'intraday', true), RANGE)).toEqual([LEFT])
-    const [none] = splitNotes(catalogue, version('future'), { ...RANGE, to: '2026-10-27' })
-    expect(none).toMatch(/^No day of this range is run: before the 1:1 bonus/)
+    expect(splitNotes(catalogue, version('future'), RANGE)).toEqual([PUT_BACK])
+    expect(splitNotes(catalogue, version('equity', 'intraday', true), RANGE)).toEqual([PUT_BACK])
+    expect(splitNotes(catalogue, version('future'), { ...RANGE, to: '2026-10-27' })).toEqual([PUT_BACK])
     expect(splitNotes(catalogue, version('future'), { from: '2026-10-28', to: '2026-10-30' })).toEqual([])
   })
 
-  it('names the last of two splits, since every day before it goes', () => {
-    const later: StockSplit = { ...BONUS, id: 2, kind: 'split', new_shares: 5, first_day: '2026-10-30' }
-    const [note, ...more] = splitNotes(withSplits([BONUS, later]), version('future'), RANGE)
-    expect(note).toMatch(/^The days before 2026-10-30 are left out: before the 5-for-1 split/)
-    expect(more).toEqual([])
+  it('names every split ahead of the range in one sentence, a demerger as what it is', () => {
+    const later: StockSplit = { ...BONUS, id: 2, kind: 'split', new_shares: 13_317, old_shares: 5_000, event: 'demerger', first_day: '2026-10-30' }
+    expect(splitNotes(withSplits([BONUS, later]), version('future'), RANGE)).toEqual([
+      "Before its 1:1 bonus of 2026-10-28 and its demerger of 2026-10-30, RELIANCE's share prices on minute candles are put back as they traded; the days of the contract months they fall in are left out until then.",
+    ])
   })
 
   it('names only a position held over it for the shares alone, and nothing within the day', () => {

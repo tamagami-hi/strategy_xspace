@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { stockSplitsKey, useSend, useStockSplits } from '../../api/queries/admin'
 import type { StockSplitRow } from '../../api/types'
 import { ReadFailure } from '../../components/ReadFailure'
-import { ratioText, type SplitRatio } from '../../format/splits'
+import { EVENTS, kindText, ratioText } from '../../format/splits'
 import styles from '../../styles/admin.module.css'
 import { useConfirm } from './Confirm'
 import { Panel } from './Panel'
@@ -17,17 +17,23 @@ interface Edit {
 
 const PATH = '/api/v1/admin/stock-splits'
 const NONE_ENTERED = 'No split or bonus is entered, so no run leaves a day out for one.'
-const CONFIRMS = 'From then on a run of its futures or options leaves out every day before it.'
+const CONFIRMS =
+  'From then on a run of its futures or options puts its older share prices on minute candles back as they traded, and leaves out the contract month it falls in.'
 const REFRESHED = [stockSplitsKey, ['market', 'underlyings']]
 const WAIT = 'This can take half a minute.'
 const WORKING = 'Working…'
 
-function named(split: SplitRatio) {
-  return `${ratioText(split)} of ${split.symbol}, first day ${split.first_day}`
+function named(split: NewSplit | StockSplitRow) {
+  const ratio = 'factor' in split ? `× ${split.factor} ${EVENTS[split.event]}` : ratioText(split)
+  return `${ratio} of ${split.symbol}, first day ${split.first_day}`
 }
 
 function kindsOf(row: StockSplitRow) {
   return row.kind === null ? KINDS : [row.kind]
+}
+
+function seenOf({ first_day, new_shares, old_shares, kind, event }: StockSplitRow) {
+  return { first_day, new_shares, old_shares, kind, ...(event ? { event } : {}) }
 }
 
 function emptyText(isPending: boolean, rows: StockSplitRow[]) {
@@ -56,7 +62,7 @@ export function AdminStockSplitsPage() {
   const confirm = useSend<StockSplitRow, StockSplitRow>(
     'POST',
     (row) => `${PATH}/${row.id}/confirm`,
-    ({ first_day, new_shares, old_shares, kind }) => ({ first_day, new_shares, old_shares, kind }),
+    seenOf,
     REFRESHED,
   )
   const remove = useSend<StockSplitRow, undefined>('DELETE', (row) => `${PATH}/${row.id}`, () => undefined, REFRESHED)
@@ -126,7 +132,7 @@ export function AdminStockSplitsPage() {
                     <>
                       {kindsOf(row).map((kind) => (
                         <button key={kind} type="button" disabled={isBusy} onClick={() => askToConfirm({ ...row, kind })}>
-                          Confirm {row.symbol} {row.first_day} as a {kind}
+                          Confirm {row.symbol} {row.first_day} as a {kindText({ ...row, kind })}
                         </button>
                       ))}
                       <button type="button" disabled={isBusy} onClick={() => setEditing(row)}>

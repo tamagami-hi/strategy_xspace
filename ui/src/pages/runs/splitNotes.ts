@@ -1,10 +1,8 @@
 import type { Range } from '../../api/queries/strategies'
 import type { Catalogue, StockSplit } from '../../api/types'
 import type { SetupSpec, SetupVersion } from '../../api/types/runs'
-import { kindText, ratioText } from '../../format/splits'
+import { kindText, ratioText, splitText } from '../../format/splits'
 import { underlyingOf } from './setup'
-
-const TWO_SCALES = 'its shares, futures and options are on two price scales'
 
 export type SplitVersion = Pick<SetupVersion, 'spec' | 'reads_derivatives'>
 
@@ -13,10 +11,10 @@ function splitsOf(catalogue: Catalogue | undefined, spec: SetupSpec) {
   return catalogue?.underlyings.find((each) => each.kind === kind && each.name === name)?.splits ?? []
 }
 
-function leftDays(split: StockSplit, range: Range) {
-  const whole = range.to < split.first_day
-  const days = whole ? 'No day of this range is run' : `The days before ${split.first_day} are left out`
-  return `${days}: before the ${ratioText(split)} of ${split.symbol} on ${split.first_day}, ${TWO_SCALES}.`
+function putBack(splits: StockSplit[], symbol: string) {
+  const named = splits.map((split) => `its ${splitText(split)}`).join(' and ')
+  const months = splits.length === 1 ? 'the contract month it falls in' : 'the contract months they fall in'
+  return `Before ${named}, ${symbol}'s share prices on minute candles are put back as they traded; the days of ${months} are left out until then.`
 }
 
 function leftPosition(split: StockSplit) {
@@ -24,7 +22,7 @@ function leftPosition(split: StockSplit) {
 }
 
 function proposed(split: StockSplit) {
-  return `A ${kindText(split.kind)} of ${split.symbol} on ${split.first_day} is proposed and not confirmed, so nothing is left out for it yet.`
+  return `A ${kindText(split)} of ${split.symbol} on ${split.first_day} is proposed and not confirmed, so nothing is left out for it yet.`
 }
 
 export function splitNotes(catalogue: Catalogue | undefined, version: SplitVersion | undefined, range: Range | null) {
@@ -37,7 +35,7 @@ export function splitNotes(catalogue: Catalogue | undefined, version: SplitVersi
   const waiting = ahead.filter((split) => !split.confirmed).map(proposed)
   const derivatives = reads_derivatives === true || spec.legs.some((leg) => leg.instrument.type !== 'equity')
   if (derivatives) {
-    return [...confirmed.slice(-1).map((split) => leftDays(split, range)), ...waiting]
+    return [...(confirmed.length === 0 ? [] : [putBack(confirmed, confirmed[0].symbol)]), ...waiting]
   }
   const crossed = confirmed.filter((split) => split.first_day <= range.to)
   return [...(spec.strategy_type.type === 'intraday' ? [] : crossed.map(leftPosition)), ...waiting]

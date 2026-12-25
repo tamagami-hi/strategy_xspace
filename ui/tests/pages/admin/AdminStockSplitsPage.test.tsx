@@ -30,6 +30,19 @@ const CONFIRMED = {
   confirmed_ts: 1,
 }
 
+const DEMERGER = {
+  ...PROPOSED,
+  id: 9,
+  symbol: 'VEDL',
+  first_day: '2026-04-30',
+  new_shares: 13_317,
+  old_shares: 5_000,
+  kind: 'split',
+  event: 'demerger',
+  note: '',
+  entered_by: { username: 'admin' },
+}
+
 function served(items: unknown[], routes = {}) {
   return serve({ 'GET /api/v1/auth/me': me(), [`GET ${SPLITS}`]: json({ items }), ...routes })
 }
@@ -50,7 +63,7 @@ describe('AdminStockSplitsPage', () => {
     await userEvent.click(row.getByRole('button', { name: 'Confirm TECHM 2026-11-30 as a bonus' }))
     expect(changes(sent)).toEqual([])
     await confirmChange(
-      'Confirm the 1:1 bonus of TECHM, first day 2026-11-30. From then on a run of its futures or options leaves out every day before it. Its note: No price step was checked.',
+      'Confirm the 1:1 bonus of TECHM, first day 2026-11-30. From then on a run of its futures or options puts its older share prices on minute candles back as they traded, and leaves out the contract month it falls in. Its note: No price step was checked.',
     )
     await waitFor(() => expect(changes(sent)).toHaveLength(1))
     expect(changes(sent)[0]).toEqual({
@@ -140,6 +153,42 @@ describe('AdminStockSplitsPage', () => {
     renderWithClient(<AdminStockSplitsPage />)
     expect(screen.getByText('Reading the splits…')).toBeInTheDocument()
     expect(screen.queryByText(/No split or bonus is entered/)).not.toBeInTheDocument()
+  })
+
+  it('enters a demerger by its factor, asking no shares', async () => {
+    const sent = served([], { [`POST ${SPLITS}`]: json(DEMERGER, 201) })
+    renderWithClient(<AdminStockSplitsPage />)
+    await userEvent.type(await screen.findByLabelText('Stock'), 'VEDL')
+    fireEvent.change(screen.getByLabelText('First day at the new price'), { target: { value: '2026-04-30' } })
+    expect(screen.queryByLabelText('Factor')).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Kind'), 'demerger')
+    expect(screen.queryByLabelText('New shares')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('For old shares')).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Factor'), '2.6634')
+    expect(screen.getByText('The price as traded over the held one, from 1.02.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Source'), 'NSE')
+    await userEvent.type(screen.getByLabelText('Note'), '757.25 over 284.31')
+    await userEvent.click(screen.getByRole('button', { name: 'Enter the split' }))
+    await confirmChange('Enter the × 2.6634 demerger of VEDL, first day 2026-04-30. It changes no run until it is confirmed.')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    const entered = { symbol: 'VEDL', first_day: '2026-04-30', event: 'demerger', factor: '2.6634' }
+    expect(changes(sent)[0]?.body).toEqual({ ...entered, source: 'NSE', note: '757.25 over 284.31' })
+  })
+
+  it('confirms a demerger as one, and fills the form with its factor to edit', async () => {
+    const sent = served([DEMERGER], { [`POST ${SPLITS}/9/confirm`]: json(DEMERGER) })
+    renderWithClient(<AdminStockSplitsPage />)
+    const row = within(await rowOf('VEDL'))
+    expect(row.getByText('× 2.6634 demerger')).toBeInTheDocument()
+    await userEvent.click(row.getByRole('button', { name: 'Edit VEDL 2026-04-30' }))
+    expect(screen.getByLabelText('Kind')).toHaveValue('demerger')
+    expect(screen.getByLabelText('Factor')).toHaveValue('2.6634')
+    expect(row.queryByRole('button', { name: /as a split|as a bonus/ })).not.toBeInTheDocument()
+    await userEvent.click(row.getByRole('button', { name: 'Confirm VEDL 2026-04-30 as a demerger' }))
+    await confirmChange('Confirm the × 2.6634 demerger of VEDL, first day 2026-04-30.')
+    await waitFor(() => expect(changes(sent)).toHaveLength(1))
+    const seen = { first_day: '2026-04-30', new_shares: 13_317, old_shares: 5_000, kind: 'split', event: 'demerger' }
+    expect(changes(sent)[0]?.body).toEqual(seen)
   })
 
   it('says there is none, and enters one by hand', async () => {
