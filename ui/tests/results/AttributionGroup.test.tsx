@@ -181,10 +181,13 @@ describe("where the profit came from", () => {
   })
 
   it('reads nothing of the attribution while the run page shows its overview', async () => {
-    const { sent } = opened({ [`GET ${ATTRIBUTION}`]: json(DONE), [`GET ${ATTRIBUTION}/report`]: json(REPORT) })
+    const own = '/api/v1/analyses/of-this-test-alone'
+    const { sent } = opened({ [`GET ${own}`]: json(DONE), [`GET ${own}/report`]: json(REPORT) }, [
+      { ...LISTED, analysis_id: 'of-this-test-alone' },
+    ])
     await screen.findByRole('tab', { name: 'Summary' })
     await screen.findByRole('region', { name: 'Profit so far, day by day' })
-    expect(sent.filter((each) => each.path.startsWith(ATTRIBUTION))).toEqual([])
+    expect(sent.filter((each) => each.path.startsWith(own))).toEqual([])
   })
 })
 
