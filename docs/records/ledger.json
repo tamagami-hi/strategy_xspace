@@ -15527,22 +15527,6 @@
           ]
         },
         {
-          "id": "40 What time alone takes, and its proof on the free days",
-          "track": "main",
-          "status": "planned",
-          "also": [],
-          "brief": "For any contract and minute: what it loses by a later minute if the forward stands still, by our clock, the smile carried by M; until the expiry that is its whole time value. A command of its own, check whatif time, over the free days alone. The proof is fixed in measure.md before any premium is seen: the parts 09:30, 11:20, 13:25, 15:00 and 15:30 (15:15 with 0 days left and in the auction months), the smile at a part's end read from real prices and priced with the forward of its start, the error over time's own part within 10%, 2,000 redraws of whole days, trusted, failed or not known. Runs beside or after T12; gate A does not wait for it.",
-          "cites": [
-            "ENG-32",
-            "ENG-30"
-          ],
-          "accept": [
-            "the limits and the parts stand in measure.md in a commit before the code",
-            "a made-up market whose clock is a fifth wrong in the morning fails there and nowhere else",
-            "a part that fails is not shown on the page, and the report says so"
-          ]
-        },
-        {
           "id": "41 The Greeks by a real step",
           "track": "main",
           "status": "planned",
@@ -15570,6 +15554,22 @@
           "accept": [
             "the option loses it and its seller keeps it: both said",
             "the page says in one line why Replay and the Simulator show another theta"
+          ]
+        },
+        {
+          "id": "40 What time alone takes, and its proof",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "For any contract and minute: what it loses by a later minute if the forward stands still, by our clock, the smile carried by M; until the expiry that is its whole time value. A command of its own, check whatif time, over the free days alone. The proof is fixed in measure.md before any premium is seen: the parts 09:30, 11:20, 13:25, 15:00 and 15:30 (15:15 with 0 days left and in the auction months), the smile at a part's end read from real prices and priced with the forward of its start, the error over time's own part within 10%, 2,000 redraws of whole days, trusted, failed or not known. Runs beside or after T12; gate A does not wait for it.",
+          "cites": [
+            "ENG-32",
+            "ENG-30"
+          ],
+          "accept": [
+            "the limits and the parts stand in measure.md in a commit before the code",
+            "a made-up market whose clock is a fifth wrong in the morning fails there and nowhere else",
+            "a part that fails is not shown on the page, and the report says so"
           ]
         },
         {
@@ -15764,8 +15764,19 @@
         {
           "id": "6 old share prices on the scale the options were written on",
           "track": "scale",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "7a8fcd1",
+          "also": [
+            "608baa5",
+            "6a39773",
+            "720d14f",
+            "7c0daca",
+            "a5aa847",
+            "b1d6997",
+            "cd95854",
+            "d40a7e1",
+            "db795df"
+          ],
           "covers": [
             "values"
           ],
@@ -15773,88 +15784,106 @@
             "ENG-28",
             "ENG-23"
           ],
+          "checked": "tip",
           "accept": [
             "the plan is reviewed before the build",
             "every accept line of ENG-28 has a test that failed first"
-          ]
-        },
-        {
-          "id": "7 the admin's notifications name what to enter and what to confirm",
-          "track": "alerts",
-          "status": "planned",
-          "also": [],
-          "covers": [
-            "standins"
           ],
-          "cites": [
-            "UI-28"
-          ]
+          "landedAt": "2026-12-26T03:40:32.292Z"
         },
         {
           "id": "9 an exit without a later trade is priced at the last one, and its day flagged",
           "track": "scale",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "fc1eadc",
+          "also": [
+            "32477f0"
+          ],
           "covers": [
             "values"
           ],
           "cites": [
             "ENG-29"
-          ]
-        },
-        {
-          "id": "10 Replay and Simulator in a group of their own below Build",
-          "track": "alerts",
-          "status": "planned",
-          "also": [],
-          "brief": "UI-29: the side menu gains the group Explore with Replay and Simulator, directly below Build and above Test; What-if joins it with E34.",
-          "paths": [
-            "ui/src/pages/shell/**",
-            "ui/tests/**",
-            "docs/plans/next/dashboard.md",
-            "docs/manual/**"
           ],
-          "cites": [
-            "UI-29"
-          ],
-          "accept": [
-            "the menu, its tests, the docs and the journeys that open the menu know the new group",
-            "a group folded before keeps its state"
-          ]
-        },
-        {
-          "id": "11 the profit chart: rupees or percent, and every fill marked",
-          "track": "chart",
-          "status": "planned",
-          "also": [],
-          "brief": "UI-31, and the marks beyond the first 500 fills (the operator's run of 544 fills lost its arrows after June 2026). Notes and drafted tests: .temp/scratch/e36/marks/. After the results page has landed.",
-          "paths": [
-            "ui/src/results/summary/**",
-            "ui/src/charts/**",
-            "ui/src/api/queries/**",
-            "ui/tests/**",
-            "docs/plans/next/dashboard.md"
-          ],
-          "cites": [
-            "UI-31"
-          ],
-          "accept": [
-            "every fill of a run up to 10,000 is marked, read page after page",
-            "a run with thousands of fills keeps a readable line: arrows only while those in view can be told apart",
-            "the switch changes the axis, the last value and the shaded fall's words"
-          ]
+          "checked": "tip",
+          "landedAt": "2026-12-26T03:40:32.292Z"
         },
         {
           "id": "4 a test over dates without rows uses the nearest ones and names them",
-          "track": "standins",
-          "status": "planned",
-          "also": [],
+          "track": "scale",
+          "status": "landed",
+          "commit": "e391d6f",
+          "also": [
+            "22e38b6",
+            "2b51efa",
+            "5a4af59",
+            "8206dbe"
+          ],
           "covers": [
             "standins"
           ],
           "cites": [
             "SIM-41"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T03:40:32.292Z"
+        },
+        {
+          "id": "7 the admin's notifications name what to enter and what to confirm",
+          "track": "scale",
+          "status": "landed",
+          "commit": "267fd1f",
+          "also": [
+            "0d9c2ae",
+            "b186fb9",
+            "f5006bd"
+          ],
+          "covers": [
+            "standins"
+          ],
+          "cites": [
+            "UI-28"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T03:40:32.292Z"
+        },
+        {
+          "id": "10 Replay and Simulator in a group of their own below Build",
+          "track": "scale",
+          "status": "landed",
+          "commit": "8f955db",
+          "also": [],
+          "brief": "UI-29: the side menu gains the group Explore with Replay and Simulator, directly below Build and above Test; What if joins it with E34.",
+          "cites": [
+            "UI-29"
+          ],
+          "checked": "tip",
+          "accept": [
+            "the menu, its tests, the docs and the journeys that open the menu know the new group",
+            "a group folded before keeps its state"
+          ],
+          "landedAt": "2026-12-26T03:40:32.292Z"
+        },
+        {
+          "id": "11 the profit chart: rupees or percent, and every fill marked",
+          "track": "scale",
+          "status": "landed",
+          "commit": "1b0a2ec",
+          "also": [
+            "705a0b0",
+            "db2a4d3"
+          ],
+          "brief": "UI-31, and the marks beyond the first 500 fills (the operator's run of 544 fills lost its arrows after June 2026).",
+          "cites": [
+            "UI-31"
+          ],
+          "checked": "tip",
+          "accept": [
+            "every fill of a run up to 10,000 is marked, read page after page",
+            "a run with thousands of fills keeps a readable line: arrows only while those in view can be told apart",
+            "the switch changes the axis, the last value and the shaded fall's words"
+          ],
+          "landedAt": "2026-12-26T03:40:32.292Z"
         },
         {
           "id": "5 on real data on the test stack, then close",

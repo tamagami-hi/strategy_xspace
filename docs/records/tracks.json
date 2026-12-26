@@ -4505,7 +4505,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-25T18:03:11.511Z"
+      "openedAt": "2026-12-25T18:03:11.511Z",
+      "closedAt": "2026-12-26T03:23:16.501Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/alerts"
+      ]
     },
     {
       "name": "standins",
@@ -4516,7 +4524,15 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-25T20:21:58.578Z"
+      "openedAt": "2026-12-25T20:21:58.578Z",
+      "closedAt": "2026-12-26T03:23:20.398Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/standins"
+      ]
     },
     {
       "name": "chart",
@@ -4527,7 +4543,26 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "openedAt": "2026-12-25T21:11:04.850Z"
+      "openedAt": "2026-12-25T21:11:04.850Z",
+      "closedAt": "2026-12-26T03:23:18.355Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/chart"
+      ]
+    },
+    {
+      "name": "whatif",
+      "branch": "track/whatif",
+      "worktree": ".temp/worktrees/whatif",
+      "purpose": "E34: the measuring code of What if, reviewed, its faults fixed, and landed after 1.12.0 is cut",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-25T23:31:19.812Z"
     }
   ]
 }
