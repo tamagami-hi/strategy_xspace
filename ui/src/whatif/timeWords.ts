@@ -6,16 +6,20 @@ import { UNKNOWN } from '../format/unknown'
 
 const dayOfMonth = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long' })
 const PERCENT = 100
+const ONE_POINT = /^1 point (up|down|either way)$/
 
 export interface Taken {
   key: string
   heading: string
-  by: string
   goes: WhatIfPaise
   share: number | null
   detail: string
   good: string
-  mends: string | null
+}
+
+export interface Takings {
+  rows: Taken[]
+  never: string | null
 }
 
 export function pointsText(paise: number) {
@@ -23,18 +27,18 @@ export function pointsText(paise: number) {
   return `${points} ${points === '1' ? 'point' : 'points'}`
 }
 
-function whenOf({ by, by_ts: ts }: Horizon, today: string) {
+function headingOf({ by, by_ts: ts }: Horizon, today: string) {
   const day = istDate(ts) === today ? 'today' : `on ${dayOfMonth.format(ts)}`
   const time = istTime(ts)
   switch (by) {
     case 'close':
-      return { heading: `By today's close, ${time}`, by: `by today's close` }
+      return `By today's close, ${time}`
     case 'next_morning':
-      return { heading: `By ${time} ${day}`, by: `by ${time} ${day}` }
+      return `By ${time} ${day}`
     case 'expiry':
-      return { heading: `By the expiry, ${time} ${day}`, by: 'by the expiry' }
+      return `By the expiry, ${time} ${day}`
     default:
-      return { heading: `By ${time}`, by: `by ${time}` }
+      return `By ${time}`
   }
 }
 
@@ -52,18 +56,31 @@ function moves(up: WhatIfPaise, down: WhatIfPaise) {
   return both.length === 0 ? null : both.join(' or ')
 }
 
-function noMove(way: 'up' | 'down', missing: Missing) {
-  return missing[`makes_good.${way}`] === 'no_such_move' ? `no move ${way} does it` : `the move ${way} is unknown`
+type Way = 'up' | 'down'
+type Mending = TimeAlone['makes_good'][number]
+
+const WAYS: readonly Way[] = ['up', 'down']
+
+function movedTo(way: Way, found: Mending | undefined) {
+  return (way === 'up' ? found?.up_paise : found?.down_paise) ?? null
 }
 
-function goodText(found: { up_paise: WhatIfPaise; down_paise: WhatIfPaise } | undefined, missing: Missing) {
-  const { up_paise: up = null, down_paise: down = null } = found ?? {}
-  const mends = moves(up, down)
-  if (found === undefined || (mends === null && !Object.values(missing).includes('no_such_move'))) {
-    return { mends: null, good: 'The move that makes it good is unknown' }
+function waysNeverGood(found: readonly (Mending | undefined)[], missing: Missing) {
+  return WAYS.filter((way) => missing[`makes_good.${way}`] === 'no_such_move' && found.every((each) => each !== undefined && movedTo(way, each) === null))
+}
+
+function absentText(way: Way, missing: Missing) {
+  return missing[`makes_good.${way}`] === 'no_such_move' ? `no move ${way} does` : `the move ${way} is unknown`
+}
+
+function goodText(found: Mending | undefined, never: readonly Way[], missing: Missing) {
+  const mends = moves(movedTo('up', found), movedTo('down', found))
+  if (found === undefined || (mends === null && never.length === 0)) {
+    return 'The move that makes it good is unknown'
   }
-  const absent = [up === null ? noMove('up', missing) : null, down === null ? noMove('down', missing) : null].filter((each) => each !== null)
-  return { mends, good: [mends === null ? null : `Made good by ${mends}`, ...absent].filter((each) => each !== null).join('; ') }
+  const absent = WAYS.filter((way) => movedTo(way, found) === null && !never.includes(way)).map((way) => absentText(way, missing))
+  const made = mends === null ? [] : [`${mends} ${ONE_POINT.test(mends) ? 'makes' : 'make'} it good`]
+  return [...made, ...absent].join(', ')
 }
 
 export function lotText(paise: number, lot: number | null) {
@@ -81,21 +98,23 @@ function shareText(share: number | null) {
   return share === PERCENT ? 'the whole time value' : `${share.toFixed(1)}% of the time value`
 }
 
-export function takenBy(time: TimeAlone, setting: WhatIfSetting, lot: number | null): Taken[] {
-  return time.takes
+export function takenBy(time: TimeAlone, setting: WhatIfSetting, lot: number | null): Takings {
+  const offered = time.takes
     .filter((each) => isWithinExpiry(each, setting))
-    .map((each) => {
-      const share = shareOf(each.paise, time.time_value_paise)
-      const found = time.makes_good.find(({ by, by_ts: ts }) => by === each.by && ts === each.by_ts)
-      return {
-        key: `${each.by} ${each.by_ts}`,
-        ...whenOf(each, setting.day),
-        ...goodText(found, time.missing),
-        goes: each.paise,
-        share,
-        detail: each.paise === null ? '' : `${lotText(each.paise, lot)}, ${shareText(share)}`,
-      }
-    })
+    .map((each) => ({ ...each, found: time.makes_good.find(({ by, by_ts: ts }) => by === each.by && ts === each.by_ts) }))
+  const never = waysNeverGood(offered.map(({ found }) => found), time.missing)
+  const rows = offered.map(({ found, ...each }) => {
+    const share = shareOf(each.paise, time.time_value_paise)
+    return {
+      key: `${each.by} ${each.by_ts}`,
+      heading: headingOf(each, setting.day),
+      goes: each.paise,
+      share,
+      detail: each.paise === null ? '' : `${lotText(each.paise, lot)}, ${shareText(share)}`,
+      good: goodText(found, never, time.missing),
+    }
+  })
+  return { rows, never: never.length === 0 ? null : `No move ${never.join(' or ')} makes it good.` }
 }
 
 export function splitText({ ts, price_paise: price, worth_now_paise: worth, time_value_paise: value }: TimeAlone) {
@@ -106,14 +125,6 @@ export function splitText({ ts, price_paise: price, worth_now_paise: worth, time
     return `${formatRupees(price)}, its split ${UNKNOWN}.`
   }
   return `${formatRupees(price)} is ${formatRupees(worth)} worth now and ${formatRupees(value)} time value.`
-}
-
-export function wholeText({ goes, by, mends }: Taken) {
-  if (goes === null || goes <= 0) {
-    return null
-  }
-  const mended = mends === null ? '' : `; ${mends} make it good`
-  return `${formatRupees(goes)} goes ${by} if the index is then where it is now, after its usual ups and downs${mended}. Whoever sold it keeps it only then.`
 }
 
 export function whyNoTime({ ts, trusted }: TimeAlone, { marks }: WhatIfOffer, { days_left: left }: WhatIfSetting) {

@@ -3,7 +3,7 @@ import { formatRupees } from '../format/rupees'
 import { istTime } from '../format/time'
 import { known } from '../format/unknown'
 import styles from '../styles/whatIfTime.module.css'
-import { type Taken, splitText, takenBy, whyNoTime, wholeText } from './timeWords'
+import { type Taken, type Takings, splitText, takenBy, whyNoTime } from './timeWords'
 
 const WHOLE = 100
 
@@ -23,7 +23,7 @@ function Split({ time }: { time: TimeAlone }) {
   )
 }
 
-function Row({ heading, goes, share, detail, good }: Omit<Taken, 'key' | 'by' | 'mends'>) {
+function Row({ heading, goes, share, detail, good }: Omit<Taken, 'key'>) {
   return (
     <li className={styles.row}>
       <h4>{heading}</h4>
@@ -37,17 +37,20 @@ function Row({ heading, goes, share, detail, good }: Omit<Taken, 'key' | 'by' | 
   )
 }
 
-function Horizons({ rows }: { rows: readonly Taken[] }) {
-  const whole = rows.length === 0 ? null : wholeText(rows[0])
+function Horizons({ rows, never }: Takings) {
   return (
     <>
-      {whole && <p className={styles.said}>{whole}</p>}
+      <p className={styles.said}>
+        This goes if the index is then where it is now, after its usual ups and downs. Whoever sold it keeps it only then.
+      </p>
       <ul aria-label="What goes, and by when" className={styles.rows}>
         {rows.map(({ key, heading, goes, share, detail, good }) => (
           <Row key={key} heading={heading} goes={goes} share={share} detail={detail} good={good} />
         ))}
       </ul>
-      <p className={styles.small}>The move beside a figure gives it back to whoever bought, and takes it from whoever sold.</p>
+      <p className={styles.small}>
+        {never && `${never} `}The move beside a figure gives it back to whoever bought, and takes it from whoever sold.
+      </p>
     </>
   )
 }
@@ -57,7 +60,7 @@ export function TimeTakes({ time, lot, offer, setting }: { time: TimeAlone; lot:
     <section aria-label="What time alone takes" className={styles.block}>
       <h3>What time alone takes</h3>
       <Split time={time} />
-      {time.trusted === true ? <Horizons rows={takenBy(time, setting, lot)} /> : <p className={styles.held}>{whyNoTime(time, offer, setting)}</p>}
+      {time.trusted === true ? <Horizons {...takenBy(time, setting, lot)} /> : <p className={styles.held}>{whyNoTime(time, offer, setting)}</p>}
     </section>
   )
 }

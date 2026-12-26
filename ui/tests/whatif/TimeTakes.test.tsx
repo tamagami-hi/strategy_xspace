@@ -64,27 +64,44 @@ describe('what time alone takes', () => {
     expect(rows()[0]).toHaveTextContent('lot size unknown, 2.4% of the time value')
   })
 
-  it('puts the move that makes it good beside every figure, and a reason where there is none', () => {
-    shown(TIME)
-    for (const row of rows()) {
-      expect(row).toHaveTextContent(/Made good by [\d,.]+ points down; no move up does it/)
-    }
-    expect(rows()[0]).toHaveTextContent('Made good by 2.55 points down')
+  it('puts the move that makes it good beside every figure, and says once why no other does', () => {
+    const region = shown(TIME)
+    expect(rows().map((row) => row.lastElementChild?.textContent)).toEqual([
+      '2.55 points down make it good',
+      '5.1 points down make it good',
+      '43.15 points down make it good',
+      '52.6 points down make it good',
+    ])
+    expect(region.textContent?.match(/no move up/gi)).toEqual(['No move up'])
+    expect(within(region).getByText(/^No move up makes it good\./)).toBeVisible()
   })
 
   it('names both moves where both exist, and says when a move is not worked out', () => {
-    shown({ ...EXPIRY_DAY_TIME, makes_good: EXPIRY_DAY_TIME.makes_good.slice(0, 1) }, ON_EXPIRY)
-    expect(rows()[0]).toHaveTextContent('Made good by 62 points up or 58 points down')
+    const region = shown({ ...EXPIRY_DAY_TIME, makes_good: EXPIRY_DAY_TIME.makes_good.slice(0, 1) }, ON_EXPIRY)
+    expect(rows()[0]).toHaveTextContent('62 points up or 58 points down make it good')
     expect(rows()[1]).toHaveTextContent('The move that makes it good is unknown')
+    expect(region).not.toHaveTextContent(/no move/i)
   })
 
-  it('says it whole for the buyer and the seller alike', () => {
-    shown({ ...TIME, makes_good: TIME.makes_good.map((each) => ({ ...each, up_paise: 255, down_paise: -255 })), missing: {} })
-    expect(
-      screen.getByText(
-        '₹1.25 goes by 15:15 if the index is then where it is now, after its usual ups and downs; 2.55 points either way make it good. Whoever sold it keeps it only then.',
-      ),
-    ).toBeVisible()
+  it('says in the row itself what does not hold for all of them', () => {
+    const [quarter, ...others] = TIME.makes_good
+    const region = shown({ ...TIME, makes_good: [{ ...quarter, up_paise: 100, down_paise: null }, { ...others[0], up_paise: 510, down_paise: -510 }, ...others.slice(1)] })
+    expect(rows()[0]).toHaveTextContent('1 point up makes it good, the move down is unknown')
+    expect(rows()[1]).toHaveTextContent('5.1 points either way make it good')
+    expect(rows()[2]).toHaveTextContent('43.15 points down make it good, no move up does')
+    expect(region).not.toHaveTextContent('No move up')
+  })
+
+  it('calls a move unknown that is missing without a reason, and never impossible', () => {
+    const region = shown({ ...TIME, missing: {} })
+    expect(rows()[0]).toHaveTextContent('2.55 points down make it good, the move up is unknown')
+    expect(region).not.toHaveTextContent(/no move/i)
+  })
+
+  it('says under which condition it goes, for the buyer and the seller alike, and names no figure twice', () => {
+    const region = shown(TIME)
+    expect(screen.getByText('This goes if the index is then where it is now, after its usual ups and downs. Whoever sold it keeps it only then.')).toBeVisible()
+    expect(region.textContent?.match(/₹1\.25/g)).toHaveLength(1)
   })
 
   it.each([
