@@ -118,7 +118,7 @@ d has no limits: the search widens until its best value lies inside. "12% everyw
 
 ## The pass marks
 
-Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes and at the day's close; each holds at both. The other times are shown. The operator settled them on 2026-12-26, before any option price of the free days was read, in place of eight older ones: "those 3 are fine", and "the market is asymmetric". So **falls and rises are judged apart, and neither pays for the other.**
+Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes and at the day's close; each holds at both. The other times are shown. The operator settled them on 2026-12-26 (ENG-34), before any option price of the free days was read, in place of eight older ones: "those 3 are fine", and "the market is asymmetric". So **falls and rises are judged apart, and neither pays for the other.**
 
 **A. The volatility rule alone** (the index's real move is fed in):
 
@@ -183,7 +183,7 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 
 ## After a fast move
 
-**The question** (the operator, 2026-12-26): "during that extreme move's peak point, can those prices be reached again even after when the market cools down? Because theta decay will be in place for the premiums." What the page answers is in [market.md](market.md#t43-the-peak-and-what-it-takes-now). It rests on the price rule, and a fast move is where that rule can be wrong in its own way: in it volatility gives back on the way up what it took on the way down, while in a real market fear can stay for a while and then fade by itself. So the rule is asked once more, from the peak on.
+**The question** (ENG-33, the operator, 2026-12-26): "during that extreme move's peak point, can those prices be reached again even after when the market cools down? Because theta decay will be in place for the premiums." What the page answers is in [market.md](market.md#t43-the-peak-and-what-it-takes-now). It rests on the price rule, and a fast move is where that rule can be wrong in its own way: in it volatility gives back on the way up what it took on the way down, while in a real market fear can stay for a while and then fade by itself. So the rule is asked once more, from the peak on.
 
 **The check (T44), fixed before anything of it is measured:**
 
