@@ -4,7 +4,7 @@ use super::{NOT_BUILT_YET, added_line};
 use crate::replay::grid::MILLIS;
 use serde_json::{Map, Value, json};
 use ssp_core::whatif::price::Contract;
-use ssp_core::whatif::spot::{Hours, MINUTE};
+use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::steps::Steps;
 use ssp_core::whatif::why::Parts;
 
@@ -20,18 +20,12 @@ struct Horizon {
     second: u64,
 }
 
-fn next_opening(read: &Read<'_>) -> Option<u64> {
-    let (start, ground) = (&read.shown.setting.start, &read.installed.ground);
-    let next = start.trading.after(read.known.date())?;
-    Some(Hours::of(ground.sessions(), ground.index(), next)?.open)
-}
-
 pub(super) fn an_hour_of_trading_after(read: &Read<'_>, second: u64) -> Option<u64> {
     let (close, later) = (read.known.hours().close, second + AN_HOUR);
     match read.known.day().days_left {
         0 => Some(later),
         _ if later <= close => Some(later),
-        _ => Some(next_opening(read)? + later - close.max(second)),
+        _ => Some(read.shown.setting.start.next_opening? + later - close.max(second)),
     }
 }
 
@@ -44,7 +38,7 @@ fn horizons(read: &Read<'_>, steps: &Steps<'_>) -> Vec<Horizon> {
     let three = ("three", hours.open + THREE_O_CLOCK);
     let today = soon.into_iter().chain([three]);
     let today = today.filter(|(_, second)| *second > now && *second < last);
-    let morning = next_opening(read);
+    let morning = read.shown.setting.start.next_opening;
     let morning = morning.map(|opens| ("next_morning", opens + AFTER_THE_OPENING));
     let end = ("expiry", settles);
     let rest = match is_expiry {

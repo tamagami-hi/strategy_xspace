@@ -6,7 +6,7 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::Params;
 use crate::http::minutes::second_dates;
-use crate::replay::whatif::installed::{Desk, Installed};
+use crate::replay::whatif::installed::{Desk, Installed, Rows};
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
@@ -14,6 +14,7 @@ use serde_json::{Map, Value, json};
 use ssp_core::exchange::UnderlyingKind;
 use ssp_core::tables::{InstrumentKind, LotSizeRow};
 use ssp_core::whatif::form::{Form, Kind, Shape};
+use ssp_core::whatif::ground::Ground;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use time::Date;
@@ -88,10 +89,10 @@ struct Days {
     refused: Refused,
 }
 
-fn days_of(installed: &Installed, by_the_second: BTreeSet<Date>) -> Days {
-    let by_the_minute: BTreeSet<Date> = installed.ground.chain_days().iter().copied().collect();
+fn days_of(installed: &Installed, ground: &Ground, by_the_second: BTreeSet<Date>) -> Days {
+    let by_the_minute: BTreeSet<Date> = ground.chain_days().iter().copied().collect();
     let refused = by_the_minute.union(&by_the_second);
-    let refused = refused.filter_map(|day| Some((*day, installed.refuses(*day)?)));
+    let refused = refused.filter_map(|day| Some((*day, installed.refuses(ground, *day)?)));
     let refused: Refused = refused.collect();
     let open = |days: BTreeSet<Date>| {
         let days = days.into_iter();
@@ -142,18 +143,22 @@ pub async fn offer(
         None => Days::default(),
         Some(desk) => {
             let installed = Arc::clone(&desk.installed);
+            let rows = Rows::read(pool).await;
+            let rows = rows.map_err(ApiError::internal)?;
             let read = tokio::task::spawn_blocking(move || {
                 let seconds = second_dates(archive.as_deref(), &of);
-                let days = days_of(&installed, seconds);
+                let ground = installed.as_it_stands(&rows)?;
+                let days = days_of(&installed, &ground, seconds);
                 let root = installed.candles.as_path();
                 let expiries = kept.of(root, UnderlyingKind::Index, &of, &days.minutes);
                 let expiries = expiries.into_iter().filter(|(day, expiry)| day == expiry);
-                Days {
+                Ok::<_, String>(Days {
                     expiries: expiries.map(|(day, _)| day).collect(),
                     ..days
-                }
+                })
             });
-            read.await.map_err(ApiError::internal)?
+            let read = read.await.map_err(ApiError::internal)?;
+            read.map_err(ApiError::internal)?
         }
     };
     let held: BTreeSet<Date> = days.minutes.iter().chain(&days.seconds).copied().collect();

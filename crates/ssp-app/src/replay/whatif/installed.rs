@@ -36,6 +36,25 @@ pub struct Rows {
     pub holidays: Vec<HolidayRow>,
 }
 
+impl Rows {
+    pub async fn read(pool: &PgPool) -> Result<Self, TablesError> {
+        Ok(Self {
+            sessions: tables::sessions(pool).await?,
+            rates: tables::risk_free_rates(pool).await?,
+            holidays: tables::holidays(pool).await?,
+        })
+    }
+
+    fn tables<'a>(&'a self, admin_sha256: &'a str) -> Tables<'a> {
+        Tables {
+            sessions: &self.sessions,
+            rates: &self.rates,
+            holidays: &self.holidays,
+            admin_sha256,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Installed {
     pub rule: ChosenRule,
@@ -56,12 +75,7 @@ impl Installed {
         let table = folders.whatif.join(MINUTES);
         let table = table.join(format!("{}.parquet", index.name()));
         let past = read_past(&table).map_err(|error| format!("{}: {error}", table.display()))?;
-        let tables = Tables {
-            sessions: &rows.sessions,
-            rates: &rows.rates,
-            holidays: &rows.holidays,
-            admin_sha256: &chosen.rule.inputs.admin_sha256,
-        };
+        let tables = rows.tables(&chosen.rule.inputs.admin_sha256);
         let least = LeastDays::PLAN;
         let ground = Ground::read(&folders.candles, index, tables, least, READING_THREADS);
         Ok(Self {
@@ -87,16 +101,23 @@ impl Installed {
         })
     }
 
-    pub fn refuses(&self, date: Date) -> Option<&'static str> {
-        let shut = self.shut(date).map(|why| why.name());
-        shut.or_else(|| (!self.ground.reads(date)).then_some(UNREAD))
+    pub fn as_it_stands(&self, rows: &Rows) -> Result<Ground, String> {
+        let tables = rows.tables(&self.rule.inputs.admin_sha256);
+        let ground = self.ground.anew(&self.candles, tables);
+        ground.map_err(|error| error.to_string())
     }
 
-    pub fn start(&self, date: Date, expiry: Date) -> Result<Start, NoStart> {
+    pub fn refuses(&self, ground: &Ground, date: Date) -> Option<&'static str> {
+        let shut = self.shut(date).map(|why| why.name());
+        shut.or_else(|| (!ground.reads(date)).then_some(UNREAD))
+    }
+
+    pub fn start(&self, rows: &Rows, date: Date, expiry: Date) -> Result<Start, NoStart> {
         if let Some(shut) = self.shut(date) {
             return Err(shut);
         }
-        let held = (&self.ground, &self.table, &self.answered);
+        let ground = self.as_it_stands(rows).map_err(NoStart::Unread)?;
+        let held = (&ground, &self.table, &self.answered);
         Start::of(held, &self.candles, (date, expiry), FORM)
     }
 }
@@ -133,11 +154,7 @@ impl WhatIf {
             );
             return Ok(Self::absent());
         };
-        let rows = Rows {
-            sessions: tables::sessions(pool).await?,
-            rates: tables::risk_free_rates(pool).await?,
-            holidays: tables::holidays(pool).await?,
-        };
+        let rows = Rows::read(pool).await?;
         Ok(Self::reading(Folders { whatif, candles }, rows))
     }
 

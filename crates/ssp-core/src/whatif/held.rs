@@ -22,6 +22,7 @@ use crate::whatif::spreads::{SpreadsOfDay, spreads_of};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use time::Date;
 
 #[derive(Debug, Clone, Copy)]
@@ -154,8 +155,8 @@ impl<'a> Held<'a> {
             trading: self.trading,
             sessions: self.tables.sessions.to_vec(),
             rates: self.tables.rates.to_vec(),
-            past: self.past,
-            evenings: self.evenings,
+            past: Arc::new(self.past),
+            evenings: Arc::new(self.evenings),
         }
     }
 

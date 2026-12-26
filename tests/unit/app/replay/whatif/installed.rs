@@ -67,7 +67,7 @@ impl Ready {
     }
 
     pub(crate) fn start(&self) -> Arc<Start> {
-        Arc::new(self.installed.start(DAY, EXPIRY).unwrap())
+        Arc::new(self.installed.start(&rows(), DAY, EXPIRY).unwrap())
     }
 }
 
@@ -76,7 +76,13 @@ fn what_is_installed_starts_a_free_day_and_names_why_another_does_not() {
     let ready = Ready::shared();
     let start = ready.start();
     assert_eq!((start.day.date, start.day.days_left), (DAY, 2));
-    let refused = |date| ready.installed.start(date, date).unwrap_err().name();
+    let refused = |date| {
+        ready
+            .installed
+            .start(&rows(), date, date)
+            .unwrap_err()
+            .name()
+    };
     assert_eq!(refused(date!(2024 - 06 - 04)), "locked");
     assert_eq!(refused(date!(2026 - 12 - 22)), "locked");
     assert_eq!(refused(date!(2023 - 03 - 16)), "before_the_rule");

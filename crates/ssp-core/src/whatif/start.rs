@@ -42,6 +42,7 @@ pub struct Start {
     pub behind: Behind,
     pub trading: TradingDays,
     pub pivots: Option<Pivots>,
+    pub next_opening: Option<u64>,
     evening: Evening,
     timed: Timed,
 }
@@ -84,8 +85,11 @@ impl Start {
             let spot = spot_of(candles, &lent).ok()?;
             Pivots::of_day(lent.date(), &spot)
         });
+        let next = trading.after(date);
+        let next = next.and_then(|next| Hours::of(ground.sessions(), index, next));
         Ok(Self {
             pivots,
+            next_opening: next.map(|hours| hours.open),
             day,
             behind,
             evening: before.evening,

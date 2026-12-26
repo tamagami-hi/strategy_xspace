@@ -18,7 +18,7 @@ use crate::replay::grid::MILLIS;
 use crate::replay::whatif::WhatIfAsked;
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{Of, Picture};
-use crate::replay::whatif::installed::Desk;
+use crate::replay::whatif::installed::{Desk, Rows};
 use crate::replay::whatif::shelf::{Answer, Asked, MOST_CHARTS, Shelf};
 use axum::Json;
 use axum::extract::State;
@@ -101,15 +101,17 @@ async fn desk_of(state: &AppState, watched: &Watched) -> Result<Arc<Desk>, ApiEr
     desk.ok_or_else(|| not_started("no_rule", NO_RULE))
 }
 
-async fn start_of(handle: &Handle, desk: &Desk) -> Result<Arc<Start>, ApiError> {
+async fn start_of(state: &AppState, handle: &Handle, desk: &Desk) -> Result<Arc<Start>, ApiError> {
     if let Some(setting) = handle.shelf().setting() {
         return Ok(Arc::clone(&setting.start));
     }
     let day = handle.day.upgrade().ok_or_else(ApiError::not_found)?;
     let (date, expiry) = chain_of(&day).ok_or_else(|| not_started("unread", NO_EXPIRY))?;
     drop(day);
+    let rows = Rows::read(state.pool()?).await;
+    let rows = rows.map_err(ApiError::internal)?;
     let installed = Arc::clone(&desk.installed);
-    let start = tokio::task::spawn_blocking(move || installed.start(date, expiry));
+    let start = tokio::task::spawn_blocking(move || installed.start(&rows, date, expiry));
     let start = start.await.map_err(ApiError::internal)?;
     let start = start.map_err(|why| not_started(why.name(), why.to_string()))?;
     Ok(Arc::new(start))
@@ -145,7 +147,7 @@ pub async fn set(
     let desk = desk_of(&state, &handle.watched).await?;
     let before = handle.shelf().setting();
     let asked = Asked {
-        start: start_of(&handle, &desk).await?,
+        start: start_of(&state, &handle, &desk).await?,
         seed: u64::from(body.seed.unwrap_or_else(|| Uuid::now_v7().as_u128() as u32)),
         line: body.line,
     };

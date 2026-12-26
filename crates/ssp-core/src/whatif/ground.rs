@@ -1,11 +1,12 @@
 use crate::tables::{RiskFreeRateRow, SessionRow, rate_in_force};
 use crate::whatif::clock::{LeastDays, Past};
 use crate::whatif::days::{Index, TradingDays};
-use crate::whatif::held::{Held, NotRead, Tables};
+use crate::whatif::held::{Held, NotRead, Tables, days_of};
 use crate::whatif::judge::Known;
 use crate::whatif::spot::Hours;
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 use time::Date;
 
 #[derive(Debug)]
@@ -15,8 +16,8 @@ pub struct Ground {
     pub(super) trading: TradingDays,
     pub(super) sessions: Vec<SessionRow>,
     pub(super) rates: Vec<RiskFreeRateRow>,
-    pub(super) past: Past,
-    pub(super) evenings: BTreeMap<Date, f64>,
+    pub(super) past: Arc<Past>,
+    pub(super) evenings: Arc<BTreeMap<Date, f64>>,
 }
 
 impl Ground {
@@ -29,6 +30,20 @@ impl Ground {
     ) -> Result<Self, NotRead> {
         let held = Held::read(candles.to_path_buf(), index, tables, least, threads)?;
         Ok(held.into_ground())
+    }
+
+    pub fn anew(&self, candles: &Path, tables: Tables<'_>) -> Result<Self, NotRead> {
+        let (calendar, trading) = days_of(candles, self.index, tables.holidays)?;
+        let traded = calendar.days.iter().filter(|day| day.chain);
+        Ok(Self {
+            index: self.index,
+            chain_days: traded.map(|day| day.date).collect(),
+            trading,
+            sessions: tables.sessions.to_vec(),
+            rates: tables.rates.to_vec(),
+            past: Arc::clone(&self.past),
+            evenings: Arc::clone(&self.evenings),
+        })
     }
 
     pub fn index(&self) -> Index {

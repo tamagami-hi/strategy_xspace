@@ -84,3 +84,42 @@ async fn an_underlying_without_a_rule_is_offered_no_day() {
     let unnamed = held.app.call(Method::GET, path, &held.ann, None).await;
     assert_eq!(unnamed.status, 400);
 }
+
+#[tokio::test]
+async fn a_day_that_comes_after_the_app_s_start_is_offered_without_another_start() {
+    let world = World::new();
+    let candles = world.candles();
+    let mut folders = vec![candles.clone()];
+    let mut of_the_day = Vec::new();
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            match path.is_dir() {
+                true => folders.push(path),
+                false if name.contains(&DAY.to_string()) => of_the_day.push(path),
+                false => {}
+            }
+        }
+    }
+    let kept = tempfile::tempdir().unwrap();
+    let away = |at: usize| kept.path().join(at.to_string());
+    assert!(of_the_day.len() > 2, "{of_the_day:?}");
+    for (at, path) in of_the_day.iter().enumerate() {
+        std::fs::copy(path, away(at)).unwrap();
+        std::fs::remove_file(path).unwrap();
+    }
+    let held = Held::of(&world).await;
+    let before = offered(&held, "NIFTY").await;
+    assert_eq!(before["days"]["minutes"], json!([]));
+    for (at, path) in of_the_day.iter().enumerate() {
+        std::fs::copy(away(at), path).unwrap();
+    }
+    let after = offered(&held, "NIFTY").await;
+    assert_eq!(after["days"]["minutes"], json!([DAY.to_string()]));
+    let no_rate = "delete from risk_free_rates";
+    sqlx::query(no_rate).execute(&held.app.pool).await.unwrap();
+    let without = offered(&held, "NIFTY").await;
+    let refused = json!([{"day": DAY.to_string(), "reason": "unread"}]);
+    assert_eq!(without["refused"], refused);
+}
