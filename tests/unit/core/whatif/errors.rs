@@ -16,7 +16,7 @@ impl Dialled for Fixed {
 }
 
 #[test]
-fn a_blend_of_nothing_errs_as_m_and_a_whole_one_as_k_and_every_option_is_in_one_row() {
+fn a_blend_of_nothing_errs_as_m_and_every_option_is_in_one_row() {
     let held = market();
     let day = judged(&held, 0);
     let rules: [&dyn Dialled; 2] = [
@@ -27,16 +27,24 @@ fn a_blend_of_nothing_errs_as_m_and_a_whole_one_as_k_and_every_option_is_in_one_
     let mut options = 0;
     for row in &errors.rows {
         assert_eq!(row.errors[2], row.errors[MOVES]);
-        assert!((row.errors[3] - row.errors[KEEPS]).abs() < 1e-6);
+        assert_ne!(row.errors[3], row.errors[MOVES]);
         options += row.options as usize;
     }
-    let (mut counted, mut wide) = (0, 0);
-    day.each_pair(1_800, &mut Missed::new(), |pair| {
-        counted += pair.contracts.len();
-        let beyond = pair.contracts.iter().filter(|c| c.distance > 0.03);
-        wide += beyond.count();
+    let (mut counted, mut wide, mut few) = (0, 0, 0);
+    let mut missed = Missed::new();
+    day.each_pair(1_800, &mut missed, |pair| {
+        let contracts = pair.contracts.iter();
+        let (every, only_some): (Vec<&Contract>, Vec<&Contract>) =
+            contracts.partition(|held| held.reads.are_for_every_rule());
+        counted += every.len();
+        wide += every.iter().filter(|held| held.distance > 0.03).count();
+        few += only_some.len();
     });
     assert_eq!(options, counted);
+    let outside = "contract_outside_the_smile";
+    let by_the_simple_rules = missed.get(outside).copied().unwrap_or(0);
+    assert!(few > 0);
+    assert_eq!(errors.missed[outside], by_the_simple_rules + few as u64);
     let beyond = errors
         .rows
         .iter()

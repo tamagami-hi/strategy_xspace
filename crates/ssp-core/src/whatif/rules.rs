@@ -3,30 +3,63 @@ use crate::greeks::black76;
 use crate::whatif::average::{Moment, Settling};
 use crate::whatif::cut::Cut;
 
+const STEPS: usize = 10;
+pub const TIMES: [f64; STEPS + 1] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+pub const SLOPE: f64 = 0.05;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Dials {
+    pub time: f64,
+    pub answer: f64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Rule {
     Moves,
     Keeps,
-    Blend(f64),
-    Height(f64),
+    Blend(Dials),
+    Height(Dials),
+    Slope(Dials),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Reads {
-    pub moves: f64,
-    pub keeps: f64,
-    pub lean: f64,
+    keeps: f64,
+    moved: [f64; STEPS + 1],
+    stood: Option<[f64; STEPS + 1]>,
+    tilt: f64,
+    gone: f64,
 }
 
 impl Reads {
-    pub fn sigma(&self, rule: Rule) -> f64 {
-        match rule {
-            Rule::Moves => self.moves,
+    pub fn sigma(&self, rule: Rule) -> Option<f64> {
+        let moved = |dials: Dials| at_time(&self.moved, dials.time);
+        Some(match rule {
+            Rule::Moves => self.moved[0],
             Rule::Keeps => self.keeps,
-            Rule::Blend(dial) => self.moves + dial * (self.keeps - self.moves),
-            Rule::Height(dial) => self.moves + dial * self.lean,
-        }
+            Rule::Blend(dials) => {
+                let stood = at_time(self.stood.as_ref()?, dials.time);
+                blended(moved(dials), stood, dials)
+            }
+            Rule::Height(dials) => moved(dials) + dials.answer * self.tilt * self.gone,
+            Rule::Slope(dials) => moved(dials) - dials.answer * SLOPE * self.gone,
+        })
     }
+
+    pub fn are_for_every_rule(&self) -> bool {
+        self.stood.is_some()
+    }
+}
+
+fn blended(moved: f64, stood: f64, dials: Dials) -> f64 {
+    moved + dials.answer * (stood - moved)
+}
+
+fn at_time(sigmas: &[f64; STEPS + 1], time: f64) -> f64 {
+    let step = time.clamp(0.0, 1.0) * STEPS as f64;
+    let low = (step as usize).min(STEPS - 1);
+    let share = step - low as f64;
+    sigmas[low] + share * (sigmas[low + 1] - sigmas[low])
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -64,18 +97,62 @@ impl<'a> Ahead<'a> {
 
     pub fn reads(&self, strike: f64) -> Option<Reads> {
         let height = self.cut.height;
-        if self.is_settled() {
-            return Some(Reads {
-                moves: height,
-                keeps: height,
-                lean: 0.0,
-            });
+        let mut reads = Reads {
+            keeps: height,
+            moved: [height; STEPS + 1],
+            stood: Some([height; STEPS + 1]),
+            tilt: self.cut.tilt,
+            gone: 0.0,
+        };
+        if !self.is_settled() {
+            let (moved, stood) = self.places(strike)?;
+            reads.keeps = self.cut.at(self.cut.place(strike)?)?;
+            reads.gone = self.gone();
+            let along = |place: f64| {
+                let mut sigmas = [height; STEPS + 1];
+                for (sigma, time) in sigmas.iter_mut().zip(TIMES) {
+                    *sigma = self.cut.at(place * self.stretch(time))?;
+                }
+                Some(sigmas)
+            };
+            reads.moved = along(moved)?;
+            reads.stood = along(stood);
         }
-        Some(Reads {
-            moves: self.cut.at(self.to.place(strike, self.forward)?)?,
-            keeps: self.cut.at(self.cut.place(strike)?)?,
-            lean: self.cut.tilt * self.movement() / self.cut.moment.tau.sqrt(),
-        })
+        Some(reads)
+    }
+
+    pub fn sigma(&self, strike: f64, rule: Rule) -> Option<f64> {
+        if self.is_settled() {
+            return Some(self.cut.height);
+        }
+        let (moved, stood) = self.places(strike)?;
+        let at = |place: f64, dials: Dials| self.cut.at(place * self.stretch(dials.time));
+        match rule {
+            Rule::Moves => self.cut.at(moved),
+            Rule::Keeps => self.cut.at(self.cut.place(strike)?),
+            Rule::Blend(dials) => Some(blended(at(moved, dials)?, at(stood, dials)?, dials)),
+            Rule::Height(dials) => {
+                Some(at(moved, dials)? + dials.answer * self.cut.tilt * self.gone())
+            }
+            Rule::Slope(dials) => Some(at(moved, dials)? - dials.answer * SLOPE * self.gone()),
+        }
+    }
+
+    fn places(&self, strike: f64) -> Option<(f64, f64)> {
+        let stands = self.cut.forward;
+        let share = self.to.settling.share();
+        let rest = stands + (strike - self.cut.settles_at()) / share;
+        let stood = (rest > 0.0).then(|| (rest / stands).ln() / self.to.tau.sqrt())?;
+        Some((self.to.place(strike, self.forward)?, stood))
+    }
+
+    fn stretch(&self, time: f64) -> f64 {
+        let reach = |moment: &Moment| moment.settling.share() * moment.tau.sqrt();
+        (reach(&self.to) / reach(&self.cut.moment)).powf(time)
+    }
+
+    fn gone(&self) -> f64 {
+        self.movement() / self.cut.moment.tau.sqrt()
     }
 
     pub fn price(&self, side: Side, strike: f64, sigma: f64) -> Option<f64> {
@@ -105,7 +182,7 @@ impl<'a> Ahead<'a> {
 
 pub fn predict(cut: &Cut, rule: Rule, to: Moment, side: Side, strike: f64) -> Option<f64> {
     let ahead = Ahead::new(cut, to);
-    let sigma = ahead.reads(strike)?.sigma(rule);
+    let sigma = ahead.sigma(strike, rule)?;
     (sigma > 0.0).then(|| ahead.price(side, strike, sigma))?
 }
 

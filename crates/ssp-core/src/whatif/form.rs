@@ -1,5 +1,5 @@
 use crate::whatif::days::Day;
-use crate::whatif::rules::Rule;
+use crate::whatif::rules::{Dials, Rule};
 use serde::{Deserialize, Serialize};
 
 pub const LAST_HOUR: u64 = 3600;
@@ -14,10 +14,11 @@ pub enum Shape {
 impl Shape {
     pub const ALL: [Self; 2] = [Self::Blend, Self::Height];
 
-    pub fn rule(self, dial: f64) -> Rule {
+    pub fn rule(self, answer: f64) -> Rule {
+        let dials = Dials { time: 0.0, answer };
         match self {
-            Self::Blend => Rule::Blend(dial),
-            Self::Height => Rule::Height(dial),
+            Self::Blend => Rule::Blend(dials),
+            Self::Height => Rule::Height(dials),
         }
     }
 }

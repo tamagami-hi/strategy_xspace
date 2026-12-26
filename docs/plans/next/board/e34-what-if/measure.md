@@ -70,12 +70,19 @@ Of the free ones, 123 falls and 108 rises lie in the tested years; 2020 alone ho
 - **M, the smile moves with the index:** σ(K) is the smile of t read at x = ln(K/F(u))/√τ(u).
 - **K, each strike keeps its volatility:** σ(K) is the smile of t read at x = ln(K/F(t))/√τ(t).
 
-**The dial** d, in two shapes:
+**Two dials** stand between them, since the two rules differ in two things: in what they do when time passes, and in how volatility answers a move.
 
-- **A, a blend:** σ = M + d·(K − M).
-- **B, a height:** σ = M + d·tilt·ln(F(u)/F(t))/√τ(t). For small moves d is the published "skew-stickiness ratio".
+**The time dial** c, from 0 to 1. The smile of t is read at ln(K/F) over √τ(u)^(1 − c)·√τ(t)^c. At c = 0 the smile keeps its shape while time passes, as in M; at c = 1 each strike keeps its volatility, as in K. It says nothing about a move, so it is the same for falls and rises, and it goes no further than the two rules themselves. A best value at 0 or at 1 is a finding, and the report says so.
 
-d has no limits: the search widens until its best value lies inside. "12% everywhere" is not an opponent, since it cannot even give the price at t.
+**The dial of the answer** d, in three shapes. M(c) is the smile of t read at x = ln(K/F(u)) over that root, K(c) the same with ln(K/F(t)):
+
+- **A, a blend:** σ = M(c) + d·(K(c) − M(c)).
+- **B, a height:** σ = M(c) + d·tilt·ln(F(u)/F(t))/√τ(t). For small moves d is the published "skew-stickiness ratio".
+- **C, a slope of its own:** σ = M(c) − d·0.05·ln(F(u)/F(t))/√τ(t). A and B lean on the smile's own slope. If the smile is nearly flat and volatility answers a fall all the same, only this one can hold it. At d = 1 a move of one height over √τ(t) changes the height by a twentieth.
+
+M is A with c = 0 and d = 0, K is A with c = 1 and d = 1. **Without a move no shape and no d changes anything:** both places are taken with the time of u. (The first draft read K's place with the time of t inside A. Then time alone moved the blend, and on an expiry afternoon the dial came out near 0 whatever the truth was.) Inside the averaging half hour the root carries the share still to come, and K's strike is taken as if the mean so far stood at the forward.
+
+d has no limits: the search widens until its best value lies inside. "12% everywhere" is not an opponent, since it cannot even give the price at t. **An option is judged only if every rule can read it** from the smile of t, so that all are judged on the same ones; how many that leaves out is counted. A night, which only M, K and B show, takes every option those can read.
 
 **A dial of its own** for a fall and a rise of the index from t to u, for each time u − t, and for each group of time left at t:
 
@@ -209,9 +216,9 @@ Tests: a chain priced from a known smile gives that smile back within a tick; a 
 
 ### T6: the rules, the dial and the average
 
-`rules.rs`, `average.rs`: `predict(cut, rule, to) -> Option<f64>` in rupees, for M, K, A(d) and B(d); the average's forward and clock, before and inside the window, by date.
+`rules.rs`, `average.rs`: `predict(cut, rule, to) -> Option<f64>` in rupees, for M, K, A(c, d), B(c, d) and C(c, d); the average's forward and clock, before and inside the window, by date.
 
-Tests: with no move M and K agree and give the start's price less time; A(0) = M, A(1) = K; the reports' worked example (NIFTY 25,447 to 25,127, the 25,000 put: 24.5 by M, 44.5 by K, 33.6 by B at 1.4) within 0.2; an at-the-money option at 15:00 of an average-settled day is worth 58% of the plain formula's; a date in the auction months has no averaging. Control: price from the last point instead of the mean.
+Tests: with no move only the time dial counts, and no shape and no d; A(0, 0) = M, A(1, 1) = K; an option is read for every rule or for none; the reports' worked example (NIFTY 25,447 to 25,127, the 25,000 put: 24.5 by M, 44.5 by K, 33.6 by B at 1.4) within 0.2; an at-the-money option at 15:00 of an average-settled day is worth 58% of the plain formula's; a date in the auction months has no averaging. Control: price from the last point instead of the mean.
 
 ### T7: the errors, and the making of a rule
 

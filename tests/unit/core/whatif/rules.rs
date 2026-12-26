@@ -35,6 +35,10 @@ fn put_from(left: f64, rule: Rule) -> f64 {
     predict(&monday(left), rule, hours(NOON_LEFT, FELL), Side::Put, PUT).unwrap()
 }
 
+fn with(time: f64, answer: f64) -> Dials {
+    Dials { time, answer }
+}
+
 fn put(rule: Rule) -> f64 {
     put_from(NOON_LEFT, rule)
 }
@@ -44,7 +48,7 @@ fn the_reports_worked_example_is_24_5_by_m_44_5_by_k_and_33_6_by_a_height_of_1_4
     for (rule, expected) in [
         (Rule::Moves, 24.5),
         (Rule::Keeps, 44.5),
-        (Rule::Height(1.4), 33.6),
+        (Rule::Height(with(0.0, 1.4)), 33.6),
     ] {
         let found = put(rule);
         assert!((found - expected).abs() < 0.2, "{rule:?}: {found}");
@@ -62,11 +66,171 @@ fn as_time_passes_a_strike_lies_further_out_on_the_smile_that_moves_and_keeps_it
 }
 
 #[test]
-fn a_blend_of_nothing_is_m_and_a_whole_one_is_k() {
-    assert_eq!(put(Rule::Blend(0.0)), put(Rule::Moves));
-    assert!((put(Rule::Blend(1.0)) - put(Rule::Keeps)).abs() < 1e-9);
-    assert_eq!(put(Rule::Height(0.0)), put(Rule::Moves));
-    assert!(put(Rule::Blend(1.5)) > put(Rule::Keeps));
+fn m_is_a_blend_with_both_dials_at_nothing_and_k_one_with_both_at_1() {
+    let from = |rule| put_from(MORNING_LEFT, rule);
+    assert_eq!(from(Rule::Blend(with(0.0, 0.0))), from(Rule::Moves));
+    assert!((from(Rule::Blend(with(1.0, 1.0))) - from(Rule::Keeps)).abs() < 1e-9);
+    assert_eq!(from(Rule::Height(with(0.0, 0.0))), from(Rule::Moves));
+    assert_eq!(from(Rule::Slope(with(0.0, 0.0))), from(Rule::Moves));
+    assert!(from(Rule::Blend(with(1.0, 1.5))) > from(Rule::Keeps));
+}
+
+fn answers(time: f64) -> [Rule; 5] {
+    [
+        Rule::Blend(with(time, 0.0)),
+        Rule::Blend(with(time, 1.0)),
+        Rule::Blend(with(time, 2.5)),
+        Rule::Height(with(time, 1.4)),
+        Rule::Slope(with(time, 1.4)),
+    ]
+}
+
+#[test]
+fn without_a_move_only_the_time_dial_counts_and_no_dial_of_an_answer() {
+    let start = Moment {
+        index: 25_000.0,
+        ..moment()
+    };
+    let cut = cut(&Prices::traded(&chain(25_000.0, start, smile)), start).unwrap();
+    let whole = Moment {
+        tau: 0.9,
+        years: start.years * 0.75,
+        ..start
+    };
+    let averaged = Moment {
+        settling: Settling::Part {
+            left: 0.6,
+            mean: cut.forward,
+        },
+        ..whole
+    };
+    for later in [whole, averaged] {
+        let ahead = Ahead::new(&cut, later);
+        for strike in [24_800.0, 25_050.0, 25_150.0] {
+            let mut by_time = Vec::new();
+            for time in [0.0, 0.4, 1.0] {
+                let by = answers(time).map(|rule| ahead.sigma(strike, rule).unwrap());
+                assert!(
+                    by.iter().all(|sigma| (sigma - by[0]).abs() < 1e-12),
+                    "{by:?}"
+                );
+                by_time.push(by[0]);
+            }
+            let rises = by_time.windows(2).all(|pair| pair[0] > pair[1]);
+            assert!(rises || strike > 25_000.0, "{by_time:?}");
+            assert!(by_time[0] != by_time[1] && by_time[1] != by_time[2]);
+        }
+    }
+}
+
+#[test]
+fn inside_the_averaging_half_hour_a_whole_time_dial_still_keeps_each_strike_s_volatility() {
+    let cut = monday(MORNING_LEFT);
+    let averaged = Moment {
+        settling: Settling::Part {
+            left: 0.5,
+            mean: START,
+        },
+        ..hours(NOON_LEFT * 0.4, START)
+    };
+    let ahead = Ahead::new(&cut, averaged);
+    for strike in [25_250.0, 25_350.0, 25_500.0] {
+        let kept = ahead.sigma(strike, Rule::Keeps).unwrap();
+        let whole = ahead.sigma(strike, Rule::Blend(with(1.0, 1.0))).unwrap();
+        assert!(
+            (whole / kept - 1.0).abs() < 2e-3,
+            "{strike}: {whole} for {kept}"
+        );
+        let moves = ahead.sigma(strike, Rule::Moves);
+        assert!(moves.is_none_or(|moves| (moves / kept - 1.0).abs() > 5e-3));
+    }
+}
+
+#[test]
+fn the_time_dial_says_how_far_a_strike_goes_out_on_the_smile_as_time_passes() {
+    let cut = monday(MORNING_LEFT);
+    let to = hours(NOON_LEFT, FELL);
+    let ahead = Ahead::new(&cut, to);
+    let forward = cut.forward * FELL / START;
+    let (then, now) = (cut.moment.tau.sqrt(), to.tau.sqrt());
+    for time in [0.0, 0.3, 0.5, 1.0] {
+        let root = now.powf(1.0 - time) * then.powf(time);
+        let moved = cut.at((PUT / forward).ln() / root).unwrap();
+        let stood = cut.at((PUT / cut.forward).ln() / root).unwrap();
+        let by = |rule| ahead.sigma(PUT, rule).unwrap();
+        let gone = (FELL / START).ln() / then;
+        for (found, expected) in [
+            (
+                by(Rule::Blend(with(time, 0.7))),
+                moved + 0.7 * (stood - moved),
+            ),
+            (
+                by(Rule::Height(with(time, 1.4))),
+                moved + 1.4 * cut.tilt * gone,
+            ),
+            (by(Rule::Slope(with(time, 1.4))), moved - 1.4 * 0.05 * gone),
+        ] {
+            assert!((found - expected).abs() < 1e-12, "{found} for {expected}");
+        }
+    }
+}
+
+#[test]
+fn what_is_read_once_for_all_rules_gives_each_rule_its_own_volatility() {
+    let cut = monday(MORNING_LEFT);
+    let ahead = Ahead::new(&cut, hours(NOON_LEFT, FELL));
+    let reads = ahead.reads(PUT).unwrap();
+    for rule in [Rule::Moves, Rule::Keeps]
+        .into_iter()
+        .chain(TIMES.into_iter().flat_map(answers))
+    {
+        let expected = ahead.sigma(PUT, rule).unwrap();
+        assert!(
+            (reads.sigma(rule).unwrap() - expected).abs() < 1e-12,
+            "{rule:?}"
+        );
+    }
+    for rule in answers(0.44) {
+        let expected = ahead.sigma(PUT, rule).unwrap();
+        assert!(
+            (reads.sigma(rule).unwrap() - expected).abs() < 1e-6,
+            "{rule:?}"
+        );
+    }
+}
+
+#[test]
+fn a_strike_that_the_simple_rules_read_says_whether_every_rule_can() {
+    let cut = monday(MORNING_LEFT);
+    let ahead = Ahead::new(&cut, hours(NOON_LEFT * 0.7, FELL));
+    let (low, high) = (cut.points[0], cut.points[cut.points.len() - 1]);
+    let mut kept_out = 0;
+    for at in 0..600 {
+        let strike = 24_000.0 + 5.0 * f64::from(at);
+        let place = cut.place(strike).unwrap();
+        let by_k = (low.x..=high.x).contains(&place);
+        assert_eq!(ahead.sigma(strike, Rule::Keeps).is_some(), by_k);
+        let every = TIMES
+            .into_iter()
+            .flat_map(answers)
+            .chain([Rule::Moves, Rule::Keeps])
+            .all(|rule| ahead.sigma(strike, rule).is_some());
+        let simple = [Rule::Moves, Rule::Keeps].map(|rule| ahead.sigma(strike, rule));
+        let reads = ahead.reads(strike);
+        assert_eq!(reads.is_some(), simple.iter().all(Option::is_some));
+        let for_every = reads.is_some_and(|reads| reads.are_for_every_rule());
+        assert_eq!(for_every, every, "{strike}");
+        if let Some(reads) = reads.filter(|_| !every) {
+            assert_eq!(
+                [Rule::Moves, Rule::Keeps].map(|rule| reads.sigma(rule)),
+                simple
+            );
+            assert!(reads.sigma(Rule::Height(with(0.0, 1.4))).is_some());
+            assert_eq!(reads.sigma(Rule::Blend(with(0.0, 1.0))), None);
+            kept_out += 1;
+        }
+    }
+    assert!(kept_out > 5);
 }
 
 #[test]
@@ -81,8 +245,9 @@ fn without_a_move_and_without_time_every_rule_gives_the_start_s_own_price() {
     for rule in [
         Rule::Moves,
         Rule::Keeps,
-        Rule::Blend(1.4),
-        Rule::Height(1.4),
+        Rule::Blend(with(0.3, 1.4)),
+        Rule::Height(with(0.3, 1.4)),
+        Rule::Slope(with(0.3, 1.4)),
     ] {
         let found = predict(&cut, rule, start, Side::Put, 24_900.0).unwrap();
         let real = prices.puts[10].unwrap();
@@ -124,7 +289,10 @@ fn a_strike_the_start_s_smile_does_not_reach_has_no_price_and_neither_has_a_vola
     let cut = monday(MORNING_LEFT);
     let to = hours(NOON_LEFT, FELL);
     assert_eq!(predict(&cut, Rule::Moves, to, Side::Put, 24_000.0), None);
-    assert_eq!(predict(&cut, Rule::Height(-20.0), to, Side::Put, PUT), None);
+    assert_eq!(
+        predict(&cut, Rule::Height(with(0.0, -20.0)), to, Side::Put, PUT),
+        None
+    );
     let worthless = Ahead::new(&cut, to).price(Side::Put, PUT, -1.0);
     assert_eq!(worthless, Some(0.0));
 }

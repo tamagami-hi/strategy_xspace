@@ -52,8 +52,7 @@ impl Gathered {
 
     fn add(&mut self, pair: &Pair<'_>, numbers: &Numbers) {
         let mut curves = Shape::ALL.map(|_| vec![0.0; numbers.nodes.len()]);
-        let within = |contract: &&Contract| contract.distance <= JUDGED_WITHIN;
-        for contract in pair.contracts.iter().filter(within) {
+        for contract in pair.contracts.iter().filter(|held| makes_a_dial(held)) {
             self.options += 1;
             for (shape, curve) in Shape::ALL.into_iter().zip(&mut curves) {
                 for (sum, dial) in curve.iter_mut().zip(&numbers.nodes) {
@@ -88,9 +87,13 @@ impl Gathered {
     }
 }
 
+pub(super) fn makes_a_dial(contract: &Contract) -> bool {
+    contract.distance <= JUDGED_WITHIN && contract.reads.are_for_every_rule()
+}
+
 pub(super) fn priced(ahead: &Ahead<'_>, contract: &Contract, rule: Rule) -> f64 {
     let sigma = contract.reads.sigma(rule);
-    let price = ahead.price(contract.side, contract.strike, sigma);
+    let price = sigma.and_then(|sigma| ahead.price(contract.side, contract.strike, sigma));
     price.unwrap_or(f64::NAN)
 }
 

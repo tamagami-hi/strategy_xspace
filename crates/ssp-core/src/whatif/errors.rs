@@ -199,7 +199,7 @@ fn gap(day: &Judged, second: u64) -> Option<f64> {
 
 pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> DayErrors {
     let mut missed = day.unread.clone();
-    let (mut unpriced, mut without) = (0, 0);
+    let (mut unpriced, mut without, mut outside) = (0, 0, 0);
     let mut rows: BTreeMap<Place, (u32, Vec<f64>)> = BTreeMap::new();
     let mut starts: Vec<Fast> = Vec::new();
     day.each_pair(start_every, &mut missed, |pair| {
@@ -219,8 +219,14 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
             .collect();
         let hour = Hour::of(pair.start - day.hours.open);
         let mut start = Fast::at(pair, rules.len());
-        for contract in &pair.contracts {
-            let nothing = |rule: &&Rule| contract.reads.sigma(**rule) <= 0.0;
+        let (every, few): (Vec<&Contract>, Vec<&Contract>) = pair
+            .contracts
+            .iter()
+            .partition(|contract| contract.reads.are_for_every_rule());
+        outside += few.len() as u64;
+        for contract in every {
+            let sigma = |rule: &Rule| contract.reads.sigma(*rule);
+            let nothing = |rule: &&Rule| sigma(rule).is_some_and(|sigma| sigma <= 0.0);
             unpriced += rules.iter().filter(nothing).count() as u64;
             let prices: Vec<f64> = rules
                 .iter()
@@ -242,9 +248,13 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
             starts.push(start);
         }
     });
-    for (reason, count) in [("pair_no_dial", without), ("price_no_volatility", unpriced)] {
+    for (reason, count) in [
+        ("pair_no_dial", without),
+        ("price_no_volatility", unpriced),
+        ("contract_outside_the_smile", outside),
+    ] {
         if count > 0 {
-            missed.insert(reason.to_string(), count);
+            *missed.entry(reason.to_string()).or_default() += count;
         }
     }
     let largest = Way::ALL.map(|way| largest_within_an_hour(&day.minutes, day.hours, way));

@@ -188,7 +188,7 @@ fn passed(day: &Judged, (from, to): (u64, u64), missed: &mut Missed) -> BTreeMap
             ..Sums::default()
         };
         for (at, (_, rule)) in RULES.into_iter().enumerate() {
-            let predicted = moved.price(side, strike, moved.reads(strike)?.sigma(rule))?;
+            let predicted = moved.price(side, strike, moved.sigma(strike, rule)?)?;
             sums.as_traded[at] = after - predicted;
             sums.time[at] = Still::new(&start, rule).takes(standing, side, strike)?;
         }
@@ -236,10 +236,9 @@ fn put_back(
     strike: f64,
 ) -> Option<[f64; RULES.len()]> {
     let stood = Ahead::new(start, standing);
-    let predicted = stood.reads(strike)?;
     let off = |real: f64, rule: Rule| {
         let price = |sigma| stood.price(side, strike, sigma);
-        Some(price(real)? - price(predicted.sigma(rule))?)
+        Some(price(real)? - price(stood.sigma(strike, rule)?)?)
     };
     let same_heights = end.at(standing.place(strike, start.forward)?)?;
     let its_own = end.at(end.place(strike)?)?;
