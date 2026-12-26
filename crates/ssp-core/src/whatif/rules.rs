@@ -2,7 +2,9 @@ use crate::archive::chain::columns::Side;
 use crate::greeks::premium::Premium;
 use crate::whatif::average::{Moment, Settling};
 use crate::whatif::cut::Cut;
+use crate::whatif::form::Shape;
 use crate::whatif::growth::{Growth, gone};
+use crate::whatif::told::Told;
 
 const STEPS: usize = 10;
 pub const TIMES: [f64; STEPS + 1] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
@@ -75,25 +77,30 @@ impl Rule {
 
 impl Reads {
     pub fn sigma(&self, rule: Rule) -> Option<f64> {
-        let (moved, stood) = self.places;
-        let moved = |dials: Dials| self.read(&self.moved, moved, dials.alone);
-        let (sigma, dials) = match rule {
+        let (shape, dials) = match rule {
             Rule::Moves => return Some(self.moved[0]),
             Rule::Keeps => return Some(self.keeps),
-            Rule::Blend(dials) => {
-                let stood = self.read(self.stood.as_ref()?, stood, dials.alone)?;
-                (blended(moved(dials)?, stood, dials), dials)
-            }
-            Rule::Height(dials) => {
-                let lift = dials.answer * self.tilt * self.gone;
-                (moved(dials)? + lift, dials)
-            }
-            Rule::Slope(dials) => {
-                let lift = dials.answer * SLOPE * self.gone;
-                (moved(dials)? - lift, dials)
-            }
+            Rule::Blend(dials) => (Shape::Blend, dials),
+            Rule::Height(dials) => (Shape::Height, dials),
+            Rule::Slope(dials) => (Shape::Slope, dials),
         };
-        Some(sigma * dials.alone.grown(self.passed))
+        Some(self.told(shape, dials.alone)?.at(dials.answer))
+    }
+
+    pub fn told(&self, shape: Shape, alone: Alone) -> Option<Told> {
+        let (moved, stood) = self.places;
+        let level = self.read(&self.moved, moved, alone)?;
+        let (by, along) = match shape {
+            Shape::Blend => (self.read(self.stood.as_ref()?, stood, alone)? - level, 1.0),
+            Shape::Height => (self.tilt, self.gone),
+            Shape::Slope => (-SLOPE, self.gone),
+        };
+        Some(Told {
+            level,
+            by,
+            along,
+            grown: alone.grown(self.passed),
+        })
     }
 
     fn read(&self, sigmas: &[f64; STEPS + 1], place: f64, alone: Alone) -> Option<f64> {
@@ -118,6 +125,9 @@ fn at_time(sigmas: &[f64; STEPS + 1], time: f64) -> f64 {
     let share = step - low as f64;
     sigmas[low] + share * (sigmas[low + 1] - sigmas[low])
 }
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Stretches([f64; STEPS + 1]);
 
 #[derive(Debug, Clone, Copy)]
 pub struct Ahead<'a> {
@@ -152,7 +162,15 @@ impl<'a> Ahead<'a> {
         self.to.tau <= 0.0
     }
 
+    pub fn stretches(&self) -> Stretches {
+        Stretches(TIMES.map(|time| self.stretch(time)))
+    }
+
     pub fn reads(&self, strike: f64) -> Option<Reads> {
+        self.reads_by(strike, &self.stretches())
+    }
+
+    pub fn reads_by(&self, strike: f64, stretches: &Stretches) -> Option<Reads> {
         let height = self.cut.height;
         let mut reads = Reads {
             keeps: height,
@@ -174,8 +192,8 @@ impl<'a> Ahead<'a> {
             reads.gone_by = self.gone_by();
             let along = |place: f64| {
                 let mut sigmas = [height; STEPS + 1];
-                for (sigma, time) in sigmas.iter_mut().zip(TIMES) {
-                    *sigma = self.cut.at(place * self.stretch(time))?;
+                for (sigma, stretch) in sigmas.iter_mut().zip(stretches.0) {
+                    *sigma = self.cut.at(place * stretch)?;
                 }
                 Some(sigmas)
             };

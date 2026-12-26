@@ -103,3 +103,43 @@ fn the_bend_just_read_does_not_enter_so_a_smile_read_wrong_is_wrong_by_no_more_t
         "{today} {bends}"
     );
 }
+
+#[test]
+fn what_is_told_once_for_every_answer_is_to_the_last_bit_what_each_answer_alone_is_told() {
+    let (cut, to) = wide();
+    let ahead = Ahead::new(&cut, to);
+    let reads = ahead.reads(LOW).unwrap();
+    let stood = reads.stood.unwrap();
+    let (at_moved, at_stood) = reads.places;
+    for bend in [None, Some(growth(0.3)), Some(growth(-0.8))] {
+        for (time, drift) in [(0.0, 0.0), (0.4, 0.3), (1.0, -1.1)] {
+            let alone = Alone { time, drift, bend };
+            let read = |sigmas: &[f64; STEPS + 1], place| match bend {
+                None => at_time(sigmas, time),
+                Some(growth) => sigmas[0] + growth.gained(reads.height, reads.gone_by, place),
+            };
+            let (moved, stood) = (read(&reads.moved, at_moved), read(&stood, at_stood));
+            let grown = (drift * reads.passed).exp();
+            for answer in [-1.0, -0.35, 0.0, 0.15, 1.0, 3.95] {
+                let blend = (moved + answer * (stood - moved)) * grown;
+                let height = (moved + answer * reads.tilt * reads.gone) * grown;
+                let slope = (moved - answer * SLOPE * reads.gone) * grown;
+                for (shape, by_hand) in Shape::ALL.into_iter().zip([blend, height, slope]) {
+                    let told = reads.told(shape, alone).unwrap().at(answer);
+                    let ruled = reads.sigma(shape.timed(alone, answer)).unwrap();
+                    let bits = [told, ruled, by_hand].map(f64::to_bits);
+                    assert_eq!(bits, [bits[2]; 3], "{shape:?} {alone:?} {answer}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_place_that_only_the_smile_that_stands_still_misses_is_told_in_the_other_two_shapes() {
+    let (cut, to) = wide();
+    let mut reads = Ahead::new(&cut, to).reads(LOW).unwrap();
+    reads.stood = None;
+    let told = Shape::ALL.map(|shape| reads.told(shape, Alone::NOTHING).is_some());
+    assert_eq!(told, [false, true, true]);
+}

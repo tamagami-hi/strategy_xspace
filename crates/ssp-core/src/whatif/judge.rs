@@ -309,6 +309,7 @@ pub(super) fn contracts(
     let forward = settling.forward(cut.forward);
     let mut lost = Lost::default();
     let mut held = Vec::new();
+    let stretches = ahead.stretches();
     for strike in &then.strikes {
         let side = match *strike < forward {
             true => Side::Put,
@@ -324,7 +325,7 @@ pub(super) fn contracts(
             }
             continue;
         };
-        match ahead.reads(*strike) {
+        match ahead.reads_by(*strike, &stretches) {
             None => lost.outside += 1,
             Some(reads) => held.push(Contract {
                 side,

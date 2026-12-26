@@ -1,13 +1,13 @@
 use crate::whatif::alone::{Candidate, DRIFTS_APART, Needed, Step, Tried, place, places};
 use crate::whatif::bends_read::Bends;
-use crate::whatif::cells::{makes_a_dial, priced};
-use crate::whatif::form::{After, Group, Key, Way};
+use crate::whatif::cells::{add_missed, makes_a_dial};
+use crate::whatif::form::{After, Group, Key, Shape, Way};
 use crate::whatif::growth::Grows;
 use crate::whatif::judge::{Contract, Judged, Missed};
 use crate::whatif::make::Ranges;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, drawn, middle_90};
-use crate::whatif::rules::{Alone, Rule, TIMES};
+use crate::whatif::rules::{Alone, TIMES};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
 use time::Date;
@@ -86,7 +86,7 @@ impl Times {
 
 #[derive(Default)]
 struct Gathered {
-    rules: Vec<Rule>,
+    tried: Vec<(Shape, Alone)>,
     options: u32,
     errors: Vec<f64>,
     pairs: u32,
@@ -107,6 +107,7 @@ impl Gathered {
 }
 
 pub fn day_times(day: &Judged, numbers: &Numbers, tried: &Tried) -> DayTimes {
+    let answers = &numbers.coarse;
     let mut gathered: BTreeMap<Key, Gathered> = BTreeMap::new();
     day.each_pair(numbers.times_every, &mut Missed::new(), |pair| {
         let held = pair.contracts.iter().filter(|held| makes_a_dial(held));
@@ -117,16 +118,16 @@ pub fn day_times(day: &Judged, numbers: &Numbers, tried: &Tried) -> DayTimes {
         };
         let of = gathered.entry(pair.key).or_default();
         if of.pairs == 0 {
-            of.rules = tried.rules(pair.key, numbers);
-            of.errors = vec![0.0; of.rules.len()];
+            of.tried = tried.alone(pair.key);
+            of.errors = vec![0.0; of.tried.len() * answers.len()];
         }
         of.pairs += 1;
         of.height += pair.ahead.height();
         of.hour += pair.ahead.passed() * HOUR / (end - pair.start) as f64;
         for contract in held {
             of.options += 1;
-            for (sum, rule) in of.errors.iter_mut().zip(&of.rules) {
-                *sum += (priced(contract, *rule) - contract.real).abs();
+            for (sums, tried) in of.errors.chunks_mut(answers.len()).zip(&of.tried) {
+                add_missed(sums, contract, *tried, answers);
             }
         }
     });

@@ -63,6 +63,7 @@ pub mod spreads;
 pub mod still;
 pub mod threads;
 pub mod times;
+pub mod told;
 pub mod two_clocks;
 pub mod usual;
 pub mod verdicts;

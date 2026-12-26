@@ -108,6 +108,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T57 | Days that turn: a test of the paths | [market](market.md#days-that-turn) | cloud; the run is **local**, with T21 | T20 |
 | T58 | Days that turn, on the page | [page](page.md) | cloud | T30, T57 |
 | T59 | The rule's own numbers follow the days | [measure](measure.md#the-numbers-that-follow-the-days) | cloud; the run is **local** | T56 answered |
+| T60 | Prices eight at a time in the measuring | [measure](measure.md#prices-eight-at-a-time) | cloud; the proof is **local** | T56 built |
 
 **The three gates:**
 
