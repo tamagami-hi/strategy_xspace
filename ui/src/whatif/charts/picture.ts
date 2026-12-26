@@ -1,5 +1,6 @@
 import type { Missing, PathEdges, PathLineName, PictureAnswer, Trusted, WhatIfPaise } from '../../api/types/whatif'
 import { type ChartSource, isIv } from '../../replay/charts/source'
+import { reasonWords } from '../reasonWords'
 import type { Switches } from '../switches'
 
 export type Level = WhatIfPaise
@@ -38,7 +39,7 @@ const MILLIONTHS_PER_POINT = 10_000
 const COUNT = new Intl.NumberFormat('en-IN')
 const PRICED: readonly ChartSource['kind'][] = ['spot', 'atm_straddle', 'atm_iv', 'straddle', 'ce', 'pe', 'ce_iv', 'pe_iv']
 const SPELLED: Partial<Record<ChartSource['kind'], string>> = { ce_iv: 'iv:ce', pe_iv: 'iv:pe' }
-const NEEDED = ['edges', 'middle', 'lines', 'grid'] as const
+const NEEDED = ['values', 'edges', 'middle', 'lines', 'grid'] as const
 const LINE_WORDS: Record<PathLineName, readonly [string, string]> = {
   lower: ['Lower extreme', 'Lower'],
   normal: ['Normal', 'Normal'],
@@ -139,7 +140,7 @@ export function whyNotDrawn(answer: PictureAnswer | null, source: ChartSource): 
     return NOT_PRICED
   }
   const reason = answer === null ? undefined : reasonOf(partOf(answer, source)?.missing ?? {})
-  return reason === undefined ? null : (REASONS[reason] ?? `No paths are drawn here: ${reason.replaceAll('_', ' ')}.`)
+  return reason === undefined ? null : (REASONS[reason] ?? `No paths are drawn here: ${reasonWords(reason)}.`)
 }
 
 export function trustNote(trusted: Trusted | undefined) {

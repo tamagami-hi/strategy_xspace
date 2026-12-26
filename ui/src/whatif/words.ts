@@ -2,6 +2,7 @@ import type { WhatIfNear, WhatIfRefusedReason } from '../api/types/whatif'
 import { ApiError } from '../api/client'
 import { counted } from '../format/counts'
 import { istTime } from '../format/time'
+import { NO_PICTURE_WORDS } from './reasonWords'
 
 export const NO_RULE = 'No rule is installed, so nothing can be drawn.'
 export const WAITING = 'Another picture is being drawn first. Yours comes next.'
@@ -12,6 +13,7 @@ export const WHAT_IT_DOES =
 type SaidByTheLines = 'line_out_of_reach' | 'day_after_the_start'
 
 const REFUSED: Record<Exclude<WhatIfRefusedReason, SaidByTheLines>, string> = {
+  ...NO_PICTURE_WORDS,
   before_the_rule: 'no rule made only from earlier days exists',
   locked: 'kept unseen until the tool has been tested on it',
   other_expiry: 'its options expire in a way the tool does not price',

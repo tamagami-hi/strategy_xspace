@@ -1,0 +1,51 @@
+.table {
+  width: 100%;
+  font-size: 0.8125rem;
+}
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  border-bottom: var(--hairline) solid var(--color-rule);
+  text-align: left;
+  vertical-align: baseline;
+}
+.table thead th {
+  border-bottom-color: var(--color-border-strong);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.table tbody th {
+  color: var(--color-text-2);
+  font-weight: 400;
+}
+.table td {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.table td:last-child {
+  padding-right: 0;
+}
+.verdict {
+  display: inline-block;
+  padding: 0 var(--space-1);
+  border: var(--hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-chip);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.verdict[data-verdict='untested'] {
+  background: var(--color-warning-tint);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
+}
+.verdict[data-verdict='failed'] {
+  border-color: var(--color-problem);
+  color: var(--color-problem);
+}
+.absent {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-3);
+}

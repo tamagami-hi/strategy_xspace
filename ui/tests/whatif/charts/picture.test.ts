@@ -94,7 +94,14 @@ describe('why a chart has no paths', () => {
     expect(whyNotDrawn(lastHalfHour, IV)).toBe(
       'Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high.',
     )
-    expect(whyNotDrawn(spotWith({ missing: { middle: 'prices_not_passed' } }), SPOT)).toBe('No paths are drawn here: prices not passed.')
+    expect(whyNotDrawn(spotWith({ missing: { middle: 'prices_not_passed' } }), SPOT)).toBe("No paths are drawn here: the rule's prices have not passed their test.")
+  })
+
+  it('is said where the engine has no value of a chart at all, and nothing of it is drawn', () => {
+    const without = spotWith({ edges: { lower: [], upper: [] }, middle: [], lines: [null, null, null, null], grid: null as never, missing: { values: 'not_drawn' } })
+    expect(drawingOf(without, SPOT)).toBeNull()
+    expect(whyNotDrawn(without, SPOT)).toBe('No paths are drawn here: drawing it failed.')
+    expect(notesOf(without, SPOT, null)).toEqual([])
   })
 
   it('is said of India VIX before anything is asked', () => {

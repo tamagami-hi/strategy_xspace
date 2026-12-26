@@ -10,6 +10,13 @@ export type WhatIfRefusedReason =
   | 'too_late'
   | 'line_out_of_reach'
   | 'day_after_the_start'
+  | 'few_past_days'
+  | 'no_past_run'
+  | 'no_vix'
+  | 'no_chain'
+  | 'no_minute'
+  | 'another_day'
+  | 'not_drawn'
 export type WhatIfReason =
   | WhatIfRefusedReason
   | 'day_before_not_held'
@@ -30,6 +37,8 @@ export type WhatIfReason =
   | 'no_price'
   | 'no_volatility'
   | 'halted'
+  | 'a_path_without_a_price'
+  | 'not_measured_so_far_ahead'
   | 'one_with_time'
   | 'not_reached_yet'
   | 'no_added_line'
@@ -89,6 +98,7 @@ export interface WhatIfOffer {
   watch: { since: string; days: number; closed_outside: number; reason?: WhatIfReason }
   spreads: { days: { fast_fall: number; fast_rise: number } } | null
   lot_sizes: readonly { from: string; units: number }[]
+  missing?: Missing
 }
 
 export type AddedLine =
@@ -105,8 +115,8 @@ export interface WhatIfAsked {
 export interface RuleNumber {
   name: string
   value: number
-  from: number
-  to: number
+  from: number | null
+  to: number | null
 }
 
 export interface WhatIfSetting {
@@ -126,7 +136,7 @@ export interface WhatIfSetting {
   past_days: { alike: number; by_run: readonly { from_ts: number; to_ts: number; days: number }[]; few: boolean }
   events: readonly { day: string; kind: string; words: string }[]
   strikes: { at_the_money_paise: WhatIfPaise; step_paise: WhatIfPaise; lowest_traded_paise: WhatIfPaise; highest_traded_paise: WhatIfPaise }
-  rests_on: { days: number; numbers: readonly RuleNumber[] }
+  rests_on: { days: number | null; numbers: readonly RuleNumber[] }
   warnings: readonly WhatIfWarning[]
 }
 
