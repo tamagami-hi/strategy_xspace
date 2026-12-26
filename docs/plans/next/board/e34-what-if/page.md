@@ -132,6 +132,12 @@ Every sentence of [Words](#words) from the answers' fields, none made up by the 
 
 `PeakPart.tsx`, the two thin lines in `WhatIfChart.tsx`. Tests: no fast move, no part and no line; the three parts add up as shown; the level moves with the minute and the peak does not; the buyer's and the seller's sentence stand together, and "before the spread" under them; a side whose check has not passed shows its reason and no number; no percentage of T45 before its check has passed.
 
+### T55: the pivot levels as marks
+
+(UI-33, the operator, 26 December 2026.) On the spot's chart, as thin named lines that can be switched off: yesterday's high, low and close, the pivot P = (high + low + close) ÷ 3, and on either side three lines made from it: R1 = 2P − low, S1 = 2P − high, R2 and S2 = P ± (high − low), R3 = high + 2(P − low), S3 = low − 2(high − P). At each, once the paths have passed gate B, how many of the 2,000 reach it by the close: "R1: 764 of 2,000 paths reach it." **They are marks and no force:** no path knows a level, and the page says so once. The session before is the last one held, whatever lies between.
+
+Tests: the lines by hand from one session; the count is the answer's, by every minute as it is drawn and not by the close alone; a level that the index has passed already says so and carries no count; the switch asks nothing of the server; before gate B no count is found. Control: make the lines from today's own prices.
+
 ### T58: days that turn, on the page
 
 `TurnsPart.tsx`, from the answers of T24, asked by the same definition from the start the user has chosen. The contracts with a chart are priced on every path already, the two at the money are added. Tests: the counts are the answer's; the two at-the-money contracts stand there with no chart open; the three moments and the minute of the turn stand together; fewer than 100 paths show the count alone; before B11 has passed no premium is found in the block, and its reason stands there; the sentence that nothing is foretold is always there; the figures of past days are the answer's, counted anew, never written into the page.

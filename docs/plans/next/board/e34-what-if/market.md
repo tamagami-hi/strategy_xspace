@@ -188,6 +188,8 @@ size = V · exp(c₀ + c₁·ln L + c₂·ln D + c₃·fall + c₄·rise + c₅�
 
 L and D are the size of the last 60 minutes and of the day so far against the usual for those minutes at India VIX V, **both read in one-minute steps** from 09:16 on (the root of the sum of the squared one-minute moves; the step from the opening price is left out); fall and rise the last hour's net move, in usual hours, at most 6. The run is the past day's minutes times the size on the path, divided by the size the same formula gives **that past day at that minute:** inside a run the past day brings its own memory, at a join the formula does, and nothing is counted twice. The numbers are made each year from the days before.
 
+- **A line in the time of day.** Each of the numbers may lie on a straight line in the time of day the start lies at, in place of making them from several starts drawn together: the picture is made anew every minute, and a line has a value at each. It is tried in T17 against the numbers without it and stays only by the rule for every new force.
+- **Made anew each day.** T17 tries the numbers once more made each day from the days before, with a memory chosen as [the clock's](measure.md#the-memory-of-the-clock) is, against those made once a year. The same rule decides.
 - **Two forms go to T21 beside the eight:** runs of 60 minutes, with one more number for the path's own height of volatility against what is usual for the hour; and runs of 120 minutes without it.
 - **What is usual for the height:** its logarithm lies on one level for each of 0, 1, 2, 3 and 4 days left, with one slope on the logarithm of India VIX, made each year for every half hour from the days before; between two half hours a straight line. The number stands for the logarithm of the height less that. At a join it is the path's own height, and in the divisor the past day's at that minute, from the table of past minutes; a past day without one lends no run to this form.
 - **Bounds:** what comes in is held within the range of the days it was made from, and c₁ + c₂ (and the number for the height) stay below 1, so that no path runs away.
@@ -255,7 +257,7 @@ Tests: a day added leaves the others' rows; another version rewrites; a day whos
 
 ### T17: the paths
 
-`paths.rs`: `paths(known, past, rule, dice, variant) -> Paths` (index, height, tilt, all `f32`, a minute a column). Tests: every path starts at the real price; with one past day in the past every path is that day, scaled; a fall in the past carries its own rise of volatility, not another day's; across a run's end nothing jumps; the minutes after the index stops are flat; a path that remembers is larger after a fall than after a rise, and its past sizes read that day's minutes up to the run's start alone; gap, tilt and bend keep their real spread on a made-up market that comes back. Controls: take volatility's own part from another day; add gap and tilt run by run.
+`paths.rs`: `paths(known, past, rule, dice, variant) -> Paths` (index, height, tilt, all `f32`, a minute a column). Tests: every path starts at the real price; with one past day in the past every path is that day, scaled; a fall in the past carries its own rise of volatility, not another day's; across a run's end nothing jumps; the minutes after the index stops are flat; a path that remembers is larger after a fall than after a rise, and its past sizes read that day's minutes up to the run's start alone; gap, tilt and bend keep their real spread on a made-up market that comes back; a line in the time of day gives each start its own numbers and a flat one gives them back; numbers made anew each day know the days before alone; the opening price moves no size. The table of the paths' own c after a hard leg ([days that turn](#days-that-turn)) is read here, before any real day. Controls: take volatility's own part from another day; add gap and tilt run by run.
 
 ### T18: the cloud, the edges, the lines and their table
 
@@ -263,15 +265,24 @@ Tests: a day added leaves the others' rows; another version rewrites; a day whos
 
 ### T19: prices, settlement, halts, spreads
 
-`price.rs`, `halt.rs`. Tests: at the start every contract's price is the chain's own; a call less a put is the forward less the strike on every path; the forces add up at every minute, by hand on two of them and to ₹0.10 of all orders on made-up days; the last half hour settles on the mean of the path's minutes, by date; a halted path has no price after; a chain on a line keeps its order (a lower call never costs less than a higher one) or names the strikes that break it; `beyond` is set. Control: price with the start's clock.
+`price.rs`, `halt.rs`. **A price in the thousands of paths** is made without its Greeks and eight at a time, in safe Rust; it is the one formula written a second time, so a test holds both to each other over the whole range of strikes, times and volatilities. The rule's own prices stay as they are.
+
+**The mean of the paths' prices** needs no addition for the scatter of volatility: every path carries its own part of it, so what the scatter adds to a price is in the mean already.
+
+Tests: at the start every contract's price is the chain's own; a call less a put is the forward less the strike on every path; the forces add up at every minute, by hand on two of them and to ₹0.10 of all orders on made-up days; the last half hour settles on the mean of the path's minutes, by date; a halted path has no price after; a chain on a line keeps its order (a lower call never costs less than a higher one, and no three neighbouring strikes make a butterfly worth less than nothing) or names the strikes that break it; `beyond` is set. Control: price with the start's clock.
 
 ### T20: marks B and C, and the timing
 
-`ranges.rs`, and `ssp-app check whatif paths --candles <dir> --admin <file> --past <file> --out <dir> [--variant …]`, writing `paths.json` with every mark, its count and its band; `check whatif redraw --day D --minute 09:45 --charts 4 --threads 2` prints the redraw's times and memory. Tests: on a made-up market drawn from the tool's own method the marks pass; with its moves made 1.3 times larger B1 and B3 fail, below and above; with only its falls larger the lower edge alone fails; days mixed at random fail B6; a cloud that is too wide fails B5; misses put in a row fail B7; a group is never made from the outcome; a day judged once a mark and a start; the starts are the twelve half hours, eleven on a day that stops at 15:15, and none asks about a time after the close; the later starts change nothing in what decides; of [the first table](#the-two-tables-that-judge) runs drawn at random fail and whole days pass. Controls: judge the edges both sides together; read the table without the joins.
+`ranges.rs`, and `ssp-app check whatif paths --candles <dir> --admin <file> --past <file> --out <dir> [--variant …]`, writing `paths.json` with every mark, its count and its band; `check whatif redraw --day D --minute 09:45 --charts 4 --threads 2` prints the redraw's times and memory. Tests: on a made-up market drawn from the tool's own method the marks pass; with its moves made 1.3 times larger B1 and B3 fail, below and above; with only its falls larger the lower edge alone fails; days mixed at random fail B6; a cloud that is too wide fails B5; misses put in a row fail B7; a group is never made from the outcome; a day judged once a mark and a start; the starts are the twelve half hours, eleven on a day that stops at 15:15, and none asks about a time after the close; the later starts change nothing in what decides; a line reached counts by the index's minutes and not by its close alone; of [the first table](#the-two-tables-that-judge) runs drawn at random fail and whole days pass. Controls: judge the edges both sides together; read the table without the joins.
+
+**Shown beside the marks, judging nothing:**
+
+- **How often a line is reached** by the close: yesterday's high, low and close, the pivot and its three lines on either side (as on [the page](page.md#t55-the-pivot-levels-as-marks)), and as many places that are no level at all, at like distances in usual moves. For each the days on which it was reached against the sum of the paths' shares, and the same by tenths of the share. It reads the paths' highs and lows, which the marks at fixed times do not: on made-up markets a right tool passes in 97 of 100, paths 15% too wide or too narrow fail.
+- **Marks A2 and A3 of the rule once more** with volatility's own scatter ([T10](measure.md#the-definitions)) put on. The rule aims at the middle price and those marks add prices up, so a part of what they show as too low can be the way of counting. Nothing is fitted to it.
 
 ### T21 (local): gate B
 
-The ten variants on the free days, with the table that judges them; the chosen one with every mark; the calm group's two edges in a table of their own; the twelve starts beside each other; then 2024. The report names the groups that are trusted and those that are not; the list goes into the installed rule (`rule.json`, `trusted`), off the repository like the rest of it, and the page reads it.
+The ten variants on the free days, with the table that judges them; the chosen one with every mark; the calm group's two edges in a table of their own; the twelve starts beside each other; the mornings after a large gap in a table of their own, by India VIX of the evening before, up and down apart; then 2024. The report names the groups that are trusted and those that are not; the list goes into the installed rule (`rule.json`, `trusted`), off the repository like the rest of it, and the page reads it.
 
 ### T22 (local): gate C
 
@@ -310,9 +321,17 @@ After a new candle day enters the past, `market_scan` works out for it, from 09:
 
 Paths go on after the close to the expiry: a night's gap from past nights of the same kind (ordinary, weekend, holiday: a weekend's gap is 1.4 times an ordinary night's), scaled by India VIX, the height moved by the night's dial and its own part from the same past night; then the next day's runs. The chain reopens at 09:20, the first five minutes not priced. The page gains an end: this close, or the expiry. Marks B and C at the next day's 09:45 and close, over the days with 1 day left; the local session runs them, and it goes live only if they pass. An event is in the day, not in the night before: the nights before nine Budget days and 23 RBI days were ordinary. If the smile's bend grows with the day ([T52](measure.md#the-bend-grows-as-the-time-left-runs-out)), a drawn line steps down at the open, where that growth is dropped at once: how far the bend really falls over a night is this task's to find, with a form of its own.
 
+**Open, and to be fixed here before a night is judged:**
+
+- **The night's rival has a time dial of its own,** as today's rule has by day; without one a form of the bend would win against a straw man. The night's number is searched from −3 to 2.
+- **A mark by the mean:** single predictions over a night are too noisy to show a right form; on made-up nights it met "a tenth less" in none of 60 histories. So the average premium of the next morning judges, puts and calls each by themselves, and single predictions may not get worse. It goes to the operator as a question of its own.
+- **Shown:** how far the height at the money changes from one session to the next, by days left, on the paths against real days.
+- **A night larger than all before it** lies outside every cloud made of past nights. The page says from how many nights the picture is drawn and how large the largest of them was, counted when it is drawn, and that no night among them was as large, where that is so.
+- **To be collected first:** the days on which the heaviest shares report their results. They are known beforehand and touch the night, not the day.
+
 ### T41: the Greeks by a real step
 
-Near the expiry a Greek taken as a slope misleads: delta changes within a few points. So each is what a real step does, priced again by the rule, in rupees and for a lot: **one strike up and one strike down** (50 points in NIFTY, 100 in SENSEX), each with its own dial; **one more hour**, or until the settlement if less is left; **one point more of the yearly volatility** the option chain shows. Beside them stand delta, gamma, theta and vega under their own names, by Black, as the chain shows them.
+Near the expiry a Greek taken as a slope misleads: delta changes within a few points. So each is what a real step does, priced again by the rule, in rupees and for a lot: **one strike up and one strike down** (50 points in NIFTY, 100 in SENSEX), each with its own dial; **one more hour**, or until the settlement if less is left; **one point more of the yearly volatility** the option chain shows. Whether that last step becomes **a usual change of volatility** until the chosen minute, beside **a usual move of the index** in the same time, both read from the paths, goes to the operator with the page's design: a point is much with a month left and nothing with an hour left. Beside them stand delta, gamma, theta and vega under their own names, by Black, as the chain shows them.
 
 - **Two deltas:** with the strike's volatility held, and with the smile moving as we measured. The second is shown only after gate A.
 - **Theta is for the next hour on our clock,** never "a day", which means nothing with three hours left. The replay and the Simulator count by the wall clock, so theirs differs, and the page says so. `greeks.rs` is not touched.
@@ -354,6 +373,25 @@ Tests: on paths made by hand the share and the minute are right; a path that tou
 `turns.rs`, asked by `check whatif paths` with the other marks, written into `paths.json` under `turns`. Built with T20, run with T21. [What counts, and both marks](#days-that-turn).
 
 Tests: a day drawn by hand has its leg, its way back and its minutes; a rise is the mirror of a fall; a fall that is taken back before a larger one that is not is no turn; what lies before the start changes nothing; the same day counts the same read as a path; a market drawn from the tool's own paths passes both marks; paths that turn half as often as the days fail B10; paths whose volatility strays half as far after a low fail B11 and close the premiums alone, not the gate; a day cooler after falls and warmer after rises is not evened out; the low of an expiry day at 14:00 is not asked; fewer than 100 such paths are counted and not judged; the rank with 100 paths by hand. Controls: judge falls and rises together; take the plain quantile; let the leg begin at the open.
+
+### T53: what if one share, or the banks, move
+
+The operator, 26 December 2026 (ENG-39): "all of what-if goes in as 2.0.0". The question asked is "what if this share, or the banks, move by x% in the next hour?", from the chosen minute. **It foretells nothing: it answers an if.** Nothing of the shares enters the paths otherwise.
+
+**Two readings, side by side.** A share seldom moves alone. "In past hours in which HDFC Bank fell 1%" is the one made here, most of those hours being hours of the whole market, and the answer itself says so in these words. The share alone, its weight in the index times x, is the other; it needs no path.
+
+**Where it enters:** the first hour of each path is moved and stretched so that its end lies where the answer says, minute by minute by the clock, so the zigzag stays; volatility follows by the rule. The dice stay the same with and without the question, so the two clouds can be laid over each other. What follows the hour is drawn as always.
+
+**Before it is built, written down here:**
+
+- the form, made each year from the days before, and one definition of a share's usual hour;
+- the size of a move up to which it is trusted, in usual hours, set on 2019 to 2022 and tested on the free days after; beyond it no answer, but the largest move that was tested, in percent for today;
+- the starts at which it is offered: those at which both ranges hold for large moves; a width that grows with the hour only if that leaves too few;
+- the lists of the 50 shares with their weights as they were published at each time, never today's for the past.
+
+**Its marks:** the 50% and the 90% range hold as in B1 and B2, over all moves and over large ones alone. Without the knowledge of the share the same paths must fail for the large ones, or the question adds nothing.
+
+It opens nothing of 2024 (the operator, 26 December 2026).
 
 ### T49: the last half hour of a monthly expiry day
 
