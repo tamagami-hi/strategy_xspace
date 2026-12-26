@@ -64,6 +64,9 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --rule <file> [--archive <dir>] --candles <dir> --admin <file> \
                          --out <dir> --commit <hash> [--threads <n>] \
                          [--openings <file> [--open]] \
+                         | check whatif laid --underlying <BANKNIFTY|FINNIFTY> --rule <file> \
+                         --new-rule <file> --candles <dir> --admin <file> \
+                         --out <dir> --commit <hash> [--threads <n>] [--count] \
                          | admin reset-password | admin seed-stock-options | admin fresh-start]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -137,11 +140,11 @@ pub enum UsageError {
     #[error("check rates needs {0}")]
     MissingRatesFlag(&'static str),
     #[error(
-        "check whatif needs what to do: measure, time, bend, peak, past, redraw, paths, spreads or exam"
+        "check whatif needs what to do: measure, time, bend, peak, past, redraw, paths, spreads, exam or laid"
     )]
     MissingWhatIf,
     #[error(
-        "check whatif does not know {0}: measure, time, bend, peak, past, redraw, paths, spreads or exam"
+        "check whatif does not know {0}: measure, time, bend, peak, past, redraw, paths, spreads, exam or laid"
     )]
     UnknownWhatIf(String),
     #[error("check whatif needs {0}")]

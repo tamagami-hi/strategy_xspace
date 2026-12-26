@@ -82,12 +82,7 @@ impl Bends {
     }
 
     pub(super) fn of(&self, year: i32, group: Group) -> Option<Grows> {
-        let days_left = match group {
-            Group::LastHour | Group::ExpiryDay => 0,
-            Group::OneLeft => 1,
-            Group::More => return None,
-        };
-        Some(self.years.get(&year)?[days_left])
+        Some(self.years.get(&year)?[group.days_left()?])
     }
 }
 

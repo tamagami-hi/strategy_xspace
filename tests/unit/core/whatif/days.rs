@@ -50,7 +50,7 @@ fn one_expiry(expiry: Date) -> impl FnOnce(&[Date]) -> BTreeMap<Date, Date> {
 }
 
 #[test]
-fn banknifty_is_locked_on_the_days_nifty_is_and_ticks_by_its_own_minutes() {
+fn banknifty_and_finnifty_are_locked_on_the_days_nifty_is_and_tick_by_their_own_minutes() {
     for (date, lock) in [
         (date!(2023 - 12 - 29), None),
         (date!(2024 - 01 - 01), Some(Lock::Year2024)),
@@ -59,7 +59,7 @@ fn banknifty_is_locked_on_the_days_nifty_is_and_ticks_by_its_own_minutes() {
         (date!(2026 - 08 - 31), None),
         (date!(2026 - 09 - 01), Some(Lock::SinceSeptember2026)),
     ] {
-        for index in [Index::Nifty, Index::Banknifty] {
+        for index in [Index::Nifty, Index::Banknifty, Index::Finnifty] {
             assert_eq!(Lock::on(index, date), lock, "{index:?} {date}");
         }
         assert_eq!(Lock::on(Index::Sensex, date), Some(Lock::Sensex));
@@ -68,13 +68,16 @@ fn banknifty_is_locked_on_the_days_nifty_is_and_ticks_by_its_own_minutes() {
     let expected = [
         ("NIFTY", "NIFTY"),
         ("BANKNIFTY", "BANKNIFTY"),
+        ("FINNIFTY", "FINNIFTY"),
         ("SENSEX", "NIFTY"),
     ];
     assert_eq!(clocks, expected);
     for index in Index::ALL {
         assert_eq!(Index::from_name(index.name()), Some(index));
     }
-    assert_eq!(Index::Banknifty.exchange(), Exchange::Nse);
+    for index in [Index::Banknifty, Index::Finnifty] {
+        assert_eq!(index.exchange(), Exchange::Nse);
+    }
 }
 
 #[test]

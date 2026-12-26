@@ -11,7 +11,7 @@ fn expires_on(index: Index, expiry: Date) -> Option<Weekday> {
     match index {
         Index::Nifty if expiry < TUESDAYS_FROM => Some(Weekday::Thursday),
         Index::Nifty => Some(Weekday::Tuesday),
-        Index::Banknifty | Index::Sensex => None,
+        Index::Banknifty | Index::Finnifty | Index::Sensex => None,
     }
 }
 

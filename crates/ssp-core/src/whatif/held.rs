@@ -4,7 +4,9 @@ use crate::exchange::UnderlyingKind;
 use crate::greeks::expiry_instant_ms;
 use crate::tables::{HolidayRow, RiskFreeRateRow, SessionRow, rate_in_force};
 use crate::whatif::clock::{LeastDays, NoClock, Past};
-use crate::whatif::days::{FreeDay, Index, LeftOut as NotListed, Listing, TradingDays, free_days};
+use crate::whatif::days::{
+    FreeDay, Index, LeftOut as NotListed, Listing, Lock, TradingDays, free_days,
+};
 use crate::whatif::ground::Ground;
 use crate::whatif::inputs::{Files, Inputs, opens, sized};
 use crate::whatif::judge::{Judged, Known, Missed, NoDay, Timed, add_missed, refused};
@@ -242,6 +244,13 @@ impl<'a> Held<'a> {
         held.then_some(()).ok_or(NoDay::NoVix.name())
     }
 
+    pub fn expiries_of(&self, other: Index, days: &[FreeDay]) -> BTreeMap<Date, Date> {
+        let dates = days.iter().map(|day| day.day().date);
+        let open = dates.filter(|date| Lock::on(other, *date).is_none());
+        let open: Vec<Date> = open.collect();
+        chain_expiries(&self.root, UnderlyingKind::Index, other.name(), &open)
+    }
+
     fn expiries(&self, dates: &[Date]) -> BTreeMap<Date, Date> {
         chain_expiries(&self.root, UnderlyingKind::Index, self.index.name(), dates)
     }
@@ -261,6 +270,13 @@ impl<'a> Held<'a> {
 
     pub fn trading(&self) -> &TradingDays {
         &self.trading
+    }
+
+    pub fn stands(&self, day: &FreeDay) -> Result<(), String> {
+        let known = self.known();
+        let timed = Timed::of(*day.day(), &known);
+        let vix = timed.and_then(|_| known.vix_before(day.day().date));
+        vix.map(|_| ()).map_err(|reason| reason.name().to_string())
     }
 
     pub fn judged(&self, day: &impl ChainPermit) -> Read {

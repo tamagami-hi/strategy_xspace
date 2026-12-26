@@ -27,7 +27,7 @@ impl Dialled for Bends {
 
 const TODAY: Bends = Bends(None);
 
-fn day(at: usize, near: [f64; 2], further: [f64; 2]) -> DayBeside {
+pub(crate) fn day(at: usize, near: [f64; 2], further: [f64; 2]) -> DayBeside {
     let first = Date::from_ordinal_date(2023, 2).unwrap();
     let place = |out| (out, at.is_multiple_of(2), After::Sixty);
     let missing = |rupees| Missing { options: 1, rupees };

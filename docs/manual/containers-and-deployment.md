@@ -338,6 +338,18 @@ ssp-app check whatif bend --candles <root> --admin admin-rows.json --underlying 
 - The usual smile enters the rule only where both say `passed`.
 - `bend`, `measure` and `time` take `--finer`: the bend's number and the drift in steps of 0.01 instead of 0.05 and 0.1. The report then names the step.
 
+**NIFTY's rule is tested on BANKNIFTY and FINNIFTY** (ENG-47) by a command that makes nothing: it lays today's rule and the one with the usual smile on the days of the other index, each day with NIFTY's numbers of the years before and the index's own clock. First the days alone, then the test:
+
+```bash
+ssp-app check whatif laid --underlying FINNIFTY --rule <today's folder>/rule.json --new-rule <bent folder>/rule.json \
+  --candles <root> --admin admin-rows.json --out <folder> --commit <git hash of the build> --threads 4 --count
+```
+
+- **With `--count`** it reads the names and headers of the option files and no price, and writes `count.json`: the days that will judge and those that will only be shown, by kind, week and year, and every day left out with its reason. Without it the same command writes `laid.json`, `laid.csv`, `time.csv` and `days.csv`.
+- **Only the dates in `judged_between` judge,** and no flag moves them. BANKNIFTY says `stopped` or `not_stopped`, FINNIFTY `passed` or `failed`; `not_read` where a condition had no day. `conditions` names the three (`time_alone`, `single_predictions`, `no_mark_lost`), and `marks_lost` the marks that only the new rule misses. All other days stand under `shown`, without a word of judgement.
+- It needs the index minutes of the index from the first day held, India VIX, the option files of the index, and NIFTY's option files of the same days, whose headers alone say which day NIFTY expires on.
+- Rules that were not both made on NIFTY, in the same form and from the same files, are refused, and so are the two the wrong way round.
+
 **An exam opens locked days, once for each question.** Asked without `--open`, it opens nothing: it lists how many of the question's days are ready and why the others are not, from the names of the files and the admin rows alone, and checks everything that could refuse it.
 
 ```bash

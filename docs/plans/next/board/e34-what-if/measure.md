@@ -18,6 +18,7 @@ T3 to T13 of [the plan](README.md). Nothing here touches the app's pages. **[p]*
 | `told.rs`, `../greeks/lanes.rs` | what an option is told along its dials; prices eight at a time |
 | `cells.rs`, `make.rs` | the judged options and their errors; the making of a rule |
 | `marks.rs` | the marks |
+| `laid.rs`, `laid_report.rs`, `day_parts.rs` | NIFTY's rule laid on BANKNIFTY and FINNIFTY; an expiry day by its parts |
 | `own.rs`, `nights.rs`, `spreads.rs` | volatility's own part; the nights; bid and ask |
 | `rule.rs` | the rule as a file, read by the page's engine |
 
@@ -328,6 +329,40 @@ both read through the later smile's own strikes. Against it stand three columns:
 
 NIFTY's open days could stop it and could not have proved it, since the question was asked with them in view.
 
+## Two other indices test the bend
+
+(ENG-47, the operator, 26 December 2026: "yes set it up like that". T61.) NIFTY's open days could stop the rule with the usual smile and did not. They cannot prove it, since it was made with them in view. So the rule is laid on BANKNIFTY and FINNIFTY **as NIFTY made it**, before 2024 is opened: a rule that another index can still stop must not spend the one opening of 2024.
+
+**Whose numbers.** A day takes everything from NIFTY's years before its own: the drift, the answers to a fall and to a rise, and the gains and levels of the usual smile, by today's rule and by the new one alike. Nothing is made, chosen or fitted here. Both rules are read from their files, and refused unless both were made on NIFTY, in the same form and from the same files, the one without the usual smile and the other with it. So nothing but the usual smile lies between them.
+
+**Whose clock.** The index's own, from its own index minutes of the days before (T48), and the days left go by the index's own expiry, whichever day NIFTY expires on. India VIX of the evening before is shared.
+
+**Who may say what, and on which days.** The dates stand in the code, and no flag moves them:
+
+| Index | It can | Its days judge | Shown apart |
+| --- | --- | --- | --- |
+| BANKNIFTY | stop the rule and not prove it, since its options were read once before (T48): `stopped`, `not_stopped` | from 2019-01-18 to 2023-12-31, the days T48 read | the days from 2025 on |
+| FINNIFTY | judge it: `passed`, `failed` | from 2022-10-19 to 2023-12-31 | its days before, and those from 2025 on |
+
+- Either may also say `not_read`, where a condition had no day.
+- A day of a year for which NIFTY has made no rule takes part in nothing and is named under `left_out` (`no_rule_for_its_year`): that is all of BANKNIFTY's 2019, since the first rule is 2020's.
+- **Each index is read by itself.** Nothing is added to NIFTY's days, nor one index to the other. A day whose expiry NIFTY has too is counted once, in its own index. How many share NIFTY's expiry, have one of their own or are not known stands beside the counts, and the days with an expiry of their own are shown once more apart.
+- What is shown apart bears no word of judgement: no answer, no outcome, no mark passed or missed.
+- 2024, the days from 1 September 2026 on and SENSEX stay locked for these two as for NIFTY.
+- With few weeks FINNIFTY can say no although the idea is right.
+
+**What is asked,** with the numbers and the way of drawing days again that stand [above](#real-premiums-decide):
+
+1. **time alone:** the first two conditions, read by the rule M as on NIFTY;
+2. **single predictions:** the third one;
+3. **no mark is lost:** the three marks of the price rule are worked out for both rules on the same days. One that today's rule meets on this index and the new one does not is lost. One that both miss is told and decides nothing, since the marks were set for a rule made on its own index.
+
+One that fails is enough.
+
+**The days are counted first,** and the counts told, before any option price is read: by index, kind of day, week and year, those that judge and those that do not. With `--count` the command ends there.
+
+**Two tables beside it, which decide nothing,** `expiry_day_further_out`: options 1 to 3% away on expiry days, nothing that is settled, by when the interval starts: up to 11:20, up to 13:25, up to 14:50. Each row holds the days, the options, the mean real price, and for both rules what is left over on the mean (`left_over`) and how far off single prices are (`off_by`). The second table splits each row by how far the index moved from the start to the end, down and up apart: under 0.25%, 0.25 to 0.5%, over 0.5%. The measuring had no cells for the size of a move; these are its first.
+
 ## The outputs
 
 `--out <dir>` receives, written as a `.partial` folder and renamed when complete:
@@ -343,6 +378,7 @@ NIFTY's open days could stop it and could not have proved it, since the question
 - `gaps.csv`: one row a day: the forward less the index at 09:20 and at the close. In the months of the closing auction the options look to it before the index moves; that gap is in the error at the close, the same for every rule.
 - `own.csv`, `nights.csv`, `spreads.csv`. In `own.csv` a day older than every rule is read with the first rule there is, a later year's; its `rule_year` says so, and no figure counts it.
 - `time.json` and `time.csv` from `check whatif time` (T40), with the same `commit`, `version`, `inputs`, `left_out`, `clock` and `files_skipped` as `measure.json`: every part with its days and its two figures, each with its range and its outcome, in both tries, which of them each part takes, and the pairs of c and g used, by year and group with their ranges; under `missed` what the parts did without, the second try's and the still hours' under names of their own, and every night that is not there by its cause; one row a day, part and place, with the figures by M and by K.
+- `laid.json`, `laid.csv`, `time.csv` and `days.csv` from `check whatif laid` (T61), or `count.json` alone with `--count`: the head of `measure.json`, both rules with their checksums, the counts, the answer with its three conditions, the days that judge under `judged` and all others under `shown`; one row a day, place and side; the parts of T40 and the errors of both rules, a row each.
 - `rule.json`, only from `--choose`: the chosen form and its dials **for each year of use**, each made only from free days before that year, with a version number; a rule never changes under its version, and a version this code does not make is refused. A dial that still lay at the edge of the search after its last widening, the third, is marked (`inside` false), and so is one whose drift lies at an end of its own search (`drift_inside` false as well). It keeps the commit, the build's version and the `inputs` it was made from.
 
 **What was measured stays off the public repository [p].** The method and the marks are public with this plan; the dials, the spreads and the reports are not, since nobody has published them. `rule.json` is put into the app's data folder on the server (`/app/data/whatif/rule.json`, copies on both stacks) and read at the start: a file whose form, version or checksum does not fit is refused, and without one the What if page says "no rule is installed" and offers no start. The tests use a made-up rule. The full reports (what was asked, every mark with its number, the dials in a table, a worked example, what stays uncertain) go to the operator and stay outside git; the repository's report says for each mark only passed or failed. The admin's audit log notes each rule installed.
@@ -489,6 +525,12 @@ Tests: on a made-up market a rule with three wrong numbers is told what each of 
 Every price hangs on its own option and volatility alone: the same bits beside others and by itself.
 
 Tests: what is told once for all answers is to the last bit what each answer alone is told, in the three shapes, with the usual smile and without; what is missed at every dial in one go is what each dial's own rule misses. For the second step: the two formulas against each other over strikes, times and volatilities, calls and puts, with a rate above nothing and inside the half hour that settles; a rest of fewer than eight; a volatility not above nothing; the same on 1 and 4 threads. Controls: leave out what volatility grew by; swap the tilt and the way gone; read a dial between the wrong nodes.
+
+### T61: NIFTY's rule tested on BANKNIFTY and FINNIFTY
+
+`laid.rs` (who judges and when, the two rules of one making, a day under both, the three conditions), `laid_report.rs` (the counts, what is judged and what is only shown), `day_parts.rs` (the two tables, for any two rules, so that another command can ask for them), the command `ssp-app check whatif laid --underlying <BANKNIFTY|FINNIFTY> --rule <today's rule.json> --new-rule <the rule.json with the usual smile> --candles <dir> --admin <file> --out <dir> [--count]`. `days.rs` knows FINNIFTY; no other command takes it. The conditions are counted by the code that counts them on NIFTY (`bends_in_time.rs`, `bends_beside.rs`, `marks.rs`), and no file of another command changes.
+
+Tests: a day takes the numbers of its year's rule and neither the year's before nor the year's after; a day without a rule or without a usual smile is left out by name; the usual smile is read back by the days it was made from, since a dial that borrows the days of another group holds that group's; rules of another index, of two forms, of other files or the wrong way round are refused; a market that bends is told nearer by the new rule in every table; a mark that only the new rule misses is lost, one that both miss is not; one condition that fails is enough, one that could not be read says so; the first and the last judging day of each index; days outside them change no answer and no figure of the judged ones, and bear no word of judgement; a day whose expiry NIFTY has is counted once; BANKNIFTY never says `passed`; the clock's quick hour and the days left are the index's own where NIFTY's differ; the days are counted with every chain cut off after its header; no locked day is opened; an interval belongs to the part it starts in, and one that ends settled to none; the two tables hold the same options as single predictions do, a day counts once; no flag moves the days; the same bytes on 1 and 3 threads. Controls: the year after's numbers; NIFTY's clock; NIFTY's expiry; the two rules turned round, in each table; let the days before judge; count a shared day twice; call a mark that both miss lost; leave the words in what is shown; read the prices to count.
 
 ### T44: after a fast move, the premium against the rule
 

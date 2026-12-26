@@ -25,7 +25,7 @@ pub(crate) fn report(place: &Place) {
     fs::write(place.path("bend.json"), report.to_string()).unwrap();
 }
 
-fn bent(place: &Place, out: &str, rule: &str) -> (u8, Value) {
+pub(crate) fn bent(place: &Place, out: &str, rule: &str) -> (u8, Value) {
     ran(&WhatIfArgs::Measure(MeasureArgs {
         bent: Some(BentArgs {
             bends: place.path("bend.json"),

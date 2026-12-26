@@ -6,6 +6,9 @@ use ssp_core::whatif::lock::Question;
 use std::path::PathBuf;
 use std::str::FromStr;
 
+mod laid;
+pub use laid::LaidArgs;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WhatIfArgs {
     Measure(MeasureArgs),
@@ -17,6 +20,7 @@ pub enum WhatIfArgs {
     Past(Folders),
     Redraw(RedrawArgs),
     Paths(PathsArgs),
+    Laid(LaidArgs),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -295,6 +299,7 @@ pub(crate) fn parse_whatif(
         }
         Some("redraw") => Ok(WhatIfArgs::Redraw(Given::read(args, &REDRAW)?.redraw()?)),
         Some("paths") => Ok(WhatIfArgs::Paths(Given::read(args, &PATHS)?.paths()?)),
+        Some("laid") => laid::parsed(args).map(WhatIfArgs::Laid),
         Some("past") => Ok(WhatIfArgs::Past(Given::read(args, &[])?.folders()?)),
         Some("spreads") => {
             let mut given = Given::read(args, &SPREADS)?;

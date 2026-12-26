@@ -114,6 +114,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29, the page's frame UI-3
 | T58 | Days that turn, on the page | [page](page.md) | cloud | T30, T57 |
 | T59 | The rule's own numbers follow the days | [measure](measure.md#the-numbers-that-follow-the-days) | cloud; the run is **local** | T56 answered |
 | T60 | Prices eight at a time in the measuring | [measure](measure.md#prices-eight-at-a-time) | cloud; the proof is **local** | T56 built |
+| T61 | NIFTY's rule tested on BANKNIFTY and FINNIFTY | [measure](measure.md#two-other-indices-test-the-bend) | **local** | T56 answered; before T13 opens 2024 |
 | T64 | The paths ranked by how close the market runs to them, and the test of the ten closest | [market](market.md), [measure](measure.md) | cloud; the run is **local**, before gate A | T18 |
 | T65 | The ten closest paths on the page, the market as candles | [page](page.md#t65-the-ten-closest-paths-on-the-page-the-market-as-candles) | **local**, before gate A | T26, T29; its numbers from T64 |
 

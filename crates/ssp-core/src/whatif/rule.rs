@@ -113,6 +113,15 @@ impl ChosenRule {
         })
     }
 
+    pub fn growth(&self, year: i32, days_left: usize) -> Option<Growth> {
+        let held = self.years.iter().find(|held| held.year == year)?;
+        let near = held.dials.iter();
+        let near = near.filter(|held| held.from.days_left() == Some(days_left));
+        let mut bends = near.map(|held| held.bend);
+        let first = bends.next()??;
+        bends.all(|bend| bend == Some(first)).then_some(first)
+    }
+
     fn checksum(&self) -> String {
         sha256_hex(&serde_json::to_vec(self).unwrap_or_default())
     }

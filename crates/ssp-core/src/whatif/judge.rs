@@ -61,6 +61,13 @@ pub struct Known<'a> {
     pub evenings: &'a BTreeMap<time::Date, f64>,
 }
 
+impl Known<'_> {
+    pub fn vix_before(&self, date: time::Date) -> Result<f64, NoDay> {
+        let evening = self.trading.before(date).ok_or(NoDay::EveningNotHeld)?;
+        self.evenings.get(&evening).copied().ok_or(NoDay::NoVix)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Life {
     pub hours: Hours,
@@ -203,9 +210,7 @@ impl Judged {
         known: &Known<'_>,
     ) -> Result<Self, NoDay> {
         let timed = Timed::of(day, known)?;
-        let evening = known.trading.before(day.date);
-        let evening = evening.ok_or(NoDay::EveningNotHeld)?;
-        let vix = *known.evenings.get(&evening).ok_or(NoDay::NoVix)?;
+        let vix = known.vix_before(day.date)?;
         if !timed.hours.are_mostly_held(&minutes) {
             return Err(NoDay::ShortSession);
         }

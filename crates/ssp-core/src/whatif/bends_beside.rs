@@ -1,4 +1,5 @@
 use crate::archive::chain::columns::Side;
+use crate::whatif::bends_in_time::Judged as Answer;
 use crate::whatif::cells::priced;
 use crate::whatif::errors::{Dialled, Distance, NO_DIAL};
 use crate::whatif::form::After;
@@ -40,7 +41,7 @@ impl Out {
         }
     }
 
-    fn name(self) -> &'static str {
+    pub(super) fn name(self) -> &'static str {
         match self {
             Self::Near => "near",
             Self::Further => "further_out",
@@ -174,8 +175,25 @@ fn is_no_worse(found: &Less, by: f64) -> Option<bool> {
     found.range.map(|[worst, _]| worst >= -by)
 }
 
+fn near_and_further(days: &[DayBeside], redraws: usize) -> [Less; 2] {
+    Out::ALL.map(|out| less(days, |_, place| place.0 == out, redraws, out as u64))
+}
+
+fn answer([near, further]: &[Less; 2]) -> Answer {
+    let no_worse = is_no_worse(near, WORSE_NEAR_BY).zip(is_no_worse(further, WORSE_FURTHER_OUT));
+    match no_worse {
+        Some((true, true)) => Answer::Passed,
+        Some(_) => Answer::Failed,
+        None => Answer::NotRead,
+    }
+}
+
+pub fn judged_beside(days: &[DayBeside], redraws: usize) -> Answer {
+    answer(&near_and_further(days, redraws))
+}
+
 pub fn beside_json(days: &[DayBeside], redraws: usize) -> Value {
-    let both = Out::ALL.map(|out| less(days, |_, place| place.0 == out, redraws, out as u64));
+    let both = near_and_further(days, redraws);
     let row = |of: &str, out: Out, found: &Less| {
         json!({
             "of": of,
@@ -205,13 +223,7 @@ pub fn beside_json(days: &[DayBeside], redraws: usize) -> Value {
             apart(&name, &|_, place| place.2 == after);
         }
     }
-    let [near, further] = &both;
-    let no_worse = is_no_worse(near, WORSE_NEAR_BY).zip(is_no_worse(further, WORSE_FURTHER_OUT));
-    let answer = match no_worse {
-        Some((true, true)) => "passed",
-        Some(_) => "failed",
-        None => "not_read",
-    };
+    let [_, further] = &both;
     let mut missed = Missed::new();
     for (reason, count) in days.iter().flat_map(|day| &day.missed) {
         *missed.entry(reason.clone()).or_default() += count;
@@ -219,7 +231,7 @@ pub fn beside_json(days: &[DayBeside], redraws: usize) -> Value {
     json!({
         "about": ABOUT,
         "days": days.len(),
-        "answer": answer,
+        "answer": answer(&both).name(),
         "worse_at_most": {"near": WORSE_NEAR_BY, "further_out": WORSE_FURTHER_OUT},
         "a_tenth_less": further.in_90.map(|less| less >= A_TENTH),
         "rows": rows,
@@ -229,4 +241,4 @@ pub fn beside_json(days: &[DayBeside], redraws: usize) -> Value {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/bends_beside.rs"]
-mod tests;
+pub(crate) mod tests;

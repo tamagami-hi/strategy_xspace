@@ -115,6 +115,10 @@ impl InTime {
 
 pub fn in_time(days: &[DecayOfDay], redraws: usize) -> InTime {
     let rule = rule_used(&verdicts(days, |day| &day.parts, redraws));
+    in_time_by(rule, days, redraws)
+}
+
+pub fn in_time_by(rule: usize, days: &[DecayOfDay], redraws: usize) -> InTime {
     let miss = |sums: &Sums| (sums.errors[rule], sums.clock[rule]);
     let tried: [fn(&DecayOfDay) -> &Cells; 2] = [|day| &day.on_the_same, |day| &day.bent];
     let [without, with] = tried.map(|cells| {
@@ -211,4 +215,4 @@ pub fn in_time_json(found: &InTime) -> Value {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/bends_in_time.rs"]
-mod tests;
+pub(crate) mod tests;

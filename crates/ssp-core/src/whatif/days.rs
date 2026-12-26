@@ -22,16 +22,18 @@ pub(super) const READ_FOR_STUDY: [Date; 7] = [
 pub enum Index {
     Nifty,
     Banknifty,
+    Finnifty,
     Sensex,
 }
 
 impl Index {
-    pub const ALL: [Self; 3] = [Self::Nifty, Self::Banknifty, Self::Sensex];
+    pub const ALL: [Self; 4] = [Self::Nifty, Self::Banknifty, Self::Finnifty, Self::Sensex];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Nifty => "NIFTY",
             Self::Banknifty => "BANKNIFTY",
+            Self::Finnifty => "FINNIFTY",
             Self::Sensex => "SENSEX",
         }
     }
@@ -42,7 +44,7 @@ impl Index {
 
     pub fn exchange(self) -> Exchange {
         match self {
-            Self::Nifty | Self::Banknifty => Exchange::Nse,
+            Self::Nifty | Self::Banknifty | Self::Finnifty => Exchange::Nse,
             Self::Sensex => Exchange::Bse,
         }
     }
@@ -50,6 +52,7 @@ impl Index {
     pub fn clock_index(self) -> Self {
         match self {
             Self::Banknifty => Self::Banknifty,
+            Self::Finnifty => Self::Finnifty,
             Self::Nifty | Self::Sensex => Self::Nifty,
         }
     }
@@ -66,7 +69,7 @@ impl Lock {
     pub fn on(index: Index, date: Date) -> Option<Self> {
         match index {
             Index::Sensex => Some(Self::Sensex),
-            Index::Nifty | Index::Banknifty => match date.year() == LOCKED_YEAR {
+            Index::Nifty | Index::Banknifty | Index::Finnifty => match date.year() == LOCKED_YEAR {
                 true => Some(Self::Year2024),
                 false => (date >= LOCKED_FROM).then_some(Self::SinceSeptember2026),
             },

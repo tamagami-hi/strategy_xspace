@@ -15,7 +15,7 @@ fn a_monthly_expiry_is_the_last_planned_weekday_of_its_month_moved_back_over_hol
     assert!(nifty(date!(2025 - 08 - 28)));
     assert!(nifty(date!(2025 - 09 - 30)) && !nifty(date!(2025 - 09 - 23)));
     assert!(nifty(date!(2026 - 12 - 29)) && !nifty(date!(2026 - 12 - 22)));
-    for index in [Index::Banknifty, Index::Sensex] {
+    for index in [Index::Banknifty, Index::Finnifty, Index::Sensex] {
         assert_eq!(is_monthly(index, date!(2021 - 07 - 29)), None);
     }
 }

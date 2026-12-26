@@ -8,9 +8,9 @@ use time::Date;
 const FURTHER_OUT: Strikes = Strikes::FurtherOut;
 const NEAR_BY: Strikes = Strikes::AtTheMoney;
 
-type Of<'a> = &'a dyn Fn(usize, Part, Strikes) -> [f64; 2];
+pub(crate) type Of<'a> = &'a dyn Fn(usize, Part, Strikes) -> [f64; 2];
 
-fn days(of: Of<'_>) -> Vec<DecayOfDay> {
+pub(crate) fn days(of: Of<'_>) -> Vec<DecayOfDay> {
     let first = Date::from_ordinal_date(2023, 1).unwrap();
     let dates = std::iter::successors(Some(first), |date| date.next_day());
     let day = |(at, date): (usize, Date)| {
@@ -50,7 +50,7 @@ fn wide(at: usize) -> f64 {
     if at.is_multiple_of(2) { 0.1 } else { -0.1 }
 }
 
-fn helped(at: usize, part: Part, strikes: Strikes) -> [f64; 2] {
+pub(crate) fn helped(at: usize, part: Part, strikes: Strikes) -> [f64; 2] {
     match (ASKED.contains(&part), strikes) {
         (true, FURTHER_OUT) => [0.13 + wide(at), 0.03 + wide(at)],
         _ => [0.02 + wide(at), 0.01 + wide(at)],

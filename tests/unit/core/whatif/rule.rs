@@ -153,3 +153,28 @@ fn a_day_takes_the_rule_of_its_year_and_a_later_year_changes_nothing() {
     let before = Date::from_ordinal_date(1999, 1).unwrap();
     assert!(rule.for_day(before).is_none());
 }
+
+#[test]
+fn a_year_s_usual_smile_is_read_back_by_the_days_it_was_made_from_if_each_holds_the_same() {
+    let mut rule = chosen();
+    let year = rule.years[0].year;
+    assert_eq!(rule.growth(year, 0), None, "a rule of today");
+    for held in &mut rule.years[0].dials {
+        let left = held.from.days_left();
+        held.bend = left.map(|left| growth(1.0 + left as f64));
+    }
+    assert_eq!(rule.growth(year, 0), Some(growth(1.0)));
+    assert_eq!(rule.growth(year, 1), Some(growth(2.0)));
+    let of_expiry_day = |held: &&mut KeyDial| held.key.group == Group::ExpiryDay;
+    let lent = rule.years[0].dials.iter_mut().find(of_expiry_day).unwrap();
+    (lent.from, lent.bend) = (Group::OneLeft, Some(growth(2.0)));
+    assert_eq!(rule.growth(year, 0), Some(growth(1.0)), "days of its own");
+    assert_eq!(rule.growth(year, 1), Some(growth(2.0)));
+    assert_eq!(rule.growth(year, 2), None);
+    assert_eq!(rule.growth(year + 1, 0), None);
+    let of_one_left = |held: &&mut KeyDial| held.from == Group::OneLeft;
+    let last = rule.years[0].dials.iter_mut().rfind(of_one_left);
+    last.unwrap().bend = Some(growth(3.0));
+    assert_eq!(rule.growth(year, 1), None);
+    assert_eq!(rule.growth(year, 0), Some(growth(1.0)));
+}

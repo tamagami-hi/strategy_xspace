@@ -174,3 +174,56 @@ fn a_market_is_read_on_every_day_alike_as_if_no_memory_had_been_tried() {
     let never = rows.read(&what_if(), Index::Nifty, never).unwrap();
     assert_eq!(told(&held.on_every_day_alike()), told(&never));
 }
+
+#[test]
+fn finnifty_ticks_by_its_own_minutes_counts_to_its_own_expiry_and_opens_no_locked_day() {
+    let root = copied(&crate::candles::support::candle_fixtures().join("LAID"));
+    let days = crate::candles::calendar::index_days(root.path(), "FINNIFTY").unwrap();
+    let dates: Vec<Date> = days.days.iter().map(|day| day.date).collect();
+    let holidays = crate::whatif::days::tests::closed(&dates);
+    let rows = rows();
+    let tables = Tables {
+        holidays: &holidays,
+        ..rows.tables()
+    };
+    let path = root.path().to_path_buf();
+    let held = Held::read(path, Index::Finnifty, tables, LEAST, 1).unwrap();
+    let listing = held.free_days();
+    let left = listing.days.iter().map(FreeDay::day);
+    let left: Vec<(Date, usize)> = left.map(|day| (day.date, day.days_left)).collect();
+    let expected = [
+        (date!(2022 - 10 - 17), 1),
+        (date!(2022 - 10 - 18), 0),
+        (date!(2022 - 10 - 31), 1),
+        (date!(2022 - 11 - 01), 0),
+    ];
+    assert_eq!(left, expected);
+    let nifty = held.expiries_of(Index::Nifty, &listing.days);
+    let thursday = date!(2022 - 11 - 03);
+    let both = [date!(2022 - 10 - 31), date!(2022 - 11 - 01)];
+    assert_eq!(nifty, both.map(|date| (date, thursday)).into());
+    for day in &listing.days {
+        assert_eq!(held.stands(day), Ok(()));
+    }
+    assert!(held.expiries_of(Index::Sensex, &listing.days).is_empty());
+    let counted = opens::take(root.path());
+    let of = |part: &str| {
+        let read = counted.iter();
+        let read = read.map(|(path, count)| (path.to_string_lossy(), count.decodes()));
+        let read = read.filter(|(path, _)| path.contains(part));
+        read.map(|(_, decodes)| decodes).collect::<Vec<u32>>()
+    };
+    assert_eq!(of("INDEX/NSE/FINNIFTY/").len(), 15);
+    assert_eq!(of("CHAIN/"), [0; 8], "expiries, and no price yet");
+    assert!(of("/2024-").is_empty() && of("/BSE/").is_empty());
+    let clock = held.judged(&listing.days[3]).unwrap();
+    let hour = |from: u64| {
+        let from = clock.hours.open + from * MINUTE;
+        clock.clock().between(from, from + 3_600)
+    };
+    assert!(hour(200) > 3.0 * hour(100), "its own quick hour");
+    held.inputs(&listing.days);
+    let read = opens::take(root.path());
+    let is_locked = |path: &PathBuf| path.to_string_lossy().contains("/2024-");
+    assert!(!read.is_empty() && !read.keys().any(is_locked));
+}

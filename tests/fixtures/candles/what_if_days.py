@@ -207,11 +207,15 @@ def write_chain(out: Path, codec, name: str, day: date, expiry: date) -> None:
 
 
 def write_what_if(out: Path) -> None:
+    write_markets(out, ((NIFTY, INDEX_DAYS, CHAINS), (BANKNIFTY, BANK_DAYS, BANK_CHAINS)))
+
+
+def write_markets(out: Path, markets: tuple) -> None:
     codec = ZstdChecked()
     vix = made.index_group("NSE", "INDIAVIX", made.VIX)
     for day in INDEX_DAYS:
         made.write_index(out, codec, vix, made.VIX, day, vix_cells(day))
-    for name, days, chains in ((NIFTY, INDEX_DAYS, CHAINS), (BANKNIFTY, BANK_DAYS, BANK_CHAINS)):
+    for name, days, chains in markets:
         index = made.index_group("NSE", name, SYMBOLS[name])
         for day in days:
             made.write_index(out, codec, index, SYMBOLS[name], day, index_cells(name, day))

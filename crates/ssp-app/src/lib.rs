@@ -21,6 +21,7 @@ mod check_whatif_bend;
 mod check_whatif_bent;
 mod check_whatif_exam;
 mod check_whatif_follow;
+mod check_whatif_laid;
 mod check_whatif_past;
 mod check_whatif_paths;
 mod check_whatif_peak;

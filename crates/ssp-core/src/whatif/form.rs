@@ -103,6 +103,14 @@ impl Group {
         self != Self::More
     }
 
+    pub fn days_left(self) -> Option<usize> {
+        match self {
+            Self::LastHour | Self::ExpiryDay => Some(0),
+            Self::OneLeft => Some(1),
+            Self::More => None,
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::LastHour => "last_hour",
