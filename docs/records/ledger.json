@@ -15252,61 +15252,109 @@
         },
         {
           "id": "3 The days, their locks, and the record of an opening",
-          "track": "main",
-          "status": "planned",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "81abc11",
           "also": [],
           "brief": "docs/plans/next/board/e34-what-if/measure.md; T3 to T11 by the cloud agent on made-up days",
           "cites": [
             "ENG-30"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "4 The clock that counts how much the market moves",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "24077d5",
+          "also": [
+            "3b36a68",
+            "4ce9521",
+            "571b2c2"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "5 One minute's forward and smile, from what traded",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "785d5fc",
+          "also": [
+            "aa3d1df"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "6 The two simple rules, the dial, and the settlement average",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "e29e11f",
+          "also": [
+            "e56050c"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "7 The errors in rupees, and the making of a rule year by year",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "24741a6",
+          "also": [
+            "16dfa98",
+            "37e9f93",
+            "547c7d9",
+            "f46b72d"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "8 Marks A, worked out by code",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "b3bfacd",
+          "also": [
+            "8d913e6",
+            "9e29e39",
+            "cfd6d69"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "9 ssp-app check whatif measure, proven on a made-up market",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "15a2bd7",
+          "also": [],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "10 Volatility's own part, and the nights",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "d7f2cb1",
+          "also": [
+            "ba728c3"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "11 Spreads, and the exam against bid and ask",
-          "track": "main",
-          "status": "planned",
-          "also": []
+          "track": "whatif",
+          "status": "landed",
+          "commit": "e345dc2",
+          "also": [
+            "8fdc1f5"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "12 Run on the free days, choose the rule, the report",
@@ -15482,19 +15530,46 @@
         },
         {
           "id": "37 stage 1 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
-          "track": "main",
-          "status": "planned",
-          "also": [],
+          "track": "whatif",
+          "status": "landed",
+          "commit": "dc38556",
+          "also": [
+            "0792eb7",
+            "096f03d",
+            "0aff21e",
+            "167cf1f",
+            "3d0b381",
+            "5b26036",
+            "6367aee",
+            "69c5e89",
+            "78c3853",
+            "8d589f5",
+            "8e916ef",
+            "8f776d0",
+            "9588694",
+            "98744e0",
+            "9b1ad4c",
+            "9f80836",
+            "a0b5614",
+            "a663e26",
+            "a9e5136",
+            "af12a1b",
+            "cef02fb",
+            "cf926d5",
+            "edcfc9a"
+          ],
           "brief": "local, when T3 to T11 are pushed and before T12. All checks on the branch's tip; the mathematics and the ideas read from the plan and the code by a reviewer who has not seen the builder's reasoning, worked examples done again by hand or by a second small program; faults fixed in commits on top; landed; a report on GitHub with passed or failed only, the numbers kept off it.",
           "cites": [
             "ENG-30",
             "ENG-31"
           ],
+          "checked": "tip",
           "accept": [
             "every formula of measure.md is checked against the code by a second working",
             "a locked day cannot be read before its opening, tried by hand",
             "the report names each fault, its cause and its fix, and what the next part builds on"
-          ]
+          ],
+          "landedAt": "2026-12-26T07:01:20.729Z"
         },
         {
           "id": "38 stage 2 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
@@ -15559,17 +15634,60 @@
         {
           "id": "40 What time alone takes, and its proof",
           "track": "whatif",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "285c3b3",
+          "also": [
+            "0c32a2e",
+            "6409b53",
+            "837e180"
+          ],
           "brief": "For any contract and minute: what it loses by a later minute if the forward stands still, by our clock, the smile carried by M; until the expiry that is its whole time value. A command of its own, check whatif time, over the free days alone. The proof is fixed in measure.md before any premium is seen: the parts 09:30, 11:20, 13:25, 15:00 and 15:30 (15:15 with 0 days left and in the auction months), the smile at a part's end read from real prices and priced with the forward of its start, the error over time's own part within 10%, 2,000 redraws of whole days, trusted, failed or not known. Runs beside or after T12; gate A does not wait for it.",
           "cites": [
             "ENG-32",
             "ENG-30"
           ],
+          "checked": "tip",
           "accept": [
             "the limits and the parts stand in measure.md in a commit before the code",
             "a made-up market whose clock is a fifth wrong in the morning fails there and nowhere else",
             "a part that fails is not shown on the page, and the report says so"
+          ],
+          "landedAt": "2026-12-26T07:01:20.729Z"
+        },
+        {
+          "id": "43 The peak of a fast move, and what it takes now",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "cites": [
+            "ENG-33"
+          ]
+        },
+        {
+          "id": "44 After a fast move, the premium against the rule",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "cites": [
+            "ENG-33"
+          ]
+        },
+        {
+          "id": "45 How often the peak comes back, and its check",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "cites": [
+            "ENG-33"
+          ]
+        },
+        {
+          "id": "46 The peak beside the contract, on the page",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "cites": [
+            "ENG-33"
           ]
         },
         {
@@ -15756,21 +15874,14 @@
           "track": "main",
           "status": "landed",
           "commit": "0f42ab8",
-          "also": [],
+          "also": [
+            "d2df54e"
+          ],
           "covers": [
             "values"
           ],
           "cites": [
             "SIM-42"
-          ],
-          "deferred": [
-            {
-              "what": "seven rights issues and demergers with 66 older lots, entered on live",
-              "parked": {
-                "why": "they need the operator's admin sign-in and approval of the seven rows",
-                "owner": "operator"
-              }
-            }
           ],
           "landedAt": "2026-12-26T04:54:58.710Z"
         },
