@@ -2,6 +2,7 @@ use super::*;
 use crate::archive::chain::columns::Side;
 use crate::whatif::average::Settling;
 use crate::whatif::behind::tests::{MadeDay, REMEMBERS, RULE, World};
+use crate::whatif::form::{Dial, Key, Shape};
 use crate::whatif::picture::at_the_money;
 use crate::whatif::price::tests::{Play, play};
 
@@ -114,10 +115,100 @@ fn the_move_that_makes_good_what_time_takes_gives_the_price_back() {
                     index: standing.index + by,
                     ..standing
                 };
-                let rule = steps.rule(minutes as f64, way).unwrap();
+                let rule = steps.rule(minutes as f64, way, to).unwrap();
                 let then = predict(steps.known.cut(), rule, to, side, strike).unwrap();
                 assert!((then - price(steps, of)).abs() < 0.011, "{then}");
             }
         }
+    });
+}
+
+#[test]
+fn an_answer_that_grows_with_the_move_is_read_at_the_move_asked_for() {
+    struct Grows;
+    impl Dialled for Grows {
+        fn shape(&self) -> Shape {
+            RULE.shape()
+        }
+        fn alone(&self, key: Key) -> Option<Alone> {
+            RULE.alone(key)
+        }
+        fn dial(&self, _: Key) -> Option<Dial> {
+            Some(Dial::GrowsWithTheMove {
+                level: 0.0,
+                growth: 0.5,
+            })
+        }
+    }
+    at(60, 1, |steps, strike| {
+        let steps = Steps {
+            dialled: &Grows,
+            ..*steps
+        };
+        let of = Contract {
+            side: Side::Call,
+            strike,
+        };
+        let now = steps.known.cut().moment;
+        for by in [-20.0, -200.0] {
+            let to = Moment {
+                index: now.index + by,
+                ..now
+            };
+            let answer = 0.5 * Ahead::new(steps.known.cut(), to).usual_days();
+            let rule = steps.rule(AT_ONCE, Way::Fall, to).unwrap();
+            let Rule::Slope(dials) = rule else {
+                panic!("{rule:?}")
+            };
+            assert!((dials.answer - answer).abs() < 1e-12 && answer > 0.0);
+            let then = predict(steps.known.cut(), rule, to, of.side, strike).unwrap();
+            let gained = steps.moved(of, by).with_the_smile.unwrap();
+            assert!((then - price(&steps, of) - gained).abs() < 0.011);
+        }
+    });
+}
+
+#[test]
+fn a_strike_that_leaves_the_smile_goes_on_at_the_level_of_its_end() {
+    at(60, 1, |steps, _| {
+        let strikes = &steps.known.prices().strikes;
+        let last = *strikes.last().unwrap();
+        let of = Contract {
+            side: Side::Call,
+            strike: last,
+        };
+        let down = steps.moved(of, -600.0);
+        assert!(down.held.unwrap() < 0.0 && down.with_the_smile.is_some());
+        let put = Contract {
+            side: Side::Put,
+            strike: strikes[0],
+        };
+        let up = steps.moved(put, 600.0).held.unwrap();
+        assert!(up < 0.0 && up > -price(steps, put) - 0.011, "{up}");
+        let makes = steps.makes_good(of, 60);
+        assert!(makes.up.is_some() && makes.down.is_none());
+    });
+}
+
+#[test]
+fn a_level_reached_later_is_worth_less_and_the_move_that_makes_good_is_worth_todays_price() {
+    at(60, 1, |steps, strike| {
+        let of = Contract {
+            side: Side::Call,
+            strike,
+        };
+        let (index, second) = (steps.known.cut().moment.index, steps.known.second());
+        let by = |index: f64, minutes: u64| {
+            let worth = steps.worth_at(of, index, second + minutes * MINUTE);
+            worth.unwrap()
+        };
+        assert!((by(index, 0) - price(steps, of)).abs() < 0.011);
+        let peak = index + 120.0;
+        assert!(by(peak, 0) > by(peak, 60) && by(peak, 60) > by(peak, 180));
+        let makes = steps.makes_good(of, 60).up.unwrap();
+        assert!((by(index + makes, 60) - price(steps, of)).abs() < 0.011);
+        let after = steps.behind.settles() + MINUTE;
+        assert_eq!(steps.worth_at(of, index, after), None);
+        assert_eq!(steps.worth_at(of, index, second - MINUTE), None);
     });
 }
