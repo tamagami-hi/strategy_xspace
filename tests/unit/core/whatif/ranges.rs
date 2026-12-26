@@ -103,4 +103,19 @@ fn misses_in_a_row_fail_where_the_same_misses_spread_do_not() {
     let sorted = marks(&seen);
     assert!(failed(&sorted, "B7").contains(&"close".to_string()));
     assert!(failed(&sorted, "B1").is_empty());
+    let mut spread: Vec<Seen> = Vec::new();
+    let (missed, held): (Vec<_>, Vec<_>) = seen.iter().cloned().partition(outside);
+    let between = held.len() / (missed.len() + 1);
+    let mut held = held.into_iter();
+    for day in missed {
+        spread.extend(held.by_ref().take(between));
+        spread.push(day);
+    }
+    spread.extend(held);
+    let spread = marks(&spread);
+    let close = |marks: &[Mark]| {
+        let held = marks.iter().find(|mark| (mark.mark, &*mark.what) == ("B7", "close"));
+        held.map(|mark| (mark.found, mark.band[0], mark.passes)).unwrap()
+    };
+    assert_eq!(close(&spread), (0.0, 0.0, true));
 }

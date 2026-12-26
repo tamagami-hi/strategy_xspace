@@ -74,8 +74,8 @@ fn in_a_row(all: &Group<'_>, marks: &mut Vec<Mark>) {
             .iter()
             .map(|at| !at.stands.is_within(FIVE_IN_100))
             .collect();
-        let luck = pairs_by_luck(&missed, TO_WATCH, SEED).map(|count| count as f64);
-        let found = (pairs(&missed) as f64, luck);
+        let [_, most] = pairs_by_luck(&missed, TO_WATCH, SEED);
+        let found = (pairs(&missed) as f64, [0.0, most as f64]);
         marks.push(Mark::of(("B7", name, all.name), missed.len(), found));
     }
 }
