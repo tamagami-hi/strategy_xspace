@@ -125,7 +125,7 @@ fn a_free_day_whose_evening_is_kept_unseen_never_starts_and_names_the_evening() 
     let christmas = [date!(2024 - 12 - 25), date!(2025 - 12 - 25)];
     let listed = christmas.map(|date| HolidayRow {
         date,
-        ..holidays()[0].clone()
+        ..holidays()[0]
     });
     held.ground.trading = TradingDays::held(&calendar, Exchange::Nse, &listed);
     assert_eq!(held.ground.trading.before(free), Some(shut));

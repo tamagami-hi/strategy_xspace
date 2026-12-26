@@ -59,6 +59,6 @@ fn a_day_s_high_and_low_are_the_furthest_of_both_columns_and_its_close_the_last_
     );
     assert_eq!(level(&pivots, "high"), highest as f64);
     assert_eq!(level(&pivots, "low"), lowest as f64);
-    let close = cells().last().unwrap().close().unwrap();
+    let close = cells().next_back().unwrap().close().unwrap();
     assert_eq!(level(&pivots, "close"), close as f64);
 }

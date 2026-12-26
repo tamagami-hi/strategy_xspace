@@ -1,7 +1,7 @@
+use super::added_line;
 use super::line::{Line, On, PlaceAsked, REAL, Read, drawn, legs_of, to_paise, traded};
 use super::picture::{ADDED, in_steps, to_millionths};
-use super::time_alone::time_alone;
-use super::{NOT_BUILT_YET, added_line};
+use super::time_alone::{an_hour_of_trading_after, time_alone};
 use crate::auth::session::SignedIn;
 use crate::db::tables;
 use crate::http::AppState;
@@ -13,10 +13,11 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::tables::{InstrumentKind, LotSizeRow, lot_size_in_force};
+use ssp_core::whatif::ends::{Ends, NoEnds};
 use ssp_core::whatif::known::Known;
 use ssp_core::whatif::moves::{Cell, INDEX_PERCENT, VOLATILITY_TIMES, on_a_line, on_the_day};
 use ssp_core::whatif::peak_answer::Sides;
-use ssp_core::whatif::price::Contract;
+use ssp_core::whatif::price::{Contract, shown_paise};
 use ssp_core::whatif::priced::priced_in;
 use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::stood::Stood;
@@ -26,6 +27,8 @@ use uuid::Uuid;
 const PERCENT: f64 = 100.0;
 const HALTED: &str = "halted";
 const SETTLING: &str = "part_of_the_settlement_is_known";
+const PAST_THE_EXPIRY: &str = "past_the_expiry";
+const IT_TRADED: &str = "it_traded";
 const NOT_TRADED: &str = "not_traded";
 const NO_SIDE_JUDGED: Sides = [None, None];
 const NOT_PASSED: &str = "prices_not_passed";
@@ -104,7 +107,7 @@ impl Greeks {
         let formula = |of: &Contract| steps.by_the_formula(*of);
         let step = strike_step(read);
         let moved = |sign: f64| over(legs, |leg| steps.moved(*leg, sign * step?).held);
-        let in_an_hour = known.second() + 60 * MINUTE;
+        let in_an_hour = an_hour_of_trading_after(read, known.second());
         Self {
             spot: known.moment().index,
             price: match known.second() == read.known.second() {
@@ -114,7 +117,7 @@ impl Greeks {
             yearly: legs.first().and_then(formula).map(|(yearly, _)| yearly),
             delta: over(legs, |leg| Some(formula(leg)?.1.delta)),
             gamma: over(legs, |leg| Some(formula(leg)?.1.gamma)),
-            theta: over(legs, |leg| steps.takes(*leg, in_an_hour)).map(|taken| -taken),
+            theta: over(legs, |leg| steps.takes(*leg, in_an_hour?)).map(|taken| -taken),
             vega: over(legs, |leg| steps.by_a_point(*leg)),
             up: moved(1.0),
             down: moved(-1.0),
@@ -124,6 +127,13 @@ impl Greeks {
     fn on_a_line(read: &Read<'_>, legs: &[Contract], line: &Line<'_>) -> Option<Self> {
         let stood = legs.iter().map(|leg| line.stood(*leg, read.minute));
         let stood = stood.collect::<Option<Vec<Stood>>>()?;
+        let ends = read.known.second() + read.minute as u64 * MINUTE;
+        let in_an_hour = an_hour_of_trading_after(read, ends);
+        let behind = &read.shown.setting.start.behind;
+        let theta = over(legs, |leg| {
+            let until = (*leg, in_an_hour?);
+            line.pricer.takes(behind, until, (line.path, read.minute))
+        });
         let step = strike_step(read);
         let moved = |sign: f64| over(&stood, |leg| leg.moved(sign * step?));
         Some(Self {
@@ -132,17 +142,17 @@ impl Greeks {
             yearly: stood.first().map(|stood| stood.yearly),
             delta: over(&stood, |leg| Some(leg.greeks()?.delta)),
             gamma: over(&stood, |leg| Some(leg.greeks()?.gamma)),
-            theta: None,
+            theta: theta.map(|taken| -taken),
             vega: over(&stood, Stood::by_a_point),
             up: moved(1.0),
             down: moved(-1.0),
         })
     }
 
-    fn told(&self, without_theta: Option<&'static str>) -> Value {
+    fn told(&self) -> Value {
         let mut missing = Map::from_iter([("with_the_smile".to_string(), json!(NOT_PASSED))]);
-        if let Some(reason) = without_theta.filter(|_| self.theta.is_none()) {
-            missing.insert("theta_next_hour".to_string(), json!(reason));
+        if self.theta.is_none() {
+            missing.insert("theta_next_hour".to_string(), json!(PAST_THE_EXPIRY));
         }
         json!({
             "spot_paise": in_steps(self.spot),
@@ -173,7 +183,7 @@ fn greeks(read: &Read<'_>, legs: &[Contract]) -> Value {
         missing.insert("lines.added".to_string(), json!(reason));
     }
     let real = match &read.real.there {
-        Ok(there) => json!(Greeks::now(read, &there.known, legs).told(Some(SETTLING))),
+        Ok(there) => json!(Greeks::now(read, &there.known, legs).told()),
         Err(reason) => {
             missing.insert("lines.real".to_string(), json!(reason));
             Value::Null
@@ -188,11 +198,11 @@ fn greeks(read: &Read<'_>, legs: &[Contract]) -> Value {
         if told.is_none() {
             missing.insert(format!("lines.{name}"), json!(HALTED));
         }
-        let told = told.map(|greeks| greeks.told(Some(NOT_BUILT_YET)));
+        let told = told.map(|greeks| greeks.told());
         lines.insert(name.to_string(), json!(told));
     }
     json!({
-        "picture": Greeks::now(read, read.known, legs).told(Some(SETTLING)),
+        "picture": Greeks::now(read, read.known, legs).told(),
         "lines": lines,
         "missing": missing,
     })
@@ -265,10 +275,21 @@ fn table(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
     }))
 }
 
+fn range(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
+    let On::Line(line) = read.on()? else {
+        return Err(IT_TRADED);
+    };
+    let behind = &read.shown.setting.start.behind;
+    let line = line.paths.only(&[line.path]);
+    let ends = Ends::follow((read.known, behind), read.rule, &line).map_err(NoEnds::name)?;
+    let prices = ends.at(legs, read.minute).map_err(NoEnds::name)?;
+    Ok(json!({"by_the_rule_s_range_paise": prices.map(shown_paise)}))
+}
+
 fn moved_against_priced(read: &Read<'_>) -> Result<Value, &'static str> {
     let behind = &read.shown.setting.start.behind;
     let levels = match read.on()? {
-        On::Line(line) => line.paths.spots().path(line.path)[..=read.minute].to_vec(),
+        On::Line(line) => line.paths.spots().path(line.path),
         On::Real(there) => {
             let minutes = (read.known.second()..=there.known.second()).step_by(MINUTE as usize);
             let level = |ends| {
@@ -297,7 +318,7 @@ fn answer(read: &Read<'_>, named: &Named) -> Value {
     let day = read.known.day();
     let index = read.installed.ground.index().name();
     let lot = lot_size_in_force(&named.lots, index, InstrumentKind::IndexOption, day.expiry);
-    let mut missing = Map::from_iter([("range".to_string(), json!(NOT_BUILT_YET))]);
+    let mut missing = Map::new();
     let mut told = |name: &str, found: Result<Value, &'static str>| {
         found.unwrap_or_else(|reason| {
             missing.insert(name.to_string(), json!(reason));
@@ -309,6 +330,7 @@ fn answer(read: &Read<'_>, named: &Named) -> Value {
     let peak = told("peak", peak);
     let priced = told("priced_in", moved_against_priced(read));
     let table = told("table", table(read, legs));
+    let range = told("range", range(read, legs));
     json!({
         "version": read.shown.version,
         "line": read.line_name(),
@@ -322,7 +344,7 @@ fn answer(read: &Read<'_>, named: &Named) -> Value {
         "smile": smile,
         "priced_in": priced,
         "table": table,
-        "range": null,
+        "range": range,
         "missing": missing,
     })
 }

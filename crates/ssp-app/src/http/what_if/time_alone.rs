@@ -9,6 +9,7 @@ use ssp_core::whatif::steps::Steps;
 use ssp_core::whatif::why::Parts;
 
 const SOON: [u64; 2] = [15, 60];
+const AN_HOUR: u64 = 60 * MINUTE;
 const THREE_O_CLOCK: u64 = 345 * MINUTE;
 const AFTER_THE_OPENING: u64 = 5 * MINUTE;
 const LONGEST_MEASURED: u64 = 135;
@@ -17,6 +18,21 @@ const LEAST_PREMIUM: i64 = 5;
 struct Horizon {
     by: &'static str,
     second: u64,
+}
+
+fn next_opening(read: &Read<'_>) -> Option<u64> {
+    let (start, ground) = (&read.shown.setting.start, &read.installed.ground);
+    let next = start.trading.after(read.known.date())?;
+    Some(Hours::of(ground.sessions(), ground.index(), next)?.open)
+}
+
+pub(super) fn an_hour_of_trading_after(read: &Read<'_>, second: u64) -> Option<u64> {
+    let (close, later) = (read.known.hours().close, second + AN_HOUR);
+    match read.known.day().days_left {
+        0 => Some(later),
+        _ if later <= close => Some(later),
+        _ => Some(next_opening(read)? + later - close.max(second)),
+    }
 }
 
 fn horizons(read: &Read<'_>, steps: &Steps<'_>) -> Vec<Horizon> {
@@ -28,12 +44,8 @@ fn horizons(read: &Read<'_>, steps: &Steps<'_>) -> Vec<Horizon> {
     let three = ("three", hours.open + THREE_O_CLOCK);
     let today = soon.into_iter().chain([three]);
     let today = today.filter(|(_, second)| *second > now && *second < last);
-    let start = &read.shown.setting.start;
-    let ground = &read.installed.ground;
-    let morning = start.trading.after(known.date()).and_then(|next| {
-        let hours = Hours::of(ground.sessions(), ground.index(), next)?;
-        Some(("next_morning", hours.open + AFTER_THE_OPENING))
-    });
+    let morning = next_opening(read);
+    let morning = morning.map(|opens| ("next_morning", opens + AFTER_THE_OPENING));
     let end = ("expiry", settles);
     let rest = match is_expiry {
         true => vec![end],

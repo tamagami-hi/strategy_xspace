@@ -120,7 +120,7 @@ Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `
 - `another_day`: the prices are of another day than the start.
 - `not_drawn`: the drawing itself failed.
 
-`past_days.few` is a warning and no refusal: true when a single run rests on fewer than 140 past days. In `missing`, `halted` says that trading would have been halted by then, so the line has no price there, and `not_measured_so_far_ahead` that the rule was not measured for a time so far off. On `line=real` a price is the one that traded, so `not_traded` stands where none did in that minute, and `not_reached_yet` where the replay has not come so far; of the chain it stands under `strikes`.
+`past_days.few` is a warning and no refusal: true when a single run rests on fewer than 140 past days. In `missing`, `halted` says that trading would have been halted by then, so the line has no price there, and `not_measured_so_far_ahead` that the rule was not measured for a time so far off. On `line=real` a price is the one that traded, so `not_traded` stands where none did in that minute, and `not_reached_yet` where the replay has not come so far; of the chain it stands under `strikes`. `range` says `it_traded` there. A line's `theta_next_hour_paise` is `null` with `past_the_expiry` where the next 60 minutes of trading go beyond the settlement.
 
 ## What `state` says
 

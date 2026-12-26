@@ -146,6 +146,26 @@ async fn time_takes_a_premium_by_each_horizon_and_the_greeks_stand_on_every_line
     assert!(now["theta_next_hour_paise"].as_i64().unwrap() < 0);
     assert!(now["one_strike_down_paise"].as_i64().unwrap() > 0);
     assert_eq!(now["missing"]["with_the_smile"], "prices_not_passed");
+    let theta = |greeks: &Value| greeks["theta_next_hour_paise"].as_i64().unwrap();
+    let first = format!("reading?line=lower&ts={}&contract=pe:{OPENS_AT}", at_the(0));
+    let at_the_start = held.read(&id, &first).await.body;
+    let same = [&at_the_start["greeks"]["lines"]["lower"], now].map(theta);
+    assert!((same[0] - same[1]).abs() <= 5, "{same:?}");
+    for name in ["lower", "normal", "upper"] {
+        assert!(theta(&lines[name]) < 0, "{name}");
+    }
+    assert_eq!(
+        at_the_start["priced_in"], read.body["priced_in"],
+        "the whole line's"
+    );
+    let ends = |body: &Value| whole(&body["range"]["by_the_rule_s_range_paise"]);
+    let there = read.body["why"]["to_paise"].as_i64().unwrap();
+    let ranged = ends(&read.body);
+    assert!(ranged[0] < ranged[1], "{ranged:?}");
+    assert!(
+        ranged[0] <= there + 5 && there <= ranged[1] + 5,
+        "{ranged:?} {there}"
+    );
     assert_eq!(lines["real"], Value::Null);
 }
 
@@ -181,6 +201,7 @@ async fn the_real_line_is_what_traded_up_to_the_replay_s_second_and_no_further()
     assert_eq!(body["time"]["part_so_far"]["real"], 0);
     assert_eq!(body["greeks"]["lines"]["real"], body["greeks"]["picture"]);
     assert_eq!(body["smile"]["start"], body["smile"]["there"]);
+    assert_eq!(body["missing"]["range"], "it_traded");
     let chain = held.read(&id, &format!("chain?line=real&ts={later}")).await;
     assert_eq!((chain.status, &chain.body["strikes"]), (200, &json!([])));
     assert_eq!(chain.body["missing"]["strikes"], "not_reached_yet");
@@ -245,14 +266,7 @@ async fn a_reading_names_what_is_not_built_yet_and_refuses_what_is_not_of_the_pi
     let mut found = Vec::new();
     unbuilt(&read.body, "reading", &mut found);
     unbuilt(&chain.body, "chain", &mut found);
-    let wanted = [
-        "reading/greeks/lines/lower/missing/theta_next_hour",
-        "reading/greeks/lines/normal/missing/theta_next_hour",
-        "reading/greeks/lines/upper/missing/theta_next_hour",
-        "reading/missing/range",
-        "chain/missing/spread",
-    ];
-    assert_eq!(found, wanted);
+    assert_eq!(found, ["chain/missing/spread"]);
     let straddle = format!("reading?line=normal&ts={ts}&contract=atm_straddle");
     let straddle = held.read(&id, &straddle).await;
     let good = &straddle.body["time"]["missing"]["makes_good"];
