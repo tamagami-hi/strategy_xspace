@@ -2,7 +2,7 @@ import type { WhatIfSetting } from '../api/types/whatif'
 import { useKept } from '../pages/shell/kept'
 import { sourceName } from '../replay/charts/source'
 
-const STRADDLE = 'atm_straddle'
+export const STRADDLE = 'atm_straddle'
 const OPTION = /^(ce|pe):(\d+)$/
 
 export function contractName(contract: string, underlying: string) {

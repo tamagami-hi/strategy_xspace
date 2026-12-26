@@ -1,6 +1,6 @@
 import type { PeakSince, WhatIfReason, WhatIfSetting } from '../api/types/whatif'
 import styles from '../styles/whatIfTime.module.css'
-import { SPREAD, buyerText, dayText, peakText, sellerText, wasAtTheMoney, wentParts, whyWithheld } from './peakWords'
+import { SPREAD, buyerText, dayText, peakText, sellerText, wasAtTheMoney, wentParts, whyNotSplit, whyWithheld } from './peakWords'
 import { reasonWords } from './reasonWords'
 
 const WHOLE = 100
@@ -30,6 +30,10 @@ function Sides({ peak }: { peak: PeakSince }) {
 
 function Went({ peak }: { peak: PeakSince }) {
   const parts = wentParts(peak)
+  const why = whyNotSplit(peak)
+  if (why !== null) {
+    return <p className={styles.small}>{why}</p>
+  }
   if (parts.length === 0) {
     return null
   }
@@ -73,7 +77,7 @@ export function PeakPart({
   if (peak === null && reason === 'no_fast_move') {
     return null
   }
-  const held = peak === null ? `The peak is not known: ${reasonWords(reason)}.` : whyWithheld(peak)
+  const held = peak === null ? `The peak is not known: ${reasonWords(reason)}.` : whyWithheld(peak, contract)
   return (
     <section aria-label="The peak" className={styles.block}>
       <h3>The peak</h3>

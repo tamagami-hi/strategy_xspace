@@ -2,14 +2,13 @@ import type { MiddleOf90, TurnPremium, TurnWay, TurnedPaths, WhatIfOffer, WhatIf
 import { countText } from '../format/counts'
 import { istTime } from '../format/time'
 import { whyMissing } from './reasonWords'
-import { offeredContracts } from './useContract'
+import { STRADDLE, offeredContracts } from './useContract'
 
 export const NOT_FORETOLD = 'Which of them comes is not foretold: these paths are picked by what they do later.'
 export const NOT_TESTED = 'Not tested yet: these paths have not been held against past days.'
 export const TOO_FEW = 'Fewer than 100 such paths, so the count stands alone.'
 
 const LEAST_PATHS = 100
-const STRADDLE = 'atm_straddle'
 
 interface WayWords {
   way: TurnWay

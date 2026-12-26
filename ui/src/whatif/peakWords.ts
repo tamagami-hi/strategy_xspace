@@ -1,11 +1,11 @@
-import type { PeakSince, WhatIfReason, WhatIfSetting } from '../api/types/whatif'
+import type { PeakSince, WhatIfSetting } from '../api/types/whatif'
 import { formatRupees } from '../format/rupees'
 import { strikeText } from '../format/strike'
 import { istTime } from '../format/time'
 import { known } from '../format/unknown'
-import { reasonWords } from './reasonWords'
+import { whyMissing } from './reasonWords'
 import { pointsText } from './timeWords'
-import { strikeOf } from './useContract'
+import { STRADDLE, strikeOf } from './useContract'
 
 type Went = NonNullable<PeakSince['went']>
 type Verb = 'fall' | 'rise'
@@ -25,22 +25,24 @@ const PARTS: readonly Force[] = [
   { key: 'cooled_paise', name: 'volatility', lost: 'volatility cooled', gained: 'volatility rose' },
 ]
 
-function reasonsOf({ missing }: PeakSince) {
-  return Object.values(missing)
-}
+const LEVEL = 'level_to_see_it_again'
 
-export function whyWithheld(peak: PeakSince): string | null {
-  const moves = peak.way === 'fall' ? 'falls' : 'rises'
-  if (reasonsOf(peak).includes('peak_failed')) {
+export function whyWithheld({ way, missing }: PeakSince, contract: string): string | null {
+  const reason = missing[LEVEL]
+  const moves = way === 'fall' ? 'falls' : 'rises'
+  if (reason === 'peak_failed') {
     return `What it takes to see the peak again is not shown: after fast ${moves} the real premiums did not follow the rule.`
   }
-  return reasonsOf(peak).includes('peak_not_judged_yet')
-    ? `What it takes to see the peak again is not shown yet: it has not been held against real premiums after fast ${moves}.`
-    : null
+  if (reason !== 'peak_not_judged_yet') {
+    return null
+  }
+  return contract === STRADDLE
+    ? 'What it takes to see the peak again is not shown: no straddle has been held against real premiums after a fast move.'
+    : `What it takes to see the peak again is not shown yet: it has not been held against real premiums after fast ${moves}.`
 }
 
-function isOutOfReach(peak: PeakSince) {
-  return peak.level_to_see_it_again_paise === null && reasonsOf(peak).includes('out_of_reach')
+function isOutOfReach({ level_to_see_it_again_paise: level, missing }: PeakSince) {
+  return level === null && missing[LEVEL] === 'out_of_reach'
 }
 
 function takesNow(peak: PeakSince) {
@@ -54,14 +56,13 @@ function takesNow(peak: PeakSince) {
   if (isOutOfReach(peak)) {
     return `More than ${far}% away, further than the rule was measured.`
   }
-  const reason: WhatIfReason | undefined = reasonsOf(peak).find((each) => each !== undefined)
-  return `The level it takes now is not known: ${reasonWords(reason)}.`
+  return `The level it takes now is not known: ${whyMissing(peak.missing, LEVEL)}.`
 }
 
 export function peakText(peak: PeakSince) {
   const { way, highest } = peak
-  const then = known(highest.spot_paise, strikeText)
-  return `Its highest price since the ${way} began: ${known(highest.paise, formatRupees)} at ${istTime(highest.ts)}, with the index at ${then}. ${takesNow(peak)}`
+  const then = highest.spot_paise === null ? 'the index then unknown' : `with the index at ${strikeText(highest.spot_paise)}`
+  return `Its highest price since the ${way} began: ${known(highest.paise, formatRupees)} at ${istTime(highest.ts)}, ${then}. ${takesNow(peak)}`
 }
 
 export function dayText({ highest, days_highest: day }: PeakSince) {
@@ -105,6 +106,10 @@ export function sellerText(peak: PeakSince) {
   }
   const undone = `It is undone if the index ${move.verb}s ${move.far} again, and after a fast move that can happen within minutes.`
   return `${gone === null ? 'What has gone since the peak is unknown.' : `${formatRupees(gone)} has gone since the peak.`} ${undone}`
+}
+
+export function whyNotSplit({ went, missing }: PeakSince) {
+  return went === null ? `Where it went is not known: ${whyMissing(missing, 'went')}.` : null
 }
 
 export interface WentPart {

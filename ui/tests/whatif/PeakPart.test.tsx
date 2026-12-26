@@ -48,9 +48,37 @@ describe('the peak after a fast move', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('says why it is not known when there is another reason', () => {
-    shown(null, HIGHER, 'no_index')
-    expect(part()).toHaveTextContent('The peak is not known: the index has no price at this minute.')
+  it.each([
+    ['no_index', 'the index has no price at this minute'],
+    ['not_traded_since_the_move_began', 'it has not traded since the fast move began'],
+  ] as const)('says why it is not known when there is another reason (%s)', (reason, words) => {
+    shown(null, HIGHER, reason)
+    expect(part()).toHaveTextContent(`The peak is not known: ${words}.`)
+  })
+
+  it('says of an index unknown at the peak that it is, and gives no strike as at the money', () => {
+    const { highest } = FELL
+    shown({ ...FELL, highest: { ...highest, spot_paise: null }, missing: { 'highest.spot': 'no_index' } }, AT_THE_MONEY_THEN)
+    expect(part()).toHaveTextContent('₹93.00 at 10:30, the index then unknown. To be worth that again now, the index must be at 24,654.')
+    expect(part()).not.toHaveTextContent('only if the index does')
+  })
+
+  it("names the level's own reason, not another field's", () => {
+    shown({
+      ...FELL,
+      level_to_see_it_again_paise: null,
+      moves_still_paise: null,
+      missing: { 'highest.spot': 'no_index', level_to_see_it_again: 'no_price', moves_still: 'no_price' },
+    })
+    expect(part()).toHaveTextContent('The level it takes now is not known: the rule finds no price for it.')
+  })
+
+  it('says why the parts cannot be told while the level still stands', () => {
+    shown({ ...FELL, went: null, missing: { went: 'part_of_the_settlement_is_known' } })
+    expect(part()).toHaveTextContent('the index must be at 24,654')
+    expect(part()).toHaveTextContent('What has gone since the peak is unknown. It is undone if the index falls 196 points again')
+    expect(part()).toHaveTextContent('Where it went is not known: in the last half hour part of the settlement is known.')
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
   it("names the price, its minute, the index then and the level it takes now, with the day's highest in small type", () => {
@@ -131,6 +159,12 @@ describe('the peak after a fast move', () => {
     shown({ ...FELL, level_to_see_it_again_paise: 2_470_000, moves_still_paise: 0, went: { index_paise: 0, time_paise: 0, cooled_paise: 0 } })
     expect(part()).toHaveTextContent('It stands at that price now.')
     expect(part()).not.toHaveTextContent(/has gone|another|must be at/)
+  })
+
+  it('says of a straddle that none has been tested, whatever its side has passed', () => {
+    shown(withheld('peak_not_judged_yet'), 'atm_straddle')
+    expect(part()).toHaveTextContent('What it takes to see the peak again is not shown: no straddle has been held against real premiums after a fast move.')
+    expect(part()).not.toHaveTextContent(/fast falls|not shown yet|\d/)
   })
 
   it.each([

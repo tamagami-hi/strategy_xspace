@@ -27,8 +27,8 @@ function stillLine({ time }: ReadingAnswer): NamedLevel[] {
   return time?.trusted === true ? [{ id: 'still', words: 'If nothing moves', look: 'still', paise: time.if_nothing_moves }] : []
 }
 
-function peakLine({ peak }: ReadingAnswer): NamedLevel[] {
-  if (peak === null || peak.highest.paise === null || whyWithheld(peak) !== null) {
+function peakLine({ peak, contract }: ReadingAnswer): NamedLevel[] {
+  if (peak === null || peak.highest.paise === null || whyWithheld(peak, contract) !== null) {
     return []
   }
   const { paise, ts } = peak.highest
