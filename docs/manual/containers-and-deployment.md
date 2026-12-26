@@ -333,6 +333,7 @@ ssp-app check whatif bend --candles <root> --admin admin-rows.json --underlying 
 
 - `bend.json` holds under `asked` the `answer`: `judged` (large enough to be tried in the rule), `dropped`, or `not_known`, where only the noise of single strikes may have pulled it down; and each year's number with its range and its parts. `bend.csv` has one row a day.
 - `measure` takes it with `--bends <folder>/bend.json --rule <today's rule.json>`: the same rule with the number in it, its form kept and its other numbers made anew. A `bend.json` that is not `judged` is refused.
+- `bend`, `measure` and `time` take `--finer`: the bend's number and the drift in steps of 0.01 instead of 0.05 and 0.1. The report then names the step.
 
 **An exam opens locked days, once for each question.** Asked without `--open`, it opens nothing: it lists how many of the question's days are ready and why the others are not, from the names of the files and the admin rows alone, and checks everything that could refuse it.
 

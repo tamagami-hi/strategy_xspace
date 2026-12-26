@@ -64,7 +64,7 @@ fn every_year_is_made_in_both_passes_from_two_readings_of_its_days() {
     let mut times = Vec::new();
     let mut readings = Vec::new();
     for tried in [Tried::drifts(&numbers), Tried::drifts_after(&numbers, &[])] {
-        let made = made_in_two_passes((&numbers, &NO_BENDS, 3), &tried, |tried| {
+        let made = made_in_passes((&numbers, &NO_BENDS, 3), &tried, |tried| {
             readings.push(tried.clone());
             read(&held, &numbers, tried)
         });
@@ -227,7 +227,7 @@ fn falls_and_rises_share_one_drift_and_a_day_counts_once() {
         all_but_one(&tried, &numbers, (step, Shape::Slope, answer))
     };
     let mut days: Vec<DayTimes> = (1..=4)
-        .map(|at| made_up(at, vec![(Way::Fall, row(3, 1)), (Way::Rise, row(3, 5))]))
+        .map(|at| made_up(at, vec![(Way::Fall, row(30, 1)), (Way::Rise, row(30, 5))]))
         .collect();
     let of = |days: &[DayTimes]| {
         let made = making(&numbers, &tried, 1).drifts(days, 2020);
@@ -236,40 +236,40 @@ fn falls_and_rises_share_one_drift_and_a_day_counts_once() {
         Some((made.step.drift, made.drift_range.unwrap(), made.days))
     };
     assert_eq!(of(&days), None, "four days are fewer than five");
-    days.push(made_up(5, vec![(Way::Fall, row(3, 1))]));
-    assert_eq!(of(&days), Some((3, [0.3; 2], 5)));
+    days.push(made_up(5, vec![(Way::Fall, row(30, 1))]));
+    assert_eq!(of(&days), Some((30, [0.3; 2], 5)));
     let rises = |from: u8, to: u8| -> Vec<DayTimes> {
-        let of = |at| made_up(at, vec![(Way::Rise, row(-5, 2))]);
+        let of = |at| made_up(at, vec![(Way::Rise, row(-50, 2))]);
         (from..=to).map(of).collect()
     };
     days.extend(rises(6, 13));
-    assert_eq!(of(&days).unwrap().0, 3, "8 rises against 5 falls");
+    assert_eq!(of(&days).unwrap().0, 30, "8 rises against 5 falls");
     days.extend(rises(14, 16));
-    assert_eq!(of(&days).unwrap().0, -5, "11 rises against 5 falls");
+    assert_eq!(of(&days).unwrap().0, -50, "11 rises against 5 falls");
 }
 
 #[test]
 fn the_time_dial_is_searched_at_its_year_s_own_drift_alone_and_keeps_that_drift_s_range() {
     let numbers = small();
-    let first = [Times::alike(2020, (0, 2)), Times::alike(2021, (6, -1))];
+    let first = [Times::alike(2020, (0, 20)), Times::alike(2021, (6, -10))];
     let tried = Tried::times(&Needed::by(&first));
     let held = tried.at(LATE.after, LATE.group);
     assert_eq!(held.len(), 2 * TIMES.len() * Shape::ALL.len());
-    assert!(held.iter().all(|held| [2, -1].contains(&held.step.drift)));
+    assert!(held.iter().all(|held| [20, -10].contains(&held.step.drift)));
     let row = |time: usize, drift: i32| {
         let wanted = (plain(time, drift), Shape::Blend, 2);
         all_but_one(&tried, &numbers, wanted)
     };
-    let other = (plain(9, -1), Shape::Slope, 2);
+    let other = (plain(9, -10), Shape::Slope, 2);
     let other = all_but_one(&tried, &numbers, other);
     let days: Vec<DayTimes> = (1..=9)
         .map(|at| match at {
-            1..=5 => made_up(at, vec![(Way::Fall, row(3, -1))]),
-            6 | 7 => made_up(at, vec![(Way::Fall, row(7, 2))]),
+            1..=5 => made_up(at, vec![(Way::Fall, row(3, -10))]),
+            6 | 7 => made_up(at, vec![(Way::Fall, row(7, 20))]),
             _ => made_up(at, vec![(Way::Fall, other.clone())]),
         })
         .collect();
-    for (year, (time, drift)) in first.iter().zip([(7, 2), (3, -1)]) {
+    for (year, (time, drift)) in first.iter().zip([(7, 20), (3, -10)]) {
         let made = making(&numbers, &tried, 1).with(&days, year);
         let made = made.at(LATE.after, LATE.group).unwrap();
         assert_eq!(made.step, plain(time, drift));

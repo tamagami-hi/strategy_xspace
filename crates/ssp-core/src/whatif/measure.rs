@@ -15,7 +15,7 @@ use crate::whatif::own::{OwnDay, own_day};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::search::{Looked, Month, Search, Settled, looked_at, month};
 use crate::whatif::threads::spread;
-use crate::whatif::times::{Times, day_times, made_in_two_passes};
+use crate::whatif::times::{Times, day_times, made_in_passes};
 use crate::whatif::versions::{
     DialsOf, Remembering, SHOWN, Version, gained, memories, memory_of, remembered, shown,
 };
@@ -229,7 +229,7 @@ impl<F> Run<F> {
             held
         };
         let tried = Tried::drifts_with(numbers, bends);
-        made_in_two_passes((numbers, bends, self.threads), &tried, read)
+        made_in_passes((numbers, bends, self.threads), &tried, read)
     }
 
     fn each<P: ChainPermit, T: Send>(

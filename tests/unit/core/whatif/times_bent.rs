@@ -9,7 +9,7 @@ fn a_year_s_own_number_is_held_even_where_the_time_dial_would_miss_less() {
     let numbers = drifting();
     let made = |bends: &Bends| {
         let tried = Tried::drifts_with(&numbers, bends);
-        made_in_two_passes((&numbers, bends, 4), &tried, |tried| {
+        made_in_passes((&numbers, bends, 4), &tried, |tried| {
             read(&held, &numbers, tried)
         })
     };

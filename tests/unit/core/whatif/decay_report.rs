@@ -84,7 +84,7 @@ fn a_part_takes_the_drift_only_where_the_clock_alone_is_not_trusted_and_both_tri
         (still.0, &still.1["time_and_drift"]),
         ([12, 0, 0], &json!([]))
     );
-    let (counts, report) = of(&drifting_market(0.4), &[Times::alike(2023, (2, 4))]);
+    let (counts, report) = of(&drifting_market(0.4), &[Times::alike(2023, (2, 40))]);
     assert_eq!(counts, [4, 6, 2]);
     let trusted = ["parts", "parts_with_drift"].map(|tried| {
         let rows = report[tried].as_array().unwrap().iter();

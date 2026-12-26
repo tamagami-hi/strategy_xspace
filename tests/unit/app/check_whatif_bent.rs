@@ -23,6 +23,7 @@ fn bent(place: &Place, out: &str, rule: &str) -> (u8, Value) {
             bends: place.path("bend.json"),
             rule: place.path(rule),
         }),
+        finer: false,
     }))
 }
 

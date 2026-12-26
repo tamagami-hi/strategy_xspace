@@ -4,9 +4,10 @@ use crate::whatif::form::{After, Group, Key, Shape};
 use crate::whatif::numbers::Numbers;
 use crate::whatif::rules::{Alone, Rule, TIMES};
 use crate::whatif::times::Times;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-const DRIFTS_IN_ONE: f64 = 10.0;
+const DRIFTS_IN_ONE: f64 = 100.0;
+pub(super) const DRIFTS_APART: i32 = 10;
 const EVERY_OTHER: usize = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -61,7 +62,7 @@ impl Needed {
 }
 
 pub fn drifts(numbers: &Numbers) -> Vec<f64> {
-    let each = -numbers.drifts..=numbers.drifts;
+    let each = (-numbers.drifts..=numbers.drifts).map(|size| size * DRIFTS_APART);
     let of = |drift| Step {
         time: 0,
         drift,
@@ -94,7 +95,8 @@ impl Tried {
     }
 
     pub fn drifts_with(numbers: &Numbers, bends: &Bends) -> Self {
-        let from_nothing = (0..=numbers.drifts).flat_map(|size| [size, -size]);
+        let sizes = (0..=numbers.drifts).map(|size| size * DRIFTS_APART);
+        let from_nothing = sizes.flat_map(|size| [size, -size]);
         let of = |group: Group| {
             let times = (0..TIMES.len()).step_by(EVERY_OTHER);
             let times = times.map(|time| (time, None));
@@ -137,6 +139,23 @@ impl Tried {
                 .collect()
         };
         Self(first.0.iter().map(of).collect())
+    }
+
+    pub fn closer(second: &Needed, numbers: &Numbers) -> Self {
+        let edge = numbers.drifts * DRIFTS_APART;
+        let of = |steps: &BTreeMap<Step, i32>| {
+            let beside = steps.keys().flat_map(|step| {
+                let between = 1 - DRIFTS_APART..DRIFTS_APART;
+                let drifts = between.map(|more| step.drift + more);
+                let inside = drifts.filter(|drift| drift.abs() <= edge);
+                inside.map(|drift| Step { drift, ..*step })
+            });
+            let each: BTreeSet<Step> = beside.collect();
+            let each = each.into_iter();
+            each.flat_map(|step| Shape::ALL.map(|shape| Candidate { step, shape }))
+                .collect()
+        };
+        Self(second.0.iter().map(of).collect())
     }
 
     pub(super) fn at(&self, after: After, group: Group) -> &[Candidate] {

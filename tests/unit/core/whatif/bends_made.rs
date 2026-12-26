@@ -21,7 +21,7 @@ fn bends(truth: f64) -> &'static [BendsOfDay] {
     static HELD: [OnceLock<Vec<BendsOfDay>>; 2] = [OnceLock::new(), OnceLock::new()];
     HELD[usize::from(truth > 0.0)].get_or_init(|| {
         let days = judged(market(truth, 0.0));
-        days.iter().map(|day| bends_of(day, 900)).collect()
+        days.iter().map(|day| bends_of(day, 900, false)).collect()
     })
 }
 
@@ -132,7 +132,7 @@ fn asked(numbers: [Option<(f64, f64)>; 3]) -> Answer {
 
 #[test]
 fn one_of_the_three_years_at_a_quarter_lets_it_be_judged_and_none_drops_it() {
-    let (quarter, below) = (tried()[25], tried()[24]);
+    let (quarter, below) = (tried(false)[25], tried(false)[24]);
     let low = Some((below, below));
     let judged = [low, Some((quarter, quarter)), Some((0.0, 0.1))];
     assert_eq!(asked(judged), Answer::Judged);
@@ -145,9 +145,25 @@ fn one_of_the_three_years_at_a_quarter_lets_it_be_judged_and_none_drops_it() {
 
 #[test]
 fn a_number_that_only_noise_may_have_pulled_under_the_limit_is_not_known_and_not_dropped() {
-    let (quarter, below) = (tried()[25], tried()[24]);
+    let (quarter, below) = (tried(false)[25], tried(false)[24]);
     let pulled = Some((below, quarter));
     let low = Some((0.0, 0.1));
     assert_eq!(asked([low, pulled, low]), Answer::NotKnown);
     assert_eq!(asked([pulled; 3]), Answer::NotKnown);
+}
+
+#[test]
+fn a_number_between_two_steps_is_told_closer_by_the_finer_ones() {
+    let days = judged(market(0.43, 0.0));
+    let of = |finer: bool| {
+        let each = days.iter().map(|day| bends_of(day, 900, finer));
+        let numbers = Numbers { finer, ..numbers() };
+        let held: Vec<BendsOfDay> = each.collect();
+        made(&held, &trading(&held), &numbers)[0].number().unwrap()
+    };
+    let (coarse, finer) = (of(false), of(true));
+    let steps = |number: f64, apart: f64| (number / apart - (number / apart).round()).abs();
+    assert!(steps(coarse, 0.05) < 1e-9 && steps(finer, 0.05) > 1e-9);
+    assert!((coarse - finer).abs() <= 0.05 + 1e-9, "{coarse} {finer}");
+    assert!((finer - 0.43).abs() < 0.05, "{finer}");
 }

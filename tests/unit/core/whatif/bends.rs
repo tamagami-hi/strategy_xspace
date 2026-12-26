@@ -27,19 +27,19 @@ pub(crate) fn judged(market: Market) -> Vec<Judged> {
 }
 
 fn best(days: &[BendsOfDay], slice: Slice) -> f64 {
-    let mut sums = vec![0.0; tried().len()];
+    let mut sums = vec![0.0; tried(false).len()];
     for errors in days.iter().filter_map(|day| day.errors(slice)) {
         for (sum, error) in sums.iter_mut().zip(errors) {
             *sum += f64::from(error);
         }
     }
     let least = (0..sums.len()).min_by(|a, b| sums[*a].total_cmp(&sums[*b]));
-    tried()[least.unwrap()]
+    tried(false)[least.unwrap()]
 }
 
 #[test]
 fn the_numbers_tried_go_from_minus_1_to_2_by_a_twentieth_and_hold_0() {
-    let tried = tried();
+    let tried = tried(false);
     assert_eq!((tried.len(), tried[0], tried[60]), (61, -1.0, 2.0));
     assert_eq!(tried[20], 0.0);
 }
@@ -49,7 +49,7 @@ fn a_market_whose_smile_bends_by_a_number_gives_that_number_back_in_every_slice(
     for truth in [0.0, 0.5] {
         let days: Vec<BendsOfDay> = judged(market(truth, 0.0))
             .iter()
-            .map(|day| bends_of(day, 900))
+            .map(|day| bends_of(day, 900, false))
             .collect();
         for slice in Slice::ALL
             .into_iter()
@@ -65,7 +65,7 @@ fn a_market_whose_smile_bends_by_a_number_gives_that_number_back_in_every_slice(
 fn volatility_that_jumps_about_as_a_whole_does_not_move_the_number() {
     let days: Vec<BendsOfDay> = judged(market(0.0, 0.15))
         .iter()
-        .map(|day| bends_of(day, 900))
+        .map(|day| bends_of(day, 900, false))
         .collect();
     let found = best(&days, Slice::Every);
     assert!(found.abs() < 0.11, "{found}");
@@ -75,7 +75,7 @@ fn volatility_that_jumps_about_as_a_whole_does_not_move_the_number() {
 fn a_pair_never_ends_in_the_settlement_s_last_half_hour_or_on_another_day() {
     let days = judged(market(0.0, 0.0));
     let expiry = days.iter().find(|day| day.day.days_left == 0).unwrap();
-    let found = bends_of(expiry, 900);
+    let found = bends_of(expiry, 900, false);
     let pairs = |slice| {
         let at = Slice::ALL.iter().position(|held| *held == slice).unwrap();
         found.sums[at].pairs
@@ -111,7 +111,7 @@ fn the_night_is_read_from_the_close_to_the_next_morning_and_stands_in_no_other_s
         evening(&days[last]).unwrap(),
         morning(&days[last + 1]).unwrap(),
     );
-    let found = over_the_night(&evening, &morning);
+    let found = over_the_night(&evening, &morning, false);
     let held: Vec<Slice> = Slice::ALL
         .into_iter()
         .filter(|slice| found.errors(*slice).is_some())
@@ -126,7 +126,7 @@ fn the_night_is_read_from_the_close_to_the_next_morning_and_stands_in_no_other_s
 fn without_a_bend_at_the_start_a_pair_is_counted_and_not_read() {
     let mut narrow = market(0.0, 0.0);
     narrow.strikes_a_side = 3;
-    let found = bends_of(&judged(narrow)[0], 900);
+    let found = bends_of(&judged(narrow)[0], 900, false);
     assert_eq!(found.errors(Slice::Every), None);
     assert!(found.missed[NO_BEND] > 0, "{:?}", found.missed);
 }
@@ -140,7 +140,7 @@ fn the_noise_of_single_strikes_is_read_and_moves_only_the_number_that_does_not_a
         };
         let days: Vec<BendsOfDay> = judged(market)
             .iter()
-            .map(|day| bends_of(day, 900))
+            .map(|day| bends_of(day, 900, false))
             .collect();
         let mut scatters: Vec<f64> = days.iter().filter_map(|day| day.scatter).collect();
         scatters.sort_by(f64::total_cmp);
@@ -159,4 +159,14 @@ fn the_noise_of_single_strikes_is_read_and_moves_only_the_number_that_does_not_a
     let (_, pulled, allowed) = found(0.08);
     assert!(pulled < 0.31, "{pulled} {allowed}");
     assert!((allowed - 0.5).abs() < 0.16, "{allowed}");
+}
+
+#[test]
+fn the_finer_steps_hold_every_coarse_one_to_the_bit_and_four_between_each_two() {
+    let (coarse, finer) = (tried(false), tried(true));
+    assert_eq!((coarse.len(), finer.len()), (61, 301));
+    assert_eq!((coarse[0], coarse[60]), (-1.0, 2.0));
+    let every_fifth: Vec<f64> = finer.iter().copied().step_by(5).collect();
+    assert_eq!(coarse, every_fifth);
+    assert_eq!((coarse[25], finer[143]), (0.25, 0.43));
 }

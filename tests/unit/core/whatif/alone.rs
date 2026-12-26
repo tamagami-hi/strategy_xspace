@@ -27,7 +27,7 @@ fn every_drift_is_tried_nearest_nothing_first_with_every_other_time_dial_in_one_
         .map(|held| (held.step.time, held.step.drift))
         .collect();
     let times = [0, 2, 4, 6, 8, 10];
-    let expected = [0, 1, -1, 2, -2]
+    let expected = [0, 10, -10, 20, -20]
         .into_iter()
         .flat_map(|drift| times.map(|time| (time, drift)));
     assert_eq!(steps, expected.collect::<Vec<_>>());
@@ -45,13 +45,13 @@ fn every_drift_is_tried_nearest_nothing_first_with_every_other_time_dial_in_one_
 #[test]
 fn the_time_dials_are_tried_in_every_shape_at_each_drift_some_year_has() {
     let years = [
-        Times::alike(2020, (0, 3)),
-        Times::alike(2021, (4, -1)),
-        Times::alike(2022, (8, 3)),
+        Times::alike(2020, (0, 30)),
+        Times::alike(2021, (4, -10)),
+        Times::alike(2022, (8, 30)),
     ];
     let tried = Tried::times(&Needed::by(&years));
     let held = tried.at(After::Sixty, Group::OneLeft);
-    let expected: Vec<Candidate> = [-1, 3]
+    let expected: Vec<Candidate> = [-10, 30]
         .into_iter()
         .flat_map(|drift| {
             (0..TIMES.len()).map(move |time| Step {
@@ -97,7 +97,7 @@ fn where_years_have_a_number_of_the_bend_each_drift_is_tried_with_it_beside_the_
         let bent = held.filter_map(|held| Some((held.step.drift, held.step.bend?)));
         bent.collect::<Vec<(i32, i32)>>()
     };
-    let expected = [0, 1, -1].map(|drift| [(drift, -2), (drift, 6)]);
+    let expected = [0, 10, -10].map(|drift| [(drift, -10), (drift, 30)]);
     assert_eq!(bent(Group::ExpiryDay), expected.concat());
     assert_eq!(bent(Group::More), []);
     let timed = tried.at(After::Sixty, Group::OneLeft).iter();
@@ -110,11 +110,11 @@ fn where_years_have_a_number_of_the_bend_each_drift_is_tried_with_it_beside_the_
 
 #[test]
 fn a_number_of_the_bend_is_not_searched_again_with_the_time_dials() {
-    let mut years = [Times::alike(2020, (0, 3)), Times::alike(2021, (4, -1))];
+    let mut years = [Times::alike(2020, (0, 30)), Times::alike(2021, (4, -10))];
     let bent = Step {
         time: 0,
-        drift: 2,
-        bend: Some(6),
+        drift: 20,
+        bend: Some(30),
     };
     years[1].put(After::Sixty, Group::OneLeft, bent);
     let tried = Tried::times(&Needed::by(&years));
@@ -127,4 +127,43 @@ fn a_number_of_the_bend_is_not_searched_again_with_the_time_dials() {
     let expected = Shape::ALL.map(|shape| Candidate { step: bent, shape });
     assert_eq!(of_the_bend, expected);
     assert_eq!(held.len(), (1 + TIMES.len()) * Shape::ALL.len());
+}
+
+#[test]
+fn the_closer_drifts_lie_a_hundredth_apart_within_one_step_of_a_year_s_own_and_never_past_the_edge()
+{
+    let numbers = Numbers {
+        drifts: 3,
+        ..small()
+    };
+    let mut years = [
+        Times::alike(2020, (2, 10)),
+        Times::alike(2021, (2, 20)),
+        Times::alike(2022, (7, -30)),
+    ];
+    let bent = Step {
+        time: 0,
+        drift: 0,
+        bend: Some(30),
+    };
+    years[2].put(After::Sixty, Group::OneLeft, bent);
+    let tried = Tried::closer(&Needed::by(&years), &numbers);
+    let of = |after, wanted: Step| {
+        let held = tried.at(after, Group::OneLeft).iter();
+        let held = held.filter(|held| held.shape == Shape::Height);
+        let held = held.map(|held| held.step);
+        let held = held.filter(|step| (step.time, step.bend) == (wanted.time, wanted.bend));
+        held.map(|step| step.drift).collect::<Vec<i32>>()
+    };
+    let step = |time| Step {
+        time,
+        drift: 0,
+        bend: None,
+    };
+    assert_eq!(of(After::Sixty, step(2)), (1..=29).collect::<Vec<_>>());
+    assert_eq!(of(After::Close, step(7)), (-30..=-21).collect::<Vec<_>>());
+    assert_eq!(of(After::Sixty, bent), (-9..=9).collect::<Vec<_>>());
+    assert!(of(After::Sixty, step(7)).is_empty());
+    let every = tried.at(After::Close, Group::OneLeft);
+    assert_eq!(every.len(), (29 + 10) * Shape::ALL.len());
 }

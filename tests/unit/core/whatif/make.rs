@@ -35,6 +35,7 @@ pub(crate) fn small() -> Numbers {
         redraws: 200,
         coarse: vec![-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0],
         drifts: 0,
+        finer: false,
         finest: 0.2,
         filled_between: [-1.0, 1.0],
         nodes: (-5..=15).map(|step| f64::from(step) / 5.0).collect(),
@@ -283,7 +284,7 @@ fn a_calm_and_a_nervous_dial_part_at_the_median_vix_of_their_making_days() {
 
 pub(crate) const BESIDE: Step = Step {
     time: 4,
-    drift: 3,
+    drift: 30,
     bend: None,
 };
 
@@ -330,7 +331,7 @@ fn a_dial_is_made_from_the_cells_of_its_year_s_time_dial_and_drift_and_names_bot
         };
         assert_eq!(ruled.alone(at), Some(step.alone()));
     }
-    for other in [(9, 0), (4, 0), (0, 3)] {
+    for other in [(9, 0), (4, 0), (0, 30)] {
         let (time, drift) = other;
         assert!(
             beside(Step {

@@ -43,6 +43,7 @@ fn a_measuring_names_its_folders_its_code_and_runs_on_one_thread_unless_told() {
             clock_all_alike: false,
             dials_remember: false,
             bent: None,
+            finer: false,
         }))
     );
     assert_eq!(
@@ -54,6 +55,7 @@ fn a_measuring_names_its_folders_its_code_and_runs_on_one_thread_unless_told() {
             clock_all_alike: false,
             dials_remember: true,
             bent: None,
+            finer: false,
         }))
     );
 }
@@ -72,6 +74,7 @@ fn a_measuring_with_the_bend_s_number_names_today_s_rule_beside_it_and_neither_g
                 bends: PathBuf::from("/b/bend.json"),
                 rule: PathBuf::from("/r/rule.json"),
             }),
+            finer: false,
         }))
     );
     assert_eq!(
@@ -271,6 +274,7 @@ fn bend_is_made_on_nifty_alone_and_takes_nothing_else() {
         Ok(WhatIfArgs::Bend(BendArgs {
             folders: folders(2),
             underlying: Index::Nifty,
+            finer: false,
         }))
     );
     assert_eq!(bend(""), Err(UsageError::MissingWhatIfFlag("--underlying")));
@@ -306,6 +310,7 @@ fn time_names_its_folders_and_nifty_and_takes_no_switch_of_another_task() {
         Ok(WhatIfArgs::Time(TimeArgs {
             folders: folders(2),
             underlying: Index::Nifty,
+            finer: false,
         }))
     );
     let bank = time("--underlying BANKNIFTY").map(|args| match args {
@@ -338,4 +343,26 @@ fn a_measuring_may_keep_the_old_clock_but_makes_no_rule_on_it() {
     assert_eq!(refused, Err(UsageError::NoRuleOnAnotherClock));
     let said = UsageError::NoRuleOnAnotherClock.to_string();
     assert!(said.contains("--clock-all-alike"), "{said}");
+}
+
+#[test]
+fn finer_steps_are_asked_for_by_name_and_only_where_a_number_is_made() {
+    let finer = |command: &str, more: &str| {
+        whatif(&format!(
+            "check whatif {command} --candles /c --admin /a.json --out /o --commit {COMMIT} \
+             --finer {more}"
+        ))
+    };
+    let of = |command: &str| match finer(command, "--underlying NIFTY") {
+        Ok(WhatIfArgs::Measure(args)) => args.finer,
+        Ok(WhatIfArgs::Time(args)) => args.finer,
+        Ok(WhatIfArgs::Bend(args)) => args.finer,
+        other => panic!("{other:?}"),
+    };
+    assert!(["measure", "time", "bend"].into_iter().all(of));
+    let refused = finer("peak", "--rule /r/rule.json");
+    assert!(
+        matches!(refused, Err(UsageError::UnknownFlag(_))),
+        "{refused:?}"
+    );
 }

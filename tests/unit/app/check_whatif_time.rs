@@ -92,6 +92,7 @@ fn the_proof_of_time_is_refused_where_a_measuring_is() {
         let mut args = TimeArgs {
             folders: place.folders("time", 1),
             underlying: Index::Nifty,
+            finer: false,
         };
         change(&mut args.folders);
         timed(&args, &small()).unwrap_err()
@@ -104,6 +105,21 @@ fn the_proof_of_time_is_refused_where_a_measuring_is() {
         folders.out = folders.candles.join("time");
     });
     assert!(inside.contains("which is only read"), "{inside}");
+}
+
+#[test]
+fn finer_steps_of_the_drift_are_named_and_else_nothing_is_said_of_them() {
+    let place = Place::new();
+    let finer = TimeArgs {
+        folders: place.folders("finer", 1),
+        underlying: Index::Nifty,
+        finer: true,
+    };
+    assert_eq!(place.time("time", 1).0, 0);
+    assert_eq!(timed(&finer, &small()).unwrap().0, 0);
+    let steps = |file: &str| place.json(file).get(DRIFT_APART).cloned();
+    assert_eq!(steps("finer/time.json"), Some(json!(0.01)));
+    assert_eq!(steps("time/time.json"), None);
 }
 
 #[test]

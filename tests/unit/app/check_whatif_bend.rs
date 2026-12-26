@@ -5,9 +5,14 @@ use ssp_core::whatif::days::Index;
 use std::fs;
 
 fn asked(folders: Folders) -> WhatIfArgs {
+    in_steps(folders, false)
+}
+
+fn in_steps(folders: Folders, finer: bool) -> WhatIfArgs {
     WhatIfArgs::Bend(BendArgs {
         folders,
         underlying: Index::Nifty,
+        finer,
     })
 }
 
@@ -50,4 +55,19 @@ fn a_folder_without_a_free_day_writes_nothing_and_says_so() {
     };
     assert_eq!(ran(&asked(folders)).0, crate::check::REFUSED);
     assert!(!place.path("bend").exists());
+}
+
+#[test]
+fn finer_steps_are_named_in_the_report_and_without_them_it_says_nothing_of_steps() {
+    let place = Place::new();
+    assert_eq!(ran(&in_steps(place.folders("bend", 1), false)).0, 0);
+    assert_eq!(ran(&in_steps(place.folders("finer", 1), true)).0, 0);
+    let (coarse, finer) = (place.json("bend/bend.json"), place.json("finer/bend.json"));
+    assert_eq!(coarse.get(NUMBER_APART), None);
+    assert_eq!(finer[NUMBER_APART], 0.01);
+    let rows = |folder: &str| {
+        let text = fs::read_to_string(place.path(folder).join("bend.csv")).unwrap();
+        text.lines().count()
+    };
+    assert_eq!(rows("bend"), rows("finer"));
 }
