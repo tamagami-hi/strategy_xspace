@@ -139,7 +139,7 @@ fn named<T>(found: Result<T, String>, missed: &mut Missed) -> Option<T> {
         .ok()
 }
 
-fn middle(gaps: &mut [f64]) -> Option<f64> {
+pub(super) fn middle(gaps: &mut [f64]) -> Option<f64> {
     gaps.sort_by(f64::total_cmp);
     let (low, high) = (gaps.len().checked_sub(1)? / 2, gaps.len() / 2);
     (gaps.len() >= LEAST_GAPS).then(|| (gaps[low] + gaps[high]) / 2.0)

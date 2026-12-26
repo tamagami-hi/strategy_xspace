@@ -2,6 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::whatif::behind::Behind;
 use crate::whatif::cloud::Edges;
 use crate::whatif::errors::Dialled;
+use crate::whatif::fades::{BEND, GAP, TILT};
 use crate::whatif::known::Known;
 use crate::whatif::lines::{Reached, Row};
 use crate::whatif::past::minute_of;
@@ -11,8 +12,7 @@ use crate::whatif::spot::MINUTE;
 use serde_json::{Map, Value, json};
 
 pub const NOT_TESTED: &str = "not tested yet";
-pub(super) const NOT_IN_IT: [&str; 3] = [
-    "the gap to the future, the tilt and the bend of the smile stand as they are at the start",
+pub(super) const NOT_IN_IT: [&str; 2] = [
     "prices are middles, without a spread",
     "no line is added to the three",
 ];
@@ -117,6 +117,13 @@ impl<D: PlayedDay> Told<'_, D> {
         let beyond = json!(drawn.priced.beyond);
         told.insert("beyond_the_last_traded_strike".to_string(), beyond);
         told.insert("without_a_price".to_string(), json!(drawn.priced.unpriced));
+        let reason = match (drawn.priced.unpriced, self.picture.paths.halted) {
+            (0, 0) => None,
+            (0, _) => Some(HALTED),
+            _ => Some("a_path_without_a_price"),
+        };
+        let missing = reason.map(|reason| json!({"mean": reason}));
+        told.insert("missing".to_string(), missing.unwrap_or(json!({})));
         let real = self.marks().into_iter().map(|minute| {
             let price = self.real(drawn, minute);
             (self.clock(minute), json!(price))
@@ -135,11 +142,9 @@ impl<D: PlayedDay> Told<'_, D> {
         let inside = inside
             .iter()
             .all(|edge| edge.iter().all(|level| !level.is_nan()));
-        let whole = picture.paths.halted == 0;
         let named = [
             ("days_that_turn", turns),
             ("index_among_the_paths", of(inside)),
-            ("options.mean", of(whole)),
         ];
         let named = named
             .into_iter()
@@ -174,6 +179,7 @@ impl<D: PlayedDay> Told<'_, D> {
         });
         let left_out = self.behind.left_out.iter();
         let left_out = left_out.map(|(date, reason)| (date.to_string(), json!(reason)));
+        let halve = picture.paths.halve_after();
         let came = minutes.clone().map(|at| self.day.closes(self.ends(at)));
         json!({
             "status": NOT_TESTED,
@@ -202,6 +208,11 @@ impl<D: PlayedDay> Told<'_, D> {
                 "chosen": false,
             },
             "not_in_it": NOT_IN_IT,
+            "small_moves_halve_after_minutes": {
+                "gap": rounded(halve[GAP]),
+                "tilt": rounded(halve[TILT]),
+                "bend": rounded(halve[BEND]),
+            },
             "minutes": minutes.map(|at| self.clock(at)).collect::<Vec<String>>(),
             "index_among_the_paths": within(&picture.edges),
             "lines": lines.collect::<Vec<Value>>(),

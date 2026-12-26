@@ -26,7 +26,7 @@ fn the_report_says_that_it_is_not_tested_and_holds_every_minute_and_what_came() 
         (&report["form"], &report["past_days_left_out"]),
         (&form, &json!({}))
     );
-    assert_eq!(report["not_in_it"].as_array().unwrap().len(), 3);
+    assert_eq!(report["not_in_it"].as_array().unwrap().len(), 2);
     let minutes = report["minutes"].as_array().unwrap();
     assert_eq!((&minutes[0], minutes.len()), (&json!("10:15"), 316));
     assert_eq!(minutes.last().unwrap(), &json!("15:30"));
@@ -75,6 +75,7 @@ fn what_a_halt_leaves_unknown_and_turns_not_counted_have_their_reason() {
         timed: &timed,
     };
     picture.paths.halted = 25;
+    picture.options[1].priced.unpriced = 2;
     picture.edges.lower[40..].fill(f32::NAN);
     picture.turns = Err(crate::whatif::turns::NotCounted::TooLate);
     let told = Told {
@@ -88,12 +89,14 @@ fn what_a_halt_leaves_unknown_and_turns_not_counted_have_their_reason() {
     let missing = json!({
         "days_that_turn": "too_late",
         "index_among_the_paths": "halted",
-        "options.mean": "halted",
     });
     assert_eq!(
         (&report["missing"], &report["days_that_turn"]),
         (&missing, &json!(null))
     );
     assert_eq!(report["halted"]["paths"], json!(25));
+    let mean = |at: usize| &report["options"][at]["missing"]["mean"];
+    let reasons = [&json!("halted"), &json!("a_path_without_a_price")];
+    assert_eq!([mean(0), mean(1)], reasons);
     assert!(told.text().contains("Trading halts on 25 of the paths."));
 }

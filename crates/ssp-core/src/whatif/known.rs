@@ -1,12 +1,14 @@
 use crate::whatif::average::{Moment, Settling};
 use crate::whatif::cut::{Cut, NoCut, Prices, cut};
 use crate::whatif::days::Day;
+use crate::whatif::fades::{Read, UNREAD};
 use crate::whatif::judge::Timed;
-use crate::whatif::past::{forward_gap, minute_of};
+use crate::whatif::past::{MARK_EVERY, forward_gap, middle, minute_of};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::spot::{Hours, MINUTE, Minutes};
 use time::Date;
 
+const A_MARK: u64 = MARK_EVERY as u64 * MINUTE;
 const VIX_IS_STEADY_AFTER: u64 = 15 * MINUTE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -73,6 +75,39 @@ pub struct Known {
     prices: Prices,
     cut: Cut,
     gap: Option<f64>,
+    small: SmallSoFar,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SmallSoFar {
+    pub marks: Vec<Read>,
+    pub now: Read,
+}
+
+impl SmallSoFar {
+    fn of(day: &impl PlayedDay, (timed, index): (&Timed, &Minutes), until: u64) -> Self {
+        let open = timed.hours.open;
+        let (mut marks, mut gaps, mut now) = (vec![UNREAD], Vec::new(), UNREAD);
+        for ends in (open + MINUTE..=until).step_by(MINUTE as usize) {
+            let read = day.traded(open, ends).zip(timed.moment(index, ends));
+            let is_mark = (ends - open).is_multiple_of(A_MARK);
+            if let Some((prices, moment)) = &read {
+                if moment.settling == Settling::Whole {
+                    gaps.extend(forward_gap(prices, *moment));
+                }
+                if is_mark || ends == until {
+                    let cut = cut(prices, *moment).ok();
+                    let bend = cut.as_ref().and_then(|cut| Some(cut.curve? / cut.height));
+                    now = [middle(&mut gaps), cut.map(|cut| cut.tilt), bend];
+                }
+            }
+            if is_mark {
+                marks.push(if read.is_some() { now } else { UNREAD });
+                gaps.clear();
+            }
+        }
+        Self { marks, now }
+    }
 }
 
 impl Known {
@@ -103,6 +138,7 @@ impl Known {
             Settling::Whole => Some(forward_gap(&prices, moment).map_err(NotKnown::NoSmile)?),
             Settling::Part { .. } => None,
         };
+        let small = SmallSoFar::of(day, (before.timed, &index), second);
         let known = Self {
             day: of,
             hours,
@@ -113,6 +149,7 @@ impl Known {
             prices,
             cut,
             gap,
+            small,
         };
         match known.india_vix() {
             Some(_) => Ok(known),
@@ -177,6 +214,10 @@ impl Known {
 
     pub fn gap(&self) -> Option<f64> {
         self.gap
+    }
+
+    pub fn small(&self) -> &SmallSoFar {
+        &self.small
     }
 
     #[cfg(test)]

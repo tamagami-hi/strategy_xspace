@@ -463,6 +463,7 @@ On a day by the second, where the real price stands among the paths at this seco
       "either_way": 8
     },
     "on_past_days": {"down_and_up": {"count": 0, "of": 151}, "up_and_down": {"count": 1, "of": 151}, "either_way": 1},
+    "moves_beside_a_usual_day": {"on_the_paths": 0.9, "on_past_days": 0.7},
     "premiums": null,
     "missing": {"premiums": "after_a_turn_not_passed", "turn_ts": "fewer_than_100_paths"}
   }
@@ -475,8 +476,10 @@ On a day by the second, where the real price stands among the paths at this seco
 - `tables` and `pivots` stand with `spot` alone. `passed` says that the index has already gone through a level today; `reached_by` counts paths, once the paths have passed their test.
 - `first` is the first picture of the session, `ago` the edges of each past minute as drawn 60 minutes before it, empty in the first hour.
 - `expected` is what the options price to the close beside what half of the paths keep within.
-- **A path on which trading halted** counts from there on beyond all others on its side. An edge that would fall on one is `null` and the chart's `missing` says `halted`; a mean is `null` from the first halt on. `halted.from_ts` is the first halt of all.
+- **A path on which trading halted** counts from there on beyond all others on its side. An edge that would fall on one is `null` and the chart's `missing` says `halted`. `halted.from_ts` is the first halt of all.
 - `turns` is `null` with a reason: `too_late` from 15:15 on, `no_volatility` without India VIX.
+- `turns.moves_beside_a_usual_day` says how far the paths and the past days move until then, both beside a usual day by their own India VIX: where the paths are drawn livelier they turn more often, and that is no contradiction.
+- A contract's mean is `null` from the first halt on, `halted`, and where one path has no price, `a_path_without_a_price`; `without_a_price` counts them.
 - `turns.premiums`, once its test has passed, is a list by contract: `{"contract":"pe:2000000","turns":"down_and_up","now_paise":…,"at_the_turn":{"middle_paise":…,"from_paise":…,"to_paise":…},"at_the_end":{…}}`, the last two with the middle one and where 90 of 100 lie. `turn_ts`, from 100 such paths on, is `{"middle_ts":…,"from_ts":…,"to_ts":…}`.
 
 **The ten closest paths** come in the same answer, once a picture is kept (`ranked` is `null` until then); the charts hold their values as `ranked`, ten lists in the order of `closest`, each a minute apart from `since_ts` to the close, so the part already behind can be seen beside the market. Two of the ten are shown:

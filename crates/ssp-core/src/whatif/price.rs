@@ -6,6 +6,7 @@ use crate::whatif::between::rule_after;
 use crate::whatif::cloud::Columns;
 use crate::whatif::cut::Cut;
 use crate::whatif::errors::Dialled;
+use crate::whatif::fades::{BEND, GAP, Small, TILT};
 use crate::whatif::form::Way;
 use crate::whatif::growth::{Growth, gone};
 use crate::whatif::known::{Known, NotKnown};
@@ -14,6 +15,7 @@ use crate::whatif::rules::{Alone, Dials, Rule};
 use crate::whatif::spot::MINUTE;
 
 pub const LONGEST: f64 = 120.0;
+const TILT_REACHES: f64 = 2.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Contract {
@@ -128,6 +130,14 @@ impl<'a> Pricer<'a> {
         }
     }
 
+    fn slight(&self, x: f64, height: f64, small: Small) -> f64 {
+        let ends = self.cut.points.first().zip(self.cut.points.last());
+        let held = ends.map_or(x, |(first, last)| x.clamp(first.x, last.x));
+        let place = held / height;
+        let tilt = small[TILT] * place.clamp(-TILT_REACHES, TILT_REACHES);
+        height * (tilt + small[BEND] * place.powi(2).min(1.0))
+    }
+
     pub fn is_beyond(&self, strike: f64) -> bool {
         let place = self.cut.place(strike);
         let points = self.cut.points.first().zip(self.cut.points.last());
@@ -170,7 +180,12 @@ impl<'a> Pricer<'a> {
         let read = |of: &[f32], lane: usize| f64::from(of[first + lane.min(held - 1)]);
         let carried = self.cut.forward / self.cut.moment.index;
         let spots = self.paths.spot(at);
-        let forward = each(|lane| read(spots, lane) * carried);
+        let small: [Small; WIDE] =
+            std::array::from_fn(|lane| self.paths.small(first + lane.min(held - 1), at));
+        let forward = each(|lane| {
+            let gap = small[lane][GAP];
+            read(spots, lane) * carried * (1.0 + gap * (1.0 + gap / 2.0))
+        });
         let means = &self.means[at * self.paths.count..];
         let settling = |lane: usize| match minute.settling {
             None => Settling::Whole,
@@ -186,8 +201,9 @@ impl<'a> Pricer<'a> {
         let root = minute.left.sqrt();
         let (heights, grown) = (self.paths.height(at), self.paths.grown(at));
         let sigma = each(|lane| {
-            let wings = self.wings(minute, -away[lane] / root);
-            read(heights, lane) + read(grown, lane) * wings
+            let (x, height) = (-away[lane] / root, read(heights, lane));
+            let wings = self.wings(minute, x) * read(grown, lane);
+            height + wings + self.slight(x, height, small[lane])
         });
         let is_open =
             |lane: usize| minute.left > 0.0 && rest[lane] > 0.0 && settling(lane).share() > 0.0;

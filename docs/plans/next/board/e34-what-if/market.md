@@ -212,6 +212,16 @@ value(u) = the past day's own at u + 2^(−(u − s) ÷ H) · (the path's at s �
 
 with s the run's start, each measured from its own day's mean so far; H, the time in which a stand-off halves, is made from the days before, for each of the three, expiry day apart. No jump at a join, no growth without end. In the settlement half hour the gap counts only for the share still open.
 
+How it is read:
+
+- **The index's cloud stays as it is,** to the last bit. The three move an option's price along a path, and from the second run on the volatility's answer reads the path's own tilt.
+- **Today's mean so far** is made from today's own marks, every five minutes, as a past day's is; without a mark so far the stand-off is nothing.
+- **From a bend the usual growth of the bend with the clock is taken first,** on the past day and today alike, for the rule adds that itself.
+- **How far out:** the tilt's change counts to two usual moves from the forward and the bend's to one, for so far each is measured **[p]**; further out the change stays level, and beyond the last traded strike too.
+- **A mark that is missing** holds the last one known, so no past day is lost for it; after 15:00 of an expiry day the tilt and the bend stay what they were.
+- **H** is the one, of 31 from 5 minutes to three days, that misses least when a stand-off is carried on for 15, 30, 60 and 120 minutes, over the past days of the same group.
+- They take no room for each path and minute: a path knows its past day, and the three are read there.
+
 They make a single price right and not the cloud, so they have **a pass of their own:** their spread after 15, 60 and 120 minutes and at the close within 15% of the real one, by days left, on years not used; marks B and C no worse. The bend also: options 1 to 3% away missed by at least 10% less in 90 of 100 redraws, near ones no worse. Control: added run by run, which must fail.
 
 ### The forces in rupees
