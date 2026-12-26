@@ -98,11 +98,11 @@ A dial rests on at least 140 different days **[p]**; with fewer it takes its nei
 
 **Choosing the form:** the least sum of daily errors over the tested years, at 60 minutes and at the close together, 0 and 1 day left. Two dials are taken over one only if their gain stays above zero in 95 of 100 redraws.
 
-**Volatility's own part** (T10): what is left after the rule, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move. The report says what share of the change the index explains.
+**Volatility's own part** (T10): what is left after the rule, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move. The step is the five minutes before the minute; for the figures alone also the 60 minutes after a start every five minutes. The report says what share of the change the index explains, at both.
 
 **Nights** (T10): from the last index minute of a day to 09:20 of the next session, the same expiry; the index's gap against the usual day's move, and the dial of the height, by kind of night and for falls and rises. Shown, not marked; T34 marks them.
 
-**Spreads** (T11), from the per-second chains, both sides quoted: the spread as a share of the mid and in rupees, by |x|/σ (0 to 0.5, to 1, to 2, beyond), group of time left, and speed (the index's move over the last minute against the usual: below 1, 1 to 2, above 2) **[p]**. Each cell with its days. Made on September and October 2026, compared with November and December. With 0 or 1 day left those months hold 1 fast fall and 4 fast rises, then 2 and 1: **the report and the page say so.**
+**Spreads** (T11), from the per-second chains, both sides quoted: the spread as a share of the mid and in rupees, by |x|/σ (0 to 0.5, to 1, to 2, beyond), group of time left, and speed (the index's move over the last minute against the usual: below 1, 1 to 2, above 2) **[p]**. Each cell with its days. Made on September and October 2026, compared with November and December; the table ends with 31 December 2026, and a later day enters neither part. With 0 or 1 day left those months hold 1 fast fall and 4 fast rises, then 2 and 1: **the report and the page say so.**
 
 ## The pass marks
 
@@ -122,6 +122,8 @@ Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes a
 | A8 | Far options are priced fairly on fast days | puts 1% to 3% below and calls 1% to 3% above the index, each on fast falls and on fast rises: the sum of predicted prices within **10%** of the sum of real ones |
 
 **An option that has settled carries no mark.** At the close of an expiry day the averaged index has settled it, every rule gives the same price, and the day could only be a tie. So the marks at the close stand on the days with one day left; what is left out is chosen by contract and time, never by result, and the report shows the settled ones apart (`option`). There is one set of marks, and its checksum stands in every report and in the rule.
+
+**The last hour of an expiry day is judged by no mark.** At the close it has settled, and at 60 minutes its one start, 14:30, ends settled too. Its errors after 1, 5 and 15 minutes are in the report, and the page says that nothing vouches for the rule there. **Inside the last half hour the height itself cannot be read:** part of the settlement is known by then, and the volatility taken from what is left of a price of a few rupees comes out far too high, and higher by the minute. It decides nothing here, and no page shows it.
 
 The 5% and 15% come from the one study of NIFTY there is, on daily closes at 30 days: 7% better on all days, 20% on days that moved over 1%.
 
@@ -153,7 +155,7 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 - `days.csv`: one row a day, side and time: the errors of M, K and the six forms.
 - `gaps.csv`: one row a day: the forward less the index at 09:20 and at the close. In the months of the closing auction the options look to it before the index moves; that gap is in the error at the close, the same for every rule.
 - `own.csv`, `nights.csv`, `spreads.csv`. In `own.csv` a day older than every rule is read with the first rule there is, a later year's; its `rule_year` says so, and no figure counts it.
-- `rule.json`, only from `--choose`: the chosen form and its dials **for each year of use**, each made only from free days before that year, with a version number; a rule never changes under its version, and a version this code does not make is refused. A dial that still lay at the edge of the search after its last widening is marked (`inside` false). It keeps the commit, the build's version and the `inputs` it was made from.
+- `rule.json`, only from `--choose`: the chosen form and its dials **for each year of use**, each made only from free days before that year, with a version number; a rule never changes under its version, and a version this code does not make is refused. A dial that still lay at the edge of the search after its last widening, the third, is marked (`inside` false). It keeps the commit, the build's version and the `inputs` it was made from.
 
 **What was measured stays off the public repository [p].** The method and the marks are public with this plan; the dials, the spreads and the reports are not, since nobody has published them. `rule.json` is put into the app's data folder on the server (`/app/data/whatif/rule.json`, copies on both stacks) and read at the start: a file whose form, version or checksum does not fit is refused, and without one the What if page says "no rule is installed" and offers no start. The tests use a made-up rule. The full reports (what was asked, every mark with its number, the dials in a table, a worked example, what stays uncertain) go to the operator and stay outside git; the repository's report says for each mark only passed or failed. The admin's audit log notes each rule installed.
 
