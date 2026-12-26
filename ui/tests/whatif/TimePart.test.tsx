@@ -5,11 +5,11 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ReadingAnswer } from '../../src/api/types/whatif'
 import { TimePart } from '../../src/whatif/TimePart'
-import { useChartLevels } from '../../src/whatif/levels'
+import { type NamedLevel, useChartLevels } from '../../src/whatif/levels'
 import type { WhatIfPartProps } from '../../src/whatif/part'
 import { pointer } from '../../src/whatif/pointer'
 import { type Later, type Route, json, serve } from '../pages/admin/serve'
-import { PICTURE } from './answers'
+import { PEAK, PICTURE } from './answers'
 import { CLOSE, MINUTE, THREE, TIME, TRUSTED, partProps, readingPath } from './timeAnswers'
 
 const PUT = 'pe:2000000'
@@ -20,8 +20,12 @@ function answer(contract: string, changed: Partial<ReadingAnswer> = {}): Route {
   return json({ ...TRUSTED, contract, ts: THREE, ...changed })
 }
 
+function namedAt({ words, paise }: NamedLevel) {
+  return typeof paise === 'number' ? `${words} at ${paise}` : `${words} at ${paise[0]} on`
+}
+
 function Chart({ of }: { of: string }) {
-  return <output aria-label={`Lines of ${of}`}>{useChartLevels(of).map(({ words }) => words).join(', ')}</output>
+  return <output aria-label={`Lines of ${of}`}>{useChartLevels(of).map(namedAt).join(', ')}</output>
 }
 
 function open(routes: Record<string, Route | Later>, first: Partial<WhatIfPartProps> = {}) {
@@ -32,6 +36,7 @@ function open(routes: Record<string, Route | Later>, first: Partial<WhatIfPartPr
       {props && <TimePart {...partProps(props)} />}
       <Chart of={PUT} />
       <Chart of={STRADDLE} />
+      <Chart of="spot" />
     </QueryClientProvider>
   )
   const view = render(page(first))
@@ -146,6 +151,38 @@ describe('the tab Time', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
     expect(await screen.findByRole('alert')).toHaveTextContent('What time takes could not be read: the server stumbled')
     expect(screen.queryByText(/^₹64\.60 is/)).not.toBeInTheDocument()
+  })
+
+  describe('after a fast move', () => {
+    const NAMES = [`Lines of ${STRADDLE}`, 'Lines of spot']
+    const lines = () => NAMES.map((name) => screen.getByLabelText(name).textContent)
+
+    it("draws the peak into the contract's chart and the level it takes into the spot's", async () => {
+      open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE, { peak: PEAK, missing: {} }) })
+      const greeks = await screen.findByRole('region', { name: 'The Greeks' })
+      expect(greeks.nextElementSibling).toBe(screen.getByRole('region', { name: 'The peak' }))
+      expect(lines()).toEqual(['If nothing moves at 6460 on, Peak 14:36 at 9320', 'Peak again at 1989465'])
+    })
+
+    it('draws the peak where it was and moves the level with the minute', async () => {
+      const later = { ...PEAK, level_to_see_it_again_paise: 1_989_300, moves_still_paise: -13_900 }
+      const { show } = open({
+        [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE, { peak: PEAK, missing: {} }),
+        [`GET ${readingPath(STRADDLE, LATER, 2)}`]: answer(STRADDLE, { version: 2, peak: later, missing: {} }),
+      })
+      await screen.findByRole('region', { name: 'The peak' })
+      show({ picture: { ...PICTURE, version: 2, minute_ts: LATER } })
+      await waitFor(() => expect(lines()).toEqual(['If nothing moves at 6460 on, Peak 14:36 at 9320', 'Peak again at 1989300']))
+    })
+
+    it.each([
+      ['there was none', null, { peak: 'no_fast_move' }],
+      ['its check has not passed', { ...PEAK, level_to_see_it_again_paise: null, moves_still_paise: null, went: null, missing: { went: 'peak_failed' } }, {}],
+    ] as const)('draws neither line where %s', async (_, peak, missing) => {
+      open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE, { peak, missing }) })
+      await screen.findByRole('region', { name: 'The Greeks' })
+      expect(lines()).toEqual(['If nothing moves at 6460 on', ''])
+    })
   })
 
   it('says why there is no reading of time or of the Greeks', async () => {
