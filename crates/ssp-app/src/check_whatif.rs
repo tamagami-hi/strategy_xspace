@@ -9,6 +9,7 @@ use ssp_core::whatif::clock::LeastDays;
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::form::Form;
 use ssp_core::whatif::held::{Held, Tables};
+use ssp_core::whatif::inputs::Inputs;
 use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::lock::{Asked, Question, RULE_FILE, open};
 use ssp_core::whatif::marks::{Mark, Scope};
@@ -29,6 +30,8 @@ const ABOUT_THE_CLOSE: &str = "in the months of the closing auction, 2026-08-03 
     the close is 15:15. The options already look to the auction then, and their forward can stand \
     well away from the index. Part of the error at the close is that gap (gaps.csv), and it is \
     the same for every rule";
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Least {
@@ -69,7 +72,8 @@ fn say(said: &Value, out: &mut impl Write) -> io::Result<()> {
 fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let folders = &args.folders;
     let rows = read_admin_rows(&folders.admin)?;
-    let folder = begin(&folders.out)?;
+    let events = events(&rows, args.underlying)?;
+    let folder = begin(folders, None)?;
     let held = held(folders, &rows, args.underlying, least)?;
     let setting = Setting {
         numbers: least.numbers.clone(),
@@ -95,14 +99,12 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
         return Err(format!("no free day could be judged: {why}"));
     }
     let inputs = held.inputs(&listing.days);
-    let mut report = head(folders, &setting.limits);
+    let mut report = head(folders);
+    add(&mut report, judged_by(&setting.limits));
     report.insert("underlying".to_string(), json!(args.underlying.name()));
     report.insert("inputs".to_string(), json!(inputs));
     add(&mut report, read_with(&held));
-    add(
-        &mut report,
-        measured_json(&found, &events(&rows, args.underlying)),
-    );
+    add(&mut report, measured_json(&found, &events));
     let names: Vec<&str> = Form::all().map(Form::name).collect();
     write_json(&folder.path().join("measure.json"), &report).map_err(unwritten)?;
     write(&folder, "days.csv", &days_csv(&found.errors, &names))?;
@@ -111,7 +113,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     write(&folder, "nights.csv", &nights_csv(&found.nights))?;
     let chosen = found.choice.as_ref().map(|choice| choice.form);
     if let Some(form) = chosen.filter(|_| args.choose) {
-        rule_of(&found, form, folders, &setting.limits, inputs.sha256)
+        rule_of(&found, form, folders, &setting.limits, inputs)
             .write(&folder.path().join(RULE_FILE))
             .map_err(|error| error.to_string())?;
     }
@@ -132,16 +134,17 @@ fn rule_of(
     form: Form,
     folders: &Folders,
     limits: &Limits,
-    inputs_sha256: String,
+    inputs: Inputs,
 ) -> ChosenRule {
     ChosenRule {
         version: FIRST_VERSION,
         made_on: Index::Nifty.name().to_string(),
         form,
         commit: folders.commit.clone(),
+        code_version: VERSION.to_string(),
         marks_sha256: limits.sha256(),
         marks_passed: found.marks.iter().all(|mark| mark.passed),
-        inputs_sha256,
+        inputs,
         years: ChosenRule::dials_of(form, &found.years),
     }
 }
@@ -149,6 +152,7 @@ fn rule_of(
 fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
     let folders = &args.folders;
     let rows = read_admin_rows(&folders.admin)?;
+    let events = events(&rows, args.question.index())?;
     let (rule, limits) = chosen(&args.rule)?;
     let mut held = held(folders, &rows, args.question.index(), least)?;
     if let Some(archive) = &args.archive {
@@ -156,10 +160,12 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
     }
     let ready = held.ready(args.question, &rule);
     let question = args.question.name();
+    let same_admin_rows = rows.sha256 == rule.inputs.admin_sha256;
     let said = |opened: bool| {
         json!({
             "question": question,
             "opened": opened,
+            "admin_rows_are_the_rule_s": same_admin_rows,
             "days": ready.days,
             "ready": ready.ready,
             "not_ready": reasons(&ready.not_ready),
@@ -171,7 +177,7 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
     if !args.open {
         return Ok((COMPLETE, said(false)));
     }
-    let folder = begin(&folders.out)?;
+    let folder = begin(folders, args.archive.as_deref())?;
     let asked = Asked {
         at: OffsetDateTime::now_utc(),
         commit: folders.commit.clone(),
@@ -205,7 +211,8 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
     found
         .left_out
         .extend(unlisted.map(|(date, reason)| (date, reason.name().to_string())));
-    let mut report = head(folders, &setting.limits);
+    let mut report = head(folders);
+    add(&mut report, judged_by(&setting.limits));
     report.insert("question".to_string(), json!(question));
     report.insert("rule_version".to_string(), json!(rule.version));
     report.insert("form".to_string(), json!(rule.form.name()));
@@ -214,15 +221,16 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
         false => held.inputs(&listing.days),
     };
     report.insert("inputs".to_string(), json!(inputs));
+    report.insert(
+        "admin_rows_are_the_rule_s".to_string(),
+        json!(same_admin_rows),
+    );
     add(&mut report, read_with(&held));
     if quoted {
         report.insert("widest_spread".to_string(), json!(JUDGED_SPREAD));
         report.insert("about_the_close".to_string(), json!(ABOUT_THE_CLOSE));
     }
-    add(
-        &mut report,
-        examined_json(&found, &events(&rows, args.question.index())),
-    );
+    add(&mut report, examined_json(&found, &events));
     write_json(&folder.path().join("exam.json"), &report).map_err(unwritten)?;
     write(&folder, "days.csv", &days_csv(&found.errors, &["rule"]))?;
     write(&folder, "gaps.csv", &gaps_csv(&found.errors))?;
@@ -236,7 +244,7 @@ fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
 fn counted(args: &SpreadsArgs, least: &Least) -> Result<(u8, Value), String> {
     let folders = &args.folders;
     let rows = read_admin_rows(&folders.admin)?;
-    let folder = begin(&folders.out)?;
+    let folder = begin(folders, Some(&args.archive))?;
     let held = held(folders, &rows, args.underlying, least)?.with_quotes(args.archive.clone())?;
     let listing = held.spread_days();
     let unlisted = listing.left_out.iter();
@@ -259,8 +267,7 @@ fn counted(args: &SpreadsArgs, least: &Least) -> Result<(u8, Value), String> {
     }
     let found = spreads_json(&days);
     let cells = found["cells"].as_array().map_or(0, Vec::len);
-    let mut report = Map::new();
-    report.insert("commit".to_string(), json!(folders.commit));
+    let mut report = head(folders);
     report.insert("underlying".to_string(), json!(args.underlying.name()));
     let inputs = held.quoted_inputs(&listing.days);
     report.insert("inputs".to_string(), json!(inputs));
@@ -308,6 +315,7 @@ fn held<'a>(
         sessions: &rows.sessions,
         rates: &rows.rates,
         holidays: &rows.holidays,
+        admin_sha256: &rows.sha256,
     };
     let root = folders.candles.clone();
     Held::read(root, index, tables, least.clock_days, folders.threads)
@@ -321,26 +329,33 @@ fn read_with(held: &Held<'_>) -> Value {
             "days": held.days_of_the_clock(),
             "left_out": reasons(&held.clock_left_out),
             "nights_left_out": reasons(&held.clock_nights_left_out),
+            "missed": held.clock_missed,
         },
     })
 }
 
-fn events(rows: &AdminRows, index: Index) -> Vec<(Date, String)> {
+fn events(rows: &AdminRows, index: Index) -> Result<Vec<(Date, String)>, String> {
     let named = |name: &Option<String>| name.as_ref().is_none_or(|name| name == index.name());
-    let held = rows.events.iter().filter(|event| named(&event.underlying));
-    held.map(|event| (event.date, event.kind.clone())).collect()
+    let held = rows.market_events()?.into_iter();
+    let held = held.filter(|event| named(&event.underlying));
+    Ok(held.map(|event| (event.date, event.kind)).collect())
 }
 
-fn head(folders: &Folders, limits: &Limits) -> Map<String, Value> {
+fn head(folders: &Folders) -> Map<String, Value> {
     let mut report = Map::new();
     report.insert("commit".to_string(), json!(folders.commit));
-    report.insert("marks_sha256".to_string(), json!(limits.sha256()));
-    let settled = match limits.settled_options_count {
-        true => "counted",
-        false => "left_out",
-    };
-    report.insert("settled_options".to_string(), json!(settled));
+    report.insert("version".to_string(), json!(VERSION));
     report
+}
+
+fn judged_by(limits: &Limits) -> Value {
+    json!({
+        "marks_sha256": limits.sha256(),
+        "settled_options": match limits.settled_options_count {
+            true => "counted",
+            false => "left_out",
+        },
+    })
 }
 
 fn add(report: &mut Map<String, Value>, found: Value) {
@@ -355,7 +370,8 @@ fn passed(marks: &[Mark]) -> Map<String, Value> {
         .collect()
 }
 
-fn begin(out: &Path) -> Result<PartialFolder, String> {
+fn begin(folders: &Folders, archive: Option<&Path>) -> Result<PartialFolder, String> {
+    let out = &folders.out;
     let name = out.file_name().and_then(|name| name.to_str());
     let name = name.ok_or_else(|| format!("{} names no folder to write", out.display()))?;
     let parent = match out.parent() {
@@ -363,7 +379,25 @@ fn begin(out: &Path) -> Result<PartialFolder, String> {
         Some(parent) => parent,
         None => return Err(format!("{} names no folder to write", out.display())),
     };
+    let read = [Some(&*folders.candles), archive].into_iter().flatten();
+    for root in read {
+        if lies_in(parent, root) {
+            let (out, root) = (out.display(), root.display());
+            return Err(format!("--out {out} lies in {root}, which is only read"));
+        }
+    }
     PartialFolder::create(parent, name).map_err(unwritten)
+}
+
+fn lies_in(folder: &Path, root: &Path) -> bool {
+    let whole = |path: &Path| std::path::absolute(path).ok()?.canonicalize().ok();
+    let Some(root) = whole(root) else {
+        return false;
+    };
+    let held = std::path::absolute(folder).ok();
+    let held = held.as_deref().map(Path::ancestors).into_iter().flatten();
+    let held = held.filter_map(whole).next();
+    held.is_some_and(|held| held.starts_with(root))
 }
 
 fn write(folder: &PartialFolder, name: &str, text: &str) -> Result<(), String> {

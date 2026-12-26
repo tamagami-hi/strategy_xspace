@@ -1,5 +1,6 @@
 use crate::archive::chain::columns::Side;
 use crate::candles::chain::ChainFrame;
+use crate::candles::read::Reading;
 use crate::greeks::expiry_instant_ms;
 use crate::tables::{RiskFreeRateRow, SessionRow, rate_in_force};
 use crate::whatif::average::Moment;
@@ -122,6 +123,37 @@ pub struct Pair<'a> {
 
 pub type Missed = BTreeMap<String, u64>;
 
+pub fn add_missed(sums: &mut Missed, missed: &Missed) {
+    for (reason, count) in missed {
+        *sums.entry(reason.clone()).or_default() += count;
+    }
+}
+
+pub(super) fn refused<F>(what: &str, reading: &Reading<F>) -> Missed {
+    let refused = reading.refused.iter();
+    refused
+        .map(|(refusal, frames)| (format!("{what}_{}", refusal.name()), *frames))
+        .collect()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(super) struct Lost {
+    outside: u64,
+    untraded: u64,
+    unlisted: u64,
+}
+
+impl Lost {
+    pub(super) fn named(self) -> impl Iterator<Item = (&'static str, u64)> {
+        let named = [
+            ("contract_outside_the_smile", self.outside),
+            ("contract_not_traded_at_the_end", self.untraded),
+            ("contract_not_listed_at_the_end", self.unlisted),
+        ];
+        named.into_iter().filter(|(_, count)| *count > 0)
+    }
+}
+
 impl Judged {
     pub fn read(day: Day, frames: &[ChainFrame], known: &Known<'_>) -> Result<Self, NoDay> {
         let closes = |frame: &ChainFrame| frame.timestamp_ms / MILLIS + MINUTE;
@@ -187,15 +219,15 @@ impl Judged {
         missed: &mut Missed,
         mut each: impl FnMut(&Pair<'_>),
     ) {
-        let mut miss = |what: &str, reason: &str| {
-            *missed.entry(format!("{what}_{reason}")).or_default() += 1;
+        let mut miss = |reason: &str, count: u64| {
+            *missed.entry(reason.to_string()).or_default() += count;
         };
         let close = self.hours.close;
         for start in self.starts(start_every) {
             let cut = match self.cut(start) {
                 Ok(cut) => cut,
                 Err(reason) => {
-                    miss("start", reason);
+                    miss(&format!("start_{reason}"), 1);
                     continue;
                 }
             };
@@ -205,17 +237,17 @@ impl Judged {
                     continue;
                 };
                 let Some(prices) = self.chain.get(&end) else {
-                    miss("end", "no_frame");
+                    miss("end_no_frame", 1);
                     continue;
                 };
                 let Some(to) = self.moment(end) else {
-                    miss("end", "no_index");
+                    miss("end_no_index", 1);
                     continue;
                 };
                 let ahead = Ahead::new(&cut, to);
-                let (contracts, outside) = contracts(&cut, &ahead, then, prices);
-                for _ in 0..outside {
-                    miss("contract", "outside_the_smile");
+                let (contracts, lost) = contracts(&cut, &ahead, then, prices);
+                for (reason, count) in lost.named() {
+                    miss(reason, count);
                 }
                 each(&Pair {
                     start,
@@ -238,22 +270,28 @@ pub(super) fn contracts(
     ahead: &Ahead<'_>,
     then: &Prices,
     now: &Prices,
-) -> (Vec<Contract>, usize) {
+) -> (Vec<Contract>, Lost) {
     let settling = cut.moment.settling;
     let forward = settling.forward(cut.forward);
-    let mut outside = 0;
+    let mut lost = Lost::default();
     let mut held = Vec::new();
     for strike in &then.strikes {
         let side = match *strike < forward {
             true => Side::Put,
             false => Side::Call,
         };
-        let traded = |prices: &Prices| prices.price(side, *strike);
-        let (Some(_), Some(real)) = (traded(then), traded(now)) else {
+        if then.price(side, *strike).is_none() {
+            continue;
+        }
+        let Some(real) = now.price(side, *strike) else {
+            match now.lists(*strike) {
+                true => lost.untraded += 1,
+                false => lost.unlisted += 1,
+            }
             continue;
         };
         match ahead.reads(*strike) {
-            None => outside += 1,
+            None => lost.outside += 1,
             Some(reads) => held.push(Contract {
                 side,
                 strike: *strike,
@@ -263,7 +301,7 @@ pub(super) fn contracts(
             }),
         }
     }
-    (held, outside)
+    (held, lost)
 }
 
 #[cfg(test)]

@@ -15,7 +15,17 @@ impl PartialFolder {
         let partial = parent.join(format!(".{name}.partial"));
         refuse_finished(&done)?;
         fs::create_dir_all(parent)?;
-        fs::create_dir(&partial)?;
+        fs::create_dir(&partial).map_err(|error| match error.kind() {
+            io::ErrorKind::AlreadyExists => io::Error::new(
+                error.kind(),
+                format!(
+                    "{} stands: another run is writing it, or one was cut off; remove it once \
+                     no run is writing",
+                    partial.display()
+                ),
+            ),
+            _ => error,
+        })?;
         Ok(Self {
             partial,
             done,

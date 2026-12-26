@@ -5,6 +5,7 @@ use crate::whatif::make::tests::years;
 use crate::whatif::measure::tests::{TRUE, setting, true_market, whole_of};
 use crate::whatif::nights::nights_csv;
 use crate::whatif::own::own_csv;
+use time::macros::date;
 
 fn events() -> Vec<(Date, String)> {
     let first = true_market().errors[0].date;
@@ -102,6 +103,41 @@ fn the_report_holds_every_dial_every_error_and_every_mark() {
     let budget = errors.iter().find(|row| row["of"] == "budget").unwrap();
     assert_eq!(budget["days"], 1);
     assert!(budget["m"].as_f64().is_some() && budget["b_one"].as_f64().is_some());
+}
+
+#[test]
+fn what_was_left_out_is_named_with_every_date() {
+    let of = |date, reason: &str| (date, reason.to_string());
+    let left_out = vec![
+        of(date!(2021 - 03 - 02), "no_vix"),
+        of(date!(2020 - 12 - 30), "day_not_held"),
+        of(date!(2020 - 12 - 24), "no_vix"),
+    ];
+    assert_eq!(
+        json!(reasons(&left_out)),
+        json!([
+            {"reason": "day_not_held", "days": 1, "first": "2020-12-30", "last": "2020-12-30",
+             "dates": ["2020-12-30"]},
+            {"reason": "no_vix", "days": 2, "first": "2020-12-24", "last": "2021-03-02",
+             "dates": ["2020-12-24", "2021-03-02"]}])
+    );
+}
+
+#[test]
+fn what_is_missed_on_days_that_only_make_dials_is_counted_apart() {
+    let measured = true_market();
+    let report = measured_json(measured, &[]);
+    let untraded = "contract_not_traded_at_the_end";
+    let of = |days: &[&Missed]| days.iter().map(|missed| missed[untraded]).sum::<u64>();
+    let making: Vec<&Missed> = measured.looked[..24]
+        .iter()
+        .map(|day| &day.missed)
+        .collect();
+    let tested: Vec<&Missed> = measured.errors.iter().map(|day| &day.missed).collect();
+    assert!(of(&making) > 0);
+    let made = &report["missed_on_days_that_only_make_dials"];
+    assert_eq!(made[untraded], of(&making));
+    assert_eq!(report["missed"][untraded], of(&tested));
 }
 
 #[test]

@@ -76,6 +76,7 @@ pub enum Quoted {
     Both { bid: f64, ask: f64 },
     OneSided,
     Crossed,
+    BidIsAsk,
     Empty,
 }
 
@@ -87,6 +88,7 @@ impl Quoted {
                 bid: bid as f64 / PAISE,
                 ask: ask as f64 / PAISE,
             },
+            (Some(bid), Some(ask)) if bid == ask => Self::BidIsAsk,
             (Some(_), Some(_)) => Self::Crossed,
             (None, None) => Self::Empty,
             _ => Self::OneSided,
@@ -98,6 +100,7 @@ impl Quoted {
             Self::Both { .. } => "both",
             Self::OneSided => "one_sided",
             Self::Crossed => "crossed",
+            Self::BidIsAsk => "bid_is_ask",
             Self::Empty => "empty",
         }
     }
@@ -179,6 +182,7 @@ impl QuoteFrame {
 pub struct QuoteDay {
     pub minutes: Minutes,
     pub frames: BTreeMap<u64, QuoteFrame>,
+    pub missed: Missed,
 }
 
 #[derive(Debug, Clone)]
@@ -276,9 +280,17 @@ impl Quotes {
             closes.extend(index.map(|paise| (end, paise as f64 / PAISE)));
             frames.insert(end, QuoteFrame::at(&read, frame));
         }
+        let missed = [
+            ("frame_refused", read.refused_frames()),
+            ("frame_repeated", read.duplicates()),
+        ];
+        let missed = missed.into_iter().filter(|(_, frames)| *frames > 0);
         Ok(QuoteDay {
             minutes: Minutes::of_closes(closes),
             frames,
+            missed: missed
+                .map(|(reason, frames)| (reason.to_string(), frames))
+                .collect(),
         })
     }
 }

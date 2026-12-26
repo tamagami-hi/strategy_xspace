@@ -113,7 +113,7 @@ fn an_admin_rows_file_gives_each_table_s_rows_by_their_column_names() {
         ]
     );
     assert_eq!(
-        rows.events,
+        rows.market_events().unwrap(),
         [
             MarketEvent {
                 date: date!(2025 - 02 - 01),
@@ -132,7 +132,29 @@ fn an_admin_rows_file_gives_each_table_s_rows_by_their_column_names() {
 #[test]
 fn a_table_the_file_leaves_out_has_no_rows() {
     let (_folder, path) = written(r#"{"risk_free_rates": []}"#);
-    assert_eq!(read_admin_rows(&path), Ok(AdminRows::default()));
+    let none = AdminRows {
+        sha256: sha256_hex(br#"{"risk_free_rates": []}"#),
+        ..AdminRows::default()
+    };
+    assert_eq!(none.market_events(), Ok(Vec::new()));
+    assert_eq!(read_admin_rows(&path), Ok(none));
+}
+
+#[test]
+fn a_market_event_that_cannot_be_read_refuses_only_who_asks_for_the_events() {
+    let bent = r#"{"market_events": [{"id": 6, "date": "2025-02-30", "kind": "budget"}]}"#;
+    let (_folder, path) = written(bent);
+    let rows = read_admin_rows(&path).unwrap();
+    assert_eq!(
+        rows.market_events(),
+        Err(
+            "market_events row 6 names \"2025-02-30\", which is no date written YYYY-MM-DD"
+                .to_string()
+        )
+    );
+    let (_folder, path) = written(r#"{"market_events": 7}"#);
+    let refused = read_admin_rows(&path).unwrap().market_events();
+    assert!(refused.unwrap_err().contains("market_events"));
 }
 
 #[test]

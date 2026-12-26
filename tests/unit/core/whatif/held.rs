@@ -21,6 +21,7 @@ use std::path::Path;
 use tempfile::TempDir;
 use time::macros::{date, datetime};
 
+const ADMIN: &str = "ad";
 const LEAST: LeastDays = LeastDays {
     usual: 3,
     auctions: 3,
@@ -60,6 +61,7 @@ impl Rows {
             sessions: &self.sessions,
             rates: &self.rates,
             holidays: &self.holidays,
+            admin_sha256: ADMIN,
         }
     }
 
@@ -329,6 +331,36 @@ fn a_folder_that_is_not_there_or_cannot_be_listed_is_refused_by_its_name() {
     );
 }
 
+fn with_a_torn_frame(file: &Path) {
+    let mut raw = zstd::decode_all(std::fs::File::open(file).unwrap()).unwrap();
+    let frame = [1u32.to_le_bytes(), [7; 4]].concat();
+    raw.extend((frame.len() as u32).to_le_bytes());
+    raw.extend(frame);
+    std::fs::write(file, zstd::encode_all(&raw[..], 3).unwrap()).unwrap();
+}
+
+#[test]
+fn a_frame_the_reader_refuses_is_counted_by_its_reason() {
+    let root = copied(&what_if());
+    let of = |folder: &str| {
+        let file = format!("1MIN/{folder}/2020/2020-12-29.bin.zst");
+        root.path().join(file)
+    };
+    for folder in ["CHAIN/NSE/NIFTY", "INDEX/NSE/NIFTY", "INDEX/NSE/INDIAVIX"] {
+        with_a_torn_frame(&of(folder));
+    }
+    let rows = rows();
+    let held = rows.held(root.path(), Index::Nifty);
+    let named = |reason: &str| (reason.to_string(), 1);
+    let clock = ["index_frame_short_payload", "vix_frame_short_payload"];
+    assert_eq!(held.clock_missed, Missed::from(clock.map(named)));
+    let days = held.free_days().days;
+    let judged = held.judged(&days[0]).unwrap();
+    let chain = Missed::from([named("frame_short_payload")]);
+    assert_eq!(judged.unread, chain);
+    assert!(held.judged(&days[1]).unwrap().unread.is_empty());
+}
+
 #[test]
 fn a_file_whose_name_is_no_day_s_is_counted() {
     let root = copied(&what_if());
@@ -393,6 +425,7 @@ fn the_inputs_have_one_checksum_over_names_and_sizes() {
     assert_eq!(whole.files, 7 + 2 * 18);
     assert!(whole.bytes > 100_000);
     assert_eq!(whole, of(&what_if()));
+    assert_eq!(whole.admin_sha256, ADMIN);
     let chain = root
         .path()
         .join("1MIN/CHAIN/NSE/NIFTY/2020/2020-12-30.bin.zst");

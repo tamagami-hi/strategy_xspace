@@ -6,13 +6,13 @@ use crate::tables::{HolidayRow, RiskFreeRateRow, SessionRow, rate_in_force};
 use crate::whatif::clock::{LeastDays, NoClock, Past};
 use crate::whatif::days::{FreeDay, Index, LeftOut as NotListed, Listing, TradingDays, free_days};
 use crate::whatif::inputs::{Files, Inputs, sized};
-use crate::whatif::judge::{Judged, Known, Missed, NoDay, Timed};
+use crate::whatif::judge::{Judged, Known, Missed, NoDay, Timed, add_missed, refused};
 use crate::whatif::lock::{ChainPermit, Opened, OpenedDay, Permit, Question, chain_of, place};
 use crate::whatif::measure::{LeftOut, NO_RULE, Read};
 use crate::whatif::quotes::{JUDGED_SPREAD, QuoteDay, QuotePermit, Quotes, SpreadDay};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::spot::Hours;
-use crate::whatif::spots::{CLOCK_OF, learned, vix_at_the_close};
+use crate::whatif::spots::{CLOCK_OF, Evening, learned};
 use crate::whatif::spreads::{SpreadsOfDay, spreads_of};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
@@ -24,6 +24,7 @@ pub struct Tables<'a> {
     pub sessions: &'a [SessionRow],
     pub rates: &'a [RiskFreeRateRow],
     pub holidays: &'a [HolidayRow],
+    pub admin_sha256: &'a str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -49,6 +50,7 @@ pub struct Held<'a> {
     quotes: Option<Quotes>,
     pub clock_left_out: LeftOut,
     pub clock_nights_left_out: LeftOut,
+    pub clock_missed: Missed,
     pub files_skipped: BTreeMap<&'static str, u64>,
 }
 
@@ -93,6 +95,7 @@ impl<'a> Held<'a> {
             quotes: None,
             clock_left_out: learned.left_out,
             clock_nights_left_out: learned.nights_left_out,
+            clock_missed: learned.missed,
             files_skipped,
             calendar,
             trading,
@@ -202,11 +205,12 @@ impl<'a> Held<'a> {
 
     pub fn read_evenings<P: Permit>(&mut self, days: &[P], threads: usize) {
         let read = spread(threads, days, |day| {
-            (day.date(), vix_at_the_close(&self.root, day, self.tables))
+            (day.date(), Evening::read(&self.root, day, self.tables))
         });
-        for (date, (vix, file)) in read {
-            self.files.extend(file);
-            if let Some(vix) = vix {
+        for (date, evening) in read {
+            self.files.extend(evening.file);
+            add_missed(&mut self.clock_missed, &evening.missed);
+            if let Some(vix) = evening.vix {
                 self.evenings.insert(date, vix);
             }
         }
@@ -218,13 +222,15 @@ impl<'a> Held<'a> {
 
     pub fn judged(&self, day: &impl ChainPermit) -> Read {
         let read = chain_of(&self.root, day).map_err(|error| error.kind().to_string())?;
-        Judged::read(*day.day(), &read.reading.frames, &self.known())
-            .map_err(|reason| reason.name().to_string())
+        let judged = Judged::read(*day.day(), &read.reading.frames, &self.known());
+        let mut judged = judged.map_err(|reason| reason.name().to_string())?;
+        judged.unread = refused("frame", &read.reading);
+        Ok(judged)
     }
 
     pub fn quoted(&self, day: &OpenedDay<'_>) -> Read {
         let (_, read) = self.quotes_of(day)?;
-        let mut unread = Missed::new();
+        let mut unread = read.missed.clone();
         let mut chain = BTreeMap::new();
         for (end, frame) in &read.frames {
             frame.unread(JUDGED_SPREAD, &mut unread);
@@ -266,7 +272,7 @@ impl<'a> Held<'a> {
     fn inputs_with(&self, chains: Vec<(PathBuf, u64)>) -> Inputs {
         let mut files = self.files.clone();
         files.extend(chains);
-        Inputs::of(&files)
+        Inputs::of(&files, self.tables.admin_sha256)
     }
 }
 

@@ -37,9 +37,16 @@ fn a_quote_has_both_sides_or_says_what_is_wrong_with_it() {
     assert_eq!(Quoted::of(Some(9_900), None), Quoted::OneSided);
     assert_eq!(Quoted::of(Some(0), Some(5)), Quoted::OneSided);
     assert_eq!(Quoted::of(Some(10_100), Some(9_900)), Quoted::Crossed);
-    assert_eq!(Quoted::of(Some(10_000), Some(10_000)), Quoted::Crossed);
+    let level = Quoted::of(Some(10_000), Some(10_000));
+    assert_eq!((level, level.name()), (Quoted::BidIsAsk, "bid_is_ask"));
     assert_eq!(Quoted::of(None, Some(0)), Quoted::Empty);
-    for unread in [Quoted::OneSided, Quoted::Crossed, Quoted::Empty] {
+    let unread = [
+        Quoted::OneSided,
+        Quoted::Crossed,
+        Quoted::BidIsAsk,
+        Quoted::Empty,
+    ];
+    for unread in unread {
         assert_eq!((unread.mid(), unread.spread()), (None, None));
     }
 }
@@ -113,6 +120,24 @@ fn only_days_from_september_2026_lend_their_quotes() {
     let listing = quotes.spread_days(&trading());
     let left: Vec<usize> = listing.days.iter().map(|day| day.day().days_left).collect();
     assert_eq!(left, [1, 0, 4, 3, 2, 1, 4]);
+}
+
+#[test]
+fn a_second_the_archive_repeats_or_refuses_is_counted_with_the_day() {
+    let date = date!(2026 - 10 - 27);
+    let open = crate::clock::unix_second(date, time::macros::time!(9:15)) * 1_000;
+    let rows = vec![(2_500_000, [9_900, 10_100], [9_400, 9_600])];
+    let second = |at: u64| crate::whatif::quoted::frame(open + at * 1_000, 2_500_000, &rows);
+    let torn = second(9)[..40].to_vec();
+    let frames = [second(0), second(1), second(1), torn, second(59)];
+    let root = tempfile::tempdir().unwrap();
+    let day = date.to_string();
+    crate::whatif::quoted::write_day(root.path(), &day, &day, &frames);
+    let read = of(root.path(), date);
+    let counted = [("frame_refused", 1), ("frame_repeated", 1)];
+    let counted = counted.map(|(reason, frames)| (reason.to_string(), frames));
+    assert_eq!(read.missed, Missed::from(counted));
+    assert_eq!(read.frames.len(), 1);
 }
 
 #[test]

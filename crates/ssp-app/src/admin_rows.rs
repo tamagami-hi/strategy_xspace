@@ -7,6 +7,7 @@ use ssp_core::tables::{
     ChargeBasis, ChargeComponent, ChargeRow, ChargeSide, DayKind, HolidayRow, InstrumentKind,
     LotSizeRow, RiskFreeRateRow, Segment, SessionRow,
 };
+use ssp_core::whatif::lock::sha256_hex;
 use std::path::Path;
 use time::macros::format_description;
 use time::{Date, Time};
@@ -18,7 +19,8 @@ pub struct AdminRows {
     pub lot_sizes: Vec<LotSizeRow>,
     pub charges: Vec<ChargeRow>,
     pub holidays: Vec<HolidayRow>,
-    pub events: Vec<MarketEvent>,
+    events: Value,
+    pub sha256: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,7 +39,7 @@ struct File {
     charge_rates: Vec<Charge>,
     exchange_holidays: Vec<Holiday>,
     full_weekend_sessions: Vec<Holiday>,
-    market_events: Vec<Event>,
+    market_events: Value,
 }
 
 #[derive(Deserialize)]
@@ -133,12 +135,21 @@ impl Row {
     }
 }
 
+impl AdminRows {
+    pub fn market_events(&self) -> Result<Vec<MarketEvent>, String> {
+        let refused = |error| format!("market_events of the admin rows file: {error}");
+        let rows = Option::<Vec<Event>>::deserialize(&self.events).map_err(refused)?;
+        rows.unwrap_or_default().iter().map(event).collect()
+    }
+}
+
 pub fn read_admin_rows(path: &Path) -> Result<AdminRows, String> {
-    let text = std::fs::read_to_string(path)
+    let bytes = std::fs::read(path)
         .map_err(|error| format!("could not read {}: {error}", path.display()))?;
     let refused =
         |detail: String| format!("{} is not an admin rows file: {detail}", path.display());
-    let value: Value = serde_json::from_str(&text).map_err(|error| refused(error.to_string()))?;
+    let value: Value =
+        serde_json::from_slice(&bytes).map_err(|error| refused(error.to_string()))?;
     if !value.is_object() {
         return Err(refused("it holds no object of tables".to_string()));
     }
@@ -171,11 +182,8 @@ pub fn read_admin_rows(path: &Path) -> Result<AdminRows, String> {
             DayKind::FullSession,
         ))
         .collect::<Result<_, _>>()?,
-        events: file
-            .market_events
-            .iter()
-            .map(event)
-            .collect::<Result<_, _>>()?,
+        events: file.market_events,
+        sha256: sha256_hex(&bytes),
     })
 }
 

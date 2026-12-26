@@ -138,11 +138,16 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 
 `--out <dir>` receives, written as a `.partial` folder and renamed when complete:
 
-- `measure.json`: every dial with its range, its days and its group; every error by form, year, group, time and distance; every mark with its number and `passed`; what was left out and why, counted; the checksums of the plan's marks, the code's git hash and the inputs' listing.
+- `measure.json`: every dial with its range, its days, its group and whether it lies `inside` the search; every error by form, year, group, time and distance; every mark with its number and `passed`; and what every report of these commands holds:
+  - `commit`, the git hash as given, and `version`, the build's own;
+  - `inputs`: `files`, `bytes` and `sha256`, one checksum over the names and sizes of the files (not over what they hold), and `admin_sha256`, the checksum of the admin rows file itself;
+  - `left_out`: each reason with its `days` and their `dates`; `missed`: what was left out within the judged days, counted by name: a start or an end without a minute, an index or a smile, an option that traded at the start and not at the end, was not listed there or lay outside the smile, a frame the reader refused; `missed_on_days_that_only_make_dials` the same for the days that test nothing;
+  - `clock`: its days, `left_out`, `nights_left_out` and `missed`; `files_skipped`: file names that are no day's;
+  - `nights_left_out`: each evening whose night could not be read, and why.
 - `days.csv`: one row a day, side and time: the errors of M, K and the six forms.
 - `gaps.csv`: one row a day: the forward less the index at 09:20 and at the close. In the months of the closing auction the options look to it before the index moves; that gap is in the error at the close, the same for every rule.
-- `own.csv`, `nights.csv`, `spreads.csv`.
-- `rule.json`, only from `--choose`: the chosen form and its dials **for each year of use**, each made only from free days before that year, with a version number; a rule never changes under its version.
+- `own.csv`, `nights.csv`, `spreads.csv`. In `own.csv` a day older than every rule is read with the first rule there is, a later year's; its `rule_year` says so, and no figure counts it.
+- `rule.json`, only from `--choose`: the chosen form and its dials **for each year of use**, each made only from free days before that year, with a version number; a rule never changes under its version, and a version this code does not make is refused. A dial that still lay at the edge of the search after its last widening is marked (`inside` false). It keeps the commit, the build's version and the `inputs` it was made from.
 
 **What was measured stays off the public repository [p].** The method and the marks are public with this plan; the dials, the spreads and the reports are not, since nobody has published them. `rule.json` is put into the app's data folder on the server (`/app/data/whatif/rule.json`, copies on both stacks) and read at the start: a file whose form, version or checksum does not fit is refused, and without one the What if page says "no rule is installed" and offers no start. The tests use a made-up rule. The full reports (what was asked, every mark with its number, the dials in a table, a worked example, what stays uncertain) go to the operator and stay outside git; the repository's report says for each mark only passed or failed. The admin's audit log notes each rule installed.
 

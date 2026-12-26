@@ -3,7 +3,7 @@ use crate::whatif::cut::{Cut, cut};
 use crate::whatif::days::Day;
 use crate::whatif::fast::{FAST, largest_within_an_hour};
 use crate::whatif::form::{Group, Way};
-use crate::whatif::judge::{FIRST_START, Missed, Timed};
+use crate::whatif::judge::{FIRST_START, Missed, Timed, add_missed};
 use crate::whatif::quotes::{Part, QuoteDay, QuoteFrame};
 use crate::whatif::spot::MINUTE;
 use serde_json::{Map, Value, json};
@@ -104,7 +104,7 @@ pub fn spreads_of(day: Day, quotes: &QuoteDay, timed: &Timed) -> SpreadsOfDay {
         largest: Way::ALL.map(|way| largest_within_an_hour(minutes, hours, way)),
         minutes: 0,
         spreads: Vec::new(),
-        uncounted: Missed::new(),
+        uncounted: quotes.missed.clone(),
     };
     for (end, frame) in quotes.frames.range(hours.open + FIRST_START..) {
         match Now::at(quotes, timed, *end, frame) {
@@ -257,8 +257,8 @@ pub fn spreads_json(days: &[SpreadsOfDay]) -> Value {
         let held = days.iter().filter(|day| Part::of(day.date) == Some(part));
         let held: Vec<&SpreadsOfDay> = held.collect();
         let mut uncounted = Missed::new();
-        for (reason, count) in held.iter().flat_map(|day| &day.uncounted) {
-            *uncounted.entry(reason.clone()).or_default() += count;
+        for day in &held {
+            add_missed(&mut uncounted, &day.uncounted);
         }
         let near = held.iter().filter(|day| day.days_left <= 1);
         let fast = |way: Way| {

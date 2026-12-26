@@ -16,7 +16,9 @@ fn read(held: &Held, at: usize) -> Judged {
     Judged::read(day, &held.market.frames(&day), &held.known()).unwrap()
 }
 
+const ONE_START: u64 = 100_000;
 const OUTSIDE: &str = "contract_outside_the_smile";
+const UNTRADED: &str = "contract_not_traded_at_the_end";
 
 fn names(missed: &Missed) -> Vec<&str> {
     missed.keys().map(String::as_str).collect()
@@ -78,7 +80,7 @@ fn the_starts_are_five_minutes_apart_from_09_20_and_each_is_followed_to_the_clos
         .map(|pair| pair.start)
         .collect();
     assert_eq!(hours.last(), Some(&(judged.hours.close - 3_600)));
-    assert_eq!(names(&missed), [OUTSIDE]);
+    assert_eq!(names(&missed), [UNTRADED, OUTSIDE]);
     assert!(pairs.iter().all(|pair| pair.key.group == Group::OneLeft));
     assert!(pairs.iter().all(|pair| pair.key.way == Way::Fall));
     assert!(pairs.iter().all(|pair| pair.makes && pair.contracts > 5));
@@ -106,9 +108,9 @@ fn a_contract_is_judged_only_if_it_traded_at_both_ends_and_lies_out_of_the_money
     let held = two_days();
     let day = held.market.days()[0];
     let mut frames = held.market.frames(&day);
-    let strike = |judged: &Judged| {
-        let mut found = 0;
-        judged.each_pair(3_600, &mut Missed::new(), |pair| {
+    let strike = |judged: &Judged, every: u64| {
+        let (mut found, mut missed) = (0, Missed::new());
+        judged.each_pair(every, &mut missed, |pair| {
             for contract in &pair.contracts {
                 let index = judged.minutes.at(pair.start).unwrap();
                 if (contract.strike - index).abs() > 1.0 {
@@ -118,17 +120,21 @@ fn a_contract_is_judged_only_if_it_traded_at_both_ends_and_lies_out_of_the_money
                 found += usize::from(put);
             }
         });
-        found
+        (found, missed[UNTRADED])
     };
     let known = held.known();
     for frame in &mut frames {
         frame.puts[14].volume = 10;
     }
-    assert!(strike(&Judged::read(day, &frames, &known).unwrap()) > 3);
+    let read = |frames: &[ChainFrame]| Judged::read(day, frames, &known).unwrap();
+    assert!(strike(&read(&frames), 3_600).0 > 3);
+    let (_, untraded) = strike(&read(&frames), ONE_START);
     for frame in frames.iter_mut().skip(5) {
         frame.puts[14].volume = 0;
     }
-    assert_eq!(strike(&Judged::read(day, &frames, &known).unwrap()), 0);
+    assert_eq!(strike(&read(&frames), 3_600).0, 0);
+    let ends = After::ALL.len() as u64;
+    assert_eq!(strike(&read(&frames), ONE_START), (0, untraded + ends));
 }
 
 #[test]
@@ -168,6 +174,9 @@ fn an_option_is_found_by_its_strike_when_the_list_changes_within_a_quoted_day() 
         }
     });
     assert!(across > 20, "{across}");
+    let mut missed = Missed::new();
+    judged.each_pair(3_600, &mut missed, |_| {});
+    assert!(missed["contract_not_listed_at_the_end"] > 0, "{missed:?}");
 }
 
 #[test]
@@ -179,7 +188,7 @@ fn a_minute_that_is_not_held_is_missed_by_name() {
     let judged = Judged::read(day, &frames, &held.known()).unwrap();
     let (pairs, missed) = seen(&judged, 300);
     assert_eq!(pairs[0].start, judged.hours.open + 600);
-    assert_eq!(names(&missed), [OUTSIDE, "start_no_frame"]);
+    assert_eq!(names(&missed), [UNTRADED, OUTSIDE, "start_no_frame"]);
     assert_eq!(missed["start_no_frame"], 1);
 }
 

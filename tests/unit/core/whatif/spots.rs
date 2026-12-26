@@ -22,6 +22,7 @@ fn spot(date: Date, minutes: u64) -> Spot {
         minutes: Ok(minutes_of(date, 1..=minutes)),
         vix: Some(14.0),
         files: Files::new(),
+        missed: Missed::new(),
     }
 }
 
@@ -35,6 +36,7 @@ fn past(
         sessions: &sessions,
         rates: &NO_RATES,
         holidays: &[],
+        admin_sha256: "",
     };
     spot.past_day(date, evening, tables)
 }

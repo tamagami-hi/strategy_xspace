@@ -3,8 +3,11 @@ use crate::whatif::clock::NightKind;
 use crate::whatif::cut::{Cut, Prices, cut};
 use crate::whatif::days::{Day, TradingDays};
 use crate::whatif::form::{Shape, Way};
-use crate::whatif::judge::{Contract, FIRST_START, JUDGED_WITHIN, Judged, Timed, contracts};
+use crate::whatif::judge::{
+    Contract, FIRST_START, JUDGED_WITHIN, Judged, Missed, Timed, add_missed, contracts,
+};
 use crate::whatif::make::least;
+use crate::whatif::measure::LeftOut;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::SEED;
 use crate::whatif::rules::{Ahead, Rule};
@@ -41,6 +44,7 @@ pub struct Night {
     pub height: f64,
     pub height_next: Option<f64>,
     pub options: usize,
+    pub missed: Missed,
     pub errors: [f64; 2],
     pub curve: Vec<f32>,
 }
@@ -81,10 +85,37 @@ pub fn nights(
     evenings.iter().filter_map(of).collect()
 }
 
+pub fn nights_left_out(
+    looked: &[(Date, usize)],
+    (evenings, mornings): (&[Evening], &[Morning]),
+    nights: &[Night],
+    trading: &TradingDays,
+) -> LeftOut {
+    let reason = |date: Date| {
+        let next = trading.after(date);
+        let judged = |next: Date| looked.iter().any(|(date, _)| *date == next);
+        let opens = |next: Date| mornings.iter().any(|morning| morning.day.date == next);
+        match next.filter(|next| judged(*next)) {
+            None => "next_day_not_judged",
+            _ if !evenings.iter().any(|evening| evening.day.date == date) => {
+                "no_smile_at_the_close"
+            }
+            Some(next) if !opens(next) => "no_frame_at_09_20",
+            Some(_) => "no_option_at_09_20",
+        }
+    };
+    let held = |date: Date| nights.iter().any(|night| night.date == date);
+    looked
+        .iter()
+        .filter(|(date, days_left)| *days_left > 0 && !held(*date))
+        .map(|(date, _)| (*date, reason(*date).to_string()))
+        .collect()
+}
+
 fn night(evening: &Evening, morning: &Morning, numbers: &Numbers) -> Option<Night> {
     let to = evening.timed.moment(&morning.minutes, morning.second)?;
     let ahead = Ahead::new(&evening.cut, to);
-    let (mut held, _) = contracts(&evening.cut, &ahead, &evening.prices, &morning.prices);
+    let (mut held, lost) = contracts(&evening.cut, &ahead, &evening.prices, &morning.prices);
     held.retain(|contract| contract.distance <= JUDGED_WITHIN);
     if held.is_empty() {
         return None;
@@ -105,6 +136,10 @@ fn night(evening: &Evening, morning: &Morning, numbers: &Numbers) -> Option<Nigh
         height: evening.cut.height,
         height_next: cut(&morning.prices, to).ok().map(|cut| cut.height),
         options: held.len(),
+        missed: lost
+            .named()
+            .map(|(reason, count)| (reason.to_string(), count))
+            .collect(),
         errors: [error(Rule::Moves), error(Rule::Keeps)],
         curve: nodes
             .map(|dial| error(Shape::Height.rule(*dial)) as f32)
@@ -127,6 +162,10 @@ pub fn nights_json(nights: &[Night], numbers: &Numbers) -> Value {
             let mean = |part: &dyn Fn(&Night) -> f64| {
                 held.iter().map(|night| part(night)).sum::<f64>() / count
             };
+            let mut missed = Missed::new();
+            for night in &held {
+                add_missed(&mut missed, &night.missed);
+            }
             let seed = SEED ^ (kind as u64 * 2 + way as u64);
             let found = least(&curves, &values, numbers.redraws, seed);
             let dial = found.as_ref().map(|found| found.values[0]);
@@ -143,6 +182,7 @@ pub fn nights_json(nights: &[Night], numbers: &Numbers) -> Value {
                 "dial_error": at.map(|at| mean(&|night| f64::from(night.curve[at]))),
                 "m": mean(&|night| night.errors[0]),
                 "k": mean(&|night| night.errors[1]),
+                "missed": missed,
             }));
         }
     }

@@ -2,6 +2,7 @@ use crate::archive::chain::header::IST;
 use crate::whatif::errors::{DayErrors, Distance, Hour, Row};
 use crate::whatif::fast::{FAST, FASTER};
 use crate::whatif::form::{After, Form, Group, Key, Way};
+use crate::whatif::judge::{Missed, add_missed};
 use crate::whatif::make::{YearRule, median};
 use crate::whatif::marks::Mark;
 use crate::whatif::measure::{Examined, LeftOut, Measured};
@@ -38,6 +39,9 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
             "tried": tried.collect::<Vec<Value>>(),
         })
     });
+    let tested: BTreeSet<Date> = measured.errors.iter().map(|day| day.date).collect();
+    let making = measured.looked.iter();
+    let making = making.filter(|day| !tested.contains(&day.date));
     json!({
         "days": {
             "judged": measured.looked.len(),
@@ -53,9 +57,11 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
         "errors": errors(&measured.errors, &forms, events),
         "fast_days": fast_days(largest.collect()),
         "forward_gap": spread_of(gaps.collect()),
-        "missed": missed(&measured.errors),
+        "missed": missed(measured.errors.iter().map(|day| &day.missed)),
+        "missed_on_days_that_only_make_dials": missed(making.map(|day| &day.missed)),
         "own": own_json(&measured.own),
         "nights": nights_json(&measured.nights, &measured.numbers),
+        "nights_left_out": reasons(&measured.nights_left_out),
     })
 }
 
@@ -72,7 +78,7 @@ pub fn examined_json(examined: &Examined, events: &Events) -> Value {
         "marks": marked(&examined.marks),
         "errors": errors(&examined.errors, &CHOSEN, events),
         "fast_days": fast_days(largest.collect()),
-        "missed": missed(&examined.errors),
+        "missed": missed(examined.errors.iter().map(|day| &day.missed)),
     })
 }
 
@@ -93,12 +99,14 @@ pub fn reasons(left_out: &LeftOut) -> Vec<Value> {
     for (date, reason) in left_out {
         held.entry(reason).or_default().push(*date);
     }
-    let named = held.into_iter().map(|(reason, dates)| {
+    let named = held.into_iter().map(|(reason, mut dates)| {
+        dates.sort();
         json!({
             "reason": reason,
             "days": dates.len(),
-            "first": dates.iter().min().map(Date::to_string),
-            "last": dates.iter().max().map(Date::to_string),
+            "first": dates.first().map(Date::to_string),
+            "last": dates.last().map(Date::to_string),
+            "dates": dates.iter().map(Date::to_string).collect::<Vec<String>>(),
         })
     });
     named.collect()
@@ -260,10 +268,10 @@ fn spread_of(mut values: Vec<f64>) -> Value {
     })
 }
 
-fn missed(days: &[DayErrors]) -> BTreeMap<&str, u64> {
-    let mut held: BTreeMap<&str, u64> = BTreeMap::new();
-    for (reason, count) in days.iter().flat_map(|day| &day.missed) {
-        *held.entry(reason).or_default() += count;
+fn missed<'a>(days: impl Iterator<Item = &'a Missed>) -> Missed {
+    let mut held = Missed::new();
+    for missed in days {
+        add_missed(&mut held, missed);
     }
     held
 }

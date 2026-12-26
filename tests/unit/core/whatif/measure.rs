@@ -5,6 +5,7 @@ use crate::whatif::made::{Held, Market, Truth};
 use crate::whatif::make::tests::{small, years};
 use crate::whatif::own::own_json;
 use crate::whatif::rule::FIRST_VERSION;
+use crate::whatif::rule::tests::inputs;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -158,9 +159,10 @@ fn chosen_from(measured: &Measured) -> ChosenRule {
         made_on: "NIFTY".to_string(),
         form,
         commit: String::new(),
+        code_version: String::new(),
         marks_sha256: Limits::PLAN.sha256(),
         marks_passed: true,
-        inputs_sha256: String::new(),
+        inputs: inputs(),
         years: ChosenRule::dials_of(form, &measured.years),
     }
 }

@@ -1,6 +1,7 @@
 use crate::results::json::{read_json, write_json};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::{Dial, Form, Group, Key, Shape};
+use crate::whatif::inputs::Inputs;
 use crate::whatif::lock::sha256_hex;
 use crate::whatif::make::YearRule;
 use serde::{Deserialize, Serialize};
@@ -16,6 +17,7 @@ pub struct KeyDial {
     pub ranges: Vec<[f64; 2]>,
     pub days: usize,
     pub from: Group,
+    pub inside: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -32,9 +34,10 @@ pub struct ChosenRule {
     pub made_on: String,
     pub form: Form,
     pub commit: String,
+    pub code_version: String,
     pub marks_sha256: String,
     pub marks_passed: bool,
-    pub inputs_sha256: String,
+    pub inputs: Inputs,
     pub years: Vec<YearDials>,
 }
 
@@ -51,8 +54,8 @@ pub enum RuleError {
     Unreadable(String),
     #[error("its checksum does not fit what it holds")]
     Checksum,
-    #[error("a rule's version starts at 1")]
-    Version,
+    #[error("it is version {0} of a rule, and this code reads version 1")]
+    Version(u32),
     #[error("the rule could not be written: {0}")]
     Write(String),
 }
@@ -70,6 +73,7 @@ impl ChosenRule {
                         ranges: made.ranges.clone(),
                         days: made.days,
                         from: made.from,
+                        inside: made.inside,
                     })
                 })
                 .collect(),
@@ -104,8 +108,8 @@ impl ChosenRule {
         if sealed.rule.checksum() != sealed.checksum {
             return Err(RuleError::Checksum);
         }
-        if sealed.rule.version < FIRST_VERSION {
-            return Err(RuleError::Version);
+        if sealed.rule.version != FIRST_VERSION {
+            return Err(RuleError::Version(sealed.rule.version));
         }
         Ok(sealed.rule)
     }

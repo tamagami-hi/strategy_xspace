@@ -43,6 +43,7 @@ fn bench(from: Date) -> Bench {
         quotes: QuoteDay {
             minutes: Minutes::made([], index.within(0, close)),
             frames: frames.collect(),
+            missed: Missed::new(),
         },
         timed,
     }
@@ -127,6 +128,7 @@ fn every_two_sided_quote_stands_in_the_cell_of_its_distance_in_usual_moves() {
 fn a_one_sided_a_crossed_and_an_empty_quote_count_in_no_cell_but_are_counted() {
     let clean = bench(SEPTEMBER).only(200).spreads();
     let mut spoilt = bench(SEPTEMBER).only(200);
+    spoilt.quotes.missed = Missed::from([("frame_refused".to_string(), 3)]);
     let end = spoilt.end(200);
     let frame = spoilt.quotes.frames.get_mut(&end).unwrap();
     let last = frame.strikes.len() - 1;
@@ -134,6 +136,7 @@ fn a_one_sided_a_crossed_and_an_empty_quote_count_in_no_cell_but_are_counted() {
     frame.puts[last] = Quoted::OneSided;
     frame.calls[1] = Quoted::Crossed;
     let found = spoilt.spreads();
+    assert_eq!(found.uncounted["frame_refused"], 3);
     assert_eq!(found.spreads.len() + 3, clean.spreads.len());
     let more = |name: &str| {
         let of = |held: &SpreadsOfDay| held.uncounted.get(name).copied().unwrap_or(0);

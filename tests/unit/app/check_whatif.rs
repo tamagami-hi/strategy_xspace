@@ -188,7 +188,8 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
     assert_eq!(
         report["left_out"],
         json!([{"reason": "day_not_held", "days": 3,
-                "first": "2021-01-01", "last": "2025-01-01"}]),
+                "first": "2021-01-01", "last": "2025-01-01",
+                "dates": ["2021-01-01", "2021-01-04", "2025-01-01"]}]),
         "three days hold the index alone"
     );
     assert_eq!(report["marks"]["all_passed"], false);
@@ -215,6 +216,79 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
     );
     assert_eq!(said["judged"], 7);
     assert_eq!(said["marks"]["A1"], report["marks"]["each"][0]["passed"]);
+}
+
+#[test]
+fn every_file_says_which_build_and_which_admin_rows_made_it() {
+    let place = Place::new();
+    passing(&place);
+    let rows = ssp_core::whatif::lock::sha256_hex(&fs::read(place.path("admin.json")).unwrap());
+    assert_eq!(place.spreads("spreads", 1).0, 0);
+    assert_eq!(place.exam(Question::Rule2024, true).0, 0);
+    for file in [
+        "chosen/measure.json",
+        "spreads/spreads.json",
+        "exam/exam.json",
+    ] {
+        let report = place.json(file);
+        assert_eq!(report["version"], env!("CARGO_PKG_VERSION"), "{file}");
+        assert_eq!(report["inputs"]["admin_sha256"], *rows, "{file}");
+        assert_eq!(report["clock"]["days"], 16, "{file}");
+        assert_eq!(report["clock"]["missed"], json!({}), "{file}");
+        assert_eq!(report["files_skipped"], json!({}), "{file}");
+    }
+    let rule = &place.json("chosen/rule.json")["rule"];
+    assert_eq!(rule["code_version"], env!("CARGO_PKG_VERSION"));
+    let measured = place.json("chosen/measure.json");
+    assert_eq!(rule["inputs"], measured["inputs"]);
+    assert_eq!(
+        place.json("exam/exam.json")["admin_rows_are_the_rule_s"],
+        true
+    );
+    let mut dearer = admin("2010-01-01");
+    dearer["risk_free_rates"][0]["rate_ppb"] = json!(90_000_000);
+    fs::write(place.path("admin.json"), dearer.to_string()).unwrap();
+    assert_eq!(place.measure("dearer", 1, false).0, 0);
+    let dearer = place.json("dearer/measure.json");
+    assert_ne!(dearer["errors"], measured["errors"]);
+    assert_ne!(dearer["inputs"], measured["inputs"]);
+    assert_eq!(dearer["inputs"]["sha256"], measured["inputs"]["sha256"]);
+    let (_, said) = place.exam(Question::Rule2024, false);
+    assert_eq!(said["admin_rows_are_the_rule_s"], false);
+}
+
+#[test]
+fn a_folder_that_cannot_be_written_says_what_to_do() {
+    let place = Place::new();
+    let said = |folders: Folders| {
+        let args = MeasureArgs {
+            folders,
+            underlying: Index::Nifty,
+            choose: false,
+            without_settled: true,
+        };
+        measured(&args, &small()).unwrap_err()
+    };
+    let gone = Folders {
+        candles: PathBuf::from("/no/such/candles"),
+        ..place.folders("gone", 1)
+    };
+    assert_eq!(said(gone), "--candles names no folder: /no/such/candles");
+    let partial = place.path(".cut.partial");
+    fs::create_dir(&partial).unwrap();
+    let cut = said(place.folders("cut", 1));
+    assert!(cut.contains(&partial.display().to_string()), "{cut}");
+    assert!(cut.contains("remove it once no run is writing"), "{cut}");
+    let candles = what_if();
+    for out in ["new", "new/deeper", "1MIN/CHAIN/../new"] {
+        let inside = Folders {
+            out: candles.join(out),
+            ..place.folders("inside", 1)
+        };
+        let inside = said(inside);
+        assert!(inside.contains("which is only read"), "{out}: {inside}");
+    }
+    assert!(!candles.join("new").exists());
 }
 
 #[test]
@@ -289,9 +363,10 @@ fn an_exam_says_what_it_would_judge_and_opens_nothing_until_told() {
     assert_eq!(
         said,
         json!({"question": "rule_2024", "opened": false, "days": 3, "ready": 1,
-               "not_ready": [{"reason": "day_not_held", "days": 1,
+               "admin_rows_are_the_rule_s": true,
+               "not_ready": [{"reason": "day_not_held", "days": 1, "dates": ["2024-01-02"],
                               "first": "2024-01-02", "last": "2024-01-02"},
-                             {"reason": "no_vix", "days": 1,
+                             {"reason": "no_vix", "days": 1, "dates": ["2024-01-03"],
                               "first": "2024-01-03", "last": "2024-01-03"}]})
     );
     assert!(!place.path("exam").exists());
@@ -367,7 +442,7 @@ fn the_spreads_of_the_archive_s_days_are_written_with_what_was_left_out() {
     assert_eq!(report["days"]["checked"]["days"], 0);
     assert_eq!(
         report["left_out"],
-        json!([{"reason": "day_not_held", "days": 1,
+        json!([{"reason": "day_not_held", "days": 1, "dates": ["2026-10-27"],
                 "first": "2026-10-27", "last": "2026-10-27"}])
     );
     assert_eq!(report["clock"]["days"], 16);
@@ -403,9 +478,11 @@ fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
     assert_eq!(
         said,
         json!({"question": "rule_quotes", "opened": false, "days": 8, "ready": 5,
-               "not_ready": [{"reason": "day_not_held", "days": 1,
+               "admin_rows_are_the_rule_s": true,
+               "not_ready": [{"reason": "day_not_held", "days": 1, "dates": ["2026-10-27"],
                               "first": "2026-10-27", "last": "2026-10-27"},
                              {"reason": "no_vix", "days": 2,
+                              "dates": ["2026-10-19", "2026-10-28"],
                               "first": "2026-10-19", "last": "2026-10-28"}]})
     );
     whatif_archive::a_whole_monday(&place.path("quotes"));

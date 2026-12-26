@@ -8,15 +8,25 @@ const FORM: Form = Form {
     kind: Kind::One,
 };
 
+pub(crate) fn inputs() -> Inputs {
+    Inputs {
+        files: 1,
+        bytes: 2,
+        sha256: "00".to_string(),
+        admin_sha256: "ad".to_string(),
+    }
+}
+
 pub(crate) fn chosen() -> ChosenRule {
     ChosenRule {
         version: FIRST_VERSION,
         made_on: "NIFTY".to_string(),
         form: FORM,
         commit: "26f8afb".to_string(),
+        code_version: "1.11.0".to_string(),
         marks_sha256: Limits::PLAN.sha256(),
         marks_passed: true,
-        inputs_sha256: "00".to_string(),
+        inputs: inputs(),
         years: ChosenRule::dials_of(FORM, known_rules()),
     }
 }
@@ -43,6 +53,9 @@ fn a_written_rule_reads_back_the_same_with_the_dials_of_each_year() {
         for key in Key::all() {
             let expected = made.at(FORM, key).map(|made| made.dial);
             assert_eq!(in_year.dial(key), expected);
+            let marked = in_year.dials.iter().find(|held| held.key == key);
+            let inside = made.at(FORM, key).map(|made| made.inside);
+            assert_eq!(marked.map(|held| held.inside), inside);
         }
         assert!(in_year.dial(KEY).is_some());
     }
@@ -66,13 +79,15 @@ fn a_rule_changed_by_hand_is_refused() {
     std::fs::write(&path, bent).unwrap();
     let refused = ChosenRule::read(&path);
     assert!(matches!(refused, Err(RuleError::Checksum)), "{refused:?}");
-    let none = ChosenRule {
-        version: 0,
-        ..chosen()
-    };
-    none.write(&path).unwrap();
-    let refused = ChosenRule::read(&path);
-    assert!(matches!(refused, Err(RuleError::Version)), "{refused:?}");
+    for version in [0, 2] {
+        let other = ChosenRule {
+            version,
+            ..chosen()
+        };
+        other.write(&path).unwrap();
+        let refused = ChosenRule::read(&path).unwrap_err();
+        assert!(matches!(refused, RuleError::Version(_)), "{refused:?}");
+    }
     std::fs::write(&path, "{\"rule\":1}").unwrap();
     let refused = ChosenRule::read(&path);
     assert!(

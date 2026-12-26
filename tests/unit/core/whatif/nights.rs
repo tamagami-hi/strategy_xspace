@@ -118,6 +118,42 @@ fn a_night_finds_an_option_by_its_strike_when_the_list_of_strikes_moves() {
 }
 
 #[test]
+fn a_night_that_cannot_be_judged_is_named_with_its_evening() {
+    let held = market();
+    let (mut evenings, mut mornings) = read(&held);
+    let dates = &held.market.dates;
+    let days = held.market.days();
+    let mut looked: Vec<(Date, usize)> = days.iter().map(|d| (d.date, d.days_left)).collect();
+    evenings.remove(0);
+    let at = |date| move |morning: &Morning| morning.day.date == date;
+    let third = mornings.iter().position(at(dates[3])).unwrap();
+    mornings.remove(third);
+    let fifth = mornings.iter().position(at(dates[5])).unwrap();
+    mornings[fifth]
+        .prices
+        .strikes
+        .iter_mut()
+        .for_each(|k| *k += 1.0);
+    looked.retain(|(date, _)| *date != dates[7]);
+    mornings.retain(|morning| morning.day.date != dates[7]);
+    let judged = super::nights(&evenings, &mornings, &held.trading, &small());
+    let ends = (&evenings[..], &mornings[..]);
+    let left_out = nights_left_out(&looked, ends, &judged, &held.trading);
+    let named = |at: usize, reason: &str| (dates[at], reason.to_string());
+    assert_eq!(
+        left_out,
+        [
+            named(0, "no_smile_at_the_close"),
+            named(2, "no_frame_at_09_20"),
+            named(4, "no_option_at_09_20"),
+            named(6, "next_day_not_judged"),
+        ]
+    );
+    let lost: Missed = of(&held).swap_remove(0).missed;
+    assert!(lost["contract_not_listed_at_the_end"] > 0, "{lost:?}");
+}
+
+#[test]
 fn every_night_has_a_line() {
     let nights = of(&market());
     let text = nights_csv(&nights);

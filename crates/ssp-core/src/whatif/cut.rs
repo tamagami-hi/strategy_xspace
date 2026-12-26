@@ -40,10 +40,17 @@ impl Prices {
         }
     }
 
-    pub fn price(&self, side: Side, strike: f64) -> Option<f64> {
+    fn place(&self, strike: f64) -> Option<usize> {
         let listed = |held: &f64| held.total_cmp(&strike);
-        let at = self.strikes.binary_search_by(listed).ok()?;
-        self.of(side).get(at).copied().flatten()
+        self.strikes.binary_search_by(listed).ok()
+    }
+
+    pub fn lists(&self, strike: f64) -> bool {
+        self.place(strike).is_some()
+    }
+
+    pub fn price(&self, side: Side, strike: f64) -> Option<f64> {
+        self.of(side).get(self.place(strike)?).copied().flatten()
     }
 }
 

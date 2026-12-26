@@ -126,6 +126,7 @@ impl Given {
                 .filter(|threads| *threads > 0)
                 .ok_or_else(|| bad("--threads", value))?,
         };
+        let processors = std::thread::available_parallelism().map_or(1, usize::from);
         let (candles, admin) = (self.needed("--candles")?, self.needed("--admin")?);
         let (out, commit) = (self.needed("--out")?, self.needed("--commit")?);
         let is_hash = COMMIT_DIGITS.contains(&commit.len())
@@ -139,7 +140,7 @@ impl Given {
                 admin: PathBuf::from(admin),
                 out: PathBuf::from(out),
                 commit,
-                threads,
+                threads: threads.min(processors),
             }),
         }
     }

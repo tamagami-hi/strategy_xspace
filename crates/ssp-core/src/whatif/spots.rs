@@ -4,13 +4,13 @@ use crate::whatif::clock::{LeastDays, Past, PastDay};
 use crate::whatif::days::{FreeSpot, Index, LeftOut as NotListed, Lock, TradingDays, free_spots};
 use crate::whatif::held::Tables;
 use crate::whatif::inputs::{Files, sized};
-use crate::whatif::judge::NoDay;
+use crate::whatif::judge::{Missed, NoDay, add_missed, refused};
 use crate::whatif::lock::{Permit, place, spot_of, vix_of, vix_place};
 use crate::whatif::measure::LeftOut;
 use crate::whatif::spot::{Hours, Minutes};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use time::Date;
 
 pub(super) const CLOCK_OF: Index = Index::Nifty;
@@ -22,6 +22,7 @@ pub(super) struct Learned {
     pub(super) files: Files,
     pub(super) left_out: LeftOut,
     pub(super) nights_left_out: LeftOut,
+    pub(super) missed: Missed,
 }
 
 pub(super) fn learned(
@@ -50,6 +51,10 @@ pub(super) fn learned(
             Err(reason) => left_out.push((*date, reason)),
         }
     }
+    let mut missed = Missed::new();
+    for spot in read.values() {
+        add_missed(&mut missed, &spot.missed);
+    }
     let files = calendar.days.iter().filter(|day| day.spot);
     let files: Vec<Date> = files.map(|day| day.date).collect();
     let mut missing = trading.missing(&files);
@@ -65,6 +70,7 @@ pub(super) fn learned(
         files: read.into_values().flat_map(|spot| spot.files).collect(),
         left_out,
         nights_left_out,
+        missed,
     }
 }
 
@@ -72,19 +78,23 @@ struct Spot {
     minutes: Result<Minutes, String>,
     vix: Option<f64>,
     files: Files,
+    missed: Missed,
 }
 
 impl Spot {
     fn read(root: &Path, spot: &FreeSpot, tables: Tables<'_>) -> Self {
-        let minutes = spot_of(root, spot)
-            .map(|day| Minutes::of_candles(&day))
-            .map_err(|error| error.kind().to_string());
-        let (vix, file) = vix_at_the_close(root, spot, tables);
+        let day = spot_of(root, spot).map_err(|error| error.kind().to_string());
+        let evening = Evening::read(root, spot, tables);
+        let mut missed = evening.missed;
+        if let Ok(day) = &day {
+            add_missed(&mut missed, &refused("index_frame", &day.reading));
+        }
         let index = sized(root, &place(spot, Segment::Index, CLOCK_OF));
         Self {
-            minutes,
-            vix,
-            files: index.into_iter().chain(file).collect(),
+            minutes: day.map(|day| Minutes::of_candles(&day)),
+            vix: evening.vix,
+            files: index.into_iter().chain(evening.file).collect(),
+            missed,
         }
     }
 
@@ -110,16 +120,25 @@ impl Spot {
     }
 }
 
-pub(super) fn vix_at_the_close(
-    root: &Path,
-    permit: &impl Permit,
-    tables: Tables<'_>,
-) -> (Option<f64>, Files) {
-    let minutes = vix_of(root, permit).map(|day| Minutes::of_candles(&day));
-    let hours = Hours::of(tables.sessions, CLOCK_OF, permit.date());
-    let last = hours.and_then(|hours| hours.last_word(minutes.as_ref().ok()?));
-    let vix = last.map(|(_, vix)| vix);
-    (vix, sized(root, &vix_place(permit)).into_iter().collect())
+pub(super) struct Evening {
+    pub(super) vix: Option<f64>,
+    pub(super) file: Option<(PathBuf, u64)>,
+    pub(super) missed: Missed,
+}
+
+impl Evening {
+    pub(super) fn read(root: &Path, permit: &impl Permit, tables: Tables<'_>) -> Self {
+        let day = vix_of(root, permit).ok();
+        let hours = Hours::of(tables.sessions, CLOCK_OF, permit.date());
+        let last = day.as_ref().zip(hours);
+        let last = last.and_then(|(day, hours)| hours.last_word(&Minutes::of_candles(day)));
+        let read = day.as_ref().map(|day| refused("vix_frame", &day.reading));
+        Self {
+            vix: last.map(|(_, vix)| vix),
+            file: sized(root, &vix_place(permit)),
+            missed: read.unwrap_or_default(),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -37,6 +37,9 @@ fn a_leftover_partial_folder_is_not_reused() {
     fs::create_dir_all(root.path().join(".r1.partial")).unwrap();
     let refused = PartialFolder::create(root.path(), "r1").unwrap_err();
     assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+    let (said, partial) = (refused.to_string(), root.path().join(".r1.partial"));
+    assert!(said.contains(&partial.display().to_string()), "{said}");
+    assert!(said.contains("remove it once no run is writing"), "{said}");
 }
 
 #[test]
