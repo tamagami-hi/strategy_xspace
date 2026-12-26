@@ -20,9 +20,10 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
    Beside the contract stands **what time alone takes** ([measure.md](measure.md#what-time-alone-takes)): its price split into worth now and time value; what goes in the next 15 and 60 minutes, by 15:00 and by the expiry, and with 1 day left by today's close and by tomorrow's 09:20; in rupees, for a lot and as a share of the time value. Always beside it the other side: the move, up and down, that makes it good. In the contract's chart a thin dashed line, "if nothing moves"; along each line of the picture, time's part so far. And a small table of the Greeks (T41), for the picture's minute and for each line at the pointer's minute. All of it for one contract or the at-the-money straddle, never for a whole strategy: that is the second stage.
    After a fast move **the peak** stands there too ([market.md](market.md#t43-the-peak-and-what-it-takes-now)): the contract's highest price since the move began, with its minute and the index then; the index level it takes to see that price again, new at every minute; and where the premium went since, in three parts that add up. For the buyer and for the seller, the bad case as plainly as the good one. In the contract's chart a thin line at the peak, in the spot's a thin line for the level it takes, which moves away as time passes. The day's highest price stands beside it in small type.
 8. **Priced in against what came,** for each line and the real day: "this path moved 1.4 times what the options priced". No average over the paths is offered anywhere. At the start it also says what the options expect beside what the cloud holds: "The options price ±0.8% to the close, half of the paths stay within ±0.5%", with a warning when the two lie further apart than on 95 of 100 past days: then the options know of something history does not.
-9. **The smile** at the start and at the pointer's minute, one over the other. Inside the last half hour of an expiry day neither it nor the at-the-money IV is shown, in any chart ([measure.md](measure.md#the-pass-marks)).
-10. **The table** of index moves against volatility moves, every cell priced.
-11. **What this rests on:** the drift and both dials for this start with their ranges and days, and for each price on a line what it would be at both ends of that range; how many past days the cloud draws from; the tool's own record ("Since 1 September 2026: 80 days, the real price closed outside the edges on 1"); what the tool cannot show.
+9. **Days that turn** ([market.md](market.md#days-that-turn)): how many of the 2,000 paths fall hard and come back, and how many rise hard and fall back; beside each, how many past days did the same from this hour. For the at-the-money put and call of the start and for each contract with a chart, on those paths alone: the price now, at the path's own low or high, and at 15:15 or the settlement, the middle one and where 90 of 100 lie. The low comes at another minute on each path, so the block says when, the middle and 90 of 100. Fewer than 100 such paths: the count alone. No premium after a turn stands there until B11 has passed.
+10. **The smile** at the start and at the pointer's minute, one over the other. Inside the last half hour of an expiry day neither it nor the at-the-money IV is shown, in any chart ([measure.md](measure.md#the-pass-marks)).
+11. **The table** of index moves against volatility moves, every cell priced.
+12. **What this rests on:** the drift and both dials for this start with their ranges and days, and for each price on a line what it would be at both ends of that range; how many past days the cloud draws from; the tool's own record ("Since 1 September 2026: 80 days, the real price closed outside the edges on 1"); what the tool cannot show.
 
 **No percentages** stand on the cloud, the edges or a line until marks B and C have passed; afterwards what may be shown comes back to the operator as a question.
 
@@ -54,6 +55,9 @@ The page's sentences, so that they are the same everywhere:
 | where the premium went | "₹53 because the index came back, ₹17 because time passed, ₹8 because volatility cooled." |
 | the peak is out of reach of the rule | "More than 3% away, further than the rule was measured." |
 | the check after fast moves has not passed | "What it takes to see the peak again is not shown: after fast falls the real premiums did not follow the rule." |
+| days that turn | "Of the 2,000 paths 214 fall hard and come back, 187 rise hard and fall back. From this hour 1 in 9 past days did one of the two." |
+| under it, always | "Which of them comes is not foretold: these paths are picked by what they do later." |
+| the premiums after a turn have not passed | "What a put and a call are worth after the turn is not shown: on past days volatility cooled in more ways than on the paths." |
 | a part of the day whose proof is not trusted | "What time takes in the afternoon is not shown: on past days it did not fit the real premiums." |
 | theta beside the replay's | "For the next hour, counted by how much the market usually moves in it. The replay counts by the wall clock." |
 
@@ -127,6 +131,10 @@ Every sentence of [Words](#words) from the answers' fields, none made up by the 
 ### T46: the peak
 
 `PeakPart.tsx`, the two thin lines in `WhatIfChart.tsx`. Tests: no fast move, no part and no line; the three parts add up as shown; the level moves with the minute and the peak does not; the buyer's and the seller's sentence stand together, and "before the spread" under them; a side whose check has not passed shows its reason and no number; no percentage of T45 before its check has passed.
+
+### T58: days that turn, on the page
+
+`TurnsPart.tsx`, from the answers of T24, asked by the same definition from the start the user has chosen. The contracts with a chart are priced on every path already, the two at the money are added. Tests: the counts are the answer's; the two at-the-money contracts stand there with no chart open; the three moments and the minute of the turn stand together; fewer than 100 paths show the count alone; before B11 has passed no premium is found in the block, and its reason stands there; the sentence that nothing is foretold is always there; the figures of past days are the answer's, counted anew, never written into the page.
 
 ### T32: the manual, the documents, the journeys
 

@@ -99,7 +99,7 @@ A day held both ways is played from the kind asked for, never from a mixture, as
 
 **The days:** 2020 to 2023, 2025 and January to August 2026, about 1,410, each drawn from the free days before it; then 2024, once. **One start a day,** 09:45, decides the marks **[p]**: one day is one observation.
 
-**A test every 30 minutes** (the operator, 26 December 2026): the same is asked from every half hour after the open, 09:45, 10:15 and so on to 15:15, twelve starts, each with a table of its own, B1 to B8 and C, with its days. The eleven after 09:45 are shown apart and never added to it or to each other, since starts of one day overlap and are not new observations. They run with the variant chosen at 09:45. A start is asked only about times up to the close, and a time that falls on the close counts once, as the close: so 60 minutes are asked up to the start at 14:15, and at 15:15 only the close is left. In the months when the index stops at 15:15 there is no start at 15:15.
+**A test every 30 minutes** (the operator, 26 December 2026): the same is asked from every half hour after the open, 09:45, 10:15 and so on to 15:15, twelve starts, each with a table of its own, B1 to B8, B10, B11 and C, with its days. The eleven after 09:45 are shown apart and never added to it or to each other, since starts of one day overlap and are not new observations. They run with the variant chosen at 09:45. A start is asked only about times up to the close, and a time that falls on the close counts once, as the close: so 60 minutes are asked up to the start at 14:15, and at 15:15 only the close is left. In the months when the index stops at 15:15 there is no start at 15:15.
 
 **The groups** are formed only by what was known at the start: India VIX (three equal parts, their limits taken from the days before), trading days left (0, 1, 2 or more). Never by what happened afterwards. Time of day is shown apart. Budget, RBI and election days stay in every mark and are shown apart as well.
 
@@ -117,6 +117,8 @@ A day held both ways is played from the kind asked for, never from a mixture, as
 | B7 | **Misses do not come in a row.** Days outside the 90% range one after the other are no more than luck gives (19 in 20, the days put in random order), as banks test it ([Christoffersen](https://doi.org/10.2307/2527341)). A tool that is right on the year and blind for a whole sell-off fails here. First look: 10 such pairs, luck gives 9 to 23 |
 | B8 | **The cloud widens as the day does:** the mean size of a 5-minute move in each half hour, real against paths, within 10% **[p]**. In the real days it is 2.1 times the usual in the first quarter of an hour, 0.8 at noon, 1.1 in the last half hour |
 | B9 | **Expiry day and the strike with the most open interest:** the number of expiry days whose last half hour averages within 0.2% of it, from 14:00, lies within what the cloud says (19 in 20). First look: 131 of 290 days, the cloud says 119 ± 15, so no pull is found; the S&P 500 [shows none either since 2016](https://harbourfrontquant.substack.com/p/from-pinning-to-amplification-evidence). If it ever appears, the paths of expiry days have to learn it |
+| B10 | **Days that turn come as often:** the number of days that fall or rise hard and take it back ([what counts](#days-that-turn)) against what the paths say, each day its own share of the 2,000. It passes within what luck allows 98 times in 100 (ENG-44) |
+| B11 | **After the turn volatility cools as widely:** the 60 minutes after a hard fall's low, and after a hard rise's high, against the rule; each real day among its own paths, falls and rises each by themselves (ENG-44). It closes only what the page shows of premiums after a turn, never the gate |
 
 **The blind test,** beside the marks **[p]**: someone who does not know the days is shown six rests of a day, one real and five drawn, thirty times over, without date and price level, in percent only. Picking the real one by luck succeeds 5 times; 10 or more, and something in the paths still gives them away, and is looked for. A small classifier does the same with all days. Neither is a gate: they say where to look.
 
@@ -143,6 +145,40 @@ Decided by the operator on 26 December 2026 (ENG-36), from both sides' research.
 2. **The way back after a fast move:** the four counts of [T45](#t45-how-often-the-peak-comes-back), with a table by the time left beside them.
 
 Shown, judging nothing: what volatility adds after a fall and after a rise; the melt of an expiry day by half hours; the late swings of cheap options on expiry day.
+
+**A third one judges beside them:** B10, [the days that turn](#days-that-turn). A form may be chosen because it passes B10 where the plain paths fail it, by the rule above.
+
+### Days that turn
+
+The operator, 26 December 2026 (ENG-44): "Prepare What if for two-phase days like 22 December: a hard fall (or rise) and a full turn back, with volatility cooling faster than the rule." Such turns must come on the paths as often as on real days, volatility must cool after them as widely, and the page shows how many paths turn and what a put and a call are worth on them. What counts and both marks were fixed before a real day was counted ("Yes, use them."). They were tried on made-up numbers alone.
+
+**What counts,** the same words for a real day and for a path, on minute prices, from the start to 15:15; 09:45 decides, the other eleven starts are shown apart:
+
+- **U, the usual day's move:** India VIX at the start over the root of 250. One U for the day and its 2,000 paths, and the same one at every later start, so "hard" means as many points at 13:45 as at 09:45.
+- **The leg:** the largest fall between any two minutes after the start, the high first, in logarithms. **The way back:** the highest point after the low, less the low, over the leg.
+- **A turn down and up:** a leg of at least 0.75 U and a way back of at least 0.75. **Up and down** is the mirror of it. A day may have both.
+- What came before the start plays no part: a path knows only what comes after it.
+- **Shown, judging nothing:** the whole table of legs of 0.5, 0.75, 1 and 1.25 U by ways back of 0.5, 0.75 and 1; both sides apart; by days left and by India VIX's three groups.
+
+**B10, as often.** The number of days with a turn, either way, lies within what a right tool would meet in 98 of 100 tries, worked out from each day's own share of its paths. On 1,410 made-up days of which 268 turn that is 234 to 303: a right tool passes 98 of 100, turns a fifth more often than the paths say 13, a fifth less often 8. An error of a tenth it would mostly miss, and the report says so. **It belongs to gate B:** paths that turn too often or too rarely are wrong paths.
+
+**B11, as widely.** For each hard leg, turned back or not:
+
+c = ln(height at the money 60 minutes after the low) − ln(what [the rule](measure.md#the-definitions) tells for that very way of the index, from the height at the low)
+
+On a path c is read in the same way. The rule is in both, so what is compared is what the rule leaves over: whether real days stray from it after a hard leg as far as the paths do.
+
+- **When:** the low lies by 14:15; on an expiry day before 14:00, since 60 minutes later volatility must still be readable, and from 15:00 it is not.
+- **Where the real c lies** among those of the day's own paths with a hard leg to the same side, by rank: with n such paths it is below their 5% line if it is among the lowest 5 in 100 of the n + 1. Above the 95% line and inside the middle half likewise. A day with fewer than 100 such paths is counted and not judged.
+- **Six counts,** falls and rises each by themselves: below, above, in the middle half. Each passes within what a right tool meets in 99 of 100 tries; with 240 days a side that is 4 to 21 at an edge and 100 to 140 in the middle. All six hold for a right tool in 96 of 100. Days that spread a quarter wider than the paths pass in 6, two fifths wider or three tenths narrower never.
+- **If it fails,** the page shows no premiums after a turn, with the reason, and everything else stands. Nothing is mended by hand for it; a form that passes the other marks and mends it may be chosen by T21's own rule.
+- **Shown beside it:** the same after 30 minutes and to 15:15 (14:59 on an expiry day); turned and not turned apart.
+
+**A join can lose the cooling.** Inside a run the past day brings it along; where a run ends at the low the next one does not know of it. So the paths' own c is shown with a join in the hour after the low and without one. That needs no real day, and is read as soon as there are paths.
+
+**A start just after the shock.** For the later starts the same c is shown for a hard leg that ended in the hour before the start, and for this table alone the leg may begin at the opening price, since some shocks come in the first minute. It judges nothing: [the cooling](measure.md) after fast moves has a check of its own (T44).
+
+**2024** is judged by the same marks, with bands of its own size, once, with the rest of gate B. 22 December 2026 is judged by nothing, as every day opened for study.
 
 ### A path that remembers
 
@@ -312,6 +348,12 @@ For each contract with a peak, the share of the 2,000 paths on which the price a
 Until it has passed, the page shows no such percentage (line 13 of [the plan](README.md#what-is-decided)).
 
 Tests: on paths made by hand the share and the minute are right; a path that touches the peak inside a minute only does not count; the start of the check does not move when the rest of the day is replaced; a market drawn from the tool's own paths passes and one whose paths come back twice as often fails. Control: start at the furthest point.
+
+### T57: days that turn
+
+`turns.rs`, asked by `check whatif paths` with the other marks, written into `paths.json` under `turns`. Built with T20, run with T21. [What counts, and both marks](#days-that-turn).
+
+Tests: a day drawn by hand has its leg, its way back and its minutes; a rise is the mirror of a fall; a fall that is taken back before a larger one that is not is no turn; what lies before the start changes nothing; the same day counts the same read as a path; a market drawn from the tool's own paths passes both marks; paths that turn half as often as the days fail B10; paths whose volatility strays half as far after a low fail B11 and close the premiums alone, not the gate; a day cooler after falls and warmer after rises is not evened out; the low of an expiry day at 14:00 is not asked; fewer than 100 such paths are counted and not judged; the rank with 100 paths by hand. Controls: judge falls and rises together; take the plain quantile; let the leg begin at the open.
 
 ### T49: the last half hour of a monthly expiry day
 
