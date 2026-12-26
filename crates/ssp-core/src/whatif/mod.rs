@@ -35,6 +35,7 @@ pub mod dice;
 pub mod ends;
 mod equations;
 pub mod errors;
+pub mod events;
 pub mod fades;
 pub mod fast;
 pub mod follow;

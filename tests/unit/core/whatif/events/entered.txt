@@ -1,0 +1,70 @@
+2017-12-06|policy|RBI policy decision, usual hour 14:30
+2018-02-01|budget|Union Budget 2018-19 (full), 11:00
+2018-02-07|policy|RBI policy decision, usual hour 14:30
+2018-04-05|policy|RBI policy decision, usual hour 14:30
+2018-06-06|policy|RBI policy decision, 14:30
+2018-08-01|policy|RBI policy decision, 14:30
+2018-10-05|policy|RBI policy decision, 14:30
+2018-12-05|policy|RBI policy decision, 14:30
+2019-02-01|budget|Interim Budget 2019-20 (interim), 11:00
+2019-02-07|policy|RBI policy decision, 11:45
+2019-04-04|policy|RBI policy decision, 11:45
+2019-05-23|election|Lok Sabha election, results, 08:00
+2019-06-06|policy|RBI policy decision, 11:45
+2019-07-05|budget|Union Budget 2019-20 (full), 11:00
+2019-08-07|policy|RBI policy decision, 11:45
+2019-10-04|policy|RBI policy decision, 11:45
+2019-12-05|policy|RBI policy decision, 11:45
+2020-02-01|budget|Union Budget 2020-21 (full), 11:00
+2020-02-06|policy|RBI policy decision, 11:45
+2020-03-27|policy|RBI policy decision (brought forward from 3 April), 10:00
+2020-05-22|policy|RBI policy decision (brought forward from 5 June), 10:00
+2020-08-06|policy|RBI policy decision, 12:00
+2020-10-09|policy|RBI policy decision (put off from 1 October), 10:00
+2020-12-04|policy|RBI policy decision, 10:00
+2021-02-01|budget|Union Budget 2021-22 (full), 11:00
+2021-02-05|policy|RBI policy decision, 10:00
+2021-04-07|policy|RBI policy decision, 10:00
+2021-06-04|policy|RBI policy decision, 10:00
+2021-08-06|policy|RBI policy decision, 10:00
+2021-10-08|policy|RBI policy decision, 10:00
+2021-12-08|policy|RBI policy decision, 10:00
+2022-02-01|budget|Union Budget 2022-23 (full), 11:00
+2022-02-10|policy|RBI policy decision (put off from 9 February), 10:00
+2022-04-08|policy|RBI policy decision, 10:00
+2022-05-04|policy|RBI policy decision (outside the schedule), 14:00
+2022-06-08|policy|RBI policy decision
+2022-08-05|policy|RBI policy decision (put off from 4 August), 10:00
+2022-09-30|policy|RBI policy decision, 10:00
+2022-12-07|policy|RBI policy decision, 10:00
+2023-02-01|budget|Union Budget 2023-24 (full), 11:00
+2023-02-08|policy|RBI policy decision, 10:00
+2023-04-06|policy|RBI policy decision, 10:00
+2023-06-08|policy|RBI policy decision, 10:00
+2023-08-10|policy|RBI policy decision, 10:00
+2023-10-06|policy|RBI policy decision, 10:00
+2023-12-08|policy|RBI policy decision, 10:00
+2024-02-01|budget|Interim Budget 2024-25 (interim), 11:00
+2024-02-08|policy|RBI policy decision, 10:00
+2024-04-05|policy|RBI policy decision, 10:00
+2024-06-04|election|Lok Sabha election, results, 08:00
+2024-06-07|policy|RBI policy decision, 10:00
+2024-07-23|budget|Union Budget 2024-25 (full), 11:00
+2024-08-08|policy|RBI policy decision, 10:00
+2024-10-09|policy|RBI policy decision, 10:00
+2024-12-06|policy|RBI policy decision, 10:00
+2025-02-01|budget|Union Budget 2025-26 (full), 11:00
+2025-02-07|policy|RBI policy decision, 10:00
+2025-04-09|policy|RBI policy decision, 10:00
+2025-06-06|policy|RBI policy decision, 10:00
+2025-08-06|policy|RBI policy decision (brought forward from 7 August), 10:00
+2025-10-01|policy|RBI policy decision, 10:00
+2025-12-05|policy|RBI policy decision, 10:00
+2026-02-01|budget|Union Budget 2026-27 (full), 11:00
+2026-02-06|policy|RBI policy decision, 10:00
+2026-04-08|policy|RBI policy decision, 10:00
+2026-06-05|policy|RBI policy decision, 10:00
+2026-08-05|policy|RBI policy decision, 10:00
+2026-10-07|policy|RBI policy decision, 10:00
+2026-12-04|policy|RBI policy decision, 10:00
+2027-02-05|policy|RBI policy decision (planned)
