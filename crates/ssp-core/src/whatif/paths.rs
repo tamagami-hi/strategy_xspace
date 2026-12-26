@@ -1,12 +1,15 @@
 use crate::whatif::alike::{COUNTS_FROM, weight};
 use crate::whatif::along::Told;
 use crate::whatif::behind::{Behind, Lent, Run, runs};
+use crate::whatif::between::rule_after;
 use crate::whatif::cloud::Columns;
 use crate::whatif::dice::{Weights, day_of};
 use crate::whatif::errors::Dialled;
+use crate::whatif::fades::{Fades, Small, Stood, TILT, halves};
 use crate::whatif::form::Way;
 use crate::whatif::halt::Halts;
 use crate::whatif::known::{Known, NotKnown};
+use crate::whatif::price::{LONGEST, alone};
 use crate::whatif::walk::Walk;
 
 const PERCENT: f64 = 100.0;
@@ -34,6 +37,7 @@ pub struct Paths {
     spot: Vec<f32>,
     height: Vec<f32>,
     grown: Vec<f32>,
+    fades: Fades,
 }
 
 impl Paths {
@@ -46,6 +50,7 @@ impl Paths {
             spot,
             height,
             grown,
+            fades: Fades::default(),
         }
     }
 
@@ -57,7 +62,10 @@ impl Paths {
                 .collect()
         };
         let columns = [&self.spot, &self.height, &self.grown].map(of);
-        Self::of(self.from, wanted.len(), columns)
+        Self {
+            fades: self.fades.only(wanted),
+            ..Self::of(self.from, wanted.len(), columns)
+        }
     }
 
     pub fn spots(&self) -> Columns<'_> {
@@ -80,6 +88,14 @@ impl Paths {
         let drawn = self.spot.iter().zip(values);
         let without = drawn.filter(|(spot, value)| !spot.is_nan() && value.is_nan());
         without.count()
+    }
+
+    pub fn small(&self, path: usize, minute: usize) -> Small {
+        self.fades.at(path, minute)
+    }
+
+    pub fn halve_after(&self) -> Small {
+        self.fades.halves
     }
 
     pub fn first_halt(&self) -> Option<usize> {
@@ -145,6 +161,30 @@ fn ready(
     })
 }
 
+fn fades(
+    known: &Known,
+    behind: &Behind,
+    dialled: &dyn Dialled,
+    (from, count, ready): (usize, usize, &[Ready]),
+) -> Option<Fades> {
+    let place = (behind.group(from), Way::Fall);
+    let rule = rule_after(LONGEST, dialled, place, (known.evening().vix, 0.0));
+    let growth = alone(rule)?.bend;
+    let alike = behind.alike().iter();
+    let stood: Vec<Stood> = alike
+        .map(|then| behind.stood(then, growth.as_ref()))
+        .collect();
+    let now = behind.stands_off(known.small(), from, growth.as_ref());
+    let mut fades = Fades::new(halves(stood.iter()), now);
+    for ready in ready {
+        let run = (ready.run.from, ready.run.to, from);
+        let lent = stood.iter().zip(&ready.lent);
+        let lent = lent.map(|(stood, lent)| lent.as_ref().map(|_| stood));
+        fades.add_run(run, lent, count);
+    }
+    Some(fades)
+}
+
 pub fn paths(
     known: &Known,
     behind: &Behind,
@@ -172,6 +212,8 @@ pub fn paths(
         taken: vec![0; count],
     };
     drawn.runs = ready.iter().map(taken).collect();
+    let stands = (from, count, &ready[..]);
+    drawn.fades = fades(known, behind, dialled, stands).ok_or(NotKnown::NoRule)?;
     let mut logs = so_far.logs().to_vec();
     logs.resize(close + 1, 0.0);
     let start = known.cut().moment.index;
@@ -195,6 +237,7 @@ pub fn paths(
             };
             let times = size / lent.size;
             let (stood, began, by) = (logs[run.from], height, grown);
+            let tilt = cut.tilt + drawn.fades.begin((at, path), day)[TILT];
             for minute in run.from + 1..=run.to {
                 let step = then.logs()[minute] - then.logs()[minute - 1];
                 logs[minute] = logs[minute - 1] + times * step;
@@ -202,7 +245,7 @@ pub fn paths(
                 let movement = logs[minute] - stood;
                 let told = &ready.told[place][Way::of(0.0, movement) as usize];
                 let own = f64::from(lent.own[place]);
-                height = told.height(began, cut.tilt, movement) * own;
+                height = told.height(began, tilt, movement) * own;
                 grown = by * told.grown() * own;
                 let level = start * (logs[minute] - logs[from]).exp();
                 drawn.put((path, minute - from), (level, height, grown));

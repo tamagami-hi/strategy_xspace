@@ -121,7 +121,7 @@ impl World {
         )
     }
 
-    fn rows(&self, made: &MadeDay) -> Vec<PastMinute> {
+    pub(crate) fn rows(&self, made: &MadeDay) -> Vec<PastMinute> {
         let timed = self.timed(made.day);
         let of = |at: usize| {
             let left = timed.clock.left(timed.hours.open + at as u64 * MINUTE);

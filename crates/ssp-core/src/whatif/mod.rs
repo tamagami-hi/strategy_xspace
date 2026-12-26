@@ -28,6 +28,7 @@ pub mod dials_report;
 pub mod dice;
 mod equations;
 pub mod errors;
+pub mod fades;
 pub mod fast;
 pub mod followed;
 pub mod following;

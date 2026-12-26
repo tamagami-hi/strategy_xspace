@@ -78,7 +78,7 @@ impl Growth {
         }
     }
 
-    fn one_move_away(&self, gone: f64) -> f64 {
+    pub(super) fn one_move_away(&self, gone: f64) -> f64 {
         let [down, up] = ONE_MOVE_AWAY.map(|place| self.at(place, gone));
         1.0 + (down + up) / 2.0
     }
