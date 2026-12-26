@@ -263,31 +263,7 @@ impl<'a> Ahead<'a> {
     }
 
     pub fn premiums(&self, side: Side, strike: f64) -> Premiums {
-        let Moment {
-            tau, years, rate, ..
-        } = self.to;
-        let discount = (-rate * years).exp();
-        let worth = |forward: f64, strike: f64| match side {
-            Side::Call => (forward - strike).max(0.0) * discount,
-            Side::Put => (strike - forward).max(0.0) * discount,
-        };
-        let settling = self.to.settling;
-        if let Settling::Part { left, mean } = settling
-            && left <= 0.0
-        {
-            return Premiums::Exercised(worth(mean, strike));
-        }
-        let (rest, share) = (settling.strike(strike), settling.share());
-        let exercised = share * worth(self.forward, rest);
-        if rest <= 0.0 || self.is_settled() {
-            return Premiums::Exercised(exercised);
-        }
-        Premiums::Alive {
-            exercised,
-            share,
-            yearly: (tau / years).sqrt(),
-            premium: Premium::new(side, self.forward, rest, years, rate),
-        }
+        Premiums::of(&self.to, self.forward, side, strike)
     }
 
     pub fn price(&self, side: Side, strike: f64, sigma: f64) -> Option<f64> {
@@ -307,6 +283,37 @@ pub enum Premiums {
 }
 
 impl Premiums {
+    pub fn of(to: &Moment, forward: f64, side: Side, strike: f64) -> Self {
+        let Moment {
+            tau,
+            years,
+            rate,
+            settling,
+            ..
+        } = *to;
+        let discount = (-rate * years).exp();
+        let worth = |forward: f64, strike: f64| match side {
+            Side::Call => (forward - strike).max(0.0) * discount,
+            Side::Put => (strike - forward).max(0.0) * discount,
+        };
+        if let Settling::Part { left, mean } = settling
+            && left <= 0.0
+        {
+            return Self::Exercised(worth(mean, strike));
+        }
+        let (rest, share) = (settling.strike(strike), settling.share());
+        let exercised = share * worth(forward, rest);
+        if rest <= 0.0 || tau <= 0.0 {
+            return Self::Exercised(exercised);
+        }
+        Self::Alive {
+            exercised,
+            share,
+            yearly: (tau / years).sqrt(),
+            premium: Premium::new(side, forward, rest, years, rate),
+        }
+    }
+
     pub fn at(&self, sigma: f64) -> Option<f64> {
         match self {
             Self::Exercised(worth) => Some(*worth),
