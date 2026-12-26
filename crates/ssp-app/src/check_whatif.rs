@@ -1,6 +1,7 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED};
-use crate::cli_whatif::{ExamArgs, Folders, MeasureArgs, SpreadsArgs, WhatIfArgs};
+use crate::check_whatif_exam::examined;
+use crate::cli_whatif::{Folders, MeasureArgs, SpreadsArgs, WhatIfArgs};
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::results::folder::PartialFolder;
@@ -11,27 +12,22 @@ use ssp_core::whatif::form::Form;
 use ssp_core::whatif::held::{Held, Tables};
 use ssp_core::whatif::inputs::Inputs;
 use ssp_core::whatif::limits::Limits;
-use ssp_core::whatif::lock::{Asked, Question, RULE_FILE, open};
-use ssp_core::whatif::marks::{Mark, Scope};
-use ssp_core::whatif::measure::{LeftOut, Measured, Setting, examine, measure};
+use ssp_core::whatif::lock::RULE_FILE;
+use ssp_core::whatif::marks::Mark;
+use ssp_core::whatif::measure::{LeftOut, Measured, Setting, measure};
 use ssp_core::whatif::nights::nights_csv;
 use ssp_core::whatif::numbers::Numbers;
 use ssp_core::whatif::own::own_csv;
-use ssp_core::whatif::quotes::{JUDGED_SPREAD, QuotePermit};
-use ssp_core::whatif::report::{days_csv, examined_json, gaps_csv, measured_json, reasons};
+use ssp_core::whatif::quotes::QuotePermit;
+use ssp_core::whatif::report::{days_csv, gaps_csv, measured_json, reasons};
 use ssp_core::whatif::rule::{ChosenRule, FIRST_VERSION};
 use ssp_core::whatif::spreads::{spreads_csv, spreads_json};
 use ssp_core::whatif::threads::spread;
 use std::io::{self, Write};
 use std::path::Path;
-use time::{Date, OffsetDateTime};
+use time::Date;
 
-const ABOUT_THE_CLOSE: &str = "in the months of the closing auction, 2026-08-03 to 2026-12-06, \
-    the close is 15:15. The options already look to the auction then, and their forward can stand \
-    well away from the index. Part of the error at the close is that gap (gaps.csv), and it is \
-    the same for every rule";
-
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Least {
@@ -149,98 +145,6 @@ fn rule_of(
     }
 }
 
-fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
-    let folders = &args.folders;
-    let rows = read_admin_rows(&folders.admin)?;
-    let events = events(&rows, args.question.index())?;
-    let (rule, limits) = chosen(&args.rule)?;
-    let mut held = held(folders, &rows, args.question.index(), least)?;
-    if let Some(archive) = &args.archive {
-        held = held.with_quotes(archive.clone())?;
-    }
-    let ready = held.ready(args.question, &rule);
-    let question = args.question.name();
-    let same_admin_rows = rows.sha256 == rule.inputs.admin_sha256;
-    let said = |opened: bool| {
-        json!({
-            "question": question,
-            "opened": opened,
-            "admin_rows_are_the_rule_s": same_admin_rows,
-            "days": ready.days,
-            "ready": ready.ready,
-            "not_ready": reasons(&ready.not_ready),
-        })
-    };
-    if ready.ready == 0 {
-        return Ok((REFUSED, said(false)));
-    }
-    if !args.open {
-        return Ok((COMPLETE, said(false)));
-    }
-    let folder = begin(folders, args.archive.as_deref())?;
-    let asked = Asked {
-        at: OffsetDateTime::now_utc(),
-        commit: folders.commit.clone(),
-        marks_sha256: limits.sha256(),
-    };
-    let beside = args.rule.parent().unwrap_or(Path::new("."));
-    let opened = open(args.question, asked, beside).map_err(|error| error.to_string())?;
-    let listing = held.opened_days(&opened);
-    held.read_evenings(&listing.days, folders.threads);
-    let setting = Setting {
-        numbers: least.numbers.clone(),
-        limits,
-        threads: folders.threads,
-    };
-    let scope = match args.question {
-        Question::RuleSensex => Some(Scope::Sensex),
-        Question::Rule2024 => Some(Scope::Year2024),
-        _ => None,
-    };
-    let quoted = args.archive.is_some();
-    let mut found = examine(
-        &listing.days,
-        (&rule, scope),
-        &setting,
-        |day| match quoted {
-            true => held.quoted(day),
-            false => held.judged(day),
-        },
-    );
-    let unlisted = listing.left_out.into_iter();
-    found
-        .left_out
-        .extend(unlisted.map(|(date, reason)| (date, reason.name().to_string())));
-    let mut report = head(folders);
-    add(&mut report, judged_by(&setting.limits));
-    report.insert("question".to_string(), json!(question));
-    report.insert("rule_version".to_string(), json!(rule.version));
-    report.insert("form".to_string(), json!(rule.form.name()));
-    let inputs = match quoted {
-        true => held.quoted_inputs(&listing.days),
-        false => held.inputs(&listing.days),
-    };
-    report.insert("inputs".to_string(), json!(inputs));
-    report.insert(
-        "admin_rows_are_the_rule_s".to_string(),
-        json!(same_admin_rows),
-    );
-    add(&mut report, read_with(&held));
-    if quoted {
-        report.insert("widest_spread".to_string(), json!(JUDGED_SPREAD));
-        report.insert("about_the_close".to_string(), json!(ABOUT_THE_CLOSE));
-    }
-    add(&mut report, examined_json(&found, &events));
-    write_json(&folder.path().join("exam.json"), &report).map_err(unwritten)?;
-    write(&folder, "days.csv", &days_csv(&found.errors, &["rule"]))?;
-    write(&folder, "gaps.csv", &gaps_csv(&found.errors))?;
-    folder.finish().map_err(unwritten)?;
-    let mut said = said(true);
-    said["judged"] = json!(found.errors.len());
-    said["marks"] = json!(passed(&found.marks));
-    Ok((COMPLETE, said))
-}
-
 fn counted(args: &SpreadsArgs, least: &Least) -> Result<(u8, Value), String> {
     let folders = &args.folders;
     let rows = read_admin_rows(&folders.admin)?;
@@ -269,7 +173,7 @@ fn counted(args: &SpreadsArgs, least: &Least) -> Result<(u8, Value), String> {
     let cells = found["cells"].as_array().map_or(0, Vec::len);
     let mut report = head(folders);
     report.insert("underlying".to_string(), json!(args.underlying.name()));
-    let inputs = held.quoted_inputs(&listing.days);
+    let inputs = held.quoted_inputs(&listing.days)?;
     report.insert("inputs".to_string(), json!(inputs));
     report.insert("left_out".to_string(), json!(reasons(&left_out)));
     add(&mut report, read_with(&held));
@@ -286,26 +190,7 @@ fn counted(args: &SpreadsArgs, least: &Least) -> Result<(u8, Value), String> {
     Ok((COMPLETE, said))
 }
 
-fn chosen(path: &Path) -> Result<(ChosenRule, Limits), String> {
-    let refused = |why: &str| format!("{}: {why}", path.display());
-    if path.file_name().is_none_or(|name| name != RULE_FILE) {
-        return Err(refused("a chosen rule is a file named rule.json"));
-    }
-    let rule = ChosenRule::read(path).map_err(|error| refused(&error.to_string()))?;
-    if !rule.marks_passed {
-        return Err(refused(
-            "it failed a mark on the free days, so the locks stay shut",
-        ));
-    }
-    let known = [Limits::PLAN, Limits::WITHOUT_SETTLED];
-    let limits = known
-        .into_iter()
-        .find(|limits| limits.sha256() == rule.marks_sha256)
-        .ok_or_else(|| refused("it was chosen by other marks than this code's"))?;
-    Ok((rule, limits))
-}
-
-fn held<'a>(
+pub(crate) fn held<'a>(
     folders: &Folders,
     rows: &'a AdminRows,
     index: Index,
@@ -322,7 +207,7 @@ fn held<'a>(
         .map_err(|error| error.to_string())
 }
 
-fn read_with(held: &Held<'_>) -> Value {
+pub(crate) fn read_with(held: &Held<'_>) -> Value {
     json!({
         "files_skipped": held.files_skipped,
         "clock": {
@@ -334,21 +219,21 @@ fn read_with(held: &Held<'_>) -> Value {
     })
 }
 
-fn events(rows: &AdminRows, index: Index) -> Result<Vec<(Date, String)>, String> {
+pub(crate) fn events(rows: &AdminRows, index: Index) -> Result<Vec<(Date, String)>, String> {
     let named = |name: &Option<String>| name.as_ref().is_none_or(|name| name == index.name());
     let held = rows.market_events()?.into_iter();
     let held = held.filter(|event| named(&event.underlying));
     Ok(held.map(|event| (event.date, event.kind)).collect())
 }
 
-fn head(folders: &Folders) -> Map<String, Value> {
+pub(crate) fn head(folders: &Folders) -> Map<String, Value> {
     let mut report = Map::new();
     report.insert("commit".to_string(), json!(folders.commit));
     report.insert("version".to_string(), json!(VERSION));
     report
 }
 
-fn judged_by(limits: &Limits) -> Value {
+pub(crate) fn judged_by(limits: &Limits) -> Value {
     json!({
         "marks_sha256": limits.sha256(),
         "settled_options": match limits.settled_options_count {
@@ -358,19 +243,19 @@ fn judged_by(limits: &Limits) -> Value {
     })
 }
 
-fn add(report: &mut Map<String, Value>, found: Value) {
+pub(crate) fn add(report: &mut Map<String, Value>, found: Value) {
     if let Value::Object(found) = found {
         report.extend(found);
     }
 }
 
-fn passed(marks: &[Mark]) -> Map<String, Value> {
+pub(crate) fn passed(marks: &[Mark]) -> Map<String, Value> {
     let each = marks.iter();
     each.map(|mark| (mark.name.to_string(), json!(mark.passed)))
         .collect()
 }
 
-fn begin(folders: &Folders, archive: Option<&Path>) -> Result<PartialFolder, String> {
+pub(crate) fn begin(folders: &Folders, archive: Option<&Path>) -> Result<PartialFolder, String> {
     let out = &folders.out;
     let name = out.file_name().and_then(|name| name.to_str());
     let name = name.ok_or_else(|| format!("{} names no folder to write", out.display()))?;
@@ -400,14 +285,14 @@ fn lies_in(folder: &Path, root: &Path) -> bool {
     held.is_some_and(|held| held.starts_with(root))
 }
 
-fn write(folder: &PartialFolder, name: &str, text: &str) -> Result<(), String> {
+pub(crate) fn write(folder: &PartialFolder, name: &str, text: &str) -> Result<(), String> {
     std::fs::write(folder.path().join(name), text).map_err(unwritten)
 }
 
-fn unwritten(error: impl std::fmt::Display) -> String {
+pub(crate) fn unwritten(error: impl std::fmt::Display) -> String {
     format!("the results could not be written: {error}")
 }
 
 #[cfg(test)]
 #[path = "../../../tests/unit/app/check_whatif.rs"]
-mod tests;
+pub(crate) mod tests;

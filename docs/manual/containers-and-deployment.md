@@ -311,15 +311,28 @@ ssp-app check whatif spreads --archive <archive> --candles <root> --admin admin-
 - A minute is read at its last second held, from 09:20 to the index's close. **Distance** is |x| over the smile's height, `to_half`, `to_1`, `to_2`, `beyond_2`; **speed** is the index's move over that minute alone against the usual one, `below_1`, `1_to_2`, `above_2`.
 - `days` gives, for each part, its days, those with 0 or 1 left, the fast falls and rises among them, its minutes and quotes, and under `uncounted` every minute without an index or a smile and every quote that is one-sided, crossed, empty or whose bid is its ask.
 
-**An exam opens locked days, once for each question.** Asked without `--open`, it opens nothing: it lists how many of the question's days are ready and why the others are not (from the names of the files and the admin rows alone).
+**An exam opens locked days, once for each question.** Asked without `--open`, it opens nothing: it lists how many of the question's days are ready and why the others are not, from the names of the files and the admin rows alone, and checks everything that could refuse it.
 
 ```bash
 ssp-app check whatif exam --question rule_2024 --rule <chosen folder>/rule.json --candles <root> \
-  --admin admin-rows.json --out <folder> --commit <git hash of the build> --threads 2 [--open]
+  --admin admin-rows.json --out <folder> --commit <git hash of the build> --threads 2 \
+  --openings /app/data/whatif/openings.json [--open]
 ```
 
-- The questions are `rule_2024`, `rule_sensex` and `rule_quotes`. The last one judges the days from 1 September 2026 against the mid of bid and ask where the spread is at most 10% of it; it takes the per-second archive as `--archive <archive>` as well, reads those days from there, and gives counts and errors but no mark (`marks` is null, and `missed` counts the quotes that were wide, one-sided, crossed or empty). `about_the_close` says what to hold against the errors at the close in the months of the closing auction. With `--open` it first checks everything that can refuse it, then writes the opening (time, commit, the rule's and the marks' checksums) into `openings.json` beside `rule.json`, and only then reads a locked file. A second opening of the same question is refused for good.
-- It is refused, with nothing opened, when `rule.json` is missing, changed by hand, chosen by other marks, or **failed a mark on the free days**; when no day is ready; or when `--out` stands already.
+- **The record of openings is one file, for every question and every rule:** `/srv/dev_stack/STRATEGY_SPACE/data/whatif/openings.json` on `beonedge`, `/app/data/whatif/openings.json` in the container, beside the place of the installed rule. No other may be used: a copy of it, or a new one, would open the days again. `--open` needs `--openings`, and refuses when the file is not there. It is made once, by hand, before the first exam:
+
+  ```bash
+  docker run --rm --pull never --network none --user 10001:10001 -v /srv/dev_stack/STRATEGY_SPACE/data:/app/data \
+    --entrypoint /bin/sh ssp-app:<tag> -c 'cd /app/data && mkdir -p whatif && { [ -e whatif/openings.json ] || echo "[]" > whatif/openings.json; }'
+  ```
+
+- The questions are `rule_2024`, `rule_sensex` and `rule_quotes`. The last one judges the days from 1 September 2026 against the mid of bid and ask where the spread is at most 10% of it; it takes the per-second archive as `--archive <archive>` as well, reads those days from there, and gives counts and errors but no mark (`marks` is null, and `missed` counts the quotes that were wide, one-sided, crossed, empty or whose bid was the ask). `about_the_close` says what to hold against the errors at the close in the months of the closing auction.
+- **With `--open`** it first checks everything that can refuse it, and opens every file it will read without reading it; then it writes the opening into the record (the time, the commit and the build's version, the checksums of the rule, the marks, the files' names and sizes and the admin rows), and only then reads a locked file.
+- **The same question again** is allowed only when all of that is as it was recorded, and gives the same answer; each attempt is added to the record. With anything changed it is refused for good, and the message names what changed.
+- It is refused, with nothing opened, when `rule.json` is missing, changed by hand, chosen by other marks, or **failed a mark on the free days**; when no day is ready; while a day is not ready for `no_session` or `no_rate`, which one row in the admin rows file mends (`refused` says which day); when a file cannot be opened; or when `--out` stands already. Look at the dates under `day_not_held` before opening: a holiday the table lacks shows itself there.
+- **Damage inside a file shows only when it is read,** after the opening, and a mended file is another file: the question would then be shut for good. So let `ssp-app check candles --candles <root> --underlying NIFTY --from 2024-01-01 --to 2024-12-31` (or `check decode` for the archive) read them first; it counts frames and refusals and shows no price.
+- **When it judged no day** it exits 1 with `judged` 0 and the reasons, writes no folder and gives no mark; the record stands, and the same question may be asked again.
+- **After a crash:** a `.openings.json.partial` left beside the record means that the exam was cut off before it opened anything. The record itself is whole, because it is replaced in one step. Make sure that no exam is running, remove that file by hand, and ask again. A crash later, while days were read, leaves the opening in the record and `.<name>.partial` beside `--out`: remove that folder and ask the same question again, with the same files, rows, rule and build.
 - It writes `exam.json`, `days.csv` and `gaps.csv`, judged by the marks the rule was chosen with. `admin_rows_are_the_rule_s` says whether the admin rows file is the one the rule was made with: another repo rate or another hour gives other errors.
 
 ## Running a strategy headless (`ssp-app check run`)

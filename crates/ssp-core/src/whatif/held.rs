@@ -5,10 +5,13 @@ use crate::greeks::expiry_instant_ms;
 use crate::tables::{HolidayRow, RiskFreeRateRow, SessionRow, rate_in_force};
 use crate::whatif::clock::{LeastDays, NoClock, Past};
 use crate::whatif::days::{FreeDay, Index, LeftOut as NotListed, Listing, TradingDays, free_days};
-use crate::whatif::inputs::{Files, Inputs, sized};
+use crate::whatif::inputs::{Files, Inputs, opens, sized};
 use crate::whatif::judge::{Judged, Known, Missed, NoDay, Timed, add_missed, refused};
-use crate::whatif::lock::{ChainPermit, Opened, OpenedDay, Permit, Question, chain_of, place};
+use crate::whatif::lock::{
+    ChainPermit, OpenedDay, Permit, Question, chain_of, place, place_on, vix_place_on,
+};
 use crate::whatif::measure::{LeftOut, NO_RULE, Read};
+use crate::whatif::openings::Opened;
 use crate::whatif::quotes::{JUDGED_SPREAD, QuoteDay, QuotePermit, Quotes, SpreadDay};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::spot::Hours;
@@ -263,10 +266,28 @@ impl<'a> Held<'a> {
         self.inputs_with(sized.collect())
     }
 
-    pub fn quoted_inputs<P: QuotePermit>(&self, days: &[P]) -> Inputs {
+    pub fn quoted_inputs<P: QuotePermit>(&self, days: &[P]) -> Result<Inputs, String> {
         let dates: Vec<Date> = days.iter().map(|day| day.day().date).collect();
         let quotes = self.quotes.as_ref();
-        self.inputs_with(quotes.map_or_else(Vec::new, |quotes| quotes.sizes(&dates)))
+        let files = quotes.map_or(Ok(Vec::new()), |quotes| quotes.opens(&dates))?;
+        Ok(self.inputs_with(files))
+    }
+
+    pub fn asked_inputs(&self, question: Question) -> Result<Inputs, String> {
+        let mut asked = self.asked();
+        asked.retain(|date| question.covers(*date));
+        let vix = self.calendar.days.iter().filter(|day| day.vix);
+        let vix = vix.filter(|day| asked.contains(&day.date));
+        let vix = vix.map(|day| vix_place_on(day.date));
+        let chain = |date: &Date| place_on(*date, Segment::Chain, self.index);
+        let (mut files, places) = match &self.quotes {
+            Some(quotes) => (quotes.opens(&asked)?, vix.collect::<Vec<_>>()),
+            None => (Vec::new(), asked.iter().map(chain).chain(vix).collect()),
+        };
+        for place in places {
+            files.push(opens(&self.root, place.relative())?);
+        }
+        Ok(self.inputs_with(files))
     }
 
     fn inputs_with(&self, chains: Vec<(PathBuf, u64)>) -> Inputs {

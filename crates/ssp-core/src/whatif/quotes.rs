@@ -5,6 +5,7 @@ use crate::calendar::days::IndexDay;
 use crate::candles::calendar::{Calendar, CandleDate};
 use crate::whatif::cut::Prices;
 use crate::whatif::days::{Day, Index, Listing, TradingDays, listed};
+use crate::whatif::inputs::opens;
 use crate::whatif::judge::Missed;
 use crate::whatif::lock::OpenedDay;
 use crate::whatif::spot::{Hours, MINUTE, Minutes};
@@ -242,14 +243,10 @@ impl Quotes {
         asked.filter(|files| dates.contains(&files.date))
     }
 
-    pub fn sizes(&self, dates: &[Date]) -> Vec<(PathBuf, u64)> {
+    pub fn opens(&self, dates: &[Date]) -> Result<Vec<(PathBuf, u64)>, String> {
         let segments = self.of(dates).flat_map(|files| &files.segments);
-        let sized = |relative: &String| {
-            let bytes = std::fs::metadata(self.root.join(relative)).ok()?.len();
-            Some((PathBuf::from(relative), bytes))
-        };
         segments
-            .filter_map(|segment| sized(&segment.relative))
+            .map(|segment| opens(&self.root, PathBuf::from(&segment.relative)))
             .collect()
     }
 

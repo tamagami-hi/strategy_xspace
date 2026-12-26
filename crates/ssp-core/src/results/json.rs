@@ -18,7 +18,11 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), ResultsErr
 }
 
 pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, ResultsError> {
-    let Value::Object(mut object) = serde_json::from_slice(&fs::read(path)?)? else {
+    parse_json(&fs::read(path)?)
+}
+
+pub fn parse_json<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, ResultsError> {
+    let Value::Object(mut object) = serde_json::from_slice(bytes)? else {
         return Err(ResultsError::NotAnObject);
     };
     match object.remove(SCHEMA_KEY) {

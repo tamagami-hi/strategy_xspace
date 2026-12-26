@@ -45,7 +45,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif exam --question <rule_2024|rule_sensex|rule_quotes> \
                          --rule <file> [--archive <dir>] --candles <dir> --admin <file> \
-                         --out <dir> --commit <hash> [--threads <n>] [--open] \
+                         --out <dir> --commit <hash> [--threads <n>] \
+                         [--openings <file> [--open]] \
                          | admin reset-password | admin seed-stock-options | admin fresh-start]";
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -8,8 +8,10 @@ use crate::candles::support::{candle_fixtures, copied};
 use crate::whatif::clock::{LeastDays, NoClock};
 use crate::whatif::days::tests::closed;
 use crate::whatif::judge::{Judged, NoDay};
-use crate::whatif::lock::{Asked, Question, open};
+use crate::whatif::lock::Question;
 use crate::whatif::made::{Market, Truth, weekdays};
+use crate::whatif::openings::open;
+use crate::whatif::openings::tests::{asked, record};
 use crate::whatif::quoted;
 use crate::whatif::quotes::tests::examples;
 use crate::whatif::rule::tests::chosen;
@@ -19,7 +21,7 @@ use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use tempfile::TempDir;
-use time::macros::{date, datetime};
+use time::macros::date;
 
 const ADMIN: &str = "ad";
 const LEAST: LeastDays = LeastDays {
@@ -172,14 +174,7 @@ fn a_file_that_cannot_be_read_is_left_out_by_its_kind() {
 fn an_opened_question_reads_its_own_days_and_their_evenings() {
     let rows = rows();
     let mut held = rows.held(&what_if(), Index::Nifty);
-    let folder = tempfile::tempdir().unwrap();
-    std::fs::write(folder.path().join("rule.json"), b"{}").unwrap();
-    let asked = Asked {
-        at: datetime!(2026-12-27 10:00 +5:30),
-        commit: "26f8afb".to_string(),
-        marks_sha256: "ab".to_string(),
-    };
-    let opened = open(Question::Rule2024, asked, folder.path()).unwrap();
+    let opened = opened(Question::Rule2024);
     let listing = held.opened_days(&opened);
     assert_eq!(
         dates(&listing),
@@ -194,15 +189,9 @@ fn an_opened_question_reads_its_own_days_and_their_evenings() {
     assert_eq!(held.days_of_the_clock(), clock_days);
 }
 
-fn opened_for_quotes() -> Opened {
-    let folder = tempfile::tempdir().unwrap();
-    std::fs::write(folder.path().join("rule.json"), b"{}").unwrap();
-    let asked = Asked {
-        at: datetime!(2026-12-27 10:00 +5:30),
-        commit: "26f8afb".to_string(),
-        marks_sha256: "ab".to_string(),
-    };
-    open(Question::RuleQuotes, asked, folder.path()).unwrap()
+fn opened(question: Question) -> Opened {
+    let (_folder, record) = record();
+    open(question, asked(), &record).unwrap()
 }
 
 const FRIDAY: Date = date!(2026 - 10 - 23);
@@ -244,7 +233,7 @@ fn a_quoted_day_is_judged_on_the_middle_of_a_narrow_bid_and_ask_found_by_its_str
     let (frame, archive) = the_whole_monday();
     let held = rows.held(&what_if(), Index::Nifty);
     let mut held = held.with_quotes(archive.path().to_path_buf()).unwrap();
-    let opened = opened_for_quotes();
+    let opened = opened(Question::RuleQuotes);
     let listing = held.opened_days(&opened);
     assert_eq!(dates(&listing), [FRIDAY, MONDAY]);
     let monday = &listing.days[1];
@@ -265,7 +254,34 @@ fn a_quoted_day_is_judged_on_the_middle_of_a_narrow_bid_and_ask_found_by_its_str
     assert!(traded.is_err(), "no candle of that day's options is held");
     let days = std::slice::from_ref(monday);
     let (quoted, index_alone) = (held.quoted_inputs(days), held.quoted_inputs(&days[..0]));
+    let (quoted, index_alone) = (quoted.unwrap(), index_alone.unwrap());
     assert_eq!(quoted.files, index_alone.files + 1);
+}
+
+#[test]
+fn what_a_question_would_read_is_known_and_can_be_opened_before_it_is_opened() {
+    let root = copied(&what_if());
+    let rows = rows();
+    let held = rows.held(root.path(), Index::Nifty);
+    let asked = held.asked_inputs(Question::Rule2024).unwrap();
+    assert_eq!(
+        asked.files,
+        2 * 18 + 2 + 2,
+        "the clock's, two chains, their VIX"
+    );
+    let locked = opens::take(root.path()).into_keys();
+    let locked = locked.filter(|path| path.to_string_lossy().contains("/2024-"));
+    assert_eq!(locked.count(), 0, "none is read");
+    let chain = root
+        .path()
+        .join("1MIN/CHAIN/NSE/NIFTY/2024/2024-01-04.bin.zst");
+    std::fs::remove_file(&chain).unwrap();
+    std::os::unix::fs::symlink("/no/such/file", &chain).unwrap();
+    let refused = held.asked_inputs(Question::Rule2024).unwrap_err();
+    assert!(refused.contains(&chain.display().to_string()), "{refused}");
+    let quoted = held.with_quotes(examples()).unwrap();
+    let asked = quoted.asked_inputs(Question::RuleQuotes).unwrap();
+    assert_eq!(asked.files, 2 * 18 + 7 + 7);
 }
 
 #[test]
@@ -273,7 +289,7 @@ fn a_quoted_day_of_a_few_minutes_is_no_day_to_judge() {
     let rows = rows();
     let held = rows.held(&what_if(), Index::Nifty);
     let mut held = held.with_quotes(examples()).unwrap();
-    let opened = opened_for_quotes();
+    let opened = opened(Question::RuleQuotes);
     let listing = held.opened_days(&opened);
     assert_eq!(listing.days.len(), 7);
     let named = [(date!(2026 - 10 - 27), NotListed::DayNotHeld)];

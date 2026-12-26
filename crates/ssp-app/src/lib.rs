@@ -17,6 +17,7 @@ pub mod check_span;
 mod check_span_book;
 pub mod check_store;
 pub mod check_whatif;
+mod check_whatif_exam;
 pub mod cli;
 mod cli_candles;
 mod cli_rates;

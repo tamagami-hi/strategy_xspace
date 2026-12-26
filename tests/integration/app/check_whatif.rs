@@ -63,12 +63,25 @@ fn the_spreads_by_the_plan_s_own_clock_say_which_days_have_too_few_before_them()
 fn an_exam_without_a_chosen_rule_is_refused_and_opens_nothing() {
     let place = tempfile::tempdir().unwrap();
     let rule = place.path().join("rule.json").display().to_string();
-    let task = ["exam", "--question", "rule_2024", "--rule", &rule, "--open"];
+    let record = place.path().join("openings.json");
+    fs::write(&record, "[]").unwrap();
+    let openings = record.display().to_string();
+    let task = [
+        "exam",
+        "--question",
+        "rule_2024",
+        "--rule",
+        &rule,
+        "--openings",
+        &openings,
+        "--open",
+    ];
     let (code, _, error) = check(place.path(), &task);
     assert_eq!(code, Some(1), "{error}");
-    assert!(error.contains("no rule can be read from it"), "{error}");
+    assert!(error.contains("rule.json: no rule"), "{error}");
     let left = fs::read_dir(place.path()).unwrap().count();
-    assert_eq!(left, 1, "{error}");
+    assert_eq!(left, 2, "{error}");
+    assert_eq!(fs::read_to_string(&record).unwrap(), "[]");
 }
 
 #[test]

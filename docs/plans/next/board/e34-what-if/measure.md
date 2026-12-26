@@ -10,7 +10,7 @@ T3 to T13 of [the plan](README.md). Nothing here touches the app's pages. **[p]*
 
 | File under `whatif/` | Holds |
 | --- | --- |
-| `days.rs`, `lock.rs` | the days, the locks, an opening's record |
+| `days.rs`, `lock.rs`, `openings.rs` | the days, the locks, the record of the openings |
 | `clock.rs` | the variance clock |
 | `cut.rs` | one minute's forward and smile |
 | `rules.rs`, `average.rs` | the two simple rules and the dial; the settlement average |
@@ -144,6 +144,7 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
   - `left_out`: each reason with its `days` and their `dates`; `missed`: what was left out within the judged days, counted by name: a start or an end without a minute, an index or a smile, an option that traded at the start and not at the end, was not listed there or lay outside the smile, a frame the reader refused; `missed_on_days_that_only_make_dials` the same for the days that test nothing;
   - `clock`: its days, `left_out`, `nights_left_out` and `missed`; `files_skipped`: file names that are no day's;
   - `nights_left_out`: each evening whose night could not be read, and why.
+- `exam.json`, from an exam: the same, with the whole `opening` as it was recorded and the `rule` it judged (its checksum, version, form, commit, build and inputs), `admin_rows_are_the_rule_s`, its days, errors and marks. Asked again it differs in `opening` alone.
 - `days.csv`: one row a day, side and time: the errors of M, K and the six forms.
 - `gaps.csv`: one row a day: the forward less the index at 09:20 and at the close. In the months of the closing auction the options look to it before the index moves; that gap is in the error at the close, the same for every rule.
 - `own.csv`, `nights.csv`, `spreads.csv`. In `own.csv` a day older than every rule is read with the first rule there is, a later year's; its `rule_year` says so, and no figure counts it.
@@ -155,9 +156,14 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 
 ### T3: the days, their locks, and the record of an opening
 
-`days.rs`, `lock.rs`. `free_days(calendar)` lists the chain days of an underlying with their trading days left (from the chain files' headers, `candles::calendar::chain_expiries`), leaving out every locked one. A locked day can be read only through `Opened`, a value that `lock::open(question, record, folder)` alone can make: it refuses without a chosen `rule.json`, or when `openings.json` in the folder already holds that question (`rule_2024`, `rule_sensex`, `rule_quotes`, `paths_2024`, `paths_since_sep_2026`), and writes the time, the git hash, the rule's checksum and the marks' checksum before it returns.
+`days.rs`, `lock.rs`, `openings.rs`. `free_days(calendar)` lists the chain days of an underlying with their trading days left (from the chain files' headers, `candles::calendar::chain_expiries`), leaving out every locked one. A locked day can be read only through `Opened`, a value that `openings::open(question, asked, record)` alone can make. The record is **one file for every question** (`rule_2024`, `rule_sensex`, `rule_quotes`, `paths_2024`, `paths_since_sep_2026`), named by `--openings` and not found beside the rule, since a copied rule would bring an empty record with it; it is made once, by hand, as `[]`, and a missing one opens nothing. Before `open` returns it writes the time, the commit and the build's version, the checksums of the rule and of the marks, and the `inputs` with the admin rows'.
 
-Tests: a locked day is absent from the list; reading one without `Opened` does not compile into any call (the reader takes `FreeDay` or `Opened`); a second opening is refused; a record is on disk before the first locked byte is read. Control: list 2024-06-04.
+- **The same question may be asked again,** and only with all of these as they were recorded: the answer is then the same, and a run that was cut off or could not read a file is not lost. Each attempt is written. Anything else about it changed: refused for good.
+- **Everything that can refuse comes first:** the rule, the readiness of the days, every file it would read (opened, not read), the folder to write. It is also refused while a day is not ready for want of one admin row (`no_session`, `no_rate`), since the question would be spent without that day.
+- **Two at once:** `.openings.json.partial` is made before the record is read, and only one can make it.
+- **No day judged** is a failure: exit 1, no marks, no folder.
+
+Tests: a locked day is absent from the list; reading one without `Opened` does not compile into any call (the reader takes `FreeDay` or `Opened`); a second opening with anything changed is refused, by name; two at once lose no record; a record is on disk before the first locked byte is read. Control: list 2024-06-04.
 
 ### T4: the clock
 
@@ -191,7 +197,7 @@ Tests: a made-up set for each mark that fails that mark alone; ties are not wins
 
 ### T9: the command, proven on a made-up market
 
-`ssp-app/src/cli_whatif.rs`, `check_whatif.rs`: `check whatif measure --candles <dir> --admin <file> --underlying NIFTY --out <dir> [--choose]`, and `check whatif exam --question <name> --rule <file> …`. Rayon over days, at most `--threads`; one decoded day a thread in memory.
+`ssp-app/src/cli_whatif.rs`, `check_whatif.rs`: `check whatif measure --candles <dir> --admin <file> --underlying NIFTY --out <dir> [--choose]`, and `check whatif exam --question <name> --rule <file> [--openings <file> [--open]] …`. Rayon over days, at most `--threads`; one decoded day a thread in memory.
 
 `tests/unit/core/whatif/made.rs` makes chain days in memory from a known market: an index path, a smile with a true dial, a delay, noise, minutes without trades. The whole measuring runs on 60 such days and gives the truth back. A second made-up market whose truth is rule M must **fail** the marks. For the command itself, a small set of chain files: commit the day spec beside `tests/fixtures/candles/generate.py`; if its writer cannot run in the cloud, the local session writes the files.
 

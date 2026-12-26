@@ -70,18 +70,30 @@ fn sensex_is_no_index_to_measure_on() {
 
 #[test]
 fn an_exam_names_its_question_and_its_rule_and_opens_only_when_told() {
-    let expected = |open| {
+    let expected = |openings: Option<&str>, open| {
         Ok(WhatIfArgs::Exam(ExamArgs {
             folders: folders(1),
             question: Question::Rule2024,
             rule: PathBuf::from("/r/rule.json"),
             archive: None,
+            openings: openings.map(PathBuf::from),
             open,
         }))
     };
     let line = "--question rule_2024 --rule /r/rule.json";
-    assert_eq!(exam(line), expected(false));
-    assert_eq!(exam(&format!("{line} --open")), expected(true));
+    assert_eq!(exam(line), expected(None, false));
+    let record = "/w/openings.json";
+    let recorded = format!("{line} --openings {record}");
+    assert_eq!(exam(&recorded), expected(Some(record), false));
+    assert_eq!(
+        exam(&format!("{recorded} --open")),
+        expected(Some(record), true)
+    );
+    assert_eq!(
+        exam(&format!("{line} --open")),
+        Err(UsageError::MissingWhatIfFlag("--openings")),
+        "a question is opened in one record, named"
+    );
     assert_eq!(
         exam("--question rule_2023 --rule /r/rule.json"),
         Err(UsageError::NotAQuestion("rule_2023".to_string()))
@@ -103,6 +115,7 @@ fn only_the_question_of_bid_and_ask_names_an_archive_and_it_must() {
             question: Question::RuleQuotes,
             rule: PathBuf::from("/r/rule.json"),
             archive: Some(PathBuf::from("/q")),
+            openings: None,
             open: false,
         }))
     );

@@ -8,14 +8,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
-#[path = "../core/whatif/quoted.rs"]
-mod quoted;
-#[path = "whatif_archive.rs"]
-mod whatif_archive;
+pub(crate) const COMMIT: &str = "26f8afb0c1d2";
 
-const COMMIT: &str = "26f8afb0c1d2";
-
-fn what_if() -> PathBuf {
+pub(crate) fn what_if() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/candles/WHATIF")
 }
 
@@ -23,7 +18,7 @@ fn archive() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples")
 }
 
-fn small() -> Least {
+pub(crate) fn small() -> Least {
     Least {
         clock_days: LeastDays {
             usual: 3,
@@ -54,7 +49,7 @@ fn shut() -> Vec<Value> {
         .collect()
 }
 
-fn admin(from: &str) -> Value {
+pub(crate) fn admin(from: &str) -> Value {
     let session = |id: u64, segment: &str, close: &str, from: &str| {
         json!({"id": id, "exchange": "NSE", "segment": segment, "open": "09:15:00",
                "close": close, "expiring_index_close": null, "effective_from": from})
@@ -73,27 +68,27 @@ fn admin(from: &str) -> Value {
     })
 }
 
-struct Place {
+pub(crate) struct Place {
     held: TempDir,
 }
 
 impl Place {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let held = tempfile::tempdir().unwrap();
         let place = Self { held };
         place.write_admin("2010-01-01");
         place
     }
 
-    fn write_admin(&self, from: &str) {
+    pub(crate) fn write_admin(&self, from: &str) {
         fs::write(self.path("admin.json"), admin(from).to_string()).unwrap();
     }
 
-    fn path(&self, name: &str) -> PathBuf {
+    pub(crate) fn path(&self, name: &str) -> PathBuf {
         self.held.path().join(name)
     }
 
-    fn folders(&self, out: &str, threads: usize) -> Folders {
+    pub(crate) fn folders(&self, out: &str, threads: usize) -> Folders {
         Folders {
             candles: what_if(),
             admin: self.path("admin.json"),
@@ -103,7 +98,7 @@ impl Place {
         }
     }
 
-    fn measure(&self, out: &str, threads: usize, choose: bool) -> (u8, Value) {
+    pub(crate) fn measure(&self, out: &str, threads: usize, choose: bool) -> (u8, Value) {
         ran(&WhatIfArgs::Measure(MeasureArgs {
             folders: self.folders(out, threads),
             underlying: Index::Nifty,
@@ -112,18 +107,15 @@ impl Place {
         }))
     }
 
-    fn exam(&self, question: Question, open: bool) -> (u8, Value) {
-        self.exam_over(question, archive(), open)
-    }
-
-    fn exam_over(&self, question: Question, quotes: PathBuf, open: bool) -> (u8, Value) {
-        ran(&WhatIfArgs::Exam(ExamArgs {
+    pub(crate) fn asks(&self, question: Question) -> ExamArgs {
+        ExamArgs {
             folders: self.folders("exam", 1),
             question,
             rule: self.path("chosen/rule.json"),
-            archive: (question == Question::RuleQuotes).then_some(quotes),
-            open,
-        }))
+            archive: (question == Question::RuleQuotes).then(archive),
+            openings: Some(self.path("openings.json")),
+            open: true,
+        }
     }
 
     fn spreads(&self, out: &str, threads: usize) -> (u8, Value) {
@@ -134,7 +126,7 @@ impl Place {
         }))
     }
 
-    fn listed(&self, folder: &str) -> Vec<String> {
+    pub(crate) fn listed(&self, folder: &str) -> Vec<String> {
         let mut names: Vec<String> = fs::read_dir(self.path(folder))
             .unwrap()
             .map(|entry| entry.unwrap().file_name().into_string().unwrap())
@@ -143,12 +135,12 @@ impl Place {
         names
     }
 
-    fn json(&self, file: &str) -> Value {
+    pub(crate) fn json(&self, file: &str) -> Value {
         serde_json::from_slice(&fs::read(self.path(file)).unwrap()).unwrap()
     }
 }
 
-fn ran(args: &WhatIfArgs) -> (u8, Value) {
+pub(crate) fn ran(args: &WhatIfArgs) -> (u8, Value) {
     let mut out = Vec::new();
     let code = run_with(args, &small(), &mut out);
     (code, serde_json::from_slice(&out).unwrap_or(Value::Null))
@@ -224,7 +216,7 @@ fn every_file_says_which_build_and_which_admin_rows_made_it() {
     passing(&place);
     let rows = ssp_core::whatif::lock::sha256_hex(&fs::read(place.path("admin.json")).unwrap());
     assert_eq!(place.spreads("spreads", 1).0, 0);
-    assert_eq!(place.exam(Question::Rule2024, true).0, 0);
+    assert_eq!(ran(&WhatIfArgs::Exam(place.asks(Question::Rule2024))).0, 0);
     for file in [
         "chosen/measure.json",
         "spreads/spreads.json",
@@ -253,7 +245,11 @@ fn every_file_says_which_build_and_which_admin_rows_made_it() {
     assert_ne!(dearer["errors"], measured["errors"]);
     assert_ne!(dearer["inputs"], measured["inputs"]);
     assert_eq!(dearer["inputs"]["sha256"], measured["inputs"]["sha256"]);
-    let (_, said) = place.exam(Question::Rule2024, false);
+    let (_, said) = ran(&WhatIfArgs::Exam(ExamArgs {
+        openings: None,
+        open: false,
+        ..place.asks(Question::Rule2024)
+    }));
     assert_eq!(said["admin_rows_are_the_rule_s"], false);
 }
 
@@ -345,88 +341,18 @@ fn without_index_hours_no_day_is_judged_and_nothing_is_written() {
     assert!(!place.path("measured").exists());
 }
 
-fn passing(place: &Place) {
+pub(crate) fn passing(place: &Place) {
     assert_eq!(place.measure("chosen", 1, true).0, 0);
-    let path = place.path("chosen/rule.json");
+    passed_as(place, "chosen");
+    fs::write(place.path("openings.json"), "[]").unwrap();
+}
+
+pub(crate) fn passed_as(place: &Place, folder: &str) {
+    let path = place.path(folder).join("rule.json");
     let mut rule = ssp_core::whatif::rule::ChosenRule::read(&path).unwrap();
     assert!(!rule.marks_passed);
     rule.marks_passed = true;
     rule.write(&path).unwrap();
-}
-
-#[test]
-fn an_exam_says_what_it_would_judge_and_opens_nothing_until_told() {
-    let place = Place::new();
-    passing(&place);
-    let (code, said) = place.exam(Question::Rule2024, false);
-    assert_eq!(code, 0, "{said}");
-    assert_eq!(
-        said,
-        json!({"question": "rule_2024", "opened": false, "days": 3, "ready": 1,
-               "admin_rows_are_the_rule_s": true,
-               "not_ready": [{"reason": "day_not_held", "days": 1, "dates": ["2024-01-02"],
-                              "first": "2024-01-02", "last": "2024-01-02"},
-                             {"reason": "no_vix", "days": 1, "dates": ["2024-01-03"],
-                              "first": "2024-01-03", "last": "2024-01-03"}]})
-    );
-    assert!(!place.path("exam").exists());
-    assert_eq!(place.listed("chosen").len(), 6);
-    let (code, said) = place.exam(Question::Rule2024, true);
-    assert_eq!(code, 0, "{said}");
-    assert_eq!(place.listed("exam"), ["days.csv", "exam.json", "gaps.csv"]);
-    let report = place.json("exam/exam.json");
-    assert_eq!(report["question"], "rule_2024");
-    assert_eq!(report["days"]["judged"], 1);
-    assert_eq!(report["marks"]["each"].as_array().unwrap().len(), 7);
-    let openings = place.json("chosen/openings.json");
-    assert_eq!(openings[0]["question"], "rule_2024");
-    assert_eq!(openings[0]["commit"], COMMIT);
-    let (code, _) = place.exam(Question::Rule2024, true);
-    assert_eq!(code, 1, "a question is opened once");
-    assert_eq!(place.json("chosen/openings.json"), openings);
-}
-
-#[test]
-fn an_exam_is_refused_before_anything_is_opened() {
-    let place = Place::new();
-    let unopened = |place: &Place| {
-        assert_eq!(place.exam(Question::Rule2024, true).0, 1);
-        assert!(!place.path("chosen/openings.json").exists());
-        assert!(!place.path("exam").exists());
-    };
-    unopened(&place);
-    assert_eq!(place.measure("chosen", 1, true).0, 0);
-    unopened(&place);
-    let path = place.path("chosen/rule.json");
-    let rule = ssp_core::whatif::rule::ChosenRule::read(&path).unwrap();
-    let refit = |change: &dyn Fn(&mut ssp_core::whatif::rule::ChosenRule)| {
-        let mut rule = rule.clone();
-        rule.marks_passed = true;
-        change(&mut rule);
-        rule.write(&path).unwrap();
-    };
-    refit(&|rule| rule.marks_sha256 = "00".to_string());
-    unopened(&place);
-    refit(&|rule| rule.years.retain(|held| held.year != 2024));
-    unopened(&place);
-    refit(&|_| {});
-    place.write_admin("2024-10-01");
-    unopened(&place);
-    place.write_admin("2010-01-01");
-    fs::create_dir(place.path("exam")).unwrap();
-    assert_eq!(place.exam(Question::Rule2024, true).0, 1);
-    assert!(!place.path("chosen/openings.json").exists());
-    fs::remove_dir(place.path("exam")).unwrap();
-    assert_eq!(place.exam(Question::Rule2024, true).0, 0);
-}
-
-#[test]
-fn sensex_without_a_day_opens_nothing() {
-    let place = Place::new();
-    passing(&place);
-    let (code, said) = place.exam(Question::RuleSensex, true);
-    assert_eq!((code, said["ready"].as_u64()), (1, Some(0)));
-    assert!(!place.path("chosen/openings.json").exists());
 }
 
 #[test]
@@ -467,38 +393,4 @@ fn the_spreads_of_the_archive_s_days_are_written_with_what_was_left_out() {
         assert!(read("spreads") == read("three"), "{name}");
     }
     assert_eq!(place.spreads("spreads", 1).0, 1, "it stands already");
-}
-
-#[test]
-fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
-    let place = Place::new();
-    passing(&place);
-    let (code, said) = place.exam(Question::RuleQuotes, false);
-    assert_eq!(code, 0, "{said}");
-    assert_eq!(
-        said,
-        json!({"question": "rule_quotes", "opened": false, "days": 8, "ready": 5,
-               "admin_rows_are_the_rule_s": true,
-               "not_ready": [{"reason": "day_not_held", "days": 1, "dates": ["2026-10-27"],
-                              "first": "2026-10-27", "last": "2026-10-27"},
-                             {"reason": "no_vix", "days": 2,
-                              "dates": ["2026-10-19", "2026-10-28"],
-                              "first": "2026-10-19", "last": "2026-10-28"}]})
-    );
-    whatif_archive::a_whole_monday(&place.path("quotes"));
-    let (code, said) = place.exam_over(Question::RuleQuotes, place.path("quotes"), true);
-    assert_eq!(code, 0, "{said}");
-    assert_eq!((&said["judged"], &said["marks"]), (&json!(1), &json!({})));
-    let report = place.json("exam/exam.json");
-    assert_eq!(report["marks"], Value::Null);
-    assert_eq!(report["days"]["first"], "2026-10-26");
-    assert_eq!(report["left_out"][0]["reason"], "no_vix");
-    assert_eq!(report["widest_spread"], 0.10);
-    let close = report["about_the_close"].as_str().unwrap();
-    assert!(close.contains("same for every rule"), "{close}");
-    assert!(report["missed"]["quote_wide"].as_u64() > Some(0));
-    assert_eq!(
-        place.json("chosen/openings.json")[0]["question"],
-        "rule_quotes"
-    );
 }

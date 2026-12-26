@@ -33,6 +33,7 @@ pub struct ExamArgs {
     pub question: Question,
     pub rule: PathBuf,
     pub archive: Option<PathBuf>,
+    pub openings: Option<PathBuf>,
     pub open: bool,
 }
 
@@ -43,7 +44,7 @@ pub struct SpreadsArgs {
     pub underlying: Index,
 }
 
-const VALUES: [&str; 9] = [
+const VALUES: [&str; 10] = [
     "--candles",
     "--admin",
     "--out",
@@ -53,6 +54,7 @@ const VALUES: [&str; 9] = [
     "--question",
     "--rule",
     "--archive",
+    "--openings",
 ];
 const ASKED: [Question; 3] = [
     Question::Rule2024,
@@ -62,7 +64,7 @@ const ASKED: [Question; 3] = [
 const SWITCHES: [&str; 3] = ["--choose", "--without-settled", "--open"];
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
 const MEASURE: [&str; 3] = ["--underlying", "--choose", "--without-settled"];
-const EXAM: [&str; 4] = ["--question", "--rule", "--archive", "--open"];
+const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
 const COMMIT_DIGITS: std::ops::RangeInclusive<usize> = 7..=40;
 
@@ -181,12 +183,19 @@ pub(crate) fn parse_whatif(
                     None => None,
                 },
             };
+            let rule = PathBuf::from(given.needed("--rule")?);
+            let open = given.is_set("--open");
+            let openings = match open {
+                true => Some(given.needed("--openings")?),
+                false => given.optional("--openings"),
+            };
             Ok(WhatIfArgs::Exam(ExamArgs {
                 folders,
                 question,
-                rule: PathBuf::from(given.needed("--rule")?),
+                rule,
                 archive,
-                open: given.is_set("--open"),
+                openings: openings.map(PathBuf::from),
+                open,
             }))
         }
         Some(other) => Err(UsageError::UnknownWhatIf(other.to_string())),

@@ -2,6 +2,7 @@ use crate::candles::names::Place;
 use crate::whatif::lock::sha256_hex;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::path::{Path, PathBuf};
 
 pub type Files = BTreeMap<PathBuf, u64>;
@@ -28,6 +29,13 @@ impl Inputs {
             admin_sha256: admin_sha256.to_string(),
         }
     }
+}
+
+pub(super) fn opens(root: &Path, relative: PathBuf) -> Result<(PathBuf, u64), String> {
+    let path = root.join(&relative);
+    let bytes = File::open(&path).and_then(|file| Ok(file.metadata()?.len()));
+    let bytes = bytes.map_err(|error| format!("{} cannot be opened: {error}", path.display()))?;
+    Ok((relative, bytes))
 }
 
 pub(super) fn sized(root: &Path, place: &Place) -> Option<(PathBuf, u64)> {

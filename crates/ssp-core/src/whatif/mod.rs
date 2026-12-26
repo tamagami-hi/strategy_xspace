@@ -18,6 +18,7 @@ pub mod marks;
 pub mod measure;
 pub mod nights;
 pub mod numbers;
+pub mod openings;
 pub mod own;
 pub mod quotes;
 pub mod redraw;

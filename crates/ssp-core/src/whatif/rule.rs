@@ -1,4 +1,4 @@
-use crate::results::json::{read_json, write_json};
+use crate::results::json::{parse_json, write_json};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::{Dial, Form, Group, Key, Shape};
 use crate::whatif::inputs::Inputs;
@@ -103,8 +103,12 @@ impl ChosenRule {
     }
 
     pub fn read(path: &Path) -> Result<Self, RuleError> {
+        Self::parse(&std::fs::read(path).map_err(|error| RuleError::Unreadable(error.to_string()))?)
+    }
+
+    pub fn parse(bytes: &[u8]) -> Result<Self, RuleError> {
         let sealed: Sealed =
-            read_json(path).map_err(|error| RuleError::Unreadable(error.to_string()))?;
+            parse_json(bytes).map_err(|error| RuleError::Unreadable(error.to_string()))?;
         if sealed.rule.checksum() != sealed.checksum {
             return Err(RuleError::Checksum);
         }
