@@ -31,7 +31,8 @@ fn a_try_on_named_days_says_so_on_its_first_line_and_writes_no_answer() {
     assert_eq!(code, 0, "{said}");
     let first = "A try on 2 named days. It judges nothing.";
     assert_eq!(said["first_line"], json!(first));
-    assert_eq!(ready.place.listed("one"), ["paths.json", "paths.txt"]);
+    let written = ["blind.json", "blind_key.json", "paths.json", "paths.txt"];
+    assert_eq!(ready.place.listed("one"), written);
     let report = ready.place.json("one/paths.json");
     let starts = report["starts"].as_object().unwrap();
     assert_eq!((starts.len(), &starts["09:45"]["days"]), (12, &json!(2)));
@@ -40,6 +41,13 @@ fn a_try_on_named_days_says_so_on_its_first_line_and_writes_no_answer() {
     assert_eq!(report["small_moves"]["days"], json!(2));
     let readings = report["ten_closest"]["readings"].as_array().unwrap();
     assert_eq!((readings.len(), &readings[1]["judges"]), (4, &json!(true)));
+    let lines = &report["lines_reached"]["lines"]["each"];
+    assert_eq!(lines["pivot"]["days"], json!(2));
+    assert_eq!(report["told_apart"]["days"], json!(2));
+    assert_eq!(
+        ready.place.json("one/blind.json").as_array().unwrap().len(),
+        2
+    );
     assert_eq!(report["variant"], json!("remembers_120"));
     assert_eq!(report["is_a_try"], json!(true));
     let missing = said["missing"].as_array().unwrap();

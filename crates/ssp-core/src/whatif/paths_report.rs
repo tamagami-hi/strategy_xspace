@@ -1,3 +1,4 @@
+use crate::whatif::blind::{BlindSeen, packs, told_apart_json};
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::mark::Mark;
@@ -5,6 +6,7 @@ use crate::whatif::parts::{Part, Parts};
 use crate::whatif::pin::{PinSeen, pin_mark};
 use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks};
 use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks};
+use crate::whatif::reached::{ReachedSeen, reached_json};
 use crate::whatif::seen::Seen;
 use crate::whatif::small_seen::{SmallSeen, small_marks};
 use crate::whatif::ten::TenSeen;
@@ -33,6 +35,7 @@ pub struct Judged {
     pub later_years: Gate,
     pub prices_hold: Option<bool>,
     pub thirds: [bool; THIRDS.len()],
+    pub blind: Option<[Value; 2]>,
     pub json: Value,
 }
 
@@ -180,6 +183,16 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         let found = json!({"days": small.len(), "passes": passes, "marks": listed(&marks)});
         json.insert("small_moves".to_string(), found);
     }
+    if asked.contains(&Part::Reached) {
+        let reached: Vec<ReachedSeen> = all.every(|parts| parts.reached.as_ref());
+        json.insert("lines_reached".to_string(), reached_json(&reached));
+    }
+    let mut blind = None;
+    if asked.contains(&Part::Blind) {
+        let seen: Vec<BlindSeen> = all.every(|parts| parts.blind.as_ref());
+        json.insert("told_apart".to_string(), told_apart_json(&seen));
+        blind = Some(packs(&seen));
+    }
     json.insert("left_out".to_string(), all.left_out());
     let thirds = THIRDS.map(|third| {
         let mut of = every.iter().filter(|mark| mark.group == third).peekable();
@@ -190,6 +203,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         later_years,
         prices_hold,
         thirds,
+        blind,
         json: Value::Object(json),
     }
 }

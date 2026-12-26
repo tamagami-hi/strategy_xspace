@@ -29,6 +29,7 @@ use time::Date;
 
 const TRIED: Form = VARIANTS[5];
 const QUESTION: &str = "paths_on_free_days";
+const BLIND: [&str; 2] = ["blind.json", "blind_key.json"];
 
 struct Days<'a> {
     judging: Judging<'a>,
@@ -207,6 +208,10 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
     }
     write_json(&folder.path().join("paths.json"), &report).map_err(unwritten)?;
     write(&folder, "paths.txt", &format!("{first}\n"))?;
+    let blind = found.as_ref().and_then(|found| found.blind.as_ref());
+    for (name, held) in BLIND.into_iter().zip(blind.into_iter().flatten()) {
+        write_json(&folder.path().join(name), held).map_err(unwritten)?;
+    }
     if let (Some(form), Some(found), false) = (form, &found, is_a_try) {
         let limits = vix_limits(&table, Date::MAX, least.past_days);
         let answered = answered(form, found, (chosen.rule.version, limits));

@@ -1,10 +1,12 @@
 use crate::candles::replay_day::CandleReplayDay;
 use crate::whatif::behind::Form;
+use crate::whatif::blind::{BlindSeen, blind_seen};
 use crate::whatif::cooling::{CooledSeen, cooled_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
 use crate::whatif::pin::{PIN_START, PinSeen, most_open_interest, pin_seen};
 use crate::whatif::played::PlayedDay;
 use crate::whatif::priced_seen::{PricedSeen, priced_seen};
+use crate::whatif::reached::{ReachedSeen, reached_seen};
 use crate::whatif::seen::{Seen, day_seen};
 use crate::whatif::small_seen::{SmallSeen, small_seen};
 use crate::whatif::smiles::Smiles;
@@ -20,16 +22,20 @@ pub enum Part {
     Small,
     Cooling,
     Pin,
+    Reached,
+    Blind,
 }
 
 impl Part {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
         Self::Small,
         Self::Cooling,
         Self::Pin,
+        Self::Reached,
+        Self::Blind,
     ];
 
     pub fn name(self) -> &'static str {
@@ -40,6 +46,8 @@ impl Part {
             Self::Small => "small",
             Self::Cooling => "cooling",
             Self::Pin => "pin",
+            Self::Reached => "reached",
+            Self::Blind => "blind",
         }
     }
 
@@ -51,7 +59,7 @@ impl Part {
         match self {
             Self::Marks | Self::Prices | Self::Cooling => every_start(),
             Self::Ten => std::iter::once(DECIDES).chain(READINGS).collect(),
-            Self::Small => vec![DECIDES],
+            Self::Small | Self::Reached | Self::Blind => vec![DECIDES],
             Self::Pin => vec![],
         }
     }
@@ -65,6 +73,8 @@ pub struct Parts {
     pub small: Option<SmallSeen>,
     pub cooled: Option<CooledSeen>,
     pub pin: Option<PinSeen>,
+    pub reached: Option<ReachedSeen>,
+    pub blind: Option<BlindSeen>,
 }
 
 #[derive(Default)]
@@ -91,6 +101,12 @@ impl Day {
                 None => {}
                 Some(kept) => parts.ten = ten_seen(kept, start),
             }
+        }
+        if asks(Part::Reached) {
+            parts.reached = reached_seen(start);
+        }
+        if asks(Part::Blind) {
+            parts.blind = blind_seen(start);
         }
         if asks(Part::Small) || asks(Part::Cooling) {
             let smiles = self.smiles.get_or_insert_with(|| start.read.smiles());
