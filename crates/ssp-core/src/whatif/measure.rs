@@ -343,3 +343,7 @@ fn best_dials(years: &[YearRule]) -> Vec<f64> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/measure.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/measure_left_out.rs"]
+mod left_out_tests;

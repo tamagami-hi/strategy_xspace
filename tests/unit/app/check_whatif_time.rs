@@ -66,7 +66,11 @@ fn the_proof_of_time_is_refused_where_a_measuring_is() {
     };
     let gone = refused(&|folders| folders.candles = "/no/such/candles".into());
     assert_eq!(gone, "--candles names no folder: /no/such/candles");
-    let inside = refused(&|folders| folders.out = folders.candles.join("time"));
+    fs::create_dir(place.path("candles")).unwrap();
+    let inside = refused(&|folders| {
+        folders.candles = place.path("candles");
+        folders.out = folders.candles.join("time");
+    });
     assert!(inside.contains("which is only read"), "{inside}");
 }
 

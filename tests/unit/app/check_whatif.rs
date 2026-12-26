@@ -246,9 +246,11 @@ fn a_folder_that_cannot_be_written_says_what_to_do() {
     let cut = said(place.folders("cut", 1));
     assert!(cut.contains(&partial.display().to_string()), "{cut}");
     assert!(cut.contains("remove it once no run is writing"), "{cut}");
-    let candles = what_if();
+    let candles = place.path("candles");
+    fs::create_dir_all(candles.join("1MIN/CHAIN")).unwrap();
     for out in ["new", "new/deeper", "1MIN/CHAIN/../new"] {
         let inside = Folders {
+            candles: candles.clone(),
             out: candles.join(out),
             ..place.folders("inside", 1)
         };
