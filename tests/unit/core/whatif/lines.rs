@@ -72,6 +72,26 @@ fn of_two_alike_the_lower_number_is_taken_and_one_without_values_never() {
 }
 
 #[test]
+fn a_path_that_ended_stands_where_it_stopped_and_can_be_a_line() {
+    let mut paths = fan(2_001);
+    for path in &mut paths[..15] {
+        path[80..].fill(f32::NAN);
+    }
+    let stays = lines(&paths);
+    assert_eq!(stays, [19, 1_000, 1_981]);
+    for path in &mut paths[..30] {
+        path[80..].fill(f32::NAN);
+    }
+    let [lower, middle, upper] = lines(&paths);
+    assert_eq!((middle, upper), (1_000, 1_981));
+    assert_eq!(lower, 19);
+    for path in &mut paths {
+        path[80..].fill(f32::NAN);
+    }
+    assert_eq!(lines(&paths), [19, 1_000, 1_981]);
+}
+
+#[test]
 fn the_row_of_a_line_is_the_one_read_by_hand() {
     let mut levels = vec![100.0; 200];
     (levels[10], levels[40], levels[90], levels[199]) = (97.0, 104.0, 95.5, 101.0);
@@ -83,10 +103,12 @@ fn the_row_of_a_line_is_the_one_read_by_hand() {
         lowest: of(95.5, 90),
         highest: of(104.0, 40),
         within_an_hour: -8.5,
+        ended: None,
     };
     assert_eq!(found, expected);
     levels[100..].fill(f32::NAN);
-    assert_eq!(row(&levels).unwrap().close, 100.0);
+    let ended = row(&levels).unwrap();
+    assert_eq!((ended.close, ended.ended), (100.0, Some(99)));
     levels[20] = 95.5;
     levels[30] = 104.0;
     let again = row(&levels).unwrap();

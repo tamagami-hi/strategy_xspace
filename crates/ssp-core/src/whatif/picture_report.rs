@@ -16,6 +16,7 @@ pub(super) const NOT_IN_IT: [&str; 3] = [
     "prices are middles, without a spread",
     "no line is added to the three",
 ];
+const HALTED: &str = "halted";
 pub(super) const HOUR: usize = 60;
 pub(super) const SOON: usize = 15;
 
@@ -92,6 +93,7 @@ impl<D: PlayedDay> Told<'_, D> {
             "lowest": self.reached(row.lowest),
             "highest": self.reached(row.highest),
             "largest_move_within_an_hour": rounded(f64::from(row.within_an_hour)),
+            "trading_stopped_at": row.ended.map(|at| self.clock(at)),
         })
     }
 
@@ -122,6 +124,27 @@ impl<D: PlayedDay> Told<'_, D> {
         let real: Map<String, Value> = real.collect();
         told.insert("what_came".to_string(), json!(real));
         Value::Object(told)
+    }
+
+    fn missing(&self) -> Map<String, Value> {
+        let picture = self.picture;
+        let turns = picture.turns.as_ref().err().map(|reason| reason.name());
+        let of = |known: bool| (!known).then_some(HALTED);
+        let edges = &picture.edges;
+        let inside = [&edges.lower, &edges.middle, &edges.upper];
+        let inside = inside
+            .iter()
+            .all(|edge| edge.iter().all(|level| !level.is_nan()));
+        let whole = picture.paths.halted == 0;
+        let named = [
+            ("days_that_turn", turns),
+            ("index_among_the_paths", of(inside)),
+            ("options.mean", of(whole)),
+        ];
+        let named = named
+            .into_iter()
+            .filter_map(|(name, reason)| Some((name.to_string(), json!(reason?))));
+        named.collect()
     }
 
     pub(super) fn real(&self, drawn: &Drawn, minute: usize) -> Option<f64> {
@@ -183,8 +206,12 @@ impl<D: PlayedDay> Told<'_, D> {
             "index_among_the_paths": within(&picture.edges),
             "lines": lines.collect::<Vec<Value>>(),
             "options": picture.options.iter().map(|drawn| self.option(drawn)).collect::<Vec<_>>(),
-            "days_that_turn": picture.turns.as_ref().map(|turns| self.turns(turns)),
-            "paths_halted": picture.paths.halted,
+            "days_that_turn": picture.turns.as_ref().ok().map(|turns| self.turns(turns)),
+            "halted": {
+                "paths": picture.paths.halted,
+                "from": picture.paths.first_halt().map(|at| self.clock(at)),
+            },
+            "missing": self.missing(),
             "what_came": came.map(|closes| closes.index).collect::<Vec<Option<f64>>>(),
         })
     }

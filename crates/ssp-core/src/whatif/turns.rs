@@ -110,17 +110,36 @@ fn usual_move(vix: f64) -> f64 {
     vix / TRADING_DAYS.sqrt()
 }
 
-pub fn days_that_turn(known: &Known, behind: &Behind, paths: &Paths) -> Option<DaysThatTurn> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotCounted {
+    TooLate,
+    NoVolatility,
+}
+
+impl NotCounted {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::TooLate => "too_late",
+            Self::NoVolatility => "no_volatility",
+        }
+    }
+}
+
+pub fn days_that_turn(
+    known: &Known,
+    behind: &Behind,
+    paths: &Paths,
+) -> Result<DaysThatTurn, NotCounted> {
     let (from, until) = (paths.from, UNTIL.min(behind.close()));
+    if from >= until {
+        return Err(NotCounted::TooLate);
+    }
     let decided = known.hours().open + DECIDED_AT as u64 * MINUTE;
     let vix = match from < DECIDED_AT {
         true => known.india_vix(),
         false => known.vix().at(decided),
     };
-    let usual = usual_move(vix? / PERCENT);
-    if from >= until {
-        return None;
-    }
+    let usual = usual_move(vix.ok_or(NotCounted::NoVolatility)? / PERCENT);
     let mut drawn = Turns::default();
     for path in 0..paths.count {
         let level = |at: usize| f64::from(paths.spot(at)[path]).ln();
@@ -135,7 +154,7 @@ pub fn days_that_turn(known: &Known, behind: &Behind, paths: &Paths) -> Option<D
             then.add(&walk.logs()[from..=until], usual_move(vix));
         }
     }
-    Some(DaysThatTurn {
+    Ok(DaysThatTurn {
         until,
         usual,
         paths: drawn,

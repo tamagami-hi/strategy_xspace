@@ -7,7 +7,7 @@ use crate::whatif::lines::{Row, nearest, row};
 use crate::whatif::paths::{Dice, Paths, paths};
 use crate::whatif::price::{Contract, Priced, Pricer};
 use crate::whatif::threads::spread;
-use crate::whatif::turns::{DaysThatTurn, days_that_turn};
+use crate::whatif::turns::{DaysThatTurn, NotCounted, days_that_turn};
 use std::time::{Duration, Instant};
 
 pub const LINES: [&str; 3] = ["lower", "normal", "upper"];
@@ -37,7 +37,7 @@ pub struct Picture {
     pub lines: Vec<Line>,
     pub strike: Option<f64>,
     pub options: Vec<Drawn>,
-    pub turns: Option<DaysThatTurn>,
+    pub turns: Result<DaysThatTurn, NotCounted>,
     pub took: [Duration; 2],
 }
 
@@ -73,11 +73,9 @@ pub fn asked(known: &Known) -> Vec<Contract> {
 
 fn means(columns: &Columns<'_>) -> Vec<f32> {
     let of = |minute| {
-        let known = columns.at(minute).iter().filter(|value| !value.is_nan());
-        let sums = known.fold((0.0, 0_u32), |(sum, count), value| {
-            (sum + f64::from(*value), count + 1)
-        });
-        (sums.0 / f64::from(sums.1)) as f32
+        let values = columns.at(minute).iter();
+        let sum: f64 = values.map(|value| f64::from(*value)).sum();
+        (sum / columns.paths() as f64) as f32
     };
     (0..columns.minutes()).map(of).collect()
 }

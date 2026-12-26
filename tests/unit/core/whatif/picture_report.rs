@@ -62,4 +62,38 @@ fn the_report_says_that_it_is_not_tested_and_holds_every_minute_and_what_came() 
         let along = &option["along_the_lines"]["normal"];
         assert_eq!(along[0], option["lower"][0]);
     }
+    let none = json!({"paths": 0, "from": null});
+    assert_eq!((&report["halted"], &report["missing"]), (&none, &json!({})));
+}
+
+#[test]
+fn what_a_halt_leaves_unknown_and_turns_not_counted_have_their_reason() {
+    let (play, known, behind, mut picture) = drawn(1);
+    let timed = play.world.timed(play.today.day);
+    let day = Played {
+        made: &play.today,
+        timed: &timed,
+    };
+    picture.paths.halted = 25;
+    picture.edges.lower[40..].fill(f32::NAN);
+    picture.turns = Err(crate::whatif::turns::NotCounted::TooLate);
+    let told = Told {
+        known: &known,
+        behind: &behind,
+        dialled: &RULE,
+        picture: &picture,
+        day: &day,
+    };
+    let report = told.json();
+    let missing = json!({
+        "days_that_turn": "too_late",
+        "index_among_the_paths": "halted",
+        "options.mean": "halted",
+    });
+    assert_eq!(
+        (&report["missing"], &report["days_that_turn"]),
+        (&missing, &json!(null))
+    );
+    assert_eq!(report["halted"]["paths"], json!(25));
+    assert!(told.text().contains("Trading halts on 25 of the paths."));
 }

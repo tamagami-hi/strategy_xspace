@@ -91,9 +91,9 @@ fn three_threads_draw_the_picture_of_one() {
 }
 
 #[test]
-fn a_mean_is_over_the_paths_that_have_a_price() {
-    let values = [1.0, f32::NAN, 3.0, f32::NAN, f32::NAN, f32::NAN];
+fn a_mean_is_over_every_path_and_unknown_once_one_has_ended() {
+    let values = [1.0, 2.0, 6.0, 1.0, f32::NAN, 6.0];
     let found = means(&Columns::of(3, &values));
-    assert_eq!(found[0], 2.0);
+    assert_eq!(found[0], 3.0);
     assert!(found[1].is_nan());
 }

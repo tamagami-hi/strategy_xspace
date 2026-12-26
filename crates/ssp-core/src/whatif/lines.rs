@@ -8,12 +8,21 @@ pub fn nearest(columns: &Columns<'_>, edges: &Edges) -> [usize; 3] {
 
 fn nearest_to(columns: &Columns<'_>, edges: &Edges, wanted: &[f32]) -> usize {
     let mut away = vec![0.0_f64; columns.paths()];
+    let mut stood = vec![f32::NAN; columns.paths()];
+    let mut half = 0.0;
     let width = edges.upper.iter().zip(&edges.lower);
     let halves = width.map(|(upper, lower)| f64::from(upper - lower) / 2.0);
-    for (minute, (half, wanted)) in halves.zip(wanted).enumerate() {
-        if half > 0.0 {
-            for (away, value) in away.iter_mut().zip(columns.at(minute)) {
-                *away += f64::from((value - wanted).abs()) / half;
+    for (minute, (width, wanted)) in halves.zip(wanted).enumerate() {
+        if !width.is_nan() {
+            half = width;
+        }
+        let paths = away.iter_mut().zip(&mut stood);
+        for ((away, stood), value) in paths.zip(columns.at(minute)) {
+            if !value.is_nan() {
+                *stood = *value;
+            }
+            if half > 0.0 && !wanted.is_nan() {
+                *away += f64::from((*stood - wanted).abs()) / half;
             }
         }
     }
@@ -35,6 +44,7 @@ pub struct Row {
     pub lowest: Reached,
     pub highest: Reached,
     pub within_an_hour: f32,
+    pub ended: Option<usize>,
 }
 
 pub fn row(levels: &[f32]) -> Option<Row> {
@@ -69,6 +79,7 @@ pub fn row(levels: &[f32]) -> Option<Row> {
         lowest: *least,
         highest: *most,
         within_an_hour: largest,
+        ended: (last.minute + 1 < levels.len()).then_some(last.minute),
     })
 }
 
