@@ -1,0 +1,128 @@
+use crate::candles::replay_day::CandleReplayDay;
+use crate::whatif::behind::Form;
+use crate::whatif::cooling::{CooledSeen, cooled_seen};
+use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
+use crate::whatif::pin::{PIN_START, PinSeen, most_open_interest, pin_seen};
+use crate::whatif::played::PlayedDay;
+use crate::whatif::priced_seen::{PricedSeen, priced_seen};
+use crate::whatif::seen::{Seen, day_seen};
+use crate::whatif::small_seen::{SmallSeen, small_seen};
+use crate::whatif::smiles::Smiles;
+use crate::whatif::ten::{KeptPicture, TenSeen, ten_seen};
+
+pub const READINGS: [usize; 4] = [90, 150, 210, 270];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Marks,
+    Prices,
+    Ten,
+    Small,
+    Cooling,
+    Pin,
+}
+
+impl Part {
+    pub const ALL: [Self; 6] = [
+        Self::Marks,
+        Self::Prices,
+        Self::Ten,
+        Self::Small,
+        Self::Cooling,
+        Self::Pin,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Marks => "marks",
+            Self::Prices => "prices",
+            Self::Ten => "ten",
+            Self::Small => "small",
+            Self::Cooling => "cooling",
+            Self::Pin => "pin",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|part| part.name() == name)
+    }
+
+    fn starts(self) -> Vec<usize> {
+        match self {
+            Self::Marks | Self::Prices | Self::Cooling => every_start(),
+            Self::Ten => std::iter::once(DECIDES).chain(READINGS).collect(),
+            Self::Small => vec![DECIDES],
+            Self::Pin => vec![],
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Parts {
+    pub seen: Option<Seen>,
+    pub priced: Option<Result<PricedSeen, &'static str>>,
+    pub ten: Option<TenSeen>,
+    pub small: Option<SmallSeen>,
+    pub cooled: Option<CooledSeen>,
+    pub pin: Option<PinSeen>,
+}
+
+#[derive(Default)]
+struct Day {
+    kept: Option<KeptPicture>,
+    smiles: Option<Smiles>,
+}
+
+impl Day {
+    fn parts<D: PlayedDay>(&mut self, start: &Start<'_, D>, asked: &[Part]) -> Parts {
+        let from = start.paths.from;
+        let asks = |part: Part| asked.contains(&part) && part.starts().contains(&from);
+        let mut parts = Parts::default();
+        if asks(Part::Marks) {
+            parts.seen = day_seen(start);
+        }
+        if asks(Part::Prices) {
+            let priced = priced_seen(start);
+            parts.priced = priced.map(|priced| priced.map_err(|why| why.name()));
+        }
+        if asks(Part::Ten) {
+            match &self.kept {
+                None if from == DECIDES => self.kept = Some(KeptPicture::of(start)),
+                None => {}
+                Some(kept) => parts.ten = ten_seen(kept, start),
+            }
+        }
+        if asks(Part::Small) || asks(Part::Cooling) {
+            let smiles = self.smiles.get_or_insert_with(|| start.read.smiles());
+            if asks(Part::Small) {
+                parts.small = small_seen(start, smiles).ok();
+            }
+            if asks(Part::Cooling) {
+                parts.cooled = cooled_seen(start, smiles);
+            }
+        }
+        parts
+    }
+}
+
+pub fn parts_of(
+    judging: &Judging<'_>,
+    day: &CandleReplayDay,
+    (form, asked): (Form, &[Part]),
+) -> Vec<Answered<Parts>> {
+    let mut starts: Vec<usize> = asked.iter().flat_map(|part| part.starts()).collect();
+    starts.sort_unstable();
+    starts.dedup();
+    let mut held = Day::default();
+    let mut found = judging.on(day, (&[form], &starts), |start| held.parts(start, asked));
+    if asked.contains(&Part::Pin) && day.expiry() == Some(PlayedDay::date(day)) {
+        found.extend(judging.on(day, (&[form], &[PIN_START]), |start| {
+            let strike = most_open_interest(day, start.known.second());
+            Parts {
+                pin: strike.and_then(|strike| pin_seen(start, strike)),
+                ..Parts::default()
+            }
+        }));
+    }
+    found
+}

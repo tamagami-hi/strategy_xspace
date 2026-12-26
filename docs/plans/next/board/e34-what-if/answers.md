@@ -102,7 +102,7 @@ The four kinds of a line are `{"kind":"ordinary","which":7}` (1, 3, 5, 7 or 9: t
 ```
 
 - `line_reached_by_paths` is how many drawn paths come as near on their own; under 20 the page says that the line is pushed.
-- `warnings` are among `not_judged_yet`, `group_not_trusted`, `few_days`, `few_fast_days`, `budget_day`, `rbi_day`, `election_day`, `events_not_entered`, `last_hour_of_expiry`, `last_half_hour_of_expiry`, `monthly_expiry` (its last half hour is drawn by a size of its own), `line_is_pushed`, `named_day`.
+- `warnings` are among `not_judged_yet`, `group_not_trusted`, `few_days`, `few_fast_days`, `budget_day`, `rbi_day`, `election_day`, `events_not_entered`, `last_hour_of_expiry`, `last_half_hour_of_expiry`, `monthly_expiry` (its last half hour moves further than the paths know, until [T49](market.md#t49-the-last-half-hour-of-a-monthly-expiry-day) has passed), `line_is_pushed`, `named_day`.
 
 A refusal is `422`:
 

@@ -1,10 +1,10 @@
-use crate::cli::{UsageError, date, once, value_of};
+use crate::cli::{UsageError, once, value_of};
+use crate::cli_whatif_drawn::{DAYS, MINUTES, PARTS, PATHS, REDRAW, VARIANT};
+pub use crate::cli_whatif_drawn::{PathsArgs, RedrawArgs};
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::lock::Question;
 use std::path::PathBuf;
 use std::str::FromStr;
-use time::macros::format_description;
-use time::{Date, Time};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WhatIfArgs {
@@ -16,6 +16,7 @@ pub enum WhatIfArgs {
     Peak(PeakArgs),
     Past(Folders),
     Redraw(RedrawArgs),
+    Paths(PathsArgs),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,19 +68,6 @@ pub struct PeakArgs {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RedrawArgs {
-    pub folders: Folders,
-    pub past: PathBuf,
-    pub rule: PathBuf,
-    pub day: Date,
-    pub minutes: Vec<Time>,
-    pub archive: Option<PathBuf>,
-    pub recent: Option<PathBuf>,
-    pub paths: usize,
-    pub seed: u64,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExamArgs {
     pub folders: Folders,
     pub question: Question,
@@ -96,7 +84,7 @@ pub struct SpreadsArgs {
     pub underlying: Index,
 }
 
-const VALUES: [&str; 17] = [
+const VALUES: [&str; 20] = [
     "--candles",
     "--admin",
     "--out",
@@ -114,6 +102,9 @@ const VALUES: [&str; 17] = [
     "--recent",
     "--paths",
     "--seed",
+    DAYS,
+    PARTS,
+    VARIANT,
 ];
 const ASKED: [Question; 3] = [
     Question::Rule2024,
@@ -148,30 +139,15 @@ const BEND: [&str; 2] = ["--underlying", FINER];
 const PEAK: [&str; 1] = ["--rule"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
-const REDRAW: [&str; 8] = [
-    "--past",
-    "--rule",
-    "--day",
-    MINUTES,
-    "--archive",
-    "--recent",
-    "--paths",
-    "--seed",
-];
-const PATHS: usize = 2_000;
-const MOST_PATHS: usize = 20_000;
-const SEED: u64 = 1;
 const TIMED: [Index; 2] = [Index::Nifty, Index::Banknifty];
 const COMMIT_DIGITS: std::ops::RangeInclusive<usize> = 7..=40;
 
-const MINUTES: &str = "--minutes";
-
-fn bad(flag: &'static str, value: String) -> UsageError {
+pub(crate) fn bad(flag: &'static str, value: String) -> UsageError {
     UsageError::BadWhatIfValue { flag, value }
 }
 
 #[derive(Default)]
-struct Given {
+pub(crate) struct Given {
     values: [Option<String>; VALUES.len()],
     switches: [Option<()>; SWITCHES.len()],
 }
@@ -199,12 +175,12 @@ impl Given {
         Ok(given)
     }
 
-    fn optional(&mut self, flag: &'static str) -> Option<String> {
+    pub(crate) fn optional(&mut self, flag: &'static str) -> Option<String> {
         let at = VALUES.iter().position(|name| *name == flag)?;
         self.values[at].take()
     }
 
-    fn needed(&mut self, flag: &'static str) -> Result<String, UsageError> {
+    pub(crate) fn needed(&mut self, flag: &'static str) -> Result<String, UsageError> {
         self.optional(flag)
             .ok_or(UsageError::MissingWhatIfFlag(flag))
     }
@@ -220,40 +196,18 @@ impl Given {
         switches.any(|(name, given)| *name == flag && given.is_some())
     }
 
-    fn number<T: FromStr>(&mut self, flag: &'static str, usual: T) -> Result<T, UsageError> {
+    pub(crate) fn number<T: FromStr>(
+        &mut self,
+        flag: &'static str,
+        usual: T,
+    ) -> Result<T, UsageError> {
         match self.optional(flag) {
             None => Ok(usual),
             Some(value) => value.parse().map_err(|_| bad(flag, value)),
         }
     }
 
-    fn minutes(&mut self) -> Result<Vec<Time>, UsageError> {
-        let value = self.needed(MINUTES)?;
-        let form = format_description!("[hour]:[minute]");
-        let each = value.split(',').map(|minute| Time::parse(minute, form));
-        let each: Result<Vec<Time>, _> = each.collect();
-        each.map_err(|_| bad(MINUTES, value))
-    }
-
-    fn redraw(&mut self) -> Result<RedrawArgs, UsageError> {
-        let paths = self.number("--paths", PATHS)?;
-        if !(1..=MOST_PATHS).contains(&paths) {
-            return Err(bad("--paths", paths.to_string()));
-        }
-        Ok(RedrawArgs {
-            folders: self.folders()?,
-            past: PathBuf::from(self.needed("--past")?),
-            rule: PathBuf::from(self.needed("--rule")?),
-            day: date("--day", self.needed("--day")?)?,
-            minutes: self.minutes()?,
-            archive: self.optional("--archive").map(PathBuf::from),
-            recent: self.optional("--recent").map(PathBuf::from),
-            paths,
-            seed: self.number("--seed", SEED)?,
-        })
-    }
-
-    fn folders(&mut self) -> Result<Folders, UsageError> {
+    pub(crate) fn folders(&mut self) -> Result<Folders, UsageError> {
         let threads = match self.optional("--threads") {
             None => 1,
             Some(value) => value
@@ -340,6 +294,7 @@ pub(crate) fn parse_whatif(
             }))
         }
         Some("redraw") => Ok(WhatIfArgs::Redraw(Given::read(args, &REDRAW)?.redraw()?)),
+        Some("paths") => Ok(WhatIfArgs::Paths(Given::read(args, &PATHS)?.paths()?)),
         Some("past") => Ok(WhatIfArgs::Past(Given::read(args, &[])?.folders()?)),
         Some("spreads") => {
             let mut given = Given::read(args, &SPREADS)?;

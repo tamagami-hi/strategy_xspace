@@ -1,0 +1,128 @@
+use crate::cli::{UsageError, date};
+use crate::cli_whatif::{Folders, Given, bad};
+use ssp_core::whatif::behind::Form;
+use ssp_core::whatif::judging::{VARIANTS, form_name};
+use ssp_core::whatif::parts::Part;
+use std::path::PathBuf;
+use time::macros::format_description;
+use time::{Date, Time};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RedrawArgs {
+    pub folders: Folders,
+    pub past: PathBuf,
+    pub rule: PathBuf,
+    pub day: Date,
+    pub minutes: Vec<Time>,
+    pub archive: Option<PathBuf>,
+    pub recent: Option<PathBuf>,
+    pub paths: usize,
+    pub seed: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathsArgs {
+    pub folders: Folders,
+    pub past: PathBuf,
+    pub rule: PathBuf,
+    pub days: Vec<Date>,
+    pub parts: Vec<Part>,
+    pub variant: Option<Form>,
+    pub paths: usize,
+    pub seed: u64,
+}
+
+pub(crate) const REDRAW: [&str; 8] = [
+    "--past",
+    "--rule",
+    "--day",
+    MINUTES,
+    "--archive",
+    "--recent",
+    "--paths",
+    "--seed",
+];
+const MANY: usize = 2_000;
+const MOST_PATHS: usize = 20_000;
+const SEED: u64 = 1;
+pub(crate) const PATHS: [&str; 7] = [
+    "--past", "--rule", DAYS, PARTS, VARIANT, "--paths", "--seed",
+];
+pub(crate) const MINUTES: &str = "--minutes";
+pub(crate) const DAYS: &str = "--days";
+pub(crate) const PARTS: &str = "--parts";
+pub(crate) const VARIANT: &str = "--variant";
+
+impl Given {
+    fn minutes(&mut self) -> Result<Vec<Time>, UsageError> {
+        let value = self.needed(MINUTES)?;
+        let form = format_description!("[hour]:[minute]");
+        let each = value.split(',').map(|minute| Time::parse(minute, form));
+        let each: Result<Vec<Time>, _> = each.collect();
+        each.map_err(|_| bad(MINUTES, value))
+    }
+
+    pub(crate) fn redraw(&mut self) -> Result<RedrawArgs, UsageError> {
+        let paths = self.many()?;
+        Ok(RedrawArgs {
+            folders: self.folders()?,
+            past: PathBuf::from(self.needed("--past")?),
+            rule: PathBuf::from(self.needed("--rule")?),
+            day: date("--day", self.needed("--day")?)?,
+            minutes: self.minutes()?,
+            archive: self.optional("--archive").map(PathBuf::from),
+            recent: self.optional("--recent").map(PathBuf::from),
+            paths,
+            seed: self.number("--seed", SEED)?,
+        })
+    }
+
+    fn many(&mut self) -> Result<usize, UsageError> {
+        let paths = self.number("--paths", MANY)?;
+        match (1..=MOST_PATHS).contains(&paths) {
+            true => Ok(paths),
+            false => Err(bad("--paths", paths.to_string())),
+        }
+    }
+
+    fn named<T>(
+        &mut self,
+        flag: &'static str,
+        read: impl Fn(&str) -> Option<T>,
+    ) -> Result<Vec<T>, UsageError> {
+        let Some(value) = self.optional(flag) else {
+            return Ok(Vec::new());
+        };
+        let each: Option<Vec<T>> = value.split(',').map(read).collect();
+        each.ok_or_else(|| bad(flag, value))
+    }
+
+    pub(crate) fn paths(&mut self) -> Result<PathsArgs, UsageError> {
+        let paths = self.many()?;
+        let days = self.named(DAYS, |day| date(DAYS, day.to_string()).ok())?;
+        let parts = self.named(PARTS, Part::from_name)?;
+        let of_name = |name: &str| {
+            let mut variants = VARIANTS.into_iter();
+            variants.find(|form| form_name(*form) == name)
+        };
+        let variant = self.optional(VARIANT);
+        let variant = variant.map(|name| of_name(&name).ok_or_else(|| bad(VARIANT, name)));
+        let variant = variant.transpose()?;
+        if days.is_empty() && (variant.is_some() || !parts.is_empty()) {
+            return Err(UsageError::MissingWhatIfFlag(DAYS));
+        }
+        Ok(PathsArgs {
+            folders: self.folders()?,
+            past: PathBuf::from(self.needed("--past")?),
+            rule: PathBuf::from(self.needed("--rule")?),
+            days,
+            parts: match parts.is_empty() {
+                true => Part::ALL.to_vec(),
+                false => parts,
+            },
+            variant,
+            paths,
+            seed: self.number("--seed", SEED)?,
+        })
+    }
+}

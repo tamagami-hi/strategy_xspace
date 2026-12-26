@@ -1,0 +1,199 @@
+use crate::whatif::cooling::{CooledSeen, cooling_marks};
+use crate::whatif::judging::{Answered, DECIDES, every_start};
+use crate::whatif::mark::Mark;
+use crate::whatif::parts::{Part, Parts};
+use crate::whatif::pin::{PinSeen, pin_mark};
+use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks};
+use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks};
+use crate::whatif::seen::Seen;
+use crate::whatif::small_seen::{SmallSeen, small_marks};
+use crate::whatif::ten::TenSeen;
+use crate::whatif::ten_marks::ten_json;
+use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+
+pub const NOT_CHOSEN_ON: [i32; 3] = [2023, 2025, 2026];
+
+fn clock(start: usize) -> String {
+    let minute = 9 * 60 + 15 + start;
+    format!("{:02}:{:02}", minute / 60, minute % 60)
+}
+
+fn listed(marks: &[Mark]) -> Vec<Value> {
+    marks.iter().map(Mark::json).collect()
+}
+
+struct AllDays<'a> {
+    found: &'a [Answered<Parts>],
+    asked: &'a [Part],
+}
+
+pub struct Judged {
+    pub gate: Gate,
+    pub later_years: Gate,
+    pub prices_hold: Option<bool>,
+    pub thirds: [bool; THIRDS.len()],
+    pub json: Value,
+}
+
+impl AllDays<'_> {
+    fn at<T: Clone>(
+        &self,
+        start: usize,
+        of: impl Fn(&Parts) -> Option<&T>,
+        holds: impl Fn(i32) -> bool,
+    ) -> Vec<T> {
+        let found = self.found.iter().filter(|day| day.start == start);
+        let found = found.filter(|day| holds(day.date.year()));
+        let found = found.filter_map(|day| of(day.found.as_ref().ok()?).cloned());
+        found.collect()
+    }
+
+    fn every<T: Clone>(&self, of: impl Fn(&Parts) -> Option<&T>) -> Vec<T> {
+        let found = self.found.iter();
+        let found = found.filter_map(|day| of(day.found.as_ref().ok()?).cloned());
+        found.collect()
+    }
+
+    fn marks(&self, start: usize, holds: impl Fn(i32) -> bool + Copy) -> Vec<Mark> {
+        let seen: Vec<Seen> = self.at(start, |parts| parts.seen.as_ref(), holds);
+        let mut marks = marks(&seen);
+        if start == DECIDES {
+            let pins: Vec<PinSeen> = self.every(|parts| parts.pin.as_ref());
+            let mut pins = pins;
+            pins.retain(|pin| holds(pin.date.year()));
+            if !pins.is_empty() {
+                marks.push(pin_mark(&pins));
+            }
+        }
+        marks
+    }
+
+    fn start(&self, start: usize) -> Value {
+        let mut report = Map::new();
+        let every = |_: i32| true;
+        if self.asked.contains(&Part::Marks) {
+            let seen: Vec<Seen> = self.at(start, |parts| parts.seen.as_ref(), every);
+            report.insert("days".to_string(), json!(seen.len()));
+            let without = groups_without_a_day(&seen);
+            report.insert("groups_without_a_day".to_string(), json!(without));
+            let halted = seen.iter().filter(|day| day.ended.is_some());
+            let halted: Vec<String> = halted.map(|day| day.date.to_string()).collect();
+            report.insert("days_that_halted".to_string(), json!(halted));
+            report.insert(
+                "marks".to_string(),
+                json!(listed(&self.marks(start, every))),
+            );
+        }
+        if self.asked.contains(&Part::Prices) {
+            let priced: Vec<PricedSeen> =
+                self.at(start, |parts| parts.priced.as_ref()?.as_ref().ok(), every);
+            let marks = priced_marks(&priced);
+            let found = json!({
+                "days": priced.len(),
+                "holds": holds(&marks),
+                "marks": listed(&marks),
+            });
+            report.insert("prices".to_string(), found);
+        }
+        if self.asked.contains(&Part::Cooling) {
+            let cooled: Vec<CooledSeen> = self.at(start, |parts| parts.cooled.as_ref(), every);
+            report.insert("cooling".to_string(), cooling_json(&cooled));
+        }
+        Value::Object(report)
+    }
+
+    fn left_out(&self) -> Value {
+        let mut reasons: BTreeMap<&str, BTreeMap<String, Vec<String>>> = BTreeMap::new();
+        for day in self.found {
+            if let Err(why) = &day.found {
+                let starts = reasons.entry(why).or_default();
+                starts
+                    .entry(clock(day.start))
+                    .or_default()
+                    .push(day.date.to_string());
+            }
+        }
+        json!(reasons)
+    }
+}
+
+fn cooling_json(cooled: &[CooledSeen]) -> Value {
+    let marks = cooling_marks(cooled);
+    let spread = |joined: usize| {
+        let sums = cooled.iter().map(|day| day.joined[joined]);
+        let (sum, squares, count) = sums.fold((0.0, 0.0, 0.0), |all, one| {
+            (all.0 + one.0, all.1 + one.1, all.2 + one.2)
+        });
+        let mean = sum / count;
+        json!({"paths": count, "mean": mean, "spread": (squares / count - mean * mean).sqrt()})
+    };
+    let few = cooled.iter().flat_map(|day| day.ways).flatten();
+    let few = few.filter(|leg| leg.stands.is_none()).count();
+    json!({
+        "days": cooled.len(),
+        "too_few_paths": few,
+        "holds": marks.len() == 6 && marks.iter().all(|mark| mark.passes),
+        "marks": listed(&marks),
+        "paths_without_a_join_in_the_hour": spread(0),
+        "paths_with_a_join_in_the_hour": spread(1),
+    })
+}
+
+pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
+    let all = AllDays { found, asked };
+    let every = all.marks(DECIDES, |_| true);
+    let later = all.marks(DECIDES, |year| NOT_CHOSEN_ON.contains(&year));
+    let (gate, later_years) = (gate(&every), crate::whatif::ranges::gate(&later));
+    let mut json = Map::new();
+    let gated = |gate: &Gate| json!({"passes": gate.passes, "missing": gate.missing, "failed": gate.failed});
+    let starts = every_start().into_iter();
+    let starts = starts.map(|start| (clock(start), all.start(start)));
+    json.insert("starts".to_string(), Value::Object(starts.collect()));
+    let mut prices_hold = None;
+    if asked.contains(&Part::Prices) {
+        let priced: Vec<PricedSeen> = all.at(
+            DECIDES,
+            |parts| parts.priced.as_ref()?.as_ref().ok(),
+            |_| true,
+        );
+        let marks = priced_marks(&priced);
+        prices_hold = Some(!marks.is_empty() && holds(&marks));
+    }
+    if asked.contains(&Part::Marks) {
+        json.insert("gate".to_string(), gated(&gate));
+        let years = json!({
+            "years": NOT_CHOSEN_ON,
+            "gate": gated(&later_years),
+            "marks": listed(&later),
+        });
+        json.insert("years_it_was_not_chosen_on".to_string(), years);
+    }
+    if asked.contains(&Part::Ten) {
+        let ten: Vec<TenSeen> = all.every(|parts| parts.ten.as_ref());
+        json.insert("ten_closest".to_string(), ten_json(&ten));
+    }
+    if asked.contains(&Part::Small) {
+        let small: Vec<SmallSeen> = all.every(|parts| parts.small.as_ref());
+        let marks = small_marks(&small);
+        let passes = !marks.is_empty() && marks.iter().all(|mark| mark.passes);
+        let found = json!({"days": small.len(), "passes": passes, "marks": listed(&marks)});
+        json.insert("small_moves".to_string(), found);
+    }
+    json.insert("left_out".to_string(), all.left_out());
+    let thirds = THIRDS.map(|third| {
+        let mut of = every.iter().filter(|mark| mark.group == third).peekable();
+        of.peek().is_some() && of.all(|mark| mark.passes)
+    });
+    Judged {
+        gate,
+        later_years,
+        prices_hold,
+        thirds,
+        json: Value::Object(json),
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/paths_report.rs"]
+mod tests;

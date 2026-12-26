@@ -5,6 +5,7 @@ use crate::check_whatif_bent::{BESIDE, bent_rule};
 use crate::check_whatif_exam::examined;
 use crate::check_whatif_follow::{FOLLOW, MAY, following};
 use crate::check_whatif_past::past;
+use crate::check_whatif_paths::judged_paths;
 use crate::check_whatif_peak::peaked;
 use crate::check_whatif_redraw::redrawn;
 use crate::check_whatif_spreads::counted;
@@ -77,6 +78,7 @@ pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -
         WhatIfArgs::Peak(args) => peaked(args, least),
         WhatIfArgs::Past(folders) => past(folders),
         WhatIfArgs::Redraw(args) => redrawn(args, least),
+        WhatIfArgs::Paths(args) => judged_paths(args, least),
         WhatIfArgs::Spreads(args) => counted(args, least),
     };
     let said = done.and_then(|(code, said)| {

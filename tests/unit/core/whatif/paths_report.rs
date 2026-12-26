@@ -1,0 +1,84 @@
+use super::*;
+use crate::whatif::judging::VARIANTS;
+use crate::whatif::pin::PinSeen;
+use crate::whatif::ranges::tests::days;
+use crate::whatif::seen::AShare;
+use crate::whatif::seen::tests::Made;
+use time::Date;
+
+fn found(wild: impl Fn(usize) -> f64) -> Vec<Answered<Parts>> {
+    let seen = days(
+        300,
+        |day, lively| (wild(day) * lively, wild(day) * lively),
+        Made::liveliness,
+    );
+    let year = |day: usize| if day < 150 { 2021 } else { 2023 };
+    let each = seen.into_iter().enumerate().map(|(at, mut seen)| {
+        seen.date = Date::from_ordinal_date(year(at), (at % 150 + 1) as u16).unwrap();
+        Answered {
+            date: seen.date,
+            form: VARIANTS[0],
+            start: DECIDES,
+            found: Ok(Parts {
+                pin: Some(PinSeen {
+                    date: seen.date,
+                    strike: 25_000.0,
+                    near: AShare {
+                        real: at % 2 == 0,
+                        paths: 0.5,
+                    },
+                }),
+                seen: Some(seen),
+                ..Parts::default()
+            }),
+        }
+    });
+    each.collect()
+}
+
+#[test]
+fn the_years_it_was_not_chosen_on_are_judged_beside_all_days() {
+    let wild = |day: usize| if day < 150 { 1.0 } else { 1.9 };
+    let judged = judged(&found(wild), &[Part::Marks, Part::Pin]);
+    let failed = |gate: &Gate| gate.failed.contains(&"B1 close".to_string());
+    assert!(failed(&judged.later_years));
+    let later = judged.json["years_it_was_not_chosen_on"]["marks"]
+        .as_array()
+        .unwrap();
+    assert!(
+        later
+            .iter()
+            .any(|mark| mark["mark"] == "B9" && mark["days"] == 150)
+    );
+    let starts = judged.json["starts"].as_object().unwrap();
+    assert_eq!((starts.len(), &starts["09:45"]["days"]), (12, &json!(300)));
+    assert!(
+        !judged
+            .gate
+            .missing
+            .iter()
+            .any(|name| name.starts_with("B9"))
+    );
+    assert!(judged.prices_hold.is_none() && judged.json.get("small_moves").is_none());
+}
+
+#[test]
+fn a_day_that_was_not_drawn_is_listed_by_its_reason_and_its_start() {
+    let mut held = found(|_| 1.0);
+    let date = held[0].date;
+    held[0].found = Err("no_index".to_string());
+    let judged = judged(&held, &[Part::Marks]);
+    assert_eq!(
+        judged.json["left_out"]["no_index"]["09:45"],
+        json!([date.to_string()])
+    );
+    assert_eq!(judged.json["starts"]["09:45"]["days"], json!(299));
+}
+
+#[test]
+fn a_third_passes_by_its_own_marks_and_never_without_a_day() {
+    let right = judged(&found(|_| 1.0), &[Part::Marks]);
+    assert!(right.thirds.iter().any(|passed| *passed));
+    let none = judged(&[], &[Part::Marks]);
+    assert!(!none.gate.passes && none.thirds == [false; 3]);
+}
