@@ -31,6 +31,7 @@ pub struct MadeTime {
     pub step: Step,
     pub time_range: Option<[f64; 2]>,
     pub drift_range: Option<[f64; 2]>,
+    pub drift_inside: bool,
     pub points_an_hour: f64,
     pub days: usize,
 }
@@ -58,6 +59,7 @@ impl Times {
             step: Step { time, drift },
             time_range: None,
             drift_range: None,
+            drift_inside: true,
             points_an_hour: 0.0,
             days: 1,
         };
@@ -201,6 +203,7 @@ impl Making<'_> {
             step,
             time_range: range(|alone| alone.time),
             drift_range: first.map_or(drift_range, |first| first.drift_range),
+            drift_inside: step.drift.abs() < self.numbers.drifts,
             points_an_hour: points_an_hour(held, step.alone()),
             days: held.len(),
         })

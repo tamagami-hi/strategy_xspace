@@ -24,6 +24,12 @@ pub struct YearRule {
     made: Vec<Option<Made>>,
 }
 
+impl Made {
+    pub fn all_inside(&self) -> bool {
+        self.inside && self.time.drift_inside
+    }
+}
+
 impl YearRule {
     pub fn at(&self, form: Form, key: Key) -> Option<&Made> {
         self.made[place(form, key)].as_ref()

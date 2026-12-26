@@ -89,6 +89,7 @@ fn time_and_drift(years: &[Times]) -> Vec<Value> {
             "time_range": made.time_range,
             "drift": made.alone().drift,
             "drift_range": made.drift_range,
+            "drift_inside": made.drift_inside,
             "drift_points_an_hour": made.points_an_hour,
             "days": made.days,
         }))

@@ -1,10 +1,11 @@
 use crate::archive::chain::header::IST;
 use crate::whatif::alone::drifts;
+use crate::whatif::dials_report::{ABOUT_DRIFTS_AT_THE_EDGE, dials, drifts_at_the_edge};
 use crate::whatif::errors::{DayErrors, Distance, Hour, Row};
 use crate::whatif::fast::{FAST, FASTER};
-use crate::whatif::form::{After, Form, Group, Key, Way};
+use crate::whatif::form::{After, Form, Group, Way};
 use crate::whatif::judge::{Missed, add_missed};
-use crate::whatif::make::{YearRule, median};
+use crate::whatif::make::median;
 use crate::whatif::marks::Mark;
 use crate::whatif::measure::{Examined, LeftOut, Measured};
 use crate::whatif::nights::nights_json;
@@ -58,6 +59,8 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
         "numbers": searched(&measured.numbers),
         "dials": dials(&measured.years),
         "about_time_and_drift": ABOUT_TIME_AND_DRIFT,
+        "drifts_at_the_edge": drifts_at_the_edge(&measured.years),
+        "about_drifts_at_the_edge": ABOUT_DRIFTS_AT_THE_EDGE,
         "choice": choice,
         "marks": marked(&measured.marks),
         "test_years_without_a_rule": measured.untested_years,
@@ -120,36 +123,6 @@ pub fn reasons(left_out: &LeftOut) -> Vec<Value> {
         })
     });
     named.collect()
-}
-
-fn dials(years: &[YearRule]) -> Vec<Value> {
-    let mut held = Vec::new();
-    for rule in years {
-        for form in Form::all() {
-            for key in Key::all() {
-                if let Some(made) = rule.at(form, key) {
-                    held.push(json!({
-                        "year": rule.year,
-                        "form": form.name(),
-                        "after": key.after.name(),
-                        "group": key.group.name(),
-                        "way": key.way.name(),
-                        "time": made.time.alone().time,
-                        "time_range": made.time.time_range,
-                        "drift": made.time.alone().drift,
-                        "drift_range": made.time.drift_range,
-                        "drift_points_an_hour": made.time.points_an_hour,
-                        "dial": made.dial,
-                        "ranges": made.ranges,
-                        "days": made.days,
-                        "from": made.from.name(),
-                        "inside": made.inside,
-                    }));
-                }
-            }
-        }
-    }
-    held
 }
 
 fn marked(marks: &[Mark]) -> Value {

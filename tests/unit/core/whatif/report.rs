@@ -244,6 +244,7 @@ fn every_dial_is_listed_with_what_time_alone_does() {
         assert_eq!(rows[0].get(name), Some(&Value::Null), "{name}");
     }
     assert_eq!(rows[0]["drift_points_an_hour"], 0.0);
+    assert_eq!(rows[0]["drift_inside"], true);
     for finding in ["time_alone_as", "drift_told_from_0"] {
         assert_eq!(rows[0].get(finding), None, "{finding}");
     }
@@ -272,4 +273,29 @@ fn ordinary_falls_and_rises_have_rows_of_their_own() {
         means.push(mean);
     }
     assert!((means[0] - means[1]).abs() > 0.01, "{means:?}");
+}
+
+#[test]
+fn a_drift_at_an_end_of_its_search_is_marked_and_listed_once_a_year_time_and_group() {
+    let measured = true_market();
+    assert_eq!(measured.numbers.drifts, 0, "0 is both ends of this search");
+    let report = measured_json(measured, &[]);
+    let dials = report["dials"].as_array().unwrap();
+    for dial in dials {
+        assert_eq!(
+            (&dial["inside"], &dial["drift_inside"]),
+            (&json!(false), &json!(false))
+        );
+    }
+    let edge = report["drifts_at_the_edge"].as_array().unwrap();
+    let place = |row: &Value| ["year", "after", "group"].map(|name| row[name].to_string());
+    let listed: BTreeSet<_> = edge.iter().map(place).collect();
+    assert_eq!(listed.len(), edge.len());
+    let used = dials
+        .iter()
+        .map(|dial| ["year", "after", "from"].map(|name| dial[name].to_string()));
+    assert_eq!(listed, used.collect::<BTreeSet<_>>());
+    assert!(edge.iter().all(|row| row["drift"] == 0.0));
+    let about = report["about_drifts_at_the_edge"].as_str().unwrap();
+    assert!(about.contains("not widened"), "{about}");
 }

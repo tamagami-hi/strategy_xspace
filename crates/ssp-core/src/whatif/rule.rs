@@ -18,6 +18,7 @@ pub struct KeyDial {
     pub time_range: Option<[f64; 2]>,
     pub drift: f64,
     pub drift_range: Option<[f64; 2]>,
+    pub drift_inside: bool,
     pub dial: Dial,
     pub ranges: Vec<[f64; 2]>,
     pub days: usize,
@@ -79,11 +80,12 @@ impl ChosenRule {
                         time_range: made.time.time_range,
                         drift: alone.drift,
                         drift_range: made.time.drift_range,
+                        drift_inside: made.time.drift_inside,
                         dial: made.dial,
                         ranges: made.ranges.clone(),
                         days: made.days,
                         from: made.from,
-                        inside: made.inside,
+                        inside: made.all_inside(),
                     })
                 })
                 .collect(),
