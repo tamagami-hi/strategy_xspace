@@ -37,9 +37,13 @@ const NOTHING: ByWay = ByWay {
 };
 
 fn own_days(noise: f64, rule: &ByWay) -> Vec<OwnDay> {
+    own_days_of(&TRUE, noise, rule)
+}
+
+fn own_days_of(market: &ByWay, noise: f64, rule: &ByWay) -> Vec<OwnDay> {
     let truth = Truth::Height {
-        fall: TRUE.fall,
-        rise: TRUE.rise,
+        fall: market.fall,
+        rise: market.rise,
     };
     let held = Held::of(Market {
         noise,
@@ -62,12 +66,15 @@ fn number(row: &Value, name: &str) -> f64 {
 }
 
 fn of(days: &[OwnDay], after: &str) -> Value {
+    of_side(days, after, "both")
+}
+
+fn of_side(days: &[OwnDay], after: &str, side: &str) -> Value {
     let rows = own_json(days);
-    let rows = rows.as_array().unwrap();
-    let found = rows
-        .iter()
-        .find(|row| row["after"] == after && row["group"] == "1");
-    found.unwrap().clone()
+    let rows = rows.as_array().unwrap().iter();
+    let mut found =
+        rows.filter(|row| (&row["after"], &row["group"]) == (&json!(after), &json!("1")));
+    found.find(|row| row["side"] == side).unwrap().clone()
 }
 
 #[test]
@@ -148,4 +155,38 @@ fn a_day_older_than_every_rule_is_kept_but_counts_in_no_figure() {
         .collect();
     assert_eq!(own_json(&days), json!([]));
     assert!(own_csv(&days).contains("\n2019-03-04,09:25,1,2020,"));
+}
+
+#[test]
+fn a_rule_that_mirrors_falls_and_rises_shows_on_each_side_and_not_over_both() {
+    let market = ByWay {
+        fall: 1.4,
+        rise: 0.4,
+    };
+    let mirrored = ByWay {
+        fall: 0.9,
+        rise: 0.9,
+    };
+    let days = own_days_of(&market, 0.002, &mirrored);
+    let link = |side| number(&of_side(&days, "60", side), "height_link");
+    assert!(link("both").abs() < 0.2, "{}", link("both"));
+    assert!(link("fall") < -0.8, "{}", link("fall"));
+    assert!(link("rise") > 0.8, "{}", link("rise"));
+    let held = own_days_of(&market, 0.002, &market);
+    for side in ["fall", "rise"] {
+        let left = |days: &[OwnDay]| number(&of_side(days, "60", side), "height_mean");
+        assert!(left(&days) > 10.0 * left(&held).abs(), "{side}");
+    }
+}
+
+#[test]
+fn the_steps_and_days_of_a_side_are_its_own_and_make_up_both() {
+    let days = own_days(0.002, &TRUE);
+    for after in ["5", "60"] {
+        let count = |side, name| of_side(&days, after, side)[name].as_u64().unwrap();
+        assert_eq!(count("fall", "days") + count("rise", "days"), 4);
+        let steps = count("fall", "steps") + count("rise", "steps");
+        assert_eq!(steps, count("both", "steps"));
+        assert!(count("fall", "steps") > 0 && count("rise", "steps") > 0);
+    }
 }

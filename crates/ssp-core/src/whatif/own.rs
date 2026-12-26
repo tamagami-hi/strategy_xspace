@@ -11,6 +11,7 @@ use std::fmt::Write;
 use time::Date;
 
 const HOUR_STEPS_EVERY: u64 = 300;
+const SIDES: [Option<Way>; 3] = [None, Some(Way::Fall), Some(Way::Rise)];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Step {
@@ -21,6 +22,12 @@ pub struct Step {
     pub change: f64,
     pub height: f64,
     pub tilt: f64,
+}
+
+impl Step {
+    fn way(&self) -> Way {
+        Way::of(0.0, self.movement)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -97,59 +104,80 @@ pub fn own_json(days: &[OwnDay]) -> Value {
     let mut rows = Vec::new();
     for after in [After::Five, After::Sixty] {
         for group in Group::ALL {
-            let mut dates = BTreeSet::new();
-            let mut steps = Vec::new();
-            for day in &tested {
-                for step in &day.steps {
-                    if step.after == after && step.group == group {
-                        dates.insert(day.date);
-                        steps.push(*step);
-                    }
-                }
+            for side in SIDES {
+                rows.extend(own_row(&tested, (after, group), side));
             }
-            if steps.is_empty() {
-                continue;
-            }
-            let of = |part: fn(&Step) -> f64| {
-                let pairs = steps.iter().map(|step| (step.movement, part(step)));
-                size_and_link(&pairs.collect::<Vec<(f64, f64)>>())
-            };
-            let (height, tilt) = (of(|step| step.height), of(|step| step.tilt));
-            let squares = |part: fn(&Step) -> f64| {
-                let squares = steps.iter().map(|step| part(step).powi(2));
-                squares.sum::<f64>()
-            };
-            let changed = squares(|step| step.change);
-            let left = squares(|step| step.height);
-            rows.push(json!({
-                "after": after.name(),
-                "group": group.name(),
-                "days": dates.len(),
-                "steps": steps.len(),
-                "explained": (changed > 0.0).then(|| 1.0 - left / changed),
-                "height_size": height.0,
-                "height_link": height.1,
-                "tilt_size": tilt.0,
-                "tilt_link": tilt.1,
-            }));
         }
     }
     Value::Array(rows)
 }
 
-fn size_and_link(pairs: &[(f64, f64)]) -> (f64, Option<f64>) {
-    let count = pairs.len() as f64;
-    let mean = |part: fn(&(f64, f64)) -> f64| pairs.iter().map(part).sum::<f64>() / count;
-    let (mean_x, mean_y) = (mean(|pair| pair.0), mean(|pair| pair.1));
-    let (mut xx, mut yy, mut xy) = (0.0, 0.0, 0.0);
-    for (x, y) in pairs {
-        let (x, y) = (x - mean_x, y - mean_y);
-        xx += x * x;
-        yy += y * y;
-        xy += x * y;
+fn own_row(days: &[&OwnDay], (after, group): (After, Group), side: Option<Way>) -> Option<Value> {
+    let mut dates = BTreeSet::new();
+    let mut steps = Vec::new();
+    for day in days {
+        for step in &day.steps {
+            let asked = side.is_none_or(|side| step.way() == side);
+            if asked && (step.after, step.group) == (after, group) {
+                dates.insert(day.date);
+                steps.push(*step);
+            }
+        }
     }
-    let link = (xx > 0.0 && yy > 0.0).then(|| xy / (xx * yy).sqrt());
-    ((yy / count).sqrt(), link)
+    if steps.is_empty() {
+        return None;
+    }
+    let of = |part: fn(&Step) -> f64| {
+        let pairs = steps.iter().map(|step| (step.movement, part(step)));
+        Left::of(&pairs.collect::<Vec<(f64, f64)>>())
+    };
+    let (height, tilt) = (of(|step| step.height), of(|step| step.tilt));
+    let squares = |part: fn(&Step) -> f64| {
+        let squares = steps.iter().map(|step| part(step).powi(2));
+        squares.sum::<f64>()
+    };
+    let changed = squares(|step| step.change);
+    let left = squares(|step| step.height);
+    Some(json!({
+        "after": after.name(),
+        "group": group.name(),
+        "side": side.map_or("both", Way::name),
+        "days": dates.len(),
+        "steps": steps.len(),
+        "explained": (changed > 0.0).then(|| 1.0 - left / changed),
+        "height_mean": height.mean,
+        "height_size": height.size,
+        "height_link": height.link,
+        "tilt_mean": tilt.mean,
+        "tilt_size": tilt.size,
+        "tilt_link": tilt.link,
+    }))
+}
+
+struct Left {
+    mean: f64,
+    size: f64,
+    link: Option<f64>,
+}
+
+impl Left {
+    fn of(pairs: &[(f64, f64)]) -> Self {
+        let count = pairs.len() as f64;
+        let mean = |part: fn(&(f64, f64)) -> f64| pairs.iter().map(part).sum::<f64>() / count;
+        let (mean_x, mean_y) = (mean(|pair| pair.0), mean(|pair| pair.1));
+        let (mut xx, mut yy, mut xy) = (0.0, 0.0, 0.0);
+        for (x, y) in pairs {
+            let (x, y) = (x - mean_x, y - mean_y);
+            xx += x * x;
+            yy += y * y;
+            xy += x * y;
+        }
+        Self {
+            mean: mean_y,
+            size: (yy / count).sqrt(),
+            link: (xx > 0.0 && yy > 0.0).then(|| xy / (xx * yy).sqrt()),
+        }
+    }
 }
 
 pub fn own_csv(days: &[OwnDay]) -> String {
