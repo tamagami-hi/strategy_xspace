@@ -15820,15 +15820,22 @@
         {
           "id": "52 Volatility weighs more the further out an option lies",
           "track": "whatif",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "2181bf8",
+          "also": [
+            "42c4530",
+            "bf57d63",
+            "e097005"
+          ],
           "brief": "ENG-38: the smile's tilt and bend grow as expiry comes closer, by one number made each year from the years before; made-up markets first, NIFTY's open days make the number, BANKNIFTY and FINNIFTY judge it. Before 2024 is opened.",
           "paths": [
             "crates/ssp-core/src/whatif/**"
           ],
           "cites": [
             "ENG-38"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T11:43:33.301Z"
         },
         {
           "id": "53 What if a share or the banks move",
@@ -15842,6 +15849,34 @@
           "cites": [
             "ENG-39",
             "REL-8"
+          ]
+        },
+        {
+          "id": "54 The drift and the bend searched in finer steps",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-41 (1): a third search around the best drift in steps of 0.01, today's rule and the bent one alike, and the bend's two numbers in steps of 0.01; behind a switch, without it not one number changes.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**"
+          ],
+          "cites": [
+            "ENG-41",
+            "ENG-38"
+          ]
+        },
+        {
+          "id": "55 The pivot levels as marks with their counts",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "UI-33: the levels of the session before on the spot chart, each with how many of the 2,000 paths reach it by the close; the reach check beside T21's tables. After the paths and the page's charts.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "ui/**"
+          ],
+          "cites": [
+            "UI-33"
           ]
         },
         {

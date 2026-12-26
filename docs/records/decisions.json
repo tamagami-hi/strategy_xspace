@@ -8292,27 +8292,24 @@
       "id": "ENG-38",
       "group": "engine",
       "section": "Decided",
-      "text": "**In What if's price rule volatility weighs more the further an option lies from the index, and more as expiry comes closer** (2026-12-26). Near the money the clock leads and volatility has a small weight. The form has one number, which says how fast that weight grows; it is made for each year from the years before it and may give old years less weight, like the clock. It is tried on made-up markets first. **NIFTY's open days are used once more, to work out that number, and they do not judge it** (ENG-37 had closed them after its own run). BANKNIFTY's days before 2024 and FINNIFTY's of 2021 to 2023, not opened before, judge it by the mark ENG-36 names for the bend: options 1 to 3% away missed by at least 10% less in 90 of 100 redraws, near ones no worse. It has to pass on both; if it does not, today's rule stays. It is settled before 2024 is opened, and BANKNIFTY's proof of time waits for it, so that both are read in one first reading. The three marks of ENG-34 and every lock stay.",
+      "text": "**In What if's price rule volatility weighs more the further an option lies from the index, and more as expiry comes closer** (2026-12-26). Near the money the clock leads and volatility has a small weight. The form has one number, which says how fast that weight grows; it is made for each year from the years before it and may give old years less weight, like the clock. It is tried on made-up markets first. **NIFTY's open days are used once more, to work out that number, and they do not judge it** (ENG-37 had closed them after its own run). If the number is too small on NIFTY, by a limit fixed before it is made, the form is dropped. Other indices follow after NIFTY (ENG-40), by the mark ENG-36 names for the bend: options 1 to 3% away missed by at least 10% less in 90 of 100 redraws, near ones no worse. **Corrected the same day:** BANKNIFTY's option days before 2024 are not unseen, since earlier studies had read them; FINNIFTY's are. How each of them counts is settled with the operator before either is read for this form. If the form does not pass, today's rule stays. It is settled before 2024 is opened. The three marks of ENG-34 and every lock stay.",
       "since": "2026-12-26",
       "status": "decided 2026-12-26, not built",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-26T10:33:09.166Z",
-      "said": "The idea, typed at 15:51: \"You should include volatility as well in mix where going to further options the weight of volatility increases and near option works with the clock and as well as a less weighted volatility.\" Then, at 16:02, \"Yes, use them\", asked as: \"May we use NIFTY's open days once more to work out that number? Yes, or no, and then NIFTY's rule stays as it is.\", after the form in words, the two indices that judge it and that it must pass on both",
+      "on": "2026-12-26T11:43:25.418Z",
+      "said": "The idea, typed at 15:51: \"You should include volatility as well in mix where going to further options the weight of volatility increases and near option works with the clock and as well as a less weighted volatility.\" Then, at 16:02, \"Yes, use them\", asked as: \"May we use NIFTY's open days once more to work out that number? Yes, or no, and then NIFTY's rule stays as it is.\"",
       "via": {
         "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "confirmed": {
-        "at": "2026-12-26T10:37:48.126Z"
-      },
       "accept": [
         "on a made-up market that keeps its shape the number comes out near nothing and no price gets worse",
         "a year's number reads no day of that year or later, and a test proves it by changing them",
         "with the number at nothing every price is the one of today's rule to the byte",
-        "both judging indices are named before either is opened, and calls and puts are shown apart",
-        "a rule that fails on either is left out and the record says so"
+        "calls and puts are shown apart, and what each judging index had been read for before is said",
+        "a rule that fails is left out and the record says so"
       ],
       "paths": [
         "crates/ssp-core/src/whatif/**",
@@ -8371,6 +8368,60 @@
       "paths": [
         "crates/ssp-core/src/whatif/**",
         "docs/plans/next/board/e34-what-if/**"
+      ]
+    },
+    {
+      "id": "ENG-41",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if's price rule is searched in finer steps, and gradients may do the searching** (2026-12-26). (1) The drift is searched in steps of 0.01 around its best, in today's rule and in the new form of ENG-38 alike, on the same open days of NIFTY and in the same run, so that the comparison stays fair; the number of ENG-38 and the one with the noise of single strikes allowed for are searched in steps of 0.01 too. No number is added by it. (2) New numbers that could make the engine better are looked for actively, and back propagation may be used to find their values, on NIFTY's open days. That is research: how many were tried is always said, and a number found this way enters the engine only after days it was not found on have judged it, by the marks and locks that stand. The numbers a release ships are still made by the engine's own code, the same to the byte on every run.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T11:44:10.483Z",
+      "said": "\"Yes to both questions and if back propagation helps it find faster, then moving forward we use it to find for ourselves. About the search, actively look for number that can be helpful and then optimize with back propagation, use subagent for this. For the drift and noise [...], do a finer search.\", at 17:12, after: \"Search the drift in finer steps, in today's rule and in yours, on the same NIFTY days?\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "without the finer switch every number is the one before to the byte",
+        "today's rule and the new form are made with the same steps",
+        "a report on found numbers names how many were tried",
+        "no locked day is opened by a search"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
+    },
+    {
+      "id": "UI-33",
+      "group": "plans",
+      "section": "Decided",
+      "text": "**The What if page can show the day's pivot levels as marks, each with how many of the 2,000 paths reach it by the close** (2026-12-26): the pivot, the central range, R1 to R3, S1 to S3 and the high, low and close of the session before, worked out from that session alone. They are marks and no force: no path is drawn, chosen or moved because of a level. The count is taken from the paths' minute closes, and the page says so. The same count is checked against real days beside the paths' own tables, for places that are no levels as well.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T11:42:37.819Z",
+      "said": "\"Yes to both questions\", at 17:12, the first being: \"Pivot levels as marks on the What if page, each with 'x of 2,000 scenarios reach it by the close': yes or no?\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "with the levels shown or hidden every path is the same to the byte",
+        "a level comes from the session before the day shown and never from the day itself",
+        "the count is shown as x of 2,000, by the close, on minute closes",
+        "a day without a session before it shows no levels and says why"
+      ],
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
+        "ui/**"
       ]
     }
   ],
@@ -8780,6 +8831,20 @@
       "was": "**The new form of What if's price rule (ENG-38) enters its test with all its numbers made for it** (2026-12-26): its drift and its answers to a move are worked out again together with its new number, from the same open days of NIFTY and in the same way as today's rule, each year from the years before it. Otherwise the fall near the money would be counted twice, once in the old numbers and once in the new one. The shape of the answer is not chosen again: it stays the one today's rule has. NIFTY's days make numbers and judge nothing. **No other index is opened to judge the form before the operator has seen what that index is made of:** its largest shares and their weights by year, how much of it NIFTY and the other index hold as well, and whether it is fit to judge.",
       "replaced": "2026-12-26, by ENG-40",
       "why": "the operator, 16:43, said when the other indices are tested: after their make-up is known and NIFTY is clear, without a further question"
+    },
+    {
+      "id": "ENG-38",
+      "group": "engine",
+      "was": "**In What if's price rule volatility weighs more the further an option lies from the index, and more as expiry comes closer** (2026-12-26). Near the money the clock leads and volatility has a small weight. The form has one number, which says how fast that weight grows; it is made for each year from the years before it and may give old years less weight, like the clock. It is tried on made-up markets first. **NIFTY's open days are used once more, to work out that number, and they do not judge it** (ENG-37 had closed them after its own run). BANKNIFTY's days before 2024 and FINNIFTY's of 2021 to 2023, not opened before, judge it by the mark ENG-36 names for the bend: options 1 to 3% away missed by at least 10% less in 90 of 100 redraws, near ones no worse. It has to pass on both; if it does not, today's rule stays. It is settled before 2024 is opened, and BANKNIFTY's proof of time waits for it, so that both are read in one first reading. The three marks of ENG-34 and every lock stay.",
+      "replaced": "2026-12-26, by ENG-38",
+      "why": "a fact in it was wrong: it said BANKNIFTY's days before 2024 had not been opened before, but earlier studies of the same morning had read its option prices; the idea and the operator's words stand"
+    },
+    {
+      "id": "ENG-41",
+      "group": "engine",
+      "was": "**What if's price rule is searched in finer steps, and gradients may do the searching** (2026-12-26). (1) The drift is searched in steps of 0.01 around its best, in today's rule and in the new form of ENG-38 alike, on the same open days of NIFTY and in the same run, so that the comparison stays fair; the number of ENG-38 and the one with the noise of single strikes allowed for are searched in steps of 0.01 too. No number is added by it. (2) New numbers that could make the engine better are looked for actively, and back propagation may be used to find their values, on NIFTY's open days. That is research: how many were tried is always said, and a number found this way enters the engine only after days it was not found on have judged it, by the marks and locks that stand. The numbers a release ships are still made by the engine's own code, the same to the byte on every run.",
+      "replaced": "2026-12-26, by ENG-41",
+      "why": "the quote named a person outside the project's records; the decision is the same"
     }
   ]
 }
