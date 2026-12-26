@@ -287,3 +287,26 @@ fn a_strike_beyond_the_last_is_marked_and_a_volatility_not_above_nothing_has_no_
     assert!(at.path(1).iter().all(|price| price.is_nan()));
     assert!(at.path(0).iter().all(|price| *price > 0.0));
 }
+
+#[test]
+fn a_small_tilt_grows_no_more_beyond_two_moves_and_a_small_bend_beyond_one() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let spot = known.moment().index as f32;
+    let columns = [vec![spot; 316], vec![0.008; 316], vec![1.0; 316]];
+    let paths = Paths::of(60, 1, columns);
+    let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+    let height = known.cut().points.last().unwrap().x / 4.0;
+    let of = |place: f64, small: Small| pricer.slight(place * height, height, small) / height;
+    let [tilt, bend] = [[0.0, 0.1, 0.0], [0.0, 0.0, 0.1]];
+    for (place, tilted, bent) in [
+        (0.5, 0.05, 0.025),
+        (1.0, 0.1, 0.1),
+        (2.0, 0.2, 0.1),
+        (3.5, 0.2, 0.1),
+    ] {
+        assert!((of(place, tilt) - tilted).abs() < 1e-12);
+        assert!((of(-place.min(2.0), tilt) + tilted).abs() < 1e-12);
+        assert!((of(place, bend) - bent).abs() < 1e-12);
+    }
+}

@@ -2,12 +2,16 @@ use super::*;
 use crate::archive::chain::columns::Side;
 use crate::greeks::black76;
 use crate::whatif::behind::Behind;
-use crate::whatif::behind::tests::{REMEMBERS, RULE, World};
+use crate::whatif::behind::tests::{REMEMBERS, RULE, VIX, World};
+use crate::whatif::between::rule_after;
+use crate::whatif::form::{Group, Way};
+use crate::whatif::growth::gone;
+use crate::whatif::known::SmallSoFar;
 use crate::whatif::past::Smile;
 use crate::whatif::past_table::PastTable;
 use crate::whatif::paths::{Dice, Paths, paths};
 use crate::whatif::price::tests::{Play, play};
-use crate::whatif::price::{Contract, Pricer};
+use crate::whatif::price::{Contract, LONGEST, Pricer, alone};
 use crate::whatif::walk::tests::Bell;
 
 const NONE: f64 = f64::NAN;
@@ -250,4 +254,51 @@ fn the_index_stays_as_it_was_and_the_prices_follow_the_paths_own_small_moves() {
         }
         assert!(seen > 10, "{seen}");
     }
+}
+
+#[test]
+fn what_cannot_be_read_after_three_on_an_expiry_day_does_not_stand_off() {
+    let Play { world, today } = play(0);
+    let behind = world.behind(today.day, REMEMBERS);
+    let mut marks = vec![[Some(0.001), Some(0.1), Some(0.05)]; 73];
+    marks[0] = UNREAD;
+    let so_far = SmallSoFar {
+        marks: marks.clone(),
+        now: [Some(0.004), Some(0.7), Some(0.9)],
+    };
+    let at_three = behind.stands_off(&so_far, 345, None);
+    near(at_three[TILT], 0.6, 1e-9);
+    marks.push([None, Some(5.0), Some(5.0)]);
+    let later = SmallSoFar { marks, ..so_far };
+    let after = behind.stands_off(&later, 365, None);
+    near(after[GAP], 0.003, 1e-9);
+    near(after[TILT], 0.0, 1e-9);
+    near(after[BEND], 0.0, 1e-9);
+}
+
+#[test]
+fn the_bend_that_time_alone_brings_is_no_stand_off() {
+    let Play { world, today } = play(0);
+    let behind = world.behind(today.day, REMEMBERS);
+    let rule = rule_after(LONGEST, &RULE, (Group::ExpiryDay, Way::Fall), (VIX, 0.0));
+    let growth = alone(rule).unwrap().bend.unwrap();
+    let usual = |at: usize| growth.one_move_away(gone(behind.left(at))) - 1.0;
+    assert!(
+        usual(300) > usual(60) + 0.01,
+        "{} {}",
+        usual(300),
+        usual(60)
+    );
+    let mut marks: Vec<Read> = (0..=60)
+        .map(|mark| [Some(0.0), Some(0.0), Some(0.02 + usual(mark * 5))])
+        .collect();
+    marks[0] = UNREAD;
+    let now = marks[60];
+    let so_far = SmallSoFar { marks, now };
+    near(
+        behind.stands_off(&so_far, 300, Some(&growth))[BEND],
+        0.0,
+        1e-9,
+    );
+    assert!(behind.stands_off(&so_far, 300, None)[BEND] > 0.005);
 }

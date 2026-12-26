@@ -5,7 +5,7 @@ use crate::whatif::clock::{Clock, averaged_window};
 use crate::whatif::cut::Cut;
 use crate::whatif::days::Day;
 use crate::whatif::errors::Dialled;
-use crate::whatif::fades::{Read, Small, Stood};
+use crate::whatif::fades::{BEND, Read, Small, Stood, TILT};
 use crate::whatif::form::{Group, Way};
 use crate::whatif::growth::{Growth, gone};
 use crate::whatif::judge;
@@ -345,8 +345,11 @@ impl Behind {
         let (day, open) = (self.day, self.timed.hours.open);
         let unread = unread_from(day.expiry, day.days_left, open);
         let marks = less_usual(&so_far.marks, (&self.left, unread), growth);
-        let since = (&self.left[at..], unread.saturating_sub(at));
-        Stood::of(marks).off_now(less_usual(&[so_far.now], since, growth)[0])
+        let mut now = less_usual(&[so_far.now], (&self.left[at..], unread), growth)[0];
+        if at > unread {
+            (now[TILT], now[BEND]) = (None, None);
+        }
+        Stood::of(marks).off_now(now)
     }
 
     pub fn averaged(&self) -> Option<(u64, u64)> {
