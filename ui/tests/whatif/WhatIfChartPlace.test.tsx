@@ -88,7 +88,7 @@ describe('the size, the place and the parts of a chart of What if', () => {
     const { again, point } = shown({}, rankedAnswer())
     const thin = () => painted().filter((each) => each.kind === 'stroke' && each.wide === 1.25).length
     expect(thin()).toBe(10)
-    const [, second] = RANKED.paths
+    const [, second] = RANKED.closest
     fireEvent.pointerEnter(canvas())
     act(() => chartOf(NAME).point({ point: { x: 4, y: 30_000 - 102.2 }, time: chartTime(closeOf(4)) }))
     expect(lifted.now()).not.toBeNull()

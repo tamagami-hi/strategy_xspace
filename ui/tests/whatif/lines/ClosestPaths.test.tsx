@@ -7,12 +7,13 @@ import { PICTURE } from '../answers'
 import { MINUTE, THREE, linesTab } from './page'
 
 const RANKED: RankedPaths = {
+  form: 'place',
   since_ts: THREE,
   scored_ts: THREE + 20 * MINUTE,
   passed: null,
   one_is_near: true,
   missing: {},
-  paths: [
+  closest: [
     { rank: 1, path: 1204, score: 87 },
     { rank: 2, path: 31, score: 60 },
     { rank: 3, path: 777, score: 58 },
@@ -49,13 +50,24 @@ describe('the table of the ten closest paths', () => {
   })
 
   it('says until when it is too early, and shows no table then', () => {
-    linesTab({ picture: ranked({ paths: [], scored_ts: null, one_is_near: null, missing: { paths: 'too_early' } }, []) })
+    linesTab({ picture: ranked({ closest: [], scored_ts: THREE + 9 * MINUTE, one_is_near: null, missing: { closest: 'too_early' } }, []) })
     expect(screen.getByText('Too early to say. The first scores come at 15:15.')).toBeVisible()
     expect(screen.queryByRole('table', { name: 'Closest so far' })).toBeNull()
+    expect(screen.queryByText('Today runs like none of the drawn paths.')).toBeNull()
+  })
+
+  it('says that the index is missing where the answer gives that reason, and takes no other for it', () => {
+    linesTab({ picture: ranked({ closest: [], one_is_near: null, missing: { closest: 'no_index' } }, []) })
+    expect(screen.getByText('No score: the index has no price since then.')).toBeVisible()
+  })
+
+  it('names any other reason as it stands', () => {
+    linesTab({ picture: ranked({ closest: [], one_is_near: null, missing: { closest: 'not_built_yet' } }, []) })
+    expect(screen.getByText('No score: not built yet.')).toBeVisible()
   })
 
   it('says that the day runs like none of the paths only when the answer says so, the ten staying', () => {
-    linesTab({ picture: ranked({ one_is_near: false, missing: { near: 'no_path_is_near' } }) })
+    linesTab({ picture: ranked({ one_is_near: false, missing: {} }) })
     expect(screen.getByText('Today runs like none of the drawn paths.')).toBeVisible()
     expect(cells()).toHaveLength(3)
   })

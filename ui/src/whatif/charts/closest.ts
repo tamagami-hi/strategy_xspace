@@ -32,7 +32,7 @@ export function slotsOf(ranked: RankedPaths): Slots {
   if (found !== undefined) {
     return found
   }
-  const slots = slotsAfter(last.since === ranked.since_ts ? last.slots : NO_SLOTS, ranked.paths)
+  const slots = slotsAfter(last.since === ranked.since_ts ? last.slots : NO_SLOTS, ranked.closest)
   known.set(ranked, slots)
   last = { since: ranked.since_ts, slots }
   return slots
@@ -44,7 +44,7 @@ export function closestLines({ ranked, charts, step_ms: step }: PictureAnswer, s
     return []
   }
   const slots = slotsOf(ranked)
-  return ranked.paths.flatMap(({ path, rank }, at) => {
+  return ranked.closest.flatMap(({ path, rank }, at) => {
     const values = lists[at]
     const slot = slots.get(path)
     if (values === undefined || slot === undefined) {

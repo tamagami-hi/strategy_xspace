@@ -1,4 +1,4 @@
-import type { MiddleOf90, PictureAnswer, TurnPremium, TurnWay, WhatIfTurns } from '../../src/api/types/whatif'
+import type { MiddleOf90, Missing, PictureAnswer, TurnPremium, TurnWay, WhatIfTurns } from '../../src/api/types/whatif'
 import { PICTURE } from './answers'
 import { MINUTE, THREE } from './timeAnswers'
 
@@ -34,6 +34,6 @@ export const MANY: WhatIfTurns = {
   missing: {},
 }
 
-export function pictureOf(turns: WhatIfTurns | null): PictureAnswer {
-  return { ...PICTURE, turns }
+export function pictureOf(turns: WhatIfTurns | null, missing: Missing = {}): PictureAnswer {
+  return { ...PICTURE, turns, missing }
 }

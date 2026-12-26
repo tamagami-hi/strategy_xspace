@@ -1,5 +1,6 @@
 import type { PictureAnswer, RankedPaths } from '../../api/types/whatif'
 import { istTime } from '../../format/time'
+import { whyMissing } from '../reasonWords'
 
 const FIRST_SCORES_MS = 15 * 60_000
 
@@ -12,11 +13,14 @@ export function closestSince({ since_ts: since }: RankedPaths) {
   return `Closest so far, since ${istTime(since)}`
 }
 
-export function whyNoScore({ missing, paths, since_ts: since }: RankedPaths) {
-  if (Object.values(missing).includes('too_early')) {
+export function whyNoScore({ missing, closest, since_ts: since }: RankedPaths) {
+  if (closest.length > 0) {
+    return null
+  }
+  if (missing.closest === 'too_early') {
     return `Too early to say. The first scores come at ${istTime(since + FIRST_SCORES_MS)}.`
   }
-  return paths.length === 0 ? NO_INDEX : null
+  return missing.closest === 'no_index' ? NO_INDEX : `No score: ${whyMissing(missing, 'closest')}.`
 }
 
 export function closestNote(picture: PictureAnswer | null) {

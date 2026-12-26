@@ -28,6 +28,9 @@ export type WhatIfReason =
   | 'peak_failed'
   | 'not_traded_since_the_move_began'
   | 'no_price'
+  | 'no_volatility'
+  | 'halted'
+  | 'one_with_time'
   | 'not_reached_yet'
   | 'no_added_line'
   | 'out_of_reach'
@@ -235,12 +238,13 @@ export interface RankedPath {
 }
 
 export interface RankedPaths {
+  form: string
   since_ts: number
   scored_ts: number | null
   passed: Trusted
   one_is_near: boolean | null
   missing: Missing
-  paths: readonly RankedPath[]
+  closest: readonly RankedPath[]
 }
 
 export interface PictureAnswer {
@@ -257,6 +261,7 @@ export interface PictureAnswer {
   halted: { paths: number; from_ts: number | null }
   turns: WhatIfTurns | null
   ranked?: RankedPaths | null
+  missing?: Missing
 }
 
 export interface ChainPrice {

@@ -15,8 +15,8 @@ describe('the colours of the ten closest paths', () => {
   })
 
   it('are the same for every chart and the table, and begin anew with another kept picture', () => {
-    const one = { ...RANKED, since_ts: closeOf(20), paths: paths(...TEN) }
-    const two = { ...one, paths: paths(...TEN.toReversed()) }
+    const one = { ...RANKED, since_ts: closeOf(20), closest: paths(...TEN) }
+    const two = { ...one, closest: paths(...TEN.toReversed()) }
     expect(slotsOf(one).get(20)).toBe(9)
     expect(slotsOf(two).get(20)).toBe(9)
     expect(slotsOf(two)).toBe(slotsOf(two))
@@ -28,7 +28,7 @@ describe('the colours of the ten closest paths', () => {
 describe('the ten closest paths of a chart', () => {
   it("run from the kept picture's minute on, in the answer's order, with the prices of the chart's own contract", () => {
     const spot = closestLines(rankedAnswer(), { kind: 'spot' })
-    expect(spot.map(({ rank, path }) => [rank, path])).toEqual(RANKED.paths.map(({ rank, path }) => [rank, path]))
+    expect(spot.map(({ rank, path }) => [rank, path])).toEqual(RANKED.closest.map(({ rank, path }) => [rank, path]))
     expect(spot[2]).toMatchObject({ minutes: [0, 1, 2, 3, 4].map((at) => closeOf(1) + at * MINUTE), levels: [100, 100.2, 100.1, 100.2, 101.4] })
     const put = closestLines(rankedAnswer(), { kind: 'pe', strike: 2_500_000 })
     expect(put.map(({ path, slot }) => [path, slot])).toEqual(spot.map(({ path, slot }) => [path, slot]))
@@ -36,7 +36,7 @@ describe('the ten closest paths of a chart', () => {
   })
 
   it('are none before the first fifteen minutes, without a ranking, and on a chart that has none', () => {
-    expect(closestLines(rankedAnswer({ paths: [], scored_ts: null, missing: { paths: 'too_early' } }), { kind: 'spot' })).toEqual([])
+    expect(closestLines(rankedAnswer({ closest: [], one_is_near: null, missing: { closest: 'too_early' } }), { kind: 'spot' })).toEqual([])
     expect(closestLines(answer(), { kind: 'spot' })).toEqual([])
     expect(closestLines(rankedAnswer(), { kind: 'atm_iv' })).toEqual([])
     expect(closestLines(rankedAnswer(), { kind: 'vix' })).toEqual([])

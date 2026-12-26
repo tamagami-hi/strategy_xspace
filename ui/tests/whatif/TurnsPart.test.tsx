@@ -133,9 +133,13 @@ describe('days that turn', () => {
     expect(screen.getByText(NOT_FORETOLD)).toBeVisible()
   })
 
-  it('says of a picture without a count that none is there', () => {
-    shown(null)
-    expect(screen.getByText('No turn is counted from this minute: the day is too far gone, or India VIX is not known.')).toBeVisible()
+  it.each([
+    [{ turns: 'too_late' }, 'too little of the day is left'],
+    [{ turns: 'no_volatility' }, 'India VIX is not known'],
+    [{}, 'the answer gives no reason'],
+  ] as const)('says of a picture without a count that none is there and names the one reason: %o', (missing, reason) => {
+    render(<TurnsPart {...partProps({ picture: pictureOf(null, missing) })} />)
+    expect(screen.getByText(`No turn is counted from this minute: ${reason}.`)).toBeVisible()
     expect(screen.queryByText(/of 2,000/)).not.toBeInTheDocument()
   })
 

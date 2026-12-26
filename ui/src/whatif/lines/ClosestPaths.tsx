@@ -20,9 +20,9 @@ function useMarketAt({ session }: WhatIfPartProps, ts: number | null): WhatIfPai
   return level === null ? null : Math.round(level * PAISE_PER_RUPEE)
 }
 
-function rowsOf({ paths, since_ts: since, scored_ts: scored }: RankedPaths, { charts, step_ms: step }: PictureAnswer, market: WhatIfPaise) {
+function rowsOf({ closest, since_ts: since, scored_ts: scored }: RankedPaths, { charts, step_ms: step }: PictureAnswer, market: WhatIfPaise) {
   const lists = charts.find(({ of }) => of === 'spot')?.ranked ?? []
-  return paths.map((each, at) => {
+  return closest.map((each, at) => {
     const values = lists[at] ?? []
     const now = scored === null ? null : (values[(scored - since) / step] ?? null)
     return { ...each, away: now === null || market === null ? null : now - market, close: values[values.length - 1] ?? null }

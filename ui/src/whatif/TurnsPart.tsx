@@ -3,6 +3,7 @@ import { formatRupees } from '../format/rupees'
 import { known } from '../format/unknown'
 import styles from '../styles/whatIfTime.module.css'
 import type { WhatIfPartProps } from './part'
+import { whyMissing } from './reasonWords'
 import {
   NOT_FORETOLD,
   TOO_FEW,
@@ -121,7 +122,7 @@ export function TurnsPart({ session, offer, setting, picture, shown }: WhatIfPar
   return (
     <div className={styles.part}>
       {picture === null && <p className={styles.held}>Paths that turn are counted with the first picture.</p>}
-      {picture !== null && turns === null && <p className={styles.held}>No turn is counted from this minute: the day is too far gone, or India VIX is not known.</p>}
+      {picture !== null && turns === null && <p className={styles.held}>No turn is counted from this minute: {whyMissing(picture.missing ?? {}, 'turns')}.</p>}
       {turns !== null && <Turns turns={turns} offer={offer} setting={setting} shown={shown} underlying={session.underlying} />}
       <p>{NOT_FORETOLD}</p>
     </div>
