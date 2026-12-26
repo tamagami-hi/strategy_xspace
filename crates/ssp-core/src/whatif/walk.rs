@@ -1,5 +1,6 @@
 use crate::whatif::days::TradingDays;
 use crate::whatif::past_table::{DayThen, PastTable};
+use crate::whatif::spot::{Hours, MINUTE, Minutes};
 use time::Date;
 
 pub const FIRST_MOVE: usize = 2;
@@ -15,6 +16,7 @@ pub struct Walk {
     vix: Vec<f64>,
     squares: Vec<f64>,
     evening: Option<f64>,
+    stood_still: bool,
 }
 
 impl Walk {
@@ -32,6 +34,7 @@ impl Walk {
         Self {
             date,
             squares: squares(&logs),
+            stood_still: stood_still(&logs),
             logs,
             held: spot.iter().map(Option::is_some).collect(),
             vix: vix
@@ -40,6 +43,21 @@ impl Walk {
                 .collect(),
             evening: evening.map(|vix| vix / PERCENT),
         }
+    }
+
+    pub fn along(
+        (date, open, to): (Date, u64, u64),
+        [spot, vix]: [&Minutes; 2],
+        evening: Option<f64>,
+    ) -> Self {
+        let ends = (open + MINUTE..=to).step_by(MINUTE as usize);
+        let of = |minutes: &Minutes| -> Vec<Option<f64>> {
+            let closes = ends.clone().map(|ends| minutes.at(ends));
+            std::iter::once(minutes.opened(open))
+                .chain(closes)
+                .collect()
+        };
+        Self::of(date, &of(spot), &of(vix), evening)
     }
 
     fn then(day: &DayThen<'_>, evening: Option<f64>) -> Self {
@@ -61,6 +79,10 @@ impl Walk {
         &self.logs
     }
 
+    pub fn stood_still(&self) -> bool {
+        self.stood_still
+    }
+
     pub fn holds(&self, from: usize, to: usize) -> bool {
         self.held
             .get(from..=to)
@@ -78,6 +100,16 @@ impl Walk {
     pub fn squares(&self, from: usize, to: usize) -> f64 {
         self.squares[to.min(self.last())] - self.squares[from.min(self.last())]
     }
+}
+
+fn stood_still(logs: &[f64]) -> bool {
+    let ends = (1..).map(|at: u64| at * MINUTE);
+    let closes = ends.zip(logs.iter().copied().skip(1));
+    let hours = Hours {
+        open: 0,
+        close: logs.len().saturating_sub(1) as u64 * MINUTE,
+    };
+    hours.hold_a_standstill(&Minutes::of_closes(closes))
 }
 
 pub fn squares(logs: &[f64]) -> Vec<f64> {

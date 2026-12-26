@@ -182,7 +182,7 @@ impl SizeFormula {
         let mut sums = Sums::new();
         for (place, (weight, day)) in remembered(days).enumerate() {
             let lately = walks.week_before(place).and_then(|week| usual.lately(week));
-            if knows_lately && lately.is_none() {
+            if day.stood_still() || (knows_lately && lately.is_none()) {
                 continue;
             }
             let read = sums.day(&usual, (weight, day), lately.filter(|_| knows_lately), run);

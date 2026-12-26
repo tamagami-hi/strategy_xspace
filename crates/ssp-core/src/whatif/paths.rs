@@ -6,7 +6,6 @@ use crate::whatif::dice::{Weights, day_of};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::Way;
 use crate::whatif::known::{Known, NotKnown};
-use crate::whatif::spot::{MINUTE, Minutes};
 use crate::whatif::walk::Walk;
 
 const PERCENT: f64 = 100.0;
@@ -83,16 +82,9 @@ impl Paths {
 }
 
 pub fn today(known: &Known) -> Walk {
-    let (hours, second) = (known.hours(), known.second());
-    let ends = (hours.open + MINUTE..=second).step_by(MINUTE as usize);
-    let of = |minutes: &Minutes| -> Vec<Option<f64>> {
-        let closes = ends.clone().map(|ends| minutes.at(ends));
-        std::iter::once(minutes.opened(hours.open))
-            .chain(closes)
-            .collect()
-    };
-    let (spot, vix) = (of(known.index()), of(known.vix()));
-    Walk::of(known.date(), &spot, &vix, Some(known.evening().vix))
+    let until = (known.date(), known.hours().open, known.second());
+    let evening = Some(known.evening().vix);
+    Walk::along(until, [known.index(), known.vix()], evening)
 }
 
 struct Ready {
@@ -164,7 +156,8 @@ pub fn paths(
         let sized = behind.size(&logs[..=from], from, vix);
         for (at, ready) in ready.iter().enumerate() {
             let run = ready.run;
-            let day = day_of(dice.seed, path as u32, at, &ready.weights);
+            let by_the_clock = run.from / behind.form.run;
+            let day = day_of(dice.seed, path as u32, by_the_clock, &ready.weights);
             let Some(lent) = &ready.lent[day] else {
                 continue;
             };

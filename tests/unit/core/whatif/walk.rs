@@ -64,6 +64,18 @@ fn a_walk_counts_its_moves_from_the_second_minute_and_bridges_a_missing_one() {
 }
 
 #[test]
+fn a_day_without_a_new_level_for_a_quarter_of_an_hour_stood_still() {
+    let day = |from: usize, to: usize| {
+        let still = from..to;
+        let of = |at: usize| Some(100.0 + if still.contains(&at) { from } else { at } as f64);
+        let spot: Vec<Option<f64>> = (0..376).map(of).collect();
+        Walk::of(date!(2021 - 01 - 04), &spot, &[], None).stood_still()
+    };
+    assert!(!day(100, 100) && !day(100, 114) && day(100, 115));
+    assert!(!day(361, 376) && day(360, 376));
+}
+
+#[test]
 fn until_half_past_nine_the_evening_s_india_vix_stands() {
     let vix: Vec<Option<f64>> = (0..20).map(|at| Some(20.0 + f64::from(at))).collect();
     let spot = [Some(100.0); 20];
