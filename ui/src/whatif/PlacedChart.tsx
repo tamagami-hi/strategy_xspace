@@ -1,9 +1,12 @@
 import { useMemo } from 'react'
 import type { PictureAnswer, WhatIfOffer } from '../api/types/whatif'
 import { WhatIfChart, type ChartShown } from './WhatIfChart'
+import type { EventKind } from '../api/types/whatifEvents'
 import type { NamedLevel } from './charts/levels'
 import type { SeenHolder } from './charts/whatIfPane'
 import { pictureKey } from './charts/picture'
+import { ShortWarnings } from './events/ShortWarnings'
+import { warningsFor } from './events/warnings'
 import { useChartLevels } from './levels'
 import { pointer } from './pointer'
 import type { Switches } from './switches'
@@ -16,6 +19,7 @@ export function PlacedChart({
   marks,
   pivots,
   seen,
+  onExplain,
 }: {
   chart: ChartShown
   picture: PictureAnswer | null
@@ -23,11 +27,13 @@ export function PlacedChart({
   marks: WhatIfOffer['marks']
   pivots: readonly NamedLevel[]
   seen: SeenHolder
+  onExplain: (kind: EventKind) => void
 }) {
   const { source } = chart
   const named = useChartLevels(pictureKey(source))
   const isSpot = source.kind === 'spot'
   const levels = useMemo(() => (isSpot ? [...pivots, ...named] : named), [isSpot, pivots, named])
+  const warnings = warningsFor(picture, source)
   return (
     <WhatIfChart
       chart={chart}
@@ -36,6 +42,7 @@ export function PlacedChart({
       trusted={trustOf(marks, source)}
       levels={levels}
       seen={seen}
+      said={warnings.length > 0 ? <ShortWarnings warnings={warnings} onExplain={onExplain} /> : null}
       onPointer={pointer.put}
       watchPointer={pointer.watch}
     />

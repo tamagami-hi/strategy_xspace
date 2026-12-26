@@ -1,3 +1,5 @@
+import type { Explained } from './whatifEvents'
+
 export type WhatIfPaise = number | null
 export type PathLineName = 'lower' | 'normal' | 'upper' | 'added'
 export type WhatIfLineName = PathLineName | 'real'
@@ -270,6 +272,7 @@ export interface PictureAnswer {
   expected: { options_percent: number | null; half_of_the_paths_percent: number | null; further_apart_than_95_of_100_days: boolean | null }
   halted: { paths: number; from_ts: number | null }
   turns: WhatIfTurns | null
+  explained?: readonly Explained[] | null
   ranked?: RankedPaths | null
   missing?: Missing
 }

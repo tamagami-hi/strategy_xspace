@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { PictureAnswer, Trusted } from '../api/types/whatif'
 import { useChartTheme } from '../charts/chartTheme'
 import { ReadFailure } from '../components/ReadFailure'
@@ -36,6 +36,7 @@ export interface WhatIfChartProps {
   trusted?: Trusted
   levels?: readonly NamedLevel[]
   seen?: SeenHolder
+  said?: ReactNode
   onPointer: Listener
   watchPointer: (listener: Listener) => () => void
 }
@@ -64,7 +65,7 @@ function usePaths({ chart, picture, switches, levels = NO_LEVELS }: DrawnProps, 
 }
 
 function DrawnChart(props: DrawnProps) {
-  const { chart, picture, trusted, seen, onPointer, watchPointer, style } = props
+  const { chart, picture, trusted, seen, said = null, onPointer, watchPointer, style } = props
   const { session, source, name, position } = chart
   const box = useRef<HTMLDivElement>(null)
   const pane = useRef<WhatIfPane | null>(null)
@@ -146,6 +147,7 @@ function DrawnChart(props: DrawnProps) {
 
   const refused = whyNotDrawn(picture, source)
   const notes = picture === null ? [] : notesOf(picture, source, trusted)
+  const warned = refused === null ? said : null
   return (
     <div className={styles.chart}>
       <div
@@ -171,13 +173,14 @@ function DrawnChart(props: DrawnProps) {
         <p ref={readout.paths} />
         {refused !== null && <p className={styles.refused}>{refused}</p>}
       </div>
-      {(notes.length > 0 || !isWhole) && (
+      {(notes.length > 0 || warned !== null || !isWhole) && (
         <div className={styles.foot}>
           {notes.map((note) => (
             <p key={note} className={styles.note}>
               {note}
             </p>
           ))}
+          {warned}
           {!isWhole && (
             <button type="button" onClick={() => setWhole(true)}>
               Whole day

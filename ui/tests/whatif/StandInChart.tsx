@@ -4,7 +4,7 @@ import type { WhatIfChartProps } from '../../src/whatif/WhatIfChart'
 export const POINTED = Date.UTC(2021, 1, 1, 4, 30)
 export const drawn = { times: 0 }
 
-export function WhatIfChart({ chart: { name, position }, picture, onPointer, watchPointer }: WhatIfChartProps) {
+export function WhatIfChart({ chart: { name, position }, picture, said, onPointer, watchPointer }: WhatIfChartProps) {
   const read = useRef<HTMLSpanElement>(null)
   drawn.times += 1
   useEffect(
@@ -25,6 +25,7 @@ export function WhatIfChart({ chart: { name, position }, picture, onPointer, wat
         Leave {name}
       </button>
       <span ref={read} data-testid="pointed" />
+      {said}
     </div>
   )
 }

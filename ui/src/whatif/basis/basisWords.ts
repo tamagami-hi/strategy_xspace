@@ -3,6 +3,7 @@ import { countText, counted } from '../../format/counts'
 import { vixText } from '../../format/numbers'
 import { istTime } from '../../format/time'
 import { UNKNOWN } from '../../format/unknown'
+import { haltText } from '../events/blockWords'
 import { dayText } from '../lines/words'
 import { whyMissing } from '../reasonWords'
 
@@ -146,14 +147,10 @@ export function groupWarning(own: VixGroup | null) {
     : null
 }
 
-export function haltsText({ halted: { paths, from_ts: from }, paths: all }: PictureAnswer) {
-  const of = countText(all)
-  if (paths === 0) {
-    return `None of the ${of} paths reaches a trading halt.`
-  }
-  const isOne = paths === 1
-  const first = from === null ? '' : `, ${isOne ? '' : 'the first '}at ${istTime(from)}`
-  return `${countText(paths)} of ${of} paths ${isOne ? 'reaches' : 'reach'} a trading halt${first}. Nothing is drawn after it.`
+export function haltsText(picture: PictureAnswer) {
+  return picture.halted.paths === 0
+    ? `None of the ${countText(picture.paths)} paths reaches a trading halt.`
+    : `${haltText(picture)} Nothing is drawn after it.`
 }
 
 export function spreadsText({ spreads }: WhatIfOffer) {

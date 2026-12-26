@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useWhatIfPicture } from '../../api/queries/whatif'
 import type { WhatIfOffer } from '../../api/types/whatif'
+import type { EventKind } from '../../api/types/whatifEvents'
 import { rootFontPixels } from '../../charts/figures'
 import { FailedRead } from '../../components/FailedRead'
 import { Tabs } from '../../components/Tabs'
@@ -22,6 +23,8 @@ import { BigCharts, ChartList } from '../../whatif/ChartList'
 import { Divider, SHARE_VARIABLE } from '../../whatif/Divider'
 import { PlacedChart } from '../../whatif/PlacedChart'
 import type { BegunWhatIf } from '../../whatif/begun'
+import { Announcements } from '../../whatif/events/Announcements'
+import { blockGoal } from '../../whatif/events/blockGoal'
 import { askedCharts, contentOfKey } from '../../whatif/contents'
 import { usePivotLines } from '../../whatif/pivots'
 import { BIG_LAYOUTS, rememberSwitches, rememberedSwitches } from '../../whatif/remembered'
@@ -41,6 +44,7 @@ import type { WhatIf } from './useWhatIf'
 
 const MINUTE = 60
 const CHARTS = 'charts'
+const BASIS = 'basis'
 const TABS: readonly (readonly [string, string, string?])[] = [[CHARTS, 'Charts'], ...PARTS.map(({ id, title, words }) => [id, title, words] as const)]
 const NO_STRIKES: readonly number[] = []
 const LOST = 'The stream dropped. The browser tries again by itself; if nothing moves, press Start again.'
@@ -125,8 +129,16 @@ export function WhatIfDesk({
   const everyKey = askedCharts(list.charts, new Set(list.charts.map((each) => each.id)), ladder)
   const shown = useMemo(() => everyKey, [everyKey.join(',')])
   const pivots = usePivotLines(picture, { isShown: switches.pivots, isJudged: offer.marks.paths === true })
+  const open = (next: string) => {
+    blockGoal.ask(null)
+    setTab(next)
+  }
+  const explain = (kind: EventKind) => {
+    setTab(BASIS)
+    blockGoal.ask(kind)
+  }
   const draw = ({ id: place, ...chart }: ShownChart) => (
-    <PlacedChart chart={{ ...chart, session, position }} marks={offer.marks} seen={seenBy(place)} {...{ picture, switches, pivots }} />
+    <PlacedChart chart={{ ...chart, session, position }} marks={offer.marks} seen={seenBy(place)} onExplain={explain} {...{ picture, switches, pivots }} />
   )
   const addChart = (contract: string) => {
     const content = contentOfKey(contract, ladder)
@@ -146,7 +158,7 @@ export function WhatIfDesk({
       <div ref={split} className={chartStyles.split} data-stacked={stacked} style={{ [SHARE_VARIABLE]: `${list.share}%` } as CSSProperties}>
         <BigCharts list={list} day={day} onGoal={goal} onPointed={setPointed} draw={draw} />
         {!stacked && <Divider share={list.share} box={split} onShare={list.divide} />}
-        <Tabs label="The column" className={chartStyles.column} tabs={TABS} chosen={part?.id ?? CHARTS} onChoose={setTab}>
+        <Tabs label="The column" className={chartStyles.column} tabs={TABS} chosen={part?.id ?? CHARTS} onChoose={open}>
           {part === undefined ? (
             <ChartList {...{ list, day, near, watch, draw }} target={pointed} onGoal={goal} />
           ) : (
@@ -164,6 +176,7 @@ export function WhatIfDesk({
           )}
         </Tabs>
         <div className={afloat.afloat}>
+          <Announcements picture={picture} position={position} after={play} onExplain={explain} />
           {older.open && begun.olderRule !== null && (
             <Notice name="the note on the rule" text={olderRuleWords(begun.olderRule, setting.rule_version)} after={play} onDismiss={older.dismiss} />
           )}

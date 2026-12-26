@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { WhatIfOffer, WhatIfSetting } from '../../api/types/whatif'
 import basis from '../../styles/whatIfBasis.module.css'
 import styles from '../../styles/whatIfTime.module.css'
+import { EventBlocks } from '../events/EventBlocks'
 import type { WhatIfPartProps } from '../part'
 import { trustText } from '../turnWords'
 import { NO_RULE } from '../words'
@@ -172,17 +173,19 @@ function VixGroups({ offer, setting }: { offer: WhatIfOffer; setting: WhatIfSett
   )
 }
 
-export function BasisPart({ offer, setting, picture }: WhatIfPartProps) {
+export function BasisPart({ session, offer, setting, picture }: WhatIfPartProps) {
   const absent = notBuilt(offer, picture)
+  const isHaltExplained = picture?.explained?.some(({ kind }) => kind === 'halt') ?? false
   return (
     <div className={styles.part}>
-      <Held words={trustText(offer)} />
+      <EventBlocks session={session} offer={offer} setting={setting} picture={picture} />
       <Held words={eventsText(offer, setting)} />
+      <Held words={trustText(offer)} />
       <PastDays setting={setting} />
       <Rule offer={offer} setting={setting} />
       <Tested offer={offer} />
       <VixGroups offer={offer} setting={setting} />
-      {picture !== null && (
+      {picture !== null && !isHaltExplained && (
         <Block title="Trading halts">
           <p>{haltsText(picture)}</p>
         </Block>
