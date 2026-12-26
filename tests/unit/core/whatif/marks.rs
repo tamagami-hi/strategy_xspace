@@ -297,8 +297,38 @@ fn in_2024_fast_falls_and_rises_are_judged_together_and_37_days_need_23_wins() {
     assert_eq!(fourth.checks[0].on, "fast_days");
     assert_eq!(fourth.checks[0].days, 37);
     assert!(fourth.passed, "{:?}", fourth.checks[0]);
+    let lucky = fourth.checks[0].by_luck.unwrap();
+    assert!((lucky - 0.0939).abs() < 1e-3, "23 of 37: {lucky}");
     lose(&mut days, 15);
     assert!(!mark(&days, Scope::Year2024, "A4").passed);
+}
+
+#[test]
+fn a_day_that_falls_and_rises_fast_is_drawn_again_as_one() {
+    let mut days = set();
+    let gains = |days: &mut [DayErrors]| {
+        for (at, day) in days.iter_mut().enumerate() {
+            let error = if at % 3 == 0 { 1.75 } else { 0.5 };
+            fast_error(day, Way::Fall, error);
+            fast_error(day, Way::Rise, error);
+        }
+    };
+    gains(&mut days);
+    let drawn = |days: &[DayErrors]| {
+        let third = mark(days, Scope::Year2024, "A3");
+        let fast = third
+            .checks
+            .into_iter()
+            .find(|check| check.on == "fast_days");
+        fast.unwrap()
+    };
+    let both = drawn(&days);
+    assert_eq!(both.days, 60, "each day once");
+    let mut one_way = days.clone();
+    for day in &mut one_way {
+        day.fast.retain(|fast| fast.way == Way::Fall);
+    }
+    assert_eq!(drawn(&one_way).found, both.found);
 }
 
 #[test]

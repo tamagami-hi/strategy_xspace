@@ -65,6 +65,9 @@ fn a4_also_asks_that_luck_alone_would_hardly_win_as_many_days() {
         assert!((found - 1.0).abs() < 1e-9, "{check:?}");
     }
     assert!(checks(Scope::Year2024, "A4").is_empty());
+    let shown = mark(&days, Scope::Year2024, "A4").checks;
+    let shown: Vec<f64> = shown.iter().filter_map(|check| check.by_luck).collect();
+    assert_eq!(shown.len(), 2 * 2, "beside each count, and no limit");
     for later in ["A5", "A6"] {
         assert!(checks(Scope::FreeDays, later).is_empty());
     }

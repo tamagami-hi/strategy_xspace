@@ -10,6 +10,7 @@ fn a_check_passes_at_its_limit_and_an_unknown_number_never_passes() {
         found: None,
         needed: 0.0,
         days: 3,
+        by_luck: None,
         passed: false,
     };
     let least = |found| asked.clone().at_least("gain", found, 0.5);

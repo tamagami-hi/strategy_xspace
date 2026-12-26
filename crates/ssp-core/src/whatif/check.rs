@@ -11,6 +11,7 @@ pub struct Check {
     pub found: Option<f64>,
     pub needed: f64,
     pub days: usize,
+    pub by_luck: Option<f64>,
     pub passed: bool,
 }
 

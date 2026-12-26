@@ -127,7 +127,7 @@ The 5% and 15% come from the one study of NIFTY there is, on daily closes at 30 
 
 **The exams, after the rule is chosen:**
 
-- **2024:** A1, A7 and A8 as they stand; A2 to A5 with its 37 fast days judged together, so A4 needs 23 wins. 37 days can support a result, not prove one alone.
+- **2024:** A1, A7 and A8 as they stand; A2 to A5 with its 37 fast days judged together, so A4 needs 23 wins. 37 days can support a result, not prove one alone: a fair coin wins 23 of 37 in 9 of 100 tries, and 11 of the 18 or so days left at the close in 24 of 100. That chance is printed beside each count (`by_luck`) and is no limit. In the redraws of A3 a day is drawn whole: one that is both a fast fall and a fast rise is one day, not two.
 - **SENSEX:** A1, and A2 on its fast days together. Passed: SENSEX joins the tool. Failed: it does not, and NIFTY goes on.
 - **From 1 September 2026,** against the mid where the spread is at most 10% of it **[p]**: shown with its counts, no mark, since 33 days with 0 or 1 left prove little. Worse than a simple rule there: a question to the operator before stage 2.
 

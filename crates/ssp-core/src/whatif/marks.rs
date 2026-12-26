@@ -4,6 +4,8 @@ use crate::whatif::form::{After, Group, Way};
 use crate::whatif::limits::Limits;
 use crate::whatif::redraw::{SEED, share_above_zero};
 use serde::Serialize;
+use std::collections::BTreeMap;
+use time::Date;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -33,7 +35,7 @@ pub fn marks(
         limits,
     };
     let every = |_: &Point| true;
-    let without_the_year = |point: &Point| point.year != judge.limits.year_left_out;
+    let without_the_year = |point: &Point| point.date.year() != judge.limits.year_left_out;
     let first = ("A1", judge.gains(&[ALL_DAYS], Kept::All, every));
     let second = ("A2", judge.gains(judge.fast_sets(), Kept::All, every));
     let third = || ("A3", judge.redrawn());
@@ -85,7 +87,7 @@ pub fn marks(
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Point {
-    year: i32,
+    date: Date,
     simple: [f64; SIMPLE],
     rule: f64,
 }
@@ -130,7 +132,7 @@ impl Judge<'_> {
 
     fn point(&self, day: &DayErrors, errors: &[f64], options: f64) -> Point {
         Point {
-            year: day.date.year(),
+            date: day.date,
             simple: [errors[MOVES] / options, errors[KEEPS] / options],
             rule: errors[self.rule] / options,
         }
@@ -193,6 +195,7 @@ impl Judge<'_> {
                         found: None,
                         needed: 0.0,
                         days: points.len(),
+                        by_luck: None,
                         passed: false,
                     };
                     checks.push(check(&points, rival, asked));
@@ -232,23 +235,29 @@ impl Judge<'_> {
         let every = |_: &Point| true;
         self.each_rival(&sets, Kept::All, every, |points, rival, check| {
             stream = stream.wrapping_add(1);
-            let gains: Vec<f64> = points
-                .iter()
-                .map(|point| point.simple[rival] - point.rule)
-                .collect();
+            let mut whole_days: BTreeMap<Date, f64> = BTreeMap::new();
+            for point in points {
+                let gain = point.simple[rival] - point.rule;
+                *whole_days.entry(point.date).or_default() += gain;
+            }
+            let gains: Vec<f64> = whole_days.into_values().collect();
             let share = share_above_zero(&gains, self.redraws, stream);
-            check.at_least("redraws_above_zero", share, self.limits.redraws_above_zero)
+            let needed = self.limits.redraws_above_zero;
+            Check {
+                days: gains.len(),
+                ..check.at_least("redraws_above_zero", share, needed)
+            }
         })
     }
 
     fn wins(&self, kept: Kept, days: impl Fn(&Point) -> bool) -> Vec<Check> {
         self.each_rival(self.fast_sets(), kept, days, |points, rival, check| {
-            let share = won(points, rival) as f64 / points.len() as f64;
-            check.at_least(
-                "days_won",
-                (!points.is_empty()).then_some(share),
-                self.limits.fast_days_won,
-            )
+            let won = won(points, rival);
+            let share = (!points.is_empty()).then(|| won as f64 / points.len() as f64);
+            Check {
+                by_luck: by_luck(won, points.len()),
+                ..check.at_least("days_won", share, self.limits.fast_days_won)
+            }
         })
     }
 
@@ -291,6 +300,7 @@ impl Judge<'_> {
                     found: worse,
                     needed: self.limits.worst_group,
                     days: points.len(),
+                    by_luck: None,
                     passed: worse.is_some_and(|worse| worse <= self.limits.worst_group),
                 });
             };
@@ -348,6 +358,7 @@ impl Judge<'_> {
                     found: off,
                     needed: self.limits.far_options,
                     days,
+                    by_luck: None,
                     passed: off.is_some_and(|off| off.abs() <= self.limits.far_options),
                 });
             }
