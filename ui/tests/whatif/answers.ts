@@ -124,5 +124,9 @@ export const PEAK: PeakSince = {
   moves_still_paise: -5115,
   measured_as_far_percent: 3.0,
   went: { index_paise: -2505, time_paise: -200, cooled_paise: -155 },
+  worth_at_the_peak_s_level: [
+    { by_ts: 1678873500000, paise: 8840, taken_paise: 480 },
+    { by_ts: 1678874400000, paise: 8655, taken_paise: 665 },
+  ],
   missing: {},
 }

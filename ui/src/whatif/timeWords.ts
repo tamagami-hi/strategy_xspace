@@ -27,8 +27,12 @@ export function pointsText(paise: number) {
   return `${points} ${points === '1' ? 'point' : 'points'}`
 }
 
+export function onDay(ts: number) {
+  return `on ${dayOfMonth.format(ts)}`
+}
+
 function headingOf({ by, by_ts: ts }: Horizon, today: string) {
-  const day = istDate(ts) === today ? 'today' : `on ${dayOfMonth.format(ts)}`
+  const day = istDate(ts) === today ? 'today' : onDay(ts)
   const time = istTime(ts)
   switch (by) {
     case 'close':

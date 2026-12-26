@@ -1,10 +1,10 @@
-import type { PeakSince, WhatIfSetting } from '../api/types/whatif'
+import type { PeakSince, WhatIfSetting, WorthAtTheLevel } from '../api/types/whatif'
 import { formatRupees } from '../format/rupees'
 import { strikeText } from '../format/strike'
-import { istTime } from '../format/time'
+import { istDate, istTime } from '../format/time'
 import { known } from '../format/unknown'
 import { whyMissing } from './reasonWords'
-import { pointsText } from './timeWords'
+import { onDay, pointsText } from './timeWords'
 import { STRADDLE, strikeOf } from './useContract'
 
 type Went = NonNullable<PeakSince['went']>
@@ -110,6 +110,25 @@ export function sellerText(peak: PeakSince) {
 
 export function whyNotSplit({ went, missing }: PeakSince) {
   return went === null ? `Where it went is not known: ${whyMissing(missing, 'went')}.` : null
+}
+
+function worthText({ highest }: PeakSince, { by_ts: ts, paise, taken_paise: taken }: WorthAtTheLevel) {
+  const level = highest.spot_paise === null ? 'where it stood then' : `at ${strikeText(highest.spot_paise)}`
+  const day = istDate(ts) === istDate(highest.ts) ? '' : ` ${onDay(ts)}`
+  const back = `If the index is back ${level} at ${istTime(ts)}${day}`
+  if (paise === null) {
+    return `${back}, the worth of this option is unknown.`
+  }
+  return `${back}, this option is worth ${formatRupees(paise)}; ${taken === null ? 'what time has taken is unknown' : `time has taken ${formatRupees(taken)} of its peak`}.`
+}
+
+export function backAtTheLevel(peak: PeakSince) {
+  const worth = peak.worth_at_the_peak_s_level ?? []
+  return worth.map((each) => ({ key: each.by_ts, words: worthText(peak, each) }))
+}
+
+export function whyNoWorth({ missing }: PeakSince) {
+  return `What it is worth with the index back at the peak's level is not known: ${whyMissing(missing, 'worth_at_the_peak_s_level')}.`
 }
 
 export interface WentPart {

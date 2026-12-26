@@ -1,6 +1,6 @@
 import type { PeakSince, WhatIfReason, WhatIfSetting } from '../api/types/whatif'
 import styles from '../styles/whatIfTime.module.css'
-import { SPREAD, buyerText, dayText, peakText, sellerText, wasAtTheMoney, wentParts, whyNotSplit, whyWithheld } from './peakWords'
+import { SPREAD, backAtTheLevel, buyerText, dayText, peakText, sellerText, wasAtTheMoney, wentParts, whyNoWorth, whyNotSplit, whyWithheld } from './peakWords'
 import { reasonWords } from './reasonWords'
 
 const WHOLE = 100
@@ -51,6 +51,22 @@ function Went({ peak }: { peak: PeakSince }) {
   )
 }
 
+function BackThere({ peak }: { peak: PeakSince }) {
+  const sentences = backAtTheLevel(peak)
+  if (sentences.length === 0) {
+    return <p className={styles.small}>{whyNoWorth(peak)}</p>
+  }
+  return (
+    <ul aria-label="If the index is back there" className={styles.went}>
+      {sentences.map(({ key, words }) => (
+        <li key={key} className={styles.sentence}>
+          {words}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Shown({ peak, contract, setting }: { peak: PeakSince; contract: string; setting: WhatIfSetting }) {
   return (
     <>
@@ -59,6 +75,7 @@ function Shown({ peak, contract, setting }: { peak: PeakSince; contract: string;
       <p className={styles.small}>{dayText(peak)}</p>
       <Sides peak={peak} />
       <Went peak={peak} />
+      <BackThere peak={peak} />
     </>
   )
 }

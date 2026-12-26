@@ -355,6 +355,12 @@ export interface GreeksAt {
   missing: Missing
 }
 
+export interface WorthAtTheLevel {
+  by_ts: number
+  paise: WhatIfPaise
+  taken_paise: WhatIfPaise
+}
+
 export interface PeakSince {
   since_ts: number
   way: 'fall' | 'rise'
@@ -364,6 +370,7 @@ export interface PeakSince {
   moves_still_paise: WhatIfPaise
   measured_as_far_percent: number
   went: { index_paise: WhatIfPaise; time_paise: WhatIfPaise; cooled_paise: WhatIfPaise } | null
+  worth_at_the_peak_s_level?: readonly WorthAtTheLevel[] | null
   missing: Missing
 }
 

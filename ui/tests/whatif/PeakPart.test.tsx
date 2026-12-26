@@ -16,6 +16,10 @@ const FELL: PeakSince = {
   moves_still_paise: -19_600,
   measured_as_far_percent: 3,
   went: { index_paise: -5300, time_paise: -1700, cooled_paise: -800 },
+  worth_at_the_peak_s_level: [
+    { by_ts: HALF_PAST_TEN + 150 * 60_000, paise: 7150, taken_paise: 2150 },
+    { by_ts: HALF_PAST_TEN + 300 * 60_000, paise: 6200, taken_paise: 3100 },
+  ],
   missing: {},
 }
 const ROSE: PeakSince = { ...FELL, way: 'rise', level_to_see_it_again_paise: 2_504_600, moves_still_paise: 19_600 }
@@ -32,6 +36,10 @@ function part() {
 
 function parts() {
   return within(screen.getByRole('list', { name: 'Where it went' })).getAllByRole('listitem')
+}
+
+function backAtTheLevel() {
+  return within(screen.getByRole('list', { name: 'If the index is back there' })).getAllByRole('listitem').map((each) => each.textContent)
 }
 
 function paise(text: string | null) {
@@ -78,7 +86,7 @@ describe('the peak after a fast move', () => {
     expect(part()).toHaveTextContent('the index must be at 24,654')
     expect(part()).toHaveTextContent('What has gone since the peak is unknown. It is undone if the index falls 196 points again')
     expect(part()).toHaveTextContent('Where it went is not known: in the last half hour part of the settlement is known.')
-    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Where it went' })).not.toBeInTheDocument()
   })
 
   it("names the price, its minute, the index then and the level it takes now, with the day's highest in small type", () => {
@@ -135,6 +143,40 @@ describe('the peak after a fast move', () => {
     shown({ ...FELL, went: { index_paise: -5300, time_paise: -1700, cooled_paise: 0 } })
     expect(parts()[2]).toHaveTextContent('₹0.00 from volatility')
     expect(parts()[2]).not.toHaveTextContent(/cooled|rose/)
+  })
+
+  it("says for each minute what the option is worth with the index back at the peak's level, and what time has taken by then", () => {
+    shown(FELL)
+    expect(backAtTheLevel()).toEqual([
+      'If the index is back at 24,700 at 13:00, this option is worth ₹71.50; time has taken ₹21.50 of its peak.',
+      'If the index is back at 24,700 at 15:30, this option is worth ₹62.00; time has taken ₹31.00 of its peak.',
+    ])
+    expect(part()).not.toHaveTextContent(/\bwill\b|likel|chance|probab|expect|should/i)
+  })
+
+  it('names the day where the minute is on another one', () => {
+    shown({ ...FELL, worth_at_the_peak_s_level: [{ by_ts: HALF_PAST_TEN + 23 * 60 * 60_000, paise: 4000, taken_paise: 5300 }] })
+    expect(backAtTheLevel()).toEqual(['If the index is back at 24,700 at 09:30 on 2 February, this option is worth ₹40.00; time has taken ₹53.00 of its peak.'])
+  })
+
+  it('says of one figure that it is unknown, never 0', () => {
+    shown({ ...FELL, worth_at_the_peak_s_level: [{ by_ts: HALF_PAST_TEN + 150 * 60_000, paise: null, taken_paise: null }] })
+    expect(backAtTheLevel()).toEqual(['If the index is back at 24,700 at 13:00, the worth of this option is unknown.'])
+  })
+
+  it('tells what the option is worth where time alone is unknown, and the level as then where the index was', () => {
+    shown({ ...FELL, highest: { ...FELL.highest, spot_paise: null }, worth_at_the_peak_s_level: [{ by_ts: HALF_PAST_TEN + 150 * 60_000, paise: 7150, taken_paise: null }] })
+    expect(backAtTheLevel()).toEqual(['If the index is back where it stood then at 13:00, this option is worth ₹71.50; what time has taken is unknown.'])
+  })
+
+  it.each([
+    ['null with a reason', null, { worth_at_the_peak_s_level: 'no_price' }, 'the rule finds no price for it'],
+    ['absent without one', undefined, {}, 'the answer gives no reason'],
+    ['an empty list', [], { worth_at_the_peak_s_level: 'too_late' }, 'too little of the day is left'],
+  ] as const)('says why there is no such sentence: %s', (_, worth, missing, words) => {
+    shown({ ...FELL, worth_at_the_peak_s_level: worth, missing })
+    expect(part()).toHaveTextContent(`What it is worth with the index back at the peak's level is not known: ${words}.`)
+    expect(screen.queryByRole('list', { name: 'If the index is back there' })).not.toBeInTheDocument()
   })
 
   it.each([
