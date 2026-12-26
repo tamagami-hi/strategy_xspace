@@ -188,6 +188,7 @@ On a day by the second, where the real price stands among the paths at this seco
           "values": [2000455, 2000880, 2001265, 2001605, 2001885, 2002115, 2002295, 2002440, 2002555, 2002665, 2002775, 2002905, 2003060, 2003240, 2003455, 2003695, 2003950, 2004220, 2004490, 2004755, 2005000, 2004970, 2004925, 2004850, 2004735, 2004575, 2004365, 2004110, 2003815, 2003490, 2003150]
         }
       ],
+      "ranked": null,
       "grid": {
         "from": 1990125,
         "step": 2580,
@@ -367,6 +368,7 @@ On a day by the second, where the real price stands among the paths at this seco
           "values": [13375, 13380, 13385, 13385, 13395, 13405, 13405, 13410, 13405, 13405, 13395, 13405, 13410, 13420, 13435, 13465, 13490, 13530, 13570, 13615, 13660, 13640, 13605, 13570, 13535, 13475, 13415, 13350, 13275, 13190, 13120]
         }
       ],
+      "ranked": null,
       "grid": {
         "from": 12815,
         "step": 345,
@@ -451,6 +453,7 @@ On a day by the second, where the real price stands among the paths at this seco
   "ago": {"after_ms": 3600000, "from_ts": null, "lower": [], "upper": []},
   "expected": {"options_percent": 0.52, "half_of_the_paths_percent": 0.27, "further_apart_than_95_of_100_days": false},
   "halted": {"paths": 0, "from_ts": null},
+  "ranked": null,
   "turns": {
     "until_ts": 1678873500000,
     "least_leg_percent": 0.65,
@@ -472,7 +475,64 @@ On a day by the second, where the real price stands among the paths at this seco
 - `tables` and `pivots` stand with `spot` alone. `passed` says that the index has already gone through a level today; `reached_by` counts paths, once the paths have passed their test.
 - `first` is the first picture of the session, `ago` the edges of each past minute as drawn 60 minutes before it, empty in the first hour.
 - `expected` is what the options price to the close beside what half of the paths keep within.
+- **A path on which trading halted** counts from there on beyond all others on its side. An edge that would fall on one is `null` and the chart's `missing` says `halted`; a mean is `null` from the first halt on. `halted.from_ts` is the first halt of all.
+- `turns` is `null` with a reason: `too_late` from 15:15 on, `no_volatility` without India VIX.
 - `turns.premiums`, once its test has passed, is a list by contract: `{"contract":"pe:2000000","turns":"down_and_up","now_paise":…,"at_the_turn":{"middle_paise":…,"from_paise":…,"to_paise":…},"at_the_end":{…}}`, the last two with the middle one and where 90 of 100 lie. `turn_ts`, from 100 such paths on, is `{"middle_ts":…,"from_ts":…,"to_ts":…}`.
+
+**The ten closest paths** come in the same answer, once a picture is kept (`ranked` is `null` until then); the charts hold their values as `ranked`, ten lists in the order of `closest`, each a minute apart from `since_ts` to the close, so the part already behind can be seen beside the market. Two of the ten are shown:
+
+```json
+{
+  "ranked": {
+    "form": "place",
+    "since_ts": 1678872600000,
+    "scored_ts": 1678873560000,
+    "passed": null,
+    "one_is_near": true,
+    "closest": [
+      {"rank": 1, "path": 1204, "score": 93},
+      {"rank": 2, "path": 77, "score": 91},
+      {"rank": 3, "path": 1650, "score": 90},
+      {"rank": 4, "path": 913, "score": 88},
+      {"rank": 5, "path": 402, "score": 87},
+      {"rank": 6, "path": 1881, "score": 87},
+      {"rank": 7, "path": 256, "score": 86},
+      {"rank": 8, "path": 1429, "score": 85},
+      {"rank": 9, "path": 68, "score": 85},
+      {"rank": 10, "path": 1117, "score": 84}
+    ],
+    "missing": {}
+  },
+  "charts": [
+    {
+      "of": "spot",
+      "ranked": [
+        [2000455, 2000665, 2000860, 2001050, 2001150, 2001125, 2001095, 2001120, 2001150, 2001095, 2000965, 2000880, 2000890, 2000925, 2000895, 2000835, 2000845, 2000795, 2000835, 2000815, 2000765, 2000780, 2000865, 2000910, 2000855, 2000780, 2000775, 2000825, 2000825, 2000745, 2000675],
+        [2000455, 2000725, 2000890, 2001010, 2001095, 2001140, 2001155, 2001140, 2001100, 2001050, 2000990, 2000940, 2000895, 2000870, 2000860, 2000870, 2000900, 2000825, 2000825, 2000855, 2000880, 2000905, 2000930, 2000940, 2000945, 2000940, 2000930, 2000910, 2000890, 2000875, 2000860]
+      ]
+    }
+  ]
+}
+```
+
+- They are paths of the **kept** picture, the one drawn at `since_ts`, and no paths of the fresh cloud. `score` is 1 to 100, how well a path has fitted so far.
+- `one_is_near` is `false` where the closest scores 55 or less: today runs like none of them.
+- `passed` stays `null` until the test is judged, then `true` or `false`; the page says "closest so far" unless it is `true`, and even then speaks of the moves from here on, not of the lines' levels.
+- Before 15 minutes have come, or without the index:
+
+```json
+{
+  "ranked": {
+    "form": "place",
+    "since_ts": 1678872600000,
+    "scored_ts": 1678873140000,
+    "passed": null,
+    "one_is_near": null,
+    "closest": [],
+    "missing": {"closest": "too_early"}
+  }
+}
+```
 
 ## The chain on a line
 
