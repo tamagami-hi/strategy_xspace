@@ -193,7 +193,9 @@ impl Behind {
             let week = walks.last_week()?;
             (week.last().map(|walk| walk.date) == evening).then_some(week)
         });
-        let formula = SizeFormula::made(&walks, form.run, week.is_some());
+        let close = last(timed.hours);
+        let ahead = if form.remembers { form.run } else { close };
+        let formula = SizeFormula::made(&walks, ahead, week.is_some());
         let formula = formula.ok_or(NotKnown::FewPastDays(walks.days().len()))?;
         let lately = week.and_then(|week| formula.usual().lately(week));
         Ok(Self {
@@ -204,7 +206,7 @@ impl Behind {
             alike,
             formula,
             lately,
-            left: minutes_left(&timed.clock, timed.hours.open, last(timed.hours)),
+            left: minutes_left(&timed.clock, timed.hours.open, close),
             walks,
         })
     }
