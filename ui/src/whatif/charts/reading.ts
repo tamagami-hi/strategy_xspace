@@ -1,0 +1,95 @@
+import type { PathEdges } from '../../api/types/whatif'
+import { chartTime } from '../../charts/chartTime'
+import { istSeconds, istTime } from '../../format/time'
+import { type Candle, candleStart } from '../../replay/charts/candles'
+import { priceText } from '../../replay/charts/paneChart'
+import { type DayClock, minuteOf } from './dayClock'
+import type { TimedLevels } from './levels'
+import { REAL_DAY } from './lineNames'
+import type { Drawing, Level } from './picture'
+
+const APART = '  '
+const UNBROKEN = '\u00a0'
+
+export interface RealPrice {
+  candles: readonly Candle[]
+  position: number
+  bars: boolean
+}
+
+export interface Told {
+  when: string
+  real: string
+  paths: string
+}
+
+function levelText(level: Level | undefined) {
+  return level === null || level === undefined ? 'unknown' : priceText(level)
+}
+
+function edgesText({ lower, upper }: PathEdges, at: number) {
+  return `${levelText(lower[at])} to ${levelText(upper[at])}`
+}
+
+function candleText({ open, high, low, close }: Candle, bars: boolean) {
+  return bars ? [`O ${priceText(open)}`, `H ${priceText(high)}`, `L ${priceText(low)}`, `C ${priceText(close)}`].join(APART) : priceText(close)
+}
+
+function candleAt(minute: number, { origin, width }: DayClock, candles: readonly Candle[]) {
+  const start = candleStart(minute, origin, width)
+  return candles.findLast((candle) => candle.start === start)
+}
+
+function traceText(minute: number, { trace }: Drawing) {
+  const at = trace?.minutes.indexOf(minute) ?? -1
+  return trace === null || at === -1 ? [] : [`Edges as drawn an hour before ${edgesText(trace, at)}`]
+}
+
+function pathsTexts(minute: number, { minutes, edges, middle, lines }: Drawing) {
+  const at = minutes.findLastIndex((each) => each <= minute)
+  const running = lines.filter((line) => line.levels[at] !== null).toReversed()
+  return [
+    `Edges ${edgesText(edges, at)}`,
+    `Middle ${levelText(middle[at])}`,
+    ...running.map((line) => `${line.words} ${levelText(line.levels[at])}`),
+  ]
+}
+
+function restText(minute: number, rest: TimedLevels | null) {
+  const at = rest?.minutes.findLastIndex((each) => each <= minute) ?? -1
+  return rest === null || at === -1 ? [] : [`${REAL_DAY.words} ${levelText(rest.levels[at])}`]
+}
+
+function whenText(minute: number | null, width: number) {
+  if (minute === null) {
+    return ''
+  }
+  return width === 1 ? istSeconds(minute) : istTime(minute)
+}
+
+export function toldAt(
+  minute: number | null,
+  clock: DayClock,
+  { candles, position, bars }: RealPrice,
+  drawing: Drawing | null,
+  rest: TimedLevels | null = null,
+): Told {
+  const newest = candles.at(-1)
+  if (minute === null) {
+    return newest === undefined
+      ? { when: '', real: 'no price yet', paths: '' }
+      : { when: whenText(minuteOf(chartTime(newest.start), clock), clock.width), real: candleText(newest, bars), paths: '' }
+  }
+  const candle = candleAt(minute, clock, candles)
+  const paths = drawing === null ? [] : minute <= drawing.minute ? traceText(minute, drawing) : pathsTexts(minute, drawing)
+  return {
+    when: whenText(minute, clock.width),
+    real: candle === undefined ? (minute <= position ? 'no price' : '') : candleText(candle, bars),
+    paths: [...paths, ...restText(minute, rest)].map((text) => text.replaceAll(' ', UNBROKEN)).join(APART),
+  }
+}
+
+export function priceAt(minute: number, clock: DayClock, { candles }: RealPrice, drawing: Drawing | null): number | null {
+  const at = drawing?.minutes.findLastIndex((each) => each <= minute) ?? -1
+  return candleAt(minute, clock, candles)?.close ?? drawing?.middle[at] ?? candles.at(-1)?.close ?? null
+}

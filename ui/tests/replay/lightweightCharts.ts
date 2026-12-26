@@ -241,7 +241,11 @@ function fakeChart(box: HTMLElement, options: object) {
       held.extra = held.extra.filter((each) => each !== series)
     }),
     panes: () =>
-      paneHeights.slice(0, held.extra.some((each) => each.pane > 0) ? 2 : 1).map((setHeight) => ({ setHeight, getHeight: () => PRICE_PANE_HEIGHT })),
+      paneHeights.slice(0, held.extra.some((each) => each.pane > 0) ? 2 : 1).map((setHeight, pane) => ({
+        setHeight,
+        getHeight: () => PRICE_PANE_HEIGHT,
+        getSeries: () => [held.series, ...held.extra].filter((each) => each?.pane === pane),
+      })),
     paneHeights,
     added: () => held.extra,
     line: (title: string) => held.extra.find((each) => each.options.title === title),
@@ -251,6 +255,7 @@ function fakeChart(box: HTMLElement, options: object) {
     }),
     setCrosshairPosition: vi.fn(),
     clearCrosshairPosition: vi.fn(),
+    resize: vi.fn(),
     remove: vi.fn(() => {
       held.removed = true
     }),

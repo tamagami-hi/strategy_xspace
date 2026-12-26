@@ -1,0 +1,241 @@
+import type { Time } from 'lightweight-charts'
+import type { ChartTheme } from '../../charts/chartTheme'
+import { tsAt } from '../../charts/chartTime'
+import { rootFontPixels } from '../../charts/figures'
+import { istSeconds, istTime } from '../../format/time'
+import { advanceCandles } from '../../replay/charts/candleDay'
+import { type Candle, type Drawn, NOTHING_DRAWN, advance, candleStart, seconds, spaced } from '../../replay/charts/candles'
+import type { DaySeries } from '../../replay/charts/daySeries'
+import type { Style } from '../../replay/charts/layouts'
+import { createPaneChart } from '../../replay/charts/paneChart'
+import { grownBy } from '../../replay/charts/paneReading'
+import { type Shown, createCloud } from './cloud'
+import { type DayClock, NO_CLOCK, minuteOf, placeIn, tsOf } from './dayClock'
+import { closesSoFar } from './levels'
+import { lineLook } from './paint'
+import { type RealPrice, type Told, priceAt, toldAt } from './reading'
+
+const SMALL_REM = { width: 28, height: 15 }
+const MOST_MARKS = 4
+const MARKED_SHARE = 0.85
+const TICK_REM = 0.6875
+const MARKS_APART = 2.5
+const WITH_SECONDS = 4
+const LEAST_BAR = 2
+const UNSEEN = 'transparent'
+const HELD_IN_VIEW = { lockVisibleTimeRangeOnResize: true, allowShiftVisibleRangeOnWhitespaceReplacement: false }
+const PAGE_SCROLLS = { handleScroll: { mouseWheel: false, vertTouchDrag: false }, handleScale: { mouseWheel: false } }
+
+export interface RealDay {
+  key: string
+  series: DaySeries | undefined
+  position: number
+  step: number
+}
+
+export interface Seen {
+  from: number
+  to: number
+}
+
+export interface SeenHolder {
+  current: Seen | null
+}
+
+export interface WhatIfPane {
+  setTheme: (theme: ChartTheme) => void
+  setFloor: (fraction: number | null) => void
+  setClock: (clock: DayClock) => void
+  setWhole: (on: boolean) => void
+  sized: (width: number, height: number) => void
+  drawReal: (day: RealDay) => void
+  drawPaths: (shown: Shown) => void
+  pointAt: (minute: number | null) => void
+  told: (minute: number | null) => Told
+  remove: () => void
+}
+
+interface Progress {
+  key: string
+  drawn: Drawn
+  candles: Candle[]
+}
+
+const NOT_BEGUN: Progress = { key: '', drawn: NOTHING_DRAWN, candles: [] }
+
+function marksApart(height: number, root: number) {
+  if (height >= SMALL_REM.height * root) {
+    return MARKS_APART
+  }
+  const fewest = (height * MARKED_SHARE) / (MOST_MARKS * TICK_REM * root)
+  return Math.max(MARKS_APART, Math.ceil(fewest * 2) / 2)
+}
+
+function barsLook(theme: ChartTheme, isNarrow: boolean) {
+  const [line, inside] = isNarrow ? [UNSEEN, UNSEEN] : [theme.muted, theme.surface]
+  return {
+    upColor: inside,
+    downColor: line,
+    borderVisible: true,
+    borderUpColor: line,
+    borderDownColor: line,
+    wickUpColor: line,
+    wickDownColor: line,
+    priceLineColor: lineLook('market', theme).colour,
+  }
+}
+
+export function createWhatIfPane(
+  box: HTMLElement,
+  style: Style,
+  theme: ChartTheme,
+  seen: SeenHolder,
+  onMinute: (minute: number | null) => void,
+): WhatIfPane {
+  let clock = NO_CLOCK
+  let progress = NOT_BEGUN
+  let position = Number.NEGATIVE_INFINITY
+  let shown: Shown = { drawing: null, real: null, levels: [] }
+  let colours = theme
+  let isSmall = false
+  let isNarrow = false
+  let apart = MARKS_APART
+  let hasWidth = true
+
+  const pane = createPaneChart(box, style, theme, (pointed) => onMinute(pointed === null ? null : minuteOf(pointed.time, clock)))
+  const { chart, price, cloud } = pane.attach((made, priced) => {
+    const timeFormatter = (time: Time) => {
+      const minute = minuteOf(Number(time), clock)
+      return minute === null ? '' : clock.width === 1 ? istSeconds(minute) : istTime(minute)
+    }
+    const tickMarkFormatter = (time: Time, type: number) => {
+      const start = tsAt(Number(time))
+      return start > clock.last ? '' : type === WITH_SECONDS ? istSeconds(start) : istTime(start)
+    }
+    made.applyOptions({ ...PAGE_SCROLLS, autoSize: false, localization: { timeFormatter }, timeScale: { ...HELD_IN_VIEW, tickMarkFormatter } })
+    return { chart: made, price: priced, cloud: createCloud(made, theme) }
+  })
+  const scale = chart.timeScale()
+
+  const real = (): RealPrice => ({ candles: progress.candles, position, bars: style === 'candles' && !isSmall })
+
+  function inView(): Seen | null {
+    const range = scale.getVisibleLogicalRange()
+    return range === null ? null : { from: tsOf(range.from, clock), to: tsOf(range.to, clock) }
+  }
+
+  function framed(place: Seen | null) {
+    if (place === null) {
+      pane.whole()
+      return
+    }
+    scale.setVisibleLogicalRange({ from: placeIn(place.from, clock), to: placeIn(place.to, clock) })
+    seen.current = place
+  }
+
+  function dressed() {
+    if (style === 'candles') {
+      price.applyOptions(barsLook(colours, isNarrow))
+    }
+  }
+
+  function fitted() {
+    const range = scale.getVisibleLogicalRange()
+    const next = range !== null && scale.width() < LEAST_BAR * (range.to - range.from)
+    if (next !== isNarrow) {
+      isNarrow = next
+      dressed()
+    }
+  }
+
+  dressed()
+  scale.subscribeSizeChange(fitted)
+  scale.subscribeVisibleLogicalRangeChange(() => {
+    fitted()
+    if (seen.current !== null) {
+      seen.current = inView() ?? seen.current
+    }
+  })
+
+  function drawBars({ series, step }: RealDay & { series: DaySeries }, fresh: boolean): Omit<Progress, 'key'> {
+    const { origin, width } = clock
+    const from = fresh ? NOTHING_DRAWN : progress.drawn
+    const { changed, drawn } = (step > 1 ? advanceCandles : advance)(series, width, origin, from, position)
+    const bars = spaced(changed, from.last?.start ?? null, width)
+    if (style === 'candles') {
+      pane.drawBars(bars, fresh)
+    } else {
+      const line = width === 1 ? seconds(series, from, position).points : bars.map(({ start, candle }) => ({ ts: start, value: candle?.close ?? null }))
+      pane.drawLine(line, fresh)
+    }
+    return { drawn, candles: grownBy(fresh ? [] : progress.candles, changed) }
+  }
+
+  return {
+    setTheme(next) {
+      colours = next
+      pane.setTheme(next)
+      dressed()
+      cloud.setTheme(next)
+    },
+    setFloor: (fraction) => pane.setFloor(fraction),
+    setClock(next) {
+      const place = seen.current
+      clock = next
+      pane.setWidth(next.width)
+      pane.setFrame(next.slots)
+      cloud.setClock(next)
+      seen.current = place
+    },
+    setWhole(on) {
+      seen.current = on ? null : (seen.current ?? inView())
+      if (on) {
+        framed(null)
+      }
+    },
+    sized(width, height) {
+      chart.resize(width, height)
+      const root = rootFontPixels()
+      isSmall = width < SMALL_REM.width * root || height < SMALL_REM.height * root
+      const next = marksApart(height, root)
+      if (next !== apart) {
+        apart = next
+        chart.applyOptions({ rightPriceScale: { tickMarkDensity: next } })
+      }
+      if (width > 0 && !hasWidth) {
+        framed(seen.current)
+      }
+      hasWidth = width > 0
+    },
+    drawReal(day) {
+      const place = seen.current
+      const key = `${day.key} ${clock.width}`
+      const isFresh = progress.key !== key || day.position < progress.drawn.to
+      position = day.position
+      const { series } = day
+      cloud.setMarket(series === undefined || style === 'line' ? null : closesSoFar(series, position, clock))
+      if (series !== undefined) {
+        progress = { ...drawBars({ ...day, series }, isFresh), key }
+      } else if (isFresh) {
+        pane.drawLine([], true)
+        progress = NOT_BEGUN
+      }
+      if (isFresh || place === null) {
+        framed(place)
+      }
+    },
+    drawPaths(next) {
+      shown = next
+      cloud.draw(next)
+      if (seen.current === null) {
+        framed(null)
+      }
+    },
+    pointAt(minute) {
+      const price = minute === null ? null : priceAt(minute, clock, real(), shown.drawing)
+      pane.pointAt(minute === null || price === null ? null : { start: candleStart(minute, clock.origin, clock.width), price })
+    },
+    told: (minute) => toldAt(minute, clock, real(), shown.drawing, shown.real),
+    remove: () => pane.remove(),
+  }
+}

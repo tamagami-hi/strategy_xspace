@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest'
+import type { ChartSource } from '../../../src/replay/charts/source'
+import { drawingOf, notesOf, pictureKey, switched, whyNotDrawn } from '../../../src/whatif/charts/picture'
+import { FIRST_SWITCHES } from '../../../src/whatif/switches'
+import { PICTURE } from '../answers'
+import { MINUTE, SPOT_ANSWER, answer, closeOf, lineOf, spotWith } from '../madePicture'
+
+const SPOT: ChartSource = { kind: 'spot' }
+const PUT: ChartSource = { kind: 'pe', strike: 2_500_000 }
+const IV: ChartSource = { kind: 'atm_iv' }
+const NOT_TESTED = 'Not tested yet'
+
+describe("a chart's part of a picture", () => {
+  it('is asked for by the word of its content, and nothing is asked for content no path prices', () => {
+    const words = ([
+      SPOT,
+      { kind: 'atm_straddle' },
+      IV,
+      PUT,
+      { kind: 'ce', strike: 2_505_000 },
+      { kind: 'straddle', strike: 2_500_000 },
+      { kind: 'ce_iv', strike: 2_500_000 },
+      { kind: 'pe_iv', strike: 2_500_000 },
+      { kind: 'vix' },
+      { kind: 'candle_future', expiry: '2026-08-25' },
+      { kind: 'strategy_mtm' },
+    ] satisfies ChartSource[]).map(pictureKey)
+    expect(words).toEqual(['spot', 'atm_straddle', 'atm_iv', 'pe:2500000', 'ce:2505000', null, null, null, null, null, null])
+  })
+
+  it('is in rupees, a level for each minute from its own on, with the names of its lines from the lowest up', () => {
+    const drawn = drawingOf(answer(), SPOT)
+    expect(drawn?.minute).toBe(closeOf(3))
+    expect(drawn?.minutes).toEqual([3, 4, 5].map(closeOf))
+    expect(drawn?.edges).toEqual({ lower: [100, 98, 97], upper: [100, 102, 103] })
+    expect(drawn?.middle).toEqual([100, 100.1, 100.2])
+    expect(drawn?.lines).toEqual([
+      { name: 'lower', words: 'Lower extreme', short: 'Lower', levels: [100, 98.1, 97.2] },
+      { name: 'normal', words: 'Normal', short: 'Normal', levels: [100, 100, 100.3] },
+      { name: 'upper', words: 'Upper extreme', short: 'Upper', levels: [100, 101.9, 103.1] },
+    ])
+    expect(drawn?.grid).toEqual({ from: 96, step: 2, counts: SPOT_ANSWER.grid.counts, paths: 8 })
+  })
+
+  it("reads a volatility's millionths of a year as the percent points the replay's own line is drawn in", () => {
+    const drawn = drawingOf(answer(), IV)
+    expect(drawn?.edges).toEqual({ lower: [12.8, 12.5, 12.4], upper: [12.8, 13.3, 13.65] })
+    expect([drawn?.grid?.from, drawn?.grid?.step]).toEqual([12, 0.5])
+  })
+
+  it('keeps an unknown level unknown, never 0', () => {
+    const drawn = drawingOf(spotWith({ middle: [10_000, null, 0] }), SPOT)
+    expect(drawn?.middle).toEqual([100, null, 0])
+  })
+
+  it("holds the day's first edges and those of an hour before on the spot alone, since the answer has them once", () => {
+    const spot = drawingOf(answer(), SPOT)
+    expect(spot?.outline).toEqual({ minutes: [1, 2, 3, 4, 5].map(closeOf), lower: [99, 98, 97.5, 97, 96.5], upper: [101, 102, 102.5, 103, 103.5] })
+    expect(spot?.trace).toEqual({ minutes: [2, 3].map(closeOf), lower: [98.5, 98.2], upper: [101.5, 101.8] })
+    const put = drawingOf(answer(), PUT)
+    expect(put?.lines.map((line) => line.name)).toEqual(['lower', 'normal', 'upper', 'added'])
+    expect([put?.outline, put?.trace]).toEqual([null, null])
+  })
+
+  it('has no trace in the first hour', () => {
+    const early = answer({ ago: { after_ms: 60 * MINUTE, from_ts: null, lower: [], upper: [] } })
+    expect(drawingOf(early, SPOT)?.trace).toBeNull()
+    expect(drawingOf(early, SPOT)?.outline).not.toBeNull()
+  })
+
+  it('leaves out what a switch has put away, and keeps the edges and the lines', () => {
+    const drawn = drawingOf(answer(), SPOT)
+    const off = { cloud: false, outline: false, trace: false, pivots: false, realDay: false }
+    expect(drawn && switched(drawn, off)).toEqual({ ...drawn, grid: null, outline: null, trace: null })
+    expect(drawn && switched(drawn, FIRST_SWITCHES)).toEqual(drawn)
+  })
+
+  it('has no first cloud before the first picture of the session is there', () => {
+    expect(drawingOf(answer({ first: null }), SPOT)?.outline).toBeNull()
+  })
+
+  it('says on the name of a line that trading halts where its levels end before the day', () => {
+    const lines = [lineOf('lower', 10_000, 9_810, null), ...SPOT_ANSWER.lines.slice(1)]
+    const drawn = drawingOf(spotWith({ lines }), SPOT)
+    expect(drawn?.lines.map((line) => line.words)).toEqual(['Lower extreme, trading halts', 'Normal', 'Upper extreme'])
+  })
+})
+
+describe('why a chart has no paths', () => {
+  const lastHalfHour = answer({ charts: [{ ...SPOT_ANSWER, of: 'atm_iv', missing: { edges: 'part_of_the_settlement_is_known' } }] })
+
+  it('is said in words where the answer names the reason, and nothing is drawn', () => {
+    expect(drawingOf(lastHalfHour, IV)).toBeNull()
+    expect(whyNotDrawn(lastHalfHour, IV)).toBe(
+      'Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high.',
+    )
+    expect(whyNotDrawn(spotWith({ missing: { middle: 'prices_not_passed' } }), SPOT)).toBe('No paths are drawn here: prices not passed.')
+  })
+
+  it('is said of India VIX before anything is asked', () => {
+    expect(whyNotDrawn(null, { kind: 'vix' })).toBe(
+      'No path is drawn here: India VIX is a 30-day number made from expiries this page does not price. The at-the-money IV of the nearest expiry is there instead.',
+    )
+  })
+
+  it('is said of a content the paths price in no picture', () => {
+    const words = 'No path is drawn here: the paths price a call, a put and the at-the-money straddle and IV, not yet a straddle or an IV at a chosen strike.'
+    expect(([{ kind: 'straddle', strike: 1 }, { kind: 'ce_iv', strike: 1 }, { kind: 'pe_iv', strike: 1 }] satisfies ChartSource[]).map((source) => whyNotDrawn(answer(), source))).toEqual([words, words, words])
+  })
+
+  it('is nothing for a chart that is drawn or was not asked for yet', () => {
+    expect(whyNotDrawn(answer(), SPOT)).toBeNull()
+    expect(whyNotDrawn(lastHalfHour, SPOT)).toBeNull()
+    expect(whyNotDrawn(null, SPOT)).toBeNull()
+  })
+})
+
+describe('what stands beside a picture', () => {
+  it("is that its paths are not tested yet, until the offer's mark of the paths says that they are trusted", () => {
+    expect(notesOf(answer(), SPOT, undefined)).toEqual([NOT_TESTED])
+    expect(notesOf(answer(), SPOT, null)).toEqual([NOT_TESTED])
+    expect(notesOf(answer(), SPOT, false)).toEqual(['Test not passed'])
+    expect(notesOf(answer(), SPOT, true)).toEqual([])
+  })
+
+  it('is also that a price lies beyond the traded strikes, and how many paths have none', () => {
+    const picture = spotWith({ beyond_traded_strikes: true, without_a_price: 12 }, { paths: 2_000 })
+    expect(notesOf(picture, SPOT, true)).toEqual(['Beyond the last strike that traded at the start.', '12 of 2,000 paths have no price here.'])
+  })
+
+  it('is nothing where nothing is drawn', () => {
+    expect(notesOf(answer(), { kind: 'ce', strike: 1 }, null)).toEqual([])
+    expect(notesOf(answer(), SPOT, null)).toHaveLength(1)
+  })
+})
+
+describe("the engine's own example", () => {
+  it('is drawn whole: a level for each of its minutes, four lines, and no trace in the first hour', () => {
+    const drawn = drawingOf(PICTURE, SPOT)
+    expect(drawn?.minutes).toHaveLength(PICTURE.minutes)
+    expect(drawn?.minutes.at(-1)).toBe(PICTURE.closes_ts)
+    expect(drawn?.lines.map(({ name, levels }) => [name, levels.length])).toEqual(['lower', 'normal', 'upper', 'added'].map((name) => [name, PICTURE.minutes]))
+    expect(drawn?.trace).toBeNull()
+    expect(drawingOf(PICTURE, { kind: 'atm_straddle' })?.edges.lower[0]).toBe(133.75)
+  })
+})

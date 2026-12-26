@@ -61,6 +61,11 @@ export interface Placed {
   y: number
 }
 
+export interface PointedAt {
+  start: number
+  price: number
+}
+
 export interface StrategyDrawing {
   boxes: readonly PositionBox[]
   free: readonly FreeLevel[]
@@ -93,6 +98,8 @@ export interface PaneChart {
   holdStill: (still: boolean) => void
   latest: () => void
   whole: () => void
+  attach: <Layer>(make: (chart: IChartApi, price: ISeriesApi<SeriesType>) => Layer) => Layer
+  pointAt: (place: PointedAt | null) => void
   remove: () => void
 }
 
@@ -340,6 +347,15 @@ export function createPaneChart(
     },
     latest: () => day.latest(times.at(-1), RIGHT_BARS),
     whole: () => day.whole(),
+    attach: (make) => make(chart, series),
+    pointAt(place) {
+      const hasScale = place !== null && chart.panes()[0].getSeries().some((each) => each.priceToCoordinate(place.price) !== null)
+      if (hasScale) {
+        chart.setCrosshairPosition(place.price, chartTime(place.start), series)
+      } else {
+        chart.clearCrosshairPosition()
+      }
+    },
     remove() {
       axis.stop()
       day.stop()
