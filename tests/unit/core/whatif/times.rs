@@ -1,5 +1,6 @@
 use super::*;
 use crate::whatif::alone::Needed;
+use crate::whatif::bends_read::NO_BENDS;
 use crate::whatif::form::Shape;
 use crate::whatif::made::{Held, Market, Truth};
 use crate::whatif::make::tests::{small, years};
@@ -7,7 +8,7 @@ use crate::whatif::rules::TIMES;
 use std::sync::OnceLock;
 use time::macros::date;
 
-fn market(truth: Truth, (kept, drift): (f64, f64)) -> Vec<Judged> {
+pub(super) fn market(truth: Truth, (kept, drift): (f64, f64)) -> Vec<Judged> {
     let held = Held::of(Market {
         kept,
         drift,
@@ -18,19 +19,28 @@ fn market(truth: Truth, (kept, drift): (f64, f64)) -> Vec<Judged> {
     })
 }
 
-fn drifting() -> Numbers {
+pub(super) fn drifting() -> Numbers {
     Numbers {
         drifts: 5,
         ..small()
     }
 }
 
-fn read(days: &[Judged], numbers: &Numbers, tried: &Tried) -> Vec<DayTimes> {
+fn plain(time: usize, drift: i32) -> Step {
+    Step {
+        time,
+        drift,
+        bend: None,
+    }
+}
+
+pub(super) fn read(days: &[Judged], numbers: &Numbers, tried: &Tried) -> Vec<DayTimes> {
     spread(4, days, |day| day_times(day, numbers, tried))
 }
 
 fn making<'a>(numbers: &'a Numbers, tried: &'a Tried, threads: usize) -> Making<'a> {
     Making {
+        bends: &NO_BENDS,
         numbers,
         tried,
         ranges: Ranges::Drawn,
@@ -54,7 +64,7 @@ fn every_year_is_made_in_both_passes_from_two_readings_of_its_days() {
     let mut times = Vec::new();
     let mut readings = Vec::new();
     for tried in [Tried::drifts(&numbers), Tried::drifts_after(&numbers, &[])] {
-        let made = made_in_two_passes((&numbers, 3), &tried, |tried| {
+        let made = made_in_two_passes((&numbers, &NO_BENDS, 3), &tried, |tried| {
             readings.push(tried.clone());
             read(&held, &numbers, tried)
         });
@@ -71,7 +81,7 @@ fn every_year_is_made_in_both_passes_from_two_readings_of_its_days() {
     assert!(none, "nothing is tried, nothing is made");
 }
 
-const BLEND: Truth = Truth::Blend {
+pub(super) const BLEND: Truth = Truth::Blend {
     fall: 0.5,
     rise: 1.0,
 };
@@ -213,7 +223,7 @@ fn falls_and_rises_share_one_drift_and_a_day_counts_once() {
     let numbers = drifting();
     let tried = Tried::drifts(&numbers);
     let row = |drift: i32, answer: usize| {
-        let step = Step { time: 4, drift };
+        let step = plain(4, drift);
         all_but_one(&tried, &numbers, (step, Shape::Slope, answer))
     };
     let mut days: Vec<DayTimes> = (1..=4)
@@ -247,10 +257,10 @@ fn the_time_dial_is_searched_at_its_year_s_own_drift_alone_and_keeps_that_drift_
     assert_eq!(held.len(), 2 * TIMES.len() * Shape::ALL.len());
     assert!(held.iter().all(|held| [2, -1].contains(&held.step.drift)));
     let row = |time: usize, drift: i32| {
-        let wanted = (Step { time, drift }, Shape::Blend, 2);
+        let wanted = (plain(time, drift), Shape::Blend, 2);
         all_but_one(&tried, &numbers, wanted)
     };
-    let other = (Step { time: 9, drift: -1 }, Shape::Slope, 2);
+    let other = (plain(9, -1), Shape::Slope, 2);
     let other = all_but_one(&tried, &numbers, other);
     let days: Vec<DayTimes> = (1..=9)
         .map(|at| match at {
@@ -262,7 +272,7 @@ fn the_time_dial_is_searched_at_its_year_s_own_drift_alone_and_keeps_that_drift_
     for (year, (time, drift)) in first.iter().zip([(7, 2), (3, -1)]) {
         let made = making(&numbers, &tried, 1).with(&days, year);
         let made = made.at(LATE.after, LATE.group).unwrap();
-        assert_eq!(made.step, Step { time, drift });
+        assert_eq!(made.step, plain(time, drift));
         assert_eq!(made.drift_range, None);
         assert_eq!(made.time_range.unwrap()[1], TIMES[time]);
     }
@@ -328,7 +338,16 @@ fn a_drift_is_told_in_points_of_yearly_volatility_an_hour_and_whether_its_range_
         .iter()
         .map(|day| day.rows(LATE.after, LATE.group))
         .collect();
-    let of = |drift| points_an_hour(&rows, Alone { time: 0.0, drift });
+    let of = |drift| {
+        points_an_hour(
+            &rows,
+            Alone {
+                time: 0.0,
+                drift,
+                bend: None,
+            },
+        )
+    };
     let year = 100.0 * 0.01 * 250.0_f64.sqrt();
     assert!((of(0.4) - year * (0.05_f64.exp() - 1.0)).abs() < 1e-12);
     assert!((of(-0.4) - year * ((-0.05_f64).exp() - 1.0)).abs() < 1e-12);

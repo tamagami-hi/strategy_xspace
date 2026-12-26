@@ -1,4 +1,4 @@
-use crate::whatif::bent::Bent;
+use crate::whatif::bent::{Bending, Bent};
 use crate::whatif::cut::{Cut, Point, cut};
 use crate::whatif::form::After;
 use crate::whatif::judge::{Judged, Missed};
@@ -9,20 +9,22 @@ use time::{Date, Time};
 
 const FIRST: i32 = -20;
 const LAST: i32 = 40;
-const STEP: f64 = 0.05;
+pub(super) const BENDS_IN_ONE: f64 = 20.0;
 const FOUR: usize = 4;
 const EVEN_WITHIN: f64 = 0.05;
 const OF_FOUR: f64 = 0.674_489_75 * 4.472_135_955;
 const BESIDE_THE_MONEY: f64 = 0.2;
 const HEIGHTS: f64 = 2.0;
-const NO_BEND: &str = "no_smile_one_usual_move_to_both_sides";
+pub(super) const NO_BEND: &str = "no_smile_one_usual_move_to_both_sides";
 const NO_POINT: &str = "no_strike_read_by_both_smiles";
 const PARTS: [Time; 2] = [time!(11:20), time!(13:25)];
 
 pub const LENGTHS: [After; 2] = [After::Sixty, After::Long];
 
 pub fn tried() -> Vec<f64> {
-    (FIRST..=LAST).map(|step| f64::from(step) * STEP).collect()
+    (FIRST..=LAST)
+        .map(|step| f64::from(step) / BENDS_IN_ONE)
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -148,23 +150,19 @@ struct Off {
 
 impl Off {
     fn between(then: &Cut, now: &Cut, tried: &[f64]) -> Result<Self, &'static str> {
-        let left = now.moment.tau;
-        let bent = tried
-            .iter()
-            .map(|number| Bent::new(then, left, *number))
-            .collect::<Option<Vec<Bent<'_>>>>()
-            .ok_or(NO_BEND)?;
+        let bending = Bending::of(then, now.moment.tau).ok_or(NO_BEND)?;
+        let bent: Vec<Bent> = tried.iter().map(|number| bending.by(*number)).collect();
         let of = |point: &Point| {
             let (heights, real) = (point.x / now.height, point.sigma / now.height);
             let divided = bent.iter().map(|bent| {
                 let shape = match bent.height() > 0.0 {
-                    true => bent.at(heights * bent.height())? / bent.height(),
+                    true => bent.at(then, heights * bent.height())? / bent.height(),
                     false => 0.0,
                 };
                 Some((shape - real).abs())
             });
             let taken_off = bent.iter().map(|bent| {
-                let above = bent.at(point.x)? - bent.height();
+                let above = bent.at(then, point.x)? - bent.height();
                 Some((above - (point.sigma - now.height)).abs() / then.height)
             });
             Some(Strike {

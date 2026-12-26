@@ -46,7 +46,11 @@ fn of_days(held: &Held, days: impl Iterator<Item = DecayOfDay>) -> Vec<DecayOfDa
 pub(crate) fn drifting_market(drift: f64) -> Vec<DecayOfDay> {
     let mut held = market(1.0);
     held.market.drift = drift;
-    let alone = Alone { time: 0.0, drift };
+    let alone = Alone {
+        time: 0.0,
+        drift,
+        bend: None,
+    };
     let days = 0..held.market.days().len();
     let days = days.map(|at| decay_of(&judged(&held, at), |_, _| Some(alone)));
     of_days(&held, days)
@@ -255,6 +259,7 @@ fn what_the_second_try_and_the_still_hours_miss_is_counted_under_their_own_names
     let alone = Alone {
         time: 0.5,
         drift: 0.1,
+        bend: None,
     };
     let near = |cells: &Cells, part: Part| cells.contains_key(&(part, Strikes::AtTheMoney));
     let counted = |day: &DecayOfDay, kind: &str| {
@@ -319,7 +324,13 @@ fn the_second_try_takes_what_time_does_in_the_rule_and_changes_nothing_in_the_fi
         let part = Part::judged(day.day.days_left)[0];
         let place = (part, Strikes::FurtherOut);
         for (rule, time) in [(0, 0.0), (1, 1.0)] {
-            let same = of(&|_| Some(Alone { time, drift: 0.0 }));
+            let same = of(&|_| {
+                Some(Alone {
+                    time,
+                    drift: 0.0,
+                    bend: None,
+                })
+            });
             assert_eq!(same.with_drift.len(), same.parts.len());
             let (second, first) = (same.with_drift[&place], same.parts[&place]);
             assert_eq!(second.options, first.options);
@@ -337,6 +348,7 @@ fn the_second_try_takes_what_time_does_in_the_rule_and_changes_nothing_in_the_fi
             (!late).then_some(Alone {
                 time: 0.0,
                 drift: 0.4,
+                bend: None,
             })
         });
         assert_eq!(rising.parts, without.parts);

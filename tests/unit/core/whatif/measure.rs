@@ -1,4 +1,5 @@
 use super::*;
+use crate::whatif::bends_read::NO_BENDS;
 use crate::whatif::days::{FreeDay, Index, free_days};
 use crate::whatif::errors::KEEPS;
 use crate::whatif::form::{After, Dial, Form, Group, Key, Kind, Shape, Way};
@@ -65,6 +66,8 @@ pub(crate) fn setting(threads: usize) -> Setting {
         tested_from: TESTED_FROM,
         threads,
         dials: DialsOf::EveryDayAlike,
+        bends: NO_BENDS.clone(),
+        form: None,
     }
 }
 
@@ -314,6 +317,7 @@ pub(super) fn chosen_from(measured: &Measured) -> ChosenRule {
         marks_sha256: Limits::PLAN.sha256(),
         marks_passed: true,
         inputs: inputs(),
+        bends_sha256: None,
         years: ChosenRule::dials_of(form, &measured.kept.years),
     }
 }

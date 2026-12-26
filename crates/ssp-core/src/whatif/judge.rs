@@ -4,6 +4,7 @@ use crate::candles::read::Reading;
 use crate::greeks::expiry_instant_ms;
 use crate::tables::{RiskFreeRateRow, SessionRow, rate_in_force};
 use crate::whatif::average::Moment;
+use crate::whatif::bends::NO_BEND;
 use crate::whatif::clock::{Clock, NoClock, Past};
 use crate::whatif::cut::{Cut, Prices, cut};
 use crate::whatif::days::{Day, Index, TradingDays};
@@ -126,6 +127,7 @@ pub struct Judged {
     pub hours: Hours,
     pub minutes: Minutes,
     pub unread: Missed,
+    needs_a_bend: bool,
     timed: Timed,
     chain: BTreeMap<u64, Prices>,
 }
@@ -209,9 +211,17 @@ impl Judged {
             hours: timed.hours,
             minutes,
             unread: Missed::new(),
+            needs_a_bend: false,
             timed,
             chain,
         })
+    }
+
+    pub fn with_a_bend(self) -> Self {
+        Self {
+            needs_a_bend: self.day.days_left <= 1,
+            ..self
+        }
     }
 
     pub fn moment(&self, second: u64) -> Option<Moment> {
@@ -240,6 +250,14 @@ impl Judged {
         cut(prices, moment).map_err(|reason| reason.name())
     }
 
+    fn start(&self, second: u64) -> Result<Cut, &'static str> {
+        let cut = self.cut(second)?;
+        match self.needs_a_bend && cut.curve.is_none() {
+            true => Err(NO_BEND),
+            false => Ok(cut),
+        }
+    }
+
     pub fn starts(&self, every: u64) -> impl Iterator<Item = u64> {
         (self.hours.open + FIRST_START..self.hours.close).step_by(every as usize)
     }
@@ -255,7 +273,7 @@ impl Judged {
         };
         let close = self.hours.close;
         for start in self.starts(start_every) {
-            let cut = match self.cut(start) {
+            let cut = match self.start(start) {
                 Ok(cut) => cut,
                 Err(reason) => {
                     miss(&format!("start_{reason}"), 1);

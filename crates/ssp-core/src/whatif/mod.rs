@@ -6,6 +6,7 @@ pub mod back;
 pub mod bend_report;
 pub mod bends;
 pub mod bends_made;
+pub mod bends_read;
 pub mod bent;
 pub mod between;
 pub mod cells;

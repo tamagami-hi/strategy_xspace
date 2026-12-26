@@ -27,6 +27,7 @@ pub(crate) fn chosen() -> ChosenRule {
         marks_sha256: Limits::PLAN.sha256(),
         marks_passed: true,
         inputs: inputs(),
+        bends_sha256: None,
         years: ChosenRule::dials_of(FORM, known_rules()),
     }
 }
@@ -112,4 +113,22 @@ fn a_rule_changed_by_hand_is_refused() {
         matches!(refused, Err(RuleError::Unreadable(_))),
         "{refused:?}"
     );
+}
+
+#[test]
+fn a_rule_without_a_bend_is_written_as_before_and_one_with_it_reads_back() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("rule.json");
+    let mut rule = chosen();
+    rule.write(&path).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(!text.contains("bend"), "a rule of today knows no bend");
+    rule.years[0].dials[0].bend = Some(0.35);
+    rule.bends_sha256 = Some("ab".to_string());
+    rule.write(&path).unwrap();
+    let back = ChosenRule::read(&path).unwrap();
+    assert_eq!(back, rule);
+    let key = rule.years[0].dials[0].key;
+    let in_year = back.for_year(rule.years[0].year).unwrap();
+    assert_eq!(in_year.alone(key).unwrap().bend, Some(0.35));
 }

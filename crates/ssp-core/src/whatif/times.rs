@@ -1,4 +1,5 @@
 use crate::whatif::alone::{Candidate, Needed, Step, Tried, place, places};
+use crate::whatif::bends_read::Bends;
 use crate::whatif::cells::{makes_a_dial, priced};
 use crate::whatif::form::{After, Group, Key, Way};
 use crate::whatif::judge::{Contract, Judged, Missed};
@@ -57,7 +58,11 @@ impl Times {
     #[cfg(test)]
     pub(crate) fn alike(year: i32, (time, drift): (usize, i32)) -> Self {
         let made = MadeTime {
-            step: Step { time, drift },
+            step: Step {
+                time,
+                drift,
+                bend: None,
+            },
             time_range: None,
             time_inside: step_is_inside(time),
             drift_range: None,
@@ -69,6 +74,12 @@ impl Times {
             year,
             made: vec![Some(made); places().count()],
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn put(&mut self, after: After, group: Group, step: Step) {
+        let made = &mut self.made[place(after, group)];
+        *made = made.map(|made| MadeTime { step, ..made });
     }
 }
 
@@ -127,6 +138,7 @@ pub fn day_times(day: &Judged, numbers: &Numbers, tried: &Tried) -> DayTimes {
 
 pub struct Making<'a> {
     pub numbers: &'a Numbers,
+    pub bends: &'a Bends,
     pub tried: &'a Tried,
     pub ranges: Ranges,
     pub threads: usize,
@@ -168,7 +180,8 @@ impl Making<'_> {
             }
             let seed = SEED ^ ((year as u64) << 16 | place(*after, *group) as u64);
             let sums = Sums::new(self.numbers, self.tried.at(*after, *group));
-            self.made(&held, sums, first(*after, *group), seed)
+            let asked = (self.bends.of(year, *group), first(*after, *group));
+            self.made(&held, sums, asked, seed)
         });
         Times { year, made }
     }
@@ -177,15 +190,17 @@ impl Making<'_> {
         &self,
         held: &[DayRows<'_>],
         mut sums: Sums<'_>,
-        first: Option<MadeTime>,
+        (bend, first): (Option<i32>, Option<MadeTime>),
         seed: u64,
     ) -> Option<MadeTime> {
         for rows in held {
             sums.add(rows, 1.0);
         }
         let drift = first.map(|first| first.step.drift);
-        let of_drift = |held: &Candidate| drift.is_none_or(|drift| held.step.drift == drift);
-        let Candidate { step, shape } = sums.best(of_drift)?;
+        let asked = |held: &Candidate| {
+            held.step.bend == bend && drift.is_none_or(|drift| held.step.drift == drift)
+        };
+        let Candidate { step, shape } = sums.best(asked)?;
         let redraws = match self.ranges {
             Ranges::Drawn => self.numbers.redraws,
             Ranges::None => 0,
@@ -196,7 +211,7 @@ impl Making<'_> {
             for (rows, count) in held.iter().zip(counts).filter(|(_, count)| **count > 0) {
                 sums.add(rows, f64::from(*count));
             }
-            let best = sums.best(|held| of_drift(held) && held.shape == shape);
+            let best = sums.best(|held| asked(held) && held.shape == shape);
             found.extend(best.map(|best| best.step.alone()));
         });
         let range = |part: fn(&Alone) -> f64| middle_90(found.iter().map(part).collect());
@@ -204,7 +219,7 @@ impl Making<'_> {
         Some(MadeTime {
             step,
             time_range: range(|alone| alone.time),
-            time_inside: step_is_inside(step.time),
+            time_inside: bend.is_some() || step_is_inside(step.time),
             drift_range: first.map_or(drift_range, |first| first.drift_range),
             drift_inside: step.drift.abs() < self.numbers.drifts,
             points_an_hour: points_an_hour(held, step.alone()),
@@ -214,12 +229,13 @@ impl Making<'_> {
 }
 
 pub fn made_in_two_passes(
-    (numbers, threads): (&Numbers, usize),
+    (numbers, bends, threads): (&Numbers, &Bends, usize),
     drifts: &Tried,
     mut read: impl FnMut(&Tried) -> Vec<DayTimes>,
 ) -> Vec<Times> {
     let making = |tried| Making {
         numbers,
+        bends,
         tried,
         ranges: Ranges::Drawn,
         threads,
@@ -326,3 +342,7 @@ fn lowest_between(answers: &[f64], sums: &[f64]) -> f64 {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/times.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/times_bent.rs"]
+mod bent_tests;

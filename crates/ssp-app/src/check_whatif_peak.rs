@@ -33,7 +33,7 @@ pub(crate) fn peaked(args: &PeakArgs, least: &Least) -> Result<(u8, Value), Stri
         let rule = chosen.rule.for_year(date.year());
         let rule = rule.ok_or_else(|| (date, NO_RULE.to_string()))?;
         let judged = held.judged(day).map_err(|reason| (date, reason))?;
-        Ok(after_day(&judged, &rule))
+        Ok(after_day(&chosen.rule.needs(judged), &rule))
     });
     let mut days = Vec::new();
     for found in read {

@@ -24,7 +24,7 @@ pub fn dials(years: &[YearRule]) -> Vec<Value> {
         for form in Form::all() {
             for key in Key::all() {
                 if let Some(made) = rule.at(form, key) {
-                    held.push(json!({
+                    let mut row = json!({
                         "year": rule.year,
                         "form": form.name(),
                         "after": key.after.name(),
@@ -42,7 +42,11 @@ pub fn dials(years: &[YearRule]) -> Vec<Value> {
                         "days": made.days,
                         "from": made.from.name(),
                         "inside": made.all_inside(),
-                    }));
+                    });
+                    if let Some(bend) = made.time.alone().bend {
+                        row["bend"] = json!(bend);
+                    }
+                    held.push(row);
                 }
             }
         }

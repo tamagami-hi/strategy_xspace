@@ -1,6 +1,7 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED};
 use crate::check_whatif_bend::bent;
+use crate::check_whatif_bent::bent_rule;
 use crate::check_whatif_exam::examined;
 use crate::check_whatif_past::past;
 use crate::check_whatif_peak::peaked;
@@ -10,11 +11,13 @@ use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::write_json;
+use ssp_core::whatif::bends_read::NO_BENDS;
 use ssp_core::whatif::clock::LeastDays;
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::form::Form;
 use ssp_core::whatif::held::{Held, Tables};
 use ssp_core::whatif::inputs::Inputs;
+use ssp_core::whatif::judge::Judged;
 use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::marks::Mark;
@@ -82,6 +85,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let folders = &args.folders;
     let rows = read_admin_rows(&folders.admin)?;
     let events = events(&rows, args.underlying)?;
+    let bent = args.bent.as_ref().map(bent_rule).transpose()?;
     let folder = begin(folders, None)?;
     let held = held(folders, &rows, args.underlying, &of_the_clock(args, least))?;
     let setting = Setting {
@@ -93,10 +97,18 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
             true => DialsOf::EachYearsMemory,
             false => DialsOf::EveryDayAlike,
         },
+        bends: bent
+            .as_ref()
+            .map_or(NO_BENDS.clone(), |bent| bent.bends.clone()),
+        form: bent.as_ref().map(|bent| bent.form),
     };
     let listing = held.free_days();
     let mut found = measure(held.trading(), &listing.days, &setting, |day| {
-        held.judged(day)
+        let judged = held.judged(day);
+        match bent {
+            Some(_) => judged.map(Judged::with_a_bend),
+            None => judged,
+        }
     });
     let unlisted = listing.left_out.into_iter();
     found
@@ -116,6 +128,10 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     report.insert("inputs".to_string(), json!(inputs));
     let alike = json!(args.clock_all_alike);
     report.insert("clock_kept_all_alike".to_string(), alike);
+    if let Some(bent) = &bent {
+        report.insert("bends_sha256".to_string(), json!(bent.bends.sha256()));
+        report.insert("form_of_the_rule".to_string(), json!(bent.rule_sha256));
+    }
     add(&mut report, read_with(&held));
     add(&mut report, measured_json(&found, &events));
     let names: Vec<&str> = Form::all().map(Form::name).collect();
@@ -130,7 +146,8 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let no_marks = no_marks(&found);
     let ruled = chosen.filter(|_| args.choose && no_marks.is_none());
     if let Some(form) = ruled {
-        rule_of(&found, form, folders, &setting.limits, inputs)
+        let bends = setting.bends.sha256().map(str::to_string);
+        rule_of(&found, form, folders, (&setting.limits, bends), inputs)
             .write(&folder.path().join(RULE_FILE))
             .map_err(|error| error.to_string())?;
     }
@@ -184,7 +201,7 @@ fn rule_of(
     found: &Measured,
     form: Form,
     folders: &Folders,
-    limits: &Limits,
+    (limits, bends_sha256): (&Limits, Option<String>),
     inputs: Inputs,
 ) -> ChosenRule {
     ChosenRule {
@@ -196,6 +213,7 @@ fn rule_of(
         marks_sha256: limits.sha256(),
         marks_passed: found.kept.marks.iter().all(|mark| mark.passed),
         inputs,
+        bends_sha256,
         years: ChosenRule::dials_of(form, &found.kept.years),
     }
 }

@@ -20,7 +20,11 @@ impl Dialled for ByMinutes {
             After::Long => (1.0, 0.0),
             After::Close => (9.0, 9.0),
         };
-        Some(Alone { time, drift })
+        Some(Alone {
+            time,
+            drift,
+            bend: Some(0.35),
+        })
     }
 
     fn dial(&self, key: Key) -> Option<Dial> {
@@ -64,6 +68,16 @@ fn a_measured_time_has_its_own_dials_and_one_between_lies_on_the_straight_line()
     near(read(135.0, Way::Rise), [1.0, 0.0, 1.0]);
     near(read(1.0, Way::Rise), [0.0, 0.1, 2.0]);
     near(read(0.5, Way::Rise), [0.0, 0.1, 2.0]);
+}
+
+#[test]
+fn between_two_measured_times_the_smile_bends_by_the_year_s_one_number() {
+    let place = (Group::OneLeft, Way::Rise);
+    let bend = |minutes| match rule_after(minutes, &ByMinutes, place, (13.0, 2.0)) {
+        Some(Rule::Slope(dials)) => dials.alone.bend,
+        _ => panic!("no rule"),
+    };
+    assert_eq!([30.0, 60.0, 120.0].map(bend), [Some(0.35); 3]);
 }
 
 #[test]

@@ -97,6 +97,7 @@ fn a_measuring_shows_both_versions_of_the_dials_and_says_which_is_kept_and_on_wh
             choose: false,
             clock_all_alike,
             dials_remember,
+            bent: None,
         };
         let (code, said) = ran(&WhatIfArgs::Measure(args));
         assert_eq!(code, 0, "{said}");
