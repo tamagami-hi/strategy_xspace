@@ -26,11 +26,13 @@ fn only_the_days_the_operator_named_are_open_to_look_at_beside_the_free_ones() {
 
 #[test]
 fn of_the_week_before_the_index_and_india_vix_alone_are_lent() {
-    let may = |date| IndexLent::of(Index::Nifty, date).is_some();
+    let may = |date| IndexLent::of(Index::Nifty, date, Asks::ToLook).is_some();
     assert!(may(date!(2026 - 12 - 18)) && may(date!(2026 - 12 - 24)));
     assert!(!may(date!(2026 - 12 - 17)) && !may(date!(2026 - 12 - 28)));
     assert!(may(date!(2026 - 08 - 31)));
-    assert!(IndexLent::of(Index::Banknifty, date!(2026 - 12 - 24)).is_none());
+    let judges = |date| IndexLent::of(Index::Nifty, date, Asks::ToJudge).is_some();
+    assert!(judges(date!(2026 - 08 - 31)) && !judges(date!(2026 - 12 - 24)));
+    assert!(IndexLent::of(Index::Banknifty, date!(2026 - 12 - 24), Asks::ToLook).is_none());
 }
 
 #[test]
@@ -54,9 +56,16 @@ fn the_evening_before_and_the_days_before_it_are_the_index_s_own_minutes() {
     let rows = rows();
     let held = rows.held(&what_if(), Index::Nifty);
     let asked = (Index::Nifty, WEDNESDAY);
-    let before = |root: &Path| days_before(root, asked, held.trading(), rows.tables().sessions);
+    let before = |root: &Path| {
+        days_before(
+            (root, Asks::ToLook),
+            asked,
+            held.trading(),
+            rows.tables().sessions,
+        )
+    };
     let found = before(&what_if()).unwrap();
-    let [spot, vix] = IndexLent::of(Index::Nifty, TUESDAY)
+    let [spot, vix] = IndexLent::of(Index::Nifty, TUESDAY, Asks::ToJudge)
         .unwrap()
         .read(&what_if())
         .unwrap();
@@ -75,7 +84,7 @@ fn the_evening_before_and_the_days_before_it_are_the_index_s_own_minutes() {
     let read: Vec<Date> = found.week.iter().map(|walk| walk.date).collect();
     assert!(days.ends_with(&read) && read.len() > 2, "{read:?}");
     let earlier = read[read.len() - 2];
-    let evening = IndexLent::of(Index::Nifty, earlier).unwrap();
+    let evening = IndexLent::of(Index::Nifty, earlier, Asks::ToJudge).unwrap();
     let [_, vix] = evening.read(&what_if()).unwrap();
     let said = vix.at(open_of(earlier) + 375 * 60).unwrap() / 100.0;
     assert_eq!(last.vix(0), Some(said));

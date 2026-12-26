@@ -14,6 +14,7 @@ use time::macros::{date, time};
 const DICE: Dice = Dice {
     seed: 34,
     paths: 200,
+    least_past_days: 1,
 };
 
 struct Drawn {
@@ -105,6 +106,28 @@ fn a_past_day_lends_only_up_to_the_last_minute_its_own_index_traded() {
     let days = |paths: &Paths| [0, 1].map(|run| paths.runs[run].days);
     let [until, after] = days(&whole);
     assert_eq!(days(&drawn.paths(300, REMEMBERS)), [until, after - 1]);
+}
+
+#[test]
+fn a_run_with_too_few_past_days_is_not_drawn_and_says_how_many_it_has() {
+    let mut drawn = drawn(|at, bell| {
+        let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
+        (at % 4 == 1).then(|| made_day(day, bell, (1.0, 0.0, 0.1)))
+    });
+    let known = drawn.world.known(&drawn.today, 60);
+    let least = |drawn: &Drawn, least_past_days: usize| {
+        let behind = drawn.world.behind(drawn.today.day, REMEMBERS);
+        let dice = Dice {
+            least_past_days,
+            ..DICE
+        };
+        paths(&known, &behind, &RULE, dice).map(|paths| paths.count)
+    };
+    let days = drawn.world.behind(drawn.today.day, REMEMBERS).alike().len();
+    assert_eq!(least(&drawn, days), Ok(DICE.paths));
+    assert_eq!(least(&drawn, days + 1), Err(NotKnown::FewPastDays(days)));
+    drawn.world.days[41].untold = vec![370];
+    assert_eq!(least(&drawn, days), Err(NotKnown::FewPastDays(days - 1)));
 }
 
 #[test]

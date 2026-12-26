@@ -11,7 +11,7 @@ use ssp_core::whatif::behind::{Behind, Form};
 use ssp_core::whatif::days::{Day, Index};
 use ssp_core::whatif::judge::{self, Timed};
 use ssp_core::whatif::known::{Before, Known, NotKnown};
-use ssp_core::whatif::looking::{ToLookAt, days_before};
+use ssp_core::whatif::looking::{Asks, ToLookAt, days_before};
 use ssp_core::whatif::measure::NO_RULE;
 use ssp_core::whatif::past_file::read_past;
 use ssp_core::whatif::past_table::PastTable;
@@ -122,12 +122,18 @@ impl Around<'_> {
         };
         let timed = Timed::of(of, &known).map_err(|reason| reason.name().to_string())?;
         let recent = args.recent.as_ref().unwrap_or(&args.folders.candles);
-        let before = days_before(recent, (index, date), &trading, &self.rows.sessions)?;
+        let before = days_before(
+            (recent, Asks::ToLook),
+            (index, date),
+            &trading,
+            &self.rows.sessions,
+        )?;
         let behind = Behind::of((of, &timed), &self.table, &known, &before.week, FORM);
         let behind = behind.map_err(|reason| reason.to_string())?;
         let dice = Dice {
             seed: args.seed,
             paths: args.paths,
+            least_past_days: self.least_past_days,
         };
         let page = |minute: Time| -> Result<Page, NotKnown> {
             let stands = Before {
@@ -138,10 +144,6 @@ impl Around<'_> {
             let known = Known::at(day, unix_second(date, minute), stands)?;
             let how = (dice, &asked(&known)[..], args.folders.threads);
             let picture = picture(&known, &behind, &self.rule, how)?;
-            let fewest = picture.paths.runs.iter().map(|run| run.days).min();
-            if let Some(days) = fewest.filter(|days| *days < self.least_past_days) {
-                return Err(NotKnown::FewPastDays(days));
-            }
             let [paths, prices] = picture.took.map(|took| took.as_millis() as u64);
             let told = Told {
                 known: &known,

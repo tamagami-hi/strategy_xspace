@@ -34,6 +34,12 @@ pub struct ToLookAt {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asks {
+    ToLook,
+    ToJudge,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IndexLent {
     index: Index,
     date: Date,
@@ -66,9 +72,9 @@ impl ToLookAt {
 }
 
 impl IndexLent {
-    pub fn of(index: Index, date: Date) -> Option<Self> {
+    pub fn of(index: Index, date: Date, asks: Asks) -> Option<Self> {
         let days = INDEX_AND_VIX_FROM..=INDEX_AND_VIX_TO;
-        let named = index == Index::Nifty && days.contains(&date);
+        let named = asks == Asks::ToLook && index == Index::Nifty && days.contains(&date);
         let may = named || Lock::on(index, date).is_none();
         may.then_some(Self { index, date })
     }
@@ -98,7 +104,7 @@ pub struct DaysBefore {
 }
 
 pub fn days_before(
-    root: &Path,
+    (root, asks): (&Path, Asks),
     (index, date): (Index, Date),
     trading: &TradingDays,
     sessions: &[SessionRow],
@@ -111,7 +117,7 @@ pub fn days_before(
     dates.reverse();
     let (mut week, mut evening) = (Vec::new(), None);
     for held in dates {
-        let read = IndexLent::of(index, held)
+        let read = IndexLent::of(index, held, asks)
             .ok_or_else(|| format!("{held} is shut"))
             .and_then(|lent| lent.read(root));
         let [spot, vix] = match read {
