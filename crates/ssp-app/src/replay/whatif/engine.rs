@@ -3,7 +3,7 @@ use crate::replay::whatif::shelf::Setting;
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::whatif::added::{Added, Adds, NoLine};
 use ssp_core::whatif::alike::{LEAST_PAST_DAYS, enough_past};
-use ssp_core::whatif::cloud::{Columns, Edges, Grid, edges, grid};
+use ssp_core::whatif::cloud::{Columns, Edges, Grid, edges, edges_beside, grid};
 use ssp_core::whatif::known::{Known, NotKnown};
 use ssp_core::whatif::lines::nearest;
 use ssp_core::whatif::paths::{Dice, Paths, paths};
@@ -153,7 +153,7 @@ struct Values {
 }
 
 fn chart(columns: &Columns<'_>, picture: &Picture, beyond: bool) -> Chart {
-    let edges = edges(columns);
+    let edges = edges_beside(columns, &picture.paths.spots());
     Chart {
         grid: grid(columns, &edges),
         lines: picture.lines.map(|path| columns.path(path)),
@@ -199,10 +199,12 @@ impl<'a> On<'a> {
     }
 
     fn gap(&self) -> Result<Values, &'static str> {
-        let cut = self.known.cut();
-        cut.forward_gap.ok_or(SETTLING)?;
-        let above = cut.forward / cut.moment.index - 1.0;
-        Ok(self.along(|minute, path| f64::from(self.paths.spot(minute)[path]) * above))
+        self.known.cut().forward_gap.ok_or(SETTLING)?;
+        let pricer = self.pricer.as_ref().map_err(|why| why.name())?;
+        Ok(self.along(|minute, path| {
+            let spot = f64::from(self.paths.spot(minute)[path]);
+            spot * (pricer.carried(path, minute) - 1.0)
+        }))
     }
 
     fn premiums(&self, legs: &[Contract]) -> Result<Values, &'static str> {

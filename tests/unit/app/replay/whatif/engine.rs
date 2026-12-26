@@ -87,6 +87,55 @@ fn the_same_dice_draw_the_same_picture_and_an_hour_on_is_read_from_its_edges() {
 }
 
 #[test]
+fn the_futures_gap_along_a_path_is_the_one_its_prices_are_made_with() {
+    let ready = Ready::shared();
+    let setting = setting(&ready, 1);
+    let known = Arc::new(known_at(&ready, 200));
+    let picture = draw(&ready.installed, &setting, known).unwrap();
+    let on = (&*picture.known, &picture.paths);
+    let gaps = each_of(&ready.installed, &setting, on, Of::FuturesGap).unwrap();
+    let pricer = pricer(&ready.installed, &setting, on).unwrap();
+    for (path, minute) in [(3, 0), (3, 50), (1_200, 100), (1_999, 160)] {
+        let spot = pricer.path_at(path, minute).spot;
+        let forward = spot * pricer.carried(path, minute);
+        let off = f64::from(gaps[path][minute]) - (forward - spot);
+        assert!(off.abs() < 0.001, "{path} {minute}: {off}");
+    }
+    let start = gaps[0][0];
+    assert!(gaps.iter().all(|gap| (gap[0] - start).abs() < 0.001));
+    let moved = gaps.iter().filter(|gap| (gap[100] - start).abs() > 1.0);
+    assert!(moved.count() > 1_000);
+}
+
+#[test]
+fn a_path_that_trades_without_a_price_ends_no_edge_of_an_option() {
+    let ready = Ready::shared();
+    let (setting, mut picture) = drawn(&ready);
+    let paths = &picture.paths;
+    let whole = |of: fn(&Paths, usize) -> &[f32]| -> Vec<f32> {
+        let minutes = 0..paths.minutes();
+        minutes.flat_map(|at| of(paths, at).to_vec()).collect()
+    };
+    let mut heights = whole(Paths::height);
+    for at in 1..paths.minutes() {
+        heights[at * paths.count..][..100].fill(f32::NAN);
+    }
+    let columns = [whole(Paths::spot), heights, whole(Paths::grown)];
+    picture.paths = Paths::of(paths.from, paths.count, columns);
+    let found = charts(
+        &ready.installed,
+        &setting,
+        &picture,
+        &[Of::Call(strikes()[24])],
+    );
+    let chart = found[0].1.clone().unwrap();
+    assert_eq!(chart.without, 100 * 15);
+    for edge in [&chart.edges.lower, &chart.edges.middle, &chart.edges.upper] {
+        assert!(edge.iter().all(|level| level.is_finite()), "{edge:?}");
+    }
+}
+
+#[test]
 fn a_real_price_stands_among_the_paths_on_the_straight_line_between_two_minutes() {
     let ready = Ready::shared();
     let (_, mut picture) = drawn(&ready);

@@ -86,6 +86,10 @@ fn left(date: Date) -> (Date, usize) {
     (to[to.len() - 1], trading - 1)
 }
 
+fn wanders(date: Date, at: usize) -> f64 {
+    (at as f64 / 25.0 + f64::from(date.ordinal())).sin()
+}
+
 fn past_rows(date: Date) -> Vec<PastMinute> {
     let (expiry, days_left) = left(date);
     let levels = levels(date);
@@ -93,7 +97,7 @@ fn past_rows(date: Date) -> Vec<PastMinute> {
         let time_left = days_left as f64 + (WHOLE - at) as f64 / WHOLE as f64;
         let smile = Smile {
             height_left: HEIGHT * time_left.sqrt(),
-            tilt: TILT,
+            tilt: TILT + 0.01 * wanders(date, at),
             bend: None,
         };
         PastMinute {
@@ -104,7 +108,7 @@ fn past_rows(date: Date) -> Vec<PastMinute> {
             spot_paise: Some(levels[at]),
             vix_x100: Some(VIX),
             smile: (at > 0 && at.is_multiple_of(5) && time_left > 0.0).then_some(smile),
-            gap: Some(0.0),
+            gap: Some(0.0004 * wanders(date, at)),
         }
     };
     (0..=WHOLE).map(of).collect()
