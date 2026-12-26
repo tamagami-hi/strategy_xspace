@@ -8287,6 +8287,37 @@
         "crates/ssp-core/src/whatif/**",
         "docs/plans/next/board/e34-what-if/**"
       ]
+    },
+    {
+      "id": "ENG-38",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**In What if's price rule volatility weighs more the further an option lies from the index, and more as expiry comes closer** (2026-12-26). Near the money the clock leads and volatility has a small weight. The form has one number, which says how fast that weight grows; it is made for each year from the years before it and may give old years less weight, like the clock. It is tried on made-up markets first. **NIFTY's open days are used once more, to work out that number, and they do not judge it** (ENG-37 had closed them after its own run). BANKNIFTY's days before 2024 and FINNIFTY's of 2021 to 2023, not opened before, judge it by the mark ENG-36 names for the bend: options 1 to 3% away missed by at least 10% less in 90 of 100 redraws, near ones no worse. It has to pass on both; if it does not, today's rule stays. It is settled before 2024 is opened, and BANKNIFTY's proof of time waits for it, so that both are read in one first reading. The three marks of ENG-34 and every lock stay.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T10:33:09.166Z",
+      "said": "The idea, typed at 15:51: \"You should include volatility as well in mix where going to further options the weight of volatility increases and near option works with the clock and as well as a less weighted volatility.\" Then, at 16:02, \"Yes, use them\", asked as: \"May we use NIFTY's open days once more to work out that number? Yes, or no, and then NIFTY's rule stays as it is.\", after the form in words, the two indices that judge it and that it must pass on both",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T10:37:48.126Z"
+      },
+      "accept": [
+        "on a made-up market that keeps its shape the number comes out near nothing and no price gets worse",
+        "a year's number reads no day of that year or later, and a test proves it by changing them",
+        "with the number at nothing every price is the one of today's rule to the byte",
+        "both judging indices are named before either is opened, and calls and puts are shown apart",
+        "a rule that fails on either is left out and the record says so"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
     }
   ],
   "replaced": [

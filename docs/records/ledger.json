@@ -15538,7 +15538,7 @@
           "id": "37 stage 1 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
           "track": "whatif",
           "status": "landed",
-          "commit": "db3bbca",
+          "commit": "b281f3c",
           "also": [
             "0792eb7",
             "096f03d",
@@ -15562,6 +15562,7 @@
             "af12a1b",
             "cef02fb",
             "cf926d5",
+            "db3bbca",
             "dc38556",
             "edcfc9a"
           ],
@@ -15672,12 +15673,15 @@
         },
         {
           "id": "44 After a fast move, the premium against the rule",
-          "track": "main",
-          "status": "planned",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "5629d65",
           "also": [],
           "cites": [
             "ENG-33"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T10:39:38.808Z"
         },
         {
           "id": "45 How often the peak comes back, and its check",
@@ -15725,7 +15729,8 @@
         {
           "id": "48 What time alone takes, proven on BANKNIFTY",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "b310273",
           "also": [],
           "brief": "check whatif time on BANKNIFTY's expiry days with BANKNIFTY's own clock, on the free days; the run is local.",
           "paths": [
@@ -15735,10 +15740,12 @@
           "cites": [
             "ENG-36"
           ],
+          "checked": "tip",
           "accept": [
             "BANKNIFTY's own expiry days, monthly and weekly, are read from its chain",
             "nothing of 2024 is read"
-          ]
+          ],
+          "landedAt": "2026-12-26T10:39:38.808Z"
         },
         {
           "id": "49 The last half hour of a monthly expiry day by its own size",
