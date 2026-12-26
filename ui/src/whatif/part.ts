@@ -10,7 +10,6 @@ export interface WhatIfPartProps {
   live: WhatIfState | null
   picture: PictureAnswer | null
   position: number
-  near: boolean
   shown: readonly string[]
   switches: Switches
   asking: boolean
