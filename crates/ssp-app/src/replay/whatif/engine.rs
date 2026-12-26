@@ -256,6 +256,17 @@ pub fn pricer<'a>(
     Pricer::new(known, &setting.start.behind, paths, &rule)
 }
 
+pub fn each_of(
+    installed: &Installed,
+    setting: &Setting,
+    (known, paths): (&Known, &Paths),
+    of: Of,
+) -> Result<Vec<Vec<f32>>, &'static str> {
+    let found = On::new(installed, setting, (known, paths)).values(of)?;
+    let columns = Columns::of(paths.count, &found.each);
+    Ok((0..paths.count).map(|path| columns.path(path)).collect())
+}
+
 pub fn charts(
     installed: &Installed,
     setting: &Setting,

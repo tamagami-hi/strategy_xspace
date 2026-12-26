@@ -1,8 +1,10 @@
 use super::added_line;
+use super::ranked::Closest;
 use crate::http::error::ApiError;
 use crate::http::replays::refused;
 use crate::replay::grid::MILLIS;
 use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Chart, NOT_LISTED, Of, PATHS, Picture};
+use crate::replay::whatif::installed::Installed;
 use crate::replay::whatif::shelf::View;
 use serde_json::{Map, Value, json};
 use ssp_core::whatif::lines::{Reached, Row, row};
@@ -21,7 +23,7 @@ const THOUSANDTHS: f64 = 1_000.0;
 const ENOUGH_TURNED: usize = 100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Unit {
+pub(super) enum Unit {
     Level,
     Premium,
     Volatility,
@@ -61,7 +63,7 @@ impl Unit {
         })
     }
 
-    fn all(self, values: &[f32]) -> Vec<Option<i64>> {
+    pub fn all(self, values: &[f32]) -> Vec<Option<i64>> {
         values.iter().map(|value| self.whole(*value)).collect()
     }
 
@@ -283,11 +285,19 @@ fn expected(picture: &Picture) -> Value {
     })
 }
 
-pub(super) fn answer(view: &View, asked: &[Of]) -> Result<Value, ApiError> {
+pub(super) fn answer(
+    (view, closest): (&View, Option<&Closest<'_>>),
+    installed: &Installed,
+    asked: &[Of],
+) -> Result<Value, ApiError> {
     let picture = &view.shown.picture;
     let known = &picture.known;
     let charts = asked.iter().map(|of| chart_of(view, *of));
-    let charts = charts.collect::<Result<Vec<Value>, ApiError>>()?;
+    let mut charts = charts.collect::<Result<Vec<Value>, ApiError>>()?;
+    for (chart, of) in charts.iter_mut().zip(asked) {
+        let ranked = closest.map(|closest| closest.on(installed, *of, name_of(*of).1));
+        chart["ranked"] = json!(ranked);
+    }
     let first = view.first.as_ref().map(|first| {
         json!({
             "minute_ts": first.second * MILLIS,
@@ -307,6 +317,7 @@ pub(super) fn answer(view: &View, asked: &[Of]) -> Result<Value, ApiError> {
         "ago": ago(view),
         "expected": expected(picture),
         "halted": halted(picture),
+        "ranked": closest.map(Closest::told),
         "turns": picture.turns.as_ref().map(|found| turns(picture, found)),
     }))
 }

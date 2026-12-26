@@ -76,6 +76,7 @@ pub struct View {
     pub charts: Vec<(Of, Charted)>,
     pub first: Option<Arc<First>>,
     pub ago: BTreeMap<u64, [f32; 2]>,
+    pub kept: Option<Shown>,
 }
 
 #[derive(Debug, Clone)]
@@ -98,6 +99,7 @@ struct Kept {
     in_view: Vec<Of>,
     asked: BTreeSet<Of>,
     shown: Option<Shown>,
+    ranked: Option<Shown>,
     charts: BTreeMap<Of, Charted>,
     first: Option<Arc<First>>,
     ago: BTreeMap<u64, [f32; 2]>,
@@ -220,6 +222,7 @@ impl Shelf {
         kept.first.take_if(|first| first.second > second);
         kept.refused.take_if(|refused| refused.second > second);
         let later = |shown: &mut Shown| shown.picture.known.second() > second;
+        kept.ranked.take_if(later);
         if kept.shown.take_if(later).is_some() {
             kept.charts.clear();
         }
@@ -273,6 +276,9 @@ impl Shelf {
                 kept.ago.extend(hour.map(|edges| (second, edges)));
                 kept.show(Arc::clone(setting), Arc::new(picture));
                 kept.refused = None;
+                if kept.ranked.is_none() {
+                    kept.ranked = kept.shown.clone();
+                }
                 kept.charts.clear();
                 kept.keep(charts);
             }
@@ -343,7 +349,20 @@ impl Shelf {
             charts: charts.map(|(of, chart)| (*of, chart.clone())).collect(),
             first: kept.first.clone(),
             ago: kept.ago.clone(),
+            kept: kept.ranked.clone(),
         })
+    }
+
+    pub fn keep(&self, version: u64) -> Answer<Shown> {
+        let mut kept = self.lock();
+        let Some(shown) = kept.shown.clone() else {
+            return Answer::Gone;
+        };
+        if shown.version != version {
+            return Answer::NotYet;
+        }
+        kept.ranked = Some(shown.clone());
+        Answer::Ready(shown)
     }
 
     pub fn first_second(&self) -> Option<u64> {

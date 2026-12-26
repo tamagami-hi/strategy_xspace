@@ -29,7 +29,7 @@ const ONE_OF_CONTRACTS: &str =
     "atm_straddle, or ce: or pe: with a strike of the day's chain in paise";
 const A_MINUTE_OF_IT: &str = "a minute of the picture";
 pub(super) const REAL: &str = "real";
-const MOVED: &str = "a newer picture has been drawn: read it again";
+pub(super) const MOVED: &str = "a newer picture has been drawn: read it again";
 const NOT_PRICED: &str = "the picture has no prices";
 const PAISE: f64 = 100.0;
 const STRADDLE: &str = "atm_straddle";

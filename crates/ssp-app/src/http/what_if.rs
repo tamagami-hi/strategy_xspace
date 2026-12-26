@@ -2,6 +2,7 @@ mod chain;
 mod line;
 mod offer;
 mod picture;
+mod ranked;
 mod reading;
 mod setting;
 mod time_alone;
@@ -13,6 +14,7 @@ use crate::http::extract::{Body, Ids, Params};
 use crate::http::replays::{answered, refused, session_of};
 use crate::replay::Handle;
 use crate::replay::day::{ReplayDay, Watched};
+use crate::replay::grid::MILLIS;
 use crate::replay::whatif::WhatIfAsked;
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{Of, Picture};
@@ -22,7 +24,7 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use ssp_core::whatif::start::Start;
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,6 +34,8 @@ use uuid::Uuid;
 pub use chain::chain;
 pub use offer::offer;
 pub use reading::reading;
+
+use ranked::Closest;
 
 const REFUSED: &str = "what_if_refused";
 const NO_RULE: &str = "no measured rule is installed for this underlying";
@@ -63,6 +67,12 @@ fn added_line(picture: &Picture) -> Option<&'static str> {
         Some(Err(reason)) => Some(reason),
         Some(Ok(_)) => None,
     }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeptBody {
+    pub version: u64,
 }
 
 fn not_started(reason: &'static str, words: impl Into<String>) -> ApiError {
@@ -243,5 +253,27 @@ pub async fn picture(
         view
     });
     let view = view.await?.ok_or_else(ApiError::not_found)?;
-    picture::answer(&view, &asked).map(Json)
+    let read = tokio::task::spawn_blocking(move || {
+        let closest = Closest::of(&view);
+        picture::answer((&view, closest.as_ref()), &desk.installed, &asked)
+    });
+    read.await.map_err(ApiError::internal)?.map(Json)
+}
+
+pub async fn keep(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Body(asked): Body<KeptBody>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    handle.touch(state.clock.now());
+    match handle.shelf().keep(asked.version) {
+        Answer::Ready(shown) => Ok(Json(json!({
+            "version": shown.version,
+            "since_ts": shown.picture.known.second() * MILLIS,
+        }))),
+        Answer::NotYet => Err(ApiError::what_if_moved(line::MOVED)),
+        Answer::Gone => Err(ApiError::not_found()),
+    }
 }

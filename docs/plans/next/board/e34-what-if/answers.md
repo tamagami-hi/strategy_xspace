@@ -561,7 +561,7 @@ On a day by the second, where the real price stands among the paths at this seco
 {"version": 3, "since_ts": 1678872720000}
 ```
 
-Until somebody asks, the session's first picture is the kept one. A new choice starts the ranking anew, and `ranked.since_ts` in the picture says from which minute. `409 what_if_moved` when that version is gone, `404` without a what-if. Going back before the kept minute gives the ranking back to the session's first picture.
+Until somebody asks, the first picture since the start is the kept one, and a new seed or line starts anew. A new choice starts the ranking anew, and `ranked.since_ts` in the picture says from which minute. `409 what_if_moved` when that version is gone, `404` without a what-if. Going back before the kept minute gives the choice up: the next picture drawn is kept.
 
 ## The chain on a line
 
