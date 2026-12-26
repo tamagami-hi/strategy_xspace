@@ -1,0 +1,627 @@
+# E34: what the engine answers to the page
+
+The routes of [T24](market.md#t24-the-routes), each with one answer, so that the page (T26 to T31, T42, T46, T55, T58) can be written and tested before the routes stand. **Every number here is invented** for one made-up minute, 15:00 on a day before an expiry; the parts agree with each other and with nothing else. It is a first version: a field may still change until T24 is built, and the page reads all of it through one file of types.
+
+## What holds everywhere
+
+- Prices and money are whole paise (`_paise`), times are milliseconds (`_ts`), days are `YYYY-MM-DD`. India VIX is in hundredths (`_x100`). `iv` is the app's yearly figure as a fraction, 0.128 for 12.8%. A field ending in `_percent` is a number in percent.
+- **An unknown value is `null`, and `missing` beside it holds its reason** under the field's name. A page never writes 0 for it.
+- A list by the minute has one entry for each minute from `minute_ts` on, the first being the picture's own minute, the last the close.
+- `version` counts the pictures of a session. Two answers with different versions never go together. `409 what_if_moved` answers a `chain` or a `reading` asked with `&version=` of a picture that is gone.
+- `trusted` is `true`, `false` or `null`. `null` comes with `not_judged_yet`: the page then says that it is not tested yet.
+- Lines are named `lower`, `normal`, `upper` and `added`; `real` is the day itself up to the replay's second, for `chain` and `reading`.
+- `of` and `contract` are written `spot`, `atm_straddle`, `atm_iv`, `ce:2000000`, `pe:2000000`, the strike in paise. In a chart of `atm_iv` the values are millionths of the yearly figure, 128000 for 12.8%, so that they are whole numbers as well.
+
+## The offer
+
+`GET /api/v1/what-if/offer?underlying=NIFTY`
+
+```json
+{
+  "underlying": "NIFTY",
+  "rule": {
+    "version": 1,
+    "form": "invented",
+    "form_words": "a sentence of the rule's own on how it moves volatility",
+    "made_on": "NIFTY",
+    "years": [2020, 2021, 2022, 2023, 2025, 2026],
+    "bends": true
+  },
+  "first_day": "2020-01-02",
+  "days": {"minutes": ["2023-03-15", "2023-03-16"], "seconds": ["2026-08-31"]},
+  "refused": [{"day": "2024-06-04", "reason": "locked"}, {"day": "2019-05-23", "reason": "before_the_rule"}],
+  "starts": {"first": "09:16", "every_minutes": 1, "last": "15:29"},
+  "vix_groups": [
+    {"group": "calm", "below_x100": 1200, "trusted": null, "reason": "not_judged_yet"},
+    {"group": "middle", "below_x100": 2000, "trusted": null, "reason": "not_judged_yet"},
+    {"group": "nervous", "below_x100": null, "trusted": null, "reason": "not_judged_yet"}
+  ],
+  "marks": {
+    "paths": null,
+    "prices": null,
+    "after_a_turn": null,
+    "after_a_fast_move": null,
+    "time_alone": [
+      {"days_left": 1, "from": "09:30", "to": "12:00", "trusted": true},
+      {"days_left": 1, "from": "12:00", "to": "15:30", "trusted": null}
+    ]
+  },
+  "named_days": [{"day": "2020-03-23", "words": "the market halted"}, {"day": "2024-06-04", "words": "election count", "reason": "locked"}],
+  "events_entered": {"2023": true, "2021": false},
+  "watch": {"since": "2026-09-01", "days": 0, "closed_outside": 0, "reason": "not_opened_yet"},
+  "spreads": {"days": {"fast_fall": 2, "fast_rise": 3}},
+  "lot_sizes": [{"from": "2021-07-01", "units": 50}]
+}
+```
+
+- A day in neither list of `days` is not held; one in `refused` is held and cannot be started, with the reason: `before_the_rule`, `locked`, `other_expiry`, `unread`.
+- `rule` is `null` when none is installed; the page then offers no start.
+- `marks` are the tests that stand in the plan: `null` while a test has not been judged.
+
+## A start, and changing it
+
+`PUT /api/v1/replays/{id}/what-if`, with a seed or none, and one more line or none:
+
+```json
+{"seed": 417, "line": {"kind": "target", "level_paise": 2005000, "at_ts": 1678873800000}}
+```
+
+The four kinds of a line are `{"kind":"ordinary","which":7}`, `{"kind":"target","level_paise":2005000,"at_ts":…}`, `{"kind":"move","percent":1.5}` and `{"kind":"day","date":"2020-03-23","sized":true,"gap":false}`. `200`:
+
+```json
+{
+  "version": 1,
+  "seed": 417,
+  "rule_version": 1,
+  "line": {"kind": "target", "level_paise": 2005000, "at_ts": 1678873800000},
+  "line_reached_by_paths": 212,
+  "start_ts": 1678872600000,
+  "minute_ts": 1678872600000,
+  "day": "2023-03-15",
+  "expiry": "2023-03-16",
+  "days_left": 1,
+  "closes_ts": 1678874400000,
+  "vix_x100": 1372,
+  "vix_group": {"group": "middle", "trusted": null, "reason": "not_judged_yet"},
+  "past_days": {"alike": 151, "by_run": [{"from_ts": 1678872600000, "to_ts": 1678874400000, "days": 149}], "few": false},
+  "events": [{"day": "2023-03-15", "kind": "results", "words": "made up for this example"}],
+  "strikes": {"at_the_money_paise": 2000000, "step_paise": 5000, "lowest_traded_paise": 1940000, "highest_traded_paise": 2060000},
+  "rests_on": {
+    "days": 700,
+    "numbers": [
+      {"name": "follows_a_fall", "value": 0.5, "from": 0.4, "to": 0.6},
+      {"name": "follows_a_rise", "value": 0.5, "from": 0.4, "to": 0.6},
+      {"name": "with_the_clock", "value": 0.5, "from": 0.4, "to": 0.6},
+      {"name": "by_itself_an_hour", "value": 0.5, "from": 0.4, "to": 0.6}
+    ]
+  },
+  "warnings": ["not_judged_yet"]
+}
+```
+
+- `line_reached_by_paths` is how many drawn paths come as near on their own; under 20 the page says that the line is pushed.
+- `warnings` are among `not_judged_yet`, `group_not_trusted`, `few_days`, `few_fast_days`, `budget_day`, `rbi_day`, `election_day`, `events_not_entered`, `last_hour_of_expiry`, `last_half_hour_of_expiry`, `line_is_pushed`, `named_day`.
+
+A refusal is `422`:
+
+```json
+{"error": {"code": "what_if_refused", "message": "2024-06-04 is kept unseen until the tool has been tested on it", "details": {"reason": "locked"}}}
+```
+
+Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `line_out_of_reach`, `day_after_the_start`. `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`.
+
+## What `state` says
+
+The replay's `state` message gains `what_if`, `null` without one. A new `version` is the sign to ask for the picture. On a day of candles:
+
+```json
+{"what_if": {"version": 3, "minute_ts": 1678872720000, "left_out": 0, "waiting": false, "refused": null, "near": null}}
+```
+
+On a day by the second, where the real price stands among the paths at this second:
+
+```json
+{
+  "what_if": {
+    "version": 3,
+    "minute_ts": 1678872720000,
+    "left_out": 12,
+    "waiting": false,
+    "refused": null,
+    "near": {"ts": 1678872740000, "below": 80, "path": 1204}
+  }
+}
+```
+
+`waiting` is `true` while two others are being drawn. A minute that cannot be drawn; the picture before it stands:
+
+```json
+{
+  "what_if": {
+    "version": 3,
+    "minute_ts": 1678872780000,
+    "left_out": 0,
+    "waiting": false,
+    "refused": {"reason": "no_smile", "ts": 1678872780000},
+    "near": null
+  }
+}
+```
+
+## The picture
+
+`GET /api/v1/replays/{id}/what-if/picture?of=spot,atm_straddle`, at most 8 at once:
+
+```json
+{
+  "version": 1,
+  "minute_ts": 1678872600000,
+  "closes_ts": 1678874400000,
+  "step_ms": 60000,
+  "minutes": 31,
+  "paths": 2000,
+  "charts": [
+    {
+      "of": "spot",
+      "edges": {
+        "lower": [2000455, 1998665, 1997920, 1997350, 1996870, 1996450, 1996065, 1995715, 1995385, 1995080, 1994790, 1994510, 1994245, 1993995, 1993750, 1993515, 1993285, 1993065, 1992850, 1992645, 1992440, 1992245, 1992050, 1991860, 1991675, 1991495, 1991320, 1991145, 1990975, 1990805, 1990640],
+        "upper": [2000455, 2002285, 2003045, 2003625, 2004115, 2004550, 2004940, 2005300, 2005630, 2005945, 2006245, 2006525, 2006795, 2007055, 2007305, 2007545, 2007775, 2008000, 2008220, 2008435, 2008640, 2008845, 2009040, 2009235, 2009420, 2009605, 2009790, 2009965, 2010140, 2010310, 2010480]
+      },
+      "middle": [2000455, 2000500, 2000515, 2000530, 2000540, 2000550, 2000560, 2000570, 2000575, 2000585, 2000590, 2000595, 2000605, 2000610, 2000615, 2000620, 2000625, 2000630, 2000635, 2000640, 2000645, 2000650, 2000655, 2000660, 2000665, 2000670, 2000675, 2000680, 2000680, 2000685, 2000690],
+      "lines": [
+        {
+          "line": "lower",
+          "values": [2000455, 1998645, 1997820, 1997190, 1996690, 1996290, 1995970, 1995720, 1995520, 1995355, 1995210, 1995075, 1994930, 1994775, 1994595, 1994395, 1994170, 1993930, 1993680, 1993425, 1993175, 1992935, 1992710, 1992505, 1992325, 1992160, 1992010, 1991875, 1991740, 1991610, 1991470]
+        },
+        {
+          "line": "normal",
+          "values": [2000455, 2000725, 2000890, 2001010, 2001095, 2001140, 2001155, 2001140, 2001100, 2001050, 2000990, 2000940, 2000895, 2000870, 2000860, 2000870, 2000900, 2000945, 2001000, 2001065, 2001125, 2001180, 2001230, 2001265, 2001290, 2001305, 2001315, 2001315, 2001315, 2001315, 2001320]
+        },
+        {
+          "line": "upper",
+          "values": [2000455, 2002335, 2003210, 2003875, 2004400, 2004810, 2005120, 2005350, 2005515, 2005645, 2005745, 2005845, 2005955, 2006090, 2006255, 2006455, 2006680, 2006935, 2007205, 2007485, 2007760, 2008020, 2008260, 2008475, 2008665, 2008830, 2008975, 2009105, 2009230, 2009355, 2009490]
+        },
+        {
+          "line": "added",
+          "values": [2000455, 2000880, 2001265, 2001605, 2001885, 2002115, 2002295, 2002440, 2002555, 2002665, 2002775, 2002905, 2003060, 2003240, 2003455, 2003695, 2003950, 2004220, 2004490, 2004755, 2005000, 2004970, 2004925, 2004850, 2004735, 2004575, 2004365, 2004110, 2003815, 2003490, 2003150]
+        }
+      ],
+      "grid": {
+        "from": 1990125,
+        "step": 2580,
+        "counts": [
+          [0, 0, 0, 0, 2000, 0, 0, 0],
+          [0, 0, 0, 932, 1058, 0, 0, 0],
+          [0, 0, 4, 951, 1030, 5, 0, 0],
+          [0, 0, 24, 939, 998, 29, 0, 0],
+          [0, 0, 59, 907, 956, 68, 0, 0],
+          [0, 1, 97, 869, 911, 111, 1, 0],
+          [0, 3, 133, 831, 869, 150, 4, 0],
+          [0, 7, 165, 796, 829, 185, 8, 0],
+          [0, 12, 193, 764, 793, 213, 15, 0],
+          [0, 19, 216, 735, 761, 237, 22, 0],
+          [1, 26, 234, 708, 733, 257, 30, 1],
+          [1, 34, 251, 684, 707, 272, 39, 2],
+          [2, 43, 263, 662, 684, 285, 48, 3],
+          [4, 51, 274, 642, 660, 296, 58, 5],
+          [5, 59, 282, 623, 644, 304, 67, 6],
+          [7, 67, 289, 606, 625, 311, 76, 9],
+          [9, 75, 295, 591, 609, 316, 84, 11],
+          [12, 83, 300, 577, 592, 320, 92, 14],
+          [14, 90, 304, 563, 579, 323, 100, 17],
+          [17, 97, 306, 551, 566, 326, 107, 20],
+          [20, 103, 309, 539, 554, 328, 114, 23],
+          [23, 109, 310, 528, 543, 330, 121, 26],
+          [26, 115, 312, 518, 533, 330, 127, 29],
+          [29, 121, 313, 509, 522, 331, 132, 33],
+          [32, 126, 314, 500, 513, 331, 138, 36],
+          [35, 131, 314, 492, 504, 331, 143, 40],
+          [38, 135, 314, 484, 497, 332, 147, 43],
+          [41, 139, 315, 477, 489, 331, 152, 46],
+          [44, 143, 315, 470, 481, 331, 156, 50],
+          [47, 147, 315, 463, 475, 330, 160, 53],
+          [50, 151, 314, 457, 469, 330, 163, 56]
+        ],
+        "beyond": [
+          [0, 0],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5]
+        ]
+      },
+      "beyond_traded_strikes": false,
+      "without_a_price": 0,
+      "pivots": {
+        "session": "2023-03-14",
+        "levels": [
+          {"name": "S3", "paise": 1974810, "passed": false, "reached_by": null},
+          {"name": "S2", "paise": 1982545, "passed": false, "reached_by": null},
+          {"name": "S1", "paise": 1990645, "passed": false, "reached_by": null},
+          {"name": "low", "paise": 1990285, "passed": false, "reached_by": null},
+          {"name": "close", "paise": 1998740, "passed": false, "reached_by": null},
+          {"name": "P", "paise": 1998380, "passed": false, "reached_by": null},
+          {"name": "high", "paise": 2006120, "passed": false, "reached_by": null},
+          {"name": "R1", "paise": 2006480, "passed": false, "reached_by": null},
+          {"name": "R2", "paise": 2014215, "passed": false, "reached_by": null},
+          {"name": "R3", "paise": 2022315, "passed": false, "reached_by": null}
+        ],
+        "missing": {"reached_by": "paths_not_judged_yet"}
+      },
+      "missing": {},
+      "tables": [
+        {
+          "line": "lower",
+          "start_paise": 2000455,
+          "close_paise": 1991470,
+          "change_percent": -0.45,
+          "lowest": {"paise": 1991470, "ts": 1678874400000},
+          "highest": {"paise": 2000455, "ts": 1678872600000},
+          "largest_within_an_hour_paise": -8985,
+          "straddle": {
+            "start_paise": 13375,
+            "close_paise": 14600,
+            "lowest": {"paise": 13375, "ts": 1678872600000},
+            "highest": {"paise": 14600, "ts": 1678874400000}
+          }
+        },
+        {
+          "line": "normal",
+          "start_paise": 2000455,
+          "close_paise": 2001320,
+          "change_percent": 0.04,
+          "lowest": {"paise": 2000455, "ts": 1678872600000},
+          "highest": {"paise": 2001320, "ts": 1678874400000},
+          "largest_within_an_hour_paise": 865,
+          "straddle": {
+            "start_paise": 13375,
+            "close_paise": 12910,
+            "lowest": {"paise": 12910, "ts": 1678874400000},
+            "highest": {"paise": 13375, "ts": 1678872600000}
+          }
+        },
+        {
+          "line": "upper",
+          "start_paise": 2000455,
+          "close_paise": 2009490,
+          "change_percent": 0.45,
+          "lowest": {"paise": 2000455, "ts": 1678872600000},
+          "highest": {"paise": 2009490, "ts": 1678874400000},
+          "largest_within_an_hour_paise": 9035,
+          "straddle": {
+            "start_paise": 13375,
+            "close_paise": 15060,
+            "lowest": {"paise": 13375, "ts": 1678872600000},
+            "highest": {"paise": 15060, "ts": 1678874400000}
+          }
+        },
+        {
+          "line": "added",
+          "start_paise": 2000455,
+          "close_paise": 2003150,
+          "change_percent": 0.13,
+          "lowest": {"paise": 2000455, "ts": 1678872600000},
+          "highest": {"paise": 2005000, "ts": 1678873800000},
+          "largest_within_an_hour_paise": 4545,
+          "straddle": {
+            "start_paise": 13375,
+            "close_paise": 13120,
+            "lowest": {"paise": 13120, "ts": 1678874400000},
+            "highest": {"paise": 13660, "ts": 1678873800000}
+          }
+        }
+      ]
+    },
+    {
+      "of": "atm_straddle",
+      "edges": {
+        "lower": [13375, 13360, 13345, 13330, 13310, 13300, 13280, 13270, 13245, 13235, 13220, 13195, 13185, 13170, 13145, 13130, 13115, 13100, 13085, 13070, 13045, 13030, 13015, 13000, 12985, 12970, 12945, 12930, 12910, 12895, 12880],
+        "upper": [13375, 13485, 13565, 13645, 13725, 13800, 13870, 13940, 14010, 14085, 14155, 14225, 14295, 14365, 14435, 14505, 14565, 14640, 14710, 14775, 14840, 14915, 14980, 15045, 15110, 15185, 15250, 15315, 15390, 15450, 15520]
+      },
+      "middle": [13375, 13375, 13385, 13405, 13420, 13440, 13450, 13475, 13490, 13510, 13530, 13540, 13565, 13580, 13595, 13615, 13640, 13655, 13680, 13695, 13715, 13735, 13755, 13775, 13800, 13815, 13830, 13850, 13870, 13895, 13915],
+      "lines": [
+        {
+          "line": "lower",
+          "values": [13375, 13395, 13440, 13500, 13560, 13610, 13650, 13680, 13700, 13725, 13740, 13755, 13770, 13795, 13825, 13855, 13900, 13960, 14010, 14075, 14135, 14205, 14260, 14315, 14365, 14410, 14450, 14485, 14530, 14560, 14600]
+        },
+        {
+          "line": "normal",
+          "values": [13375, 13375, 13360, 13350, 13335, 13320, 13305, 13290, 13270, 13250, 13230, 13210, 13195, 13180, 13160, 13140, 13130, 13115, 13100, 13085, 13075, 13060, 13040, 13025, 13010, 12995, 12985, 12965, 12945, 12935, 12910]
+        },
+        {
+          "line": "upper",
+          "values": [13375, 13495, 13590, 13695, 13780, 13850, 13910, 13950, 13985, 13995, 14015, 14025, 14035, 14060, 14095, 14135, 14190, 14265, 14335, 14415, 14500, 14590, 14660, 14735, 14795, 14850, 14895, 14935, 14970, 15015, 15060]
+        },
+        {
+          "line": "added",
+          "values": [13375, 13380, 13385, 13385, 13395, 13405, 13405, 13410, 13405, 13405, 13395, 13405, 13410, 13420, 13435, 13465, 13490, 13530, 13570, 13615, 13660, 13640, 13605, 13570, 13535, 13475, 13415, 13350, 13275, 13190, 13120]
+        }
+      ],
+      "grid": {
+        "from": 12815,
+        "step": 345,
+        "counts": [
+          [0, 2000, 0, 0, 0, 0, 0, 0],
+          [0, 1990, 0, 0, 0, 0, 0, 0],
+          [0, 1989, 1, 0, 0, 0, 0, 0],
+          [0, 1560, 430, 0, 0, 0, 0, 0],
+          [0, 737, 1253, 0, 0, 0, 0, 0],
+          [0, 421, 1569, 0, 0, 0, 0, 0],
+          [0, 371, 1614, 5, 0, 0, 0, 0],
+          [0, 322, 1638, 30, 0, 0, 0, 0],
+          [0, 337, 1557, 96, 0, 0, 0, 0],
+          [1, 306, 1469, 214, 0, 0, 0, 0],
+          [3, 292, 1346, 345, 4, 0, 0, 0],
+          [6, 295, 1212, 461, 16, 0, 0, 0],
+          [8, 272, 1101, 571, 38, 0, 0, 0],
+          [11, 259, 995, 651, 73, 1, 0, 0],
+          [16, 258, 903, 692, 117, 4, 0, 0],
+          [19, 245, 824, 724, 168, 10, 0, 0],
+          [22, 237, 764, 735, 214, 18, 0, 0],
+          [25, 225, 693, 741, 271, 34, 1, 0],
+          [28, 215, 639, 731, 320, 54, 3, 0],
+          [30, 208, 594, 717, 359, 76, 6, 0],
+          [35, 207, 558, 691, 388, 100, 11, 0],
+          [37, 197, 516, 668, 420, 131, 20, 1],
+          [39, 191, 485, 645, 441, 158, 29, 2],
+          [41, 185, 457, 620, 457, 185, 41, 4],
+          [42, 179, 431, 597, 468, 211, 54, 8],
+          [44, 172, 404, 571, 476, 239, 72, 12],
+          [47, 171, 386, 548, 475, 258, 87, 18],
+          [48, 166, 368, 526, 475, 278, 104, 25],
+          [50, 162, 349, 502, 472, 297, 124, 34],
+          [51, 158, 335, 484, 469, 311, 140, 42],
+          [51, 154, 320, 461, 468, 325, 158, 53]
+        ],
+        "beyond": [
+          [0, 0],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5],
+          [5, 5]
+        ]
+      },
+      "beyond_traded_strikes": false,
+      "without_a_price": 0,
+      "pivots": null,
+      "missing": {}
+    }
+  ],
+  "first": {
+    "minute_ts": 1678872600000,
+    "lower": [2000455, 1998665, 1997920, 1997350, 1996870, 1996450, 1996065, 1995715, 1995385, 1995080, 1994790, 1994510, 1994245, 1993995, 1993750, 1993515, 1993285, 1993065, 1992850, 1992645, 1992440, 1992245, 1992050, 1991860, 1991675, 1991495, 1991320, 1991145, 1990975, 1990805, 1990640],
+    "upper": [2000455, 2002285, 2003045, 2003625, 2004115, 2004550, 2004940, 2005300, 2005630, 2005945, 2006245, 2006525, 2006795, 2007055, 2007305, 2007545, 2007775, 2008000, 2008220, 2008435, 2008640, 2008845, 2009040, 2009235, 2009420, 2009605, 2009790, 2009965, 2010140, 2010310, 2010480]
+  },
+  "ago": {"after_ms": 3600000, "from_ts": null, "lower": [], "upper": []},
+  "expected": {"options_percent": 0.52, "half_of_the_paths_percent": 0.27, "further_apart_than_95_of_100_days": false},
+  "halted": {"paths": 0, "from_ts": null},
+  "turns": {
+    "until_ts": 1678873500000,
+    "least_leg_percent": 0.65,
+    "on_the_paths": {
+      "down_and_up": {"count": 3, "of": 2000, "turn_ts": null},
+      "up_and_down": {"count": 5, "of": 2000, "turn_ts": null},
+      "either_way": 8
+    },
+    "on_past_days": {"down_and_up": {"count": 0, "of": 151}, "up_and_down": {"count": 1, "of": 151}, "either_way": 1},
+    "premiums": null,
+    "missing": {"premiums": "after_a_turn_not_passed", "turn_ts": "fewer_than_100_paths"}
+  }
+}
+```
+
+- `grid`: `counts` has one row for each minute, from the lowest step up; **160 steps, shortened to 8 here.** The step's lower end is `from + step × its number`. `beyond` counts the paths under and over the grid. Each row with its two adds up to `paths` less those without a price.
+- `lines` keeps its order; the fourth entry is `null` without an added line. A `null` inside `values` is a minute after a halt.
+- `edges.lower` and `edges.upper` are the 20th path from below and from above **at that minute**, `middle` the middle one. They are no path.
+- `tables` and `pivots` stand with `spot` alone. `passed` says that the index has already gone through a level today; `reached_by` counts paths, once the paths have passed their test.
+- `first` is the first picture of the session, `ago` the edges of each past minute as drawn 60 minutes before it, empty in the first hour.
+- `expected` is what the options price to the close beside what half of the paths keep within.
+- `turns.premiums`, once its test has passed, is a list by contract: `{"contract":"pe:2000000","turns":"down_and_up","now_paise":…,"at_the_turn":{"middle_paise":…,"from_paise":…,"to_paise":…},"at_the_end":{…}}`, the last two with the middle one and where 90 of 100 lie. `turn_ts`, from 100 such paths on, is `{"middle_ts":…,"from_ts":…,"to_ts":…}`.
+
+## The chain on a line
+
+`GET /api/v1/replays/{id}/what-if/chain?line=normal&ts=…&spread=1`
+
+```json
+{
+  "version": 1,
+  "line": "normal",
+  "ts": 1678873800000,
+  "spot_paise": 2001125,
+  "at_the_money_paise": 2000000,
+  "spread_added": true,
+  "strikes": [
+    {
+      "strike_paise": 1995000,
+      "ce": {"price_paise": 10030, "at_the_start_paise": 9755, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
+      "pe": {"price_paise": 3905, "at_the_start_paise": 4300, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
+    },
+    {
+      "strike_paise": 2000000,
+      "ce": {"price_paise": 7100, "at_the_start_paise": 6915, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
+      "pe": {"price_paise": 5975, "at_the_start_paise": 6460, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
+    },
+    {
+      "strike_paise": 2005000,
+      "ce": {"price_paise": 4775, "at_the_start_paise": 4665, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
+      "pe": {"price_paise": 8650, "at_the_start_paise": 9210, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
+    }
+  ]
+}
+```
+
+`spread=0` gives the prices without the spread. A strike that never traded before the start is not in the list.
+
+## Why a price moved, what time takes, the Greeks, the peak
+
+`GET /api/v1/replays/{id}/what-if/reading?line=normal&ts=…&contract=pe:2000000`
+
+```json
+{
+  "version": 1,
+  "line": "normal",
+  "ts": 1678873800000,
+  "contract": "pe:2000000",
+  "lot_units": 50,
+  "why": {
+    "from_paise": 6460,
+    "to_paise": 5975,
+    "index_paise": -320,
+    "time_paise": -165,
+    "volatility_paise": 0,
+    "smile_paise": 0,
+    "futures_gap_paise": 0,
+    "left_over_paise": 0
+  },
+  "time": {
+    "ts": 1678872600000,
+    "price_paise": 6460,
+    "worth_now_paise": 0,
+    "time_value_paise": 6460,
+    "takes": [{"by_ts": 1678873500000, "paise": 125}, {"by_ts": 1678874400000, "paise": 250}, {"by_ts": 1678938600000, "paise": 2390}],
+    "makes_good": [{"by_ts": 1678873500000, "up_paise": null, "down_paise": -255}],
+    "if_nothing_moves": [6460, 6455, 6445, 6435, 6430, 6420, 6410, 6405, 6395, 6385, 6380, 6370, 6360, 6355, 6345, 6335, 6330, 6320, 6310, 6305, 6295, 6285, 6280, 6270, 6260, 6250, 6245, 6235, 6225, 6220, 6210],
+    "part_so_far_paise": 165,
+    "trusted": null,
+    "missing": {"trusted": "not_judged_yet", "makes_good.up": "no_such_move"}
+  },
+  "greeks": {
+    "picture": {
+      "spot_paise": 2000455,
+      "price_paise": 6460,
+      "iv": 0.128,
+      "delta": -0.4875,
+      "gamma": 0.002379,
+      "theta_next_hour_paise": -125,
+      "vega_a_point_paise": 520,
+      "one_strike_up_paise": -2145,
+      "one_strike_down_paise": 2735,
+      "one_strike_up_with_the_smile_paise": null,
+      "one_strike_down_with_the_smile_paise": null,
+      "missing": {"with_the_smile": "prices_not_passed"}
+    },
+    "line": {
+      "spot_paise": 2001125,
+      "price_paise": 5975,
+      "iv": 0.128,
+      "delta": -0.4709,
+      "gamma": 0.002434,
+      "theta_next_hour_paise": -85,
+      "vega_a_point_paise": 510,
+      "one_strike_up_paise": -2055,
+      "one_strike_down_paise": 2660,
+      "one_strike_up_with_the_smile_paise": null,
+      "one_strike_down_with_the_smile_paise": null,
+      "missing": {"with_the_smile": "prices_not_passed"}
+    }
+  },
+  "peak": null,
+  "smile": {
+    "start": [
+      {"strike_paise": 1980000, "iv": 0.141},
+      {"strike_paise": 1990000, "iv": 0.133},
+      {"strike_paise": 2000000, "iv": 0.128},
+      {"strike_paise": 2010000, "iv": 0.126},
+      {"strike_paise": 2020000, "iv": 0.127}
+    ],
+    "there": [
+      {"strike_paise": 1980000, "iv": 0.143},
+      {"strike_paise": 1990000, "iv": 0.134},
+      {"strike_paise": 2000000, "iv": 0.128},
+      {"strike_paise": 2010000, "iv": 0.126},
+      {"strike_paise": 2020000, "iv": 0.128}
+    ]
+  },
+  "priced_in": {"priced_percent": 0.52, "moved_percent": 0.61, "times": 1.17},
+  "table": {
+    "index_percent": [-8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8],
+    "volatility_times": [0.8, 1, 1.25, 1.5, 2],
+    "paise": [
+      [158965, 98930, 58910, 38900, 19310, 4675, 300, 5, 0, 0, 0],
+      [158965, 98930, 58910, 38940, 19875, 5975, 770, 35, 0, 0, 0],
+      [158965, 98930, 58920, 39110, 20820, 7600, 1615, 180, 10, 0, 0],
+      [158965, 98930, 58965, 39460, 21955, 9230, 2670, 495, 55, 0, 0],
+      [158965, 98940, 59335, 40705, 24545, 12485, 5160, 1685, 425, 10, 0]
+    ]
+  },
+  "range": {"by_the_rule_s_range_paise": [5795, 6155]},
+  "missing": {"peak": "no_fast_move"}
+}
+```
+
+- `why`: the parts add up to `to_paise − from_paise`. On a line `left_over_paise` is 0, on `line=real` it is what the rule does not explain.
+- `time.takes` holds the horizons the day has: the next 15 and 60 minutes, 15:00, the close, and with a day left tomorrow's 09:20; one past the expiry is left out. `makes_good` has the same horizons, up and down, `null` with `no_such_move` where no move of the index can do it. `if_nothing_moves` is the dashed line of the contract's chart, `part_so_far_paise` what time has taken on this line up to `ts`.
+- `greeks.picture` stands at the picture's minute, `greeks.line` at `ts`. `theta_next_hour_paise` is over the next 60 minutes of trading.
+- `range.by_the_rule_s_range_paise` is the price at both ends of the range of the rule's numbers.
+- `contract=atm_straddle` answers the same fields for the two together, without `smile`.
+- In the last half hour of an expiry day `smile` is `null`, with `part_of_the_settlement_is_known`.
+
+After a fast move `peak` is not `null`:
+
+```json
+{
+  "since_ts": 1678868940000,
+  "way": "fall",
+  "highest": {"paise": 9320, "ts": 1678871160000, "spot_paise": 1991040},
+  "days_highest": {"paise": 9320, "ts": 1678871160000},
+  "level_to_see_it_again_paise": 1989465,
+  "moves_still_paise": -13590,
+  "measured_as_far_percent": 3.0,
+  "went": {"index_paise": -2640, "time_paise": -610, "cooled_paise": -420},
+  "missing": {}
+}
+```
+
+Until its test has passed for this side, `level_to_see_it_again_paise`, `moves_still_paise` and `went` are `null`, with `peak_not_judged_yet`; a level further away than the rule was measured has `out_of_reach`.

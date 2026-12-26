@@ -7,6 +7,7 @@
 | [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before; T40, what time alone takes from a premium, and T48, the same on BANKNIFTY; T44, the premium after a fast move; T47, the clock that learns |
 | [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step; T43 and T45, the peak of a fast move; T57, days that turn; [what the research adds](market.md#what-the-research-adds) to the paths, with its own tests; T49, the last half hour of a monthly expiry day |
 | [page.md](page.md) | stage 3, T26 to T32, T42, T46 and T58: the What if page |
+| [answers.md](answers.md) | what the engine answers to the page, one invented answer for each route of T24 |
 
 T1 (the research) is done; T2 is this plan. Paths without a crate are under `crates/ssp-core/src/`; `ssp-app/src/` is under `crates/`; test paths start at `tests/`.
 
