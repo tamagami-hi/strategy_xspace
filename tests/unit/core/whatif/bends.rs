@@ -31,10 +31,7 @@ pub(crate) fn judged(market: Market) -> Vec<Judged> {
 
 pub(crate) fn grows_as(days: &[Judged], times: f64) -> [Growth; NEAR.len()] {
     let read: Vec<BendsOfDay> = days.iter().map(|day| bends_of(day, 900, false)).collect();
-    let smiles: Vec<NearDay<'_>> = read
-        .iter()
-        .map(|day| (day.days_left, &day.smiles))
-        .collect();
+    let smiles: Vec<NearDay<'_>> = read.iter().map(BendsOfDay::near).collect();
     usual(&smiles, 1, 0).unwrap().growth.map(|usual| Growth {
         gain: usual.gain.map(|gain| times * gain),
         ..usual

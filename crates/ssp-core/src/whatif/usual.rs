@@ -1,9 +1,9 @@
 use crate::whatif::cut::Cut;
 use crate::whatif::decay::NEAR;
-use crate::whatif::growth::{AtPlaces, Growth, PLACES, gone};
+use crate::whatif::grown::{Grown, gains};
+use crate::whatif::growth::{AtPlaces, BELOW, Growth, PLACES, gone};
 use crate::whatif::redraw::{SEED, drawn, middle_90};
 
-const BELOW: usize = PLACES.len() / 2;
 const ONE_MOVE: f64 = 1.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -11,18 +11,13 @@ struct Line {
     smiles: f64,
     gone: f64,
     above: f64,
-    spread: f64,
-    along: f64,
 }
 
 impl Line {
     fn add(&mut self, gone: f64, above: f64) {
         self.smiles += 1.0;
-        let (off, up) = (gone - self.gone, above - self.above);
-        self.gone += off / self.smiles;
-        self.above += up / self.smiles;
-        self.spread += off * (gone - self.gone);
-        self.along += off * (above - self.above);
+        self.gone += (gone - self.gone) / self.smiles;
+        self.above += (above - self.above) / self.smiles;
     }
 }
 
@@ -46,20 +41,16 @@ pub struct Usual {
     pub days: [usize; PLACES.len()],
 }
 
-pub type NearDay<'a> = (usize, &'a SmilesOfDay);
-
-fn gain(days: &[NearDay<'_>], place: usize, count: impl Fn(usize) -> f64) -> Option<f64> {
-    let sums = days.iter().enumerate().map(|(at, (_, day))| {
-        let line = day.0[place];
-        (count(at) * line.along, count(at) * line.spread)
-    });
-    let (along, spread) = sums.fold((0.0, 0.0), |all, one| (all.0 + one.0, all.1 + one.1));
-    (spread > 0.0).then(|| along / spread)
+#[derive(Debug, Clone, Copy)]
+pub struct NearDay<'a> {
+    pub days_left: usize,
+    pub smiles: &'a SmilesOfDay,
+    pub grown: &'a Grown,
 }
 
 fn level(days: &[NearDay<'_>], (left, place): (usize, usize), gain: f64) -> Option<f64> {
-    let held = days.iter().filter(|(days_left, _)| *days_left == left);
-    let lines = held.map(|(_, day)| day.0[place]);
+    let held = days.iter().filter(|day| day.days_left == left);
+    let lines = held.map(|day| day.smiles.0[place]);
     let levels = lines
         .filter(|line| line.smiles > 0.0)
         .map(|line| line.above - gain * line.gone);
@@ -67,13 +58,10 @@ fn level(days: &[NearDay<'_>], (left, place): (usize, usize), gain: f64) -> Opti
     (count > 0.0).then(|| sum / count)
 }
 
-pub fn gains(days: &[NearDay<'_>]) -> [Option<f64>; PLACES.len()] {
-    std::array::from_fn(|place| gain(days, place, |_| 1.0))
-}
-
 pub fn usual(days: &[NearDay<'_>], redraws: usize, seed: u64) -> Option<Usual> {
+    let gained = gains(days.iter().map(|day| (1.0, day.grown)));
     let read = |place: usize| {
-        let gain = gain(days, place, |_| 1.0)?;
+        let gain = gained[place]?;
         let [today, one] = NEAR.map(|left| level(days, (left, place), gain));
         Some((gain, [today?, one?]))
     };
@@ -98,12 +86,14 @@ pub fn usual(days: &[NearDay<'_>], redraws: usize, seed: u64) -> Option<Usual> {
     });
     let mut again: [Vec<f64>; PLACES.len()] = Default::default();
     drawn(days.len(), redraws, SEED ^ seed, |counts| {
-        for (place, again) in again.iter_mut().enumerate() {
-            again.extend(gain(days, place, |at| f64::from(counts[at])));
+        let days = days.iter().zip(counts);
+        let gained = gains(days.map(|(day, count)| (f64::from(*count), day.grown)));
+        for (again, gained) in again.iter_mut().zip(gained) {
+            again.extend(gained);
         }
     });
     let days = std::array::from_fn(|place| {
-        let held = days.iter().filter(|(_, day)| day.0[place].smiles > 0.0);
+        let held = days.iter().filter(|day| day.grown.reaches(place));
         held.count()
     });
     Some(Usual {
