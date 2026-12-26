@@ -6,6 +6,7 @@ use crate::exchange::INDIA_VIX;
 use crate::whatif::days::{
     Day, FreeDay, FreeSpot, Index, LeftOut, Listing, Lock, READ_FOR_STUDY, TradingDays, listed,
 };
+use crate::whatif::looking::IndexLent;
 use crate::whatif::openings::Opened;
 use aws_lc_rs::digest::{SHA256, digest};
 use serde::{Deserialize, Serialize};
@@ -107,6 +108,7 @@ pub trait ChainPermit: Permit {
 impl sealed::Sealed for FreeDay {}
 impl sealed::Sealed for FreeSpot {}
 impl sealed::Sealed for OpenedDay<'_> {}
+impl sealed::Sealed for IndexLent {}
 
 impl Permit for FreeDay {
     fn index(&self) -> Index {
@@ -135,6 +137,16 @@ impl Permit for OpenedDay<'_> {
 
     fn date(&self) -> Date {
         self.day.date
+    }
+}
+
+impl Permit for IndexLent {
+    fn index(&self) -> Index {
+        IndexLent::index(*self)
+    }
+
+    fn date(&self) -> Date {
+        IndexLent::date(*self)
     }
 }
 

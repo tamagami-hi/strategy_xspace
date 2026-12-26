@@ -1,9 +1,9 @@
 use super::*;
 use crate::cli::{Command, parse};
 
-const COMMIT: &str = "26f8afb0c1d2";
+pub(super) const COMMIT: &str = "26f8afb0c1d2";
 
-fn whatif(line: &str) -> Result<WhatIfArgs, UsageError> {
+pub(super) fn whatif(line: &str) -> Result<WhatIfArgs, UsageError> {
     match parse(line.split_whitespace().map(str::to_string))? {
         Command::CheckWhatIf(args) => Ok(args),
         other => panic!("{other:?}"),
@@ -22,7 +22,7 @@ fn exam(more: &str) -> Result<WhatIfArgs, UsageError> {
     ))
 }
 
-fn folders(threads: usize) -> Folders {
+pub(super) fn folders(threads: usize) -> Folders {
     Folders {
         candles: PathBuf::from("/c"),
         admin: PathBuf::from("/a.json"),
