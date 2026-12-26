@@ -74,9 +74,23 @@ fn the_evening_before_and_the_days_before_it_are_the_index_s_own_minutes() {
     let days: Vec<Date> = days.copied().filter(|date| *date < WEDNESDAY).collect();
     let read: Vec<Date> = found.week.iter().map(|walk| walk.date).collect();
     assert!(days.ends_with(&read) && read.len() > 2, "{read:?}");
+    let earlier = read[read.len() - 2];
+    let evening = IndexLent::of(Index::Nifty, earlier).unwrap();
+    let [_, vix] = evening.read(&what_if()).unwrap();
+    let said = vix.at(open_of(earlier) + 375 * 60).unwrap() / 100.0;
+    assert_eq!(last.vix(0), Some(said));
     let root = copied(&what_if());
-    let file = format!("1MIN/INDEX/NSE/NIFTY/2021/{TUESDAY}.bin.zst");
-    std::fs::write(root.path().join(file), b"").unwrap();
+    let empty = |date: Date| {
+        let file = format!("1MIN/INDEX/NSE/NIFTY/{}/{date}.bin.zst", date.year());
+        std::fs::write(root.path().join(file), b"").unwrap();
+    };
+    empty(earlier);
+    let holed = before(root.path()).unwrap().week;
+    assert_eq!(
+        (holed.len(), holed.last().unwrap().vix(0)),
+        (read.len() - 1, None)
+    );
+    empty(TUESDAY);
     let why = before(root.path()).unwrap_err();
     assert!(why.contains("2021-01-05"), "{why}");
 }

@@ -44,7 +44,7 @@ impl Usual {
     fn of(days: &[Walk]) -> Self {
         let longest = days.iter().map(Walk::last).max().unwrap_or_default();
         let (mut sums, mut weights) = (vec![0.0; longest + 1], vec![0.0; longest + 1]);
-        for (weight, day) in remembered(days) {
+        for (_, weight, day) in remembered(days) {
             let Some(vix) = day.vix(STARTS[0]) else {
                 continue;
             };
@@ -76,10 +76,12 @@ impl Usual {
     }
 }
 
-fn remembered(days: &[Walk]) -> impl Iterator<Item = (f64, &Walk)> {
+fn remembered(days: &[Walk]) -> impl Iterator<Item = (usize, f64, &Walk)> {
     let since = (0..days.len()).rev().map(|since| since as f64);
     let weight = |since: f64| 0.5_f64.powf(since / HALF_AFTER_DAYS);
-    since.map(weight).zip(days)
+    let days = since.map(weight).zip(days).enumerate();
+    let days = days.map(|(place, (weight, day))| (place, weight, day));
+    days.filter(|(_, _, day)| !day.stood_still())
 }
 
 fn half_log(ratio: f64) -> f64 {
@@ -180,9 +182,9 @@ impl SizeFormula {
         let days = walks.days();
         let usual = Usual::of(days);
         let mut sums = Sums::new();
-        for (place, (weight, day)) in remembered(days).enumerate() {
+        for (place, weight, day) in remembered(days) {
             let lately = walks.week_before(place).and_then(|week| usual.lately(week));
-            if day.stood_still() || (knows_lately && lately.is_none()) {
+            if knows_lately && lately.is_none() {
                 continue;
             }
             let read = sums.day(&usual, (weight, day), lately.filter(|_| knows_lately), run);
