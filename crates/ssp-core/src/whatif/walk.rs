@@ -162,6 +162,11 @@ impl Walks {
         &self.days
     }
 
+    pub fn day_before(&self, at: usize) -> Option<&Walk> {
+        let held = self.in_a_row.get(at).is_some_and(|row| *row > 0);
+        held.then(|| &self.days[at - 1])
+    }
+
     pub fn week_before(&self, at: usize) -> Option<&[Walk]> {
         let held = self.in_a_row.get(at).is_some_and(|row| *row >= WEEK);
         held.then(|| &self.days[at - WEEK..at])

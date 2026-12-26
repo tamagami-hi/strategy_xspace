@@ -13,12 +13,14 @@ use crate::whatif::judge::Timed;
 use crate::whatif::known::{NotKnown, SmallSoFar};
 use crate::whatif::last_half::LastHalf;
 use crate::whatif::past_table::PastTable;
-use crate::whatif::size::{Lately, SizeFormula, Stand};
+use crate::whatif::size::{Lately, SizeFormula};
 use crate::whatif::spot::{Hours, MINUTE};
 use crate::whatif::then::{Then, minutes_left};
 use crate::whatif::unread::{less_usual, unread_from};
 use crate::whatif::walk::{Walk, Walks};
 use time::Date;
+
+mod beside;
 
 const PERCENT: f64 = 100.0;
 const STOOD_STILL: &str = "index_stood_still";
@@ -98,7 +100,10 @@ impl Behind {
             let clock =
                 |days: &[Date]| Clock::with_numbers_of(day.date, around.past, days, known).ok();
             match days.and_then(clock).zip(hours_of(then.date())) {
-                Some((clock, hours)) => alike.push(Then::of(&then, place, (&clock, hours.open))),
+                Some((clock, hours)) => {
+                    let walk = (place, walks.days()[place].last());
+                    alike.push(Then::of(&then, walk, (&clock, hours.open)));
+                }
                 None => left_out.push((then.date(), NO_CLOCK)),
             }
         }
@@ -197,12 +202,7 @@ impl Behind {
     }
 
     pub fn size(&self, logs: &[f64], at: usize, vix: f64) -> f64 {
-        self.formula.size(&Stand {
-            logs,
-            at,
-            vix,
-            lately: self.lately,
-        })
+        self.formula.size(&self.stands(logs, at, vix))
     }
 
     fn moved(&self, walk: &Walk, (from, to): (usize, usize)) -> f64 {
@@ -220,18 +220,7 @@ impl Behind {
     }
 
     fn said(&self, walk: usize, at: usize) -> Option<f64> {
-        let week = self.walks.week_before(walk);
-        let lately = week.and_then(|week| self.formula.usual().lately(week));
-        if self.knows_lately() && lately.is_none() {
-            return None;
-        }
-        let walk = &self.walks.days()[walk];
-        Some(self.formula.size(&Stand {
-            logs: walk.logs(),
-            at,
-            vix: walk.vix(at)?,
-            lately,
-        }))
+        Some(self.formula.size(&self.stand_of(walk, at)?))
     }
 
     pub(super) fn came_over_said(&self, walk: usize, (from, to): (usize, usize)) -> Option<f64> {
@@ -307,3 +296,7 @@ impl Behind {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/behind.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/behind_named.rs"]
+pub(crate) mod named_tests;

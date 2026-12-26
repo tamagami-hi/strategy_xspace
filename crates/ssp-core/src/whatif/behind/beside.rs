@@ -1,0 +1,57 @@
+use super::{Behind, Then};
+use crate::whatif::size::Stand;
+use crate::whatif::spot::MINUTE;
+use crate::whatif::walk::Walk;
+use time::Date;
+
+impl Behind {
+    pub(super) fn stands<'a>(&self, logs: &'a [f64], at: usize, vix: f64) -> Stand<'a> {
+        let lately = self.lately;
+        Stand {
+            logs,
+            at,
+            vix,
+            lately,
+        }
+    }
+
+    pub(super) fn stand_of(&self, walk: usize, at: usize) -> Option<Stand<'_>> {
+        let week = self.walks.week_before(walk);
+        let lately = week.and_then(|week| self.formula.usual().lately(week));
+        if self.knows_lately() && lately.is_none() {
+            return None;
+        }
+        let walk = &self.walks.days()[walk];
+        Some(Stand {
+            logs: walk.logs(),
+            at,
+            vix: walk.vix(at)?,
+            lately,
+        })
+    }
+
+    pub fn expected(&self, walk: &Walk, vix: f64) -> f64 {
+        let stand = self.stands(walk.logs(), walk.last(), vix);
+        self.formula.movement(&stand, self.close())
+    }
+
+    pub fn priced_and_expected(&self, then: &Then, at: usize) -> Option<(f64, f64)> {
+        let last = self.walk(then).last();
+        let priced = then.priced(at).filter(|_| at < last)?;
+        Some((
+            priced,
+            self.formula.movement(&self.stand_of(then.walk, at)?, last),
+        ))
+    }
+
+    pub fn named(&self, date: Date) -> Option<(&Walk, Option<&Walk>)> {
+        let days = self.walks.days();
+        let at = days.binary_search_by_key(&date, |walk| walk.date).ok()?;
+        Some((&days[at], self.walks.day_before(at)))
+    }
+
+    pub fn between(&self, from: usize, to: usize) -> f64 {
+        let second = |at: usize| self.timed.hours.open + at as u64 * MINUTE;
+        self.timed.clock.between(second(from), second(to))
+    }
+}

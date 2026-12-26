@@ -77,6 +77,16 @@ fn a_path_that_trades_without_a_price_is_unknown_and_not_beyond() {
 }
 
 #[test]
+fn a_path_that_ended_stood_last_where_it_ended() {
+    let nan = f32::NAN;
+    let values = [100.0, 100.0, 101.0, 98.0, 102.0, nan, 103.0, nan];
+    let columns = Columns::of(2, &values);
+    let by: Vec<Vec<f32>> = (0..4).map(|minute| columns.stood_by(minute)).collect();
+    assert_eq!(by[..2], [[100.0, 100.0], [101.0, 98.0]]);
+    assert_eq!(by[2..], [[102.0, 98.0], [103.0, 98.0]]);
+}
+
+#[test]
 fn every_path_stands_in_one_step_or_beyond() {
     let mut dice = crate::sweep::seeded::SplitMix64::new(5);
     let mut wide = || (dice.below(20_001) as f32 / 10_000.0 - 1.0).powi(5);

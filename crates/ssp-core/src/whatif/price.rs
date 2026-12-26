@@ -1,6 +1,6 @@
 use crate::archive::chain::columns::Side;
 use crate::greeks::lanes::{Asked, Lanes, WIDE, each, prices};
-use crate::whatif::average::Settling;
+use crate::whatif::average::{Moment, Settling};
 use crate::whatif::behind::Behind;
 use crate::whatif::between::rule_after;
 use crate::whatif::cloud::Columns;
@@ -38,11 +38,39 @@ impl Priced {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PathAt {
+    pub spot: f64,
+    pub height: f64,
+    pub grown: f64,
+    pub mean: f64,
+    pub small: Small,
+}
+
+impl PathAt {
+    fn widened(&self) -> f64 {
+        let gap = self.small[GAP];
+        1.0 + gap * (1.0 + gap / 2.0)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Minute {
     left: f64,
     years: f64,
     settling: Option<(f64, usize)>,
     stretch: f64,
+}
+
+impl Minute {
+    fn settling(&self, stand: &PathAt) -> Settling {
+        match self.settling {
+            None => Settling::Whole,
+            Some((left, _)) => Settling::Part {
+                left,
+                mean: stand.mean,
+            },
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -151,14 +179,11 @@ impl<'a> Pricer<'a> {
         let mut values = vec![f32::NAN; count * self.minutes.len()];
         for (at, column) in values.chunks_mut(count).enumerate() {
             for (part, some) in column.chunks_mut(WIDE).enumerate() {
-                let found = self.eight(contract, at, part * WIDE, some.len());
-                let spots = &self.paths.spot(at)[part * WIDE..];
-                for ((value, found), spot) in some.iter_mut().zip(found).zip(spots) {
-                    *value = if spot.is_nan() {
-                        f32::NAN
-                    } else {
-                        found as f32
-                    };
+                let path = |lane: usize| part * WIDE + lane.min(some.len() - 1);
+                let stands = std::array::from_fn(|lane| self.path_at(path(lane), at));
+                let found = self.eight(contract, at, &stands);
+                for (value, found) in some.iter_mut().zip(found) {
+                    *value = found as f32;
                 }
             }
         }
@@ -170,41 +195,77 @@ impl<'a> Pricer<'a> {
         }
     }
 
-    fn eight(&self, contract: Contract, at: usize, first: usize, held: usize) -> Lanes {
+    pub fn path_at(&self, path: usize, minute: usize) -> PathAt {
+        let read = |of: &[f32]| f64::from(of[path]);
+        PathAt {
+            spot: read(self.paths.spot(minute)),
+            height: read(self.paths.height(minute)),
+            grown: read(self.paths.grown(minute)),
+            mean: read(&self.means[minute * self.paths.count..]),
+            small: self.paths.small(path, minute),
+        }
+    }
+
+    pub fn each(&self, contract: Contract, minute: usize, stands: &[PathAt]) -> Vec<f64> {
+        let eight = |some: &[PathAt]| {
+            let stands = std::array::from_fn(|lane| some[lane.min(some.len() - 1)]);
+            let found = self.eight(contract, minute, &stands);
+            found.into_iter().take(some.len()).collect::<Vec<f64>>()
+        };
+        stands.chunks(WIDE).flat_map(eight).collect()
+    }
+
+    pub fn moment(&self, path: usize, minute: usize) -> Option<Moment> {
+        let stand = self.path_at(path, minute);
+        let at = &self.minutes[minute];
+        (!stand.spot.is_nan()).then(|| Moment {
+            tau: at.left,
+            years: at.years,
+            rate: self.cut.moment.rate,
+            index: stand.spot,
+            settling: at.settling(&stand),
+        })
+    }
+
+    pub fn carried(&self, path: usize, minute: usize) -> f64 {
+        self.at_the_start() * self.path_at(path, minute).widened()
+    }
+
+    fn at_the_start(&self) -> f64 {
+        self.cut.forward / self.cut.moment.index
+    }
+
+    fn forward(&self, stand: &PathAt) -> f64 {
+        stand.spot * self.at_the_start() * stand.widened()
+    }
+
+    fn volatility(&self, minute: &Minute, x: f64, stand: &PathAt) -> f64 {
+        let wings = self.wings(minute, x) * stand.grown;
+        stand.height + wings + self.slight(x, stand.height, stand.small)
+    }
+
+    pub fn sigma(&self, strike: f64, path: usize, minute: usize) -> Option<f64> {
+        let moment = self.moment(path, minute).filter(|now| now.tau > 0.0)?;
+        let stand = self.path_at(path, minute);
+        let place = moment.place(strike, self.forward(&stand))?;
+        Some(self.volatility(&self.minutes[minute], place, &stand))
+    }
+
+    fn eight(&self, contract: Contract, at: usize, stands: &[PathAt; WIDE]) -> Lanes {
         let Contract { side, strike } = contract;
         let minute = &self.minutes[at];
         let sign = match side {
             Side::Call => 1.0,
             Side::Put => -1.0,
         };
-        let read = |of: &[f32], lane: usize| f64::from(of[first + lane.min(held - 1)]);
-        let carried = self.cut.forward / self.cut.moment.index;
-        let spots = self.paths.spot(at);
-        let small: [Small; WIDE] =
-            std::array::from_fn(|lane| self.paths.small(first + lane.min(held - 1), at));
-        let forward = each(|lane| {
-            let gap = small[lane][GAP];
-            read(spots, lane) * carried * (1.0 + gap * (1.0 + gap / 2.0))
-        });
-        let means = &self.means[at * self.paths.count..];
-        let settling = |lane: usize| match minute.settling {
-            None => Settling::Whole,
-            Some((left, _)) => Settling::Part {
-                left,
-                mean: read(means, lane),
-            },
-        };
+        let forward = each(|lane| self.forward(&stands[lane]));
+        let settling = |lane: usize| minute.settling(&stands[lane]);
         let discount = (-self.cut.moment.rate * minute.years).exp();
         let worth = |by: f64| (sign * by).max(0.0) * discount;
         let rest = each(|lane| settling(lane).strike(strike));
         let away = each(|lane| (forward[lane] / rest[lane]).ln());
         let root = minute.left.sqrt();
-        let (heights, grown) = (self.paths.height(at), self.paths.grown(at));
-        let sigma = each(|lane| {
-            let (x, height) = (-away[lane] / root, read(heights, lane));
-            let wings = self.wings(minute, x) * read(grown, lane);
-            height + wings + self.slight(x, height, small[lane])
-        });
+        let sigma = each(|lane| self.volatility(minute, -away[lane] / root, &stands[lane]));
         let is_open =
             |lane: usize| minute.left > 0.0 && rest[lane] > 0.0 && settling(lane).share() > 0.0;
         let asked = |lane: usize| is_open(lane) && sigma[lane] > 0.0;
@@ -218,6 +279,7 @@ impl<'a> Pricer<'a> {
             spread: &safe(&each(|lane| sigma[lane] * root)),
         });
         each(|lane| match settling(lane) {
+            _ if stands[lane].spot.is_nan() => f64::NAN,
             Settling::Part { left, mean } if left <= 0.0 => worth(mean - strike),
             part if !is_open(lane) => part.share() * worth(forward[lane] - rest[lane]),
             part if asked(lane) => part.share() * found[lane],

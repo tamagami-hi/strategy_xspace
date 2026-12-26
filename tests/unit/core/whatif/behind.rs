@@ -267,7 +267,7 @@ fn a_day_is_cut_at_fixed_times_wherever_the_play_begins() {
     assert_eq!(stops.last(), Some(&Run { from: 240, to: 360 }));
 }
 
-fn with_one(days_left: usize, change: impl Fn(&mut MadeDay)) -> (World, Behind) {
+pub(super) fn with_one(days_left: usize, change: impl Fn(&mut MadeDay)) -> (World, Behind) {
     let dates = weekdays(date!(2022 - 01 - 03), 150);
     let mut bell = Bell::new(3);
     let mut days = others(&dates[..130], &mut bell);

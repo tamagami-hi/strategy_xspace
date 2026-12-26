@@ -129,6 +129,9 @@ fn walks_are_the_table_s_days_before_and_a_week_is_five_trading_days_in_a_row() 
         walks.week_before(5).map(|week| week[4].date),
         Some(dates[4])
     );
+    let before = |at: usize| walks.day_before(at).map(|walk| walk.date);
+    let expected = [None, Some(dates[0]), Some(dates[5]), None, Some(dates[8])];
+    assert_eq!([0, 1, 6, 7, 8].map(before), expected);
     assert_eq!(walks.last_week().map(|week| week[0].date), Some(dates[8]));
 }
 

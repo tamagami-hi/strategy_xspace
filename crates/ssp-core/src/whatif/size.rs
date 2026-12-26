@@ -227,6 +227,10 @@ impl SizeFormula {
             .sum();
         stand.vix * told.exp()
     }
+
+    pub fn movement(&self, stand: &Stand<'_>, to: usize) -> f64 {
+        self.size(stand) * self.usual.between(stand.at, to).sqrt()
+    }
 }
 
 impl Sums {

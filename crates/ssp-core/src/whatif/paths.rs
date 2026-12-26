@@ -271,11 +271,9 @@ pub fn paths(
                 let step = then.logs()[minute] - then.logs()[minute - 1];
                 logs[minute] = logs[minute - 1] + times * step;
                 let place = minute - run.from - 1;
-                let movement = logs[minute] - stood;
-                let told = &ready.told[place][Way::of(0.0, movement) as usize];
+                let moved = (tilt, logs[minute] - stood);
                 let own = f64::from(lent.own[place]);
-                height = told.height(began, tilt, movement) * own;
-                grown = by * told.grown() * own;
+                (height, grown) = Told::stands(&ready.told[place], (began, by), moved, own);
                 let level = start * (logs[minute] - logs[from]).exp();
                 drawn.put((path, minute - from), (level, height, grown));
                 if halts.stop(level, known.minute() + (minute - from) as u16) {

@@ -175,6 +175,59 @@ fn within_the_first_run_a_price_is_the_measured_rule_s_near_and_far_out() {
 }
 
 #[test]
+fn a_contract_s_own_volatility_and_moment_on_a_path_give_its_price_back() {
+    for (days_left, from, minutes) in [(1, 60, [0, 40, 250]), (0, 330, [0, 15, 38])] {
+        let Play { world, today } = play(days_left);
+        let known = world.known(&today, from);
+        let behind = world.behind(today.day, REMEMBERS);
+        let paths = paths(&known, &behind, &RULE, DICE).unwrap();
+        let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+        let start = pricer.moment(3, 0).unwrap();
+        assert!((start.index - known.moment().index).abs() < 0.002);
+        assert_eq!(
+            (start.tau, start.years),
+            (known.moment().tau, known.moment().years)
+        );
+        for (side, strike) in [(PUT, 24_950.0), (CALL, 25_050.0)] {
+            let contract = Contract { side, strike };
+            let priced = pricer.contract(contract);
+            for (path, minute) in [(3, minutes[0]), (17, minutes[1]), (52, minutes[2])] {
+                let now = pricer.moment(path, minute).unwrap();
+                let sigma = pricer.sigma(strike, path, minute).unwrap();
+                let ahead =
+                    Ahead::at_forward(known.cut(), now, now.index * pricer.carried(path, minute));
+                let expected = ahead.price(side, strike, sigma).unwrap();
+                near(priced.columns().at(minute)[path], expected, 0.001);
+                let stands = [pricer.path_at(path, minute)];
+                let found = pricer.each(contract, minute, &stands);
+                near(found[0] as f32, expected, 0.001);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_path_that_ended_has_neither_a_moment_nor_a_price() {
+    for days_left in [0, 1] {
+        let Play { world, today } = play(days_left);
+        let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+        let mut spots = vec![known.moment().index as f32; 316];
+        spots[100..].fill(f32::NAN);
+        let paths = Paths::of(60, 1, [spots, vec![0.008; 316], vec![1.0; 316]]);
+        let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+        let (last, after) = (pricer.moment(0, 99), pricer.moment(0, 100));
+        assert!(last.is_some() && after.is_none());
+        assert_eq!(pricer.sigma(25_000.0, 0, 100), None);
+        let contract = Contract {
+            side: CALL,
+            strike: 24_000.0,
+        };
+        let of = |minute| pricer.each(contract, minute, &[pricer.path_at(0, minute)])[0];
+        assert!(of(99) > 900.0 && of(100).is_nan() && of(315).is_nan());
+    }
+}
+
+#[test]
 fn a_call_less_a_put_is_the_forward_less_the_strike_on_every_path() {
     let Play { world, today } = play(1);
     let (known, behind) = (world.known(&today, 200), world.behind(today.day, REMEMBERS));

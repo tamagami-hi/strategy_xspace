@@ -24,7 +24,7 @@ pub enum Speed {
 impl Speed {
     pub const ALL: [Self; 3] = [Self::Usual, Self::Quick, Self::Fast];
 
-    fn of(usual_moves: f64) -> Self {
+    pub(super) fn of(usual_moves: f64) -> Self {
         match usual_moves {
             speed if speed < 1.0 => Self::Usual,
             speed if speed <= 2.0 => Self::Quick,
@@ -52,7 +52,7 @@ pub enum Reach {
 impl Reach {
     pub const ALL: [Self; 4] = [Self::Half, Self::One, Self::Two, Self::Beyond];
 
-    fn of(usual_moves: f64) -> Self {
+    pub(super) fn of(usual_moves: f64) -> Self {
         match usual_moves {
             reach if reach < 0.5 => Self::Half,
             reach if reach < 1.0 => Self::One,

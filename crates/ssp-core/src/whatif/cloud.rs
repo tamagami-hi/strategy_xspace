@@ -30,6 +30,17 @@ impl<'a> Columns<'a> {
         along.copied().collect()
     }
 
+    pub fn stood_by(&self, minute: usize) -> Vec<f32> {
+        let mut stood = self.at(0).to_vec();
+        for at in 1..=minute {
+            let later = stood.iter_mut().zip(self.at(at));
+            for (stood, value) in later.filter(|(_, value)| !value.is_nan()) {
+                *stood = *value;
+            }
+        }
+        stood
+    }
+
     fn known(&self, minute: usize) -> Vec<f32> {
         let values = self.at(minute).iter().copied();
         values.filter(|value| !value.is_nan()).collect()

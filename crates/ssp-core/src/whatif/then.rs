@@ -18,6 +18,8 @@ pub struct Then {
     tilts: Vec<f64>,
     pub(super) small: Vec<Read>,
     pub(super) unread_from: usize,
+    until: usize,
+    after: f64,
 }
 
 pub(super) fn minutes_left(clock: &Clock, open: u64, last: usize) -> Vec<f64> {
@@ -34,10 +36,16 @@ impl Then {
             tilts: Vec::new(),
             small: vec![UNREAD],
             unread_from: 0,
+            until: 0,
+            after: 0.0,
         }
     }
 
-    pub fn of(day: &DayThen<'_>, walk: usize, (clock, open): (&Clock, u64)) -> Self {
+    pub fn of(
+        day: &DayThen<'_>,
+        (walk, last): (usize, usize),
+        (clock, open): (&Clock, u64),
+    ) -> Self {
         let minutes = day.minutes();
         let left = minutes_left(clock, open, minutes.len() - 1);
         let marks = minutes
@@ -59,14 +67,25 @@ impl Then {
                 smile.and_then(|smile| smile.bend),
             ]
         });
+        let unread_from = unread_from(day.expiry(), usize::from(day.days_left()), open);
+        let until = unread_from.min(last);
+        let second = |at: usize| open + at as u64 * MINUTE;
         Self {
             walk,
             left,
             heights,
             tilts,
             small: small.collect(),
-            unread_from: unread_from(day.expiry(), usize::from(day.days_left()), open),
+            unread_from,
+            until,
+            after: clock.between(second(until), second(last)),
         }
+    }
+
+    pub(super) fn priced(&self, at: usize) -> Option<f64> {
+        let (height, _) = self.read(at).filter(|_| at <= self.until)?;
+        let weight = self.left[at] - self.left[self.until] + self.after;
+        Some(height.exp() * weight.sqrt())
     }
 
     fn read(&self, at: usize) -> Option<(f64, f64)> {

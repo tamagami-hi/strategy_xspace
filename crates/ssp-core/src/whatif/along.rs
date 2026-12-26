@@ -53,6 +53,17 @@ impl Told {
         })
     }
 
+    pub fn stands(
+        told: &[Self; Way::ALL.len()],
+        (began, by): (f64, f64),
+        (tilt, movement): (f64, f64),
+        own: f64,
+    ) -> (f64, f64) {
+        let told = &told[Way::of(0.0, movement) as usize];
+        let height = told.height(began, tilt, movement) * own;
+        (height, by * told.grown() * own)
+    }
+
     pub fn grown(&self) -> f64 {
         self.grown
     }
