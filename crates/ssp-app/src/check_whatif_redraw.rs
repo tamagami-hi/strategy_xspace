@@ -33,6 +33,7 @@ struct Around<'a> {
     rows: &'a AdminRows,
     table: PastTable,
     rule: InYear<'a>,
+    least_past_days: usize,
 }
 
 struct Page {
@@ -58,6 +59,7 @@ pub(crate) fn redrawn(args: &RedrawArgs, least: &Least) -> Result<(u8, Value), S
         rows: &rows,
         table: PastTable::of(&past),
         rule,
+        least_past_days: least.past_days,
     };
     let (pages, refused) = match &args.archive {
         Some(archive) => around.pages(args, &open.by_the_second(archive)?)?,
@@ -136,6 +138,10 @@ impl Around<'_> {
             let known = Known::at(day, unix_second(date, minute), stands)?;
             let how = (dice, &asked(&known)[..], args.folders.threads);
             let picture = picture(&known, &behind, &self.rule, how)?;
+            let fewest = picture.paths.runs.iter().map(|run| run.days).min();
+            if let Some(days) = fewest.filter(|days| *days < self.least_past_days) {
+                return Err(NotKnown::FewPastDays(days));
+            }
             let [paths, prices] = picture.took.map(|took| took.as_millis() as u64);
             let told = Told {
                 known: &known,

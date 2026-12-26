@@ -60,9 +60,10 @@ impl Walk {
         Self::of(date, &of(spot), &of(vix), evening)
     }
 
-    fn then(day: &DayThen<'_>, evening: Option<f64>) -> Self {
+    fn then(day: &DayThen<'_>, evening: Option<f64>, last: Option<usize>) -> Self {
         let part = |value: Option<f64>| value.map(|value| value / PERCENT);
-        let minutes = day.minutes();
+        let until = last.map_or(usize::MAX, |last| last + 1);
+        let minutes = day.minutes().take(until);
         let spot: Vec<_> = minutes
             .clone()
             .map(|minute| part(day.spot_paise(minute)))
@@ -130,13 +131,19 @@ pub struct Walks {
 }
 
 impl Walks {
-    pub fn of(table: &PastTable, before: Date, trading: &TradingDays) -> Self {
+    pub fn of(
+        table: &PastTable,
+        before: Date,
+        trading: &TradingDays,
+        last_minute: impl Fn(Date) -> Option<usize>,
+    ) -> Self {
         let mut walks = Self::default();
         let mut last: Option<DayThen<'_>> = None;
         for day in table.days_before(before) {
             let next = |held: &DayThen<'_>| trading.before(day.date()) == Some(held.date());
             let evening = last.filter(next).and_then(|held| held.last_vix_x100());
-            let walk = Walk::then(&day, evening.map(|vix| vix / PERCENT));
+            let evening = evening.map(|vix| vix / PERCENT);
+            let walk = Walk::then(&day, evening, last_minute(day.date()));
             walks.add(walk, trading);
             last = Some(day);
         }

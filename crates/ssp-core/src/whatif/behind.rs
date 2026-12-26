@@ -149,6 +149,7 @@ pub struct Behind {
 pub struct Lent {
     pub walk: usize,
     pub size: f64,
+    pub vix: f64,
     pub own: Vec<f32>,
 }
 
@@ -160,7 +161,10 @@ impl Behind {
         recent: &[Walk],
         form: Form,
     ) -> Result<Self, NotKnown> {
-        let walks = Walks::of(table, day.date, around.trading);
+        let hours_of = |date: Date| Hours::of(around.sessions, around.index, date);
+        let last = |hours: Hours| ((hours.close - hours.open) / MINUTE) as usize;
+        let last_minute = |date: Date| hours_of(date).map(last);
+        let walks = Walks::of(table, day.date, around.trading, last_minute);
         let left_of = |days_left: usize| days_left.min(SEVERAL_LEFT);
         let (mut alike, mut left_out) = (Vec::new(), Vec::new());
         for (place, then) in table.days_before(day.date).enumerate() {
@@ -172,11 +176,10 @@ impl Behind {
                 continue;
             }
             let days = around.trading.through(then.date(), then.expiry());
-            let hours = Hours::of(around.sessions, around.index, then.date());
             let known = (around.index, around.sessions);
             let clock =
                 |days: &[Date]| Clock::with_numbers_of(day.date, around.past, days, known).ok();
-            match days.and_then(clock).zip(hours) {
+            match days.and_then(clock).zip(hours_of(then.date())) {
                 Some((clock, hours)) => alike.push(Then::of(&then, place, (&clock, hours.open))),
                 None => left_out.push((then.date(), NO_CLOCK)),
             }
@@ -193,7 +196,6 @@ impl Behind {
         let formula = SizeFormula::made(&walks, form.run, week.is_some());
         let formula = formula.ok_or(NotKnown::FewPastDays(walks.days().len()))?;
         let lately = week.and_then(|week| formula.usual().lately(week));
-        let last = ((timed.hours.close - timed.hours.open) / MINUTE) as usize;
         Ok(Self {
             form,
             left_out,
@@ -202,7 +204,7 @@ impl Behind {
             alike,
             formula,
             lately,
-            left: minutes_left(&timed.clock, timed.hours.open, last),
+            left: minutes_left(&timed.clock, timed.hours.open, last(timed.hours)),
             walks,
         })
     }
@@ -288,6 +290,7 @@ impl Behind {
             lately,
         });
         let group = self.group(run.from);
+        let (began, ended) = walk.vix(run.from).zip(walk.vix(run.to))?;
         let vix = PERCENT * walk.vix(0).or(walk.vix(sized_at))?;
         let told = |at: usize, way: Way, times: (f64, f64)| {
             Told::after((at - run.from) as f64, dialled, (group, way), vix, times)
@@ -295,6 +298,7 @@ impl Behind {
         Some(Lent {
             walk: then.walk,
             size,
+            vix: ended / began,
             own: then.own(walk.logs(), run, told)?,
         })
     }

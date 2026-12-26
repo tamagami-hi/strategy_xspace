@@ -44,7 +44,7 @@ pub(crate) struct World {
     pub days: Vec<MadeDay>,
     pub trading: TradingDays,
     past: Past,
-    sessions: Vec<crate::tables::SessionRow>,
+    pub sessions: Vec<crate::tables::SessionRow>,
     rates: Vec<crate::tables::RiskFreeRateRow>,
     evenings: BTreeMap<Date, f64>,
 }

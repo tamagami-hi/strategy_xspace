@@ -138,6 +138,12 @@ fn a_day_is_drawn_at_each_minute_asked_for_and_a_minute_outside_it_is_named() {
         text.starts_with("2021-01-06 at 14:00, not tested yet."),
         "{text}"
     );
+    let many = Least {
+        past_days: 1_000,
+        ..small()
+    };
+    let few = redrawn(&ready.asks("few", DAY, 1), &many).unwrap_err();
+    assert!(few.contains("past days are like it"), "{few}");
     let three = ready.asks("three", DAY, 3);
     assert_eq!(ran(&WhatIfArgs::Redraw(three)).0, 0);
     for name in listed {

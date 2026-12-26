@@ -14,6 +14,7 @@ use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::results::folder::PartialFolder;
 use ssp_core::results::json::write_json;
+use ssp_core::whatif::alike::LEAST_PAST_DAYS;
 use ssp_core::whatif::bends_read::NO_BENDS;
 use ssp_core::whatif::clock::LeastDays;
 use ssp_core::whatif::days::Index;
@@ -45,6 +46,7 @@ pub(crate) struct Least {
     pub clock_days: LeastDays,
     pub numbers: Numbers,
     pub tested_from: i32,
+    pub past_days: usize,
 }
 
 impl Least {
@@ -61,6 +63,7 @@ pub fn run_whatif(args: &WhatIfArgs, out: &mut impl Write) -> u8 {
         clock_days: LeastDays::PLAN,
         numbers: Numbers::plan(),
         tested_from: TESTED_FROM,
+        past_days: LEAST_PAST_DAYS,
     };
     run_with(args, &plan, out)
 }
