@@ -18,6 +18,7 @@ mod check_span_book;
 pub mod check_store;
 pub mod check_whatif;
 mod check_whatif_exam;
+mod check_whatif_peak;
 mod check_whatif_time;
 pub mod cli;
 mod cli_candles;

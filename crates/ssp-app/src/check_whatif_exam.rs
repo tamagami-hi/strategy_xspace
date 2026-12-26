@@ -31,8 +31,8 @@ const ABOUT_THE_AUCTION: &str = "the closing auction's weight in the clock rests
     not change with it";
 const MENDED_BY_A_ROW: [NoDay; 2] = [NoDay::NoSession, NoDay::NoRate];
 
-struct Chosen {
-    rule: ChosenRule,
+pub(crate) struct Chosen {
+    pub(crate) rule: ChosenRule,
     sha256: String,
 }
 
@@ -155,7 +155,7 @@ fn refusal(ready: &Ready) -> Option<String> {
     ))
 }
 
-fn judged_rule(chosen: &Chosen) -> Value {
+pub(crate) fn judged_rule(chosen: &Chosen) -> Value {
     let rule = &chosen.rule;
     json!({
         "sha256": chosen.sha256,
@@ -167,7 +167,7 @@ fn judged_rule(chosen: &Chosen) -> Value {
     })
 }
 
-fn chosen(path: &Path) -> Result<Chosen, String> {
+pub(crate) fn chosen(path: &Path) -> Result<Chosen, String> {
     let refused = |why: &str| format!("{}: {why}", path.display());
     if path.file_name().is_none_or(|name| name != RULE_FILE) {
         return Err(refused("a chosen rule is a file named rule.json"));

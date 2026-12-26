@@ -212,6 +212,26 @@ fn what_is_missing_or_unknown_is_named() {
 }
 
 #[test]
+fn peak_names_its_folders_and_a_rule_and_nothing_else() {
+    let peak = |more: &str| {
+        whatif(&format!(
+            "check whatif peak --candles /c --admin /a.json --out /o --commit {COMMIT} {more}"
+        ))
+    };
+    assert_eq!(
+        peak("--rule /r/rule.json --threads 2"),
+        Ok(WhatIfArgs::Peak(PeakArgs {
+            folders: folders(2),
+            rule: PathBuf::from("/r/rule.json"),
+        }))
+    );
+    assert_eq!(peak(""), Err(UsageError::MissingWhatIfFlag("--rule")));
+    let flag = |name: &str| Err(UsageError::UnknownFlag(name.to_string()));
+    let other = "--rule /r/rule.json --underlying NIFTY";
+    assert_eq!(peak(other), flag("--underlying"));
+}
+
+#[test]
 fn time_names_its_folders_and_nifty_and_takes_no_switch_of_another_task() {
     let time = |more: &str| {
         whatif(&format!(

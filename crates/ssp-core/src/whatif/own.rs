@@ -3,7 +3,7 @@ use crate::whatif::errors::{Dialled, NO_DIAL};
 use crate::whatif::form::{After, Group, Key, Way};
 use crate::whatif::judge::{FIRST_START, Judged, Missed};
 use crate::whatif::report::time_of;
-use crate::whatif::rules::Ahead;
+use crate::whatif::rules::{Ahead, Rule};
 use crate::whatif::spot::MINUTE;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -89,7 +89,26 @@ fn step(
         way: Way::of(then.moment.index, now.moment.index),
     };
     let rule = rule.rule(key, day.vix, ahead.usual_days());
-    let rule = rule.ok_or(NO_DIAL)?;
+    let left = left_over(&ahead, now, rule.ok_or(NO_DIAL)?).ok_or(NOT_READ)?;
+    Ok(Step {
+        second: end,
+        after,
+        group: key.group,
+        movement: ahead.movement(),
+        change: (left.real / then.height).ln(),
+        height: left.height,
+        tilt: left.tilt,
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct LeftOver {
+    pub(super) real: f64,
+    pub(super) height: f64,
+    pub(super) tilt: f64,
+}
+
+pub(super) fn left_over(ahead: &Ahead<'_>, now: &Cut, rule: Rule) -> Option<LeftOver> {
     let (mut real, mut predicted) = (Vec::new(), Vec::new());
     for point in &now.points {
         let sigma = ahead.sigma(ahead.strike_at(point.x), rule);
@@ -98,14 +117,10 @@ fn step(
             predicted.push(Point { sigma, ..*point });
         }
     }
-    let (height, tilt) = height_and_tilt(&real).ok_or(NOT_READ)?;
-    let (ruled, leaned) = height_and_tilt(&predicted).ok_or(NOT_READ)?;
-    Ok(Step {
-        second: end,
-        after,
-        group: key.group,
-        movement: ahead.movement(),
-        change: (height / then.height).ln(),
+    let (height, tilt) = height_and_tilt(&real)?;
+    let (ruled, leaned) = height_and_tilt(&predicted)?;
+    Some(LeftOver {
+        real: height,
         height: (height / ruled).ln(),
         tilt: tilt - leaned,
     })

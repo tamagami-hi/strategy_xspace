@@ -9,6 +9,7 @@ pub enum WhatIfArgs {
     Time(TimeArgs),
     Spreads(SpreadsArgs),
     Exam(ExamArgs),
+    Peak(PeakArgs),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +34,12 @@ pub struct MeasureArgs {
 pub struct TimeArgs {
     pub folders: Folders,
     pub underlying: Index,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeakArgs {
+    pub folders: Folders,
+    pub rule: PathBuf,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,6 +82,7 @@ const SWITCHES: [&str; 4] = ["--choose", "--open", CLOCK_ALL_ALIKE, DIALS_REMEMB
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
 const MEASURE: [&str; 4] = ["--underlying", "--choose", CLOCK_ALL_ALIKE, DIALS_REMEMBER];
 const TIME: [&str; 1] = ["--underlying"];
+const PEAK: [&str; 1] = ["--rule"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
 const TIMED: [Index; 2] = [Index::Nifty, Index::Banknifty];
@@ -185,6 +193,13 @@ pub(crate) fn parse_whatif(
             Ok(WhatIfArgs::Time(TimeArgs {
                 folders: given.folders()?,
                 underlying: given.index(&TIMED)?,
+            }))
+        }
+        Some("peak") => {
+            let mut given = Given::read(args, &PEAK)?;
+            Ok(WhatIfArgs::Peak(PeakArgs {
+                folders: given.folders()?,
+                rule: PathBuf::from(given.needed("--rule")?),
             }))
         }
         Some("spreads") => {

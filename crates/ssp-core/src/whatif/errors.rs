@@ -10,7 +10,7 @@ use time::Date;
 
 const MORNING_ENDS: u64 = 105 * 60;
 const NOON_ENDS: u64 = 255 * 60;
-const FAR_FROM: f64 = 0.01;
+pub(super) const FAR_FROM: f64 = 0.01;
 pub const NO_DIAL: &str = "pair_no_dial";
 pub const MOVES: usize = 0;
 pub const KEEPS: usize = 1;
@@ -114,7 +114,7 @@ pub struct Fast {
 }
 
 impl Priced {
-    fn add(&mut self, contract: &Contract, settles_at: f64, prices: &[f64]) {
+    pub(super) fn add(&mut self, contract: &Contract, settles_at: f64, prices: &[f64]) {
         let above = settles_at - contract.strike;
         let worth = match contract.side {
             Side::Call => above.max(0.0),

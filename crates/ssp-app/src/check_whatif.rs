@@ -1,6 +1,7 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED};
 use crate::check_whatif_exam::examined;
+use crate::check_whatif_peak::peaked;
 use crate::check_whatif_time::timed;
 use crate::cli_whatif::{Folders, MeasureArgs, SpreadsArgs, WhatIfArgs};
 use crate::peak::peak_rss_kib;
@@ -54,6 +55,7 @@ pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -
         WhatIfArgs::Measure(args) => measured(args, least),
         WhatIfArgs::Time(args) => timed(args, least),
         WhatIfArgs::Exam(args) => examined(args, least),
+        WhatIfArgs::Peak(args) => peaked(args, least),
         WhatIfArgs::Spreads(args) => counted(args, least),
     };
     let said = done.and_then(|(code, said)| {

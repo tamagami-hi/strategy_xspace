@@ -25,6 +25,7 @@ const MINUTES: u64 = 375;
 const TILT: f64 = -0.06;
 const BEND: f64 = 1.5;
 const PAISE: f64 = 100.0;
+const TURNS: u64 = 200;
 const STRIKES_MOVED: [i32; 4] = [0, 1, -1, 2];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -52,6 +53,8 @@ pub(crate) struct Market {
     pub drift: f64,
     pub tilt: f64,
     pub tilt_swing: f64,
+    pub back: f64,
+    pub cools: f64,
 }
 
 pub(crate) fn weekdays(from: Date, count: usize) -> Vec<Date> {
@@ -83,6 +86,8 @@ impl Market {
             drift: 0.0,
             tilt: TILT,
             tilt_swing: 0.0,
+            back: 0.0,
+            cools: 0.0,
         }
     }
 
@@ -168,7 +173,8 @@ impl Market {
 
     fn level(&self, date: Date, minute: u64) -> f64 {
         let slow = 0.000_005 * minute as f64;
-        let quick = 0.000_17 * minute.saturating_sub(100).min(60) as f64;
+        let within = |from: u64| minute.saturating_sub(from).min(60) as f64;
+        let quick = 0.000_17 * (within(100) - self.back * within(TURNS));
         let way = match self.falls(date) {
             true => -1.0,
             false => 1.0,
@@ -248,7 +254,8 @@ impl Market {
                 height += lifts[lift];
             }
             let passed = *opened.get_or_insert(moment.tau) - moment.tau;
-            let grown = (self.drift * passed).exp();
+            let cooled = self.cools * minute.saturating_sub(TURNS) as f64 / 60.0;
+            let grown = (self.drift * passed - cooled).exp();
             let own = 1.0 + self.noise * (dice.below(2_001) as f64 / 1_000.0 - 1.0);
             let smile = |x: f64| {
                 let place = (x + stood / root) * root.powf(self.kept);

@@ -64,3 +64,65 @@ fn a_start_s_next_hour_holds_the_furthest_level_reached_not_the_last() {
         None
     );
 }
+
+fn moved(price: impl Fn(u64) -> f64, way: Way) -> Option<[u64; 3]> {
+    let found = fast_move(&minutes(price), HOURS, way)?;
+    let of = [found.began, found.first_fast, found.furthest];
+    Some(of.map(|second| (second - OPEN) / 60))
+}
+
+#[test]
+fn a_fast_move_begins_at_the_last_of_the_highest_closes_and_ends_at_the_first_furthest_point() {
+    let fall = |minute: u64| match minute {
+        90 | 100 => 25_200.0,
+        ..=119 => 25_150.0,
+        120..=129 => 25_020.0,
+        130..=139 => 25_000.0,
+        140 | 150 => 24_900.0,
+        360.. => 24_000.0,
+        _ => 24_950.0,
+    };
+    assert_eq!(moved(fall, Way::Fall), Some([100, 130, 140]));
+    assert_eq!(moved(fall, Way::Rise), None);
+    let rise = |minute: u64| 50_000.0 - fall(minute);
+    assert_eq!(moved(rise, Way::Rise), Some([100, 130, 140]));
+    assert_eq!(moved(rise, Way::Fall), None);
+}
+
+#[test]
+fn a_slow_move_and_a_gap_of_the_night_are_no_fast_move() {
+    let slow = |minute: u64| match minute {
+        100 => 25_200.0,
+        ..=160 => 25_100.0,
+        _ => 25_000.0,
+    };
+    assert_eq!(moved(slow, Way::Fall), None);
+    let a_minute_sooner = |minute: u64| match minute {
+        160 => 25_000.0,
+        _ => slow(minute),
+    };
+    assert_eq!(moved(a_minute_sooner, Way::Fall), Some([100, 160, 160]));
+    let after_a_gap = minutes(|_| 24_000.0);
+    let held = after_a_gap.within(OPEN, OPEN + 375 * 60);
+    let opened = Minutes::made([(OPEN, 25_000.0)], held);
+    assert_eq!(fast_move(&opened, HOURS, Way::Fall), None);
+}
+
+#[test]
+fn the_furthest_point_leaves_half_an_hour_and_none_is_taken_before_the_rule_begins() {
+    let from = |quick: u64| {
+        move |minute: u64| match minute {
+            m if m < quick => 25_000.0,
+            m => 24_800.0 - m as f64 / 10.0,
+        }
+    };
+    assert_eq!(moved(from(300), Way::Fall), Some([299, 300, 345]));
+    assert_eq!(moved(from(345), Way::Fall), Some([344, 345, 345]));
+    assert_eq!(moved(from(346), Way::Fall), None, "too late");
+    let early = |minute: u64| match minute {
+        1 => 25_000.0,
+        2 | 3 => 24_700.0,
+        _ => 24_790.0,
+    };
+    assert_eq!(moved(early, Way::Fall), Some([1, 2, 5]));
+}
