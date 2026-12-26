@@ -55,8 +55,8 @@ pub fn ranked(
     let half = |minute: usize| f64::from(edges.upper[minute] - edges.lower[minute]) / 2.0;
     let least = half(WIDE_FROM);
     let (mut away, mut weights) = (vec![0.0; kept.paths()], 0.0);
-    for minute in 1..=until {
-        let Some(real) = came[minute] else {
+    for (minute, real) in came.iter().enumerate().take(until + 1).skip(1) {
+        let Some(real) = real else {
             continue;
         };
         let weight = 0.5_f64.powf((until - minute) as f64 / HALF_AFTER);
