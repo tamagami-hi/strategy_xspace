@@ -217,6 +217,10 @@ fn errors(days: &[DayErrors], rules: &[&str], events: &Events) -> Vec<Value> {
             let held = means(&every, &|row| row.key.group == group && row.is_judged());
             table.add("group", group.name(), after, &held);
         }
+        for way in Way::ALL {
+            let held = means(&every, &|row| row.key.way == way && marked(row));
+            table.add("side", way.name(), after, &held);
+        }
         for hour in Hour::ALL {
             let held = means(&every, &|row| row.hour == hour && marked(row));
             table.add("hour", hour.name(), after, &held);

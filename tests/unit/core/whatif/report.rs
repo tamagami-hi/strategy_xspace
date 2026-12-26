@@ -87,7 +87,7 @@ fn the_report_holds_every_dial_every_error_and_every_mark() {
     assert_eq!(
         by.into_iter().collect::<Vec<&str>>(),
         [
-            "all", "distance", "event", "fast", "group", "hour", "option", "year"
+            "all", "distance", "event", "fast", "group", "hour", "option", "side", "year"
         ]
     );
     let falls = errors
@@ -247,4 +247,29 @@ fn every_dial_is_listed_with_what_time_alone_does() {
     for finding in ["time_alone_as", "drift_told_from_0"] {
         assert_eq!(rows[0].get(finding), None, "{finding}");
     }
+}
+
+#[test]
+fn ordinary_falls_and_rises_have_rows_of_their_own() {
+    let measured = true_market();
+    let report = measured_json(measured, &[]);
+    let errors = report["errors"].as_array().unwrap();
+    let mut means = Vec::new();
+    for way in Way::ALL {
+        let row = errors
+            .iter()
+            .find(|row| row["by"] == "side" && row["of"] == way.name() && row["after"] == "60")
+            .unwrap();
+        let of_side = |row: &Row| {
+            let asked = row.key.after == After::Sixty && row.key.way == way;
+            asked && row.key.group.is_marked() && row.is_judged()
+        };
+        let days = measured.errors.iter();
+        let held: Vec<Vec<f64>> = days.filter_map(|day| day.means(of_side)).collect();
+        assert_eq!(row["days"], held.len());
+        let mean = held.iter().map(|errors| errors[0]).sum::<f64>() / held.len() as f64;
+        assert!((row["m"].as_f64().unwrap() - mean).abs() < 1e-9);
+        means.push(mean);
+    }
+    assert!((means[0] - means[1]).abs() > 0.01, "{means:?}");
 }
