@@ -1,7 +1,9 @@
 use super::*;
 use crate::candles::support::copied;
+use crate::whatif::days::READ_FOR_STUDY;
 use crate::whatif::held::tests::{rows, what_if};
 use crate::whatif::known::tests::known_on;
+use crate::whatif::made::weekdays;
 use crate::whatif::played::tests::{by_the_second, open_of, seconds_day};
 
 const WEDNESDAY: Date = date!(2021 - 01 - 06);
@@ -41,6 +43,20 @@ fn a_reader_that_judges_is_lent_no_shut_day_whatever_was_opened_to_look_at() {
     let days = std::iter::successors(Some(first), |date| date.next_day()).take(122);
     let lent = days.filter(|date| IndexLent::of(Index::Nifty, *date, Asks::ToJudge).is_some());
     assert_eq!(lent.count(), 0);
+}
+
+#[test]
+fn whatever_may_be_looked_at_is_read_by_no_test() {
+    let shut = weekdays(date!(2026 - 09 - 01), 88);
+    assert_eq!(shut.last(), Some(&date!(2026 - 12 - 31)));
+    let seen = |date: &Date| {
+        let whole = ToLookAt::day(Index::Nifty, *date).is_some();
+        whole || IndexLent::of(Index::Nifty, *date, Asks::ToLook).is_some()
+    };
+    let seen: Vec<Date> = shut.iter().copied().filter(seen).collect();
+    assert_eq!(seen, READ_FOR_STUDY);
+    let judged = |date: &&Date| IndexLent::of(Index::Nifty, **date, Asks::ToJudge).is_some();
+    assert_eq!(shut.iter().filter(judged).count(), 0);
 }
 
 #[test]
