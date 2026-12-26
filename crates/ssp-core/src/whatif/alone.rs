@@ -66,6 +66,15 @@ pub(super) struct Candidate {
 pub struct Tried(Vec<Vec<Candidate>>);
 
 impl Tried {
+    pub fn drifts_after(numbers: &Numbers, wanted: &[After]) -> Self {
+        let Self(every) = Self::drifts(numbers);
+        let of = |((after, _), tried)| match wanted.contains(&after) {
+            true => tried,
+            false => Vec::new(),
+        };
+        Self(places().zip(every).map(of).collect())
+    }
+
     pub fn drifts(numbers: &Numbers) -> Self {
         let from_nothing = (0..=numbers.drifts).flat_map(|size| [size, -size]);
         let of = |drift| {

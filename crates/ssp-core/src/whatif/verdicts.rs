@@ -1,5 +1,7 @@
-use crate::whatif::decay::{DecayOfDay, NEAR, Part, RULES, Strikes, Sums};
+use crate::whatif::back::{Days, Moved};
+use crate::whatif::decay::{Cells, DecayOfDay, NEAR, Part};
 use crate::whatif::redraw::{SEED, drawn, middle_90};
+use crate::whatif::span::{Pair, RULES, Strikes, Sums};
 
 pub const WITHIN: f64 = 0.10;
 const MOVES: usize = 0;
@@ -13,14 +15,15 @@ pub enum Outcome {
 }
 
 impl Outcome {
-    pub fn of(ratio: Option<f64>, range: Option<[f64; 2]>) -> Self {
-        let Some((ratio, [low, high])) = ratio.zip(range) else {
+    pub fn of(off_by: Option<f64>, range: Option<[f64; 2]>) -> Self {
+        let Some((off_by, [low, high])) = off_by.zip(range) else {
             return Self::NotKnown;
         };
-        match (low < -WITHIN && high > WITHIN, ratio.abs() <= WITHIN) {
-            (true, _) => Self::NotKnown,
-            (_, true) => Self::Trusted,
-            (_, false) => Self::Failed,
+        let holds = |limit: f64| low <= -limit && high >= limit;
+        match (off_by.abs() <= WITHIN, holds(WITHIN), holds(0.0)) {
+            (true, false, _) => Self::Trusted,
+            (false, _, false) => Self::Failed,
+            _ => Self::NotKnown,
         }
     }
 
@@ -33,6 +36,28 @@ impl Outcome {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Figure {
+    pub off_by: Option<f64>,
+    pub range: Option<[f64; 2]>,
+    pub outcome: Outcome,
+}
+
+impl Figure {
+    pub fn of(off_by: Option<f64>, drawn: Vec<f64>) -> Self {
+        let range = middle_90(drawn);
+        Self {
+            off_by,
+            range,
+            outcome: Outcome::of(off_by, range),
+        }
+    }
+
+    pub fn is_trusted(&self) -> bool {
+        self.outcome == Outcome::Trusted
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Verdict {
     pub days_left: usize,
@@ -41,29 +66,36 @@ pub struct Verdict {
     pub rule: usize,
     pub days: usize,
     pub options: u32,
-    pub ratio: Option<f64>,
-    pub range: Option<[f64; 2]>,
+    pub over_many_days: Figure,
+    pub back_where_it_was: Figure,
+    pub a_fall_adds: Option<f64>,
+    pub a_rise_adds: Option<f64>,
     pub share: Option<f64>,
+    pub traded: u32,
     pub as_traded: Option<f64>,
     pub movement: Option<f64>,
     pub on_falls: Option<f64>,
     pub on_rises: Option<f64>,
     pub lean: Option<f64>,
-    pub outcome: Outcome,
 }
 
-pub fn verdicts(days: &[DecayOfDay], redraws: usize) -> Vec<Verdict> {
+pub fn verdicts(
+    days: &[DecayOfDay],
+    of_day: impl Fn(&DecayOfDay) -> &Cells,
+    redraws: usize,
+) -> Vec<Verdict> {
     let mut found = Vec::new();
     for days_left in NEAR {
-        for part in Part::ALL {
+        for part in Part::judged(days_left).iter().copied() {
             for strikes in Strikes::ALL {
                 let near = days.iter().filter(|day| day.days_left == days_left);
-                let held = near.filter_map(|day| day.parts.get(&(part, strikes)));
+                let held = near.filter_map(|day| of_day(day).get(&(part, strikes)));
                 let held: Vec<Sums> = held.copied().collect();
                 let seed = SEED ^ (found.len() / RULES.len()) as u64;
                 for rule in 0..RULES.len() {
                     let of = Shown { held: &held, rule };
-                    let (ratio, range) = (of.ratio(), of.range(redraws, seed));
+                    let [over_many_days, back_where_it_was] = of.figures(redraws, seed);
+                    let answer = of.moved(|_| 1.0).back();
                     let time: f64 = held.iter().map(|sums| sums.time[rule]).sum();
                     let value: f64 = held.iter().map(|sums| sums.time_value).sum();
                     let moves: f64 = held.iter().map(|sums| sums.movement).sum();
@@ -74,19 +106,21 @@ pub fn verdicts(days: &[DecayOfDay], redraws: usize) -> Vec<Verdict> {
                         rule,
                         days: held.len(),
                         options: held.iter().map(|sums| sums.options).sum(),
-                        ratio,
-                        range,
+                        over_many_days,
+                        back_where_it_was,
+                        a_fall_adds: answer.map(|found| found.a_fall_adds),
+                        a_rise_adds: answer.map(|found| found.a_rise_adds),
                         share: (value > 0.0).then(|| time / value),
-                        as_traded: of.over_time(|sums| sums.as_traded[rule], |_| true),
+                        traded: held.iter().map(|sums| sums.traded.options).sum(),
+                        as_traded: of.as_traded(),
                         movement: (!held.is_empty()).then(|| moves / held.len() as f64),
                         on_falls: of
-                            .over_time(|sums| sums.errors[rule], |sums| sums.movement < 0.0),
+                            .over_the_clock(|sums| sums.errors[rule], |sums| sums.movement < 0.0),
                         on_rises: of
-                            .over_time(|sums| sums.errors[rule], |sums| sums.movement >= 0.0),
+                            .over_the_clock(|sums| sums.errors[rule], |sums| sums.movement >= 0.0),
                         lean: (rule == MOVES)
-                            .then(|| of.over_time(|sums| sums.lean, |_| true))
+                            .then(|| of.over_the_clock(|sums| sums.lean, |_| true))
                             .flatten(),
-                        outcome: Outcome::of(ratio, range),
                     });
                 }
             }
@@ -101,39 +135,64 @@ struct Shown<'a> {
 }
 
 impl Shown<'_> {
-    fn over_time(&self, what: impl Fn(&Sums) -> f64, days: impl Fn(&Sums) -> bool) -> Option<f64> {
+    fn over_the_clock(
+        &self,
+        what: impl Fn(&Sums) -> f64,
+        days: impl Fn(&Sums) -> bool,
+    ) -> Option<f64> {
         let held = self.held.iter().filter(|sums| days(sums));
-        let (all, time) = held.fold((0.0, 0.0), |(all, time), sums| {
-            (all + what(sums), time + sums.time[self.rule])
+        let (all, clock) = held.fold((0.0, 0.0), |(all, clock), sums| {
+            (all + what(sums), clock + sums.clock[self.rule])
         });
-        (time > 0.0).then(|| all / time)
+        (clock > 0.0).then(|| all / clock)
     }
 
-    fn ratio(&self) -> Option<f64> {
-        self.over_time(|sums| sums.errors[self.rule], |_| true)
+    fn as_traded(&self) -> Option<f64> {
+        let sum = |part: fn(&Sums) -> Pair<f64>| -> f64 {
+            self.held.iter().map(|sums| part(sums)[self.rule]).sum()
+        };
+        let clock = sum(|sums| sums.traded.clock);
+        (clock > 0.0).then(|| sum(|sums| sums.traded.errors) / clock)
     }
 
-    fn range(&self, redraws: usize, seed: u64) -> Option<[f64; 2]> {
-        let mut ratios = Vec::new();
+    fn moved(&self, count: impl Fn(usize) -> f64) -> Days {
+        let mut all = Days::default();
+        for (at, sums) in self.held.iter().enumerate() {
+            let day = Moved {
+                heights: sums.heights,
+                errors: sums.errors[self.rule],
+                clock: sums.clock[self.rule],
+            };
+            all.add(count(at), &day);
+        }
+        all
+    }
+
+    fn figures(&self, redraws: usize, seed: u64) -> [Figure; 2] {
+        let read = |days: Days| [days.over_all(), days.back().map(|found| found.off_by)];
+        let mut ranges = [Vec::new(), Vec::new()];
         drawn(self.held.len(), redraws, seed, |counts| {
-            let (mut errors, mut time) = (0.0, 0.0);
-            for (sums, count) in self.held.iter().zip(counts) {
-                errors += f64::from(*count) * sums.errors[self.rule];
-                time += f64::from(*count) * sums.time[self.rule];
+            let found = read(self.moved(|at| f64::from(counts[at])));
+            for (range, off_by) in ranges.iter_mut().zip(found) {
+                range.extend(off_by);
             }
-            ratios.extend((time > 0.0).then(|| errors / time));
         });
-        middle_90(ratios)
+        let [many, rest] = ranges;
+        let [over_many_days, back_where_it_was] = read(self.moved(|_| 1.0));
+        [
+            Figure::of(over_many_days, many),
+            Figure::of(back_where_it_was, rest),
+        ]
     }
 }
 
-pub fn rule_used(found: &[Verdict]) -> &'static str {
+pub fn rule_used(found: &[Verdict]) -> usize {
     let off = |of: &Verdict, rule: usize| {
         let mut held = found.iter().filter(|other| other.rule == rule);
         let same = |other: &&Verdict| {
             (other.days_left, other.part, other.strikes) == (of.days_left, of.part, of.strikes)
         };
-        held.find(same)?.ratio.map(f64::abs)
+        held.find(same)?.back_where_it_was.off_by.map(f64::abs)
     };
     let mut further = found
         .iter()
@@ -143,7 +202,7 @@ pub fn rule_used(found: &[Verdict]) -> &'static str {
         both.is_some_and(|(keeps, moves)| keeps < moves)
     };
     let keeps = further.clone().next().is_some() && further.all(nearer);
-    RULES[if keeps { KEEPS } else { MOVES }].0
+    if keeps { KEEPS } else { MOVES }
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-use crate::whatif::alone::{Candidate, Step, Tried, place, places};
+use crate::whatif::alone::{Candidate, Needed, Step, Tried, place, places};
 use crate::whatif::cells::{makes_a_dial, priced};
 use crate::whatif::form::{After, Group, Key, Way};
 use crate::whatif::judge::{Contract, Judged, Missed};
@@ -129,6 +129,14 @@ pub struct Making<'a> {
 }
 
 impl Making<'_> {
+    fn every_year(&self, days: &[DayTimes]) -> Vec<Times> {
+        let years = days.iter().map(|day| day.date.year());
+        let first = years.clone().min();
+        let span = first.zip(years.max()).into_iter();
+        let after = span.flat_map(|(first, last)| first + 1..=last + 1);
+        after.map(|year| self.drifts(days, year)).collect()
+    }
+
     pub fn drifts(&self, days: &[DayTimes], year: i32) -> Times {
         self.times(days, year, |_, _| None)
     }
@@ -197,6 +205,24 @@ impl Making<'_> {
             days: held.len(),
         })
     }
+}
+
+pub fn made_in_two_passes(
+    (numbers, threads): (&Numbers, usize),
+    drifts: &Tried,
+    mut read: impl FnMut(&Tried) -> Vec<DayTimes>,
+) -> Vec<Times> {
+    let making = |tried| Making {
+        numbers,
+        tried,
+        ranges: Ranges::Drawn,
+        threads,
+    };
+    let first = making(drifts).every_year(&read(drifts));
+    let tried = Tried::times(&Needed::by(&first));
+    let held = read(&tried);
+    let with = |first: &Times| making(&tried).with(&held, first);
+    first.iter().map(with).collect()
 }
 
 type DayRows<'a> = [Option<&'a TimesCell>; Way::ALL.len()];

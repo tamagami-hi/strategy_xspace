@@ -12,7 +12,7 @@ use crate::whatif::judge::Known;
 use crate::whatif::rules::SLOPE;
 use crate::whatif::spot::tests::sessions;
 use crate::whatif::spot::{Hours, MINUTE, Minutes};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use time::macros::date;
 use time::{Date, Weekday};
 
@@ -45,6 +45,8 @@ pub(crate) struct Market {
     pub seed: u64,
     pub list_moves: i32,
     pub morning: f64,
+    pub uneven: f64,
+    pub height: f64,
     pub kept: f64,
     pub drift: f64,
     pub tilt: f64,
@@ -74,6 +76,8 @@ impl Market {
             seed: 7,
             list_moves: 1,
             morning: 1.0,
+            uneven: 0.0,
+            height: 0.0085,
             kept: 0.0,
             drift: 0.0,
             tilt: TILT,
@@ -162,7 +166,8 @@ impl Market {
             true => -1.0,
             false => 1.0,
         };
-        (LEVEL * (way * (slow + quick)).exp() * PAISE).round() / PAISE
+        let pace = 1.0 + self.uneven * [0.0, 1.0, -1.0, 0.5, -0.5][self.at(date) / 4 % 5];
+        (LEVEL * (way * pace * (slow + quick)).exp() * PAISE).round() / PAISE
     }
 
     pub(crate) fn index(&self, date: Date) -> Minutes {
@@ -179,6 +184,13 @@ impl Market {
         let days = trading.through(day.date, day.expiry).unwrap();
         let clock = Clock::for_day(&self.past(), days, Index::Nifty, &sessions()).unwrap();
         let expires = clock.settles();
+        let mornings = BTreeSet::from([day.date, day.expiry])
+            .into_iter()
+            .map(|date| {
+                let open = Hours::of(&sessions(), Index::Nifty, date).unwrap().open;
+                (open, open + 125 * MINUTE)
+            });
+        let mornings: Vec<(u64, u64)> = mornings.collect();
         let index = self.index(day.date);
         let mut dice = SplitMix64::new(self.seed ^ self.at(day.date) as u64);
         let swing = match self.at(day.date) / 2 % 3 {
@@ -188,7 +200,7 @@ impl Market {
         };
         let tilt = self.tilt * swing;
         let strikes = self.strikes(day.date);
-        let (mut height, mut stood) = (0.0085, 0.0);
+        let (mut height, mut stood) = (self.height, 0.0);
         let mut opened = None;
         let mut lifts: Vec<f64> = Vec::new();
         let mut before: Option<ChainFrame> = None;
@@ -196,9 +208,11 @@ impl Market {
         for minute in 1..=MINUTES {
             let second = hours.open + minute * MINUTE;
             let ours = Moment::at(&clock, &index, (RATE, expires), second).unwrap();
-            let ahead = clock.left(second.max(hours.open + 125 * MINUTE));
+            let still = mornings
+                .iter()
+                .map(|(open, ends)| clock.left(second.max(*open)) - clock.left(second.max(*ends)));
             let moment = Moment {
-                tau: ahead + self.morning * (ours.tau - ahead),
+                tau: ours.tau - (1.0 - self.morning) * still.sum::<f64>(),
                 ..ours
             };
             let from = match minute {

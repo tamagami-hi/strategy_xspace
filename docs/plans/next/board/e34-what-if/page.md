@@ -45,7 +45,7 @@ The page's sentences, so that they are the same everywhere:
 | minutes left out | "12 minutes left out at this speed." |
 | an expiry day from 14:30 | "The last hour of an expiry day was judged by no mark: nothing vouches for these prices." |
 | the last half hour of an expiry day, where the at-the-money IV and the smile stood | "Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high." |
-| what time takes | "₹31 goes by 14:00 if nothing moves; 62 points either way make it good. Whoever sold it keeps it only if nothing moves." |
+| what time takes | "₹31 goes by 14:00 if the index is then where it is now, after its usual ups and downs; 62 points either way make it good. Whoever sold it keeps it only then." |
 | a part of the day whose proof is not trusted | "What time takes in the afternoon is not shown: on past days it did not fit the real premiums." |
 | theta beside the replay's | "For the next hour, counted by how much the market usually moves in it. The replay counts by the wall clock." |
 

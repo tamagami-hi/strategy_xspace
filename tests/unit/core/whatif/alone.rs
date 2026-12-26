@@ -56,3 +56,19 @@ fn the_time_dials_are_tried_in_every_shape_at_each_drift_some_year_has() {
         .collect();
     assert_eq!(held, expected);
 }
+
+#[test]
+fn the_drifts_of_one_time_ahead_are_tried_there_and_nowhere_else() {
+    let numbers = small();
+    let (every, hour) = (
+        Tried::drifts(&numbers),
+        Tried::drifts_after(&numbers, &[After::Sixty]),
+    );
+    for (after, group) in places() {
+        let expected = match after {
+            After::Sixty => every.at(after, group),
+            _ => &[],
+        };
+        assert_eq!(hour.at(after, group), expected);
+    }
+}

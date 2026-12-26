@@ -15,7 +15,7 @@ use crate::whatif::numbers::Numbers;
 use crate::whatif::own::{OwnDay, own_day};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::threads::spread;
-use crate::whatif::times::{DayTimes, Making, Times, day_times};
+use crate::whatif::times::{Times, day_times, made_in_two_passes};
 use std::collections::BTreeSet;
 use time::Date;
 
@@ -197,26 +197,11 @@ impl<F> Run<F> {
     where
         F: Fn(&P) -> Read + Sync,
     {
-        let threads = self.threads;
-        let making = |tried| Making {
-            numbers,
-            tried,
-            ranges: Ranges::Drawn,
-            threads,
-        };
         let read = |tried: &Tried| {
             let (held, _) = self.each(days, |judged| Ok(day_times(judged, numbers, tried)));
             held
         };
-        let tried = Tried::drifts(numbers);
-        let held = read(&tried);
-        let first: Vec<Times> = years_after(&held)
-            .map(|year| making(&tried).drifts(&held, year))
-            .collect();
-        let tried = Tried::times(&Needed::by(&first));
-        let held = read(&tried);
-        let with = |first: &Times| making(&tried).with(&held, first);
-        first.iter().map(with).collect()
+        made_in_two_passes((numbers, self.threads), &Tried::drifts(numbers), read)
     }
 
     fn each<P: ChainPermit, T: Send>(
@@ -300,14 +285,6 @@ fn forward_gap(judged: &Judged, start_every: u64) -> Option<f64> {
     let cuts = judged.starts(start_every).map(|start| judged.cut(start));
     let gaps = cuts.filter_map(|cut| cut.ok()?.forward_gap.map(f64::abs));
     median(gaps.collect())
-}
-
-fn years_after(days: &[DayTimes]) -> impl Iterator<Item = i32> {
-    let years = days.iter().map(|day| day.date.year());
-    let first = years.clone().min();
-    let span = first.zip(years.max());
-    span.into_iter()
-        .flat_map(|(first, last)| first + 1..=last + 1)
 }
 
 fn made(

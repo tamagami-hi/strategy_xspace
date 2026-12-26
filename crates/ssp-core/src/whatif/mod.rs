@@ -1,5 +1,6 @@
 pub mod alone;
 pub mod average;
+pub mod back;
 pub mod cells;
 pub mod check;
 pub mod choose;
@@ -28,6 +29,7 @@ pub mod redraw;
 pub mod report;
 pub mod rule;
 pub mod rules;
+pub mod span;
 pub mod spot;
 mod spots;
 pub mod spreads;

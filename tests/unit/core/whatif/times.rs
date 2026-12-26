@@ -47,6 +47,30 @@ fn found(days: &[Judged], year: i32) -> (Times, Times) {
     (first, times)
 }
 
+#[test]
+fn every_year_is_made_in_both_passes_from_two_readings_of_its_days() {
+    let held = market(BLEND, (0.6, 0.0));
+    let numbers = drifting();
+    let mut times = Vec::new();
+    let mut readings = Vec::new();
+    for tried in [Tried::drifts(&numbers), Tried::drifts_after(&numbers, &[])] {
+        let made = made_in_two_passes((&numbers, 3), &tried, |tried| {
+            readings.push(tried.clone());
+            read(&held, &numbers, tried)
+        });
+        times.push(made);
+    }
+    let (_, own) = found(&held, 2021);
+    assert_eq!(times[0].iter().find(|made| made.year == 2021), Some(&own));
+    assert_eq!(times[0].len(), 3);
+    assert_eq!(readings.len(), 4);
+    let none = times[1].iter().all(|made| {
+        let mut every = places().map(|(after, group)| made.at(after, group));
+        every.all(|made| made.is_none())
+    });
+    assert!(none, "nothing is tried, nothing is made");
+}
+
 const BLEND: Truth = Truth::Blend {
     fall: 0.5,
     rise: 1.0,
@@ -242,6 +266,18 @@ fn the_time_dial_is_searched_at_its_year_s_own_drift_alone_and_keeps_that_drift_
         assert_eq!(made.drift_range, None);
         assert_eq!(made.time_range.unwrap()[1], TIMES[time]);
     }
+}
+
+#[test]
+fn every_year_after_the_first_day_s_has_a_drift_from_the_days_before_it() {
+    let numbers = drifting();
+    let tried = Tried::drifts(&numbers);
+    let making = making(&numbers, &tried, 3);
+    let every = making.every_year(between());
+    let years: Vec<i32> = every.iter().map(|times| times.year).collect();
+    assert_eq!(years, [2020, 2021, 2022]);
+    assert_eq!(every[1], making.drifts(between(), 2021));
+    assert!(making.every_year(&[]).is_empty());
 }
 
 #[test]

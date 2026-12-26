@@ -18,18 +18,27 @@ use time::Date;
 
 #[derive(Debug, Clone)]
 pub struct Evening {
-    day: Day,
-    cut: Cut,
-    prices: Prices,
-    timed: Timed,
+    pub(super) day: Day,
+    pub(super) cut: Cut,
+    pub(super) prices: Prices,
+    pub(super) timed: Timed,
 }
 
 #[derive(Debug, Clone)]
 pub struct Morning {
-    day: Day,
-    second: u64,
-    minutes: Minutes,
-    prices: Prices,
+    pub(super) day: Day,
+    pub(super) second: u64,
+    pub(super) minutes: Minutes,
+    pub(super) prices: Prices,
+}
+
+impl Evening {
+    pub fn next<'a>(&self, mornings: &'a [Morning], trading: &TradingDays) -> Option<&'a Morning> {
+        let next = trading.after(self.day.date)?;
+        let same =
+            |morning: &&Morning| morning.day.date == next && morning.day.expiry == self.day.expiry;
+        mornings.iter().find(same)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -75,13 +84,7 @@ pub fn nights(
     trading: &TradingDays,
     numbers: &Numbers,
 ) -> Vec<Night> {
-    let of = |evening: &Evening| {
-        let next = trading.after(evening.day.date)?;
-        let same = |morning: &&Morning| {
-            morning.day.date == next && morning.day.expiry == evening.day.expiry
-        };
-        night(evening, mornings.iter().find(same)?, numbers)
-    };
+    let of = |evening: &Evening| night(evening, evening.next(mornings, trading)?, numbers);
     evenings.iter().filter_map(of).collect()
 }
 

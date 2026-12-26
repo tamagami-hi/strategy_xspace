@@ -75,7 +75,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T34 | Over the nights to the expiry, by the same marks | [market](market.md#t34-over-the-nights) | cloud, then local | T33 |
 | T35 | Live | below | **local**, on the operator's word | T33 |
 | T36 | The close | below | **local** | T35 |
-| T40 | What time alone takes, and its proof | [measure](measure.md) | cloud; the run is **local** | T6 |
+| T40 | What time alone takes, and its proof | [measure](measure.md) | cloud; the run is **local** | T7 |
 | T41 | The Greeks by a real step, and the move that makes good what time takes | [market](market.md) | cloud | T19 |
 | T42 | Both beside the contract, on the page | [page](page.md) | cloud | T28, T30, T41 |
 

@@ -176,14 +176,19 @@ fn point(side: Side, forward: f64, strike: f64, moment: Moment, price: f64) -> O
 }
 
 fn line(points: &[Point], x: f64) -> Option<f64> {
+    drawn(points, x, |point| Some(point.sigma))
+}
+
+fn drawn(points: &[Point], x: f64, read: impl Fn(&Point) -> Option<f64>) -> Option<f64> {
     let above = points.partition_point(|point| point.x < x);
     let high = points.get(above)?;
     if high.x == x {
-        return Some(high.sigma);
+        return read(high);
     }
     let low = points.get(above.checked_sub(1)?)?;
     let share = (x - low.x) / (high.x - low.x);
-    Some(low.sigma + share * (high.sigma - low.sigma))
+    let (low, high) = (read(low)?, read(high)?);
+    Some(low + share * (high - low))
 }
 
 fn slope_beside_a_bend(points: &[Point], height: f64) -> f64 {
@@ -213,6 +218,10 @@ fn slope_beside_a_bend(points: &[Point], height: f64) -> f64 {
 impl Cut {
     pub fn at(&self, x: f64) -> Option<f64> {
         line(&self.points, x)
+    }
+
+    pub fn drawn_at(&self, x: f64, read: impl Fn(f64) -> Option<f64>) -> Option<f64> {
+        drawn(&self.points, x, |point| read(point.x))
     }
 
     pub fn place(&self, strike: f64) -> Option<f64> {

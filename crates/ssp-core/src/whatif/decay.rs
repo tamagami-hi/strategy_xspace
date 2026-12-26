@@ -1,25 +1,21 @@
-use crate::archive::chain::columns::Side;
 use crate::clock::unix_second;
-use crate::whatif::average::Moment;
-use crate::whatif::cut::{Cut, Point};
+use crate::whatif::days::TradingDays;
+use crate::whatif::form::{After, Group};
 use crate::whatif::judge::{Judged, Missed};
-use crate::whatif::rules::{Ahead, Rule};
+use crate::whatif::nights::{Evening, Morning};
+use crate::whatif::rules::{Alone, Dials, Rule};
+use crate::whatif::span::{Pair, SIMPLE, Span, Strikes, Sums};
 use crate::whatif::spot::MINUTE;
-use crate::whatif::still::Still;
 use std::collections::BTreeMap;
-use std::ops::RangeInclusive;
 use time::macros::time;
 use time::{Date, Time};
 
-pub const RULES: [(&str, Rule); 2] = [("m", Rule::Moves), ("k", Rule::Keeps)];
 pub const NEAR: [usize; 2] = [0, 1];
-const HEIGHTS_OUT: RangeInclusive<f64> = 1.0..=2.0;
 const LAST_ON_AN_EXPIRY: Time = time!(15:15);
 const HOUR: u64 = 3600;
 const STILL_EVERY: u64 = 300;
 const STILL_AT_ITS_END: f64 = 0.0005;
 const STILL_ALL_ALONG: f64 = 0.0015;
-const SIDES: [Side; 2] = [Side::Call, Side::Put];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Part {
@@ -27,10 +23,21 @@ pub enum Part {
     Midday,
     Afternoon,
     Last,
+    Day,
+    Night,
 }
 
 impl Part {
-    pub const ALL: [Self; 4] = [Self::Morning, Self::Midday, Self::Afternoon, Self::Last];
+    const STILL: [Self; 3] = [Self::Morning, Self::Midday, Self::Afternoon];
+    pub const JUDGED_AFTER: [After; 4] = [After::Fifteen, After::Sixty, After::Long, After::Close];
+
+    pub fn judged(days_left: usize) -> &'static [Self] {
+        match days_left {
+            0 => &[Self::Morning, Self::Midday, Self::Afternoon, Self::Last],
+            1 => &[Self::Day, Self::Night],
+            _ => &[],
+        }
+    }
 
     pub fn name(self) -> &'static str {
         match self {
@@ -38,6 +45,25 @@ impl Part {
             Self::Midday => "11:20_to_13:25",
             Self::Afternoon => "13:25_to_15:00",
             Self::Last => "15:00_to_the_last_minute",
+            Self::Day => "09:30_to_the_close",
+            Self::Night => "the_close_to_09:20",
+        }
+    }
+
+    pub fn proves(self) -> &'static str {
+        match self {
+            Self::Last => "the_average",
+            _ => "the_clock",
+        }
+    }
+
+    pub fn after(self) -> Option<After> {
+        match self {
+            Self::Morning | Self::Midday => Some(After::Long),
+            Self::Afternoon => Some(After::Sixty),
+            Self::Last => Some(After::Fifteen),
+            Self::Day => Some(After::Close),
+            Self::Night => None,
         }
     }
 
@@ -48,6 +74,8 @@ impl Part {
             Self::Midday => (at(time!(11:20)), at(time!(13:25))),
             Self::Afternoon => (at(time!(13:25)), at(time!(15:00))),
             Self::Last => (at(time!(15:00)), last_minute(day)),
+            Self::Day => (at(time!(9:30)), last_minute(day)),
+            Self::Night => return None,
         };
         (from < to && to <= last_minute(day)).then_some((from, to))
     }
@@ -60,49 +88,6 @@ fn last_minute(day: &Judged) -> u64 {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Strikes {
-    AtTheMoney,
-    FurtherOut,
-}
-
-impl Strikes {
-    pub const ALL: [Self; 2] = [Self::AtTheMoney, Self::FurtherOut];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::AtTheMoney => "at_the_money",
-            Self::FurtherOut => "further_out",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Sums {
-    pub options: u32,
-    pub time_value: f64,
-    pub lost: f64,
-    pub movement: f64,
-    pub lean: f64,
-    pub errors: [f64; RULES.len()],
-    pub as_traded: [f64; RULES.len()],
-    pub time: [f64; RULES.len()],
-}
-
-impl Sums {
-    fn add(&mut self, option: Self) {
-        self.options += option.options;
-        self.time_value += option.time_value;
-        self.lost += option.lost;
-        self.lean += option.lean;
-        for rule in 0..RULES.len() {
-            self.errors[rule] += option.errors[rule];
-            self.as_traded[rule] += option.as_traded[rule];
-            self.time[rule] += option.time[rule];
-        }
-    }
-}
-
 pub type Cells = BTreeMap<(Part, Strikes), Sums>;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -110,33 +95,78 @@ pub struct DecayOfDay {
     pub date: Date,
     pub days_left: usize,
     pub parts: Cells,
+    pub with_drift: Cells,
     pub still_hours: Cells,
     pub missed: Missed,
 }
 
-pub fn decay_of(day: &Judged) -> DecayOfDay {
+fn drifting(alone: Alone) -> Pair<Rule> {
+    [0.0, 1.0].map(|answer| Rule::Blend(Dials { alone, answer }))
+}
+
+pub fn decay_of(day: &Judged, alone: impl Fn(After, Group) -> Option<Alone>) -> DecayOfDay {
     let mut found = DecayOfDay {
         date: day.day.date,
         days_left: day.day.days_left,
         parts: Cells::new(),
+        with_drift: Cells::new(),
         still_hours: Cells::new(),
         missed: day.unread.clone(),
     };
-    for part in Part::ALL {
+    for part in Part::judged(day.day.days_left) {
         let Some((from, to)) = part.of(day) else {
             continue;
         };
-        let held = passed(day, (from, to), &mut found.missed).into_iter();
-        found
-            .parts
-            .extend(held.map(|(at, sums)| ((part, at), sums)));
-        if let Some(from) = still_hour(day, (from, to)) {
-            let held = passed(day, (from, from + HOUR), &mut Missed::new()).into_iter();
+        let span = match Span::of(day, (from, to)) {
+            Ok(span) => span,
+            Err(reason) => {
+                *found.missed.entry(reason).or_default() += 1;
+                continue;
+            }
+        };
+        let named =
+            |held: BTreeMap<Strikes, Sums>| held.into_iter().map(|(at, sums)| ((*part, at), sums));
+        let first = span.passed(SIMPLE, &mut found.missed);
+        found.parts.extend(named(first));
+        let group = Group::of(&day.day, day.clock().settles(), from);
+        if let Some(alone) = part.after().and_then(|after| alone(after, group)) {
+            let second = span.passed(drifting(alone), &mut Missed::new());
+            found.with_drift.extend(named(second));
+        }
+    }
+    for part in Part::STILL {
+        let hour = part.of(day).and_then(|span| still_hour(day, span));
+        let span = hour.and_then(|from| Span::of(day, (from, from + HOUR)).ok());
+        if let Some(span) = span {
+            let held = span.passed(SIMPLE, &mut Missed::new()).into_iter();
             let held = held.map(|(at, sums)| ((part, at), sums));
             found.still_hours.extend(held);
         }
     }
     found
+}
+
+pub fn add_the_nights(
+    days: &mut [DecayOfDay],
+    evenings: &[Evening],
+    mornings: &[Morning],
+    trading: &TradingDays,
+) {
+    for day in days.iter_mut().filter(|day| day.days_left == 1) {
+        let evening = evenings.iter().find(|held| held.day.date == day.date);
+        let both = evening.and_then(|held| Some((held, held.next(mornings, trading)?)));
+        let span = both
+            .ok_or_else(|| "no_night".to_string())
+            .and_then(|(evening, morning)| Span::over_night(evening, morning));
+        match span {
+            Ok(span) => {
+                let held = span.passed(SIMPLE, &mut day.missed).into_iter();
+                let held = held.map(|(at, sums)| ((Part::Night, at), sums));
+                day.parts.extend(held);
+            }
+            Err(reason) => *day.missed.entry(reason).or_default() += 1,
+        }
+    }
 }
 
 fn still_hour(day: &Judged, (from, to): (u64, u64)) -> Option<u64> {
@@ -157,110 +187,6 @@ fn still_hour(day: &Judged, (from, to): (u64, u64)) -> Option<u64> {
     };
     let mut starts = (from..to).step_by(STILL_EVERY as usize);
     starts.find(|start| start + HOUR <= last && is_still(start))
-}
-
-fn passed(day: &Judged, (from, to): (u64, u64), missed: &mut Missed) -> BTreeMap<Strikes, Sums> {
-    let mut miss = |reason: String| *missed.entry(reason).or_default() += 1;
-    let mut found = BTreeMap::new();
-    let (start, end) = match (day.cut(from), day.cut(to)) {
-        (Ok(start), Ok(end)) => (start, end),
-        (Err(reason), _) => {
-            miss(format!("start_{reason}"));
-            return found;
-        }
-        (_, Err(reason)) => {
-            miss(format!("end_{reason}"));
-            return found;
-        }
-    };
-    let (Some(then), Some(now)) = (day.prices(from), day.prices(to)) else {
-        return found;
-    };
-    let standing = day.timed().standing(&start, to);
-    let smooth = (smoothed(&start, &start), smoothed(&end, &start));
-    let moved = Ahead::at_forward(&start, end.moment, end.forward);
-    let option = |side: Side, strike: f64| -> Option<Sums> {
-        let (before, after) = (then.price(side, strike)?, now.price(side, strike)?);
-        let errors = put_back((&start, &end), standing, side, strike)?;
-        let [lean, _] = put_back((&smooth.0, &smooth.1), standing, side, strike)?;
-        let mut sums = Sums {
-            options: 1,
-            time_value: Still::new(&start, Rule::Moves).premium(side, strike)?.time,
-            lost: before - after,
-            movement: moved.movement(),
-            lean,
-            errors,
-            ..Sums::default()
-        };
-        for (at, (_, rule)) in RULES.into_iter().enumerate() {
-            let predicted = moved.price(side, strike, moved.sigma(strike, rule)?)?;
-            sums.as_traded[at] = after - predicted;
-            sums.time[at] = Still::new(&start, rule).takes(standing, side, strike)?;
-        }
-        Some(sums)
-    };
-    let settles_at = start.settles_at();
-    let nearest = then.strikes.iter().copied().min_by(|a, b| {
-        let away = |strike: &f64| (strike - settles_at).abs();
-        away(a).total_cmp(&away(b))
-    });
-    let pair = nearest.map(|strike| SIDES.map(|side| option(side, strike)));
-    match pair {
-        Some([Some(mut call), Some(put)]) => {
-            call.add(put);
-            found.insert(Strikes::AtTheMoney, call);
-        }
-        _ => miss("no_pair_at_the_money".to_string()),
-    }
-    let mut out = Sums {
-        movement: moved.movement(),
-        ..Sums::default()
-    };
-    for strike in then.strikes.iter().copied() {
-        let heights = start.place(strike).map(|x| x.abs() / start.height);
-        if heights.is_some_and(|heights| HEIGHTS_OUT.contains(&heights)) {
-            let side = SIDES[usize::from(strike < settles_at)];
-            if let Some(sums) = option(side, strike) {
-                out.add(sums);
-            }
-        }
-    }
-    match out.options {
-        0 => miss("nothing_further_out".to_string()),
-        _ => {
-            found.insert(Strikes::FurtherOut, out);
-        }
-    }
-    found
-}
-
-fn put_back(
-    (start, end): (&Cut, &Cut),
-    standing: Moment,
-    side: Side,
-    strike: f64,
-) -> Option<[f64; RULES.len()]> {
-    let stood = Ahead::new(start, standing);
-    let off = |real: f64, rule: Rule| {
-        let price = |sigma| stood.price(side, strike, sigma);
-        Some(price(real)? - price(stood.sigma(strike, rule)?)?)
-    };
-    let same_heights = end.at(standing.place(strike, start.forward)?)?;
-    let its_own = end.at(end.place(strike)?)?;
-    Some([off(same_heights, RULES[0].1)?, off(its_own, RULES[1].1)?])
-}
-
-fn smoothed(read: &Cut, from: &Cut) -> Cut {
-    let bend = from.curve.unwrap_or(0.0) / from.height.powi(2);
-    let smile = |x: f64| from.height + from.tilt * x + bend * x * x;
-    let points = read.points.iter().map(|point| Point {
-        sigma: smile(point.x),
-        ..*point
-    });
-    Cut {
-        points: points.filter(|point| point.sigma > 0.0).collect(),
-        ..read.clone()
-    }
 }
 
 #[cfg(test)]
