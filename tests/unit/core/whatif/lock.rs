@@ -7,6 +7,7 @@ use crate::whatif::days::tests::{calendar, closed};
 use crate::whatif::openings::tests::{asked, record};
 use crate::whatif::openings::{open, openings};
 use std::path::PathBuf;
+use time::Month;
 use time::macros::date;
 
 const SENSEX_CHAIN: &str = "1MIN/CHAIN/BSE/SENSEX/2024/2024-03-28.bin.zst";
@@ -70,13 +71,18 @@ fn a_question_covers_its_own_locked_days_alone() {
 
 #[test]
 fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() {
-    let (before, studied, after) = (
-        date!(2026 - 12 - 21),
-        date!(2026 - 12 - 22),
-        date!(2026 - 12 - 23),
-    );
+    let december = |day| Date::from_calendar_date(2026, Month::December, day).unwrap();
     let october = date!(2026 - 10 - 27);
-    let held = [october, before, studied, after];
+    let studied = [18, 21, 22, 23, 24, 28].map(december);
+    let judged = [
+        date!(2026 - 09 - 01),
+        date!(2026 - 10 - 28),
+        december(17),
+        december(29),
+    ];
+    let named: Vec<Date> = std::iter::once(october).chain(studied).collect();
+    let mut held = [&named[..], &judged[..]].concat();
+    held.sort();
     let calendar = calendar(&held);
     let trading = TradingDays::held(&calendar, Exchange::Nse, &closed(&held));
     let listed = |question: Question| {
@@ -91,17 +97,31 @@ fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() 
         assert_eq!(sought, dates);
         (dates, listing.left_out)
     };
-    let named = [october, studied].map(|date| (date, LeftOut::ReadForStudy));
-    for question in [Question::RuleQuotes, Question::RuleSensex] {
-        assert_eq!(listed(question), (vec![before, after], named.to_vec()));
+    let left_out: Vec<(Date, LeftOut)> = named
+        .iter()
+        .map(|date| (*date, LeftOut::ReadForStudy))
+        .collect();
+    let covering = [
+        Question::RuleQuotes,
+        Question::RuleSensex,
+        Question::PathsSinceSep2026,
+    ];
+    for question in covering {
+        assert_eq!(listed(question), (judged.to_vec(), left_out.clone()));
+        let asked: Vec<Date> = held
+            .iter()
+            .copied()
+            .filter(|date| question.judges(*date))
+            .collect();
+        assert_eq!(asked, judged, "{question:?}");
+        assert!(held.iter().all(|date| question.covers(*date)));
+        assert_eq!(question.studied(&held), named);
+        assert_eq!(
+            question.studied(&[december(22), december(29)]),
+            studied[2..],
+            "from its files on"
+        );
     }
     assert_eq!(listed(Question::Rule2024), (vec![], vec![]));
-    for question in [Question::RuleQuotes, Question::RuleSensex] {
-        let judged = held.map(|date| question.judges(date));
-        assert_eq!(judged, [false, true, false, true], "{question:?}");
-        assert!(held.iter().all(|date| question.covers(*date)));
-        assert_eq!(question.studied(&held), [october, studied]);
-        assert_eq!(question.studied(&held[1..]), [studied], "from its files on");
-    }
     assert_eq!(LeftOut::ReadForStudy.name(), "read_for_study");
 }

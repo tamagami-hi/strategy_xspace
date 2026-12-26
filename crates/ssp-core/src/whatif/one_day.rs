@@ -17,7 +17,7 @@ pub struct Around<'a> {
     pub known: judge::Known<'a>,
     pub table: &'a PastTable,
     pub recent: &'a Path,
-    pub asks: Asks,
+    pub asks: Asks<'a>,
 }
 
 pub struct OneDay<'a, D> {
@@ -88,7 +88,7 @@ impl<'a, D: PlayedDay> OneDay<'a, D> {
         };
         let known = Known::at(self.day, second, stands)?;
         match self.around.asks {
-            Asks::ToLook => known.held_well_enough(),
+            Asks::ToLook | Asks::ToStart(_) => known.held_well_enough(),
             Asks::ToJudge => Ok(known),
         }
     }
