@@ -2,13 +2,13 @@ use crate::clock::unix_second;
 use crate::sim::settle::ProxyKind;
 use crate::tables::SessionRow;
 use crate::whatif::days::Index;
-use crate::whatif::memory::{Memories, Squares, YearsMemory};
-use crate::whatif::spot::{Hours, Minutes, holds_an_auction};
+use crate::whatif::memory::{DaySquares, Memories, Squares, YearsMemory};
+use crate::whatif::past_day::{NightKind, PastDay, squared};
+use crate::whatif::spot::{Hours, MINUTE, holds_an_auction};
+use time::Date;
 use time::macros::time;
-use time::{Date, Weekday};
 
 pub const SLOT: u64 = 300;
-const PERCENT: f64 = 100.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LeastDays {
@@ -25,90 +25,6 @@ impl LeastDays {
         auctions: 10,
         nights: 10,
     };
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum NightKind {
-    Ordinary,
-    Weekend,
-    Holiday,
-}
-
-impl NightKind {
-    pub const ALL: [Self; 3] = [Self::Ordinary, Self::Weekend, Self::Holiday];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Ordinary => "ordinary",
-            Self::Weekend => "weekend",
-            Self::Holiday => "holiday",
-        }
-    }
-
-    pub fn between(date: Date, next: Date) -> Self {
-        let mut skipped = std::iter::successors(date.next_day(), |day| day.next_day())
-            .take_while(|day| *day < next)
-            .peekable();
-        if skipped.peek().is_none() {
-            return Self::Ordinary;
-        }
-        let weekend = |day: Date| matches!(day.weekday(), Weekday::Saturday | Weekday::Sunday);
-        match skipped.all(weekend) {
-            true => Self::Weekend,
-            false => Self::Holiday,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct PastDay {
-    pub date: Date,
-    pub vix: f64,
-    pub night: Option<(NightKind, f64)>,
-    pub slots: Vec<Option<f64>>,
-    pub auction: Option<f64>,
-}
-
-impl PastDay {
-    pub fn of(
-        date: Date,
-        hours: Hours,
-        minutes: &Minutes,
-        vix: f64,
-        evening: Option<(Date, f64)>,
-    ) -> Self {
-        let move_to = |from: Option<f64>, to: Option<f64>| Some((to? / from?).ln());
-        let opened = minutes.opened(hours.open);
-        let slots = (hours.open..hours.close)
-            .step_by(SLOT as usize)
-            .map(|from| {
-                let start = match from == hours.open {
-                    true => opened,
-                    false => minutes.at(from),
-                };
-                move_to(start, minutes.at(from + SLOT))
-            })
-            .collect();
-        let night = evening.and_then(|(before, close)| {
-            let gap = move_to(Some(close), opened)?;
-            Some((NightKind::between(before, date), gap))
-        });
-        let ends = hours.auction_ends(date);
-        Self {
-            date,
-            vix,
-            night,
-            slots,
-            auction: ends.and_then(|ends| move_to(minutes.at(hours.close), minutes.at(ends))),
-        }
-    }
-
-    fn squares(&self) -> Squares {
-        let slots = self.slots.iter();
-        slots
-            .map(|slot| Some(squared((*slot)?, self.vix)))
-            .collect()
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -128,10 +44,6 @@ impl Sum {
     }
 }
 
-fn squared(movement: f64, vix: f64) -> f64 {
-    (movement / (vix / PERCENT)).powi(2)
-}
-
 #[derive(Debug, Clone, PartialEq, Default)]
 struct Sums {
     slots: Vec<Sum>,
@@ -140,13 +52,13 @@ struct Sums {
 }
 
 impl Sums {
-    fn add(&mut self, day: &PastDay) {
+    fn add(&mut self, day: &PastDay, squares: &DaySquares) {
         if self.slots.len() < day.slots.len() {
             self.slots.resize(day.slots.len(), Sum::default());
         }
-        for (sum, square) in self.slots.iter_mut().zip(day.squares()) {
+        for (sum, square) in self.slots.iter_mut().zip(&squares.slots) {
             if let Some(square) = square {
-                sum.add(square);
+                sum.add(*square);
             }
         }
         if let Some(movement) = day.auction {
@@ -191,18 +103,18 @@ pub struct Past {
 impl Past {
     pub fn new(mut days: Vec<PastDay>, least: LeastDays) -> Self {
         days.sort_by_key(|day| day.date);
+        let squares: Vec<DaySquares> = days.iter().map(PastDay::squares).collect();
         let mut sums = vec![Sums::default()];
-        for day in &days {
+        for (day, squares) in days.iter().zip(&squares) {
             let mut with = sums.last().cloned().unwrap_or_default();
-            with.add(day);
+            with.add(day, squares);
             sums.push(with);
         }
-        let squares = days.iter().map(|day| (day.date, day.squares()));
         Self {
             least,
             dates: days.iter().map(|day| day.date).collect(),
             sums,
-            memories: Memories::of(squares.collect(), least),
+            memories: Memories::of(squares, least),
         }
     }
 
@@ -264,6 +176,15 @@ struct Stretch {
     weight: f64,
 }
 
+fn minute_by_minute(opens: u64, weight: f64, shares: &[f64]) -> impl Iterator<Item = Stretch> + '_ {
+    let minutes = shares.iter().zip((opens..).step_by(MINUTE as usize));
+    minutes.map(move |(share, from)| Stretch {
+        from,
+        to: from + MINUTE,
+        weight: weight * share,
+    })
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Clock {
     stretches: Vec<Stretch>,
@@ -284,6 +205,7 @@ impl Clock {
         let sums = past.before(*first)?;
         let before = past.days_before(*first);
         let slots = past.memories.reshaped(before, first.year(), sums.slots());
+        let opening = past.memories.averaging_opens(before, first.year());
         let hours = days
             .iter()
             .map(|date| Hours::of(sessions, index, *date).ok_or(NoClock::NoHours))
@@ -299,11 +221,16 @@ impl Clock {
                 });
             }
             for (slot, from) in (held.open..held.close).step_by(SLOT as usize).enumerate() {
-                stretches.push(Stretch {
-                    from,
-                    to: from + SLOT,
-                    weight: slots.get(slot).copied().flatten().ok_or(NoClock::NoSlot)?,
-                });
+                let weight = slots.get(slot).copied().flatten().ok_or(NoClock::NoSlot)?;
+                let opens = averaged_window(days[at]).is_some_and(|(opens, _)| opens == from);
+                match opening.as_ref().filter(|_| opens) {
+                    Some(shares) => stretches.extend(minute_by_minute(from, weight, shares)),
+                    None => stretches.push(Stretch {
+                        from,
+                        to: from + SLOT,
+                        weight,
+                    }),
+                }
             }
             if let Some(ends) = held.auction_ends(days[at]) {
                 stretches.push(Stretch {
@@ -382,3 +309,7 @@ pub fn averaged_window(expiry: Date) -> Option<(u64, u64)> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/clock.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/averaging_opens.rs"]
+mod averaging_opens_tests;

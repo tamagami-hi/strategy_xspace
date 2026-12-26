@@ -1,5 +1,4 @@
 use crate::whatif::cells::priced;
-use crate::whatif::clock::NightKind;
 use crate::whatif::cut::{Cut, Prices, cut};
 use crate::whatif::days::{Day, TradingDays};
 use crate::whatif::form::{Shape, Way};
@@ -9,6 +8,7 @@ use crate::whatif::judge::{
 use crate::whatif::make::least;
 use crate::whatif::measure::LeftOut;
 use crate::whatif::numbers::Numbers;
+use crate::whatif::past_day::NightKind;
 use crate::whatif::redraw::SEED;
 use crate::whatif::rules::{Ahead, Rule};
 use crate::whatif::spot::Minutes;

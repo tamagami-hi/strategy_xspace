@@ -1,5 +1,5 @@
 use super::*;
-use crate::whatif::spot::MINUTE;
+use crate::whatif::spot::Minutes;
 use crate::whatif::spot::tests::sessions;
 use time::macros::date;
 
@@ -22,6 +22,7 @@ fn day(date: Date, vix: f64, first: f64, others: f64, night: Option<(NightKind, 
         vix,
         night,
         slots,
+        averaging_opens: Vec::new(),
         auction: None,
     }
 }

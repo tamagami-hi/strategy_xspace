@@ -1,6 +1,6 @@
 use super::*;
 use crate::tables::RiskFreeRateRow;
-use crate::whatif::clock::NightKind;
+use crate::whatif::past_day::NightKind;
 use crate::whatif::spot::tests::sessions;
 use time::macros::date;
 

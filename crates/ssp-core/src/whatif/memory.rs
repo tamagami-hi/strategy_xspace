@@ -43,12 +43,27 @@ impl Memory {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct DaySquares {
+    pub date: Date,
+    pub slots: Squares,
+    pub averaging_opens: Squares,
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 struct Usual {
     slots: Vec<(f64, f64)>,
 }
 
 impl Usual {
+    fn of<'a>(days: impl Iterator<Item = &'a Squares>, memory: Memory) -> Self {
+        let mut usual = Self::default();
+        for day in days {
+            usual.learn(day, memory);
+        }
+        usual
+    }
+
     fn learn(&mut self, day: &Squares, memory: Memory) {
         if self.slots.len() < day.len() {
             self.slots.resize(day.len(), (0.0, 0.0));
@@ -116,41 +131,42 @@ pub struct YearsMemory {
     pub days_scored: usize,
     pub days_not_scored: usize,
     pub mean_misses: Vec<(Memory, f64)>,
+    pub averaging_opens: Option<Vec<f64>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Memories {
     least: usize,
-    years: Vec<i32>,
-    days: Vec<Squares>,
+    days: Vec<DaySquares>,
     scored: Vec<Scored>,
 }
 
 impl Memories {
-    pub fn of(days: Vec<(Date, Squares)>, least: LeastDays) -> Self {
+    pub fn of(days: Vec<DaySquares>, least: LeastDays) -> Self {
         let mut usual = Memory::TRIED.map(|_| Usual::default());
         let mut scored = vec![Scored::default()];
-        for (before, (_, day)) in days.iter().enumerate() {
+        for (before, day) in days.iter().enumerate() {
             let mut with = scored.last().copied().unwrap_or_default();
             if before >= least.scored {
-                let misses = usual.each_ref().map(|usual| miss(&usual.slots(), day));
+                let misses = usual
+                    .each_ref()
+                    .map(|usual| miss(&usual.slots(), &day.slots));
                 with.add(misses);
             }
             scored.push(with);
             for (usual, memory) in usual.iter_mut().zip(Memory::TRIED) {
-                usual.learn(day, memory);
+                usual.learn(&day.slots, memory);
             }
         }
         Self {
             least: least.scored,
-            years: days.iter().map(|(date, _)| date.year()).collect(),
-            days: days.into_iter().map(|(_, day)| day).collect(),
+            days,
             scored,
         }
     }
 
     pub fn of_the_year(&self, year: i32) -> Memory {
-        let scored = self.before(year);
+        let scored = self.scored[self.days_before(year)];
         let tried = Memory::TRIED.into_iter().zip(scored.misses);
         tried
             .filter(|_| scored.days >= self.least)
@@ -159,12 +175,14 @@ impl Memories {
     }
 
     pub fn each_year(&self) -> Vec<YearsMemory> {
-        let held = self.years.first().zip(self.years.last());
-        let years = held.map(|(first, last)| *first..=*last);
+        let held = self.days.first().zip(self.days.last());
+        let years = held.map(|(first, last)| first.date.year()..=last.date.year());
         let named = years.into_iter().flatten().map(|year| {
-            let scored = self.before(year);
+            let days_before = self.days_before(year);
+            let scored = self.scored[days_before];
             let tried = Memory::TRIED.into_iter().zip(scored.misses);
             YearsMemory {
+                averaging_opens: self.averaging_opens(days_before, year),
                 year,
                 memory: self.of_the_year(year),
                 days_scored: scored.days,
@@ -183,19 +201,25 @@ impl Memories {
         if memory == Memory::AllAlike {
             return alike;
         }
-        let mut usual = Usual::default();
-        for day in self.days.iter().take(days_before) {
-            usual.learn(day, memory);
-        }
-        let learnt = usual.slots();
+        let days = self.days.iter().take(days_before);
+        let learnt = Usual::of(days.map(|day| &day.slots), memory).slots();
         let sum = |slots: &Squares| slots.iter().flatten().sum::<f64>();
         let within = sum(&alike) / sum(&learnt);
         let slots = learnt.into_iter();
         slots.map(|slot| Some(slot? * within)).collect()
     }
 
-    fn before(&self, year: i32) -> Scored {
-        self.scored[self.years.partition_point(|held| *held < year)]
+    pub fn averaging_opens(&self, days_before: usize, year: i32) -> Option<Vec<f64>> {
+        let days = self.days.iter().take(days_before);
+        let minutes = days.map(|day| &day.averaging_opens);
+        let minutes = Usual::of(minutes, self.of_the_year(year)).slots();
+        let minutes: Vec<f64> = minutes.into_iter().collect::<Option<_>>()?;
+        let whole: f64 = minutes.iter().sum();
+        (whole > 0.0).then(|| minutes.iter().map(|minute| minute / whole).collect())
+    }
+
+    fn days_before(&self, year: i32) -> usize {
+        self.days.partition_point(|day| day.date.year() < year)
     }
 }
 

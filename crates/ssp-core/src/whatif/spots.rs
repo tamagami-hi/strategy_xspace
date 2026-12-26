@@ -1,12 +1,13 @@
 use crate::candles::calendar::Calendar;
 use crate::candles::names::Segment;
-use crate::whatif::clock::{LeastDays, Past, PastDay};
+use crate::whatif::clock::{LeastDays, Past};
 use crate::whatif::days::{FreeSpot, Index, LeftOut as NotListed, Lock, TradingDays, free_spots};
 use crate::whatif::held::Tables;
 use crate::whatif::inputs::{Files, sized};
 use crate::whatif::judge::{Missed, NoDay, add_missed, refused};
 use crate::whatif::lock::{Permit, place, spot_of, vix_of, vix_place};
 use crate::whatif::measure::LeftOut;
+use crate::whatif::past_day::PastDay;
 use crate::whatif::spot::{Hours, Minutes};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;

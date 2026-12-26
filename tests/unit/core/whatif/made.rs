@@ -5,10 +5,11 @@ use crate::greeks::black76;
 use crate::sweep::seeded::SplitMix64;
 use crate::tables::RiskFreeRateRow;
 use crate::whatif::average::{Moment, Settling};
-use crate::whatif::clock::{Clock, LeastDays, NightKind, Past, PastDay};
+use crate::whatif::clock::{Clock, LeastDays, Past};
 use crate::whatif::days::tests::{calendar, closed};
 use crate::whatif::days::{Day, Index, TradingDays};
 use crate::whatif::judge::Known;
+use crate::whatif::past_day::{NightKind, PastDay};
 use crate::whatif::rules::SLOPE;
 use crate::whatif::spot::tests::sessions;
 use crate::whatif::spot::{Hours, MINUTE, Minutes};
@@ -149,6 +150,7 @@ impl Market {
             vix: 10.0,
             night: Some((kind, 0.0035)),
             slots: vec![Some(0.0008); 75],
+            averaging_opens: Vec::new(),
             auction: Some(0.0014),
         });
         let least = LeastDays {

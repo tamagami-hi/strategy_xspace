@@ -1,7 +1,8 @@
 use super::*;
 use crate::sweep::seeded::SplitMix64;
-use crate::whatif::clock::{Clock, NightKind, Past, PastDay};
+use crate::whatif::clock::{Clock, Past};
 use crate::whatif::days::Index;
+use crate::whatif::past_day::{NightKind, PastDay};
 use crate::whatif::spot::tests::sessions;
 use time::Weekday;
 use time::macros::{date, time};
@@ -59,6 +60,7 @@ fn market(turns: Date) -> Vec<PastDay> {
             vix: 12.0,
             night: Some((NightKind::Ordinary, 0.004)),
             slots: slots.collect(),
+            averaging_opens: Vec::new(),
             auction: None,
         }
     });
@@ -175,7 +177,14 @@ fn a_day_that_cannot_be_scored_is_counted_apart_and_chooses_nothing() {
 #[test]
 fn where_two_memories_miss_alike_the_longer_one_is_taken() {
     let day = |date| (date, known(&[1.0; SLOTS]));
-    let days = weekdays(date!(2021 - 01 - 01), date!(2022 - 12 - 31)).map(day);
+    let days = weekdays(date!(2021 - 01 - 01), date!(2022 - 12 - 31)).map(|date| {
+        let (date, slots) = day(date);
+        DaySquares {
+            date,
+            slots,
+            averaging_opens: Vec::new(),
+        }
+    });
     let years = Memories::of(days.collect(), LEAST).each_year();
     assert_eq!(years[1].days_scored, 161);
     let misses: Vec<f64> = years[1].mean_misses.iter().map(|(_, miss)| *miss).collect();
@@ -236,4 +245,56 @@ fn a_year_that_remembers_every_day_alike_has_the_clock_of_the_plain_means_to_the
         Clock::for_day(past, &[day], Index::Nifty, &sessions()).unwrap()
     };
     assert_eq!(clock(&learns), clock(&alike));
+}
+
+#[test]
+fn the_minutes_that_open_the_averaging_are_remembered_as_long_as_the_slots() {
+    let opening = |date: Date| match date < TURNS {
+        true => [1.0; 5],
+        false => [6.0, 1.0, 1.0, 1.0, 1.0],
+    };
+    let days: Vec<DaySquares> = market(TURNS)
+        .iter()
+        .map(|day| DaySquares {
+            averaging_opens: known(&opening(day.date)),
+            ..day.squares()
+        })
+        .collect();
+    let every = Memories::of(days.clone(), LEAST);
+    let (before, year) = (days.len(), 2026);
+    let memory = every.of_the_year(year);
+    assert_ne!(memory, Memory::AllAlike);
+    let first = |since: usize| match days[before - 1 - since].date < TURNS {
+        true => (1.0, 5.0),
+        false => (6.0, 10.0),
+    };
+    let by_hand = |memory: Memory| {
+        let (mut first_minute, mut slot) = (0.0, 0.0);
+        for since in 0..before {
+            let (minute, whole) = first(since);
+            first_minute += memory.weight(since) * minute;
+            slot += memory.weight(since) * whole;
+        }
+        first_minute / slot
+    };
+    let shares = every.averaging_opens(before, year).unwrap();
+    near(shares[0], by_hand(memory));
+    near(shares.iter().sum(), 1.0);
+    let too_few = LeastDays {
+        scored: usize::MAX,
+        ..LEAST
+    };
+    let alike = Memories::of(days.clone(), too_few);
+    let alike = alike.averaging_opens(before, year).unwrap();
+    near(alike[0], by_hand(Memory::AllAlike));
+    assert!(alike[0] < shares[0]);
+    let told = every.each_year();
+    let before_2025 = days.partition_point(|day| day.date.year() < 2025);
+    let of_2025 = every.averaging_opens(before_2025, 2025);
+    assert_eq!((told[4].year, &told[4].averaging_opens), (2025, &of_2025));
+    assert_eq!(
+        told[0].averaging_opens, None,
+        "no day before the first year"
+    );
+    assert_eq!(every.averaging_opens(0, year), None);
 }

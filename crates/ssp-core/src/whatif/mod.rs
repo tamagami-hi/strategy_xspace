@@ -26,6 +26,7 @@ pub mod nights;
 pub mod numbers;
 pub mod openings;
 pub mod own;
+pub mod past_day;
 pub mod quotes;
 pub mod redraw;
 pub mod report;

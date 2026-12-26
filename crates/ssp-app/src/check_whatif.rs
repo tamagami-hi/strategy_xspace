@@ -276,6 +276,7 @@ fn remembered(year: &YearsMemory) -> Value {
         "memory": year.memory.name(),
         "days_scored": year.days_scored,
         "days_not_scored": year.days_not_scored,
+        "averaging_opens": year.averaging_opens,
         "mean_misses": misses
             .map(|(memory, miss)| (memory.name(), json!(miss)))
             .collect::<Map<String, Value>>(),
