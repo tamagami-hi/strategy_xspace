@@ -15,6 +15,9 @@ use crate::whatif::walk::{Walk, Walks};
 use time::Date;
 
 const EVERY: usize = MARK_EVERY as usize;
+const PERCENT: f64 = 100.0;
+const STOOD_STILL: &str = "index_stood_still";
+const NO_CLOCK: &str = "no_clock";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Run {
@@ -130,7 +133,7 @@ pub struct Form {
 #[derive(Debug)]
 pub struct Behind {
     pub form: Form,
-    pub left_out: usize,
+    pub left_out: Vec<(Date, &'static str)>,
     day: Day,
     timed: Timed,
     walks: Walks,
@@ -157,9 +160,13 @@ impl Behind {
     ) -> Result<Self, NotKnown> {
         let walks = Walks::of(table, day.date, around.trading);
         let left_of = |days_left: usize| days_left.min(SEVERAL_LEFT);
-        let (mut alike, mut left_out) = (Vec::new(), 0);
+        let (mut alike, mut left_out) = (Vec::new(), Vec::new());
         for (place, then) in table.days_before(day.date).enumerate() {
             if left_of(usize::from(then.days_left())) != left_of(day.days_left) {
+                continue;
+            }
+            if walks.days()[place].stood_still() {
+                left_out.push((then.date(), STOOD_STILL));
                 continue;
             }
             let days = around.trading.through(then.date(), then.expiry());
@@ -169,7 +176,7 @@ impl Behind {
                 |days: &[Date]| Clock::with_numbers_of(day.date, around.past, days, known).ok();
             match days.and_then(clock).zip(hours) {
                 Some((clock, hours)) => alike.push(Then::of(&then, place, (&clock, hours.open))),
-                None => left_out += 1,
+                None => left_out.push((then.date(), NO_CLOCK)),
             }
         }
         let evening = around.trading.before(day.date);
@@ -279,7 +286,7 @@ impl Behind {
             lately,
         });
         let group = self.group(run.from);
-        let vix = walk.vix(0).or(walk.vix(sized_at))?;
+        let vix = PERCENT * walk.vix(0).or(walk.vix(sized_at))?;
         let told = |at: usize, way: Way, times: (f64, f64)| {
             Told::after((at - run.from) as f64, dialled, (group, way), vix, times)
         };

@@ -61,6 +61,21 @@ fn steps(logs: &[f64]) -> Vec<f64> {
 }
 
 #[test]
+fn a_day_on_which_trading_stood_still_lends_nothing_and_is_named() {
+    let mut drawn = drawn(|at, bell| {
+        let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
+        (at % 4 == 1).then(|| made_day(day, bell, (1.0, 0.0, 0.1)))
+    });
+    let whole = drawn.world.behind(drawn.today.day, REMEMBERS);
+    let day = &mut drawn.world.days[41];
+    let level = day.logs[300];
+    day.logs[300..316].fill(level);
+    let behind = drawn.world.behind(drawn.today.day, REMEMBERS);
+    assert_eq!(behind.left_out, [(dates()[41], "index_stood_still")]);
+    assert_eq!(behind.alike().len() + 1, whole.alike().len());
+}
+
+#[test]
 fn with_one_past_day_every_path_is_that_day_scaled() {
     let drawn = one_day_lent(0.1);
     let then = steps(&drawn.world.days[60].logs);
@@ -222,12 +237,15 @@ fn a_minute_later_nearly_every_path_follows_the_same_days() {
         })
     };
     let drawn = drawn(many);
-    let (now, later) = (drawn.paths(60, REMEMBERS), drawn.paths(61, REMEMBERS));
-    for (now, later) in now.runs.iter().zip(&later.runs) {
-        let same = now.taken.iter().zip(&later.taken).filter(|(a, b)| a == b);
-        assert!(same.count() >= 190, "{:?}", now.run);
-        let days: std::collections::BTreeSet<&u32> = now.taken.iter().collect();
-        assert!(days.len() > 10, "{}", days.len());
+    for (at, gone) in [(60, 0), (119, 1), (120, 0), (239, 1)] {
+        let (now, later) = (drawn.paths(at, REMEMBERS), drawn.paths(at + 1, REMEMBERS));
+        assert_eq!(now.runs.len(), later.runs.len() + gone);
+        for (now, later) in now.runs[gone..].iter().zip(&later.runs) {
+            let same = now.taken.iter().zip(&later.taken).filter(|(a, b)| a == b);
+            assert!(same.count() >= 190, "{at}: {:?}", now.run);
+            let days: std::collections::BTreeSet<&u32> = now.taken.iter().collect();
+            assert!(days.len() > 10, "{}", days.len());
+        }
     }
 }
 

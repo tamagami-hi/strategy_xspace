@@ -30,7 +30,11 @@ impl Dialled for OneRule {
 
     fn dial(&self, key: Key) -> Option<Dial> {
         Some(match key.way {
-            Way::Fall => Dial::One { dial: 1.4 },
+            Way::Fall => Dial::CalmAndNervous {
+                vix_limit: 10.0,
+                calm: 0.7,
+                nervous: 1.4,
+            },
             Way::Rise => Dial::GrowsWithTheMove {
                 level: 0.8,
                 growth: 0.3,

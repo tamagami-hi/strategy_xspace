@@ -335,7 +335,7 @@ fn a_past_day_is_read_by_the_clock_s_numbers_of_the_day_that_is_drawn() {
 #[test]
 fn a_day_lends_no_run_that_crosses_a_missing_minute_or_a_missing_mark() {
     let (_, whole) = with_one(1, |_| {});
-    assert_eq!(whole.left_out, 0);
+    assert_eq!(whole.left_out, []);
     let of = |from, to| lent(&whole, from, to).unwrap();
     assert_eq!((of(120, 240).own.len(), of(47, 120).own.len()), (120, 73));
     let (_, unread) = with_one(1, |day| day.unread = vec![200]);
