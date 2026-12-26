@@ -100,3 +100,29 @@ fn its_exponential_is_the_library_s_to_the_last_digits() {
         }
     }
 }
+
+#[test]
+fn with_next_to_no_spread_left_no_price_falls_under_nothing() {
+    let mut worthless = 0;
+    for spread in [1e-13, 1e-11, 1e-9, 1e-7] {
+        for far in -40..=40 {
+            let away = each(|lane| (f64::from(far) + lane as f64 / 8.0) * spread);
+            let strike = each(|lane| 25_013.35 * (-away[lane]).exp());
+            for sign in [1.0, -1.0] {
+                let asked = Asked {
+                    sign,
+                    discount: 1.0,
+                    forward: &[25_013.35; WIDE],
+                    strike: &strike,
+                    away: &away,
+                    spread: &[spread; WIDE],
+                };
+                for found in prices(&asked) {
+                    assert!(found >= 0.0, "{spread} {far}: {found:e}");
+                    worthless += usize::from(found == 0.0);
+                }
+            }
+        }
+    }
+    assert!(worthless > 100, "{worthless}");
+}
