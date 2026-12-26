@@ -22,6 +22,7 @@ pub mod days;
 pub mod decay;
 pub mod decay_report;
 pub mod dials_report;
+pub mod dice;
 mod equations;
 pub mod errors;
 pub mod fast;
