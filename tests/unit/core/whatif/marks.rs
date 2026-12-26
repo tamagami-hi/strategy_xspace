@@ -357,3 +357,18 @@ fn a_mark_without_a_day_is_not_passed() {
     let none = &held[0].checks[0];
     assert_eq!((none.found, none.days), (None, 0));
 }
+
+#[test]
+fn a_mark_in_which_nothing_judges_is_not_passed() {
+    let checks = held(&set(), Scope::FreeDays).swap_remove(0).checks;
+    assert!(all_that_judge(&checks));
+    let shown = checks.iter().filter(|check| !check.judges).cloned();
+    let shown: Vec<Check> = shown.collect();
+    assert!(!shown.is_empty() && shown.iter().all(|check| check.passed));
+    assert!(!all_that_judge(&shown));
+    let mut one = shown.clone();
+    one.extend(checks.into_iter().find(|check| check.judges));
+    assert!(all_that_judge(&one));
+    one.last_mut().unwrap().passed = false;
+    assert!(!all_that_judge(&one));
+}

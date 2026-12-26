@@ -39,16 +39,18 @@ pub fn marks(
         ("A2", "near_options_priced_fairly", judge.near_options()),
         ("A3", "far_options_priced_fairly", judge.far_options()),
     ];
-    let of = |(name, asks, checks): (_, _, Vec<Check>)| {
-        let mut judging = checks.iter().filter(|check| check.judges);
-        Mark {
-            name,
-            asks,
-            passed: judging.all(|check| check.passed),
-            checks,
-        }
+    let of = |(name, asks, checks): (_, _, Vec<Check>)| Mark {
+        name,
+        asks,
+        passed: all_that_judge(&checks),
+        checks,
     };
     asked.into_iter().map(of).collect()
+}
+
+fn all_that_judge(checks: &[Check]) -> bool {
+    let mut judging = checks.iter().filter(|check| check.judges).peekable();
+    judging.peek().is_some() && judging.all(|check| check.passed)
 }
 
 type Side = Option<Way>;
