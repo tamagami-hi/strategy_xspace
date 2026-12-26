@@ -1,6 +1,9 @@
 use crate::archive::chain::header::IST;
 use crate::whatif::alone::drifts;
-use crate::whatif::dials_report::{ABOUT_DRIFTS_AT_THE_EDGE, dials, drifts_at_the_edge};
+use crate::whatif::choose::Choice;
+use crate::whatif::dials_report::{
+    ABOUT_DRIFTS_AT_THE_EDGE, dials, drifts_at_the_edge, remembering,
+};
 use crate::whatif::errors::{DayErrors, Distance, Hour, Row};
 use crate::whatif::fast::{FAST, FASTER};
 use crate::whatif::form::{After, Form, Group, Way};
@@ -12,6 +15,7 @@ use crate::whatif::nights::nights_json;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::own::own_json;
 use crate::whatif::rules::TIMES;
+use crate::whatif::versions::Version;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -30,49 +34,68 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
     let looked = measured.looked.iter();
     let largest = looked.map(|day| (day.date, day.days_left, day.largest));
     let gaps = measured.looked.iter().filter_map(|day| day.forward_gap);
-    let forms: Vec<&str> = Form::all().map(Form::name).collect();
-    let choice = measured.choice.as_ref().map(|choice| {
-        let tried = choice.tried.iter().map(|tried| {
-            json!({
-                "form": tried.form.name(),
-                "sum_of_daily_errors": tried.total,
-                "better_in_redraws": tried.kept,
-            })
-        });
-        json!({
-            "form": choice.form.name(),
-            "days": choice.days,
-            "tried": tried.collect::<Vec<Value>>(),
-        })
-    });
-    let tested: BTreeSet<Date> = measured.errors.iter().map(|day| day.date).collect();
+    let kept = &measured.kept;
+    let tested: BTreeSet<Date> = kept.errors.iter().map(|day| day.date).collect();
     let making = measured.looked.iter();
     let making = making.filter(|day| !tested.contains(&day.date));
     json!({
         "days": {
             "judged": measured.looked.len(),
-            "tested": measured.errors.len(),
+            "tested": kept.errors.len(),
             "first": measured.looked.first().map(|day| day.date.to_string()),
             "last": measured.looked.last().map(|day| day.date.to_string()),
         },
         "left_out": reasons(&measured.left_out),
-        "numbers": searched(&measured.numbers),
-        "dials": dials(&measured.years),
+        "dials_of": kept.dials.name(),
+        "numbers": searched(&kept.numbers),
+        "dials": dials(&kept.years),
         "about_time_and_drift": ABOUT_TIME_AND_DRIFT,
-        "drifts_at_the_edge": drifts_at_the_edge(&measured.years),
+        "drifts_at_the_edge": drifts_at_the_edge(&kept.years),
         "about_drifts_at_the_edge": ABOUT_DRIFTS_AT_THE_EDGE,
-        "choice": choice,
-        "marks": marked(&measured.marks),
+        "choice": kept.choice.as_ref().map(chosen),
+        "marks": marked(&kept.marks),
         "test_years_without_a_rule": measured.untested_years,
-        "errors": errors(&measured.errors, &forms, events),
+        "errors": errors(&kept.errors, &names_of_forms(), events),
+        "beside": beside(&measured.beside, events),
+        "dials_memory": remembering(&measured.remembering),
         "fast_days": fast_days(largest.collect()),
         "forward_gap": spread_of(gaps.collect()),
-        "missed": missed(measured.errors.iter().map(|day| &day.missed)),
+        "missed": missed(kept.errors.iter().map(|day| &day.missed)),
         "missed_on_days_that_only_make_dials": missed(making.map(|day| &day.missed)),
         "own": own_json(&measured.own),
         "own_missed": missed(measured.own.iter().map(|day| &day.missed)),
-        "nights": nights_json(&measured.nights, &measured.numbers),
+        "nights": nights_json(&measured.nights, &kept.numbers),
         "nights_left_out": reasons(&measured.nights_left_out),
+    })
+}
+
+fn names_of_forms() -> Vec<&'static str> {
+    Form::all().map(Form::name).collect()
+}
+
+fn chosen(choice: &Choice) -> Value {
+    let tried = choice.tried.iter().map(|tried| {
+        json!({
+            "form": tried.form.name(),
+            "sum_of_daily_errors": tried.total,
+            "better_in_redraws": tried.kept,
+        })
+    });
+    json!({
+        "form": choice.form.name(),
+        "days": choice.days,
+        "tried": tried.collect::<Vec<Value>>(),
+    })
+}
+
+fn beside(version: &Version, events: &Events) -> Value {
+    json!({
+        "dials_of": version.dials.name(),
+        "numbers": searched(&version.numbers),
+        "dials": dials(&version.years),
+        "choice": version.choice.as_ref().map(chosen),
+        "marks": marked(&version.marks),
+        "errors": errors(&version.errors, &names_of_forms(), events),
     })
 }
 
@@ -99,6 +122,7 @@ fn searched(numbers: &Numbers) -> Value {
         "start_every_seconds": numbers.start_every,
         "least_days": numbers.least_days,
         "least_days_for_two": numbers.least_days_for_two,
+        "least_days_to_remember": numbers.least_days_to_remember,
         "time_dial_from_to_values": span(&TIMES),
         "drift_from_to_values": span(&drifts(numbers)),
         "redraws": numbers.redraws,

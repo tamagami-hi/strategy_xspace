@@ -86,3 +86,67 @@ fn the_spreads_of_the_archive_s_days_are_written_with_what_was_left_out() {
     }
     assert_eq!(place.spreads("spreads", 1).0, 1, "it stands already");
 }
+
+#[test]
+fn a_measuring_shows_both_versions_of_the_dials_and_says_which_is_kept_and_on_which_clock() {
+    let place = Place::new();
+    let measured = |out: &str, clock_all_alike, dials_remember| {
+        let args = MeasureArgs {
+            folders: place.folders(out, 3),
+            underlying: Index::Nifty,
+            choose: false,
+            clock_all_alike,
+            dials_remember,
+        };
+        let (code, said) = ran(&WhatIfArgs::Measure(args));
+        assert_eq!(code, 0, "{said}");
+        (said, place.json(&format!("{out}/measure.json")))
+    };
+    let (said, plain) = measured("plain", false, false);
+    let (_, remembering) = measured("remembering", false, true);
+    let names = ["every_day_alike", "each_year_s_memory"];
+    assert_eq!(
+        (&plain["dials_of"], &plain["beside"]["dials_of"]),
+        (&json!(names[0]), &json!(names[1]))
+    );
+    assert_eq!(
+        (&said["dials_of"], &said["beside"]["dials_of"]),
+        (&json!(names[0]), &json!(names[1]))
+    );
+    for part in ["choice", "marks", "errors", "dials", "numbers"] {
+        assert!(!plain[part].is_null());
+        assert_eq!(plain[part], remembering["beside"][part], "{part}");
+        assert_eq!(plain["beside"][part], remembering[part], "{part}");
+    }
+    assert_eq!(plain["dials_memory"], remembering["dials_memory"]);
+    let memory = &plain["dials_memory"];
+    let first = &memory["each_year"][0];
+    assert_eq!(
+        (&first["year"], &first["form"]),
+        (&json!(2021), &json!("a_one"))
+    );
+    assert_eq!(
+        (&first["memory"], &first["days_scored"]),
+        (&json!("all_alike"), &json!(0))
+    );
+    let gained = &memory["against_every_day_alike"][0];
+    assert_eq!(
+        (&gained["year"], &gained["days"]),
+        (&Value::Null, &json!(3))
+    );
+    let shown = &memory["shown"][0];
+    for made in ["made_each_year", "made_each_month"] {
+        assert_eq!(shown[made].as_object().unwrap().len(), 6);
+    }
+    let read = |name: &str| fs::read(place.path(name)).unwrap();
+    assert!(read("plain/days.csv") == read("remembering/days_beside.csv"));
+    assert_eq!(plain["clock_kept_all_alike"], false);
+    let (_, old_clock) = measured("old_clock", true, false);
+    assert_eq!(old_clock["clock_kept_all_alike"], true);
+    let years = old_clock["clock"]["memory"].as_array().unwrap();
+    assert!(
+        years
+            .iter()
+            .all(|year| year["memory"] == "all_alike" && year["days_scored"] == 0)
+    );
+}

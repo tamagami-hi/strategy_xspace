@@ -164,7 +164,7 @@ pub fn nights_json(nights: &[Night], numbers: &Numbers) -> Value {
         for way in Way::ALL {
             let asked = |night: &&Night| night.kind == kind && night.way == way;
             let held: Vec<&Night> = nights.iter().filter(asked).collect();
-            let curves: Vec<&[f32]> = held.iter().map(|night| &night.curve[..]).collect();
+            let curves: Vec<_> = held.iter().map(|night| (1.0, &night.curve[..])).collect();
             if held.is_empty() {
                 continue;
             }

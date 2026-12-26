@@ -192,6 +192,28 @@ impl DayErrors {
         (options > 0).then(|| sums.into_iter().map(|sum| sum / count).collect())
     }
 
+    pub(super) fn of_rules(&self, columns: &[usize]) -> Self {
+        let of = |values: &[f64]| columns.iter().map(|column| values[*column]).collect();
+        let priced = |priced: &Priced| Priced {
+            predicted: match priced.options {
+                0 => Vec::new(),
+                _ => of(&priced.predicted),
+            },
+            ..priced.clone()
+        };
+        let mut day = self.clone();
+        for row in &mut day.rows {
+            row.errors = of(&row.errors);
+        }
+        for fast in &mut day.fast {
+            fast.errors = of(&fast.errors);
+            for part in [&mut fast.near, &mut fast.far_puts, &mut fast.far_calls] {
+                *part = priced(part);
+            }
+        }
+        day
+    }
+
     pub fn is_faster(&self, way: Way) -> bool {
         self.largest[way as usize] >= FASTER
     }

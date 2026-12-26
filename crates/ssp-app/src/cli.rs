@@ -131,6 +131,8 @@ pub enum UsageError {
     NotMeasured(String),
     #[error("{0} is no question an exam of the rule asks: rule_2024, rule_sensex or rule_quotes")]
     NotAQuestion(String),
+    #[error("--choose keeps a rule for the clock that learns, and --clock-all-alike has another")]
+    NoRuleOnAnotherClock,
     #[error("{flag} does not take {value}")]
     BadWhatIfValue { flag: &'static str, value: String },
     #[error("check candles needs --candles")]

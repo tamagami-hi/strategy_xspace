@@ -48,7 +48,8 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
     5. the forward's gap, the tilt and the bend of the smile carried along a path, fading back ([market.md](market.md#small-moves-that-fade), T17);
     6. the last half hour of a monthly expiry day by its own size ([market.md](market.md#t49-the-last-half-hour-of-a-monthly-expiry-day), T49).
 
-    **2024 stays shut longer than planned:** the clock and the cooling belong to the rule, and 2024 can judge the rule only once, so it is opened when both are settled. **One order is loosened:** T44's program, T14 and T15 hang on no number of the rule and are built once the free days have passed (T12), before 2024 is opened. Everything that draws a path or shows a price still waits for gate A. If 2024 fails, that code lies unused and nobody has seen a path. No mark that stands is loosened. All of What if goes to live as one release.
+    **2024 stays shut longer than planned:** the clock, the memory of the dials (T50) and the cooling belong to the rule, and 2024 can judge the rule only once, so it is opened when all three are settled. **One order is loosened:** T44's program, T14 and T15 hang on no number of the rule and are built once the free days have passed (T12), before 2024 is opened. Everything that draws a path or shows a price still waits for gate A. If 2024 fails, that code lies unused and nobody has seen a path. No mark that stands is loosened. All of What if goes to live as one release.
+20. **The rule's dials may give old years less weight** (ENG-37, the operator, 2026-12-26, "Yes, allow it"), chosen as the clock's memory is, and measured beside the dials that count every day alike; which of the two stands is decided by a rule written down before the run ([measure.md](measure.md#the-definitions), T50).
 
 ## The order of work, and its gates
 
@@ -66,7 +67,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T10 | Volatility's own part, and the nights | [measure](measure.md) | cloud | T7 |
 | T11 | Spreads, and the exam against bid and ask | [measure](measure.md) | cloud | T7 |
 | T12 | Run on the free days, choose the rule, the report | [measure](measure.md) | **local** | T9 to T11 |
-| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, and T44 read on the free days |
+| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, and T44 read on the free days |
 | T14 | The table of past minutes, kept up to date | [market](market.md) | cloud | T12 passed |
 | T15 | What is known at a minute: the guard | [market](market.md) | cloud | T12 passed |
 | T16 | The draws: the same dice from one minute to the next | [market](market.md) | cloud | gate A, T14, T15 |
@@ -95,6 +96,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T47 | The clock that learns | [measure](measure.md) | cloud; the runs are **local** | T4 |
 | T48 | What time alone takes, proven on BANKNIFTY | [measure](measure.md) | cloud; the run is **local** | T40, T47 |
 | T49 | The last half hour of a monthly expiry day by its own size | [market](market.md) | cloud | T17 |
+| T50 | The rule's dials choose their memory | [measure](measure.md) | cloud; the run is **local** | T7, T47 |
 
 **The three gates:**
 

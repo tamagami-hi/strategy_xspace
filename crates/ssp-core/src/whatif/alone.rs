@@ -49,10 +49,10 @@ impl Needed {
         Self(places().map(of).collect())
     }
 
-    pub fn after(&self, year: i32, key: Key) -> impl Iterator<Item = Step> {
+    pub fn from(&self, year: i32, key: Key) -> impl Iterator<Item = Step> {
         let steps = self.0[place(key.after, key.group)].iter();
-        let later = steps.filter(move |(_, last)| **last > year);
-        later.map(|(step, _)| *step)
+        let since = steps.filter(move |(_, last)| **last >= year);
+        since.map(|(step, _)| *step)
     }
 }
 

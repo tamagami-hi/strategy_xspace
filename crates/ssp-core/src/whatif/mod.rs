@@ -31,6 +31,7 @@ pub mod redraw;
 pub mod report;
 pub mod rule;
 pub mod rules;
+pub mod search;
 pub mod span;
 pub mod spot;
 mod spots;
@@ -39,6 +40,7 @@ pub mod still;
 pub mod threads;
 pub mod times;
 pub mod verdicts;
+pub mod versions;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/made.rs"]

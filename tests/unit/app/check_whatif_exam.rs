@@ -111,6 +111,8 @@ fn another_rule_other_rows_or_another_commit_never_open_the_question_again() {
         folders,
         underlying: ssp_core::whatif::days::Index::Nifty,
         choose: true,
+        clock_all_alike: false,
+        dials_remember: false,
     };
     assert_eq!(ran(&WhatIfArgs::Measure(measured)).0, 0);
     passed_as(&place, "other");

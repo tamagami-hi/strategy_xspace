@@ -40,14 +40,18 @@ fn a_measuring_names_its_folders_its_code_and_runs_on_one_thread_unless_told() {
             folders: folders(1),
             underlying: Index::Nifty,
             choose: false,
+            clock_all_alike: false,
+            dials_remember: false,
         }))
     );
     assert_eq!(
-        measure("--choose --underlying NIFTY --threads 3"),
+        measure("--choose --dials-remember --underlying NIFTY --threads 3"),
         Ok(WhatIfArgs::Measure(MeasureArgs {
             folders: folders(3),
             underlying: Index::Nifty,
             choose: true,
+            clock_all_alike: false,
+            dials_remember: true,
         }))
     );
 }
@@ -224,4 +228,22 @@ fn time_names_its_folders_and_nifty_and_takes_no_switch_of_another_task() {
         time("--underlying SENSEX"),
         Err(UsageError::NotMeasured("SENSEX".to_string()))
     );
+}
+
+#[test]
+fn a_measuring_may_keep_the_old_clock_but_makes_no_rule_on_it() {
+    let asked = |more: &str| match measure(more) {
+        Ok(WhatIfArgs::Measure(args)) => Ok((args.clock_all_alike, args.dials_remember)),
+        Ok(other) => panic!("{other:?}"),
+        Err(error) => Err(error),
+    };
+    assert_eq!(asked("--underlying NIFTY"), Ok((false, false)));
+    assert_eq!(
+        asked("--underlying NIFTY --clock-all-alike --dials-remember"),
+        Ok((true, true))
+    );
+    let refused = asked("--underlying NIFTY --choose --clock-all-alike");
+    assert_eq!(refused, Err(UsageError::NoRuleOnAnotherClock));
+    let said = UsageError::NoRuleOnAnotherClock.to_string();
+    assert!(said.contains("--clock-all-alike"), "{said}");
 }

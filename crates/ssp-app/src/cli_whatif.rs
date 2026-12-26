@@ -25,6 +25,8 @@ pub struct MeasureArgs {
     pub folders: Folders,
     pub underlying: Index,
     pub choose: bool,
+    pub clock_all_alike: bool,
+    pub dials_remember: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,9 +69,11 @@ const ASKED: [Question; 3] = [
     Question::RuleSensex,
     Question::RuleQuotes,
 ];
-const SWITCHES: [&str; 2] = ["--choose", "--open"];
+const CLOCK_ALL_ALIKE: &str = "--clock-all-alike";
+const DIALS_REMEMBER: &str = "--dials-remember";
+const SWITCHES: [&str; 4] = ["--choose", "--open", CLOCK_ALL_ALIKE, DIALS_REMEMBER];
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
-const MEASURE: [&str; 2] = ["--underlying", "--choose"];
+const MEASURE: [&str; 4] = ["--underlying", "--choose", CLOCK_ALL_ALIKE, DIALS_REMEMBER];
 const TIME: [&str; 1] = ["--underlying"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
@@ -162,10 +166,17 @@ pub(crate) fn parse_whatif(
         None => Err(UsageError::MissingWhatIf),
         Some("measure") => {
             let mut given = Given::read(args, &MEASURE)?;
+            let (choose, clock_all_alike) =
+                (given.is_set("--choose"), given.is_set(CLOCK_ALL_ALIKE));
+            if choose && clock_all_alike {
+                return Err(UsageError::NoRuleOnAnotherClock);
+            }
             Ok(WhatIfArgs::Measure(MeasureArgs {
                 folders: given.folders()?,
                 underlying: given.nifty()?,
-                choose: given.is_set("--choose"),
+                choose,
+                clock_all_alike,
+                dials_remember: given.is_set(DIALS_REMEMBER),
             }))
         }
         Some("time") => {

@@ -1,7 +1,7 @@
 use super::*;
 use crate::whatif::days::{FreeDay, Index, free_days};
 use crate::whatif::errors::KEEPS;
-use crate::whatif::form::{After, Dial, Form, Group, Key, Kind, Shape};
+use crate::whatif::form::{After, Dial, Form, Group, Key, Kind, Shape, Way};
 use crate::whatif::made::{Held, Market, Truth};
 use crate::whatif::make::tests::{small, years};
 use crate::whatif::own::own_json;
@@ -64,6 +64,7 @@ pub(crate) fn setting(threads: usize) -> Setting {
         limits: Limits::PLAN,
         tested_from: TESTED_FROM,
         threads,
+        dials: DialsOf::EveryDayAlike,
     }
 }
 
@@ -87,11 +88,11 @@ fn seventy_two_made_up_days_give_the_market_s_truth_back_and_pass_every_mark() {
     let reasons = measured.left_out.iter().map(|(_, reason)| &**reason);
     assert!(reasons.clone().all(|reason| reason == NO_RULE));
     assert_eq!(measured.untested_years, Vec::<i32>::new());
-    let choice = measured.choice.as_ref().unwrap();
+    let choice = measured.kept.choice.as_ref().unwrap();
     assert_eq!(choice.form.shape, Shape::Height);
-    let tested: Vec<i32> = measured.years.iter().map(|rule| rule.year).collect();
+    let tested: Vec<i32> = measured.kept.years.iter().map(|rule| rule.year).collect();
     assert_eq!(tested, [2020, 2021, 2022]);
-    assert_eq!(measured.errors.len(), 48);
+    assert_eq!(measured.kept.errors.len(), 48);
     assert_eq!((measured.own.len(), measured.nights.len()), (72, 36));
     let years = |year: i32| measured.own.iter().filter(move |day| day.rule_year == year);
     assert_eq!((years(2020).count(), years(2021).count()), (48, 24));
@@ -110,13 +111,13 @@ fn seventy_two_made_up_days_give_the_market_s_truth_back_and_pass_every_mark() {
             group: Group::OneLeft,
             way,
         };
-        let made = measured.years[2].at(one, key).unwrap();
+        let made = measured.kept.years[2].at(one, key).unwrap();
         let Dial::One { dial } = made.dial else {
             panic!("{made:?}");
         };
         assert!((dial - truth).abs() < 0.21, "{way:?}: {made:?}");
     }
-    assert_eq!(failed(&measured.marks), Vec::<&str>::new());
+    assert_eq!(failed(&measured.kept.marks), Vec::<&str>::new());
 }
 
 struct Found {
@@ -135,7 +136,7 @@ fn found_in(market: Market) -> Found {
         ..setting(4)
     };
     let measured = whole_of(market).measured(&setting);
-    let choice = measured.choice.as_ref().unwrap();
+    let choice = measured.kept.choice.as_ref().unwrap();
     let least = Shape::ALL.map(|shape| {
         let of = choice
             .tried
@@ -144,7 +145,7 @@ fn found_in(market: Market) -> Found {
         of.map(|tried| tried.total).fold(f64::INFINITY, f64::min)
     });
     let at = |after, group, way| {
-        let made = measured.years[2].at(choice.form, Key { after, group, way });
+        let made = measured.kept.years[2].at(choice.form, Key { after, group, way });
         made.unwrap().time.alone().time
     };
     let times = [Group::ExpiryDay, Group::OneLeft]
@@ -214,7 +215,7 @@ fn a_market_whose_volatility_drifts_is_held_with_its_drift_and_missed_without() 
             numbers,
             ..setting(4)
         });
-        let choice = measured.choice.clone().unwrap();
+        let choice = measured.kept.choice.clone().unwrap();
         let totals = choice.tried.iter().map(|tried| tried.total);
         let least = totals.fold(f64::INFINITY, f64::min);
         let key = |way| Key {
@@ -226,7 +227,7 @@ fn a_market_whose_volatility_drifts_is_held_with_its_drift_and_missed_without() 
             shape: Shape::Height,
             kind: Kind::One,
         };
-        let made = Way::ALL.map(|way| measured.years[2].at(one, key(way)).unwrap().clone());
+        let made = Way::ALL.map(|way| measured.kept.years[2].at(one, key(way)).unwrap().clone());
         (least, made)
     };
     let ((least, made), (least_without, without)) = (of(5), of(0));
@@ -248,9 +249,9 @@ fn a_market_whose_volatility_drifts_is_held_with_its_drift_and_missed_without() 
 #[test]
 fn where_the_truth_is_m_the_made_rule_passes_and_k_fails_every_mark() {
     let measured = whole(Truth::Moves).measured(&setting(4));
-    assert_eq!(failed(&measured.marks), [""; 0]);
+    assert_eq!(failed(&measured.kept.marks), [""; 0]);
     let by_k = (Scope::FreeDays, &Limits::PLAN);
-    let by_k = marks(&measured.errors, KEEPS, by_k, 200);
+    let by_k = marks(&measured.kept.errors, KEEPS, by_k, 200);
     assert_eq!(failed(&by_k), ["A1", "A2", "A3"]);
 }
 
@@ -264,9 +265,9 @@ fn a_search_whose_best_dial_lies_at_its_edge_is_widened_until_it_lies_inside() {
         ..setting(4)
     };
     let measured = whole(TRUE).measured(&narrow);
-    let last = measured.numbers.nodes.last().unwrap();
+    let last = measured.kept.numbers.nodes.last().unwrap();
     assert!(*last > 1.4, "{last}");
-    let first = measured.numbers.nodes[0];
+    let first = measured.kept.numbers.nodes[0];
     assert!(first < 0.0, "{first}");
 }
 
@@ -282,7 +283,7 @@ fn a_best_dial_between_coarse_values_is_searched_again_between_them() {
     };
     let measured = whole(TRUE).measured(&coarse);
     let between = |low: f64, high: f64| {
-        let nodes = measured.numbers.nodes.iter();
+        let nodes = measured.kept.numbers.nodes.iter();
         nodes.filter(|node| **node > low && **node < high).count()
     };
     assert_eq!((between(0.0, 1.0), between(1.0, 2.0)), (9, 9));
@@ -295,7 +296,7 @@ fn a_best_dial_between_coarse_values_is_searched_again_between_them() {
         shape: Shape::Height,
         kind: Kind::One,
     };
-    let made = measured.years[2].at(one, key).unwrap();
+    let made = measured.kept.years[2].at(one, key).unwrap();
     let Dial::One { dial } = made.dial else {
         panic!("{made:?}");
     };
@@ -303,7 +304,7 @@ fn a_best_dial_between_coarse_values_is_searched_again_between_them() {
 }
 
 pub(super) fn chosen_from(measured: &Measured) -> ChosenRule {
-    let form = measured.choice.as_ref().unwrap().form;
+    let form = measured.kept.choice.as_ref().unwrap().form;
     ChosenRule {
         version: FIRST_VERSION,
         made_on: "NIFTY".to_string(),
@@ -313,7 +314,7 @@ pub(super) fn chosen_from(measured: &Measured) -> ChosenRule {
         marks_sha256: Limits::PLAN.sha256(),
         marks_passed: true,
         inputs: inputs(),
-        years: ChosenRule::dials_of(form, &measured.years),
+        years: ChosenRule::dials_of(form, &measured.kept.years),
     }
 }
 
@@ -335,7 +336,7 @@ fn an_exam_judges_the_chosen_rule_alone_on_the_days_it_is_given() {
     assert_eq!(examined.errors.len(), 24);
     assert_eq!(failed(&examined.marks), Vec::<&str>::new());
     let own = SIMPLE + form.at();
-    for (day, before) in examined.errors.iter().zip(&measured.errors) {
+    for (day, before) in examined.errors.iter().zip(&measured.kept.errors) {
         assert_eq!(day.date, before.date);
         for (row, held) in day.rows.iter().zip(&before.rows) {
             assert_eq!(
@@ -348,4 +349,41 @@ fn an_exam_judges_the_chosen_rule_alone_on_the_days_it_is_given() {
     let none = exam(&rule);
     assert!(none.errors.is_empty());
     assert_eq!(none.left_out[0].1, "no_rule_for_its_year");
+}
+
+#[test]
+fn both_versions_are_measured_and_the_switch_says_only_which_of_them_is_kept() {
+    let measured = true_market();
+    let other = whole(TRUE).measured(&Setting {
+        dials: DialsOf::EachYearsMemory,
+        ..setting(3)
+    });
+    assert_eq!(measured.kept.dials, DialsOf::EveryDayAlike);
+    assert_eq!(other.kept, measured.beside);
+    assert_eq!(other.beside, measured.kept);
+    assert_eq!(other.remembering, measured.remembering);
+    assert_eq!(failed(&measured.beside.marks), Vec::<&str>::new());
+    let years: Vec<i32> = measured
+        .remembering
+        .memories
+        .iter()
+        .map(|m| m.year)
+        .collect();
+    assert_eq!((years.len(), years[0], years[26]), (27, 2020, 2022));
+    let of = |year| {
+        let held = measured.remembering.memories.iter();
+        let held = held.filter(move |held| held.year == year);
+        held.map(|held| (held.days_scored, held.memory))
+            .collect::<Vec<(usize, Memory)>>()
+    };
+    assert_eq!(of(2020), [(0, Memory::AllAlike); 9]);
+    assert!(of(2021).iter().all(|(days, _)| *days == 24));
+    assert!(of(2022).iter().all(|(days, _)| *days == 48));
+    let first_year = |version: &Version| version.years[0].clone();
+    assert_eq!(first_year(&measured.kept), first_year(&measured.beside));
+    let gained = &measured.remembering.gained;
+    assert_eq!((gained[0].year, gained[0].days), (None, 48));
+    let shown = measured.remembering.shown.iter();
+    assert!(shown.clone().all(|row| [2020, 2021].contains(&row.year)));
+    assert!(shown.clone().all(|row| row.by_the_month[0] > 0.0));
 }

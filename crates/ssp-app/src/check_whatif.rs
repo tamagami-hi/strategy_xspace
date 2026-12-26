@@ -25,6 +25,7 @@ use ssp_core::whatif::report::{days_csv, gaps_csv, measured_json, reasons};
 use ssp_core::whatif::rule::{ChosenRule, FIRST_VERSION};
 use ssp_core::whatif::spreads::{spreads_csv, spreads_json};
 use ssp_core::whatif::threads::spread;
+use ssp_core::whatif::versions::DialsOf;
 use std::io::{self, Write};
 use std::path::Path;
 use time::Date;
@@ -76,12 +77,16 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let rows = read_admin_rows(&folders.admin)?;
     let events = events(&rows, args.underlying)?;
     let folder = begin(folders, None)?;
-    let held = held(folders, &rows, args.underlying, least)?;
+    let held = held(folders, &rows, args.underlying, &of_the_clock(args, least))?;
     let setting = Setting {
         numbers: least.numbers.clone(),
         limits: Limits::PLAN,
         tested_from: least.tested_from,
         threads: folders.threads,
+        dials: match args.dials_remember {
+            true => DialsOf::EachYearsMemory,
+            false => DialsOf::EveryDayAlike,
+        },
     };
     let listing = held.free_days();
     let mut found = measure(held.trading(), &listing.days, &setting, |day| {
@@ -103,15 +108,19 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     report.insert(MARKS.to_string(), json!(setting.limits.sha256()));
     report.insert("underlying".to_string(), json!(args.underlying.name()));
     report.insert("inputs".to_string(), json!(inputs));
+    let alike = json!(args.clock_all_alike);
+    report.insert("clock_kept_all_alike".to_string(), alike);
     add(&mut report, read_with(&held));
     add(&mut report, measured_json(&found, &events));
     let names: Vec<&str> = Form::all().map(Form::name).collect();
     write_json(&folder.path().join("measure.json"), &report).map_err(unwritten)?;
-    write(&folder, "days.csv", &days_csv(&found.errors, &names))?;
-    write(&folder, "gaps.csv", &gaps_csv(&found.errors))?;
+    write(&folder, "days.csv", &days_csv(&found.kept.errors, &names))?;
+    let beside = days_csv(&found.beside.errors, &names);
+    write(&folder, "days_beside.csv", &beside)?;
+    write(&folder, "gaps.csv", &gaps_csv(&found.kept.errors))?;
     write(&folder, "own.csv", &own_csv(&found.own))?;
     write(&folder, "nights.csv", &nights_csv(&found.nights))?;
-    let chosen = found.choice.as_ref().map(|choice| choice.form);
+    let chosen = found.kept.choice.as_ref().map(|choice| choice.form);
     let no_marks = no_marks(&found);
     let ruled = chosen.filter(|_| args.choose && no_marks.is_none());
     if let Some(form) = ruled {
@@ -123,9 +132,15 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let said = json!({
         "out": done.display().to_string(),
         "judged": found.looked.len(),
-        "tested": found.errors.len(),
+        "tested": found.kept.errors.len(),
+        "dials_of": found.kept.dials.name(),
         "form": chosen.map(Form::name),
-        "marks": passed(&found.marks),
+        "marks": passed(&found.kept.marks),
+        "beside": {
+            "dials_of": found.beside.dials.name(),
+            "form": found.beside.choice.as_ref().map(|choice| choice.form.name()),
+            "marks": passed(&found.beside.marks),
+        },
         "no_marks": no_marks,
         "vm_hwm_kib": peak_rss_kib(),
     });
@@ -136,8 +151,16 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     Ok((code, said))
 }
 
+fn of_the_clock(args: &MeasureArgs, least: &Least) -> Least {
+    let mut least = least.clone();
+    if args.clock_all_alike {
+        least.clock_days.scored = usize::MAX;
+    }
+    least
+}
+
 fn no_marks(found: &Measured) -> Option<String> {
-    if found.choice.is_none() {
+    if found.kept.choice.is_none() {
         return Some("no day could be tested, so no form was chosen".to_string());
     }
     let years = found.untested_years.iter().map(i32::to_string);
@@ -165,9 +188,9 @@ fn rule_of(
         commit: folders.commit.clone(),
         code_version: VERSION.to_string(),
         marks_sha256: limits.sha256(),
-        marks_passed: found.marks.iter().all(|mark| mark.passed),
+        marks_passed: found.kept.marks.iter().all(|mark| mark.passed),
         inputs,
-        years: ChosenRule::dials_of(form, &found.years),
+        years: ChosenRule::dials_of(form, &found.kept.years),
     }
 }
 

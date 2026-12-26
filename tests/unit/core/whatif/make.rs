@@ -8,16 +8,35 @@ use std::sync::OnceLock;
 use time::Date;
 use time::macros::date;
 
+fn make_year(
+    days: &[DayCells],
+    times: &Times,
+    numbers: &Numbers,
+    ranges: Ranges,
+    threads: usize,
+) -> YearRule {
+    let making = Making {
+        days,
+        times,
+        numbers,
+        ranges,
+        threads,
+    };
+    making.year(|_| Memory::AllAlike)
+}
+
 pub(crate) fn small() -> Numbers {
     Numbers {
         start_every: 2_700,
         times_every: 2_700,
         least_days: 5,
         least_days_for_two: 10,
+        least_days_to_remember: 8,
         redraws: 200,
         coarse: vec![-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0],
         drifts: 0,
         finest: 0.2,
+        filled_between: [-1.0, 1.0],
         nodes: (-5..=15).map(|step| f64::from(step) / 5.0).collect(),
         levels: (-2..=6).map(|step| f64::from(step) / 2.0).collect(),
         growths: vec![-0.5, -0.25, 0.0, 0.25, 0.5],
@@ -44,7 +63,7 @@ pub(crate) fn cells_of(truth: Truth, numbers: &Numbers) -> Vec<DayCells> {
     })
 }
 
-fn at_nothing(year: i32) -> Times {
+pub(super) fn at_nothing(year: i32) -> Times {
     Times::alike(year, (0, 0))
 }
 
@@ -76,16 +95,16 @@ pub(crate) fn known_rules() -> &'static [YearRule] {
     })
 }
 
-const ONE: Form = Form {
+pub(super) const ONE: Form = Form {
     shape: Shape::Height,
     kind: Kind::One,
 };
 
-fn key(after: After, group: Group, way: Way) -> Key {
+pub(super) fn key(after: After, group: Group, way: Way) -> Key {
     Key { after, group, way }
 }
 
-fn dial(made: &Made) -> f64 {
+pub(super) fn dial(made: &Made) -> f64 {
     match made.dial {
         Dial::One { dial } => dial,
         other => panic!("{other:?}"),

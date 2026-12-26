@@ -45,10 +45,12 @@ pub(crate) fn small() -> Least {
             times_every: 3_720,
             least_days: 1,
             least_days_for_two: 1,
+            least_days_to_remember: 1,
             redraws: 20,
             coarse: vec![0.0, 1.0, 2.0],
             drifts: 0,
             finest: 0.5,
+            filled_between: [-1.0, 1.0],
             nodes: (-4..=8).map(|step| f64::from(step) / 2.0).collect(),
             levels: vec![-1.0, 0.0, 1.0, 2.0, 3.0],
             growths: vec![-0.5, 0.0, 0.5],
@@ -125,6 +127,8 @@ impl Place {
             folders: self.folders(out, threads),
             underlying: Index::Nifty,
             choose,
+            clock_all_alike: false,
+            dials_remember: false,
         }))
     }
 
@@ -183,6 +187,7 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
         place.listed("measured"),
         [
             "days.csv",
+            "days_beside.csv",
             "gaps.csv",
             "measure.json",
             "nights.csv",
@@ -249,6 +254,8 @@ fn a_folder_that_cannot_be_written_says_what_to_do() {
             folders,
             underlying: Index::Nifty,
             choose: false,
+            clock_all_alike: false,
+            dials_remember: false,
         };
         measured(&args, &small()).unwrap_err()
     };
@@ -286,6 +293,7 @@ fn one_thread_and_three_write_the_same_bytes() {
         names,
         [
             "days.csv",
+            "days_beside.csv",
             "gaps.csv",
             "measure.json",
             "nights.csv",
@@ -312,6 +320,8 @@ fn a_rule_is_not_chosen_while_a_test_year_of_the_plan_has_none() {
             folders: place.folders(&out, 1),
             underlying: Index::Nifty,
             choose,
+            clock_all_alike: false,
+            dials_remember: false,
         };
         let (found, said) = measured(&args, &from_2020).unwrap();
         assert_eq!(found, code, "{said}");
@@ -337,6 +347,7 @@ fn a_finished_folder_is_never_written_over() {
         place.listed("measured"),
         [
             "days.csv",
+            "days_beside.csv",
             "gaps.csv",
             "measure.json",
             "nights.csv",

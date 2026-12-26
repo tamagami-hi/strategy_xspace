@@ -11,10 +11,12 @@ fn numbers() -> Numbers {
         times_every: 1_800,
         least_days: 1,
         least_days_for_two: 2,
+        least_days_to_remember: 8,
         redraws: 50,
         coarse: vec![0.0, 1.0],
         drifts: 0,
         finest: 0.1,
+        filled_between: [-1.0, 1.0],
         nodes: (-10..=30).map(|step| f64::from(step) / 10.0).collect(),
         levels: vec![0.0, 0.8, 1.4, 2.0],
         growths: vec![0.0, 0.5],
@@ -116,7 +118,7 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
     let needed = Needed::by(&years);
     let step = |time, drift| Step { time, drift };
     let steps = [step(0, 0), step(7, -2), step(7, 0)];
-    let every: Vec<Step> = needed.after(2023, HOUR_AHEAD).collect();
+    let every: Vec<Step> = needed.from(2023, HOUR_AHEAD).collect();
     assert_eq!(every, steps);
     let cells = day_cells(&day, &numbers(), &needed);
     let of = |step| cells.at(HOUR_AHEAD, step);
@@ -131,7 +133,7 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
 }
 
 #[test]
-fn a_day_keeps_cells_only_for_the_pairs_of_the_years_after_it() {
+fn a_day_keeps_cells_for_the_pairs_of_its_own_year_and_of_the_years_after_it_alone() {
     let held = market();
     let day = judged(&held, 0);
     let steps = |years: &[Times]| {
@@ -146,9 +148,9 @@ fn a_day_keeps_cells_only_for_the_pairs_of_the_years_after_it() {
     ];
     assert_eq!(
         steps(&years),
-        BTreeSet::from([(7, -2)]),
-        "no year reads its own days"
+        BTreeSet::from([(7, 0), (7, -2)]),
+        "a month reads the days of its own year before it"
     );
     years.push(Times::alike(2025, (0, 0)));
-    assert_eq!(steps(&years), BTreeSet::from([(0, 0), (7, -2)]));
+    assert_eq!(steps(&years), BTreeSet::from([(0, 0), (7, 0), (7, -2)]));
 }

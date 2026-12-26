@@ -34,6 +34,13 @@ impl Memory {
             Self::Halving(days) => 0.5_f64.powf(1.0 / f64::from(days)),
         }
     }
+
+    pub(super) fn weight(self, days_since: usize) -> f64 {
+        match self {
+            Self::AllAlike => 1.0,
+            Self::Halving(days) => 0.5_f64.powf(days_since as f64 / f64::from(days)),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

@@ -1,6 +1,7 @@
 use crate::whatif::cells::{Cell, DayCells};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::{Dial, Form, Group, Key, Kind, Shape};
+use crate::whatif::memory::Memory;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, drawn, middle_90};
 use crate::whatif::rules::Alone;
@@ -74,35 +75,51 @@ pub enum Ranges {
     None,
 }
 
-pub fn make_year(
-    days: &[DayCells],
-    times: &Times,
-    numbers: &Numbers,
-    ranges: Ranges,
-    threads: usize,
-) -> YearRule {
-    let year = times.year;
-    let before: Vec<&DayCells> = days.iter().filter(|day| day.date.year() < year).collect();
-    let wanted: Vec<(Form, Key)> = Form::all()
-        .flat_map(|form| Key::all().map(move |key| (form, key)))
-        .collect();
-    let making = Making {
-        days: &before,
-        numbers,
-        ranges,
-        times,
-    };
-    YearRule {
-        year,
-        made: spread(threads, &wanted, |(form, key)| making.dial(*form, *key)),
+#[derive(Debug, Clone, Copy)]
+pub struct Making<'a> {
+    pub days: &'a [DayCells],
+    pub times: &'a Times,
+    pub numbers: &'a Numbers,
+    pub ranges: Ranges,
+    pub threads: usize,
+}
+
+impl Making<'_> {
+    pub fn year(&self, memory: impl Fn(Form) -> Memory) -> YearRule {
+        self.before(1, Form::all().map(|form| (form, memory(form))))
+    }
+
+    pub fn month(&self, month: u8, one: (Form, Memory)) -> YearRule {
+        self.before(month, [one].into_iter())
+    }
+
+    fn before(&self, month: u8, forms: impl Iterator<Item = (Form, Memory)>) -> YearRule {
+        let year = self.times.year;
+        let known = |day: &&DayCells| (day.date.year(), u8::from(day.date.month())) < (year, month);
+        let days: Vec<&DayCells> = self.days.iter().filter(known).collect();
+        let wanted: Vec<(Form, Memory, Key)> = forms
+            .flat_map(|(form, memory)| Key::all().map(move |key| (form, memory, key)))
+            .collect();
+        let found = spread(self.threads, &wanted, |(form, memory, key)| {
+            let by = By {
+                days: &days,
+                memory: *memory,
+                making: self,
+            };
+            by.dial(*form, *key)
+        });
+        let mut made = vec![None; Form::COUNT * Key::COUNT];
+        for ((form, _, key), found) in wanted.iter().zip(found) {
+            made[place(*form, *key)] = found;
+        }
+        YearRule { year, made }
     }
 }
 
-struct Making<'a> {
+struct By<'a> {
     days: &'a [&'a DayCells],
-    numbers: &'a Numbers,
-    ranges: Ranges,
-    times: &'a Times,
+    memory: Memory,
+    making: &'a Making<'a>,
 }
 
 pub(super) struct Found {
@@ -111,7 +128,13 @@ pub(super) struct Found {
     pub(super) inside: bool,
 }
 
-impl Making<'_> {
+struct Known<'a> {
+    vix: f64,
+    weight: f64,
+    cell: &'a Cell,
+}
+
+impl By<'_> {
     fn dial(&self, form: Form, key: Key) -> Option<Made> {
         let one = Form {
             kind: Kind::One,
@@ -124,35 +147,44 @@ impl Making<'_> {
     }
 
     fn made_in(&self, form: Form, key: Key) -> Option<Made> {
-        let time = self.times.at(key.after, key.group)?;
-        let held: Vec<(f64, &Cell)> = self
+        let numbers = self.making.numbers;
+        let time = self.making.times.at(key.after, key.group)?;
+        let since = (0..self.days.len()).rev();
+        let held: Vec<Known<'_>> = self
             .days
             .iter()
-            .filter_map(|day| Some((day.vix, day.at(key, time.step)?)))
+            .zip(since)
+            .filter_map(|(day, since)| {
+                Some(Known {
+                    vix: day.vix,
+                    weight: self.memory.weight(since),
+                    cell: day.at(key, time.step)?,
+                })
+            })
             .collect();
-        if form.kind != Kind::One && held.len() < self.numbers.least_days_for_two {
+        if form.kind != Kind::One && held.len() < numbers.least_days_for_two {
             return None;
         }
         let shape = form.shape as usize;
-        let curves = |held: &[(f64, &Cell)]| {
-            let values: Vec<[f64; 2]> =
-                self.numbers.nodes.iter().map(|dial| [*dial, 0.0]).collect();
-            let rows: Vec<&[f32]> = held
+        let curves = |held: &[&Known<'_>]| {
+            let values: Vec<[f64; 2]> = numbers.nodes.iter().map(|dial| [*dial, 0.0]).collect();
+            let rows: Vec<Weighed<'_>> = held
                 .iter()
-                .map(|(_, cell)| &cell.curves[shape][..])
+                .map(|day| (day.weight, &day.cell.curves[shape][..]))
                 .collect();
             self.search(&rows, &values, (form, key))
         };
+        let every: Vec<&Known<'_>> = held.iter().collect();
         let (dial, ranges, inside) = match form.kind {
             Kind::One => {
-                let found = curves(&held)?;
+                let found = curves(&every)?;
                 let dial = found.values[0];
                 (Dial::One { dial }, vec![found.ranges], found.inside)
             }
             Kind::CalmAndNervous => {
-                let vix_limit = median(held.iter().map(|(vix, _)| *vix).collect())?;
+                let vix_limit = median(held.iter().map(|day| day.vix).collect())?;
                 let (calm, nervous): (Vec<_>, Vec<_>) =
-                    held.iter().partition(|(vix, _)| *vix <= vix_limit);
+                    every.iter().partition(|day| day.vix <= vix_limit);
                 let (calm, nervous) = (curves(&calm)?, curves(&nervous)?);
                 let dial = Dial::CalmAndNervous {
                     vix_limit,
@@ -163,15 +195,14 @@ impl Making<'_> {
                 (dial, vec![calm.ranges, nervous.ranges], inside)
             }
             Kind::GrowsWithTheMove => {
-                let values: Vec<[f64; 2]> = self
-                    .numbers
+                let values: Vec<[f64; 2]> = numbers
                     .levels
                     .iter()
-                    .flat_map(|level| self.numbers.growths.iter().map(|growth| [*level, *growth]))
+                    .flat_map(|level| numbers.growths.iter().map(|growth| [*level, *growth]))
                     .collect();
-                let rows: Vec<&[f32]> = held
+                let rows: Vec<Weighed<'_>> = held
                     .iter()
-                    .map(|(_, cell)| &cell.grown[shape][..])
+                    .map(|day| (day.weight, &day.cell.grown[shape][..]))
                     .collect();
                 let found = self.search(&rows, &values, (form, key))?;
                 let [level, growth] = found.values;
@@ -196,24 +227,29 @@ impl Making<'_> {
         })
     }
 
-    fn search(&self, rows: &[&[f32]], values: &[[f64; 2]], of: (Form, Key)) -> Option<Found> {
-        if rows.len() < self.numbers.least_days {
+    fn search(
+        &self,
+        rows: &[Weighed<'_>],
+        values: &[[f64; 2]],
+        (form, key): (Form, Key),
+    ) -> Option<Found> {
+        let Making { numbers, times, .. } = self.making;
+        if rows.len() < numbers.least_days {
             return None;
         }
-        let redraws = match self.ranges {
-            Ranges::Drawn => self.numbers.redraws,
+        let redraws = match self.making.ranges {
+            Ranges::Drawn => numbers.redraws,
             Ranges::None => 0,
         };
-        least(rows, values, redraws, self.seed(of))
-    }
-
-    fn seed(&self, (form, key): (Form, Key)) -> u64 {
-        SEED ^ ((self.times.year as u64) << 16 | place(form, key) as u64)
+        let seed = SEED ^ ((times.year as u64) << 16 | place(form, key) as u64);
+        least(rows, values, redraws, seed)
     }
 }
 
+pub(super) type Weighed<'a> = (f64, &'a [f32]);
+
 pub(super) fn least(
-    rows: &[&[f32]],
+    rows: &[Weighed<'_>],
     values: &[[f64; 2]],
     redraws: usize,
     seed: u64,
@@ -233,8 +269,8 @@ pub(super) fn least(
             })
     };
     let mut sums = vec![0.0; values.len()];
-    for row in rows {
-        add(&mut sums, row, 1.0);
+    for (weight, row) in rows {
+        add(&mut sums, row, *weight);
     }
     let best = values[best_of(&sums)?];
     let inside = (0..2).all(|part| {
@@ -249,8 +285,9 @@ pub(super) fn least(
         let mut found: Vec<[f64; 2]> = Vec::with_capacity(redraws);
         drawn(rows.len(), redraws, seed, |counts| {
             sums.fill(0.0);
-            for (row, count) in rows.iter().zip(counts).filter(|(_, count)| **count > 0) {
-                add(&mut sums, row, f64::from(*count));
+            let every = rows.iter().zip(counts);
+            for ((weight, row), count) in every.filter(|(_, count)| **count > 0) {
+                add(&mut sums, row, weight * f64::from(*count));
             }
             found.extend(best_of(&sums).map(|at| values[at]));
         });
@@ -279,3 +316,7 @@ pub(super) fn median(mut values: Vec<f64>) -> Option<f64> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/make.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/make_remembering.rs"]
+mod remembering_tests;

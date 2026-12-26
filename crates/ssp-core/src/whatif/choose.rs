@@ -54,7 +54,7 @@ pub fn choose(days: &[DayErrors], redraws: usize) -> Option<Choice> {
     })
 }
 
-fn day_total(day: &DayErrors) -> Option<Vec<f64>> {
+pub(super) fn day_total(day: &DayErrors) -> Option<Vec<f64>> {
     let at = |after: After| {
         day.means(|row| row.key.after == after && row.key.group.is_marked() && row.is_judged())
     };

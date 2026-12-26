@@ -8,7 +8,7 @@ use crate::whatif::own::own_csv;
 use time::macros::date;
 
 fn events() -> Vec<(Date, String)> {
-    let first = true_market().errors[0].date;
+    let first = true_market().kept.errors[0].date;
     vec![(first, "budget".to_string())]
 }
 
@@ -30,7 +30,7 @@ fn the_report_is_the_same_to_the_byte_on_one_thread_and_on_three() {
         let measured = whole.measured(&setting);
         (
             serde_json::to_string(&measured_json(&measured, &events())).unwrap(),
-            days_csv(&measured.errors, &names()) + &gaps_csv(&measured.errors),
+            days_csv(&measured.kept.errors, &names()) + &gaps_csv(&measured.kept.errors),
             own_csv(&measured.own),
             nights_csv(&measured.nights),
         )
@@ -51,6 +51,7 @@ fn the_report_holds_every_dial_every_error_and_every_mark() {
     assert_eq!(report["days"]["tested"], 48);
     let dials = report["dials"].as_array().unwrap();
     let made: usize = measured
+        .kept
         .years
         .iter()
         .map(|rule| {
@@ -94,7 +95,7 @@ fn the_report_holds_every_dial_every_error_and_every_mark() {
         .iter()
         .find(|row| row["by"] == "fast" && row["of"] == "fall" && row["after"] == "60")
         .unwrap();
-    let held = measured.errors.iter().flat_map(|day| &day.fast);
+    let held = measured.kept.errors.iter().flat_map(|day| &day.fast);
     let held = held.filter(|fast| fast.way == Way::Fall && fast.after == After::Sixty);
     let means: Vec<f64> = held
         .map(|fast| fast.errors[0] / f64::from(fast.options))
@@ -135,7 +136,7 @@ fn what_is_missed_on_days_that_only_make_dials_is_counted_apart() {
         .iter()
         .map(|day| &day.missed)
         .collect();
-    let tested: Vec<&Missed> = measured.errors.iter().map(|day| &day.missed).collect();
+    let tested: Vec<&Missed> = measured.kept.errors.iter().map(|day| &day.missed).collect();
     assert!(of(&making) > 0);
     let made = &report["missed_on_days_that_only_make_dials"];
     assert_eq!(made[untraded], of(&making));
@@ -159,7 +160,7 @@ fn the_fast_days_are_counted_by_year_with_0_or_1_day_left() {
 
 #[test]
 fn a_day_s_gaps_are_one_line_and_an_unknown_one_stays_empty() {
-    let mut day = true_market().errors[0].clone();
+    let mut day = true_market().kept.errors[0].clone();
     day.gaps = [Some(-1.25), None];
     let line = format!("{},{},-1.2500,", day.date, day.days_left);
     let text = gaps_csv(&[day]);
@@ -176,7 +177,7 @@ fn a_day_s_gaps_are_one_line_and_an_unknown_one_stays_empty() {
 #[test]
 fn a_day_s_line_holds_its_side_its_time_and_the_error_of_every_rule() {
     let measured = true_market();
-    let text = days_csv(&measured.errors, &names());
+    let text = days_csv(&measured.kept.errors, &names());
     let mut lines = text.lines();
     assert_eq!(
         lines.next(),
@@ -186,7 +187,7 @@ fn a_day_s_line_holds_its_side_its_time_and_the_error_of_every_rule() {
              c_one,c_calm_nervous,c_grows"
         )
     );
-    let first = &measured.errors[0];
+    let first = &measured.kept.errors[0];
     let way = match first.is_fast(Way::Fall) {
         true => Way::Fall,
         false => Way::Rise,
@@ -278,7 +279,7 @@ fn ordinary_falls_and_rises_have_rows_of_their_own() {
             let asked = row.key.after == After::Sixty && row.key.way == way;
             asked && row.key.group.is_marked() && row.is_judged()
         };
-        let days = measured.errors.iter();
+        let days = measured.kept.errors.iter();
         let held: Vec<Vec<f64>> = days.filter_map(|day| day.means(of_side)).collect();
         assert_eq!(row["days"], held.len());
         let mean = held.iter().map(|errors| errors[0]).sum::<f64>() / held.len() as f64;
@@ -291,7 +292,10 @@ fn ordinary_falls_and_rises_have_rows_of_their_own() {
 #[test]
 fn a_drift_at_an_end_of_its_search_is_marked_and_listed_once_a_year_time_and_group() {
     let measured = true_market();
-    assert_eq!(measured.numbers.drifts, 0, "0 is both ends of this search");
+    assert_eq!(
+        measured.kept.numbers.drifts, 0,
+        "0 is both ends of this search"
+    );
     let report = measured_json(measured, &[]);
     let dials = report["dials"].as_array().unwrap();
     for dial in dials {

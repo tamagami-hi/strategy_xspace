@@ -10,6 +10,7 @@ const DRIFTS: i32 = 15;
 const LEVEL_FINE: f64 = 0.2;
 const LEVEL_OUTER: [f64; 4] = [1.0, 3.0, 7.0, 15.0];
 const GROWTH_OUTER: [f64; 3] = [1.0, 3.0, 7.0];
+const FINEST_IN_A_FILLED_GAP: f64 = 5.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Numbers {
@@ -17,10 +18,12 @@ pub struct Numbers {
     pub times_every: u64,
     pub least_days: usize,
     pub least_days_for_two: usize,
+    pub least_days_to_remember: usize,
     pub redraws: usize,
     pub coarse: Vec<f64>,
     pub drifts: i32,
     pub finest: f64,
+    pub filled_between: [f64; 2],
     pub nodes: Vec<f64>,
     pub levels: Vec<f64>,
     pub growths: Vec<f64>,
@@ -36,10 +39,12 @@ impl Numbers {
             times_every: 900,
             least_days: 40,
             least_days_for_two: 100,
+            least_days_to_remember: 250,
             redraws: 2_000,
             coarse: COARSER.to_vec(),
             drifts: DRIFTS,
             finest: FINE,
+            filled_between: [-8.0, 10.0],
             nodes: with_outer(fine.collect(), &COARSE),
             levels: with_outer(levels.collect(), &LEVEL_OUTER),
             growths: with_outer(growths.collect(), &GROWTH_OUTER),
@@ -56,12 +61,23 @@ impl Numbers {
     }
 
     pub fn finer(&self, best: &[f64]) -> Option<Self> {
+        let beside = |low, high| best.iter().any(|dial| *dial == low || *dial == high);
+        self.with_more(self.finest, beside)
+    }
+
+    pub fn filled(&self) -> Option<Self> {
+        let [from, to] = self.filled_between;
+        let step = FINEST_IN_A_FILLED_GAP * self.finest;
+        self.with_more(step, |low, high| low < to && high > from)
+    }
+
+    fn with_more(&self, each: f64, wanted: impl Fn(f64, f64) -> bool) -> Option<Self> {
         let mut nodes = self.nodes.clone();
         for pair in self.nodes.windows(2) {
             let (low, high) = (pair[0], pair[1]);
-            let steps = ((high - low) / self.finest).round() as u32;
-            if steps > 1 && best.iter().any(|dial| *dial == low || *dial == high) {
-                nodes.extend((1..steps).map(|step| low + f64::from(step) * self.finest));
+            let steps = ((high - low) / each).round() as u32;
+            if steps > 1 && wanted(low, high) {
+                nodes.extend((1..steps).map(|step| low + f64::from(step) * each));
             }
         }
         nodes.sort_by(f64::total_cmp);

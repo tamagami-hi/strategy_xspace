@@ -16,6 +16,7 @@ use ssp_core::whatif::openings::{Asked, may_open, open};
 use ssp_core::whatif::quotes::JUDGED_SPREAD;
 use ssp_core::whatif::report::{days_csv, examined_json, gaps_csv, reasons};
 use ssp_core::whatif::rule::ChosenRule;
+use ssp_core::whatif::versions::DialsOf;
 use std::path::Path;
 use time::OffsetDateTime;
 
@@ -87,6 +88,7 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
         limits: Limits::PLAN,
         tested_from: least.tested_from,
         threads: folders.threads,
+        dials: DialsOf::EveryDayAlike,
     };
     let scope = match args.question {
         Question::RuleSensex => Some(Scope::Sensex),

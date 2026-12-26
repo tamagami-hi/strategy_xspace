@@ -12,6 +12,7 @@ fn the_plan_s_numbers_are_the_approved_ones() {
         (300, 900, 2_000)
     );
     assert_eq!((plan.least_days, plan.least_days_for_two), (40, 100));
+    assert_eq!(plan.least_days_to_remember, 250);
     let ranges = [&plan.coarse, &plan.nodes, &plan.levels, &plan.growths];
     for values in ranges {
         assert!(ascending(values));
@@ -55,4 +56,36 @@ fn a_best_dial_among_coarse_values_is_searched_again_in_twentieths_on_both_its_s
     assert_eq!((within(5.0, 6.0), within(6.0, 8.0)), (19, 39));
     assert_eq!((within(4.0, 5.0), within(8.0, 10.0)), (0, 0));
     assert_eq!(finer.finer(&[6.0, 6.45, 7.95]), None);
+}
+
+#[test]
+fn the_gaps_a_memory_s_dial_may_lie_in_are_filled_to_quarters_and_no_gap_further_out() {
+    let plan = Numbers::plan();
+    let filled = plan.filled().unwrap();
+    assert!(ascending(&filled.nodes));
+    assert!(plan.nodes.iter().all(|value| filled.nodes.contains(value)));
+    let between = |low: f64, high: f64| {
+        let nodes = filled.nodes.iter();
+        let nodes: Vec<f64> = nodes
+            .copied()
+            .filter(|node| *node >= low && *node <= high)
+            .collect();
+        nodes
+    };
+    for (low, high) in [(-7.0, -1.0), (4.0, 10.0)] {
+        let nodes = between(low, high);
+        let steps = nodes.windows(2).map(|pair| pair[1] - pair[0]);
+        assert!(steps.into_iter().all(|step| (step - 0.25).abs() < 1e-9));
+    }
+    let fine = |numbers: &Numbers| {
+        let nodes = numbers.nodes.iter();
+        nodes.filter(|node| **node >= -1.0 && **node <= 4.0).count()
+    };
+    assert_eq!(fine(&filled), fine(&plan));
+    assert_eq!(between(13.0, 30.0), [13.0, 17.0, 22.0, 29.0]);
+    assert_eq!(
+        (&filled.levels, &filled.growths),
+        (&plan.levels, &plan.growths)
+    );
+    assert_eq!(filled.filled(), None);
 }

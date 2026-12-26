@@ -124,6 +124,14 @@ d has no limits: the search widens until its best value lies inside. "12% everyw
 
 **Choosing the form:** the least sum of daily errors over the tested years, at 60 minutes and at the close together, 0 and 1 day left. A form with two dials is taken over one dial only if their gain stays above zero in 95 of 100 redraws.
 
+**The memory of the dials** (T50, `versions.rs`; the operator, 2026-12-26: ENG-37). How volatility answers a move may change over the years, as the shape of a day may. So the dials of the answer may remember as the clock does, with the same six memories, a day's weight halving with the judged free days after it. **The rule stands here, before the run that reads it:**
+
+- **What is chosen by:** the daily errors that choose the form. Each tested year is priced by the rules that each memory makes from the days before that year. A year then takes, for each form by itself, the memory with the least sum over the tested days before 1 January; of equals the longer one. With fewer than 250 such days **[p]** it takes all days alike.
+- **What the memory changes** is the weight of a day in the sum that a dial is searched by, and nothing else. How many days a dial needs is counted without it, the split at the median India VIX stays, and so do the time dial and the drift. They search on the grid on which all days alike settled, its gaps between −8 and 10 filled to steps of 0.25 **[p]**, so what all days alike give is the same with or without this.
+- **Both versions are measured in one run and shown side by side,** each with its form, its three marks and its errors; the marks are the same. **All days alike is the rule that stands.** The dials that remember take its place only if they pass every mark and their gain over all tested days stays above zero in 95 of 100 redraws, as for a second dial.
+- **What this can no longer prove:** the free days had been read before this was planned, so they cannot prove it by themselves; the locked days do, once. Nothing else about the rule's memory is tried on the free days after it.
+- **Shown beside it, judging nothing:** one dial (`c_one`) made with each of the six memories, once anew at the start of each year and once at the start of each month, its errors by year, side, time and group.
+
 **Volatility's own part** (T10): what is left after the rule, its drift included, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move; a minute without it is counted by its cause (`own_missed`). The step is the five minutes before the minute; for the figures alone also the 60 minutes after a start every five minutes. The report says what share of the change the index explains, at both, over all steps and apart for falls and rises: a rule that mirrors the two leaves nothing to see in their sum.
 
 **Nights** (T10): from the last index minute of a day to 09:20 of the next session, the same expiry; the index's gap against the usual day's move, and the dial of the height, by kind of night and for falls and rises. Shown, not marked; T34 marks them.
@@ -132,7 +140,7 @@ d has no limits: the search widens until its best value lies inside. "12% everyw
 
 ## The pass marks
 
-Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes and at the day's close; each holds at both. The other times are shown. The operator settled them on 2026-12-26 (ENG-34), before any option price of the free days was read by the measuring, in place of eight older ones: "those 3 are fine", and "the market is asymmetric". So **falls and rises are judged apart, and neither pays for the other.**
+Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes and at the day's close; each holds at both. **Why these days:** there the two simple rules lie furthest apart, and nobody has published an answer for them. Days with 2 or more left have dials of their own and are shown with their errors, without a mark. The other times are shown. The operator settled them on 2026-12-26 (ENG-34), before any option price of the free days was read by the measuring, in place of eight older ones: "those 3 are fine", and "the market is asymmetric". So **falls and rises are judged apart, and neither pays for the other.**
 
 **A. The volatility rule alone** (the index's real move is fed in):
 
@@ -220,14 +228,14 @@ T44 names, for every fast day, the side, the size of the move in usual days, wha
 
 `--out <dir>` receives, written as a `.partial` folder and renamed when complete:
 
-- `measure.json`: every dial with its range, its days, its group and whether it lies `inside` the search; every error by form, year, group, time and distance; every mark with its number and `passed`; and what every report of these commands holds:
+- `measure.json`: every dial with its range, its days, its group and whether it lies `inside` the search; every error by form, year, group, time and distance; every mark with its number and `passed`. That is the version `dials_of` names; `beside` holds the same of the other one, and `dials_memory` what each year took for each form, the gain by year, and the rows that are only shown. And what every report of these commands holds:
   - `commit`, the git hash as given, and `version`, the build's own;
   - `inputs`: `files`, `bytes` and `sha256`, one checksum over the names and sizes of the files (not over what they hold), and `admin_sha256`, the checksum of the admin rows file itself;
   - `left_out`: each reason with its `days` and their `dates`; `missed`: what was left out within the judged days, counted by name: a start or an end without a minute, an index or a smile, an option that traded at the start and not at the end, was not listed there or lay outside the smile, a frame the reader refused; `missed_on_days_that_only_make_dials` the same for the days that test nothing;
   - `clock`: its days, `left_out`, `nights_left_out`, `missed` and the `memory` each year took; `files_skipped`: file names that are no day's;
   - `nights_left_out`: each evening whose night could not be read, and why.
 - `exam.json`, from an exam: the same, with the whole `opening` as it was recorded and the `rule` it judged (its checksum, version, form, commit, build and inputs), `admin_rows_are_the_rule_s`, its days, errors and marks. Asked again it differs in `opening` alone.
-- `days.csv`: one row a day, side and time: the errors of M, K and the nine forms.
+- `days.csv`: one row a day, side and time: the errors of M, K and the nine forms; `days_beside.csv` the same of the other version.
 - `gaps.csv`: one row a day: the forward less the index at 09:20 and at the close. In the months of the closing auction the options look to it before the index moves; that gap is in the error at the close, the same for every rule.
 - `own.csv`, `nights.csv`, `spreads.csv`. In `own.csv` a day older than every rule is read with the first rule there is, a later year's; its `rule_year` says so, and no figure counts it.
 - `time.json` and `time.csv` from `check whatif time` (T40), with the same `commit`, `version`, `inputs`, `left_out`, `clock` and `files_skipped` as `measure.json`: every part with its days and its two figures, each with its range and its outcome, in both tries, which of them each part takes, and the pairs of c and g used, by year and group with their ranges; under `missed` what the parts did without, the second try's and the still hours' under names of their own, and every night that is not there by its cause; one row a day, part and place, with the figures by M and by K.
@@ -280,7 +288,7 @@ Tests: a made-up set for each mark that fails that mark alone; a loss on rises t
 
 ### T9: the command, proven on a made-up market
 
-`ssp-app/src/cli_whatif.rs`, `check_whatif.rs`: `check whatif measure --candles <dir> --admin <file> --underlying NIFTY --out <dir> [--choose]`, and `check whatif exam --question <name> --rule <file> [--openings <file> [--open]] …`. Rayon over days, at most `--threads`; one decoded day a thread in memory.
+`ssp-app/src/cli_whatif.rs`, `check_whatif.rs`: `check whatif measure --candles <dir> --admin <file> --underlying NIFTY --out <dir> [--choose] [--clock-all-alike] [--dials-remember]`, and `check whatif exam --question <name> --rule <file> [--openings <file> [--open]] …`. Rayon over days, at most `--threads`; one decoded day a thread in memory.
 
 `tests/unit/core/whatif/made.rs` makes chain days in memory from a known market: an index path, a smile with a true dial, a delay, noise, minutes without trades. The whole measuring runs on 60 such days and gives the truth back. In a second made-up market, whose truth is rule M, the made rule passes and rule K must **fail** all three marks. For the command itself, a small set of chain files: commit the day spec beside `tests/fixtures/candles/generate.py`; if its writer cannot run in the cloud, the local session writes the files.
 
@@ -314,9 +322,15 @@ Open 2024, SENSEX and the days from September 2026, each once; the openings' rec
 
 **The runs (local):** `check whatif time` and `check whatif measure` once more on the free days, with what each year took.
 
+### T50: the rule's dials choose their memory
+
+`make.rs` (`Making`: a rule from weighed days, for a year or up to a month), `search.rs` (the grid settled, as before, and the rules of every memory on it), `versions.rs` (the memories chosen, the two versions, the gain, the rows only shown). Two switches of `check whatif measure`: `--dials-remember` makes the remembering version the one that is kept, `--clock-all-alike` runs on the clock as it was before T47, so that two runs tell which part changed what; no rule is chosen on that clock.
+
+Tests: the weights by hand; a market that changed is answered anew by a short memory and not by a long one; a month's rule knows the days before that month and no other; a year's choice reads the tested days before it alone, a later day changes none; too few days, equals, days further from the expiry; the version reads each form by its year's memory and leaves the simple rules as they are; the gain by hand, over all days and for each year; what all days alike give is the same as without the memories; the same bytes on 1 and 3 threads. Controls: count the year itself; let a day's age run the other way.
+
 ### T48: what time alone takes, proven on BANKNIFTY
 
-The proof of T40, unchanged, on BANKNIFTY's own expiry days with **BANKNIFTY's own clock**, made and remembered from its own index minutes. It is run with the clock of T47 and beside it with all days alike, on the same days. BANKNIFTY's weekly expiries ended in 2024, so few of its days lie in the years in which the days have changed, and the proof says how many. In the one opening of SENSEX the plan has anyway, the same is read with both clocks side by side, shown and not judging. BANKNIFTY stays out of the marks, the rule and the paths.
+The proof of T40, unchanged, on BANKNIFTY's own expiry days with **BANKNIFTY's own clock**, made and remembered from its own index minutes. It is run with the clock of T47 and beside it with all days alike, on the same days. It asks one thing: does a clock made from an index's own minutes work on a second index? BANKNIFTY's weekly expiries ended in 2024, so few of its days lie in the years in which the days have changed: the proof says how many, compares the two clocks day by day on the same days, calls a range that holds zero not known, and nothing about today's market is concluded from it. That is read on NIFTY's own free days first. In the one opening of SENSEX the plan has anyway, the same is read with both clocks side by side, shown and not judging. BANKNIFTY stays out of the marks, the rule and the paths.
 
 ### T44: after a fast move, the premium against the rule
 

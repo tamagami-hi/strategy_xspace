@@ -1,50 +1,39 @@
 use crate::whatif::alone::{Needed, Tried};
-use crate::whatif::cells::{DayCells, day_cells};
-use crate::whatif::choose::{Choice, choose};
 use crate::whatif::days::TradingDays;
 use crate::whatif::errors::{DayErrors, Dialled, NO_DIAL, SIMPLE, day_errors};
-use crate::whatif::fast::largest_within_an_hour;
-use crate::whatif::form::{Dial, Form, Key, Kind, Way};
-use crate::whatif::judge::{Judged, Missed, OUTSIDE};
+use crate::whatif::form::Form;
+use crate::whatif::judge::Judged;
 use crate::whatif::limits::Limits;
 use crate::whatif::lock::ChainPermit;
-use crate::whatif::make::{Ranges, Ruled, YearRule, make_year, median};
+use crate::whatif::make::{Ranges, Ruled, YearRule};
 use crate::whatif::marks::{Mark, Scope, marks};
-use crate::whatif::nights::{Evening, Morning, Night, evening, morning, nights, nights_left_out};
+use crate::whatif::memory::Memory;
+use crate::whatif::nights::{Night, nights, nights_left_out};
 use crate::whatif::numbers::Numbers;
 use crate::whatif::own::{OwnDay, own_day};
 use crate::whatif::rule::ChosenRule;
+use crate::whatif::search::{Looked, Month, Search, Settled, looked_at, month};
 use crate::whatif::threads::spread;
 use crate::whatif::times::{Times, day_times, made_in_two_passes};
+use crate::whatif::versions::{
+    DialsOf, Remembering, SHOWN, Version, gained, memories, memory_of, remembered, shown,
+};
 use std::collections::BTreeSet;
 use time::Date;
 
 pub const NO_RULE: &str = "no_rule_for_its_year";
 pub const NO_OPTION: &str = "no_option_priced";
 pub const TESTED_FROM: i32 = 2020;
-const WIDENED_AT_MOST: usize = 3;
-const FINER_AT_MOST: usize = 2;
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Looked {
-    pub date: Date,
-    pub days_left: usize,
-    pub largest: [f64; Way::ALL.len()],
-    pub forward_gap: Option<f64>,
-    pub missed: Missed,
-}
 
 pub type LeftOut = Vec<(Date, String)>;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Measured {
-    pub numbers: Numbers,
     pub looked: Vec<Looked>,
     pub left_out: LeftOut,
-    pub years: Vec<YearRule>,
-    pub errors: Vec<DayErrors>,
-    pub choice: Option<Choice>,
-    pub marks: Vec<Mark>,
+    pub kept: Version,
+    pub beside: Version,
+    pub remembering: Remembering,
     pub own: Vec<OwnDay>,
     pub nights: Vec<Night>,
     pub nights_left_out: LeftOut,
@@ -66,6 +55,7 @@ pub struct Setting {
     pub limits: Limits,
     pub tested_from: i32,
     pub threads: usize,
+    pub dials: DialsOf,
 }
 
 pub fn measure<P: ChainPermit>(
@@ -77,64 +67,89 @@ pub fn measure<P: ChainPermit>(
     let threads = setting.threads;
     let run = Run { threads, read };
     let every: Vec<&P> = days.iter().collect();
-    let mut numbers = setting.numbers.clone();
-    let mut times = run.times(&every, &numbers);
+    let mut times = run.times(&every, &setting.numbers);
     times.retain(|times| times.year >= setting.tested_from);
-    let needed = Needed::by(&times);
-    let (mut widened, mut refined) = (0, 0);
-    let (first, mut left_out) = loop {
-        let (held, left_out) = run.each(&every, |judged| looked_at(judged, &numbers, &needed));
-        let first = First::of(held);
-        let made = made(&first.cells, &times, &numbers, Ranges::None, threads);
-        if widened < WIDENED_AT_MOST && !made.iter().all(YearRule::all_inside) {
-            numbers = numbers.wider();
-            widened += 1;
-            continue;
-        }
-        match numbers.finer(&best_dials(&made)) {
-            Some(finer) if refined < FINER_AT_MOST => numbers = finer,
-            _ => break (first, left_out),
-        }
-        refined += 1;
+    let search = Search {
+        look: |numbers: &Numbers, needed: &Needed| {
+            run.each(&every, |judged| looked_at(judged, numbers, needed))
+        },
+        needed: Needed::by(&times),
+        times,
+        threads,
     };
-    let years = made(&first.cells, &times, &numbers, Ranges::Drawn, threads);
+    let Settled {
+        numbers,
+        first,
+        mut left_out,
+    } = search.settled(&setting.numbers);
+    let years = search.made(&first.cells, &numbers, Ranges::Drawn, |_, _| {
+        Memory::AllAlike
+    });
     let nights = nights(&first.evenings, &first.mornings, trading, &numbers);
     let dates = first.looked.iter().map(|day| (day.date, day.days_left));
     let ends = (&first.evenings[..], &first.mornings[..]);
     let nights_left_out = nights_left_out(&dates.collect::<Vec<_>>(), ends, &nights, trading);
     let looked = first.looked;
-    let of_year = |date: Date| years.iter().find(|rule| rule.year == date.year());
     let planned = every.iter().map(|day| day.date().year());
     let planned: BTreeSet<i32> = planned
         .filter(|year| *year >= setting.tested_from)
         .collect();
-    let mut read = every;
+    let mut read = every.clone();
     read.retain(|day| looked.iter().any(|held| held.date == day.date()));
-    let ruled = |day: &&P| of_year(day.date()).is_some();
+    let ruled = |day: &&P| of_year(&years, day.date()).is_some();
     let (tested, making): (Vec<&P>, Vec<&P>) = read.iter().copied().partition(ruled);
     left_out.extend(making.iter().map(|day| (day.date(), NO_RULE.to_string())));
+    let tried = search.remembered(&numbers, first.cells);
+    let months: BTreeSet<Month> = tested.iter().map(|day| month(day.date())).collect();
+    let months = search.by_the_month(&tried, &months);
+    let start_every = numbers.start_every;
     let (errors, unread) = run.each(&tested, |judged| {
-        let rule = of_year(judged.day.date).ok_or(NO_RULE)?;
-        let ruled: Vec<Ruled<'_>> = Form::all().map(|form| Ruled { form, rule }).collect();
-        let dialled: Vec<&dyn Dialled> = ruled.iter().map(|rule| rule as &dyn Dialled).collect();
-        priced(day_errors(judged, numbers.start_every, &dialled))
+        let date = judged.day.date;
+        let alike = of_year(&years, date).ok_or(NO_RULE)?;
+        let alike = Form::all().map(|form| Ruled { form, rule: alike });
+        let alike = priced(errors_of(judged, start_every, alike.collect()))?;
+        let by_the_year = tried.made.iter().map(|years| of_year(years, date));
+        let by_the_year: Option<Vec<&YearRule>> = by_the_year.collect();
+        let by_the_year = by_the_year.ok_or(NO_RULE)?.into_iter();
+        let by_the_month = months.get(&month(date)).ok_or(NO_RULE)?.iter();
+        let ruled = by_the_year
+            .flat_map(|rule| Form::all().map(move |form| Ruled { form, rule }))
+            .chain(by_the_month.map(|rule| Ruled { form: SHOWN, rule }));
+        Ok((alike, errors_of(judged, start_every, ruled.collect())))
     });
     left_out.extend(unread);
-    let choice = choose(&errors, numbers.redraws);
-    let years_tested: BTreeSet<i32> = errors.iter().map(|day| day.date.year()).collect();
+    let (alike, errors): (Vec<DayErrors>, Vec<DayErrors>) = errors.into_iter().unzip();
+    let years_tested: BTreeSet<i32> = alike.iter().map(|day| day.date.year()).collect();
     let untested_years: Vec<i32> = planned.difference(&years_tested).copied().collect();
-    let judged = choice.as_ref().filter(|_| untested_years.is_empty());
-    let marks = judged.map_or_else(Vec::new, |choice| {
-        let rule = SIMPLE + choice.form.at();
-        let of = (Scope::FreeDays, &setting.limits);
-        marks(&errors, rule, of, numbers.redraws)
-    });
-    let own = choice.as_ref().map(|choice| {
+    let limits = untested_years.is_empty().then_some(&setting.limits);
+    let ruled: Vec<i32> = years.iter().map(|rule| rule.year).collect();
+    let memories = memories(&errors, &ruled, numbers.least_days_to_remember);
+    let its_own = |year, form| memory_of(&memories, year, form);
+    let by_memory = search.made(&tried.cells, &tried.numbers, Ranges::Drawn, its_own);
+    let chosen = remembered(&errors, &alike, &memories);
+    let alike = Version::of((DialsOf::EveryDayAlike, numbers), years, alike, limits);
+    let by_memory = Version::of(
+        (DialsOf::EachYearsMemory, tried.numbers),
+        by_memory,
+        chosen,
+        limits,
+    );
+    let remembering = Remembering {
+        gained: gained(&alike, &by_memory),
+        shown: shown(&errors),
+        memories,
+    };
+    let (kept, beside) = match setting.dials {
+        DialsOf::EveryDayAlike => (alike, by_memory),
+        DialsOf::EachYearsMemory => (by_memory, alike),
+    };
+    let own = kept.choice.as_ref().map(|choice| {
         let form = choice.form;
         let (own, unread) = run.each(&read, |judged| {
-            let year = judged.day.date.year();
-            let rule = of_year(judged.day.date).or_else(|| years.iter().find(|r| r.year > year));
-            let rule = rule.ok_or(NO_RULE)?;
+            let date = judged.day.date;
+            let rule = of_year(&kept.years, date);
+            let later = || kept.years.iter().find(|rule| rule.year > date.year());
+            let rule = rule.or_else(later).ok_or(NO_RULE)?;
             Ok(own_day(judged, rule.year, &Ruled { form, rule }))
         });
         left_out.extend(unread);
@@ -145,14 +160,21 @@ pub fn measure<P: ChainPermit>(
         nights,
         nights_left_out,
         untested_years,
-        numbers,
         looked,
         left_out,
-        years,
-        errors,
-        choice,
-        marks,
+        kept,
+        beside,
+        remembering,
     }
+}
+
+fn of_year(years: &[YearRule], date: Date) -> Option<&YearRule> {
+    years.iter().find(|rule| rule.year == date.year())
+}
+
+fn errors_of(judged: &Judged, start_every: u64, ruled: Vec<Ruled<'_>>) -> DayErrors {
+    let dialled: Vec<&dyn Dialled> = ruled.iter().map(|rule| rule as &dyn Dialled).collect();
+    day_errors(judged, start_every, &dialled)
 }
 
 pub fn examine<P: ChainPermit>(
@@ -227,95 +249,6 @@ impl<F> Run<F> {
         }
         (held, left_out)
     }
-}
-
-type FirstLook = (Looked, DayCells, Option<Evening>, Option<Morning>);
-
-#[derive(Default)]
-struct First {
-    looked: Vec<Looked>,
-    cells: Vec<DayCells>,
-    evenings: Vec<Evening>,
-    mornings: Vec<Morning>,
-}
-
-impl First {
-    fn of(held: Vec<FirstLook>) -> Self {
-        let mut first = Self::default();
-        for (looked, cells, evening, morning) in held {
-            first.looked.push(looked);
-            first.cells.push(cells);
-            first.evenings.extend(evening);
-            first.mornings.extend(morning);
-        }
-        first
-    }
-}
-
-fn looked_at(
-    judged: &Judged,
-    numbers: &Numbers,
-    needed: &Needed,
-) -> Result<FirstLook, &'static str> {
-    let (mut missed, mut options, mut outside) = (judged.unread.clone(), 0, 0);
-    judged.each_pair(numbers.start_every, &mut missed, |pair| {
-        let every = pair.contracts.iter();
-        let every = every.filter(|contract| contract.reads.are_for_every_rule());
-        let read = every.count() as u64;
-        options += read;
-        outside += pair.contracts.len() as u64 - read;
-    });
-    if options == 0 {
-        return Err(NO_OPTION);
-    }
-    if outside > 0 {
-        *missed.entry(OUTSIDE.to_string()).or_default() += outside;
-    }
-    let cells = day_cells(judged, numbers, needed);
-    let looked = Looked {
-        date: judged.day.date,
-        days_left: judged.day.days_left,
-        largest: Way::ALL.map(|way| largest_within_an_hour(&judged.minutes, judged.hours, way)),
-        forward_gap: forward_gap(judged, numbers.start_every),
-        missed,
-    };
-    Ok((looked, cells, evening(judged), morning(judged)))
-}
-
-fn forward_gap(judged: &Judged, start_every: u64) -> Option<f64> {
-    let cuts = judged.starts(start_every).map(|start| judged.cut(start));
-    let gaps = cuts.filter_map(|cut| cut.ok()?.forward_gap.map(f64::abs));
-    median(gaps.collect())
-}
-
-fn made(
-    cells: &[DayCells],
-    times: &[Times],
-    numbers: &Numbers,
-    ranges: Ranges,
-    threads: usize,
-) -> Vec<YearRule> {
-    times
-        .iter()
-        .map(|times| make_year(cells, times, numbers, ranges, threads))
-        .filter(|rule| !rule.is_empty())
-        .collect()
-}
-
-fn best_dials(years: &[YearRule]) -> Vec<f64> {
-    let mut found = Vec::new();
-    for rule in years {
-        for form in Form::all().filter(|form| form.kind != Kind::GrowsWithTheMove) {
-            for made in Key::all().filter_map(|key| rule.at(form, key)) {
-                match made.dial {
-                    Dial::One { dial } => found.push(dial),
-                    Dial::CalmAndNervous { calm, nervous, .. } => found.extend([calm, nervous]),
-                    Dial::GrowsWithTheMove { .. } => {}
-                }
-            }
-        }
-    }
-    found
 }
 
 #[cfg(test)]
