@@ -4,8 +4,8 @@
 
 | File | Holds |
 | --- | --- |
-| [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before; T40, what time alone takes from a premium; T44, the premium after a fast move |
-| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step; T43 and T45, the peak of a fast move |
+| [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before; T40, what time alone takes from a premium, and T48, the same on BANKNIFTY; T44, the premium after a fast move; T47, the clock that learns |
+| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step; T43 and T45, the peak of a fast move; [what the research adds](market.md#what-the-research-adds) to the paths, with its own tests; T49, the last half hour of a monthly expiry day |
 | [page.md](page.md) | stage 3, T26 to T32, T42 and T46: the What if page |
 
 T1 (the research) is done; T2 is this plan. Paths without a crate are under `crates/ssp-core/src/`; `ssp-app/src/` is under `crates/`; test paths start at `tests/`.
@@ -40,6 +40,15 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 16. **Both kinds of our data** (the operator, 2026-12-26, on a call): a what-if plays on a day of FYERS' one-minute candles and on a day of our own per-second data, held since 1 September 2026, some 80 days. In both cases the 2,000 paths are drawn from the years of minute data and tested on the per-second days: 79 days are held, 35 of them with 0 or 1 day left, and one dial alone rests on 140. They are drawn again once a minute; on a per-second day the seconds in between follow the price among the paths. How: [market.md](market.md#the-two-kinds-of-data).
 17. **How much of a premium time alone will take until the expiry, and the option's Greeks** (ENG-32, the operator, 2026-12-26): "i would also like to add a feature to the engine what if engine that is to add the premium value that theta decay will eat until the time of expiry". What it is and how it is proven: [measure.md](measure.md#what-time-alone-takes). It rests on the clock, not on the volatility rule, so its proof waits for no gate and opens no locked day.
 18. **Whether the premium at the peak of a fast move can be reached again** (ENG-33, the operator, 2026-12-26): "during that extreme move's peak point, can those prices be reached again even after when the market cools down? Because theta decay will be in place for the premiums. ... for the buy side it's, I think, actually hard". Added with four choices, before any real price was looked at for it: the peak is the highest price since the fast move began; reached again is the price at the end of a minute at or above it; the prices after a fast move are tested 30 and 60 minutes after the furthest point, within 7.5% for near options and 10% for far ones, falls and rises each by itself; how often the peak comes back is shown only after a test of its own. [The check](measure.md#after-a-fast-move), [the engine](market.md#t43-the-peak-and-what-it-takes-now), [the page](page.md#from-top-to-bottom).
+19. **What the research of 26 December adds** (ENG-36, the operator, 2026-12-26, "Yes, build it", to one page of it). Six things, in this order, each kept only if it passes a test written down before it is built:
+    1. the forces in rupees: what the index, time, volatility, the smile and the futures gap have added to a premium or taken from it so far, adding up to the price ([market.md](market.md#the-forces-in-rupees), T19 and the page);
+    2. a clock that learns how days have changed ([measure.md](measure.md#the-memory-of-the-clock), T47);
+    3. volatility that cools after a fast move, built only if T44 asks for it;
+    4. a path that remembers its last hour, falls apart from rises ([market.md](market.md#a-path-that-remembers), T17);
+    5. the forward's gap, the tilt and the bend of the smile carried along a path, fading back ([market.md](market.md#small-moves-that-fade), T17);
+    6. the last half hour of a monthly expiry day by its own size ([market.md](market.md#t49-the-last-half-hour-of-a-monthly-expiry-day), T49).
+
+    **2024 stays shut longer than planned:** the clock and the cooling belong to the rule, and 2024 can judge the rule only once, so it is opened when both are settled. **One order is loosened:** T44's program, T14 and T15 hang on no number of the rule and are built once the free days have passed (T12), before 2024 is opened. Everything that draws a path or shows a price still waits for gate A. If 2024 fails, that code lies unused and nobody has seen a path. No mark that stands is loosened. All of What if goes to live as one release.
 
 ## The order of work, and its gates
 
@@ -57,10 +66,10 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T10 | Volatility's own part, and the nights | [measure](measure.md) | cloud | T7 |
 | T11 | Spreads, and the exam against bid and ask | [measure](measure.md) | cloud | T7 |
 | T12 | Run on the free days, choose the rule, the report | [measure](measure.md) | **local** | T9 to T11 |
-| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12 |
-| T14 | The table of past minutes, kept up to date | [market](market.md) | cloud | gate A |
-| T15 | What is known at a minute: the guard | [market](market.md) | cloud | gate A |
-| T16 | The draws: the same dice from one minute to the next | [market](market.md) | cloud | T14, T15 |
+| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, and T44 read on the free days |
+| T14 | The table of past minutes, kept up to date | [market](market.md) | cloud | T12 passed |
+| T15 | What is known at a minute: the guard | [market](market.md) | cloud | T12 passed |
+| T16 | The draws: the same dice from one minute to the next | [market](market.md) | cloud | gate A, T14, T15 |
 | T17 | The 2,000 paths, index and volatility together | [market](market.md) | cloud | T16 |
 | T18 | The cloud, the edges, the lines and their table | [market](market.md) | cloud | T17 |
 | T19 | Prices along the paths, the settlement, halts, spreads | [market](market.md) | cloud | T17 |
@@ -80,13 +89,16 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T41 | The Greeks by a real step, and the move that makes good what time takes | [market](market.md) | cloud | T19 |
 | T42 | Both beside the contract, on the page | [page](page.md) | cloud | T28, T30, T41 |
 | T43 | The peak of a fast move, and what it takes now | [market](market.md) | cloud | T19, T41 |
-| T44 | After a fast move, the premium against the rule | [measure](measure.md) | cloud; the run is **local** | gate A |
+| T44 | After a fast move, the premium against the rule | [measure](measure.md) | cloud; the run is **local**, before gate A | T47; the run T12 |
 | T45 | How often the peak comes back, and its check | [market](market.md) | cloud; the run is **local** | gate B, T43 |
 | T46 | The peak beside the contract, on the page | [page](page.md) | cloud | T42, T43, T44 passed |
+| T47 | The clock that learns | [measure](measure.md) | cloud; the runs are **local** | T4 |
+| T48 | What time alone takes, proven on BANKNIFTY | [measure](measure.md) | cloud; the run is **local** | T40, T47 |
+| T49 | The last half hour of a monthly expiry day by its own size | [market](market.md) | cloud | T17 |
 
 **The three gates:**
 
-- **Gate A (T13):** the volatility rule passes marks A on the free days and on 2024. If not, stage 2 does not start: the result is written down and the design comes back as a question.
+- **Gate A (T13):** the volatility rule passes marks A on the free days and on 2024. If not, stage 2 does not start: the result is written down and the design comes back as a question. T14, T15 and T44's program alone are built before it (line 19).
 - **Gate B (T21):** the paths, and the paths with prices, hold their ranges and edges over all days together (marks B and C). If they fail on the free days, no page is built: one of the eight variants fixed in the plan mends it, or it comes back as a question. If they fail on 2024, that stands and comes back as a question. A single group that fails (calm starts, say) closes only itself: its cloud carries a warning.
 - **Gate C (T22):** one redraw with four charts fits its time budget on the server. If not, the number of paths priced or of charts redrawn at once comes back as a question, before the page is built.
 
@@ -122,7 +134,7 @@ Each is the simplest that keeps the rules; say so in the report if one proves wr
 6. **Volatility is counted per usual day on our own clock,** and turned into the yearly figure the app shows only where it is shown.
 7. **On a path the rule starts again with each run of one to two hours,** which is how it was measured. What volatility remembers from before is left to a second version.
 8. **Beyond the last strike that traded, the smile is held level and the price is marked.** A fitted curve (SVI) is the first improvement to try, by marks C.
-9. **A lock is opened once for each question:** once for the rule (gate A), once for the paths (gate B). Neither may be tuned on what the other showed.
+9. **A lock is opened once for each question:** once for the rule (gate A), once for the paths (gate B). Neither may be tuned on what the other showed. Two per-second days were opened by hand for study, 27 October and 22 December 2026, and count as read: no question judges them ([measure.md](measure.md#the-days-and-their-locks)).
 10. **A what-if is a replay with a picture attached,** of a candle day or of a per-second day; the app replays both already. It takes the replay's clock, speeds, stream and limit; no second kind of session, no table, no migration.
 11. **The cloud is sent as a grid of counts,** not as 2,000 lines: about 55,000 small numbers in place of 690,000.
 12. **SENSEX draws from its own days** (from August 2023), so its groups are small and say so.
