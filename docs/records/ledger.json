@@ -15855,7 +15855,8 @@
         {
           "id": "54 The drift and the bend searched in finer steps",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0386624",
           "also": [],
           "brief": "ENG-41 (1): a third search around the best drift in steps of 0.01, today's rule and the bent one alike, and the bend's two numbers in steps of 0.01; behind a switch, without it not one number changes.",
           "paths": [
@@ -15864,7 +15865,9 @@
           "cites": [
             "ENG-41",
             "ENG-38"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T12:36:03.491Z"
         },
         {
           "id": "55 The pivot levels as marks with their counts",
