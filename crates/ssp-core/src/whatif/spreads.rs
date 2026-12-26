@@ -1,4 +1,5 @@
 use crate::archive::chain::columns::Side;
+use crate::whatif::average::Moment;
 use crate::whatif::cut::{Cut, cut};
 use crate::whatif::days::Day;
 use crate::whatif::fast::{FAST, largest_within_an_hour};
@@ -24,7 +25,7 @@ pub enum Speed {
 impl Speed {
     pub const ALL: [Self; 3] = [Self::Usual, Self::Quick, Self::Fast];
 
-    pub(super) fn of(usual_moves: f64) -> Self {
+    fn of(usual_moves: f64) -> Self {
         match usual_moves {
             speed if speed < 1.0 => Self::Usual,
             speed if speed <= 2.0 => Self::Quick,
@@ -52,7 +53,7 @@ pub enum Reach {
 impl Reach {
     pub const ALL: [Self; 4] = [Self::Half, Self::One, Self::Two, Self::Beyond];
 
-    pub(super) fn of(usual_moves: f64) -> Self {
+    fn of(usual_moves: f64) -> Self {
         match usual_moves {
             reach if reach < 0.5 => Self::Half,
             reach if reach < 1.0 => Self::One,
@@ -140,25 +141,33 @@ impl Now {
         let cut = cut(&frame.prices(None), moment).map_err(|reason| reason.name())?;
         let usual = cut.height * timed.clock.between(end - MINUTE, end).sqrt();
         Ok(Self {
-            speed: Speed::of((moment.index / before - 1.0).abs() / usual),
+            speed: speed((before, moment.index), usual),
             way: Way::of(before, moment.index),
             cut,
         })
     }
 
     fn reach(&self, strike: f64) -> (Side, Reach) {
-        let moment = self.cut.moment;
-        let strike = moment.settling.strike(strike);
-        let out_of_the_money = match strike < self.cut.forward {
-            true => Side::Put,
-            false => Side::Call,
-        };
-        let reach = match strike > 0.0 {
-            true => (strike / self.cut.forward).ln().abs() / moment.tau.sqrt() / self.cut.height,
-            false => f64::INFINITY,
-        };
-        (out_of_the_money, Reach::of(reach))
+        let stands = (self.cut.forward, self.cut.height);
+        reach(&self.cut.moment, stands, strike)
     }
+}
+
+pub(super) fn reach(moment: &Moment, (forward, height): (f64, f64), strike: f64) -> (Side, Reach) {
+    let strike = moment.settling.strike(strike);
+    let out_of_the_money = match strike < forward {
+        true => Side::Put,
+        false => Side::Call,
+    };
+    let reach = match strike > 0.0 {
+        true => (strike / forward).ln().abs() / moment.tau.sqrt() / height,
+        false => f64::INFINITY,
+    };
+    (out_of_the_money, Reach::of(reach))
+}
+
+pub(super) fn speed((before, now): (f64, f64), usual: f64) -> Speed {
+    Speed::of((now / before - 1.0).abs() / usual)
 }
 
 impl SpreadsOfDay {
