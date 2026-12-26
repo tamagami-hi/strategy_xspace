@@ -233,4 +233,4 @@ fn means(known: &Known, paths: &Paths, minutes: &[Minute]) -> Result<Vec<f32>, N
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/price.rs"]
-mod tests;
+pub(crate) mod tests;

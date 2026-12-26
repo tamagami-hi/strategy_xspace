@@ -178,6 +178,12 @@ impl Known {
     pub fn gap(&self) -> Option<f64> {
         self.gap
     }
+
+    #[cfg(test)]
+    pub(crate) fn priced_as(mut self, prices: Prices) -> Self {
+        self.prices = prices;
+        self
+    }
 }
 
 #[cfg(test)]

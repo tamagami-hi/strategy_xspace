@@ -1,0 +1,82 @@
+use super::*;
+use crate::candles::support::copied;
+use crate::whatif::held::tests::{rows, what_if};
+use crate::whatif::known::tests::known_on;
+use crate::whatif::played::tests::{by_the_second, open_of, seconds_day};
+
+const WEDNESDAY: Date = date!(2021 - 01 - 06);
+const TUESDAY: Date = date!(2021 - 01 - 05);
+
+#[test]
+fn only_the_days_the_operator_named_are_open_to_look_at_beside_the_free_ones() {
+    let may = |date| ToLookAt::day(Index::Nifty, date).is_some();
+    assert!(may(date!(2026 - 08 - 31)) && may(date!(2023 - 12 - 29)));
+    assert!(may(date!(2026 - 12 - 22)) && may(date!(2026 - 12 - 28)));
+    for shut in [
+        date!(2024 - 06 - 04),
+        date!(2026 - 09 - 01),
+        date!(2026 - 12 - 21),
+        date!(2026 - 12 - 24),
+        date!(2026 - 12 - 29),
+    ] {
+        assert!(!may(shut), "{shut}");
+    }
+    assert!(ToLookAt::day(Index::Sensex, date!(2026 - 12 - 28)).is_none());
+}
+
+#[test]
+fn of_the_week_before_the_index_and_india_vix_alone_are_lent() {
+    let may = |date| IndexLent::of(Index::Nifty, date).is_some();
+    assert!(may(date!(2026 - 12 - 18)) && may(date!(2026 - 12 - 24)));
+    assert!(!may(date!(2026 - 12 - 17)) && !may(date!(2026 - 12 - 28)));
+    assert!(may(date!(2026 - 08 - 31)));
+    assert!(IndexLent::of(Index::Banknifty, date!(2026 - 12 - 24)).is_none());
+}
+
+#[test]
+fn a_day_to_look_at_is_read_by_the_minute_or_by_the_second_and_says_the_same() {
+    let day = ToLookAt::day(Index::Nifty, WEDNESDAY).unwrap();
+    assert_eq!(day.date(), WEDNESDAY);
+    let day = day.by_the_minute(&what_if()).unwrap();
+    let known = known_on(&day, open_of(WEDNESDAY) + 60 * 60).unwrap();
+    assert!(known.cut().height > 0.0);
+    let (root, _) = seconds_day(WEDNESDAY, day.expiry().unwrap(), &by_the_second(&day));
+    let seconds = ToLookAt::day(Index::Nifty, WEDNESDAY).unwrap();
+    let seconds = seconds.by_the_second(root.path()).unwrap();
+    let second = open_of(WEDNESDAY) + 60 * 60;
+    assert_eq!(known_on(&seconds, second).unwrap(), known);
+    let other = ToLookAt::day(Index::Nifty, date!(2021 - 02 - 01)).unwrap();
+    assert!(other.by_the_minute(&what_if()).is_err());
+}
+
+#[test]
+fn the_evening_before_and_the_days_before_it_are_the_index_s_own_minutes() {
+    let rows = rows();
+    let held = rows.held(&what_if(), Index::Nifty);
+    let asked = (Index::Nifty, WEDNESDAY);
+    let before = |root: &Path| days_before(root, asked, held.trading(), rows.tables().sessions);
+    let found = before(&what_if()).unwrap();
+    let [spot, vix] = IndexLent::of(Index::Nifty, TUESDAY)
+        .unwrap()
+        .read(&what_if())
+        .unwrap();
+    let close = open_of(TUESDAY) + 375 * 60;
+    let evening = (found.evening.index, found.evening.vix);
+    assert_eq!(evening, (spot.at(close).unwrap(), vix.at(close).unwrap()));
+    let last = found.week.last().unwrap();
+    assert_eq!((last.date, last.last()), (TUESDAY, 375));
+    assert!((last.logs()[375] - evening.0.ln()).abs() < 1e-12);
+    assert_eq!(
+        last.vix(200),
+        Some(vix.at(close - 175 * 60).unwrap() / 100.0)
+    );
+    let days = held.trading().dates().iter();
+    let days: Vec<Date> = days.copied().filter(|date| *date < WEDNESDAY).collect();
+    let read: Vec<Date> = found.week.iter().map(|walk| walk.date).collect();
+    assert!(days.ends_with(&read) && read.len() > 2, "{read:?}");
+    let root = copied(&what_if());
+    let file = format!("1MIN/INDEX/NSE/NIFTY/2021/{TUESDAY}.bin.zst");
+    std::fs::write(root.path().join(file), b"").unwrap();
+    let why = before(root.path()).unwrap_err();
+    assert!(why.contains("2021-01-05"), "{why}");
+}

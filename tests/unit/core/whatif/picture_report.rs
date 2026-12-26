@@ -1,0 +1,59 @@
+use super::*;
+use crate::whatif::behind::tests::Played;
+use crate::whatif::picture::tests::{DICE, drawn};
+
+#[test]
+fn the_report_says_that_it_is_not_tested_and_holds_every_minute_and_what_came() {
+    let (play, known, behind, picture) = drawn(1);
+    let timed = play.world.timed(play.today.day);
+    let day = Played {
+        made: &play.today,
+        timed: &timed,
+    };
+    let told = Told {
+        known: &known,
+        behind: &behind,
+        picture: &picture,
+        day: &day,
+    };
+    let report = told.json();
+    assert_eq!(report["status"], json!("not tested yet"));
+    let named = [&report["minute"], &report["days_left"], &report["paths"]];
+    assert_eq!(named, [&json!("10:15"), &json!(1), &json!(DICE.paths)]);
+    let form = json!({"run_minutes": 120, "remembers": true, "chosen": false});
+    assert_eq!(
+        (&report["form"], &report["past_days_left_out"]),
+        (&form, &json!({}))
+    );
+    assert_eq!(report["not_in_it"].as_array().unwrap().len(), 4);
+    let minutes = report["minutes"].as_array().unwrap();
+    assert_eq!((&minutes[0], minutes.len()), (&json!("10:15"), 316));
+    assert_eq!(minutes.last().unwrap(), &json!("15:30"));
+    let runs = report["runs"].as_array().unwrap();
+    assert_eq!(runs[0]["from"], json!("10:15"));
+    assert_eq!(runs.last().unwrap()["to"], json!("15:30"));
+    let lines = report["lines"].as_array().unwrap();
+    let names: Vec<&Value> = lines.iter().map(|line| &line["name"]).collect();
+    assert_eq!(names, ["lower", "normal", "upper"]);
+    for line in lines {
+        let levels = line["index"].as_array().unwrap();
+        assert_eq!(levels.len(), 316);
+        assert_eq!(line["table"]["close"], levels[315]);
+        assert_eq!(line["straddle"]["start"], lines[0]["straddle"]["start"]);
+    }
+    let came = report["what_came"].as_array().unwrap();
+    let close = play.today.logs[375].exp();
+    assert!((came[315].as_f64().unwrap() - close).abs() < 0.01);
+    let options = report["options"].as_array().unwrap();
+    assert_eq!(options.len(), 6);
+    for option in options {
+        for name in ["lower", "middle", "upper", "mean"] {
+            assert_eq!(option[name].as_array().unwrap().len(), 316);
+        }
+        let later = option["what_came"].as_object().unwrap();
+        let marks: Vec<&String> = later.keys().collect();
+        assert_eq!(marks, ["10:30", "11:15", "15:30"]);
+        let along = &option["along_the_lines"]["normal"];
+        assert_eq!(along[0], option["lower"][0]);
+    }
+}

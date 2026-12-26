@@ -320,3 +320,22 @@ fn an_option_file_of_a_day_the_index_is_not_held_on_is_no_holiday_s() {
         ]
     );
 }
+
+#[test]
+fn the_days_go_on_to_a_named_one_by_the_calendar_of_holidays() {
+    let index = calendar(&[date!(2026 - 08 - 28), date!(2026 - 08 - 31)]);
+    let shut = HolidayRow {
+        date: date!(2026 - 09 - 02),
+        exchange: Exchange::Nse,
+        kind: DayKind::Holiday,
+    };
+    let held = TradingDays::held(&index, Exchange::Nse, &[shut]);
+    let on = held.going_on(date!(2026 - 09 - 07));
+    let later: Vec<u8> = on.dates()[2..].iter().map(|date| date.day()).collect();
+    assert_eq!(later, [1, 3, 4, 7]);
+    assert_eq!(
+        on.before(date!(2026 - 09 - 03)),
+        Some(date!(2026 - 09 - 01))
+    );
+    assert_eq!(held.going_on(date!(2026 - 08 - 31)), held);
+}

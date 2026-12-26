@@ -23,6 +23,7 @@ mod check_whatif_exam;
 mod check_whatif_follow;
 mod check_whatif_past;
 mod check_whatif_peak;
+mod check_whatif_redraw;
 mod check_whatif_spreads;
 mod check_whatif_time;
 pub mod cli;

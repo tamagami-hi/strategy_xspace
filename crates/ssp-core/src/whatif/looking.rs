@@ -1,0 +1,140 @@
+use crate::archive::chain::columns::{Column, PriceField, QuantityField};
+use crate::archive::chain::day::DayColumns;
+use crate::archive::layout::Underlying;
+use crate::candles::error::CandleFileError;
+use crate::candles::replay_day::CandleReplayDay;
+use crate::tables::SessionRow;
+use crate::whatif::days::{Index, Lock, TradingDays};
+use crate::whatif::judge::NoDay;
+use crate::whatif::known::Evening;
+use crate::whatif::lock::{spot_of, vix_of};
+use crate::whatif::spot::{Hours, Minutes};
+use crate::whatif::walk::Walk;
+use std::path::Path;
+use time::Date;
+use time::macros::date;
+
+const TO_LOOK_AT: [Date; 3] = [
+    date!(2026 - 10 - 27),
+    date!(2026 - 12 - 22),
+    date!(2026 - 12 - 28),
+];
+const INDEX_AND_VIX_FROM: Date = date!(2026 - 12 - 18);
+const INDEX_AND_VIX_TO: Date = date!(2026 - 12 - 24);
+const WEEK: usize = 5;
+const TRADED: [Column; 2] = [
+    Column::Price(PriceField::Ltp),
+    Column::Quantity(QuantityField::Volume),
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToLookAt {
+    index: Index,
+    date: Date,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IndexLent {
+    index: Index,
+    date: Date,
+}
+
+impl ToLookAt {
+    pub fn day(index: Index, date: Date) -> Option<Self> {
+        let named = index == Index::Nifty && TO_LOOK_AT.contains(&date);
+        let may = named || Lock::on(index, date).is_none();
+        may.then_some(Self { index, date })
+    }
+
+    pub fn date(self) -> Date {
+        self.date
+    }
+
+    fn underlying(self) -> Result<Underlying, String> {
+        Underlying::from_name(self.index.name()).ok_or("no_such_index".to_string())
+    }
+
+    pub fn by_the_minute(self, candles: &Path) -> Result<CandleReplayDay, String> {
+        let day = CandleReplayDay::open_index(candles, self.underlying()?, self.date, &TRADED[..1]);
+        day.map_err(|error| error.to_string())
+    }
+
+    pub fn by_the_second(self, archive: &Path) -> Result<DayColumns, String> {
+        let day = DayColumns::open(archive, self.underlying()?, self.date, &TRADED);
+        day.map_err(|error| error.to_string())
+    }
+}
+
+impl IndexLent {
+    pub fn of(index: Index, date: Date) -> Option<Self> {
+        let days = INDEX_AND_VIX_FROM..=INDEX_AND_VIX_TO;
+        let named = index == Index::Nifty && days.contains(&date);
+        let may = named || Lock::on(index, date).is_none();
+        may.then_some(Self { index, date })
+    }
+
+    pub fn index(self) -> Index {
+        self.index
+    }
+
+    pub fn date(self) -> Date {
+        self.date
+    }
+
+    fn read(self, root: &Path) -> Result<[Minutes; 2], String> {
+        let named = |what: &str, error: CandleFileError| {
+            format!("{} of {}: {}", what, self.date, error.kind())
+        };
+        let spot = spot_of(root, &self).map_err(|error| named("the index", error))?;
+        let vix = vix_of(root, &self).map_err(|error| named("India VIX", error))?;
+        Ok([&spot, &vix].map(Minutes::of_candles))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DaysBefore {
+    pub evening: Evening,
+    pub week: Vec<Walk>,
+}
+
+pub fn days_before(
+    root: &Path,
+    (index, date): (Index, Date),
+    trading: &TradingDays,
+    sessions: &[SessionRow],
+) -> Result<DaysBefore, String> {
+    let last = trading.before(date);
+    let last = last.ok_or_else(|| format!("the trading day before {date} is not known"))?;
+    let earlier = trading.dates().iter().rev();
+    let earlier = earlier.skip_while(|held| **held >= date).take(WEEK);
+    let mut dates: Vec<Date> = earlier.copied().collect();
+    dates.reverse();
+    let (mut week, mut evening) = (Vec::new(), None);
+    for held in dates {
+        let read = IndexLent::of(index, held)
+            .ok_or_else(|| format!("{held} is shut"))
+            .and_then(|lent| lent.read(root));
+        let [spot, vix] = match read {
+            Ok(read) => read,
+            Err(why) if held == last => return Err(why),
+            Err(_) => {
+                evening = None;
+                continue;
+            }
+        };
+        let hours = Hours::of(sessions, index, held);
+        let hours = hours.ok_or_else(|| format!("{}: {held}", NoDay::NoSession.name()))?;
+        let told: Option<Evening> = evening;
+        let until = (held, hours.open, hours.close);
+        week.push(Walk::along(until, [&spot, &vix], told.map(|told| told.vix)));
+        let index = hours.last_index(held, &spot);
+        let vix = hours.last_word(&vix).map(|(_, vix)| vix);
+        evening = index.zip(vix).map(|(index, vix)| Evening { index, vix });
+    }
+    let evening = evening.ok_or_else(|| format!("the evening of {last} is not whole"))?;
+    Ok(DaysBefore { evening, week })
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/looking.rs"]
+mod tests;

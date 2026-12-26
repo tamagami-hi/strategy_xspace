@@ -10,7 +10,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
 - `version` counts the pictures of a session. Two answers with different versions never go together. `409 what_if_moved` answers a `chain` or a `reading` asked with `&version=` of a picture that is gone.
 - `trusted` is `true`, `false` or `null`. `null` comes with `not_judged_yet`: the page then says that it is not tested yet.
 - Lines are named `lower`, `normal`, `upper` and `added`; `real` is the day itself up to the replay's second, for `chain` and `reading`.
-- `of` and `contract` are written `spot`, `atm_straddle`, `atm_iv`, `ce:2000000`, `pe:2000000`, the strike in paise. In a chart of `atm_iv` the values are millionths of the yearly figure, 128000 for 12.8%, so that they are whole numbers as well.
+- `of` and `contract` are written `spot`, `atm_straddle`, `atm_iv`, `futures_gap` (the options' forward less the index, in paise), `ce:2000000`, `pe:2000000`, the strike in paise. In a chart of `atm_iv` the values are millionths of the yearly figure, 128000 for 12.8%, so that they are whole numbers as well.
 
 ## The offer
 
@@ -100,7 +100,7 @@ The four kinds of a line are `{"kind":"ordinary","which":7}`, `{"kind":"target",
 ```
 
 - `line_reached_by_paths` is how many drawn paths come as near on their own; under 20 the page says that the line is pushed.
-- `warnings` are among `not_judged_yet`, `group_not_trusted`, `few_days`, `few_fast_days`, `budget_day`, `rbi_day`, `election_day`, `events_not_entered`, `last_hour_of_expiry`, `last_half_hour_of_expiry`, `line_is_pushed`, `named_day`.
+- `warnings` are among `not_judged_yet`, `group_not_trusted`, `few_days`, `few_fast_days`, `budget_day`, `rbi_day`, `election_day`, `events_not_entered`, `last_hour_of_expiry`, `last_half_hour_of_expiry`, `monthly_expiry` (its last half hour is drawn by a size of its own), `line_is_pushed`, `named_day`.
 
 A refusal is `422`:
 
@@ -517,6 +517,13 @@ On a day by the second, where the real price stands among the paths at this seco
   "lot_units": 50,
   "why": {
     "from_paise": 6460,
+    "by_the_minute": {
+      "index_paise": [0, -125, -210, -265, -305, -330, -335, -325, -310, -285, -255, -235, -210, -195, -195, -200, -210, -235, -260, -290, -320],
+      "time_paise": [0, -10, -15, -25, -35, -40, -50, -60, -65, -75, -85, -90, -100, -110, -115, -125, -135, -140, -150, -160, -165],
+      "volatility_paise": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "smile_paise": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "futures_gap_paise": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
     "to_paise": 5975,
     "index_paise": -320,
     "time_paise": -165,
@@ -601,7 +608,7 @@ On a day by the second, where the real price stands among the paths at this seco
 }
 ```
 
-- `why`: the parts add up to `to_paise − from_paise`. On a line `left_over_paise` is 0, on `line=real` it is what the rule does not explain.
+- `why`: the parts add up to `to_paise − from_paise`, and `by_the_minute` holds the same five from the picture's minute to `ts`, so they add up at every minute. On a line `left_over_paise` is 0, on `line=real` it is what the rule does not explain.
 - `time.takes` holds the horizons the day has: the next 15 and 60 minutes, 15:00, the close, and with a day left tomorrow's 09:20; one past the expiry is left out. `makes_good` has the same horizons, up and down, `null` with `no_such_move` where no move of the index can do it. `if_nothing_moves` is the dashed line of the contract's chart, `part_so_far_paise` what time has taken on this line up to `ts`.
 - `greeks.picture` stands at the picture's minute, `greeks.line` at `ts`. `theta_next_hour_paise` is over the next 60 minutes of trading.
 - `range.by_the_rule_s_range_paise` is the price at both ends of the range of the rule's numbers.

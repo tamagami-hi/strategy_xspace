@@ -1,4 +1,4 @@
-use crate::calendar::market::is_trading_day;
+use crate::calendar::market::{holidays_listed, is_trading_day};
 use crate::candles::calendar::{Calendar, chain_dates};
 use crate::exchange::Exchange;
 use crate::tables::HolidayRow;
@@ -91,6 +91,17 @@ impl TradingDays {
             dates,
             not_held,
         }
+    }
+
+    pub fn going_on(&self, to: Date) -> Self {
+        let last = self.dates.last().copied();
+        let later = std::iter::successors(last, |date| date.next_day()).skip(1);
+        let listed = |date: &Date| holidays_listed(&self.holidays, self.exchange, date.year());
+        let later = later.take_while(|date| *date <= to && listed(date));
+        let mut whole = self.clone();
+        let trades = |date: &Date| is_trading_day(&self.holidays, self.exchange, *date);
+        whole.dates.extend(later.filter(trades));
+        whole
     }
 
     pub fn dates(&self) -> &[Date] {
