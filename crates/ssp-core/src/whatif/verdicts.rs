@@ -4,6 +4,7 @@ use crate::whatif::redraw::{SEED, drawn, middle_90};
 use crate::whatif::span::{Pair, RULES, Strikes, Sums};
 
 pub const WITHIN: f64 = 0.10;
+pub const REACHES_AT_MOST: f64 = 0.20;
 const MOVES: usize = 0;
 const KEEPS: usize = 1;
 
@@ -19,8 +20,10 @@ impl Outcome {
         let Some((off_by, [low, high])) = off_by.zip(range) else {
             return Self::NotKnown;
         };
-        let holds = |limit: f64| low <= -limit && high >= limit;
-        match (off_by.abs() <= WITHIN, holds(WITHIN), holds(0.0)) {
+        let holds_nothing = low <= 0.0 && high >= 0.0;
+        let past_both = low <= -WITHIN && high >= WITHIN;
+        let is_loose = past_both || low < -REACHES_AT_MOST || high > REACHES_AT_MOST;
+        match (off_by.abs() <= WITHIN, is_loose, holds_nothing) {
             (true, false, _) => Self::Trusted,
             (false, _, false) => Self::Failed,
             _ => Self::NotKnown,

@@ -90,10 +90,35 @@ fn a_volatility_that_drifts_fails_by_the_clock_alone_and_is_trusted_with_its_dri
 }
 
 #[test]
+fn a_wider_range_never_makes_a_part_trusted() {
+    let steps = || (-30..=30).map(|step| f64::from(step) / 100.0);
+    let mut trusted = 0;
+    for off in [-0.10, -0.05, 0.0, 0.09, 0.11] {
+        let is_trusted = |low, high| Outcome::of(Some(off), Some([low, high])) == Outcome::Trusted;
+        for low in steps() {
+            for high in steps().filter(|high| *high >= low) {
+                let wider = [(low - 0.01, high), (low, high + 0.01)];
+                let helped = wider.map(|(low, high)| is_trusted(low, high));
+                assert!(
+                    is_trusted(low, high) || helped == [false; 2],
+                    "{low} {high}"
+                );
+                trusted += u32::from(is_trusted(low, high));
+            }
+        }
+    }
+    assert!(trusted > 100);
+}
+
+#[test]
 fn a_ratio_is_the_errors_over_time_s_part_and_a_range_over_both_limits_is_not_known() {
     let of = |ratio, low, high| Outcome::of(Some(ratio), Some([low, high]));
     assert_eq!(of(0.10, 0.02, 0.18), Outcome::Trusted);
     assert_eq!(of(-0.10, -0.18, -0.02), Outcome::Trusted);
+    assert_eq!(of(0.09, 0.02, 0.20), Outcome::Trusted);
+    assert_eq!(of(0.09, 0.02, 0.21), Outcome::NotKnown);
+    assert_eq!(of(0.09, -0.01, 0.40), Outcome::NotKnown);
+    assert_eq!(of(-0.09, -0.21, 0.01), Outcome::NotKnown);
     assert_eq!(of(0.11, 0.02, 0.20), Outcome::Failed);
     assert_eq!(of(-0.11, -0.20, -0.01), Outcome::Failed);
     assert_eq!(of(-0.11, -0.20, 0.05), Outcome::NotKnown);

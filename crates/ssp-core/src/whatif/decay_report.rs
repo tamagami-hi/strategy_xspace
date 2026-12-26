@@ -3,7 +3,7 @@ use crate::whatif::decay::{Cells, DecayOfDay, NEAR, STILL_HOUR, WITH_DRIFT};
 use crate::whatif::judge::Missed;
 use crate::whatif::span::{Pair, RULES};
 use crate::whatif::times::Times;
-use crate::whatif::verdicts::{Figure, Verdict, WITHIN, rule_used, verdicts};
+use crate::whatif::verdicts::{Figure, REACHES_AT_MOST, Verdict, WITHIN, rule_used, verdicts};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -23,7 +23,9 @@ const ABOUT_TWO_TRIES: &str = "two tries on the same days, named before either: 
 const ABOUT_TRUSTED: &str = "trusted: the rupees that time takes are right within the limit; it \
     does not say that the clock is right, since one that is 10% off is not noticed; the last part \
     of an expiry day proves the averaging of the settlement and nothing about the clock; failed: \
-    beyond the limit, and the range does not hold nothing; not_known: everything else";
+    beyond the limit, and the range does not hold nothing; not_known: everything else, also a \
+    part within the limit whose range reaches past the limit on both sides, or past \
+    range_at_most on either";
 
 pub fn decay_json(days: &[DecayOfDay], alone: &[Times], redraws: usize) -> Value {
     let found = verdicts(days, |day| &day.parts, redraws);
@@ -39,6 +41,7 @@ pub fn decay_json(days: &[DecayOfDay], alone: &[Times], redraws: usize) -> Value
         "last": days.iter().map(|day| day.date).max().map(|date| date.to_string()),
         "redraws": redraws,
         "limit": WITHIN,
+        "range_at_most": REACHES_AT_MOST,
         "rule_used": RULES[rule],
         "about_trusted": ABOUT_TRUSTED,
         "about_two_figures": ABOUT_TWO_FIGURES,
