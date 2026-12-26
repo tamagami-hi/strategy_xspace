@@ -360,3 +360,15 @@ fn a_day_s_cell_knows_its_smile_s_height_and_the_clock_of_an_hour() {
     assert!((hour.hour - expected).abs() < 1e-3, "{}", hour.hour);
     assert!((fast.hour - expected).abs() < 1e-3, "{}", fast.hour);
 }
+
+#[test]
+fn a_time_dial_is_inside_its_search_between_nothing_and_all_of_it() {
+    let inside = |time| {
+        let made = Times::alike(2023, (time, 0)).at(After::Sixty, Group::ExpiryDay);
+        made.unwrap().time_inside
+    };
+    let found: Vec<bool> = (0..TIMES.len()).map(inside).collect();
+    let mut wanted = [true; TIMES.len()];
+    (wanted[0], wanted[TIMES.len() - 1]) = (false, false);
+    assert_eq!(found, wanted);
+}

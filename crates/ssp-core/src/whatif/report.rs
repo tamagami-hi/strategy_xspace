@@ -2,7 +2,8 @@ use crate::archive::chain::header::IST;
 use crate::whatif::alone::drifts;
 use crate::whatif::choose::Choice;
 use crate::whatif::dials_report::{
-    ABOUT_DRIFTS_AT_THE_EDGE, dials, drifts_at_the_edge, remembering,
+    ABOUT_DRIFTS_AT_THE_EDGE, ABOUT_TIMES_AT_THE_EDGE, dials, drifts_at_the_edge, remembering,
+    times_at_the_edge,
 };
 use crate::whatif::errors::{DayErrors, Distance, Hour, Row};
 use crate::whatif::fast::{FAST, FASTER};
@@ -52,6 +53,8 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
         "about_time_and_drift": ABOUT_TIME_AND_DRIFT,
         "drifts_at_the_edge": drifts_at_the_edge(&kept.years),
         "about_drifts_at_the_edge": ABOUT_DRIFTS_AT_THE_EDGE,
+        "times_at_the_edge": times_at_the_edge(&kept.years),
+        "about_times_at_the_edge": ABOUT_TIMES_AT_THE_EDGE,
         "choice": kept.choice.as_ref().map(chosen),
         "marks": marked(&kept.marks),
         "test_years_without_a_rule": measured.untested_years,

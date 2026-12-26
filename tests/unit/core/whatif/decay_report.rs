@@ -99,6 +99,7 @@ fn a_part_takes_the_drift_only_where_the_clock_alone_is_not_trusted_and_both_tri
     assert_eq!((time, drift), (&json!(0.2), &json!(0.4)));
     assert_eq!(rows[0]["year"], 2023);
     assert_eq!(rows[0]["drift_inside"], true);
+    assert_eq!(rows[0]["time_inside"], true);
 }
 
 #[test]
