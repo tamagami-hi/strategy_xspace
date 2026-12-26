@@ -98,6 +98,7 @@ fn a_measuring_shows_both_versions_of_the_dials_and_says_which_is_kept_and_on_wh
             clock_all_alike,
             dials_remember,
             bent: None,
+            finer: clock_all_alike,
         };
         let (code, said) = ran(&WhatIfArgs::Measure(args));
         assert_eq!(code, 0, "{said}");
@@ -144,6 +145,8 @@ fn a_measuring_shows_both_versions_of_the_dials_and_says_which_is_kept_and_on_wh
     assert_eq!(plain["clock_kept_all_alike"], false);
     let (_, old_clock) = measured("old_clock", true, false);
     assert_eq!(old_clock["clock_kept_all_alike"], true);
+    assert_eq!(old_clock["the_drift_in_steps_of"], 0.01);
+    assert_eq!(plain.get("the_drift_in_steps_of"), None);
     let years = old_clock["clock"]["memory"].as_array().unwrap();
     assert!(
         years

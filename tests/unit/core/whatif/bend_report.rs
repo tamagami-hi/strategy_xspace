@@ -7,7 +7,7 @@ use time::Date;
 
 fn found() -> (Vec<BendsOfDay>, Vec<YearsBend>) {
     let days = judged(market(0.5, 0.0));
-    let days: Vec<BendsOfDay> = days.iter().map(|day| bends_of(day, 900)).collect();
+    let days: Vec<BendsOfDay> = days.iter().map(|day| bends_of(day, 900, false)).collect();
     let trading: Vec<Date> = days.iter().map(|day| day.date).collect();
     let numbers = Numbers {
         least_days: 4,
@@ -62,7 +62,7 @@ fn the_report_names_the_number_of_each_year_every_slice_apart_and_the_answer() {
 #[test]
 fn every_day_and_slice_has_a_line_with_its_own_best_number() {
     let (days, _) = found();
-    let text = bend_csv(&days);
+    let text = bend_csv(&days, false);
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(
         lines[0],

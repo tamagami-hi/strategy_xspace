@@ -15,6 +15,7 @@ fn numbers() -> Numbers {
         redraws: 50,
         coarse: vec![0.0, 1.0],
         drifts: 0,
+        finer: false,
         finest: 0.1,
         filled_between: [-1.0, 1.0],
         nodes: (-10..=30).map(|step| f64::from(step) / 10.0).collect(),
@@ -120,7 +121,7 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
         Times::alike(2024, (0, 0)),
         Times::alike(2025, (7, 0)),
         Times::alike(2026, (0, 0)),
-        Times::alike(2027, (7, -2)),
+        Times::alike(2027, (7, -20)),
     ];
     let needed = Needed::by(&years);
     let step = |time, drift| Step {
@@ -128,7 +129,7 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
         drift,
         bend: None,
     };
-    let steps = [step(0, 0), step(7, -2), step(7, 0)];
+    let steps = [step(0, 0), step(7, -20), step(7, 0)];
     let every: Vec<Step> = needed.from(2023, HOUR_AHEAD).collect();
     assert_eq!(every, steps);
     let cells = day_cells(&day, &numbers(), &needed);
@@ -137,7 +138,7 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
     assert_eq!([keeps_shape, falling, between].map(|cell| cell.step), steps);
     assert_ne!(keeps_shape.curves, between.curves);
     assert_ne!(falling.curves, between.curves);
-    assert_eq!((of(step(3, 0)), of(step(0, -2))), (None, None));
+    assert_eq!((of(step(3, 0)), of(step(0, -20))), (None, None));
     let alone = day_cells(&day, &numbers(), &Needed::by(&years[1..2]));
     assert_eq!(alone.at(HOUR_AHEAD, steps[2]), Some(between));
     assert_eq!(alone.at(HOUR_AHEAD, steps[0]), None);
@@ -155,13 +156,13 @@ fn a_day_keeps_cells_for_the_pairs_of_its_own_year_and_of_the_years_after_it_alo
     let mut years = vec![
         Times::alike(2022, (0, 0)),
         Times::alike(2023, (7, 0)),
-        Times::alike(2024, (7, -2)),
+        Times::alike(2024, (7, -20)),
     ];
     assert_eq!(
         steps(&years),
-        BTreeSet::from([(7, 0), (7, -2)]),
+        BTreeSet::from([(7, 0), (7, -20)]),
         "a month reads the days of its own year before it"
     );
     years.push(Times::alike(2025, (0, 0)));
-    assert_eq!(steps(&years), BTreeSet::from([(0, 0), (7, 0), (7, -2)]));
+    assert_eq!(steps(&years), BTreeSet::from([(0, 0), (7, 0), (7, -20)]));
 }

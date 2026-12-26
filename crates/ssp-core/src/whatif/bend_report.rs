@@ -86,11 +86,11 @@ fn row((slice, made): &(Slice, MadeBend)) -> Value {
     })
 }
 
-pub fn bend_csv(days: &[BendsOfDay]) -> String {
+pub fn bend_csv(days: &[BendsOfDay], finer: bool) -> String {
     let mut text = String::from(
         "date,days_left,scatter_of_a_strike,of,best_number,missed_with_0,missed_with_the_best\n",
     );
-    let tried = tried();
+    let tried = tried(finer);
     let nothing = tried.partition_point(|number| *number < -1e-9);
     for day in days {
         let scatter = day.scatter.map(|scatter| format!("{scatter:.6}"));

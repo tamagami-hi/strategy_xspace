@@ -126,7 +126,10 @@ pub fn made(days: &[BendsOfDay], trading: &[Date], numbers: &Numbers) -> Vec<Yea
     let years = days.iter().map(|day| day.date.year());
     let span = years.clone().min().zip(years.max());
     let making = Making {
-        values: tried().into_iter().map(|number| [number, 0.0]).collect(),
+        values: tried(numbers.finer)
+            .into_iter()
+            .map(|number| [number, 0.0])
+            .collect(),
         numbers,
     };
     let slices: Vec<(Slice, Rows)> = Slice::ALL

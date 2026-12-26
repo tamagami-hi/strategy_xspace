@@ -49,6 +49,7 @@ pub(crate) fn small() -> Least {
             redraws: 20,
             coarse: vec![0.0, 1.0, 2.0],
             drifts: 0,
+            finer: false,
             finest: 0.5,
             filled_between: [-1.0, 1.0],
             nodes: (-4..=8).map(|step| f64::from(step) / 2.0).collect(),
@@ -130,6 +131,7 @@ impl Place {
             clock_all_alike: false,
             dials_remember: false,
             bent: None,
+            finer: false,
         }))
     }
 
@@ -160,6 +162,7 @@ impl Place {
         WhatIfArgs::Time(TimeArgs {
             folders: self.folders(out, threads),
             underlying,
+            finer: false,
         })
     }
 
@@ -266,6 +269,7 @@ fn a_folder_that_cannot_be_written_says_what_to_do() {
             clock_all_alike: false,
             dials_remember: false,
             bent: None,
+            finer: false,
         };
         measured(&args, &small()).unwrap_err()
     };
@@ -333,6 +337,7 @@ fn a_rule_is_not_chosen_while_a_test_year_of_the_plan_has_none() {
             clock_all_alike: false,
             dials_remember: false,
             bent: None,
+            finer: false,
         };
         let (found, said) = measured(&args, &from_2020).unwrap();
         assert_eq!(found, code, "{said}");
@@ -365,10 +370,8 @@ fn a_finished_folder_is_never_written_over() {
             "own.csv"
         ]
     );
-    assert_eq!(
-        fs::read(place.path("measured/measure.json")).unwrap(),
-        before
-    );
+    let after = fs::read(place.path("measured/measure.json")).unwrap();
+    assert!(before == after);
 }
 
 #[test]

@@ -1,4 +1,4 @@
-use crate::whatif::alone::{Candidate, Needed, Step, Tried, place, places};
+use crate::whatif::alone::{Candidate, DRIFTS_APART, Needed, Step, Tried, place, places};
 use crate::whatif::bends_read::Bends;
 use crate::whatif::cells::{makes_a_dial, priced};
 use crate::whatif::form::{After, Group, Key, Way};
@@ -136,6 +136,26 @@ pub fn day_times(day: &Judged, numbers: &Numbers, tried: &Tried) -> DayTimes {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Before {
+    Nothing,
+    Drift(MadeTime),
+    Both(MadeTime),
+}
+
+impl Before {
+    fn lets(&self, step: Step) -> bool {
+        match self {
+            Self::Nothing => true,
+            Self::Drift(made) => step.drift == made.step.drift,
+            Self::Both(made) => {
+                let apart = (step.drift - made.step.drift).abs();
+                step.time == made.step.time && apart < DRIFTS_APART
+            }
+        }
+    }
+}
+
 pub struct Making<'a> {
     pub numbers: &'a Numbers,
     pub bends: &'a Bends,
@@ -154,18 +174,30 @@ impl Making<'_> {
     }
 
     pub fn drifts(&self, days: &[DayTimes], year: i32) -> Times {
-        self.times(days, year, |_, _| None)
+        self.times(days, year, |_, _| Before::Nothing)
     }
 
     pub fn with(&self, days: &[DayTimes], first: &Times) -> Times {
-        self.times(days, first.year, |after, group| first.at(after, group))
+        self.times(days, first.year, |after, group| {
+            first
+                .at(after, group)
+                .map_or(Before::Nothing, Before::Drift)
+        })
+    }
+
+    pub fn closer(&self, days: &[DayTimes], second: &Times) -> Times {
+        self.times(days, second.year, |after, group| {
+            second
+                .at(after, group)
+                .map_or(Before::Nothing, Before::Both)
+        })
     }
 
     fn times(
         &self,
         days: &[DayTimes],
         year: i32,
-        first: impl Fn(After, Group) -> Option<MadeTime> + Sync,
+        before_it: impl Fn(After, Group) -> Before + Sync,
     ) -> Times {
         let before: Vec<&DayTimes> = days.iter().filter(|day| day.date.year() < year).collect();
         let wanted: Vec<(After, Group)> = places().collect();
@@ -180,7 +212,7 @@ impl Making<'_> {
             }
             let seed = SEED ^ ((year as u64) << 16 | place(*after, *group) as u64);
             let sums = Sums::new(self.numbers, self.tried.at(*after, *group));
-            let asked = (self.bends.of(year, *group), first(*after, *group));
+            let asked = (self.bends.of(year, *group), before_it(*after, *group));
             self.made(&held, sums, asked, seed)
         });
         Times { year, made }
@@ -190,20 +222,17 @@ impl Making<'_> {
         &self,
         held: &[DayRows<'_>],
         mut sums: Sums<'_>,
-        (bend, first): (Option<i32>, Option<MadeTime>),
+        (bend, before): (Option<i32>, Before),
         seed: u64,
     ) -> Option<MadeTime> {
         for rows in held {
             sums.add(rows, 1.0);
         }
-        let drift = first.map(|first| first.step.drift);
-        let asked = |held: &Candidate| {
-            held.step.bend == bend && drift.is_none_or(|drift| held.step.drift == drift)
-        };
+        let asked = |held: &Candidate| held.step.bend == bend && before.lets(held.step);
         let Candidate { step, shape } = sums.best(asked)?;
-        let redraws = match self.ranges {
-            Ranges::Drawn => self.numbers.redraws,
-            Ranges::None => 0,
+        let redraws = match (self.ranges, &before) {
+            (Ranges::None, _) | (_, Before::Both(_)) => 0,
+            (Ranges::Drawn, _) => self.numbers.redraws,
         };
         let mut found = Vec::with_capacity(redraws);
         drawn(held.len(), redraws, seed, |counts| {
@@ -215,20 +244,25 @@ impl Making<'_> {
             found.extend(best.map(|best| best.step.alone()));
         });
         let range = |part: fn(&Alone) -> f64| middle_90(found.iter().map(part).collect());
-        let drift_range = range(|alone| alone.drift);
         Some(MadeTime {
             step,
-            time_range: range(|alone| alone.time),
+            time_range: match before {
+                Before::Both(second) => second.time_range,
+                _ => range(|alone| alone.time),
+            },
             time_inside: bend.is_some() || step_is_inside(step.time),
-            drift_range: first.map_or(drift_range, |first| first.drift_range),
-            drift_inside: step.drift.abs() < self.numbers.drifts,
+            drift_range: match before {
+                Before::Nothing => range(|alone| alone.drift),
+                Before::Drift(made) | Before::Both(made) => made.drift_range,
+            },
+            drift_inside: step.drift.abs() < self.numbers.drifts * DRIFTS_APART,
             points_an_hour: points_an_hour(held, step.alone()),
             days: held.len(),
         })
     }
 }
 
-pub fn made_in_two_passes(
+pub fn made_in_passes(
     (numbers, bends, threads): (&Numbers, &Bends, usize),
     drifts: &Tried,
     mut read: impl FnMut(&Tried) -> Vec<DayTimes>,
@@ -244,7 +278,14 @@ pub fn made_in_two_passes(
     let tried = Tried::times(&Needed::by(&first));
     let held = read(&tried);
     let with = |first: &Times| making(&tried).with(&held, first);
-    first.iter().map(with).collect()
+    let second: Vec<Times> = first.iter().map(with).collect();
+    if !numbers.finer {
+        return second;
+    }
+    let tried = Tried::closer(&Needed::by(&second), numbers);
+    let held = read(&tried);
+    let closer = |second: &Times| making(&tried).closer(&held, second);
+    second.iter().map(closer).collect()
 }
 
 fn step_is_inside(time: usize) -> bool {
@@ -346,3 +387,7 @@ pub(crate) mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/times_bent.rs"]
 mod bent_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/times_closer.rs"]
+mod closer_tests;

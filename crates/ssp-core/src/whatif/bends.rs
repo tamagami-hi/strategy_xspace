@@ -7,9 +7,10 @@ use crate::whatif::nights::{Evening, Morning};
 use time::macros::time;
 use time::{Date, Time};
 
-const FIRST: i32 = -20;
-const LAST: i32 = 40;
-pub(super) const BENDS_IN_ONE: f64 = 20.0;
+const FIRST: i32 = -100;
+const LAST: i32 = 200;
+const BENDS_APART: usize = 5;
+pub(super) const BENDS_IN_ONE: f64 = 100.0;
 const FOUR: usize = 4;
 const EVEN_WITHIN: f64 = 0.05;
 const OF_FOUR: f64 = 0.674_489_75 * 4.472_135_955;
@@ -21,8 +22,13 @@ const PARTS: [Time; 2] = [time!(11:20), time!(13:25)];
 
 pub const LENGTHS: [After; 2] = [After::Sixty, After::Long];
 
-pub fn tried() -> Vec<f64> {
+pub fn tried(finer: bool) -> Vec<f64> {
+    let apart = match finer {
+        true => 1,
+        false => BENDS_APART,
+    };
     (FIRST..=LAST)
+        .step_by(apart)
         .map(|step| f64::from(step) / BENDS_IN_ONE)
         .collect()
 }
@@ -231,8 +237,8 @@ fn scatter(cut: &Cut) -> impl Iterator<Item = f64> + '_ {
     found.collect::<Vec<f64>>().into_iter()
 }
 
-pub fn bends_of(day: &Judged, start_every: u64) -> BendsOfDay {
-    let tried = tried();
+pub fn bends_of(day: &Judged, start_every: u64, finer: bool) -> BendsOfDay {
+    let tried = tried(finer);
     let mut found = BendsOfDay::new(day.day.date, day.day.days_left);
     found.missed.clone_from(&day.unread);
     let mut scattered = Vec::new();
@@ -278,14 +284,14 @@ pub fn bends_of(day: &Judged, start_every: u64) -> BendsOfDay {
     found
 }
 
-pub fn over_the_night(evening: &Evening, morning: &Morning) -> BendsOfDay {
+pub fn over_the_night(evening: &Evening, morning: &Morning, finer: bool) -> BendsOfDay {
     let mut found = BendsOfDay::new(evening.day.date, evening.day.days_left);
     let now = || {
         let to = evening.timed.moment(&morning.minutes, morning.second);
         let now = cut(&morning.prices, to.ok_or("no_index")?);
         now.map_err(|reason| reason.name())
     };
-    let off = now().and_then(|now| Off::between(&evening.cut, &now, &tried()));
+    let off = now().and_then(|now| Off::between(&evening.cut, &now, &tried(finer)));
     match off {
         Ok(off) => found.add(|slice| slice == Slice::Night, &off),
         Err(reason) => found.miss(format!("night_{reason}")),

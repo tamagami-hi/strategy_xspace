@@ -38,12 +38,23 @@ use time::Date;
 
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub(crate) const MARKS: &str = "marks_sha256";
+pub(crate) const DRIFT_APART: &str = "the_drift_in_steps_of";
+pub(crate) const FINER: f64 = 0.01;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Least {
     pub clock_days: LeastDays,
     pub numbers: Numbers,
     pub tested_from: i32,
+}
+
+impl Least {
+    pub(crate) fn numbers(&self, finer: bool) -> Numbers {
+        Numbers {
+            finer,
+            ..self.numbers.clone()
+        }
+    }
 }
 
 pub fn run_whatif(args: &WhatIfArgs, out: &mut impl Write) -> u8 {
@@ -89,7 +100,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let folder = begin(folders, None)?;
     let held = held(folders, &rows, args.underlying, &of_the_clock(args, least))?;
     let setting = Setting {
-        numbers: least.numbers.clone(),
+        numbers: least.numbers(args.finer),
         limits: Limits::PLAN,
         tested_from: least.tested_from,
         threads: folders.threads,
@@ -128,6 +139,9 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     report.insert("inputs".to_string(), json!(inputs));
     let alike = json!(args.clock_all_alike);
     report.insert("clock_kept_all_alike".to_string(), alike);
+    if args.finer {
+        report.insert(DRIFT_APART.to_string(), json!(FINER));
+    }
     if let Some(bent) = &bent {
         report.insert("bends_sha256".to_string(), json!(bent.bends.sha256()));
         report.insert("form_of_the_rule".to_string(), json!(bent.rule_sha256));

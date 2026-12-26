@@ -1,6 +1,8 @@
 use crate::admin_rows::read_admin_rows;
 use crate::check::COMPLETE;
-use crate::check_whatif::{Least, add, begin, head, held, read_with, unwritten, write};
+use crate::check_whatif::{
+    DRIFT_APART, FINER, Least, add, begin, head, held, read_with, unwritten, write,
+};
 use crate::cli_whatif::TimeArgs;
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
@@ -16,7 +18,7 @@ use ssp_core::whatif::nights::{evening, morning};
 use ssp_core::whatif::numbers::Numbers;
 use ssp_core::whatif::report::reasons;
 use ssp_core::whatif::threads::spread;
-use ssp_core::whatif::times::{Times, day_times, made_in_two_passes};
+use ssp_core::whatif::times::{Times, day_times, made_in_passes};
 use ssp_core::whatif::two_clocks::clocks_json;
 
 struct Proven {
@@ -33,7 +35,7 @@ pub(crate) fn timed(args: &TimeArgs, least: &Least) -> Result<(u8, Value), Strin
     let listing = held.free_days();
     let mut near = listing.days;
     near.retain(|day| NEAR.contains(&day.day().days_left));
-    let (numbers, threads) = (&least.numbers, folders.threads);
+    let (numbers, threads) = (&least.numbers(args.finer), folders.threads);
     let chosen = proven(&held, &near, numbers, threads);
     let unlisted = listing.left_out.iter();
     let mut left_out: LeftOut = unlisted
@@ -55,6 +57,9 @@ pub(crate) fn timed(args: &TimeArgs, least: &Least) -> Result<(u8, Value), Strin
     report.insert("clock_made_from".to_string(), json!(clock_of));
     report.insert("inputs".to_string(), json!(held.inputs(&near)));
     report.insert("left_out".to_string(), json!(reasons(&left_out)));
+    if args.finer {
+        report.insert(DRIFT_APART.to_string(), json!(FINER));
+    }
     add(&mut report, read_with(&held));
     let alike = proven(&held.on_every_day_alike(), &near, numbers, threads);
     let found = decay_json(&chosen.days, &chosen.alone, numbers.redraws);
@@ -89,7 +94,7 @@ pub(crate) fn timed(args: &TimeArgs, least: &Least) -> Result<(u8, Value), Strin
 
 fn proven(held: &Held<'_>, near: &[FreeDay], numbers: &Numbers, threads: usize) -> Proven {
     let tried = Tried::drifts_after(numbers, &Part::JUDGED_AFTER);
-    let alone = made_in_two_passes((numbers, &NO_BENDS, threads), &tried, |tried| {
+    let alone = made_in_passes((numbers, &NO_BENDS, threads), &tried, |tried| {
         let read = spread(threads, near, |day| {
             let judged = held.judged(day).ok()?;
             Some(day_times(&judged, numbers, tried))

@@ -68,7 +68,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T10 | Volatility's own part, and the nights | [measure](measure.md) | cloud | T7 |
 | T11 | Spreads, and the exam against bid and ask | [measure](measure.md) | cloud | T7 |
 | T12 | Run on the free days, choose the rule, the report | [measure](measure.md) | **local** | T9 to T11 |
-| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, T52, and T44 read on the free days |
+| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, T52, T54, and T44 read on the free days |
 | T14 | The table of past minutes, kept up to date | [market](market.md) | cloud | T12 passed |
 | T15 | What is known at a minute: the guard | [market](market.md) | cloud | T12 passed |
 | T16 | The draws: the same dice from one minute to the next | [market](market.md) | cloud | gate A, T14, T15 |
@@ -99,6 +99,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T49 | The last half hour of a monthly expiry day by its own size | [market](market.md) | cloud | T17 |
 | T50 | The rule's dials choose their memory | [measure](measure.md) | cloud; the run is **local** | T7, T47 |
 | T52 | Volatility weighs more the further out an option lies | [measure](measure.md#the-bend-grows-as-the-time-left-runs-out) | cloud; the runs are **local** | T47, T50 |
+| T54 | The drift and the bend's number in steps of 0.01 | [measure](measure.md#t54-the-drift-and-the-bends-number-in-steps-of-001) | cloud; the runs are **local** | T52 |
 
 **The three gates:**
 

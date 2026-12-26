@@ -31,6 +31,7 @@ pub struct MeasureArgs {
     pub clock_all_alike: bool,
     pub dials_remember: bool,
     pub bent: Option<BentArgs>,
+    pub finer: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,12 +44,14 @@ pub struct BentArgs {
 pub struct TimeArgs {
     pub folders: Folders,
     pub underlying: Index,
+    pub finer: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BendArgs {
     pub folders: Folders,
     pub underlying: Index,
+    pub finer: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,9 +97,11 @@ const ASKED: [Question; 3] = [
 ];
 const CLOCK_ALL_ALIKE: &str = "--clock-all-alike";
 const DIALS_REMEMBER: &str = "--dials-remember";
-const SWITCHES: [&str; 4] = ["--choose", "--open", CLOCK_ALL_ALIKE, DIALS_REMEMBER];
+const FINER: &str = "--finer";
+const SWITCHES: [&str; 5] = ["--choose", "--open", CLOCK_ALL_ALIKE, DIALS_REMEMBER, FINER];
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
-const MEASURE: [&str; 6] = [
+const MEASURE: [&str; 7] = [
+    FINER,
     "--underlying",
     "--choose",
     CLOCK_ALL_ALIKE,
@@ -104,8 +109,8 @@ const MEASURE: [&str; 6] = [
     "--bends",
     "--rule",
 ];
-const TIME: [&str; 1] = ["--underlying"];
-const BEND: [&str; 1] = ["--underlying"];
+const TIME: [&str; 2] = ["--underlying", FINER];
+const BEND: [&str; 2] = ["--underlying", FINER];
 const PEAK: [&str; 1] = ["--rule"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
@@ -221,6 +226,7 @@ pub(crate) fn parse_whatif(
                 clock_all_alike,
                 dials_remember: given.is_set(DIALS_REMEMBER),
                 bent,
+                finer: given.is_set(FINER),
             }))
         }
         Some("time") => {
@@ -228,6 +234,7 @@ pub(crate) fn parse_whatif(
             Ok(WhatIfArgs::Time(TimeArgs {
                 folders: given.folders()?,
                 underlying: given.index(&TIMED)?,
+                finer: given.is_set(FINER),
             }))
         }
         Some("bend") => {
@@ -235,6 +242,7 @@ pub(crate) fn parse_whatif(
             Ok(WhatIfArgs::Bend(BendArgs {
                 folders: given.folders()?,
                 underlying: given.index(&[Index::Nifty])?,
+                finer: given.is_set(FINER),
             }))
         }
         Some("peak") => {
