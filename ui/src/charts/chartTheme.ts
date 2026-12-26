@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 const SYSTEM_DARK = '(prefers-color-scheme: dark)'
 const SERIES_SLOTS = 8
 const SCALE_STEPS = 7
+const CLOSEST_SLOTS = 10
 
 export interface ChartTheme {
   text: string
@@ -19,6 +20,7 @@ export interface ChartTheme {
   series: readonly string[]
   sequential: readonly string[]
   diverging: readonly string[]
+  closest: readonly string[]
   body: string
   mono: string
 }
@@ -46,6 +48,7 @@ export function readChartTheme(): ChartTheme {
     series: steps('series', SERIES_SLOTS),
     sequential: steps('sequential', SCALE_STEPS),
     diverging: steps('diverging', SCALE_STEPS),
+    closest: steps('closest', CLOSEST_SLOTS),
     body: read('--font-body'),
     mono: read('--font-mono'),
   }

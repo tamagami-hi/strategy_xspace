@@ -42,10 +42,10 @@ describe('the reading of a chart', () => {
   })
 
   it('adds the rest of the real day where it is shown, and reads it alone where there is no picture', () => {
-    const rest = { minutes: [3, 4, 5].map(closeOf), levels: [100, null, 104] }
-    expect(toldAt(closeOf(5), CLOCK, REAL, DRAWING, rest).paths).toBe('Edges 97.00 to 103.00  Middle 100.20  Upper extreme 103.10  Normal 100.30  Lower extreme 97.20  The real day 104.00')
-    expect(toldAt(closeOf(4), CLOCK, REAL, null, rest).paths).toBe('The real day unknown')
-    expect(toldAt(closeOf(2), CLOCK, REAL, null, rest).paths).toBe('')
+    const rest = { words: 'The real day', minutes: [3, 4, 5].map(closeOf), levels: [100, null, 104] }
+    expect(toldAt(closeOf(5), CLOCK, REAL, DRAWING, [rest]).paths).toBe('Edges 97.00 to 103.00  Middle 100.20  Upper extreme 103.10  Normal 100.30  Lower extreme 97.20  The real day 104.00')
+    expect(toldAt(closeOf(4), CLOCK, REAL, null, [rest]).paths).toBe('The real day unknown')
+    expect(toldAt(closeOf(2), CLOCK, REAL, null, [rest]).paths).toBe('')
   })
 
   it('says unknown for an unknown level, never 0, and nothing of a line that trading has halted', () => {

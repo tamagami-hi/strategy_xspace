@@ -13,7 +13,8 @@ import { type Shown, createCloud } from './cloud'
 import { type DayClock, NO_CLOCK, minuteOf, placeIn, tsOf } from './dayClock'
 import { closesSoFar } from './levels'
 import { lineLook } from './paint'
-import { type RealPrice, type Told, priceAt, toldAt } from './reading'
+import { REAL_DAY } from './lineNames'
+import { type NamedLine, type RealPrice, type Told, priceAt, toldAt } from './reading'
 
 const SMALL_REM = { width: 28, height: 15 }
 const MOST_MARKS = 4
@@ -50,6 +51,7 @@ export interface WhatIfPane {
   sized: (width: number, height: number) => void
   drawReal: (day: RealDay) => void
   drawPaths: (shown: Shown) => void
+  lift: (path: number | null) => void
   pointAt: (minute: number | null) => void
   told: (minute: number | null) => Told
   remove: () => void
@@ -90,19 +92,22 @@ export function createWhatIfPane(
   style: Style,
   theme: ChartTheme,
   seen: SeenHolder,
-  onMinute: (minute: number | null) => void,
+  onPoint: (minute: number | null, path: number | null) => void,
 ): WhatIfPane {
   let clock = NO_CLOCK
   let progress = NOT_BEGUN
   let position = Number.NEGATIVE_INFINITY
-  let shown: Shown = { drawing: null, real: null, levels: [] }
+  let shown: Shown = { drawing: null, real: null, levels: [], closest: [] }
+  let above: number | null = null
   let colours = theme
   let isSmall = false
   let isNarrow = false
   let apart = MARKS_APART
   let hasWidth = true
 
-  const pane = createPaneChart(box, style, theme, (pointed) => onMinute(pointed === null ? null : minuteOf(pointed.time, clock)))
+  const pane = createPaneChart(box, style, theme, (pointed) =>
+    pointed === null ? onPoint(null, null) : onPoint(minuteOf(pointed.time, clock), cloud.pathAt(pointed.x, pointed.y)),
+  )
   const { chart, price, cloud } = pane.attach((made, priced) => {
     const timeFormatter = (time: Time) => {
       const minute = minuteOf(Number(time), clock)
@@ -118,6 +123,11 @@ export function createWhatIfPane(
   const scale = chart.timeScale()
 
   const real = (): RealPrice => ({ candles: progress.candles, position, bars: style === 'candles' && !isSmall })
+
+  function beside(): NamedLine[] {
+    const line = shown.closest.find(({ path }) => path === above)
+    return [...(line === undefined ? [] : [{ ...line, words: `Closest ${line.rank}` }]), ...(shown.real === null ? [] : [{ ...shown.real, words: REAL_DAY.words }])]
+  }
 
   function inView(): Seen | null {
     const range = scale.getVisibleLogicalRange()
@@ -231,11 +241,15 @@ export function createWhatIfPane(
         framed(null)
       }
     },
+    lift(path) {
+      above = path
+      cloud.lift(path)
+    },
     pointAt(minute) {
       const price = minute === null ? null : priceAt(minute, clock, real(), shown.drawing)
       pane.pointAt(minute === null || price === null ? null : { start: candleStart(minute, clock.origin, clock.width), price })
     },
-    told: (minute) => toldAt(minute, clock, real(), shown.drawing, shown.real),
+    told: (minute) => toldAt(minute, clock, real(), shown.drawing, beside()),
     remove: () => pane.remove(),
   }
 }

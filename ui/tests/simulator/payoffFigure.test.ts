@@ -15,7 +15,7 @@ const THEME = {
   loss: 'loss',
   lossTint: 'loss tint',
   series: ['one', 'two'],
-  sequential: [],
+  sequential: [], closest: [],
   diverging: [],
   body: 'body',
   mono: 'mono',

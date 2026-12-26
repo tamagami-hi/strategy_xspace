@@ -70,7 +70,7 @@ describe("a chart's part of a picture", () => {
 
   it('leaves out what a switch has put away, and keeps the edges and the lines', () => {
     const drawn = drawingOf(answer(), SPOT)
-    const off = { cloud: false, outline: false, trace: false, pivots: false, realDay: false }
+    const off = { cloud: false, outline: false, trace: false, closest: false, pivots: false, realDay: false }
     expect(drawn && switched(drawn, off)).toEqual({ ...drawn, grid: null, outline: null, trace: null })
     expect(drawn && switched(drawn, FIRST_SWITCHES)).toEqual(drawn)
   })

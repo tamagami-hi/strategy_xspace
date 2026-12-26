@@ -23,6 +23,16 @@
   --chart-diverging-5: #b0ccc5;
   --chart-diverging-6: #7cb09f;
   --chart-diverging-7: #43957b;
+  --chart-closest-1: #c737b1;
+  --chart-closest-2: #ad7207;
+  --chart-closest-3: #651eb8;
+  --chart-closest-4: #00693c;
+  --chart-closest-5: #fb456d;
+  --chart-closest-6: #21487c;
+  --chart-closest-7: #7b0050;
+  --chart-closest-8: #83577f;
+  --chart-closest-9: #00007f;
+  --chart-closest-10: #562d00;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -51,6 +61,16 @@
     --chart-diverging-5: #396c5b;
     --chart-diverging-6: #38a675;
     --chart-diverging-7: #1de38f;
+    --chart-closest-1: #f0be06;
+    --chart-closest-2: #38c3ff;
+    --chart-closest-3: #ff8ad9;
+    --chart-closest-4: #009a70;
+    --chart-closest-5: #f7ff7a;
+    --chart-closest-6: #8444c5;
+    --chart-closest-7: #a53f5e;
+    --chart-closest-8: #ac7bb0;
+    --chart-closest-9: #006c8b;
+    --chart-closest-10: #826400;
   }
 }
 
@@ -79,4 +99,14 @@
   --chart-diverging-5: #396c5b;
   --chart-diverging-6: #38a675;
   --chart-diverging-7: #1de38f;
+  --chart-closest-1: #f0be06;
+  --chart-closest-2: #38c3ff;
+  --chart-closest-3: #ff8ad9;
+  --chart-closest-4: #009a70;
+  --chart-closest-5: #f7ff7a;
+  --chart-closest-6: #8444c5;
+  --chart-closest-7: #a53f5e;
+  --chart-closest-8: #ac7bb0;
+  --chart-closest-9: #006c8b;
+  --chart-closest-10: #826400;
 }

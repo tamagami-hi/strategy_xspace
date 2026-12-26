@@ -17,6 +17,7 @@ export const THEME: ChartTheme = {
   series: shades('a', 8),
   sequential: shades('b', 7),
   diverging: ['#b42318', '#c00002', '#c00003', '#e3e7ec', '#c00005', '#c00006', '#43957b'],
+  closest: shades('c1', 10),
   body: "'Inter', sans-serif",
   mono: "'IBM Plex Mono', monospace",
 }
@@ -32,4 +33,5 @@ export const OTHER_THEME: ChartTheme = {
   series: shades('d', 8),
   sequential: shades('e', 7),
   diverging: ['#f83c5c', '#f00002', '#f00003', '#2e3640', '#f00005', '#f00006', '#1de38f'],
+  closest: shades('f1', 10),
 }

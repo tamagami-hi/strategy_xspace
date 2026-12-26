@@ -2,7 +2,7 @@ import type { ChartTheme } from '../../charts/chartTheme'
 import { rootFontPixels } from '../../charts/figures'
 import type { Shown } from './cloud'
 import type { TimedLevels } from './levels'
-import { type Look, type Place, type Scope, levelLook, lineLook, stroke } from './paint'
+import { type Look, type Place, type Scope, closestLook, levelLook, lineLook, stroke } from './paint'
 
 const NAME_REM = 0.75
 const SMALL_NAME_REM = 0.6875
@@ -14,6 +14,7 @@ const APART_REM = 0.875
 const LEAST_WIDTH_REM = 24
 const READING_REM = 2.75
 const BESIDE_READING = 0.6
+const RANK = { rem: 0.6875, sample: 0.5, wide: 1.75 }
 const HALO_REM = 0.1875
 const STILL = 'Still'
 const REACH = 1.5
@@ -91,10 +92,30 @@ function write({ context }: Scope, words: string, x: number, y: number, { text, 
   context.fillText(words, x, y)
 }
 
+function rankEnds({ closest }: Shown, place: Place, width: number) {
+  return closest.flatMap((line) => {
+    const end = endInView(line, place, width)
+    return end === null ? [] : [{ rank: line.rank, slot: line.slot, ...end }]
+  })
+}
+
+function paintRanks(scope: Scope, ranks: ReturnType<typeof rankEnds>, theme: ChartTheme) {
+  const root = rootFontPixels()
+  scope.context.font = `${RANK.rem}rem ${theme.body}`
+  apart(ranks, RANK.rem * root, scope.mediaSize.height).forEach(({ rank, slot, x, y }) => {
+    const left = x + SMALL_GAP_REM * root
+    const right = left + RANK.sample * root
+    stroke(scope, [{ x: left, y }, { x: right, y }], { ...closestLook(slot, theme), rem: 0.1875 })
+    write(scope, String(rank), right + 0.125 * root, y, theme)
+  })
+}
+
 function paintEnds(scope: Scope, shown: Shown, place: Place, theme: ChartTheme) {
   const { context, mediaSize } = scope
   const root = rootFontPixels()
-  const gap = GAP_REM * root
+  const ranks = rankEnds(shown, place, mediaSize.width)
+  const hasRanks = ranks.length > 0 && ranks.length * RANK.rem * root <= mediaSize.height
+  const gapOf = ({ sample: long }: Grade) => (GAP_REM + (hasRanks && long > 0 ? RANK.wide : 0)) * root
   const sample = (SAMPLE_REM + SMALL_GAP_REM) * root
   const names = namesOf(shown, place, mediaSize.width, theme)
   const grades: Grade[] = [
@@ -106,7 +127,7 @@ function paintEnds(scope: Scope, shown: Shown, place: Place, theme: ChartTheme) 
     context.font = `${grade.rem}rem ${theme.body}`
     return grade.sample + context.measureText(grade.textOf(name)).width
   }
-  const fits = (each: Grade, name: Name) => name.x + gap + widthIn(each, name) <= mediaSize.width
+  const fits = (each: Grade, name: Name) => name.x + gapOf(each) + widthIn(each, name) <= mediaSize.width
   const grade = grades.find((each) => names.every((name) => fits(each, name))) ?? grades[grades.length - 1]
   const least = APART_REM * root
   const written = apart(names, least, mediaSize.height)
@@ -114,8 +135,11 @@ function paintEnds(scope: Scope, shown: Shown, place: Place, theme: ChartTheme) 
   const beside = still === null ? null : besides(still.y, written.map(({ y }) => y), least, mediaSize.height)
   const all = still === null || beside === null || !fits(grade, still) ? written : [...written, { ...still, y: beside }]
   context.textBaseline = 'middle'
+  if (hasRanks && grade.sample > 0) {
+    paintRanks(scope, ranks, theme)
+  }
   all.forEach((name) => {
-    const left = Math.min(name.x + gap, mediaSize.width - widthIn(grade, name))
+    const left = Math.min(name.x + gapOf(grade), mediaSize.width - widthIn(grade, name))
     if (grade.sample > 0) {
       stroke(scope, [{ x: left, y: name.y }, { x: left + SAMPLE_REM * root, y: name.y }], name.look)
     }

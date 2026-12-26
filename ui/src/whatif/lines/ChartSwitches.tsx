@@ -5,6 +5,7 @@ const NAMES: readonly (readonly [keyof Switches, string])[] = [
   ['cloud', 'The cloud'],
   ['outline', "The day's first cloud, as an outline"],
   ['trace', 'The edges as drawn 60 minutes before'],
+  ['closest', 'The ten closest paths'],
   ['pivots', 'The levels of the day before'],
   ['realDay', 'The whole real day'],
 ]

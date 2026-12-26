@@ -5,13 +5,14 @@ import { tsAt } from '../../../src/charts/chartTime'
 import type { ChartSource } from '../../../src/replay/charts/source'
 import { type Shown, createCloud } from '../../../src/whatif/charts/cloud'
 import { cloudPixels } from '../../../src/whatif/charts/cloudImage'
+import { closestLines } from '../../../src/whatif/charts/closest'
 import { dayClock } from '../../../src/whatif/charts/dayClock'
 import type { PictureAnswer } from '../../../src/api/types/whatif'
 import type { DrawnLevel } from '../../../src/whatif/charts/levels'
 import { type Drawing, drawingOf } from '../../../src/whatif/charts/picture'
 import { OTHER_THEME, THEME } from '../../charts/themes'
 import { type Blit, type Painted, type Stroke, type Word, recorder, stubCanvas } from '../canvas'
-import { MINUTE, OPEN, SPOT_ANSWER, answer, closeOf, lineOf, spotWith } from '../madePicture'
+import { MINUTE, OPEN, SPOT_ANSWER, answer, closeOf, lineOf, rankedAnswer, spotWith } from '../madePicture'
 
 vi.mock('lightweight-charts', () => ({ LineSeries: 'line' }))
 
@@ -29,7 +30,7 @@ interface Primitive {
   autoscaleInfo: (from: number, to: number) => { priceRange: { minValue: number; maxValue: number } } | null
 }
 
-const EMPTY: Shown = { drawing: null, real: null, levels: [] }
+const EMPTY: Shown = { drawing: null, real: null, levels: [], closest: [] }
 
 function drawingIn(picture: PictureAnswer, source = SPOT): Drawing {
   const drawing = drawingOf(picture, source)
@@ -346,6 +347,45 @@ describe('a cloud on a chart', () => {
     cloud.setMarket(null)
     cloud.draw(EMPTY)
     expect(anchor()).toEqual([])
+  })
+
+  it('draws the ten closest paths thin and solid, from the kept minute on, under the three lines, each with its rank at its end', () => {
+    const { cloud, over, range } = cloudOn()
+    const closest = closestLines(rankedAnswer(), SPOT)
+    cloud.draw({ ...drawn(answer()), closest })
+    const ten = strokes(over()).slice(0, 10)
+    expect(ten.map(({ colour }) => colour).toSorted()).toEqual(THEME.closest.toSorted())
+    expect(ten.every(({ wide, dash, alpha }) => wide === 1.25 && dash.length === 0 && alpha === 1)).toBe(true)
+    expect(ten[0].path).toEqual([[0, 100], [10, 100], [20, 99], [30, 98], [40, 70]])
+    expect(strokes(over())[10]).toMatchObject({ colour: THEME.loss, wide: 2 })
+    const named = words(over())
+    expect(named.slice(0, 10).map((each) => [each.words, each.at[0]])).toEqual(closest.map(({ rank }) => [String(rank), 54]))
+    const ys = named.slice(0, 10).map(({ at }) => at[1])
+    expect(ys.slice(1).every((y, at) => y - ys[at] >= 10.99)).toBe(true)
+    expect(named.slice(10).map((each) => [each.words, each.at[0]])).toEqual([['Lower extreme', 98], ['Normal', 98], ['Upper extreme', 98]])
+    expect(range(0, 10)?.priceRange.minValue).toBe(95.8)
+  })
+
+  it('lifts one of the ten over the others, and none when it is not among them', () => {
+    const { cloud, over } = cloudOn()
+    const closest = closestLines(rankedAnswer(), SPOT)
+    cloud.draw({ ...EMPTY, closest })
+    const looks = () => strokes(over()).slice(0, 10).map(({ wide, alpha }) => [wide, alpha])
+    cloud.lift(closest[3].path)
+    expect(looks()).toEqual(closest.map((_, at) => (at === 3 ? [3, 1] : [1.25, 0.3])))
+    cloud.lift(5)
+    expect(looks()).toEqual(closest.map(() => [1.25, 1]))
+    expect(cloud.pathAt(40, 72)).toBe(closest[0].path)
+    expect(cloud.pathAt(40, 63)).toBeNull()
+  })
+
+  it('leaves the ranks out of a chart too low or too narrow for them, and keeps the lines', () => {
+    const { cloud, over } = cloudOn()
+    cloud.draw({ ...drawn(answer()), closest: closestLines(rankedAnswer(), SPOT) })
+    for (const size of [{ width: 400, height: 100 }, { width: 100, height: 200 }]) {
+      expect(words(over(size)).map((each) => each.words)).not.toContain('1')
+      expect(strokes(over(size)).length).toBeGreaterThanOrEqual(13)
+    }
   })
 
   it('draws nothing while the chart has no place for the day', () => {

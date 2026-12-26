@@ -1,4 +1,4 @@
-import type { PathLineName, PictureAnswer, PictureChart, WhatIfPaise } from '../../src/api/types/whatif'
+import type { PathLineName, PictureAnswer, PictureChart, RankedPaths, WhatIfPaise } from '../../src/api/types/whatif'
 
 export const MINUTE = 60_000
 export const OPEN = Date.UTC(2026, 7, 12, 3, 45)
@@ -66,4 +66,25 @@ export function answer(overrides: Partial<PictureAnswer> = {}): PictureAnswer {
 
 export function spotWith(part: Partial<PictureChart>, overrides: Partial<PictureAnswer> = {}): PictureAnswer {
   return answer({ charts: [{ ...SPOT_ANSWER, ...part }], ...overrides })
+}
+
+export const RANKED: RankedPaths = {
+  since_ts: closeOf(1),
+  scored_ts: closeOf(3),
+  passed: null,
+  one_is_near: true,
+  missing: {},
+  paths: Array.from({ length: 10 }, (_, at) => ({ rank: at + 1, path: 1204 - 7 * at, score: 87 - 3 * at })),
+}
+
+export function rankedAnswer(change: Partial<RankedPaths> = {}): PictureAnswer {
+  const lists = RANKED.paths.map((_, at) => [10_000, 10_000 + 10 * at, 10_010, 10_020, 10_300 - 80 * at])
+  return answer({
+    ranked: { ...RANKED, ...change },
+    charts: [
+      { ...SPOT_ANSWER, ranked: lists },
+      { ...PUT_ANSWER, ranked: lists.map((list) => list.map((paise) => paise / 2)) },
+      IV_ANSWER,
+    ],
+  })
 }

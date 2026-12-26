@@ -9,12 +9,14 @@ import { type ChartSource, sourceKey } from '../replay/charts/source'
 import { useDaySeries } from '../replay/charts/useDaySeries'
 import type { ReplaySession } from '../replay/useReplaySession'
 import styles from '../styles/whatIfCloud.module.css'
+import { closestLines } from './charts/closest'
 import { dayClock } from './charts/dayClock'
 import { type NamedLevel, drawnLevels, realDay } from './charts/levels'
 import { drawingOf, notesOf, switched, whyNotDrawn } from './charts/picture'
 import { useDragged } from './charts/useDragged'
 import { useReadout } from './charts/useReadout'
 import { type SeenHolder, type WhatIfPane, createWhatIfPane } from './charts/whatIfPane'
+import { lifted } from './lifted'
 import type { Switches } from './switches'
 
 type Listener = (minute: number | null) => void
@@ -45,7 +47,7 @@ const NO_LEVELS: readonly NamedLevel[] = []
 function usePaths({ chart, picture, switches, levels = NO_LEVELS }: DrawnProps, series: ReturnType<typeof useDaySeries>['data']) {
   const { session, source, look, position } = chart
   const { first_ts, last_ts, step_seconds: step = 1 } = session.grid
-  const { cloud, outline, trace, realDay: isRealShown } = switches
+  const { cloud, outline, trace, closest: hasClosest, realDay: isRealShown } = switches
   const key = sourceKey(source)
   const width = paneWidth(look.width, step)
   const clock = useMemo(() => dayClock({ first_ts, last_ts }, width), [first_ts, last_ts, width])
@@ -56,7 +58,8 @@ function usePaths({ chart, picture, switches, levels = NO_LEVELS }: DrawnProps, 
   const from = isRealShown ? position : null
   const real = useMemo(() => (series === undefined || from === null ? null : realDay(series, from, clock)), [series, from, clock])
   const named = useMemo(() => drawnLevels(levels, source, picture?.minute_ts ?? null, clock), [levels, key, picture, clock])
-  const shown = useMemo(() => ({ drawing, real, levels: named }), [drawing, real, named])
+  const closest = useMemo(() => (picture === null || !hasClosest ? [] : closestLines(picture, source)), [picture, key, hasClosest])
+  const shown = useMemo(() => ({ drawing, real, levels: named, closest }), [drawing, real, named, closest])
   return { key, step, clock, shown }
 }
 
@@ -86,9 +89,10 @@ function DrawnChart(props: DrawnProps) {
     if (box.current === null) {
       return undefined
     }
-    const made = createWhatIfPane(box.current, style, theme, seen, (minute) => {
+    const made = createWhatIfPane(box.current, style, theme, seen, (minute, path) => {
       if (isInside.current) {
         send.current(minute)
+        lifted.put(path)
       }
     })
     pane.current = made
@@ -131,6 +135,15 @@ function DrawnChart(props: DrawnProps) {
     [watchPointer],
   )
 
+  useEffect(() => {
+    const lift = () => {
+      pane.current?.lift(lifted.now())
+      readout.write()
+    }
+    lift()
+    return lifted.watch(lift)
+  }, [])
+
   const refused = whyNotDrawn(picture, source)
   const notes = picture === null ? [] : notesOf(picture, source, trusted)
   return (
@@ -147,6 +160,7 @@ function DrawnChart(props: DrawnProps) {
         onPointerLeave={() => {
           isInside.current = false
           send.current(null)
+          lifted.put(null)
         }}
         {...dragged}
       />

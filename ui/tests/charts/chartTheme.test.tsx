@@ -33,6 +33,7 @@ describe('the chart theme, read from the tokens by name', () => {
       loss: chartColour('--chart-loss', 'light'),
       lossTint: TOKEN_VALUES.light['--color-loss-tint'],
       series: SERIES.map((name) => chartColour(name, 'light')),
+      closest: Array.from({ length: 10 }, (_, at) => chartColour(`--chart-closest-${at + 1}`, 'light')),
       sequential: STEPS.map((step) => chartColour(`--chart-sequential-${step}`, 'light')),
       diverging: STEPS.map((step) => chartColour(`--chart-diverging-${step}`, 'light')),
       body: TOKEN_VALUES.light['--font-body'],

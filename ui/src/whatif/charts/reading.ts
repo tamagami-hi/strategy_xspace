@@ -5,7 +5,6 @@ import { type Candle, candleStart } from '../../replay/charts/candles'
 import { priceText } from '../../replay/charts/paneChart'
 import { type DayClock, minuteOf } from './dayClock'
 import type { TimedLevels } from './levels'
-import { REAL_DAY } from './lineNames'
 import type { Drawing, Level } from './picture'
 
 const APART = '  '
@@ -15,6 +14,10 @@ export interface RealPrice {
   candles: readonly Candle[]
   position: number
   bars: boolean
+}
+
+export interface NamedLine extends TimedLevels {
+  words: string
 }
 
 export interface Told {
@@ -55,9 +58,11 @@ function pathsTexts(minute: number, { minutes, edges, middle, lines }: Drawing) 
   ]
 }
 
-function restText(minute: number, rest: TimedLevels | null) {
-  const at = rest?.minutes.findLastIndex((each) => each <= minute) ?? -1
-  return rest === null || at === -1 ? [] : [`${REAL_DAY.words} ${levelText(rest.levels[at])}`]
+function besideTexts(minute: number, beside: readonly NamedLine[]) {
+  return beside.flatMap(({ words, minutes, levels }) => {
+    const at = minutes.findLastIndex((each) => each <= minute)
+    return at === -1 ? [] : [`${words} ${levelText(levels[at])}`]
+  })
 }
 
 function whenText(minute: number | null, width: number) {
@@ -72,7 +77,7 @@ export function toldAt(
   clock: DayClock,
   { candles, position, bars }: RealPrice,
   drawing: Drawing | null,
-  rest: TimedLevels | null = null,
+  beside: readonly NamedLine[] = [],
 ): Told {
   const newest = candles.at(-1)
   if (minute === null) {
@@ -85,7 +90,7 @@ export function toldAt(
   return {
     when: whenText(minute, clock.width),
     real: candle === undefined ? (minute <= position ? 'no price' : '') : candleText(candle, bars),
-    paths: [...paths, ...restText(minute, rest)].map((text) => text.replaceAll(' ', UNBROKEN)).join(APART),
+    paths: [...paths, ...besideTexts(minute, beside)].map((text) => text.replaceAll(' ', UNBROKEN)).join(APART),
   }
 }
 

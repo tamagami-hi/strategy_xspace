@@ -5,6 +5,8 @@ import styles from '../../styles/whatIfLines.module.css'
 import type { WhatIfPartProps } from '../part'
 import { pivotNote } from '../pivots'
 import { AddLine } from './AddLine'
+import { closestNote } from './closestWords'
+import { ClosestPaths } from './ClosestPaths'
 import { ChartSwitches, type SwitchNotes } from './ChartSwitches'
 import { LineTable, lineColumns } from './LineTable'
 import { LineWords } from './LineWords'
@@ -24,6 +26,7 @@ function minuteOf({ live, picture, setting }: WhatIfPartProps) {
 function notesFor(picture: PictureAnswer | null, { marks }: WhatIfOffer): SwitchNotes {
   return {
     trace: picture !== null && picture.ago.from_ts === null ? NO_TRACE_YET : null,
+    closest: closestNote(picture),
     pivots: pivotNote(picture, marks.paths === true),
   }
 }
@@ -80,6 +83,7 @@ export function LinesPart(props: WhatIfPartProps) {
         </button>
       </div>
       <Figures {...props} />
+      <ClosestPaths {...props} />
       <ChartSwitches switches={switches} notes={notesFor(picture, offer)} onSwitches={onSwitches} />
     </div>
   )

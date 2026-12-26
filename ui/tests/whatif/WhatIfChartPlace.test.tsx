@@ -6,7 +6,8 @@ import type { DaySeries } from '../../src/replay/charts/daySeries'
 import type { Seen } from '../../src/whatif/charts/whatIfPane'
 import { FIRST_SWITCHES } from '../../src/whatif/switches'
 import { chartOf, shownCharts } from '../replay/lightweightCharts'
-import { MINUTE, OPEN, answer, closeOf } from './madePicture'
+import { lifted } from '../../src/whatif/lifted'
+import { MINUTE, OPEN, RANKED, answer, closeOf, rankedAnswer } from './madePicture'
 import { DAY, NAME, SESSION, SPOT, canvas, fresh, marksApart, painted, pathEnds, shown, sizes, wordsPainted } from './shownChart'
 
 vi.mock('lightweight-charts', async () => (await import('../replay/lightweightCharts')).fakeCharts())
@@ -81,6 +82,25 @@ describe('the size, the place and the parts of a chart of What if', () => {
     expect(screen.getByText(/The real day 100\.05$/)).toBeVisible()
     expect(chartOf(NAME).data()).toHaveLength(3)
     expect(fetched).not.toHaveBeenCalled()
+  })
+
+  it('draws the ten closest paths until their switch is off, lifts the one that is pointed at and reads it', () => {
+    const { again, point } = shown({}, rankedAnswer())
+    const thin = () => painted().filter((each) => each.kind === 'stroke' && each.wide === 1.25).length
+    expect(thin()).toBe(10)
+    const [, second] = RANKED.paths
+    fireEvent.pointerEnter(canvas())
+    act(() => chartOf(NAME).point({ point: { x: 4, y: 30_000 - 102.2 }, time: chartTime(closeOf(4)) }))
+    expect(lifted.now()).not.toBeNull()
+    act(() => lifted.put(second.path))
+    expect(thin()).toBe(9)
+    point(closeOf(5))
+    expect(screen.getByText(/Closest 2 102\.20$/)).toBeVisible()
+    fireEvent.pointerLeave(canvas())
+    expect(lifted.now()).toBeNull()
+    expect(thin()).toBe(10)
+    again({}, rankedAnswer(), { switches: { ...FIRST_SWITCHES, closest: false } })
+    expect(thin()).toBe(0)
   })
 
   it('draws the named levels it is given', () => {

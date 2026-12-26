@@ -26,6 +26,7 @@ const ONE_HUE_DEGREES = 40
 const NEUTRAL_CHROMA = 0.03
 const SERIES = 8
 const STEPS = 7
+const CLOSEST = 10
 const VISIONS: Vision[] = ['protan', 'deutan']
 const CHART_FILES = [
   ...readdirSync(join(process.cwd(), 'src/charts')).map((name) => `src/charts/${name}`),
@@ -87,6 +88,10 @@ function categoricalFailures(colours: readonly string[], mode: Mode) {
   return [...band, ...grey, ...neighbours, ...contrastFailures(colours, mode)]
 }
 
+function allApartFailures(colours: readonly string[], others: readonly string[]) {
+  return colours.flatMap((colour, at) => [...colours.slice(at + 1), ...others].flatMap((other) => apartFailures(colour, other, `${colour} and ${other}`)))
+}
+
 function poleFailures(gain: string, loss: string, mode: Mode) {
   const lightness = Math.abs(oklch(gain).l - oklch(loss).l)
   const apart = lightness < POLES_APART ? [`gain and loss ${lightness.toFixed(3)} apart in lightness`] : []
@@ -143,6 +148,14 @@ describe('the chart palette, one per UI-2 theme', () => {
         expect(categoricalFailures(series, mode)).toEqual([])
       })
 
+      it("has ten colours for the ten closest paths, each apart from every other and from the gain, the loss, the market's line and the normal line", () => {
+        const ten = steps(block, 'closest', CLOSEST)
+        const text = declarations(TOKENS, mode === 'light' ? LIGHT : DARK_CHOSEN)['--color-text'] ?? ''
+        const [market] = steps(block, 'series', SERIES)
+        expect(allApartFailures(ten, [gain, loss, market, text])).toEqual([])
+        expect(contrastFailures(ten, mode)).toEqual([])
+      })
+
       it('has a text colour that clears 3:1 on both surfaces and on the first series, for the range drawn over a bar', () => {
         const text = declarations(TOKENS, mode === 'light' ? LIGHT : DARK_CHOSEN)['--color-text'] ?? ''
         const [bar] = steps(block, 'series', SERIES)
@@ -191,6 +204,10 @@ describe('the palette checks, on palettes that must fail them', () => {
       ]),
     )
     expect(categoricalFailures(['#cde2fb'], 'light')).toContain('#cde2fb off the band')
+  })
+
+  it('refuse two of the ten that look alike though they are no neighbours', () => {
+    expect(allApartFailures(['#2a78d6', '#b42318', '#2b7ad9'], [])).toContain('#2a78d6 and #2b7ad9: normal vision deltaE 0.7')
   })
 
   it('refuse a rainbow for a sequential scale and a coloured midpoint for a diverging one', () => {

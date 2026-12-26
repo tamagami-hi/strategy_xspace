@@ -25,6 +25,8 @@ export const SOLID: readonly number[] = []
 const LINE_REM = 0.125
 const MARKET_REM = 0.09375
 const REAL_REM = 0.1875
+const CLOSEST_REM = 0.078125
+const ASIDE = 0.3
 
 export type LineName = PathLineName | 'market' | 'real'
 
@@ -38,6 +40,10 @@ export function lineLook(name: LineName, { loss, gain, series, text }: ChartThem
     real: { colour: series[0], rem: REAL_REM, dash: SOLID },
   }
   return looks[name]
+}
+
+export function closestLook(slot: number, { closest }: Pick<ChartTheme, 'closest'>, lift: 'none' | 'this' | 'another' = 'none'): Look {
+  return { colour: closest[slot], rem: lift === 'this' ? REAL_REM : CLOSEST_REM, dash: SOLID, alpha: lift === 'another' ? ASIDE : 1 }
 }
 
 export function levelLook(look: LevelLook, { text, soft }: ChartTheme): Look {

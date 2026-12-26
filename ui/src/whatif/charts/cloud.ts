@@ -12,11 +12,12 @@ import {
 } from 'lightweight-charts'
 import type { ChartTheme } from '../../charts/chartTheme'
 import { chartTime } from '../../charts/chartTime'
+import { type ClosestLine, pathNear } from './closest'
 import { cloudImage, cloudPixels } from './cloudImage'
 import { type DayClock, NO_CLOCK, placeIn } from './dayClock'
 import type { DrawnLevel, TimedLevels } from './levels'
 import { paintNames } from './lineNames'
-import { HAIR_REM, type Look, type Place, SOLID, type Scope, levelLook, lineLook, rightOf, stroke, strokeLevels } from './paint'
+import { HAIR_REM, type Look, type Place, SOLID, type Scope, closestLook, levelLook, lineLook, rightOf, stroke, strokeLevels } from './paint'
 import type { Counts, Drawing, Level, TimedEdges } from './picture'
 
 const UNSEEN = { color: 'transparent', lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false }
@@ -30,10 +31,13 @@ export interface Shown {
   drawing: Drawing | null
   real: TimedLevels | null
   levels: readonly DrawnLevel[]
+  closest: readonly ClosestLine[]
 }
 
 export interface Cloud {
   draw: (shown: Shown) => void
+  lift: (path: number | null) => void
+  pathAt: (x: number, y: number) => number | null
   setMarket: (market: TimedLevels | null) => void
   setClock: (clock: DayClock) => void
   setTheme: (theme: ChartTheme) => void
@@ -45,18 +49,19 @@ interface Image {
   canvas: HTMLCanvasElement | null
 }
 
-const NOTHING: Shown = { drawing: null, real: null, levels: [] }
+const NOTHING: Shown = { drawing: null, real: null, levels: [], closest: [] }
 
-function reachOf({ drawing, real }: Shown): TimedLevels[] {
+function reachOf({ drawing, real, closest }: Shown): TimedLevels[] {
+  const beside = [...closest, ...(real === null ? [] : [real])]
   if (drawing === null) {
-    return real === null ? [] : [real]
+    return beside
   }
   const { minutes, edges, lines, outline, trace } = drawing
   const bands = [{ minutes, ...edges }, outline, trace].filter((band) => band !== null)
   return [
     ...bands.flatMap((band) => [band.lower, band.upper].map((levels) => ({ minutes: band.minutes, levels }))),
     ...lines.map(({ levels }) => ({ minutes, levels })),
-    ...(real === null ? [] : [real]),
+    ...beside,
   ]
 }
 
@@ -79,6 +84,7 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
   let clock = NO_CLOCK
   let shown = NOTHING
   let market: TimedLevels | null = null
+  let above: number | null = null
   let colours = theme
   let image: Image | null = null
   let anchor: { value: Level; ts: number } = { value: null, ts: clock.last }
@@ -140,8 +146,10 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
   }
 
   function over(scope: Scope, place: Place) {
-    const { drawing, real, levels } = shown
+    const { drawing, real, levels, closest } = shown
+    const liftOf = (path: number) => (above === null || !closest.some((line) => line.path === above) ? 'none' : path === above ? 'this' : 'another')
     levels.forEach((level) => strokeLevels(scope, level, place, levelLook(level.look, colours)))
+    closest.forEach((line) => strokeLevels(scope, line, place, closestLook(line.slot, colours, liftOf(line.path))))
     if (market !== null) {
       strokeLevels(scope, market, place, lineLook('market', colours))
     }
@@ -192,6 +200,14 @@ export function createCloud(chart: IChartApi, theme: ChartTheme): Cloud {
   }
 
   return {
+    lift(path) {
+      above = path
+      attached?.requestUpdate()
+    },
+    pathAt(x, y) {
+      const place = shown.closest.length === 0 ? null : placeOf()
+      return place === null ? null : pathNear(shown.closest, place, x, y)
+    },
     setMarket(next) {
       market = next
       drawnAgain()

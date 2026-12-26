@@ -28,7 +28,7 @@ describe("the names at the lines' right ends", () => {
     const { target, haloed, painted } = recorder(() => undefined)
     const real = { minutes: [closeOf(1)], levels: [100] }
     const place = { x: () => 20, y: () => 50 }
-    target.useMediaCoordinateSpace((scope) => paintNames(scope as Scope, { drawing: null, real, levels: [] }, place, THEME))
+    target.useMediaCoordinateSpace((scope) => paintNames(scope as Scope, { drawing: null, real, levels: [], closest: [] }, place, THEME))
     expect(haloed).toEqual([['The real day', THEME.surface]])
     expect(painted.at(-1)).toMatchObject({ kind: 'text', words: 'The real day', colour: THEME.text })
   })

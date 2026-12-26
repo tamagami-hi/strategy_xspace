@@ -13,6 +13,8 @@ export type WhatIfRefusedReason =
 export type WhatIfReason =
   | WhatIfRefusedReason
   | 'not_judged_yet'
+  | 'too_early'
+  | 'no_path_is_near'
   | 'not_opened_yet'
   | 'paths_not_judged_yet'
   | 'prices_not_passed'
@@ -186,6 +188,7 @@ export interface PictureChart {
   without_a_price: number
   pivots: PivotLevels | null
   tables?: readonly LineTable[]
+  ranked?: readonly (readonly WhatIfPaise[])[] | null
   missing: Missing
 }
 
@@ -220,6 +223,21 @@ export interface WhatIfTurns {
   missing: Missing
 }
 
+export interface RankedPath {
+  rank: number
+  path: number
+  score: number
+}
+
+export interface RankedPaths {
+  since_ts: number
+  scored_ts: number | null
+  passed: Trusted
+  one_is_near: boolean | null
+  missing: Missing
+  paths: readonly RankedPath[]
+}
+
 export interface PictureAnswer {
   version: number
   minute_ts: number
@@ -233,6 +251,7 @@ export interface PictureAnswer {
   expected: { options_percent: number | null; half_of_the_paths_percent: number | null; further_apart_than_95_of_100_days: boolean | null }
   halted: { paths: number; from_ts: number | null }
   turns: WhatIfTurns | null
+  ranked?: RankedPaths | null
 }
 
 export interface ChainPrice {
