@@ -9,7 +9,7 @@ pub fn vix_along(paths: &Paths, behind: &Behind, minute: usize) -> Vec<f32> {
         if from >= to {
             break;
         }
-        let each = behind.alike().iter().map(|then| {
+        let each = behind.lenders(drawn.run).iter().map(|then| {
             let walk = behind.walk(then);
             let ends = walk.vix(from).zip(walk.vix(to));
             ends.map_or(f64::NAN, |(then, now)| (now / then).ln())

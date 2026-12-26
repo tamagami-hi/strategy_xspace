@@ -13,6 +13,7 @@ use ssp_core::whatif::days::{FreeDay, Index};
 use ssp_core::whatif::judging::{Answered, DECIDES, Judging, VARIANTS, form_name, vix_limits};
 use ssp_core::whatif::lock::sha256_hex;
 use ssp_core::whatif::looking::{Asks, ToLookAt};
+use ssp_core::whatif::monthly::held_against_the_next_expiry;
 use ssp_core::whatif::one_day::Around;
 use ssp_core::whatif::parts::{Part, Parts, parts_of};
 use ssp_core::whatif::past_file::read_past;
@@ -134,6 +135,7 @@ fn answered(form: Form, found: &Judged, (version, limits): (u32, Option<[f64; 2]
             "remembers": form.remembers,
             "one_size": form.one_size,
         },
+        "monthly_half_hour_passed": found.last_half == Some(true),
         "vix_groups": groups.collect::<Vec<Value>>(),
     })
 }
@@ -200,6 +202,8 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
         "not_free_or_not_whole".to_string(),
         json!(reasons(&unlisted)),
     );
+    let monthly = held_against_the_next_expiry(&table, (index, around.known.trading));
+    report.insert("monthly_expiries".to_string(), monthly);
     if let Some(choice) = &choice {
         report.insert("choice".to_string(), choice.json());
     }

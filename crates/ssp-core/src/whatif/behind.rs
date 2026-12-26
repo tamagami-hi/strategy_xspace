@@ -11,15 +11,15 @@ use crate::whatif::growth::Growth;
 use crate::whatif::judge;
 use crate::whatif::judge::Timed;
 use crate::whatif::known::{NotKnown, SmallSoFar};
-use crate::whatif::past::MARK_EVERY;
-use crate::whatif::past_table::{DayThen, PastTable};
+use crate::whatif::last_half::LastHalf;
+use crate::whatif::past_table::PastTable;
 use crate::whatif::size::{Lately, SizeFormula, Stand};
 use crate::whatif::spot::{Hours, MINUTE};
+use crate::whatif::then::{Then, minutes_left};
 use crate::whatif::unread::{less_usual, unread_from};
 use crate::whatif::walk::{Walk, Walks};
 use time::Date;
 
-const EVERY: usize = MARK_EVERY as usize;
 const PERCENT: f64 = 100.0;
 const STOOD_STILL: &str = "index_stood_still";
 const NO_CLOCK: &str = "no_clock";
@@ -41,99 +41,6 @@ pub fn runs(from: usize, close: usize, length: usize) -> Vec<Run> {
     .collect()
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Then {
-    walk: usize,
-    left: Vec<f64>,
-    heights: Vec<f64>,
-    tilts: Vec<f64>,
-    small: Vec<Read>,
-    unread_from: usize,
-}
-
-fn minutes_left(clock: &Clock, open: u64, last: usize) -> Vec<f64> {
-    let second = |at: usize| open + at as u64 * MINUTE;
-    (0..=last).map(|at| clock.left(second(at))).collect()
-}
-
-impl Then {
-    fn of(day: &DayThen<'_>, walk: usize, (clock, open): (&Clock, u64)) -> Self {
-        let minutes = day.minutes();
-        let left = minutes_left(clock, open, minutes.len() - 1);
-        let marks = minutes
-            .clone()
-            .step_by(EVERY)
-            .zip(left.iter().step_by(EVERY));
-        let marks = marks.map(|(minute, left)| match day.smile(minute) {
-            Some(smile) if *left > 0.0 && smile.height_left > 0.0 => {
-                ((smile.height_left / left.sqrt()).ln(), smile.tilt)
-            }
-            _ => (f64::NAN, f64::NAN),
-        });
-        let (heights, tilts) = marks.unzip();
-        let small = minutes.step_by(EVERY).map(|minute| {
-            let smile = day.smile(minute);
-            [
-                day.gap(minute),
-                smile.map(|smile| smile.tilt),
-                smile.and_then(|smile| smile.bend),
-            ]
-        });
-        Self {
-            walk,
-            left,
-            heights,
-            tilts,
-            small: small.collect(),
-            unread_from: unread_from(day.expiry(), usize::from(day.days_left()), open),
-        }
-    }
-
-    fn read(&self, at: usize) -> Option<(f64, f64)> {
-        let (below, beyond) = (at / EVERY, at % EVERY);
-        let share = beyond as f64 / EVERY as f64;
-        let line = |marks: &[f64]| {
-            let low = *marks.get(below)?;
-            match beyond {
-                0 => Some(low),
-                _ => Some(low + share * (marks.get(below + 1)? - low)),
-            }
-        };
-        let (height, tilt) = (line(&self.heights)?, line(&self.tilts)?);
-        (height.is_finite() && tilt.is_finite()).then_some((height, tilt))
-    }
-
-    fn own(
-        &self,
-        logs: &[f64],
-        run: Run,
-        told: impl Fn(usize, Way, (f64, f64)) -> Option<Told>,
-    ) -> Option<Vec<f32>> {
-        let mut own = Vec::with_capacity(run.to - run.from);
-        let (mut since, mut last) = (run.from, 0.0);
-        let read_to = run.to.min(self.unread_from).max(run.from);
-        if read_to > run.from {
-            let (then, tilt) = self.read(run.from)?;
-            let next = (run.from / EVERY + 1) * EVERY;
-            for mark in (next..read_to).step_by(EVERY).chain([read_to]) {
-                let (now, _) = self.read(mark)?;
-                let movement = logs[mark] - logs[run.from];
-                let times = (self.left[run.from], self.left[mark]);
-                let told = told(mark, Way::of(0.0, movement), times)?;
-                let part = now - told.height(then.exp(), tilt, movement).ln();
-                let steps = (mark - since) as f64;
-                own.extend((1..=mark - since).map(|step| {
-                    let share = step as f64 / steps;
-                    (last + share * (part - last)).exp() as f32
-                }));
-                (since, last) = (mark, part);
-            }
-        }
-        own.resize(run.to - run.from, last.exp() as f32);
-        own.iter().all(|own| own.is_finite()).then_some(own)
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Form {
     pub run: usize,
@@ -152,6 +59,7 @@ pub struct Behind {
     formula: SizeFormula,
     lately: Option<Lately>,
     left: Vec<f64>,
+    pub(super) last_half: Option<LastHalf>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -208,7 +116,7 @@ impl Behind {
         let formula = SizeFormula::made(&walks, ahead, week.is_some());
         let formula = formula.ok_or(NotKnown::FewPastDays(walks.days().len()))?;
         let lately = week.and_then(|week| formula.usual().lately(week));
-        Ok(Self {
+        let mut behind = Self {
             form,
             left_out,
             day,
@@ -218,7 +126,11 @@ impl Behind {
             lately,
             left: minutes_left(&timed.clock, timed.hours.open, close),
             walks,
-        })
+            last_half: None,
+        };
+        let known = (around.index, table);
+        behind.last_half = LastHalf::of(&behind, timed.hours.open, known);
+        Ok(behind)
     }
 
     pub fn day(&self) -> Day {
@@ -307,6 +219,28 @@ impl Behind {
         vix * self.formula.usual().between(from, to).sqrt()
     }
 
+    fn said(&self, walk: usize, at: usize) -> Option<f64> {
+        let week = self.walks.week_before(walk);
+        let lately = week.and_then(|week| self.formula.usual().lately(week));
+        if self.knows_lately() && lately.is_none() {
+            return None;
+        }
+        let walk = &self.walks.days()[walk];
+        Some(self.formula.size(&Stand {
+            logs: walk.logs(),
+            at,
+            vix: walk.vix(at)?,
+            lately,
+        }))
+    }
+
+    pub(super) fn came_over_said(&self, walk: usize, (from, to): (usize, usize)) -> Option<f64> {
+        let said = self.said(walk, from)?;
+        let walk = &self.walks.days()[walk];
+        let whole = walk.holds(from, to) && !walk.stood_still();
+        whole.then(|| self.moved(walk, (from, to)) / said)
+    }
+
     pub fn lent(
         &self,
         then: &Then,
@@ -318,17 +252,7 @@ impl Behind {
         if !walk.holds(run.from, run.to) {
             return None;
         }
-        let week = self.walks.week_before(then.walk);
-        let lately = week.and_then(|week| self.formula.usual().lately(week));
-        if self.knows_lately() && lately.is_none() {
-            return None;
-        }
-        let size = self.formula.size(&Stand {
-            logs: walk.logs(),
-            at: sized_at,
-            vix: walk.vix(sized_at)?,
-            lately,
-        });
+        let size = self.said(then.walk, sized_at)?;
         let group = self.group(run.from);
         let (began, ended) = walk.vix(run.from).zip(walk.vix(run.to))?;
         let vix = PERCENT * walk.vix(0).or(walk.vix(sized_at))?;

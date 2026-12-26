@@ -114,8 +114,11 @@ fn misses_in_a_row_fail_where_the_same_misses_spread_do_not() {
     spread.extend(held);
     let spread = marks(&spread);
     let close = |marks: &[Mark]| {
-        let held = marks.iter().find(|mark| (mark.mark, &*mark.what) == ("B7", "close"));
-        held.map(|mark| (mark.found, mark.band[0], mark.passes)).unwrap()
+        let held = marks
+            .iter()
+            .find(|mark| (mark.mark, &*mark.what) == ("B7", "close"));
+        held.map(|mark| (mark.found, mark.band[0], mark.passes))
+            .unwrap()
     };
     assert_eq!(close(&spread), (0.0, 0.0, true));
 }

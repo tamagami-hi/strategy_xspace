@@ -470,6 +470,10 @@ It opens nothing of 2024 (the operator, 26 December 2026).
 
 The last half hour of a monthly expiry day moves further than that of a weekly one. **The clock is left alone,** since option prices ask for no weight of its own. In the paths that run is drawn from **every** past day's last half hour, since no volatility is read there and the monthly days alone are too few to draw from, and sized as monthly ones: (the size of monthly days over that of all days) to the power n ÷ (n + 30), n being the monthly days before. So few days pull the size toward every day's. The 30 is one guess, made after two plainer sizes had missed.
 
-**It has to pass:** the 90% range of the real size over the drawn one holds 1, by whole days, on the monthly days from 2020; days that are no monthly expiry are unchanged to the byte. Until then a start on a monthly expiry day carries a warning.
+**Which day it is:** the weekly expiry falls on a Thursday to August 2025 and on a Tuesday since, or on the trading day before a holiday; it is the monthly one when the same weekday a week later lies in another month. `check whatif paths` holds that rule against the expiry the next day carries, and names every day on which they disagree. For another index than NIFTY 50 no rule is written, so nothing changes there.
+
+**How it is built** (`last_half.rs`, `monthly.rs`): from 15:00 the rest of the day is one run of its own with dice of its own. A day's size is what its half hour moved over what the formula said at 15:00. A past day of any kind lends its steps and India VIX, and nothing of its smile. It applies only where the settlement is the mean of the last half hour.
+
+**It has to pass** (`check whatif paths`, the part `last_half`, asked at 15:00): the 90% range of the real size over the drawn one holds 1, by whole days, on the monthly days from 2020, 20 of them or more; days that are no monthly expiry are unchanged to the byte. Beside it stands the same figure at every day's size, and `answered.json` says `monthly_half_hour_passed`. Until then a start on a monthly expiry day carries a warning.
 
 Tests: the size by hand; no day without a monthly expiry changes a byte; a later monthly day changes no earlier size; on a made-up market whose monthly half hour is twice as large the drawn one comes near it as the days grow. Control: draw from the monthly days alone.

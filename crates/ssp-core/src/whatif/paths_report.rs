@@ -1,6 +1,7 @@
 use crate::whatif::blind::{BlindSeen, packs, told_apart_json};
 use crate::whatif::cooling::{CooledSeen, cooling_marks};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
+use crate::whatif::last_half_seen::{HalfSeen, half_holds};
 use crate::whatif::mark::Mark;
 use crate::whatif::parts::{Part, Parts};
 use crate::whatif::peaks::{PeaksSeen, peaks_json};
@@ -36,6 +37,7 @@ pub struct Judged {
     pub later_years: Gate,
     pub prices_hold: Option<bool>,
     pub thirds: [bool; THIRDS.len()],
+    pub last_half: Option<bool>,
     pub blind: Option<[Value; 2]>,
     pub json: Value,
 }
@@ -192,6 +194,13 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         let peaks: Vec<PeaksSeen> = all.every(|parts| parts.peaks.as_ref());
         json.insert("peaks_that_came_back".to_string(), peaks_json(&peaks));
     }
+    let mut last_half = None;
+    if asked.contains(&Part::LastHalf) {
+        let seen: Vec<HalfSeen> = all.every(|parts| parts.last_half.as_ref());
+        let (passes, report) = half_holds(&seen);
+        last_half = Some(passes);
+        json.insert("last_half_of_monthly_expiries".to_string(), report);
+    }
     let mut blind = None;
     if asked.contains(&Part::Blind) {
         let seen: Vec<BlindSeen> = all.every(|parts| parts.blind.as_ref());
@@ -208,6 +217,7 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
         later_years,
         prices_hold,
         thirds,
+        last_half,
         blind,
         json: Value::Object(json),
     }

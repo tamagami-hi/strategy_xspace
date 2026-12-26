@@ -1,6 +1,6 @@
 use crate::whatif::alike::{COUNTS_FROM, weight};
 use crate::whatif::along::Told;
-use crate::whatif::behind::{Behind, Lent, Run, runs};
+use crate::whatif::behind::{Behind, Lent, Run};
 use crate::whatif::between::rule_after;
 use crate::whatif::cloud::Columns;
 use crate::whatif::dice::{Weights, day_of};
@@ -11,6 +11,7 @@ use crate::whatif::growth::Growth;
 use crate::whatif::halt::Halts;
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::price::{LONGEST, alone};
+use crate::whatif::then::Then;
 use crate::whatif::walk::Walk;
 
 const PERCENT: f64 = 100.0;
@@ -138,16 +139,17 @@ fn ready(
     } else {
         from
     };
-    let alike = behind.alike().iter();
+    let lenders = behind.lenders(run);
     let lends_its_size = behind.form.one_size && run.from == from;
-    let lent: Vec<Option<Lent>> = alike
+    let lent: Vec<Option<Lent>> = lenders
+        .iter()
         .map(|then| {
             let lent = behind.lent(then, run, sized_at, dialled)?;
             let rest = lends_its_size.then(|| behind.of_the_rest(then, from));
             rest.is_none_or(|rest| rest.is_some()).then_some(lent)
         })
         .collect();
-    let then = behind.alike().iter().zip(&lent);
+    let then = lenders.iter().zip(&lent);
     let weights = then.map(|(then, lent)| {
         let then = behind.walk(then).vix(from).filter(|_| lent.is_some());
         then.map_or(0.0, |then| weight(vix, then))
@@ -185,14 +187,19 @@ fn fades(
     (from, count, ready): (usize, usize, &[Ready]),
 ) -> Option<Fades> {
     let growth = growth_of(known, behind, dialled, from)?;
-    let alike = behind.alike().iter();
-    let stood: Vec<Stood> = alike
-        .map(|then| behind.stood(then, growth.as_ref()))
-        .collect();
+    let of = |days: &[Then]| -> Vec<Stood> {
+        let days = days.iter();
+        days.map(|then| behind.stood(then, growth.as_ref()))
+            .collect()
+    };
+    let alike = of(behind.alike());
     let now = behind.stands_off(known.small(), from, growth.as_ref());
-    let mut fades = Fades::new(halves(stood.iter()), now);
+    let mut fades = Fades::new(halves(alike.iter()), now);
     for ready in ready {
         let run = (ready.run.from, ready.run.to, from);
+        let lenders = behind.lenders(ready.run);
+        let others = (!std::ptr::eq(lenders, behind.alike())).then(|| of(lenders));
+        let stood = others.as_ref().unwrap_or(&alike);
         let lent = stood.iter().zip(&ready.lent);
         let lent = lent.map(|(stood, lent)| lent.as_ref().map(|_| stood));
         fades.add_run(run, lent, count);
@@ -214,7 +221,8 @@ pub fn paths(
     let vix = known.india_vix().ok_or(NotKnown::NoVix)? / PERCENT;
     let (cut, close) = (known.cut(), behind.close());
     let stands = (from, vix, known.evening().vix);
-    let ready = runs(from, close, behind.form.run)
+    let ready = behind
+        .runs(from)
         .into_iter()
         .map(|run| ready(behind, dialled, stands, (run, dice.least_past_days)))
         .collect::<Result<Vec<Ready>, NotKnown>>()?;
@@ -240,22 +248,23 @@ pub fn paths(
         let mut kept = None;
         for (at, ready) in ready.iter().enumerate() {
             let run = ready.run;
-            let by_the_clock = run.from / behind.form.run;
-            let day = day_of(dice.seed, path as u32, by_the_clock, &ready.weights);
+            let day = day_of(dice.seed, path as u32, behind.dice_of(run), &ready.weights);
             let Some(lent) = &ready.lent[day] else {
                 continue;
             };
             drawn.runs[at].taken[path] = day as u32;
-            let then = behind.walk(&behind.alike()[day]);
+            let lender = &behind.lenders(run)[day];
+            let then = behind.walk(lender);
             let size = match behind.form.remembers {
                 true => behind.size(&logs[..=run.from], run.from, vix),
                 false => sized,
             };
             if behind.form.one_size && run.from == from {
-                let rest = behind.of_the_rest(&behind.alike()[day], from);
+                let rest = behind.of_the_rest(lender, from);
                 kept = rest.map(|rest| sized * rest / lent.size);
             }
             let times = kept.map_or(size / lent.size, |kept| kept / lent.moved);
+            let times = times * behind.livelier(run);
             let (stood, began, by) = (logs[run.from], height, grown);
             let tilt = cut.tilt + drawn.fades.begin((at, path), day)[TILT];
             for minute in run.from + 1..=run.to {

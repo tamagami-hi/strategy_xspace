@@ -3,6 +3,8 @@ use crate::whatif::behind::Form;
 use crate::whatif::blind::{BlindSeen, blind_seen};
 use crate::whatif::cooling::{CooledSeen, cooled_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
+use crate::whatif::last_half_seen::{HALF_START, HalfSeen, half_seen};
+use crate::whatif::monthly::is_monthly;
 use crate::whatif::peaks::{GivenBack, PeaksSeen, closes_of, given_back, peaks_seen};
 use crate::whatif::pin::{PIN_START, PinSeen, most_open_interest, pin_seen};
 use crate::whatif::played::PlayedDay;
@@ -27,10 +29,11 @@ pub enum Part {
     Reached,
     Blind,
     Peaks,
+    LastHalf,
 }
 
 impl Part {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -40,6 +43,7 @@ impl Part {
         Self::Reached,
         Self::Blind,
         Self::Peaks,
+        Self::LastHalf,
     ];
 
     pub fn name(self) -> &'static str {
@@ -53,6 +57,7 @@ impl Part {
             Self::Reached => "reached",
             Self::Blind => "blind",
             Self::Peaks => "peaks",
+            Self::LastHalf => "last_half",
         }
     }
 
@@ -65,7 +70,7 @@ impl Part {
             Self::Marks | Self::Prices | Self::Cooling => every_start(),
             Self::Ten => std::iter::once(DECIDES).chain(READINGS).collect(),
             Self::Small | Self::Reached | Self::Blind => vec![DECIDES],
-            Self::Pin | Self::Peaks => vec![],
+            Self::Pin | Self::Peaks | Self::LastHalf => vec![],
         }
     }
 }
@@ -81,6 +86,7 @@ pub struct Parts {
     pub reached: Option<ReachedSeen>,
     pub blind: Option<BlindSeen>,
     pub peaks: Option<PeaksSeen>,
+    pub last_half: Option<HalfSeen>,
 }
 
 #[derive(Default)]
@@ -137,7 +143,16 @@ pub fn parts_of(
     starts.dedup();
     let mut held = Day::default();
     let mut found = judging.on(day, (&[form], &starts), |start| held.parts(start, asked));
-    if asked.contains(&Part::Pin) && day.expiry() == Some(PlayedDay::date(day)) {
+    let settles_today = day.expiry() == Some(PlayedDay::date(day));
+    let index = judging.around.known.index;
+    let is_monthly = is_monthly(index, PlayedDay::date(day)) == Some(true);
+    if asked.contains(&Part::LastHalf) && settles_today && is_monthly {
+        found.extend(judging.on(day, (&[form], &[HALF_START]), |start| Parts {
+            last_half: half_seen(start),
+            ..Parts::default()
+        }));
+    }
+    if asked.contains(&Part::Pin) && settles_today {
         found.extend(judging.on(day, (&[form], &[PIN_START]), |start| {
             let strike = most_open_interest(day, start.known.second());
             Parts {

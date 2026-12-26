@@ -130,8 +130,7 @@ impl World {
                 tilt: TILT,
                 bend: None,
             };
-            let read =
-                at > 0 && at.is_multiple_of(EVERY) && left > 0.0 && !made.unread.contains(&at);
+            let read = at > 0 && at.is_multiple_of(5) && left > 0.0 && !made.unread.contains(&at);
             PastMinute {
                 date: made.day.date,
                 minute: OPENS + at as u16,
