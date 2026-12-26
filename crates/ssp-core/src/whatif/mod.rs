@@ -65,6 +65,7 @@ mod picture_turns;
 pub mod played;
 pub mod price;
 pub mod quotes;
+pub mod ranked;
 pub mod redraw;
 pub mod report;
 pub mod rule;
