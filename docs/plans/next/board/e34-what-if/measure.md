@@ -126,7 +126,7 @@ Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes a
 | --- | --- | --- |
 | A1 | **Never clearly worse** than the better of the two simple rules | the sum of daily errors at most **5%** above the smaller of M's and K's: over all days, on fast days, and in every group of time left, time of day (start before 11:00, to 13:30, after **[p]**) and strike distance (below 0.5%, to 1%, to 3% **[p]**); each on falls and on rises by itself. A group judges with **20 different days** or more, else it is shown with its count |
 | A2 | **Near options are priced fairly on fast days** | puts and calls up to 1% from the index, added together: predicted less real within **7.5%** of their real time value, fast falls and fast rises each |
-| A3 | **Far options are priced fairly on fast days** | the options that pay for the move, 1% to 3% away: **puts on fast falls and calls on fast rises,** predicted within **10%** of the real sum; within **15%** without 2020, and within 15% without the two days that help it most. Calls on falls and puts on rises are shown with their ranges |
+| A3 | **Far options are priced fairly on fast days** | the options that pay for the move, 1% to 3% away: **puts on fast falls and calls on fast rises,** predicted within **10%** of the real sum; within **15%** without 2020, and within 15% without the two days that help it most, looked for on both sides: once without the two highest errors, once without the two lowest, and the result further from nothing counts. Calls on falls and puts on rises are shown with their ranges |
 
 **An option that has settled carries no mark.** At the close of an expiry day the averaged index has settled it, every rule gives the same price, and the day says nothing about any of them. So the marks at the close stand on the days with one day left; what is left out is chosen by contract and time, never by result, and the report shows the settled ones apart (`option`). There is one set of marks, and its checksum stands in every report and in the rule.
 
@@ -257,7 +257,7 @@ Tests: on made-up years with a true dial of 1.4 for falls and 0.8 for rises the 
 
 `marks.rs`: the three marks from the kept errors (`errors.rs`), each with its checks: the set, the side, the number, its range, its days, whether it judges and whether it passed (`check.rs`); the limits in one place (`limits.rs`); redraws by `sweep::seeded::SplitMix64` with a fixed seed.
 
-Tests: a made-up set for each mark that fails that mark alone; a loss on rises that falls would pay for; a group of 19 days and one of 20; each limit met and passed by a hair; far puts on falls and far calls on rises judge, the other two do not; 2020, and the two days that help most, on either side of the sum; an exam that judges both sides together and a price by its whole range; settled options, days with 2 or more left and strikes beyond 3% in no mark. Control for each: the comparison turned round.
+Tests: a made-up set for each mark that fails that mark alone; a loss on rises that falls would pay for; a group of 19 days and one of 20; each limit met and passed by a hair; far puts on falls and far calls on rises judge, the other two do not; 2020, and the two days that help most, taken out on either side of the sum, the worse result counting; an exam that judges both sides together and a price by its whole range; settled options, days with 2 or more left and strikes beyond 3% in no mark. Control for each: the comparison turned round.
 
 ### T9: the command, proven on a made-up market
 

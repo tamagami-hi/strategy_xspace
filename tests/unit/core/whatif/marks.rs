@@ -8,7 +8,7 @@ pub(crate) const RULE: usize = 2;
 const M: f64 = 1.0;
 const K: f64 = 1.1;
 
-fn set() -> Vec<DayErrors> {
+pub(super) fn set() -> Vec<DayErrors> {
     let years = [
         date!(2020 - 03 - 02),
         date!(2021 - 03 - 01),
@@ -21,7 +21,7 @@ fn set() -> Vec<DayErrors> {
         .collect()
 }
 
-fn day(date: Date, days_left: usize) -> DayErrors {
+pub(super) fn day(date: Date, days_left: usize) -> DayErrors {
     let groups = match days_left {
         0 => vec![Group::LastHour, Group::ExpiryDay],
         _ => vec![Group::OneLeft],
@@ -74,7 +74,7 @@ fn day(date: Date, days_left: usize) -> DayErrors {
     }
 }
 
-fn held(days: &[DayErrors], scope: Scope) -> Vec<Mark> {
+pub(super) fn held(days: &[DayErrors], scope: Scope) -> Vec<Mark> {
     marks(days, RULE, (scope, &Limits::PLAN), 200)
 }
 
@@ -93,7 +93,7 @@ fn failed(days: &[DayErrors], scope: Scope) -> Vec<(&'static str, &'static str, 
     failed
 }
 
-fn fast_on(days: &mut [DayErrors], way: Way, change: impl Fn(usize, &mut Fast)) {
+pub(super) fn fast_on(days: &mut [DayErrors], way: Way, change: impl Fn(usize, &mut Fast)) {
     for (at, day) in days.iter_mut().enumerate() {
         for fast in day.fast.iter_mut().filter(|fast| fast.way == way) {
             change(at, fast);
@@ -101,7 +101,7 @@ fn fast_on(days: &mut [DayErrors], way: Way, change: impl Fn(usize, &mut Fast)) 
     }
 }
 
-fn near(found: Option<f64>, expected: f64) {
+pub(super) fn near(found: Option<f64>, expected: f64) {
     let found = found.unwrap();
     assert!((found - expected).abs() < 1e-9, "{found} for {expected}");
 }
@@ -236,37 +236,6 @@ fn far_puts_judge_on_falls_and_far_calls_on_rises_and_the_other_two_are_shown() 
 }
 
 #[test]
-fn neither_2020_nor_the_two_days_that_help_most_may_carry_the_far_options() {
-    let what = |days: &[DayErrors]| -> Vec<&'static str> {
-        let third = held(days, Scope::FreeDays).swap_remove(2);
-        let wrong = third.checks.into_iter();
-        let wrong = wrong.filter(|check| check.judges && !check.passed);
-        let mut wrong: Vec<_> = wrong.map(|check| check.what).collect();
-        wrong.dedup();
-        wrong
-    };
-    let mut days = set();
-    fast_on(&mut days, Way::Rise, |at, fast| {
-        fast.far_calls.predicted[RULE] = if at < 20 { 30.0 * 0.72 } else { 30.0 * 1.16 };
-    });
-    assert_eq!(what(&days), ["off_by_without_the_year"]);
-    let mut days = set();
-    fast_on(&mut days, Way::Rise, |at, fast| {
-        fast.far_calls.predicted[RULE] = match at {
-            25 | 50 => 30.0 - 90.0,
-            _ => 30.0 * 1.16,
-        };
-    });
-    assert_eq!(what(&days), ["off_by_without_the_best_days"]);
-    fast_on(&mut days, Way::Rise, |_, fast| {
-        let predicted = &mut fast.far_calls.predicted[RULE];
-        *predicted = 60.0 - *predicted;
-    });
-    let below = "days that help lie on the other side of a sum below as well";
-    assert_eq!(what(&days), ["off_by_without_the_best_days"], "{below}");
-}
-
-#[test]
 fn an_exam_judges_both_sides_together_and_a_price_only_by_its_whole_range() {
     let mut days = set();
     fast_on(&mut days, Way::Rise, |_, fast| {
@@ -289,7 +258,7 @@ fn an_exam_judges_both_sides_together_and_a_price_only_by_its_whole_range() {
         assert!(!rises.unwrap().passed, "shown");
     }
     fast_on(&mut days, Way::Fall, |at, fast| {
-        fast.near.predicted[RULE] = if at % 2 == 0 { 10.0 } else { 58.0 };
+        fast.near.predicted[RULE] = if at / 2 % 2 == 0 { 10.0 } else { 58.0 };
         fast.far_puts.predicted[RULE] = 30.0 * 1.2;
     });
     let exam = held(&days, Scope::Year2024);
@@ -308,45 +277,6 @@ fn an_exam_judges_both_sides_together_and_a_price_only_by_its_whole_range() {
     assert_eq!(failed(&days, Scope::Year2024), [("A3", "far_puts", "fall")]);
     let free = failed(&days, Scope::FreeDays);
     assert!(free.contains(&("A2", "near_options", "fall")), "{free:?}");
-}
-
-#[test]
-fn days_with_two_or_more_left_settled_options_and_those_beyond_3_percent_carry_no_mark() {
-    let mut days = set();
-    let clean = held(&days, Scope::FreeDays);
-    let mut far = day(date!(2022 - 06 - 01), 1);
-    far.days_left = 3;
-    for row in &mut far.rows {
-        row.key.group = Group::More;
-        row.errors[RULE] = 500.0;
-    }
-    far.fast
-        .iter_mut()
-        .for_each(|fast| fast.errors[RULE] = 500.0);
-    days.push(far);
-    for day in &mut days {
-        let beyond = day.rows.iter().map(|row| Row {
-            distance: Distance::Beyond,
-            errors: vec![0.0, 0.0, 500.0],
-            ..row.clone()
-        });
-        let beyond: Vec<Row> = beyond.collect();
-        let settled = day.rows.iter().map(|row| Row {
-            settled: true,
-            errors: vec![0.0, 0.0, 500.0],
-            ..row.clone()
-        });
-        let settled: Vec<Row> = settled.collect();
-        let mut fast = day.fast.clone();
-        for fast in &mut fast {
-            (fast.settled, fast.errors) = (true, vec![0.0, 0.0, 500.0]);
-            fast.near.predicted[RULE] = 500.0;
-        }
-        day.rows.extend(beyond);
-        day.rows.extend(settled);
-        day.fast.extend(fast);
-    }
-    assert_eq!(held(&days, Scope::FreeDays), clean);
 }
 
 #[test]

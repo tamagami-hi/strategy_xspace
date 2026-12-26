@@ -282,10 +282,16 @@ impl Judge<'_> {
         let year = self.limits.year_left_out;
         let other_years = days.iter().filter(|day| day.date.year() != year);
         let other_years: Vec<Sold> = other_years.copied().collect();
-        let toward = off(days).map_or(1.0, f64::signum);
-        let mut others = days.to_vec();
-        others.sort_by(|a, b| (a.off * toward).total_cmp(&(b.off * toward)));
-        others.drain(..self.limits.best_days_left_out.min(others.len()));
+        let left_out = self.limits.best_days_left_out.min(days.len());
+        let mut lowest_gone = days.to_vec();
+        lowest_gone.sort_by(|a, b| a.off.total_cmp(&b.off));
+        let highest_gone = lowest_gone[..days.len() - left_out].to_vec();
+        lowest_gone.drain(..left_out);
+        let size = |held: &[Sold]| off(held).map_or(0.0, f64::abs);
+        let others = match size(&highest_gone) > size(&lowest_gone) {
+            true => highest_gone,
+            false => lowest_gone,
+        };
         [
             ("off_by_without_the_year", other_years),
             ("off_by_without_the_best_days", others),
@@ -300,3 +306,7 @@ impl Judge<'_> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/marks.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/marks_left_out.rs"]
+mod left_out_tests;
