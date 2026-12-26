@@ -126,6 +126,7 @@ pub mod versions;
 pub mod vix_along;
 pub mod walk;
 pub mod ways;
+pub mod why;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/handed.rs"]

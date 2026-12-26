@@ -107,7 +107,7 @@ fn lifts(side: Side) -> Way {
     }
 }
 
-fn stand(cut: &Cut, strike: f64) -> Option<Stand> {
+pub(super) fn stand(cut: &Cut, strike: f64) -> Option<Stand> {
     let sigma = cut.at(cut.place(strike)?)?;
     Some(Stand {
         moment: cut.moment,
