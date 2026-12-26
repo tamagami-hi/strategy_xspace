@@ -1,14 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import type { WhatIfPaise } from '../api/types/whatif'
 import { whenForgotten } from '../pages/shell/kept'
-
-export interface NamedLevel {
-  id: string
-  words: string
-  look: 'peak' | 'still' | 'pivot'
-  paise: number | readonly WhatIfPaise[]
-  from?: number | null
-}
+import type { NamedLevel } from './charts/levels'
 
 export type LevelsByChart = Readonly<Record<string, readonly NamedLevel[]>>
 

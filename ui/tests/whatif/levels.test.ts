@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { forgetKept } from '../../src/pages/shell/kept'
-import { type NamedLevel, chartLevels, useChartLevels } from '../../src/whatif/levels'
+import type { NamedLevel } from '../../src/whatif/charts/levels'
+import { chartLevels, useChartLevels } from '../../src/whatif/levels'
 
 const PEAK: NamedLevel = { id: 'peak', words: 'Peak 14:36', look: 'peak', paise: 9320 }
 const STILL: NamedLevel = { id: 'still', words: 'If nothing moves', look: 'still', paise: [6460, null, 6445] }
