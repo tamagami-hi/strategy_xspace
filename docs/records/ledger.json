@@ -15886,7 +15886,8 @@
         {
           "id": "56 The bent rule judged by real prices, the night by a number of its own",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "d7f5f77",
           "also": [],
           "brief": "ENG-42: the day's number made from premiums of the years before, beside the drift and the answers; the night's number from the last smile of the evening to 09:20; each against today's rule on the same options, by ENG-38's mark, reported apart. How each is made stands in measure.md before the run. NIFTY's open days alone; they can stop, not prove.",
           "paths": [
@@ -15899,11 +15900,13 @@
             "ENG-40",
             "ENG-41"
           ],
+          "checked": "tip",
           "accept": [
             "each year's numbers come from the years before it, proven by changing the year itself",
             "the day and the night are reported apart, old rule and new on the very same options",
             "without the new switches every file is the same to the byte"
-          ]
+          ],
+          "landedAt": "2026-12-26T13:34:14.063Z"
         },
         {
           "id": "36 The close",
