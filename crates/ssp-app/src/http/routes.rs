@@ -170,6 +170,11 @@ pub(crate) fn routes() -> Router<AppState> {
             "/api/v1/replays/{id}/what-if/picture",
             get(what_if::picture),
         )
+        .route("/api/v1/replays/{id}/what-if/chain", get(what_if::chain))
+        .route(
+            "/api/v1/replays/{id}/what-if/reading",
+            get(what_if::reading),
+        )
         .route("/api/v1/replays/{id}/orders", post(replays::place_order))
         .route("/api/v1/replays/{id}/legs/{leg}", delete(replays::undo_leg))
         .route(

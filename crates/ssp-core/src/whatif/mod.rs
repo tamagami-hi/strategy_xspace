@@ -111,6 +111,7 @@ pub mod spreads;
 pub mod start;
 pub mod steps;
 pub mod still;
+pub mod stood;
 pub mod ten;
 pub mod ten_marks;
 mod then;

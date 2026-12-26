@@ -8,6 +8,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 mod offer;
+mod reading;
 
 const LATE: u64 = 345;
 const LEFT: usize = 16;

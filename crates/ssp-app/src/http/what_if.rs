@@ -1,6 +1,10 @@
+mod chain;
+mod line;
 mod offer;
 mod picture;
+mod reading;
 mod setting;
+mod time_alone;
 
 use crate::auth::session::SignedIn;
 use crate::http::AppState;
@@ -14,19 +18,21 @@ use crate::replay::whatif::WhatIfAsked;
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::Of;
 use crate::replay::whatif::installed::Desk;
-use crate::replay::whatif::shelf::{Answer, Asked, MOST_CHARTS, Shelf};
+use crate::replay::whatif::shelf::{Answer, Asked, MOST_CHARTS, Setting, Shelf};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use ssp_core::whatif::start::Start;
 use std::sync::Arc;
 use std::time::Duration;
 use time::Date;
 use uuid::Uuid;
 
+pub use chain::chain;
 pub use offer::offer;
+pub use reading::reading;
 
 const REFUSED: &str = "what_if_refused";
 const NO_RULE: &str = "no measured rule is installed for this underlying";
@@ -35,6 +41,7 @@ const TAKEN: &str = "another what-if took this one's place";
 const STILL_DRAWN: &str = "the picture is still being drawn: ask again";
 const LONGEST_WAIT: Duration = Duration::from_secs(60);
 const ONE_OF: &str = "spot, atm_straddle, atm_iv, futures_gap, or ce:, pe: or straddle: with a strike in paise, at most 8 of them";
+const NO_ADDED_LINE: &str = "no_added_line";
 pub(crate) const NOT_BUILT_YET: &str = "not_built_yet";
 
 #[derive(Debug, Deserialize)]
@@ -47,6 +54,13 @@ pub struct WhatIfBody {
 #[derive(Debug, Deserialize)]
 pub struct PictureAsked {
     pub of: String,
+}
+
+fn added_line(setting: &Setting) -> Value {
+    json!(match setting.line {
+        Some(_) => NOT_BUILT_YET,
+        None => NO_ADDED_LINE,
+    })
 }
 
 fn not_started(reason: &'static str, words: impl Into<String>) -> ApiError {

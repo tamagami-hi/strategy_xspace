@@ -1,4 +1,4 @@
-use super::NOT_BUILT_YET;
+use super::{NOT_BUILT_YET, added_line};
 use crate::http::error::ApiError;
 use crate::http::replays::refused;
 use crate::replay::grid::MILLIS;
@@ -35,6 +35,14 @@ fn name_of(of: Of) -> (String, Unit) {
         Of::Put(strike) => (format!("pe:{strike}"), Unit::Premium),
         Of::Straddle(strike) => (format!("straddle:{strike}"), Unit::Premium),
     }
+}
+
+pub(super) fn to_millionths(value: f64) -> f64 {
+    (value * MILLIONTHS).round() / MILLIONTHS
+}
+
+pub(super) fn in_steps(rupees: f64) -> i64 {
+    to_the_step(rupees * PAISE)
 }
 
 fn to_thousandths(value: f64) -> f64 {
@@ -169,11 +177,7 @@ fn chart_of(view: &View, of: Of) -> Result<Value, ApiError> {
     };
     let mut held = drawn(&name, unit, chart);
     let (setting, picture) = (&view.shown.setting, &view.shown.picture);
-    let added = match setting.line {
-        Some(_) => NOT_BUILT_YET,
-        None => "no_added_line",
-    };
-    let mut missing = Map::from_iter([("lines.added".to_string(), json!(added))]);
+    let mut missing = Map::from_iter([("lines.added".to_string(), added_line(setting))]);
     if of == Of::Spot {
         let straddle = found(Of::AtmStraddle).and_then(|chart| chart.as_deref().ok());
         held["tables"] = json!(tables(picture.known.second(), chart, straddle));

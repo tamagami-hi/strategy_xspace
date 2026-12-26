@@ -63,7 +63,7 @@ pub struct Chart {
 
 pub type Charted = Result<Arc<Chart>, &'static str>;
 
-fn rule_of<'a>(installed: &'a Installed, known: &Known) -> Result<InYear<'a>, NotKnown> {
+pub fn rule_of<'a>(installed: &'a Installed, known: &Known) -> Result<InYear<'a>, NotKnown> {
     let rule = installed.rule.for_day(known.date());
     rule.ok_or(NotKnown::NoRule)
 }
@@ -174,6 +174,16 @@ fn gap(picture: &Picture) -> Option<Chart> {
     }))
 }
 
+pub fn pricer<'a>(
+    installed: &Installed,
+    setting: &Setting,
+    picture: &'a Picture,
+) -> Result<Pricer<'a>, NotKnown> {
+    let rule = rule_of(installed, &picture.known)?;
+    let behind = &setting.start.behind;
+    Pricer::new(&picture.known, behind, &picture.paths, &rule)
+}
+
 pub fn charts(
     installed: &Installed,
     setting: &Setting,
@@ -181,10 +191,7 @@ pub fn charts(
     asked: &[Of],
 ) -> Vec<(Of, Charted)> {
     let known = &picture.known;
-    let pricer = rule_of(installed, known).and_then(|rule| {
-        let behind = &setting.start.behind;
-        Pricer::new(known, behind, &picture.paths, &rule)
-    });
+    let pricer = pricer(installed, setting, picture);
     let of = |of: &Of| {
         match of {
             Of::Spot => return Ok(chart(&picture.paths.spots(), picture, (false, 0))),

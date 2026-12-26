@@ -117,6 +117,10 @@ impl ApiError {
         Self::new(StatusCode::CONFLICT, "conflict", message)
     }
 
+    pub fn what_if_moved(message: impl Into<String>) -> Self {
+        Self::new(StatusCode::CONFLICT, "what_if_moved", message)
+    }
+
     pub fn limit_reached(message: impl Into<String>) -> Self {
         Self::new(StatusCode::CONFLICT, "limit_reached", message)
     }
