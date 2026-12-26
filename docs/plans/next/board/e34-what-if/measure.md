@@ -304,6 +304,8 @@ Each of the two reports holds one half and names the other. What a pass is worth
 
 The operator, 26 December 2026: "actively look for number that can be helpful and then optimize". Three of the rule's own numbers are made once a year: the drift g, and the dial d of the answer to a fall and to a rise. What has changed since, the rule learns in January. T59 lets them follow the days, and shows beside the rule whether that helps. Everything below was fixed before it was run on a price.
 
+**Answered on 26 December 2026: failed.** It does not take the rule's place and one of its marks fails, so by the words below it is left out: the rule keeps its numbers of the year, 2024 is walked without it, and nothing of it is tried again on these days.
+
 **What moves:** for each kind of day (0, 1, 2 or more days left; the last hour of an expiry day takes the expiry day's) a step on g, one on d after a fall and one on d after a rise, beside the year's own numbers. One step for all lengths of time, whole from 60 minutes on; below that it grows in a straight line from nothing. The form, the time dial and the bend stay as the year made them. So every price is still made by the one rule.
 
 **What a step is learnt from:** the heights at the money alone, no rupee. For each start of a day and the minute 60 later, before any settlement is averaged:
@@ -473,7 +475,7 @@ Tests: on a made-up market a rule with three wrong numbers is told what each of 
 <a id="prices-eight-at-a-time"></a>The measuring asks for each option's price at hundreds of dials. Two steps, a commit each:
 
 1. **What hangs on the option alone is worked out once an option,** not once a dial: `told.rs`. Every shape of the rule is a straight line in its answer, times what volatility grew by itself. The stretch of a place over the time gone is worked out once a pair, and where a dial lies between two nodes once for the three shapes. Nothing changes, not one bit of a report.
-2. **Prices eight at a time** (ENG-45, the operator, 2026-12-26: "yes, add the eight at a time pricing now."), `greeks/lanes.rs`: the one formula written a second time, in safe Rust and plus, minus, times, divided by alone, with an exponential and a logarithm of its own. So it gives the same bytes on every processor and at every width. A stored number may change in its last digits, this once and before a rule is chosen. **It stands if every choice stays the same** (form, dials, drift, memory, marks) **and no figure moves by more than a millionth of itself.** `greeks::black76` and every other caller stay as they are.
+2. **Prices eight at a time** (ENG-45, the operator, 2026-12-26: "yes, add the eight at a time pricing now."), `greeks/lanes.rs`: the one formula written a second time, in safe Rust and plus, minus, times, divided by alone, with an exponential of its own; where an option lies is handed in, so it needs no logarithm. So it gives the same bytes on every processor and at every width. A stored number may change in its last digits, this once and before a rule is chosen. **It stands if every choice stays the same** (form, dials, drift, memory, marks) **and no figure moves by more than a millionth of itself.** `greeks::black76` and every other caller stay as they are.
 
 Every price hangs on its own option and volatility alone: the same bits beside others and by itself.
 
