@@ -2,10 +2,11 @@ use crate::whatif::bends_mean::Gaps;
 use crate::whatif::bent::{Bending, Bent};
 use crate::whatif::cut::{Cut, Point, cut};
 use crate::whatif::form::After;
+use crate::whatif::grown::Grown;
 use crate::whatif::judge::{Judged, Missed};
 use crate::whatif::make::median;
 use crate::whatif::nights::{Evening, Morning};
-use crate::whatif::usual::SmilesOfDay;
+use crate::whatif::usual::{NearDay, SmilesOfDay};
 use time::macros::time;
 use time::{Date, Time};
 
@@ -95,6 +96,7 @@ pub struct BendsOfDay {
     pub scatter: Option<f64>,
     pub gaps: Gaps,
     pub smiles: SmilesOfDay,
+    pub grown: Grown,
     sums: Vec<Sum>,
 }
 
@@ -115,6 +117,14 @@ impl Sum {
 }
 
 impl BendsOfDay {
+    pub fn near(&self) -> NearDay<'_> {
+        NearDay {
+            days_left: self.days_left,
+            smiles: &self.smiles,
+            grown: &self.grown,
+        }
+    }
+
     fn new(date: Date, days_left: usize) -> Self {
         Self {
             date,
@@ -123,6 +133,7 @@ impl BendsOfDay {
             scatter: None,
             gaps: Gaps::default(),
             smiles: SmilesOfDay::default(),
+            grown: Grown::default(),
             sums: vec![Sum::default(); Slice::ALL.len()],
         }
     }
@@ -297,6 +308,7 @@ pub fn bends_of(day: &Judged, start_every: u64, finer: bool) -> BendsOfDay {
                 Ok(off) => found.add(wanted, &off),
                 Err(reason) => found.miss(reason.to_string()),
             }
+            found.grown.add(&then, &now);
             match found.gaps.add(&then, &now) {
                 Err(reason) if reason != NO_BEND => found.miss(reason.to_string()),
                 _ => {}

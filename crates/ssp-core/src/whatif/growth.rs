@@ -4,7 +4,7 @@ const PARTS_OF_ONE: f64 = 10_000.0;
 pub const PLACES: [f64; 12] = [
     -4.0, -3.0, -2.0, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0,
 ];
-const BELOW: usize = PLACES.len() / 2;
+pub(super) const BELOW: usize = PLACES.len() / 2;
 const ONE_MOVE_AWAY: [usize; 2] = [4, 7];
 
 pub type AtPlaces = [f64; PLACES.len()];
@@ -45,11 +45,25 @@ pub fn gone(left: f64) -> f64 {
 }
 
 impl Growth {
+    pub(super) const ONE_AT_A_PLACE: [Self; PLACES.len()] = {
+        let nothing = Self {
+            level: [0.0; PLACES.len()],
+            gain: [0.0; PLACES.len()],
+        };
+        let mut each = [nothing; PLACES.len()];
+        let mut place = 0;
+        while place < PLACES.len() {
+            each[place].gain[place] = 1.0;
+            place += 1;
+        }
+        each
+    };
+
     fn at(&self, place: usize, gone: f64) -> f64 {
         self.level[place] + self.gain[place] * gone
     }
 
-    fn above(&self, heights: f64, gone: f64) -> f64 {
+    pub(super) fn above(&self, heights: f64, gone: f64) -> f64 {
         let beyond = PLACES.partition_point(|place| *place < heights);
         let share = |from: f64, to: f64| (heights - from) / (to - from);
         match beyond {

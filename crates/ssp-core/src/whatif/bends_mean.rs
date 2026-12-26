@@ -2,10 +2,11 @@ use crate::whatif::bends::{BENDS_IN_ONE, BendsOfDay, NO_BEND, tried};
 use crate::whatif::bent::{Bending, Bent};
 use crate::whatif::cut::{Cut, Point, bend_in_heights};
 use crate::whatif::decay::NEAR;
+use crate::whatif::grown::gains;
 use crate::whatif::growth::PLACES;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, drawn, middle_90};
-use crate::whatif::usual::{NearDay, Usual, gains, usual};
+use crate::whatif::usual::{NearDay, Usual, usual};
 
 pub(super) const NO_BEND_LATER: &str = "mean_no_bend_read_by_both_smiles";
 
@@ -145,11 +146,10 @@ pub fn by_the_mean(days: &[BendsOfDay], numbers: &Numbers) -> Vec<YearsMean> {
             Some((left, made(&near, numbers, seed(1 + left))?))
         });
         let both = made(&before, numbers, seed(0))?;
-        let smiles = before.iter().map(|day| (day.days_left, &day.smiles));
-        let smiles: Vec<NearDay<'_>> = smiles.collect();
+        let smiles: Vec<NearDay<'_>> = before.iter().map(|day| day.near()).collect();
         let near = NEAR.map(|left| {
-            let near = smiles.iter().filter(|(days_left, _)| *days_left == left);
-            gains(&near.copied().collect::<Vec<NearDay<'_>>>())
+            let near = before.iter().filter(|day| day.days_left == left);
+            gains(near.map(|day| (1.0, &day.grown)))
         });
         Some(YearsMean {
             year,
