@@ -7,6 +7,8 @@ use serde_json::{Value, json};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+mod offer;
+
 const LATE: u64 = 345;
 const LEFT: usize = 16;
 const LONG: Duration = Duration::from_secs(180);

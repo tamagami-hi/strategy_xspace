@@ -150,6 +150,7 @@ impl<'a> Held<'a> {
     pub(super) fn into_ground(self) -> Ground {
         Ground {
             index: self.index,
+            chain_days: self.asked(),
             trading: self.trading,
             sessions: self.tables.sessions.to_vec(),
             rates: self.tables.rates.to_vec(),

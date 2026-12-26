@@ -1,3 +1,4 @@
+mod offer;
 mod picture;
 mod setting;
 
@@ -24,6 +25,8 @@ use std::sync::Arc;
 use std::time::Duration;
 use time::Date;
 use uuid::Uuid;
+
+pub use offer::offer;
 
 const REFUSED: &str = "what_if_refused";
 const NO_RULE: &str = "no measured rule is installed for this underlying";

@@ -22,6 +22,7 @@ use time::Date;
 use tokio::sync::watch;
 
 const MINUTES: &str = "minutes";
+const UNREAD: &str = "unread";
 const READING_THREADS: usize = 2;
 
 pub struct Folders {
@@ -72,14 +73,28 @@ impl Installed {
         })
     }
 
+    fn shut(&self, date: Date) -> Option<NoStart> {
+        if !self.answered.may_start(self.ground.index(), date) {
+            return Some(NoStart::Locked(date));
+        }
+        if self.rule.for_day(date).is_some() {
+            return None;
+        }
+        let begins = self.rule.years.iter().map(|held| held.year).min();
+        Some(match begins.is_some_and(|first| date.year() < first) {
+            true => NoStart::BeforeTheRule(date),
+            false => NotKnown::NoRule.into(),
+        })
+    }
+
+    pub fn refuses(&self, date: Date) -> Option<&'static str> {
+        let shut = self.shut(date).map(|why| why.name());
+        shut.or_else(|| (!self.ground.reads(date)).then_some(UNREAD))
+    }
+
     pub fn start(&self, date: Date, expiry: Date) -> Result<Start, NoStart> {
-        let open = self.answered.may_start(self.ground.index(), date);
-        if open && self.rule.for_day(date).is_none() {
-            let begins = self.rule.years.iter().map(|held| held.year).min();
-            return Err(match begins.is_some_and(|first| date.year() < first) {
-                true => NoStart::BeforeTheRule(date),
-                false => NotKnown::NoRule.into(),
-            });
+        if let Some(shut) = self.shut(date) {
+            return Err(shut);
         }
         let held = (&self.ground, &self.table, &self.answered);
         Start::of(held, &self.candles, (date, expiry), FORM)

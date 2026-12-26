@@ -108,6 +108,22 @@ pub async fn of_day(pool: &PgPool, date: Date, underlying: &str) -> sqlx::Result
     .await
 }
 
+#[derive(Debug, FromRow)]
+pub struct NamedDay {
+    pub date: Date,
+    pub description: String,
+}
+
+pub async fn named_days(pool: &PgPool, underlying: &str) -> sqlx::Result<Vec<NamedDay>> {
+    sqlx::query_as(
+        "select date, description from market_events \
+         where underlying is null or underlying = $1 order by date, id",
+    )
+    .bind(underlying)
+    .fetch_all(pool)
+    .await
+}
+
 pub async fn has_year(pool: &PgPool, year: i32) -> sqlx::Result<bool> {
     sqlx::query_scalar(
         "select exists (select 1 from market_events where extract(year from date) = $1)",

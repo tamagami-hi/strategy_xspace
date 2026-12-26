@@ -1,0 +1,192 @@
+use super::NOT_BUILT_YET;
+use crate::auth::session::SignedIn;
+use crate::db::market_events::{self, NamedDay};
+use crate::db::tables;
+use crate::http::AppState;
+use crate::http::error::ApiError;
+use crate::http::extract::Params;
+use crate::http::minutes::second_dates;
+use crate::replay::whatif::installed::{Desk, Installed};
+use axum::Json;
+use axum::extract::State;
+use serde::Deserialize;
+use serde_json::{Map, Value, json};
+use ssp_core::exchange::UnderlyingKind;
+use ssp_core::tables::{InstrumentKind, LotSizeRow};
+use ssp_core::whatif::form::{Form, Kind, Shape};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+use time::Date;
+
+const FIRST_START: &str = "09:16";
+const LAST_START: &str = "15:29";
+const WATCHED_FROM: &str = "2026-09-01";
+
+#[derive(Debug, Deserialize)]
+pub struct OfferAsked {
+    pub underlying: String,
+}
+
+type Refused = BTreeMap<Date, &'static str>;
+
+fn words(form: Form) -> String {
+    let shape = match form.shape {
+        Shape::Blend => {
+            "volatility stays partly with the index's place and partly with each strike"
+        }
+        Shape::Height => "the whole smile moves up or down with the index",
+        Shape::Slope => "volatility moves along the smile's own slope",
+    };
+    let kind = match form.kind {
+        Kind::One => "by one number a side",
+        Kind::CalmAndNervous => "by one number for a calm start and one for a nervous one",
+        Kind::GrowsWithTheMove => "by a number that grows with the size of the move",
+    };
+    format!("{shape}, {kind}")
+}
+
+fn rule_view(installed: &Installed) -> Value {
+    let rule = &installed.rule;
+    json!({
+        "version": rule.version,
+        "form": rule.form.name(),
+        "form_words": words(rule.form),
+        "made_on": rule.made_on,
+        "years": rule.years.iter().map(|held| held.year).collect::<Vec<i32>>(),
+        "bends": rule.bends_sha256.is_some(),
+    })
+}
+
+fn listed(days: impl IntoIterator<Item = Date>) -> Vec<String> {
+    days.into_iter().map(|day| day.to_string()).collect()
+}
+
+fn named_view(day: &NamedDay, refused: &Refused) -> Value {
+    let mut named = json!({"day": day.date.to_string(), "words": day.description});
+    if let Some(reason) = refused.get(&day.date) {
+        named["reason"] = json!(reason);
+    }
+    named
+}
+
+fn nothing_judged() -> Value {
+    json!({
+        "paths": null,
+        "prices": null,
+        "after_a_turn": null,
+        "after_a_fast_move": null,
+        "time_alone": [],
+    })
+}
+
+#[derive(Debug, Default)]
+struct Days {
+    expiries: Vec<Date>,
+    minutes: Vec<Date>,
+    seconds: Vec<Date>,
+    refused: Refused,
+}
+
+fn days_of(installed: &Installed, by_the_second: BTreeSet<Date>) -> Days {
+    let by_the_minute: BTreeSet<Date> = installed.ground.chain_days().iter().copied().collect();
+    let refused = by_the_minute.union(&by_the_second);
+    let refused = refused.filter_map(|day| Some((*day, installed.refuses(*day)?)));
+    let refused: Refused = refused.collect();
+    let open = |days: BTreeSet<Date>| {
+        let days = days.into_iter();
+        days.filter(|day| !refused.contains_key(day)).collect()
+    };
+    Days {
+        expiries: Vec::new(),
+        minutes: open(by_the_minute),
+        seconds: open(by_the_second),
+        refused,
+    }
+}
+
+fn lot_view(rows: &[LotSizeRow], underlying: &str) -> Vec<Value> {
+    let mut held: Vec<&LotSizeRow> = rows
+        .iter()
+        .filter(|row| row.underlying == underlying)
+        .filter(|row| row.instrument_kind == InstrumentKind::IndexOption)
+        .collect();
+    held.sort_by_key(|row| row.first_expiry);
+    held.iter()
+        .map(|row| json!({"from": row.first_expiry.to_string(), "units": row.lot_size}))
+        .collect()
+}
+
+async fn desk_for(state: &AppState, underlying: &str) -> Option<Arc<Desk>> {
+    let desk = state.what_if.desk().await?;
+    let is_its = desk.installed.ground.index().name() == underlying;
+    is_its.then_some(desk)
+}
+
+pub async fn offer(
+    State(state): State<AppState>,
+    _signed: SignedIn,
+    Params(asked): Params<OfferAsked>,
+) -> Result<Json<Value>, ApiError> {
+    let underlying = asked.underlying;
+    let desk = desk_for(&state, &underlying).await;
+    let pool = state.pool()?;
+    let named = market_events::named_days(pool, &underlying).await?;
+    let lots = tables::lot_sizes(pool).await.map_err(ApiError::internal)?;
+    let archive = state
+        .sources
+        .as_ref()
+        .map(|sources| sources.archive.clone());
+    let (of, kept) = (underlying.clone(), Arc::clone(&state.chain_expiries));
+    let days = match &desk {
+        None => Days::default(),
+        Some(desk) => {
+            let installed = Arc::clone(&desk.installed);
+            let read = tokio::task::spawn_blocking(move || {
+                let seconds = second_dates(archive.as_deref(), &of);
+                let days = days_of(&installed, seconds);
+                let root = installed.candles.as_path();
+                let expiries = kept.of(root, UnderlyingKind::Index, &of, &days.minutes);
+                let expiries = expiries.into_iter().filter(|(day, expiry)| day == expiry);
+                Days {
+                    expiries: expiries.map(|(day, _)| day).collect(),
+                    ..days
+                }
+            });
+            read.await.map_err(ApiError::internal)?
+        }
+    };
+    let held: BTreeSet<Date> = days.minutes.iter().chain(&days.seconds).copied().collect();
+    let offered = |day: &NamedDay| held.contains(&day.date) || days.refused.contains_key(&day.date);
+    let offered: Vec<Value> = named
+        .iter()
+        .filter(|day| offered(day))
+        .map(|day| named_view(day, &days.refused))
+        .collect();
+    let with_events: BTreeSet<i32> = named.iter().map(|day| day.date.year()).collect();
+    let entered = held.iter().map(|day| day.year());
+    let entered = entered.map(|year| (year.to_string(), json!(with_events.contains(&year))));
+    let refused = days.refused.iter();
+    let refused = refused.map(|(day, reason)| json!({"day": day.to_string(), "reason": reason}));
+    Ok(Json(json!({
+        "underlying": underlying,
+        "rule": desk.as_ref().map(|desk| rule_view(&desk.installed)),
+        "expiry_days": listed(days.expiries),
+        "first_day": held.first().map(Date::to_string),
+        "refused": refused.collect::<Vec<Value>>(),
+        "days": {"minutes": listed(days.minutes), "seconds": listed(days.seconds)},
+        "starts": {"first": FIRST_START, "every_minutes": 1, "last": LAST_START},
+        "vix_groups": [],
+        "marks": nothing_judged(),
+        "named_days": offered,
+        "events_entered": entered.collect::<Map<String, Value>>(),
+        "watch": {
+            "since": WATCHED_FROM,
+            "days": 0,
+            "closed_outside": 0,
+            "reason": "not_opened_yet",
+        },
+        "spreads": null,
+        "lot_sizes": lot_view(&lots, &underlying),
+        "missing": {"spreads": NOT_BUILT_YET, "vix_groups": NOT_BUILT_YET},
+    })))
+}

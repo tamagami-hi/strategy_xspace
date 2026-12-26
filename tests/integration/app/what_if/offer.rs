@@ -1,0 +1,85 @@
+use super::*;
+use crate::whatif_world::rule;
+
+const OFFER: &str = "/api/v1/what-if/offer?underlying=";
+
+async fn offered(held: &Held, underlying: &str) -> Value {
+    let path = format!("{OFFER}{underlying}");
+    let answered = held.app.call(Method::GET, &path, &held.ann, None).await;
+    assert_eq!(answered.status, 200, "{}", answered.text);
+    answered.body
+}
+
+#[tokio::test]
+async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
+    let world = World::new();
+    let held = Held::of(&world).await;
+    let offer = offered(&held, "NIFTY").await;
+    let day = DAY.to_string();
+    let told = [
+        ("underlying", json!("NIFTY")),
+        ("first_day", json!(day)),
+        ("days", json!({"minutes": [day], "seconds": [day]})),
+        ("refused", json!([])),
+        ("expiry_days", json!([])),
+        (
+            "starts",
+            json!({"first": "09:16", "every_minutes": 1, "last": "15:29"}),
+        ),
+        (
+            "named_days",
+            json!([{"day": day, "words": "a made-up budget"}]),
+        ),
+        ("events_entered", json!({"2026": true})),
+        ("spreads", Value::Null),
+    ];
+    for (name, wanted) in told {
+        assert_eq!(offer[name], wanted, "{name}");
+    }
+    let rule = &offer["rule"];
+    assert_eq!(
+        (&rule["form"], &rule["bends"]),
+        (&json!("b_one"), &json!(false))
+    );
+    assert_eq!(rule["years"], json!([2025, 2026]));
+    let marks = offer["marks"].as_object().unwrap();
+    let judged = marks.iter().filter(|(name, _)| *name != "time_alone");
+    assert!(judged.clone().count() == 4 && judged.clone().all(|(_, mark)| mark.is_null()));
+    let lots = offer["lot_sizes"].as_array().unwrap();
+    assert!(
+        lots.contains(&json!({"from": "2026-01-06", "units": 65})),
+        "{lots:?}"
+    );
+    let mut found = Vec::new();
+    unbuilt(&offer, "offer", &mut found);
+    assert_eq!(found, ["offer/missing/spreads", "offer/missing/vix_groups"]);
+}
+
+#[tokio::test]
+async fn a_day_before_the_rule_is_named_with_its_reason_and_its_start_is_refused() {
+    let world = World::new();
+    rule(&[2027]).write(&world.rule()).unwrap();
+    let held = Held::of(&world).await;
+    let offer = offered(&held, "NIFTY").await;
+    let day = DAY.to_string();
+    let refused = json!([{"day": day, "reason": "before_the_rule"}]);
+    assert_eq!(offer["refused"], refused);
+    assert_eq!(offer["days"], json!({"minutes": [], "seconds": []}));
+    assert_eq!(offer["named_days"][0]["reason"], "before_the_rule");
+    let id = held.opened(Some("candles"), LATE).await;
+    let start = refused_for(&held.put(&id, json!({"seed": 1})).await);
+    assert_eq!((start.0, start.2.as_str()), (422, "before_the_rule"));
+}
+
+#[tokio::test]
+async fn an_underlying_without_a_rule_is_offered_no_day() {
+    let world = World::new();
+    let held = Held::of(&world).await;
+    let offer = offered(&held, "SENSEX").await;
+    assert_eq!(offer["rule"], Value::Null);
+    assert_eq!(offer["days"], json!({"minutes": [], "seconds": []}));
+    assert_eq!(offer["first_day"], Value::Null);
+    let path = OFFER.trim_end_matches("?underlying=");
+    let unnamed = held.app.call(Method::GET, path, &held.ann, None).await;
+    assert_eq!(unnamed.status, 400);
+}
