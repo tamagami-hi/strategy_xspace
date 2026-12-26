@@ -4,10 +4,12 @@ use crate::whatif::form::{Dial, Form, Group, Key, Kind, Shape};
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, drawn, middle_90};
 use crate::whatif::threads::spread;
+use crate::whatif::times::{MadeTime, Times};
 use std::cmp::Ordering;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Made {
+    pub time: MadeTime,
     pub dial: Dial,
     pub ranges: Vec<[f64; 2]>,
     pub days: usize,
@@ -46,6 +48,10 @@ impl Dialled for Ruled<'_> {
         self.form.shape
     }
 
+    fn time(&self, key: Key) -> Option<f64> {
+        Some(self.rule.at(self.form, key)?.time.value())
+    }
+
     fn dial(&self, key: Key) -> Option<Dial> {
         Some(self.rule.at(self.form, key)?.dial)
     }
@@ -63,11 +69,12 @@ pub enum Ranges {
 
 pub fn make_year(
     days: &[DayCells],
-    year: i32,
+    times: &Times,
     numbers: &Numbers,
     ranges: Ranges,
     threads: usize,
 ) -> YearRule {
+    let year = times.year;
     let before: Vec<&DayCells> = days.iter().filter(|day| day.date.year() < year).collect();
     let wanted: Vec<(Form, Key)> = Form::all()
         .flat_map(|form| Key::all().map(move |key| (form, key)))
@@ -76,7 +83,7 @@ pub fn make_year(
         days: &before,
         numbers,
         ranges,
-        year,
+        times,
     };
     YearRule {
         year,
@@ -88,7 +95,7 @@ struct Making<'a> {
     days: &'a [&'a DayCells],
     numbers: &'a Numbers,
     ranges: Ranges,
-    year: i32,
+    times: &'a Times,
 }
 
 pub(super) struct Found {
@@ -99,20 +106,26 @@ pub(super) struct Found {
 
 impl Making<'_> {
     fn dial(&self, form: Form, key: Key) -> Option<Made> {
-        let by = |kind| {
-            key.group
-                .neighbours()
-                .find_map(|group| self.made_in(Form { kind, ..form }, Key { group, ..key }))
+        let one = Form {
+            kind: Kind::One,
+            ..form
         };
-        by(form.kind).or_else(|| by(Kind::One))
+        key.group.neighbours().find_map(|group| {
+            let key = Key { group, ..key };
+            self.made_in(form, key).or_else(|| self.made_in(one, key))
+        })
     }
 
     fn made_in(&self, form: Form, key: Key) -> Option<Made> {
+        let time = self.times.at(key.after, key.group)?;
         let held: Vec<(f64, &Cell)> = self
             .days
             .iter()
-            .filter_map(|day| Some((day.vix, day.at(key)?)))
+            .filter_map(|day| Some((day.vix, day.at(key, time.step)?)))
             .collect();
+        if form.kind != Kind::One && held.len() < self.numbers.least_days_for_two {
+            return None;
+        }
         let shape = form.shape as usize;
         let curves = |held: &[(f64, &Cell)]| {
             let values: Vec<[f64; 2]> =
@@ -164,6 +177,7 @@ impl Making<'_> {
         };
         let two = form.kind == Kind::GrowsWithTheMove;
         Some(Made {
+            time,
             dial,
             ranges: ranges
                 .into_iter()
@@ -187,7 +201,7 @@ impl Making<'_> {
     }
 
     fn seed(&self, (form, key): (Form, Key)) -> u64 {
-        SEED ^ ((self.year as u64) << 16 | place(form, key) as u64)
+        SEED ^ ((self.times.year as u64) << 16 | place(form, key) as u64)
     }
 }
 

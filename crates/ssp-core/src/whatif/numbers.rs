@@ -2,6 +2,10 @@ const FINE_FROM: i32 = -20;
 const FINE_TO: i32 = 80;
 const FINE: f64 = 0.05;
 const COARSE: [f64; 8] = [1.0, 2.0, 4.0, 6.0, 9.0, 13.0, 18.0, 25.0];
+const COARSER: [f64; 18] = [
+    -6.0, -2.5, -1.0, -0.5, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 6.0,
+    10.0,
+];
 const LEVEL_FINE: f64 = 0.2;
 const LEVEL_OUTER: [f64; 4] = [1.0, 3.0, 7.0, 15.0];
 const GROWTH_OUTER: [f64; 3] = [1.0, 3.0, 7.0];
@@ -9,8 +13,12 @@ const GROWTH_OUTER: [f64; 3] = [1.0, 3.0, 7.0];
 #[derive(Debug, Clone, PartialEq)]
 pub struct Numbers {
     pub start_every: u64,
+    pub times_every: u64,
     pub least_days: usize,
+    pub least_days_for_two: usize,
     pub redraws: usize,
+    pub coarse: Vec<f64>,
+    pub finest: f64,
     pub nodes: Vec<f64>,
     pub levels: Vec<f64>,
     pub growths: Vec<f64>,
@@ -23,8 +31,12 @@ impl Numbers {
         let growths = (-5..=10).map(|step| f64::from(step) * LEVEL_FINE);
         Self {
             start_every: 300,
-            least_days: 140,
+            times_every: 900,
+            least_days: 40,
+            least_days_for_two: 100,
             redraws: 2_000,
+            coarse: COARSER.to_vec(),
+            finest: FINE,
             nodes: with_outer(fine.collect(), &COARSE),
             levels: with_outer(levels.collect(), &LEVEL_OUTER),
             growths: with_outer(growths.collect(), &GROWTH_OUTER),
@@ -38,6 +50,23 @@ impl Numbers {
             growths: widened(&self.growths),
             ..self.clone()
         }
+    }
+
+    pub fn finer(&self, best: &[f64]) -> Option<Self> {
+        let mut nodes = self.nodes.clone();
+        for pair in self.nodes.windows(2) {
+            let (low, high) = (pair[0], pair[1]);
+            let steps = ((high - low) / self.finest).round() as u32;
+            if steps > 1 && best.iter().any(|dial| *dial == low || *dial == high) {
+                nodes.extend((1..steps).map(|step| low + f64::from(step) * self.finest));
+            }
+        }
+        nodes.sort_by(f64::total_cmp);
+        let finer = nodes.len() > self.nodes.len();
+        finer.then(|| Self {
+            nodes,
+            ..self.clone()
+        })
     }
 }
 

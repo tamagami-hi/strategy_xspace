@@ -67,10 +67,10 @@ fn step(
         group: Group::of(&day.day, day.clock().settles(), start),
         way: Way::of(then.moment.index, now.moment.index),
     };
-    let dial = rule.dial(key)?.at(day.vix, ahead.usual_days());
+    let rule = rule.rule(key, day.vix, ahead.usual_days())?;
     let (mut real, mut predicted) = (Vec::new(), Vec::new());
     for point in &now.points {
-        let sigma = ahead.sigma(ahead.strike_at(point.x), rule.shape().rule(dial));
+        let sigma = ahead.sigma(ahead.strike_at(point.x), rule);
         if let Some(sigma) = sigma.filter(|sigma| *sigma > 0.0) {
             real.push(*point);
             predicted.push(Point { sigma, ..*point });

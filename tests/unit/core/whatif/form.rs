@@ -43,7 +43,9 @@ fn every_form_and_every_key_has_its_own_place() {
     assert_eq!(keys, (0..Key::COUNT).collect::<Vec<usize>>());
     let mut names: Vec<&str> = Form::all().map(Form::name).collect();
     names.dedup();
-    assert_eq!(names.len(), 6);
+    assert_eq!(names.len(), 9);
+    assert_eq!(names[6..], ["c_one", "c_calm_nervous", "c_grows"]);
+    assert_eq!(Shape::Slope.rule(1.4), Shape::Slope.timed(0.0, 1.4));
 }
 
 #[test]

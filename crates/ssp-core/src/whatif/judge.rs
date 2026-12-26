@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 
 pub const JUDGED_WITHIN: f64 = 0.03;
 pub const FIRST_START: u64 = 300;
+pub(super) const OUTSIDE: &str = "contract_outside_the_smile";
 const LAST_PART: u64 = 1800;
 const PPB: f64 = 1e9;
 const MILLIS: u64 = 1000;
@@ -151,7 +152,7 @@ pub(super) struct Lost {
 impl Lost {
     pub(super) fn named(self) -> impl Iterator<Item = (&'static str, u64)> {
         let named = [
-            ("contract_outside_the_smile", self.outside),
+            (OUTSIDE, self.outside),
             ("contract_not_traded_at_the_end", self.untraded),
             ("contract_not_listed_at_the_end", self.unlisted),
         ];

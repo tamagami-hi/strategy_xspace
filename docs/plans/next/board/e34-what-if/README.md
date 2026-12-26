@@ -28,7 +28,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 4. **The nearest expiry only.** 0 and 1 trading day left carry the marks. The monthly expiry comes in a second version.
 5. **Measured before built.** Stage 2 starts only if the volatility rule passes its marks ([measure.md](measure.md#the-pass-marks)).
 6. **2024 is locked, and everything from 1 September 2026.** They are opened once, at the end, and what they say stands.
-7. **The price of an option** is Black's formula on the forward the chain itself implies. The smile moves by one dial, set apart for falls and rises and by time left, not held between the two simple rules.
+7. **The price of an option** is Black's formula on the forward the chain itself implies. The smile answers a move by one dial, set apart for falls and rises and by time left, not held between the two simple rules, and the passing of time by a second one.
 8. **The paths** are past surprises scaled to the size expected now (India VIX, today so far, the last days), big jumps too, taken in runs of one to two hours, mostly from days that began with a similar India VIX. 2,000 at once.
 9. **The engine never sees the rest of the day.** It is given the data up to the minute and nothing else, and a test proves it.
 10. **Everything is made again at every minute,** the 2,000 paths, the edges and the three highlighted lines, **with the same dice,** so the picture moves because the market moved.
@@ -110,8 +110,8 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 Each is the simplest that keeps the rules; say so in the report if one proves wrong.
 
 1. **Rust, in `ssp-core`,** not the Python worker: the rule that is measured is then the very code that prices the page, through the one candle reader and the one Black formula.
-2. **The dial's zero is "the smile moves with the index", its one is "each strike keeps its volatility"** (for small moves). So the published figure at 30 days, 1.4, reads the same on our scale.
-3. **Six forms of the rule are tried, fixed now:** two shapes, each with one dial, with two (a calm and a nervous start), or with one that grows with the size of the move. Nothing else may be tried without a new plan.
+2. **The dial's zero is "the smile moves with the index", its one is "each strike keeps its volatility"** (for small moves). So the published figure at 30 days, 1.4, reads the same on our scale. Beside it stands a **time dial** with the same two ends, for what the smile does while nothing moves (2026-12-26, from the review of part 1 and before anything was measured: one dial had to stand for both, and time alone moved it).
+3. **Nine forms of the rule are tried, fixed now:** three shapes, each with one dial, with two (a calm and a nervous start), or with one that grows with the size of the move. The third shape, a slope of its own, was added with the time dial (it was six): the first two lean on the smile's own slope and cannot hold a nearly flat smile whose volatility answers all the same. Nothing else may be tried without a new plan.
 4. **Errors are counted in rupees and a dial is fitted in rupees,** since that is what is marked.
 5. **The index's real move is fed in as the index itself** (the forward moves in the same ratio), so no later option price reaches a prediction.
 6. **Volatility is counted per usual day on our own clock,** and turned into the yearly figure the app shows only where it is shown.

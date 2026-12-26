@@ -14,7 +14,7 @@ T3 to T13 of [the plan](README.md). Nothing here touches the app's pages. **[p]*
 | `clock.rs` | the variance clock |
 | `cut.rs` | one minute's forward and smile |
 | `rules.rs`, `average.rs` | the two simple rules and the dial; the settlement average |
-| `cells.rs`, `make.rs` | the judged options and their errors; the making of a rule |
+| `times.rs`, `cells.rs`, `make.rs` | the time dial; the judged options and their errors; the making of a rule |
 | `marks.rs` | the marks |
 | `own.rs`, `nights.rs`, `spreads.rs` | volatility's own part; the nights; bid and ask |
 | `rule.rs` | the rule as a file, read by the page's engine |
@@ -93,17 +93,19 @@ d has no limits: the search widens until its best value lies inside. "12% everyw
 | **1** | one trading day left |
 | **2 or more** | shown apart, carries no mark (the 64 days with 5 or more left are too few for a group) |
 
-A dial rests on at least 140 different days **[p]**; with fewer it takes its neighbour's group, and the file says so. The last 30 minutes of an expiry day never make a dial: they are priced from the settlement average, and judged in rupees with the last hour.
+**A dial rests on its own group first:** one dial on at least 40 different days **[p]**, a form with two dials on at least 100 **[p]**. With fewer than 100 such a form takes its own group's one dial, and only a group without 40 days takes its neighbour's; the file says so either way. With 0 days left there were 50 days before 2020, and 2020 holds 51 of the 123 fast falls: a higher limit would judge them by a dial made from other days than the installed rule's. On made-up markets a dial from 50 days costs 2 to 3% on fast days, a borrowed one that is off by half up to 18%. The last 30 minutes of an expiry day never make a dial: they are priced from the settlement average, and judged in rupees with the last hour.
 
-**Six forms** are tried, no more: shape A or B, each with one dial; with two, split at the median India VIX of its making days (a calm and a nervous start); or with a dial that **grows with the size of the move**, d = d0 + d1·|move in usual days|. In the daily figures India VIX rose 0.43 points for each 1% on small falls and 1.39 on falls of over 3%.
+**Nine forms** are tried, no more: shape A, B or C, each with one dial; with two, split at the median India VIX of its making days (a calm and a nervous start); or with a dial that **grows with the size of the move**, d = d0 + d1·|move in usual days|. In the daily figures India VIX rose 0.43 points for each 1% on small falls and 1.39 on falls of over 3%.
 
 **Starts and times.** A start every 5 minutes from 09:20 **[p]**; after 1, 5, 15, 60 and 135 minutes, and at the day's close (the index's last minute).
 
 **A judged option:** the strike's option out of the money at t, traded at both t and u and found in both by its strike (the list of strikes moves from day to day), at most 3% from F(t); those further out are shown apart. Its error is |predicted − real close| in rupees a unit. A day's error is the mean over its starts and options. On a fast day the judged start is the one whose next 60 minutes hold the largest fall (or rise), one start for a day; the real move is fed in, so choosing the day by its move is fair here.
 
-**Making a dial:** the value with the least sum of daily errors over its making days, each day once. Its **range** is the middle 90 of 100 values found when whole days are drawn again at random, 2,000 times **[p]**, with a fixed seed.
+**Making the time dial,** first, for each time u − t and each group, falls and rises together: c in steps of 0.1, with one dial of the answer for each side on a coarse grid and in each of the three shapes, a start every 15 minutes; the c with the least sum of daily errors in any shape. All forms are then made with that c. It needs 40 days, like one dial. If the smile is nearly flat, c has little to say, and its range shows it.
 
-**Choosing the form:** the least sum of daily errors over the tested years, at 60 minutes and at the close together, 0 and 1 day left. Two dials are taken over one only if their gain stays above zero in 95 of 100 redraws.
+**Making a dial:** the value with the least sum of daily errors over its making days, each day once. The search runs in steps of 0.05 where dials are likely (−1 to 4), wider outside it; a best value out there is searched again in steps of 0.05 between its neighbours. Its **range** is the middle 90 of 100 values found when whole days are drawn again at random, 2,000 times **[p]**, with a fixed seed.
+
+**Choosing the form:** the least sum of daily errors over the tested years, at 60 minutes and at the close together, 0 and 1 day left. A form with two dials is taken over one dial only if their gain stays above zero in 95 of 100 redraws.
 
 **Volatility's own part** (T10): what is left after the rule, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move. The step is the five minutes before the minute; for the figures alone also the 60 minutes after a start every five minutes. The report says what share of the change the index explains, at both.
 
@@ -181,7 +183,7 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
   - `clock`: its days, `left_out`, `nights_left_out` and `missed`; `files_skipped`: file names that are no day's;
   - `nights_left_out`: each evening whose night could not be read, and why.
 - `exam.json`, from an exam: the same, with the whole `opening` as it was recorded and the `rule` it judged (its checksum, version, form, commit, build and inputs), `admin_rows_are_the_rule_s`, its days, errors and marks. Asked again it differs in `opening` alone.
-- `days.csv`: one row a day, side and time: the errors of M, K and the six forms.
+- `days.csv`: one row a day, side and time: the errors of M, K and the nine forms.
 - `gaps.csv`: one row a day: the forward less the index at 09:20 and at the close. In the months of the closing auction the options look to it before the index moves; that gap is in the error at the close, the same for every rule.
 - `own.csv`, `nights.csv`, `spreads.csv`. In `own.csv` a day older than every rule is read with the first rule there is, a later year's; its `rule_year` says so, and no figure counts it.
 - `time.json` and `time.csv` from `check whatif time` (T40): every part with its ratio, its range, its days and its outcome; one row a day, part and place, with the figures by M and by K.
@@ -222,9 +224,9 @@ Tests: with no move only the time dial counts, and no shape and no d; A(0, 0) = 
 
 ### T7: the errors, and the making of a rule
 
-`cells.rs`, `make.rs`: the judged options of a day, its errors for M, K and a grid of dials (kept as sums, so redraws cost no new prices), the making by year, the choice of form.
+`times.rs`, `cells.rs`, `make.rs`: the judged options of a day, its errors for M, K and a grid of dials (kept as sums, so redraws cost no new prices), the time dial and the making by year, the choice of form.
 
-Tests: on made-up years with a true dial of 1.4 for falls and 0.8 for rises the making finds both within their ranges; a tested year's own days never enter its rule (its cells replaced by nonsense change nothing in its dial); the fast day's one start. Control: make with the year included.
+Tests: on made-up years with a true dial of 1.4 for falls and 0.8 for rises the making finds both within their ranges, and the true c where the market keeps 0, 0.3, 0.6 or 1 of each strike's volatility; a market half way between M and K is held by A, a flat smile that answers all the same by C alone; a form with two dials asks its own group's one dial before any neighbour; a tested year's own days never enter its rule (its cells replaced by nonsense change nothing in its dial); the fast day's one start. Control: make with the year included.
 
 ### T8: marks A
 

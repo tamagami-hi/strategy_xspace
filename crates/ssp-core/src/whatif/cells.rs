@@ -1,13 +1,15 @@
 use crate::whatif::form::{Key, Shape};
 use crate::whatif::judge::{Contract, JUDGED_WITHIN, Judged, Missed, Pair};
 use crate::whatif::numbers::Numbers;
-use crate::whatif::rules::{Ahead, Rule};
+use crate::whatif::rules::{Ahead, Rule, TIMES};
+use crate::whatif::times::Needed;
 use std::collections::BTreeMap;
 use time::Date;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cell {
     pub key: Key,
+    pub time: usize,
     pub curves: [Vec<f32>; Shape::ALL.len()],
     pub grown: [Vec<f32>; Shape::ALL.len()],
 }
@@ -20,8 +22,9 @@ pub struct DayCells {
 }
 
 impl DayCells {
-    pub fn at(&self, key: Key) -> Option<&Cell> {
-        self.cells.iter().find(|cell| cell.key == key)
+    pub fn at(&self, key: Key, time: usize) -> Option<&Cell> {
+        let wanted = |cell: &&Cell| (cell.key, cell.time) == (key, time);
+        self.cells.iter().find(wanted)
     }
 }
 
@@ -50,14 +53,14 @@ impl Gathered {
         }
     }
 
-    fn add(&mut self, pair: &Pair<'_>, numbers: &Numbers) {
+    fn add(&mut self, pair: &Pair<'_>, time: usize, numbers: &Numbers) {
         let mut curves = Shape::ALL.map(|_| vec![0.0; numbers.nodes.len()]);
         for contract in pair.contracts.iter().filter(|held| makes_a_dial(held)) {
             self.options += 1;
             for (shape, curve) in Shape::ALL.into_iter().zip(&mut curves) {
                 for (sum, dial) in curve.iter_mut().zip(&numbers.nodes) {
-                    *sum +=
-                        (priced(&pair.ahead, contract, shape.rule(*dial)) - contract.real).abs();
+                    let rule = shape.timed(TIMES[time], *dial);
+                    *sum += (priced(&pair.ahead, contract, rule) - contract.real).abs();
                 }
             }
         }
@@ -76,11 +79,12 @@ impl Gathered {
         }
     }
 
-    fn mean(self, key: Key) -> Cell {
+    fn mean(self, (key, time): (Key, usize)) -> Cell {
         let options = f64::from(self.options);
         let means = |sums: Vec<f64>| sums.into_iter().map(|sum| (sum / options) as f32).collect();
         Cell {
             key,
+            time,
             curves: self.curves.map(means),
             grown: self.grown.map(means),
         }
@@ -97,14 +101,16 @@ pub(super) fn priced(ahead: &Ahead<'_>, contract: &Contract, rule: Rule) -> f64 
     price.unwrap_or(f64::NAN)
 }
 
-pub fn day_cells(day: &Judged, numbers: &Numbers) -> DayCells {
-    let mut gathered: BTreeMap<Key, Gathered> = BTreeMap::new();
+pub fn day_cells(day: &Judged, numbers: &Numbers, needed: &Needed) -> DayCells {
+    let mut gathered: BTreeMap<(Key, usize), Gathered> = BTreeMap::new();
     day.each_pair(numbers.start_every, &mut Missed::new(), |pair| {
         if pair.makes {
-            gathered
-                .entry(pair.key)
-                .or_insert_with(|| Gathered::new(numbers))
-                .add(pair, numbers);
+            for time in needed.at(pair.key) {
+                gathered
+                    .entry((pair.key, *time))
+                    .or_insert_with(|| Gathered::new(numbers))
+                    .add(pair, *time, numbers);
+            }
         }
     });
     DayCells {

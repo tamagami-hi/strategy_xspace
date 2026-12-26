@@ -32,6 +32,7 @@ mod spots;
 pub mod spreads;
 pub mod still;
 pub mod threads;
+pub mod times;
 pub mod verdicts;
 
 #[cfg(test)]

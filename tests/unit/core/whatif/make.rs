@@ -3,6 +3,7 @@ use crate::whatif::cells::day_cells;
 use crate::whatif::form::{After, Way};
 use crate::whatif::judge::Judged;
 use crate::whatif::made::{Held, Market, Truth, weekdays};
+use crate::whatif::times::Needed;
 use std::sync::OnceLock;
 use time::Date;
 use time::macros::date;
@@ -10,8 +11,12 @@ use time::macros::date;
 pub(crate) fn small() -> Numbers {
     Numbers {
         start_every: 2_700,
+        times_every: 2_700,
         least_days: 5,
+        least_days_for_two: 10,
         redraws: 200,
+        coarse: vec![-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0],
+        finest: 0.2,
         nodes: (-5..=15).map(|step| f64::from(step) / 5.0).collect(),
         levels: (-2..=6).map(|step| f64::from(step) / 2.0).collect(),
         growths: vec![-0.5, -0.25, 0.0, 0.25, 0.5],
@@ -31,10 +36,15 @@ pub(crate) fn years() -> Vec<Date> {
 
 pub(crate) fn cells_of(truth: Truth, numbers: &Numbers) -> Vec<DayCells> {
     let held = Held::of(Market::of(truth, years()));
+    let needed = Needed::by(&[at_nothing(2021)]);
     spread(4, &held.market.days(), |day| {
         let judged = Judged::read(*day, &held.market.frames(day), &held.known()).unwrap();
-        day_cells(&judged, numbers)
+        day_cells(&judged, numbers, &needed)
     })
+}
+
+fn at_nothing(year: i32) -> Times {
+    Times::alike(year, 0)
 }
 
 fn known_market() -> &'static [DayCells] {
@@ -52,7 +62,15 @@ pub(crate) fn known_rules() -> &'static [YearRule] {
     static RULES: OnceLock<Vec<YearRule>> = OnceLock::new();
     RULES.get_or_init(|| {
         (2019..=2022)
-            .map(|year| make_year(known_market(), year, &small(), Ranges::Drawn, 4))
+            .map(|year| {
+                make_year(
+                    known_market(),
+                    &at_nothing(year),
+                    &small(),
+                    Ranges::Drawn,
+                    4,
+                )
+            })
             .collect()
     })
 }
@@ -75,7 +93,13 @@ fn dial(made: &Made) -> f64 {
 
 #[test]
 fn the_making_finds_the_market_s_own_dials_for_falls_and_rises_within_their_ranges() {
-    let rule = make_year(known_market(), 2021, &small(), Ranges::Drawn, 4);
+    let rule = make_year(
+        known_market(),
+        &at_nothing(2021),
+        &small(),
+        Ranges::Drawn,
+        4,
+    );
     for (way, truth) in [(Way::Fall, 1.4), (Way::Rise, 0.8)] {
         for group in [Group::ExpiryDay, Group::OneLeft] {
             let made = rule.at(ONE, key(After::Sixty, group, way)).unwrap();
@@ -93,7 +117,13 @@ fn the_making_finds_the_market_s_own_dials_for_falls_and_rises_within_their_rang
 
 #[test]
 fn a_tested_year_s_own_days_and_later_ones_never_enter_its_rule() {
-    let clean = make_year(known_market(), 2020, &small(), Ranges::Drawn, 4);
+    let clean = make_year(
+        known_market(),
+        &at_nothing(2020),
+        &small(),
+        Ranges::Drawn,
+        4,
+    );
     let mut spoilt = known_market().to_vec();
     for day in spoilt.iter_mut().filter(|day| day.date.year() >= 2020) {
         for cell in &mut day.cells {
@@ -103,18 +133,27 @@ fn a_tested_year_s_own_days_and_later_ones_never_enter_its_rule() {
             }
         }
     }
-    assert_eq!(make_year(&spoilt, 2020, &small(), Ranges::Drawn, 4), clean);
-    assert_ne!(
-        make_year(&spoilt, 2021, &small(), Ranges::Drawn, 4),
-        make_year(known_market(), 2021, &small(), Ranges::Drawn, 4)
+    assert_eq!(
+        make_year(&spoilt, &at_nothing(2020), &small(), Ranges::Drawn, 4),
+        clean
     );
-    assert!(make_year(known_market(), 2019, &small(), Ranges::None, 1).is_empty());
+    assert_ne!(
+        make_year(&spoilt, &at_nothing(2021), &small(), Ranges::Drawn, 4),
+        make_year(
+            known_market(),
+            &at_nothing(2021),
+            &small(),
+            Ranges::Drawn,
+            4
+        )
+    );
+    assert!(make_year(known_market(), &at_nothing(2019), &small(), Ranges::None, 1).is_empty());
 }
 
 #[test]
 fn a_market_whose_smile_only_moves_with_the_index_makes_a_dial_of_nothing() {
     let cells = cells_of(Truth::Moves, &small());
-    let rule = make_year(&cells, 2021, &small(), Ranges::None, 4);
+    let rule = make_year(&cells, &at_nothing(2021), &small(), Ranges::None, 4);
     for way in Way::ALL {
         let made = rule
             .at(ONE, key(After::Sixty, Group::OneLeft, way))
@@ -129,11 +168,24 @@ fn a_market_whose_smile_only_moves_with_the_index_makes_a_dial_of_nothing() {
     assert_eq!(ruled.shape(), Shape::Height);
     assert!(of(Group::OneLeft).is_some());
     assert_eq!(of(Group::OneLeft).map(|dial| dial.at(12.0, 1.0)), Some(0.0));
+    let at = key(After::Sixty, Group::OneLeft, Way::Fall);
+    assert_eq!(
+        ruled.rule(at, 12.0, 1.0),
+        Some(Shape::Height.timed(0.0, 0.0))
+    );
 }
 
 #[test]
 fn the_rule_is_the_same_on_one_thread_and_on_three() {
-    let by = |threads| make_year(known_market(), 2021, &small(), Ranges::Drawn, threads);
+    let by = |threads| {
+        make_year(
+            known_market(),
+            &at_nothing(2021),
+            &small(),
+            Ranges::Drawn,
+            threads,
+        )
+    };
     assert_eq!(by(1), by(3));
 }
 
@@ -160,8 +212,9 @@ fn known(at: usize, vix: f64, group: Group, usual_days: f64, truth: f64) -> DayC
         vix,
         cells: vec![Cell {
             key: key(After::Close, group, Way::Fall),
-            curves: [nodes.clone(), nodes],
-            grown: [grown.clone(), grown],
+            time: 0,
+            curves: [nodes.clone(), nodes.clone(), nodes],
+            grown: [grown.clone(), grown.clone(), grown],
         }],
     }
 }
@@ -180,7 +233,7 @@ fn a_calm_and_a_nervous_dial_part_at_the_median_vix_of_their_making_days() {
         })
         .collect();
     let at = key(After::Close, Group::OneLeft, Way::Fall);
-    let rule = make_year(&days, 2020, &small(), Ranges::Drawn, 1);
+    let rule = make_year(&days, &at_nothing(2020), &small(), Ranges::Drawn, 1);
     let made = rule.at(form, at).unwrap();
     assert_eq!(
         made.dial,
@@ -193,15 +246,62 @@ fn a_calm_and_a_nervous_dial_part_at_the_median_vix_of_their_making_days() {
     assert_eq!(made.ranges, [[0.4, 0.4], [2.0, 2.0]]);
     let few = make_year(
         &days[2..],
-        2020,
+        &at_nothing(2020),
         &Numbers {
-            least_days: 6,
+            least_days_for_two: 11,
             ..small()
         },
         Ranges::None,
         1,
     );
     assert!(matches!(few.at(form, at).unwrap().dial, Dial::One { .. }));
+}
+
+#[test]
+fn a_dial_is_made_from_the_cells_of_its_year_s_time_dial_and_names_it() {
+    let days: Vec<DayCells> = (0..8)
+        .map(|at| {
+            let mut day = known(at, 12.0, Group::OneLeft, 1.0, 0.6);
+            let other = known(at, 12.0, Group::OneLeft, 1.0, 1.4).cells;
+            day.cells
+                .extend(other.into_iter().map(|cell| Cell { time: 4, ..cell }));
+            day
+        })
+        .collect();
+    let at = key(After::Close, Group::OneLeft, Way::Fall);
+    for (step, truth) in [(0, 0.6), (4, 1.4)] {
+        let times = Times::alike(2020, step);
+        let rule = make_year(&days, &times, &small(), Ranges::None, 1);
+        let made = rule.at(ONE, at).unwrap();
+        assert_eq!((dial(made), made.time.step), (truth, step));
+        let ruled = Ruled {
+            form: ONE,
+            rule: &rule,
+        };
+        assert_eq!(ruled.time(at), Some(made.time.value()));
+    }
+    let none = make_year(&days, &Times::alike(2020, 9), &small(), Ranges::None, 1);
+    assert!(none.is_empty());
+}
+
+#[test]
+fn a_form_with_two_dials_asks_its_own_group_s_one_dial_before_any_neighbour() {
+    let mut days: Vec<DayCells> = (0..12)
+        .map(|at| known(at, 10.0 + at as f64, Group::More, 1.0, 1.4))
+        .collect();
+    days.extend((12..19).map(|at| known(at, 12.0, Group::OneLeft, 1.0, 0.6)));
+    let rule = make_year(&days, &at_nothing(2020), &small(), Ranges::None, 1);
+    for kind in [Kind::CalmAndNervous, Kind::GrowsWithTheMove] {
+        let form = Form { kind, ..ONE };
+        let at = |group| rule.at(form, key(After::Close, group, Way::Fall)).unwrap();
+        let own = at(Group::OneLeft);
+        assert_eq!((own.from, own.days), (Group::OneLeft, 7), "{kind:?}");
+        assert_eq!(own.dial, Dial::One { dial: 0.6 });
+        assert_eq!(at(Group::ExpiryDay).dial, Dial::One { dial: 0.6 });
+        let further = at(Group::More);
+        assert_eq!((further.from, further.days), (Group::More, 12));
+        assert!(!matches!(further.dial, Dial::One { .. }), "{kind:?}");
+    }
 }
 
 #[test]
@@ -216,7 +316,7 @@ fn a_dial_that_grows_finds_its_level_and_its_growth() {
             known(at, 12.0, Group::OneLeft, usual_days, 1.0 + 0.5 * usual_days)
         })
         .collect();
-    let rule = make_year(&days, 2020, &small(), Ranges::Drawn, 1);
+    let rule = make_year(&days, &at_nothing(2020), &small(), Ranges::Drawn, 1);
     let made = rule
         .at(form, key(After::Close, Group::OneLeft, Way::Fall))
         .unwrap();
@@ -242,7 +342,7 @@ fn with_too_few_days_a_dial_is_its_neighbour_s_group_and_says_so() {
             least_days,
             ..small()
         };
-        make_year(&days, 2020, &numbers, Ranges::None, 1)
+        make_year(&days, &at_nothing(2020), &numbers, Ranges::None, 1)
     };
     let one = |rule: &YearRule, group| {
         let made = rule.at(ONE, key(After::Close, group, Way::Fall))?;

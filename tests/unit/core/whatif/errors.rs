@@ -3,31 +3,36 @@ use crate::whatif::cells::tests::{judged, market};
 use crate::whatif::judge::Missed;
 use crate::whatif::spot::Minutes;
 
-struct Fixed(Shape, Option<f64>);
+struct Fixed(Shape, f64, Option<f64>);
 
 impl Dialled for Fixed {
     fn shape(&self) -> Shape {
         self.0
     }
 
+    fn time(&self, _: Key) -> Option<f64> {
+        Some(self.1)
+    }
+
     fn dial(&self, _: Key) -> Option<Dial> {
-        self.1.map(|dial| Dial::One { dial })
+        self.2.map(|dial| Dial::One { dial })
     }
 }
 
 #[test]
-fn a_blend_of_nothing_errs_as_m_and_every_option_is_in_one_row() {
+fn a_blend_of_nothing_errs_as_m_and_a_whole_one_as_k_and_every_option_is_in_one_row() {
     let held = market();
     let day = judged(&held, 0);
     let rules: [&dyn Dialled; 2] = [
-        &Fixed(Shape::Blend, Some(0.0)),
-        &Fixed(Shape::Blend, Some(1.0)),
+        &Fixed(Shape::Blend, 0.0, Some(0.0)),
+        &Fixed(Shape::Blend, 1.0, Some(1.0)),
     ];
     let errors = day_errors(&day, 1_800, &rules);
     let mut options = 0;
     for row in &errors.rows {
         assert_eq!(row.errors[2], row.errors[MOVES]);
-        assert_ne!(row.errors[3], row.errors[MOVES]);
+        let whole = row.errors[3] - row.errors[KEEPS];
+        assert!(whole.abs() < 0.01 * row.errors[KEEPS].max(0.1), "{row:?}");
         options += row.options as usize;
     }
     let (mut counted, mut wide, mut few) = (0, 0, 0);
@@ -84,7 +89,7 @@ fn a_day_tells_how_far_the_options_forward_stood_from_the_index_at_its_first_sta
 fn a_fast_day_has_one_judged_start_the_one_before_its_largest_hour() {
     let held = market();
     let day = judged(&held, 0);
-    let right = Fixed(Shape::Height, Some(1.4));
+    let right = Fixed(Shape::Height, 0.0, Some(1.4));
     let errors = day_errors(&day, 300, &[&right]);
     assert!(errors.is_fast(Way::Fall) && !errors.is_fast(Way::Rise));
     assert!(errors.is_faster(Way::Fall));
@@ -119,7 +124,7 @@ fn a_fast_day_has_one_judged_start_the_one_before_its_largest_hour() {
 fn a_pair_a_rule_has_no_dial_for_is_judged_by_none() {
     let held = market();
     let day = judged(&held, 0);
-    let errors = day_errors(&day, 1_800, &[&Fixed(Shape::Blend, None)]);
+    let errors = day_errors(&day, 1_800, &[&Fixed(Shape::Blend, 0.0, None)]);
     assert!(errors.rows.is_empty() && errors.fast.is_empty());
     assert!(errors.missed["pair_no_dial"] > 10);
 }

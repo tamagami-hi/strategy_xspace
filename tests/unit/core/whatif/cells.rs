@@ -1,13 +1,18 @@
 use super::*;
 use crate::whatif::form::{After, Group, Way};
 use crate::whatif::made::{Held, Market, Truth, weekdays};
+use crate::whatif::times::Times;
 use time::macros::date;
 
 fn numbers() -> Numbers {
     Numbers {
         start_every: 1_800,
+        times_every: 1_800,
         least_days: 1,
+        least_days_for_two: 2,
         redraws: 50,
+        coarse: vec![0.0, 1.0],
+        finest: 0.1,
         nodes: (-10..=30).map(|step| f64::from(step) / 10.0).collect(),
         levels: vec![0.0, 0.8, 1.4, 2.0],
         growths: vec![0.0, 0.5],
@@ -41,18 +46,20 @@ const HOUR_AHEAD: Key = Key {
 #[test]
 fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
     let held = market();
-    let numbers = numbers();
+    let (numbers, needed) = (numbers(), Needed::by(&[Times::alike(2023, 0)]));
     for (at, way, truth) in [(0, Way::Fall, 1.4), (2, Way::Rise, 0.8)] {
-        let cells = day_cells(&judged(&held, at), &numbers);
+        let cells = day_cells(&judged(&held, at), &numbers, &needed);
         assert!(cells.cells.iter().all(|cell| cell.key.way == way));
-        let cell = cells.at(Key { way, ..HOUR_AHEAD }).unwrap();
-        let [blend, height] = &cell.curves;
+        let cell = cells.at(Key { way, ..HOUR_AHEAD }, 0).unwrap();
+        let [blend, height, slope] = &cell.curves;
         let found = lowest(&numbers.nodes, height);
         assert!((found - truth).abs() < 0.21, "{way:?}: {found}");
         let error = |curve: &[f32], dial: f64| curve[(dial * 10.0 + 10.0).round() as usize];
         assert!(error(height, truth) < 0.5 * error(height, 0.0));
         assert_eq!(error(blend, 0.0), error(height, 0.0));
-        let [_, grown] = &cell.grown;
+        assert_eq!(error(slope, 0.0), error(height, 0.0));
+        assert!(error(slope, truth) != error(height, truth));
+        let [_, grown, _] = &cell.grown;
         let level = |level: usize| grown[level * numbers.growths.len()];
         assert!((level(1) - error(height, 0.8)).abs() < 1e-5);
         assert!((level(2) - error(height, 1.4)).abs() < 1e-5);
@@ -64,9 +71,10 @@ fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
 fn nothing_priced_in_the_last_thirty_minutes_of_an_expiry_day_makes_a_dial() {
     let held = market();
     let day = held.market.days()[1];
+    let needed = Needed::by(&[Times::alike(2023, 0)]);
     let cells = |frames: &[crate::candles::chain::ChainFrame]| {
         let judged = Judged::read(day, frames, &held.known()).unwrap();
-        day_cells(&judged, &numbers()).cells
+        day_cells(&judged, &numbers(), &needed).cells
     };
     let whole = held.market.frames(&day);
     let mut late = whole.clone();
@@ -88,4 +96,26 @@ fn a_dial_that_grows_is_read_from_the_same_curve_at_the_move_s_own_dial() {
     let at = |dial| read(&nodes, &curve, dial);
     assert_eq!((at(0.0), at(0.5), at(2.0)), (4.0, 3.0, 4.0));
     assert_eq!((at(-1.0), at(4.0)), (6.0, 8.0));
+}
+
+#[test]
+fn a_day_has_a_cell_for_every_time_dial_that_some_year_needs_and_reads_its_smile_by_it() {
+    let held = market();
+    let day = judged(&held, 0);
+    let years = [
+        Times::alike(2021, 0),
+        Times::alike(2022, 7),
+        Times::alike(2023, 0),
+    ];
+    let needed = Needed::by(&years);
+    assert_eq!(needed.at(HOUR_AHEAD), [0, 7]);
+    let cells = day_cells(&day, &numbers(), &needed);
+    let of = |time| cells.at(HOUR_AHEAD, time);
+    let (keeps_shape, between) = (of(0).unwrap(), of(7).unwrap());
+    assert_eq!((keeps_shape.time, between.time), (0, 7));
+    assert_ne!(keeps_shape.curves, between.curves);
+    assert_eq!(of(3), None);
+    let alone = day_cells(&day, &numbers(), &Needed::by(&years[1..2]));
+    assert_eq!(alone.at(HOUR_AHEAD, 7), Some(between));
+    assert_eq!(alone.at(HOUR_AHEAD, 0), None);
 }

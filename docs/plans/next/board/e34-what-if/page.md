@@ -21,7 +21,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 8. **Priced in against what came,** for each line and the real day: "this path moved 1.4 times what the options priced". No average over the paths is offered anywhere. At the start it also says what the options expect beside what the cloud holds: "The options price ±0.8% to the close, half of the paths stay within ±0.5%", with a warning when the two lie further apart than on 95 of 100 past days: then the options know of something history does not.
 9. **The smile** at the start and at the pointer's minute, one over the other. Inside the last half hour of an expiry day neither it nor the at-the-money IV is shown, in any chart ([measure.md](measure.md#the-pass-marks)).
 10. **The table** of index moves against volatility moves, every cell priced.
-11. **What this rests on:** the dial for this start with its range and its days, and for each price on a line what it would be at both ends of that range; how many past days the cloud draws from; the tool's own record ("Since 1 September 2026: 80 days, the real price closed outside the edges on 1"); what the tool cannot show.
+11. **What this rests on:** both dials for this start with their ranges and days, and for each price on a line what it would be at both ends of that range; how many past days the cloud draws from; the tool's own record ("Since 1 September 2026: 80 days, the real price closed outside the edges on 1"); what the tool cannot show.
 
 **No percentages** stand on the cloud, the edges or a line until marks B and C have passed; afterwards what may be shown comes back to the operator as a question.
 

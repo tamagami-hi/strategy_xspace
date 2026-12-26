@@ -15,7 +15,10 @@ pub(crate) struct Whole {
 }
 
 pub(crate) fn whole(truth: Truth) -> Whole {
-    whole_of(Market::of(truth, years()))
+    whole_of(Market {
+        tilt_swing: 0.6,
+        ..Market::of(truth, years())
+    })
 }
 
 pub(crate) fn whole_of(market: Market) -> Whole {
@@ -53,6 +56,8 @@ pub(crate) fn setting(threads: usize) -> Setting {
     Setting {
         numbers: Numbers {
             start_every: 3_720,
+            times_every: 5_580,
+            coarse: vec![0.0, 0.5, 1.0, 1.5, 2.5],
             ..small()
         },
         limits: Limits::PLAN,
@@ -113,6 +118,82 @@ fn seventy_two_made_up_days_give_the_market_s_truth_back_and_pass_every_mark() {
     assert_eq!(failed(&measured.marks), Vec::<&str>::new());
 }
 
+struct Found {
+    least: [f64; Shape::ALL.len()],
+    times: Vec<f64>,
+}
+
+fn found_in(market: Market) -> Found {
+    let numbers = Numbers {
+        times_every: 2_700,
+        start_every: 5_580,
+        ..setting(4).numbers
+    };
+    let setting = Setting {
+        numbers,
+        ..setting(4)
+    };
+    let measured = whole_of(market).measured(&setting);
+    let choice = measured.choice.as_ref().unwrap();
+    let least = Shape::ALL.map(|shape| {
+        let of = choice
+            .tried
+            .iter()
+            .filter(|tried| tried.form.shape == shape);
+        of.map(|tried| tried.total).fold(f64::INFINITY, f64::min)
+    });
+    let at = |after, group, way| {
+        let made = measured.years[2].at(choice.form, Key { after, group, way });
+        made.unwrap().time.value()
+    };
+    let times = [Group::ExpiryDay, Group::OneLeft]
+        .into_iter()
+        .flat_map(|group| Way::ALL.map(|way| at(After::Sixty, group, way)))
+        .collect();
+    Found { least, times }
+}
+
+#[test]
+fn a_flat_smile_that_answers_all_the_same_is_held_by_a_slope_of_its_own() {
+    let truth = Truth::Slope {
+        fall: 2.0,
+        rise: 1.2,
+    };
+    let found = found_in(Market {
+        tilt: 0.0,
+        ..Market::of(truth, years())
+    });
+    let [blend, height, slope] = found.least;
+    assert!(
+        slope < 0.6 * blend && slope < 0.6 * height,
+        "{:?}",
+        found.least
+    );
+}
+
+#[test]
+fn a_market_half_way_between_the_simple_rules_is_held_by_a_blend_and_its_time_dial() {
+    let half = Truth::Blend {
+        fall: 0.5,
+        rise: 0.5,
+    };
+    let found = found_in(Market {
+        kept: 0.5,
+        ..Market::of(half, years())
+    });
+    let [blend, height, slope] = found.least;
+    assert!(
+        blend < 0.6 * height && blend < 0.6 * slope,
+        "{:?}",
+        found.least
+    );
+    assert!(
+        found.times.iter().all(|time| (time - 0.5).abs() < 0.11),
+        "{:?}",
+        found.times
+    );
+}
+
 #[test]
 fn a_market_whose_truth_is_m_fails_the_marks() {
     let measured = whole(Truth::Moves).measured(&setting(4));
@@ -136,6 +217,38 @@ fn a_search_whose_best_dial_lies_at_its_edge_is_widened_until_it_lies_inside() {
     assert!(*last > 1.4, "{last}");
     let first = measured.numbers.nodes[0];
     assert!(first < 0.0, "{first}");
+}
+
+#[test]
+fn a_best_dial_between_coarse_values_is_searched_again_between_them() {
+    let coarse = Setting {
+        numbers: Numbers {
+            nodes: vec![-1.0, 0.0, 1.0, 2.0, 3.0],
+            finest: 0.1,
+            ..setting(4).numbers
+        },
+        ..setting(4)
+    };
+    let measured = whole(TRUE).measured(&coarse);
+    let between = |low: f64, high: f64| {
+        let nodes = measured.numbers.nodes.iter();
+        nodes.filter(|node| **node > low && **node < high).count()
+    };
+    assert_eq!((between(0.0, 1.0), between(1.0, 2.0)), (9, 9));
+    let key = Key {
+        after: After::Sixty,
+        group: Group::OneLeft,
+        way: Way::Fall,
+    };
+    let one = Form {
+        shape: Shape::Height,
+        kind: Kind::One,
+    };
+    let made = measured.years[2].at(one, key).unwrap();
+    let Dial::One { dial } = made.dial else {
+        panic!("{made:?}");
+    };
+    assert!((dial - 1.4).abs() < 0.16 && dial != 1.0 && dial != 2.0);
 }
 
 #[test]

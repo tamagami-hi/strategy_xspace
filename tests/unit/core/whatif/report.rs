@@ -180,7 +180,8 @@ fn a_day_s_line_holds_its_side_its_time_and_the_error_of_every_rule() {
         lines.next(),
         Some(
             "date,days_left,side,after,start,options,m,k,a_one,a_calm_nervous,a_grows,\
-             b_one,b_calm_nervous,b_grows"
+             b_one,b_calm_nervous,b_grows,\
+             c_one,c_calm_nervous,c_grows"
         )
     );
     let first = &measured.errors[0];
@@ -192,7 +193,7 @@ fn a_day_s_line_holds_its_side_its_time_and_the_error_of_every_rule() {
         .map(|line| line.split(',').collect())
         .take_while(|cells: &Vec<&str>| cells[0] == first.date.to_string())
         .collect();
-    assert!(held.iter().all(|cells| cells.len() == 14));
+    assert!(held.iter().all(|cells| cells.len() == 17));
     let of = |side: String, after: &str| {
         let found = held
             .iter()

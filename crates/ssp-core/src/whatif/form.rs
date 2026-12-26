@@ -9,16 +9,22 @@ pub const LAST_HOUR: u64 = 3600;
 pub enum Shape {
     Blend,
     Height,
+    Slope,
 }
 
 impl Shape {
-    pub const ALL: [Self; 2] = [Self::Blend, Self::Height];
+    pub const ALL: [Self; 3] = [Self::Blend, Self::Height, Self::Slope];
 
     pub fn rule(self, answer: f64) -> Rule {
-        let dials = Dials { time: 0.0, answer };
+        self.timed(0.0, answer)
+    }
+
+    pub fn timed(self, time: f64, answer: f64) -> Rule {
+        let dials = Dials { time, answer };
         match self {
             Self::Blend => Rule::Blend(dials),
             Self::Height => Rule::Height(dials),
+            Self::Slope => Rule::Slope(dials),
         }
     }
 }
@@ -62,6 +68,9 @@ impl Form {
             (Shape::Height, Kind::One) => "b_one",
             (Shape::Height, Kind::CalmAndNervous) => "b_calm_nervous",
             (Shape::Height, Kind::GrowsWithTheMove) => "b_grows",
+            (Shape::Slope, Kind::One) => "c_one",
+            (Shape::Slope, Kind::CalmAndNervous) => "c_calm_nervous",
+            (Shape::Slope, Kind::GrowsWithTheMove) => "c_grows",
         }
     }
 }

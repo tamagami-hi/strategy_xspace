@@ -9,6 +9,7 @@ use crate::whatif::measure::{Examined, LeftOut, Measured};
 use crate::whatif::nights::nights_json;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::own::own_json;
+use crate::whatif::rules::TIMES;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -88,6 +89,8 @@ fn searched(numbers: &Numbers) -> Value {
     json!({
         "start_every_seconds": numbers.start_every,
         "least_days": numbers.least_days,
+        "least_days_for_two": numbers.least_days_for_two,
+        "time_dial_from_to_values": span(&TIMES),
         "redraws": numbers.redraws,
         "dial_from_to_values": span(&numbers.nodes),
         "level_from_to_values": span(&numbers.levels),
@@ -125,6 +128,9 @@ fn dials(years: &[YearRule]) -> Vec<Value> {
                         "after": key.after.name(),
                         "group": key.group.name(),
                         "way": key.way.name(),
+                        "time": made.time.value(),
+                        "time_range": made.time.range,
+                        "time_alone_as": made.time.as_a_simple_rule(),
                         "dial": made.dial,
                         "ranges": made.ranges,
                         "days": made.days,

@@ -30,7 +30,7 @@ Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `
 
 **4. Scaled, jumps too, by the size the rest of the day is expected to have.** Each past one-minute move is multiplied by the size expected now ÷ the size expected at that past minute. The size expected is a formula on what is known at the minute, made each year from the days before: India VIX, how far the index has moved today so far, yesterday, and the week. In a first look over 1,401 free days India VIX alone explained 59 of 100 parts of how the rest of the day differs in size, with the day so far and the last days 66; after a lively first half hour the rest of the day is about 12% larger than India VIX says, after a quiet one 10% smaller. When India VIX is twice as high, ordinary 5-minute moves are about twice as large and the rarest about three times, so jumps are scaled as well.
 
-**5. Volatility.** At a run's start the path has a smile. Inside the run the measured rule moves it by the index's move and the minutes since the run began (between the measured times the dial is a straight line), and volatility's own part **of the same past minutes** is put on top: the height by a ratio, the tilt by a difference. The run's end is the next run's start.
+**5. Volatility.** At a run's start the path has a smile. Inside the run the measured rule moves it by the index's move and the minutes since the run began (between the measured times both dials, the one for time and the one of the answer, are a straight line), and volatility's own part **of the same past minutes** is put on top: the height by a ratio, the tilt by a difference. The run's end is the next run's start.
 
 **6. The same dice.** Path *i* in run *k* has its own stream of numbers, from the seed, *i* and *k* alone. It tries past days in that stream's order and takes the first whose weight beats the number beside it. At the next minute the stream is the same and the weights hardly moved, so nearly every path keeps its past day: the cloud moves because the market moved.
 
@@ -230,6 +230,6 @@ Near the expiry a Greek taken as a slope misleads: delta changes within a few po
 
 - **Two deltas:** with the strike's volatility held, and with the smile moving as we measured. The second is shown only after gate A.
 - **Theta is for the next hour on our clock,** never "a day", which means nothing with three hours left. The replay and the Simulator count by the wall clock, so theirs differs, and the page says so. `greeks.rs` is not touched.
-- **The move that makes good what time takes** by a minute u: how far the index must go, up and down, for the contract to be worth at u what it is worth now. It uses the rule with its dial, since the index moves in it.
+- **The move that makes good what time takes** by a minute u: how far the index must go, up and down, for the contract to be worth at u what it is worth now. It uses the rule with both its dials, since the index moves in it.
 
 Tests: in the settlement half hour, with half of the window gone, delta and gamma are what a hand calculation gives; the step up and the step down differ as gamma says; a call has no move down that makes it good; the move found, priced again, gives back the price. Control: one dial for both sides.

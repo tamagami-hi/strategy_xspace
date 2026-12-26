@@ -1,10 +1,10 @@
 use crate::whatif::cells::{DayCells, day_cells};
 use crate::whatif::choose::{Choice, choose};
 use crate::whatif::days::TradingDays;
-use crate::whatif::errors::{DayErrors, Dialled, SIMPLE, day_errors};
+use crate::whatif::errors::{DayErrors, Dialled, NO_DIAL, SIMPLE, day_errors};
 use crate::whatif::fast::largest_within_an_hour;
-use crate::whatif::form::{Form, Way};
-use crate::whatif::judge::{Judged, Missed};
+use crate::whatif::form::{Dial, Form, Key, Kind, Way};
+use crate::whatif::judge::{Judged, Missed, OUTSIDE};
 use crate::whatif::limits::Limits;
 use crate::whatif::lock::ChainPermit;
 use crate::whatif::make::{Ranges, Ruled, YearRule, make_year, median};
@@ -14,6 +14,7 @@ use crate::whatif::numbers::Numbers;
 use crate::whatif::own::{OwnDay, own_day};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::threads::spread;
+use crate::whatif::times::{DayTimes, Needed, Times, day_times, make_times};
 use std::collections::BTreeSet;
 use time::Date;
 
@@ -21,6 +22,7 @@ pub const NO_RULE: &str = "no_rule_for_its_year";
 pub const NO_OPTION: &str = "no_option_priced";
 pub const TESTED_FROM: i32 = 2020;
 const WIDENED_AT_MOST: usize = 3;
+const FINER_AT_MOST: usize = 2;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Looked {
@@ -75,18 +77,26 @@ pub fn measure<P: ChainPermit>(
     let run = Run { threads, read };
     let every: Vec<&P> = days.iter().collect();
     let mut numbers = setting.numbers.clone();
-    let mut widened = 0;
+    let (days_times, _) = run.each(&every, |judged| Ok(day_times(judged, &numbers)));
+    let times = timed(&days_times, &numbers, threads);
+    let needed = Needed::by(&times);
+    let (mut widened, mut refined) = (0, 0);
     let (first, mut left_out) = loop {
-        let (held, left_out) = run.each(&every, |judged| looked_at(judged, &numbers));
+        let (held, left_out) = run.each(&every, |judged| looked_at(judged, &numbers, &needed));
         let first = First::of(held);
-        let made = made(&first.cells, &numbers, Ranges::None, threads);
-        if widened == WIDENED_AT_MOST || made.iter().all(YearRule::all_inside) {
-            break (first, left_out);
+        let made = made(&first.cells, &times, &numbers, Ranges::None, threads);
+        if widened < WIDENED_AT_MOST && !made.iter().all(YearRule::all_inside) {
+            numbers = numbers.wider();
+            widened += 1;
+            continue;
         }
-        numbers = numbers.wider();
-        widened += 1;
+        match numbers.finer(&best_dials(&made)) {
+            Some(finer) if refined < FINER_AT_MOST => numbers = finer,
+            _ => break (first, left_out),
+        }
+        refined += 1;
     };
-    let years = made(&first.cells, &numbers, Ranges::Drawn, threads);
+    let years = made(&first.cells, &times, &numbers, Ranges::Drawn, threads);
     let nights = nights(&first.evenings, &first.mornings, trading, &numbers);
     let dates = first.looked.iter().map(|day| (day.date, day.days_left));
     let ends = (&first.evenings[..], &first.mornings[..]);
@@ -170,9 +180,10 @@ pub fn examine<P: ChainPermit>(
 }
 
 fn priced(errors: DayErrors) -> Result<DayErrors, &'static str> {
-    match errors.rows.is_empty() {
-        true => Err(NO_OPTION),
-        false => Ok(errors),
+    match (errors.rows.is_empty(), errors.missed.contains_key(NO_DIAL)) {
+        (false, _) => Ok(errors),
+        (true, true) => Err(NO_DIAL),
+        (true, false) => Err(NO_OPTION),
     }
 }
 
@@ -229,13 +240,26 @@ impl First {
     }
 }
 
-fn looked_at(judged: &Judged, numbers: &Numbers) -> Result<FirstLook, &'static str> {
-    let cells = day_cells(judged, numbers);
-    if cells.cells.is_empty() {
+fn looked_at(
+    judged: &Judged,
+    numbers: &Numbers,
+    needed: &Needed,
+) -> Result<FirstLook, &'static str> {
+    let (mut missed, mut options, mut outside) = (judged.unread.clone(), 0, 0);
+    judged.each_pair(numbers.start_every, &mut missed, |pair| {
+        let every = pair.contracts.iter();
+        let every = every.filter(|contract| contract.reads.are_for_every_rule());
+        let read = every.count() as u64;
+        options += read;
+        outside += pair.contracts.len() as u64 - read;
+    });
+    if options == 0 {
         return Err(NO_OPTION);
     }
-    let mut missed = judged.unread.clone();
-    judged.each_pair(numbers.start_every, &mut missed, |_| {});
+    if outside > 0 {
+        *missed.entry(OUTSIDE.to_string()).or_default() += outside;
+    }
+    let cells = day_cells(judged, numbers, needed);
     let looked = Looked {
         date: judged.day.date,
         days_left: judged.day.days_left,
@@ -252,15 +276,44 @@ fn forward_gap(judged: &Judged, start_every: u64) -> Option<f64> {
     median(gaps.collect())
 }
 
-fn made(cells: &[DayCells], numbers: &Numbers, ranges: Ranges, threads: usize) -> Vec<YearRule> {
-    let years = cells.iter().map(|day| day.date.year());
+fn timed(days: &[DayTimes], numbers: &Numbers, threads: usize) -> Vec<Times> {
+    let years = days.iter().map(|day| day.date.year());
     let (Some(first), Some(last)) = (years.clone().min(), years.max()) else {
         return Vec::new();
     };
     (first + 1..=last + 1)
-        .map(|year| make_year(cells, year, numbers, ranges, threads))
+        .map(|year| make_times(days, year, numbers, Ranges::Drawn, threads))
+        .collect()
+}
+
+fn made(
+    cells: &[DayCells],
+    times: &[Times],
+    numbers: &Numbers,
+    ranges: Ranges,
+    threads: usize,
+) -> Vec<YearRule> {
+    times
+        .iter()
+        .map(|times| make_year(cells, times, numbers, ranges, threads))
         .filter(|rule| !rule.is_empty())
         .collect()
+}
+
+fn best_dials(years: &[YearRule]) -> Vec<f64> {
+    let mut found = Vec::new();
+    for rule in years {
+        for form in Form::all().filter(|form| form.kind != Kind::GrowsWithTheMove) {
+            for made in Key::all().filter_map(|key| rule.at(form, key)) {
+                match made.dial {
+                    Dial::One { dial } => found.push(dial),
+                    Dial::CalmAndNervous { calm, nervous, .. } => found.extend([calm, nervous]),
+                    Dial::GrowsWithTheMove { .. } => {}
+                }
+            }
+        }
+    }
+    found
 }
 
 #[cfg(test)]

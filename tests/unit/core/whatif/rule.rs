@@ -56,6 +56,8 @@ fn a_written_rule_reads_back_the_same_with_the_dials_of_each_year() {
             let marked = in_year.dials.iter().find(|held| held.key == key);
             let inside = made.at(FORM, key).map(|made| made.inside);
             assert_eq!(marked.map(|held| held.inside), inside);
+            let time = made.at(FORM, key).map(|made| made.time.value());
+            assert_eq!(in_year.time(key), time);
         }
         assert!(in_year.dial(KEY).is_some());
     }

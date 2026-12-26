@@ -13,6 +13,8 @@ pub const FIRST_VERSION: u32 = 1;
 #[serde(deny_unknown_fields)]
 pub struct KeyDial {
     pub key: Key,
+    pub time: f64,
+    pub time_range: Option<[f64; 2]>,
     pub dial: Dial,
     pub ranges: Vec<[f64; 2]>,
     pub days: usize,
@@ -69,6 +71,8 @@ impl ChosenRule {
                     let made = rule.at(form, key)?;
                     Some(KeyDial {
                         key,
+                        time: made.time.value(),
+                        time_range: made.time.range,
                         dial: made.dial,
                         ranges: made.ranges.clone(),
                         days: made.days,
@@ -125,14 +129,23 @@ pub struct InYear<'a> {
     dials: &'a [KeyDial],
 }
 
+impl InYear<'_> {
+    fn held(&self, key: Key) -> Option<&KeyDial> {
+        self.dials.iter().find(|held| held.key == key)
+    }
+}
+
 impl Dialled for InYear<'_> {
     fn shape(&self) -> Shape {
         self.shape
     }
 
+    fn time(&self, key: Key) -> Option<f64> {
+        Some(self.held(key)?.time)
+    }
+
     fn dial(&self, key: Key) -> Option<Dial> {
-        let held = self.dials.iter().find(|held| held.key == key)?;
-        Some(held.dial)
+        Some(self.held(key)?.dial)
     }
 }
 

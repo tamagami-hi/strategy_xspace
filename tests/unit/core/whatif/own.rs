@@ -13,6 +13,10 @@ impl Dialled for ByWay {
         Shape::Height
     }
 
+    fn time(&self, _: Key) -> Option<f64> {
+        Some(0.0)
+    }
+
     fn dial(&self, key: Key) -> Option<Dial> {
         let dial = match key.way {
             Way::Fall => self.fall,

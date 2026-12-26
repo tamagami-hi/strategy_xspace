@@ -2,7 +2,7 @@ use crate::archive::chain::columns::Side;
 use crate::whatif::cells::priced;
 use crate::whatif::fast::{FAST, FASTER, largest_in_the_next_hour, largest_within_an_hour};
 use crate::whatif::form::{After, Dial, Key, Shape, Way};
-use crate::whatif::judge::{Contract, FIRST_START, JUDGED_WITHIN, Judged, Missed, Pair};
+use crate::whatif::judge::{Contract, FIRST_START, JUDGED_WITHIN, Judged, Missed, OUTSIDE, Pair};
 use crate::whatif::rules::Rule;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -11,6 +11,7 @@ use time::Date;
 const MORNING_ENDS: u64 = 105 * 60;
 const NOON_ENDS: u64 = 255 * 60;
 const FAR_FROM: f64 = 0.01;
+pub const NO_DIAL: &str = "pair_no_dial";
 pub const MOVES: usize = 0;
 pub const KEEPS: usize = 1;
 pub const SIMPLE: usize = 2;
@@ -187,7 +188,14 @@ impl DayErrors {
 pub trait Dialled: Sync {
     fn shape(&self) -> Shape;
 
+    fn time(&self, key: Key) -> Option<f64>;
+
     fn dial(&self, key: Key) -> Option<Dial>;
+
+    fn rule(&self, key: Key, vix: f64, usual_days: f64) -> Option<Rule> {
+        let answer = self.dial(key)?.at(vix, usual_days);
+        Some(self.shape().timed(self.time(key)?, answer))
+    }
 }
 
 type Place = (Key, Hour, Distance, bool);
@@ -203,20 +211,16 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
     let mut rows: BTreeMap<Place, (u32, Vec<f64>)> = BTreeMap::new();
     let mut starts: Vec<Fast> = Vec::new();
     day.each_pair(start_every, &mut missed, |pair| {
-        let dials: Option<Vec<Dial>> = dialled.iter().map(|rule| rule.dial(pair.key)).collect();
-        let Some(dials) = dials else {
-            without += 1;
-            return;
-        };
         let usual_days = pair.ahead.usual_days();
         let chosen = dialled
             .iter()
-            .zip(&dials)
-            .map(|(rule, dial)| rule.shape().rule(dial.at(day.vix, usual_days)));
-        let rules: Vec<Rule> = [Rule::Moves, Rule::Keeps]
-            .into_iter()
-            .chain(chosen)
-            .collect();
+            .map(|dialled| dialled.rule(pair.key, day.vix, usual_days));
+        let simple = [Some(Rule::Moves), Some(Rule::Keeps)];
+        let rules: Option<Vec<Rule>> = simple.into_iter().chain(chosen).collect();
+        let Some(rules) = rules else {
+            without += 1;
+            return;
+        };
         let hour = Hour::of(pair.start - day.hours.open);
         let mut start = Fast::at(pair, rules.len());
         let (every, few): (Vec<&Contract>, Vec<&Contract>) = pair
@@ -249,9 +253,9 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
         }
     });
     for (reason, count) in [
-        ("pair_no_dial", without),
+        (NO_DIAL, without),
         ("price_no_volatility", unpriced),
-        ("contract_outside_the_smile", outside),
+        (OUTSIDE, outside),
     ] {
         if count > 0 {
             *missed.entry(reason.to_string()).or_default() += count;

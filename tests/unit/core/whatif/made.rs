@@ -9,6 +9,7 @@ use crate::whatif::clock::{Clock, LeastDays, NightKind, Past, PastDay};
 use crate::whatif::days::tests::{calendar, closed};
 use crate::whatif::days::{Day, Index, TradingDays};
 use crate::whatif::judge::Known;
+use crate::whatif::rules::SLOPE;
 use crate::whatif::spot::tests::sessions;
 use crate::whatif::spot::{Hours, MINUTE, Minutes};
 use std::collections::BTreeMap;
@@ -28,6 +29,8 @@ const STRIKES_MOVED: [i32; 4] = [0, 1, -1, 2];
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Truth {
     Height { fall: f64, rise: f64 },
+    Blend { fall: f64, rise: f64 },
+    Slope { fall: f64, rise: f64 },
     Moves,
 }
 
@@ -42,6 +45,9 @@ pub(crate) struct Market {
     pub seed: u64,
     pub list_moves: i32,
     pub morning: f64,
+    pub kept: f64,
+    pub tilt: f64,
+    pub tilt_swing: f64,
 }
 
 pub(crate) fn weekdays(from: Date, count: usize) -> Vec<Date> {
@@ -67,6 +73,9 @@ impl Market {
             seed: 7,
             list_moves: 1,
             morning: 1.0,
+            kept: 0.0,
+            tilt: TILT,
+            tilt_swing: 0.0,
         }
     }
 
@@ -170,8 +179,14 @@ impl Market {
         let expires = clock.settles();
         let index = self.index(day.date);
         let mut dice = SplitMix64::new(self.seed ^ self.at(day.date) as u64);
+        let swing = match self.at(day.date) / 2 % 3 {
+            0 => 1.0 + self.tilt_swing,
+            1 => 1.0 - self.tilt_swing,
+            _ => 1.0,
+        };
+        let tilt = self.tilt * swing;
         let strikes = self.strikes(day.date);
-        let mut height = 0.0085;
+        let (mut height, mut stood) = (0.0085, 0.0);
         let mut lifts: Vec<f64> = Vec::new();
         let mut before: Option<ChainFrame> = None;
         let mut frames = Vec::new();
@@ -188,18 +203,31 @@ impl Market {
                 _ => self.level(day.date, minute - 1),
             };
             let movement = (moment.index / from).ln();
-            let dial = match (self.truth, movement < 0.0) {
-                (Truth::Moves, _) => 0.0,
-                (Truth::Height { fall, .. }, true) => fall,
-                (Truth::Height { rise, .. }, false) => rise,
+            let (fall, rise) = match self.truth {
+                Truth::Moves => (0.0, 0.0),
+                Truth::Height { fall, rise }
+                | Truth::Blend { fall, rise }
+                | Truth::Slope { fall, rise } => (fall, rise),
             };
+            let dial = if movement < 0.0 { fall } else { rise };
             let root = moment.tau.max(1e-9).sqrt();
-            lifts.push(dial * TILT * movement / root);
+            let slope = match self.truth {
+                Truth::Height { .. } => tilt,
+                Truth::Slope { .. } => -SLOPE,
+                Truth::Blend { .. } | Truth::Moves => 0.0,
+            };
+            if matches!(self.truth, Truth::Blend { .. }) {
+                stood += dial * movement;
+            }
+            lifts.push(dial * slope * movement / root);
             if let Some(lift) = lifts.len().checked_sub(1 + self.delay as usize) {
                 height += lifts[lift];
             }
             let own = 1.0 + self.noise * (dice.below(2_001) as f64 / 1_000.0 - 1.0);
-            let smile = |x: f64| (height * own + TILT * x + BEND * x * x).max(0.002);
+            let smile = |x: f64| {
+                let place = (x + stood / root) * root.powf(self.kept);
+                (height * own + tilt * place + BEND * place * place).max(0.002)
+            };
             let mut side = |side: Side| -> Vec<Cell> {
                 strikes
                     .iter()
