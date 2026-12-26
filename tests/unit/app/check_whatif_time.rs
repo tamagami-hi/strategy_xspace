@@ -15,6 +15,16 @@ fn the_proof_of_time_reads_the_free_days_with_0_or_1_left_and_opens_no_lock() {
         (&said["days"], &said["rule_used"]),
         (&json!(5), &report["rule_used"])
     );
+    let rows = ssp_core::whatif::lock::sha256_hex(&fs::read(place.path("admin.json")).unwrap());
+    assert_eq!(report["inputs"]["admin_sha256"], *rows);
+    assert_eq!(report["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(report["clock"]["days"], 16);
+    assert_eq!(report["files_skipped"], json!({}));
+    assert_eq!(
+        report["left_out"][0]["dates"],
+        json!(["2021-01-01", "2021-01-04", "2025-01-01"])
+    );
+    assert_eq!(report["left_out"][0]["reason"], "day_not_held");
     assert_eq!(report["first"], "2020-12-30");
     assert_eq!(report["last"], "2025-01-02");
     let left_out = report["left_out"].as_array().unwrap();
@@ -41,6 +51,23 @@ fn the_proof_of_time_reads_the_free_days_with_0_or_1_left_and_opens_no_lock() {
         let read = |folder: &str| fs::read(place.path(folder).join(&name)).unwrap();
         assert!(read("time") == read("three"), "{name}");
     }
+}
+
+#[test]
+fn the_proof_of_time_is_refused_where_a_measuring_is() {
+    let place = Place::new();
+    let refused = |change: &dyn Fn(&mut crate::cli_whatif::Folders)| {
+        let mut args = TimeArgs {
+            folders: place.folders("time", 1),
+            underlying: ssp_core::whatif::days::Index::Nifty,
+        };
+        change(&mut args.folders);
+        timed(&args, &crate::check_whatif::tests::small()).unwrap_err()
+    };
+    let gone = refused(&|folders| folders.candles = "/no/such/candles".into());
+    assert_eq!(gone, "--candles names no folder: /no/such/candles");
+    let inside = refused(&|folders| folders.out = folders.candles.join("time"));
+    assert!(inside.contains("which is only read"), "{inside}");
 }
 
 #[test]

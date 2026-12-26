@@ -4,6 +4,7 @@ use crate::whatif::average::Moment;
 use crate::whatif::cut::{Cut, Point};
 use crate::whatif::judge::{Judged, Missed};
 use crate::whatif::rules::{Ahead, Rule};
+use crate::whatif::spot::MINUTE;
 use crate::whatif::still::Still;
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
@@ -119,7 +120,7 @@ pub fn decay_of(day: &Judged) -> DecayOfDay {
         days_left: day.day.days_left,
         parts: Cells::new(),
         still_hours: Cells::new(),
-        missed: Missed::new(),
+        missed: day.unread.clone(),
     };
     for part in Part::ALL {
         let Some((from, to)) = part.of(day) else {
@@ -146,9 +147,13 @@ fn still_hour(day: &Judged, (from, to): (u64, u64)) -> Option<u64> {
         };
         let off = |price: f64| (price / level - 1.0).abs();
         let end = day.minutes.at(start + HOUR);
-        let mut path = day.minutes.within(*start, start + HOUR);
-        end.is_some_and(|end| off(end) <= STILL_AT_ITS_END)
-            && path.all(|(_, price)| off(price) <= STILL_ALL_ALONG)
+        let path = day.minutes.within(*start, start + HOUR);
+        let every_minute = path.clone().count() as u64 == HOUR / MINUTE;
+        every_minute
+            && end.is_some_and(|end| off(end) <= STILL_AT_ITS_END)
+            && path
+                .map(|(_, price)| off(price))
+                .all(|off| off <= STILL_ALL_ALONG)
     };
     let mut starts = (from..to).step_by(STILL_EVERY as usize);
     starts.find(|start| start + HOUR <= last && is_still(start))

@@ -118,7 +118,7 @@ impl Minutes {
         Some((*second, *price))
     }
 
-    pub fn within(&self, after: u64, to: u64) -> impl Iterator<Item = (u64, f64)> + '_ {
+    pub fn within(&self, after: u64, to: u64) -> impl Iterator<Item = (u64, f64)> + Clone + '_ {
         self.closes
             .range(after + 1..=to.max(after + 1))
             .filter(move |(second, _)| **second <= to)

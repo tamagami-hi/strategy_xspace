@@ -220,6 +220,29 @@ fn an_hour_with_a_jump_in_it_is_not_still_and_none_runs_past_the_last_minute() {
 }
 
 #[test]
+fn an_hour_with_a_minute_missing_is_not_called_still() {
+    let held = market(1.0);
+    let mut day = judged(&held, 0);
+    let at = |time| unix_second(day.day.date, time);
+    let (first, after_the_gap) = (at(time!(9:30)), at(time!(9:50)));
+    let gone = at(time!(9:47));
+    let morning = |day: &Judged| still_hour(day, Part::Morning.of(day).unwrap());
+    let whole: Vec<(u64, f64)> = day.minutes.within(0, u64::MAX).collect();
+    let of = |held: &[(u64, f64)]| Minutes::of_closes(held.iter().copied());
+    assert_eq!(morning(&day), Some(first));
+    let without: Vec<(u64, f64)> = whole.into_iter().filter(|(at, _)| *at != gone).collect();
+    day.minutes = of(&without);
+    assert_eq!(morning(&day), Some(after_the_gap));
+}
+
+#[test]
+fn a_frame_the_reader_refused_is_counted_with_the_day() {
+    let mut day = judged(&market(1.0), 0);
+    day.unread = Missed::from([("frame_short_payload".to_string(), 2)]);
+    assert_eq!(decay_of(&day).missed["frame_short_payload"], 2);
+}
+
+#[test]
 fn the_lean_is_what_the_reading_alone_adds_to_a_smooth_smile_that_stands_still() {
     let held = market(1.0);
     let day = judged(&held, 1);
