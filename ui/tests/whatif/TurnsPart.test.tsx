@@ -144,10 +144,16 @@ describe('days that turn', () => {
     expect(screen.getByText(NOT_TESTED)).toBeVisible()
   })
 
+  it('does not call paths untested that have failed their test', () => {
+    shown(MANY, { offer: { ...PROVEN, marks: { ...PROVEN.marks, paths: false } } })
+    expect(screen.getByText('These paths have not passed their test.')).toBeVisible()
+    expect(screen.queryByText(NOT_TESTED)).not.toBeInTheDocument()
+  })
+
   it('takes those words away once the paths have passed', () => {
     shown(MANY)
     expect(way(FALLS)).toBeVisible()
-    expect(screen.queryByText(NOT_TESTED)).not.toBeInTheDocument()
+    expect(screen.queryByText(/not tested yet|not passed their test/i)).not.toBeInTheDocument()
   })
 
   it('writes one path as one', () => {

@@ -5,7 +5,6 @@ import styles from '../styles/whatIfTime.module.css'
 import type { WhatIfPartProps } from './part'
 import {
   NOT_FORETOLD,
-  NOT_TESTED,
   TOO_FEW,
   type TurnRow,
   WAYS,
@@ -14,6 +13,7 @@ import {
   eitherText,
   endName,
   meaningText,
+  trustText,
   turnRows,
   whenText,
   whyNoPremiums,
@@ -93,11 +93,12 @@ function OneWay({ words, turns, rows, end, underlying }: { words: Way; turns: Wh
 }
 
 function Turns({ turns, offer, setting, shown, underlying }: { turns: WhatIfTurns; offer: WhatIfOffer; setting: WhatIfSetting; shown: readonly string[]; underlying: string }) {
+  const trust = trustText(offer)
   const withheld = whyNoPremiums(turns, offer)
   const premiums = withheld === null ? turns.premiums : null
   return (
     <>
-      {offer.marks.paths !== true && <p className={styles.held}>{NOT_TESTED}</p>}
+      {trust !== null && <p className={styles.held}>{trust}</p>}
       {WAYS.map((words) => (
         <OneWay
           key={words.way}

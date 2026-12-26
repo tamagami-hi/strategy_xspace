@@ -5,7 +5,6 @@ import { whyMissing } from './reasonWords'
 import { STRADDLE, offeredContracts } from './useContract'
 
 export const NOT_FORETOLD = 'Which of them comes is not foretold: these paths are picked by what they do later.'
-export const NOT_TESTED = 'Not tested yet: these paths have not been held against past days.'
 export const TOO_FEW = 'Fewer than 100 such paths, so the count stands alone.'
 
 const LEAST_PATHS = 100
@@ -22,6 +21,13 @@ export const WAYS: readonly WayWords[] = [
   { way: 'down_and_up', name: 'Fall hard and come back', many: 'fall hard and come back', one: 'falls hard and comes back', turn: 'low' },
   { way: 'up_and_down', name: 'Rise hard and fall back', many: 'rise hard and fall back', one: 'rises hard and falls back', turn: 'high' },
 ]
+
+export function trustText({ marks }: WhatIfOffer) {
+  if (marks.paths === true) {
+    return null
+  }
+  return marks.paths === false ? 'These paths have not passed their test.' : 'Not tested yet: these paths have not been held against past days.'
+}
 
 export function countOf(count: number, of: number) {
   return `${countText(count)} of ${countText(of)}`
