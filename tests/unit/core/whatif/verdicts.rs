@@ -23,8 +23,10 @@ fn a_market_whose_smile_stands_still_is_trusted_in_every_part() {
         assert!(part.options == 12 || !pairs, "{part:?}");
         if part.rule == MOVES {
             assert_eq!(part.outcome, Outcome::Trusted, "{part:?}");
-            let wide = part.days_left == 0 && part.part == Part::Last;
-            let off = if wide { 0.03 } else { 0.01 };
+            let off = match part.part {
+                Part::Last => 0.03,
+                _ => 0.01,
+            };
             assert!(ratio.abs() < off, "{part:?}");
             assert!((ratio - part.lean.unwrap()).abs() < 0.02, "{part:?}");
             assert!(part.as_traded.unwrap().abs() < 0.01, "{part:?}");

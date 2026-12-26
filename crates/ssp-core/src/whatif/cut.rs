@@ -7,6 +7,7 @@ use crate::whatif::average::{Moment, Settling};
 const PAISE: f64 = 100.0;
 const LEAST_A_SIDE: usize = 2;
 const NEAREST: usize = 5;
+const TILT_WITHIN_HEIGHTS: f64 = 2.0;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Prices {
@@ -96,7 +97,10 @@ pub fn cut(prices: &Prices, moment: Moment) -> Result<Cut, NoCut> {
         return Err(NoCut::Expired);
     }
     let (forward, forward_gap) = match moment.settling {
-        Settling::Whole => forward(prices, moment)?,
+        Settling::Whole => {
+            let (forward, gap) = forward(prices, moment)?;
+            (forward, Some(gap))
+        }
         Settling::Part { .. } => (moment.index, None),
     };
     let points: Vec<Point> = prices
@@ -132,19 +136,19 @@ pub(super) fn height_and_tilt(points: &[Point]) -> Option<(f64, f64)> {
         return None;
     }
     let height = line(points, 0.0)?;
-    let near: Vec<Point> = points
-        .iter()
-        .filter(|point| point.x.abs() <= height)
-        .copied()
-        .collect();
-    let tilt = match near.len() < 2 {
-        true => slope(&points[below - 1..=below]),
-        false => slope(&near),
-    };
-    Some((height, tilt))
+    Some((height, tilt(points, height)))
 }
 
-fn forward(prices: &Prices, moment: Moment) -> Result<(f64, Option<f64>), NoCut> {
+fn tilt(points: &[Point], height: f64) -> f64 {
+    let mut nearest: Vec<Point> = points.to_vec();
+    nearest.sort_by(|a, b| a.x.abs().total_cmp(&b.x.abs()));
+    let reach = TILT_WITHIN_HEIGHTS * height;
+    let within = nearest.partition_point(|point| point.x.abs() <= reach);
+    nearest.truncate(within.max(NEAREST));
+    slope_beside_a_bend(&nearest, height)
+}
+
+fn forward(prices: &Prices, moment: Moment) -> Result<(f64, f64), NoCut> {
     let growth = (moment.rate * moment.years).exp();
     let mut traded: Vec<(f64, f64)> = prices
         .strikes
@@ -154,13 +158,12 @@ fn forward(prices: &Prices, moment: Moment) -> Result<(f64, Option<f64>), NoCut>
         .collect();
     traded.sort_by(|a, b| a.1.abs().total_cmp(&b.1.abs()));
     let implied = |(strike, difference): &(f64, f64)| strike + growth * difference;
-    let forward = traded.first().map(implied).ok_or(NoCut::NoForward)?;
-    let nearest = traded.get(..NEAREST).map(|nearest| {
-        let mut forwards: Vec<f64> = nearest.iter().map(implied).collect();
-        forwards.sort_by(f64::total_cmp);
-        forwards[NEAREST / 2] - forward
-    });
-    Ok((forward, nearest))
+    let closest = traded.first().map(implied).ok_or(NoCut::NoForward)?;
+    let mut nearest: Vec<f64> = traded.iter().take(NEAREST).map(implied).collect();
+    nearest.sort_by(f64::total_cmp);
+    let (low, high) = (nearest[(nearest.len() - 1) / 2], nearest[nearest.len() / 2]);
+    let forward = (low + high) / 2.0;
+    Ok((forward, closest - forward))
 }
 
 fn point(side: Side, forward: f64, strike: f64, moment: Moment, price: f64) -> Option<Point> {
@@ -183,20 +186,28 @@ fn line(points: &[Point], x: f64) -> Option<f64> {
     Some(low.sigma + share * (high.sigma - low.sigma))
 }
 
-fn slope(points: &[Point]) -> f64 {
+fn slope_beside_a_bend(points: &[Point], height: f64) -> f64 {
     let count = points.len() as f64;
-    let mean_x = points.iter().map(|point| point.x).sum::<f64>() / count;
-    let mean_sigma = points.iter().map(|point| point.sigma).sum::<f64>() / count;
-    let (covariance, variance) = points
-        .iter()
-        .fold((0.0, 0.0), |(covariance, variance), point| {
-            let x = point.x - mean_x;
-            (
-                covariance + x * (point.sigma - mean_sigma),
-                variance + x * x,
-            )
-        });
-    covariance / variance
+    let place = |point: &Point| point.x / height;
+    let mean = |of: &dyn Fn(&Point) -> f64| points.iter().map(of).sum::<f64>() / count;
+    let line = mean(&place);
+    let bend = mean(&|point| place(point).powi(2));
+    let sigma = mean(&|point| point.sigma);
+    let sum = |of: &dyn Fn(f64, f64, f64) -> f64| {
+        let off = |point: &Point| {
+            let x = place(point);
+            of(x - line, x * x - bend, point.sigma - sigma)
+        };
+        points.iter().map(off).sum::<f64>()
+    };
+    let (lines, bends, both) = (
+        sum(&|line, _, _| line * line),
+        sum(&|_, bend, _| bend * bend),
+        sum(&|line, bend, _| line * bend),
+    );
+    let along_line = sum(&|line, _, sigma| line * sigma);
+    let along_bend = sum(&|_, bend, sigma| bend * sigma);
+    (along_line * bends - along_bend * both) / (lines * bends - both * both) / height
 }
 
 impl Cut {

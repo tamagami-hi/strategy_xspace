@@ -40,11 +40,11 @@ fn put(rule: Rule) -> f64 {
 }
 
 #[test]
-fn the_reports_worked_example_is_24_5_by_m_44_5_by_k_and_33_9_by_a_height_of_1_4() {
+fn the_reports_worked_example_is_24_5_by_m_44_5_by_k_and_33_6_by_a_height_of_1_4() {
     for (rule, expected) in [
         (Rule::Moves, 24.5),
         (Rule::Keeps, 44.5),
-        (Rule::Height(1.4), 33.9),
+        (Rule::Height(1.4), 33.6),
     ] {
         let found = put(rule);
         assert!((found - expected).abs() < 0.2, "{rule:?}: {found}");

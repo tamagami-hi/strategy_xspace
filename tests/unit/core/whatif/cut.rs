@@ -214,15 +214,47 @@ fn a_stale_price_beside_a_moved_index_changes_the_cut_only_if_it_traded() {
     assert!(traded.points[at].sigma < 0.8 * clean.points[at].sigma);
 }
 
+fn implied(frame: &ChainFrame, at: usize) -> f64 {
+    let prices = Prices::traded(frame);
+    let growth = (RATE * moment().years).exp();
+    prices.strikes[at] + growth * (prices.calls[at].unwrap() - prices.puts[at].unwrap())
+}
+
 #[test]
-fn the_forward_is_read_where_call_and_put_are_closest_among_strikes_that_traded_both() {
+fn the_forward_is_the_middle_of_the_five_strikes_whose_call_and_put_are_closest() {
     let mut frame = chain(FORWARD, moment(), smile);
-    frame.calls[12].volume = 0;
+    for (at, off) in [(10, 260), (11, -340), (12, 900), (13, 150), (14, -80)] {
+        frame.calls[at].close += off;
+    }
     let cut = read(&frame).unwrap();
-    let prices = Prices::traded(&frame);
-    let (call, put) = (prices.calls[13].unwrap(), prices.puts[13].unwrap());
-    let expected = 25_050.0 + (RATE * moment().years).exp() * (call - put);
-    assert!((cut.forward - expected).abs() < 1e-9);
+    let mut five: Vec<f64> = (10..15).map(|at| implied(&frame, at)).collect();
+    five.sort_by(f64::total_cmp);
+    assert!((cut.forward - five[2]).abs() < 1e-9);
+    let gap = implied(&frame, 12) - five[2];
+    assert!((cut.forward_gap.unwrap() - gap).abs() < 1e-9 && gap > 5.0);
+}
+
+#[test]
+fn with_fewer_than_five_strikes_traded_on_both_sides_the_forward_is_the_middle_of_those() {
+    let mut frame = chain(FORWARD, moment(), smile);
+    for (at, off) in [(11, 700), (12, 100), (13, 300), (14, 1_200)] {
+        frame.calls[at].close += off;
+    }
+    let only = |held: &[usize]| {
+        let mut frame = frame.clone();
+        for at in (0..frame.calls.len()).filter(|at| !held.contains(at)) {
+            let itm = match at < 12 {
+                true => &mut frame.calls[at],
+                false => &mut frame.puts[at],
+            };
+            itm.volume = 0;
+        }
+        read(&frame).unwrap().forward
+    };
+    let of = |at| implied(&frame, at);
+    assert!((only(&[11, 12, 13, 14]) - (of(11) + of(13)) / 2.0).abs() < 1e-9);
+    assert!((only(&[12, 13, 14]) - of(13)).abs() < 1e-9);
+    assert!((only(&[13]) - of(13)).abs() < 1e-9);
 }
 
 #[test]
@@ -252,25 +284,54 @@ fn a_minute_without_a_forward_without_strikes_or_without_time_says_which() {
 }
 
 #[test]
-fn the_tilt_is_read_within_one_usual_move_of_the_forward_and_from_its_neighbours_when_fewer() {
-    let kinked = |x: f64| match x.abs() < 0.0078 {
-        true => 0.0075 - 0.1 * x,
+fn the_tilt_of_a_bent_smile_is_its_slope_at_the_forward_however_the_strikes_lie() {
+    let late = Moment {
+        tau: 0.12,
+        years: 0.07 / 365.0,
+        ..moment()
+    };
+    let bent = |x: f64| 0.0075 - 0.03 * x + 14.0 * x * x;
+    for off in [-20.0, -11.0, 0.0, 12.0, 23.0] {
+        let prices = exact(25_000.0 + off, late, bent);
+        let cut = super::cut(&prices, late).unwrap();
+        assert!((cut.tilt - -0.03).abs() < 1e-6, "{} at {off}", cut.tilt);
+    }
+}
+
+fn tilt_of(places: impl Iterator<Item = f64>, reach: f64) -> f64 {
+    let sigma = |x: f64| match x.abs() < reach {
+        true => 0.0075 - 0.1 * x + 6.0 * x * x,
         false => 0.03,
     };
-    let cut = read(&chain(FORWARD, moment(), kinked)).unwrap();
-    assert!((cut.tilt - -0.1).abs() < 0.01, "{}", cut.tilt);
-    let last = Moment {
-        tau: 0.04,
-        years: 0.04 / 365.0,
-        rate: RATE,
-        index: 25_000.0,
-        settling: Settling::Whole,
-    };
-    let steep = |x: f64| 0.0075 - 0.02 * x;
-    let frame = chain(FORWARD, last, steep);
-    let cut = super::cut(&Prices::traded(&frame), last).unwrap();
-    let below = cut.points.iter().rfind(|point| point.x < 0.0).unwrap();
-    let above = cut.points.iter().find(|point| point.x >= 0.0).unwrap();
-    let slope = (above.sigma - below.sigma) / (above.x - below.x);
-    assert!((cut.tilt - slope).abs() < 1e-9, "{} for {slope}", cut.tilt);
+    let points: Vec<Point> = places.map(|x| Point { x, sigma: sigma(x) }).collect();
+    height_and_tilt(&points).unwrap().1
+}
+
+#[test]
+fn the_tilt_is_read_from_every_strike_within_two_heights_of_the_forward() {
+    let places = (-20..=20).map(|at| f64::from(at) * 0.002 + 0.0003);
+    let within = tilt_of(places.clone(), 0.0155);
+    assert!((within + 0.1).abs() < 1e-3, "{within}");
+    let kinked_inside = tilt_of(places, 0.0135);
+    assert!((kinked_inside + 0.1).abs() > 0.01, "{kinked_inside}");
+}
+
+#[test]
+fn with_fewer_than_five_strikes_within_two_heights_the_tilt_is_read_from_the_nearest_five() {
+    let places = (-8..=8).map(|at| f64::from(at) * 0.011 + 0.002);
+    let five = tilt_of(places.clone(), 0.0245);
+    assert!((five + 0.1).abs() < 1e-2, "{five}");
+    let kinked_inside = tilt_of(places, 0.019);
+    assert!((kinked_inside + 0.1).abs() > 0.02, "{kinked_inside}");
+}
+
+#[test]
+fn with_four_strikes_the_tilt_is_read_from_those_four() {
+    let mut prices = exact(FORWARD, moment(), smile);
+    for at in (0..25).filter(|at| ![10, 12, 13, 15].contains(at)) {
+        (prices.calls[at], prices.puts[at]) = (None, None);
+    }
+    let cut = cut(&prices, moment()).unwrap();
+    assert_eq!(cut.points.len(), 4);
+    assert!((cut.tilt - -0.09).abs() < 1e-6, "{}", cut.tilt);
 }
