@@ -36,7 +36,7 @@ impl<D: PlayedDay> Told<'_, D> {
     }
 
     pub(super) fn turned(&self) -> Option<String> {
-        let turns = self.picture.turns.as_ref()?;
+        let turns = self.picture.turns.as_ref().ok()?;
         let until = self.clock(turns.until - self.picture.paths.from);
         let least = shown(rounded(75.0 * turns.usual));
         let (paths, past) = (&turns.paths.ways, &turns.past_days.ways);

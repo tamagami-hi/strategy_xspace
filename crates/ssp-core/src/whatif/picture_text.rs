@@ -31,7 +31,8 @@ impl<D: PlayedDay> Told<'_, D> {
         if picture.paths.halted > 0 {
             let halted = picture.paths.halted;
             say(format!(
-                "Trading halts on {halted} of the paths; they end there."
+                "Trading halts on {halted} of the paths. They end there and count beyond all others on \
+                 their side; a mean is unknown from there on."
             ));
         }
         let columns = |of: &dyn Fn(usize) -> Option<f64>| {

@@ -305,6 +305,7 @@ fn a_path_ends_where_trading_halts_and_has_no_price_after_it() {
     assert_eq!(paths.halted, DICE.paths);
     let levels = paths.spots().path(7);
     let ends = levels.iter().position(|level| level.is_nan()).unwrap();
+    assert_eq!(paths.first_halt(), Some(ends - 1));
     assert!(levels[ends..].iter().all(|level| level.is_nan()));
     assert!(levels[ends - 1] <= 22_500.0 && levels[ends - 2] > 22_500.0);
     let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();

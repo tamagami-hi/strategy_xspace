@@ -35,6 +35,31 @@ fn of_two_thousand_the_twentieth_a_side_is_the_edge_and_those_without_a_value_do
 }
 
 #[test]
+fn an_ended_path_counts_beyond_all_others_on_the_side_on_which_it_ended() {
+    let start = vec![1_000.0; 2_000];
+    let spread: Vec<f32> = (0..2_000).map(|path| path as f32).collect();
+    let of = |below: usize, above: usize| {
+        let mut later = spread.clone();
+        later[..below].fill(f32::NAN);
+        later[2_000 - above..].fill(f32::NAN);
+        let values = [start.clone(), spread.clone(), later.clone(), later].concat();
+        let edges = edges(&Columns::of(2_000, &values));
+        for of in [&edges.lower, &edges.middle, &edges.upper] {
+            assert_eq!(of[2].to_bits(), of[3].to_bits());
+        }
+        assert_eq!((edges.lower[1], edges.upper[1]), (19.0, 1_980.0));
+        [edges.lower[2], edges.middle[2], edges.upper[2]]
+    };
+    assert_eq!(of(5, 0), [19.0, 999.5, 1_980.0]);
+    assert_eq!(of(19, 3), [19.0, 999.5, 1_980.0]);
+    let [lower, middle, upper] = of(25, 0);
+    assert!(lower.is_nan());
+    assert_eq!((middle, upper), (999.5, 1_980.0));
+    let [lower, middle, upper] = of(1_100, 20);
+    assert!([lower, middle, upper].iter().all(|edge| edge.is_nan()));
+}
+
+#[test]
 fn every_path_stands_in_one_step_or_beyond() {
     let mut dice = crate::sweep::seeded::SplitMix64::new(5);
     let mut wide = || (dice.below(20_001) as f32 / 10_000.0 - 1.0).powi(5);

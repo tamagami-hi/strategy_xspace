@@ -87,7 +87,7 @@ fn paths_and_past_days_are_counted_from_the_start_to_a_quarter_past_three() {
     }
     assert_eq!(*past, then);
     assert!(then.either > 0 && by_hand.either > 0);
-    assert_eq!(of(360).0, None);
+    assert_eq!(of(360).0, Err(NotCounted::TooLate));
 }
 
 #[test]

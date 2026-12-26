@@ -43,10 +43,37 @@ pub struct Edges {
     pub upper: Vec<f32>,
 }
 
-pub fn placed(values: &mut [f32], place: usize) -> f32 {
-    match values.get(place) {
-        None => f32::NAN,
-        Some(_) => *values.select_nth_unstable_by(place, f32::total_cmp).1,
+fn placed(values: &mut [f32], place: usize) -> f32 {
+    if place >= values.len() {
+        return f32::NAN;
+    }
+    let placed = *values.select_nth_unstable_by(place, f32::total_cmp).1;
+    if placed.is_finite() { placed } else { f32::NAN }
+}
+
+struct Ended {
+    first: Vec<f32>,
+    last: Vec<f32>,
+}
+
+impl Ended {
+    fn beyond(&mut self, values: &[f32]) -> Vec<f32> {
+        let mut counted = Vec::with_capacity(values.len());
+        let stood = self.first.iter_mut().zip(&mut self.last);
+        for (value, (first, last)) in values.iter().zip(stood) {
+            if !value.is_nan() {
+                if first.is_nan() {
+                    *first = *value;
+                }
+                *last = *value;
+                counted.push(*value);
+            } else if *last < *first {
+                counted.push(f32::NEG_INFINITY);
+            } else if !last.is_nan() {
+                counted.push(f32::INFINITY);
+            }
+        }
+        counted
     }
 }
 
@@ -56,8 +83,12 @@ pub fn edges(columns: &Columns<'_>) -> Edges {
         middle: Vec::new(),
         upper: Vec::new(),
     };
+    let mut ended = Ended {
+        first: vec![f32::NAN; columns.paths()],
+        last: vec![f32::NAN; columns.paths()],
+    };
     for minute in 0..columns.minutes() {
-        let mut values = columns.known(minute);
+        let mut values = ended.beyond(columns.at(minute));
         let known = values.len();
         let outside = (known / ONE_IN).max(1);
         edges.lower.push(placed(&mut values, outside - 1));

@@ -82,6 +82,11 @@ impl Paths {
         without.count()
     }
 
+    pub fn first_halt(&self) -> Option<usize> {
+        let halted = |minute: &usize| self.spot(*minute).iter().any(|spot| spot.is_nan());
+        (0..self.minutes()).find(halted).map(|after| after - 1)
+    }
+
     pub fn height(&self, minute: usize) -> &[f32] {
         self.column(&self.height, minute)
     }
