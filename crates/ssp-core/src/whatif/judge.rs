@@ -8,7 +8,7 @@ use crate::whatif::clock::{Clock, NoClock, Past};
 use crate::whatif::cut::{Cut, Prices, cut};
 use crate::whatif::days::{Day, Index, TradingDays};
 use crate::whatif::form::{After, Group, Key, Way};
-use crate::whatif::rules::{Ahead, Reads};
+use crate::whatif::rules::{Ahead, Premiums, Reads};
 use crate::whatif::spot::{Hours, MINUTE, Minutes};
 use std::collections::BTreeMap;
 
@@ -136,6 +136,7 @@ pub struct Contract {
     pub strike: f64,
     pub distance: f64,
     pub reads: Reads,
+    pub premiums: Premiums,
     pub real: f64,
 }
 
@@ -328,6 +329,7 @@ pub(super) fn contracts(
                 strike: *strike,
                 distance: (strike / forward - 1.0).abs(),
                 reads,
+                premiums: ahead.premiums(side, *strike),
                 real,
             }),
         }

@@ -97,8 +97,7 @@ pub fn beside(day: &Judged, start_every: u64, rules: [&dyn Dialled; 2]) -> DayBe
             let Some(out) = Out::of(contract.distance) else {
                 continue;
             };
-            let off = [rules.0, rules.1]
-                .map(|rule| (priced(&pair.ahead, contract, rule) - contract.real).abs());
+            let off = [rules.0, rules.1].map(|rule| (priced(contract, rule) - contract.real).abs());
             let reason = match off.map(f64::is_nan) {
                 [false, false] => {
                     let place = (out, contract.side == Side::Put, pair.key.after);

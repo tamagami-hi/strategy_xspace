@@ -126,7 +126,7 @@ pub fn day_times(day: &Judged, numbers: &Numbers, tried: &Tried) -> DayTimes {
         for contract in held {
             of.options += 1;
             for (sum, rule) in of.errors.iter_mut().zip(&of.rules) {
-                *sum += (priced(&pair.ahead, contract, *rule) - contract.real).abs();
+                *sum += (priced(contract, *rule) - contract.real).abs();
             }
         }
     });

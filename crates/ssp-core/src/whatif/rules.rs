@@ -1,5 +1,5 @@
 use crate::archive::chain::columns::Side;
-use crate::greeks::black76;
+use crate::greeks::premium::Premium;
 use crate::whatif::average::{Moment, Settling};
 use crate::whatif::cut::Cut;
 use crate::whatif::growth::{Growth, gone};
@@ -224,7 +224,7 @@ impl<'a> Ahead<'a> {
         self.movement() / self.cut.moment.tau.sqrt()
     }
 
-    pub fn price(&self, side: Side, strike: f64, sigma: f64) -> Option<f64> {
+    pub fn premiums(&self, side: Side, strike: f64) -> Premiums {
         let Moment {
             tau, years, rate, ..
         } = self.to;
@@ -237,15 +237,49 @@ impl<'a> Ahead<'a> {
         if let Settling::Part { left, mean } = settling
             && left <= 0.0
         {
-            return Some(worth(mean, strike));
+            return Premiums::Exercised(worth(mean, strike));
         }
         let (rest, share) = (settling.strike(strike), settling.share());
-        if rest <= 0.0 || self.is_settled() || sigma <= 0.0 {
-            return Some(share * worth(self.forward, rest));
+        let exercised = share * worth(self.forward, rest);
+        if rest <= 0.0 || self.is_settled() {
+            return Premiums::Exercised(exercised);
         }
-        let yearly = sigma * (tau / years).sqrt();
-        let values = black76(side, self.forward, rest, years, rate, yearly).ok()?;
-        Some(share * values.price)
+        Premiums::Alive {
+            exercised,
+            share,
+            yearly: (tau / years).sqrt(),
+            premium: Premium::new(side, self.forward, rest, years, rate),
+        }
+    }
+
+    pub fn price(&self, side: Side, strike: f64, sigma: f64) -> Option<f64> {
+        self.premiums(side, strike).at(sigma)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Premiums {
+    Exercised(f64),
+    Alive {
+        exercised: f64,
+        share: f64,
+        yearly: f64,
+        premium: Premium,
+    },
+}
+
+impl Premiums {
+    pub fn at(&self, sigma: f64) -> Option<f64> {
+        match self {
+            Self::Exercised(worth) => Some(*worth),
+            Self::Alive { exercised, .. } if sigma <= 0.0 => Some(*exercised),
+            Self::Alive {
+                share,
+                yearly,
+                premium,
+                ..
+            } => Some(share * premium.at(sigma * yearly)?),
+        }
     }
 }
 
