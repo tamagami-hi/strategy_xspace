@@ -5,7 +5,7 @@ use crate::whatif::judge::{Contract, Judged, Missed};
 use crate::whatif::make::Ranges;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, drawn, middle_90};
-use crate::whatif::rules::{Alone, Rule};
+use crate::whatif::rules::{Alone, Rule, TIMES};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
 use time::Date;
@@ -30,6 +30,7 @@ struct TimesCell {
 pub struct MadeTime {
     pub step: Step,
     pub time_range: Option<[f64; 2]>,
+    pub time_inside: bool,
     pub drift_range: Option<[f64; 2]>,
     pub drift_inside: bool,
     pub points_an_hour: f64,
@@ -58,6 +59,7 @@ impl Times {
         let made = MadeTime {
             step: Step { time, drift },
             time_range: None,
+            time_inside: step_is_inside(time),
             drift_range: None,
             drift_inside: true,
             points_an_hour: 0.0,
@@ -202,6 +204,7 @@ impl Making<'_> {
         Some(MadeTime {
             step,
             time_range: range(|alone| alone.time),
+            time_inside: step_is_inside(step.time),
             drift_range: first.map_or(drift_range, |first| first.drift_range),
             drift_inside: step.drift.abs() < self.numbers.drifts,
             points_an_hour: points_an_hour(held, step.alone()),
@@ -226,6 +229,10 @@ pub fn made_in_two_passes(
     let held = read(&tried);
     let with = |first: &Times| making(&tried).with(&held, first);
     first.iter().map(with).collect()
+}
+
+fn step_is_inside(time: usize) -> bool {
+    (1..TIMES.len() - 1).contains(&time)
 }
 
 type DayRows<'a> = [Option<&'a TimesCell>; Way::ALL.len()];
