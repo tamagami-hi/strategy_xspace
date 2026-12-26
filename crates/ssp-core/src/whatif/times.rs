@@ -1,38 +1,54 @@
+use crate::whatif::alone::{Candidate, Step, Tried, place, places};
 use crate::whatif::cells::{makes_a_dial, priced};
-use crate::whatif::form::{After, Group, Key, Shape, Way};
+use crate::whatif::form::{After, Group, Key, Way};
 use crate::whatif::judge::{Contract, Judged, Missed};
 use crate::whatif::make::Ranges;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, drawn, middle_90};
-use crate::whatif::rules::{Rule, TIMES};
+use crate::whatif::rules::{Alone, Rule, TIMES};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
 use time::Date;
 
-const PLACES: usize = After::ALL.len() * Group::ALL.len();
+const USUAL_DAYS_A_YEAR: f64 = 250.0;
+const HOUR: f64 = 3600.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DayTimes {
     pub date: Date,
-    cells: BTreeMap<Key, Vec<f32>>,
+    cells: BTreeMap<Key, TimesCell>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+struct TimesCell {
+    errors: Vec<f32>,
+    height: f64,
+    hour: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MadeTime {
-    pub step: usize,
-    pub range: Option<[f64; 2]>,
+    pub step: Step,
+    pub time_range: Option<[f64; 2]>,
+    pub drift_range: Option<[f64; 2]>,
+    pub points_an_hour: f64,
     pub days: usize,
 }
 
 impl MadeTime {
-    pub fn value(&self) -> f64 {
-        TIMES[self.step]
+    pub fn alone(&self) -> Alone {
+        self.step.alone()
+    }
+
+    pub fn drift_is_told_from_none(&self) -> Option<bool> {
+        let [low, high] = self.drift_range?;
+        Some(low > 0.0 || high < 0.0)
     }
 
     pub fn as_a_simple_rule(&self) -> Option<&'static str> {
-        match self.step {
-            0 => Some("m"),
-            step if step + 1 == TIMES.len() => Some("k"),
+        match (self.step.time, self.step.drift) {
+            (0, 0) => Some("m"),
+            (time, 0) if time + 1 == TIMES.len() => Some("k"),
             _ => None,
         }
     }
@@ -50,128 +66,183 @@ impl Times {
     }
 
     #[cfg(test)]
-    pub(crate) fn alike(year: i32, step: usize) -> Self {
+    pub(crate) fn alike(year: i32, (time, drift): (usize, i32)) -> Self {
         let made = MadeTime {
-            step,
-            range: None,
+            step: Step { time, drift },
+            time_range: None,
+            drift_range: None,
+            points_an_hour: 0.0,
             days: 1,
         };
         Self {
             year,
-            made: vec![Some(made); PLACES],
+            made: vec![Some(made); places().count()],
         }
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Needed(Vec<Vec<usize>>);
+#[derive(Default)]
+struct Gathered {
+    rules: Vec<Rule>,
+    options: u32,
+    errors: Vec<f64>,
+    pairs: u32,
+    height: f64,
+    hour: f64,
+}
 
-impl Needed {
-    pub fn by(years: &[Times]) -> Self {
-        let of = |place: usize| {
-            let made = years.iter().filter_map(|times| times.made[place]);
-            let mut steps: Vec<usize> = made.map(|made| made.step).collect();
-            steps.sort_unstable();
-            steps.dedup();
-            steps
-        };
-        Self((0..PLACES).map(of).collect())
+impl Gathered {
+    fn mean(self) -> TimesCell {
+        let (options, pairs) = (f64::from(self.options), f64::from(self.pairs));
+        let errors = self.errors.iter().map(|sum| (sum / options) as f32);
+        TimesCell {
+            errors: errors.collect(),
+            height: self.height / pairs,
+            hour: self.hour / pairs,
+        }
     }
-
-    pub fn at(&self, key: Key) -> &[usize] {
-        &self.0[place(key.after, key.group)]
-    }
 }
 
-fn place(after: After, group: Group) -> usize {
-    after as usize * Group::ALL.len() + group as usize
-}
-
-fn tried(numbers: &Numbers) -> impl Iterator<Item = Rule> + '_ {
-    TIMES.into_iter().flat_map(move |time| {
-        Shape::ALL.into_iter().flat_map(move |shape| {
-            let answers = numbers.coarse.iter();
-            answers.map(move |answer| shape.timed(time, *answer))
-        })
-    })
-}
-
-pub fn day_times(day: &Judged, numbers: &Numbers) -> DayTimes {
-    let rules: Vec<Rule> = tried(numbers).collect();
-    let mut gathered: BTreeMap<Key, (u32, Vec<f64>)> = BTreeMap::new();
+pub fn day_times(day: &Judged, numbers: &Numbers, tried: &Tried) -> DayTimes {
+    let mut gathered: BTreeMap<Key, Gathered> = BTreeMap::new();
     day.each_pair(numbers.times_every, &mut Missed::new(), |pair| {
-        let makes = |contract: &&Contract| pair.makes && makes_a_dial(contract);
-        for contract in pair.contracts.iter().filter(makes) {
-            let (options, sums) = gathered
-                .entry(pair.key)
-                .or_insert_with(|| (0, vec![0.0; rules.len()]));
-            *options += 1;
-            for (sum, rule) in sums.iter_mut().zip(&rules) {
+        let held = pair.contracts.iter().filter(|held| makes_a_dial(held));
+        let held: Vec<&Contract> = held.collect();
+        let end = pair.key.after.end(pair.start, day.hours.close);
+        let Some(end) = end.filter(|_| pair.makes && !held.is_empty()) else {
+            return;
+        };
+        let of = gathered.entry(pair.key).or_default();
+        if of.pairs == 0 {
+            of.rules = tried.rules(pair.key, numbers);
+            of.errors = vec![0.0; of.rules.len()];
+        }
+        of.pairs += 1;
+        of.height += pair.ahead.height();
+        of.hour += pair.ahead.passed() * HOUR / (end - pair.start) as f64;
+        for contract in held {
+            of.options += 1;
+            for (sum, rule) in of.errors.iter_mut().zip(&of.rules) {
                 *sum += (priced(&pair.ahead, contract, *rule) - contract.real).abs();
             }
         }
     });
-    let mean = |(key, (options, sums)): (Key, (u32, Vec<f64>))| {
-        let means = sums.iter().map(|sum| (sum / f64::from(options)) as f32);
-        (key, means.collect())
-    };
+    let means = gathered.into_iter().map(|(key, of)| (key, of.mean()));
     DayTimes {
         date: day.day.date,
-        cells: gathered.into_iter().map(mean).collect(),
+        cells: means.collect(),
     }
 }
 
-pub fn make_times(
-    days: &[DayTimes],
-    year: i32,
-    numbers: &Numbers,
-    ranges: Ranges,
-    threads: usize,
-) -> Times {
-    let before: Vec<&DayTimes> = days.iter().filter(|day| day.date.year() < year).collect();
-    let wanted: Vec<(After, Group)> = After::ALL
-        .into_iter()
-        .flat_map(|after| Group::ALL.into_iter().map(move |group| (after, group)))
-        .collect();
-    let made = spread(threads, &wanted, |(after, group)| {
-        let held: Vec<DayRows<'_>> = before
-            .iter()
-            .map(|day| {
-                Way::ALL.map(|way| {
-                    let key = Key {
-                        after: *after,
-                        group: *group,
-                        way,
-                    };
-                    day.cells.get(&key).map(Vec::as_slice)
-                })
-            })
-            .filter(|rows| rows.iter().any(Option::is_some))
-            .collect();
-        let redraws = match ranges {
-            Ranges::Drawn => numbers.redraws,
-            Ranges::None => 0,
-        };
-        let seed = SEED ^ ((year as u64) << 16 | place(*after, *group) as u64);
-        (held.len() >= numbers.least_days).then(|| made(&held, numbers, redraws, seed))
-    });
-    Times { year, made }
+pub struct Making<'a> {
+    pub numbers: &'a Numbers,
+    pub tried: &'a Tried,
+    pub ranges: Ranges,
+    pub threads: usize,
 }
 
-type DayRows<'a> = [Option<&'a [f32]>; Way::ALL.len()];
+impl Making<'_> {
+    pub fn drifts(&self, days: &[DayTimes], year: i32) -> Times {
+        self.times(days, year, |_, _| None)
+    }
+
+    pub fn with(&self, days: &[DayTimes], first: &Times) -> Times {
+        self.times(days, first.year, |after, group| first.at(after, group))
+    }
+
+    fn times(
+        &self,
+        days: &[DayTimes],
+        year: i32,
+        first: impl Fn(After, Group) -> Option<MadeTime> + Sync,
+    ) -> Times {
+        let before: Vec<&DayTimes> = days.iter().filter(|day| day.date.year() < year).collect();
+        let wanted: Vec<(After, Group)> = places().collect();
+        let made = spread(self.threads, &wanted, |(after, group)| {
+            let held: Vec<DayRows<'_>> = before
+                .iter()
+                .map(|day| day.rows(*after, *group))
+                .filter(|rows| rows.iter().any(Option::is_some))
+                .collect();
+            if held.len() < self.numbers.least_days {
+                return None;
+            }
+            let seed = SEED ^ ((year as u64) << 16 | place(*after, *group) as u64);
+            let sums = Sums::new(self.numbers, self.tried.at(*after, *group));
+            self.made(&held, sums, first(*after, *group), seed)
+        });
+        Times { year, made }
+    }
+
+    fn made(
+        &self,
+        held: &[DayRows<'_>],
+        mut sums: Sums<'_>,
+        first: Option<MadeTime>,
+        seed: u64,
+    ) -> Option<MadeTime> {
+        for rows in held {
+            sums.add(rows, 1.0);
+        }
+        let drift = first.map(|first| first.step.drift);
+        let of_drift = |held: &Candidate| drift.is_none_or(|drift| held.step.drift == drift);
+        let Candidate { step, shape } = sums.best(of_drift)?;
+        let redraws = match self.ranges {
+            Ranges::Drawn => self.numbers.redraws,
+            Ranges::None => 0,
+        };
+        let mut found = Vec::with_capacity(redraws);
+        drawn(held.len(), redraws, seed, |counts| {
+            sums.clear();
+            for (rows, count) in held.iter().zip(counts).filter(|(_, count)| **count > 0) {
+                sums.add(rows, f64::from(*count));
+            }
+            let best = sums.best(|held| of_drift(held) && held.shape == shape);
+            found.extend(best.map(|best| best.step.alone()));
+        });
+        let range = |part: fn(&Alone) -> f64| middle_90(found.iter().map(part).collect());
+        let drift_range = range(|alone| alone.drift);
+        Some(MadeTime {
+            step,
+            time_range: range(|alone| alone.time),
+            drift_range: first.map_or(drift_range, |first| first.drift_range),
+            points_an_hour: points_an_hour(held, step.alone()),
+            days: held.len(),
+        })
+    }
+}
+
+type DayRows<'a> = [Option<&'a TimesCell>; Way::ALL.len()];
+
+impl DayTimes {
+    fn rows(&self, after: After, group: Group) -> DayRows<'_> {
+        Way::ALL.map(|way| {
+            let key = Key { after, group, way };
+            self.cells.get(&key)
+        })
+    }
+}
+
+fn points_an_hour(held: &[DayRows<'_>], alone: Alone) -> f64 {
+    let cells = held.iter().flatten().flatten();
+    let of = |cell: &&TimesCell| cell.height * (alone.grown(cell.hour) - 1.0);
+    let sum: f64 = cells.clone().map(of).sum();
+    100.0 * USUAL_DAYS_A_YEAR.sqrt() * sum / cells.count() as f64
+}
 
 struct Sums<'a> {
     by_way: [Vec<f64>; Way::ALL.len()],
     answers: &'a [f64],
+    tried: &'a [Candidate],
 }
 
 impl<'a> Sums<'a> {
-    fn new(numbers: &'a Numbers) -> Self {
-        let answers = &numbers.coarse[..];
-        let held = TIMES.len() * Shape::ALL.len() * answers.len();
+    fn new(numbers: &'a Numbers, tried: &'a [Candidate]) -> Self {
+        let held = tried.len() * numbers.coarse.len();
         Self {
             by_way: Way::ALL.map(|_| vec![0.0; held]),
-            answers,
+            answers: &numbers.coarse,
+            tried,
         }
     }
 
@@ -183,30 +254,29 @@ impl<'a> Sums<'a> {
 
     fn add(&mut self, rows: &DayRows<'_>, count: f64) {
         for (sums, row) in self.by_way.iter_mut().zip(rows) {
-            for (sum, value) in sums.iter_mut().zip(row.unwrap_or_default()) {
+            let errors = row.map_or(&[][..], |cell| &cell.errors);
+            for (sum, value) in sums.iter_mut().zip(errors) {
                 *sum += count * f64::from(*value);
             }
         }
     }
 
-    fn least(&self, step: usize, shape: usize) -> f64 {
+    fn least(&self, at: usize) -> f64 {
         let count = self.answers.len();
-        let from = (step * Shape::ALL.len() + shape) * count;
-        let of = |sums: &Vec<f64>| lowest_between(self.answers, &sums[from..from + count]);
+        let of = |sums: &Vec<f64>| lowest_between(self.answers, &sums[at * count..][..count]);
         self.by_way.iter().map(of).sum()
     }
 
-    fn best(&self, shapes: &[usize]) -> (usize, usize) {
-        let mut best = (0, shapes[0], f64::INFINITY);
-        for step in 0..TIMES.len() {
-            for shape in shapes {
-                let least = self.least(step, *shape);
-                if least < best.2 {
-                    best = (step, *shape, least);
-                }
+    fn best(&self, wanted: impl Fn(&Candidate) -> bool) -> Option<Candidate> {
+        let mut best: Option<(Candidate, f64)> = None;
+        let held = self.tried.iter().enumerate();
+        for (at, candidate) in held.filter(|(_, held)| wanted(held)) {
+            let least = self.least(at);
+            if best.is_none_or(|(_, so_far)| least < so_far) {
+                best = Some((*candidate, least));
             }
         }
-        (best.0, best.1)
+        best.map(|(candidate, _)| candidate)
     }
 }
 
@@ -227,28 +297,6 @@ fn lowest_between(answers: &[f64], sums: &[f64]) -> f64 {
     match bend > 0.0 {
         true => sums[at] - slope * slope / (4.0 * bend),
         false => sums[at],
-    }
-}
-
-fn made(held: &[DayRows<'_>], numbers: &Numbers, redraws: usize, seed: u64) -> MadeTime {
-    let mut sums = Sums::new(numbers);
-    for rows in held {
-        sums.add(rows, 1.0);
-    }
-    let shapes: Vec<usize> = (0..Shape::ALL.len()).collect();
-    let (step, shape) = sums.best(&shapes);
-    let mut found = Vec::with_capacity(redraws);
-    drawn(held.len(), redraws, seed, |counts| {
-        sums.clear();
-        for (rows, count) in held.iter().zip(counts).filter(|(_, count)| **count > 0) {
-            sums.add(rows, f64::from(*count));
-        }
-        found.push(TIMES[sums.best(&[shape]).0]);
-    });
-    MadeTime {
-        step,
-        range: middle_90(found),
-        days: held.len(),
     }
 }
 

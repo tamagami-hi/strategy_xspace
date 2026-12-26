@@ -32,6 +32,7 @@ pub(crate) fn small() -> Least {
             least_days_for_two: 1,
             redraws: 20,
             coarse: vec![0.0, 1.0, 2.0],
+            drifts: 0,
             finest: 0.5,
             nodes: (-4..=8).map(|step| f64::from(step) / 2.0).collect(),
             levels: vec![-1.0, 0.0, 1.0, 2.0, 3.0],

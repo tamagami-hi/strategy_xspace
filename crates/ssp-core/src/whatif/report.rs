@@ -1,4 +1,5 @@
 use crate::archive::chain::header::IST;
+use crate::whatif::alone::drifts;
 use crate::whatif::errors::{DayErrors, Distance, Hour, Row};
 use crate::whatif::fast::{FAST, FASTER};
 use crate::whatif::form::{After, Form, Group, Key, Way};
@@ -91,6 +92,7 @@ fn searched(numbers: &Numbers) -> Value {
         "least_days": numbers.least_days,
         "least_days_for_two": numbers.least_days_for_two,
         "time_dial_from_to_values": span(&TIMES),
+        "drift_from_to_values": span(&drifts(numbers)),
         "redraws": numbers.redraws,
         "dial_from_to_values": span(&numbers.nodes),
         "level_from_to_values": span(&numbers.levels),
@@ -128,8 +130,12 @@ fn dials(years: &[YearRule]) -> Vec<Value> {
                         "after": key.after.name(),
                         "group": key.group.name(),
                         "way": key.way.name(),
-                        "time": made.time.value(),
-                        "time_range": made.time.range,
+                        "time": made.time.alone().time,
+                        "time_range": made.time.time_range,
+                        "drift": made.time.alone().drift,
+                        "drift_range": made.time.drift_range,
+                        "drift_told_from_0": made.time.drift_is_told_from_none(),
+                        "drift_points_an_hour": made.time.points_an_hour,
                         "time_alone_as": made.time.as_a_simple_rule(),
                         "dial": made.dial,
                         "ranges": made.ranges,

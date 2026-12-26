@@ -1,6 +1,7 @@
 use super::*;
 use crate::whatif::form::{Dial, Key, Shape, Way};
 use crate::whatif::made::{Held, Market, Truth, weekdays};
+use crate::whatif::rules::Alone;
 use time::macros::date;
 
 struct ByWay {
@@ -13,8 +14,8 @@ impl Dialled for ByWay {
         Shape::Height
     }
 
-    fn time(&self, _: Key) -> Option<f64> {
-        Some(0.0)
+    fn alone(&self, _: Key) -> Option<Alone> {
+        Some(Alone::NOTHING)
     }
 
     fn dial(&self, key: Key) -> Option<Dial> {

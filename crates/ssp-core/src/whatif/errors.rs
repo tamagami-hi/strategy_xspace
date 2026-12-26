@@ -3,7 +3,7 @@ use crate::whatif::cells::priced;
 use crate::whatif::fast::{FAST, FASTER, largest_in_the_next_hour, largest_within_an_hour};
 use crate::whatif::form::{After, Dial, Key, Shape, Way};
 use crate::whatif::judge::{Contract, FIRST_START, JUDGED_WITHIN, Judged, Missed, OUTSIDE, Pair};
-use crate::whatif::rules::Rule;
+use crate::whatif::rules::{Alone, Rule};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use time::Date;
@@ -188,13 +188,13 @@ impl DayErrors {
 pub trait Dialled: Sync {
     fn shape(&self) -> Shape;
 
-    fn time(&self, key: Key) -> Option<f64>;
+    fn alone(&self, key: Key) -> Option<Alone>;
 
     fn dial(&self, key: Key) -> Option<Dial>;
 
     fn rule(&self, key: Key, vix: f64, usual_days: f64) -> Option<Rule> {
         let answer = self.dial(key)?.at(vix, usual_days);
-        Some(self.shape().timed(self.time(key)?, answer))
+        Some(self.shape().timed(self.alone(key)?, answer))
     }
 }
 

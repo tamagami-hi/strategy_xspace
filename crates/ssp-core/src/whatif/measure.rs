@@ -1,3 +1,4 @@
+use crate::whatif::alone::{Needed, Tried};
 use crate::whatif::cells::{DayCells, day_cells};
 use crate::whatif::choose::{Choice, choose};
 use crate::whatif::days::TradingDays;
@@ -14,7 +15,7 @@ use crate::whatif::numbers::Numbers;
 use crate::whatif::own::{OwnDay, own_day};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::threads::spread;
-use crate::whatif::times::{DayTimes, Needed, Times, day_times, make_times};
+use crate::whatif::times::{DayTimes, Making, Times, day_times};
 use std::collections::BTreeSet;
 use time::Date;
 
@@ -77,8 +78,7 @@ pub fn measure<P: ChainPermit>(
     let run = Run { threads, read };
     let every: Vec<&P> = days.iter().collect();
     let mut numbers = setting.numbers.clone();
-    let (days_times, _) = run.each(&every, |judged| Ok(day_times(judged, &numbers)));
-    let times = timed(&days_times, &numbers, threads);
+    let times = run.times(&every, &numbers);
     let needed = Needed::by(&times);
     let (mut widened, mut refined) = (0, 0);
     let (first, mut left_out) = loop {
@@ -193,6 +193,32 @@ struct Run<F> {
 }
 
 impl<F> Run<F> {
+    fn times<P: ChainPermit>(&self, days: &[&P], numbers: &Numbers) -> Vec<Times>
+    where
+        F: Fn(&P) -> Read + Sync,
+    {
+        let threads = self.threads;
+        let making = |tried| Making {
+            numbers,
+            tried,
+            ranges: Ranges::Drawn,
+            threads,
+        };
+        let read = |tried: &Tried| {
+            let (held, _) = self.each(days, |judged| Ok(day_times(judged, numbers, tried)));
+            held
+        };
+        let tried = Tried::drifts(numbers);
+        let held = read(&tried);
+        let first: Vec<Times> = years_after(&held)
+            .map(|year| making(&tried).drifts(&held, year))
+            .collect();
+        let tried = Tried::times(&Needed::by(&first));
+        let held = read(&tried);
+        let with = |first: &Times| making(&tried).with(&held, first);
+        first.iter().map(with).collect()
+    }
+
     fn each<P: ChainPermit, T: Send>(
         &self,
         days: &[&P],
@@ -276,14 +302,12 @@ fn forward_gap(judged: &Judged, start_every: u64) -> Option<f64> {
     median(gaps.collect())
 }
 
-fn timed(days: &[DayTimes], numbers: &Numbers, threads: usize) -> Vec<Times> {
+fn years_after(days: &[DayTimes]) -> impl Iterator<Item = i32> {
     let years = days.iter().map(|day| day.date.year());
-    let (Some(first), Some(last)) = (years.clone().min(), years.max()) else {
-        return Vec::new();
-    };
-    (first + 1..=last + 1)
-        .map(|year| make_times(days, year, numbers, Ranges::Drawn, threads))
-        .collect()
+    let first = years.clone().min();
+    let span = first.zip(years.max());
+    span.into_iter()
+        .flat_map(|(first, last)| first + 1..=last + 1)
 }
 
 fn made(

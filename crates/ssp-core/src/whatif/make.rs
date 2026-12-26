@@ -3,6 +3,7 @@ use crate::whatif::errors::Dialled;
 use crate::whatif::form::{Dial, Form, Group, Key, Kind, Shape};
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, drawn, middle_90};
+use crate::whatif::rules::Alone;
 use crate::whatif::threads::spread;
 use crate::whatif::times::{MadeTime, Times};
 use std::cmp::Ordering;
@@ -48,8 +49,8 @@ impl Dialled for Ruled<'_> {
         self.form.shape
     }
 
-    fn time(&self, key: Key) -> Option<f64> {
-        Some(self.rule.at(self.form, key)?.time.value())
+    fn alone(&self, key: Key) -> Option<Alone> {
+        Some(self.rule.at(self.form, key)?.time.alone())
     }
 
     fn dial(&self, key: Key) -> Option<Dial> {

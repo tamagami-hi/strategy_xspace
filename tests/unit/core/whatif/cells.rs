@@ -12,6 +12,7 @@ fn numbers() -> Numbers {
         least_days_for_two: 2,
         redraws: 50,
         coarse: vec![0.0, 1.0],
+        drifts: 0,
         finest: 0.1,
         nodes: (-10..=30).map(|step| f64::from(step) / 10.0).collect(),
         levels: vec![0.0, 0.8, 1.4, 2.0],
@@ -46,11 +47,13 @@ const HOUR_AHEAD: Key = Key {
 #[test]
 fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
     let held = market();
-    let (numbers, needed) = (numbers(), Needed::by(&[Times::alike(2023, 0)]));
+    let (numbers, needed) = (numbers(), Needed::by(&[Times::alike(2023, (0, 0))]));
     for (at, way, truth) in [(0, Way::Fall, 1.4), (2, Way::Rise, 0.8)] {
         let cells = day_cells(&judged(&held, at), &numbers, &needed);
         assert!(cells.cells.iter().all(|cell| cell.key.way == way));
-        let cell = cells.at(Key { way, ..HOUR_AHEAD }, 0).unwrap();
+        let cell = cells
+            .at(Key { way, ..HOUR_AHEAD }, Step { time: 0, drift: 0 })
+            .unwrap();
         let [blend, height, slope] = &cell.curves;
         let found = lowest(&numbers.nodes, height);
         assert!((found - truth).abs() < 0.21, "{way:?}: {found}");
@@ -71,7 +74,7 @@ fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
 fn nothing_priced_in_the_last_thirty_minutes_of_an_expiry_day_makes_a_dial() {
     let held = market();
     let day = held.market.days()[1];
-    let needed = Needed::by(&[Times::alike(2023, 0)]);
+    let needed = Needed::by(&[Times::alike(2023, (0, 0))]);
     let cells = |frames: &[crate::candles::chain::ChainFrame]| {
         let judged = Judged::read(day, frames, &held.known()).unwrap();
         day_cells(&judged, &numbers(), &needed).cells
@@ -99,23 +102,28 @@ fn a_dial_that_grows_is_read_from_the_same_curve_at_the_move_s_own_dial() {
 }
 
 #[test]
-fn a_day_has_a_cell_for_every_time_dial_that_some_year_needs_and_reads_its_smile_by_it() {
+fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads_its_smile_by_them()
+{
     let held = market();
     let day = judged(&held, 0);
     let years = [
-        Times::alike(2021, 0),
-        Times::alike(2022, 7),
-        Times::alike(2023, 0),
+        Times::alike(2021, (0, 0)),
+        Times::alike(2022, (7, 0)),
+        Times::alike(2023, (0, 0)),
+        Times::alike(2024, (7, -2)),
     ];
     let needed = Needed::by(&years);
-    assert_eq!(needed.at(HOUR_AHEAD), [0, 7]);
+    let step = |time, drift| Step { time, drift };
+    let steps = [step(0, 0), step(7, -2), step(7, 0)];
+    assert_eq!(needed.at(HOUR_AHEAD), steps);
     let cells = day_cells(&day, &numbers(), &needed);
-    let of = |time| cells.at(HOUR_AHEAD, time);
-    let (keeps_shape, between) = (of(0).unwrap(), of(7).unwrap());
-    assert_eq!((keeps_shape.time, between.time), (0, 7));
+    let of = |step| cells.at(HOUR_AHEAD, step);
+    let [keeps_shape, falling, between] = steps.map(|step| of(step).unwrap());
+    assert_eq!([keeps_shape, falling, between].map(|cell| cell.step), steps);
     assert_ne!(keeps_shape.curves, between.curves);
-    assert_eq!(of(3), None);
+    assert_ne!(falling.curves, between.curves);
+    assert_eq!((of(step(3, 0)), of(step(0, -2))), (None, None));
     let alone = day_cells(&day, &numbers(), &Needed::by(&years[1..2]));
-    assert_eq!(alone.at(HOUR_AHEAD, 7), Some(between));
-    assert_eq!(alone.at(HOUR_AHEAD, 0), None);
+    assert_eq!(alone.at(HOUR_AHEAD, steps[2]), Some(between));
+    assert_eq!(alone.at(HOUR_AHEAD, steps[0]), None);
 }

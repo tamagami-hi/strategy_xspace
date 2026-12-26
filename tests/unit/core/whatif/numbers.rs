@@ -12,7 +12,8 @@ fn the_plan_s_numbers_are_the_approved_ones() {
         (300, 900, 2_000)
     );
     assert_eq!((plan.least_days, plan.least_days_for_two), (40, 100));
-    for values in [&plan.coarse, &plan.nodes, &plan.levels, &plan.growths] {
+    let ranges = [&plan.coarse, &plan.nodes, &plan.levels, &plan.growths];
+    for values in ranges {
         assert!(ascending(values));
         assert!(values.iter().any(|value| value.abs() < 1e-12));
     }

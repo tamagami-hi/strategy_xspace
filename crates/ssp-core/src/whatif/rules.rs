@@ -8,8 +8,25 @@ pub const TIMES: [f64; STEPS + 1] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8
 pub const SLOPE: f64 = 0.05;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Dials {
+pub struct Alone {
     pub time: f64,
+    pub drift: f64,
+}
+
+impl Alone {
+    pub const NOTHING: Self = Self {
+        time: 0.0,
+        drift: 0.0,
+    };
+
+    pub fn grown(self, passed: f64) -> f64 {
+        (self.drift * passed).exp()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Dials {
+    pub alone: Alone,
     pub answer: f64,
 }
 
@@ -29,21 +46,29 @@ pub struct Reads {
     stood: Option<[f64; STEPS + 1]>,
     tilt: f64,
     gone: f64,
+    passed: f64,
 }
 
 impl Reads {
     pub fn sigma(&self, rule: Rule) -> Option<f64> {
-        let moved = |dials: Dials| at_time(&self.moved, dials.time);
-        Some(match rule {
-            Rule::Moves => self.moved[0],
-            Rule::Keeps => self.keeps,
+        let moved = |dials: Dials| at_time(&self.moved, dials.alone.time);
+        let (sigma, dials) = match rule {
+            Rule::Moves => return Some(self.moved[0]),
+            Rule::Keeps => return Some(self.keeps),
             Rule::Blend(dials) => {
-                let stood = at_time(self.stood.as_ref()?, dials.time);
-                blended(moved(dials), stood, dials)
+                let stood = at_time(self.stood.as_ref()?, dials.alone.time);
+                (blended(moved(dials), stood, dials), dials)
             }
-            Rule::Height(dials) => moved(dials) + dials.answer * self.tilt * self.gone,
-            Rule::Slope(dials) => moved(dials) - dials.answer * SLOPE * self.gone,
-        })
+            Rule::Height(dials) => {
+                let lift = dials.answer * self.tilt * self.gone;
+                (moved(dials) + lift, dials)
+            }
+            Rule::Slope(dials) => {
+                let lift = dials.answer * SLOPE * self.gone;
+                (moved(dials) - lift, dials)
+            }
+        };
+        Some(sigma * dials.alone.grown(self.passed))
     }
 
     pub fn are_for_every_rule(&self) -> bool {
@@ -103,11 +128,13 @@ impl<'a> Ahead<'a> {
             stood: Some([height; STEPS + 1]),
             tilt: self.cut.tilt,
             gone: 0.0,
+            passed: 0.0,
         };
         if !self.is_settled() {
             let (moved, stood) = self.places(strike)?;
             reads.keeps = self.cut.at(self.cut.place(strike)?)?;
             reads.gone = self.gone();
+            reads.passed = self.passed();
             let along = |place: f64| {
                 let mut sigmas = [height; STEPS + 1];
                 for (sigma, time) in sigmas.iter_mut().zip(TIMES) {
@@ -126,16 +153,21 @@ impl<'a> Ahead<'a> {
             return Some(self.cut.height);
         }
         let (moved, stood) = self.places(strike)?;
-        let at = |place: f64, dials: Dials| self.cut.at(place * self.stretch(dials.time));
-        match rule {
-            Rule::Moves => self.cut.at(moved),
-            Rule::Keeps => self.cut.at(self.cut.place(strike)?),
-            Rule::Blend(dials) => Some(blended(at(moved, dials)?, at(stood, dials)?, dials)),
+        let at = |place: f64, dials: Dials| self.cut.at(place * self.stretch(dials.alone.time));
+        let (sigma, dials) = match rule {
+            Rule::Moves => return self.cut.at(moved),
+            Rule::Keeps => return self.cut.at(self.cut.place(strike)?),
+            Rule::Blend(dials) => (blended(at(moved, dials)?, at(stood, dials)?, dials), dials),
             Rule::Height(dials) => {
-                Some(at(moved, dials)? + dials.answer * self.cut.tilt * self.gone())
+                let lift = dials.answer * self.cut.tilt * self.gone();
+                (at(moved, dials)? + lift, dials)
             }
-            Rule::Slope(dials) => Some(at(moved, dials)? - dials.answer * SLOPE * self.gone()),
-        }
+            Rule::Slope(dials) => {
+                let lift = dials.answer * SLOPE * self.gone();
+                (at(moved, dials)? - lift, dials)
+            }
+        };
+        Some(sigma * dials.alone.grown(self.passed()))
     }
 
     fn places(&self, strike: f64) -> Option<(f64, f64)> {
@@ -149,6 +181,14 @@ impl<'a> Ahead<'a> {
     fn stretch(&self, time: f64) -> f64 {
         let reach = |moment: &Moment| moment.settling.share() * moment.tau.sqrt();
         (reach(&self.to) / reach(&self.cut.moment)).powf(time)
+    }
+
+    pub fn height(&self) -> f64 {
+        self.cut.height
+    }
+
+    pub fn passed(&self) -> f64 {
+        self.cut.moment.tau - self.to.tau
     }
 
     fn gone(&self) -> f64 {

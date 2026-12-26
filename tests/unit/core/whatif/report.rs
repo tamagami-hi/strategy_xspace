@@ -1,7 +1,7 @@
 use super::*;
 use crate::whatif::form::Way;
 use crate::whatif::made::Market;
-use crate::whatif::make::tests::years;
+use crate::whatif::make::tests::{BESIDE, beside, years};
 use crate::whatif::measure::tests::{TRUE, setting, true_market, whole_of};
 use crate::whatif::nights::nights_csv;
 use crate::whatif::own::own_csv;
@@ -228,4 +228,23 @@ fn a_day_s_line_holds_its_side_its_time_and_the_error_of_every_rule() {
         written(start),
         fast.errors.iter().map(|error| error / options).collect(),
     );
+}
+
+#[test]
+fn every_dial_is_listed_with_what_time_alone_does() {
+    let rows = dials(&[beside(BESIDE)]);
+    assert_eq!(rows[0]["after"], "close");
+    assert_eq!(
+        (&rows[0]["time"], &rows[0]["drift"]),
+        (&json!(0.4), &json!(0.3))
+    );
+    for name in [
+        "time_range",
+        "drift_range",
+        "time_alone_as",
+        "drift_told_from_0",
+    ] {
+        assert_eq!(rows[0].get(name), Some(&Value::Null), "{name}");
+    }
+    assert_eq!(rows[0]["drift_points_an_hour"], 0.0);
 }

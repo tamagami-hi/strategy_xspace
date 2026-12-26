@@ -6,6 +6,7 @@ const COARSER: [f64; 18] = [
     -6.0, -2.5, -1.0, -0.5, 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 6.0,
     10.0,
 ];
+const DRIFTS: i32 = 15;
 const LEVEL_FINE: f64 = 0.2;
 const LEVEL_OUTER: [f64; 4] = [1.0, 3.0, 7.0, 15.0];
 const GROWTH_OUTER: [f64; 3] = [1.0, 3.0, 7.0];
@@ -18,6 +19,7 @@ pub struct Numbers {
     pub least_days_for_two: usize,
     pub redraws: usize,
     pub coarse: Vec<f64>,
+    pub drifts: i32,
     pub finest: f64,
     pub nodes: Vec<f64>,
     pub levels: Vec<f64>,
@@ -36,6 +38,7 @@ impl Numbers {
             least_days_for_two: 100,
             redraws: 2_000,
             coarse: COARSER.to_vec(),
+            drifts: DRIFTS,
             finest: FINE,
             nodes: with_outer(fine.collect(), &COARSE),
             levels: with_outer(levels.collect(), &LEVEL_OUTER),

@@ -45,7 +45,10 @@ fn every_form_and_every_key_has_its_own_place() {
     names.dedup();
     assert_eq!(names.len(), 9);
     assert_eq!(names[6..], ["c_one", "c_calm_nervous", "c_grows"]);
-    assert_eq!(Shape::Slope.rule(1.4), Shape::Slope.timed(0.0, 1.4));
+    assert_eq!(
+        Shape::Slope.rule(1.4),
+        Shape::Slope.timed(Alone::NOTHING, 1.4)
+    );
 }
 
 #[test]

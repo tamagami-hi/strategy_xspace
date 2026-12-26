@@ -1,3 +1,4 @@
+pub mod alone;
 pub mod average;
 pub mod cells;
 pub mod check;

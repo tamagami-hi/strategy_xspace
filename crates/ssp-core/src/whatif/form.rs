@@ -1,5 +1,5 @@
 use crate::whatif::days::Day;
-use crate::whatif::rules::{Dials, Rule};
+use crate::whatif::rules::{Alone, Dials, Rule};
 use serde::{Deserialize, Serialize};
 
 pub const LAST_HOUR: u64 = 3600;
@@ -16,11 +16,11 @@ impl Shape {
     pub const ALL: [Self; 3] = [Self::Blend, Self::Height, Self::Slope];
 
     pub fn rule(self, answer: f64) -> Rule {
-        self.timed(0.0, answer)
+        self.timed(Alone::NOTHING, answer)
     }
 
-    pub fn timed(self, time: f64, answer: f64) -> Rule {
-        let dials = Dials { time, answer };
+    pub fn timed(self, alone: Alone, answer: f64) -> Rule {
+        let dials = Dials { alone, answer };
         match self {
             Self::Blend => Rule::Blend(dials),
             Self::Height => Rule::Height(dials),

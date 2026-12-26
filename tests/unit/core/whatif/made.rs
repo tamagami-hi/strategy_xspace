@@ -46,6 +46,7 @@ pub(crate) struct Market {
     pub list_moves: i32,
     pub morning: f64,
     pub kept: f64,
+    pub drift: f64,
     pub tilt: f64,
     pub tilt_swing: f64,
 }
@@ -74,6 +75,7 @@ impl Market {
             list_moves: 1,
             morning: 1.0,
             kept: 0.0,
+            drift: 0.0,
             tilt: TILT,
             tilt_swing: 0.0,
         }
@@ -187,6 +189,7 @@ impl Market {
         let tilt = self.tilt * swing;
         let strikes = self.strikes(day.date);
         let (mut height, mut stood) = (0.0085, 0.0);
+        let mut opened = None;
         let mut lifts: Vec<f64> = Vec::new();
         let mut before: Option<ChainFrame> = None;
         let mut frames = Vec::new();
@@ -223,10 +226,12 @@ impl Market {
             if let Some(lift) = lifts.len().checked_sub(1 + self.delay as usize) {
                 height += lifts[lift];
             }
+            let passed = *opened.get_or_insert(moment.tau) - moment.tau;
+            let grown = (self.drift * passed).exp();
             let own = 1.0 + self.noise * (dice.below(2_001) as f64 / 1_000.0 - 1.0);
             let smile = |x: f64| {
                 let place = (x + stood / root) * root.powf(self.kept);
-                (height * own + tilt * place + BEND * place * place).max(0.002)
+                (grown * (height * own + tilt * place + BEND * place * place)).max(0.002)
             };
             let mut side = |side: Side| -> Vec<Cell> {
                 strikes

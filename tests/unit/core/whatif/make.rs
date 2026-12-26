@@ -1,9 +1,9 @@
 use super::*;
+use crate::whatif::alone::{Needed, Step};
 use crate::whatif::cells::day_cells;
 use crate::whatif::form::{After, Way};
 use crate::whatif::judge::Judged;
 use crate::whatif::made::{Held, Market, Truth, weekdays};
-use crate::whatif::times::Needed;
 use std::sync::OnceLock;
 use time::Date;
 use time::macros::date;
@@ -16,6 +16,7 @@ pub(crate) fn small() -> Numbers {
         least_days_for_two: 10,
         redraws: 200,
         coarse: vec![-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0],
+        drifts: 0,
         finest: 0.2,
         nodes: (-5..=15).map(|step| f64::from(step) / 5.0).collect(),
         levels: (-2..=6).map(|step| f64::from(step) / 2.0).collect(),
@@ -44,7 +45,7 @@ pub(crate) fn cells_of(truth: Truth, numbers: &Numbers) -> Vec<DayCells> {
 }
 
 fn at_nothing(year: i32) -> Times {
-    Times::alike(year, 0)
+    Times::alike(year, (0, 0))
 }
 
 fn known_market() -> &'static [DayCells] {
@@ -171,7 +172,7 @@ fn a_market_whose_smile_only_moves_with_the_index_makes_a_dial_of_nothing() {
     let at = key(After::Sixty, Group::OneLeft, Way::Fall);
     assert_eq!(
         ruled.rule(at, 12.0, 1.0),
-        Some(Shape::Height.timed(0.0, 0.0))
+        Some(Shape::Height.timed(Alone::NOTHING, 0.0))
     );
 }
 
@@ -212,7 +213,7 @@ fn known(at: usize, vix: f64, group: Group, usual_days: f64, truth: f64) -> DayC
         vix,
         cells: vec![Cell {
             key: key(After::Close, group, Way::Fall),
-            time: 0,
+            step: Step { time: 0, drift: 0 },
             curves: [nodes.clone(), nodes.clone(), nodes],
             grown: [grown.clone(), grown.clone(), grown],
         }],
@@ -257,31 +258,45 @@ fn a_calm_and_a_nervous_dial_part_at_the_median_vix_of_their_making_days() {
     assert!(matches!(few.at(form, at).unwrap().dial, Dial::One { .. }));
 }
 
-#[test]
-fn a_dial_is_made_from_the_cells_of_its_year_s_time_dial_and_names_it() {
-    let days: Vec<DayCells> = (0..8)
+pub(crate) const BESIDE: Step = Step { time: 4, drift: 3 };
+
+pub(crate) fn beside(step: Step) -> YearRule {
+    let days = two_steps_a_day();
+    let times = Times::alike(2020, (step.time, step.drift));
+    make_year(&days, &times, &small(), Ranges::None, 1)
+}
+
+fn two_steps_a_day() -> Vec<DayCells> {
+    (0..8)
         .map(|at| {
             let mut day = known(at, 12.0, Group::OneLeft, 1.0, 0.6);
             let other = known(at, 12.0, Group::OneLeft, 1.0, 1.4).cells;
-            day.cells
-                .extend(other.into_iter().map(|cell| Cell { time: 4, ..cell }));
+            day.cells.extend(other.into_iter().map(|cell| Cell {
+                step: BESIDE,
+                ..cell
+            }));
             day
         })
-        .collect();
+        .collect()
+}
+
+#[test]
+fn a_dial_is_made_from_the_cells_of_its_year_s_time_dial_and_drift_and_names_both() {
     let at = key(After::Close, Group::OneLeft, Way::Fall);
-    for (step, truth) in [(0, 0.6), (4, 1.4)] {
-        let times = Times::alike(2020, step);
-        let rule = make_year(&days, &times, &small(), Ranges::None, 1);
+    for (step, truth) in [(Step { time: 0, drift: 0 }, 0.6), (BESIDE, 1.4)] {
+        let rule = beside(step);
         let made = rule.at(ONE, at).unwrap();
         assert_eq!((dial(made), made.time.step), (truth, step));
         let ruled = Ruled {
             form: ONE,
             rule: &rule,
         };
-        assert_eq!(ruled.time(at), Some(made.time.value()));
+        assert_eq!(ruled.alone(at), Some(step.alone()));
     }
-    let none = make_year(&days, &Times::alike(2020, 9), &small(), Ranges::None, 1);
-    assert!(none.is_empty());
+    for other in [(9, 0), (4, 0), (0, 3)] {
+        let (time, drift) = other;
+        assert!(beside(Step { time, drift }).is_empty());
+    }
 }
 
 #[test]

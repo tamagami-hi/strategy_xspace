@@ -58,6 +58,7 @@ pub(crate) fn setting(threads: usize) -> Setting {
             start_every: 3_720,
             times_every: 5_580,
             coarse: vec![0.0, 0.5, 1.0, 1.5, 2.5],
+            drifts: 0,
             ..small()
         },
         limits: Limits::PLAN,
@@ -144,7 +145,7 @@ fn found_in(market: Market) -> Found {
     });
     let at = |after, group, way| {
         let made = measured.years[2].at(choice.form, Key { after, group, way });
-        made.unwrap().time.value()
+        made.unwrap().time.alone().time
     };
     let times = [Group::ExpiryDay, Group::OneLeft]
         .into_iter()
@@ -192,6 +193,56 @@ fn a_market_half_way_between_the_simple_rules_is_held_by_a_blend_and_its_time_di
         "{:?}",
         found.times
     );
+    assert!(
+        found.times.contains(&0.5),
+        "the drift is made at every other time dial, the time dial at each"
+    );
+}
+
+#[test]
+fn a_market_whose_volatility_drifts_is_held_with_its_drift_and_missed_without() {
+    let market = || Market {
+        drift: 0.4,
+        ..Market::of(TRUE, years())
+    };
+    let of = |drifts: i32| {
+        let numbers = Numbers {
+            drifts,
+            ..setting(4).numbers
+        };
+        let measured = whole_of(market()).measured(&Setting {
+            numbers,
+            ..setting(4)
+        });
+        let choice = measured.choice.clone().unwrap();
+        let totals = choice.tried.iter().map(|tried| tried.total);
+        let least = totals.fold(f64::INFINITY, f64::min);
+        let key = |way| Key {
+            after: After::Sixty,
+            group: Group::OneLeft,
+            way,
+        };
+        let one = Form {
+            shape: Shape::Height,
+            kind: Kind::One,
+        };
+        let made = Way::ALL.map(|way| measured.years[2].at(one, key(way)).unwrap().clone());
+        (least, made)
+    };
+    let ((least, made), (least_without, without)) = (of(5), of(0));
+    assert!(least < 0.5 * least_without, "{least} {least_without}");
+    for (made, truth) in made.iter().zip([1.4, 0.8]) {
+        assert_eq!(made.time.alone().drift, 0.4);
+        let Dial::One { dial } = made.dial else {
+            panic!("{made:?}");
+        };
+        assert!((dial - truth).abs() < 0.21, "{made:?}");
+    }
+    let dials = without.map(|made| made.dial);
+    let [Dial::One { dial: fall }, Dial::One { dial: rise }] = dials else {
+        panic!("{dials:?}");
+    };
+    assert!(rise < 0.6 && fall > 1.5, "{fall} {rise}");
 }
 
 #[test]

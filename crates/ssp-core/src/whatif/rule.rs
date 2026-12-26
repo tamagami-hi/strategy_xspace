@@ -4,6 +4,7 @@ use crate::whatif::form::{Dial, Form, Group, Key, Shape};
 use crate::whatif::inputs::Inputs;
 use crate::whatif::lock::sha256_hex;
 use crate::whatif::make::YearRule;
+use crate::whatif::rules::Alone;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -15,6 +16,8 @@ pub struct KeyDial {
     pub key: Key,
     pub time: f64,
     pub time_range: Option<[f64; 2]>,
+    pub drift: f64,
+    pub drift_range: Option<[f64; 2]>,
     pub dial: Dial,
     pub ranges: Vec<[f64; 2]>,
     pub days: usize,
@@ -69,10 +72,13 @@ impl ChosenRule {
             dials: Key::all()
                 .filter_map(|key| {
                     let made = rule.at(form, key)?;
+                    let alone = made.time.alone();
                     Some(KeyDial {
                         key,
-                        time: made.time.value(),
-                        time_range: made.time.range,
+                        time: alone.time,
+                        time_range: made.time.time_range,
+                        drift: alone.drift,
+                        drift_range: made.time.drift_range,
                         dial: made.dial,
                         ranges: made.ranges.clone(),
                         days: made.days,
@@ -140,8 +146,12 @@ impl Dialled for InYear<'_> {
         self.shape
     }
 
-    fn time(&self, key: Key) -> Option<f64> {
-        Some(self.held(key)?.time)
+    fn alone(&self, key: Key) -> Option<Alone> {
+        let held = self.held(key)?;
+        Some(Alone {
+            time: held.time,
+            drift: held.drift,
+        })
     }
 
     fn dial(&self, key: Key) -> Option<Dial> {

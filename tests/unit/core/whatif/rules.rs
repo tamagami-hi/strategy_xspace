@@ -36,7 +36,8 @@ fn put_from(left: f64, rule: Rule) -> f64 {
 }
 
 fn with(time: f64, answer: f64) -> Dials {
-    Dials { time, answer }
+    let alone = Alone { time, drift: 0.0 };
+    Dials { alone, answer }
 }
 
 fn put(rule: Rule) -> f64 {
@@ -295,4 +296,31 @@ fn a_strike_the_start_s_smile_does_not_reach_has_no_price_and_neither_has_a_vola
     );
     let worthless = Ahead::new(&cut, to).price(Side::Put, PUT, -1.0);
     assert_eq!(worthless, Some(0.0));
+}
+
+#[test]
+fn a_drift_multiplies_what_the_dials_read_by_the_clock_gone_and_leaves_the_simple_rules_alone() {
+    let cut = monday(MORNING_LEFT);
+    let to = hours(NOON_LEFT, FELL);
+    let (ahead, passed) = (Ahead::new(&cut, to), cut.moment.tau - to.tau);
+    let reads = ahead.reads(PUT).unwrap();
+    let shapes = [Rule::Blend, Rule::Height, Rule::Slope];
+    for (shape, drift) in shapes.into_iter().flat_map(|s| [(s, 0.4), (s, -0.7)]) {
+        let still = with(0.3, 1.4);
+        let drifting = Dials {
+            alone: Alone {
+                drift,
+                ..still.alone
+            },
+            ..still
+        };
+        let expected = ahead.sigma(PUT, shape(still)).unwrap() * (drift * passed).exp();
+        let found = ahead.sigma(PUT, shape(drifting)).unwrap();
+        assert!((found - expected).abs() < 1e-12);
+        assert!((reads.sigma(shape(drifting)).unwrap() - expected).abs() < 1e-12);
+        assert!((found - ahead.sigma(PUT, shape(still)).unwrap()).abs() > 1e-5);
+        let at_once = Ahead::new(&cut, cut.moment);
+        let read = |dials| at_once.sigma(PUT, shape(dials)).unwrap();
+        assert_eq!(read(drifting), read(still));
+    }
 }

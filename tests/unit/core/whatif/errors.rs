@@ -10,8 +10,9 @@ impl Dialled for Fixed {
         self.0
     }
 
-    fn time(&self, _: Key) -> Option<f64> {
-        Some(self.1)
+    fn alone(&self, _: Key) -> Option<Alone> {
+        let time = self.1;
+        Some(Alone { time, drift: 0.0 })
     }
 
     fn dial(&self, _: Key) -> Option<Dial> {

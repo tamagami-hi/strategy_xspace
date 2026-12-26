@@ -14,7 +14,8 @@ T3 to T13 of [the plan](README.md). Nothing here touches the app's pages. **[p]*
 | `clock.rs` | the variance clock |
 | `cut.rs` | one minute's forward and smile |
 | `rules.rs`, `average.rs` | the two simple rules and the dial; the settlement average |
-| `times.rs`, `cells.rs`, `make.rs` | the time dial; the judged options and their errors; the making of a rule |
+| `alone.rs`, `times.rs` | what time alone does to a smile: the drift, then the time dial |
+| `cells.rs`, `make.rs` | the judged options and their errors; the making of a rule |
 | `marks.rs` | the marks |
 | `own.rs`, `nights.rs`, `spreads.rs` | volatility's own part; the nights; bid and ask |
 | `rule.rs` | the rule as a file, read by the page's engine |
@@ -70,9 +71,11 @@ Of the free ones, 123 falls and 108 rises lie in the tested years; 2020 alone ho
 - **M, the smile moves with the index:** σ(K) is the smile of t read at x = ln(K/F(u))/√τ(u).
 - **K, each strike keeps its volatility:** σ(K) is the smile of t read at x = ln(K/F(t))/√τ(t).
 
-**Two dials** stand between them, since the two rules differ in two things: in what they do when time passes, and in how volatility answers a move.
+**Two dials** stand between them, since the two rules differ in two things: in what they do when time passes, and in how volatility answers a move. A third number holds what neither rule knows: **a drift**.
 
 **The time dial** c, from 0 to 1. The smile of t is read at ln(K/F) over √τ(u)^(1 − c)·√τ(t)^c. At c = 0 the smile keeps its shape while time passes, as in M; at c = 1 each strike keeps its volatility, as in K. It says nothing about a move, so it is the same for falls and rises, and it goes no further than the two rules themselves. A best value at 0 or at 1 is a finding, and the report says so.
+
+**The drift** g. Volatility can rise or fall with the hour by itself, against a clock that is made from the index's moves and not from premiums. The volatility read by a form is multiplied by exp(g · the clock gone from t to u), so g is told for a usual day: 0.1 is about 1% in an hour. It is the same for falls and rises, and M and K have none. Without it the dial of the answer takes the drift up on both sides and is then wrong on fast days, where the move is large and the time is not: on made-up markets with a drift of 3% an hour a right rule missed the marks in half of all histories and more. The report gives it with its range, says whether the range holds 0 (a drift that cannot be told from none is a finding too), and how many points of yearly volatility it is in an hour (a year being 250 usual days). It was added on 2026-12-26, before any real price was read, and **it is the last one: with it the definitions are closed.**
 
 **The dial of the answer** d, in three shapes. M(c) is the smile of t read at x = ln(K/F(u)) over that root, K(c) the same with ln(K/F(t)):
 
@@ -80,7 +83,7 @@ Of the free ones, 123 falls and 108 rises lie in the tested years; 2020 alone ho
 - **B, a height:** σ = M(c) + d·tilt·ln(F(u)/F(t))/√τ(t). For small moves d is the published "skew-stickiness ratio".
 - **C, a slope of its own:** σ = M(c) − d·0.05·ln(F(u)/F(t))/√τ(t). A and B lean on the smile's own slope. If the smile is nearly flat and volatility answers a fall all the same, only this one can hold it. At d = 1 a move of one height over √τ(t) changes the height by a twentieth.
 
-M is A with c = 0 and d = 0, K is A with c = 1 and d = 1. **Without a move no shape and no d changes anything:** both places are taken with the time of u. (The first draft read K's place with the time of t inside A. Then time alone moved the blend, and on an expiry afternoon the dial came out near 0 whatever the truth was.) Inside the averaging half hour the root carries the share still to come, and K's strike is taken as if the mean so far stood at the forward.
+M is A with c = 0 and d = 0, K is A with c = 1 and d = 1. **Without a move no shape and no d changes anything,** only c and g do: both places are taken with the time of u. (The first draft read K's place with the time of t inside A. Then time alone moved the blend, and on an expiry afternoon the dial came out near 0 whatever the truth was.) Inside the averaging half hour the root carries the share still to come, and K's strike is taken as if the mean so far stood at the forward.
 
 d has no limits: the search widens until its best value lies inside. "12% everywhere" is not an opponent, since it cannot even give the price at t. **An option is judged only if every rule can read it** from the smile of t, so that all are judged on the same ones; how many that leaves out is counted. A night, which only M, K and B show, takes every option those can read.
 
@@ -101,13 +104,13 @@ d has no limits: the search widens until its best value lies inside. "12% everyw
 
 **A judged option:** the strike's option out of the money at t, traded at both t and u and found in both by its strike (the list of strikes moves from day to day), at most 3% from F(t); those further out are shown apart. Its error is |predicted − real close| in rupees a unit. A day's error is the mean over its starts and options. On a fast day the judged start is the one whose next 60 minutes hold the largest fall (or rise), one start for a day; the real move is fed in, so choosing the day by its move is fair here.
 
-**Making the time dial,** first, for each time u − t and each group, falls and rises together: c in steps of 0.1, with one dial of the answer for each side on a coarse grid and in each of the three shapes, a start every 15 minutes; the c with the least sum of daily errors in any shape. All forms are then made with that c. It needs 40 days, like one dial. If the smile is nearly flat, c has little to say, and its range shows it.
+**Making what time alone does,** first, for each time u − t and each group, falls and rises together, from a start every 15 minutes, with one dial of the answer for each side on a coarse grid. **The drift** comes first: g in steps of 0.1 from −1.5 to 1.5, beside every other c and in shape C alone, since which shape answers the move hardly matters to it. **Then the time dial** at that g: c in steps of 0.1 in each of the three shapes. Both take the least sum of daily errors, and all forms are then made with them. Each needs 40 days, like one dial. They are not searched together on coarse steps: tried so, c came out wrong wherever g lay between two steps. If the smile is nearly flat, c has little to say, and its range shows it.
 
 **Making a dial:** the value with the least sum of daily errors over its making days, each day once. The search runs in steps of 0.05 where dials are likely (−1 to 4), wider outside it; a best value out there is searched again in steps of 0.05 between its neighbours. Its **range** is the middle 90 of 100 values found when whole days are drawn again at random, 2,000 times **[p]**, with a fixed seed.
 
 **Choosing the form:** the least sum of daily errors over the tested years, at 60 minutes and at the close together, 0 and 1 day left. A form with two dials is taken over one dial only if their gain stays above zero in 95 of 100 redraws.
 
-**Volatility's own part** (T10): what is left after the rule, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move. The step is the five minutes before the minute; for the figures alone also the 60 minutes after a start every five minutes. The report says what share of the change the index explains, at both.
+**Volatility's own part** (T10): what is left after the rule, its drift included, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move. The step is the five minutes before the minute; for the figures alone also the 60 minutes after a start every five minutes. The report says what share of the change the index explains, at both.
 
 **Nights** (T10): from the last index minute of a day to 09:20 of the next session, the same expiry; the index's gap against the usual day's move, and the dial of the height, by kind of night and for falls and rises. Shown, not marked; T34 marks them.
 
@@ -218,15 +221,15 @@ Tests: a chain priced from a known smile gives that smile back within a tick; a 
 
 ### T6: the rules, the dial and the average
 
-`rules.rs`, `average.rs`: `predict(cut, rule, to) -> Option<f64>` in rupees, for M, K, A(c, d), B(c, d) and C(c, d); the average's forward and clock, before and inside the window, by date.
+`rules.rs`, `average.rs`: `predict(cut, rule, to) -> Option<f64>` in rupees, for M, K, and A, B and C with their c, g and d; the average's forward and clock, before and inside the window, by date.
 
-Tests: with no move only the time dial counts, and no shape and no d; A(0, 0) = M, A(1, 1) = K; an option is read for every rule or for none; the reports' worked example (NIFTY 25,447 to 25,127, the 25,000 put: 24.5 by M, 44.5 by K, 33.6 by B at 1.4) within 0.2; an at-the-money option at 15:00 of an average-settled day is worth 58% of the plain formula's; a date in the auction months has no averaging. Control: price from the last point instead of the mean.
+Tests: with no move only c and g count, and no shape and no d; g multiplies by the clock gone and leaves M and K alone; A(0, 0) = M, A(1, 1) = K; an option is read for every rule or for none; the reports' worked example (NIFTY 25,447 to 25,127, the 25,000 put: 24.5 by M, 44.5 by K, 33.6 by B at 1.4) within 0.2; an at-the-money option at 15:00 of an average-settled day is worth 58% of the plain formula's; a date in the auction months has no averaging. Control: price from the last point instead of the mean.
 
 ### T7: the errors, and the making of a rule
 
-`times.rs`, `cells.rs`, `make.rs`: the judged options of a day, its errors for M, K and a grid of dials (kept as sums, so redraws cost no new prices), the time dial and the making by year, the choice of form.
+`alone.rs`, `times.rs`, `cells.rs`, `make.rs`: the judged options of a day, its errors for M, K and a grid of dials (kept as sums, so redraws cost no new prices), the drift, the time dial and the making by year, the choice of form.
 
-Tests: on made-up years with a true dial of 1.4 for falls and 0.8 for rises the making finds both within their ranges, and the true c where the market keeps 0, 0.3, 0.6 or 1 of each strike's volatility; a market half way between M and K is held by A, a flat smile that answers all the same by C alone; a form with two dials asks its own group's one dial before any neighbour; a tested year's own days never enter its rule (its cells replaced by nonsense change nothing in its dial); the fast day's one start. Control: make with the year included.
+Tests: on made-up years with a true dial of 1.4 for falls and 0.8 for rises the making finds both within their ranges, and the true c and g where the market keeps 0, 0.3, 0.6 or 1 of each strike's volatility and drifts by nothing, upwards or downwards; a market that drifts is missed by twice as much without g, its dials pulled apart; a market half way between M and K is held by A, a flat smile that answers all the same by C alone; a form with two dials asks its own group's one dial before any neighbour; a tested year's own days never enter its rule (its cells replaced by nonsense change nothing in its dial); the fast day's one start. Control: make with the year included.
 
 ### T8: marks A
 

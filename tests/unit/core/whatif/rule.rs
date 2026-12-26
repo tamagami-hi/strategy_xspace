@@ -1,7 +1,7 @@
 use super::*;
 use crate::whatif::form::{After, Kind, Way};
 use crate::whatif::limits::Limits;
-use crate::whatif::make::tests::known_rules;
+use crate::whatif::make::tests::{BESIDE, beside, known_rules};
 
 const FORM: Form = Form {
     shape: Shape::Height,
@@ -56,11 +56,25 @@ fn a_written_rule_reads_back_the_same_with_the_dials_of_each_year() {
             let marked = in_year.dials.iter().find(|held| held.key == key);
             let inside = made.at(FORM, key).map(|made| made.inside);
             assert_eq!(marked.map(|held| held.inside), inside);
-            let time = made.at(FORM, key).map(|made| made.time.value());
-            assert_eq!(in_year.time(key), time);
+            let alone = made.at(FORM, key).map(|made| made.time.alone());
+            assert_eq!(in_year.alone(key), alone);
         }
         assert!(in_year.dial(KEY).is_some());
     }
+}
+
+#[test]
+fn a_rule_keeps_what_time_alone_does_beside_each_dial() {
+    let years = ChosenRule::dials_of(FORM, &[beside(BESIDE)]);
+    let rule = ChosenRule { years, ..chosen() };
+    let key = Key {
+        after: After::Close,
+        ..KEY
+    };
+    let in_year = rule.for_year(2020).unwrap();
+    assert_eq!(in_year.alone(key), Some(BESIDE.alone()));
+    let alone = in_year.alone(key).unwrap();
+    assert!((alone.time - 0.4).abs() < 1e-12 && (alone.drift - 0.3).abs() < 1e-12);
 }
 
 #[test]
