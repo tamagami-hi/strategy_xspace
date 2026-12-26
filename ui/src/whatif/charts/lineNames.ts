@@ -15,6 +15,8 @@ const LEAST_WIDTH_REM = 24
 const READING_REM = 2.75
 const BESIDE_READING = 0.6
 const HALO_REM = 0.1875
+const STILL = 'Still'
+const REACH = 1.5
 export const REAL_DAY = { words: 'The real day', short: 'Real' }
 
 interface Name {
@@ -45,6 +47,13 @@ export function apart<End extends { y: number }>(ends: readonly End[], least: nu
   return ends.map((end, at) => ({ ...end, y: ys[order.indexOf(at)] }))
 }
 
+function besides(y: number, taken: readonly number[], least: number, height: number) {
+  const isFree = (place: number) => place >= least / 2 && place <= height - least / 2 && taken.every((each) => Math.round(Math.abs(each - place)) >= Math.round(least))
+  const places = [y, ...taken.flatMap((each) => [each - least, each + least])]
+  const near = places.filter((place) => isFree(place) && Math.abs(place - y) <= REACH * least)
+  return near.toSorted((left, right) => Math.abs(left - y) - Math.abs(right - y)).at(0) ?? null
+}
+
 function endInView({ minutes, levels }: TimedLevels, { x, y }: Place, width: number) {
   const at = levels.findLastIndex((level, each) => level !== null && x(minutes[each]) <= width)
   const [level, end] = [levels[at] ?? null, at === -1 ? -1 : x(minutes[at])]
@@ -52,19 +61,24 @@ function endInView({ minutes, levels }: TimedLevels, { x, y }: Place, width: num
   return top === null || end < 0 ? null : { x: end, y: top }
 }
 
-function namesOf({ drawing, real, levels }: Shown, place: Place, width: number, theme: ChartTheme): Name[] {
+function namesOf({ drawing, real }: Shown, place: Place, width: number, theme: ChartTheme): Name[] {
   const lines = (drawing?.lines ?? []).map(({ name, words, short, levels: path }) => ({
     words,
     short,
     look: lineLook(name, theme),
     path: { minutes: drawing?.minutes ?? [], levels: path },
   }))
-  const still = levels.filter(({ across }) => !across).map((level) => ({ words: level.words, short: '', look: levelLook(level.look, theme), path: level }))
-  const all = [...lines, ...(real === null ? [] : [{ ...REAL_DAY, look: lineLook('real', theme), path: real }]), ...still]
+  const all = [...lines, ...(real === null ? [] : [{ ...REAL_DAY, look: lineLook('real', theme), path: real }])]
   return all.flatMap(({ path, ...name }) => {
     const end = endInView(path, place, width)
     return end === null ? [] : [{ ...name, ...end }]
   })
+}
+
+function stillOf({ levels }: Shown, place: Place, width: number, theme: ChartTheme): Name | null {
+  const still = levels.find(({ look }) => look === 'still')
+  const end = still === undefined ? null : endInView(still, place, width)
+  return end === null ? null : { words: STILL, short: '', look: levelLook('still', theme), ...end }
 }
 
 function write({ context }: Scope, words: string, x: number, y: number, { text, surface }: ChartTheme) {
@@ -92,10 +106,15 @@ function paintEnds(scope: Scope, shown: Shown, place: Place, theme: ChartTheme) 
     context.font = `${grade.rem}rem ${theme.body}`
     return grade.sample + context.measureText(grade.textOf(name)).width
   }
-  const grade = grades.find((each) => names.every((name) => name.x + gap + widthIn(each, name) <= mediaSize.width)) ?? grades[grades.length - 1]
-  const written = names.filter((name) => grade.textOf(name) !== '')
+  const fits = (each: Grade, name: Name) => name.x + gap + widthIn(each, name) <= mediaSize.width
+  const grade = grades.find((each) => names.every((name) => fits(each, name))) ?? grades[grades.length - 1]
+  const least = APART_REM * root
+  const written = apart(names, least, mediaSize.height)
+  const still = grade === grades[0] ? stillOf(shown, place, mediaSize.width, theme) : null
+  const beside = still === null ? null : besides(still.y, written.map(({ y }) => y), least, mediaSize.height)
+  const all = still === null || beside === null || !fits(grade, still) ? written : [...written, { ...still, y: beside }]
   context.textBaseline = 'middle'
-  apart(written, APART_REM * root, mediaSize.height).forEach((name) => {
+  all.forEach((name) => {
     const left = Math.min(name.x + gap, mediaSize.width - widthIn(grade, name))
     if (grade.sample > 0) {
       stroke(scope, [{ x: left, y: name.y }, { x: left + SAMPLE_REM * root, y: name.y }], name.look)

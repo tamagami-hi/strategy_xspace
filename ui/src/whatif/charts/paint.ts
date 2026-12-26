@@ -43,7 +43,7 @@ export function lineLook(name: LineName, { loss, gain, series, text }: ChartThem
 export function levelLook(look: LevelLook, { text, soft }: ChartTheme): Look {
   const looks: Record<LevelLook, Look> = {
     peak: { colour: text, rem: HAIR_REM, dash: SOLID },
-    still: { colour: text, rem: HAIR_REM, dash: [0.5, 0.375] },
+    still: { colour: soft, rem: LINE_REM, dash: [0.125, 0.1875] },
     pivot: { colour: soft, rem: HAIR_REM, dash: [0.125, 0.25] },
   }
   return looks[look]

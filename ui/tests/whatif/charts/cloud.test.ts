@@ -270,12 +270,35 @@ describe('a cloud on a chart', () => {
     cloud.draw({ ...drawn(answer()), levels: [across('peak', 109), across('pivot', 95), still, across('pivot', 20)] })
     expect(range(0, 10)).toEqual(span)
     const [peak, pivot, dashed] = strokes(over())
-    expect([peak, pivot, dashed].map(({ wide, dash }) => [wide, dash])).toEqual([[1, []], [1, [2, 4]], [1, [8, 6]]])
+    expect([peak, pivot, dashed].map(({ wide, dash }) => [wide, dash])).toEqual([[1, []], [1, [2, 4]], [2, [2, 3]]])
     expect(peak.path).toEqual([[10, 10], [40, 10]])
     expect(dashed.path).toEqual([[20, 100], [30, 112]])
     const named = words(over())
     expect(named.filter(({ base }) => base === 'bottom').map((each) => [each.words, each.at])).toEqual([['peak', [240, 10]], ['pivot', [14, 150]]])
-    expect(named.find((each) => each.words === 'If nothing moves')).toMatchObject({ base: 'middle', at: [60, 112] })
+    expect(dashed.colour).toBe(THEME.soft)
+  })
+
+  it('calls the line of nothing moving Still, and takes that name away before it shortens or moves another', () => {
+    const { cloud, over } = cloudOn()
+    const still = (end: number): DrawnLevel => ({ words: 'If nothing moves', look: 'still', minutes: [3, 4, 5].map(closeOf), levels: [100, 100, end], across: false })
+    const named = (width = 400) => words(over({ width, height: 200 })).map((each) => [each.words, each.at[1]])
+    const others = [['Lower extreme', 128], ['Normal', 97], ['Upper extreme', 69]]
+    cloud.draw({ ...drawn(answer()), levels: [still(98.6)] })
+    expect(named()).toEqual([...others, ['Still', 114]])
+    cloud.draw({ ...drawn(answer()), levels: [still(100.4)] })
+    expect(named()).toEqual([...others, ['Still', 83]])
+    expect(named(148)).toEqual([...others, ['Still', 83]])
+    expect(named(147)).toEqual([['Lower', 128], ['Normal', 97], ['Upper', 69]])
+    cloud.draw({ ...EMPTY, levels: [still(98.6)] })
+    expect(named()).toEqual([['Still', 114]])
+  })
+
+  it('gives the line of nothing moving no name where every place near its end is taken', () => {
+    const { cloud, over } = cloudOn()
+    const picture = spotWith({ lines: [lineOf('lower', 10_000, 9_810, 9_880), lineOf('normal', 10_000, 10_000, 10_030), lineOf('upper', 10_000, 10_190, 10_180), null] })
+    const still: DrawnLevel = { words: 'If nothing moves', look: 'still', minutes: [3, 4, 5].map(closeOf), levels: [100, 100, 100.4], across: false }
+    cloud.draw({ ...drawn(picture), levels: [still] })
+    expect(words(over()).map((each) => each.words)).toEqual(['Lower extreme', 'Normal', 'Upper extreme'])
   })
 
   it('leaves the words of a level out of a small chart, and keeps its line', () => {
