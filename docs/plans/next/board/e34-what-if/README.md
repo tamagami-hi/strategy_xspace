@@ -101,7 +101,9 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T49 | The last half hour of a monthly expiry day by its own size | [market](market.md) | cloud | T17 |
 | T50 | The rule's dials choose their memory | [measure](measure.md) | cloud; the run is **local** | T7, T47 |
 | T52 | Volatility weighs more the further out an option lies | [measure](measure.md#the-bend-grows-as-the-time-left-runs-out) | cloud; the runs are **local** | T47, T50 |
+| T53 | What if one share, or the banks, move | [market](market.md#t53-what-if-one-share-or-the-banks-move), [page](page.md) | cloud; the runs are **local** | gate B |
 | T54 | The drift and the bend's number in steps of 0.01 | [measure](measure.md#t54-the-drift-and-the-bends-number-in-steps-of-001) | cloud; the runs are **local** | T52 |
+| T55 | The pivot levels as marks | [page](page.md#t55-the-pivot-levels-as-marks) | cloud | T29, T20 |
 | T56 | The bent rule judged by real prices, the night by a number of its own | [measure](measure.md#real-premiums-decide) | cloud; the runs are **local** | T52 |
 | T57 | Days that turn: a test of the paths | [market](market.md#days-that-turn) | cloud; the run is **local**, with T21 | T20 |
 | T58 | Days that turn, on the page | [page](page.md) | cloud | T30, T57 |
