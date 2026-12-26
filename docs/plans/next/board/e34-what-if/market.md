@@ -24,7 +24,7 @@ Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `
 
 **1. The past.** For every past minute of the underlying: the index's close, India VIX, and at each 5-minute mark volatility's own part (the ratio of heights and the differences of tilt and bend the rule left over, [T10](measure.md#the-definitions)) and the forward's gap to the index. A path on day D may use only days **before D**. While gate B is open the free days alone serve; afterwards every held day before D.
 
-**2. Runs.** The day is cut at fixed clock times into runs of 60, 90 or 120 minutes, counted from 09:15, so the cuts do not depend on where the play began. In each run a path follows one past day, minute by minute, at the same clock times.
+**2. Runs.** The day is cut at fixed clock times into runs of 60, 90 or 120 minutes, counted from 09:15, so the cuts do not depend on where the play began. All three lengths cut at 15:15 and none between 15:00 and 15:15, and that stays so: on days that settle by a mean, what follows the minute 15:00 belongs to it, and only a run copied whole keeps the two together. In each run a path follows one past day, minute by minute, at the same clock times.
 
 **3. Which day.** Days of the same group of time left only (expiry days from expiry days, since volatility's own part comes along). A day's weight is exp(−½·(ln(V now ÷ V then) ÷ 0.2)²) **[p]**, V being India VIX at the same clock minute. Wild days keep the small weight this gives them; no share is set aside for them, which would be our own invention and would bend every chance. A run is taken only if the past day holds its minutes and marks.
 
@@ -150,7 +150,7 @@ A run joined to another day's forgets what has just happened, and after a wild h
 
 size = V · exp(c₀ + c₁·ln L + c₂·ln D + c₃·fall + c₄·rise + c₅·yesterday + c₆·week)
 
-L and D are the size of the last 60 minutes and of the day so far against the usual for those minutes at India VIX V; fall and rise the last hour's net move, in usual hours, at most 6. The run is the past day's minutes times the size on the path, divided by the size the same formula gives **that past day at that minute:** inside a run the past day brings its own memory, at a join the formula does, and nothing is counted twice. The numbers are made each year from the days before.
+L and D are the size of the last 60 minutes and of the day so far against the usual for those minutes at India VIX V, **both read in one-minute steps** (the root of the sum of the squared one-minute moves); fall and rise the last hour's net move, in usual hours, at most 6. The run is the past day's minutes times the size on the path, divided by the size the same formula gives **that past day at that minute:** inside a run the past day brings its own memory, at a join the formula does, and nothing is counted twice. The numbers are made each year from the days before.
 
 - **Two forms go to T21 beside the eight:** runs of 60 minutes, with one more number for the path's own height of volatility against what is usual for the hour; and runs of 120 minutes without it.
 - **Bounds:** what comes in is held within the range of the days it was made from, and c₁ + c₂ (and the number for the height) stay below 1, so that no path runs away.
