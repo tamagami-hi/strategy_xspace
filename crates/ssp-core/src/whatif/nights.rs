@@ -88,24 +88,31 @@ pub fn nights(
     evenings.iter().filter_map(of).collect()
 }
 
+pub fn ends_of_the_night<'a>(
+    date: Date,
+    is_judged: impl Fn(Date) -> bool,
+    (evenings, mornings): (&'a [Evening], &'a [Morning]),
+    trading: &TradingDays,
+) -> Result<(&'a Evening, &'a Morning), &'static str> {
+    if !trading.after(date).is_some_and(is_judged) {
+        return Err("next_day_not_judged");
+    }
+    let evening = evenings.iter().find(|evening| evening.day.date == date);
+    let evening = evening.ok_or("no_smile_at_the_close")?;
+    let morning = evening.next(mornings, trading);
+    Ok((evening, morning.ok_or("no_frame_at_09_20")?))
+}
+
 pub fn nights_left_out(
     looked: &[(Date, usize)],
-    (evenings, mornings): (&[Evening], &[Morning]),
+    ends: (&[Evening], &[Morning]),
     nights: &[Night],
     trading: &TradingDays,
 ) -> LeftOut {
+    let is_judged = |next: Date| looked.iter().any(|(date, _)| *date == next);
     let reason = |date: Date| {
-        let next = trading.after(date);
-        let judged = |next: Date| looked.iter().any(|(date, _)| *date == next);
-        let opens = |next: Date| mornings.iter().any(|morning| morning.day.date == next);
-        match next.filter(|next| judged(*next)) {
-            None => "next_day_not_judged",
-            _ if !evenings.iter().any(|evening| evening.day.date == date) => {
-                "no_smile_at_the_close"
-            }
-            Some(next) if !opens(next) => "no_frame_at_09_20",
-            Some(_) => "no_option_at_09_20",
-        }
+        let ends = ends_of_the_night(date, is_judged, ends, trading);
+        ends.err().unwrap_or("no_option_at_09_20")
     };
     let held = |date: Date| nights.iter().any(|night| night.date == date);
     looked

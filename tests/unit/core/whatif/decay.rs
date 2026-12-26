@@ -195,14 +195,26 @@ fn a_night_goes_from_the_close_to_the_next_day_s_first_minutes_and_is_missed_by_
     let opens = day.cut(day.hours.open + 300).unwrap();
     near(sums.movement, (opens.forward / close.forward).ln());
     assert!(sums.clock[0] > 0.0 && sums.errors[0].abs() < 0.02 * sums.clock[0]);
-    let one = || vec![by_the_clock(&eve)];
+    let both = [by_the_clock(&eve), by_the_clock(&day)];
     let evenings: Vec<Evening> = evening(&eve).into_iter().collect();
     let mornings: Vec<Morning> = morning(&day).into_iter().collect();
-    for (evenings, mornings) in [(&evenings[..], &[][..]), (&[][..], &mornings[..])] {
-        let mut days = one();
+    for (near, evenings, mornings, why) in [
+        (2, &evenings[..], &mornings[..], None),
+        (2, &evenings[..], &[][..], Some("no_frame_at_09_20")),
+        (2, &[][..], &mornings[..], Some("no_smile_at_the_close")),
+        (1, &evenings[..], &[][..], Some("next_day_not_judged")),
+    ] {
+        let mut days = both[..near].to_vec();
         add_the_nights(&mut days, evenings, mornings, &held.trading);
-        assert_eq!(days[0].missed.get("no_night"), Some(&1));
-        assert_eq!(days[0].parts, one()[0].parts);
+        let missed = days[0].missed.iter();
+        let names = missed.filter(|(name, _)| !both[0].missed.contains_key(*name));
+        let names: Vec<(&str, u64)> = names.map(|(name, count)| (name.as_str(), *count)).collect();
+        assert_eq!(
+            names,
+            why.map(|why| (why, 1)).into_iter().collect::<Vec<_>>()
+        );
+        assert_eq!(days[0].parts == both[0].parts, why.is_some());
+        assert_eq!(days[1..], both[1..near]);
     }
 }
 
@@ -222,7 +234,8 @@ fn a_pair_at_the_money_that_did_not_trade_leaves_the_part_out_by_name() {
             **part != Part::Night && !day.parts.contains_key(&(**part, Strikes::AtTheMoney))
         });
         let named = day.missed.iter();
-        let named = named.filter(|(why, _)| *why != "nothing_further_out");
+        let named = named
+            .filter(|(why, _)| *why != "nothing_further_out" && !why.starts_with("still_hour_"));
         assert_eq!(
             named.map(|(_, count)| count).sum::<u64>(),
             missed.count() as u64
@@ -230,6 +243,48 @@ fn a_pair_at_the_money_that_did_not_trade_leaves_the_part_out_by_name() {
         day.missed.get("no_pair_at_the_money").copied()
     });
     assert!(missed.count() > 3);
+}
+
+#[test]
+fn what_the_second_try_and_the_still_hours_miss_is_counted_under_their_own_names() {
+    let mut held = market(1.0);
+    held.market.untraded_in = 2;
+    let alone = Alone {
+        time: 0.5,
+        drift: 0.1,
+    };
+    let near = |cells: &Cells, part: Part| cells.contains_key(&(part, Strikes::AtTheMoney));
+    let counted = |day: &DecayOfDay, kind: &str| {
+        let of_kind = day.missed.iter().filter_map(|(name, count)| {
+            let reason = name.strip_prefix(kind)?;
+            (reason != "nothing_further_out").then_some(*count)
+        });
+        of_kind.sum::<u64>()
+    };
+    let mut all = [0, 0];
+    for at in 0..held.market.days().len() {
+        let read = judged(&held, at);
+        let found = decay_of(&read, |_, _| Some(alone));
+        let parts = Part::judged(found.days_left).iter().copied();
+        let opened = parts.filter(|part| {
+            part.of(&read)
+                .is_some_and(|span| Span::of(&read, span).is_ok())
+        });
+        let second = opened.filter(|part| !near(&found.with_drift, *part));
+        let still = Part::STILL.into_iter().filter(|part| {
+            let hour = part.of(&read).and_then(|span| still_hour(&read, span));
+            hour.is_some() && !near(&found.still_hours, *part)
+        });
+        let missing = [second.count() as u64, still.count() as u64];
+        let named = ["with_drift_", "still_hour_"].map(|kind| counted(&found, kind));
+        assert_eq!(named, missing, "{:?}", found.missed);
+        all = [all[0] + named[0], all[1] + named[1]];
+        let first = by_the_clock(&read);
+        let without = found.missed.iter();
+        let without = without.filter(|(name, _)| !name.starts_with("with_drift_"));
+        assert!(without.eq(first.missed.iter()));
+    }
+    assert!(all.iter().all(|count| *count > 3), "{all:?}");
 }
 
 #[test]

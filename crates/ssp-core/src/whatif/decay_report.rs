@@ -1,5 +1,5 @@
 use crate::whatif::alone::places;
-use crate::whatif::decay::{Cells, DecayOfDay, NEAR};
+use crate::whatif::decay::{Cells, DecayOfDay, NEAR, STILL_HOUR, WITH_DRIFT};
 use crate::whatif::judge::Missed;
 use crate::whatif::span::{Pair, RULES};
 use crate::whatif::times::Times;
@@ -172,8 +172,8 @@ pub fn decay_csv(days: &[DecayOfDay]) -> String {
     for day in days {
         let kinds: [(&str, &Cells); 3] = [
             ("", &day.parts),
-            ("with_drift_", &day.with_drift),
-            ("still_hour_", &day.still_hours),
+            (WITH_DRIFT, &day.with_drift),
+            (STILL_HOUR, &day.still_hours),
         ];
         for (kind, cells) in kinds {
             for ((part, strikes), sums) in cells {
