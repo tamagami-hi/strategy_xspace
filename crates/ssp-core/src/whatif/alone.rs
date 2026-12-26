@@ -2,6 +2,7 @@ use crate::whatif::form::{After, Group, Key, Shape};
 use crate::whatif::numbers::Numbers;
 use crate::whatif::rules::{Alone, Rule, TIMES};
 use crate::whatif::times::Times;
+use std::collections::BTreeMap;
 
 const DRIFTS_IN_ONE: f64 = 10.0;
 const EVERY_OTHER: usize = 2;
@@ -31,22 +32,27 @@ pub(super) fn place(after: After, group: Group) -> usize {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Needed(Vec<Vec<Step>>);
+pub struct Needed(Vec<BTreeMap<Step, i32>>);
 
 impl Needed {
     pub fn by(years: &[Times]) -> Self {
         let of = |(after, group)| {
-            let made = years.iter().filter_map(|times| times.at(after, group));
-            let mut steps: Vec<Step> = made.map(|made| made.step).collect();
-            steps.sort_unstable();
-            steps.dedup();
-            steps
+            let mut last = BTreeMap::new();
+            for times in years {
+                if let Some(made) = times.at(after, group) {
+                    let year = last.entry(made.step).or_insert(times.year);
+                    *year = times.year.max(*year);
+                }
+            }
+            last
         };
         Self(places().map(of).collect())
     }
 
-    pub fn at(&self, key: Key) -> &[Step] {
-        &self.0[place(key.after, key.group)]
+    pub fn after(&self, year: i32, key: Key) -> impl Iterator<Item = Step> {
+        let steps = self.0[place(key.after, key.group)].iter();
+        let later = steps.filter(move |(_, last)| **last > year);
+        later.map(|(step, _)| *step)
     }
 }
 
@@ -89,8 +95,8 @@ impl Tried {
     }
 
     pub fn times(first: &Needed) -> Self {
-        let of = |steps: &Vec<Step>| {
-            let mut drifts: Vec<i32> = steps.iter().map(|step| step.drift).collect();
+        let of = |steps: &BTreeMap<Step, i32>| {
+            let mut drifts: Vec<i32> = steps.keys().map(|step| step.drift).collect();
             drifts.sort_unstable();
             drifts.dedup();
             let steps = drifts

@@ -2,6 +2,7 @@ use super::*;
 use crate::whatif::form::{After, Group, Way};
 use crate::whatif::made::{Held, Market, Truth, weekdays};
 use crate::whatif::times::Times;
+use std::collections::BTreeSet;
 use time::macros::date;
 
 fn numbers() -> Numbers {
@@ -47,7 +48,7 @@ const HOUR_AHEAD: Key = Key {
 #[test]
 fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
     let held = market();
-    let (numbers, needed) = (numbers(), Needed::by(&[Times::alike(2023, (0, 0))]));
+    let (numbers, needed) = (numbers(), Needed::by(&[Times::alike(2024, (0, 0))]));
     for (at, way, truth) in [(0, Way::Fall, 1.4), (2, Way::Rise, 0.8)] {
         let cells = day_cells(&judged(&held, at), &numbers, &needed);
         assert!(cells.cells.iter().all(|cell| cell.key.way == way));
@@ -74,7 +75,7 @@ fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
 fn nothing_priced_in_the_last_thirty_minutes_of_an_expiry_day_makes_a_dial() {
     let held = market();
     let day = held.market.days()[1];
-    let needed = Needed::by(&[Times::alike(2023, (0, 0))]);
+    let needed = Needed::by(&[Times::alike(2024, (0, 0))]);
     let cells = |frames: &[crate::candles::chain::ChainFrame]| {
         let judged = Judged::read(day, frames, &held.known()).unwrap();
         day_cells(&judged, &numbers(), &needed).cells
@@ -107,15 +108,16 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
     let held = market();
     let day = judged(&held, 0);
     let years = [
-        Times::alike(2021, (0, 0)),
-        Times::alike(2022, (7, 0)),
-        Times::alike(2023, (0, 0)),
-        Times::alike(2024, (7, -2)),
+        Times::alike(2024, (0, 0)),
+        Times::alike(2025, (7, 0)),
+        Times::alike(2026, (0, 0)),
+        Times::alike(2027, (7, -2)),
     ];
     let needed = Needed::by(&years);
     let step = |time, drift| Step { time, drift };
     let steps = [step(0, 0), step(7, -2), step(7, 0)];
-    assert_eq!(needed.at(HOUR_AHEAD), steps);
+    let every: Vec<Step> = needed.after(2023, HOUR_AHEAD).collect();
+    assert_eq!(every, steps);
     let cells = day_cells(&day, &numbers(), &needed);
     let of = |step| cells.at(HOUR_AHEAD, step);
     let [keeps_shape, falling, between] = steps.map(|step| of(step).unwrap());
@@ -126,4 +128,27 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
     let alone = day_cells(&day, &numbers(), &Needed::by(&years[1..2]));
     assert_eq!(alone.at(HOUR_AHEAD, steps[2]), Some(between));
     assert_eq!(alone.at(HOUR_AHEAD, steps[0]), None);
+}
+
+#[test]
+fn a_day_keeps_cells_only_for_the_pairs_of_the_years_after_it() {
+    let held = market();
+    let day = judged(&held, 0);
+    let steps = |years: &[Times]| {
+        let cells = day_cells(&day, &numbers(), &Needed::by(years)).cells;
+        let steps = cells.iter().map(|cell| (cell.step.time, cell.step.drift));
+        steps.collect::<BTreeSet<(usize, i32)>>()
+    };
+    let mut years = vec![
+        Times::alike(2022, (0, 0)),
+        Times::alike(2023, (7, 0)),
+        Times::alike(2024, (7, -2)),
+    ];
+    assert_eq!(
+        steps(&years),
+        BTreeSet::from([(7, -2)]),
+        "no year reads its own days"
+    );
+    years.push(Times::alike(2025, (0, 0)));
+    assert_eq!(steps(&years), BTreeSet::from([(0, 0), (7, -2)]));
 }

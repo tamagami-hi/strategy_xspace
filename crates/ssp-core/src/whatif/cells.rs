@@ -102,14 +102,15 @@ pub(super) fn priced(ahead: &Ahead<'_>, contract: &Contract, rule: Rule) -> f64 
 }
 
 pub fn day_cells(day: &Judged, numbers: &Numbers, needed: &Needed) -> DayCells {
+    let year = day.day.date.year();
     let mut gathered: BTreeMap<(Key, Step), Gathered> = BTreeMap::new();
     day.each_pair(numbers.start_every, &mut Missed::new(), |pair| {
         if pair.makes {
-            for step in needed.at(pair.key) {
+            for step in needed.after(year, pair.key) {
                 gathered
-                    .entry((pair.key, *step))
+                    .entry((pair.key, step))
                     .or_insert_with(|| Gathered::new(numbers))
-                    .add(pair, *step, numbers);
+                    .add(pair, step, numbers);
             }
         }
     });
