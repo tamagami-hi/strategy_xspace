@@ -1,6 +1,6 @@
 use super::*;
 use crate::whatif::alone::{Needed, Step};
-use crate::whatif::cells::day_cells;
+use crate::whatif::cells::tests::cells_alone;
 use crate::whatif::form::{After, Way};
 use crate::whatif::judge::Judged;
 use crate::whatif::made::{Held, Market, Truth, weekdays};
@@ -60,7 +60,7 @@ pub(crate) fn cells_of(truth: Truth, numbers: &Numbers) -> Vec<DayCells> {
     let needed = Needed::by(&[at_nothing(2023)]);
     spread(4, &held.market.days(), |day| {
         let judged = Judged::read(*day, &held.market.frames(day), &held.known()).unwrap();
-        day_cells(&judged, numbers, &needed)
+        cells_alone(&judged, numbers, &needed)
     })
 }
 

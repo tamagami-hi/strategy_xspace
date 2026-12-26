@@ -6,6 +6,7 @@ use crate::view::Snapshot;
 use blackscholes::lets_be_rational::implied_volatility_from_a_transformed_rational_guess;
 use time::Date;
 
+pub mod lanes;
 pub mod premium;
 
 pub const MS_PER_YEAR: f64 = 365.0 * 86_400_000.0;

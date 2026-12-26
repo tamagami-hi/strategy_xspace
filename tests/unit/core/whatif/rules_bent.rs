@@ -143,3 +143,70 @@ fn a_place_that_only_the_smile_that_stands_still_misses_is_told_in_the_other_two
     let told = Shape::ALL.map(|shape| reads.told(shape, Alone::NOTHING).is_some());
     assert_eq!(told, [false, true, true]);
 }
+
+fn alive() -> impl Iterator<Item = (Side, f64, Premiums)> {
+    let (cut, to) = wide();
+    let half = to.years / 2.0;
+    let settling = Settling::Part {
+        left: 0.4,
+        mean: 24_930.0,
+    };
+    let inside = Moment {
+        settling,
+        tau: 0.01,
+        years: half,
+        ..to
+    };
+    [to, inside].into_iter().flat_map(move |to| {
+        let ahead = Ahead::new(&cut, to);
+        let strikes = [24_400.0, 24_850.0, 24_950.0, 25_400.0];
+        let both = [Side::Put, Side::Call].into_iter();
+        let each = both.flat_map(move |side| strikes.map(|strike| (side, strike)));
+        let priced = each.map(|(side, strike)| (side, strike, ahead.premiums(side, strike)));
+        priced.collect::<Vec<_>>()
+    })
+}
+
+#[test]
+fn premiums_asked_together_are_those_asked_one_by_one_whatever_their_number() {
+    let sigmas: Vec<f64> = (0..21).map(|at| 0.2 + 0.07 * f64::from(at)).collect();
+    let mut seen = 0;
+    for (side, strike, premiums) in alive() {
+        for many in [0, 1, 7, 8, 9, 21] {
+            let together = premiums.at_each(&sigmas[..many]);
+            assert_eq!(together.len(), many);
+            for (sigma, found) in sigmas.iter().zip(&together) {
+                let off = (found - premiums.at(*sigma).unwrap()).abs();
+                assert!(off < 1e-10, "{side:?} {strike} {sigma}: {off:e}");
+                seen += usize::from(*found > 1.0);
+            }
+            let whole = premiums.at_each(&sigmas);
+            assert!(
+                together
+                    .iter()
+                    .zip(&whole)
+                    .all(|(one, other)| one.to_bits() == other.to_bits())
+            );
+        }
+    }
+    assert!(seen > 200, "{seen}");
+}
+
+#[test]
+fn a_volatility_not_above_nothing_is_worth_the_exercise_and_one_that_is_not_told_has_no_price() {
+    let asked = [0.3, 0.0, f64::NAN, -0.2, 0.5];
+    let mut worth_something = 0;
+    for (.., premiums) in alive() {
+        let found = premiums.at_each(&asked);
+        let exercised = premiums.at(0.0).unwrap();
+        assert_eq!([found[1], found[3]], [exercised; 2]);
+        assert!(found[2].is_nan());
+        assert!((found[0] - premiums.at(0.3).unwrap()).abs() < 1e-10);
+        assert!((found[4] - premiums.at(0.5).unwrap()).abs() < 1e-10);
+        worth_something += usize::from(exercised > 0.0);
+    }
+    assert!(worth_something > 2);
+    let settled = Premiums::Exercised(12.5).at_each(&asked);
+    assert_eq!([settled[0], settled[1], settled[3], settled[4]], [12.5; 4]);
+    assert!(settled[2].is_nan());
+}

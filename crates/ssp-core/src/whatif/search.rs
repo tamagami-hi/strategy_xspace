@@ -174,7 +174,7 @@ pub(super) fn looked_at(
     needed: &Needed,
 ) -> Result<FirstLook, &'static str> {
     let (mut missed, mut options, mut outside) = (judged.unread.clone(), 0, 0);
-    judged.each_pair(numbers.start_every, &mut missed, |pair| {
+    let cells = day_cells(judged, (numbers, needed), &mut missed, |pair| {
         let every = pair.contracts.iter();
         let every = every.filter(|contract| contract.reads.are_for_every_rule());
         let read = every.count() as u64;
@@ -187,7 +187,6 @@ pub(super) fn looked_at(
     if outside > 0 {
         *missed.entry(OUTSIDE.to_string()).or_default() += outside;
     }
-    let cells = day_cells(judged, numbers, needed);
     let looked = Looked {
         date: judged.day.date,
         days_left: judged.day.days_left,

@@ -1,5 +1,4 @@
 use crate::archive::chain::columns::Side;
-use crate::whatif::cells::priced;
 use crate::whatif::fast::{FAST, FASTER, largest_in_the_next_hour, largest_within_an_hour};
 use crate::whatif::form::{After, Dial, Key, Shape, Way};
 use crate::whatif::judge::{Contract, FIRST_START, JUDGED_WITHIN, Judged, Missed, OUTSIDE, Pair};
@@ -263,10 +262,10 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
             .partition(|contract| contract.reads.are_for_every_rule());
         outside += few.len() as u64;
         for contract in every {
-            let sigma = |rule: &Rule| contract.reads.sigma(*rule);
-            let nothing = |rule: &&Rule| sigma(rule).is_some_and(|sigma| sigma <= 0.0);
-            unpriced += rules.iter().filter(nothing).count() as u64;
-            let prices: Vec<f64> = rules.iter().map(|rule| priced(contract, *rule)).collect();
+            let sigma = |rule: &Rule| contract.reads.sigma(*rule).unwrap_or(f64::NAN);
+            let sigmas: Vec<f64> = rules.iter().map(sigma).collect();
+            unpriced += sigmas.iter().filter(|sigma| **sigma <= 0.0).count() as u64;
+            let prices = contract.premiums.at_each(&sigmas);
             let distance = Distance::of(contract.distance);
             let (options, errors) = rows
                 .entry((pair.key, hour, distance, start.settled))

@@ -15,7 +15,7 @@ T3 to T13 of [the plan](README.md). Nothing here touches the app's pages. **[p]*
 | `cut.rs` | one minute's forward and smile |
 | `rules.rs`, `average.rs` | the two simple rules and the dial; the settlement average |
 | `alone.rs`, `times.rs` | what time alone does to a smile: the drift, then the time dial |
-| `told.rs`, `lanes.rs` | what an option is told along its dials; prices eight at a time |
+| `told.rs`, `../greeks/lanes.rs` | what an option is told along its dials; prices eight at a time |
 | `cells.rs`, `make.rs` | the judged options and their errors; the making of a rule |
 | `marks.rs` | the marks |
 | `own.rs`, `nights.rs`, `spreads.rs` | volatility's own part; the nights; bid and ask |
@@ -473,7 +473,9 @@ Tests: on a made-up market a rule with three wrong numbers is told what each of 
 <a id="prices-eight-at-a-time"></a>The measuring asks for each option's price at hundreds of dials. Two steps, a commit each:
 
 1. **What hangs on the option alone is worked out once an option,** not once a dial: `told.rs`. Every shape of the rule is a straight line in its answer, times what volatility grew by itself. The stretch of a place over the time gone is worked out once a pair, and where a dial lies between two nodes once for the three shapes. Nothing changes, not one bit of a report.
-2. **Prices eight at a time** (ENG-45, the operator, 2026-12-26: "yes, add the eight at a time pricing now."), `lanes.rs`: the one formula written a second time, in safe Rust and plus, minus, times, divided by alone, with an exponential and a logarithm of its own. So it gives the same bytes on every processor and at every width. A stored number may change in its last digits, this once and before a rule is chosen. **It stands if every choice stays the same** (form, dials, drift, memory, marks) **and no figure moves by more than a millionth of itself.** `greeks::black76` and every other caller stay as they are.
+2. **Prices eight at a time** (ENG-45, the operator, 2026-12-26: "yes, add the eight at a time pricing now."), `greeks/lanes.rs`: the one formula written a second time, in safe Rust and plus, minus, times, divided by alone, with an exponential and a logarithm of its own. So it gives the same bytes on every processor and at every width. A stored number may change in its last digits, this once and before a rule is chosen. **It stands if every choice stays the same** (form, dials, drift, memory, marks) **and no figure moves by more than a millionth of itself.** `greeks::black76` and every other caller stay as they are.
+
+Every price hangs on its own option and volatility alone: the same bits beside others and by itself.
 
 Tests: what is told once for all answers is to the last bit what each answer alone is told, in the three shapes, with the usual smile and without; what is missed at every dial in one go is what each dial's own rule misses. For the second step: the two formulas against each other over strikes, times and volatilities, calls and puts, with a rate above nothing and inside the half hour that settles; a rest of fewer than eight; a volatility not above nothing; the same on 1 and 4 threads. Controls: leave out what volatility grew by; swap the tilt and the way gone; read a dial between the wrong nodes.
 

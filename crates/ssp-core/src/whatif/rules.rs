@@ -1,4 +1,5 @@
 use crate::archive::chain::columns::Side;
+use crate::greeks::lanes::{WIDE, each};
 use crate::greeks::premium::Premium;
 use crate::whatif::average::{Moment, Settling};
 use crate::whatif::cut::Cut;
@@ -9,6 +10,7 @@ use crate::whatif::told::Told;
 const STEPS: usize = 10;
 pub const TIMES: [f64; STEPS + 1] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
 pub const SLOPE: f64 = 0.05;
+const SOME_VOLATILITY: f64 = 1.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Alone {
@@ -316,6 +318,36 @@ impl Premiums {
                 ..
             } => Some(share * premium.at(sigma * yearly)?),
         }
+    }
+
+    pub fn at_each(&self, sigmas: &[f64]) -> Vec<f64> {
+        let Self::Alive {
+            exercised,
+            share,
+            yearly,
+            premium,
+        } = self
+        else {
+            let price = |sigma: &f64| self.at(*sigma).filter(|_| !sigma.is_nan());
+            return sigmas
+                .iter()
+                .map(|sigma| price(sigma).unwrap_or(f64::NAN))
+                .collect();
+        };
+        let mut found = Vec::with_capacity(sigmas.len());
+        for some in sigmas.chunks(WIDE) {
+            let asked = each(|lane| match some.get(lane) {
+                Some(sigma) if *sigma > 0.0 => sigma * yearly,
+                _ => SOME_VOLATILITY,
+            });
+            let priced = premium.at_each(&asked);
+            found.extend(some.iter().zip(priced).map(|(sigma, price)| match *sigma {
+                sigma if sigma <= 0.0 => *exercised,
+                sigma if sigma.is_finite() => share * price,
+                _ => f64::NAN,
+            }));
+        }
+        found
     }
 }
 
