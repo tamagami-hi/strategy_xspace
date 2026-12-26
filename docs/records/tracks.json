@@ -4693,6 +4693,78 @@
         "agent": "claude-opus-5-6"
       },
       "openedAt": "2026-12-26T18:40:08.464Z"
+    },
+    {
+      "name": "whatifevents",
+      "branch": "track/whatifevents",
+      "worktree": ".temp/worktrees/whatifevents",
+      "on": "pagelist",
+      "purpose": "E34: the warnings and notices of What if explain their events (T66)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T19:20:45.750Z"
+    },
+    {
+      "name": "whatifpeak",
+      "branch": "track/whatifpeak",
+      "worktree": ".temp/worktrees/whatifpeak",
+      "on": "whatif",
+      "purpose": "E34: the peak of a fast move and what it takes now (T43), in the engine",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T19:20:46.795Z"
+    },
+    {
+      "name": "whatifparts",
+      "branch": "track/whatifparts",
+      "worktree": ".temp/worktrees/whatifparts",
+      "on": "whatif",
+      "purpose": "E34: three engine parts of their own: priced in and the expected size, the added line, spreads along a line",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T19:21:53.114Z"
+    },
+    {
+      "name": "pagechain",
+      "branch": "track/pagechain",
+      "worktree": ".temp/worktrees/pagechain",
+      "on": "pagecloud",
+      "purpose": "E34 T30: the tabs Chain and Why, priced in, the smile, the table of moves",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T19:39:48.527Z"
+    },
+    {
+      "name": "pagebasis",
+      "branch": "track/pagebasis",
+      "worktree": ".temp/worktrees/pagebasis",
+      "on": "pagechain",
+      "purpose": "E34: the tab Basis (what the picture rests on), the warnings that explain their events, the notice",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T20:03:47.587Z"
+    },
+    {
+      "name": "whatifjoin",
+      "branch": "track/whatifjoin",
+      "worktree": ".temp/worktrees/whatifjoin",
+      "on": "whatif",
+      "purpose": "E34: the engine, its later parts, the replay session, the routes and the events joined on one branch and tested as a whole",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T20:25:17.632Z"
     }
   ]
 }

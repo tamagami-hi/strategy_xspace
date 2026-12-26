@@ -15408,32 +15408,63 @@
         {
           "id": "16 The draws: the same dice from one minute to the next",
           "track": "whatif",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "f2d19f9",
+          "also": [],
+          "checked": "tip",
+          "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "17 The 2,000 paths, index and volatility together",
           "track": "whatif",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "174ede0",
+          "also": [
+            "38bc008",
+            "7a2dee4",
+            "81fffa1",
+            "acc91e6",
+            "f5c4df9"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "18 The cloud, the edges, the lines and their table",
           "track": "whatif",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "6816cbb",
+          "also": [
+            "8d9be57"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "19 Prices along the paths, the settlement, halts, spreads",
           "track": "whatif",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "ba2e042",
+          "also": [
+            "b6fea8f"
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
           "track": "whatif",
-          "status": "planned",
-          "also": []
+          "status": "landed",
+          "commit": "a66d71a",
+          "also": [],
+          "checked": "tip",
+          "deferred": [
+            {
+              "what": "the judging command with marks B and C",
+              "to": "E34:21 Run on the free days, then on 2024: gate B"
+            }
+          ],
+          "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "21 Run on the free days, then on 2024: gate B",
@@ -15544,7 +15575,7 @@
           "id": "37 stage 1 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
           "track": "whatif",
           "status": "landed",
-          "commit": "964a118",
+          "commit": "5fe2df9",
           "also": [
             "0792eb7",
             "096f03d",
@@ -15560,6 +15591,7 @@
             "8e916ef",
             "8f776d0",
             "9588694",
+            "964a118",
             "98744e0",
             "9b1ad4c",
             "9f80836",
@@ -15568,6 +15600,7 @@
             "a9e5136",
             "af12a1b",
             "b281f3c",
+            "c1f702a",
             "cef02fb",
             "cf926d5",
             "db3bbca",
@@ -15621,16 +15654,22 @@
         {
           "id": "41 The Greeks by a real step",
           "track": "whatif",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "6d78afd",
+          "also": [
+            "3fef923",
+            "871c45b"
+          ],
           "brief": "What a real step does to a contract, priced again by the rule: one strike up and one down (50 in NIFTY, 100 in SENSEX), one more hour or until the settlement, one point of the chain's yearly IV; in rupees and for a lot. Delta, gamma, theta and vega by Black beside them under their own names. The delta that counts volatility's answer only after gate A. Theta by our clock for the next hour, never a day. greeks.rs is not touched.",
           "cites": [
             "ENG-32"
           ],
+          "checked": "tip",
           "accept": [
             "the averaging half hour by hand, at half of the window gone",
             "each Greek says what it holds still"
-          ]
+          ],
+          "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "42 Time's part and the Greeks on the page",
@@ -15673,7 +15712,7 @@
         },
         {
           "id": "43 The peak of a fast move, and what it takes now",
-          "track": "whatif",
+          "track": "whatifpeak",
           "status": "planned",
           "also": [],
           "cites": [
@@ -15921,7 +15960,8 @@
         {
           "id": "57 Days that turn: a test of the paths",
           "track": "whatif",
-          "status": "planned",
+          "status": "landed",
+          "commit": "11be75f",
           "also": [],
           "brief": "ENG-44: what a turn is (a hard leg and the way back, the same words for a real day and a path) and two marks, written into market.md before any day is counted: turns come as often in the paths as on the real open days, and volatility cools after the low or the high as widely. Built with T20, run with T21. 22 December 2026 is read by no test.",
           "paths": [
@@ -15931,11 +15971,19 @@
           "cites": [
             "ENG-44"
           ],
+          "checked": "tip",
           "accept": [
             "the definition and the marks stand in market.md before the first day is counted",
             "a made-up market with too few turns, or with volatility that cools too evenly, fails the mark meant for it and no other",
             "22 December 2026 is read by no test"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "both marks run on the free days",
+              "to": "E34:21 Run on the free days, then on 2024: gate B"
+            }
+          ],
+          "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "58 Days that turn, on the page",
@@ -15959,9 +16007,10 @@
           "id": "60 Prices eight at a time in the measuring",
           "track": "whatif",
           "status": "landed",
-          "commit": "a26e69f",
+          "commit": "5c6c036",
           "also": [
-            "6e0a8ed"
+            "6e0a8ed",
+            "a26e69f"
           ],
           "brief": "One option at many volatilities, or under many rules, priced eight at a time in plain safe Rust, tied to the one formula by a test; before the rule is chosen.",
           "paths": [
@@ -16008,10 +16057,16 @@
         },
         {
           "id": "62 The plan in line with what was decided and found on 26 December",
-          "track": "e34plan",
-          "status": "planned",
-          "also": [],
-          "brief": "README.md, page.md and measure.md of the plan: what research-in-the-build lists as missing or contradicting, documents only"
+          "track": "whatif",
+          "status": "landed",
+          "commit": "eb72db7",
+          "also": [
+            "3ef62a9",
+            "efcc746"
+          ],
+          "brief": "README.md, page.md and measure.md of the plan: what research-in-the-build lists as missing or contradicting, documents only",
+          "checked": "tip",
+          "landedAt": "2026-12-26T20:39:28.972Z"
         },
         {
           "id": "63 The days of the trial are read by no test",
@@ -16023,6 +16078,94 @@
             "crates/ssp-core/src/whatif/days.rs",
             "crates/ssp-core/src/whatif/lock.rs"
           ],
+          "cites": [
+            "ENG-46"
+          ]
+        },
+        {
+          "id": "64 The paths ranked by how close the market runs to them, and the test of the ten closest",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "ff51f14",
+          "also": [
+            "44e2cf1",
+            "8750e3d"
+          ],
+          "brief": "UI-35: a kept picture held against every minute since, a score from 1 to 100 of the fit so far, the ten closest in the state and the picture; the test on free days against ten by chance from a fresh picture of the same minute, marks fixed beforehand",
+          "cites": [
+            "UI-35",
+            "ENG-46"
+          ],
+          "checked": "tip",
+          "deferred": [
+            {
+              "what": "the contest of the three forms and the test of the ten closest",
+              "to": "E34:21 Run on the free days, then on 2024: gate B"
+            }
+          ],
+          "landedAt": "2026-12-26T20:39:28.972Z"
+        },
+        {
+          "id": "65 The ten closest paths on the page, the market as candles",
+          "track": "pagecloud",
+          "status": "planned",
+          "also": [],
+          "brief": "UI-35: neutral candles with a line through the closes; upper extreme green, lower extreme red, normal white or dark; the ten closest paths with rank, colour and score, their table in the tab Lines, \"Closest so far\"",
+          "cites": [
+            "UI-35",
+            "UI-34",
+            "UI-3"
+          ]
+        },
+        {
+          "id": "66 The warnings and notices explain their events",
+          "track": "whatifevents",
+          "status": "planned",
+          "also": [],
+          "brief": "UI-36: what the event is, its minute, how many earlier days of its kind and how far they moved beside what the paths draw, what the paths do not know, the days to open; counted when the answer is made, nothing written into the code",
+          "cites": [
+            "UI-36",
+            "ENG-46"
+          ]
+        },
+        {
+          "id": "67 The finished build held against every research",
+          "track": "main",
+          "status": "planned",
+          "also": [],
+          "brief": "The operator, 2026-12-27 00:53: \"after the build check our research whether the build has all the things that we needed from our research in it or not.\" After the last building task and before 2024 is opened: every finding of every research report, one row each: built and where (file and test), left out by a decision and which, or missing; checked in the code and on the test stack and not in the plan; the missing ones are built or put to the operator",
+          "accept": [
+            "every report has been read again and each of its findings stands in the list with its place in the code, its decision, or missing",
+            "the list was made by a reader who built none of it",
+            "the operator has seen what is missing before 2024 is opened"
+          ]
+        },
+        {
+          "id": "68 Priced in, the expected size, and the table of moves against volatility",
+          "track": "whatifparts",
+          "status": "planned",
+          "also": [],
+          "brief": "the fields `priced_in`, `expected` and the table of moves of answers.md, in the engine beside steps.rs; the page shows them in T30",
+          "cites": [
+            "ENG-46"
+          ]
+        },
+        {
+          "id": "69 The added line",
+          "track": "whatifparts",
+          "status": "planned",
+          "also": [],
+          "brief": "T18's last part: one line added to the three, of four kinds (an ordinary day, a target, a move by the close, a named extreme day), added.rs, with its bend",
+          "cites": [
+            "ENG-46"
+          ]
+        },
+        {
+          "id": "70 Spreads along a line",
+          "track": "whatifparts",
+          "status": "planned",
+          "also": [],
+          "brief": "T19's last part: the spread of a contract along a line from T11's table",
           "cites": [
             "ENG-46"
           ]
