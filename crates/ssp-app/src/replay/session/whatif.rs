@@ -3,15 +3,19 @@ use crate::replay::day::ReplayDay;
 use crate::replay::grid::MILLIS;
 use crate::replay::step_day::StepDay;
 use crate::replay::whatif::drawer::Drawer;
-use crate::replay::whatif::engine::near;
+use crate::replay::whatif::engine::{near, rule_of};
 use crate::replay::whatif::shelf::{Refused, Shelf};
-use crate::replay::whatif::{NotSet, WhatIfAsked};
+use crate::replay::whatif::{NotSet, Real, RealAsked, There, WhatIfAsked};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::whatif::known::{Known, NotKnown};
+use ssp_core::whatif::peak::{NoPeak, Peak, Peaks};
+use ssp_core::whatif::played::PlayedDay;
+use ssp_core::whatif::priced::NotPriced;
 use ssp_core::whatif::spot::{Hours, MINUTE};
 use ssp_core::whatif::start::Start;
+use ssp_core::whatif::why::on_the_day;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -61,7 +65,43 @@ fn ended(hours: Hours, second: u64) -> Result<u64, NotSet> {
     }
 }
 
+fn peak(day: &impl PlayedDay, asked: &RealAsked) -> Result<Peak, &'static str> {
+    let (setting, known) = (&asked.shown.setting, &asked.shown.picture.known);
+    let dialled = rule_of(&asked.desk.installed, known).map_err(NotKnown::name)?;
+    let peaks = Peaks::read(day, known, &setting.start.behind, &dialled);
+    peaks.of(&asked.legs).map_err(NoPeak::name)
+}
+
+fn there(day: &impl PlayedDay, asked: &RealAsked, reached: u64) -> Result<There, &'static str> {
+    if asked.second > reached {
+        return Err(NotPriced::NotReachedYet.name());
+    }
+    let (start, known) = (&asked.shown.setting.start, &asked.shown.picture.known);
+    let there = start.known(day, asked.second).map_err(NotKnown::name)?;
+    Ok(There {
+        why: on_the_day(day, (known, &there), &start.behind, &asked.legs),
+        known: there,
+    })
+}
+
+fn real(day: &impl PlayedDay, asked: &RealAsked, reached: u64) -> Real {
+    Real {
+        peak: peak(day, asked),
+        there: there(day, asked, reached),
+    }
+}
+
 impl<D: StepDay> Session<'_, D> {
+    pub(in crate::replay) fn real(&self, asked: &RealAsked) -> Option<Real> {
+        let reached = self.replay.second();
+        let played = self.what_if.played.as_ref();
+        let played = played.filter(|_| asked.shown.picture.known.second() <= reached)?;
+        Some(match played {
+            Played::Minutes(day) => real(day.as_ref(), asked, reached),
+            Played::Seconds(day) => real(day.as_ref(), asked, reached),
+        })
+    }
+
     pub(in crate::replay) fn what_if_asked(&mut self, asked: WhatIfAsked) -> Result<u64, NotSet> {
         let WhatIfAsked::Set { asked, drawer } = asked else {
             self.drawing = None;

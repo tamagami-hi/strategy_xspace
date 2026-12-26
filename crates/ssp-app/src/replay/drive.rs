@@ -200,6 +200,11 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
                     tracing::debug!("replay {id}: the what-if's caller left");
                 }
             }
+            Ok(Command::Real(asked, reply)) => {
+                if reply.send(session.real(&asked)).is_err() {
+                    tracing::debug!("replay {id}: the what-if's reader left");
+                }
+            }
             Ok(Command::Payoff(second, reply)) => {
                 if reply.send(session.payoff_book(second)).is_err() {
                     tracing::debug!("replay {id}: the payoff's caller left");

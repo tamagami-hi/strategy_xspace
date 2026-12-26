@@ -5,9 +5,13 @@ pub mod installed;
 pub mod shelf;
 
 use crate::replay::whatif::drawer::Drawer;
-use crate::replay::whatif::shelf::{Asked, Shelf};
+use crate::replay::whatif::installed::Desk;
+use crate::replay::whatif::shelf::{Asked, Shelf, Shown};
 use crate::replay::{Command, ControlError, Handle};
-use ssp_core::whatif::known::NotKnown;
+use ssp_core::whatif::known::{Known, NotKnown};
+use ssp_core::whatif::peak::Peak;
+use ssp_core::whatif::price::Contract;
+use ssp_core::whatif::why::Parts;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 
@@ -20,6 +24,23 @@ const NONE_LEFT: &str = "no minute of the day is left to draw";
 pub enum WhatIfAsked {
     Set { asked: Asked, drawer: Arc<Drawer> },
     Drop,
+}
+
+pub struct RealAsked {
+    pub desk: Arc<Desk>,
+    pub shown: Shown,
+    pub legs: Vec<Contract>,
+    pub second: u64,
+}
+
+pub struct There {
+    pub known: Known,
+    pub why: Vec<Option<Parts>>,
+}
+
+pub struct Real {
+    pub peak: Result<Peak, &'static str>,
+    pub there: Result<There, &'static str>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,6 +60,15 @@ impl Handle {
     pub async fn what_if(&self, asked: WhatIfAsked) -> Result<Result<u64, NotSet>, ControlError> {
         let (reply, answer) = oneshot::channel();
         let sent = self.commands.send(Command::WhatIf(asked, reply));
+        sent.map_err(|_| ControlError::Closed)?;
+        answer.await.map_err(|_| ControlError::Closed)
+    }
+}
+
+impl Handle {
+    pub async fn real(&self, asked: RealAsked) -> Result<Option<Real>, ControlError> {
+        let (reply, answer) = oneshot::channel();
+        let sent = self.commands.send(Command::Real(asked, reply));
         sent.map_err(|_| ControlError::Closed)?;
         answer.await.map_err(|_| ControlError::Closed)
     }

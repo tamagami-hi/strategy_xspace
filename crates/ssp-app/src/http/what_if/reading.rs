@@ -1,4 +1,4 @@
-use super::line::{Line, PlaceAsked, Read, drawn, to_paise};
+use super::line::{Line, On, PlaceAsked, REAL, Read, drawn, legs_of, to_paise, traded};
 use super::picture::{ADDED, in_steps, to_millionths};
 use super::time_alone::time_alone;
 use super::{NOT_BUILT_YET, added_line};
@@ -7,18 +7,18 @@ use crate::db::tables;
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Ids, Params};
-use crate::replay::whatif::engine::rule_of;
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::tables::{InstrumentKind, LotSizeRow, lot_size_in_force};
-use ssp_core::whatif::moves::{Cell, INDEX_PERCENT, VOLATILITY_TIMES, on_a_line};
+use ssp_core::whatif::known::Known;
+use ssp_core::whatif::moves::{Cell, INDEX_PERCENT, VOLATILITY_TIMES, on_a_line, on_the_day};
+use ssp_core::whatif::peak_answer::Sides;
 use ssp_core::whatif::price::Contract;
 use ssp_core::whatif::priced::priced_in;
 use ssp_core::whatif::spot::MINUTE;
-use ssp_core::whatif::steps::Steps;
 use ssp_core::whatif::stood::Stood;
 use ssp_core::whatif::why::Parts;
 use uuid::Uuid;
@@ -26,6 +26,8 @@ use uuid::Uuid;
 const PERCENT: f64 = 100.0;
 const HALTED: &str = "halted";
 const SETTLING: &str = "part_of_the_settlement_is_known";
+const NOT_TRADED: &str = "not_traded";
+const NO_SIDE_JUDGED: Sides = [None, None];
 const NOT_PASSED: &str = "prices_not_passed";
 
 #[derive(Debug, Deserialize)]
@@ -43,9 +45,19 @@ struct Named {
 }
 
 fn why(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
-    let parts = read.on().why(legs, read.minute);
-    let last = parts.last().copied().flatten().ok_or(HALTED)?;
-    let from = read.on().price(legs, 0).ok_or(HALTED)?;
+    let drawn;
+    let (parts, from, no_reading) = match read.on()? {
+        On::Line(line) => {
+            drawn = line.why(legs, read.minute);
+            (drawn.as_slice(), line.price(legs, 0), HALTED)
+        }
+        On::Real(there) => {
+            let from = traded(read.known, legs);
+            (there.why.as_slice(), from, NOT_TRADED)
+        }
+    };
+    let last = parts.last().copied().flatten().ok_or(no_reading)?;
+    let from = from.ok_or(no_reading)?;
     let each = |of: fn(&Parts) -> Option<i64>| {
         let told = parts.iter().map(|parts| parts.as_ref().and_then(of));
         told.collect::<Vec<Option<i64>>>()
@@ -87,14 +99,18 @@ fn over<T>(legs: &[T], of: impl Fn(&T) -> Option<f64>) -> Option<f64> {
 }
 
 impl Greeks {
-    fn now(read: &Read<'_>, steps: &Steps<'_>, legs: &[Contract]) -> Self {
+    fn now(read: &Read<'_>, known: &Known, legs: &[Contract]) -> Self {
+        let steps = read.steps(known);
         let formula = |of: &Contract| steps.by_the_formula(*of);
         let step = strike_step(read);
         let moved = |sign: f64| over(legs, |leg| steps.moved(*leg, sign * step?).held);
-        let in_an_hour = read.known.second() + 60 * MINUTE;
+        let in_an_hour = known.second() + 60 * MINUTE;
         Self {
-            spot: read.known.moment().index,
-            price: read.on().price(legs, 0),
+            spot: known.moment().index,
+            price: match known.second() == read.known.second() {
+                true => read.lines[0].price(legs, 0),
+                false => traded(known, legs),
+            },
             yearly: legs.first().and_then(formula).map(|(yearly, _)| yearly),
             delta: over(legs, |leg| Some(formula(leg)?.1.delta)),
             gamma: over(legs, |leg| Some(formula(leg)?.1.gamma)),
@@ -151,12 +167,20 @@ fn strike_step(read: &Read<'_>) -> Option<f64> {
     steps.min_by(f64::total_cmp)
 }
 
-fn greeks(read: &Read<'_>, steps: &Steps<'_>, legs: &[Contract]) -> Value {
-    let mut missing = Map::from_iter([("lines.real".to_string(), json!(NOT_BUILT_YET))]);
+fn greeks(read: &Read<'_>, legs: &[Contract]) -> Value {
+    let mut missing = Map::new();
     if let Some(reason) = added_line(read.picture) {
         missing.insert("lines.added".to_string(), json!(reason));
     }
-    let none = [ADDED, "real"].map(|name| (name.to_string(), Value::Null));
+    let real = match &read.real.there {
+        Ok(there) => json!(Greeks::now(read, &there.known, legs).told(Some(SETTLING))),
+        Err(reason) => {
+            missing.insert("lines.real".to_string(), json!(reason));
+            Value::Null
+        }
+    };
+    let none = [(ADDED, Value::Null), (REAL, real)];
+    let none = none.map(|(name, value)| (name.to_string(), value));
     let mut lines = Map::from_iter(none);
     for line in &read.lines {
         let name = line.name;
@@ -168,36 +192,54 @@ fn greeks(read: &Read<'_>, steps: &Steps<'_>, legs: &[Contract]) -> Value {
         lines.insert(name.to_string(), json!(told));
     }
     json!({
-        "picture": Greeks::now(read, steps, legs).told(Some(SETTLING)),
+        "picture": Greeks::now(read, read.known, legs).told(Some(SETTLING)),
         "lines": lines,
         "missing": missing,
     })
 }
 
-fn smile(read: &Read<'_>, steps: &Steps<'_>) -> Value {
+fn smile(read: &Read<'_>) -> Result<Value, &'static str> {
+    let on = read.on()?;
+    let there = match &on {
+        On::Line(line) => line.pricer.moment(line.path, read.minute).ok_or(HALTED)?,
+        On::Real(there) => there.known.moment(),
+    };
+    if there.settling.share() < 1.0 {
+        return Err(SETTLING);
+    }
     let calls = read.known.prices().strikes.iter().map(|strike| Contract {
         side: Side::Call,
         strike: *strike,
     });
-    let calls: Vec<Contract> = calls
-        .filter(|call| !read.on().pricer.is_beyond(call.strike))
-        .collect();
-    let point = |strike: f64, yearly: Option<f64>| json!({"strike_paise": to_paise(strike), "iv": yearly.map(to_millionths)});
-    let start = calls.iter().map(|call| {
-        let yearly = steps.by_the_formula(*call).map(|(yearly, _)| yearly);
-        point(call.strike, yearly)
-    });
-    let there = calls.iter().map(|call| {
-        let stood = read.on().stood(*call, read.minute);
-        point(call.strike, stood.map(|stood| stood.yearly))
-    });
-    json!({"start": start.collect::<Vec<Value>>(), "there": there.collect::<Vec<Value>>()})
+    let is_beyond = |call: &Contract| read.lines[0].pricer.is_beyond(call.strike);
+    let calls: Vec<Contract> = calls.filter(|call| !is_beyond(call)).collect();
+    let points = |yearly: &dyn Fn(Contract) -> Option<f64>| {
+        let point = |call: &Contract| {
+            let yearly = yearly(*call).map(to_millionths);
+            json!({"strike_paise": to_paise(call.strike), "iv": yearly})
+        };
+        calls.iter().map(point).collect::<Vec<Value>>()
+    };
+    let by_the_formula = |known: &Known, call: Contract| {
+        let formula = read.steps(known).by_the_formula(call);
+        formula.map(|(yearly, _)| yearly)
+    };
+    Ok(json!({
+        "start": points(&|call| by_the_formula(read.known, call)),
+        "there": points(&|call| match &on {
+            On::Line(line) => line.stood(call, read.minute).map(|stood| stood.yearly),
+            On::Real(there) => by_the_formula(&there.known, call),
+        }),
+    }))
 }
 
 fn table(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
-    let line = read.on();
-    let at = (line.path, read.minute);
-    let tables = legs.iter().map(|leg| on_a_line(line.pricer, *leg, at));
+    let on = read.on()?;
+    let behind = &read.shown.setting.start.behind;
+    let tables = legs.iter().map(|leg| match &on {
+        On::Line(line) => on_a_line(line.pricer, *leg, (line.path, read.minute)),
+        On::Real(there) => on_the_day(&there.known, behind, &read.rule, *leg),
+    });
     let tables = tables.collect::<Result<Vec<_>, _>>();
     let tables = tables.map_err(|why| why.name())?;
     let cells = |row: usize, column: usize| tables.iter().map(move |table| table[row][column]);
@@ -224,9 +266,22 @@ fn table(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
 }
 
 fn moved_against_priced(read: &Read<'_>) -> Result<Value, &'static str> {
-    let levels = read.on().paths.spots().path(read.on().path);
     let behind = &read.shown.setting.start.behind;
-    let found = priced_in(read.known, behind, &levels[..=read.minute]);
+    let levels = match read.on()? {
+        On::Line(line) => line.paths.spots().path(line.path)[..=read.minute].to_vec(),
+        On::Real(there) => {
+            let minutes = (read.known.second()..=there.known.second()).step_by(MINUTE as usize);
+            let level = |ends| {
+                there
+                    .known
+                    .index()
+                    .at(ends)
+                    .map_or(f32::NAN, |level| level as f32)
+            };
+            minutes.map(level).collect()
+        }
+    };
+    let found = priced_in(read.known, behind, &levels);
     let found = found.map_err(|why| why.name())?;
     let hundredths = |value: f64| (value * PERCENT).round() / PERCENT;
     Ok(json!({
@@ -236,53 +291,40 @@ fn moved_against_priced(read: &Read<'_>) -> Result<Value, &'static str> {
     }))
 }
 
-fn answer(read: &Read<'_>, named: &Named) -> Result<Value, ApiError> {
-    let rule =
-        rule_of(read.installed, read.known).map_err(|why| ApiError::conflict(why.to_string()))?;
-    let steps = Steps {
-        known: read.known,
-        behind: &read.shown.setting.start.behind,
-        dialled: &rule,
-    };
+fn answer(read: &Read<'_>, named: &Named) -> Value {
+    let steps = read.steps(read.known);
     let legs = named.legs.as_slice();
     let day = read.known.day();
     let index = read.installed.ground.index().name();
     let lot = lot_size_in_force(&named.lots, index, InstrumentKind::IndexOption, day.expiry);
-    let mut missing = Map::from_iter([
-        ("peak".to_string(), json!(NOT_BUILT_YET)),
-        ("range".to_string(), json!(NOT_BUILT_YET)),
-    ]);
+    let mut missing = Map::from_iter([("range".to_string(), json!(NOT_BUILT_YET))]);
     let mut told = |name: &str, found: Result<Value, &'static str>| {
         found.unwrap_or_else(|reason| {
             missing.insert(name.to_string(), json!(reason));
             Value::Null
         })
     };
-    let is_settling = read.on().pricer.moment(read.on().path, read.minute);
-    let is_settling = is_settling.is_some_and(|there| there.settling.share() < 1.0);
-    let smile = match is_settling {
-        true => Err(SETTLING),
-        false => Ok(smile(read, &steps)),
-    };
-    let (why, smile) = (told("why", why(read, legs)), told("smile", smile));
+    let (why, smile) = (told("why", why(read, legs)), told("smile", smile(read)));
+    let peak = read.real.peak.map(|peak| peak.answer(NO_SIDE_JUDGED));
+    let peak = told("peak", peak);
     let priced = told("priced_in", moved_against_priced(read));
     let table = told("table", table(read, legs));
-    Ok(json!({
+    json!({
         "version": read.shown.version,
-        "line": read.on().name,
+        "line": read.line_name(),
         "ts": read.ts(),
         "contract": named.contract,
         "lot_units": lot.map(|lot| lot.lot_size),
         "why": why,
         "time": time_alone(read, &steps, legs),
-        "greeks": greeks(read, &steps, legs),
-        "peak": null,
+        "greeks": greeks(read, legs),
+        "peak": peak,
         "smile": smile,
         "priced_in": priced,
         "table": table,
         "range": null,
         "missing": missing,
-    }))
+    })
 }
 
 pub async fn reading(
@@ -300,16 +342,12 @@ pub async fn reading(
     let lots = tables::lot_sizes(state.pool()?).await;
     let lots = lots.map_err(ApiError::internal)?;
     let contract = asked.contract;
-    let answered = drawn.read(move |read| {
-        let legs = read.legs(&contract)?;
-        answer(
-            read,
-            &Named {
-                contract,
-                legs,
-                lots,
-            },
-        )
-    });
+    let legs = legs_of(&drawn.shown.picture.known, &contract)?;
+    let named = Named {
+        legs: legs.clone(),
+        contract,
+        lots,
+    };
+    let answered = drawn.read(legs, move |read| Ok(answer(read, &named)));
     answered.await.map(Json)
 }

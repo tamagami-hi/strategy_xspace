@@ -54,7 +54,7 @@ use crate::replay::payoff::PayoffBook;
 use crate::replay::refusal::Refusal;
 use crate::replay::session::{Published, Thread};
 use crate::replay::whatif::shelf::Shelf;
-use crate::replay::whatif::{NotSet, WhatIfAsked};
+use crate::replay::whatif::{NotSet, Real, RealAsked, WhatIfAsked};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -95,6 +95,7 @@ pub enum Command {
         oneshot::Sender<(Result<Value, Refusal>, bool)>,
     ),
     WhatIf(WhatIfAsked, oneshot::Sender<Result<u64, NotSet>>),
+    Real(RealAsked, oneshot::Sender<Option<Real>>),
     Close,
 }
 

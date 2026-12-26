@@ -1,5 +1,5 @@
 use super::NOT_BUILT_YET;
-use super::line::{PlaceAsked, Read, drawn, to_paise};
+use super::line::{On, PlaceAsked, Read, drawn, to_paise, traded};
 use super::picture::{in_steps, to_millionths};
 use crate::auth::session::SignedIn;
 use crate::http::AppState;
@@ -14,6 +14,7 @@ use ssp_core::whatif::price::Contract;
 use uuid::Uuid;
 
 const HALTED: &str = "halted";
+const NOT_TRADED: &str = "not_traded";
 const NO_VOLATILITY: &str = "no_smile";
 
 #[derive(Debug, Deserialize)]
@@ -24,24 +25,42 @@ pub struct ChainAsked {
     pub spread: Option<u8>,
 }
 
-fn side(read: &Read<'_>, contract: Contract) -> Value {
-    let (line, legs) = (read.on(), [contract]);
-    let price = line.price(&legs, read.minute);
-    let at_the_start = line.price(&legs, 0);
-    let stood = line.stood(contract, read.minute);
+fn side(read: &Read<'_>, on: &On<'_>, contract: Contract) -> Value {
+    let legs = [contract];
+    let (price, at_the_start, yearly, beyond) = match on {
+        On::Line(line) => (
+            line.price(&legs, read.minute),
+            line.price(&legs, 0),
+            line.stood(contract, read.minute).map(|stood| stood.yearly),
+            line.pricer.is_beyond(contract.strike),
+        ),
+        On::Real(there) => {
+            let formula = read.steps(&there.known).by_the_formula(contract);
+            (
+                traded(&there.known, &legs),
+                traded(read.known, &legs),
+                formula.map(|(yearly, _)| yearly),
+                false,
+            )
+        }
+    };
+    let no_price = match on {
+        On::Line(_) => HALTED,
+        On::Real(_) => NOT_TRADED,
+    };
     let mut missing = Map::new();
     let mut lacks = |name: &str, reason: &str| missing.insert(name.to_string(), json!(reason));
     if price.is_none() {
-        lacks("price", HALTED);
+        lacks("price", no_price);
     }
     if at_the_start.is_none() {
-        lacks("at_the_start", NO_VOLATILITY);
+        lacks("at_the_start", no_price);
     }
-    if stood.is_none() {
+    if yearly.is_none() {
         lacks(
             "iv",
             if price.is_none() {
-                HALTED
+                no_price
             } else {
                 NO_VOLATILITY
             },
@@ -50,8 +69,8 @@ fn side(read: &Read<'_>, contract: Contract) -> Value {
     json!({
         "price_paise": price,
         "at_the_start_paise": at_the_start,
-        "iv": stood.map(|stood| to_millionths(stood.yearly)),
-        "beyond_traded_strikes": line.pricer.is_beyond(contract.strike),
+        "iv": yearly.map(to_millionths),
+        "beyond_traded_strikes": beyond,
         "missing": missing,
     })
 }
@@ -59,12 +78,16 @@ fn side(read: &Read<'_>, contract: Contract) -> Value {
 fn answer(read: &Read<'_>, with_the_spread: bool) -> Value {
     let prices = read.known.prices();
     let both = prices.calls.iter().zip(&prices.puts);
-    let traded = prices.strikes.iter().zip(both);
-    let traded = traded.filter(|(_, (call, put))| call.is_some() || put.is_some());
-    let strikes: Vec<f64> = traded.map(|(strike, _)| *strike).collect();
-    let spot = read.on().pricer.path_at(read.on().path, read.minute).spot;
-    let spot = Some(spot).filter(|spot| !spot.is_nan());
-    let forward = spot.map(|spot| spot * read.on().pricer.carried());
+    let listed = prices.strikes.iter().zip(both);
+    let listed = listed.filter(|(_, (call, put))| call.is_some() || put.is_some());
+    let on = read.on();
+    let (reached, missing) = match &on {
+        Ok(on) => (Some(on), None),
+        Err(reason) => (None, Some(*reason)),
+    };
+    let strikes = listed.map(|(strike, _)| *strike);
+    let strikes: Vec<f64> = strikes.filter(|_| reached.is_some()).collect();
+    let forward = reached.and_then(|on| on.forward(read.minute));
     let nearest = forward.and_then(|forward| {
         let both = |strike: &f64| {
             let sides = [Side::Call, Side::Put].iter();
@@ -76,30 +99,32 @@ fn answer(read: &Read<'_>, with_the_spread: bool) -> Value {
         let priced = strikes.iter().copied().filter(both);
         priced.min_by(|a, b| away(a).total_cmp(&away(b)))
     });
-    let rows = strikes.iter().map(|strike| {
-        let of = |side_of: Side| Contract {
-            side: side_of,
-            strike: *strike,
-        };
-        json!({
-            "strike_paise": to_paise(*strike),
-            "ce": side(read, of(Side::Call)),
-            "pe": side(read, of(Side::Put)),
+    let rows = reached.into_iter().flat_map(|on| {
+        strikes.iter().map(move |strike| {
+            let of = |side| Contract {
+                side,
+                strike: *strike,
+            };
+            json!({
+                "strike_paise": to_paise(*strike),
+                "ce": side(read, on, of(Side::Call)),
+                "pe": side(read, on, of(Side::Put)),
+            })
         })
     });
-    let missing = match with_the_spread {
-        true => json!({"spread": NOT_BUILT_YET}),
-        false => json!({}),
-    };
+    let unbuilt = with_the_spread.then_some(("spread", NOT_BUILT_YET));
+    let missing = missing.map(|reason| ("strikes", reason));
+    let missing = unbuilt.into_iter().chain(missing);
+    let missing = missing.map(|(name, reason)| (name.to_string(), json!(reason)));
     json!({
         "version": read.shown.version,
-        "line": read.on().name,
+        "line": read.line_name(),
         "ts": read.ts(),
-        "spot_paise": spot.map(in_steps),
+        "spot_paise": reached.and_then(|on| on.spot(read.minute)).map(in_steps),
         "at_the_money_paise": nearest.map(to_paise),
         "spread_added": false,
         "strikes": rows.collect::<Vec<Value>>(),
-        "missing": missing,
+        "missing": missing.collect::<Map<String, Value>>(),
     })
 }
 
@@ -116,6 +141,6 @@ pub async fn chain(
         version: asked.version,
     };
     let drawn = drawn(&state, &signed, (id, &place)).await?;
-    let answered = drawn.read(move |read| Ok(answer(read, with_the_spread)));
+    let answered = drawn.read(Vec::new(), move |read| Ok(answer(read, with_the_spread)));
     answered.await.map(Json)
 }

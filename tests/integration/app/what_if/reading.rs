@@ -150,6 +150,88 @@ async fn time_takes_a_premium_by_each_horizon_and_the_greeks_stand_on_every_line
 }
 
 #[tokio::test]
+async fn the_real_line_is_what_traded_up_to_the_replay_s_second_and_no_further() {
+    let world = World::new();
+    let (held, id) = started(&world).await;
+    let (now, later) = (at_the(0), at_the(1));
+    let of = format!("contract=pe:{OPENS_AT}");
+    let chain = held.read(&id, &format!("chain?line=real&ts={now}")).await;
+    let body = &chain.body;
+    let level = (levels(DAY)[LATE as usize] + 2) / 5 * 5;
+    assert_eq!(
+        (&body["line"], &body["spot_paise"]),
+        (&json!("real"), &json!(level))
+    );
+    let strikes = body["strikes"].as_array().unwrap();
+    assert!(strikes.len() > 5);
+    let same = |leg: &Value| leg["price_paise"] == leg["at_the_start_paise"];
+    assert!(
+        strikes
+            .iter()
+            .all(|row| same(&row["ce"]) && same(&row["pe"]))
+    );
+    let read = held
+        .read(&id, &format!("reading?line=real&ts={now}&{of}"))
+        .await;
+    let (body, why) = (&read.body, &read.body["why"]);
+    assert_eq!(
+        (&why["index_paise"], &why["left_over_paise"]),
+        (&json!(0), &json!(0))
+    );
+    assert_eq!(body["time"]["part_so_far"]["real"], 0);
+    assert_eq!(body["greeks"]["lines"]["real"], body["greeks"]["picture"]);
+    assert_eq!(body["smile"]["start"], body["smile"]["there"]);
+    let chain = held.read(&id, &format!("chain?line=real&ts={later}")).await;
+    assert_eq!((chain.status, &chain.body["strikes"]), (200, &json!([])));
+    assert_eq!(chain.body["missing"]["strikes"], "not_reached_yet");
+    let read = held
+        .read(&id, &format!("reading?line=real&ts={later}&{of}"))
+        .await;
+    let body = &read.body;
+    for part in ["why", "smile", "priced_in", "table"] {
+        assert_eq!(
+            (&body[part], &body["missing"][part]),
+            (&Value::Null, &json!("not_reached_yet"))
+        );
+    }
+    assert_eq!(body["greeks"]["missing"]["lines.real"], "not_reached_yet");
+    assert_eq!(
+        body["time"]["missing"]["part_so_far.real"],
+        "not_reached_yet"
+    );
+}
+
+#[tokio::test]
+async fn after_a_fast_fall_the_put_s_peak_is_told_and_what_no_test_has_judged_is_held_back() {
+    let world = World::new();
+    let mut fallen = levels(DAY);
+    for (minute, level) in fallen.iter_mut().enumerate().skip(320) {
+        *level -= 6_000 * (minute as i64 - 319).min(8);
+    }
+    write_chain(&world.candles(), &fallen);
+    let nifty = ("NIFTY", "NSE:NIFTY50-INDEX");
+    write_index(&world.candles(), nifty, DAY, &fallen[..=WHOLE]);
+    let (held, id) = started(&world).await;
+    let ts = at_the(LATER);
+    let of = |contract: &str| format!("reading?line=normal&ts={ts}&contract={contract}");
+    let put = held
+        .read(&id, &of(&format!("pe:{}", OPENS_AT - 40_000)))
+        .await;
+    let peak = &put.body["peak"];
+    assert_eq!(peak["way"], "fall", "{}", put.text);
+    let highest = peak["highest"]["ts"].as_u64().unwrap();
+    assert!((ends(320) * 1_000..=ends(LATE) * 1_000).contains(&highest));
+    assert_eq!(peak["level_to_see_it_again_paise"], Value::Null);
+    assert_eq!(
+        peak["missing"]["level_to_see_it_again"],
+        "peak_not_judged_yet"
+    );
+    let call = held.read(&id, &of(&format!("ce:{OPENS_AT}"))).await;
+    assert_eq!(call.body["peak"], Value::Null);
+    assert_eq!(call.body["missing"]["peak"], "no_fast_move");
+}
+
+#[tokio::test]
 async fn a_reading_names_what_is_not_built_yet_and_refuses_what_is_not_of_the_picture() {
     let world = World::new();
     let (held, id) = started(&world).await;
@@ -167,10 +249,7 @@ async fn a_reading_names_what_is_not_built_yet_and_refuses_what_is_not_of_the_pi
         "reading/greeks/lines/lower/missing/theta_next_hour",
         "reading/greeks/lines/normal/missing/theta_next_hour",
         "reading/greeks/lines/upper/missing/theta_next_hour",
-        "reading/greeks/missing/lines.real",
-        "reading/missing/peak",
         "reading/missing/range",
-        "reading/time/missing/part_so_far.real",
         "chain/missing/spread",
     ];
     assert_eq!(found, wanted);

@@ -6,7 +6,7 @@ use crate::replay::day::{Priced, ReplayDay, Watched};
 use crate::replay::futures::{Futures, NoFutures};
 use crate::replay::manual::{Asked as Order, BookAsked, ManualRows};
 use crate::replay::refusal::Refusal;
-use crate::replay::whatif::engine::Of;
+use crate::replay::whatif::engine::{Of, contract_of};
 use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::installed::tests::{Ready, rows};
 use crate::replay::whatif::shelf::Answer;
@@ -321,4 +321,53 @@ async fn a_replay_that_is_closed_takes_its_pictures_with_it() {
     }
     assert!(matches!(shelf.first_of(number), Answer::Gone));
     assert!(shelf.shown().is_none());
+}
+
+#[tokio::test]
+async fn the_real_day_is_read_up_to_the_replay_s_second_and_never_from_the_minutes_after() {
+    let ready = Ready::shared();
+    let altered = tempfile::tempdir().unwrap();
+    let mut other = levels(DAY);
+    for level in &mut other[LATE as usize + 3..] {
+        *level += 40_000;
+    }
+    write_chain(altered.path(), &other);
+    let mut told = Vec::new();
+    for candles in [ready.world.candles(), altered.path().to_path_buf()] {
+        let opened = Opened::at(&ready, by_the_minute(&candles), LATE).await;
+        opened.asked(417).await.unwrap();
+        opened.drawn_at(LATE).await;
+        let shown = opened.handle.shelf().shown().unwrap();
+        opened.control(Control::Step(2)).await;
+        let read = async |minute: u64| {
+            let asked = RealAsked {
+                desk: Arc::new(Desk::sharing(Arc::clone(&ready.installed))),
+                shown: shown.clone(),
+                legs: vec![contract_of(ChainSide::Put, OPENS_AT)],
+                second: ends(minute),
+            };
+            opened.handle.real(asked).await.unwrap().unwrap()
+        };
+        let there = read(LATE + 2)
+            .await
+            .there
+            .unwrap_or_else(|why| panic!("{why}"));
+        assert_eq!((there.known.second(), there.why.len()), (ends(LATE + 2), 3));
+        let real = there
+            .known
+            .prices()
+            .price(ChainSide::Put, OPENS_AT as f64 / 100.0);
+        told.push(format!("{:?} {real:?}", there.why));
+        assert_eq!(read(LATE + 3).await.there.err(), Some("not_reached_yet"));
+        opened.control(Control::Seek(ends(LATE - 1))).await;
+        let asked = RealAsked {
+            desk: Arc::new(Desk::sharing(Arc::clone(&ready.installed))),
+            shown: shown.clone(),
+            legs: Vec::new(),
+            second: ends(LATE),
+        };
+        let gone = opened.handle.real(asked).await.unwrap();
+        assert!(gone.is_none(), "the picture stands after the replay");
+    }
+    assert_eq!(told[0], told[1]);
 }
