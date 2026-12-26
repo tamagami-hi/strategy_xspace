@@ -64,9 +64,22 @@ impl Paths {
                 .collect()
         };
         let columns = [&self.spot, &self.height, &self.grown].map(of);
+        let runs = self.runs.iter().map(|drawn| RunDrawn {
+            taken: wanted.iter().map(|path| drawn.taken[*path]).collect(),
+            ..drawn.clone()
+        });
         Self {
+            runs: runs.collect(),
             fades: self.fades.only(wanted),
             ..Self::of(self.from, wanted.len(), columns)
+        }
+    }
+
+    pub fn with_the_days_of(self, drawn: &Self) -> Self {
+        Self {
+            runs: drawn.runs.clone(),
+            fades: drawn.fades.clone(),
+            ..self
         }
     }
 

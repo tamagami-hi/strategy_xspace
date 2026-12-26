@@ -28,7 +28,7 @@ fn a_past_day_s_options_priced_what_was_left_of_that_day_and_not_of_their_life()
         let [then] = behind.alike() else {
             panic!("one day is alike");
         };
-        let rest = behind.rest_of_the_day(at.min(374)).unwrap();
+        let rest = behind.rest_of_the_day(130).unwrap();
         behind.priced_and_expected(&rest, then, at)
     };
     for days_left in [0, 1] {

@@ -1,6 +1,7 @@
 use super::tests::{logs, on};
 use super::*;
 use crate::archive::chain::columns::Side;
+use crate::whatif::behind::Run;
 use crate::whatif::behind::tests::RULE;
 use crate::whatif::form::Way;
 use crate::whatif::price::tests::{Play, play};

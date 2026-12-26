@@ -4,7 +4,7 @@ use crate::whatif::average::{Moment, Settling};
 use crate::whatif::behind::Behind;
 use crate::whatif::between::rule_after;
 use crate::whatif::cloud::Columns;
-use crate::whatif::cut::Cut;
+use crate::whatif::cut::{Cut, Point};
 use crate::whatif::errors::Dialled;
 use crate::whatif::fades::{BEND, GAP, Small, TILT};
 use crate::whatif::form::Way;
@@ -13,6 +13,7 @@ use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::paths::Paths;
 use crate::whatif::rules::{Alone, Dials, Rule};
 use crate::whatif::spot::MINUTE;
+use crate::whatif::still::Still;
 
 pub const LONGEST: f64 = 120.0;
 const TILT_REACHES: f64 = 2.0;
@@ -85,6 +86,7 @@ pub struct Pricer<'a> {
     paths: &'a Paths,
     cut: &'a Cut,
     bend: Option<Growth>,
+    second: u64,
     minutes: Vec<Minute>,
     means: Vec<f32>,
 }
@@ -143,6 +145,7 @@ impl<'a> Pricer<'a> {
             paths,
             cut,
             bend: fall.bend,
+            second,
             minutes,
             means,
         })
@@ -258,6 +261,42 @@ impl<'a> Pricer<'a> {
         Some(self.volatility(&self.minutes[minute], place, &stand))
     }
 
+    pub fn takes(
+        &self,
+        behind: &Behind,
+        (of, second): (Contract, u64),
+        (path, minute): (usize, usize),
+    ) -> Option<f64> {
+        let cut = self.smile(path, minute)?;
+        let now = self.second + minute as u64 * MINUTE;
+        let within = second > now && second <= behind.settles();
+        let standing = within.then(|| behind.standing(&cut, second))?;
+        Still::with_a_bend(&cut, self.bend).takes(standing, of.side, of.strike)
+    }
+
+    fn smile(&self, path: usize, minute: usize) -> Option<Cut> {
+        let moment = self.moment(path, minute).filter(|now| now.tau > 0.0)?;
+        let (stand, at) = (self.path_at(path, minute), &self.minutes[minute]);
+        let points = self.cut.points.iter().map(|point| {
+            let x = match self.bend {
+                None => point.x / at.stretch,
+                Some(_) => point.x,
+            };
+            Point {
+                x,
+                sigma: self.volatility(at, x, &stand),
+            }
+        });
+        let cut = Cut {
+            moment,
+            forward: self.forward(&stand),
+            points: points.collect(),
+            height: stand.height,
+            ..self.cut.clone()
+        };
+        Some(cut.level_beyond())
+    }
+
     fn eight(&self, contract: Contract, at: usize, stands: &[PathAt; WIDE]) -> Lanes {
         let Contract { side, strike } = contract;
         let minute = &self.minutes[at];
@@ -325,3 +364,7 @@ fn means(known: &Known, paths: &Paths, minutes: &[Minute]) -> Result<Vec<f32>, N
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/price.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/price_takes.rs"]
+mod takes_tests;

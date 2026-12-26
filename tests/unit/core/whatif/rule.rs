@@ -19,6 +19,10 @@ pub(crate) fn inputs() -> Inputs {
 }
 
 pub(crate) fn chosen() -> ChosenRule {
+    chosen_with(ChosenRule::dials_of(FORM, known_rules()))
+}
+
+pub(crate) fn chosen_with(years: Vec<YearDials>) -> ChosenRule {
     ChosenRule {
         version: FIRST_VERSION,
         made_on: "NIFTY".to_string(),
@@ -29,7 +33,7 @@ pub(crate) fn chosen() -> ChosenRule {
         marks_passed: true,
         inputs: inputs(),
         bends_sha256: None,
-        years: ChosenRule::dials_of(FORM, known_rules()),
+        years,
     }
 }
 

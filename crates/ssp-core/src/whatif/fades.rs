@@ -194,11 +194,14 @@ impl Fades {
     }
 
     pub fn only(&self, wanted: &[usize]) -> Self {
-        let runs = self.runs.iter().map(|run| RunOf {
-            from: run.from,
-            days: run.days.clone(),
-            taken: wanted.iter().map(|path| run.taken[*path]).collect(),
-            off: wanted.iter().map(|path| run.off[*path]).collect(),
+        let runs = self.runs.iter().map(|run| {
+            let taken = wanted.iter().map(|path| run.taken[*path] as usize);
+            RunOf {
+                from: run.from,
+                days: taken.map(|day| run.days[day].clone()).collect(),
+                taken: (0..wanted.len() as u32).collect(),
+                off: wanted.iter().map(|path| run.off[*path]).collect(),
+            }
         });
         Self {
             runs: runs.collect(),

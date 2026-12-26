@@ -1,7 +1,8 @@
 use crate::archive::chain::columns::Side;
 use crate::whatif::average::Moment;
 use crate::whatif::cut::Cut;
-use crate::whatif::rules::{Rule, predict};
+use crate::whatif::growth::Growth;
+use crate::whatif::rules::{Alone, Dials, Rule, predict};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Premium {
@@ -18,6 +19,14 @@ pub struct Still<'a> {
 impl<'a> Still<'a> {
     pub fn new(cut: &'a Cut, rule: Rule) -> Self {
         Self { cut, rule }
+    }
+
+    pub fn with_a_bend(cut: &'a Cut, bend: Option<Growth>) -> Self {
+        let alone = Alone {
+            bend,
+            ..Alone::NOTHING
+        };
+        Self::new(cut, Rule::Blend(Dials { alone, answer: 0.0 }))
     }
 
     pub fn premium(&self, side: Side, strike: f64) -> Option<Premium> {

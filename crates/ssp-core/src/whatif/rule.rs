@@ -149,7 +149,7 @@ pub struct InYear<'a> {
 }
 
 impl InYear<'_> {
-    fn held(&self, key: Key) -> Option<&KeyDial> {
+    pub(super) fn held(&self, key: Key) -> Option<&KeyDial> {
         self.dials.iter().find(|held| held.key == key)
     }
 }

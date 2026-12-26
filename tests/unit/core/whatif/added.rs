@@ -1,5 +1,6 @@
 use super::day_tests::day;
 use super::*;
+use crate::whatif::behind::Run;
 use crate::whatif::behind::tests::{MadeDay, REMEMBERS, RULE, World};
 use crate::whatif::form::Way;
 use crate::whatif::paths::{Dice, paths};

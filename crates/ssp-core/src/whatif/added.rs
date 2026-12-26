@@ -1,6 +1,6 @@
-use crate::whatif::along::Told;
-use crate::whatif::behind::{Behind, Run, runs};
+use crate::whatif::behind::Behind;
 use crate::whatif::errors::Dialled;
+use crate::whatif::follow::Follows;
 use crate::whatif::halt::Halts;
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::paths::Paths;
@@ -151,7 +151,7 @@ impl Adds<'_> {
         });
         let (path, moved) = bent.next().ok_or(NoLine::OutOfReach)?;
         Ok(Added {
-            line: self.followed(&moved, |at, run| self.own_part(path, at, run))?,
+            line: self.followed(&moved, Some(&self.paths.only(&[path])))?,
             reached_by: Some(self.reached_by(level, goal)),
         })
     }
@@ -190,42 +190,13 @@ impl Adds<'_> {
         stopped.map(|(minute, _)| minute)
     }
 
-    fn own_part(&self, path: usize, at: usize, run: Run) -> Option<Vec<f32>> {
-        let day = self.paths.runs.get(at)?.taken[path] as usize;
-        let then = &self.behind.alike()[day];
-        Some(self.behind.lent(then, run, run.from, self.dialled)?.own)
-    }
-
-    fn followed(
-        &self,
-        moved: &[f64],
-        own_part: impl Fn(usize, Run) -> Option<Vec<f32>>,
-    ) -> Result<Paths, NoLine> {
-        let (cut, vix) = (self.known.cut(), self.known.evening().vix);
-        let (from, start) = (self.paths.from, self.start());
-        let mut columns = [start, cut.height, 1.0].map(|value| vec![value as f32]);
-        let (mut height, mut grown, mut last) = (cut.height, 1.0, 0.0);
-        let runs = runs(from, self.behind.close(), self.behind.form.run);
-        for (at, run) in runs.into_iter().enumerate() {
-            let told = self.behind.told(run, self.dialled, vix);
-            let told = told.ok_or(NotKnown::NoRule)?;
-            let own = own_part(at, run);
-            let (began, stood) = ((height, grown), last);
-            for (place, told) in told.iter().enumerate() {
-                let now = moved[run.from - from + place + 1];
-                last = if now.is_nan() { last } else { now };
-                let own = own.as_ref().map_or(1.0, |own| f64::from(own[place]));
-                (height, grown) = Told::stands(told, began, (cut.tilt, last - stood), own);
-                let stands = match now.is_nan() {
-                    true => [f64::NAN; 3],
-                    false => [start * now.exp(), height, grown],
-                };
-                for (column, value) in columns.iter_mut().zip(stands) {
-                    column.push(value as f32);
-                }
-            }
-        }
-        Ok(Paths::of(from, 1, columns))
+    fn followed(&self, moved: &[f64], drawn: Option<&Paths>) -> Result<Paths, NoLine> {
+        let follows = Follows {
+            known: self.known,
+            behind: self.behind,
+            dialled: self.dialled,
+        };
+        Ok(follows.along(moved, drawn)?)
     }
 
     fn named(&self, date: Date, (sized, gap): (bool, bool)) -> Result<Added, NoLine> {
@@ -259,7 +230,7 @@ impl Adds<'_> {
         let moved: Vec<f64> = moved.collect();
         let stops = self.stops(&Halts::of(self.known), &moved);
         Ok(Added {
-            line: self.followed(&ended(moved, stops), |_, _| None)?,
+            line: self.followed(&ended(moved, stops), None)?,
             reached_by: None,
         })
     }

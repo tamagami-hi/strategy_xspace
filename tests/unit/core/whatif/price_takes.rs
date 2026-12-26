@@ -1,0 +1,94 @@
+use super::tests::{Play, play};
+use super::*;
+use crate::whatif::along::tests::OneRule;
+use crate::whatif::behind::tests::{REMEMBERS, RULE};
+use crate::whatif::form::Shape;
+use crate::whatif::paths::{Dice, paths};
+use crate::whatif::steps::Steps;
+
+const DICE: Dice = Dice {
+    seed: 8,
+    paths: 9,
+    least_past_days: 1,
+};
+const HOUR: u64 = 60 * MINUTE;
+const UNBENT: OneRule = OneRule {
+    shape: Shape::Slope,
+    bent: false,
+};
+
+fn of(side: Side, strike: f64) -> Contract {
+    Contract { side, strike }
+}
+
+fn on(days_left: usize, dialled: &OneRule, test: impl Fn(&Pricer<'_>, &Behind, &Known)) {
+    let Play { world, today } = play(days_left);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let paths = paths(&known, &behind, dialled, DICE).unwrap();
+    let pricer = Pricer::new(&known, &behind, &paths, dialled).unwrap();
+    test(&pricer, &behind, &known);
+}
+
+#[test]
+fn at_the_start_time_takes_on_a_line_what_it_takes_from_the_chain() {
+    for dialled in [&RULE, &UNBENT] {
+        on(1, dialled, |pricer, behind, known| {
+            let steps = Steps {
+                known,
+                behind,
+                dialled,
+            };
+            let night = behind.settles() - 100 * MINUTE;
+            for second in [known.second() + HOUR, night] {
+                for contract in [of(Side::Call, 25_100.0), of(Side::Put, 24_900.0)] {
+                    let real = steps.takes(contract, second).unwrap();
+                    let found = pricer.takes(behind, (contract, second), (4, 0)).unwrap();
+                    assert!((found - real).abs() < 0.01, "{found} {real}");
+                    assert!(found > 0.5, "{found}");
+                }
+            }
+        });
+    }
+}
+
+#[test]
+fn later_on_a_line_time_takes_from_what_the_line_holds_there() {
+    on(1, &UNBENT, |pricer, behind, known| {
+        for (path, minute) in [(2, 40), (7, 200), (5, 255)] {
+            for contract in [of(Side::Call, 25_050.0), of(Side::Put, 24_950.0)] {
+                let second = known.second() + minute as u64 * MINUTE + HOUR;
+                let at = (path, minute);
+                let found = pricer.takes(behind, (contract, second), at).unwrap();
+                let stands = [pricer.path_at(path, minute)];
+                let [now, then] =
+                    [minute, minute + 60].map(|minute| pricer.each(contract, minute, &stands)[0]);
+                assert!((found - (now - then)).abs() < 0.01, "{found} {now} {then}");
+            }
+        }
+    });
+}
+
+#[test]
+fn time_takes_nothing_backwards_nor_past_the_settlement_nor_after_a_halt() {
+    let contract = of(Side::Put, 25_000.0);
+    on(0, &RULE, |pricer, behind, known| {
+        let at = |second| pricer.takes(behind, (contract, second), (3, 30));
+        let now = known.second() + 30 * MINUTE;
+        assert_eq!([at(now), at(now - MINUTE)], [None; 2]);
+        assert_eq!(at(behind.settles() + MINUTE), None);
+        assert!(at(behind.settles()).is_some());
+    });
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let mut columns = [25_000.0, 0.008, 1.0].map(|value| vec![value; 316]);
+    columns[0][40..].fill(f32::NAN);
+    let paths = Paths::of(60, 1, columns);
+    let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+    let ends = known.second() + 200 * MINUTE;
+    let is_some = |minute| {
+        pricer
+            .takes(&behind, (contract, ends), (0, minute))
+            .is_some()
+    };
+    assert_eq!([39, 40].map(is_some), [true, false]);
+}

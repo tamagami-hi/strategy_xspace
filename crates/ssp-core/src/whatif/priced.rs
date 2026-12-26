@@ -18,6 +18,8 @@ pub enum NotPriced {
     NotReachedYet,
     #[error("the line has no level at that minute: trading was halted")]
     Halted,
+    #[error("less of the day is left than the size of a day's rest was made for")]
+    LittleLeft,
 }
 
 impl NotPriced {
@@ -27,6 +29,7 @@ impl NotPriced {
             Self::SettlementBegun => "part_of_the_settlement_is_known",
             Self::NotReachedYet => "not_reached_yet",
             Self::Halted => "halted",
+            Self::LittleLeft => "under_30_minutes_left",
         }
     }
 }
@@ -90,8 +93,8 @@ fn further_apart(
     let so_far = today(known);
     let vix = known.india_vix().ok_or(NotKnown::NoVix)? / PERCENT;
     let from = so_far.last();
-    let days = NotKnown::FewPastDays(behind.alike().len());
-    let rest = behind.rest_of_the_day(from).ok_or(days)?;
+    let rest = behind.rest_of_the_day(from);
+    let rest = rest.ok_or(NotPriced::LittleLeft)?;
     let now = apart((options, behind.expected(&rest, &so_far, vix)));
     let alike = behind.alike().iter();
     let then = alike.filter_map(|then| behind.priced_and_expected(&rest, then, from));

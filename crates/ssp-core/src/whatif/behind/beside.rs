@@ -32,7 +32,7 @@ impl Behind {
     }
 
     pub fn rest_of_the_day(&self, from: usize) -> Option<SizeFormula> {
-        let left = (self.close() - from).max(SHORTEST_LEFT);
+        let left = Some(self.close() - from).filter(|left| *left >= SHORTEST_LEFT)?;
         SizeFormula::made(&self.walks, left, self.knows_lately())
     }
 

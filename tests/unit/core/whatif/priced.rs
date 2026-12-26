@@ -150,6 +150,20 @@ fn once_the_settlement_s_average_has_begun_no_price_says_a_volatility() {
 }
 
 #[test]
+fn with_less_than_half_an_hour_left_nothing_is_held_against_other_days() {
+    let Play { world, today } = play(1);
+    let behind = world.behind(today.day, REMEMBERS);
+    let of = |at: usize| {
+        let known = world.known(&today, at);
+        let whole = expected(&known, &behind, &closing_at(&[1.0]), 1).unwrap();
+        assert!(whole.options > 0.0);
+        whole.further_apart.map_err(NotPriced::name)
+    };
+    assert!(of(345).is_ok());
+    assert_eq!(of(346), Err("under_30_minutes_left"));
+}
+
+#[test]
 fn what_came_after_the_minute_changes_nothing_of_what_was_expected_at_it() {
     let Graded { world, today } = graded(|place| 0.005 * place);
     let of = |day: &MadeDay| {
