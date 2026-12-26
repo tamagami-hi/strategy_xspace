@@ -6,6 +6,7 @@ use time::macros::date;
 const SLOTS: usize = 75;
 const LEAST: LeastDays = LeastDays {
     usual: 3,
+    scored: 250,
     auctions: 2,
     nights: 1,
 };

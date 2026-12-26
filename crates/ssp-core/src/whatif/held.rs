@@ -11,6 +11,7 @@ use crate::whatif::lock::{
     ChainPermit, OpenedDay, Permit, Question, chain_of, place, place_on, vix_place_on,
 };
 use crate::whatif::measure::{LeftOut, NO_RULE, Read};
+use crate::whatif::memory::YearsMemory;
 use crate::whatif::openings::Opened;
 use crate::whatif::quotes::{JUDGED_SPREAD, QuoteDay, QuotePermit, Quotes, SpreadDay};
 use crate::whatif::rule::ChosenRule;
@@ -128,6 +129,10 @@ impl<'a> Held<'a> {
 
     pub fn days_of_the_clock(&self) -> usize {
         self.past.days_before(Date::MAX)
+    }
+
+    pub fn memories_of_the_clock(&self) -> Vec<YearsMemory> {
+        self.past.memories()
     }
 
     pub fn free_days(&self) -> Listing<FreeDay> {

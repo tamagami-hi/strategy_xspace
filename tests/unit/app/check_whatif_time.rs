@@ -1,5 +1,5 @@
 use super::*;
-use crate::check_whatif::tests::{COMMIT, Place};
+use crate::check_whatif::tests::{COMMIT, Place, remembers_every_day_alike};
 use std::fs;
 
 #[test]
@@ -19,6 +19,7 @@ fn the_proof_of_time_reads_the_free_days_with_0_or_1_left_and_opens_no_lock() {
     assert_eq!(report["inputs"]["admin_sha256"], *rows);
     assert_eq!(report["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(report["clock"]["days"], 16);
+    remembers_every_day_alike(&report);
     assert_eq!(report["files_skipped"], json!({}));
     assert_eq!(
         report["left_out"][0]["dates"],

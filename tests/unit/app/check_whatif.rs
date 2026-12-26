@@ -18,10 +18,25 @@ fn archive() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/examples")
 }
 
+pub(crate) fn remembers_every_day_alike(report: &Value) {
+    let held = report["clock"]["memory"].as_array().unwrap();
+    let years: Vec<&Value> = held.iter().map(|year| &year["year"]).collect();
+    assert_eq!(years, [2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+    for year in held {
+        assert_eq!(year["memory"], "all_alike", "{year}");
+        assert_eq!(
+            (&year["days_scored"], &year["days_not_scored"]),
+            (&json!(0), &json!(0))
+        );
+        assert_eq!(year["mean_misses"], json!({}));
+    }
+}
+
 pub(crate) fn small() -> Least {
     Least {
         clock_days: LeastDays {
             usual: 3,
+            scored: 250,
             auctions: 3,
             nights: 1,
         },
@@ -188,6 +203,7 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
     let clock: Vec<&Value> = clock.iter().map(|row| &row["reason"]).collect();
     assert_eq!(clock, ["evening_not_held", "no_vix"]);
     assert_eq!(report["clock"]["nights_left_out"], json!([]));
+    remembers_every_day_alike(&report);
     assert_eq!(report["files_skipped"], json!({}));
     assert_eq!(
         report["left_out"],

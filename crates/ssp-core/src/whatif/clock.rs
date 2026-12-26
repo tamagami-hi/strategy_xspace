@@ -2,6 +2,7 @@ use crate::clock::unix_second;
 use crate::sim::settle::ProxyKind;
 use crate::tables::SessionRow;
 use crate::whatif::days::Index;
+use crate::whatif::memory::{Memories, Squares, YearsMemory};
 use crate::whatif::spot::{Hours, Minutes, holds_an_auction};
 use time::macros::time;
 use time::{Date, Weekday};
@@ -12,6 +13,7 @@ const PERCENT: f64 = 100.0;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LeastDays {
     pub usual: usize,
+    pub scored: usize,
     pub auctions: usize,
     pub nights: usize,
 }
@@ -19,6 +21,7 @@ pub struct LeastDays {
 impl LeastDays {
     pub const PLAN: Self = Self {
         usual: 200,
+        scored: 250,
         auctions: 10,
         nights: 10,
     };
@@ -99,6 +102,13 @@ impl PastDay {
             auction: ends.and_then(|ends| move_to(minutes.at(hours.close), minutes.at(ends))),
         }
     }
+
+    fn squares(&self) -> Squares {
+        let slots = self.slots.iter();
+        slots
+            .map(|slot| Some(squared((*slot)?, self.vix)))
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -134,9 +144,9 @@ impl Sums {
         if self.slots.len() < day.slots.len() {
             self.slots.resize(day.slots.len(), Sum::default());
         }
-        for (sum, slot) in self.slots.iter_mut().zip(&day.slots) {
-            if let Some(movement) = slot {
-                sum.add(squared(*movement, day.vix));
+        for (sum, square) in self.slots.iter_mut().zip(day.squares()) {
+            if let Some(square) = square {
+                sum.add(square);
             }
         }
         if let Some(movement) = day.auction {
@@ -147,9 +157,8 @@ impl Sums {
         }
     }
 
-    fn slot(&self, at: usize) -> Result<f64, NoClock> {
-        let sum = self.slots.get(at).copied().unwrap_or_default();
-        sum.mean().ok_or(NoClock::NoSlot)
+    fn slots(&self) -> Squares {
+        self.slots.iter().map(|sum| sum.mean()).collect()
     }
 
     fn night(&self, kind: NightKind, least: LeastDays) -> Result<f64, NoClock> {
@@ -176,6 +185,7 @@ pub struct Past {
     least: LeastDays,
     dates: Vec<Date>,
     sums: Vec<Sums>,
+    memories: Memories,
 }
 
 impl Past {
@@ -187,11 +197,17 @@ impl Past {
             with.add(day);
             sums.push(with);
         }
+        let squares = days.iter().map(|day| (day.date, day.squares()));
         Self {
             least,
             dates: days.iter().map(|day| day.date).collect(),
             sums,
+            memories: Memories::of(squares.collect(), least),
         }
+    }
+
+    pub fn memories(&self) -> Vec<YearsMemory> {
+        self.memories.each_year()
     }
 
     pub fn days_before(&self, date: Date) -> usize {
@@ -266,6 +282,8 @@ impl Clock {
             return Err(NoClock::NoHours);
         };
         let sums = past.before(*first)?;
+        let before = past.days_before(*first);
+        let slots = past.memories.reshaped(before, first.year(), sums.slots());
         let hours = days
             .iter()
             .map(|date| Hours::of(sessions, index, *date).ok_or(NoClock::NoHours))
@@ -284,7 +302,7 @@ impl Clock {
                 stretches.push(Stretch {
                     from,
                     to: from + SLOT,
-                    weight: sums.slot(slot)?,
+                    weight: slots.get(slot).copied().flatten().ok_or(NoClock::NoSlot)?,
                 });
             }
             if let Some(ends) = held.auction_ends(days[at]) {

@@ -16,6 +16,7 @@ use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::marks::Mark;
 use ssp_core::whatif::measure::{LeftOut, Measured, Setting, TESTED_FROM, measure};
+use ssp_core::whatif::memory::YearsMemory;
 use ssp_core::whatif::nights::nights_csv;
 use ssp_core::whatif::numbers::Numbers;
 use ssp_core::whatif::own::own_csv;
@@ -240,7 +241,21 @@ pub(crate) fn read_with(held: &Held<'_>) -> Value {
             "left_out": reasons(&held.clock_left_out),
             "nights_left_out": reasons(&held.clock_nights_left_out),
             "missed": held.clock_missed,
+            "memory": held.memories_of_the_clock().iter().map(remembered).collect::<Vec<Value>>(),
         },
+    })
+}
+
+fn remembered(year: &YearsMemory) -> Value {
+    let misses = year.mean_misses.iter();
+    json!({
+        "year": year.year,
+        "memory": year.memory.name(),
+        "days_scored": year.days_scored,
+        "days_not_scored": year.days_not_scored,
+        "mean_misses": misses
+            .map(|(memory, miss)| (memory.name(), json!(miss)))
+            .collect::<Map<String, Value>>(),
     })
 }
 

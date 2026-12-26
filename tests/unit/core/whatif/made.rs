@@ -153,6 +153,7 @@ impl Market {
         });
         let least = LeastDays {
             usual: 5,
+            scored: 250,
             auctions: 5,
             nights: 3,
         };

@@ -24,6 +24,7 @@ use time::macros::date;
 const ADMIN: &str = "ad";
 pub(super) const LEAST: LeastDays = LeastDays {
     usual: 3,
+    scored: 250,
     auctions: 3,
     nights: 1,
 };

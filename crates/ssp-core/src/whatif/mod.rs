@@ -21,6 +21,7 @@ pub mod lock;
 pub mod make;
 pub mod marks;
 pub mod measure;
+pub mod memory;
 pub mod nights;
 pub mod numbers;
 pub mod openings;
