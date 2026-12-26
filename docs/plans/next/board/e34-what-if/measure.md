@@ -15,6 +15,7 @@ T3 to T13 of [the plan](README.md). Nothing here touches the app's pages. **[p]*
 | `cut.rs` | one minute's forward and smile |
 | `rules.rs`, `average.rs` | the two simple rules and the dial; the settlement average |
 | `alone.rs`, `times.rs` | what time alone does to a smile: the drift, then the time dial |
+| `told.rs`, `lanes.rs` | what an option is told along its dials; prices eight at a time |
 | `cells.rs`, `make.rs` | the judged options and their errors; the making of a rule |
 | `marks.rs` | the marks |
 | `own.rs`, `nights.rs`, `spreads.rs` | volatility's own part; the nights; bid and ask |
@@ -466,6 +467,15 @@ Controls: draw the line through all days at once; mix the levels of 0 and 1 day 
 `following.rs` (what a day tells, the sums, the choice of h and p), `equations.rs` (the small system, taken out of `grown.rs`), `followed.rs` (the rule with its steps, and the comparison), `Rule::stepped` in `rules.rs`; `check_whatif_follow.rs`. A switch of `check whatif measure`, `--follow`: `measure.json` then holds `numbers_that_follow_the_days`, with h, p and the misses in height of each year, how far each number moved by kind of day (the middle and the largest step), the marks, the errors, the comparison over all days and by year, and `may_take_the_rule_s_place`. Without it no file changes, and with it nothing else in the report does. It reads the days twice more.
 
 Tests: on a made-up market a rule with three wrong numbers is told what each of them lacks; a pair that ends in the settlement's average is not read; the first steps by hand, with their pull and their weights; numbers that change are followed, numbers that only scatter take no step; a step knows the days before alone, h and p the years before; a day counts once, one that was not read counts for nothing, and what was learnt fades over a gap; a step below 60 minutes; a market whose answers changed is missed by far less, one that stays keeps its rule; the place is taken only with every mark and 1 in 100 less in 95 of 100; the same on 1 and 4 threads. Controls: let a day learn from itself; let the year choose; mix the kinds; forget the pull, the fading, the straight line; count by pairs; change the ways over.
+
+### T60: prices eight at a time
+
+<a id="prices-eight-at-a-time"></a>The measuring asks for each option's price at hundreds of dials. Two steps, a commit each:
+
+1. **What hangs on the option alone is worked out once an option,** not once a dial: `told.rs`. Every shape of the rule is a straight line in its answer, times what volatility grew by itself. The stretch of a place over the time gone is worked out once a pair, and where a dial lies between two nodes once for the three shapes. Nothing changes, not one bit of a report.
+2. **Prices eight at a time** (ENG-45, the operator, 2026-12-26: "yes, add the eight at a time pricing now."), `lanes.rs`: the one formula written a second time, in safe Rust and plus, minus, times, divided by alone, with an exponential and a logarithm of its own. So it gives the same bytes on every processor and at every width. A stored number may change in its last digits, this once and before a rule is chosen. **It stands if every choice stays the same** (form, dials, drift, memory, marks) **and no figure moves by more than a millionth of itself.** `greeks::black76` and every other caller stay as they are.
+
+Tests: what is told once for all answers is to the last bit what each answer alone is told, in the three shapes, with the usual smile and without; what is missed at every dial in one go is what each dial's own rule misses. For the second step: the two formulas against each other over strikes, times and volatilities, calls and puts, with a rate above nothing and inside the half hour that settles; a rest of fewer than eight; a volatility not above nothing; the same on 1 and 4 threads. Controls: leave out what volatility grew by; swap the tilt and the way gone; read a dial between the wrong nodes.
 
 ### T44: after a fast move, the premium against the rule
 

@@ -32,15 +32,15 @@ fn every_drift_is_tried_nearest_nothing_first_with_every_other_time_dial_in_one_
         .into_iter()
         .flat_map(|drift| times.map(|time| (time, drift)));
     assert_eq!(steps, expected.collect::<Vec<_>>());
-    let rules = tried.rules(HOUR_AHEAD, &numbers);
-    assert_eq!(rules.len(), held.len() * numbers.coarse.len());
+    let each = tried.alone(HOUR_AHEAD);
+    assert_eq!(each.len(), held.len());
     let alone = Alone {
         time: 0.4,
         drift: 0.2,
         bend: None,
     };
     let at = 3 * times.len() + 2;
-    assert_eq!(rules[at * 2 + 1], Shape::Slope.timed(alone, 1.0));
+    assert_eq!(each[at], (Shape::Slope, alone));
 }
 
 #[test]

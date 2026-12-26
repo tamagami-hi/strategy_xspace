@@ -2,7 +2,7 @@ use crate::whatif::bends_read::{Bends, NO_BENDS};
 use crate::whatif::form::{After, Group, Key, Shape};
 use crate::whatif::growth::Grows;
 use crate::whatif::numbers::Numbers;
-use crate::whatif::rules::{Alone, Rule, TIMES};
+use crate::whatif::rules::{Alone, TIMES};
 use crate::whatif::times::Times;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -162,15 +162,9 @@ impl Tried {
         &self.0[place(after, group)]
     }
 
-    pub(super) fn rules(&self, key: Key, numbers: &Numbers) -> Vec<Rule> {
-        let answers = &numbers.coarse;
-        let of = |held: &Candidate| {
-            let (alone, shape) = (held.step.alone(), held.shape);
-            answers
-                .iter()
-                .map(move |answer| shape.timed(alone, *answer))
-        };
-        self.at(key.after, key.group).iter().flat_map(of).collect()
+    pub(super) fn alone(&self, key: Key) -> Vec<(Shape, Alone)> {
+        let held = self.at(key.after, key.group).iter();
+        held.map(|held| (held.shape, held.step.alone())).collect()
     }
 }
 

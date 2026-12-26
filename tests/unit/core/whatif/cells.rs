@@ -107,7 +107,7 @@ fn nothing_priced_in_the_last_thirty_minutes_of_an_expiry_day_makes_a_dial() {
 fn a_dial_that_grows_is_read_from_the_same_curve_at_the_move_s_own_dial() {
     let nodes = [0.0, 1.0, 3.0];
     let curve = [4.0, 2.0, 6.0];
-    let at = |dial| read(&nodes, &curve, dial);
+    let at = |dial| Between::of(&nodes, dial).on(&curve);
     assert_eq!((at(0.0), at(0.5), at(2.0)), (4.0, 3.0, 4.0));
     assert_eq!((at(-1.0), at(4.0)), (6.0, 8.0));
 }
@@ -165,4 +165,35 @@ fn a_day_keeps_cells_for_the_pairs_of_its_own_year_and_of_the_years_after_it_alo
     );
     years.push(Times::alike(2025, (0, 0)));
     assert_eq!(steps(&years), BTreeSet::from([(0, 0), (7, 0), (7, -20)]));
+}
+
+#[test]
+fn what_is_missed_at_every_dial_in_one_go_is_what_each_dial_s_own_rule_misses() {
+    let held = market();
+    let day = judged(&held, 0);
+    let (alone, answers) = (
+        Alone {
+            time: 0.3,
+            drift: 0.2,
+            bend: None,
+        },
+        [-0.4, 0.0, 0.55, 1.0, 2.5],
+    );
+    let mut seen = 0;
+    day.each_pair(900, &mut Missed::new(), |pair| {
+        for contract in &pair.contracts {
+            for shape in Shape::ALL {
+                let mut sums = [0.25; 5];
+                add_missed(&mut sums, contract, (shape, alone), &answers);
+                let one = |answer: f64| {
+                    let rule = shape.timed(alone, answer);
+                    0.25 + (priced(contract, rule) - contract.real).abs()
+                };
+                let each = answers.map(one);
+                assert_eq!(sums.map(f64::to_bits), each.map(f64::to_bits));
+                seen += usize::from(each[0] != each[4]);
+            }
+        }
+    });
+    assert!(seen > 1_000, "{seen}");
 }

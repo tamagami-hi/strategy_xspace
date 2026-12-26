@@ -2,7 +2,7 @@ use crate::whatif::alone::{Needed, Step};
 use crate::whatif::form::{Key, Shape};
 use crate::whatif::judge::{Contract, JUDGED_WITHIN, Judged, Missed, Pair};
 use crate::whatif::numbers::Numbers;
-use crate::whatif::rules::Rule;
+use crate::whatif::rules::{Alone, Rule};
 use std::collections::BTreeMap;
 use time::Date;
 
@@ -28,13 +28,27 @@ impl DayCells {
     }
 }
 
-fn read(nodes: &[f64], curve: &[f64], dial: f64) -> f64 {
-    let above = nodes
-        .partition_point(|node| *node < dial)
-        .clamp(1, nodes.len() - 1);
-    let (low, high) = (nodes[above - 1], nodes[above]);
-    let share = (dial - low) / (high - low);
-    curve[above - 1] + share * (curve[above] - curve[above - 1])
+struct Between {
+    above: usize,
+    share: f64,
+}
+
+impl Between {
+    fn of(nodes: &[f64], dial: f64) -> Self {
+        let above = nodes
+            .partition_point(|node| *node < dial)
+            .clamp(1, nodes.len() - 1);
+        let (low, high) = (nodes[above - 1], nodes[above]);
+        Self {
+            above,
+            share: (dial - low) / (high - low),
+        }
+    }
+
+    fn on(&self, curve: &[f64]) -> f64 {
+        let (low, high) = (curve[self.above - 1], curve[self.above]);
+        low + self.share * (high - low)
+    }
 }
 
 struct Gathered {
@@ -55,26 +69,27 @@ impl Gathered {
 
     fn add(&mut self, pair: &Pair<'_>, step: Step, numbers: &Numbers) {
         let mut curves = Shape::ALL.map(|_| vec![0.0; numbers.nodes.len()]);
+        let alone = step.alone();
         for contract in pair.contracts.iter().filter(|held| makes_a_dial(held)) {
             self.options += 1;
             for (shape, curve) in Shape::ALL.into_iter().zip(&mut curves) {
-                for (sum, dial) in curve.iter_mut().zip(&numbers.nodes) {
-                    let rule = shape.timed(step.alone(), *dial);
-                    *sum += (priced(contract, rule) - contract.real).abs();
-                }
+                add_missed(curve, contract, (shape, alone), &numbers.nodes);
             }
         }
         let usual_days = pair.ahead.usual_days();
-        for ((curve, sums), grown) in curves.iter().zip(&mut self.curves).zip(&mut self.grown) {
+        for (curve, sums) in curves.iter().zip(&mut self.curves) {
             for (sum, value) in sums.iter_mut().zip(curve) {
                 *sum += value;
             }
-            let dials = numbers.levels.iter().flat_map(|level| {
-                let growths = numbers.growths.iter();
-                growths.map(move |growth| level + growth * usual_days)
-            });
-            for (sum, dial) in grown.iter_mut().zip(dials) {
-                *sum += read(&numbers.nodes, curve, dial);
+        }
+        let dials = numbers.levels.iter().flat_map(|level| {
+            let growths = numbers.growths.iter();
+            growths.map(move |growth| level + growth * usual_days)
+        });
+        for (at, dial) in dials.enumerate() {
+            let between = Between::of(&numbers.nodes, dial);
+            for (grown, curve) in self.grown.iter_mut().zip(&curves) {
+                grown[at] += between.on(curve);
             }
         }
     }
@@ -96,9 +111,25 @@ pub(super) fn makes_a_dial(contract: &Contract) -> bool {
 }
 
 pub(super) fn priced(contract: &Contract, rule: Rule) -> f64 {
-    let sigma = contract.reads.sigma(rule);
+    priced_at(contract, contract.reads.sigma(rule))
+}
+
+fn priced_at(contract: &Contract, sigma: Option<f64>) -> f64 {
     let price = sigma.and_then(|sigma| contract.premiums.at(sigma));
     price.unwrap_or(f64::NAN)
+}
+
+pub(super) fn add_missed(
+    sums: &mut [f64],
+    contract: &Contract,
+    (shape, alone): (Shape, Alone),
+    answers: &[f64],
+) {
+    let told = contract.reads.told(shape, alone);
+    for (sum, answer) in sums.iter_mut().zip(answers) {
+        let sigma = told.map(|told| told.at(*answer));
+        *sum += (priced_at(contract, sigma) - contract.real).abs();
+    }
 }
 
 pub fn day_cells(day: &Judged, numbers: &Numbers, needed: &Needed) -> DayCells {
