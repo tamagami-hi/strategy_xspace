@@ -11,8 +11,7 @@ pub struct Limits {
     pub year_left_out: i32,
     pub worst_group: f64,
     pub far_options: f64,
-    pub settled_options_count: bool,
-    pub wins_by_luck: Option<f64>,
+    pub wins_by_luck: f64,
 }
 
 impl Limits {
@@ -25,13 +24,7 @@ impl Limits {
         year_left_out: 2020,
         worst_group: 0.05,
         far_options: 0.10,
-        settled_options_count: true,
-        wins_by_luck: None,
-    };
-    pub const WITHOUT_SETTLED: Self = Self {
-        settled_options_count: false,
-        wins_by_luck: Some(0.025),
-        ..Self::PLAN
+        wins_by_luck: 0.025,
     };
 
     pub fn sha256(&self) -> String {

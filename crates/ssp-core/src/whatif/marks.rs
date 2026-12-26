@@ -136,14 +136,10 @@ impl Judge<'_> {
         }
     }
 
-    fn counts(&self, settled: bool) -> bool {
-        self.limits.settled_options_count || !settled
-    }
-
     fn means(&self, after: After, wanted: impl Fn(&Row) -> bool) -> Vec<Point> {
         let counted = |row: &Row| {
             let marked = row.key.group.is_marked() && row.is_judged();
-            row.key.after == after && marked && self.counts(row.settled) && wanted(row)
+            row.key.after == after && marked && !row.settled && wanted(row)
         };
         self.days
             .iter()
@@ -155,7 +151,7 @@ impl Judge<'_> {
         let marked = self.days.iter().filter(|day| day.days_left <= 1);
         marked.flat_map(move |day| {
             let asked = move |fast: &&Fast| {
-                let judged = fast.options > 0 && self.counts(fast.settled);
+                let judged = fast.options > 0 && !fast.settled;
                 fast.after == after && way.is_none_or(|way| fast.way == way) && judged
             };
             day.fast.iter().filter(asked).map(move |fast| (day, fast))
@@ -257,10 +253,10 @@ impl Judge<'_> {
     }
 
     fn luck(&self) -> Vec<Check> {
-        let asked = self.limits.wins_by_luck;
-        let Some(most) = asked.filter(|_| self.scope == Scope::FreeDays) else {
+        if self.scope != Scope::FreeDays {
             return Vec::new();
-        };
+        }
+        let most = self.limits.wins_by_luck;
         let every = |_: &Point| true;
         self.each_rival(
             self.fast_sets(),
@@ -301,7 +297,7 @@ impl Judge<'_> {
             let only_settled = |group: Group| {
                 let rows = self.days.iter().flat_map(|day| &day.rows);
                 let mut held = rows.filter(|row| row.key.after == after && row.key.group == group);
-                held.clone().next().is_some() && held.all(|row| !self.counts(row.settled))
+                held.clone().next().is_some() && held.all(|row| row.settled)
             };
             let marked = Group::ALL.into_iter().filter(|group| group.is_marked());
             for group in marked.filter(|group| !only_settled(*group)) {

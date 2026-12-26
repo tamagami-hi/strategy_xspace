@@ -40,7 +40,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          [--leg <UNDERLYING>:<YYYY-MM-DD>:FUT:<units>]... \
                          | check rates --rates <dir> --admin <file> \
                          | check whatif measure --candles <dir> --admin <file> --underlying NIFTY \
-                         --out <dir> --commit <hash> [--threads <n>] [--choose] [--without-settled] \
+                         --out <dir> --commit <hash> [--threads <n>] [--choose] \
                          | check whatif spreads --archive <dir> --candles <dir> --admin <file> \
                          --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif exam --question <rule_2024|rule_sensex|rule_quotes> \

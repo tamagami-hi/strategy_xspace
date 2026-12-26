@@ -28,6 +28,7 @@ use std::path::Path;
 use time::Date;
 
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const MARKS: &str = "marks_sha256";
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Least {
@@ -75,10 +76,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     let held = held(folders, &rows, args.underlying, least)?;
     let setting = Setting {
         numbers: least.numbers.clone(),
-        limits: match args.without_settled {
-            true => Limits::WITHOUT_SETTLED,
-            false => Limits::PLAN,
-        },
+        limits: Limits::PLAN,
         tested_from: least.tested_from,
         threads: folders.threads,
     };
@@ -99,7 +97,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     }
     let inputs = held.inputs(&listing.days);
     let mut report = head(folders);
-    add(&mut report, judged_by(&setting.limits));
+    report.insert(MARKS.to_string(), json!(setting.limits.sha256()));
     report.insert("underlying".to_string(), json!(args.underlying.name()));
     report.insert("inputs".to_string(), json!(inputs));
     add(&mut report, read_with(&held));
@@ -256,16 +254,6 @@ pub(crate) fn head(folders: &Folders) -> Map<String, Value> {
     report.insert("commit".to_string(), json!(folders.commit));
     report.insert("version".to_string(), json!(VERSION));
     report
-}
-
-pub(crate) fn judged_by(limits: &Limits) -> Value {
-    json!({
-        "marks_sha256": limits.sha256(),
-        "settled_options": match limits.settled_options_count {
-            true => "counted",
-            false => "left_out",
-        },
-    })
 }
 
 pub(crate) fn add(report: &mut Map<String, Value>, found: Value) {

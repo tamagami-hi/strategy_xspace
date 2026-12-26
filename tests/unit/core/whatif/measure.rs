@@ -55,7 +55,7 @@ pub(crate) fn setting(threads: usize) -> Setting {
             start_every: 3_720,
             ..small()
         },
-        limits: Limits::WITHOUT_SETTLED,
+        limits: Limits::PLAN,
         tested_from: TESTED_FROM,
         threads,
     }
@@ -111,9 +111,6 @@ fn seventy_two_made_up_days_give_the_market_s_truth_back_and_pass_every_mark() {
         assert!((dial - truth).abs() < 0.21, "{way:?}: {made:?}");
     }
     assert_eq!(failed(&measured.marks), Vec::<&str>::new());
-    let own = SIMPLE + choice.form.at();
-    let plan = marks(&measured.errors, own, (Scope::FreeDays, &Limits::PLAN), 200);
-    assert_eq!(failed(&plan), ["A4", "A5", "A6"]);
 }
 
 #[test]

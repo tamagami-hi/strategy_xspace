@@ -40,16 +40,14 @@ fn a_measuring_names_its_folders_its_code_and_runs_on_one_thread_unless_told() {
             folders: folders(1),
             underlying: Index::Nifty,
             choose: false,
-            without_settled: false,
         }))
     );
     assert_eq!(
-        measure("--choose --underlying NIFTY --threads 3 --without-settled"),
+        measure("--choose --underlying NIFTY --threads 3"),
         Ok(WhatIfArgs::Measure(MeasureArgs {
             folders: folders(3),
             underlying: Index::Nifty,
             choose: true,
-            without_settled: true,
         }))
     );
 }
@@ -173,6 +171,12 @@ fn what_is_missing_or_unknown_is_named() {
     assert_eq!(
         whatif("check whatif measure --candles /c --admin /a --out /o --underlying NIFTY"),
         Err(UsageError::MissingWhatIfFlag("--commit"))
+    );
+    let settled = "--without-settled".to_string();
+    assert_eq!(
+        measure("--underlying NIFTY --without-settled"),
+        Err(UsageError::UnknownFlag(settled)),
+        "the marks are one set"
     );
     assert_eq!(
         measure("--underlying NIFTY --open"),

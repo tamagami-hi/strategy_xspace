@@ -24,7 +24,6 @@ pub struct MeasureArgs {
     pub folders: Folders,
     pub underlying: Index,
     pub choose: bool,
-    pub without_settled: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,9 +60,9 @@ const ASKED: [Question; 3] = [
     Question::RuleSensex,
     Question::RuleQuotes,
 ];
-const SWITCHES: [&str; 3] = ["--choose", "--without-settled", "--open"];
+const SWITCHES: [&str; 2] = ["--choose", "--open"];
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
-const MEASURE: [&str; 3] = ["--underlying", "--choose", "--without-settled"];
+const MEASURE: [&str; 2] = ["--underlying", "--choose"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
 const COMMIT_DIGITS: std::ops::RangeInclusive<usize> = 7..=40;
@@ -159,7 +158,6 @@ pub(crate) fn parse_whatif(
                 folders: given.folders()?,
                 underlying: given.nifty()?,
                 choose: given.is_set("--choose"),
-                without_settled: given.is_set("--without-settled"),
             }))
         }
         Some("spreads") => {

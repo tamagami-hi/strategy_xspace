@@ -114,11 +114,13 @@ Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes a
 | A1 | It beats both simple rules over all days | the sum of daily errors at least **5%** below each rule's |
 | A2 | It beats both on fast days, falls and rises each | at least **15%** below each rule's |
 | A3 | The gain is not luck | whole days drawn again 2,000 times: the gains of A1 and A2 stay above zero in at least **95 of 100** |
-| A4 | It wins on most fast days, not only on average | a smaller error than M on at least **60 of 100** fast days, and than K on at least 60 of 100, falls and rises each. Over 108 or 123 days luck alone does that in about 2 of 100 tries. On marks without settled options (below) it also asks for a count that luck alone reaches in at most **2.5 of 100** tries |
+| A4 | It wins on most fast days, not only on average | a smaller error than M on at least **60 of 100** fast days, and than K on at least 60 of 100, falls and rises each. Over 108 or 123 days luck alone does that in about 2 of 100 tries; at the close about half the days are left (below), so it also asks for a count that luck alone reaches in at most **2.5 of 100** tries |
 | A5 | Two days do not carry it | A2 and A4 again without the two days of the largest gain |
 | A6 | One year does not carry it | A2 and A4 again without 2020 |
 | A7 | No group pays for the others | no group of time left, time of day (start before 11:00, to 13:30, after **[p]**) or strike distance (below 0.5%, to 1%, to 3% **[p]**) is more than **5%** worse than the better simple rule |
 | A8 | Far options are priced fairly on fast days | puts 1% to 3% below and calls 1% to 3% above the index, each on fast falls and on fast rises: the sum of predicted prices within **10%** of the sum of real ones |
+
+**An option that has settled carries no mark.** At the close of an expiry day the averaged index has settled it, every rule gives the same price, and the day could only be a tie. So the marks at the close stand on the days with one day left; what is left out is chosen by contract and time, never by result, and the report shows the settled ones apart (`option`). There is one set of marks, and its checksum stands in every report and in the rule.
 
 The 5% and 15% come from the one study of NIFTY there is, on daily closes at 30 days: 7% better on all days, 20% on days that moved over 1%.
 

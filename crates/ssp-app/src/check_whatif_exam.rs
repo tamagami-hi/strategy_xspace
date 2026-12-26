@@ -1,7 +1,7 @@
 use crate::admin_rows::read_admin_rows;
 use crate::check::{COMPLETE, REFUSED};
 use crate::check_whatif::{
-    Least, VERSION, add, begin, events, head, held, judged_by, passed, read_with, unwritten, write,
+    Least, MARKS, VERSION, add, begin, events, head, held, passed, read_with, unwritten, write,
 };
 use crate::cli_whatif::ExamArgs;
 use serde_json::{Value, json};
@@ -28,7 +28,6 @@ const MENDED_BY_A_ROW: [NoDay; 2] = [NoDay::NoSession, NoDay::NoRate];
 
 struct Chosen {
     rule: ChosenRule,
-    limits: Limits,
     sha256: String,
 }
 
@@ -65,7 +64,7 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
         commit: folders.commit.clone(),
         code_version: VERSION.to_string(),
         rule_sha256: chosen.sha256.clone(),
-        marks_sha256: chosen.limits.sha256(),
+        marks_sha256: Limits::PLAN.sha256(),
         inputs: inputs.clone(),
     };
     let record = args.openings.as_deref();
@@ -81,7 +80,7 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
     held.read_evenings(&listing.days, folders.threads);
     let setting = Setting {
         numbers: least.numbers.clone(),
-        limits: chosen.limits,
+        limits: Limits::PLAN,
         tested_from: least.tested_from,
         threads: folders.threads,
     };
@@ -112,7 +111,7 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
         return Ok((REFUSED, said));
     }
     let mut report = head(folders);
-    add(&mut report, judged_by(&setting.limits));
+    report.insert(MARKS.to_string(), json!(setting.limits.sha256()));
     report.insert("question".to_string(), json!(question));
     report.insert("opening".to_string(), json!(opened.opening()));
     report.insert("rule".to_string(), judged_rule(&chosen));
@@ -170,14 +169,11 @@ fn chosen(path: &Path) -> Result<Chosen, String> {
             "it failed a mark on the free days, so the locks stay shut",
         ));
     }
-    let known = [Limits::PLAN, Limits::WITHOUT_SETTLED];
-    let limits = known
-        .into_iter()
-        .find(|limits| limits.sha256() == rule.marks_sha256)
-        .ok_or_else(|| refused("it was chosen by other marks than this code's"))?;
+    if rule.marks_sha256 != Limits::PLAN.sha256() {
+        return Err(refused("it was chosen by other marks than this code's"));
+    }
     Ok(Chosen {
         rule,
-        limits,
         sha256: sha256_hex(&bytes),
     })
 }

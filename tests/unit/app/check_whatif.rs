@@ -104,7 +104,6 @@ impl Place {
             folders: self.folders(out, threads),
             underlying: Index::Nifty,
             choose,
-            without_settled: true,
         }))
     }
 
@@ -165,7 +164,6 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
     let report = place.json("measured/measure.json");
     assert_eq!(report["commit"], COMMIT);
     assert_eq!(report["underlying"], "NIFTY");
-    assert_eq!(report["settled_options"], "left_out");
     assert_eq!(report["marks_sha256"].as_str().unwrap().len(), 64);
     assert_eq!(report["inputs"]["files"], 43);
     assert_eq!(
@@ -265,7 +263,6 @@ fn a_folder_that_cannot_be_written_says_what_to_do() {
             folders,
             underlying: Index::Nifty,
             choose: false,
-            without_settled: true,
         };
         measured(&args, &small()).unwrap_err()
     };
@@ -327,7 +324,6 @@ fn a_rule_is_not_chosen_while_a_test_year_of_the_plan_has_none() {
             folders: place.folders(&out, 1),
             underlying: Index::Nifty,
             choose,
-            without_settled: true,
         };
         let (found, said) = measured(&args, &from_2020).unwrap();
         assert_eq!(found, code, "{said}");
