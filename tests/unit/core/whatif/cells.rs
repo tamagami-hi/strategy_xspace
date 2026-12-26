@@ -55,7 +55,14 @@ fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
         let cells = day_cells(&judged(&held, at), &numbers, &needed);
         assert!(cells.cells.iter().all(|cell| cell.key.way == way));
         let cell = cells
-            .at(Key { way, ..HOUR_AHEAD }, Step { time: 0, drift: 0 })
+            .at(
+                Key { way, ..HOUR_AHEAD },
+                Step {
+                    time: 0,
+                    drift: 0,
+                    bend: None,
+                },
+            )
             .unwrap();
         let [blend, height, slope] = &cell.curves;
         let found = lowest(&numbers.nodes, height);
@@ -116,7 +123,11 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
         Times::alike(2027, (7, -2)),
     ];
     let needed = Needed::by(&years);
-    let step = |time, drift| Step { time, drift };
+    let step = |time, drift| Step {
+        time,
+        drift,
+        bend: None,
+    };
     let steps = [step(0, 0), step(7, -2), step(7, 0)];
     let every: Vec<Step> = needed.from(2023, HOUR_AHEAD).collect();
     assert_eq!(every, steps);

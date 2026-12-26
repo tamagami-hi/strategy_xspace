@@ -44,9 +44,12 @@ impl Version {
         (dials, numbers): (DialsOf, Numbers),
         years: Vec<YearRule>,
         errors: Vec<DayErrors>,
-        limits: Option<&Limits>,
+        (limits, form): (Option<&Limits>, Option<Form>),
     ) -> Self {
-        let choice = choose(&errors, numbers.redraws);
+        let choice = choose(&errors, numbers.redraws).map(|choice| Choice {
+            form: form.unwrap_or(choice.form),
+            ..choice
+        });
         let judged = choice.as_ref().zip(limits);
         let marks = judged.map_or_else(Vec::new, |(choice, limits)| {
             let rule = SIMPLE + choice.form.at();

@@ -324,6 +324,16 @@ ssp-app check whatif time --candles <root> --admin admin-rows.json --underlying 
 - Beside each part, shown and judging nothing: `same_contract_over_time`, `forward_moved` with `on_falls` and `on_rises`, and `lean`, what reading a bent smile between two strikes adds by itself. `still_hours` are the hours in which the index hardly moved.
 - `missed` counts what a part did without: `start_…` and `end_…` a minute without a frame, an index or a smile, `no_pair_at_the_money` and `nothing_further_out`; and options by the contract: `contract_outside_the_smile`, which traded at the first minute but cannot be read from its smile, and so is not judged; `contract_moved_outside_the_smile`, missing only from `same_contract_over_time`; `contract_without_a_lean`, missing only from `lean`. The same names after `with_drift_` are the second try's and after `still_hour_` the still hours'; a part whose first or last minute could not be read is counted once, for both tries. A night that is not there is named by its cause: `next_day_not_judged`, `no_smile_at_the_close`, `no_frame_at_09_20`, or `morning_…` when the next morning has no index or smile. `time.csv` has one row a day, part and place, with the same figures in points.
 
+**How fast the smile bends as the time left runs out** is one number a year, made on NIFTY's free days with 0 or 1 day left:
+
+```bash
+ssp-app check whatif bend --candles <root> --admin admin-rows.json --underlying NIFTY \
+  --out <folder> --commit <git hash of the build> --threads 4
+```
+
+- `bend.json` holds under `asked` the `answer`: `judged` (large enough to be tried in the rule), `dropped`, or `not_known`, where only the noise of single strikes may have pulled it down; and each year's number with its range and its parts. `bend.csv` has one row a day.
+- `measure` takes it with `--bends <folder>/bend.json --rule <today's rule.json>`: the same rule with the number in it, its form kept and its other numbers made anew. A `bend.json` that is not `judged` is refused.
+
 **An exam opens locked days, once for each question.** Asked without `--open`, it opens nothing: it lists how many of the question's days are ready and why the others are not, from the names of the files and the admin rows alone, and checks everything that could refuse it.
 
 ```bash

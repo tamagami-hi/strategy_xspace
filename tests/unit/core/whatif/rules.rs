@@ -36,7 +36,11 @@ fn put_from(left: f64, rule: Rule) -> f64 {
 }
 
 fn with(time: f64, answer: f64) -> Dials {
-    let alone = Alone { time, drift: 0.0 };
+    let alone = Alone {
+        time,
+        drift: 0.0,
+        bend: None,
+    };
     Dials { alone, answer }
 }
 

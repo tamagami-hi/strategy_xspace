@@ -30,6 +30,13 @@ pub struct MeasureArgs {
     pub choose: bool,
     pub clock_all_alike: bool,
     pub dials_remember: bool,
+    pub bent: Option<BentArgs>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BentArgs {
+    pub bends: PathBuf,
+    pub rule: PathBuf,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,7 +74,7 @@ pub struct SpreadsArgs {
     pub underlying: Index,
 }
 
-const VALUES: [&str; 10] = [
+const VALUES: [&str; 11] = [
     "--candles",
     "--admin",
     "--out",
@@ -76,6 +83,7 @@ const VALUES: [&str; 10] = [
     "--underlying",
     "--question",
     "--rule",
+    "--bends",
     "--archive",
     "--openings",
 ];
@@ -88,7 +96,14 @@ const CLOCK_ALL_ALIKE: &str = "--clock-all-alike";
 const DIALS_REMEMBER: &str = "--dials-remember";
 const SWITCHES: [&str; 4] = ["--choose", "--open", CLOCK_ALL_ALIKE, DIALS_REMEMBER];
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
-const MEASURE: [&str; 4] = ["--underlying", "--choose", CLOCK_ALL_ALIKE, DIALS_REMEMBER];
+const MEASURE: [&str; 6] = [
+    "--underlying",
+    "--choose",
+    CLOCK_ALL_ALIKE,
+    DIALS_REMEMBER,
+    "--bends",
+    "--rule",
+];
 const TIME: [&str; 1] = ["--underlying"];
 const BEND: [&str; 1] = ["--underlying"];
 const PEAK: [&str; 1] = ["--rule"];
@@ -189,12 +204,23 @@ pub(crate) fn parse_whatif(
             if choose && clock_all_alike {
                 return Err(UsageError::NoRuleOnAnotherClock);
             }
+            let bent = match given.optional("--bends") {
+                Some(bends) => Some(BentArgs {
+                    bends: PathBuf::from(bends),
+                    rule: PathBuf::from(given.needed("--rule")?),
+                }),
+                None => match given.optional("--rule") {
+                    Some(_) => return Err(UsageError::MissingWhatIfFlag("--bends")),
+                    None => None,
+                },
+            };
             Ok(WhatIfArgs::Measure(MeasureArgs {
                 folders: given.folders()?,
                 underlying: given.index(&[Index::Nifty])?,
                 choose,
                 clock_all_alike,
                 dials_remember: given.is_set(DIALS_REMEMBER),
+                bent,
             }))
         }
         Some("time") => {

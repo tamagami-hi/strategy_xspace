@@ -2,6 +2,7 @@ use crate::results::json::{parse_json, write_json};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::{Dial, Form, Group, Key, Shape};
 use crate::whatif::inputs::Inputs;
+use crate::whatif::judge::Judged;
 use crate::whatif::lock::sha256_hex;
 use crate::whatif::make::YearRule;
 use crate::whatif::rules::Alone;
@@ -19,6 +20,8 @@ pub struct KeyDial {
     pub drift: f64,
     pub drift_range: Option<[f64; 2]>,
     pub drift_inside: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bend: Option<f64>,
     pub dial: Dial,
     pub ranges: Vec<[f64; 2]>,
     pub days: usize,
@@ -44,6 +47,8 @@ pub struct ChosenRule {
     pub marks_sha256: String,
     pub marks_passed: bool,
     pub inputs: Inputs,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bends_sha256: Option<String>,
     pub years: Vec<YearDials>,
 }
 
@@ -81,6 +86,7 @@ impl ChosenRule {
                         drift: alone.drift,
                         drift_range: made.time.drift_range,
                         drift_inside: made.time.drift_inside,
+                        bend: alone.bend,
                         dial: made.dial,
                         ranges: made.ranges.clone(),
                         days: made.days,
@@ -100,6 +106,13 @@ impl ChosenRule {
             shape: self.form.shape,
             dials: &held.dials,
         })
+    }
+
+    pub fn needs(&self, judged: Judged) -> Judged {
+        match self.bends_sha256 {
+            Some(_) => judged.with_a_bend(),
+            None => judged,
+        }
     }
 
     fn checksum(&self) -> String {
@@ -153,6 +166,7 @@ impl Dialled for InYear<'_> {
         Some(Alone {
             time: held.time,
             drift: held.drift,
+            bend: held.bend,
         })
     }
 

@@ -6,6 +6,7 @@ use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::results::json::write_json;
 use ssp_core::whatif::alone::Tried;
+use ssp_core::whatif::bends_read::NO_BENDS;
 use ssp_core::whatif::days::FreeDay;
 use ssp_core::whatif::decay::{DecayOfDay, NEAR, Part, add_the_nights, decay_of};
 use ssp_core::whatif::decay_report::{decay_csv, decay_json};
@@ -88,7 +89,7 @@ pub(crate) fn timed(args: &TimeArgs, least: &Least) -> Result<(u8, Value), Strin
 
 fn proven(held: &Held<'_>, near: &[FreeDay], numbers: &Numbers, threads: usize) -> Proven {
     let tried = Tried::drifts_after(numbers, &Part::JUDGED_AFTER);
-    let alone = made_in_two_passes((numbers, threads), &tried, |tried| {
+    let alone = made_in_two_passes((numbers, &NO_BENDS, threads), &tried, |tried| {
         let read = spread(threads, near, |day| {
             let judged = held.judged(day).ok()?;
             Some(day_times(&judged, numbers, tried))

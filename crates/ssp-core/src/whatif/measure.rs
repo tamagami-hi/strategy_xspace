@@ -1,4 +1,5 @@
 use crate::whatif::alone::{Needed, Tried};
+use crate::whatif::bends_read::Bends;
 use crate::whatif::days::TradingDays;
 use crate::whatif::errors::{DayErrors, Dialled, NO_DIAL, SIMPLE, day_errors};
 use crate::whatif::form::Form;
@@ -56,6 +57,8 @@ pub struct Setting {
     pub tested_from: i32,
     pub threads: usize,
     pub dials: DialsOf,
+    pub bends: Bends,
+    pub form: Option<Form>,
 }
 
 pub fn measure<P: ChainPermit>(
@@ -67,7 +70,7 @@ pub fn measure<P: ChainPermit>(
     let threads = setting.threads;
     let run = Run { threads, read };
     let every: Vec<&P> = days.iter().collect();
-    let mut times = run.times(&every, &setting.numbers);
+    let mut times = run.times(&every, (&setting.numbers, &setting.bends));
     times.retain(|times| times.year >= setting.tested_from);
     let search = Search {
         look: |numbers: &Numbers, needed: &Needed| {
@@ -127,12 +130,13 @@ pub fn measure<P: ChainPermit>(
     let its_own = |year, form| memory_of(&memories, year, form);
     let by_memory = search.made(&tried.cells, &tried.numbers, Ranges::Drawn, its_own);
     let chosen = remembered(&errors, &alike, &memories);
-    let alike = Version::of((DialsOf::EveryDayAlike, numbers), years, alike, limits);
+    let judged = (limits, setting.form);
+    let alike = Version::of((DialsOf::EveryDayAlike, numbers), years, alike, judged);
     let by_memory = Version::of(
         (DialsOf::EachYearsMemory, tried.numbers),
         by_memory,
         chosen,
-        limits,
+        judged,
     );
     let remembering = Remembering {
         gained: gained(&alike, &by_memory),
@@ -185,7 +189,7 @@ pub fn examine<P: ChainPermit>(
 ) -> Examined {
     let run = Run {
         threads: setting.threads,
-        read,
+        read: |day: &P| Ok(rule.needs(read(day)?)),
     };
     let numbers = &setting.numbers;
     let every: Vec<&P> = days.iter().collect();
@@ -216,7 +220,7 @@ struct Run<F> {
 }
 
 impl<F> Run<F> {
-    fn times<P: ChainPermit>(&self, days: &[&P], numbers: &Numbers) -> Vec<Times>
+    fn times<P: ChainPermit>(&self, days: &[&P], (numbers, bends): (&Numbers, &Bends)) -> Vec<Times>
     where
         F: Fn(&P) -> Read + Sync,
     {
@@ -224,7 +228,8 @@ impl<F> Run<F> {
             let (held, _) = self.each(days, |judged| Ok(day_times(judged, numbers, tried)));
             held
         };
-        made_in_two_passes((numbers, self.threads), &Tried::drifts(numbers), read)
+        let tried = Tried::drifts_with(numbers, bends);
+        made_in_two_passes((numbers, bends, self.threads), &tried, read)
     }
 
     fn each<P: ChainPermit, T: Send>(
@@ -258,3 +263,7 @@ pub(crate) mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/measure_left_out.rs"]
 mod left_out_tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/measure_bent.rs"]
+mod bent_tests;

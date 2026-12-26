@@ -44,6 +44,7 @@ pub fn rule_after(
     let alone = Alone {
         time: line(low.alone.time, high.alone.time),
         drift: line(low.alone.drift, high.alone.drift),
+        bend: high.alone.bend,
     };
     let answer = line(low.answer, high.answer);
     Some(dialled.shape().timed(alone, answer))

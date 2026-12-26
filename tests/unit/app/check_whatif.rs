@@ -129,6 +129,7 @@ impl Place {
             choose,
             clock_all_alike: false,
             dials_remember: false,
+            bent: None,
         }))
     }
 
@@ -264,6 +265,7 @@ fn a_folder_that_cannot_be_written_says_what_to_do() {
             choose: false,
             clock_all_alike: false,
             dials_remember: false,
+            bent: None,
         };
         measured(&args, &small()).unwrap_err()
     };
@@ -330,6 +332,7 @@ fn a_rule_is_not_chosen_while_a_test_year_of_the_plan_has_none() {
             choose,
             clock_all_alike: false,
             dials_remember: false,
+            bent: None,
         };
         let (found, said) = measured(&args, &from_2020).unwrap();
         assert_eq!(found, code, "{said}");

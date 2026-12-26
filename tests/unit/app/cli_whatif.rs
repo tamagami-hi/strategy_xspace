@@ -42,6 +42,7 @@ fn a_measuring_names_its_folders_its_code_and_runs_on_one_thread_unless_told() {
             choose: false,
             clock_all_alike: false,
             dials_remember: false,
+            bent: None,
         }))
     );
     assert_eq!(
@@ -52,7 +53,34 @@ fn a_measuring_names_its_folders_its_code_and_runs_on_one_thread_unless_told() {
             choose: true,
             clock_all_alike: false,
             dials_remember: true,
+            bent: None,
         }))
+    );
+}
+
+#[test]
+fn a_measuring_with_the_bend_s_number_names_today_s_rule_beside_it_and_neither_goes_alone() {
+    assert_eq!(
+        measure("--underlying NIFTY --choose --bends /b/bend.json --rule /r/rule.json"),
+        Ok(WhatIfArgs::Measure(MeasureArgs {
+            folders: folders(1),
+            underlying: Index::Nifty,
+            choose: true,
+            clock_all_alike: false,
+            dials_remember: false,
+            bent: Some(BentArgs {
+                bends: PathBuf::from("/b/bend.json"),
+                rule: PathBuf::from("/r/rule.json"),
+            }),
+        }))
+    );
+    assert_eq!(
+        measure("--underlying NIFTY --bends /b/bend.json"),
+        Err(UsageError::MissingWhatIfFlag("--rule"))
+    );
+    assert_eq!(
+        measure("--underlying NIFTY --rule /r/rule.json"),
+        Err(UsageError::MissingWhatIfFlag("--bends"))
     );
 }
 

@@ -1,3 +1,5 @@
+use crate::whatif::bends::BENDS_IN_ONE;
+use crate::whatif::bends_read::{Bends, NO_BENDS};
 use crate::whatif::form::{After, Group, Key, Shape};
 use crate::whatif::numbers::Numbers;
 use crate::whatif::rules::{Alone, Rule, TIMES};
@@ -11,6 +13,7 @@ const EVERY_OTHER: usize = 2;
 pub struct Step {
     pub time: usize,
     pub drift: i32,
+    pub bend: Option<i32>,
 }
 
 impl Step {
@@ -18,6 +21,7 @@ impl Step {
         Alone {
             time: TIMES[self.time],
             drift: f64::from(self.drift) / DRIFTS_IN_ONE,
+            bend: self.bend.map(|bend| f64::from(bend) / BENDS_IN_ONE),
         }
     }
 }
@@ -58,8 +62,12 @@ impl Needed {
 
 pub fn drifts(numbers: &Numbers) -> Vec<f64> {
     let each = -numbers.drifts..=numbers.drifts;
-    each.map(|drift| Step { time: 0, drift }.alone().drift)
-        .collect()
+    let of = |drift| Step {
+        time: 0,
+        drift,
+        bend: None,
+    };
+    each.map(|drift| of(drift).alone().drift).collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -82,27 +90,49 @@ impl Tried {
     }
 
     pub fn drifts(numbers: &Numbers) -> Self {
+        Self::drifts_with(numbers, &NO_BENDS)
+    }
+
+    pub fn drifts_with(numbers: &Numbers, bends: &Bends) -> Self {
         let from_nothing = (0..=numbers.drifts).flat_map(|size| [size, -size]);
-        let of = |drift| {
+        let of = |group: Group| {
             let times = (0..TIMES.len()).step_by(EVERY_OTHER);
-            times.map(move |time| Candidate {
-                step: Step { time, drift },
-                shape: Shape::Slope,
-            })
+            let times = times.map(|time| (time, None));
+            let bends = bends.tried().filter(|_| group.is_marked());
+            let kept: Vec<(usize, Option<i32>)> =
+                times.chain(bends.map(|bend| (0, Some(bend)))).collect();
+            let drifts = from_nothing.clone().skip(1);
+            let each = drifts.flat_map(|drift| {
+                kept.iter().map(move |(time, bend)| Candidate {
+                    step: Step {
+                        time: *time,
+                        drift,
+                        bend: *bend,
+                    },
+                    shape: Shape::Slope,
+                })
+            });
+            each.collect::<Vec<Candidate>>()
         };
-        let every: Vec<Candidate> = from_nothing.skip(1).flat_map(of).collect();
-        Self(vec![every; places().count()])
+        Self(places().map(|(_, group)| of(group)).collect())
     }
 
     pub fn times(first: &Needed) -> Self {
         let of = |steps: &BTreeMap<Step, i32>| {
-            let mut drifts: Vec<i32> = steps.keys().map(|step| step.drift).collect();
+            let (bent, timed): (Vec<Step>, Vec<Step>) =
+                steps.keys().copied().partition(|step| step.bend.is_some());
+            let mut drifts: Vec<i32> = timed.iter().map(|step| step.drift).collect();
             drifts.sort_unstable();
             drifts.dedup();
-            let steps = drifts
-                .into_iter()
-                .flat_map(|drift| (0..TIMES.len()).map(move |time| Step { time, drift }));
-            steps
+            let timed = drifts.into_iter().flat_map(|drift| {
+                (0..TIMES.len()).map(move |time| Step {
+                    time,
+                    drift,
+                    bend: None,
+                })
+            });
+            timed
+                .chain(bent)
                 .flat_map(|step| Shape::ALL.map(|shape| Candidate { step, shape }))
                 .collect()
         };

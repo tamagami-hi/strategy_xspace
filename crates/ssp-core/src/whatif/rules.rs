@@ -1,6 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::greeks::black76;
 use crate::whatif::average::{Moment, Settling};
+use crate::whatif::bent::Bending;
 use crate::whatif::cut::Cut;
 
 const STEPS: usize = 10;
@@ -11,12 +12,14 @@ pub const SLOPE: f64 = 0.05;
 pub struct Alone {
     pub time: f64,
     pub drift: f64,
+    pub bend: Option<f64>,
 }
 
 impl Alone {
     pub const NOTHING: Self = Self {
         time: 0.0,
         drift: 0.0,
+        bend: None,
     };
 
     pub fn grown(self, passed: f64) -> f64 {
@@ -44,6 +47,8 @@ pub struct Reads {
     keeps: f64,
     moved: [f64; STEPS + 1],
     stood: Option<[f64; STEPS + 1]>,
+    places: (f64, f64),
+    bending: Option<Bending>,
     tilt: f64,
     gone: f64,
     passed: f64,
@@ -51,24 +56,32 @@ pub struct Reads {
 
 impl Reads {
     pub fn sigma(&self, rule: Rule) -> Option<f64> {
-        let moved = |dials: Dials| at_time(&self.moved, dials.alone.time);
+        let (moved, stood) = self.places;
+        let moved = |dials: Dials| self.read(&self.moved, moved, dials.alone);
         let (sigma, dials) = match rule {
             Rule::Moves => return Some(self.moved[0]),
             Rule::Keeps => return Some(self.keeps),
             Rule::Blend(dials) => {
-                let stood = at_time(self.stood.as_ref()?, dials.alone.time);
-                (blended(moved(dials), stood, dials), dials)
+                let stood = self.read(self.stood.as_ref()?, stood, dials.alone)?;
+                (blended(moved(dials)?, stood, dials), dials)
             }
             Rule::Height(dials) => {
                 let lift = dials.answer * self.tilt * self.gone;
-                (moved(dials) + lift, dials)
+                (moved(dials)? + lift, dials)
             }
             Rule::Slope(dials) => {
                 let lift = dials.answer * SLOPE * self.gone;
-                (moved(dials) - lift, dials)
+                (moved(dials)? - lift, dials)
             }
         };
         Some(sigma * dials.alone.grown(self.passed))
+    }
+
+    fn read(&self, sigmas: &[f64; STEPS + 1], place: f64, alone: Alone) -> Option<f64> {
+        match alone.bend {
+            None => Some(at_time(sigmas, alone.time)),
+            Some(number) => Some(self.bending?.by(number).of(place, sigmas[0])),
+        }
     }
 
     pub fn are_for_every_rule(&self) -> bool {
@@ -126,6 +139,8 @@ impl<'a> Ahead<'a> {
             keeps: height,
             moved: [height; STEPS + 1],
             stood: Some([height; STEPS + 1]),
+            places: (0.0, 0.0),
+            bending: Bending::of(self.cut, self.cut.moment.tau),
             tilt: self.cut.tilt,
             gone: 0.0,
             passed: 0.0,
@@ -133,6 +148,8 @@ impl<'a> Ahead<'a> {
         if !self.is_settled() {
             let (moved, stood) = self.places(strike)?;
             reads.keeps = self.cut.at(self.cut.place(strike)?)?;
+            reads.places = (moved, stood);
+            reads.bending = Bending::of(self.cut, self.to.tau);
             reads.gone = self.gone();
             reads.passed = self.passed();
             let along = |place: f64| {
@@ -153,7 +170,13 @@ impl<'a> Ahead<'a> {
             return Some(self.cut.height);
         }
         let (moved, stood) = self.places(strike)?;
-        let at = |place: f64, dials: Dials| self.cut.at(place * self.stretch(dials.alone.time));
+        let at = |place: f64, dials: Dials| match dials.alone.bend {
+            None => self.cut.at(place * self.stretch(dials.alone.time)),
+            Some(number) => {
+                let bending = Bending::of(self.cut, self.to.tau)?;
+                bending.by(number).at(self.cut, place)
+            }
+        };
         let (sigma, dials) = match rule {
             Rule::Moves => return self.cut.at(moved),
             Rule::Keeps => return self.cut.at(self.cut.place(strike)?),
@@ -229,3 +252,7 @@ pub fn predict(cut: &Cut, rule: Rule, to: Moment, side: Side, strike: f64) -> Op
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/rules.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/rules_bent.rs"]
+mod bent_tests;

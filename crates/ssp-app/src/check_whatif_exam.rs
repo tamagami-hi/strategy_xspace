@@ -6,6 +6,7 @@ use crate::check_whatif::{
 use crate::cli_whatif::ExamArgs;
 use serde_json::{Value, json};
 use ssp_core::results::json::write_json;
+use ssp_core::whatif::bends_read::NO_BENDS;
 use ssp_core::whatif::held::Ready;
 use ssp_core::whatif::judge::NoDay;
 use ssp_core::whatif::limits::Limits;
@@ -33,7 +34,7 @@ const MENDED_BY_A_ROW: [NoDay; 2] = [NoDay::NoSession, NoDay::NoRate];
 
 pub(crate) struct Chosen {
     pub(crate) rule: ChosenRule,
-    sha256: String,
+    pub(crate) sha256: String,
 }
 
 pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), String> {
@@ -92,6 +93,8 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
         tested_from: least.tested_from,
         threads: folders.threads,
         dials: DialsOf::EveryDayAlike,
+        bends: NO_BENDS.clone(),
+        form: None,
     };
     let scope = match args.question {
         Question::RuleSensex => Some(Scope::Sensex),

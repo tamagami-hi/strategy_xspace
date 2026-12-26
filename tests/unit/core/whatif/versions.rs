@@ -166,7 +166,7 @@ fn version(dials: DialsOf, errors: &dyn Fn(i32, usize) -> f64) -> Version {
     let days = days
         .iter()
         .map(|day| day.of_rules(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
-    Version::of((dials, numbers), Vec::new(), days.collect(), None)
+    Version::of((dials, numbers), Vec::new(), days.collect(), (None, None))
 }
 
 #[test]

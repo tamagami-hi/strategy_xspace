@@ -1,29 +1,43 @@
 use crate::whatif::cut::Cut;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Bent<'a> {
-    cut: &'a Cut,
+pub struct Bending {
+    height: f64,
+    tilt: f64,
+    bend: f64,
+    gone: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bent {
+    start: f64,
+    tilt: f64,
     height: f64,
     grown: f64,
 }
 
-impl<'a> Bent<'a> {
-    pub fn new(cut: &'a Cut, left: f64, number: f64) -> Option<Self> {
-        Some(Self::grown(
-            cut,
-            cut.curve?,
-            (cut.moment.tau / left).powf(number),
-        ))
+impl Bending {
+    pub fn of(cut: &Cut, left: f64) -> Option<Self> {
+        Some(Self {
+            height: cut.height,
+            tilt: cut.tilt,
+            bend: cut.curve?,
+            gone: cut.moment.tau / left,
+        })
     }
 
-    fn grown(cut: &'a Cut, bend: f64, grown: f64) -> Self {
-        Self {
-            cut,
-            height: cut.height - (grown - 1.0) * bend,
+    pub fn by(self, number: f64) -> Bent {
+        let grown = self.gone.powf(number);
+        Bent {
+            start: self.height,
+            tilt: self.tilt,
+            height: self.height - (grown - 1.0) * self.bend,
             grown,
         }
     }
+}
 
+impl Bent {
     pub fn height(&self) -> f64 {
         self.height
     }
@@ -32,10 +46,14 @@ impl<'a> Bent<'a> {
         ((1.0 + self.grown.powi(2)) / 2.0).sqrt()
     }
 
-    pub fn at(&self, x: f64) -> Option<f64> {
-        let lean = self.cut.tilt * x;
-        let rest = self.cut.at(x)? - self.cut.height - lean;
-        Some(self.height + lean * self.grown.sqrt() + rest * self.grown)
+    pub fn of(&self, x: f64, sigma: f64) -> f64 {
+        let lean = self.tilt * x;
+        let rest = sigma - self.start - lean;
+        self.height + lean * self.grown.sqrt() + rest * self.grown
+    }
+
+    pub fn at(&self, cut: &Cut, x: f64) -> Option<f64> {
+        Some(self.of(x, cut.at(x)?))
     }
 }
 

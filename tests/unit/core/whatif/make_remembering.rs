@@ -13,7 +13,11 @@ fn made_up(date: Date, falls: f32) -> DayCells {
     let curve: Vec<f32> = curve.collect();
     let cell = Cell {
         key,
-        step: Step { time: 0, drift: 0 },
+        step: Step {
+            time: 0,
+            drift: 0,
+            bend: None,
+        },
         curves: [curve.clone(), curve.clone(), curve],
         grown: Default::default(),
     };

@@ -12,7 +12,11 @@ impl Dialled for Fixed {
 
     fn alone(&self, _: Key) -> Option<Alone> {
         let time = self.1;
-        Some(Alone { time, drift: 0.0 })
+        Some(Alone {
+            time,
+            drift: 0.0,
+            bend: None,
+        })
     }
 
     fn dial(&self, _: Key) -> Option<Dial> {

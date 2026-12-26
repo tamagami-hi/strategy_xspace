@@ -232,7 +232,11 @@ fn known(at: usize, vix: f64, group: Group, usual_days: f64, truth: f64) -> DayC
         vix,
         cells: vec![Cell {
             key: key(After::Close, group, Way::Fall),
-            step: Step { time: 0, drift: 0 },
+            step: Step {
+                time: 0,
+                drift: 0,
+                bend: None,
+            },
             curves: [nodes.clone(), nodes.clone(), nodes],
             grown: [grown.clone(), grown.clone(), grown],
         }],
@@ -277,7 +281,11 @@ fn a_calm_and_a_nervous_dial_part_at_the_median_vix_of_their_making_days() {
     assert!(matches!(few.at(form, at).unwrap().dial, Dial::One { .. }));
 }
 
-pub(crate) const BESIDE: Step = Step { time: 4, drift: 3 };
+pub(crate) const BESIDE: Step = Step {
+    time: 4,
+    drift: 3,
+    bend: None,
+};
 
 pub(crate) fn beside(step: Step) -> YearRule {
     let days = two_steps_a_day();
@@ -302,7 +310,17 @@ fn two_steps_a_day() -> Vec<DayCells> {
 #[test]
 fn a_dial_is_made_from_the_cells_of_its_year_s_time_dial_and_drift_and_names_both() {
     let at = key(After::Close, Group::OneLeft, Way::Fall);
-    for (step, truth) in [(Step { time: 0, drift: 0 }, 0.6), (BESIDE, 1.4)] {
+    for (step, truth) in [
+        (
+            Step {
+                time: 0,
+                drift: 0,
+                bend: None,
+            },
+            0.6,
+        ),
+        (BESIDE, 1.4),
+    ] {
         let rule = beside(step);
         let made = rule.at(ONE, at).unwrap();
         assert_eq!((dial(made), made.time.step), (truth, step));
@@ -314,7 +332,14 @@ fn a_dial_is_made_from_the_cells_of_its_year_s_time_dial_and_drift_and_names_bot
     }
     for other in [(9, 0), (4, 0), (0, 3)] {
         let (time, drift) = other;
-        assert!(beside(Step { time, drift }).is_empty());
+        assert!(
+            beside(Step {
+                time,
+                drift,
+                bend: None
+            })
+            .is_empty()
+        );
     }
 }
 
