@@ -1,4 +1,4 @@
-use crate::admin_rows::{AdminRows, read_admin_rows};
+use crate::admin_rows::read_admin_rows;
 use crate::check::COMPLETE;
 use crate::check_whatif::{Least, add, begin, head, held, unwritten, write};
 use crate::check_whatif_exam::{chosen, judged_rule};
@@ -7,12 +7,13 @@ use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::clock::unix_second;
 use ssp_core::results::json::write_json;
-use ssp_core::whatif::behind::{Behind, Form};
-use ssp_core::whatif::days::{Day, Index};
-use ssp_core::whatif::judge::{self, Timed};
-use ssp_core::whatif::known::{Before, Known, NotKnown};
-use ssp_core::whatif::looking::{Asks, ToLookAt, days_before};
+use ssp_core::whatif::behind::Form;
+use ssp_core::whatif::days::Index;
+use ssp_core::whatif::judge;
+use ssp_core::whatif::known::NotKnown;
+use ssp_core::whatif::looking::{Asks, ToLookAt};
 use ssp_core::whatif::measure::NO_RULE;
+use ssp_core::whatif::one_day::{self, OneDay};
 use ssp_core::whatif::past_file::read_past;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::paths::Dice;
@@ -31,7 +32,6 @@ const FORM: Form = Form {
 
 struct Around<'a> {
     known: judge::Known<'a>,
-    rows: &'a AdminRows,
     table: PastTable,
     rule: InYear<'a>,
     least_past_days: usize,
@@ -57,7 +57,6 @@ pub(crate) fn redrawn(args: &RedrawArgs, least: &Least) -> Result<(u8, Value), S
     let held = held(folders, &rows, index, least)?;
     let around = Around {
         known: held.known(),
-        rows: &rows,
         table: PastTable::of(&past),
         rule,
         least_past_days: least.past_days,
@@ -107,42 +106,21 @@ impl Around<'_> {
         args: &RedrawArgs,
         day: &D,
     ) -> Result<(Vec<Page>, Map<String, Value>), String> {
-        let (index, date) = (self.known.index, args.day);
-        let expiry = day.expiry().ok_or("its options name no expiry")?;
-        let trading = self.known.trading.going_on(expiry);
-        let days = trading.through(date, expiry);
-        let days = days.ok_or("the trading days to its expiry are not known")?;
-        let of = Day {
-            date,
-            expiry,
-            days_left: days.len() - 1,
+        let around = one_day::Around {
+            known: self.known,
+            table: &self.table,
+            recent: args.recent.as_ref().unwrap_or(&args.folders.candles),
+            asks: Asks::ToLook,
         };
-        let known = judge::Known {
-            trading: &trading,
-            ..self.known
-        };
-        let timed = Timed::of(of, &known).map_err(|reason| reason.name().to_string())?;
-        let recent = args.recent.as_ref().unwrap_or(&args.folders.candles);
-        let before = days_before(
-            (recent, Asks::ToLook),
-            (index, date),
-            &trading,
-            &self.rows.sessions,
-        )?;
-        let behind = Behind::of((of, &timed), &self.table, &known, &before.week, FORM);
-        let behind = behind.map_err(|reason| reason.to_string())?;
+        let of = OneDay::of(day, around)?;
+        let behind = of.behind(FORM).map_err(|reason| reason.to_string())?;
         let dice = Dice {
             seed: args.seed,
             paths: args.paths,
             least_past_days: self.least_past_days,
         };
         let page = |minute: Time| -> Result<Page, NotKnown> {
-            let stands = Before {
-                day: of,
-                timed: &timed,
-                evening: before.evening,
-            };
-            let known = Known::at(day, unix_second(date, minute), stands)?;
+            let known = of.known(unix_second(args.day, minute))?;
             let how = (dice, &asked(&known)[..], args.folders.threads);
             let picture = picture(&known, &behind, &self.rule, how)?;
             let [paths, prices] = picture.took.map(|took| took.as_millis() as u64);
@@ -175,4 +153,4 @@ impl Around<'_> {
 
 #[cfg(test)]
 #[path = "../../../tests/unit/app/check_whatif_redraw.rs"]
-mod tests;
+pub(crate) mod tests;

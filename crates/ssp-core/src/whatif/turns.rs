@@ -7,6 +7,7 @@ use crate::whatif::spot::MINUTE;
 pub const LEGS: [f64; 4] = [0.5, 0.75, 1.0, 1.25];
 pub const BACKS: [f64; 3] = [0.5, 0.75, 1.0];
 const HARD: usize = 1;
+pub const HARD_LEG: f64 = LEGS[HARD];
 const FULL: usize = 1;
 const DECIDED_AT: usize = 30;
 const UNTIL: usize = 360;

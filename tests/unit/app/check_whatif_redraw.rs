@@ -74,12 +74,12 @@ fn rows(date: Date, seed: usize) -> Vec<PastMinute> {
     (0..=375).map(of).collect()
 }
 
-struct Ready {
-    place: Place,
+pub(crate) struct Ready {
+    pub(crate) place: Place,
 }
 
 impl Ready {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let place = Place::new();
         passing(&place);
         copy(&what_if(), &place.path("candles"));

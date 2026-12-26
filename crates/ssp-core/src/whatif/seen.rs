@@ -1,15 +1,16 @@
 use crate::whatif::behind::Behind;
 use crate::whatif::fast::FAST;
 use crate::whatif::hours_after::HoursAfter;
+use crate::whatif::judging::{Start, third_of};
 use crate::whatif::known::Known;
 use crate::whatif::luck::{Stands, bell_miss, miss};
+use crate::whatif::mark::EDGE;
 use crate::whatif::paths::Paths;
 use crate::whatif::real_way::{Moves, RealWay, moves};
 use crate::whatif::turns::{Turns, turns_until};
 use crate::whatif::ways::{WHOLE, logs, whole};
 use time::Date;
 
-pub const EDGE: usize = 100;
 pub const ENDS: [(&str, Option<usize>); 3] = [
     ("15_minutes", Some(15)),
     ("60_minutes", Some(60)),
@@ -216,6 +217,14 @@ pub fn seen(known: &Known, behind: &Behind, paths: &Paths, way: &RealWay) -> Opt
         turned,
         real_after,
         paths_after: after(&path_logs),
+    })
+}
+
+pub fn day_seen<D>(start: &Start<'_, D>) -> Option<Seen> {
+    let seen = seen(start.known, start.behind, start.paths, start.way)?;
+    Some(Seen {
+        third: third_of(start.limits, seen.vix * PERCENT),
+        ..seen
     })
 }
 

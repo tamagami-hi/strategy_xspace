@@ -83,6 +83,15 @@ impl Stands {
         stands
     }
 
+    pub fn untied(self, dice: &mut SplitMix64) -> Self {
+        let before = dice.below(self.alike as u64 + 1) as usize;
+        Self {
+            under: self.under + before,
+            alike: 0,
+            ..self
+        }
+    }
+
     fn place(self, one_in: usize) -> usize {
         (self.of / one_in).max(1)
     }

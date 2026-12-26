@@ -3,7 +3,7 @@ use crate::whatif::seen::tests::Made;
 
 const DAYS: usize = 420;
 
-fn days(
+pub(crate) fn days(
     count: usize,
     real: impl Fn(usize, f64) -> (f64, f64),
     path: impl Fn(&mut Made) -> f64 + Copy,
@@ -40,7 +40,12 @@ fn days_drawn_as_the_paths_are_pass_every_mark_and_wilder_ones_fail_at_both_edge
     for mark in EVERY {
         assert_eq!(failed(&right, mark), [] as [String; 0], "{mark}");
     }
-    assert!(gate(&right));
+    let asked = gate(&right);
+    let earlier = (1..=9).map(|half| format!("B8 {}", clock_of(half)));
+    let mut missing: Vec<String> = earlier.collect();
+    missing.push(format!("B9 {PINNED}"));
+    assert_eq!((asked.missing, asked.failed), (missing, vec![]));
+    assert!(!asked.passes && groups_without_a_day(&[]).len() == 7);
     let few = right
         .iter()
         .find(|mark| mark.group == "expiry_day")
@@ -56,7 +61,7 @@ fn days_drawn_as_the_paths_are_pass_every_mark_and_wilder_ones_fail_at_both_edge
     for side in ["below at close", "above at close"] {
         assert!(edges.contains(&side.to_string()), "{edges:?}");
     }
-    assert!(!gate(&wilder));
+    assert!(gate(&wilder).failed.contains(&"B1 close".to_string()));
 }
 
 #[test]

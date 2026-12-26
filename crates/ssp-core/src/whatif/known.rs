@@ -85,7 +85,7 @@ pub struct SmallSoFar {
 }
 
 impl SmallSoFar {
-    fn of(day: &impl PlayedDay, (timed, index): (&Timed, &Minutes), until: u64) -> Self {
+    pub fn of(day: &impl PlayedDay, (timed, index): (&Timed, &Minutes), until: u64) -> Self {
         let open = timed.hours.open;
         let (mut marks, mut gaps, mut now) = (vec![UNREAD], Vec::new(), UNREAD);
         for ends in (open + MINUTE..=until).step_by(MINUTE as usize) {

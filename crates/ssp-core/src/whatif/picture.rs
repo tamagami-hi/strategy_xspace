@@ -49,22 +49,27 @@ pub fn at_the_money(known: &Known) -> Option<f64> {
     priced.min_by(|a, b| (a - forward).abs().total_cmp(&(b - forward).abs()))
 }
 
-pub fn asked(known: &Known) -> Vec<Contract> {
-    let forward = known.cut().forward;
-    let nearest = |side: Side, wanted: f64| {
-        let prices = known.prices();
-        let priced = prices.strikes.iter().copied();
-        let priced = priced.filter(|strike| prices.price(side, *strike).is_some());
-        priced.min_by(|a, b| (a - wanted).abs().total_cmp(&(b - wanted).abs()))
+pub fn further_out(known: &Known, side: Side, out: f64) -> Option<Contract> {
+    let sign = match side {
+        Side::Put => -1.0,
+        Side::Call => 1.0,
     };
+    let wanted = known.cut().forward * (1.0 + sign * out);
+    let prices = known.prices();
+    let priced = prices.strikes.iter().copied();
+    let priced = priced.filter(|strike| prices.price(side, *strike).is_some());
+    let nearest = priced.min_by(|a, b| (a - wanted).abs().total_cmp(&(b - wanted).abs()));
+    nearest.map(|strike| Contract { side, strike })
+}
+
+pub fn asked(known: &Known) -> Vec<Contract> {
     let mut asked = Vec::new();
     let near = at_the_money(known);
     let money = near.map(|strike| [Side::Call, Side::Put].map(|side| Contract { side, strike }));
     asked.extend(money.into_iter().flatten());
-    for (side, sign) in [(Side::Put, -1.0), (Side::Call, 1.0)] {
+    for side in [Side::Put, Side::Call] {
         for out in FURTHER_OUT {
-            let strike = nearest(side, forward * (1.0 + sign * out));
-            let found = strike.map(|strike| Contract { side, strike });
+            let found = further_out(known, side, out);
             asked.extend(found.filter(|found| !asked.contains(found)));
         }
     }

@@ -1,81 +1,24 @@
 use crate::whatif::hours_after::{AFTER, HoursAfter, Sums, beside};
-use crate::whatif::luck::{Stands, band, pairs, pairs_by_luck};
-use crate::whatif::seen::{AtTheEnd, EDGE, ENDS, RIVALS, Seen};
+use crate::whatif::luck::{Stands, pairs, pairs_by_luck};
+use crate::whatif::mark::{
+    EVERY_TIME, FIVE_IN_100, Mark, Named, SIDES, TO_WATCH, alike, counts, edges, ranges,
+};
+use crate::whatif::pin::PINNED;
+use crate::whatif::seen::{AtTheEnd, ENDS, RIVALS, Seen};
 use crate::whatif::ways::WHOLE;
-use serde_json::{Value, json};
 
+pub const ALL_DAYS: &str = "all_days";
 const SEED: u64 = 0x5E34_2026_1227;
-const FIVE_IN_100: usize = 20;
-const A_QUARTER: usize = 4;
-const MANY_DAYS: usize = 140;
-const MANY_FOR_THE_HALF: usize = 400;
-const EVERY_TIME: f64 = 0.99;
-const TO_WATCH: f64 = 0.95;
 const TURNS: f64 = 0.98;
 const WITHIN_A_TENTH: f64 = 0.10;
 const AFTER_WITHIN: [f64; 2] = [0.075, 0.10];
 pub const THIRDS: [&str; 3] = ["calm", "middle", "nervous"];
 const LEFT: [&str; 3] = ["expiry_day", "1_day_left", "2_or_more_left"];
 const FROM_AN_HOUR: usize = 1;
-
-type IsOutside = fn(Stands, usize) -> bool;
-const SIDES: [(&str, IsOutside); 2] = [("below", Stands::is_below), ("above", Stands::is_above)];
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Mark {
-    pub mark: &'static str,
-    pub what: String,
-    pub group: &'static str,
-    pub days: usize,
-    pub found: f64,
-    pub band: [f64; 2],
-    pub passes: bool,
-    pub word: Option<&'static str>,
-}
-
-impl Mark {
-    fn of(
-        (mark, what, group): (&'static str, &str, &'static str),
-        days: usize,
-        (found, band): (f64, [f64; 2]),
-    ) -> Self {
-        Self {
-            mark,
-            what: what.to_string(),
-            group,
-            days,
-            found,
-            band,
-            passes: band[0] <= found && found <= band[1],
-            word: None,
-        }
-    }
-
-    fn with(self, word: Option<&'static str>) -> Self {
-        Self { word, ..self }
-    }
-
-    pub fn json(&self) -> Value {
-        json!({
-            "mark": self.mark,
-            "what": self.what,
-            "group": self.group,
-            "days": self.days,
-            "found": self.found,
-            "band": self.band,
-            "passes": self.passes,
-            "word": self.word,
-        })
-    }
-}
-
-fn counts(shares: &[f64], level: f64) -> [f64; 2] {
-    band(shares, level).map(|count| count as f64)
-}
-
-fn alike(days: usize, share: f64, level: f64) -> [f64; 2] {
-    counts(&vec![share; days], level)
-}
+const JUDGING_RIVALS: usize = 2;
+const HALF_HOURS: usize = 12;
+const FAST: &str = "fast days that close outside";
+const TURNED: &str = "days that turn";
 
 struct Group<'a> {
     name: &'static str,
@@ -87,7 +30,7 @@ fn groups(seen: &[Seen]) -> Vec<Group<'_>> {
         name,
         days: seen.iter().filter(|day| holds(day)).collect(),
     };
-    let mut groups = vec![of("all_days", &|_| true)];
+    let mut groups = vec![of(ALL_DAYS, &|_| true)];
     let thirds = THIRDS.iter().enumerate();
     groups.extend(thirds.map(|(third, name)| of(name, &|day| day.third == Some(third))));
     let left = LEFT.iter().enumerate();
@@ -101,53 +44,26 @@ impl Group<'_> {
         ends.filter_map(|day| day.ends[end].as_ref()).collect()
     }
 
-    fn is_all(&self) -> bool {
-        self.name == "all_days"
+    fn stands(&self, end: usize) -> Vec<Stands> {
+        self.at(end).iter().map(|at| at.stands).collect()
     }
 
-    fn ranges(&self, marks: &mut Vec<Mark>) {
-        for (end, (name, _)) in ENDS.iter().enumerate().skip(FROM_AN_HOUR) {
-            let at = self.at(end);
-            let held = |one_in: usize| {
-                let within = at.iter().filter(|at| at.stands.is_within(one_in));
-                within.count() as f64
-            };
-            let days = at.len();
-            if days == 0 {
-                continue;
-            }
-            let many = self.is_all() || days >= MANY_DAYS;
-            let ninety = match many {
-                true => [0.85, 0.95].map(|share| share * days as f64),
-                false => alike(days, 0.9, TO_WATCH),
-            };
-            let mark = Mark::of(("B1", name, self.name), days, (held(FIVE_IN_100), ninety));
-            marks.push(mark.with((!many).then_some("few_days")));
-            if self.is_all() || days >= MANY_FOR_THE_HALF {
-                let half = [0.45, 0.55].map(|share| share * days as f64);
-                let mark = ("B2", *name, self.name);
-                marks.push(Mark::of(mark, days, (held(A_QUARTER), half)));
-            }
+    fn named<'b>(&self, what: &'b str) -> Named<'b> {
+        Named {
+            what,
+            group: self.name,
+            all: self.name == ALL_DAYS,
         }
     }
 
-    fn edges(&self, marks: &mut Vec<Mark>) {
-        for (end, (name, _)) in ENDS.iter().enumerate() {
-            let at = self.at(end);
-            if at.is_empty() {
-                continue;
-            }
-            for (side, is_outside) in SIDES {
-                let outside = at.iter().filter(|at| is_outside(at.stands, EDGE)).count() as f64;
-                let one = 1.0 / EDGE as f64;
-                let bands = [EVERY_TIME, TO_WATCH].map(|level| alike(at.len(), one, level));
-                let what = format!("{side} at {name}");
-                let mark = Mark::of(("B3", &what, self.name), at.len(), (outside, bands[0]));
-                let narrow = bands[1][0] <= outside && outside <= bands[1][1];
-                let watch = (mark.passes && !narrow).then_some("to_watch");
-                marks.push(mark.with(watch));
-            }
-        }
+    fn ranges(&self) -> impl Iterator<Item = Mark> + '_ {
+        let ends = ENDS.iter().enumerate().skip(FROM_AN_HOUR);
+        ends.flat_map(|(end, (name, _))| ranges(["B1", "B2"], self.named(name), &self.stands(end)))
+    }
+
+    fn edges(&self) -> impl Iterator<Item = Mark> + '_ {
+        let ends = ENDS.iter().enumerate();
+        ends.flat_map(|(end, (name, _))| edges("B3", self.named(name), &self.stands(end)))
     }
 }
 
@@ -189,9 +105,14 @@ fn sharp(all: &Group<'_>, marks: &mut Vec<Mark>) {
             let what = format!("{name} beside {beside}");
             let least = mean(&|at| at.rivals[rival]);
             let mark = Mark::of(("B5", &what, all.name), at.len(), (own, [0.0, least]));
-            marks.push(mark.with((rival == RIVALS.len() - 1).then_some("shown")));
+            marks.push(mark.with((rival >= JUDGING_RIVALS).then_some("shown")));
         }
     }
+}
+
+fn clock_of(half_hour: usize) -> String {
+    let minute = 9 * 60 + 15 + half_hour * 30;
+    format!("from {:02}:{:02}", minute / 60, minute % 60)
 }
 
 fn widening(all: &Group<'_>, marks: &mut Vec<Mark>) {
@@ -203,8 +124,7 @@ fn widening(all: &Group<'_>, marks: &mut Vec<Mark>) {
             (real + half.real, paths + half.paths)
         });
         if paths > 0.0 {
-            let minute = 9 * 60 + 15 + of_the_day * 30;
-            let what = format!("from {:02}:{:02}", minute / 60, minute % 60);
+            let what = clock_of(of_the_day);
             let allowed = [1.0 - WITHIN_A_TENTH, 1.0 + WITHIN_A_TENTH];
             let found = (real / paths, allowed);
             marks.push(Mark::of(("B8", &what, all.name), here().count(), found));
@@ -215,10 +135,8 @@ fn widening(all: &Group<'_>, marks: &mut Vec<Mark>) {
 fn by_shares(all: &Group<'_>, marks: &mut Vec<Mark>) {
     let fast: Vec<_> = all.days.iter().map(|day| day.fast_and_outside).collect();
     let turned: Vec<_> = all.days.iter().filter_map(|day| day.turned).collect();
-    for (mark, what, days, level) in [
-        ("B4", "fast days that close outside", fast, TO_WATCH),
-        ("B10", "days that turn", turned, TURNS),
-    ] {
+    for (mark, what, days, level) in [("B4", FAST, fast, TO_WATCH), ("B10", TURNED, turned, TURNS)]
+    {
         let shares: Vec<f64> = days.iter().map(|day| day.paths).collect();
         let count = days.iter().filter(|day| day.real).count() as f64;
         let found = (count, counts(&shares, level));
@@ -260,10 +178,10 @@ pub fn marks(seen: &[Seen]) -> Vec<Mark> {
     let mut marks = Vec::new();
     let groups = groups(seen);
     for group in &groups {
-        group.ranges(&mut marks);
+        marks.extend(group.ranges());
     }
     for group in &groups[..=THIRDS.len()] {
-        group.edges(&mut marks);
+        marks.extend(group.edges());
     }
     let all = &groups[0];
     by_shares(all, &mut marks);
@@ -275,13 +193,58 @@ pub fn marks(seen: &[Seen]) -> Vec<Mark> {
     marks
 }
 
-pub fn gate(marks: &[Mark]) -> bool {
-    let mut judging = marks.iter().filter(|mark| {
-        mark.group == "all_days" && mark.mark != "hour_after" && mark.word != Some("shown")
-    });
-    judging.all(|mark| mark.passes)
+#[derive(Debug, Clone, PartialEq)]
+pub struct Gate {
+    pub passes: bool,
+    pub missing: Vec<String>,
+    pub failed: Vec<String>,
+}
+
+fn asked_for() -> Vec<(&'static str, String)> {
+    let ends = || ENDS.iter().skip(FROM_AN_HOUR).map(|(name, _)| *name);
+    let named = |mark: &'static str| ends().map(move |end| (mark, end.to_string()));
+    let mut asked: Vec<(&str, String)> = ["B1", "B2", "B7"].into_iter().flat_map(named).collect();
+    for (end, _) in ENDS {
+        asked.extend(SIDES.map(|(side, _)| ("B3", format!("{side} at {end}"))));
+    }
+    asked.push(("B4", FAST.to_string()));
+    for end in ends() {
+        let rivals = RIVALS.iter().take(JUDGING_RIVALS);
+        asked.extend(rivals.map(|rival| ("B5", format!("{end} beside {rival}"))));
+    }
+    for part in WHOLE {
+        asked.extend(SIDES.map(|(side, _)| ("B6", format!("{part} {side}"))));
+    }
+    asked.extend((1..=HALF_HOURS).map(|half| ("B8", clock_of(half))));
+    asked.push(("B9", PINNED.to_string()));
+    asked.push(("B10", TURNED.to_string()));
+    asked
+}
+
+pub fn gate(marks: &[Mark]) -> Gate {
+    let (mut missing, mut failed) = (Vec::new(), Vec::new());
+    for (mark, what) in asked_for() {
+        let mut found = marks.iter();
+        let name = format!("{mark} {what}");
+        match found.find(|held| (held.mark, &held.what, held.group) == (mark, &what, ALL_DAYS)) {
+            Some(held) if held.passes => {}
+            Some(held) if held.days > 0 => failed.push(name),
+            _ => missing.push(name),
+        }
+    }
+    Gate {
+        passes: missing.is_empty() && failed.is_empty(),
+        missing,
+        failed,
+    }
+}
+
+pub fn groups_without_a_day(seen: &[Seen]) -> Vec<&'static str> {
+    let groups = groups(seen).into_iter();
+    let empty = groups.filter(|group| group.days.is_empty());
+    empty.map(|group| group.name).collect()
 }
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/ranges.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -7,6 +7,7 @@ use crate::whatif::dice::{Weights, day_of};
 use crate::whatif::errors::Dialled;
 use crate::whatif::fades::{Fades, Small, Stood, TILT, halves};
 use crate::whatif::form::Way;
+use crate::whatif::growth::Growth;
 use crate::whatif::halt::Halts;
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::price::{LONGEST, alone};
@@ -166,15 +167,24 @@ fn ready(
     })
 }
 
+pub fn growth_of(
+    known: &Known,
+    behind: &Behind,
+    dialled: &dyn Dialled,
+    from: usize,
+) -> Option<Option<Growth>> {
+    let place = (behind.group(from), Way::Fall);
+    let rule = rule_after(LONGEST, dialled, place, (known.evening().vix, 0.0));
+    Some(alone(rule)?.bend)
+}
+
 fn fades(
     known: &Known,
     behind: &Behind,
     dialled: &dyn Dialled,
     (from, count, ready): (usize, usize, &[Ready]),
 ) -> Option<Fades> {
-    let place = (behind.group(from), Way::Fall);
-    let rule = rule_after(LONGEST, dialled, place, (known.evening().vix, 0.0));
-    let growth = alone(rule)?.bend;
+    let growth = growth_of(known, behind, dialled, from)?;
     let alike = behind.alike().iter();
     let stood: Vec<Stood> = alike
         .map(|then| behind.stood(then, growth.as_ref()))

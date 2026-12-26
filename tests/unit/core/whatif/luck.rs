@@ -82,3 +82,22 @@ fn a_miss_is_the_one_by_hand_and_a_bell_s_own_is_that_of_many_draws() {
         assert!((found - made).abs() < 0.01, "{found} {made}");
     }
 }
+
+#[test]
+fn a_real_value_that_equals_many_takes_each_place_among_them_as_often() {
+    let mut dice = SplitMix64::new(3);
+    let tied = Stands::among([1.0, 2.0, 2.0, 2.0, 5.0].into_iter(), 2.0);
+    let mut places = [0; 5];
+    for _ in 0..4_000 {
+        let found = tied.untied(&mut dice);
+        assert_eq!((found.alike, found.of), (0, 5));
+        places[found.under] += 1;
+    }
+    assert_eq!(places[0], 0);
+    assert!(
+        places[1..].iter().all(|count| (900..1_100).contains(count)),
+        "{places:?}"
+    );
+    let alone = Stands::among([1.0, 3.0].into_iter(), 2.0);
+    assert_eq!(alone.untied(&mut dice), alone);
+}

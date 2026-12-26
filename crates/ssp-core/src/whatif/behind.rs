@@ -7,7 +7,7 @@ use crate::whatif::days::Day;
 use crate::whatif::errors::Dialled;
 use crate::whatif::fades::{BEND, Read, Small, Stood, TILT};
 use crate::whatif::form::{Group, Way};
-use crate::whatif::growth::{Growth, gone};
+use crate::whatif::growth::Growth;
 use crate::whatif::judge;
 use crate::whatif::judge::Timed;
 use crate::whatif::known::{NotKnown, SmallSoFar};
@@ -15,6 +15,7 @@ use crate::whatif::past::MARK_EVERY;
 use crate::whatif::past_table::{DayThen, PastTable};
 use crate::whatif::size::{Lately, SizeFormula, Stand};
 use crate::whatif::spot::{Hours, MINUTE};
+use crate::whatif::unread::{less_usual, unread_from};
 use crate::whatif::walk::{Walk, Walks};
 use time::Date;
 
@@ -53,27 +54,6 @@ pub struct Then {
 fn minutes_left(clock: &Clock, open: u64, last: usize) -> Vec<f64> {
     let second = |at: usize| open + at as u64 * MINUTE;
     (0..=last).map(|at| clock.left(second(at))).collect()
-}
-
-fn unread_from(expiry: Date, days_left: usize, open: u64) -> usize {
-    let window = averaged_window(expiry).filter(|_| days_left == 0);
-    window.map_or(usize::MAX, |(opens, _)| ((opens - open) / MINUTE) as usize)
-}
-
-fn less_usual(
-    marks: &[Read],
-    (left, unread_from): (&[f64], usize),
-    growth: Option<&Growth>,
-) -> Vec<Read> {
-    let marks = marks.iter().zip(left.iter().step_by(EVERY)).enumerate();
-    let marks = marks.map(|(mark, ([gap, tilt, bend], left))| {
-        let usual = growth.map_or(0.0, |growth| growth.one_move_away(gone(*left)) - 1.0);
-        match mark * EVERY <= unread_from {
-            true => [*gap, *tilt, bend.map(|bend| bend - usual)],
-            false => [*gap, None, None],
-        }
-    });
-    marks.collect()
 }
 
 impl Then {
@@ -279,15 +259,29 @@ impl Behind {
         dialled: &dyn Dialled,
         vix: f64,
     ) -> Option<Vec<[Told; Way::ALL.len()]>> {
-        let group = self.group(run.from);
         let of = |at: usize| {
-            let minutes = (at - run.from) as f64;
-            let times = (self.left[run.from], self.left[at]);
-            let [fall, rise] =
-                Way::ALL.map(|way| Told::after(minutes, dialled, (group, way), vix, times));
+            let [fall, rise] = Way::ALL.map(|way| self.told_at((run.from, at), way, dialled, vix));
             Some([fall?, rise?])
         };
         (run.from + 1..=run.to).map(of).collect()
+    }
+
+    pub fn told_at(
+        &self,
+        (from, at): (usize, usize),
+        way: Way,
+        dialled: &dyn Dialled,
+        vix: f64,
+    ) -> Option<Told> {
+        let times = (self.left[from], self.left[at]);
+        let place = (self.group(from), way);
+        Told::after((at - from) as f64, dialled, place, vix, times)
+    }
+
+    pub fn small_of(&self, so_far: &SmallSoFar, growth: Option<&Growth>) -> Vec<Read> {
+        let (day, open) = (self.day, self.timed.hours.open);
+        let unread = unread_from(day.expiry, day.days_left, open);
+        less_usual(&so_far.marks, (&self.left, unread), growth)
     }
 
     pub fn size(&self, logs: &[f64], at: usize, vix: f64) -> f64 {
@@ -361,7 +355,7 @@ impl Behind {
     pub fn stands_off(&self, so_far: &SmallSoFar, at: usize, growth: Option<&Growth>) -> Small {
         let (day, open) = (self.day, self.timed.hours.open);
         let unread = unread_from(day.expiry, day.days_left, open);
-        let marks = less_usual(&so_far.marks, (&self.left, unread), growth);
+        let marks = self.small_of(so_far, growth);
         let mut now = less_usual(&[so_far.now], (&self.left[at..], unread), growth)[0];
         if at > unread {
             (now[TILT], now[BEND]) = (None, None);
