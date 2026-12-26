@@ -1,0 +1,246 @@
+use super::*;
+use crate::whatif::along::Told;
+use crate::whatif::along::tests::OneRule;
+use crate::whatif::average::Moment;
+use crate::whatif::behind::tests::{MadeDay, REMEMBERS, RULE, World, left, made_day, others};
+use crate::whatif::form::Shape;
+use crate::whatif::made::weekdays;
+use crate::whatif::paths::{Dice, paths};
+use crate::whatif::rules::Ahead;
+use crate::whatif::walk::tests::Bell;
+use time::macros::date;
+
+const DICE: Dice = Dice { seed: 8, paths: 53 };
+
+pub(crate) struct Play {
+    pub world: World,
+    pub today: MadeDay,
+}
+
+pub(crate) fn play(days_left: usize) -> Play {
+    let dates = weekdays(date!(2022 - 01 - 03), 150);
+    let mut bell = Bell::new(21);
+    let mut days = others(&dates[..130], &mut bell);
+    let of = |at: usize| left(dates[at], dates[at + days_left], days_left);
+    for at in (0..days.len()).step_by(4) {
+        days[at] = made_day(of(at), &mut bell, (1.2, 0.0, 0.1));
+    }
+    let mut today = made_day(of(140), &mut bell, (0.3, 0.0, 0.0));
+    today.ahead = [1.0, 1.003][days_left.min(1)];
+    Play {
+        world: World::of(&dates, days),
+        today,
+    }
+}
+
+const PUT: Side = Side::Put;
+const CALL: Side = Side::Call;
+
+fn near(found: f32, expected: f64, within: f64) {
+    let off = (f64::from(found) - expected).abs();
+    assert!(off <= within, "{found} for {expected}");
+}
+
+#[test]
+fn at_the_start_every_contract_costs_what_the_chain_says() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let paths = paths(&known, &behind, &RULE, DICE).unwrap();
+    let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+    let mut seen = 0;
+    for side in [CALL, PUT] {
+        for strike in known.prices().strikes.clone() {
+            let real = known.prices().price(side, strike).unwrap();
+            let priced = pricer.contract(Contract { side, strike });
+            assert_eq!((priced.count, priced.values.len()), (53, 53 * 316));
+            let start = priced.columns().at(0);
+            assert!(start.iter().all(|price| *price == start[0]));
+            near(start[0], real, 0.011);
+            seen += usize::from(real > 5.0);
+        }
+    }
+    assert!(seen > 20, "{seen}");
+}
+
+#[test]
+fn within_the_first_run_a_price_is_the_measured_rule_s_near_and_far_out() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 130), world.behind(today.day, REMEMBERS));
+    let (cut, timed) = (known.cut(), world.timed(today.day));
+    let rate = cut.moment.rate;
+    for bent in [false, true] {
+        let rule = OneRule {
+            shape: Shape::Slope,
+            bent,
+        };
+        let moves = [-0.011, -0.004, 0.0, 0.003, 0.012];
+        let told = |minutes: usize, movement: f64| {
+            let place = (behind.group(130), Way::of(0.0, movement));
+            let times = (behind.left(130), behind.left(130 + minutes));
+            Told::after(minutes as f64, &rule, place, known.evening().vix, times).unwrap()
+        };
+        let mut columns = [Vec::new(), Vec::new(), Vec::new()];
+        for minutes in 0..=105 {
+            for movement in moves.map(|by| by * f64::from(u8::from(minutes > 0))) {
+                let (height, grown) = match minutes {
+                    0 => (cut.height, 1.0),
+                    _ => {
+                        let told = told(minutes, movement);
+                        (told.height(cut.height, cut.tilt, movement), told.grown())
+                    }
+                };
+                let spot = cut.moment.index * movement.exp();
+                let row = [spot, height, grown];
+                columns
+                    .iter_mut()
+                    .zip(row)
+                    .for_each(|(of, value)| of.push(value as f32));
+            }
+        }
+        let paths = Paths::of(130, moves.len(), columns);
+        let pricer = Pricer::new(&known, &behind, &paths, &rule).unwrap();
+        for (side, strike) in [
+            (PUT, 24_700.0),
+            (PUT, 24_950.0),
+            (CALL, 25_000.0),
+            (CALL, 25_350.0),
+        ] {
+            let priced = pricer.contract(Contract { side, strike });
+            for minutes in [1, 45, 105] {
+                let second = known.second() + minutes as u64 * MINUTE;
+                for (path, movement) in moves.into_iter().enumerate() {
+                    let to = Moment {
+                        tau: behind.left(130 + minutes),
+                        years: timed.years(second),
+                        rate,
+                        index: cut.moment.index * movement.exp(),
+                        settling: Settling::Whole,
+                    };
+                    let ahead = Ahead::new(cut, to);
+                    let place = (behind.group(130), Way::of(0.0, movement));
+                    let usual = (known.evening().vix, ahead.usual_days());
+                    let rule = rule_after(minutes as f64, &rule, place, usual).unwrap();
+                    let Some(sigma) = ahead.sigma(strike, rule) else {
+                        continue;
+                    };
+                    let expected = ahead.price(side, strike, sigma).unwrap();
+                    near(priced.columns().at(minutes)[path], expected, 0.02);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_call_less_a_put_is_the_forward_less_the_strike_on_every_path() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 200), world.behind(today.day, REMEMBERS));
+    let paths = paths(&known, &behind, &RULE, DICE).unwrap();
+    let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+    let carried = known.cut().forward / known.cut().moment.index;
+    for strike in [22_000.0, 24_800.0, 25_000.0, 25_200.0] {
+        let [call, put] = [CALL, PUT].map(|side| pricer.contract(Contract { side, strike }));
+        assert_eq!(
+            (call.unpriced, put.unpriced, call.beyond),
+            (0, 0, strike < 24_000.0)
+        );
+        for minute in 0..paths.minutes() {
+            let years = behind.years(known.second() + minute as u64 * MINUTE);
+            let discount = (-known.cut().moment.rate * years).exp();
+            let two = call
+                .columns()
+                .at(minute)
+                .iter()
+                .zip(put.columns().at(minute));
+            for ((call, put), spot) in two.zip(paths.spot(minute)) {
+                let expected = discount * (f64::from(*spot) * carried - strike);
+                near(call - put, expected, 0.02);
+            }
+        }
+    }
+}
+
+#[test]
+fn an_expiry_day_settles_on_the_mean_of_each_path_s_own_last_half_hour() {
+    let Play { world, today } = play(0);
+    let behind = world.behind(today.day, REMEMBERS);
+    for from in [240, 352] {
+        let known = world.known(&today, from);
+        let paths = paths(&known, &behind, &RULE, DICE).unwrap();
+        let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+        let last = 375 - from;
+        for path in [0, 17, 52] {
+            let spot = |at: usize| match at < from {
+                true => (today.logs[at].exp() * 100.0).round() / 100.0,
+                false => f64::from(paths.spot(at - from)[path]),
+            };
+            let mean = (346..=375).map(spot).sum::<f64>() / 30.0;
+            for strike in [24_950.0, 25_000.0, 25_050.0] {
+                let [call, put] =
+                    [CALL, PUT].map(|side| pricer.contract(Contract { side, strike }));
+                near(
+                    call.columns().at(last)[path],
+                    (mean - strike).max(0.0),
+                    0.02,
+                );
+                near(put.columns().at(last)[path], (strike - mean).max(0.0), 0.02);
+                let half = 360 - from;
+                let so_far = (346..=360).map(spot).sum::<f64>() / 15.0;
+                let ahead = (so_far + spot(360)) / 2.0 - strike;
+                let two = call.columns().at(half)[path] - put.columns().at(half)[path];
+                near(two, ahead, 0.05);
+            }
+        }
+    }
+}
+
+#[test]
+fn along_a_path_the_chain_keeps_its_order() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 30), world.behind(today.day, REMEMBERS));
+    let all = paths(&known, &behind, &RULE, DICE).unwrap();
+    let lines = all.only(&[4, 40]);
+    assert_eq!(lines.spots().path(1), all.spots().path(40));
+    let pricer = Pricer::new(&known, &behind, &lines, &RULE).unwrap();
+    let whole = Pricer::new(&known, &behind, &all, &RULE).unwrap();
+    let strikes: Vec<f64> = (0..=24).map(|at| 24_400.0 + 50.0 * f64::from(at)).collect();
+    let call = |strike: f64| pricer.contract(Contract { side: CALL, strike });
+    let calls: Vec<Priced> = strikes.iter().map(|strike| call(*strike)).collect();
+    let same = whole.contract(Contract {
+        side: CALL,
+        strike: strikes[9],
+    });
+    assert_eq!(calls[9].columns().path(1), same.columns().path(40));
+    for minute in [0, 90, 210, 330] {
+        for path in 0..2 {
+            let at = |strike: usize| calls[strike].columns().at(minute)[path];
+            for strike in 1..24 {
+                assert!(at(strike - 1) + 0.005 >= at(strike));
+                let butterfly = at(strike - 1) + at(strike + 1) - 2.0 * at(strike);
+                assert!(butterfly > -0.02, "{minute} {path} {strike}: {butterfly}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_strike_beyond_the_last_is_marked_and_a_volatility_not_above_nothing_has_no_price() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let spot = known.moment().index as f32;
+    let columns = [
+        vec![spot; 316 * 2],
+        [0.008, -0.02].repeat(316),
+        vec![1.0; 316 * 2],
+    ];
+    let paths = Paths::of(60, 2, columns);
+    let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+    let of = |strike| pricer.contract(Contract { side: PUT, strike });
+    assert!(!of(24_400.0).beyond && !of(25_600.0).beyond);
+    let (beyond, near) = (of(24_350.0), of(25_000.0));
+    assert!(beyond.beyond && beyond.values[0] > 0.0);
+    assert_eq!(near.unpriced, 316);
+    let at = near.columns();
+    assert!(at.path(1).iter().all(|price| price.is_nan()));
+    assert!(at.path(0).iter().all(|price| *price > 0.0));
+}

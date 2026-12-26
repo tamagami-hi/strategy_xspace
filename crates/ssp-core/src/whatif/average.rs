@@ -130,7 +130,7 @@ impl Moment {
     }
 }
 
-fn years(second: u64, expires: u64) -> f64 {
+pub(super) fn years(second: u64, expires: u64) -> f64 {
     years_between(second * MILLIS, expires * MILLIS).unwrap_or(0.0)
 }
 

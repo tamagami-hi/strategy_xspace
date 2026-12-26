@@ -56,6 +56,7 @@ pub mod past_file;
 pub mod past_table;
 pub mod paths;
 pub mod played;
+pub mod price;
 pub mod quotes;
 pub mod redraw;
 pub mod report;

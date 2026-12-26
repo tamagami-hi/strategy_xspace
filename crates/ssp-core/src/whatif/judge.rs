@@ -3,7 +3,7 @@ use crate::candles::chain::ChainFrame;
 use crate::candles::read::Reading;
 use crate::greeks::expiry_instant_ms;
 use crate::tables::{RiskFreeRateRow, SessionRow, rate_in_force};
-use crate::whatif::average::Moment;
+use crate::whatif::average::{Moment, years};
 use crate::whatif::clock::{Clock, NoClock, Past};
 use crate::whatif::cut::{Cut, Prices, cut};
 use crate::whatif::days::{Day, Index, TradingDays};
@@ -111,6 +111,10 @@ impl Timed {
 
     pub fn moment(&self, minutes: &Minutes, second: u64) -> Option<Moment> {
         Moment::at(&self.clock, minutes, (self.rate, self.expires), second)
+    }
+
+    pub fn years(&self, second: u64) -> f64 {
+        years(second, self.expires)
     }
 
     pub fn standing(&self, cut: &Cut, second: u64) -> Moment {

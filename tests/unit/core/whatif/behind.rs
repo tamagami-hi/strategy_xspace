@@ -1,14 +1,17 @@
 use super::*;
+use crate::archive::chain::columns::Side;
 use crate::whatif::along::tests::OneRule;
-use crate::whatif::average::Moment;
+use crate::whatif::clock::{LeastDays, Past};
 use crate::whatif::cut::Prices;
-use crate::whatif::cut::tests::exact;
+use crate::whatif::cut::tests::{exact, value};
 use crate::whatif::days::{Index, TradingDays};
 use crate::whatif::form::Shape;
 use crate::whatif::known::{Before, Evening, Known};
 use crate::whatif::made::{Market, Truth, weekdays};
 use crate::whatif::past::{PastMinute, Smile};
+use crate::whatif::past_day::{NightKind, PastDay};
 use crate::whatif::played::{Closes, PlayedDay};
+use crate::whatif::spot::Minutes;
 use crate::whatif::spot::tests::sessions;
 use crate::whatif::walk::tests::{A_MINUTE, Bell, OPENS, trading};
 use std::collections::BTreeMap;
@@ -31,6 +34,8 @@ pub(crate) struct MadeDay {
     pub logs: Vec<f64>,
     pub heights: Vec<f64>,
     pub vix: f64,
+    pub climbs: f64,
+    pub ahead: f64,
     pub unread: Vec<usize>,
     pub untold: Vec<usize>,
 }
@@ -38,7 +43,7 @@ pub(crate) struct MadeDay {
 pub(crate) struct World {
     pub days: Vec<MadeDay>,
     pub trading: TradingDays,
-    past: crate::whatif::clock::Past,
+    past: Past,
     sessions: Vec<crate::tables::SessionRow>,
     rates: Vec<crate::tables::RiskFreeRateRow>,
     evenings: BTreeMap<Date, f64>,
@@ -64,8 +69,16 @@ pub(crate) fn made_day(
         logs,
         heights: (0..=375).map(|at| height_at(at, swing)).collect(),
         vix: VIX,
+        climbs: 0.0,
+        ahead: 1.0,
         unread: Vec::new(),
         untold: Vec::new(),
+    }
+}
+
+impl MadeDay {
+    fn vix_at(&self, at: usize) -> f64 {
+        self.vix * (self.climbs * at as f64 / 375.0).exp()
     }
 }
 
@@ -126,7 +139,7 @@ impl World {
                 days_left: made.day.days_left as u16,
                 spot_paise: (!made.untold.contains(&at))
                     .then(|| (made.logs[at].exp() * 100.0).round() as i64),
-                vix_x100: Some((made.vix * 100.0).round() as i64),
+                vix_x100: Some((made.vix_at(at) * 100.0).round() as i64),
                 smile: read.then_some(smile),
                 gap: Some(0.0),
             }
@@ -157,9 +170,9 @@ impl World {
     }
 }
 
-struct Played<'a> {
-    made: &'a MadeDay,
-    timed: &'a Timed,
+pub(crate) struct Played<'a> {
+    pub made: &'a MadeDay,
+    pub timed: &'a Timed,
 }
 
 impl Played<'_> {
@@ -188,19 +201,36 @@ impl PlayedDay for Played<'_> {
     fn closes(&self, ends: u64) -> Closes {
         Closes {
             index: Some(self.index(self.at(ends))),
-            vix: Some(self.made.vix),
+            vix: Some(self.made.vix_at(self.at(ends))),
         }
     }
 
     fn traded(&self, _: u64, ends: u64) -> Option<Prices> {
         let at = self.at(ends);
         let clock = &self.timed.clock;
-        let index = crate::whatif::spot::Minutes::of_closes([(ends, self.index(at))]);
-        let moment: Moment = self.timed.moment(&index, ends)?;
+        let open = self.timed.hours.open;
+        let closes = (1..=at).map(|at| (open + at as u64 * MINUTE, self.index(at)));
+        let moment = self.timed.moment(&Minutes::of_closes(closes), ends)?;
         assert!(clock.left(ends) > 0.0);
         let height = self.made.heights[at];
         let smile = |x: f64| (height + TILT * x + 0.9 * x * x).max(0.002);
-        Some(exact(moment.index, moment, smile))
+        let forward = moment.index * self.made.ahead;
+        let whole = exact(forward, moment, smile);
+        let share = moment.settling.share();
+        let side = |side| {
+            let priced = |strike: &f64| {
+                let rest = moment.settling.strike(*strike);
+                let x = (rest / forward).ln() / moment.tau.sqrt();
+                Some(share * value(side, forward, rest, moment, smile(x)))
+            };
+            whole.strikes.iter().map(priced).collect()
+        };
+        let (calls, puts) = (side(Side::Call), side(Side::Put));
+        Some(Prices {
+            calls,
+            puts,
+            ..whole
+        })
     }
 }
 
@@ -255,6 +285,51 @@ fn lent(behind: &Behind, from: usize, to: usize) -> Option<Lent> {
         panic!("{} days are alike", behind.alike().len());
     };
     behind.lent(then, Run { from, to }, from, &RULE)
+}
+
+fn a_clock_that_changes(on: Date) -> Past {
+    let days = weekdays(date!(2021 - 12 - 01), 160).into_iter();
+    let made = days.map(|date| {
+        let morning = if date < on { 0.001 } else { 0.002 };
+        let slots = (0..75).map(|slot| Some(if slot < 25 { morning } else { 0.001 }));
+        let kind = match date.weekday() {
+            time::Weekday::Monday => NightKind::Weekend,
+            _ => NightKind::Ordinary,
+        };
+        PastDay {
+            date,
+            vix: 12.0,
+            night: Some((kind, 0.004)),
+            slots: slots.collect(),
+            averaging_opens: Vec::new(),
+            auction: None,
+        }
+    });
+    let least = LeastDays {
+        usual: 3,
+        scored: 250,
+        auctions: 1,
+        nights: 1,
+    };
+    Past::new(made.collect(), least)
+}
+
+#[test]
+fn a_past_day_is_read_by_the_clock_s_numbers_of_the_day_that_is_drawn() {
+    let (mut world, _) = with_one(1, |_| {});
+    world.past = a_clock_that_changes(date!(2022 - 05 - 16));
+    let dates = weekdays(date!(2022 - 01 - 03), 150);
+    let behind = world.behind(left(dates[140], dates[141], 1), REMEMBERS);
+    let [then] = behind.alike() else {
+        panic!("one day is alike");
+    };
+    let read_by = |date: Date| {
+        let asked = (Index::Nifty, &world.sessions[..]);
+        let clock = Clock::with_numbers_of(date, &world.past, &dates[70..=71], asked).unwrap();
+        minutes_left(&clock, world.timed(world.days[70].day).hours.open, 375)
+    };
+    assert_eq!(then.left, read_by(dates[140]));
+    assert!((then.left[100] - read_by(dates[70])[100]).abs() > 0.01);
 }
 
 #[test]

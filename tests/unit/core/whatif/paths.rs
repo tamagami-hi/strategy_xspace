@@ -115,6 +115,7 @@ fn spot_of(_: &f32, spot: &[f32]) -> f32 {
 #[test]
 fn a_past_day_read_with_the_day_s_own_numbers_gives_itself_back_index_and_volatility() {
     let mut drawn = one_day_lent(0.25);
+    drawn.world.days[60].climbs = 0.5;
     let lent = drawn.world.days[60].clone();
     drawn.today = MadeDay {
         day: drawn.today.day,
