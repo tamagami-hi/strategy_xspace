@@ -10,7 +10,11 @@ use crate::whatif::rules::{Ahead, Alone};
 use crate::whatif::walk::tests::Bell;
 use time::macros::date;
 
-const DICE: Dice = Dice { seed: 8, paths: 53 };
+const DICE: Dice = Dice {
+    seed: 8,
+    paths: 53,
+    least_past_days: 1,
+};
 
 pub(crate) struct Play {
     pub world: World,

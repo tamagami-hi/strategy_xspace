@@ -58,7 +58,11 @@ fn a_leg_and_a_way_back_are_counted_in_every_box_they_reach() {
 fn paths_and_past_days_are_counted_from_the_start_to_a_quarter_past_three() {
     let Play { world, today } = play(1);
     let behind = world.behind(today.day, REMEMBERS);
-    let dice = Dice { seed: 8, paths: 53 };
+    let dice = Dice {
+        seed: 8,
+        paths: 53,
+        least_past_days: 1,
+    };
     let of = |minute: usize| {
         let known = world.known(&today, minute);
         let paths = paths(&known, &behind, &RULE, dice).unwrap();
@@ -92,7 +96,17 @@ fn a_past_day_with_a_missing_minute_is_not_counted() {
     world.days[8].untold = vec![200];
     let behind = world.behind(today.day, REMEMBERS);
     let known = world.known(&today, 60);
-    let paths = paths(&known, &behind, &RULE, Dice { seed: 8, paths: 53 }).unwrap();
+    let paths = paths(
+        &known,
+        &behind,
+        &RULE,
+        Dice {
+            seed: 8,
+            paths: 53,
+            least_past_days: 1,
+        },
+    )
+    .unwrap();
     let past = days_that_turn(&known, &behind, &paths).unwrap().past_days;
     assert_eq!(past.ways[0].of + 1, behind.alike().len());
 }

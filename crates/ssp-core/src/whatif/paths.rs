@@ -15,6 +15,7 @@ const PERCENT: f64 = 100.0;
 pub struct Dice {
     pub seed: u64,
     pub paths: usize,
+    pub least_past_days: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -108,7 +109,7 @@ fn ready(
     behind: &Behind,
     dialled: &dyn Dialled,
     (from, vix, evening): (usize, f64, f64),
-    run: Run,
+    (run, least): (Run, usize),
 ) -> Result<Ready, NotKnown> {
     let sized_at = if behind.form.remembers {
         run.from
@@ -126,9 +127,13 @@ fn ready(
     });
     let weights: Vec<f64> = weights.collect();
     let count = |weight: &&f64| **weight >= COUNTS_FROM;
+    let days = weights.iter().filter(count).count();
+    if days < least {
+        return Err(NotKnown::FewPastDays(days));
+    }
     Ok(Ready {
         run,
-        days: weights.iter().filter(count).count(),
+        days,
         told: behind.told(run, dialled, evening).ok_or(NotKnown::NoRule)?,
         weights: Weights::of(&weights).ok_or(NotKnown::NoPastRun(run.from))?,
         lent,
@@ -151,7 +156,7 @@ pub fn paths(
     let stands = (from, vix, known.evening().vix);
     let ready = runs(from, close, behind.form.run)
         .into_iter()
-        .map(|run| ready(behind, dialled, stands, run))
+        .map(|run| ready(behind, dialled, stands, (run, dice.least_past_days)))
         .collect::<Result<Vec<Ready>, NotKnown>>()?;
     let (count, minutes) = (dice.paths, close - from + 1);
     let columns = [(); 3].map(|()| vec![f32::NAN; count * minutes]);

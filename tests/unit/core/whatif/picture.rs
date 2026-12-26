@@ -2,7 +2,11 @@ use super::*;
 use crate::whatif::behind::tests::{REMEMBERS, RULE};
 use crate::whatif::price::tests::{Play, play};
 
-pub(crate) const DICE: Dice = Dice { seed: 8, paths: 53 };
+pub(crate) const DICE: Dice = Dice {
+    seed: 8,
+    paths: 53,
+    least_past_days: 1,
+};
 
 pub(crate) fn drawn(threads: usize) -> (Play, Known, Behind, Picture) {
     let play = play(1);
