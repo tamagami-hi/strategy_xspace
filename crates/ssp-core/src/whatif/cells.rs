@@ -2,7 +2,7 @@ use crate::whatif::alone::{Needed, Step};
 use crate::whatif::form::{Key, Shape};
 use crate::whatif::judge::{Contract, JUDGED_WITHIN, Judged, Missed, Pair};
 use crate::whatif::numbers::Numbers;
-use crate::whatif::rules::{Ahead, Rule};
+use crate::whatif::rules::Rule;
 use std::collections::BTreeMap;
 use time::Date;
 
@@ -60,7 +60,7 @@ impl Gathered {
             for (shape, curve) in Shape::ALL.into_iter().zip(&mut curves) {
                 for (sum, dial) in curve.iter_mut().zip(&numbers.nodes) {
                     let rule = shape.timed(step.alone(), *dial);
-                    *sum += (priced(&pair.ahead, contract, rule) - contract.real).abs();
+                    *sum += (priced(contract, rule) - contract.real).abs();
                 }
             }
         }
@@ -95,9 +95,9 @@ pub(super) fn makes_a_dial(contract: &Contract) -> bool {
     contract.distance <= JUDGED_WITHIN && contract.reads.are_for_every_rule()
 }
 
-pub(super) fn priced(ahead: &Ahead<'_>, contract: &Contract, rule: Rule) -> f64 {
+pub(super) fn priced(contract: &Contract, rule: Rule) -> f64 {
     let sigma = contract.reads.sigma(rule);
-    let price = sigma.and_then(|sigma| ahead.price(contract.side, contract.strike, sigma));
+    let price = sigma.and_then(|sigma| contract.premiums.at(sigma));
     price.unwrap_or(f64::NAN)
 }
 

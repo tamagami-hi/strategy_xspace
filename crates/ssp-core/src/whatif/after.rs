@@ -278,9 +278,10 @@ impl Ruled {
                     strike,
                     distance: away.abs(),
                     reads,
+                    premiums: ahead.premiums(side, strike),
                     real,
                 });
-                let price = contract.map(|contract| priced(&ahead, &contract, self.rule));
+                let price = contract.map(|contract| priced(&contract, self.rule));
                 match (contract, price.filter(|price| price.is_finite())) {
                     (Some(contract), Some(price)) => {
                         let settles_at = ahead.strike_at(0.0);

@@ -266,10 +266,7 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
             let sigma = |rule: &Rule| contract.reads.sigma(*rule);
             let nothing = |rule: &&Rule| sigma(rule).is_some_and(|sigma| sigma <= 0.0);
             unpriced += rules.iter().filter(nothing).count() as u64;
-            let prices: Vec<f64> = rules
-                .iter()
-                .map(|rule| priced(&pair.ahead, contract, *rule))
-                .collect();
+            let prices: Vec<f64> = rules.iter().map(|rule| priced(contract, *rule)).collect();
             let distance = Distance::of(contract.distance);
             let (options, errors) = rows
                 .entry((pair.key, hour, distance, start.settled))

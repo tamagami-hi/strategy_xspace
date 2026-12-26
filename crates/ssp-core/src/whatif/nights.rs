@@ -131,7 +131,7 @@ fn night(evening: &Evening, morning: &Morning, numbers: &Numbers) -> Option<Nigh
         return None;
     }
     let error = |rule: Rule| {
-        let off = |contract: &Contract| (priced(&ahead, contract, rule) - contract.real).abs();
+        let off = |contract: &Contract| (priced(contract, rule) - contract.real).abs();
         held.iter().map(off).sum::<f64>() / held.len() as f64
     };
     let nodes = numbers.nodes.iter();
