@@ -52,6 +52,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 20. **The rule's dials may give old years less weight** (ENG-37, the operator, 2026-12-26, "Yes, allow it"), chosen as the clock's memory is, and measured beside the dials that count every day alike; which of the two stands is decided by a rule written down before the run ([measure.md](measure.md#the-definitions), T50).
 21. **Volatility weighs more the further out an option lies** (ENG-38, the operator, 2026-12-26): "You should include volatility as well in mix where going to further options the weight of volatility increases and near option works with the clock and as well as a less weighted volatility." One number says how fast the smile bends as the time left runs out. The form is written down before a price is read for it, tried on made-up markets first, and dropped by a rule that is fixed beforehand ([measure.md](measure.md#the-bend-grows-as-the-time-left-runs-out), T52). It belongs to the rule, so it is settled before 2024 is opened. Whether the premiums agree, NIFTY's own say (ENG-42, the operator, 2026-12-26: "Yes, let prices decide."): how the usual smile grows is made from the smiles' shapes alone, and the real premiums judge it by a rule fixed beforehand. By day the average decides, and single predictions may not get worse (ENG-43, the operator, 2026-12-26: "ok then average decides it then.") ([measure.md](measure.md#real-premiums-decide), T56).
 22. **Days that turn** (ENG-44, the operator, 2026-12-26): "Prepare What if for two-phase days like 22 December: a hard fall (or rise) and a full turn back, with volatility cooling faster than the rule." Two marks more for the paths, fixed before any day was counted ("Yes, use them."): turns come as often as on real days, and volatility cools after them as widely; the page shows how many paths turn and what a put and a call are worth on them. Which path comes, nobody can say ([market.md](market.md#days-that-turn), T57, T58).
+23. **Three of the rule's numbers may follow the days** (the operator, 2026-12-26: "actively look for number that can be helpful and then optimize"): the drift and the answers to a fall and to a rise, learnt from the days before alone. It is shown beside the rule and takes its place only by a rule fixed beforehand ([measure.md](measure.md#the-numbers-that-follow-the-days), T59). It belongs to the rule, so it is settled before 2024 is opened.
 
 ## The order of work, and its gates
 
@@ -69,7 +70,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T10 | Volatility's own part, and the nights | [measure](measure.md) | cloud | T7 |
 | T11 | Spreads, and the exam against bid and ask | [measure](measure.md) | cloud | T7 |
 | T12 | Run on the free days, choose the rule, the report | [measure](measure.md) | **local** | T9 to T11 |
-| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, T52, T54, T56, and T44 read on the free days |
+| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, T52, T54, T56, T59, and T44 read on the free days |
 | T14 | The table of past minutes, kept up to date | [market](market.md) | cloud | T12 passed |
 | T15 | What is known at a minute: the guard | [market](market.md) | cloud | T12 passed |
 | T16 | The draws: the same dice from one minute to the next | [market](market.md) | cloud | gate A, T14, T15 |
@@ -104,6 +105,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T56 | The bent rule judged by real prices, the night by a number of its own | [measure](measure.md#real-premiums-decide) | cloud; the runs are **local** | T52 |
 | T57 | Days that turn: a test of the paths | [market](market.md#days-that-turn) | cloud; the run is **local**, with T21 | T20 |
 | T58 | Days that turn, on the page | [page](page.md) | cloud | T30, T57 |
+| T59 | The rule's own numbers follow the days | [measure](measure.md#the-numbers-that-follow-the-days) | cloud; the run is **local** | T56 answered |
 
 **The three gates:**
 

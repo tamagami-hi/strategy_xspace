@@ -88,7 +88,8 @@ pub fn beside(day: &Judged, start_every: u64, rules: [&dyn Dialled; 2]) -> DayBe
             return;
         }
         let usual_days = pair.ahead.usual_days();
-        let [today, bent] = rules.map(|held| held.rule(pair.key, day.vix, usual_days));
+        let [today, bent] =
+            rules.map(|held| held.rule(pair.key, pair.minutes, day.vix, usual_days));
         let Some(rules) = today.zip(bent) else {
             *lost.entry(NO_DIAL).or_default() += 1;
             return;

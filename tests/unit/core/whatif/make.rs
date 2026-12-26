@@ -191,7 +191,7 @@ fn a_market_whose_smile_only_moves_with_the_index_makes_a_dial_of_nothing() {
     assert_eq!(of(Group::OneLeft).map(|dial| dial.at(12.0, 1.0)), Some(0.0));
     let at = key(After::Sixty, Group::OneLeft, Way::Fall);
     assert_eq!(
-        ruled.rule(at, 12.0, 1.0),
+        ruled.rule(at, 60.0, 12.0, 1.0),
         Some(Shape::Height.timed(Alone::NOTHING, 0.0))
     );
 }

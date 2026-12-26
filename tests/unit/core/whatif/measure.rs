@@ -41,7 +41,7 @@ impl Whole {
         })
     }
 
-    pub(super) fn read(&self, day: &FreeDay) -> Read {
+    pub(crate) fn read(&self, day: &FreeDay) -> Read {
         let frames = self.held.market.frames(day.day());
         Judged::read(*day.day(), &frames, &self.held.known())
             .map_err(|reason| reason.name().to_string())

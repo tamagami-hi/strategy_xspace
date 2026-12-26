@@ -8,6 +8,7 @@ use crate::whatif::memory::Memory;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, share_above_zero};
 use std::collections::BTreeMap;
+use time::Date;
 
 pub const SHOWN: Form = Form {
     shape: Shape::Slope,
@@ -71,9 +72,9 @@ impl Version {
         Some(Ruled { form, rule })
     }
 
-    fn totals(&self) -> Vec<(i32, f64)> {
+    pub(super) fn totals(&self) -> Vec<(Date, f64)> {
         let form = self.choice.as_ref().map(|choice| choice.form);
-        let of = |day: &DayErrors| Some((day.date.year(), day_total(day)?[SIMPLE + form?.at()]));
+        let of = |day: &DayErrors| Some((day.date, day_total(day)?[SIMPLE + form?.at()]));
         self.errors.iter().filter_map(of).collect()
     }
 }
@@ -165,7 +166,9 @@ pub struct Gained {
 
 pub fn gained(alike: &Version, remembered: &Version) -> Vec<Gained> {
     let pairs = alike.totals().into_iter().zip(remembered.totals());
-    let pairs: Vec<(i32, f64, f64)> = pairs.map(|((year, a), (_, b))| (year, a, b)).collect();
+    let pairs: Vec<(i32, f64, f64)> = pairs
+        .map(|((date, a), (_, b))| (date.year(), a, b))
+        .collect();
     let mut years: Vec<Option<i32>> = pairs.iter().map(|(year, ..)| Some(*year)).collect();
     years.dedup();
     let of = |asked: Option<i32>| {

@@ -32,6 +32,7 @@ pub struct MeasureArgs {
     pub dials_remember: bool,
     pub bent: Option<BentArgs>,
     pub finer: bool,
+    pub follow: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,10 +100,19 @@ const ASKED: [Question; 3] = [
 const CLOCK_ALL_ALIKE: &str = "--clock-all-alike";
 const DIALS_REMEMBER: &str = "--dials-remember";
 const FINER: &str = "--finer";
-const SWITCHES: [&str; 5] = ["--choose", "--open", CLOCK_ALL_ALIKE, DIALS_REMEMBER, FINER];
-const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
-const MEASURE: [&str; 7] = [
+const FOLLOW: &str = "--follow";
+const SWITCHES: [&str; 6] = [
+    "--choose",
+    "--open",
+    CLOCK_ALL_ALIKE,
+    DIALS_REMEMBER,
     FINER,
+    FOLLOW,
+];
+const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
+const MEASURE: [&str; 8] = [
+    FINER,
+    FOLLOW,
     "--underlying",
     "--choose",
     CLOCK_ALL_ALIKE,
@@ -228,6 +238,7 @@ pub(crate) fn parse_whatif(
                 dials_remember: given.is_set(DIALS_REMEMBER),
                 bent,
                 finer: given.is_set(FINER),
+                follow: given.is_set(FOLLOW),
             }))
         }
         Some("time") => {

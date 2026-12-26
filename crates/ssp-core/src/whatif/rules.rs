@@ -55,6 +55,24 @@ pub struct Reads {
     passed: f64,
 }
 
+impl Rule {
+    pub fn stepped(self, drift: f64, answer: f64) -> Self {
+        let step = |dials: Dials| Dials {
+            alone: Alone {
+                drift: dials.alone.drift + drift,
+                ..dials.alone
+            },
+            answer: dials.answer + answer,
+        };
+        match self {
+            Self::Moves | Self::Keeps => self,
+            Self::Blend(dials) => Self::Blend(step(dials)),
+            Self::Height(dials) => Self::Height(step(dials)),
+            Self::Slope(dials) => Self::Slope(step(dials)),
+        }
+    }
+}
+
 impl Reads {
     pub fn sigma(&self, rule: Rule) -> Option<f64> {
         let (moved, stood) = self.places;

@@ -35,6 +35,8 @@ struct Seen {
 fn seen(judged: &Judged, every: u64) -> (Vec<Seen>, Missed) {
     let (mut pairs, mut missed) = (Vec::new(), Missed::new());
     judged.each_pair(every, &mut missed, |pair| {
+        let end = pair.key.after.end(pair.start, judged.hours.close).unwrap();
+        assert_eq!(pair.minutes, (end - pair.start) as f64 / 60.0);
         pairs.push(Seen {
             start: pair.start,
             key: pair.key,
