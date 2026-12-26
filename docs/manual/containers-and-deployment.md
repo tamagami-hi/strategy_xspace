@@ -308,7 +308,7 @@ ssp-app check whatif spreads --archive <archive> --candles <root> --admin admin-
   --out <folder> --commit <git hash of the build> --threads 2
 ```
 
-- It writes `spreads.json` and `spreads.csv`: one row for each cell (part, out of the money or in it, group of time left, speed, distance) with its days, its quotes, and the middle, the mean and the 90th of 100 of the spread, as a share of the mid and in rupees a unit. The part `made` is September and October, `checked` is November and December; no day is in both.
+- It writes `spreads.json` and `spreads.csv`: one row for each cell (part, out of the money or in it, group of time left, speed, distance) with its days, its quotes, and the middle, the mean and the 90th of 100 of the spread, as a share of the mid and in rupees a unit. Each cell stands once over both kinds of option and any minute (`option` `both`, `minute` `any`), and then apart for a `call` and a `put` in a minute in which the index fell (`fall`) or did not (`rise`). The part `made` is September and October, `checked` is November and December; no day is in both.
 - A minute is read at its last second held, from 09:20 to the index's close. **Distance** is |x| over the smile's height, `to_half`, `to_1`, `to_2`, `beyond_2`; **speed** is the index's move over that minute alone against the usual one, `below_1`, `1_to_2`, `above_2`.
 - `days` gives, for each part, its days, those with 0 or 1 left, the fast falls and rises among them, its minutes and quotes, and under `uncounted` every minute without an index or a smile and every quote that is one-sided, crossed, empty or whose bid is its ask.
 

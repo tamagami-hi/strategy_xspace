@@ -237,12 +237,58 @@ fn the_made_months_and_the_checked_ones_are_told_apart_with_their_days() {
     let near = in_part(Part::Made)
         .find(|cell| cell["reach"] == "to_half" && cell["in_the_money"] == false)
         .unwrap();
+    assert_eq!(
+        (&near["option"], &near["minute"]),
+        (&json!("both"), &json!("any"))
+    );
     assert!((near["share_middle"].as_f64().unwrap() - 0.02).abs() < 0.001);
     assert!(near["rupees_middle"].as_f64().unwrap() > 0.5);
     let text = spreads_csv(&days);
     assert_eq!(text.lines().count(), 1 + cells.len());
     assert!(text.starts_with(
-        "part,in_the_money,group,speed,reach,days,quotes,share_middle,share_mean,share_90,\
+        "part,in_the_money,option,minute,group,speed,reach,days,quotes,share_middle,share_mean,share_90,\
          rupees_middle,rupees_mean,rupees_90\nmade,"
     ));
+}
+
+#[test]
+fn puts_and_calls_in_falling_and_rising_minutes_stand_in_rows_of_their_own() {
+    let widened = |by: f64, puts: f64| {
+        let mut bench = bench(SEPTEMBER).only(200).moved(200, by);
+        let end = bench.end(200);
+        for quoted in &mut bench.quotes.frames.get_mut(&end).unwrap().puts {
+            if let Quoted::Both { bid, ask } = quoted {
+                let mid = (*bid + *ask) / 2.0;
+                (*bid, *ask) = (mid * (1.0 - puts * HALF), mid * (1.0 + puts * HALF));
+            }
+        }
+        bench.spreads()
+    };
+    let report = spreads_json(&[widened(-0.000_1, 4.0), widened(0.000_1, 2.0)]);
+    let cells = report["cells"].as_array().unwrap();
+    let row = |option: &str, minute: &str| {
+        let mut found = cells.iter().filter(|cell| {
+            (&cell["reach"], &cell["in_the_money"]) == (&json!("to_1"), &json!(false))
+                && (&cell["option"], &cell["minute"]) == (&json!(option), &json!(minute))
+        });
+        found.next().unwrap()
+    };
+    for (option, minute, share) in [
+        ("put", "fall", 0.08),
+        ("put", "rise", 0.04),
+        ("call", "fall", 0.02),
+        ("call", "rise", 0.02),
+    ] {
+        let found = row(option, minute);
+        let middle = found["share_middle"].as_f64().unwrap();
+        assert!(
+            (middle / share - 1.0).abs() < 0.05,
+            "{option} {minute} {middle}"
+        );
+        assert_eq!(found["days"], 1);
+    }
+    let quotes = |option, minute| row(option, minute)["quotes"].as_u64().unwrap();
+    let apart = ["put", "call"].map(|option| quotes(option, "fall") + quotes(option, "rise"));
+    assert_eq!(apart[0] + apart[1], quotes("both", "any"));
+    assert!(apart[0] > 0 && apart[1] > 0);
 }

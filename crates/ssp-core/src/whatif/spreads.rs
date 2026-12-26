@@ -82,6 +82,8 @@ pub struct Place {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spread {
     pub place: Place,
+    pub side: Side,
+    pub way: Way,
     pub rupees: f32,
     pub share: f32,
 }
@@ -122,6 +124,7 @@ pub fn spreads_of(day: Day, quotes: &QuoteDay, timed: &Timed) -> SpreadsOfDay {
 struct Now {
     cut: Cut,
     speed: Speed,
+    way: Way,
 }
 
 impl Now {
@@ -138,6 +141,7 @@ impl Now {
         let usual = cut.height * timed.clock.between(end - MINUTE, end).sqrt();
         Ok(Self {
             speed: Speed::of((moment.index / before - 1.0).abs() / usual),
+            way: Way::of(before, moment.index),
             cut,
         })
     }
@@ -178,6 +182,8 @@ impl SpreadsOfDay {
                         speed: now.speed,
                         reach,
                     },
+                    side,
+                    way: now.way,
                     rupees: rupees as f32,
                     share: share as f32,
                 });
@@ -186,16 +192,20 @@ impl SpreadsOfDay {
     }
 }
 
+type Apart = Option<(Side, Way)>;
+type CellKey = (Part, Place, Option<(usize, Way)>);
+
 struct Cell {
     part: Part,
     place: Place,
+    apart: Apart,
     days: usize,
     shares: Vec<f32>,
     rupees: Vec<f32>,
 }
 
 fn cells(days: &[SpreadsOfDay]) -> Vec<Cell> {
-    let mut held: BTreeMap<(Part, Place), Cell> = BTreeMap::new();
+    let mut held: BTreeMap<CellKey, Cell> = BTreeMap::new();
     for day in days {
         let Some(part) = Part::of(day.date) else {
             continue;
@@ -203,16 +213,20 @@ fn cells(days: &[SpreadsOfDay]) -> Vec<Cell> {
         let mut seen = BTreeSet::new();
         for spread in &day.spreads {
             let place = spread.place;
-            let cell = held.entry((part, place)).or_insert_with(|| Cell {
-                part,
-                place,
-                days: 0,
-                shares: Vec::new(),
-                rupees: Vec::new(),
-            });
-            cell.days += usize::from(seen.insert(place));
-            cell.shares.push(spread.share);
-            cell.rupees.push(spread.rupees);
+            for apart in [None, Some((spread.side, spread.way))] {
+                let key = (part, place, apart.map(|(side, way)| (side as usize, way)));
+                let cell = held.entry(key).or_insert_with(|| Cell {
+                    part,
+                    place,
+                    apart,
+                    days: 0,
+                    shares: Vec::new(),
+                    rupees: Vec::new(),
+                });
+                cell.days += usize::from(seen.insert(key));
+                cell.shares.push(spread.share);
+                cell.rupees.push(spread.rupees);
+            }
         }
     }
     let mut cells: Vec<Cell> = held.into_values().collect();
@@ -224,6 +238,18 @@ fn cells(days: &[SpreadsOfDay]) -> Vec<Cell> {
 }
 
 impl Cell {
+    fn option(&self) -> &'static str {
+        match self.apart {
+            None => "both",
+            Some((Side::Call, _)) => "call",
+            Some((Side::Put, _)) => "put",
+        }
+    }
+
+    fn minute(&self) -> &'static str {
+        self.apart.map_or("any", |(_, way)| way.name())
+    }
+
     fn spreading(&self) -> (Spreading, Spreading) {
         let share = Spreading::of(&self.shares, SHARES);
         (share, Spreading::of(&self.rupees, RUPEES))
@@ -283,6 +309,8 @@ pub fn spreads_json(days: &[SpreadsOfDay]) -> Value {
         json!({
             "part": cell.part.name(),
             "in_the_money": cell.place.in_the_money,
+            "option": cell.option(),
+            "minute": cell.minute(),
             "group": cell.place.group.name(),
             "speed": cell.place.speed.name(),
             "reach": cell.place.reach.name(),
@@ -304,7 +332,7 @@ pub fn spreads_json(days: &[SpreadsOfDay]) -> Value {
 
 pub fn spreads_csv(days: &[SpreadsOfDay]) -> String {
     let mut text = String::from(
-        "part,in_the_money,group,speed,reach,days,quotes,share_middle,share_mean,share_90,\
+        "part,in_the_money,option,minute,group,speed,reach,days,quotes,share_middle,share_mean,share_90,\
          rupees_middle,rupees_mean,rupees_90\n",
     );
     for cell in cells(days) {
@@ -312,9 +340,11 @@ pub fn spreads_csv(days: &[SpreadsOfDay]) -> String {
         let (share, rupees) = cell.spreading();
         let written = writeln!(
             text,
-            "{},{},{},{},{},{},{},{:.6},{:.6},{:.6},{:.4},{:.4},{:.4}",
+            "{},{},{},{},{},{},{},{},{},{:.6},{:.6},{:.6},{:.4},{:.4},{:.4}",
             cell.part.name(),
             place.in_the_money,
+            cell.option(),
+            cell.minute(),
             place.group.name(),
             place.speed.name(),
             place.reach.name(),
