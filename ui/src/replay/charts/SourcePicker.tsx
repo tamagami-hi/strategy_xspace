@@ -177,6 +177,7 @@ export function SourcePicker({
   strategy = false,
   conditions = [],
   books = [],
+  pricedOnly = false,
   onSource,
 }: {
   source: ChartSource
@@ -194,6 +195,7 @@ export function SourcePicker({
   strategy?: boolean
   conditions?: readonly ConditionChart[]
   books?: readonly number[]
+  pricedOnly?: boolean
   onSource: (source: ChartSource) => void
 }) {
   const [asking, setAsking] = useState(false)
@@ -231,10 +233,11 @@ export function SourcePicker({
     <>
       <select aria-label="Chart of" value={chosen} onChange={(event) => pick(event.target.value)}>
         <optgroup label="Underlying">
-          <option value="spot">{sourceName({ kind: 'spot' }, underlying)}</option>
+          {!pricedOnly && <option value="spot">{sourceName({ kind: 'spot' }, underlying)}</option>}
           <option value="vix">India VIX</option>
         </optgroup>
-        {candles ? <CandleFutureGroup underlying={underlying} held={candleFutures} none={noFutures} /> : <FutureGroup futures={futures} />}
+        {!pricedOnly &&
+          (candles ? <CandleFutureGroup underlying={underlying} held={candleFutures} none={noFutures} /> : <FutureGroup futures={futures} />)}
         <ChainGroup label="Straddle" chained={chained} noChain={noChain} options={STRADDLES} />
         <ChainGroup label="Option" chained={chained} noChain={noChain} options={OPTIONS} />
         <ChainGroup label={candles ? 'Implied volatility, worked from minutes' : 'Implied volatility'} chained={chained} noChain={noChain} options={VOLATILITIES} />
@@ -257,11 +260,13 @@ export function SourcePicker({
             ))}
           </optgroup>
         )}
-        <optgroup label="Elsewhere">
-          <option value={SECURITY} disabled={candles}>
-            {candles ? NO_OTHER_ON_CANDLES : 'Another security'}
-          </option>
-        </optgroup>
+        {!pricedOnly && (
+          <optgroup label="Elsewhere">
+            <option value={SECURITY} disabled={candles}>
+              {candles ? NO_OTHER_ON_CANDLES : 'Another security'}
+            </option>
+          </optgroup>
+        )}
       </select>
       {'strike' in source && !searching && (
         <select

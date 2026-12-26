@@ -22,7 +22,7 @@ export type ChartSource =
   | { kind: 'candle_future'; expiry: string }
   | { kind: 'condition'; key: string; label: string }
 
-const STRIKE_WORDS: Record<StrikeKind, string> = { ce: 'CE', pe: 'PE', straddle: 'straddle', ce_iv: 'CE IV', pe_iv: 'PE IV' }
+export const STRIKE_WORDS: Record<StrikeKind, string> = { ce: 'CE', pe: 'PE', straddle: 'straddle', ce_iv: 'CE IV', pe_iv: 'PE IV' }
 const IV_KINDS: readonly string[] = ['atm_iv', 'ce_iv', 'pe_iv']
 const STRIKE_KINDS: readonly string[] = Object.keys(STRIKE_WORDS)
 

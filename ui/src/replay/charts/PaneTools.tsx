@@ -72,16 +72,22 @@ interface PaneButtonsProps {
   onMeasuring: (measuring: boolean) => void
 }
 
+export function StyleButtons({ style, width, onStyle }: Pick<PaneButtonsProps, 'style' | 'width' | 'onStyle'>) {
+  return (
+    <div role="group" aria-label="Drawn as" className={styles.group}>
+      {STYLES.map(([each, text, path]) => (
+        <button key={each} type="button" aria-label={text} title={text} aria-pressed={each === style} disabled={width === 1} onClick={() => onStyle(each)}>
+          <Glyph path={path} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function PaneButtons({ style, width, fit, measuring, onStyle, onLatest, onFit, onMeasuring }: PaneButtonsProps) {
   return (
     <>
-      <div role="group" aria-label="Drawn as" className={styles.group}>
-        {STYLES.map(([each, text, path]) => (
-          <button key={each} type="button" aria-label={text} title={text} aria-pressed={each === style} disabled={width === 1} onClick={() => onStyle(each)}>
-            <Glyph path={path} />
-          </button>
-        ))}
-      </div>
+      <StyleButtons style={style} width={width} onStyle={onStyle} />
       <div className={styles.group}>
         <button type="button" aria-label="Latest" title="Go to the latest bar" onClick={onLatest}>
           <Glyph path={TO_LATEST} />
