@@ -218,3 +218,7 @@ fn best_dials(years: &[YearRule]) -> Vec<f64> {
     }
     found
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/search.rs"]
+mod tests;

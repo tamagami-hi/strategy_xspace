@@ -172,3 +172,21 @@ fn a_start_s_hour_and_a_strike_s_distance_fall_into_the_plan_s_parts() {
         ]
     );
 }
+
+#[test]
+fn a_volatility_not_above_nothing_is_counted_each_time_a_rule_tells_one() {
+    let held = market();
+    let day = judged(&held, 2);
+    let steep = Fixed(Shape::Slope, 0.0, Some(60.0));
+    let errors = day_errors(&day, 1_800, &[&steep]);
+    let mut counted = 0;
+    day.each_pair(1_800, &mut Missed::new(), |pair| {
+        let every = pair.contracts.iter();
+        let every = every.filter(|held| held.reads.are_for_every_rule());
+        let sigma = |held: &Contract| held.reads.sigma(Shape::Slope.rule(60.0));
+        let nothing = every.filter(|held| sigma(held).is_some_and(|sigma| sigma <= 0.0));
+        counted += nothing.count() as u64;
+    });
+    assert!(counted > 0);
+    assert_eq!(errors.missed["price_no_volatility"], counted);
+}
