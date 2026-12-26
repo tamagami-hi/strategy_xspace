@@ -113,10 +113,9 @@ impl BendsOfDay {
 
     fn add(&mut self, wanted: impl Fn(Slice) -> bool, off: &Off) {
         for (slice, sum) in Slice::ALL.into_iter().zip(&mut self.sums) {
-            if wanted(slice) {
-                if let Some(errors) = off.of(slice) {
-                    sum.add(&errors);
-                }
+            let errors = wanted(slice).then(|| off.of(slice)).flatten();
+            if let Some(errors) = errors {
+                sum.add(&errors);
             }
         }
     }
