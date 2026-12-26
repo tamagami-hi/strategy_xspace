@@ -4,16 +4,23 @@ use crate::whatif::made::weekdays;
 use crate::whatif::walk::tests::Bell;
 use time::macros::date;
 
-pub(crate) fn moves_of(slots: f64) -> f64 {
+const SLOTS: f64 = 75.0;
+const SLOTS_TO_A_QUARTER_PAST_THREE: f64 = 72.0;
+
+fn moves_in(slots: f64, day: f64) -> f64 {
     let (slot, night) = (0.0008_f64.powi(2), 0.0035_f64.powi(2));
-    (slots * slot / (75.0 * slot + night)).sqrt()
+    (slots * slot / (day * slot + night)).sqrt()
+}
+
+pub(crate) fn moves_of(slots: f64) -> f64 {
+    moves_in(slots, SLOTS)
 }
 
 #[test]
 fn a_past_day_s_options_priced_what_was_left_of_that_day_and_not_of_their_life() {
-    let close = |found: Option<(f64, f64)>, height: f64, slots: f64| {
+    let close = |found: Option<(f64, f64)>, height: f64, moves: f64| {
         let (priced, expected) = found.unwrap();
-        let by_hand = height * moves_of(slots);
+        let by_hand = height * moves;
         assert!((priced / by_hand - 1.0).abs() < 1e-5, "{priced} {by_hand}");
         assert!(expected > 0.0);
     };
@@ -26,8 +33,8 @@ fn a_past_day_s_options_priced_what_was_left_of_that_day_and_not_of_their_life()
     };
     for days_left in [0, 1] {
         let (mut world, behind) = with_one(days_left, |_| {});
-        close(of(&behind, 130), height_at(130, 0.2), 49.0);
-        close(of(&behind, 345), height_at(345, 0.2), 6.0);
+        close(of(&behind, 130), height_at(130, 0.2), moves_of(49.0));
+        close(of(&behind, 345), height_at(345, 0.2), moves_of(6.0));
         assert_eq!(of(&behind, 350).is_some(), days_left == 1);
         assert_eq!(of(&behind, 375), None);
         assert!((behind.between(130, 345) - moves_of(43.0).powi(2)).abs() < 1e-12);
@@ -40,7 +47,8 @@ fn a_past_day_s_options_priced_what_was_left_of_that_day_and_not_of_their_life()
         });
         world.sessions.extend(earlier);
         let behind = world.behind(behind.day(), REMEMBERS);
-        close(of(&behind, 130), height_at(130, 0.2), 46.0);
+        let by_three_fifteen = moves_in(46.0, SLOTS_TO_A_QUARTER_PAST_THREE);
+        close(of(&behind, 130), height_at(130, 0.2), by_three_fifteen);
         assert_eq!(of(&behind, 360), None);
     }
 }
