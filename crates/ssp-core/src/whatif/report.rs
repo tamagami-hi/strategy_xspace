@@ -54,6 +54,7 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
         "dials": dials(&measured.years),
         "choice": choice,
         "marks": marked(&measured.marks),
+        "test_years_without_a_rule": measured.untested_years,
         "errors": errors(&measured.errors, &forms, events),
         "fast_days": fast_days(largest.collect()),
         "forward_gap": spread_of(gaps.collect()),

@@ -56,6 +56,7 @@ pub(crate) fn setting(threads: usize) -> Setting {
             ..small()
         },
         limits: Limits::WITHOUT_SETTLED,
+        tested_from: TESTED_FROM,
         threads,
     }
 }
@@ -73,7 +74,13 @@ fn failed(marks: &[Mark]) -> Vec<&'static str> {
 #[test]
 fn seventy_two_made_up_days_give_the_market_s_truth_back_and_pass_every_mark() {
     let measured = true_market();
-    assert_eq!((measured.looked.len(), measured.left_out.len()), (72, 0));
+    assert_eq!(measured.looked.len(), 72);
+    let first: Vec<Date> = whole(TRUE).held.market.dates[..24].to_vec();
+    let made_only: Vec<Date> = measured.left_out.iter().map(|(date, _)| *date).collect();
+    assert_eq!(made_only, first, "2019 makes dials and tests nothing");
+    let reasons = measured.left_out.iter().map(|(_, reason)| &**reason);
+    assert!(reasons.clone().all(|reason| reason == NO_RULE));
+    assert_eq!(measured.untested_years, Vec::<i32>::new());
     let choice = measured.choice.as_ref().unwrap();
     assert_eq!(choice.form.shape, Shape::Height);
     let tested: Vec<i32> = measured.years.iter().map(|rule| rule.year).collect();
@@ -147,9 +154,30 @@ fn a_day_that_cannot_be_read_is_left_out_by_name_and_the_others_stay() {
             false => whole.read(day),
         },
     );
-    assert_eq!(measured.left_out, [(spoilt, "torn_tail".to_string())]);
+    assert_eq!(measured.left_out[0], (spoilt, "torn_tail".to_string()));
+    let others = measured.left_out[1..].iter().map(|(_, reason)| &**reason);
+    assert_eq!(others.collect::<Vec<&str>>(), [NO_RULE; 24]);
     assert_eq!(measured.looked.len(), 71);
     assert_eq!(measured.errors.len(), 47);
+}
+
+#[test]
+fn a_test_year_of_the_plan_without_a_rule_has_no_marks_and_is_named() {
+    let whole = whole(TRUE);
+    let mut lacking = setting(4);
+    lacking.numbers.least_days = 7;
+    let measured = whole.measured(&lacking);
+    let ruled: Vec<i32> = measured.years.iter().map(|rule| rule.year).collect();
+    assert_eq!(ruled, [2021, 2022], "2019 has 6 days of each kind and side");
+    assert_eq!(measured.untested_years, [2020]);
+    assert!(measured.choice.is_some() && measured.marks.is_empty());
+    let untested = measured.left_out.iter();
+    let untested = untested.filter(|(_, reason)| reason == NO_RULE);
+    assert_eq!(untested.count(), 48);
+    lacking.tested_from = 2021;
+    let measured = whole.measured(&lacking);
+    assert_eq!(measured.untested_years, Vec::<i32>::new());
+    assert_eq!(measured.marks.len(), 8);
 }
 
 fn chosen_from(measured: &Measured) -> ChosenRule {
@@ -181,7 +209,8 @@ fn a_day_on_which_no_option_has_a_price_is_not_judged_and_says_so() {
     };
     let expected = [(silent, NO_OPTION.to_string())];
     let measured = measure(&whole.held.trading, &whole.days, &setting(4), read);
-    assert_eq!(measured.left_out, expected);
+    assert_eq!(measured.left_out[..1], expected);
+    assert_eq!(measured.left_out.len(), 1 + 24);
     assert_eq!((measured.looked.len(), measured.errors.len()), (71, 47));
     let rule = chosen_from(true_market());
     let examined = examine(&whole.days[24..48], (&rule, None), &setting(3), read);

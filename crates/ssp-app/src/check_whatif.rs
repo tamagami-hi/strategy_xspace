@@ -14,7 +14,7 @@ use ssp_core::whatif::inputs::Inputs;
 use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::marks::Mark;
-use ssp_core::whatif::measure::{LeftOut, Measured, Setting, measure};
+use ssp_core::whatif::measure::{LeftOut, Measured, Setting, TESTED_FROM, measure};
 use ssp_core::whatif::nights::nights_csv;
 use ssp_core::whatif::numbers::Numbers;
 use ssp_core::whatif::own::own_csv;
@@ -33,12 +33,14 @@ pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub(crate) struct Least {
     pub clock_days: LeastDays,
     pub numbers: Numbers,
+    pub tested_from: i32,
 }
 
 pub fn run_whatif(args: &WhatIfArgs, out: &mut impl Write) -> u8 {
     let plan = Least {
         clock_days: LeastDays::PLAN,
         numbers: Numbers::plan(),
+        tested_from: TESTED_FROM,
     };
     run_with(args, &plan, out)
 }
@@ -77,6 +79,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
             true => Limits::WITHOUT_SETTLED,
             false => Limits::PLAN,
         },
+        tested_from: least.tested_from,
         threads: folders.threads,
     };
     let listing = held.free_days();
@@ -108,7 +111,9 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     write(&folder, "own.csv", &own_csv(&found.own))?;
     write(&folder, "nights.csv", &nights_csv(&found.nights))?;
     let chosen = found.choice.as_ref().map(|choice| choice.form);
-    if let Some(form) = chosen.filter(|_| args.choose) {
+    let no_marks = no_marks(&found);
+    let ruled = chosen.filter(|_| args.choose && no_marks.is_none());
+    if let Some(form) = ruled {
         rule_of(&found, form, folders, &setting.limits, inputs)
             .write(&folder.path().join(RULE_FILE))
             .map_err(|error| error.to_string())?;
@@ -120,9 +125,29 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
         "tested": found.errors.len(),
         "form": chosen.map(Form::name),
         "marks": passed(&found.marks),
+        "no_marks": no_marks,
         "vm_hwm_kib": peak_rss_kib(),
     });
-    Ok((COMPLETE, said))
+    let code = match args.choose && ruled.is_none() {
+        true => REFUSED,
+        false => COMPLETE,
+    };
+    Ok((code, said))
+}
+
+fn no_marks(found: &Measured) -> Option<String> {
+    if found.choice.is_none() {
+        return Some("no day could be tested, so no form was chosen".to_string());
+    }
+    let years = found.untested_years.iter().map(i32::to_string);
+    let years: Vec<String> = years.collect();
+    (!years.is_empty()).then(|| {
+        format!(
+            "{} is a test year of the plan and none of its days was tested: see left_out, and \
+             the clock's",
+            years.join(", ")
+        )
+    })
 }
 
 fn rule_of(

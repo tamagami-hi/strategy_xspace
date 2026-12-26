@@ -32,6 +32,7 @@ pub(crate) fn small() -> Least {
             levels: vec![-1.0, 0.0, 1.0, 2.0, 3.0],
             growths: vec![-0.5, 0.0, 0.5],
         },
+        tested_from: 2021,
     }
 }
 
@@ -181,8 +182,11 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
         report["left_out"],
         json!([{"reason": "day_not_held", "days": 3,
                 "first": "2021-01-01", "last": "2025-01-01",
-                "dates": ["2021-01-01", "2021-01-04", "2025-01-01"]}]),
-        "three days hold the index alone"
+                "dates": ["2021-01-01", "2021-01-04", "2025-01-01"]},
+               {"reason": "no_rule_for_its_year", "days": 3,
+                "first": "2020-12-29", "last": "2020-12-31",
+                "dates": ["2020-12-29", "2020-12-30", "2020-12-31"]}]),
+        "three days hold the index alone, and 2020's make dials alone"
     );
     assert_eq!(report["marks"]["all_passed"], false);
     let budget: Vec<&Value> = report["errors"]
@@ -308,6 +312,35 @@ fn one_thread_and_three_write_the_same_bytes() {
         let read = |folder: &str| fs::read(place.path(folder).join(&name)).unwrap();
         assert!(read("one") == read("three"), "{name}");
     }
+}
+
+#[test]
+fn a_rule_is_not_chosen_while_a_test_year_of_the_plan_has_none() {
+    let place = Place::new();
+    let from_2020 = Least {
+        tested_from: 2020,
+        ..small()
+    };
+    for (choose, code) in [(false, 0), (true, 1)] {
+        let out = format!("measured-{choose}");
+        let args = MeasureArgs {
+            folders: place.folders(&out, 1),
+            underlying: Index::Nifty,
+            choose,
+            without_settled: true,
+        };
+        let (found, said) = measured(&args, &from_2020).unwrap();
+        assert_eq!(found, code, "{said}");
+        let why = said["no_marks"].as_str().unwrap();
+        assert!(why.starts_with("2020 is a test year"), "{why}");
+        assert_eq!(said["marks"], json!({}));
+        let report = place.json(&format!("{out}/measure.json"));
+        assert_eq!(report["marks"], Value::Null);
+        assert_eq!(report["test_years_without_a_rule"], json!([2020]));
+        assert!(!place.path(&out).join("rule.json").exists());
+    }
+    let (_, said) = place.measure("whole", 1, true);
+    assert_eq!(said["no_marks"], Value::Null);
 }
 
 #[test]

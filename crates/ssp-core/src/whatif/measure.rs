@@ -14,10 +14,12 @@ use crate::whatif::numbers::Numbers;
 use crate::whatif::own::{OwnDay, own_day};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::threads::spread;
+use std::collections::BTreeSet;
 use time::Date;
 
 pub const NO_RULE: &str = "no_rule_for_its_year";
 pub const NO_OPTION: &str = "no_option_priced";
+pub const TESTED_FROM: i32 = 2020;
 const WIDENED_AT_MOST: usize = 3;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -43,6 +45,7 @@ pub struct Measured {
     pub own: Vec<OwnDay>,
     pub nights: Vec<Night>,
     pub nights_left_out: LeftOut,
+    pub untested_years: Vec<i32>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -58,6 +61,7 @@ pub type Read = Result<Judged, String>;
 pub struct Setting {
     pub numbers: Numbers,
     pub limits: Limits,
+    pub tested_from: i32,
     pub threads: usize,
 }
 
@@ -89,10 +93,15 @@ pub fn measure<P: ChainPermit>(
     let nights_left_out = nights_left_out(&dates.collect::<Vec<_>>(), ends, &nights, trading);
     let looked = first.looked;
     let of_year = |date: Date| years.iter().find(|rule| rule.year == date.year());
+    let planned = every.iter().map(|day| day.date().year());
+    let planned: BTreeSet<i32> = planned
+        .filter(|year| *year >= setting.tested_from)
+        .collect();
     let mut read = every;
     read.retain(|day| looked.iter().any(|held| held.date == day.date()));
-    let mut tested = read.clone();
-    tested.retain(|day| of_year(day.date()).is_some());
+    let ruled = |day: &&P| of_year(day.date()).is_some();
+    let (tested, making): (Vec<&P>, Vec<&P>) = read.iter().copied().partition(ruled);
+    left_out.extend(making.iter().map(|day| (day.date(), NO_RULE.to_string())));
     let (errors, unread) = run.each(&tested, |judged| {
         let rule = of_year(judged.day.date).ok_or(NO_RULE)?;
         let ruled: Vec<Ruled<'_>> = Form::all().map(|form| Ruled { form, rule }).collect();
@@ -101,7 +110,10 @@ pub fn measure<P: ChainPermit>(
     });
     left_out.extend(unread);
     let choice = choose(&errors, numbers.redraws);
-    let marks = choice.as_ref().map_or_else(Vec::new, |choice| {
+    let years_tested: BTreeSet<i32> = errors.iter().map(|day| day.date.year()).collect();
+    let untested_years: Vec<i32> = planned.difference(&years_tested).copied().collect();
+    let judged = choice.as_ref().filter(|_| untested_years.is_empty());
+    let marks = judged.map_or_else(Vec::new, |choice| {
         let rule = SIMPLE + choice.form.at();
         let of = (Scope::FreeDays, &setting.limits);
         marks(&errors, rule, of, numbers.redraws)
@@ -121,6 +133,7 @@ pub fn measure<P: ChainPermit>(
         own: own.unwrap_or_default(),
         nights,
         nights_left_out,
+        untested_years,
         numbers,
         looked,
         left_out,

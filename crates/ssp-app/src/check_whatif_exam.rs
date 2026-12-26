@@ -82,6 +82,7 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
     let setting = Setting {
         numbers: least.numbers.clone(),
         limits: chosen.limits,
+        tested_from: least.tested_from,
         threads: folders.threads,
     };
     let scope = match args.question {
