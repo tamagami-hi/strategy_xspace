@@ -58,6 +58,7 @@ pub mod sweeps;
 pub mod unknowns;
 mod view_metrics;
 pub mod walk_forward;
+pub mod what_if;
 pub mod whole_trades;
 
 use crate::admin::undated_rates::UndatedRates;

@@ -1,0 +1,283 @@
+use super::NOT_BUILT_YET;
+use crate::http::error::ApiError;
+use crate::http::replays::refused;
+use crate::replay::grid::MILLIS;
+use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Chart, NOT_LISTED, Of, PATHS, Picture};
+use crate::replay::whatif::shelf::View;
+use serde_json::{Map, Value, json};
+use ssp_core::whatif::lines::{Reached, Row, row};
+use ssp_core::whatif::picture::LINES;
+use ssp_core::whatif::pivots::{Pivots, to_the_step};
+use ssp_core::whatif::spot::MINUTE;
+use ssp_core::whatif::turns::{Counted, DaysThatTurn, HARD, LEGS};
+
+const PAISE: f64 = 100.0;
+const MILLIONTHS: f64 = 1_000_000.0;
+const PERCENT: f64 = 100.0;
+const THOUSANDTHS: f64 = 1_000.0;
+const LEAST_PREMIUM: i64 = 5;
+const ENOUGH_TURNED: usize = 100;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Unit {
+    Level,
+    Premium,
+    Volatility,
+}
+
+fn name_of(of: Of) -> (String, Unit) {
+    match of {
+        Of::Spot => ("spot".to_string(), Unit::Level),
+        Of::FuturesGap => ("futures_gap".to_string(), Unit::Level),
+        Of::AtmIv => ("atm_iv".to_string(), Unit::Volatility),
+        Of::AtmStraddle => ("atm_straddle".to_string(), Unit::Premium),
+        Of::Call(strike) => (format!("ce:{strike}"), Unit::Premium),
+        Of::Put(strike) => (format!("pe:{strike}"), Unit::Premium),
+        Of::Straddle(strike) => (format!("straddle:{strike}"), Unit::Premium),
+    }
+}
+
+fn to_thousandths(value: f64) -> f64 {
+    (value * THOUSANDTHS).round() / THOUSANDTHS
+}
+
+impl Unit {
+    fn whole(self, value: f32) -> Option<i64> {
+        let value = f64::from(value);
+        value.is_finite().then(|| match self {
+            Self::Level => to_the_step(value * PAISE),
+            Self::Premium => to_the_step(value * PAISE).max(LEAST_PREMIUM),
+            Self::Volatility => (value * MILLIONTHS).round() as i64,
+        })
+    }
+
+    fn all(self, values: &[f32]) -> Vec<Option<i64>> {
+        values.iter().map(|value| self.whole(*value)).collect()
+    }
+
+    fn exact(self, value: f32) -> f64 {
+        let times = match self {
+            Self::Volatility => MILLIONTHS,
+            Self::Level | Self::Premium => PAISE,
+        };
+        to_thousandths(f64::from(value) * times)
+    }
+}
+
+fn at(second: u64, minute: usize) -> u64 {
+    (second + minute as u64 * MINUTE) * MILLIS
+}
+
+fn table(unit: Unit, second: u64, row: &Row) -> Value {
+    let reached = |reached: Reached| json!({"paise": unit.whole(reached.level), "ts": at(second, reached.minute)});
+    json!({
+        "start_paise": unit.whole(row.start),
+        "close_paise": unit.whole(row.close),
+        "lowest": reached(row.lowest),
+        "highest": reached(row.highest),
+    })
+}
+
+fn tables(second: u64, spot: &Chart, straddle: Option<&Chart>) -> Vec<Value> {
+    let of = |(line, name): (usize, &&str)| {
+        let levels = row(&spot.lines[line])?;
+        let change = f64::from(levels.close) / f64::from(levels.start) - 1.0;
+        let premium = straddle.and_then(|straddle| row(&straddle.lines[line]));
+        let mut held = table(Unit::Level, second, &levels);
+        held["line"] = json!(name);
+        held["change_percent"] = json!((change * PERCENT * PERCENT).round() / PERCENT);
+        held["largest_within_an_hour_paise"] = json!(Unit::Level.whole(levels.within_an_hour));
+        held["straddle"] = json!(premium.map(|row| table(Unit::Premium, second, &row)));
+        Some(held)
+    };
+    LINES.iter().enumerate().filter_map(of).collect()
+}
+
+fn pivots(picture: &Picture, pivots: &Pivots) -> Value {
+    let (known, open) = (&picture.known, picture.known.hours().open);
+    let minutes = known.index().within(open, known.second());
+    let levels = minutes.map(|(_, level)| level);
+    let levels = known.index().opened(open).into_iter().chain(levels);
+    let seen: Vec<f64> = levels.map(|level| level * PAISE).collect();
+    let lowest = seen.iter().copied().fold(f64::INFINITY, f64::min);
+    let highest = seen.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let held = pivots.levels.iter().map(|(name, paise)| {
+        json!({
+            "name": name,
+            "paise": to_the_step(*paise),
+            "passed": lowest <= *paise && *paise <= highest,
+            "reached_by": null,
+        })
+    });
+    json!({
+        "session": pivots.session.to_string(),
+        "levels": held.collect::<Vec<Value>>(),
+        "missing": {"reached_by": "paths_not_judged_yet"},
+    })
+}
+
+fn drawn(name: &str, unit: Unit, chart: &Chart) -> Value {
+    let (edges, grid) = (&chart.edges, &chart.grid);
+    let lines = LINES.iter().zip(&chart.lines);
+    let lines = lines.map(|(line, values)| json!({"line": line, "values": unit.all(values)}));
+    let counts: Vec<&[u16]> = grid.counts.iter().map(|row| row.as_slice()).collect();
+    json!({
+        "of": name,
+        "edges": {"lower": unit.all(&edges.lower), "upper": unit.all(&edges.upper)},
+        "middle": unit.all(&edges.middle),
+        "lines": lines.chain([Value::Null]).collect::<Vec<Value>>(),
+        "grid": {
+            "from": unit.exact(grid.from),
+            "step": unit.exact(grid.step),
+            "counts": counts,
+            "beyond": grid.beyond,
+        },
+        "beyond_traded_strikes": chart.beyond,
+        "without_a_price": chart.without,
+        "pivots": null,
+    })
+}
+
+fn undrawn(name: &str, reason: &str) -> Value {
+    json!({
+        "of": name,
+        "edges": {"lower": [], "upper": []},
+        "middle": [],
+        "lines": [null, null, null, null],
+        "grid": null,
+        "beyond_traded_strikes": false,
+        "without_a_price": 0,
+        "pivots": null,
+        "missing": {"values": reason},
+    })
+}
+
+fn chart_of(view: &View, of: Of) -> Result<Value, ApiError> {
+    let (name, unit) = name_of(of);
+    let found = |of: Of| {
+        let held = view.charts.iter().find(|(held, _)| *held == of);
+        held.map(|(_, chart)| chart)
+    };
+    let chart = match found(of) {
+        Some(Ok(chart)) => chart,
+        Some(Err(reason)) if *reason == NOT_LISTED => {
+            let problem = format!("{name} is not on the day's chain");
+            return Err(refused("of", &problem));
+        }
+        Some(Err(reason)) => return Ok(undrawn(&name, reason)),
+        None => return Err(ApiError::internal(format!("{name} was not drawn"))),
+    };
+    let mut held = drawn(&name, unit, chart);
+    let (setting, picture) = (&view.shown.setting, &view.shown.picture);
+    let added = match setting.line {
+        Some(_) => NOT_BUILT_YET,
+        None => "no_added_line",
+    };
+    let mut missing = Map::from_iter([("lines.added".to_string(), json!(added))]);
+    if of == Of::Spot {
+        let straddle = found(Of::AtmStraddle).and_then(|chart| chart.as_deref().ok());
+        held["tables"] = json!(tables(picture.known.second(), chart, straddle));
+        match &setting.start.pivots {
+            Some(levels) => held["pivots"] = pivots(picture, levels),
+            None => {
+                missing.insert("pivots".to_string(), json!("day_before_not_held"));
+            }
+        }
+    }
+    held["missing"] = Value::Object(missing);
+    Ok(held)
+}
+
+fn turned(second: u64, counted: &Counted) -> Value {
+    let mut minutes = counted.turned_at.clone();
+    minutes.sort_unstable();
+    let count = minutes.len();
+    let place = |share: usize| at(second, minutes[(count * share / 100).min(count - 1)]);
+    let when = (count >= ENOUGH_TURNED)
+        .then(|| json!({"middle_ts": place(50), "from_ts": place(5), "to_ts": place(95)}));
+    json!({"count": counted.turned(), "of": counted.of, "turn_ts": when})
+}
+
+fn turns(picture: &Picture, found: &DaysThatTurn) -> Value {
+    let known = &picture.known;
+    let [down, up] = &found.paths.ways;
+    let [past_down, past_up] = &found.past_days.ways;
+    let past = |counted: &Counted| json!({"count": counted.turned(), "of": counted.of});
+    let few = [down, up].map(|counted| counted.turned() < ENOUGH_TURNED);
+    let mut missing = json!({"premiums": "after_a_turn_not_passed"});
+    if few.contains(&true) {
+        missing["turn_ts"] = json!("fewer_than_100_paths");
+    }
+    json!({
+        "until_ts": at(known.hours().open, found.until),
+        "least_leg_percent": to_thousandths(LEGS[HARD] * found.usual * PERCENT),
+        "on_the_paths": {
+            "down_and_up": turned(known.second(), down),
+            "up_and_down": turned(known.second(), up),
+            "either_way": found.paths.either,
+        },
+        "on_past_days": {
+            "down_and_up": past(past_down),
+            "up_and_down": past(past_up),
+            "either_way": found.past_days.either,
+        },
+        "premiums": null,
+        "missing": missing,
+    })
+}
+
+fn ago(view: &View) -> Value {
+    let now = view.shown.picture.known.second();
+    let from = view.ago.keys().next().map(|first| first + AN_HOUR_SECONDS);
+    let from = from.filter(|from| *from <= now);
+    let minutes = from.map(|from| (from..=now).step_by(MINUTE as usize));
+    let minutes: Vec<u64> = minutes.into_iter().flatten().collect();
+    let side = |side: usize| {
+        let edges = |minute: &u64| view.ago.get(&(minute - AN_HOUR_SECONDS));
+        let whole = |minute| edges(minute).and_then(|edges| Unit::Level.whole(edges[side]));
+        minutes.iter().map(whole).collect::<Vec<Option<i64>>>()
+    };
+    json!({
+        "after_ms": AN_HOUR_SECONDS * MILLIS,
+        "from_ts": from.map(|from| from * MILLIS),
+        "lower": side(0),
+        "upper": side(1),
+    })
+}
+
+fn halted(picture: &Picture) -> Value {
+    let paths = &picture.paths;
+    let ended = |minute: &usize| paths.spot(*minute).iter().any(|level| level.is_nan());
+    let first = (0..paths.minutes()).find(ended);
+    let from = first.map(|minute| at(picture.known.second(), minute));
+    json!({"paths": paths.halted, "from_ts": from})
+}
+
+pub(super) fn answer(view: &View, asked: &[Of]) -> Result<Value, ApiError> {
+    let picture = &view.shown.picture;
+    let known = &picture.known;
+    let charts = asked.iter().map(|of| chart_of(view, *of));
+    let charts = charts.collect::<Result<Vec<Value>, ApiError>>()?;
+    let first = view.first.as_ref().map(|first| {
+        json!({
+            "minute_ts": first.second * MILLIS,
+            "lower": Unit::Level.all(&first.lower),
+            "upper": Unit::Level.all(&first.upper),
+        })
+    });
+    Ok(json!({
+        "version": view.shown.version,
+        "minute_ts": known.second() * MILLIS,
+        "closes_ts": known.hours().close * MILLIS,
+        "step_ms": MINUTE * MILLIS,
+        "minutes": picture.paths.minutes(),
+        "paths": PATHS,
+        "charts": charts,
+        "first": first,
+        "ago": ago(view),
+        "expected": null,
+        "halted": halted(picture),
+        "turns": picture.turns.as_ref().map(|found| turns(picture, found)),
+        "missing": {"expected": NOT_BUILT_YET},
+    }))
+}

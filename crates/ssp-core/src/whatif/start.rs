@@ -4,8 +4,10 @@ use crate::whatif::days::{Day, TradingDays};
 use crate::whatif::ground::Ground;
 use crate::whatif::judge::Timed;
 use crate::whatif::known::{Before, Evening, Known, NotKnown};
-use crate::whatif::looking::{Asks, days_before};
+use crate::whatif::lock::spot_of;
+use crate::whatif::looking::{Asks, IndexLent, days_before};
 use crate::whatif::past_table::PastTable;
+use crate::whatif::pivots::Pivots;
 use crate::whatif::played::PlayedDay;
 use crate::whatif::spot::Hours;
 use std::path::Path;
@@ -39,6 +41,7 @@ pub struct Start {
     pub day: Day,
     pub behind: Behind,
     pub trading: TradingDays,
+    pub pivots: Option<Pivots>,
     evening: Evening,
     timed: Timed,
 }
@@ -76,7 +79,13 @@ impl Start {
         );
         let before = before.map_err(NoStart::Unread)?;
         let behind = Behind::of((day, &timed), table, &known, &before.week, form)?;
+        let lent = evening.and_then(|date| IndexLent::of(index, date, Asks::ToStart(answered)));
+        let pivots = lent.and_then(|lent| {
+            let spot = spot_of(candles, &lent).ok()?;
+            Pivots::of_day(lent.date(), &spot)
+        });
         Ok(Self {
+            pivots,
             day,
             behind,
             evening: before.evening,

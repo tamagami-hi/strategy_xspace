@@ -32,13 +32,17 @@ impl Minutes {
         self.start.known(&self.day, ends(minute)).unwrap()
     }
 
+    fn asked(&self) -> Asked {
+        Asked {
+            start: Arc::clone(&self.start),
+            seed: 417,
+            line: None,
+        }
+    }
+
     pub(crate) fn set(&self, shelf: &Shelf, minute: u64) -> u64 {
         assert!(self.ready.world.rule().is_file());
-        shelf.set(
-            (Arc::clone(&self.start), 417),
-            self.known(minute),
-            ends(minute),
-        )
+        shelf.set(self.asked(), self.known(minute), ends(minute))
     }
 }
 
@@ -49,6 +53,7 @@ fn picture(known: Arc<Known>, level: f32) -> Picture {
         edges: edges(&paths.spots()),
         lines: [0, 1, 1],
         alike: None,
+        turns: None,
         known,
         paths,
     }

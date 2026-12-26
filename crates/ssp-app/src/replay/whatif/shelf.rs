@@ -1,4 +1,5 @@
 use crate::replay::grid::MILLIS;
+use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Charted, Of, Picture, an_hour_on};
 use serde_json::{Value, json};
 use ssp_core::whatif::known::Known;
@@ -15,7 +16,14 @@ const IN_VIEW_AT_FIRST: [Of; 2] = [Of::Spot, Of::AtmStraddle];
 pub struct Setting {
     pub number: u64,
     pub seed: u64,
+    pub line: Option<AddedLine>,
     pub start: Arc<Start>,
+}
+
+pub struct Asked {
+    pub start: Arc<Start>,
+    pub seed: u64,
+    pub line: Option<AddedLine>,
 }
 
 #[derive(Debug, Clone)]
@@ -151,13 +159,15 @@ impl Shelf {
         self.told.subscribe()
     }
 
-    pub fn set(&self, (start, seed): (Arc<Start>, u64), known: Known, reached: u64) -> u64 {
+    pub fn set(&self, asked: Asked, known: Known, reached: u64) -> u64 {
+        let Asked { start, seed, line } = asked;
         let mut kept = self.lock();
         let (number, version) = (kept.settings + 1, kept.version);
         *kept = Kept {
             setting: Some(Arc::new(Setting {
                 number,
                 seed,
+                line,
                 start,
             })),
             settings: number,
@@ -324,6 +334,10 @@ impl Shelf {
             first: kept.first.clone(),
             ago: kept.ago.clone(),
         })
+    }
+
+    pub fn first_second(&self) -> Option<u64> {
+        self.lock().first.as_ref().map(|first| first.second)
     }
 
     pub fn shown(&self) -> Option<Shown> {

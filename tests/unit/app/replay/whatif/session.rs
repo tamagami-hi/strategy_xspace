@@ -4,7 +4,7 @@ use crate::replay::alert_market::OptionPricing;
 use crate::replay::book::{Contract, Instrument};
 use crate::replay::day::{Priced, ReplayDay, Watched};
 use crate::replay::futures::{Futures, NoFutures};
-use crate::replay::manual::{Asked, BookAsked, ManualRows};
+use crate::replay::manual::{Asked as Order, BookAsked, ManualRows};
 use crate::replay::refusal::Refusal;
 use crate::replay::whatif::engine::Of;
 use crate::replay::whatif::installed::Desk;
@@ -117,8 +117,11 @@ impl Opened {
 
     async fn asked(&self, seed: u64) -> Result<u64, NotSet> {
         let set = WhatIfAsked::Set {
-            start: self.ready.start(),
-            seed,
+            asked: Asked {
+                start: self.ready.start(),
+                seed,
+                line: None,
+            },
             drawer: Arc::clone(&self.desk.drawer),
         };
         self.handle.what_if(set).await.unwrap()
@@ -272,7 +275,7 @@ async fn orders_a_strategy_and_a_minute_outside_the_day_refuse_a_what_if() {
         strike_paise: OPENS_AT,
     };
     let order = || {
-        BookAsked::Place(Asked {
+        BookAsked::Place(Order {
             instrument: Instrument {
                 expiry: EXPIRY,
                 contract,

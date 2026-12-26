@@ -161,6 +161,14 @@ pub(crate) fn routes() -> Router<AppState> {
         .route("/api/v1/replays/{id}/series", get(replays::series))
         .route("/api/v1/replays/{id}/margin", get(replays::margin))
         .route("/api/v1/replays/{id}/payoff", get(replays::payoff))
+        .route(
+            "/api/v1/replays/{id}/what-if",
+            put(what_if::set).delete(what_if::remove),
+        )
+        .route(
+            "/api/v1/replays/{id}/what-if/picture",
+            get(what_if::picture),
+        )
         .route("/api/v1/replays/{id}/orders", post(replays::place_order))
         .route("/api/v1/replays/{id}/legs/{leg}", delete(replays::undo_leg))
         .route(

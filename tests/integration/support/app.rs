@@ -122,26 +122,30 @@ impl TestApp {
     }
 
     pub async fn start_at(at: OffsetDateTime, changes: &[(&'static str, Option<&str>)]) -> Self {
-        Self::launch(at, changes, None, false).await
+        Self::launch(at, changes, None, None).await
     }
 
     pub async fn start_held(at: OffsetDateTime, changes: &[(&'static str, Option<&str>)]) -> Self {
-        Self::launch(at, changes, None, true).await
+        Self::launch(at, changes, None, Some(HELD)).await
+    }
+
+    pub async fn start_after(sql: &str, changes: &[(&'static str, Option<&str>)]) -> Self {
+        Self::launch(START, changes, None, Some(sql)).await
     }
 
     pub async fn start_with_feed(role: &str, password: &str) -> Self {
-        Self::launch(START, &[], Some((role, password)), false).await
+        Self::launch(START, &[], Some((role, password)), None).await
     }
 
     async fn launch(
         at: OffsetDateTime,
         changes: &[(&'static str, Option<&str>)],
         feed: Option<(&str, &str)>,
-        held: bool,
+        before: Option<&str>,
     ) -> Self {
         let database = TestDatabase::empty().await;
-        if held {
-            hold_from_the_start(&database.url).await;
+        if let Some(sql) = before {
+            entered_before(&database.url, sql).await;
         }
         let jwks = Jwks::start().await;
         let data = tempfile::tempdir().unwrap();
@@ -383,12 +387,12 @@ impl TestApp {
     }
 }
 
-async fn hold_from_the_start(url: &str) {
+const HELD: &str = "insert into settings (key, value) values ('market_hours_hold', 'true')";
+
+async fn entered_before(url: &str, sql: &str) {
     let pool = ssp_app::db::connect_and_migrate(url).await.unwrap();
-    sqlx::query("insert into settings (key, value) values ('market_hours_hold', 'true')")
-        .execute(&pool)
-        .await
-        .unwrap();
+    let entered = sqlx::raw_sql(sqlx::AssertSqlSafe(sql.to_string()));
+    entered.execute(&pool).await.unwrap();
     pool.close().await;
 }
 

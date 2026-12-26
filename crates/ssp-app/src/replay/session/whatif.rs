@@ -63,12 +63,7 @@ fn ended(hours: Hours, second: u64) -> Result<u64, NotSet> {
 
 impl<D: StepDay> Session<'_, D> {
     pub(in crate::replay) fn what_if_asked(&mut self, asked: WhatIfAsked) -> Result<u64, NotSet> {
-        let WhatIfAsked::Set {
-            start,
-            seed,
-            drawer,
-        } = asked
-        else {
+        let WhatIfAsked::Set { asked, drawer } = asked else {
             self.drawing = None;
             self.what_if.shelf.clear();
             return Ok(0);
@@ -78,12 +73,13 @@ impl<D: StepDay> Session<'_, D> {
             return Err(NotSet::HasOrders);
         }
         let second = self.replay.second();
+        let start = Arc::clone(&asked.start);
         let made = ended(start.hours(), second)?;
         let played = self.what_if.played.as_ref();
         let played = played.ok_or(NotSet::NotKnown(NotKnown::NoChain))?;
         let known = played.known(&start, made).map_err(NotSet::NotKnown)?;
         let shelf = &self.what_if.shelf;
-        let number = shelf.set((Arc::clone(&start), seed), known, second);
+        let number = shelf.set(asked, known, second);
         drawer.add(self.what_if.id, shelf);
         self.drawing = Some(Drawing {
             start,

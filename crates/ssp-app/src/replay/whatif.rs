@@ -1,13 +1,13 @@
+pub mod added;
 pub mod drawer;
 pub mod engine;
 pub mod installed;
 pub mod shelf;
 
 use crate::replay::whatif::drawer::Drawer;
-use crate::replay::whatif::shelf::Shelf;
+use crate::replay::whatif::shelf::{Asked, Shelf};
 use crate::replay::{Command, ControlError, Handle};
 use ssp_core::whatif::known::NotKnown;
-use ssp_core::whatif::start::Start;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 
@@ -18,11 +18,7 @@ const NO_MINUTE_YET: &str = "no minute of the day has ended yet";
 const NONE_LEFT: &str = "no minute of the day is left to draw";
 
 pub enum WhatIfAsked {
-    Set {
-        start: Arc<Start>,
-        seed: u64,
-        drawer: Arc<Drawer>,
-    },
+    Set { asked: Asked, drawer: Arc<Drawer> },
     Drop,
 }
 

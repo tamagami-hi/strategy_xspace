@@ -21,6 +21,7 @@ pub(crate) fn setting(ready: &Ready, number: u64) -> Arc<Setting> {
     Arc::new(Setting {
         number,
         seed: 417,
+        line: None,
         start: ready.start(),
     })
 }

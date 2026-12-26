@@ -23,6 +23,10 @@ mod scaled_days;
 mod span_days;
 #[path = "../support/strategy.rs"]
 mod strategy;
+#[path = "../../support/whatif_files.rs"]
+mod whatif_files;
+#[path = "../../support/whatif_world.rs"]
+mod whatif_world;
 #[path = "../support/worker_attribution.rs"]
 mod worker_attribution;
 #[path = "../support/worker_margin.rs"]
@@ -214,5 +218,6 @@ mod view_metrics;
 mod walk_forward;
 mod walk_forward_held;
 mod weekend_sessions;
+mod what_if;
 mod whole_trades;
 mod worker_files;

@@ -107,7 +107,7 @@ The four kinds of a line are `{"kind":"ordinary","which":7}` (1, 3, 5, 7 or 9: t
 A refusal is `422`:
 
 ```json
-{"error": {"code": "what_if_refused", "message": "2024-06-04 is kept unseen until the tool has been tested on it", "details": {"reason": "locked"}}}
+{"error": {"code": "what_if_refused", "message": "2024-06-04 is kept unseen until the tool has been tested on it", "details": [{"code": "locked", "words": "2024-06-04 is kept unseen until the tool has been tested on it"}]}}
 ```
 
 Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `line_out_of_reach`, `day_after_the_start`. `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`.
@@ -536,6 +536,22 @@ On a day by the second, where the real price stands among the paths at this seco
   }
 }
 ```
+
+## Keep this picture
+
+`PUT /api/v1/replays/{id}/what-if/kept`, with the version of the picture on the screen:
+
+```json
+{"version": 3}
+```
+
+`200`, the picture that the paths are ranked against from now on:
+
+```json
+{"version": 3, "since_ts": 1678872720000}
+```
+
+Until somebody asks, the session's first picture is the kept one. A new choice starts the ranking anew, and `ranked.since_ts` in the picture says from which minute. `409 what_if_moved` when that version is gone, `404` without a what-if. Going back before the kept minute gives the ranking back to the session's first picture.
 
 ## The chain on a line
 

@@ -80,6 +80,7 @@ mod picture_steps;
 pub mod picture_text;
 mod picture_turns;
 pub mod pin;
+pub mod pivots;
 pub mod played;
 pub mod price;
 pub mod priced_seen;

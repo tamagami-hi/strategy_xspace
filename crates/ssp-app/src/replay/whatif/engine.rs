@@ -11,6 +11,7 @@ use ssp_core::whatif::price::{Contract, Pricer};
 use ssp_core::whatif::rule::InYear;
 use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::threads::spread;
+use ssp_core::whatif::turns::{DaysThatTurn, days_that_turn};
 use std::sync::Arc;
 
 pub const PATHS: usize = 2_000;
@@ -20,13 +21,18 @@ const AN_HOUR: usize = 60;
 pub const AN_HOUR_SECONDS: u64 = AN_HOUR as u64 * MINUTE;
 const PAISE: f64 = 100.0;
 const NO_STRIKE: &str = "no_smile";
+pub const NOT_LISTED: &str = "not_in_day";
+const SETTLING: &str = "part_of_the_settlement_is_known";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Of {
     Spot,
     AtmStraddle,
+    AtmIv,
+    FuturesGap,
     Call(i64),
     Put(i64),
+    Straddle(i64),
 }
 
 pub fn contract_of(side: Side, strike_paise: i64) -> Contract {
@@ -43,6 +49,7 @@ pub struct Picture {
     pub edges: Edges,
     pub lines: [usize; LINES],
     pub alike: Option<usize>,
+    pub turns: Option<DaysThatTurn>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -85,6 +92,7 @@ pub fn draw(
     Ok(Picture {
         lines: nearest(&paths.spots(), &around),
         edges: around,
+        turns: days_that_turn(&known, &setting.start.behind, &paths).ok(),
         known,
         paths,
         alike,
@@ -128,6 +136,44 @@ fn straddle(picture: &Picture, pricer: &Pricer<'_>, strike: f64) -> Chart {
     chart(&both.columns(), picture, beyond)
 }
 
+fn along(picture: &Picture, value: impl Fn(usize, usize) -> f64) -> Chart {
+    let paths = &picture.paths;
+    let of = |minute| (0..paths.count).map(move |path| (minute, path));
+    let places = (0..paths.minutes()).flat_map(of);
+    let values: Vec<f32> = places
+        .map(|(minute, path)| value(minute, path) as f32)
+        .collect();
+    let without = paths.without(&values);
+    chart(
+        &Columns::of(paths.count, &values),
+        picture,
+        (false, without),
+    )
+}
+
+fn volatility(setting: &Setting, picture: &Picture) -> Chart {
+    let (behind, paths) = (&setting.start.behind, &picture.paths);
+    let second = picture.known.second();
+    let yearly = |minute: usize| {
+        let ends = second + minute as u64 * MINUTE;
+        (behind.left(paths.from + minute) / behind.years(ends)).sqrt()
+    };
+    let yearly: Vec<f64> = (0..paths.minutes()).map(yearly).collect();
+    along(picture, |minute, path| {
+        f64::from(paths.height(minute)[path]) * yearly[minute]
+    })
+}
+
+fn gap(picture: &Picture) -> Option<Chart> {
+    let cut = picture.known.cut();
+    cut.forward_gap?;
+    let above = cut.forward / cut.moment.index - 1.0;
+    let paths = &picture.paths;
+    Some(along(picture, |minute, path| {
+        f64::from(paths.spot(minute)[path]) * above
+    }))
+}
+
 pub fn charts(
     installed: &Installed,
     setting: &Setting,
@@ -140,18 +186,28 @@ pub fn charts(
         Pricer::new(known, behind, &picture.paths, &rule)
     });
     let of = |of: &Of| {
-        if *of == Of::Spot {
-            return Ok(chart(&picture.paths.spots(), picture, (false, 0)));
+        match of {
+            Of::Spot => return Ok(chart(&picture.paths.spots(), picture, (false, 0))),
+            Of::AtmIv => return Ok(volatility(setting, picture)),
+            Of::FuturesGap => return gap(picture).ok_or(SETTLING),
+            _ => {}
+        }
+        let listed = |strike: i64| known.prices().lists(strike as f64 / PAISE);
+        if let Of::Call(strike) | Of::Put(strike) | Of::Straddle(strike) = of
+            && !listed(*strike)
+        {
+            return Err(NOT_LISTED);
         }
         let pricer = pricer.as_ref().map_err(|why| why.name())?;
         let option = |side, strike| option(picture, pricer, contract_of(side, strike));
         match of {
-            Of::Spot | Of::AtmStraddle => {
+            Of::Call(strike) => Ok(option(Side::Call, *strike)),
+            Of::Put(strike) => Ok(option(Side::Put, *strike)),
+            Of::Straddle(strike) => Ok(straddle(picture, pricer, *strike as f64 / PAISE)),
+            Of::Spot | Of::AtmStraddle | Of::AtmIv | Of::FuturesGap => {
                 let strike = at_the_money(known).ok_or(NO_STRIKE)?;
                 Ok(straddle(picture, pricer, strike))
             }
-            Of::Call(strike) => Ok(option(Side::Call, *strike)),
-            Of::Put(strike) => Ok(option(Side::Put, *strike)),
         }
     };
     spread(THREADS, asked, |asked| (*asked, of(asked).map(Arc::new)))

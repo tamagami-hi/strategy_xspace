@@ -90,3 +90,29 @@ pub async fn remove(connection: &mut PgConnection, id: i64) -> sqlx::Result<Opti
     .fetch_optional(connection)
     .await
 }
+
+#[derive(Debug, FromRow)]
+pub struct DayEvent {
+    pub kind: String,
+    pub description: String,
+}
+
+pub async fn of_day(pool: &PgPool, date: Date, underlying: &str) -> sqlx::Result<Vec<DayEvent>> {
+    sqlx::query_as(
+        "select kind, description from market_events \
+         where date = $1 and (underlying is null or underlying = $2) order by id",
+    )
+    .bind(date)
+    .bind(underlying)
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn has_year(pool: &PgPool, year: i32) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "select exists (select 1 from market_events where extract(year from date) = $1)",
+    )
+    .bind(year)
+    .fetch_one(pool)
+    .await
+}

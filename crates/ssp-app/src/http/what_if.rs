@@ -1,0 +1,206 @@
+mod picture;
+mod setting;
+
+use crate::auth::session::SignedIn;
+use crate::http::AppState;
+use crate::http::error::ApiError;
+use crate::http::extract::{Body, Ids, Params};
+use crate::http::replays::{answered, refused, session_of};
+use crate::jobs::transcode::parse_date;
+use crate::replay::Handle;
+use crate::replay::day::{ReplayDay, Watched};
+use crate::replay::whatif::WhatIfAsked;
+use crate::replay::whatif::added::AddedLine;
+use crate::replay::whatif::engine::Of;
+use crate::replay::whatif::installed::Desk;
+use crate::replay::whatif::shelf::{Answer, Asked, MOST_CHARTS, Shelf};
+use axum::Json;
+use axum::extract::State;
+use axum::http::StatusCode;
+use serde::Deserialize;
+use serde_json::Value;
+use ssp_core::whatif::start::Start;
+use std::sync::Arc;
+use std::time::Duration;
+use time::Date;
+use uuid::Uuid;
+
+const REFUSED: &str = "what_if_refused";
+const NO_RULE: &str = "no measured rule is installed for this underlying";
+const NO_EXPIRY: &str = "the day has no option chain whose expiry is known";
+const TAKEN: &str = "another what-if took this one's place";
+const STILL_DRAWN: &str = "the picture is still being drawn: ask again";
+const LONGEST_WAIT: Duration = Duration::from_secs(60);
+const ONE_OF: &str = "spot, atm_straddle, atm_iv, futures_gap, or ce:, pe: or straddle: with a strike in paise, at most 8 of them";
+pub(crate) const NOT_BUILT_YET: &str = "not_built_yet";
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WhatIfBody {
+    pub seed: Option<u32>,
+    pub line: Option<AddedLine>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PictureAsked {
+    pub of: String,
+}
+
+fn not_started(reason: &'static str, words: impl Into<String>) -> ApiError {
+    ApiError::book_refused(REFUSED, reason, words.into())
+}
+
+fn chain_of(day: &ReplayDay) -> Option<(Date, Date)> {
+    match day {
+        ReplayDay::Candles(held) => {
+            let expiry = held.expiry().filter(|_| held.has_chain());
+            Some((held.days().date(), expiry?))
+        }
+        ReplayDay::Chain(held) => {
+            (!held.axis_untrusted()).then(|| (held.date(), held.expiry_date()))
+        }
+        ReplayDay::Stock(_) => None,
+    }
+}
+
+async fn desk_of(state: &AppState, watched: &Watched) -> Result<Arc<Desk>, ApiError> {
+    let desk = state.what_if.desk().await;
+    let desk = desk.filter(|desk| match watched {
+        Watched::Index(index) => index.name() == desk.installed.ground.index().name(),
+        Watched::Stock(_) => false,
+    });
+    desk.ok_or_else(|| not_started("no_rule", NO_RULE))
+}
+
+async fn start_of(handle: &Handle, desk: &Desk) -> Result<Arc<Start>, ApiError> {
+    if let Some(setting) = handle.shelf().setting() {
+        return Ok(Arc::clone(&setting.start));
+    }
+    let day = handle.day.upgrade().ok_or_else(ApiError::not_found)?;
+    let (date, expiry) = chain_of(&day).ok_or_else(|| not_started("unread", NO_EXPIRY))?;
+    drop(day);
+    let installed = Arc::clone(&desk.installed);
+    let start = tokio::task::spawn_blocking(move || installed.start(date, expiry));
+    let start = start.await.map_err(ApiError::internal)?;
+    let start = start.map_err(|why| not_started(why.name(), why.to_string()))?;
+    Ok(Arc::new(start))
+}
+
+async fn once<T>(shelf: &Shelf, found: impl Fn() -> Answer<T>) -> Result<Option<T>, ApiError> {
+    let mut told = shelf.listen();
+    let wait = async {
+        loop {
+            match found() {
+                Answer::Ready(found) => return Some(found),
+                Answer::Gone => return None,
+                Answer::NotYet => {}
+            }
+            told.changed().await.ok()?;
+        }
+    };
+    let waited = tokio::time::timeout(LONGEST_WAIT, wait).await;
+    waited.map_err(|_| ApiError::conflict(STILL_DRAWN))
+}
+
+pub async fn set(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Body(body): Body<WhatIfBody>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    let is_a_date = |text: &str| parse_date(text).is_some();
+    let problem = body.line.as_ref().and_then(|line| line.problem(is_a_date));
+    if let Some((path, problem)) = problem {
+        return Err(refused(path, problem));
+    }
+    handle.touch(state.clock.now());
+    let desk = desk_of(&state, &handle.watched).await?;
+    let asked = Asked {
+        start: start_of(&handle, &desk).await?,
+        seed: u64::from(body.seed.unwrap_or_else(|| Uuid::now_v7().as_u128() as u32)),
+        line: body.line,
+    };
+    let drawer = Arc::clone(&desk.drawer);
+    let number = handle.what_if(WhatIfAsked::Set { asked, drawer }).await;
+    let number = number.map_err(answered)?;
+    let number = number.map_err(|why| match why.is_a_conflict() {
+        true => ApiError::conflict(why.words()),
+        false => not_started(why.name(), why.words()),
+    })?;
+    let shelf = handle.shelf();
+    let first = once(shelf, || shelf.first_of(number)).await?;
+    match first.ok_or_else(|| ApiError::conflict(TAKEN))? {
+        Ok(shown) => Ok(Json(setting::answer(&state, &desk, shelf, &shown).await?)),
+        Err(why) => {
+            let dropped = handle.what_if(WhatIfAsked::Drop).await.map_err(answered)?;
+            dropped.map_err(|why| ApiError::conflict(why.words()))?;
+            Err(not_started(why.reason, why.words))
+        }
+    }
+}
+
+pub async fn remove(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    let dropped = handle.what_if(WhatIfAsked::Drop).await.map_err(answered)?;
+    dropped.map_err(|why| ApiError::conflict(why.words()))?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+fn of_named(name: &str) -> Option<Of> {
+    let strike = |text: &str| text.parse::<i64>().ok().filter(|strike| *strike > 0);
+    match name.split_once(':') {
+        None => match name {
+            "spot" => Some(Of::Spot),
+            "atm_straddle" => Some(Of::AtmStraddle),
+            "atm_iv" => Some(Of::AtmIv),
+            "futures_gap" => Some(Of::FuturesGap),
+            _ => None,
+        },
+        Some(("ce", paise)) => strike(paise).map(Of::Call),
+        Some(("pe", paise)) => strike(paise).map(Of::Put),
+        Some(("straddle", paise)) => strike(paise).map(Of::Straddle),
+        Some(_) => None,
+    }
+}
+
+fn charts_of(text: &str) -> Option<Vec<Of>> {
+    let mut asked = Vec::new();
+    for name in text.split(',') {
+        let of = of_named(name)?;
+        if !asked.contains(&of) {
+            asked.push(of);
+        }
+    }
+    (asked.len() <= MOST_CHARTS).then_some(asked)
+}
+
+pub async fn picture(
+    State(state): State<AppState>,
+    signed: SignedIn,
+    Ids(id): Ids<Uuid>,
+    Params(asked): Params<PictureAsked>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = session_of(&state, &signed, id)?;
+    handle.touch(state.clock.now());
+    let asked = charts_of(&asked.of).ok_or_else(|| refused("of", ONE_OF))?;
+    let mut wanted = asked.clone();
+    if asked.contains(&Of::Spot) && !asked.contains(&Of::AtmStraddle) {
+        wanted.push(Of::AtmStraddle);
+    }
+    let desk = desk_of(&state, &handle.watched).await?;
+    let shelf = handle.shelf();
+    let view = once(shelf, || {
+        let view = shelf.view(&wanted);
+        if matches!(view, Answer::NotYet) {
+            desk.drawer.wake();
+        }
+        view
+    });
+    let view = view.await?.ok_or_else(ApiError::not_found)?;
+    picture::answer(&view, &asked).map(Json)
+}

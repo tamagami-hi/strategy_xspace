@@ -70,6 +70,8 @@ fn a_day_starts_from_its_evening_its_week_and_the_days_before_it() {
     assert_eq!((start.day.date, start.day.days_left), (DAY, 2));
     assert_eq!(start.hours().close, ends(360), "the index stops at 15:15");
     assert!(start.behind.knows_lately());
+    let pivots = start.pivots.as_ref().unwrap();
+    assert_eq!(pivots.session, date!(2026 - 08 - 27));
     assert!(start.behind.alike().len() > 100);
     let columns = [
         LTP,
