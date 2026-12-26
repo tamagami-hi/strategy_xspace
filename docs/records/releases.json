@@ -209,6 +209,17 @@
         "agent": "claude-opus-5-6"
       },
       "notes": "Live since 04:54 IST on 2026-12-26, after GitHub's CI passed on 1e0ef2d2 (run 51858930137). E35: a run's results in six tabs, in plain words, every figure in one list, one likely range a figure. No migration; rollback 1.10.0. Checked live: every page a plain user has, all six tabs on two stored runs (75 and 1,931 days), three small new runs."
+    },
+    {
+      "version": "1.12.0",
+      "commit": "2851472",
+      "at": "2026-12-26T04:52:42.308Z",
+      "by": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "notes": "Stocks tested from 2018: rights issues and demergers beside splits and bonuses, share prices put back on the scale their options traded at (ENG-28); an exit with no later price takes the last one and the day is named (ENG-29); dates before the first lot size or charge use it and say so (SIM-41); the admin's bell names what to enter and confirm (UI-28); Replay and Simulator under Explore (UI-29); the profit chart in rupees or percent with every fill marked. Live since 2026-12-26 10:17 IST; rollback 1.11.0. Open: seven rights issue and demerger rows wait for the operator; until they are entered, those seven stocks choose wrong strikes on dates before their event without a warning."
     }
   ]
 }

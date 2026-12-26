@@ -8108,6 +8108,60 @@
         "the decay follows the clock measured from our own days, not the wall clock",
         "the Greeks say what they hold still, and are never shown as a profit to expect"
       ]
+    },
+    {
+      "id": "ENG-33",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if shows, after a fast move, whether an option's peak price can be reached again** (2026-12-26): the index level it takes at each later minute, how much of the loss came from the index, from time and from volatility cooling, and both the buyer's and the seller's side with the seller's bad case. (1) The peak is the highest price since the fast move began; without a fast move there is no such line. (2) Reached again means that the price at the end of a minute is at or above the peak; a single tick does not count. (3) The test on real prices, fixed before any is read for it: 30 and 60 minutes after the move's furthest point, within 7.5% for options up to 1% from the index and 10% for those 1% to 3% away, falls and rises judged separately. (4) The share of paths on which the peak comes back is shown only after it has passed a test of its own.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T04:42:15.881Z",
+      "said": "\"Yes, add it\", asked as: \"Shall we add this to What if with these four choices?\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "after a fast move the page names the peak, its minute and the index level it takes now to reach it again, counting what the move itself does to volatility",
+        "the loss since the peak is split into index, time and volatility, and the three add up",
+        "the test on real prices is passed or failed by the limits written here",
+        "no share of paths is shown before its own test has passed"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
+    },
+    {
+      "id": "ENG-34",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The volatility rule of What if passes by three marks, fixed before the rule is tried on a real option price** (2026-12-26), in place of the marks A that the plan proposed. (1) Never clearly worse: the rule's error is at most 5% above that of the better of the two simple rules, over all days, on fast days and in every group of time and strike distance; a group with fewer than 20 days is shown and does not judge. (2) Near options priced fairly: on fast days, options up to 1% from the index are within 7.5% of their real time value in sum. (3) Far options priced fairly: on fast days, options 1% to 3% away are within 10% of their real prices in sum, and within 15% without 2020 and without the two best days. Falls and rises are judged apart, since the market is asymmetric. In the test on 2024, which has only 37 fast days, the groups of mark 1 are shown and do not judge, and marks 2 and 3 fail only when the whole likely range of the sum lies outside the limit.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, built on a branch, not landed",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T04:43:10.820Z",
+      "said": "\"Yes, use them\" (the three pass marks); \"Yes, only show them\" (asked: \"May the small groups in the 2024 test be shown without judging?\"); \"Yes, allow for luck\" (asked: \"In 2024, may marks 2 and 3 fail only when the miss is clearly more than luck?\")",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "the marks are worked out by code and proven on made-up markets before the rule is tried on a real option price",
+        "a mark without a day in it is not passed",
+        "a rule that fails a mark stops stage 2 and comes back as a question",
+        "the repository holds passed or failed for each mark and no measured number (ENG-31)"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
     }
   ],
   "replaced": [

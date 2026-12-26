@@ -5109,6 +5109,93 @@
         "A stored report keeps its own words and axes until it is worked out again.",
         "One unknown charge repeats its whole cause on every tile of Summary."
       ]
+    },
+    {
+      "group": "engine",
+      "milestone": "E36",
+      "title": "Stocks tested from 2018, and three answers of 2026-12-25",
+      "date": "2026-12-26",
+      "markdown": "",
+      "commits": [
+        "b1d69971",
+        "a5aa8473",
+        "d40a7e11",
+        "db795dfe",
+        "7c0daca2",
+        "720d14f7",
+        "608baa59",
+        "cd95854a",
+        "6a397734",
+        "32477f0f",
+        "7a8fcd1e",
+        "fc1eadc3",
+        "b186fb9f",
+        "f5006bd1",
+        "8f955dbc",
+        "0d9c2ae0",
+        "267fd1f3",
+        "705a0b06",
+        "db2a4d38",
+        "1b0a2ec3",
+        "5a4af596",
+        "22e38b6f",
+        "8206dbee",
+        "2b51efaa",
+        "e391d6f6",
+        "0f42ab8c"
+      ],
+      "built": "Old share prices put back on the scale their options were written on, told by each day itself, with rights issues and demergers beside splits and bonuses; an exit with no later price at the contract's last one, its day named; the nearest lot size or charge for dates that have none, named before Start and above the result; the admin's bell; Replay and Simulator under Explore; the profit chart in rupees or percent with every fill marked. Live in release 1.12.0.",
+      "verified": [
+        {
+          "what": "the full local check at e391d6f6",
+          "check": "Rust, Python and Vitest suites",
+          "totals": {
+            "rust": 5528,
+            "python": 2027,
+            "vitest": 3602,
+            "failed": 0
+          }
+        },
+        {
+          "what": "the pages it touches",
+          "check": "Playwright journeys",
+          "totals": {
+            "passed": 68,
+            "failed": 0
+          }
+        },
+        {
+          "what": "GitHub's checks on a3364243",
+          "check": "run 51893217657",
+          "totals": {
+            "result": "success"
+          }
+        },
+        {
+          "what": "real data on the test stack",
+          "check": "about 50 runs, seven old ones asked again, charges worked out again from the tables",
+          "totals": {
+            "fills": 13649,
+            "differences": 0
+          }
+        },
+        {
+          "what": "the live site",
+          "check": "every page of a plain user, six tabs on two stored runs, four small runs",
+          "totals": {
+            "pages": 16,
+            "errors": 0
+          }
+        }
+      ],
+      "decided": [
+        "ENG-28, ENG-29, SIM-41, SIM-42, UI-28, UI-29, UI-31, all of 2026-12-25"
+      ],
+      "open": [
+        "seven rights issues and demergers with 66 older lots wait for the admin on live; until then IDEA, BHARTIARTL, UPL, SIEMENS, TMPV, ADANIENT and VEDL choose wrong strikes on dates before the event without a warning",
+        "share runs before 1 October 2018 list the charges that stand in and are then refused for want of a session row",
+        "not checked: an index with a stand-in, and a stand-in lot carried over an ordinary split"
+      ]
     }
   ]
 }

@@ -15739,7 +15739,8 @@
         {
           "id": "1 the stocks' older lot sizes and the older charges worked out",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0f42ab8",
           "also": [],
           "covers": [
             "values"
@@ -15747,19 +15748,31 @@
           "cites": [
             "SIM-42",
             "SIM-40"
-          ]
+          ],
+          "landedAt": "2026-12-26T04:54:58.150Z"
         },
         {
           "id": "2 the values entered on the test stack, then on live",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0f42ab8",
           "also": [],
           "covers": [
             "values"
           ],
           "cites": [
             "SIM-42"
-          ]
+          ],
+          "deferred": [
+            {
+              "what": "seven rights issues and demergers with 66 older lots, entered on live",
+              "parked": {
+                "why": "they need the operator's admin sign-in and approval of the seven rows",
+                "owner": "operator"
+              }
+            }
+          ],
+          "landedAt": "2026-12-26T04:54:58.710Z"
         },
         {
           "id": "6 old share prices on the scale the options were written on",
@@ -15888,13 +15901,15 @@
         {
           "id": "5 on real data on the test stack, then close",
           "track": "main",
-          "status": "planned",
+          "status": "landed",
+          "commit": "0f42ab8",
           "also": [],
           "covers": [
             "values",
             "standins",
             "locks"
-          ]
+          ],
+          "landedAt": "2026-12-26T04:54:50.822Z"
         }
       ]
     }
@@ -16899,6 +16914,10 @@
     {
       "commit": "ae4bec2",
       "note": "chore(release): v1.11.0"
+    },
+    {
+      "commit": "2851472",
+      "note": "the version commit of release 1.12.0"
     }
   ]
 }
