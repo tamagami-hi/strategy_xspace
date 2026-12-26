@@ -239,6 +239,7 @@ export interface WhatIfTurns {
   least_leg_percent: number
   on_the_paths: { down_and_up: TurnedPaths; up_and_down: TurnedPaths; either_way: number }
   on_past_days: { down_and_up: { count: number; of: number }; up_and_down: { count: number; of: number }; either_way: number }
+  moves_beside_a_usual_day?: { on_the_paths: number | null; on_past_days: number | null } | null
   premiums: readonly TurnPremium[] | null
   missing: Missing
 }

@@ -54,6 +54,24 @@ export function eitherText({ on_the_paths: paths, on_past_days: past }: WhatIfTu
   return `${drawn} paths and ${countOf(past.either_way, past.down_and_up.of)} past days did one of the two.`
 }
 
+function whyApart(moves: readonly [paths: string, past: string], { on_the_paths: paths, on_past_days: past }: WhatIfTurns) {
+  const [drawn, then] = moves.map(Number)
+  const more = paths.either_way / paths.down_and_up.of - past.either_way / past.down_and_up.of
+  if ((drawn - then) * more <= 0) {
+    return ''
+  }
+  return `: ${drawn > then ? 'livelier paths turn more' : 'calmer paths turn less'} often, so the two counts do not contradict each other`
+}
+
+export function livelyText(turns: WhatIfTurns, setting: WhatIfSetting) {
+  const { on_the_paths: paths = null, on_past_days: past = null } = turns.moves_beside_a_usual_day ?? {}
+  if (paths === null || past === null) {
+    return `How lively the paths are drawn beside the past days is unknown: ${whyMissing(turns.missing, 'moves_beside_a_usual_day')}.`
+  }
+  const moves = [paths.toFixed(2), past.toFixed(2)] as const
+  return `Until ${endName(turns.until_ts, setting)} the paths move ${moves[0]} of a usual day by India VIX and the past days ${moves[1]} of theirs${whyApart(moves, turns)}.`
+}
+
 export function whenText({ turn_ts: turn }: TurnedPaths, name: string) {
   return turn === null
     ? `When the ${name} comes is unknown.`

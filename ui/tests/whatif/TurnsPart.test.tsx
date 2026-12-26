@@ -46,6 +46,33 @@ describe('days that turn', () => {
     expect(way(FALLS)).toHaveTextContent('1 of 93 past days did so')
   })
 
+  it.each([
+    [0.9, 0.7, 'Until 15:15 the paths move 0.90 of a usual day by India VIX and the past days 0.70 of theirs: livelier paths turn more often, so the two counts do not contradict each other.'],
+    [0.7, 0.9, 'Until 15:15 the paths move 0.70 of a usual day by India VIX and the past days 0.90 of theirs.'],
+    [0.801, 0.8, 'Until 15:15 the paths move 0.80 of a usual day by India VIX and the past days 0.80 of theirs.'],
+  ])('says how lively the paths are drawn beside the past days: %d and %d', (paths, past, words) => {
+    shown({ ...MANY, moves_beside_a_usual_day: { on_the_paths: paths, on_past_days: past } })
+    expect(screen.getByText(/of a usual day by India VIX/)).toHaveTextContent(new RegExp(`^${words.replaceAll('.', '\\.')}$`))
+  })
+
+  it('explains a smaller count by calmer paths, and nothing that liveliness does not explain', () => {
+    const seldom = { ...MANY, on_the_paths: { ...MANY.on_the_paths, either_way: 20 } }
+    const view = render(<TurnsPart {...partProps({ offer: PROVEN, picture: pictureOf({ ...seldom, moves_beside_a_usual_day: { on_the_paths: 0.7, on_past_days: 0.9 } }) })} />)
+    expect(view.container).toHaveTextContent('0.90 of theirs: calmer paths turn less often, so the two counts do not contradict each other.')
+    view.unmount()
+    shown(seldom)
+    expect(screen.getByText(/of a usual day by India VIX/)).toHaveTextContent(/0\.70 of theirs\.$/)
+  })
+
+  it.each([
+    [undefined, {}, 'the answer gives no reason'],
+    [{ on_the_paths: 0.9, on_past_days: null }, { moves_beside_a_usual_day: 'no_volatility' }, 'India VIX is not known'],
+  ] as const)('says that it is unknown where the answer does not have it: %o', (moves, missing, reason) => {
+    shown({ ...MANY, moves_beside_a_usual_day: moves, missing })
+    expect(screen.getByText(`How lively the paths are drawn beside the past days is unknown: ${reason}.`)).toBeVisible()
+    expect(screen.queryByText(/of a usual day by India VIX/)).not.toBeInTheDocument()
+  })
+
   it('says what counts as hard and as coming back, and until when', () => {
     shown(MANY)
     expect(screen.getByText('Hard is a move of 0.65% or more after the start, on a past day by its own India VIX; coming back takes back at least three quarters of it by 15:15.')).toBeVisible()

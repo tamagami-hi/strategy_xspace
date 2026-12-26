@@ -30,6 +30,7 @@ export const MANY: WhatIfTurns = {
     either_way: 396,
   },
   on_past_days: { down_and_up: { count: 11, of: 151 }, up_and_down: { count: 8, of: 151 }, either_way: 17 },
+  moves_beside_a_usual_day: { on_the_paths: 0.9, on_past_days: 0.7 },
   premiums: PREMIUMS,
   missing: {},
 }

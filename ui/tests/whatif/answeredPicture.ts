@@ -223,6 +223,7 @@ export const PICTURE: PictureAnswer = {
     least_leg_percent: 0.65,
     on_the_paths: { down_and_up: { count: 3, of: 2000, turn_ts: null }, up_and_down: { count: 5, of: 2000, turn_ts: null }, either_way: 8 },
     on_past_days: { down_and_up: { count: 0, of: 151 }, up_and_down: { count: 1, of: 151 }, either_way: 1 },
+    moves_beside_a_usual_day: { on_the_paths: 0.9, on_past_days: 0.7 },
     premiums: null,
     missing: { premiums: 'after_a_turn_not_passed', turn_ts: 'fewer_than_100_paths' },
   },

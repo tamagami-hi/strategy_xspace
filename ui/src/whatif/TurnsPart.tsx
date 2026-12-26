@@ -13,6 +13,7 @@ import {
   countOf,
   eitherText,
   endName,
+  livelyText,
   meaningText,
   trustText,
   turnRows,
@@ -112,6 +113,7 @@ function Turns({ turns, offer, setting, shown, underlying }: { turns: WhatIfTurn
       ))}
       {withheld !== null && <p className={styles.held}>{withheld}</p>}
       <p>{eitherText(turns)}</p>
+      <p>{livelyText(turns, setting)}</p>
       <p className={styles.small}>{meaningText(turns, setting)}</p>
     </>
   )
