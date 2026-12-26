@@ -50,6 +50,34 @@ fn one_expiry(expiry: Date) -> impl FnOnce(&[Date]) -> BTreeMap<Date, Date> {
 }
 
 #[test]
+fn banknifty_is_locked_on_the_days_nifty_is_and_ticks_by_its_own_minutes() {
+    for (date, lock) in [
+        (date!(2023 - 12 - 29), None),
+        (date!(2024 - 01 - 01), Some(Lock::Year2024)),
+        (date!(2024 - 12 - 31), Some(Lock::Year2024)),
+        (date!(2025 - 01 - 01), None),
+        (date!(2026 - 08 - 31), None),
+        (date!(2026 - 09 - 01), Some(Lock::SinceSeptember2026)),
+    ] {
+        for index in [Index::Nifty, Index::Banknifty] {
+            assert_eq!(Lock::on(index, date), lock, "{index:?} {date}");
+        }
+        assert_eq!(Lock::on(Index::Sensex, date), Some(Lock::Sensex));
+    }
+    let clocks = Index::ALL.map(|index| (index.name(), index.clock_index().name()));
+    let expected = [
+        ("NIFTY", "NIFTY"),
+        ("BANKNIFTY", "BANKNIFTY"),
+        ("SENSEX", "NIFTY"),
+    ];
+    assert_eq!(clocks, expected);
+    for index in Index::ALL {
+        assert_eq!(Index::from_name(index.name()), Some(index));
+    }
+    assert_eq!(Index::Banknifty.exchange(), Exchange::Nse);
+}
+
+#[test]
 fn a_locked_day_is_absent_from_the_free_days_and_its_header_is_never_asked_for() {
     let held = calendar(&[
         date!(2023 - 12 - 29),
@@ -71,6 +99,16 @@ fn a_locked_day_is_absent_from_the_free_days_and_its_header_is_never_asked_for()
     });
     let dates: Vec<Date> = listed.days.iter().map(|day| day.day().date).collect();
     assert_eq!(dates, free);
+    let bank = free_days(Index::Banknifty, &held, &trading(&held), |dates| {
+        dates.iter().map(|date| (*date, *date)).collect()
+    });
+    let of_bank = bank.days.iter();
+    assert!(of_bank.clone().all(|day| day.index() == Index::Banknifty));
+    assert!(
+        of_bank
+            .map(|day| day.day())
+            .eq(listed.days.iter().map(FreeDay::day))
+    );
     let spots: Vec<Date> = free_spots(Index::Nifty, &held, &trading(&held))
         .iter()
         .map(|spot| spot.date())

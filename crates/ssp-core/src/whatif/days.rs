@@ -13,15 +13,17 @@ pub(super) const READ_FOR_STUDY: [Date; 2] = [date!(2026 - 10 - 27), date!(2026 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Index {
     Nifty,
+    Banknifty,
     Sensex,
 }
 
 impl Index {
-    pub const ALL: [Self; 2] = [Self::Nifty, Self::Sensex];
+    pub const ALL: [Self; 3] = [Self::Nifty, Self::Banknifty, Self::Sensex];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Nifty => "NIFTY",
+            Self::Banknifty => "BANKNIFTY",
             Self::Sensex => "SENSEX",
         }
     }
@@ -32,8 +34,15 @@ impl Index {
 
     pub fn exchange(self) -> Exchange {
         match self {
-            Self::Nifty => Exchange::Nse,
+            Self::Nifty | Self::Banknifty => Exchange::Nse,
             Self::Sensex => Exchange::Bse,
+        }
+    }
+
+    pub fn clock_index(self) -> Self {
+        match self {
+            Self::Banknifty => Self::Banknifty,
+            Self::Nifty | Self::Sensex => Self::Nifty,
         }
     }
 }
@@ -49,8 +58,10 @@ impl Lock {
     pub fn on(index: Index, date: Date) -> Option<Self> {
         match index {
             Index::Sensex => Some(Self::Sensex),
-            Index::Nifty if date.year() == LOCKED_YEAR => Some(Self::Year2024),
-            Index::Nifty => (date >= LOCKED_FROM).then_some(Self::SinceSeptember2026),
+            Index::Nifty | Index::Banknifty => match date.year() == LOCKED_YEAR {
+                true => Some(Self::Year2024),
+                false => (date >= LOCKED_FROM).then_some(Self::SinceSeptember2026),
+            },
         }
     }
 }
@@ -171,20 +182,34 @@ pub struct Listing<D> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FreeDay(Day);
+pub struct FreeDay {
+    index: Index,
+    day: Day,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FreeSpot(Date);
+pub struct FreeSpot {
+    index: Index,
+    date: Date,
+}
 
 impl FreeDay {
+    pub fn index(&self) -> Index {
+        self.index
+    }
+
     pub fn day(&self) -> &Day {
-        &self.0
+        &self.day
     }
 }
 
 impl FreeSpot {
+    pub fn index(self) -> Index {
+        self.index
+    }
+
     pub fn date(self) -> Date {
-        self.0
+        self.date
     }
 }
 
@@ -201,7 +226,11 @@ pub fn free_days(
         expiries,
     );
     Listing {
-        days: listed.days.into_iter().map(FreeDay).collect(),
+        days: listed
+            .days
+            .into_iter()
+            .map(|day| FreeDay { index, day })
+            .collect(),
         left_out: listed.left_out,
     }
 }
@@ -211,7 +240,10 @@ pub fn free_spots(index: Index, calendar: &Calendar, trading: &TradingDays) -> V
         .days
         .iter()
         .filter(|day| day.spot && trading.holds(day.date) && Lock::on(index, day.date).is_none())
-        .map(|day| FreeSpot(day.date))
+        .map(|day| FreeSpot {
+            index,
+            date: day.date,
+        })
         .collect()
 }
 

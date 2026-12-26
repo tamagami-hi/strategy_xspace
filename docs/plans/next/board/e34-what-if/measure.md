@@ -330,7 +330,17 @@ Tests: the weights by hand; a market that changed is answered anew by a short me
 
 ### T48: what time alone takes, proven on BANKNIFTY
 
-The proof of T40, unchanged, on BANKNIFTY's own expiry days with **BANKNIFTY's own clock**, made and remembered from its own index minutes. It is run with the clock of T47 and beside it with all days alike, on the same days. It asks one thing: does a clock made from an index's own minutes work on a second index? BANKNIFTY's weekly expiries ended in 2024, so few of its days lie in the years in which the days have changed: the proof says how many, compares the two clocks day by day on the same days, calls a range that holds zero not known, and nothing about today's market is concluded from it. That is read on NIFTY's own free days first. In the one opening of SENSEX the plan has anyway, the same is read with both clocks side by side, shown and not judging. BANKNIFTY stays out of the marks, the rule and the paths.
+The proof of T40, unchanged, on BANKNIFTY's own expiry days with **BANKNIFTY's own clock**, made and remembered from its own index minutes; only India VIX is shared, since BANKNIFTY has none of its own. It asks one thing: does a clock made from an index's own minutes work on a second index? BANKNIFTY stays out of the marks, the rule and the paths, and its days are locked where NIFTY's are.
+
+**Both clocks in one run, for either index:** `ssp-app check whatif time --underlying <NIFTY|BANKNIFTY>` runs the proof with the clock of T47 and once more with every day alike, on the same days and options, so NIFTY's own free days can be read first. `time.json` holds the second proof whole under `every_day_alike`, with its rows in `time_every_day_alike.csv`, and under `clocks` the two held against each other (`two_clocks.rs`):
+
+- **Day by day, and only the days on which the two differ:** on the others both miss by the same, and they tell nothing. Each part names both numbers, `days` and `days_apart`, for each year too.
+- **The measure:** the part of the squared miss that the choosing clock takes away (`miss_less_by`), each day's miss by the time value its options had. Squared by day and not summed over the years, because a clock that is slow in some years and fast in others looks right in the sum. Its range is the middle 90 of 100 redraws of the days.
+- **Three words:** `nearer` and `further` where the whole range lies on one side of nothing, `not_known` where it holds nothing.
+
+BANKNIFTY's weekly expiries ended in 2024, so few of its days lie in the years in which the days have changed; `days_apart` says how many, and nothing about today's market is concluded from them. In the one opening of SENSEX the plan has anyway, the same is read with both clocks side by side, shown and not judging.
+
+Tests: by hand on three days, one of them alike on both; a clock that is right against one that is wrong, the two turned round, two that are nearly the same, one against itself; on one made-up market a clock that ticks as it does against one too quick in the morning; BANKNIFTY opens its own files and India VIX, none of NIFTY's and none of a locked day; its clock has its own quick hour; every day alike is to the byte the clock that never tried a memory. Controls: NIFTY's clock for BANKNIFTY; count the days on which the clocks agree.
 
 ### T44: after a fast move, the premium against the rule
 

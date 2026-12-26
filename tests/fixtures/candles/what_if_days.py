@@ -11,11 +11,14 @@ chain on CHAINS, and WHATIF/manifest.json, which lists every file with its
 size and checksum. The days of October and November 2026 are there for their
 dates and India VIX, beside the per-second days of tests/fixtures/examples,
 and the three of August 2026, listed last, for their closing auctions.
-No price in it was ever traded.
+BANKNIFTY stands beside NIFTY on BANK_DAYS, with a chain on BANK_CHAINS: the
+same market, but for the hour that moves most. No price in it was ever traded.
 
 - The index opens each day at BASE. Its close after minute m is BASE times
-  exp(way * (SLOW * m + QUICK * (minutes past 100, at most 60)) + a wiggle of
-  WIGGLE on odd minutes), way -1 on the falling days and 1 on the others.
+  exp(way * (SLOW * m + QUICK * (minutes past QUICK_FROM, at most 60)) + a
+  wiggle of WIGGLE on odd minutes), way -1 on the falling days and 1 on the
+  others. The quick hour begins 100 minutes into NIFTY's day and 200 into
+  BANKNIFTY's.
 - India VIX stands still at 13 plus the day's place in INDEX_DAYS modulo 3.
 - Thirteen strikes 50 points apart centre on BASE. An option is worth
   Black's formula on the index as its own forward, at 6% to 15:30 of its
@@ -91,6 +94,20 @@ CHAINS = {
     date(2024, 1, 4): date(2024, 1, 4),
     date(2025, 1, 2): date(2025, 1, 2),
 }
+BANK_DAYS = (*INDEX_DAYS[:13], date(2024, 1, 3), date(2024, 1, 4))
+BANK_CHAINS = {
+    day: CHAINS[day]
+    for day in (
+        date(2020, 12, 30),
+        date(2020, 12, 31),
+        date(2021, 1, 6),
+        date(2021, 1, 7),
+        date(2024, 1, 4),
+    )
+}
+NIFTY, BANKNIFTY = "NIFTY", "BANKNIFTY"
+SYMBOLS = {NIFTY: made.NIFTY, BANKNIFTY: "NSE:NIFTYBANK-INDEX"}
+QUICK_FROM = {NIFTY: 100, BANKNIFTY: 200}
 FALLING = (date(2020, 12, 29), date(2020, 12, 31), date(2021, 1, 6), date(2024, 1, 4))
 MINUTES = range(375)
 BASE = 1_400_000
@@ -105,10 +122,10 @@ UNTRADED_IN = 9
 SPOT_FLAGS, OPTION_FLAGS = made.SPOT, made.TRADED
 
 
-def level(day: date, minute: int) -> int:
+def level(name: str, day: date, minute: int) -> int:
     """The index in paise at the end of a minute; minute 0 ends the open."""
     way = -1 if day in FALLING else 1
-    quick = QUICK * min(max(minute - 100, 0), 60)
+    quick = QUICK * min(max(minute - QUICK_FROM[name], 0), 60)
     return round(BASE * math.exp(way * (SLOW * minute + quick) + WIGGLE * (minute % 2)))
 
 
@@ -117,11 +134,11 @@ def flat_candle(price: int, before: int) -> list:
     return [before, high, low, price, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 
-def index_cells(day: date) -> dict:
-    return {
-        made.stamp(day, m): made.masked(SPOT_FLAGS, flat_candle(level(day, m + 1), level(day, m)))
-        for m in MINUTES
-    }
+def index_cells(name: str, day: date) -> dict:
+    def candle(m: int) -> list:
+        return flat_candle(level(name, day, m + 1), level(name, day, m))
+
+    return {made.stamp(day, m): made.masked(SPOT_FLAGS, candle(m)) for m in MINUTES}
 
 
 def vix_cells(day: date) -> dict:
@@ -135,8 +152,8 @@ def normal(value: float) -> float:
     return 0.5 * math.erfc(-value / math.sqrt(2.0))
 
 
-def worth(day: date, expiry: date, strike: int, minute: int, put: bool) -> int:
-    spot = level(day, minute)
+def worth(name: str, day: date, expiry: date, strike: int, minute: int, put: bool) -> int:
+    spot = level(name, day, minute)
     left = (expiry - day).days * MINUTES_A_DAY + len(MINUTES) - minute
     sign = -1 if put else 1
     if left == 0:
@@ -149,29 +166,29 @@ def worth(day: date, expiry: date, strike: int, minute: int, put: bool) -> int:
     return TICK * round(sign * price * math.exp(-RATE * years) / TICK)
 
 
-def option(day: date, expiry: date, k: int, m: int, put: bool) -> list:
+def option(name: str, day: date, expiry: date, k: int, m: int, put: bool) -> list:
     number = m * len(STRIKES) * 2 + k * 2 + put
 
     def trades(minute: int) -> bool:
         return minute <= 1 or (number - (m + 1 - minute) * len(STRIKES) * 2) % UNTRADED_IN > 0
 
     last = next(minute for minute in range(m + 1, 0, -1) if trades(minute))
-    price = worth(day, expiry, STRIKES[k], last, put)
+    price = worth(name, day, expiry, STRIKES[k], last, put)
     volume = LOT * 10 if last == m + 1 else 0
     return made.masked(
         OPTION_FLAGS, [price, price, price, price, volume, 100_000, 0.0, 0.0, 0.0, 0.0, 0.0]
     )
 
 
-def write_chain(out: Path, codec, day: date, expiry: date) -> None:
+def write_chain(out: Path, codec, name: str, day: date, expiry: date) -> None:
     header = made.ChainHeader(
         made.MINUTE.name,
         day.isoformat(),
         "NSE",
-        "NIFTY",
+        name,
         expiry.isoformat(),
         made.SOURCE,
-        made.NIFTY,
+        SYMBOLS[name],
         made.VIX,
         BASE,
     )
@@ -179,25 +196,27 @@ def write_chain(out: Path, codec, day: date, expiry: date) -> None:
         day,
         MINUTES,
         STRIKES,
-        index_cells(day),
+        index_cells(name, day),
         vix_cells(day),
-        lambda m, k: option(day, expiry, k, m, put=False),
-        lambda m, k: option(day, expiry, k, m, put=True),
+        lambda m, k: option(name, day, expiry, k, m, put=False),
+        lambda m, k: option(name, day, expiry, k, m, put=True),
     )
-    group = made.chain_group("NSE", "NIFTY", made.NIFTY)
+    group = made.chain_group("NSE", name, SYMBOLS[name])
     path = group.path(out, made.MINUTE, day, codec.suffix)
     made.write_bytes(path, made.encode_chain(header, frames, codec))
 
 
 def write_what_if(out: Path) -> None:
     codec = ZstdChecked()
-    nifty = made.index_group("NSE", "NIFTY", made.NIFTY)
     vix = made.index_group("NSE", "INDIAVIX", made.VIX)
     for day in INDEX_DAYS:
-        made.write_index(out, codec, nifty, made.NIFTY, day, index_cells(day))
         made.write_index(out, codec, vix, made.VIX, day, vix_cells(day))
-    for day, expiry in CHAINS.items():
-        write_chain(out, codec, day, expiry)
+    for name, days, chains in ((NIFTY, INDEX_DAYS, CHAINS), (BANKNIFTY, BANK_DAYS, BANK_CHAINS)):
+        index = made.index_group("NSE", name, SYMBOLS[name])
+        for day in days:
+            made.write_index(out, codec, index, SYMBOLS[name], day, index_cells(name, day))
+        for day, expiry in chains.items():
+            write_chain(out, codec, name, day, expiry)
     files = [
         {
             "path": str(path.relative_to(out)),

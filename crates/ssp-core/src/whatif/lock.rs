@@ -110,7 +110,7 @@ impl sealed::Sealed for OpenedDay<'_> {}
 
 impl Permit for FreeDay {
     fn index(&self) -> Index {
-        Index::Nifty
+        FreeDay::index(self)
     }
 
     fn date(&self) -> Date {
@@ -120,7 +120,7 @@ impl Permit for FreeDay {
 
 impl Permit for FreeSpot {
     fn index(&self) -> Index {
-        Index::Nifty
+        FreeSpot::index(*self)
     }
 
     fn date(&self) -> Date {

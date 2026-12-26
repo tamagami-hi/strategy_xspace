@@ -240,6 +240,8 @@ fn a_year_that_remembers_every_day_alike_has_the_clock_of_the_plain_means_to_the
     };
     let [learns, alike] = [LEAST, never].map(|least| Past::new(market(TURNS), least));
     assert_eq!(learns.memories()[1].memory, Memory::AllAlike);
+    assert_eq!(learns.clone().every_day_alike(), alike, "in every year");
+    assert_ne!(learns, alike);
     let clock = |past| {
         let day = date!(2022 - 09 - 01);
         Clock::for_day(past, &[day], Index::Nifty, &sessions()).unwrap()

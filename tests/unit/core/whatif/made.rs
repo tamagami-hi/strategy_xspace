@@ -143,13 +143,17 @@ impl Market {
     }
 
     pub(crate) fn past(&self) -> Past {
+        self.past_of(vec![Some(0.0008); 75])
+    }
+
+    pub(crate) fn past_of(&self, slots: Vec<Option<f64>>) -> Past {
         let kinds = NightKind::ALL.into_iter().cycle();
         let days = weekdays(date!(2010 - 01 - 04), 9).into_iter().zip(kinds);
         let rows = days.map(|(date, kind)| PastDay {
             date,
             vix: 10.0,
             night: Some((kind, 0.0035)),
-            slots: vec![Some(0.0008); 75],
+            slots: slots.clone(),
             averaging_opens: Vec::new(),
             auction: Some(0.0014),
         });

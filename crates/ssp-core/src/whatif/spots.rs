@@ -14,7 +14,6 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use time::Date;
 
-pub(super) const CLOCK_OF: Index = Index::Nifty;
 const NIGHT_NOT_HELD: &str = "night_not_held";
 const STOOD_STILL: &str = "index_stood_still";
 
@@ -29,12 +28,12 @@ pub(super) struct Learned {
 
 pub(super) fn learned(
     root: &Path,
-    (calendar, trading): (&Calendar, &TradingDays),
+    (index, calendar, trading): (Index, &Calendar, &TradingDays),
     tables: Tables<'_>,
     least_days: LeastDays,
     threads: usize,
 ) -> Learned {
-    let spots = free_spots(CLOCK_OF, calendar, trading);
+    let spots = free_spots(index, calendar, trading);
     let read = spread(threads, &spots, |spot| Spot::read(root, spot, tables));
     let read: BTreeMap<Date, Spot> = spots.iter().map(|spot| spot.date()).zip(read).collect();
     let mut left_out = LeftOut::new();
@@ -60,7 +59,7 @@ pub(super) fn learned(
     let files = calendar.days.iter().filter(|day| day.spot);
     let files: Vec<Date> = files.map(|day| day.date).collect();
     let mut missing = trading.missing(&files);
-    missing.retain(|date| Lock::on(CLOCK_OF, *date).is_none());
+    missing.retain(|date| Lock::on(index, *date).is_none());
     let named = |date| (date, NotListed::DayNotHeld.name().to_string());
     left_out.extend(missing.into_iter().map(named));
     Learned {
@@ -77,6 +76,7 @@ pub(super) fn learned(
 }
 
 struct Spot {
+    index: Index,
     minutes: Result<Minutes, String>,
     vix: Option<f64>,
     files: Files,
@@ -91,8 +91,9 @@ impl Spot {
         if let Ok(day) = &day {
             add_missed(&mut missed, &refused("index_frame", &day.reading));
         }
-        let index = sized(root, &place(spot, Segment::Index, CLOCK_OF));
+        let index = sized(root, &place(spot, Segment::Index, spot.index()));
         Self {
+            index: spot.index(),
             minutes: day.map(|day| Minutes::of_candles(&day)),
             vix: evening.vix,
             files: index.into_iter().chain(evening.file).collect(),
@@ -107,7 +108,7 @@ impl Spot {
         tables: Tables<'_>,
     ) -> Result<PastDay, String> {
         let minutes = self.minutes.as_ref().map_err(String::clone)?;
-        let hours_of = |date| Hours::of(tables.sessions, CLOCK_OF, date);
+        let hours_of = |date| Hours::of(tables.sessions, self.index, date);
         let hours = hours_of(date).ok_or(NoDay::NoSession.name())?;
         if !hours.are_mostly_held(minutes) {
             return Err(NoDay::ShortSession.name().to_string());
@@ -134,7 +135,7 @@ pub(super) struct Evening {
 impl Evening {
     pub(super) fn read(root: &Path, permit: &impl Permit, tables: Tables<'_>) -> Self {
         let day = vix_of(root, permit).ok();
-        let hours = Hours::of(tables.sessions, CLOCK_OF, permit.date());
+        let hours = Hours::of(tables.sessions, permit.index().clock_index(), permit.date());
         let last = day.as_ref().zip(hours);
         let last = last.and_then(|(day, hours)| hours.last_word(&Minutes::of_candles(day)));
         let read = day.as_ref().map(|day| refused("vix_frame", &day.reading));

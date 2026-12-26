@@ -1,7 +1,9 @@
 use super::tests::{LEAST, rows, what_if};
 use super::*;
+use crate::archive::source::opens;
 use crate::candles::support::copied;
 use crate::whatif::quotes::tests::examples;
+use crate::whatif::spot::MINUTE;
 use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -107,4 +109,68 @@ fn a_day_removed_from_the_files_names_itself_and_whom_it_touches_and_leaves_the_
         let touched = [before, gone, after].contains(date);
         assert!(touched || without[date] == *read, "{date}");
     }
+}
+
+#[test]
+fn banknifty_reads_its_own_minutes_and_chains_alone_and_none_of_a_locked_day() {
+    let root = copied(&what_if());
+    let rows = rows();
+    let held = rows.held(root.path(), Index::Banknifty);
+    let listing = held.free_days();
+    let expected = [
+        (date!(2020 - 12 - 30), 1),
+        (date!(2020 - 12 - 31), 0),
+        (date!(2021 - 01 - 06), 1),
+        (date!(2021 - 01 - 07), 0),
+    ];
+    let days = listing.days.iter().map(FreeDay::day);
+    assert!(days.map(|day| (day.date, day.days_left)).eq(expected));
+    assert_eq!(held.days_of_the_clock(), 12, "the first has no evening");
+    let bank = held.judged(&listing.days[0]).unwrap();
+    let read = opens::take(root.path());
+    let of = |part: &str| {
+        let read = read.keys().map(|path| path.to_string_lossy());
+        read.filter(|path| path.contains(part)).count()
+    };
+    assert_eq!((of("/2024-"), of("/NIFTY/")), (0, 0), "{read:?}");
+    assert_eq!((of("INDEX/NSE/BANKNIFTY/"), of("/INDIAVIX/")), (13, 13));
+    let nifty = rows.held(&what_if(), Index::Nifty);
+    let day = nifty.free_days().days[1];
+    assert_eq!(day.day(), &bank.day);
+    let nifty = nifty.judged(&day).unwrap();
+    let [of_bank, of_nifty] = [&bank, &nifty].map(|day| {
+        let hour = |from: u64| {
+            let from = day.hours.open + from * MINUTE;
+            day.clock().between(from, from + 3_600)
+        };
+        [hour(100), hour(200)]
+    });
+    assert!(of_bank[1] > 3.0 * of_bank[0], "{of_bank:?}");
+    assert!(of_nifty[0] > 3.0 * of_nifty[1], "{of_nifty:?}");
+}
+
+#[test]
+fn a_market_is_read_on_every_day_alike_as_if_no_memory_had_been_tried() {
+    let rows = rows();
+    let choosing = LeastDays { scored: 3, ..LEAST };
+    let held = rows.read(&what_if(), Index::Nifty, choosing).unwrap();
+    let told = |held: &Held<'_>| {
+        let years = held.memories_of_the_clock().into_iter();
+        let years = years.map(|year| (year.days_scored, year.mean_misses.len()));
+        let days = held.free_days().days;
+        let clock = held.judged(&days[5]).unwrap().clock().clone();
+        (years.collect::<Vec<_>>(), clock)
+    };
+    let (tried, _) = told(&held);
+    assert!(
+        tried
+            .iter()
+            .any(|(scored, tried)| (*scored, *tried) == (9, 6))
+    );
+    let never = LeastDays {
+        scored: usize::MAX,
+        ..LEAST
+    };
+    let never = rows.read(&what_if(), Index::Nifty, never).unwrap();
+    assert_eq!(told(&held.on_every_day_alike()), told(&never));
 }

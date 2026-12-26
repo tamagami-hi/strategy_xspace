@@ -118,6 +118,18 @@ impl Past {
         }
     }
 
+    pub fn every_day_alike(self) -> Self {
+        let least = LeastDays {
+            scored: usize::MAX,
+            ..self.least
+        };
+        Self {
+            least,
+            memories: self.memories.every_day_alike(),
+            ..self
+        }
+    }
+
     pub fn memories(&self) -> Vec<YearsMemory> {
         self.memories.each_year()
     }

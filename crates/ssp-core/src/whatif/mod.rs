@@ -40,6 +40,7 @@ pub mod spreads;
 pub mod still;
 pub mod threads;
 pub mod times;
+pub mod two_clocks;
 pub mod verdicts;
 pub mod versions;
 

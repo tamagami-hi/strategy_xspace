@@ -1,6 +1,31 @@
 {
  "files": [
   {
+   "path": "1MIN/CHAIN/NSE/BANKNIFTY/2020/2020-12-30.bin.zst",
+   "bytes": 25181,
+   "sha256": "17c0bfbe17d68e10db7a43e632bbb5b09b49a75b5823eb29cc8f5fb5f071ec06"
+  },
+  {
+   "path": "1MIN/CHAIN/NSE/BANKNIFTY/2020/2020-12-31.bin.zst",
+   "bytes": 22086,
+   "sha256": "fae3532b9e9b3da61e22a4bfd1ef8e9c646f840f577ca8c6295d075d3dd1425d"
+  },
+  {
+   "path": "1MIN/CHAIN/NSE/BANKNIFTY/2021/2021-01-06.bin.zst",
+   "bytes": 25475,
+   "sha256": "f0f8b18e4a9665556e8665eafefd39f390bff46c843e0c76a1f9a3d4958aa2a8"
+  },
+  {
+   "path": "1MIN/CHAIN/NSE/BANKNIFTY/2021/2021-01-07.bin.zst",
+   "bytes": 22140,
+   "sha256": "67d2bd03d5dcc25d32b357c10e93c2fca01e913b76bb084d614c02e8fa219d08"
+  },
+  {
+   "path": "1MIN/CHAIN/NSE/BANKNIFTY/2024/2024-01-04.bin.zst",
+   "bytes": 22023,
+   "sha256": "901d63c672bc97d57d01003f697f1f72ffce2961037c76fe70f2520e859b2fc7"
+  },
+  {
    "path": "1MIN/CHAIN/NSE/NIFTY/2020/2020-12-29.bin.zst",
    "bytes": 25657,
    "sha256": "ff786e0c49dfb3290c77710e9b806a7b5b3028500c5090056eac62b844bde05d"
@@ -44,6 +69,81 @@
    "path": "1MIN/CHAIN/NSE/NIFTY/2025/2025-01-02.bin.zst",
    "bytes": 22112,
    "sha256": "b7971ca787b295c1cf97047c713bccb37978fa97542a0e7235db3407127223cf"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2020/2020-12-21.bin.zst",
+   "bytes": 4202,
+   "sha256": "02face6ffd40806f511b4f798521bcef5bc84eac12ecda40f9f228478b02e631"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2020/2020-12-22.bin.zst",
+   "bytes": 4201,
+   "sha256": "031f3b7e0322d738498a6af5a53342376832abd78cc7a8ff89bcf614f4963dad"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2020/2020-12-23.bin.zst",
+   "bytes": 4205,
+   "sha256": "c22fa10780fffc82f98efb2d32f2105b8cf36e08a24c2b2e3580b262c1c7e425"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2020/2020-12-24.bin.zst",
+   "bytes": 4202,
+   "sha256": "6ee9d65d7beefaf36d60d6325c69047802c27cf80826ab7b6c2df1c8ab3cda59"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2020/2020-12-28.bin.zst",
+   "bytes": 4202,
+   "sha256": "aa6bf8fa5feb84706de8edeb78b9784e820604409bc50d8d26c12b3e439add01"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2020/2020-12-29.bin.zst",
+   "bytes": 4281,
+   "sha256": "ba7cc8e395500a1f5d466cc45c08d032d089a7867ec6b1cd655fdfb0e551293d"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2020/2020-12-30.bin.zst",
+   "bytes": 4204,
+   "sha256": "a502cb29bd821922f2cf7d41d300d9203f7d244fb7fa86467c8f62da654e50b8"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2020/2020-12-31.bin.zst",
+   "bytes": 4214,
+   "sha256": "d0f8a317cdf746e6839ebd26adf68a6819e69658d305f69d6f40bf0f86154e72"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2021/2021-01-01.bin.zst",
+   "bytes": 4153,
+   "sha256": "7f9296bd835196b4374a72fa28de698145a464008e8e96503b2d06ab58c2650c"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2021/2021-01-04.bin.zst",
+   "bytes": 4201,
+   "sha256": "a6b7fc2bd95cd01c1479145ba3863a07903fcec3d22c88c65c4ee8c9bd3bd733"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2021/2021-01-05.bin.zst",
+   "bytes": 4208,
+   "sha256": "07601342de484743217ca8c243bb0b2ff48a2677fcb206b03c14b9cdf8b2de72"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2021/2021-01-06.bin.zst",
+   "bytes": 4243,
+   "sha256": "263dab3aebd2c01054f552d89089f84004340d0fb8fc2ef64183211a677380a5"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2021/2021-01-07.bin.zst",
+   "bytes": 4204,
+   "sha256": "cc23be41f85a7c9135075861962d80bc7e6b70e4aee9775cd504fad8f92952b5"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2024/2024-01-03.bin.zst",
+   "bytes": 4201,
+   "sha256": "f013aac067189140cf2d228aedc919d7a4b8bdf4c27a958646fb23e9c2abf9ac"
+  },
+  {
+   "path": "1MIN/INDEX/NSE/BANKNIFTY/2024/2024-01-04.bin.zst",
+   "bytes": 4219,
+   "sha256": "e6dcf8f4dcbbb3e5b8b277816abf6bb9c5f9eab4faaad368f73a6cc19b37efc7"
   },
   {
    "path": "1MIN/INDEX/NSE/INDIAVIX/2020/2020-12-21.bin.zst",

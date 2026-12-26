@@ -152,10 +152,14 @@ impl Place {
     }
 
     pub(crate) fn time(&self, out: &str, threads: usize) -> (u8, Value) {
-        ran(&WhatIfArgs::Time(TimeArgs {
+        ran(&self.times(out, threads, Index::Nifty))
+    }
+
+    pub(crate) fn times(&self, out: &str, threads: usize, underlying: Index) -> WhatIfArgs {
+        WhatIfArgs::Time(TimeArgs {
             folders: self.folders(out, threads),
-            underlying: Index::Nifty,
-        }))
+            underlying,
+        })
     }
 
     pub(crate) fn listed(&self, folder: &str) -> Vec<String> {
@@ -173,8 +177,12 @@ impl Place {
 }
 
 pub(crate) fn ran(args: &WhatIfArgs) -> (u8, Value) {
+    ran_with(args, &small())
+}
+
+pub(crate) fn ran_with(args: &WhatIfArgs, least: &Least) -> (u8, Value) {
     let mut out = Vec::new();
-    let code = run_with(args, &small(), &mut out);
+    let code = run_with(args, least, &mut out);
     (code, serde_json::from_slice(&out).unwrap_or(Value::Null))
 }
 

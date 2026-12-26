@@ -41,7 +41,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check rates --rates <dir> --admin <file> \
                          | check whatif measure --candles <dir> --admin <file> --underlying NIFTY \
                          --out <dir> --commit <hash> [--threads <n>] [--choose] \
-                         | check whatif time --candles <dir> --admin <file> --underlying NIFTY \
+                         | check whatif time --candles <dir> --admin <file> --underlying <NIFTY|BANKNIFTY> \
                          --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif spreads --archive <dir> --candles <dir> --admin <file> \
                          --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
@@ -127,7 +127,10 @@ pub enum UsageError {
     UnknownWhatIf(String),
     #[error("check whatif needs {0}")]
     MissingWhatIfFlag(&'static str),
-    #[error("{0} is not measured on: the rule is made on NIFTY, and SENSEX is an exam of it")]
+    #[error(
+        "{0} is not measured on: the rule is made on NIFTY, BANKNIFTY only proves the clock in \
+         check whatif time, and SENSEX is an exam"
+    )]
     NotMeasured(String),
     #[error("{0} is no question an exam of the rule asks: rule_2024, rule_sensex or rule_quotes")]
     NotAQuestion(String),

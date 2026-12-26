@@ -1,5 +1,7 @@
 use super::*;
-use crate::check_whatif::tests::{COMMIT, Place, remembers_every_day_alike};
+use crate::check_whatif::tests::{COMMIT, Place, ran, ran_with, remembers_every_day_alike, small};
+use ssp_core::whatif::clock::LeastDays;
+use ssp_core::whatif::days::Index;
 use std::fs;
 
 #[test]
@@ -7,7 +9,8 @@ fn the_proof_of_time_reads_the_free_days_with_0_or_1_left_and_opens_no_lock() {
     let place = Place::new();
     let (code, said) = place.time("time", 1);
     assert_eq!(code, 0, "{said}");
-    assert_eq!(place.listed("time"), ["time.csv", "time.json"]);
+    let written = ["time.csv", "time.json", "time_every_day_alike.csv"];
+    assert_eq!(place.listed("time"), written);
     let report = place.json("time/time.json");
     assert_eq!(report["commit"], COMMIT);
     assert_eq!(report["days"], json!({"0": 3, "1": 2}));
@@ -88,10 +91,10 @@ fn the_proof_of_time_is_refused_where_a_measuring_is() {
     let refused = |change: &dyn Fn(&mut crate::cli_whatif::Folders)| {
         let mut args = TimeArgs {
             folders: place.folders("time", 1),
-            underlying: ssp_core::whatif::days::Index::Nifty,
+            underlying: Index::Nifty,
         };
         change(&mut args.folders);
-        timed(&args, &crate::check_whatif::tests::small()).unwrap_err()
+        timed(&args, &small()).unwrap_err()
     };
     let gone = refused(&|folders| folders.candles = "/no/such/candles".into());
     assert_eq!(gone, "--candles names no folder: /no/such/candles");
@@ -109,4 +112,79 @@ fn without_index_hours_no_time_is_proven_and_nothing_is_written() {
     place.write_admin("2030-01-01");
     assert_eq!(place.time("time", 1).0, 1);
     assert!(!place.path("time").exists());
+}
+
+#[test]
+fn the_clock_that_chooses_and_the_one_that_does_not_are_told_side_by_side() {
+    let place = Place::new();
+    let least = small();
+    let choosing = Least {
+        clock_days: LeastDays {
+            scored: 3,
+            ..least.clock_days
+        },
+        ..small()
+    };
+    let (code, said) = ran_with(&place.times("chose", 1, Index::Nifty), &choosing);
+    assert_eq!(code, 0, "{said}");
+    assert_eq!(place.time("alike", 1).0, 0);
+    let (chose, alike) = (place.json("chose/time.json"), place.json("alike/time.json"));
+    let tried = chose["clock"]["memory"].as_array().unwrap();
+    assert!(tried.iter().any(|year| year["days_scored"] != json!(0)));
+    let beside = &chose["every_day_alike"];
+    for told in [
+        "parts",
+        "parts_with_drift",
+        "taken",
+        "days",
+        "time_and_drift",
+    ] {
+        assert_eq!(beside[told], alike[told], "{told}");
+        assert_eq!(alike["every_day_alike"][told], alike[told], "{told}");
+    }
+    let read = |file: &str| fs::read(place.path(file)).unwrap();
+    let every = read("alike/time_every_day_alike.csv");
+    assert!(read("chose/time_every_day_alike.csv") == every);
+    assert!(read("alike/time.csv") == every);
+    let parts = alike["clocks"]["parts"].as_array().unwrap();
+    assert_eq!(
+        (parts.len(), &alike["clocks"]["rule"]),
+        (12, &alike["rule_used"])
+    );
+    for part in parts {
+        assert_eq!(part["days_apart"], 0, "one clock: {part}");
+        assert_eq!(part["against_every_day_alike"], "not_known");
+    }
+    let told = said["clocks"].as_array().unwrap();
+    assert_eq!(told.len(), 12);
+    for (told, part) in told
+        .iter()
+        .zip(chose["clocks"]["parts"].as_array().unwrap())
+    {
+        for (name, value) in told.as_object().unwrap() {
+            assert_eq!(value, &part[name], "{name}");
+        }
+        assert_eq!(told.as_object().unwrap().len(), 5);
+    }
+    assert_eq!(said["every_day_alike"]["taken"], alike["taken"]);
+}
+
+#[test]
+fn banknifty_is_proven_on_its_own_days_with_a_clock_from_its_own_minutes() {
+    let place = Place::new();
+    let (code, said) = ran(&place.times("bank", 1, Index::Banknifty));
+    assert_eq!((code, &said["days"]), (0, &json!(4)), "{said}");
+    let report = place.json("bank/time.json");
+    assert_eq!(report["underlying"], "BANKNIFTY");
+    assert_eq!(report["clock_made_from"], "BANKNIFTY");
+    assert_eq!(report["days"], json!({"0": 2, "1": 2}));
+    assert_eq!(report["clock"]["days"], 12);
+    assert_eq!(
+        (&report["first"], &report["last"]),
+        (&json!("2020-12-30"), &json!("2021-01-07"))
+    );
+    assert_eq!(place.time("nifty", 1).0, 0);
+    let nifty = place.json("nifty/time.json");
+    assert_eq!(nifty["clock_made_from"], "NIFTY");
+    assert_ne!(nifty["inputs"], report["inputs"]);
 }

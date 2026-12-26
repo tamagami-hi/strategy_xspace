@@ -9,7 +9,7 @@ const MONDAY: Date = date!(2021 - 01 - 04);
 const TUESDAY: Date = date!(2021 - 01 - 05);
 
 fn minutes_of(date: Date, held: impl Iterator<Item = u64>) -> Minutes {
-    let hours = Hours::of(&sessions(), CLOCK_OF, date).unwrap();
+    let hours = Hours::of(&sessions(), Index::Nifty, date).unwrap();
     let price = |minute: u64| 14_000.0 + minute as f64;
     Minutes::made(
         [(hours.open, 14_000.0)],
@@ -19,6 +19,7 @@ fn minutes_of(date: Date, held: impl Iterator<Item = u64>) -> Minutes {
 
 fn spot(date: Date, minutes: u64) -> Spot {
     Spot {
+        index: Index::Nifty,
         minutes: Ok(minutes_of(date, 1..=minutes)),
         vix: Some(14.0),
         files: Files::new(),
@@ -99,7 +100,7 @@ fn the_night_begins_at_the_index_s_last_five_minutes_or_is_not_held() {
 
 #[test]
 fn a_last_minute_near_the_close_is_the_evening_s_only_on_a_day_mostly_held() {
-    let hours = Hours::of(&sessions(), CLOCK_OF, MONDAY).unwrap();
+    let hours = Hours::of(&sessions(), Index::Nifty, MONDAY).unwrap();
     let last = |held: std::ops::RangeInclusive<u64>| {
         let last = hours.last_word(&minutes_of(MONDAY, held));
         last.map(|(_, price)| price)

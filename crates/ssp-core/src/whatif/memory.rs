@@ -165,6 +165,14 @@ impl Memories {
         }
     }
 
+    pub fn every_day_alike(self) -> Self {
+        Self {
+            least: usize::MAX,
+            scored: vec![Scored::default(); self.scored.len()],
+            days: self.days,
+        }
+    }
+
     pub fn of_the_year(&self, year: i32) -> Memory {
         let scored = self.scored[self.days_before(year)];
         let tried = Memory::TRIED.into_iter().zip(scored.misses);

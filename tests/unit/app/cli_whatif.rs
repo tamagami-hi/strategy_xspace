@@ -152,6 +152,10 @@ fn the_spreads_are_counted_in_nifty_s_archive_alone() {
         Err(UsageError::NotMeasured("SENSEX".to_string()))
     );
     assert_eq!(
+        spreads("--archive /q --underlying BANKNIFTY"),
+        Err(UsageError::NotMeasured("BANKNIFTY".to_string()))
+    );
+    assert_eq!(
         spreads("--archive /q --underlying NIFTY --choose"),
         Err(UsageError::UnknownFlag("--choose".to_string()))
     );
@@ -221,6 +225,11 @@ fn time_names_its_folders_and_nifty_and_takes_no_switch_of_another_task() {
             underlying: Index::Nifty,
         }))
     );
+    let bank = time("--underlying BANKNIFTY").map(|args| match args {
+        WhatIfArgs::Time(args) => Some(args.underlying),
+        _ => None,
+    });
+    assert_eq!(bank, Ok(Some(Index::Banknifty)));
     let flag = |name: &str| Err(UsageError::UnknownFlag(name.to_string()));
     assert_eq!(time("--underlying NIFTY --choose"), flag("--choose"));
     assert_eq!(time("--underlying NIFTY --open"), flag("--open"));

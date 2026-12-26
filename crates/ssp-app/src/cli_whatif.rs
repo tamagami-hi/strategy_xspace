@@ -77,6 +77,7 @@ const MEASURE: [&str; 4] = ["--underlying", "--choose", CLOCK_ALL_ALIKE, DIALS_R
 const TIME: [&str; 1] = ["--underlying"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
+const TIMED: [Index; 2] = [Index::Nifty, Index::Banknifty];
 const COMMIT_DIGITS: std::ops::RangeInclusive<usize> = 7..=40;
 
 #[derive(Default)]
@@ -118,9 +119,9 @@ impl Given {
             .ok_or(UsageError::MissingWhatIfFlag(flag))
     }
 
-    fn nifty(&mut self) -> Result<Index, UsageError> {
+    fn index(&mut self, of: &[Index]) -> Result<Index, UsageError> {
         let name = self.needed("--underlying")?;
-        let asked = Index::from_name(&name).filter(|index| *index == Index::Nifty);
+        let asked = Index::from_name(&name).filter(|index| of.contains(index));
         asked.ok_or(UsageError::NotMeasured(name))
     }
 
@@ -173,7 +174,7 @@ pub(crate) fn parse_whatif(
             }
             Ok(WhatIfArgs::Measure(MeasureArgs {
                 folders: given.folders()?,
-                underlying: given.nifty()?,
+                underlying: given.index(&[Index::Nifty])?,
                 choose,
                 clock_all_alike,
                 dials_remember: given.is_set(DIALS_REMEMBER),
@@ -183,7 +184,7 @@ pub(crate) fn parse_whatif(
             let mut given = Given::read(args, &TIME)?;
             Ok(WhatIfArgs::Time(TimeArgs {
                 folders: given.folders()?,
-                underlying: given.nifty()?,
+                underlying: given.index(&TIMED)?,
             }))
         }
         Some("spreads") => {
@@ -191,7 +192,7 @@ pub(crate) fn parse_whatif(
             Ok(WhatIfArgs::Spreads(SpreadsArgs {
                 folders: given.folders()?,
                 archive: PathBuf::from(given.needed("--archive")?),
-                underlying: given.nifty()?,
+                underlying: given.index(&[Index::Nifty])?,
             }))
         }
         Some("exam") => {

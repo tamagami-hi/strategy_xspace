@@ -16,7 +16,7 @@ use crate::whatif::openings::Opened;
 use crate::whatif::quotes::{JUDGED_SPREAD, QuoteDay, QuotePermit, Quotes, SpreadDay};
 use crate::whatif::rule::ChosenRule;
 use crate::whatif::spot::Hours;
-use crate::whatif::spots::{CLOCK_OF, Evening, learned};
+use crate::whatif::spots::{Evening, learned};
 use crate::whatif::spreads::{SpreadsOfDay, spreads_of};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
@@ -83,12 +83,15 @@ impl<'a> Held<'a> {
             Ok((calendar, trading))
         };
         let (calendar, trading) = listed(index)?;
-        let clock_s = match index == CLOCK_OF {
+        let clock_index = index.clock_index();
+        let other = match index == clock_index {
             true => None,
-            false => Some(listed(CLOCK_OF)?),
+            false => Some(listed(clock_index)?),
         };
-        let clock_s = clock_s.as_ref();
-        let of_the_clock = clock_s.map_or((&calendar, &trading), |(days, trading)| (days, trading));
+        let (days, traded) = other
+            .as_ref()
+            .map_or((&calendar, &trading), |(days, traded)| (days, traded));
+        let of_the_clock = (clock_index, days, traded);
         let learned = learned(&root, of_the_clock, tables, least_days, threads);
         Ok(Self {
             index,
@@ -114,6 +117,13 @@ impl<'a> Held<'a> {
         }
         self.quotes = Some(quotes);
         Ok(self)
+    }
+
+    pub fn on_every_day_alike(self) -> Self {
+        Self {
+            past: self.past.every_day_alike(),
+            ..self
+        }
     }
 
     pub fn known(&self) -> Known<'_> {
