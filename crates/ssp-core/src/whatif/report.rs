@@ -70,6 +70,7 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
         "missed": missed(measured.errors.iter().map(|day| &day.missed)),
         "missed_on_days_that_only_make_dials": missed(making.map(|day| &day.missed)),
         "own": own_json(&measured.own),
+        "own_missed": missed(measured.own.iter().map(|day| &day.missed)),
         "nights": nights_json(&measured.nights, &measured.numbers),
         "nights_left_out": reasons(&measured.nights_left_out),
     })

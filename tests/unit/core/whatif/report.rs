@@ -233,6 +233,19 @@ fn a_day_s_line_holds_its_side_its_time_and_the_error_of_every_rule() {
 }
 
 #[test]
+fn what_the_steps_of_volatility_s_own_part_went_without_is_counted_over_all_days() {
+    let mut measured = true_market().clone();
+    for day in &mut measured.own {
+        day.missed.clear();
+    }
+    for day in &mut measured.own[..2] {
+        day.missed.insert("start_no_frame".to_string(), 2);
+    }
+    let report = measured_json(&measured, &[]);
+    assert_eq!(report["own_missed"], json!({"start_no_frame": 4}));
+}
+
+#[test]
 fn every_dial_is_listed_with_what_time_alone_does() {
     let rows = dials(&[beside(BESIDE)]);
     assert_eq!(rows[0]["after"], "close");

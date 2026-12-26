@@ -142,6 +142,36 @@ fn a_minute_without_a_smile_has_no_step_and_none_is_drawn_through_it() {
     let mut fives = own.steps.iter().filter(|step| step.after == After::Five);
     assert!(fives.clone().count() > 300);
     assert!(fives.all(|step| step.second != gone && step.second != gone + 300));
+    let named = ["end_no_frame", "start_no_frame"].map(|name| (name.to_string(), 1));
+    assert_eq!(own.missed, Missed::from(named));
+}
+
+#[test]
+fn a_step_is_there_or_counted_by_its_cause_and_never_only_missing() {
+    let truth = Truth::Moves;
+    let held = Held::of(Market::of(truth, weekdays(date!(2019 - 03 - 04), 2)));
+    let day = held.market.days()[0];
+    let judged = Judged::read(day, &held.market.frames(&day), &held.known()).unwrap();
+    let whole = own_day(&judged, 2019, &NOTHING);
+    let minutes = judged.hours.close - judged.hours.open - FIRST_START;
+    let every = (minutes - 300) / 60 + 1 + (minutes - 3600) / HOUR_STEPS_EVERY + 1;
+    let counted = |day: &OwnDay| day.steps.len() as u64 + day.missed.values().sum::<u64>();
+    assert_eq!(counted(&whole), every);
+    struct Nothing;
+    impl Dialled for Nothing {
+        fn shape(&self) -> Shape {
+            Shape::Height
+        }
+        fn alone(&self, _: Key) -> Option<Alone> {
+            None
+        }
+        fn dial(&self, _: Key) -> Option<Dial> {
+            None
+        }
+    }
+    let without = own_day(&judged, 2019, &Nothing);
+    assert!(without.steps.is_empty());
+    assert_eq!(without.missed, Missed::from([(NO_DIAL.to_string(), every)]));
 }
 
 #[test]

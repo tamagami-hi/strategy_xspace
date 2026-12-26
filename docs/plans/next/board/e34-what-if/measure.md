@@ -110,7 +110,7 @@ d has no limits: the search widens until its best value lies inside. "12% everyw
 
 **Choosing the form:** the least sum of daily errors over the tested years, at 60 minutes and at the close together, 0 and 1 day left. A form with two dials is taken over one dial only if their gain stays above zero in 95 of 100 redraws.
 
-**Volatility's own part** (T10): what is left after the rule, its drift included, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move. The step is the five minutes before the minute; for the figures alone also the 60 minutes after a start every five minutes. The report says what share of the change the index explains, at both, over all steps and apart for falls and rises: a rule that mirrors the two leaves nothing to see in their sum.
+**Volatility's own part** (T10): what is left after the rule, its drift included, as a ratio of heights and a difference of tilts, kept for every minute of every past day, since paths take it from the same past moment as the index's move; a minute without it is counted by its cause (`own_missed`). The step is the five minutes before the minute; for the figures alone also the 60 minutes after a start every five minutes. The report says what share of the change the index explains, at both, over all steps and apart for falls and rises: a rule that mirrors the two leaves nothing to see in their sum.
 
 **Nights** (T10): from the last index minute of a day to 09:20 of the next session, the same expiry; the index's gap against the usual day's move, and the dial of the height, by kind of night and for falls and rises. Shown, not marked; T34 marks them.
 

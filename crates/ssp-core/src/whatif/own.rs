@@ -1,7 +1,7 @@
 use crate::whatif::cut::{Cut, Point, height_and_tilt};
-use crate::whatif::errors::Dialled;
+use crate::whatif::errors::{Dialled, NO_DIAL};
 use crate::whatif::form::{After, Group, Key, Way};
-use crate::whatif::judge::{FIRST_START, Judged};
+use crate::whatif::judge::{FIRST_START, Judged, Missed};
 use crate::whatif::report::time_of;
 use crate::whatif::rules::Ahead;
 use crate::whatif::spot::MINUTE;
@@ -11,6 +11,7 @@ use std::fmt::Write;
 use time::Date;
 
 const HOUR_STEPS_EVERY: u64 = 300;
+const NOT_READ: &str = "smile_outside_the_rule_s";
 const SIDES: [Option<Way>; 3] = [None, Some(Way::Fall), Some(Way::Rise)];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -36,22 +37,34 @@ pub struct OwnDay {
     pub days_left: usize,
     pub rule_year: i32,
     pub steps: Vec<Step>,
+    pub missed: Missed,
 }
 
 pub fn own_day(day: &Judged, rule_year: i32, rule: &dyn Dialled) -> OwnDay {
     let (first, close) = (day.hours.open + FIRST_START, day.hours.close);
-    let cuts: BTreeMap<u64, Cut> = (first..=close)
+    let cuts: BTreeMap<u64, Result<Cut, &'static str>> = (first..=close)
         .step_by(MINUTE as usize)
-        .filter_map(|second| Some((second, day.cut(second).ok()?)))
+        .map(|second| (second, day.cut(second)))
         .collect();
-    let mut steps = Vec::new();
+    let read = |second: u64, end: &str| match cuts.get(&second) {
+        Some(Ok(cut)) => Ok(cut),
+        Some(Err(reason)) => Err(format!("{end}_{reason}")),
+        None => Err(format!("{end}_no_frame")),
+    };
+    let (mut steps, mut missed) = (Vec::new(), Missed::new());
     for (after, every) in [(After::Five, MINUTE), (After::Sixty, HOUR_STEPS_EVERY)] {
         for start in (first..close).step_by(every as usize) {
-            let end = after.end(start, close);
-            let both = end.and_then(|end| Some((end, cuts.get(&start)?, cuts.get(&end)?)));
-            let found =
-                both.and_then(|(end, then, now)| step(day, rule, (start, after, end), (then, now)));
-            steps.extend(found);
+            let Some(end) = after.end(start, close) else {
+                continue;
+            };
+            let found = read(start, "start").and_then(|then| {
+                let now = read(end, "end")?;
+                Ok(step(day, rule, (start, after, end), (then, now))?)
+            });
+            match found {
+                Ok(step) => steps.push(step),
+                Err(reason) => *missed.entry(reason).or_default() += 1,
+            }
         }
     }
     OwnDay {
@@ -59,6 +72,7 @@ pub fn own_day(day: &Judged, rule_year: i32, rule: &dyn Dialled) -> OwnDay {
         days_left: day.day.days_left,
         rule_year,
         steps,
+        missed,
     }
 }
 
@@ -67,14 +81,15 @@ fn step(
     rule: &dyn Dialled,
     (start, after, end): (u64, After, u64),
     (then, now): (&Cut, &Cut),
-) -> Option<Step> {
+) -> Result<Step, &'static str> {
     let ahead = Ahead::new(then, now.moment);
     let key = Key {
         after,
         group: Group::of(&day.day, day.clock().settles(), start),
         way: Way::of(then.moment.index, now.moment.index),
     };
-    let rule = rule.rule(key, day.vix, ahead.usual_days())?;
+    let rule = rule.rule(key, day.vix, ahead.usual_days());
+    let rule = rule.ok_or(NO_DIAL)?;
     let (mut real, mut predicted) = (Vec::new(), Vec::new());
     for point in &now.points {
         let sigma = ahead.sigma(ahead.strike_at(point.x), rule);
@@ -83,9 +98,9 @@ fn step(
             predicted.push(Point { sigma, ..*point });
         }
     }
-    let (height, tilt) = height_and_tilt(&real)?;
-    let (ruled, leaned) = height_and_tilt(&predicted)?;
-    Some(Step {
+    let (height, tilt) = height_and_tilt(&real).ok_or(NOT_READ)?;
+    let (ruled, leaned) = height_and_tilt(&predicted).ok_or(NOT_READ)?;
+    Ok(Step {
         second: end,
         after,
         group: key.group,
