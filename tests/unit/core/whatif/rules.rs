@@ -328,3 +328,26 @@ fn a_drift_multiplies_what_the_dials_read_by_the_clock_gone_and_leaves_the_simpl
         assert_eq!(read(drifting), read(still));
     }
 }
+
+#[test]
+fn a_step_moves_the_drift_and_the_answer_of_every_shape_and_neither_simple_rule() {
+    let stepped = Dials {
+        alone: Alone {
+            drift: 0.3,
+            ..with(0.4, 1.1).alone
+        },
+        answer: 0.9,
+    };
+    for shape in [Rule::Blend, Rule::Height, Rule::Slope] {
+        let moved = shape(with(0.4, 1.1)).stepped(0.3, -0.2);
+        let (Rule::Blend(found) | Rule::Height(found) | Rule::Slope(found)) = moved else {
+            panic!("{moved:?}");
+        };
+        assert_eq!(moved, shape(found), "the shape stays");
+        assert!((found.answer - stepped.answer).abs() < 1e-12);
+        assert_eq!(found.alone, stepped.alone);
+    }
+    for simple in [Rule::Moves, Rule::Keeps] {
+        assert_eq!(simple.stepped(0.3, -0.2), simple);
+    }
+}

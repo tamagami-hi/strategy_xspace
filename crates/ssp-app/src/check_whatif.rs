@@ -3,10 +3,12 @@ use crate::check::{COMPLETE, REFUSED};
 use crate::check_whatif_bend::bent;
 use crate::check_whatif_bent::{BESIDE, bent_rule};
 use crate::check_whatif_exam::examined;
+use crate::check_whatif_follow::{FOLLOW, MAY, following};
 use crate::check_whatif_past::past;
 use crate::check_whatif_peak::peaked;
+use crate::check_whatif_spreads::counted;
 use crate::check_whatif_time::timed;
-use crate::cli_whatif::{Folders, MeasureArgs, SpreadsArgs, WhatIfArgs};
+use crate::cli_whatif::{Folders, MeasureArgs, WhatIfArgs};
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::results::folder::PartialFolder;
@@ -20,16 +22,13 @@ use ssp_core::whatif::inputs::Inputs;
 use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::marks::Mark;
-use ssp_core::whatif::measure::{LeftOut, Measured, Setting, TESTED_FROM, measure};
+use ssp_core::whatif::measure::{Measured, Setting, TESTED_FROM, measure};
 use ssp_core::whatif::memory::YearsMemory;
 use ssp_core::whatif::nights::nights_csv;
 use ssp_core::whatif::numbers::Numbers;
 use ssp_core::whatif::own::own_csv;
-use ssp_core::whatif::quotes::QuotePermit;
 use ssp_core::whatif::report::{days_csv, gaps_csv, measured_json, reasons};
 use ssp_core::whatif::rule::{ChosenRule, FIRST_VERSION};
-use ssp_core::whatif::spreads::{spreads_csv, spreads_json};
-use ssp_core::whatif::threads::spread;
 use ssp_core::whatif::versions::DialsOf;
 use std::io::{self, Write};
 use std::path::Path;
@@ -143,6 +142,10 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
         let beside = bent.beside_today((&found.kept, &setting), &held, &listing.days);
         report.insert(BESIDE.to_string(), beside);
     }
+    if args.follow {
+        let follow = following(&found.kept, (&held, &listing.days), &setting, &events);
+        report.insert(FOLLOW.to_string(), follow);
+    }
     add(&mut report, read_with(&held));
     add(&mut report, measured_json(&found, &events));
     let names: Vec<&str> = Form::all().map(Form::name).collect();
@@ -180,6 +183,9 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     });
     if bent.is_some() {
         said[BESIDE] = report[BESIDE]["answer"].clone();
+    }
+    if args.follow {
+        said[FOLLOW] = json!({ MAY: report[FOLLOW][MAY] });
     }
     let code = match args.choose && ruled.is_none() {
         true => REFUSED,
@@ -230,51 +236,6 @@ fn rule_of(
         bends_sha256,
         years: ChosenRule::dials_of(form, &found.kept.years),
     }
-}
-
-fn counted(args: &SpreadsArgs, least: &Least) -> Result<(u8, Value), String> {
-    let folders = &args.folders;
-    let rows = read_admin_rows(&folders.admin)?;
-    let folder = begin(folders, Some(&args.archive))?;
-    let held = held(folders, &rows, args.underlying, least)?.with_quotes(args.archive.clone())?;
-    let listing = held.spread_days();
-    let unlisted = listing.left_out.iter();
-    let mut left_out: LeftOut = unlisted
-        .map(|(date, reason)| (*date, reason.name().to_string()))
-        .collect();
-    let read = spread(folders.threads, &listing.days, |day| {
-        held.spreads(day).map_err(|reason| (day.day().date, reason))
-    });
-    let mut days = Vec::new();
-    for found in read {
-        match found {
-            Ok(day) => days.push(day),
-            Err(reason) => left_out.push(reason),
-        }
-    }
-    if days.is_empty() {
-        let why = json!(reasons(&left_out));
-        return Err(format!("no day's bid and ask could be read: {why}"));
-    }
-    let found = spreads_json(&days);
-    let cells = found["cells"].as_array().map_or(0, Vec::len);
-    let mut report = head(folders);
-    report.insert("underlying".to_string(), json!(args.underlying.name()));
-    let inputs = held.quoted_inputs(&listing.days)?;
-    report.insert("inputs".to_string(), json!(inputs));
-    report.insert("left_out".to_string(), json!(reasons(&left_out)));
-    add(&mut report, read_with(&held));
-    add(&mut report, found);
-    write_json(&folder.path().join("spreads.json"), &report).map_err(unwritten)?;
-    write(&folder, "spreads.csv", &spreads_csv(&days))?;
-    let done = folder.finish().map_err(unwritten)?;
-    let said = json!({
-        "out": done.display().to_string(),
-        "days": days.len(),
-        "cells": cells,
-        "vm_hwm_kib": peak_rss_kib(),
-    });
-    Ok((COMPLETE, said))
 }
 
 pub(crate) fn held<'a>(

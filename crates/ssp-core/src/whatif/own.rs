@@ -88,7 +88,8 @@ fn step(
         group: Group::of(&day.day, day.clock().settles(), start),
         way: Way::of(then.moment.index, now.moment.index),
     };
-    let rule = rule.rule(key, day.vix, ahead.usual_days());
+    let minutes = (end - start) as f64 / MINUTE as f64;
+    let rule = rule.rule(key, minutes, day.vix, ahead.usual_days());
     let left = left_over(&ahead, now, rule.ok_or(NO_DIAL)?).ok_or(NOT_READ)?;
     Ok(Step {
         second: end,

@@ -41,7 +41,7 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          | check rates --rates <dir> --admin <file> \
                          | check whatif measure --candles <dir> --admin <file> --underlying NIFTY \
                          --out <dir> --commit <hash> [--threads <n>] [--choose] \
-                         [--bends <file> --rule <file>] [--finer] \
+                         [--bends <file> --rule <file>] [--finer] [--follow] \
                          | check whatif time --candles <dir> --admin <file> --underlying <NIFTY|BANKNIFTY> \
                          --out <dir> --commit <hash> [--threads <n>] [--finer] \
                          | check whatif bend --candles <dir> --admin <file> --underlying NIFTY \

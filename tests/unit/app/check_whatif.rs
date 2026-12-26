@@ -93,6 +93,19 @@ pub(crate) fn admin(from: &str) -> Value {
     })
 }
 
+pub(crate) fn asked(folders: Folders, choose: bool) -> MeasureArgs {
+    MeasureArgs {
+        folders,
+        underlying: Index::Nifty,
+        choose,
+        clock_all_alike: false,
+        dials_remember: false,
+        bent: None,
+        finer: false,
+        follow: false,
+    }
+}
+
 pub(crate) struct Place {
     held: TempDir,
 }
@@ -124,15 +137,10 @@ impl Place {
     }
 
     pub(crate) fn measure(&self, out: &str, threads: usize, choose: bool) -> (u8, Value) {
-        ran(&WhatIfArgs::Measure(MeasureArgs {
-            folders: self.folders(out, threads),
-            underlying: Index::Nifty,
+        ran(&WhatIfArgs::Measure(asked(
+            self.folders(out, threads),
             choose,
-            clock_all_alike: false,
-            dials_remember: false,
-            bent: None,
-            finer: false,
-        }))
+        )))
     }
 
     pub(crate) fn asks(&self, question: Question) -> ExamArgs {
@@ -262,18 +270,7 @@ fn a_measuring_writes_its_report_and_its_days_and_ends_well_whatever_the_marks_s
 #[test]
 fn a_folder_that_cannot_be_written_says_what_to_do() {
     let place = Place::new();
-    let said = |folders: Folders| {
-        let args = MeasureArgs {
-            folders,
-            underlying: Index::Nifty,
-            choose: false,
-            clock_all_alike: false,
-            dials_remember: false,
-            bent: None,
-            finer: false,
-        };
-        measured(&args, &small()).unwrap_err()
-    };
+    let said = |folders: Folders| measured(&asked(folders, false), &small()).unwrap_err();
     let gone = Folders {
         candles: PathBuf::from("/no/such/candles"),
         ..place.folders("gone", 1)
@@ -331,15 +328,7 @@ fn a_rule_is_not_chosen_while_a_test_year_of_the_plan_has_none() {
     };
     for (choose, code) in [(false, 0), (true, 1)] {
         let out = format!("measured-{choose}");
-        let args = MeasureArgs {
-            folders: place.folders(&out, 1),
-            underlying: Index::Nifty,
-            choose,
-            clock_all_alike: false,
-            dials_remember: false,
-            bent: None,
-            finer: false,
-        };
+        let args = asked(place.folders(&out, 1), choose);
         let (found, said) = measured(&args, &from_2020).unwrap();
         assert_eq!(found, code, "{said}");
         let why = said["no_marks"].as_str().unwrap();

@@ -154,7 +154,7 @@ The operator, 26 December 2026 (ENG-44): "Prepare What if for two-phase days lik
 
 **What counts,** the same words for a real day and for a path, on minute prices, from the start to 15:15; 09:45 decides, the other eleven starts are shown apart:
 
-- **U, the usual day's move:** India VIX at the start over the root of 250. One U for the day and its 2,000 paths, and the same one at every later start, so "hard" means as many points at 13:45 as at 09:45.
+- **U, the usual day's move:** India VIX at 09:45 over the root of 250, for the day and its 2,000 paths alike and at every later start, so "hard" means as many points at 13:45 as at 09:45. Where the page lets a start lie before 09:45, it is India VIX at that start.
 - **The leg:** the largest fall between any two minutes after the start, the high first, in logarithms. **The way back:** the highest point after the low, less the low, over the leg.
 - **A turn down and up:** a leg of at least 0.75 U and a way back of at least 0.75. **Up and down** is the mirror of it. A day may have both.
 - What came before the start plays no part: a path knows only what comes after it.

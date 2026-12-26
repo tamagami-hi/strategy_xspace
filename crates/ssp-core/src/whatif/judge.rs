@@ -143,6 +143,7 @@ pub struct Contract {
 #[derive(Debug)]
 pub struct Pair<'a> {
     pub start: u64,
+    pub minutes: f64,
     pub key: Key,
     pub ahead: Ahead<'a>,
     pub makes: bool,
@@ -283,6 +284,7 @@ impl Judged {
                 }
                 each(&Pair {
                     start,
+                    minutes: (end - start) as f64 / MINUTE as f64,
                     key: Key {
                         after,
                         group: Group::of(&self.day, self.timed.clock.settles(), start),

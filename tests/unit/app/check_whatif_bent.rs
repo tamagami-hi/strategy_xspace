@@ -1,9 +1,8 @@
 use super::BESIDE;
 use crate::check::REFUSED;
-use crate::check_whatif::tests::{Place, passing, ran};
+use crate::check_whatif::tests::{Place, asked, passing, ran};
 use crate::cli_whatif::{BentArgs, MeasureArgs, WhatIfArgs};
 use serde_json::{Value, json};
-use ssp_core::whatif::days::Index;
 use std::fs;
 
 const PLACES: [f64; 12] = [
@@ -28,16 +27,11 @@ pub(crate) fn report(place: &Place) {
 
 fn bent(place: &Place, out: &str, rule: &str) -> (u8, Value) {
     ran(&WhatIfArgs::Measure(MeasureArgs {
-        folders: place.folders(out, 1),
-        underlying: Index::Nifty,
-        choose: true,
-        clock_all_alike: false,
-        dials_remember: false,
         bent: Some(BentArgs {
             bends: place.path("bend.json"),
             rule: place.path(rule),
         }),
-        finer: false,
+        ..asked(place.folders(out, 1), true)
     }))
 }
 

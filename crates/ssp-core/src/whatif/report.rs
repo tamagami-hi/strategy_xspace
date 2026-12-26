@@ -153,7 +153,7 @@ pub fn reasons(left_out: &LeftOut) -> Vec<Value> {
     named.collect()
 }
 
-fn marked(marks: &[Mark]) -> Value {
+pub(super) fn marked(marks: &[Mark]) -> Value {
     if marks.is_empty() {
         return Value::Null;
     }
@@ -194,7 +194,7 @@ fn day_mean(day: &DayErrors, wanted: impl Fn(&Row) -> bool) -> Option<(u32, Vec<
     Some((options, day.means(&wanted)?))
 }
 
-fn errors(days: &[DayErrors], rules: &[&str], events: &Events) -> Vec<Value> {
+pub(super) fn errors(days: &[DayErrors], rules: &[&str], events: &Events) -> Vec<Value> {
     let mut table = Table {
         names: SIMPLE_NAMES.iter().chain(rules).copied().collect(),
         rows: Vec::new(),

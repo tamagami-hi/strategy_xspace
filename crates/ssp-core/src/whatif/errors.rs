@@ -226,7 +226,7 @@ pub trait Dialled: Sync {
 
     fn dial(&self, key: Key) -> Option<Dial>;
 
-    fn rule(&self, key: Key, vix: f64, usual_days: f64) -> Option<Rule> {
+    fn rule(&self, key: Key, _minutes: f64, vix: f64, usual_days: f64) -> Option<Rule> {
         let answer = self.dial(key)?.at(vix, usual_days);
         Some(self.shape().timed(self.alone(key)?, answer))
     }
@@ -248,7 +248,7 @@ pub fn day_errors(day: &Judged, start_every: u64, dialled: &[&dyn Dialled]) -> D
         let usual_days = pair.ahead.usual_days();
         let chosen = dialled
             .iter()
-            .map(|dialled| dialled.rule(pair.key, day.vix, usual_days));
+            .map(|dialled| dialled.rule(pair.key, pair.minutes, day.vix, usual_days));
         let simple = [Some(Rule::Moves), Some(Rule::Keeps)];
         let rules: Option<Vec<Rule>> = simple.into_iter().chain(chosen).collect();
         let Some(rules) = rules else {

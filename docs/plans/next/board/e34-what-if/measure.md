@@ -299,6 +299,30 @@ Why the average leads: the rule is made right on the mean, while rupees missed a
 
 Each of the two reports holds one half and names the other. What a pass is worth: these are the days on which the form was thought of. It says that the table, made from shapes, also fits the premiums; the days that made nothing say the rest, 2024 last.
 
+## The numbers that follow the days
+
+The operator, 26 December 2026: "actively look for number that can be helpful and then optimize". Three of the rule's own numbers are made once a year: the drift g, and the dial d of the answer to a fall and to a rise. What has changed since, the rule learns in January. T59 lets them follow the days, and shows beside the rule whether that helps. Everything below was fixed before it was run on a price.
+
+**What moves:** for each kind of day (0, 1, 2 or more days left; the last hour of an expiry day takes the expiry day's) a step on g, one on d after a fall and one on d after a rise, beside the year's own numbers. One step for all lengths of time, whole from 60 minutes on; below that it grows in a straight line from nothing. The form, the time dial and the bend stay as the year made them. So every price is still made by the one rule.
+
+**What a step is learnt from:** the heights at the money alone, no rupee. For each start of a day and the minute 60 later, before any settlement is averaged:
+
+y = ln(the real height) − ln(the height the year's rule tells),
+
+both read through the later smile's own strikes. Against it stand three columns: the clock gone, and how much the told height would move with d after a fall, and after a rise. A day counts once, however many of its starts can be read.
+
+**How:** least squares over the days of that kind before, in closed form. A day's weight halves after h days of its kind, counted in trading days, so what was learnt also fades over days that are locked or were not read. A pull p, in columns brought to size 1, holds each step toward nothing. Two small sums are carried from day to day, and a day's own step comes from the days before it alone. The days before a year are all told by that year's rule, so the sums and the rule they stand on belong together. That rule was made from the same days, so at the start of a year the sums stand a little too quiet: that errs on the careful side.
+
+**h and p** are chosen for each year from the years before it, by the misses in height: h of 3, 5, 10, 20, 40 and 80, p of 0.3, 1, 3 and 10. If none of the 24 pairs misses less than the rule as it is, no step is taken that year. If h is 3 in every year, the end of what was tried, the report shows it and it is followed no further.
+
+**The judge:** the same days, the same options, the same three marks as the rule that stands, with which it is held in rupees over the same redraws as the version that remembers. **It may take the rule's place only if every mark passes and it misses at least 1 in 100 less in 95 of 100 redraws.** On made-up days whose numbers stand still it did so in 0 of 100 histories, on days whose numbers wander in 100 of 100. What it cannot tell apart is a number that really moves from a fault elsewhere at the money that changes over the years.
+
+- **It stands on the rule that stands once T56 is answered,** bent or not, and is never judged together with the bend.
+- **If it fails** it is left out, as the memory of the dials was, and nothing of it is tried again on these days.
+- **2024** walks once from day to day, each day told by the days before it. If it takes the rule's place, `rule.json` will hold h, p and the two sums as they stood on the last free day before.
+
+NIFTY's open days can stop it and cannot prove it, since the question was asked with them in view; 2024's one walk can.
+
 ## The outputs
 
 `--out <dir>` receives, written as a `.partial` folder and renamed when complete:
@@ -436,6 +460,12 @@ Tests: the coarse steps are among the fine ones to the bit; on a made-up market 
 Tests, the usual smile: a usual smile becomes the usual one of the later time at every place; one usual move away the mean of both sides stays; a line between places, nothing at the money, the last place's beyond it; without a gain or with no time gone nothing is added; a gain is solved over the pairs of smiles an hour apart, at the strikes that traded in the later one, and a level is one for each kind of day; on made-up smiles that stand on real strikes the gains put in come back; a place no day reaches takes its neighbour's, and without one usual move there is none; each year has its own from the years before; other places and a report without one are refused; it comes back from the file as it was written. Of the rule with it: it reads every shape and both ways of reading a strike as the text says; the smile just read enters once; a made-up market that bends is missed by far less 1 to 3% away and no more near; one whose wings stand still while its middle grows is followed too; a year without a usual smile keeps today's rule; the form is the named rule's; one flag without the other is refused; an old `rule.json` reads and writes as before. The number by the mean: a made-up market gives its number back, and nothing where the smile keeps its shape; volatility that jumps about leaves it inside its range; a year's own days never enter; a day counts once; a later smile that does not reach far enough is counted; the crossing of nothing by hand, and each end of the search named. The judging: passed and failed by hand, one asked part not trusted, a trusted part lost, a gain that only luck gives, the four parts together; a market that bends is missed by far less with its gain and by more with the gain turned round; both tries hold the same options and the same time; single predictions on both sides of both limits, and the tenth that judges nothing; a week drawn whole; nothing settled is judged; an option only one can price counted; `time.json` and `time.csv` without the new parts are to the byte as before; the same bytes on 1 and 3 threads.
 
 Controls: draw the line through all days at once; mix the levels of 0 and 1 day left; let the money stay where the wings rise; add the usual smile later without taking off the one now; let the year itself in; leave a smile undrawn past its last strike; count a day by its pairs; search c beside the usual smile; forget the redraws, the lost part, the four together; turn the gain round; bend the last part too; draw days in place of weeks; judge what is settled; let the near ones lose; take one limit for both.
+
+### T59: the rule's own numbers follow the days
+
+`following.rs` (what a day tells, the sums, the choice of h and p), `equations.rs` (the small system, taken out of `grown.rs`), `followed.rs` (the rule with its steps, and the comparison), `Rule::stepped` in `rules.rs`; `check_whatif_follow.rs`. A switch of `check whatif measure`, `--follow`: `measure.json` then holds `numbers_that_follow_the_days`, with h, p and the misses in height of each year, how far each number moved by kind of day (the middle and the largest step), the marks, the errors, the comparison over all days and by year, and `may_take_the_rule_s_place`. Without it no file changes, and with it nothing else in the report does. It reads the days twice more.
+
+Tests: on a made-up market a rule with three wrong numbers is told what each of them lacks; a pair that ends in the settlement's average is not read; the first steps by hand, with their pull and their weights; numbers that change are followed, numbers that only scatter take no step; a step knows the days before alone, h and p the years before; a day counts once, one that was not read counts for nothing, and what was learnt fades over a gap; a step below 60 minutes; a market whose answers changed is missed by far less, one that stays keeps its rule; the place is taken only with every mark and 1 in 100 less in 95 of 100; the same on 1 and 4 threads. Controls: let a day learn from itself; let the year choose; mix the kinds; forget the pull, the fading, the straight line; count by pairs; change the ways over.
 
 ### T44: after a fast move, the premium against the rule
 

@@ -44,6 +44,7 @@ fn a_measuring_names_its_folders_its_code_and_runs_on_one_thread_unless_told() {
             dials_remember: false,
             bent: None,
             finer: false,
+            follow: false,
         }))
     );
     assert_eq!(
@@ -56,6 +57,7 @@ fn a_measuring_names_its_folders_its_code_and_runs_on_one_thread_unless_told() {
             dials_remember: true,
             bent: None,
             finer: false,
+            follow: false,
         }))
     );
 }
@@ -75,6 +77,7 @@ fn a_measuring_with_the_bend_s_number_names_today_s_rule_beside_it_and_neither_g
                 rule: PathBuf::from("/r/rule.json"),
             }),
             finer: false,
+            follow: false,
         }))
     );
     assert_eq!(
@@ -371,4 +374,26 @@ fn finer_steps_are_asked_for_by_name_and_only_where_a_number_is_made() {
         matches!(refused, Err(UsageError::UnknownFlag(_))),
         "{refused:?}"
     );
+}
+
+#[test]
+fn numbers_that_follow_the_days_are_asked_for_by_name_and_of_the_rule_alone() {
+    let follow = |command: &str, more: &str| {
+        whatif(&format!(
+            "check whatif {command} --candles /c --admin /a.json --out /o --commit {COMMIT} \
+             --underlying NIFTY {more}"
+        ))
+    };
+    let of = |more: &str| match follow("measure", more) {
+        Ok(WhatIfArgs::Measure(args)) => args.follow,
+        other => panic!("{other:?}"),
+    };
+    assert!(of("--follow") && of("--follow --bends /b.json --rule /r.json") && !of("--finer"));
+    for command in ["time", "bend"] {
+        let refused = follow(command, "--follow");
+        assert!(
+            matches!(refused, Err(UsageError::UnknownFlag(_))),
+            "{refused:?}"
+        );
+    }
 }
