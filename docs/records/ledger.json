@@ -15407,31 +15407,31 @@
         },
         {
           "id": "16 The draws: the same dice from one minute to the next",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": []
         },
         {
           "id": "17 The 2,000 paths, index and volatility together",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": []
         },
         {
           "id": "18 The cloud, the edges, the lines and their table",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": []
         },
         {
           "id": "19 Prices along the paths, the settlement, halts, spreads",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": []
         },
         {
           "id": "20 ssp-app check whatif paths: marks B and C, and the redraw's time",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": []
         },
@@ -15457,13 +15457,13 @@
         },
         {
           "id": "23 The what-if inside the replay session",
-          "track": "main",
+          "track": "whatifroutes",
           "status": "planned",
           "also": []
         },
         {
           "id": "24 The routes",
-          "track": "main",
+          "track": "whatifroutes",
           "status": "planned",
           "also": []
         },
@@ -15475,7 +15475,7 @@
         },
         {
           "id": "26 a chart with a cloud",
-          "track": "main",
+          "track": "pagecloud",
           "status": "planned",
           "also": [],
           "brief": "docs/plans/next/board/e34-what-if/page.md; T26 to T32 after gates B and C",
@@ -15486,25 +15486,25 @@
         },
         {
           "id": "27 the page, its question and its clock",
-          "track": "main",
+          "track": "pagelist",
           "status": "planned",
           "also": []
         },
         {
           "id": "28 the long page of charts",
-          "track": "main",
+          "track": "pagelist",
           "status": "planned",
           "also": []
         },
         {
           "id": "29 the added line, the table of the lines and the switches",
-          "track": "main",
+          "track": "pageline",
           "status": "planned",
           "also": []
         },
         {
           "id": "30 the chain, and why a price moved",
-          "track": "main",
+          "track": "pagecloud",
           "status": "planned",
           "also": []
         },
@@ -15544,7 +15544,7 @@
           "id": "37 stage 1 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
           "track": "whatif",
           "status": "landed",
-          "commit": "7f0cea3",
+          "commit": "964a118",
           "also": [
             "0792eb7",
             "096f03d",
@@ -15555,6 +15555,7 @@
             "6367aee",
             "69c5e89",
             "78c3853",
+            "7f0cea3",
             "8d589f5",
             "8e916ef",
             "8f776d0",
@@ -15589,7 +15590,7 @@
         },
         {
           "id": "38 stage 2 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": [],
           "brief": "local, when T14 to T20 are pushed and before T21, the same way as 37",
@@ -15619,7 +15620,7 @@
         },
         {
           "id": "41 The Greeks by a real step",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": [],
           "brief": "What a real step does to a contract, priced again by the rule: one strike up and one down (50 in NIFTY, 100 in SENSEX), one more hour or until the settlement, one point of the chain's yearly IV; in rupees and for a lot. Delta, gamma, theta and vega by Black beside them under their own names. The delta that counts volatility's answer only after gate A. Theta by our clock for the next hour, never a day. greeks.rs is not touched.",
@@ -15633,7 +15634,7 @@
         },
         {
           "id": "42 Time's part and the Greeks on the page",
-          "track": "main",
+          "track": "pagetime",
           "status": "planned",
           "also": [],
           "brief": "Beside a contract's chart: its price split into worth now and time value; what time takes in the next 15 and 60 minutes, by 15:00 and until the expiry, with 1 day left by today's close and by tomorrow's 09:20 too; the move of the index that makes it good, always beside it; a dashed line if nothing moves; the table of the Greeks. Never called income, never for a whole strategy (stage two).",
@@ -15672,7 +15673,7 @@
         },
         {
           "id": "43 The peak of a fast move, and what it takes now",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": [],
           "cites": [
@@ -15702,7 +15703,7 @@
         },
         {
           "id": "46 The peak beside the contract, on the page",
-          "track": "main",
+          "track": "pagetime",
           "status": "planned",
           "also": [],
           "cites": [
@@ -15876,7 +15877,7 @@
         },
         {
           "id": "55 The pivot levels as marks with their counts",
-          "track": "whatif",
+          "track": "pageline",
           "status": "planned",
           "also": [],
           "brief": "UI-33: the levels of the session before on the spot chart, each with how many of the 2,000 paths reach it by the close; the reach check beside T21's tables. After the paths and the page's charts.",
@@ -15938,7 +15939,7 @@
         },
         {
           "id": "58 Days that turn, on the page",
-          "track": "whatif",
+          "track": "pagetime",
           "status": "planned",
           "also": [],
           "brief": "ENG-44 (3): how many of the 2,000 paths fall hard and come back, and rise hard and fall back; what the contracts in view are worth on those paths now, at the turn and at the end; beside it the count of past days; the words that which of them comes is not foretold.",
@@ -15957,8 +15958,11 @@
         {
           "id": "60 Prices eight at a time in the measuring",
           "track": "whatif",
-          "status": "planned",
-          "also": [],
+          "status": "landed",
+          "commit": "a26e69f",
+          "also": [
+            "6e0a8ed"
+          ],
           "brief": "One option at many volatilities, or under many rules, priced eight at a time in plain safe Rust, tied to the one formula by a test; before the rule is chosen.",
           "paths": [
             "crates/ssp-core/src/whatif",
@@ -15968,10 +15972,12 @@
           "cites": [
             "ENG-45"
           ],
+          "checked": "tip",
           "accept": [
             "the new form is held to greeks::black76 by a test, calls and puts, inside the settlement half hour too",
             "the same report to the byte on one thread and on four"
-          ]
+          ],
+          "landedAt": "2026-12-26T18:45:31.120Z"
         },
         {
           "id": "59 The rule's own numbers follow the days",
@@ -15988,6 +15994,38 @@
           ],
           "checked": "tip",
           "landedAt": "2026-12-26T17:00:18.600Z"
+        },
+        {
+          "id": "61 The rule of NIFTY tested on BANKNIFTY and FINNIFTY",
+          "track": "indices",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-47: the numbers of NIFTY's years before laid on the two other indices, each with its own clock; the conditions of ENG-43 counted there",
+          "cites": [
+            "ENG-47",
+            "ENG-43"
+          ]
+        },
+        {
+          "id": "62 The plan in line with what was decided and found on 26 December",
+          "track": "e34plan",
+          "status": "planned",
+          "also": [],
+          "brief": "README.md, page.md and measure.md of the plan: what research-in-the-build lists as missing or contradicting, documents only"
+        },
+        {
+          "id": "63 The days of the trial are read by no test",
+          "track": "whatifroutes",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-46: 28 December 2026 and 18 to 24 December are left out of every question on locked days, as 27 October and 22 December are",
+          "paths": [
+            "crates/ssp-core/src/whatif/days.rs",
+            "crates/ssp-core/src/whatif/lock.rs"
+          ],
+          "cites": [
+            "ENG-46"
+          ]
         },
         {
           "id": "36 The close",

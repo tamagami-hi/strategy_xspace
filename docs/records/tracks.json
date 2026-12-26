@@ -4609,6 +4609,90 @@
           "at": "2026-12-26T15:56:47.274Z"
         }
       ]
+    },
+    {
+      "name": "indices",
+      "branch": "track/indices",
+      "worktree": ".temp/worktrees/indices",
+      "on": "whatif",
+      "purpose": "E34: the rule of NIFTY laid on BANKNIFTY and FINNIFTY (ENG-47), before 2024 is opened",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T18:22:25.150Z"
+    },
+    {
+      "name": "pagecloud",
+      "branch": "track/pagecloud",
+      "worktree": ".temp/worktrees/pagecloud",
+      "on": "whatif",
+      "purpose": "E34: What if's charts with their cloud (T26), then the chain and why a price moved (T30)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T18:22:25.915Z"
+    },
+    {
+      "name": "pagelist",
+      "branch": "track/pagelist",
+      "worktree": ".temp/worktrees/pagelist",
+      "on": "whatif",
+      "purpose": "E34: What if's page, its question and clock (T27) and the long page of charts (T28)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T18:22:26.510Z"
+    },
+    {
+      "name": "e34plan",
+      "branch": "track/e34plan",
+      "worktree": ".temp/worktrees/e34plan",
+      "on": "whatif",
+      "purpose": "E34: the plan brought in line with the decisions and researches of 26 December (documents only)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T18:32:49.394Z"
+    },
+    {
+      "name": "whatifroutes",
+      "branch": "track/whatifroutes",
+      "worktree": ".temp/worktrees/whatifroutes",
+      "on": "whatif",
+      "purpose": "E34: What if inside the replay session (T23) and its routes (T24)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T18:37:30.614Z"
+    },
+    {
+      "name": "pageline",
+      "branch": "track/pageline",
+      "worktree": ".temp/worktrees/pageline",
+      "on": "pagelist",
+      "purpose": "E34: What if's added line, the table of the lines and the switches (T29), the pivot levels (T55)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T18:40:07.840Z"
+    },
+    {
+      "name": "pagetime",
+      "branch": "track/pagetime",
+      "worktree": ".temp/worktrees/pagetime",
+      "on": "pagelist",
+      "purpose": "E34: What if's parts on time and the Greeks (T42), the peak (T46) and days that turn (T58)",
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T18:40:08.464Z"
     }
   ]
 }

@@ -8556,13 +8556,13 @@
       "id": "ENG-46",
       "group": "engine",
       "section": "Decided",
-      "text": "**A trial of What if on a running trading day, Monday 28 December 2026** (2026-12-26). (1) The code of the 2,000 paths, their prices and the drawing of one day (T16 to T20) may be built before 2024 is opened (gate A), as T14, T15 and T44 were; no gate and no test falls away, and no page is built before gates B and C. (2) 28 December 2026 is opened for looking alone: no test reads it and nothing is judged or tuned on it, as with 22 December 2026. **Of the days 18 to 24 December 2026 the trial may read the index's minutes and India VIX alone,** for yesterday's and last week's movement in the forecast of the day's size: no option price of them, and no test reads them. (3) The trial runs as a command away from live, on the day as far as it has gone, and says that the paths have not passed their tests yet. If it cannot be ready in an honest way by Sunday evening, it is left out.",
+      "text": "**A trial of What if on a running trading day, Monday 28 December 2026, and the page written beside it** (2026-12-26). (1) The code of the 2,000 paths, their prices and the drawing of one day (T16 to T20) may be built before 2024 is opened (gate A), as T14, T15 and T44 were; no gate and no test falls away. **The page and its routes may be written before gates B and C too, on a branch and on the test stack only, to be looked at:** every picture says that the paths are not tested yet, and nothing of it is released before both gates are passed. (2) 28 December 2026 is opened for looking alone: no test reads it and nothing is judged or tuned on it, as with 22 December 2026. **Of the days 18 to 24 December 2026 the trial may read the index's minutes and India VIX alone,** for yesterday's and last week's movement in the forecast of the day's size: no option price of them, and no test reads them. (3) The trial runs as a command away from live, on the day as far as it has gone, and says that the paths have not passed their tests yet. If it cannot be ready in an honest way by Sunday evening, it is left out.",
       "since": "2026-12-26",
       "status": "decided 2026-12-26, not built",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-26T16:47:09.934Z",
-      "said": "\"i would prefer this to be ready by sunday such that if possible we can test the whatif engine with live data on monday trading session.\" (22:07); asked \"Go for the Monday trial?\": \"ok monday for the trial, but try to fit every work before it if possible i mean atleast for the trial version.\" (22:11); asked \"May Monday's trial read the index and India VIX of 18 to 24 December?\", with what is read and that no option price and no test uses them: \"Yes, index and VIX\"",
+      "on": "2026-12-26T18:20:55.070Z",
+      "said": "asked \"Go with this plan for Sunday?\", with the page written before the paths have passed their test, on the test stack only: \"go with full throttle on the build and test\" and \"complete the build asap\" (23:49). Before: \"i would prefer this to be ready by sunday such that if possible we can test the whatif engine with live data on monday trading session.\" (22:07); \"ok monday for the trial, but try to fit every work before it if possible i mean atleast for the trial version.\" (22:11); asked \"May Monday's trial read the index and India VIX of 18 to 24 December?\": \"Yes, index and VIX\"",
       "via": {
         "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
@@ -8570,12 +8570,63 @@
       },
       "accept": [
         "no report of a test names 2026-12-28 or a day from 18 to 24 December 2026",
-        "the trial's output says that the paths are not tested yet",
-        "nothing runs on live or on the test stack during the session for it"
+        "the trial's output and every picture of the page say that the paths are not tested yet, until gate B is passed",
+        "nothing runs on live, and nothing on the test stack during the session, for it",
+        "no release holds the page before gates B and C are passed"
       ],
       "paths": [
         "docs/plans/next/board/e34-what-if/**",
+        "crates/ssp-core/src/whatif/**",
+        "ui/src/whatif/**"
+      ]
+    },
+    {
+      "id": "ENG-47",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Two other indices test the rule that weighs volatility more the further out an option lies** (2026-12-26). NIFTY's open days could stop that rule and did not; they cannot prove it, since it was made with them in view. So it is laid on BANKNIFTY and FINNIFTY as NIFTY made it: the drift, the answers to a fall and to a rise and the usual smile's gains all come from NIFTY's years before, for today's rule and for the new one alike; only the clock is each index's own, made from its index minutes. BANKNIFTY can stop it and not prove it, because its options were read once already for what time alone takes. FINNIFTY judges, from 19 October 2022 on, with its earlier days shown. With few FINNIFTY weeks the test can say no although the idea is right. The conditions are those the rule had to meet on NIFTY (ENG-43). **It is run on Sunday 27 December 2026, before 2024 is opened,** since a rule that BANKNIFTY can still stop must not spend the one opening of 2024.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built: the measuring does not know FINNIFTY yet",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T18:20:55.384Z",
+      "said": "asked \"Go with this plan for Sunday?\", with BANKNIFTY and FINNIFTY testing the formula on Sunday before 2024 is opened: \"go with full throttle on the build and test\" and \"complete the build asap\" (23:49). Before: asked \"Shall BANKNIFTY and FINNIFTY test your formula in this way?\": \"yes set it up like that\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
         "crates/ssp-core/src/whatif/**"
+      ]
+    },
+    {
+      "id": "UI-34",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The What if page is split 70 to 30** (2026-12-27), in place of one long page that scrolls. On top one row with the question and the clock, always there. Left, 70%: 1, 2 or 4 big charts as on the replay page, which never scroll; it opens with the spot above and the at-the-money straddle below. Right, 30%: a column that scrolls, with small charts and a plus to add as many as wanted. One pointer runs through all of them. A button on each small chart swaps it with a big one; tabs in the right column hold the option chain, why the price moved, what time takes and the rest; the line between the two sides can be dragged, and its place is remembered. The option chain shows fewer columns while the column is narrow.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-27, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T18:39:20.046Z",
+      "said": "\"i want to split the screen at 70:30 where in the 70 percent the size remain and unscrollable but can be divided into 4 parts like how the replay page's charts shows up, then on the rest 30 it will be scrollable and with a plus symbol to add more chart if the user desires.\" (00:07); then, with a drawing and three additions (a swap button, tabs, a divider to drag), asked \"Shall I build the page with this split?\": \"Yes, build it\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "at 1280 by 720 and larger the page itself does not scroll, only the right column does",
+        "the left side holds 1, 2 or 4 charts and keeps its size while the column scrolls",
+        "a chart is added at the column's end, and swapped with a big one by one press",
+        "the divider's place, the layout and both lists are there again after a reload"
+      ],
+      "paths": [
+        "ui/src/whatif/**",
+        "ui/src/pages/whatif/**",
+        "docs/plans/next/board/e34-what-if/page.md"
       ]
     }
   ],
@@ -9034,6 +9085,20 @@
       "was": "**A trial of What if on a running trading day, Monday 28 December 2026** (2026-12-26). (1) The code of the 2,000 paths, their prices and the drawing of one day (T16 to T20) may be built before 2024 is opened (gate A), as T14, T15 and T44 were; no gate and no test falls away, and no page is built before gates B and C. (2) 28 December 2026 is opened for looking alone: no test reads it and nothing is judged or tuned on it, as with 22 December 2026. (3) The trial runs as a command away from live, on the day as far as it has gone, and says that the paths have not passed their tests yet. If it cannot be ready in an honest way by Sunday evening, it is left out.",
       "replaced": "2026-12-26, by ENG-46",
       "why": "The operator opened the index's minutes and India VIX of 18 to 24 December 2026 for the trial (2026-12-26)."
+    },
+    {
+      "id": "ENG-46",
+      "group": "engine",
+      "was": "**A trial of What if on a running trading day, Monday 28 December 2026** (2026-12-26). (1) The code of the 2,000 paths, their prices and the drawing of one day (T16 to T20) may be built before 2024 is opened (gate A), as T14, T15 and T44 were; no gate and no test falls away, and no page is built before gates B and C. (2) 28 December 2026 is opened for looking alone: no test reads it and nothing is judged or tuned on it, as with 22 December 2026. **Of the days 18 to 24 December 2026 the trial may read the index's minutes and India VIX alone,** for yesterday's and last week's movement in the forecast of the day's size: no option price of them, and no test reads them. (3) The trial runs as a command away from live, on the day as far as it has gone, and says that the paths have not passed their tests yet. If it cannot be ready in an honest way by Sunday evening, it is left out.",
+      "replaced": "2026-12-26, by ENG-46",
+      "why": "the page may be written before gates B and C, on a branch and the test stack only"
+    },
+    {
+      "id": "ENG-47",
+      "group": "engine",
+      "was": "**Two other indices test the rule that weighs volatility more the further out an option lies** (2026-12-26). NIFTY's open days could stop that rule and did not; they cannot prove it, since it was made with them in view. So it is laid on BANKNIFTY and FINNIFTY as NIFTY made it: the drift, the answers to a fall and to a rise and the usual smile's gains all come from NIFTY's years before, for today's rule and for the new one alike; only the clock is each index's own, made from its index minutes. BANKNIFTY can stop it and not prove it, because its options were read once already for what time alone takes. FINNIFTY judges, from 19 October 2022 on, with its earlier days shown. With few FINNIFTY weeks the test can say no although the idea is right. The conditions are those the rule had to meet on NIFTY (ENG-43). It is run after the trial of 28 December 2026.",
+      "replaced": "2026-12-26, by ENG-47",
+      "why": "the test runs before 2024 is opened, not after the trial of 28 December"
     }
   ]
 }
