@@ -21,6 +21,9 @@ type Largest = (Date, usize, [f64; Way::ALL.len()]);
 
 const SIMPLE_NAMES: [&str; 2] = ["m", "k"];
 const CHOSEN: [&str; 1] = ["rule"];
+const ABOUT_TIME_AND_DRIFT: &str = "the time dial and the drift mean something only together: each \
+    takes over a part of what the other could say, so neither is a finding by itself, not even \
+    where one of them is 0 or 1";
 
 pub fn measured_json(measured: &Measured, events: &Events) -> Value {
     let looked = measured.looked.iter();
@@ -54,6 +57,7 @@ pub fn measured_json(measured: &Measured, events: &Events) -> Value {
         "left_out": reasons(&measured.left_out),
         "numbers": searched(&measured.numbers),
         "dials": dials(&measured.years),
+        "about_time_and_drift": ABOUT_TIME_AND_DRIFT,
         "choice": choice,
         "marks": marked(&measured.marks),
         "test_years_without_a_rule": measured.untested_years,
@@ -134,9 +138,7 @@ fn dials(years: &[YearRule]) -> Vec<Value> {
                         "time_range": made.time.time_range,
                         "drift": made.time.alone().drift,
                         "drift_range": made.time.drift_range,
-                        "drift_told_from_0": made.time.drift_is_told_from_none(),
                         "drift_points_an_hour": made.time.points_an_hour,
-                        "time_alone_as": made.time.as_a_simple_rule(),
                         "dial": made.dial,
                         "ranges": made.ranges,
                         "days": made.days,

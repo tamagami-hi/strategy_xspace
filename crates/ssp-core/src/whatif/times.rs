@@ -5,7 +5,7 @@ use crate::whatif::judge::{Contract, Judged, Missed};
 use crate::whatif::make::Ranges;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::redraw::{SEED, drawn, middle_90};
-use crate::whatif::rules::{Alone, Rule, TIMES};
+use crate::whatif::rules::{Alone, Rule};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
 use time::Date;
@@ -38,19 +38,6 @@ pub struct MadeTime {
 impl MadeTime {
     pub fn alone(&self) -> Alone {
         self.step.alone()
-    }
-
-    pub fn drift_is_told_from_none(&self) -> Option<bool> {
-        let [low, high] = self.drift_range?;
-        Some(low > 0.0 || high < 0.0)
-    }
-
-    pub fn as_a_simple_rule(&self) -> Option<&'static str> {
-        match (self.step.time, self.step.drift) {
-            (0, 0) => Some("m"),
-            (time, 0) if time + 1 == TIMES.len() => Some("k"),
-            _ => None,
-        }
     }
 }
 

@@ -56,17 +56,3 @@ fn the_time_dials_are_tried_in_every_shape_at_each_drift_some_year_has() {
         .collect();
     assert_eq!(held, expected);
 }
-
-#[test]
-fn time_alone_reads_as_a_simple_rule_only_without_a_drift() {
-    let named = |step| {
-        let times = Times::alike(2020, step);
-        let made = times.at(After::Sixty, Group::OneLeft).unwrap();
-        made.as_a_simple_rule()
-    };
-    assert_eq!((named((0, 0)), named((10, 0))), (Some("m"), Some("k")));
-    assert_eq!(
-        (named((5, 0)), named((0, 1)), named((10, -1))),
-        (None, None, None)
-    );
-}

@@ -45,6 +45,8 @@ fn the_report_is_the_same_to_the_byte_on_one_thread_and_on_three() {
 fn the_report_holds_every_dial_every_error_and_every_mark() {
     let measured = true_market();
     let report = measured_json(measured, &events());
+    let about = report["about_time_and_drift"].as_str().unwrap();
+    assert!(about.contains("only together"));
     assert_eq!(report["days"]["judged"], 72);
     assert_eq!(report["days"]["tested"], 48);
     let dials = report["dials"].as_array().unwrap();
@@ -238,13 +240,11 @@ fn every_dial_is_listed_with_what_time_alone_does() {
         (&rows[0]["time"], &rows[0]["drift"]),
         (&json!(0.4), &json!(0.3))
     );
-    for name in [
-        "time_range",
-        "drift_range",
-        "time_alone_as",
-        "drift_told_from_0",
-    ] {
+    for name in ["time_range", "drift_range"] {
         assert_eq!(rows[0].get(name), Some(&Value::Null), "{name}");
     }
     assert_eq!(rows[0]["drift_points_an_hour"], 0.0);
+    for finding in ["time_alone_as", "drift_told_from_0"] {
+        assert_eq!(rows[0].get(finding), None, "{finding}");
+    }
 }

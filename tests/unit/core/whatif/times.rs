@@ -3,6 +3,7 @@ use crate::whatif::alone::Needed;
 use crate::whatif::form::Shape;
 use crate::whatif::made::{Held, Market, Truth};
 use crate::whatif::make::tests::{small, years};
+use crate::whatif::rules::TIMES;
 use std::sync::OnceLock;
 use time::macros::date;
 
@@ -73,16 +74,15 @@ const GROUPS: [Group; 2] = [Group::ExpiryDay, Group::OneLeft];
 #[test]
 fn the_making_finds_the_market_s_own_time_dial_and_drift_whatever_answers_a_move() {
     let markets = [
-        (Truth::Moves, (0.0, 0.0), Some("m")),
-        (Truth::Moves, (0.0, 0.3), None),
-        (BLEND, (0.6, -0.2), None),
+        (Truth::Moves, (0.0, 0.0)),
+        (Truth::Moves, (0.0, 0.3)),
+        (BLEND, (0.6, -0.2)),
         (
             Truth::Slope {
                 fall: 2.0,
                 rise: 1.0,
             },
             (0.3, 0.4),
-            None,
         ),
         (
             Truth::Blend {
@@ -90,17 +90,15 @@ fn the_making_finds_the_market_s_own_time_dial_and_drift_whatever_answers_a_move
                 rise: 1.0,
             },
             (1.0, 0.0),
-            Some("k"),
         ),
     ];
-    for (truth, own, named) in markets {
+    for (truth, own) in markets {
         let (first, times) = found(&market(truth, own), 2021);
         for group in GROUPS {
             let made = times.at(After::Sixty, group).unwrap();
             let found = made.alone();
             assert!((found.time - own.0).abs() < 0.11, "{truth:?} {made:?}");
             assert!((found.drift - own.1).abs() < 0.11, "{truth:?} {made:?}");
-            assert_eq!(made.as_a_simple_rule(), named, "{truth:?} {made:?}");
             assert_eq!(made.days, 24);
             let drift = first.at(After::Sixty, group).unwrap();
             assert_eq!(drift.step.drift, made.step.drift);
@@ -299,19 +297,6 @@ fn a_drift_is_told_in_points_of_yearly_volatility_an_hour_and_whether_its_range_
     assert!((of(0.4) - year * (0.05_f64.exp() - 1.0)).abs() < 1e-12);
     assert!((of(-0.4) - year * ((-0.05_f64).exp() - 1.0)).abs() < 1e-12);
     assert_eq!(of(0.0), 0.0);
-    let told = |drift_range| {
-        let made = Times::alike(2020, (0, 1)).at(LATE.after, LATE.group);
-        let made = MadeTime {
-            drift_range,
-            ..made.unwrap()
-        };
-        made.drift_is_told_from_none()
-    };
-    assert_eq!(told(None), None);
-    assert_eq!(told(Some([0.1, 0.4])), Some(true));
-    assert_eq!(told(Some([-0.3, -0.1])), Some(true));
-    assert_eq!(told(Some([0.0, 0.2])), Some(false));
-    assert_eq!(told(Some([-0.1, 0.2])), Some(false));
 }
 
 #[test]
