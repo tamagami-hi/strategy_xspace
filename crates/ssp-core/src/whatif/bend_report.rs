@@ -1,5 +1,7 @@
 use crate::whatif::bends::{BendsOfDay, Slice, tried};
 use crate::whatif::bends_made::{ASKED_FOR, AT_LEAST, MadeBend, YearsBend, answer};
+use crate::whatif::bends_mean::{ByTheMean, YearsMean};
+use crate::whatif::growth::PLACES;
 use crate::whatif::judge::{Missed, add_missed};
 use crate::whatif::make::median;
 use crate::whatif::memory::Memory;
@@ -15,11 +17,21 @@ const ABOUT: &str = "the number says how fast the bend of the smile grows as the
     every_pair down; with_the_noise_of_both_smiles_allowed_for does not follow it and comes out a \
     little high where the bend itself wanders, so the truth lies between the two. Dropped is said \
     only where both lie below the limit in all three years";
+const ABOUT_THE_MEAN: &str = "the number with which the mean later bend is the mean of what the \
+    form makes of the first one, each bend a part of its own height, over the pairs of all days of \
+    the years before, a day counting once; the noise of a single smile falls out of both means, \
+    so this number says how the bend grows and not what foretells one smile from another";
+const ABOUT_THE_USUAL: &str = "the usual smile, from the days before: at each place, in usual moves \
+    from the money, how far volatility lies above the height, as a part of it. gain: how much that \
+    rises when the time left shrinks, in the logarithm of the time left, a straight line through \
+    each day's own smiles against the day's own mean; level: where it stands with one usual day \
+    left, for 0 and for 1 day left. The rule adds the usual smile later less the usual smile now, \
+    and the money gives way so that the mean of both sides one usual move away stays";
 const ABOUT_THE_SCATTER: &str = "how far one strike's volatility lies off the smooth line through \
     its neighbours, as a part of the height: each day's median over four strikes beside each other \
     on one side of the forward, then the median of the days";
 
-pub fn bend_json(days: &[BendsOfDay], years: &[YearsBend]) -> Value {
+pub fn bend_json(days: &[BendsOfDay], years: &[YearsBend], means: &[YearsMean]) -> Value {
     let mut missed = Missed::new();
     for day in days {
         add_missed(&mut missed, &day.missed);
@@ -31,6 +43,9 @@ pub fn bend_json(days: &[BendsOfDay], years: &[YearsBend]) -> Value {
             "at_least_in_one": AT_LEAST,
             "answer": answer(years).name(),
         },
+        "about_the_mean": ABOUT_THE_MEAN,
+        "about_the_usual": ABOUT_THE_USUAL,
+        "by_the_mean": means.iter().map(of_the_mean).collect::<Vec<Value>>(),
         "years": years.iter().map(year).collect::<Vec<Value>>(),
         "about_scatter_of_a_strike": ABOUT_THE_SCATTER,
         "scatter_of_a_strike": scatters(days),
@@ -69,6 +84,36 @@ fn year(held: &YearsBend) -> Value {
         "with_each_memory": named(each.map(|(memory, number)| (*memory, json!(number)))),
         "rows": held.slices.iter().map(row).collect::<Vec<Value>>(),
     })
+}
+
+fn of_the_mean(held: &YearsMean) -> Value {
+    let told = |made: &ByTheMean| {
+        json!({
+            "number": made.number,
+            "range": made.range,
+            "days": made.days,
+            "inside": made.inside,
+        })
+    };
+    let mut row = told(&held.both);
+    row["year"] = json!(held.year);
+    row["usual"] = json!(held.usual.as_ref().map(|usual| {
+        let [today, one] = usual.growth;
+        json!({
+            "places": PLACES,
+            "gain": today.gain,
+            "ranges": usual.ranges,
+            "days": usual.days,
+            "level": [today.level, one.level],
+        })
+    }));
+    for (left, gains) in held.gains_apart.iter().enumerate() {
+        row[format!("gain_with_{left}_left")] = json!(gains);
+    }
+    for (left, made) in &held.by_days_left {
+        row[format!("with_{left}_left")] = told(made);
+    }
+    row
 }
 
 fn named(held: impl Iterator<Item = (Memory, Value)>) -> Map<String, Value> {

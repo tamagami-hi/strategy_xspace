@@ -1,6 +1,7 @@
 use super::*;
 use crate::whatif::bends_read::tests::given;
 use crate::whatif::form::Way;
+use crate::whatif::growth::tests::growth;
 use crate::whatif::make::tests::small;
 
 const HOUR_AHEAD: Key = Key {
@@ -95,9 +96,10 @@ fn where_years_have_a_number_of_the_bend_each_drift_is_tried_with_it_beside_the_
     let bent = |group| {
         let held = tried.at(After::Sixty, group).iter();
         let bent = held.filter_map(|held| Some((held.step.drift, held.step.bend?)));
-        bent.collect::<Vec<(i32, i32)>>()
+        bent.collect::<Vec<(i32, Grows)>>()
     };
-    let expected = [0, 10, -10].map(|drift| [(drift, -10), (drift, 30)]);
+    let expected =
+        [0, 10, -10].map(|drift| [-0.1, 0.3].map(|number| (drift, Grows::of(growth(number)))));
     assert_eq!(bent(Group::ExpiryDay), expected.concat());
     assert_eq!(bent(Group::More), []);
     let timed = tried.at(After::Sixty, Group::OneLeft).iter();
@@ -114,7 +116,7 @@ fn a_number_of_the_bend_is_not_searched_again_with_the_time_dials() {
     let bent = Step {
         time: 0,
         drift: 20,
-        bend: Some(30),
+        bend: Some(Grows::of(growth(0.3))),
     };
     years[1].put(After::Sixty, Group::OneLeft, bent);
     let tried = Tried::times(&Needed::by(&years));
@@ -144,7 +146,7 @@ fn the_closer_drifts_lie_a_hundredth_apart_within_one_step_of_a_year_s_own_and_n
     let bent = Step {
         time: 0,
         drift: 0,
-        bend: Some(30),
+        bend: Some(Grows::of(growth(0.3))),
     };
     years[2].put(After::Sixty, Group::OneLeft, bent);
     let tried = Tried::closer(&Needed::by(&years), &numbers);

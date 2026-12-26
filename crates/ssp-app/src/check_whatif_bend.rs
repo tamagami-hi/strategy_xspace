@@ -8,6 +8,7 @@ use ssp_core::results::json::write_json;
 use ssp_core::whatif::bend_report::{bend_csv, bend_json};
 use ssp_core::whatif::bends::{BendsOfDay, bends_of, over_the_night};
 use ssp_core::whatif::bends_made::{answer, made};
+use ssp_core::whatif::bends_mean::by_the_mean;
 use ssp_core::whatif::decay::NEAR;
 use ssp_core::whatif::measure::LeftOut;
 use ssp_core::whatif::nights::{evening, morning};
@@ -66,6 +67,7 @@ pub(crate) fn bent(args: &BendArgs, least: &Least) -> Result<(u8, Value), String
     days.extend(nights);
     days.sort_by_key(|day| day.date);
     let years = made(&days, held.trading().dates(), numbers);
+    let means = by_the_mean(&days, numbers);
     let mut report = head(folders);
     report.insert("underlying".to_string(), json!(args.underlying.name()));
     report.insert("inputs".to_string(), json!(held.inputs(&near)));
@@ -75,13 +77,16 @@ pub(crate) fn bent(args: &BendArgs, least: &Least) -> Result<(u8, Value), String
     }
     report.insert("left_out".to_string(), json!(reasons(&left_out)));
     add(&mut report, read_with(&held));
-    add(&mut report, bend_json(&days, &years));
+    add(&mut report, bend_json(&days, &years, &means));
     write_json(&folder.path().join("bend.json"), &report).map_err(unwritten)?;
     write(&folder, "bend.csv", &bend_csv(&days, args.finer))?;
     let done = folder.finish().map_err(unwritten)?;
     let numbers = years.iter();
     let numbers = numbers.map(|held| json!({"year": held.year, "number": held.number()}));
+    let mean = means.iter();
+    let mean = mean.map(|held| json!({"year": held.year, "number": held.both.number}));
     let said = json!({
+        "by_the_mean": mean.collect::<Vec<Value>>(),
         "out": done.display().to_string(),
         "days": count,
         "numbers": numbers.collect::<Vec<Value>>(),

@@ -1,5 +1,6 @@
 use super::*;
 use crate::check_whatif::tests::{COMMIT, Place, ran, ran_with, remembers_every_day_alike, small};
+use crate::cli_whatif::WhatIfArgs;
 use ssp_core::whatif::clock::LeastDays;
 use ssp_core::whatif::days::Index;
 use std::fs;
@@ -92,6 +93,7 @@ fn the_proof_of_time_is_refused_where_a_measuring_is() {
         let mut args = TimeArgs {
             folders: place.folders("time", 1),
             underlying: Index::Nifty,
+            bends: None,
             finer: false,
         };
         change(&mut args.folders);
@@ -113,6 +115,7 @@ fn finer_steps_of_the_drift_are_named_and_else_nothing_is_said_of_them() {
     let finer = TimeArgs {
         folders: place.folders("finer", 1),
         underlying: Index::Nifty,
+        bends: None,
         finer: true,
     };
     assert_eq!(place.time("time", 1).0, 0);
@@ -120,6 +123,59 @@ fn finer_steps_of_the_drift_are_named_and_else_nothing_is_said_of_them() {
     let steps = |file: &str| place.json(file).get(DRIFT_APART).cloned();
     assert_eq!(steps("finer/time.json"), Some(json!(0.01)));
     assert_eq!(steps("time/time.json"), None);
+}
+
+impl Place {
+    pub(crate) fn time_with_bends(&self, out: &str, threads: usize) -> (u8, Value) {
+        ran(&WhatIfArgs::Time(TimeArgs {
+            folders: self.folders(out, threads),
+            underlying: Index::Nifty,
+            bends: Some(self.path("bend.json")),
+            finer: false,
+        }))
+    }
+}
+
+#[test]
+fn the_usual_smile_is_judged_beside_and_changes_nothing_else() {
+    let place = Place::new();
+    crate::check_whatif_bent::tests::report(&place);
+    assert_eq!(place.time("time", 1).0, 0);
+    let (code, said) = place.time_with_bends("bent", 1);
+    assert_eq!(code, 0, "{said}");
+    let (today, mut report) = (place.json("time/time.json"), place.json("bent/time.json"));
+    let given = fs::read(place.path("bend.json")).unwrap();
+    let sha256 = report.as_object_mut().unwrap().remove("bends_sha256");
+    assert_eq!(
+        sha256,
+        Some(json!(ssp_core::whatif::lock::sha256_hex(&given)))
+    );
+    let judged = report.as_object_mut().unwrap().remove(WITH_THE_BEND);
+    let judged = judged.unwrap();
+    assert_eq!(said[WITH_THE_BEND], judged["answer"]);
+    let beside = report["every_day_alike"].as_object_mut().unwrap();
+    let alike = beside.remove(WITH_THE_BEND).unwrap();
+    assert_eq!(said["every_day_alike"][WITH_THE_BEND], alike["answer"]);
+    let parts = judged["parts"].as_array().unwrap();
+    let days = parts.iter().map(|part| part["days"].as_u64().unwrap());
+    assert!(days.clone().max().unwrap() > 0, "{judged}");
+    let years = parts
+        .iter()
+        .flat_map(|part| part["years"].as_array().unwrap());
+    let mut years = years.map(|year| &year["year"]);
+    assert!(years.all(|year| *year != 2020), "nothing usual before it");
+    let missed = report["missed"].as_object_mut().unwrap();
+    missed.retain(|reason, _| !reason.starts_with("with_the_bend_"));
+    let missed = report["every_day_alike"]["missed"].as_object_mut().unwrap();
+    missed.retain(|reason, _| !reason.starts_with("with_the_bend_"));
+    assert_eq!(report, today);
+    let rows = |folder: &str| fs::read_to_string(place.path(folder).join("time.csv")).unwrap();
+    let is_new = |row: &&str| row.contains(",with_the_bend_") || row.contains(",on_the_same_");
+    let (bent, plain) = (rows("bent"), rows("time"));
+    assert!(bent.lines().any(|row| is_new(&row)));
+    assert!(bent.lines().filter(|row| !is_new(row)).eq(plain.lines()));
+    assert_eq!(place.time_with_bends("three", 3).0, 0);
+    assert!(rows("three") == bent);
 }
 
 #[test]

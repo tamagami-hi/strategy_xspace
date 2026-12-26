@@ -310,9 +310,15 @@ fn time_names_its_folders_and_nifty_and_takes_no_switch_of_another_task() {
         Ok(WhatIfArgs::Time(TimeArgs {
             folders: folders(2),
             underlying: Index::Nifty,
+            bends: None,
             finer: false,
         }))
     );
+    let bent = time("--underlying NIFTY --bends /b/bend.json").map(|args| match args {
+        WhatIfArgs::Time(args) => args.bends,
+        _ => None,
+    });
+    assert_eq!(bent, Ok(Some(PathBuf::from("/b/bend.json"))));
     let bank = time("--underlying BANKNIFTY").map(|args| match args {
         WhatIfArgs::Time(args) => Some(args.underlying),
         _ => None,

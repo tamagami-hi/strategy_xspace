@@ -1,8 +1,8 @@
 use crate::archive::chain::columns::Side;
 use crate::greeks::black76;
 use crate::whatif::average::{Moment, Settling};
-use crate::whatif::bent::Bending;
 use crate::whatif::cut::Cut;
+use crate::whatif::growth::{Growth, gone};
 
 const STEPS: usize = 10;
 pub const TIMES: [f64; STEPS + 1] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
@@ -12,7 +12,7 @@ pub const SLOPE: f64 = 0.05;
 pub struct Alone {
     pub time: f64,
     pub drift: f64,
-    pub bend: Option<f64>,
+    pub bend: Option<Growth>,
 }
 
 impl Alone {
@@ -48,7 +48,8 @@ pub struct Reads {
     moved: [f64; STEPS + 1],
     stood: Option<[f64; STEPS + 1]>,
     places: (f64, f64),
-    bending: Option<Bending>,
+    height: f64,
+    gone_by: (f64, f64),
     tilt: f64,
     gone: f64,
     passed: f64,
@@ -80,7 +81,7 @@ impl Reads {
     fn read(&self, sigmas: &[f64; STEPS + 1], place: f64, alone: Alone) -> Option<f64> {
         match alone.bend {
             None => Some(at_time(sigmas, alone.time)),
-            Some(number) => Some(self.bending?.by(number).of(place, sigmas[0])),
+            Some(growth) => Some(sigmas[0] + growth.gained(self.height, self.gone_by, place)),
         }
     }
 
@@ -140,7 +141,8 @@ impl<'a> Ahead<'a> {
             moved: [height; STEPS + 1],
             stood: Some([height; STEPS + 1]),
             places: (0.0, 0.0),
-            bending: Bending::of(self.cut, self.cut.moment.tau),
+            height,
+            gone_by: (0.0, 0.0),
             tilt: self.cut.tilt,
             gone: 0.0,
             passed: 0.0,
@@ -149,9 +151,9 @@ impl<'a> Ahead<'a> {
             let (moved, stood) = self.places(strike)?;
             reads.keeps = self.cut.at(self.cut.place(strike)?)?;
             reads.places = (moved, stood);
-            reads.bending = Bending::of(self.cut, self.to.tau);
             reads.gone = self.gone();
             reads.passed = self.passed();
+            reads.gone_by = self.gone_by();
             let along = |place: f64| {
                 let mut sigmas = [height; STEPS + 1];
                 for (sigma, time) in sigmas.iter_mut().zip(TIMES) {
@@ -165,6 +167,10 @@ impl<'a> Ahead<'a> {
         Some(reads)
     }
 
+    fn gone_by(&self) -> (f64, f64) {
+        (gone(self.cut.moment.tau), gone(self.to.tau))
+    }
+
     pub fn sigma(&self, strike: f64, rule: Rule) -> Option<f64> {
         if self.is_settled() {
             return Some(self.cut.height);
@@ -172,9 +178,9 @@ impl<'a> Ahead<'a> {
         let (moved, stood) = self.places(strike)?;
         let at = |place: f64, dials: Dials| match dials.alone.bend {
             None => self.cut.at(place * self.stretch(dials.alone.time)),
-            Some(number) => {
-                let bending = Bending::of(self.cut, self.to.tau)?;
-                bending.by(number).at(self.cut, place)
+            Some(growth) => {
+                let gained = growth.gained(self.cut.height, self.gone_by(), place);
+                Some(self.cut.at(place)? + gained)
             }
         };
         let (sigma, dials) = match rule {

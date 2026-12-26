@@ -1,6 +1,7 @@
 use crate::clock::unix_second;
 use crate::whatif::days::TradingDays;
 use crate::whatif::form::{After, Group};
+use crate::whatif::growth::Growth;
 use crate::whatif::judge::{Judged, Missed};
 use crate::whatif::nights::{Evening, Morning, ends_of_the_night};
 use crate::whatif::rules::{Alone, Dials, Rule};
@@ -18,6 +19,8 @@ const STILL_AT_ITS_END: f64 = 0.0005;
 const STILL_ALL_ALONG: f64 = 0.0015;
 pub const WITH_DRIFT: &str = "with_drift_";
 pub const STILL_HOUR: &str = "still_hour_";
+pub const WITH_THE_BEND: &str = "with_the_bend_";
+pub const ON_THE_SAME: &str = "on_the_same_options_";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Part {
@@ -50,6 +53,10 @@ impl Part {
             Self::Day => "09:30_to_the_close",
             Self::Night => "the_close_to_09:20",
         }
+    }
+
+    pub fn is_by_day(self) -> bool {
+        !matches!(self, Self::Last | Self::Night)
     }
 
     pub fn proves(self) -> &'static str {
@@ -99,20 +106,35 @@ pub struct DecayOfDay {
     pub parts: Cells,
     pub with_drift: Cells,
     pub still_hours: Cells,
+    pub bent: Cells,
+    pub on_the_same: Cells,
     pub missed: Missed,
+}
+
+fn bent_by(growth: Growth) -> Pair<Rule> {
+    drifting(Alone {
+        bend: Some(growth),
+        ..Alone::NOTHING
+    })
 }
 
 fn drifting(alone: Alone) -> Pair<Rule> {
     [0.0, 1.0].map(|answer| Rule::Blend(Dials { alone, answer }))
 }
 
-pub fn decay_of(day: &Judged, alone: impl Fn(After, Group) -> Option<Alone>) -> DecayOfDay {
+pub fn decay_of(
+    day: &Judged,
+    alone: impl Fn(After, Group) -> Option<Alone>,
+    bend: Option<Growth>,
+) -> DecayOfDay {
     let mut found = DecayOfDay {
         date: day.day.date,
         days_left: day.day.days_left,
         parts: Cells::new(),
         with_drift: Cells::new(),
         still_hours: Cells::new(),
+        bent: Cells::new(),
+        on_the_same: Cells::new(),
         missed: day.unread.clone(),
     };
     for part in Part::judged(day.day.days_left) {
@@ -129,6 +151,13 @@ pub fn decay_of(day: &Judged, alone: impl Fn(After, Group) -> Option<Alone>) -> 
         let named =
             |held: BTreeMap<Strikes, Sums>| held.into_iter().map(|(at, sums)| ((*part, at), sums));
         let first = span.passed(SIMPLE, &mut found.missed);
+        if let Some(growth) = bend.filter(|_| part.is_by_day()) {
+            let mut missed = Missed::new();
+            let [same, bent] = span.passed_alike([SIMPLE, bent_by(growth)], &mut missed);
+            found.on_the_same.extend(named(same));
+            found.bent.extend(named(bent));
+            add_named(&mut found.missed, WITH_THE_BEND, missed);
+        }
         found.parts.extend(named(first));
         let group = Group::of(&day.day, day.clock().settles(), from);
         if let Some(alone) = part.after().and_then(|after| alone(after, group)) {

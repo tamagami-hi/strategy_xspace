@@ -1,7 +1,10 @@
 use super::*;
+use crate::whatif::decay::NEAR;
+use crate::whatif::growth::Growth;
 use crate::whatif::made::{Held, Market, Truth};
 use crate::whatif::nights::{evening, morning};
 use crate::whatif::threads::spread;
+use crate::whatif::usual::{NearDay, usual};
 use time::macros::date;
 
 const TRUTH: Truth = Truth::Height {
@@ -23,6 +26,18 @@ pub(crate) fn judged(market: Market) -> Vec<Judged> {
     let held = Held::of(market);
     spread(4, &held.market.days(), |day| {
         Judged::read(*day, &held.market.frames(day), &held.known()).unwrap()
+    })
+}
+
+pub(crate) fn grows_as(days: &[Judged], times: f64) -> [Growth; NEAR.len()] {
+    let read: Vec<BendsOfDay> = days.iter().map(|day| bends_of(day, 900, false)).collect();
+    let smiles: Vec<NearDay<'_>> = read
+        .iter()
+        .map(|day| (day.days_left, &day.smiles))
+        .collect();
+    usual(&smiles, 1, 0).unwrap().growth.map(|usual| Growth {
+        gain: usual.gain.map(|gain| times * gain),
+        ..usual
     })
 }
 

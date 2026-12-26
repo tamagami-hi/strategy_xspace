@@ -1,8 +1,8 @@
 use crate::results::json::{parse_json, write_json};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::{Dial, Form, Group, Key, Shape};
+use crate::whatif::growth::Growth;
 use crate::whatif::inputs::Inputs;
-use crate::whatif::judge::Judged;
 use crate::whatif::lock::sha256_hex;
 use crate::whatif::make::YearRule;
 use crate::whatif::rules::Alone;
@@ -21,7 +21,7 @@ pub struct KeyDial {
     pub drift_range: Option<[f64; 2]>,
     pub drift_inside: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub bend: Option<f64>,
+    pub bend: Option<Growth>,
     pub dial: Dial,
     pub ranges: Vec<[f64; 2]>,
     pub days: usize,
@@ -106,13 +106,6 @@ impl ChosenRule {
             shape: self.form.shape,
             dials: &held.dials,
         })
-    }
-
-    pub fn needs(&self, judged: Judged) -> Judged {
-        match self.bends_sha256 {
-            Some(_) => judged.with_a_bend(),
-            None => judged,
-        }
     }
 
     fn checksum(&self) -> String {

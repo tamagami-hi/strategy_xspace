@@ -1,5 +1,7 @@
 use crate::whatif::alone::places;
-use crate::whatif::decay::{Cells, DecayOfDay, NEAR, STILL_HOUR, WITH_DRIFT};
+use crate::whatif::decay::{
+    Cells, DecayOfDay, NEAR, ON_THE_SAME, STILL_HOUR, WITH_DRIFT, WITH_THE_BEND,
+};
 use crate::whatif::judge::Missed;
 use crate::whatif::span::{Pair, RULES};
 use crate::whatif::times::Times;
@@ -98,7 +100,7 @@ fn time_and_drift(years: &[Times]) -> Vec<Value> {
     made.collect()
 }
 
-fn figure(of: &Figure) -> Value {
+pub(super) fn figure(of: &Figure) -> Value {
     json!({
         "real_less_predicted_over_time": of.off_by,
         "range": of.range,
@@ -175,10 +177,12 @@ pub fn decay_csv(days: &[DecayOfDay]) -> String {
          traded_at_both,premium_lost,same_contract_m,their_clock_m,same_contract_k,their_clock_k\n",
     );
     for day in days {
-        let kinds: [(&str, &Cells); 3] = [
+        let kinds: [(&str, &Cells); 5] = [
             ("", &day.parts),
             (WITH_DRIFT, &day.with_drift),
             (STILL_HOUR, &day.still_hours),
+            (ON_THE_SAME, &day.on_the_same),
+            (WITH_THE_BEND, &day.bent),
         ];
         for (kind, cells) in kinds {
             for ((part, strikes), sums) in cells {

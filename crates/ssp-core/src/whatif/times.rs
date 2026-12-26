@@ -2,6 +2,7 @@ use crate::whatif::alone::{Candidate, DRIFTS_APART, Needed, Step, Tried, place, 
 use crate::whatif::bends_read::Bends;
 use crate::whatif::cells::{makes_a_dial, priced};
 use crate::whatif::form::{After, Group, Key, Way};
+use crate::whatif::growth::Grows;
 use crate::whatif::judge::{Contract, Judged, Missed};
 use crate::whatif::make::Ranges;
 use crate::whatif::numbers::Numbers;
@@ -222,7 +223,7 @@ impl Making<'_> {
         &self,
         held: &[DayRows<'_>],
         mut sums: Sums<'_>,
-        (bend, before): (Option<i32>, Before),
+        (bend, before): (Option<Grows>, Before),
         seed: u64,
     ) -> Option<MadeTime> {
         for rows in held {

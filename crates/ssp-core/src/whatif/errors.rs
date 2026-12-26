@@ -56,7 +56,7 @@ pub enum Distance {
 impl Distance {
     pub const JUDGED: [Self; 3] = [Self::Near, Self::Middle, Self::Far];
 
-    fn of(distance: f64) -> Self {
+    pub(super) fn of(distance: f64) -> Self {
         match distance {
             d if d < 0.005 => Self::Near,
             d if d <= FAR_FROM => Self::Middle,

@@ -162,6 +162,7 @@ impl Place {
         WhatIfArgs::Time(TimeArgs {
             folders: self.folders(out, threads),
             underlying,
+            bends: None,
             finer: false,
         })
     }

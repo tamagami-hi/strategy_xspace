@@ -324,7 +324,7 @@ ssp-app check whatif time --candles <root> --admin admin-rows.json --underlying 
 - Beside each part, shown and judging nothing: `same_contract_over_time`, `forward_moved` with `on_falls` and `on_rises`, and `lean`, what reading a bent smile between two strikes adds by itself. `still_hours` are the hours in which the index hardly moved.
 - `missed` counts what a part did without: `start_…` and `end_…` a minute without a frame, an index or a smile, `no_pair_at_the_money` and `nothing_further_out`; and options by the contract: `contract_outside_the_smile`, which traded at the first minute but cannot be read from its smile, and so is not judged; `contract_moved_outside_the_smile`, missing only from `same_contract_over_time`; `contract_without_a_lean`, missing only from `lean`. The same names after `with_drift_` are the second try's and after `still_hour_` the still hours'; a part whose first or last minute could not be read is counted once, for both tries. A night that is not there is named by its cause: `next_day_not_judged`, `no_smile_at_the_close`, `no_frame_at_09_20`, or `morning_…` when the next morning has no index or smile. `time.csv` has one row a day, part and place, with the same figures in points.
 
-**How fast the smile bends as the time left runs out** is one number a year, made on NIFTY's free days with 0 or 1 day left:
+**How fast the smile bends as the time left runs out** is read from NIFTY's free days with 0 or 1 day left, once for each year from the years before:
 
 ```bash
 ssp-app check whatif bend --candles <root> --admin admin-rows.json --underlying NIFTY \
@@ -332,7 +332,10 @@ ssp-app check whatif bend --candles <root> --admin admin-rows.json --underlying 
 ```
 
 - `bend.json` holds under `asked` the `answer`: `judged` (large enough to be tried in the rule), `dropped`, or `not_known`, where only the noise of single strikes may have pulled it down; and each year's number with its range and its parts. `bend.csv` has one row a day.
-- `measure` takes it with `--bends <folder>/bend.json --rule <today's rule.json>`: the same rule with the number in it, its form kept and its other numbers made anew. A `bend.json` that is not `judged` is refused.
+- `by_the_mean` holds for each year, from all days before it, what the rule uses: `usual`, the usual smile at twelve places, with how much it gains as the time left shrinks (`gain`, its `ranges`, the `days` behind it) and where it stands with one usual day left (`level`, for 0 and for 1 day left). `number` is the one with which the bends of those days grow on average as they really did; it is told and drives nothing.
+- `time` takes it with `--bends <folder>/bend.json` and says under `with_the_bend` whether time's part is right on average with the usual smile: `passed`, `failed`, or `not_read` where there was no day to judge.
+- `measure` takes it with `--bends <folder>/bend.json --rule <today's rule.json>`: the same rule with the usual smile in it, its form kept and its other numbers made anew. `beside_the_rule_named` says whether single predictions got worse than with the rule named (`passed`, `failed`, `not_read`), and by how much less or more each kind of option is missed. A `bend.json` without a usual smile is refused.
+- The usual smile enters the rule only where both say `passed`.
 - `bend`, `measure` and `time` take `--finer`: the bend's number and the drift in steps of 0.01 instead of 0.05 and 0.1. The report then names the step.
 
 **An exam opens locked days, once for each question.** Asked without `--open`, it opens nothing: it lists how many of the question's days are ready and why the others are not, from the names of the files and the admin rows alone, and checks everything that could refuse it.
