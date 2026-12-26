@@ -1,6 +1,6 @@
 # E36 T6: old share prices on the scale the contracts were written on
 
-**Status: approved as written on 2026-12-25; built, and live since 2026-12-26 in release 1.12.0 ([on real data](../../../engine/reports/2026-12-26/e36-stocks-from-2018.md)). Open: the admin's rows for seven rights issues and demergers on live.** Decision ENG-28; ENG-23 is what stood before it. Task 6 of milestone E36, track `scale`.
+**Status: approved as written on 2026-12-25; built, and live since 2026-12-26 in release 1.12.0 ([on real data](../../../engine/reports/2026-12-26/e36-stocks-from-2018.md)). The admin's rows for seven rights issues and demergers are on live too.** Decision ENG-28; ENG-23 is what stood before it. Task 6 of milestone E36, track `scale`.
 
 ## 1. The rule
 

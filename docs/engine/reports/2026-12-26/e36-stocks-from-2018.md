@@ -1,6 +1,6 @@
 # Release 1.12.0 on real data: stocks from 2018 (E36, 2026-12-26)
 
-**Result: no wrong figure was found in about 50 runs, and the release is live since 10:17. One thing is still open on live: until the rights issues and demergers of seven stocks are entered, those seven choose wrong strikes on dates before the event, without a warning.**
+**Result: no wrong figure was found in about 50 runs, and the release is live since 10:17. The rights issues and demergers of seven stocks were entered on live at 10:34, with 66 older lots: without them those seven choose wrong strikes on dates before the event, without a warning.**
 
 - **Where:** `beonedge`'s test stack, `1.11.1-dev.2267.ga33642433` (`main` at `a3364243`, the code of `e391d6f6`), 2026-12-26 from 09:12 to 09:50 IST, after its market scan had ended.
 - **How:** stored runs asked again and compared; new runs over dates around real events; fills, lots and charges worked out again from the tables; then a short walk over the live site.
@@ -43,11 +43,11 @@ For BHARTIARTL, SIEMENS, ADANIENT, UPL and VEDL the lot that stands in is named 
 
 ## 6. On the live site
 
-All 16 pages a plain user has opened without an error, Replay and Simulator under Explore. All six tabs opened on two stored runs, one of 1,931 days. Four small new runs were right and are removed again: BANKNIFTY and SBIN in October 2018, RELIANCE in September 2024, NIFTY per second in December 2026.
+All 16 pages a plain user has opened without an error, Replay and Simulator under Explore. All six tabs opened on two stored runs, one of 1,931 days. Four small new runs were right and are removed again: BANKNIFTY and SBIN in October 2018, RELIANCE in September 2024, NIFTY per second in December 2026. After the admin's rows were in, the replay named the right factor for ADANIENT, UPL and VEDL.
 
 ## What is open
 
-- **The seven stocks.** IDEA, BHARTIARTL, UPL, SIEMENS, TMPV, ADANIENT and VEDL had a rights issue or a demerger. Before this release their old dates were refused for want of a lot; now a lot that stands in lets them start. Without the event's row ADANIENT took another strike on all 31 days compared, and UPL on all 18. The rows and 66 older lots wait for the admin.
+- **A rights issue or a demerger that nobody has entered.** Before this release a stock's oldest dates were refused for want of a lot; now a lot that stands in lets them start. Without the event's row ADANIENT took another strike on all 31 days compared, and UPL on all 18, and nothing said so. IDEA, BHARTIARTL, UPL, SIEMENS, TMPV, ADANIENT and VEDL have their rows on live now; the next such event is only as safe as its entry, for which the admin's bell names each lot that rose without a reason.
 - **Share runs before 1 October 2018:** the charges that would stand in are listed, and Start is then refused because no session row is in force.
 - **CANBK loses 10 of 23 days** in May and June 2022, because its future stood 3% below the share.
 - **"The last price in the data" can be data that ends early:** some of INFY's options of 23 January 2024 end between 15:06 and 15:09 while others trade on. The label says what it is.
