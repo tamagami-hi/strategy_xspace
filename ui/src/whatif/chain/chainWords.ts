@@ -4,10 +4,11 @@ import { strikeText } from '../../format/strike'
 import { istTime } from '../../format/time'
 import { UNKNOWN } from '../../format/unknown'
 import { reasonWords } from '../reasonWords'
+import { tradedAt } from './spreadWords'
 
 export type Strike = ChainAnswer['strikes'][number]
 export type Side = 'ce' | 'pe'
-type Field = 'price' | 'at_the_start' | 'iv'
+type Field = 'price' | 'at_the_start' | 'iv' | 'spread'
 
 export const SIDE_NAMES: Record<Side, string> = { ce: 'CE', pe: 'PE' }
 export const BEYOND_MARK = '†'
@@ -15,7 +16,7 @@ export const BEYOND = `${BEYOND_MARK} Beyond the last strike that traded at the 
 const SIDES: readonly Side[] = ['ce', 'pe']
 const AROUND = 10
 const NAMED_AT_MOST = 4
-const FIELD_WORDS: Record<Field, string> = { price: UNKNOWN, at_the_start: `${UNKNOWN} at the start`, iv: 'without an IV' }
+const FIELD_WORDS: Record<Field, string> = { price: UNKNOWN, at_the_start: `${UNKNOWN} at the start`, iv: 'without an IV', spread: 'without a known spread' }
 
 export function chainName(line: WhatIfLineName) {
   return `Option chain on ${line === 'real' ? 'the real day' : `the ${line} line`}`
@@ -39,7 +40,7 @@ function reasonOf(missing: Missing, field: Field) {
 }
 
 function valueOf(price: ChainPrice, field: Field) {
-  return { price: price.price_paise, at_the_start: price.at_the_start_paise, iv: price.iv }[field]
+  return { price: price.price_paise, at_the_start: price.at_the_start_paise, iv: price.iv, spread: price.spread_paise }[field]
 }
 
 function listed(names: readonly string[]) {
@@ -49,9 +50,13 @@ function listed(names: readonly string[]) {
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }
 
+function isUnknown(price: ChainPrice, field: Field) {
+  return valueOf(price, field) === null && (field !== 'spread' || price.price_paise !== null)
+}
+
 function unknownIn(strikes: readonly Strike[], field: Field) {
   const absent = strikes.flatMap((row) =>
-    SIDES.filter((side) => valueOf(row[side], field) === null).map((side) => ({
+    SIDES.filter((side) => isUnknown(row[side], field)).map((side) => ({
       name: optionName(row.strike_paise, side),
       reason: reasonWords(reasonOf(row[side].missing, field)),
     })),
@@ -61,10 +66,19 @@ function unknownIn(strikes: readonly Strike[], field: Field) {
   )
 }
 
-export function unknownNotes(strikes: readonly Strike[], isWide: boolean) {
-  return [...unknownIn(strikes, 'price'), ...unknownIn(strikes, 'at_the_start'), ...(isWide ? unknownIn(strikes, 'iv') : [])]
+export function unknownNotes(strikes: readonly Strike[], { isWide, hasSpread }: { isWide: boolean; hasSpread: boolean }) {
+  const fields: Field[] = ['price', 'at_the_start', ...(isWide ? ['iv' as const] : []), ...(hasSpread ? ['spread' as const] : [])]
+  return fields.flatMap((field) => unknownIn(strikes, field))
+}
+
+function hasOne(strikes: readonly Strike[], isIt: (price: ChainPrice) => boolean) {
+  return strikes.some((row) => SIDES.some((side) => isIt(row[side])))
 }
 
 export function hasBeyond(strikes: readonly Strike[]) {
-  return strikes.some((row) => SIDES.some((side) => row[side].beyond_traded_strikes))
+  return hasOne(strikes, (price) => price.beyond_traded_strikes)
+}
+
+export function leavesNothing(strikes: readonly Strike[]) {
+  return hasOne(strikes, (price) => tradedAt(price)?.seller === null)
 }

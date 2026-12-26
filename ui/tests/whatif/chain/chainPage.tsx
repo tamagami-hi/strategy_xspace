@@ -9,18 +9,20 @@ import { CHAIN, PICTURE } from '../answers'
 import { stubIntersections } from '../intersection'
 import { REPLAY, partProps } from '../timeAnswers'
 
+const NO_SPREAD = { spread_paise: null, spread_days: null }
+
 type Sized = (entries: { contentRect: { width: number } }[]) => void
 
-export function chainPath(line: WhatIfLineName, ts: number, version = PICTURE.version) {
-  return `/api/v1/replays/${REPLAY}/what-if/chain?line=${line}&ts=${ts}&spread=0&version=${version}`
+export function chainPath(line: WhatIfLineName, ts: number, version = PICTURE.version, spread = 0) {
+  return `/api/v1/replays/${REPLAY}/what-if/chain?line=${line}&ts=${ts}&spread=${spread}&version=${version}`
 }
 
 export function chainAt(line: WhatIfLineName, ts: number, changed: Partial<ChainAnswer> = {}): Route {
-  return json({ ...CHAIN, spread_added: false, line, ts, ...changed })
+  return json({ ...CHAIN, strikes: CHAIN.strikes.map((row) => ({ ...row, ce: { ...row.ce, ...NO_SPREAD }, pe: { ...row.pe, ...NO_SPREAD } })), line, ts, ...changed })
 }
 
 export function priced(price: number | null, changed: Partial<ChainPrice> = {}): ChainPrice {
-  return { price_paise: price, at_the_start_paise: 5000, iv: 0.13, beyond_traded_strikes: false, missing: {}, ...changed }
+  return { price_paise: price, ...NO_SPREAD, at_the_start_paise: 5000, iv: 0.13, beyond_traded_strikes: false, missing: {}, ...changed }
 }
 
 export function stubWidth() {

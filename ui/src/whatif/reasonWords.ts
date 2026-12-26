@@ -15,6 +15,7 @@ const WORDS: Partial<Record<WhatIfReason, string>> = {
   no_smile: 'no option around the index traded at this minute',
   no_index: 'the index has no price at this minute',
   no_price: 'the rule finds no price for it',
+  no_day_measured: 'no past day measured it',
   no_rule: 'no rule is installed for it',
   no_volatility: 'India VIX is not known',
   too_late: 'too little of the day is left',

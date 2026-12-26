@@ -37,6 +37,7 @@ export type WhatIfReason =
   | 'peak_failed'
   | 'not_traded_since_the_move_began'
   | 'no_price'
+  | 'no_day_measured'
   | 'no_volatility'
   | 'halted'
   | 'a_path_without_a_price'
@@ -285,6 +286,8 @@ export interface PictureAnswer {
 
 export interface ChainPrice {
   price_paise: WhatIfPaise
+  spread_paise: WhatIfPaise
+  spread_days: number | null
   at_the_start_paise: WhatIfPaise
   iv: number | null
   beyond_traded_strikes: boolean
@@ -297,7 +300,6 @@ export interface ChainAnswer {
   ts: number
   spot_paise: WhatIfPaise
   at_the_money_paise: WhatIfPaise
-  spread_added: boolean
   strikes: readonly { strike_paise: number; ce: ChainPrice; pe: ChainPrice }[]
 }
 

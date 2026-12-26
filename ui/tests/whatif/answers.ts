@@ -96,22 +96,21 @@ export const CHAIN: ChainAnswer = {
   ts: 1678873800000,
   spot_paise: 2_001_125,
   at_the_money_paise: 2_000_000,
-  spread_added: true,
   strikes: [
     {
       strike_paise: 1_995_000,
-      ce: { price_paise: 10_030, at_the_start_paise: 9755, iv: 0.128, beyond_traded_strikes: false, missing: {} },
-      pe: { price_paise: 3905, at_the_start_paise: 4300, iv: 0.128, beyond_traded_strikes: false, missing: {} },
+      ce: { price_paise: 10_030, spread_paise: 15, spread_days: 12, at_the_start_paise: 9755, iv: 0.128, beyond_traded_strikes: false, missing: {} },
+      pe: { price_paise: 3905, spread_paise: 10, spread_days: 9, at_the_start_paise: 4300, iv: 0.128, beyond_traded_strikes: false, missing: {} },
     },
     {
       strike_paise: 2_000_000,
-      ce: { price_paise: 7100, at_the_start_paise: 6915, iv: 0.128, beyond_traded_strikes: false, missing: {} },
-      pe: { price_paise: 5975, at_the_start_paise: 6460, iv: 0.128, beyond_traded_strikes: false, missing: {} },
+      ce: { price_paise: 7100, spread_paise: 10, spread_days: 14, at_the_start_paise: 6915, iv: 0.128, beyond_traded_strikes: false, missing: {} },
+      pe: { price_paise: 5975, spread_paise: 10, spread_days: 14, at_the_start_paise: 6460, iv: 0.128, beyond_traded_strikes: false, missing: {} },
     },
     {
       strike_paise: 2_005_000,
-      ce: { price_paise: 4775, at_the_start_paise: 4665, iv: 0.128, beyond_traded_strikes: false, missing: {} },
-      pe: { price_paise: 8650, at_the_start_paise: 9210, iv: 0.128, beyond_traded_strikes: false, missing: {} },
+      ce: { price_paise: 4775, spread_paise: 10, spread_days: 9, at_the_start_paise: 4665, iv: 0.128, beyond_traded_strikes: false, missing: {} },
+      pe: { price_paise: 8650, spread_paise: 15, spread_days: 12, at_the_start_paise: 9210, iv: 0.128, beyond_traded_strikes: false, missing: {} },
     },
   ],
 }
