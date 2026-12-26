@@ -364,3 +364,17 @@ fn days_that_come_after_change_no_path() {
     drawn.world.days[8] = made_day(drawn.world.days[8].day, &mut bell, (4.0, 1.0, 0.5));
     assert_ne!(drawn.paths(100, REMEMBERS), before);
 }
+
+#[test]
+fn a_form_that_asks_the_size_once_asks_it_for_the_rest_of_the_day() {
+    let drawn = one_day_lent(0.0);
+    let logs = &drawn.today.logs[..=60];
+    let size = |run: usize, remembers: bool| {
+        let behind = drawn.world.behind(drawn.today.day, Form { run, remembers });
+        behind.size(logs, 60, 0.14)
+    };
+    let whole = size(375, true);
+    assert_eq!([size(60, false), size(120, false)], [whole; 2]);
+    let [short, long] = [60, 120].map(|run| size(run, true));
+    assert!(short != whole && long != whole && short != long);
+}
