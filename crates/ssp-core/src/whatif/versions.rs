@@ -2,7 +2,7 @@ use crate::whatif::choose::{Choice, choose, day_total};
 use crate::whatif::errors::{DayErrors, SIMPLE};
 use crate::whatif::form::{Form, Key, Kind, Shape};
 use crate::whatif::limits::Limits;
-use crate::whatif::make::YearRule;
+use crate::whatif::make::{Ruled, YearRule};
 use crate::whatif::marks::{Mark, Scope, marks};
 use crate::whatif::memory::Memory;
 use crate::whatif::numbers::Numbers;
@@ -63,6 +63,12 @@ impl Version {
             choice,
             marks,
         }
+    }
+
+    pub fn for_year(&self, year: i32) -> Option<Ruled<'_>> {
+        let form = self.choice.as_ref()?.form;
+        let rule = self.years.iter().find(|rule| rule.year == year)?;
+        Some(Ruled { form, rule })
     }
 
     fn totals(&self) -> Vec<(i32, f64)> {

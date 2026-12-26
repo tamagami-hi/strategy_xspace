@@ -1,9 +1,11 @@
+use crate::whatif::bends_mean::Gaps;
 use crate::whatif::bent::{Bending, Bent};
 use crate::whatif::cut::{Cut, Point, cut};
 use crate::whatif::form::After;
 use crate::whatif::judge::{Judged, Missed};
 use crate::whatif::make::median;
 use crate::whatif::nights::{Evening, Morning};
+use crate::whatif::usual::SmilesOfDay;
 use time::macros::time;
 use time::{Date, Time};
 
@@ -91,6 +93,8 @@ pub struct BendsOfDay {
     pub days_left: usize,
     pub missed: Missed,
     pub scatter: Option<f64>,
+    pub gaps: Gaps,
+    pub smiles: SmilesOfDay,
     sums: Vec<Sum>,
 }
 
@@ -117,6 +121,8 @@ impl BendsOfDay {
             days_left,
             missed: Missed::new(),
             scatter: None,
+            gaps: Gaps::default(),
+            smiles: SmilesOfDay::default(),
             sums: vec![Sum::default(); Slice::ALL.len()],
         }
     }
@@ -251,10 +257,18 @@ pub fn bends_of(day: &Judged, start_every: u64, finer: bool) -> BendsOfDay {
         let ends: Vec<_> = ends
             .filter(|(_, end)| day.is_before_the_average(*end))
             .collect();
+        let then = day.cut(start);
+        if let Some(then) = then
+            .as_ref()
+            .ok()
+            .filter(|_| day.is_before_the_average(start))
+        {
+            found.smiles.add(then);
+        }
         if ends.is_empty() {
             continue;
         }
-        let then = match day.cut(start) {
+        let then = match then {
             Ok(then) => then,
             Err(reason) => {
                 found.miss(format!("start_{reason}"));
@@ -263,8 +277,13 @@ pub fn bends_of(day: &Judged, start_every: u64, finer: bool) -> BendsOfDay {
         };
         scattered.extend(scatter(&then));
         for (after, end) in ends {
-            let now = day.cut(end).map_err(|reason| format!("end_{reason}"));
-            let off = now.and_then(|now| Off::between(&then, &now, &tried).map_err(str::to_string));
+            let now = match day.cut(end) {
+                Ok(now) => now,
+                Err(reason) => {
+                    found.miss(format!("end_{reason}"));
+                    continue;
+                }
+            };
             let wanted = |slice| match slice {
                 Slice::Every | Slice::NoiseAllowed => true,
                 Slice::StrikesAlike | Slice::HeightTakenOff => true,
@@ -274,9 +293,13 @@ pub fn bends_of(day: &Judged, start_every: u64, finer: bool) -> BendsOfDay {
                 Slice::From(part) => part == parts.partition_point(|from| *from <= start),
                 Slice::Night => false,
             };
-            match off {
+            match Off::between(&then, &now, &tried) {
                 Ok(off) => found.add(wanted, &off),
-                Err(reason) => found.miss(reason),
+                Err(reason) => found.miss(reason.to_string()),
+            }
+            match found.gaps.add(&then, &now) {
+                Err(reason) if reason != NO_BEND => found.miss(reason.to_string()),
+                _ => {}
             }
         }
     }

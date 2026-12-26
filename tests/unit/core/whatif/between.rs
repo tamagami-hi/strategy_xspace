@@ -1,5 +1,6 @@
 use super::*;
 use crate::whatif::form::{Dial, Shape};
+use crate::whatif::growth::tests::growth;
 use crate::whatif::rules::Dials;
 
 struct ByMinutes;
@@ -23,7 +24,7 @@ impl Dialled for ByMinutes {
         Some(Alone {
             time,
             drift,
-            bend: Some(0.35),
+            bend: Some(growth(0.35)),
         })
     }
 
@@ -77,7 +78,7 @@ fn between_two_measured_times_the_smile_bends_by_the_year_s_one_number() {
         Some(Rule::Slope(dials)) => dials.alone.bend,
         _ => panic!("no rule"),
     };
-    assert_eq!([30.0, 60.0, 120.0].map(bend), [Some(0.35); 3]);
+    assert_eq!([30.0, 60.0, 120.0].map(bend), [Some(growth(0.35)); 3]);
 }
 
 #[test]

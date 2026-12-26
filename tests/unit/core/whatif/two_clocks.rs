@@ -20,6 +20,8 @@ fn day(date: Date, errors: f64, clock: f64) -> DecayOfDay {
         parts: Cells::from([((Part::Morning, Strikes::AtTheMoney), sums)]),
         with_drift: Cells::new(),
         still_hours: Cells::new(),
+        bent: Cells::new(),
+        on_the_same: Cells::new(),
         missed: Missed::new(),
     }
 }

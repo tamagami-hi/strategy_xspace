@@ -13,18 +13,16 @@ fn a_year_s_own_number_is_held_even_where_the_time_dial_would_miss_less() {
             read(&held, &numbers, tried)
         })
     };
-    let (bent, today) = (
-        made(&given(&[(2021, 1.5), (2022, 0.3)])),
-        made(&NO_BENDS.clone()),
-    );
+    let bends = given(&[(2021, 1.5), (2022, 0.3)]);
+    let (bent, today) = (made(&bends), made(&NO_BENDS.clone()));
     let mut asked = 0;
     for (bent, today) in bent.iter().zip(&today) {
         assert_eq!(bent.year, today.year);
         for (after, group) in places() {
             let (bent_one, today_s) = (bent.at(after, group), today.at(after, group));
             let expected = match (bent.year, group.is_marked()) {
-                (2021, true) => Some(1.5),
-                (2022, true) => Some(0.3),
+                (2021, true) => bends.growth(2021, 0),
+                (2022, true) => bends.growth(2022, 0),
                 _ => {
                     assert_eq!(bent_one, today_s, "{}", bent.year);
                     continue;

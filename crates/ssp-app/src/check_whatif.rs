@@ -1,7 +1,7 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED};
 use crate::check_whatif_bend::bent;
-use crate::check_whatif_bent::bent_rule;
+use crate::check_whatif_bent::{BESIDE, bent_rule};
 use crate::check_whatif_exam::examined;
 use crate::check_whatif_past::past;
 use crate::check_whatif_peak::peaked;
@@ -17,7 +17,6 @@ use ssp_core::whatif::days::Index;
 use ssp_core::whatif::form::Form;
 use ssp_core::whatif::held::{Held, Tables};
 use ssp_core::whatif::inputs::Inputs;
-use ssp_core::whatif::judge::Judged;
 use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::lock::RULE_FILE;
 use ssp_core::whatif::marks::Mark;
@@ -115,11 +114,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     };
     let listing = held.free_days();
     let mut found = measure(held.trading(), &listing.days, &setting, |day| {
-        let judged = held.judged(day);
-        match bent {
-            Some(_) => judged.map(Judged::with_a_bend),
-            None => judged,
-        }
+        held.judged(day)
     });
     let unlisted = listing.left_out.into_iter();
     found
@@ -145,6 +140,8 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
     if let Some(bent) = &bent {
         report.insert("bends_sha256".to_string(), json!(bent.bends.sha256()));
         report.insert("form_of_the_rule".to_string(), json!(bent.rule_sha256));
+        let beside = bent.beside_today((&found.kept, &setting), &held, &listing.days);
+        report.insert(BESIDE.to_string(), beside);
     }
     add(&mut report, read_with(&held));
     add(&mut report, measured_json(&found, &events));
@@ -166,7 +163,7 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
             .map_err(|error| error.to_string())?;
     }
     let done = folder.finish().map_err(unwritten)?;
-    let said = json!({
+    let mut said = json!({
         "out": done.display().to_string(),
         "judged": found.looked.len(),
         "tested": found.kept.errors.len(),
@@ -181,6 +178,9 @@ fn measured(args: &MeasureArgs, least: &Least) -> Result<(u8, Value), String> {
         "no_marks": no_marks,
         "vm_hwm_kib": peak_rss_kib(),
     });
+    if bent.is_some() {
+        said[BESIDE] = report[BESIDE]["answer"].clone();
+    }
     let code = match args.choose && ruled.is_none() {
         true => REFUSED,
         false => COMPLETE,

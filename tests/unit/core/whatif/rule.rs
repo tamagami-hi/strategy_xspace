@@ -1,5 +1,6 @@
 use super::*;
 use crate::whatif::form::{After, Kind, Way};
+use crate::whatif::growth::tests::growth;
 use crate::whatif::limits::Limits;
 use crate::whatif::make::tests::{BESIDE, beside, known_rules};
 
@@ -123,12 +124,12 @@ fn a_rule_without_a_bend_is_written_as_before_and_one_with_it_reads_back() {
     rule.write(&path).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(!text.contains("bend"), "a rule of today knows no bend");
-    rule.years[0].dials[0].bend = Some(0.35);
+    rule.years[0].dials[0].bend = Some(growth(0.35));
     rule.bends_sha256 = Some("ab".to_string());
     rule.write(&path).unwrap();
     let back = ChosenRule::read(&path).unwrap();
     assert_eq!(back, rule);
     let key = rule.years[0].dials[0].key;
     let in_year = back.for_year(rule.years[0].year).unwrap();
-    assert_eq!(in_year.alone(key).unwrap().bend, Some(0.35));
+    assert_eq!(in_year.alone(key).unwrap().bend, Some(growth(0.35)));
 }

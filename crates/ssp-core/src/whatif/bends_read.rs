@@ -1,56 +1,66 @@
-use crate::whatif::bends::BENDS_IN_ONE;
-use crate::whatif::bends_made::Answer;
+use crate::whatif::decay::NEAR;
 use crate::whatif::form::Group;
+use crate::whatif::growth::{AtPlaces, Grows, Growth, PLACES};
 use crate::whatif::lock::sha256_hex;
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub static NO_BENDS: Bends = Bends {
-    numbers: BTreeMap::new(),
+    years: BTreeMap::new(),
     sha256: None,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bends {
-    numbers: BTreeMap<i32, i32>,
+    years: BTreeMap<i32, [Grows; NEAR.len()]>,
     sha256: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct Report {
-    asked: Asked,
-    years: Vec<Year>,
-}
-
-#[derive(Deserialize)]
-struct Asked {
-    answer: String,
+    by_the_mean: Vec<Year>,
 }
 
 #[derive(Deserialize)]
 struct Year {
     year: i32,
-    number: Option<f64>,
+    usual: Option<Smile>,
+}
+
+#[derive(Deserialize)]
+struct Smile {
+    places: AtPlaces,
+    gain: AtPlaces,
+    level: [AtPlaces; NEAR.len()],
 }
 
 impl Bends {
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
         let report: Report = serde_json::from_slice(bytes)
-            .map_err(|error| format!("it holds no number of the bend: {error}"))?;
-        let judged = Answer::Judged.name();
-        if report.asked.answer != judged {
-            let answer = report.asked.answer;
-            return Err(format!("its answer is {answer} and not {judged}"));
+            .map_err(|error| format!("it holds no usual smile: {error}"))?;
+        let mut years = BTreeMap::new();
+        for held in report.by_the_mean {
+            let Some(usual) = held.usual else {
+                continue;
+            };
+            if usual.places != PLACES {
+                return Err("its usual smile stands at other places".to_string());
+            }
+            let grows = usual.level.map(|level| {
+                Grows::of(Growth {
+                    level,
+                    gain: usual.gain,
+                })
+            });
+            years.insert(held.year, grows);
         }
-        let years = report.years.into_iter();
-        let numbers = years.filter_map(|held| {
-            let number = held.number?;
-            Some((held.year, (number * BENDS_IN_ONE).round() as i32))
-        });
-        Ok(Self {
-            numbers: numbers.collect(),
-            sha256: Some(sha256_hex(bytes)),
-        })
+        match years.is_empty() {
+            true => Err("it holds no year with a usual smile".to_string()),
+            false => Ok(Self {
+                years,
+                sha256: Some(sha256_hex(bytes)),
+            }),
+        }
     }
 
     pub fn sha256(&self) -> Option<&str> {
@@ -58,19 +68,26 @@ impl Bends {
     }
 
     pub fn are_given(&self) -> bool {
-        !self.numbers.is_empty()
+        !self.years.is_empty()
     }
 
-    pub(super) fn tried(&self) -> impl Iterator<Item = i32> {
-        let mut tried: Vec<i32> = self.numbers.values().copied().collect();
-        tried.sort_unstable();
-        tried.dedup();
-        tried.into_iter()
+    pub fn growth(&self, year: i32, days_left: usize) -> Option<Growth> {
+        let held = self.years.get(&year)?;
+        held.get(days_left).map(|grows| grows.growth())
     }
 
-    pub(super) fn of(&self, year: i32, group: Group) -> Option<i32> {
-        let number = self.numbers.get(&year).copied();
-        number.filter(|_| group.is_marked())
+    pub(super) fn tried(&self, group: Group) -> BTreeSet<Grows> {
+        let years = self.years.keys();
+        years.filter_map(|year| self.of(*year, group)).collect()
+    }
+
+    pub(super) fn of(&self, year: i32, group: Group) -> Option<Grows> {
+        let days_left = match group {
+            Group::LastHour | Group::ExpiryDay => 0,
+            Group::OneLeft => 1,
+            Group::More => return None,
+        };
+        Some(self.years.get(&year)?[days_left])
     }
 }
 

@@ -2,6 +2,7 @@ use super::*;
 use crate::whatif::bends::bends_of;
 use crate::whatif::bends::tests::{judged, market};
 use crate::whatif::bends_made::made;
+use crate::whatif::bends_mean::by_the_mean;
 use crate::whatif::numbers::Numbers;
 use time::Date;
 
@@ -9,21 +10,32 @@ fn found() -> (Vec<BendsOfDay>, Vec<YearsBend>) {
     let days = judged(market(0.5, 0.0));
     let days: Vec<BendsOfDay> = days.iter().map(|day| bends_of(day, 900, false)).collect();
     let trading: Vec<Date> = days.iter().map(|day| day.date).collect();
-    let numbers = Numbers {
+    let years = made(&days, &trading, &numbers());
+    (days, years)
+}
+
+fn numbers() -> Numbers {
+    Numbers {
         least_days: 4,
         redraws: 20,
         ..Numbers::plan()
-    };
-    let years = made(&days, &trading, &numbers);
-    (days, years)
+    }
 }
 
 #[test]
 fn the_report_names_the_number_of_each_year_every_slice_apart_and_the_answer() {
     let (days, years) = found();
-    let report = bend_json(&days, &years);
+    let report = bend_json(&days, &years, &by_the_mean(&days, &numbers()));
     assert_eq!(report["asked"]["answer"], "not_known");
     assert_eq!(report["asked"]["years"], json!([2023, 2025, 2026]));
+    let mean = &report["by_the_mean"][0];
+    assert_eq!((&mean["year"], &mean["days"]), (&json!(2024), &json!(12)));
+    assert!(
+        (mean["number"].as_f64().unwrap() - 0.5).abs() < 0.05,
+        "{mean}"
+    );
+    assert_eq!(mean["with_0_left"]["days"], 6);
+    assert_eq!(mean["inside"], true);
     let year = &report["years"][0];
     assert_eq!(
         (&year["year"], &year["memory"]),

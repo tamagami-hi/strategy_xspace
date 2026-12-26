@@ -50,7 +50,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 
     **2024 stays shut longer than planned:** the clock, the memory of the dials (T50) and the cooling belong to the rule, and 2024 can judge the rule only once, so it is opened when all three are settled. **One order is loosened:** T44's program, T14 and T15 hang on no number of the rule and are built once the free days have passed (T12), before 2024 is opened. Everything that draws a path or shows a price still waits for gate A. If 2024 fails, that code lies unused and nobody has seen a path. No mark that stands is loosened. All of What if goes to live as one release.
 20. **The rule's dials may give old years less weight** (ENG-37, the operator, 2026-12-26, "Yes, allow it"), chosen as the clock's memory is, and measured beside the dials that count every day alike; which of the two stands is decided by a rule written down before the run ([measure.md](measure.md#the-definitions), T50).
-21. **Volatility weighs more the further out an option lies** (ENG-38, the operator, 2026-12-26): "You should include volatility as well in mix where going to further options the weight of volatility increases and near option works with the clock and as well as a less weighted volatility." One number says how fast the smile bends as the time left runs out. The form is written down before a price is read for it, tried on made-up markets first, and dropped by a rule that is fixed beforehand ([measure.md](measure.md#the-bend-grows-as-the-time-left-runs-out), T52). It belongs to the rule, so it is settled before 2024 is opened.
+21. **Volatility weighs more the further out an option lies** (ENG-38, the operator, 2026-12-26): "You should include volatility as well in mix where going to further options the weight of volatility increases and near option works with the clock and as well as a less weighted volatility." One number says how fast the smile bends as the time left runs out. The form is written down before a price is read for it, tried on made-up markets first, and dropped by a rule that is fixed beforehand ([measure.md](measure.md#the-bend-grows-as-the-time-left-runs-out), T52). It belongs to the rule, so it is settled before 2024 is opened. Whether the premiums agree, NIFTY's own say (ENG-42, the operator, 2026-12-26: "Yes, let prices decide."): how the usual smile grows is made from the smiles' shapes alone, and the real premiums judge it by a rule fixed beforehand. By day the average decides, and single predictions may not get worse (ENG-43, the operator, 2026-12-26: "ok then average decides it then.") ([measure.md](measure.md#real-premiums-decide), T56).
 
 ## The order of work, and its gates
 
@@ -68,7 +68,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T10 | Volatility's own part, and the nights | [measure](measure.md) | cloud | T7 |
 | T11 | Spreads, and the exam against bid and ask | [measure](measure.md) | cloud | T7 |
 | T12 | Run on the free days, choose the rule, the report | [measure](measure.md) | **local** | T9 to T11 |
-| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, T52, T54, and T44 read on the free days |
+| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, T52, T54, T56, and T44 read on the free days |
 | T14 | The table of past minutes, kept up to date | [market](market.md) | cloud | T12 passed |
 | T15 | What is known at a minute: the guard | [market](market.md) | cloud | T12 passed |
 | T16 | The draws: the same dice from one minute to the next | [market](market.md) | cloud | gate A, T14, T15 |
@@ -100,6 +100,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T50 | The rule's dials choose their memory | [measure](measure.md) | cloud; the run is **local** | T7, T47 |
 | T52 | Volatility weighs more the further out an option lies | [measure](measure.md#the-bend-grows-as-the-time-left-runs-out) | cloud; the runs are **local** | T47, T50 |
 | T54 | The drift and the bend's number in steps of 0.01 | [measure](measure.md#t54-the-drift-and-the-bends-number-in-steps-of-001) | cloud; the runs are **local** | T52 |
+| T56 | The bent rule judged by real prices, the night by a number of its own | [measure](measure.md#real-premiums-decide) | cloud; the runs are **local** | T52 |
 
 **The three gates:**
 

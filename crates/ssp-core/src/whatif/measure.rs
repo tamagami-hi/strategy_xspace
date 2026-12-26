@@ -189,7 +189,7 @@ pub fn examine<P: ChainPermit>(
 ) -> Examined {
     let run = Run {
         threads: setting.threads,
-        read: |day: &P| Ok(rule.needs(read(day)?)),
+        read,
     };
     let numbers = &setting.numbers;
     let every: Vec<&P> = days.iter().collect();

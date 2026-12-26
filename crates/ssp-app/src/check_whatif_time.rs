@@ -3,12 +3,14 @@ use crate::check::COMPLETE;
 use crate::check_whatif::{
     DRIFT_APART, FINER, Least, add, begin, head, held, read_with, unwritten, write,
 };
+use crate::check_whatif_bent::bends_in;
 use crate::cli_whatif::TimeArgs;
 use crate::peak::peak_rss_kib;
 use serde_json::{Map, Value, json};
 use ssp_core::results::json::write_json;
 use ssp_core::whatif::alone::Tried;
-use ssp_core::whatif::bends_read::NO_BENDS;
+use ssp_core::whatif::bends_in_time::{in_time, in_time_json};
+use ssp_core::whatif::bends_read::{Bends, NO_BENDS};
 use ssp_core::whatif::days::FreeDay;
 use ssp_core::whatif::decay::{DecayOfDay, NEAR, Part, add_the_nights, decay_of};
 use ssp_core::whatif::decay_report::{decay_csv, decay_json};
@@ -21,6 +23,8 @@ use ssp_core::whatif::threads::spread;
 use ssp_core::whatif::times::{Times, day_times, made_in_passes};
 use ssp_core::whatif::two_clocks::clocks_json;
 
+const WITH_THE_BEND: &str = "with_the_bend";
+
 struct Proven {
     days: Vec<DecayOfDay>,
     alone: Vec<Times>,
@@ -30,13 +34,16 @@ struct Proven {
 pub(crate) fn timed(args: &TimeArgs, least: &Least) -> Result<(u8, Value), String> {
     let folders = &args.folders;
     let rows = read_admin_rows(&folders.admin)?;
+    let bends = args.bends.as_deref().map(bends_in).transpose()?;
+    let bends = bends.unwrap_or(NO_BENDS.clone());
     let folder = begin(folders, None)?;
     let held = held(folders, &rows, args.underlying, least)?;
     let listing = held.free_days();
     let mut near = listing.days;
     near.retain(|day| NEAR.contains(&day.day().days_left));
     let (numbers, threads) = (&least.numbers(args.finer), folders.threads);
-    let chosen = proven(&held, &near, numbers, threads);
+    let making = (numbers, &bends, threads);
+    let chosen = proven(&held, &near, making);
     let unlisted = listing.left_out.iter();
     let mut left_out: LeftOut = unlisted
         .map(|(date, reason)| (*date, reason.name().to_string()))
@@ -61,11 +68,11 @@ pub(crate) fn timed(args: &TimeArgs, least: &Least) -> Result<(u8, Value), Strin
         report.insert(DRIFT_APART.to_string(), json!(FINER));
     }
     add(&mut report, read_with(&held));
-    let alike = proven(&held.on_every_day_alike(), &near, numbers, threads);
-    let found = decay_json(&chosen.days, &chosen.alone, numbers.redraws);
-    let beside = decay_json(&alike.days, &alike.alone, numbers.redraws);
+    let alike = proven(&held.on_every_day_alike(), &near, making);
+    let mut found = decay_json(&chosen.days, &chosen.alone, numbers.redraws);
+    let mut beside = decay_json(&alike.days, &alike.alone, numbers.redraws);
     let clocks = clocks_json(&chosen.days, &alike.days, numbers.redraws);
-    let said = json!({
+    let mut said = json!({
         "days": chosen.days.len(),
         "rule_used": found["rule_used"],
         "outcomes": outcomes(&found, "parts"),
@@ -77,6 +84,14 @@ pub(crate) fn timed(args: &TimeArgs, least: &Least) -> Result<(u8, Value), Strin
             "taken": beside["taken"],
         },
     });
+    if bends.are_given() {
+        report.insert("bends_sha256".to_string(), json!(bends.sha256()));
+        let bent = |days: &[DecayOfDay]| in_time_json(&in_time(days, numbers.redraws));
+        found[WITH_THE_BEND] = bent(&chosen.days);
+        beside[WITH_THE_BEND] = bent(&alike.days);
+        said[WITH_THE_BEND] = found[WITH_THE_BEND]["answer"].clone();
+        said["every_day_alike"][WITH_THE_BEND] = beside[WITH_THE_BEND]["answer"].clone();
+    }
     add(&mut report, found);
     report.insert("clocks".to_string(), clocks);
     report.insert("every_day_alike".to_string(), beside);
@@ -92,7 +107,11 @@ pub(crate) fn timed(args: &TimeArgs, least: &Least) -> Result<(u8, Value), Strin
     Ok((COMPLETE, Value::Object(all)))
 }
 
-fn proven(held: &Held<'_>, near: &[FreeDay], numbers: &Numbers, threads: usize) -> Proven {
+fn proven(
+    held: &Held<'_>,
+    near: &[FreeDay],
+    (numbers, bends, threads): (&Numbers, &Bends, usize),
+) -> Proven {
     let tried = Tried::drifts_after(numbers, &Part::JUDGED_AFTER);
     let alone = made_in_passes((numbers, &NO_BENDS, threads), &tried, |tried| {
         let read = spread(threads, near, |day| {
@@ -110,7 +129,8 @@ fn proven(held: &Held<'_>, near: &[FreeDay], numbers: &Numbers, threads: usize) 
             .judged(day)
             .map_err(|reason| (day.day().date, reason))?;
         let year = judged.day.date.year();
-        let found = decay_of(&judged, |after, group| alone_in(year, after, group));
+        let alone = |after, group| alone_in(year, after, group);
+        let found = decay_of(&judged, alone, bends.growth(year, judged.day.days_left));
         Ok((found, evening(&judged), morning(&judged)))
     });
     let (mut days, mut evenings, mut mornings) = (Vec::new(), Vec::new(), Vec::new());

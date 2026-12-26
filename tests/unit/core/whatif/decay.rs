@@ -30,7 +30,7 @@ fn is_of_a_part(missed: &str) -> bool {
 }
 
 fn by_the_clock(day: &Judged) -> DecayOfDay {
-    decay_of(day, |_, _| None)
+    decay_of(day, |_, _| None, None)
 }
 
 fn of_days(held: &Held, days: impl Iterator<Item = DecayOfDay>) -> Vec<DecayOfDay> {
@@ -52,7 +52,7 @@ pub(crate) fn drifting_market(drift: f64) -> Vec<DecayOfDay> {
         bend: None,
     };
     let days = 0..held.market.days().len();
-    let days = days.map(|at| decay_of(&judged(&held, at), |_, _| Some(alone)));
+    let days = days.map(|at| decay_of(&judged(&held, at), |_, _| Some(alone), None));
     of_days(&held, days)
 }
 
@@ -272,7 +272,7 @@ fn what_the_second_try_and_the_still_hours_miss_is_counted_under_their_own_names
     let mut all = [0, 0];
     for at in 0..held.market.days().len() {
         let read = judged(&held, at);
-        let found = decay_of(&read, |_, _| Some(alone));
+        let found = decay_of(&read, |_, _| Some(alone), None);
         let parts = Part::judged(found.days_left).iter().copied();
         let opened = parts.filter(|part| {
             part.of(&read)
@@ -312,10 +312,11 @@ fn the_second_try_takes_what_time_does_in_the_rule_and_changes_nothing_in_the_fi
         let asked = RefCell::new(Vec::new());
         let of = |alone: &dyn Fn(Group) -> Option<Alone>| {
             asked.borrow_mut().clear();
-            decay_of(&day, |after, group| {
+            let alone = |after, group| {
                 asked.borrow_mut().push((after, group));
                 alone(group)
-            })
+            };
+            decay_of(&day, alone, None)
         };
         let without = of(&|_| None);
         assert_eq!(*asked.borrow(), own);

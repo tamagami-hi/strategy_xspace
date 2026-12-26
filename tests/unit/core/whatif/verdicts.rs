@@ -150,6 +150,8 @@ fn a_ratio_is_the_errors_over_time_s_part_and_a_range_over_both_limits_is_not_kn
         )]),
         with_drift: Cells::new(),
         still_hours: Cells::new(),
+        bent: Cells::new(),
+        on_the_same: Cells::new(),
         missed: Missed::new(),
     };
     let days = [

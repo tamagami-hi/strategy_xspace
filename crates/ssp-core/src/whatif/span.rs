@@ -113,9 +113,18 @@ impl<'a> Span<'a> {
     }
 
     pub fn passed(&self, rules: Pair<Rule>, missed: &mut Missed) -> BTreeMap<Strikes, Sums> {
-        let mut found = BTreeMap::new();
+        let [found] = self.passed_alike([rules], missed);
+        found
+    }
+
+    pub fn passed_alike<const TRIES: usize>(
+        &self,
+        tries: [Pair<Rule>; TRIES],
+        missed: &mut Missed,
+    ) -> [BTreeMap<Strikes, Sums>; TRIES] {
+        let mut found = [const { BTreeMap::new() }; TRIES];
         let smooth = [&self.start, &self.end].map(|read| smoothed(read, &self.start));
-        let mut option = |option| self.option((rules, &smooth), option, missed);
+        let mut option = |option| self.option((tries, &smooth), option, missed);
         let settles_at = self.start.settles_at();
         let strikes = self.then.strikes.iter().copied();
         let nearest = strikes.clone().min_by(|a, b| {
@@ -123,33 +132,36 @@ impl<'a> Span<'a> {
             away(a).total_cmp(&away(b))
         });
         let pair = nearest.map(|strike| SIDES.map(|side| option((side, strike))));
-        if let Some([Some(mut call), Some(put)]) = pair {
-            call.add(put);
-            found.insert(Strikes::AtTheMoney, call);
+        if let Some([Some(calls), Some(puts)]) = pair {
+            for ((found, mut call), put) in found.iter_mut().zip(calls).zip(puts) {
+                call.add(put);
+                found.insert(Strikes::AtTheMoney, call);
+            }
         }
-        let mut out = Sums {
+        let mut out = [Sums {
             movement: self.moved().movement(),
             heights: self.heights(),
             ..Sums::default()
-        };
+        }; TRIES];
         for strike in strikes {
             let place = self.start.place(strike);
             let heights = place.map(|x| x.abs() / self.start.height);
             if heights.is_some_and(|heights| HEIGHTS_OUT.contains(&heights)) {
                 let side = SIDES[usize::from(strike < settles_at)];
-                if let Some(sums) = option((side, strike)) {
-                    out.add(sums);
-                }
+                let read = option((side, strike)).into_iter().flatten();
+                out.iter_mut()
+                    .zip(read)
+                    .for_each(|(out, sums)| out.add(sums));
             }
         }
-        if out.options > 0 {
+        for (found, out) in found.iter_mut().zip(out).filter(|(_, out)| out.options > 0) {
             found.insert(Strikes::FurtherOut, out);
         }
         for (strikes, reason) in [
             (Strikes::AtTheMoney, "no_pair_at_the_money"),
             (Strikes::FurtherOut, "nothing_further_out"),
         ] {
-            if !found.contains_key(&strikes) {
+            if found.iter().any(|found| !found.contains_key(&strikes)) {
                 miss(missed, reason);
             }
         }
@@ -164,33 +176,44 @@ impl<'a> Span<'a> {
         self.moved().movement() / (self.start.height * self.start.moment.tau.sqrt())
     }
 
-    fn option(
+    fn option<const TRIES: usize>(
         &self,
-        (rules, smooth): (Pair<Rule>, &[Cut; 2]),
+        (tries, smooth): ([Pair<Rule>; TRIES], &[Cut; 2]),
         option: (Side, f64),
         missed: &mut Missed,
-    ) -> Option<Sums> {
+    ) -> Option<[Sums; TRIES]> {
         let (side, strike) = option;
         let before = self.then.price(side, strike)?;
-        let Some(read) = self.read(rules, option) else {
-            miss(missed, OUTSIDE);
-            return None;
-        };
+        let mut found = [Sums::default(); TRIES];
+        for (sums, rules) in found.iter_mut().zip(tries) {
+            let Some(read) = self.read(rules, option) else {
+                miss(missed, OUTSIDE);
+                return None;
+            };
+            *sums = read;
+        }
         let smooth = (&smooth[0], &smooth[1]);
         let lean = put_back(smooth, SIMPLE, self.standing, option).map(|[lean, _]| lean);
         if lean.is_none() {
             miss(missed, NO_LEAN);
         }
-        let after = self.now.price(side, strike);
-        let traded = after.map(|after| self.as_traded(rules, option, (before, after), read.clock));
+        let as_traded = |after| {
+            let mut traded = [Traded::default(); TRIES];
+            for ((traded, rules), read) in traded.iter_mut().zip(tries).zip(&found) {
+                *traded = self.as_traded(rules, option, (before, after), read.clock)?;
+            }
+            Some(traded)
+        };
+        let traded = self.now.price(side, strike).map(as_traded);
         if traded == Some(None) {
             miss(missed, MOVED_OUTSIDE);
         }
-        Some(Sums {
-            lean: lean.unwrap_or_default(),
-            traded: traded.flatten().unwrap_or_default(),
-            ..read
-        })
+        let traded = traded.flatten().unwrap_or([Traded::default(); TRIES]);
+        for (sums, traded) in found.iter_mut().zip(traded) {
+            sums.lean = lean.unwrap_or_default();
+            sums.traded = traded;
+        }
+        Some(found)
     }
 
     fn read(&self, rules: Pair<Rule>, (side, strike): (Side, f64)) -> Option<Sums> {

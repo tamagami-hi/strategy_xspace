@@ -44,6 +44,7 @@ pub struct BentArgs {
 pub struct TimeArgs {
     pub folders: Folders,
     pub underlying: Index,
+    pub bends: Option<PathBuf>,
     pub finer: bool,
 }
 
@@ -109,7 +110,7 @@ const MEASURE: [&str; 7] = [
     "--bends",
     "--rule",
 ];
-const TIME: [&str; 2] = ["--underlying", FINER];
+const TIME: [&str; 3] = ["--underlying", "--bends", FINER];
 const BEND: [&str; 2] = ["--underlying", FINER];
 const PEAK: [&str; 1] = ["--rule"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
@@ -234,6 +235,7 @@ pub(crate) fn parse_whatif(
             Ok(WhatIfArgs::Time(TimeArgs {
                 folders: given.folders()?,
                 underlying: given.index(&TIMED)?,
+                bends: given.optional("--bends").map(PathBuf::from),
                 finer: given.is_set(FINER),
             }))
         }

@@ -118,16 +118,25 @@ pub fn cut(prices: &Prices, moment: Moment) -> Result<Cut, NoCut> {
         })
         .collect();
     let (height, tilt) = height_and_tilt(&points).ok_or(NoCut::FewStrikes)?;
-    let wings = line(&points, -height).zip(line(&points, height));
     Ok(Cut {
         moment,
         forward,
         forward_gap,
         height,
         tilt,
-        curve: wings.map(|(low, high)| (low + high) / 2.0 - height),
+        curve: curve(&points, height),
         points,
     })
+}
+
+fn curve(points: &[Point], height: f64) -> Option<f64> {
+    let (low, high) = line(points, -height).zip(line(points, height))?;
+    Some((low + high) / 2.0 - height)
+}
+
+pub(super) fn bend_in_heights(points: &[Point]) -> Option<f64> {
+    let (height, _) = height_and_tilt(points)?;
+    Some(curve(points, height)? / height)
 }
 
 pub(super) fn height_and_tilt(points: &[Point]) -> Option<(f64, f64)> {

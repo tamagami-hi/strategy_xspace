@@ -1,6 +1,6 @@
-use crate::whatif::bends::BENDS_IN_ONE;
 use crate::whatif::bends_read::{Bends, NO_BENDS};
 use crate::whatif::form::{After, Group, Key, Shape};
+use crate::whatif::growth::Grows;
 use crate::whatif::numbers::Numbers;
 use crate::whatif::rules::{Alone, Rule, TIMES};
 use crate::whatif::times::Times;
@@ -14,7 +14,7 @@ const EVERY_OTHER: usize = 2;
 pub struct Step {
     pub time: usize,
     pub drift: i32,
-    pub bend: Option<i32>,
+    pub bend: Option<Grows>,
 }
 
 impl Step {
@@ -22,7 +22,7 @@ impl Step {
         Alone {
             time: TIMES[self.time],
             drift: f64::from(self.drift) / DRIFTS_IN_ONE,
-            bend: self.bend.map(|bend| f64::from(bend) / BENDS_IN_ONE),
+            bend: self.bend.map(Grows::growth),
         }
     }
 }
@@ -100,8 +100,8 @@ impl Tried {
         let of = |group: Group| {
             let times = (0..TIMES.len()).step_by(EVERY_OTHER);
             let times = times.map(|time| (time, None));
-            let bends = bends.tried().filter(|_| group.is_marked());
-            let kept: Vec<(usize, Option<i32>)> =
+            let bends = bends.tried(group).into_iter();
+            let kept: Vec<(usize, Option<Grows>)> =
                 times.chain(bends.map(|bend| (0, Some(bend)))).collect();
             let drifts = from_nothing.clone().skip(1);
             let each = drifts.flat_map(|drift| {
