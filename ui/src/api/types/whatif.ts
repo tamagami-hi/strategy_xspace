@@ -21,6 +21,9 @@ export type WhatIfReason =
   | 'no_such_move'
   | 'no_fast_move'
   | 'peak_not_judged_yet'
+  | 'peak_failed'
+  | 'not_reached_yet'
+  | 'no_added_line'
   | 'out_of_reach'
   | 'part_of_the_settlement_is_known'
 export type WhatIfWarning =
@@ -34,6 +37,7 @@ export type WhatIfWarning =
   | 'events_not_entered'
   | 'last_hour_of_expiry'
   | 'last_half_hour_of_expiry'
+  | 'monthly_expiry'
   | 'line_is_pushed'
   | 'named_day'
 export type Missing = Readonly<Partial<Record<string, WhatIfReason>>>
@@ -148,7 +152,7 @@ export interface CountGrid {
   beyond: readonly (readonly [under: number, over: number])[]
 }
 
-export type PivotName = 'S3' | 'S2' | 'S1' | 'low' | 'close' | 'P' | 'high' | 'R1' | 'R2' | 'R3'
+export type PivotName = 'S3' | 'S2' | 'S1' | 'low' | 'close' | 'central_lower' | 'P' | 'central_upper' | 'high' | 'R1' | 'R2' | 'R3'
 
 export interface PivotLevels {
   session: string
@@ -249,6 +253,10 @@ export interface ChainAnswer {
   strikes: readonly { strike_paise: number; ce: ChainPrice; pe: ChainPrice }[]
 }
 
+export type Force = 'index_paise' | 'time_paise' | 'volatility_paise' | 'smile_paise' | 'futures_gap_paise'
+export type ForcesByTheMinute = Readonly<Record<Force, readonly WhatIfPaise[]>>
+export type ByLine<Value> = Readonly<Record<WhatIfLineName, Value | null>>
+
 export interface WhyMoved {
   from_paise: WhatIfPaise
   to_paise: WhatIfPaise
@@ -258,6 +266,14 @@ export interface WhyMoved {
   smile_paise: WhatIfPaise
   futures_gap_paise: WhatIfPaise
   left_over_paise: WhatIfPaise
+  by_the_minute: ForcesByTheMinute | null
+}
+
+export type HorizonName = 'minutes' | 'three' | 'close' | 'next_morning' | 'expiry'
+
+export interface Horizon {
+  by: HorizonName
+  by_ts: number
 }
 
 export interface TimeAlone {
@@ -265,10 +281,10 @@ export interface TimeAlone {
   price_paise: WhatIfPaise
   worth_now_paise: WhatIfPaise
   time_value_paise: WhatIfPaise
-  takes: readonly { by_ts: number; paise: WhatIfPaise }[]
-  makes_good: readonly { by_ts: number; up_paise: WhatIfPaise; down_paise: WhatIfPaise }[]
+  takes: readonly (Horizon & { paise: WhatIfPaise })[]
+  makes_good: readonly (Horizon & { up_paise: WhatIfPaise; down_paise: WhatIfPaise })[]
   if_nothing_moves: readonly WhatIfPaise[]
-  part_so_far_paise: WhatIfPaise
+  part_so_far: ByLine<number>
   trusted: Trusted
   missing: Missing
 }
@@ -313,7 +329,7 @@ export interface ReadingAnswer {
   lot_units: number | null
   why: WhyMoved | null
   time: TimeAlone | null
-  greeks: { picture: GreeksAt | null; line: GreeksAt | null } | null
+  greeks: { picture: GreeksAt | null; lines: ByLine<GreeksAt>; missing: Missing } | null
   peak: PeakSince | null
   smile?: { start: readonly SmilePoint[] | null; there: readonly SmilePoint[] | null } | null
   priced_in: { priced_percent: number | null; moved_percent: number | null; times: number | null } | null

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import type { PictureAnswer, WhatIfAsked, WhatIfOffer, WhatIfSetting, WhatIfState } from '../api/types/whatif'
+import type { PictureAnswer, WhatIfAsked, WhatIfOffer, WhatIfRefusedReason, WhatIfSetting, WhatIfState } from '../api/types/whatif'
 import type { ReplaySession } from '../replay/useReplaySession'
 import type { Switches } from './switches'
 
@@ -13,6 +13,7 @@ export interface WhatIfPartProps {
   shown: readonly string[]
   switches: Switches
   asking: boolean
+  refused: WhatIfRefusedReason | null
   onAsk: (asked: WhatIfAsked) => void
   onSwitches: (switches: Switches) => void
   onChart: (contract: string) => void

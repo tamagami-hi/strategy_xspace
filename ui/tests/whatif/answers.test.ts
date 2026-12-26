@@ -25,8 +25,10 @@ describe('the invented answers agree with each other', () => {
 
   it('tells one price of the contract in the chain and in the reading, and its parts add up', () => {
     const there = CHAIN.strikes.find((each) => each.strike_paise === SETTING.strikes.at_the_money_paise)?.pe
-    const { from_paise: from, to_paise: to, ...parts } = READING.why ?? { from_paise: null, to_paise: null }
+    const { from_paise: from, to_paise: to, by_the_minute: byTheMinute, ...parts } = READING.why ?? { from_paise: null, to_paise: null, by_the_minute: null }
     expect([from, to]).toEqual([there?.at_the_start_paise, there?.price_paise])
     expect(sum(Object.values(parts).map(Number))).toBe(Number(to) - Number(from))
+    const last = Object.entries(byTheMinute ?? {}).map(([force, values]) => [force, values.at(-1)])
+    expect({ ...Object.fromEntries(last), left_over_paise: 0 }).toEqual(parts)
   })
 })
