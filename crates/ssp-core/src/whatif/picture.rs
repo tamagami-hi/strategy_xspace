@@ -7,6 +7,7 @@ use crate::whatif::lines::{Row, nearest, row};
 use crate::whatif::paths::{Dice, Paths, paths};
 use crate::whatif::price::{Contract, Priced, Pricer};
 use crate::whatif::threads::spread;
+use crate::whatif::turns::{DaysThatTurn, days_that_turn};
 use std::time::{Duration, Instant};
 
 pub const LINES: [&str; 3] = ["lower", "normal", "upper"];
@@ -38,6 +39,7 @@ pub struct Picture {
     pub strike: Option<f64>,
     pub options: Vec<Drawn>,
     pub halted: usize,
+    pub turns: Option<DaysThatTurn>,
     pub took: [Duration; 2],
 }
 
@@ -139,6 +141,7 @@ pub fn picture(
         edges: around,
         strike,
         halted: halted(&drawn, known.evening().index),
+        turns: days_that_turn(known, behind, &drawn),
         took: [first, began.elapsed()],
         paths: drawn,
         options,
