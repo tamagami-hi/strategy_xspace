@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use time::Date;
 
+const NOT_JUDGED: &str = "not_judged_yet";
 const FIRST_START: &str = "09:16";
 const LAST_START: &str = "15:29";
 const WATCHED_FROM: &str = "2026-09-01";
@@ -187,6 +188,6 @@ pub async fn offer(
         },
         "spreads": null,
         "lot_sizes": lot_view(&lots, &underlying),
-        "missing": {"spreads": NOT_BUILT_YET, "vix_groups": NOT_BUILT_YET},
+        "missing": {"spreads": NOT_BUILT_YET, "vix_groups": NOT_JUDGED},
     })))
 }

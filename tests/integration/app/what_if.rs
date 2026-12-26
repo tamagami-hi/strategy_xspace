@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+mod added;
 mod offer;
 mod reading;
 
@@ -223,6 +224,13 @@ async fn a_start_answers_its_setting_and_the_charts_that_are_asked_for() {
     assert_eq!(body["first"]["lower"], spot["edges"]["lower"]);
     assert_eq!(body["ago"]["from_ts"], Value::Null);
     assert_eq!(body["halted"], json!({"paths": 0, "from_ts": null}));
+    let expected = &body["expected"];
+    let percent = |name: &str| expected[name].as_f64().unwrap();
+    assert!(percent("options_percent") > 0.0 && percent("half_of_the_paths_percent") > 0.0);
+    assert!(
+        expected["further_apart_than_95_of_100_days"].is_boolean(),
+        "{expected}"
+    );
     assert_eq!(body["turns"]["on_the_paths"]["down_and_up"]["of"], 2_000);
     let path = format!("{REPLAYS}/{id}/what-if");
     let dropped = held.app.call(Method::DELETE, &path, &held.ann, None).await;
@@ -361,11 +369,7 @@ async fn every_part_that_is_not_built_yet_is_named_here_before_a_release() {
     let picture = held.picture(&id, "spot").await;
     let mut found = Vec::new();
     unbuilt(&picture.body, "picture", &mut found);
-    let named = [
-        "picture/charts/missing/lines.added",
-        "picture/missing/expected",
-    ];
-    assert_eq!(found, named);
+    assert_eq!(found, Vec::<String>::new());
 }
 
 #[tokio::test]

@@ -1,7 +1,7 @@
-use super::NOT_BUILT_YET;
-use super::line::{PlaceAsked, Read, drawn, to_paise};
-use super::picture::{in_steps, to_millionths};
+use super::line::{Line, PlaceAsked, Read, drawn, to_paise};
+use super::picture::{ADDED, in_steps, to_millionths};
 use super::time_alone::time_alone;
+use super::{NOT_BUILT_YET, added_line};
 use crate::auth::session::SignedIn;
 use crate::db::tables;
 use crate::http::AppState;
@@ -14,14 +14,13 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::tables::{InstrumentKind, LotSizeRow, lot_size_in_force};
-use ssp_core::whatif::moves::{Cell, INDEX_PERCENT, VOLATILITY_TIMES, on_a_line as moved_on};
-use ssp_core::whatif::picture::LINES;
+use ssp_core::whatif::moves::{Cell, INDEX_PERCENT, VOLATILITY_TIMES, on_a_line};
 use ssp_core::whatif::price::Contract;
 use ssp_core::whatif::priced::priced_in;
 use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::steps::Steps;
 use ssp_core::whatif::stood::Stood;
-use ssp_core::whatif::why::{Parts, on_a_line};
+use ssp_core::whatif::why::Parts;
 use uuid::Uuid;
 
 const PERCENT: f64 = 100.0;
@@ -44,10 +43,9 @@ struct Named {
 }
 
 fn why(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
-    let path = read.path();
-    let parts = on_a_line(&read.pricer, legs, (path, read.minute));
+    let parts = read.on().why(legs, read.minute);
     let last = parts.last().copied().flatten().ok_or(HALTED)?;
-    let from = read.shown_price(legs, (path, 0)).ok_or(HALTED)?;
+    let from = read.on().price(legs, 0).ok_or(HALTED)?;
     let each = |of: fn(&Parts) -> Option<i64>| {
         let told = parts.iter().map(|parts| parts.as_ref().and_then(of));
         told.collect::<Vec<Option<i64>>>()
@@ -96,7 +94,7 @@ impl Greeks {
         let in_an_hour = read.known.second() + 60 * MINUTE;
         Self {
             spot: read.known.moment().index,
-            price: read.shown_price(legs, (read.path(), 0)),
+            price: read.on().price(legs, 0),
             yearly: legs.first().and_then(formula).map(|(yearly, _)| yearly),
             delta: over(legs, |leg| Some(formula(leg)?.1.delta)),
             gamma: over(legs, |leg| Some(formula(leg)?.1.gamma)),
@@ -107,17 +105,14 @@ impl Greeks {
         }
     }
 
-    fn on_a_line(read: &Read<'_>, legs: &[Contract], line: usize) -> Option<Self> {
-        let at = (read.picture.lines[line], read.minute);
-        let stood = legs
-            .iter()
-            .map(|leg| Stood::on_a_line(&read.pricer, *leg, at));
+    fn on_a_line(read: &Read<'_>, legs: &[Contract], line: &Line<'_>) -> Option<Self> {
+        let stood = legs.iter().map(|leg| line.stood(*leg, read.minute));
         let stood = stood.collect::<Option<Vec<Stood>>>()?;
         let step = strike_step(read);
         let moved = |sign: f64| over(&stood, |leg| leg.moved(sign * step?));
         Some(Self {
             spot: stood.first()?.spot,
-            price: read.shown_price(legs, at),
+            price: line.price(legs, read.minute),
             yearly: stood.first().map(|stood| stood.yearly),
             delta: over(&stood, |leg| Some(leg.greeks()?.delta)),
             gamma: over(&stood, |leg| Some(leg.greeks()?.gamma)),
@@ -157,15 +152,14 @@ fn strike_step(read: &Read<'_>) -> Option<f64> {
 }
 
 fn greeks(read: &Read<'_>, steps: &Steps<'_>, legs: &[Contract]) -> Value {
-    let mut missing = Map::from_iter([
-        ("lines.real".to_string(), json!(NOT_BUILT_YET)),
-        (
-            "lines.added".to_string(),
-            super::added_line(&read.shown.setting),
-        ),
-    ]);
-    let mut lines = Map::from_iter(["added", "real"].map(|name| (name.to_string(), Value::Null)));
-    for (line, name) in LINES.iter().enumerate() {
+    let mut missing = Map::from_iter([("lines.real".to_string(), json!(NOT_BUILT_YET))]);
+    if let Some(reason) = added_line(read.picture) {
+        missing.insert("lines.added".to_string(), json!(reason));
+    }
+    let none = [ADDED, "real"].map(|name| (name.to_string(), Value::Null));
+    let mut lines = Map::from_iter(none);
+    for line in &read.lines {
+        let name = line.name;
         let told = Greeks::on_a_line(read, legs, line);
         if told.is_none() {
             missing.insert(format!("lines.{name}"), json!(HALTED));
@@ -186,7 +180,7 @@ fn smile(read: &Read<'_>, steps: &Steps<'_>) -> Value {
         strike: *strike,
     });
     let calls: Vec<Contract> = calls
-        .filter(|call| !read.pricer.is_beyond(call.strike))
+        .filter(|call| !read.on().pricer.is_beyond(call.strike))
         .collect();
     let point = |strike: f64, yearly: Option<f64>| json!({"strike_paise": to_paise(strike), "iv": yearly.map(to_millionths)});
     let start = calls.iter().map(|call| {
@@ -194,15 +188,16 @@ fn smile(read: &Read<'_>, steps: &Steps<'_>) -> Value {
         point(call.strike, yearly)
     });
     let there = calls.iter().map(|call| {
-        let stood = Stood::on_a_line(&read.pricer, *call, (read.path(), read.minute));
+        let stood = read.on().stood(*call, read.minute);
         point(call.strike, stood.map(|stood| stood.yearly))
     });
     json!({"start": start.collect::<Vec<Value>>(), "there": there.collect::<Vec<Value>>()})
 }
 
 fn table(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
-    let at = (read.path(), read.minute);
-    let tables = legs.iter().map(|leg| moved_on(&read.pricer, *leg, at));
+    let line = read.on();
+    let at = (line.path, read.minute);
+    let tables = legs.iter().map(|leg| on_a_line(line.pricer, *leg, at));
     let tables = tables.collect::<Result<Vec<_>, _>>();
     let tables = tables.map_err(|why| why.name())?;
     let cells = |row: usize, column: usize| tables.iter().map(move |table| table[row][column]);
@@ -229,7 +224,7 @@ fn table(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
 }
 
 fn moved_against_priced(read: &Read<'_>) -> Result<Value, &'static str> {
-    let levels = read.picture.paths.spots().path(read.path());
+    let levels = read.on().paths.spots().path(read.on().path);
     let behind = &read.shown.setting.start.behind;
     let found = priced_in(read.known, behind, &levels[..=read.minute]);
     let found = found.map_err(|why| why.name())?;
@@ -263,7 +258,7 @@ fn answer(read: &Read<'_>, named: &Named) -> Result<Value, ApiError> {
             Value::Null
         })
     };
-    let is_settling = read.pricer.moment(read.path(), read.minute);
+    let is_settling = read.on().pricer.moment(read.on().path, read.minute);
     let is_settling = is_settling.is_some_and(|there| there.settling.share() < 1.0);
     let smile = match is_settling {
         true => Err(SETTLING),
@@ -274,7 +269,7 @@ fn answer(read: &Read<'_>, named: &Named) -> Result<Value, ApiError> {
     let table = told("table", table(read, legs));
     Ok(json!({
         "version": read.shown.version,
-        "line": LINES[read.line],
+        "line": read.on().name,
         "ts": read.ts(),
         "contract": named.contract,
         "lot_units": lot.map(|lot| lot.lot_size),

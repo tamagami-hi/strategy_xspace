@@ -1,13 +1,12 @@
-use super::NOT_BUILT_YET;
-use super::line::Read;
-use super::picture::in_steps;
+use super::line::{Line, Read};
+use super::picture::{ADDED, in_steps};
+use super::{NOT_BUILT_YET, added_line};
 use crate::replay::grid::MILLIS;
 use serde_json::{Map, Value, json};
 use ssp_core::whatif::picture::LINES;
 use ssp_core::whatif::price::Contract;
 use ssp_core::whatif::spot::{Hours, MINUTE};
 use ssp_core::whatif::steps::Steps;
-use ssp_core::whatif::why::on_a_line;
 
 const SOON: [u64; 2] = [15, 60];
 const THREE_O_CLOCK: u64 = 345 * MINUTE;
@@ -86,13 +85,13 @@ fn makes_good(
     each.collect()
 }
 
-pub(super) fn part_so_far(read: &Read<'_>, legs: &[Contract], line: usize) -> Option<i64> {
-    let told = on_a_line(&read.pricer, legs, (read.picture.lines[line], read.minute));
-    told.last().copied().flatten().map(|parts| -parts.time)
+fn part_so_far(line: &Line<'_>, legs: &[Contract], minute: usize) -> Option<i64> {
+    let told = line.why(legs, minute).last().copied().flatten();
+    told.map(|parts| -parts.time)
 }
 
 pub(super) fn time_alone(read: &Read<'_>, steps: &Steps<'_>, legs: &[Contract]) -> Value {
-    let price = read.shown_price(legs, (read.path(), 0));
+    let price = read.on().price(legs, 0);
     let taken = |second: u64| {
         let each = legs.iter().map(|leg| steps.takes(*leg, second));
         each.sum::<Option<f64>>().map(in_steps)
@@ -116,16 +115,17 @@ pub(super) fn time_alone(read: &Read<'_>, steps: &Steps<'_>, legs: &[Contract]) 
     let mut missing = Map::from_iter([
         ("trusted".to_string(), json!("not_judged_yet")),
         ("part_so_far.real".to_string(), json!(NOT_BUILT_YET)),
-        (
-            "part_so_far.added".to_string(),
-            super::added_line(&read.shown.setting),
-        ),
     ]);
+    if let Some(reason) = added_line(read.picture) {
+        missing.insert("part_so_far.added".to_string(), json!(reason));
+    }
     let good = makes_good(steps, legs, &horizons, &mut missing);
-    let so_far = LINES.iter().enumerate();
-    let so_far =
-        so_far.map(|(line, name)| (name.to_string(), json!(part_so_far(read, legs, line))));
-    let not_drawn = ["added", "real"].map(|name| (name.to_string(), Value::Null));
+    let none = LINES.iter().chain(&[ADDED, "real"]);
+    let none = none.map(|name| (name.to_string(), Value::Null));
+    let so_far = read.lines.iter().map(|line| {
+        let part = part_so_far(line, legs, read.minute);
+        (line.name.to_string(), json!(part))
+    });
     json!({
         "ts": now * MILLIS,
         "price_paise": price,
@@ -134,7 +134,7 @@ pub(super) fn time_alone(read: &Read<'_>, steps: &Steps<'_>, legs: &[Contract]) 
         "takes": takes,
         "makes_good": good,
         "if_nothing_moves": still.collect::<Vec<Option<i64>>>(),
-        "part_so_far": so_far.chain(not_drawn).collect::<Map<String, Value>>(),
+        "part_so_far": none.chain(so_far).collect::<Map<String, Value>>(),
         "trusted": null,
         "missing": missing,
     })

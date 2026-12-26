@@ -1,6 +1,7 @@
 use crate::replay::whatif::installed::Installed;
 use crate::replay::whatif::shelf::Setting;
 use ssp_core::archive::chain::columns::Side;
+use ssp_core::whatif::added::{Added, Adds, NoLine};
 use ssp_core::whatif::alike::{LEAST_PAST_DAYS, enough_past};
 use ssp_core::whatif::cloud::{Columns, Edges, Grid, edges, grid};
 use ssp_core::whatif::known::{Known, NotKnown};
@@ -8,6 +9,7 @@ use ssp_core::whatif::lines::nearest;
 use ssp_core::whatif::paths::{Dice, Paths, paths};
 use ssp_core::whatif::picture::at_the_money;
 use ssp_core::whatif::price::{Contract, Pricer};
+use ssp_core::whatif::priced::{Expected, NotPriced, expected};
 use ssp_core::whatif::rule::InYear;
 use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::threads::spread;
@@ -20,6 +22,7 @@ const THREADS: usize = 2;
 const AN_HOUR: usize = 60;
 pub const AN_HOUR_SECONDS: u64 = AN_HOUR as u64 * MINUTE;
 const PAISE: f64 = 100.0;
+const LOCKED: &str = "locked";
 const NO_STRIKE: &str = "no_smile";
 pub const NOT_LISTED: &str = "not_in_day";
 const SETTLING: &str = "part_of_the_settlement_is_known";
@@ -50,6 +53,8 @@ pub struct Picture {
     pub lines: [usize; LINES],
     pub alike: Option<usize>,
     pub turns: Option<DaysThatTurn>,
+    pub added: Option<Result<Added, &'static str>>,
+    pub expected: Result<Expected, NotPriced>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -57,6 +62,7 @@ pub struct Chart {
     pub edges: Edges,
     pub grid: Grid,
     pub lines: [Vec<f32>; LINES],
+    pub added: Option<Vec<f32>>,
     pub beyond: bool,
     pub without: usize,
 }
@@ -78,6 +84,30 @@ fn drawn_paths(installed: &Installed, setting: &Setting, known: &Known) -> Resul
     paths(known, &setting.start.behind, &rule, dice)
 }
 
+fn added(
+    installed: &Installed,
+    setting: &Setting,
+    (known, paths): (&Known, &Paths),
+) -> Option<Result<Added, &'static str>> {
+    let line = setting.line.as_ref()?;
+    let is_open = |day| installed.answered.may_start(installed.ground.index(), day);
+    if line.day().is_some_and(|day| !is_open(day)) {
+        return Some(Err(LOCKED));
+    }
+    let found = || {
+        let wanted = line.wanted().map_err(|(path, _)| path)?;
+        let dialled = rule_of(installed, known).map_err(NotKnown::name)?;
+        let adds = Adds {
+            known,
+            behind: &setting.start.behind,
+            dialled: &dialled,
+            paths,
+        };
+        adds.line(wanted).map_err(NoLine::name)
+    };
+    Some(found())
+}
+
 pub fn draw(
     installed: &Installed,
     setting: &Setting,
@@ -92,6 +122,8 @@ pub fn draw(
     Ok(Picture {
         lines: nearest(&paths.spots(), &around),
         edges: around,
+        expected: expected(&known, &setting.start.behind, &paths, LEAST_PAST_DAYS),
+        added: added(installed, setting, (&known, &paths)),
         turns: days_that_turn(&known, &setting.start.behind, &paths).ok(),
         known,
         paths,
@@ -108,80 +140,120 @@ pub fn an_hour_on(edges: &Edges) -> Option<[f32; 2]> {
     Some([*edges.lower.get(AN_HOUR)?, *edges.upper.get(AN_HOUR)?])
 }
 
-fn chart(columns: &Columns<'_>, picture: &Picture, (beyond, without): (bool, usize)) -> Chart {
+struct On<'a> {
+    setting: &'a Setting,
+    known: &'a Known,
+    paths: &'a Paths,
+    pricer: Result<Pricer<'a>, NotKnown>,
+}
+
+struct Values {
+    each: Vec<f32>,
+    beyond: bool,
+}
+
+fn chart(columns: &Columns<'_>, picture: &Picture, beyond: bool) -> Chart {
     let edges = edges(columns);
     Chart {
         grid: grid(columns, &edges),
         lines: picture.lines.map(|path| columns.path(path)),
+        added: None,
+        without: 0,
         edges,
         beyond,
-        without,
     }
 }
 
-fn option(picture: &Picture, pricer: &Pricer<'_>, contract: Contract) -> Chart {
-    let priced = pricer.contract(contract);
-    let beyond = (priced.beyond, priced.unpriced);
-    chart(&priced.columns(), picture, beyond)
-}
-
-fn straddle(picture: &Picture, pricer: &Pricer<'_>, strike: f64) -> Chart {
-    let [mut both, put] =
-        [Side::Call, Side::Put].map(|side| pricer.contract(Contract { side, strike }));
-    for (sum, put) in both.values.iter_mut().zip(&put.values) {
-        *sum += put;
+impl<'a> On<'a> {
+    fn new(
+        installed: &Installed,
+        setting: &'a Setting,
+        (known, paths): (&'a Known, &'a Paths),
+    ) -> Self {
+        Self {
+            pricer: pricer(installed, setting, (known, paths)),
+            setting,
+            known,
+            paths,
+        }
     }
-    let without = picture.paths.without(&both.values);
-    let beyond = (both.beyond || put.beyond, without);
-    chart(&both.columns(), picture, beyond)
-}
 
-fn along(picture: &Picture, value: impl Fn(usize, usize) -> f64) -> Chart {
-    let paths = &picture.paths;
-    let of = |minute| (0..paths.count).map(move |path| (minute, path));
-    let places = (0..paths.minutes()).flat_map(of);
-    let values: Vec<f32> = places
-        .map(|(minute, path)| value(minute, path) as f32)
-        .collect();
-    let without = paths.without(&values);
-    chart(
-        &Columns::of(paths.count, &values),
-        picture,
-        (false, without),
-    )
-}
+    fn along(&self, value: impl Fn(usize, usize) -> f64) -> Values {
+        let of = |minute| (0..self.paths.count).map(move |path| (minute, path));
+        let places = (0..self.paths.minutes()).flat_map(of);
+        let each = places.map(|(minute, path)| value(minute, path) as f32);
+        Values {
+            each: each.collect(),
+            beyond: false,
+        }
+    }
 
-fn volatility(setting: &Setting, picture: &Picture) -> Chart {
-    let (behind, paths) = (&setting.start.behind, &picture.paths);
-    let second = picture.known.second();
-    let yearly = |minute: usize| {
-        let ends = second + minute as u64 * MINUTE;
-        (behind.left(paths.from + minute) / behind.years(ends)).sqrt()
-    };
-    let yearly: Vec<f64> = (0..paths.minutes()).map(yearly).collect();
-    along(picture, |minute, path| {
-        f64::from(paths.height(minute)[path]) * yearly[minute]
-    })
-}
+    fn volatility(&self) -> Values {
+        let (behind, paths) = (&self.setting.start.behind, self.paths);
+        let yearly = |minute: usize| {
+            let ends = self.known.second() + minute as u64 * MINUTE;
+            (behind.left(paths.from + minute) / behind.years(ends)).sqrt()
+        };
+        let yearly: Vec<f64> = (0..paths.minutes()).map(yearly).collect();
+        self.along(|minute, path| f64::from(paths.height(minute)[path]) * yearly[minute])
+    }
 
-fn gap(picture: &Picture) -> Option<Chart> {
-    let cut = picture.known.cut();
-    cut.forward_gap?;
-    let above = cut.forward / cut.moment.index - 1.0;
-    let paths = &picture.paths;
-    Some(along(picture, |minute, path| {
-        f64::from(paths.spot(minute)[path]) * above
-    }))
+    fn gap(&self) -> Result<Values, &'static str> {
+        let cut = self.known.cut();
+        cut.forward_gap.ok_or(SETTLING)?;
+        let above = cut.forward / cut.moment.index - 1.0;
+        Ok(self.along(|minute, path| f64::from(self.paths.spot(minute)[path]) * above))
+    }
+
+    fn premiums(&self, legs: &[Contract]) -> Result<Values, &'static str> {
+        let pricer = self.pricer.as_ref().map_err(|why| why.name())?;
+        let mut priced = legs.iter().map(|leg| pricer.contract(*leg));
+        let mut both = priced.next().ok_or(NO_STRIKE)?;
+        for other in priced {
+            both.beyond |= other.beyond;
+            for (sum, other) in both.values.iter_mut().zip(&other.values) {
+                *sum += other;
+            }
+        }
+        Ok(Values {
+            each: both.values,
+            beyond: both.beyond,
+        })
+    }
+
+    fn values(&self, of: Of) -> Result<Values, &'static str> {
+        let both = |strike: f64| [Side::Call, Side::Put].map(|side| Contract { side, strike });
+        let listed = |strike: i64| {
+            let strike = strike as f64 / PAISE;
+            let is_listed = self.known.prices().lists(strike);
+            is_listed.then_some(strike).ok_or(NOT_LISTED)
+        };
+        let one = |side, strike| {
+            let strike = listed(strike)?;
+            self.premiums(&[Contract { side, strike }])
+        };
+        match of {
+            Of::Spot => Ok(self.along(|minute, path| f64::from(self.paths.spot(minute)[path]))),
+            Of::AtmIv => Ok(self.volatility()),
+            Of::FuturesGap => self.gap(),
+            Of::Call(strike) => one(Side::Call, strike),
+            Of::Put(strike) => one(Side::Put, strike),
+            Of::Straddle(strike) => self.premiums(&both(listed(strike)?)),
+            Of::AtmStraddle => {
+                let strike = at_the_money(self.known).ok_or(NO_STRIKE)?;
+                self.premiums(&both(strike))
+            }
+        }
+    }
 }
 
 pub fn pricer<'a>(
     installed: &Installed,
     setting: &Setting,
-    picture: &'a Picture,
+    (known, paths): (&'a Known, &'a Paths),
 ) -> Result<Pricer<'a>, NotKnown> {
-    let rule = rule_of(installed, &picture.known)?;
-    let behind = &setting.start.behind;
-    Pricer::new(&picture.known, behind, &picture.paths, &rule)
+    let rule = rule_of(installed, known)?;
+    Pricer::new(known, &setting.start.behind, paths, &rule)
 }
 
 pub fn charts(
@@ -190,34 +262,21 @@ pub fn charts(
     picture: &Picture,
     asked: &[Of],
 ) -> Vec<(Of, Charted)> {
-    let known = &picture.known;
-    let pricer = pricer(installed, setting, picture);
-    let of = |of: &Of| {
-        match of {
-            Of::Spot => return Ok(chart(&picture.paths.spots(), picture, (false, 0))),
-            Of::AtmIv => return Ok(volatility(setting, picture)),
-            Of::FuturesGap => return gap(picture).ok_or(SETTLING),
-            _ => {}
-        }
-        let listed = |strike: i64| known.prices().lists(strike as f64 / PAISE);
-        if let Of::Call(strike) | Of::Put(strike) | Of::Straddle(strike) = of
-            && !listed(*strike)
-        {
-            return Err(NOT_LISTED);
-        }
-        let pricer = pricer.as_ref().map_err(|why| why.name())?;
-        let option = |side, strike| option(picture, pricer, contract_of(side, strike));
-        match of {
-            Of::Call(strike) => Ok(option(Side::Call, *strike)),
-            Of::Put(strike) => Ok(option(Side::Put, *strike)),
-            Of::Straddle(strike) => Ok(straddle(picture, pricer, *strike as f64 / PAISE)),
-            Of::Spot | Of::AtmStraddle | Of::AtmIv | Of::FuturesGap => {
-                let strike = at_the_money(known).ok_or(NO_STRIKE)?;
-                Ok(straddle(picture, pricer, strike))
-            }
-        }
+    let known = picture.known.as_ref();
+    let paths = On::new(installed, setting, (known, &picture.paths));
+    let added = picture.added.as_ref().and_then(|added| added.as_ref().ok());
+    let added = added.map(|added| On::new(installed, setting, (known, &added.line)));
+    let of = |of: Of| {
+        let found = paths.values(of)?;
+        let columns = Columns::of(picture.paths.count, &found.each);
+        let added = added.as_ref().map(|added| added.values(of)).transpose()?;
+        Ok(Chart {
+            added: added.map(|added| added.each),
+            without: picture.paths.without(&found.each),
+            ..chart(&columns, picture, found.beyond)
+        })
     };
-    spread(THREADS, asked, |asked| (*asked, of(asked).map(Arc::new)))
+    spread(THREADS, asked, |asked| (*asked, of(*asked).map(Arc::new)))
 }
 
 pub fn near(picture: &Picture, second: u64, spot: f64) -> Option<(usize, usize)> {

@@ -1,4 +1,4 @@
-use super::{NOT_BUILT_YET, added_line};
+use super::added_line;
 use crate::http::error::ApiError;
 use crate::http::replays::refused;
 use crate::replay::grid::MILLIS;
@@ -8,14 +8,16 @@ use serde_json::{Map, Value, json};
 use ssp_core::whatif::lines::{Reached, Row, row};
 use ssp_core::whatif::picture::LINES;
 use ssp_core::whatif::pivots::{Pivots, to_the_step};
+use ssp_core::whatif::price::shown_paise;
 use ssp_core::whatif::spot::MINUTE;
 use ssp_core::whatif::turns::{Counted, DaysThatTurn, HARD, LEGS};
 
+pub(super) const ADDED: &str = "added";
+const FURTHER_APART: &str = "further_apart_than_95_of_100_days";
 const PAISE: f64 = 100.0;
 const MILLIONTHS: f64 = 1_000_000.0;
 const PERCENT: f64 = 100.0;
 const THOUSANDTHS: f64 = 1_000.0;
-const LEAST_PREMIUM: i64 = 5;
 const ENOUGH_TURNED: usize = 100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +56,7 @@ impl Unit {
         let value = f64::from(value);
         value.is_finite().then(|| match self {
             Self::Level => to_the_step(value * PAISE),
-            Self::Premium => to_the_step(value * PAISE).max(LEAST_PREMIUM),
+            Self::Premium => shown_paise(value),
             Self::Volatility => (value * MILLIONTHS).round() as i64,
         })
     }
@@ -128,12 +130,14 @@ fn drawn(name: &str, unit: Unit, chart: &Chart) -> Value {
     let (edges, grid) = (&chart.edges, &chart.grid);
     let lines = LINES.iter().zip(&chart.lines);
     let lines = lines.map(|(line, values)| json!({"line": line, "values": unit.all(values)}));
+    let added = chart.added.as_ref();
+    let added = added.map(|values| json!({"line": ADDED, "values": unit.all(values)}));
     let counts: Vec<&[u16]> = grid.counts.iter().map(|row| row.as_slice()).collect();
     json!({
         "of": name,
         "edges": {"lower": unit.all(&edges.lower), "upper": unit.all(&edges.upper)},
         "middle": unit.all(&edges.middle),
-        "lines": lines.chain([Value::Null]).collect::<Vec<Value>>(),
+        "lines": lines.chain([json!(added)]).collect::<Vec<Value>>(),
         "grid": {
             "from": unit.exact(grid.from),
             "step": unit.exact(grid.step),
@@ -177,7 +181,10 @@ fn chart_of(view: &View, of: Of) -> Result<Value, ApiError> {
     };
     let mut held = drawn(&name, unit, chart);
     let (setting, picture) = (&view.shown.setting, &view.shown.picture);
-    let mut missing = Map::from_iter([("lines.added".to_string(), added_line(setting))]);
+    let mut missing = Map::new();
+    if let Some(reason) = added_line(picture) {
+        missing.insert("lines.added".to_string(), json!(reason));
+    }
     if of == Of::Spot {
         let straddle = found(Of::AtmStraddle).and_then(|chart| chart.as_deref().ok());
         held["tables"] = json!(tables(picture.known.second(), chart, straddle));
@@ -257,6 +264,25 @@ fn halted(picture: &Picture) -> Value {
     json!({"paths": paths.halted, "from_ts": from})
 }
 
+fn expected(picture: &Picture) -> Value {
+    let hundredths = |value: f64| (value * PERCENT * PERCENT).round() / PERCENT;
+    let (found, mut missing) = (&picture.expected, Map::new());
+    if let Err(why) = found {
+        missing.insert("options_percent".to_string(), json!(why.name()));
+        missing.insert("half_of_the_paths_percent".to_string(), json!(why.name()));
+    }
+    let further = found.and_then(|found| found.further_apart);
+    if let Err(why) = further {
+        missing.insert(FURTHER_APART.to_string(), json!(why.name()));
+    }
+    json!({
+        "options_percent": found.ok().map(|found| hundredths(found.options)),
+        "half_of_the_paths_percent": found.ok().map(|found| hundredths(found.half_of_the_paths)),
+        FURTHER_APART: further.ok(),
+        "missing": missing,
+    })
+}
+
 pub(super) fn answer(view: &View, asked: &[Of]) -> Result<Value, ApiError> {
     let picture = &view.shown.picture;
     let known = &picture.known;
@@ -279,9 +305,8 @@ pub(super) fn answer(view: &View, asked: &[Of]) -> Result<Value, ApiError> {
         "charts": charts,
         "first": first,
         "ago": ago(view),
-        "expected": null,
+        "expected": expected(picture),
         "halted": halted(picture),
         "turns": picture.turns.as_ref().map(|found| turns(picture, found)),
-        "missing": {"expected": NOT_BUILT_YET},
     }))
 }

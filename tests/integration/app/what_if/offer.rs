@@ -50,9 +50,10 @@ async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
         lots.contains(&json!({"from": "2026-01-06", "units": 65})),
         "{lots:?}"
     );
+    assert_eq!(offer["missing"]["vix_groups"], "not_judged_yet");
     let mut found = Vec::new();
     unbuilt(&offer, "offer", &mut found);
-    assert_eq!(found, ["offer/missing/spreads", "offer/missing/vix_groups"]);
+    assert_eq!(found, ["offer/missing/spreads"]);
 }
 
 #[tokio::test]

@@ -6,6 +6,7 @@ use ssp_core::archive::layout::Underlying;
 use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::whatif::cloud::edges;
 use ssp_core::whatif::paths::Paths;
+use ssp_core::whatif::priced::NotPriced;
 
 pub(crate) struct Minutes {
     ready: Arc<Ready>,
@@ -54,6 +55,8 @@ fn picture(known: Arc<Known>, level: f32) -> Picture {
         lines: [0, 1, 1],
         alike: None,
         turns: None,
+        added: None,
+        expected: Err(NotPriced::NotReachedYet),
         known,
         paths,
     }

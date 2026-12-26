@@ -20,6 +20,16 @@ pub struct Setting {
     pub start: Arc<Start>,
 }
 
+impl Setting {
+    pub fn asked(&self) -> Asked {
+        Asked {
+            start: Arc::clone(&self.start),
+            seed: self.seed,
+            line: self.line.clone(),
+        }
+    }
+}
+
 pub struct Asked {
     pub start: Arc<Start>,
     pub seed: u64,

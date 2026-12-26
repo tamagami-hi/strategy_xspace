@@ -10,9 +10,7 @@ use axum::extract::State;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use ssp_core::archive::chain::columns::Side;
-use ssp_core::whatif::picture::LINES;
 use ssp_core::whatif::price::Contract;
-use ssp_core::whatif::stood::Stood;
 use uuid::Uuid;
 
 const HALTED: &str = "halted";
@@ -27,10 +25,10 @@ pub struct ChainAsked {
 }
 
 fn side(read: &Read<'_>, contract: Contract) -> Value {
-    let (path, legs) = (read.path(), [contract]);
-    let price = read.shown_price(&legs, (path, read.minute));
-    let at_the_start = read.shown_price(&legs, (path, 0));
-    let stood = Stood::on_a_line(&read.pricer, contract, (path, read.minute));
+    let (line, legs) = (read.on(), [contract]);
+    let price = line.price(&legs, read.minute);
+    let at_the_start = line.price(&legs, 0);
+    let stood = line.stood(contract, read.minute);
     let mut missing = Map::new();
     let mut lacks = |name: &str, reason: &str| missing.insert(name.to_string(), json!(reason));
     if price.is_none() {
@@ -53,7 +51,7 @@ fn side(read: &Read<'_>, contract: Contract) -> Value {
         "price_paise": price,
         "at_the_start_paise": at_the_start,
         "iv": stood.map(|stood| to_millionths(stood.yearly)),
-        "beyond_traded_strikes": read.pricer.is_beyond(contract.strike),
+        "beyond_traded_strikes": line.pricer.is_beyond(contract.strike),
         "missing": missing,
     })
 }
@@ -64,9 +62,9 @@ fn answer(read: &Read<'_>, with_the_spread: bool) -> Value {
     let traded = prices.strikes.iter().zip(both);
     let traded = traded.filter(|(_, (call, put))| call.is_some() || put.is_some());
     let strikes: Vec<f64> = traded.map(|(strike, _)| *strike).collect();
-    let spot = read.pricer.path_at(read.path(), read.minute).spot;
+    let spot = read.on().pricer.path_at(read.on().path, read.minute).spot;
     let spot = Some(spot).filter(|spot| !spot.is_nan());
-    let forward = spot.map(|spot| spot * read.pricer.carried());
+    let forward = spot.map(|spot| spot * read.on().pricer.carried());
     let nearest = forward.and_then(|forward| {
         let both = |strike: &f64| {
             let sides = [Side::Call, Side::Put].iter();
@@ -95,7 +93,7 @@ fn answer(read: &Read<'_>, with_the_spread: bool) -> Value {
     };
     json!({
         "version": read.shown.version,
-        "line": LINES[read.line],
+        "line": read.on().name,
         "ts": read.ts(),
         "spot_paise": spot.map(in_steps),
         "at_the_money_paise": nearest.map(to_paise),

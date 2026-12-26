@@ -110,7 +110,17 @@ A refusal is `422`:
 {"error": {"code": "what_if_refused", "message": "2024-06-04 is kept unseen until the tool has been tested on it", "details": [{"code": "locked", "words": "2024-06-04 is kept unseen until the tool has been tested on it"}]}}
 ```
 
-Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `line_out_of_reach`, `day_after_the_start`. `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`.
+Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `line_out_of_reach`, `day_after_the_start`. `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`. A refused seed or line leaves the what-if before it as it was, drawn anew at the present minute. The others, one line each:
+
+- `few_past_days`: fewer than 100 past days alike to draw a run from, so there is no picture.
+- `no_past_run`: no past day holds the minutes that are to be drawn.
+- `no_vix`: India VIX is not known at the minute.
+- `no_chain`: the day has no option prices at the minute.
+- `no_minute`: no minute of the day has ended yet.
+- `another_day`: the prices are of another day than the start.
+- `not_drawn`: the drawing itself failed.
+
+`past_days.few` is a warning and no refusal: true when a single run rests on fewer than 140 past days. In `missing`, `halted` says that trading would have been halted by then, so the line has no price there, and `not_measured_so_far_ahead` that the rule was not measured for a time so far off.
 
 ## What `state` says
 

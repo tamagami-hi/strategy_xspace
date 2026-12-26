@@ -2,10 +2,10 @@ use crate::db::market_events::{self, DayEvent};
 use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::replay::grid::MILLIS;
+use crate::replay::whatif::engine::PATHS;
 use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::shelf::{Shelf, Shown};
 use serde_json::{Value, json};
-use ssp_core::whatif::alike::LEAST_PAST_DAYS;
 use ssp_core::whatif::form::{After, Key, Way};
 use ssp_core::whatif::known::Known;
 use ssp_core::whatif::picture::at_the_money;
@@ -15,6 +15,7 @@ use time::Date;
 
 const PAISE: f64 = 100.0;
 const NO_MOVE: f64 = 0.0;
+const FEW_PAST_DAYS: usize = 140;
 const HALF_AN_HOUR: u64 = 30 * MINUTE;
 const DAY_KINDS: [(&str, &str); 3] = [
     ("budget", "budget_day"),
@@ -95,7 +96,7 @@ fn past_days(shown: &Shown) -> Value {
     json!({
         "alike": picture.alike,
         "by_run": by_run.collect::<Vec<Value>>(),
-        "few": runs.clone().any(|drawn| drawn.days < LEAST_PAST_DAYS),
+        "few": runs.clone().any(|drawn| drawn.days < FEW_PAST_DAYS),
     })
 }
 
@@ -135,13 +136,33 @@ pub(super) async fn answer(
             json!({"day": date.to_string(), "kind": event.kind, "words": event.description})
         })
         .collect();
+    let added = shown.picture.added.as_ref();
+    let added = added.and_then(|added| added.as_ref().ok());
+    let is_a_day = setting
+        .line
+        .as_ref()
+        .is_some_and(|line| line.day().is_some());
+    let of_the_line = [
+        (
+            added.is_some_and(|added| added.is_pushed(PATHS)),
+            "line_is_pushed",
+        ),
+        (is_a_day, "named_day"),
+    ];
+    let mut warnings = warnings(known, &events, entered);
+    warnings.extend(
+        of_the_line
+            .iter()
+            .filter(|(is_so, _)| *is_so)
+            .map(|(_, name)| *name),
+    );
     let first = shelf.first_second().unwrap_or(known.second());
     Ok(json!({
         "version": shown.version,
         "seed": setting.seed,
         "rule_version": desk.installed.rule.version,
         "line": setting.line,
-        "line_reached_by_paths": null,
+        "line_reached_by_paths": added.and_then(|added| added.reached_by),
         "start_ts": first * MILLIS,
         "minute_ts": known.second() * MILLIS,
         "day": date.to_string(),
@@ -154,6 +175,6 @@ pub(super) async fn answer(
         "events": told,
         "strikes": strikes(known),
         "rests_on": rests_on(desk, shown),
-        "warnings": warnings(known, &events, entered),
+        "warnings": warnings,
     }))
 }
