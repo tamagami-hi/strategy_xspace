@@ -12,7 +12,6 @@ use std::time::{Duration, Instant};
 
 pub const LINES: [&str; 3] = ["lower", "normal", "upper"];
 const FURTHER_OUT: [f64; 2] = [0.01, 0.02];
-const HALT: f64 = 0.10;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Drawn {
@@ -38,7 +37,6 @@ pub struct Picture {
     pub lines: Vec<Line>,
     pub strike: Option<f64>,
     pub options: Vec<Drawn>,
-    pub halted: usize,
     pub turns: Option<DaysThatTurn>,
     pub took: [Duration; 2],
 }
@@ -82,14 +80,6 @@ fn means(columns: &Columns<'_>) -> Vec<f32> {
         (sums.0 / f64::from(sums.1)) as f32
     };
     (0..columns.minutes()).map(of).collect()
-}
-
-fn halted(paths: &Paths, evening: f64) -> usize {
-    let far = |path: &usize| {
-        let mut levels = (0..paths.minutes()).map(|minute| paths.spot(minute)[*path]);
-        levels.any(|level| (f64::from(level) / evening - 1.0).abs() >= HALT)
-    };
-    (0..paths.count).filter(far).count()
 }
 
 pub fn picture(
@@ -140,7 +130,6 @@ pub fn picture(
         lines: chosen.into_iter().filter_map(line).collect(),
         edges: around,
         strike,
-        halted: halted(&drawn, known.evening().index),
         turns: days_that_turn(known, behind, &drawn),
         took: [first, began.elapsed()],
         paths: drawn,

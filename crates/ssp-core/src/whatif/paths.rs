@@ -5,6 +5,7 @@ use crate::whatif::cloud::Columns;
 use crate::whatif::dice::{Weights, day_of};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::Way;
+use crate::whatif::halt::Halts;
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::walk::Walk;
 
@@ -28,6 +29,7 @@ pub struct Paths {
     pub from: usize,
     pub count: usize,
     pub runs: Vec<RunDrawn>,
+    pub halted: usize,
     spot: Vec<f32>,
     height: Vec<f32>,
     grown: Vec<f32>,
@@ -39,6 +41,7 @@ impl Paths {
             from,
             count,
             runs: Vec::new(),
+            halted: 0,
             spot,
             height,
             grown,
@@ -70,6 +73,12 @@ impl Paths {
 
     pub fn spot(&self, minute: usize) -> &[f32] {
         self.column(&self.spot, minute)
+    }
+
+    pub fn without(&self, values: &[f32]) -> usize {
+        let drawn = self.spot.iter().zip(values);
+        let without = drawn.filter(|(spot, value)| !spot.is_nan() && value.is_nan());
+        without.count()
     }
 
     pub fn height(&self, minute: usize) -> &[f32] {
@@ -145,7 +154,7 @@ pub fn paths(
         .map(|run| ready(behind, dialled, stands, run))
         .collect::<Result<Vec<Ready>, NotKnown>>()?;
     let (count, minutes) = (dice.paths, close - from + 1);
-    let columns = [(); 3].map(|()| vec![0.0_f32; count * minutes]);
+    let columns = [(); 3].map(|()| vec![f32::NAN; count * minutes]);
     let mut drawn = Paths::of(from, count, columns);
     let taken = |ready: &Ready| RunDrawn {
         run: ready.run,
@@ -156,7 +165,8 @@ pub fn paths(
     let mut logs = so_far.logs().to_vec();
     logs.resize(close + 1, 0.0);
     let start = known.cut().moment.index;
-    for path in 0..count {
+    let halts = Halts::of(known);
+    'paths: for path in 0..count {
         let (mut vix, mut height, mut grown) = (vix, cut.height, 1.0);
         drawn.put((path, 0), (start, height, grown));
         let sized = behind.size(&logs[..=from], from, vix);
@@ -186,6 +196,10 @@ pub fn paths(
                 grown = by * told.grown() * own;
                 let level = start * (logs[minute] - logs[from]).exp();
                 drawn.put((path, minute - from), (level, height, grown));
+                if halts.stop(level, known.minute() + (minute - from) as u16) {
+                    drawn.halted += 1;
+                    continue 'paths;
+                }
             }
             vix *= lent.vix;
         }
