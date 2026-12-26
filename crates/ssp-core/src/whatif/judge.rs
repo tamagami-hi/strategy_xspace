@@ -230,6 +230,10 @@ impl Judged {
         &self.timed.clock
     }
 
+    pub(super) fn is_before_the_average(&self, second: u64) -> bool {
+        self.day.days_left > 0 || second + LAST_PART < self.timed.clock.settles()
+    }
+
     pub fn cut(&self, second: u64) -> Result<Cut, &'static str> {
         let prices = self.chain.get(&second).ok_or("no_frame")?;
         let moment = self.moment(second).ok_or("no_index")?;
@@ -284,7 +288,7 @@ impl Judged {
                         way: Way::of(cut.moment.index, to.index),
                     },
                     ahead,
-                    makes: self.day.days_left > 0 || end + LAST_PART < self.timed.clock.settles(),
+                    makes: self.is_before_the_average(end),
                     contracts,
                 });
             }

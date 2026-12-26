@@ -232,6 +232,29 @@ fn peak_names_its_folders_and_a_rule_and_nothing_else() {
 }
 
 #[test]
+fn bend_is_made_on_nifty_alone_and_takes_nothing_else() {
+    let bend = |more: &str| {
+        whatif(&format!(
+            "check whatif bend --candles /c --admin /a.json --out /o --commit {COMMIT} {more}"
+        ))
+    };
+    assert_eq!(
+        bend("--underlying NIFTY --threads 2"),
+        Ok(WhatIfArgs::Bend(BendArgs {
+            folders: folders(2),
+            underlying: Index::Nifty,
+        }))
+    );
+    assert_eq!(bend(""), Err(UsageError::MissingWhatIfFlag("--underlying")));
+    for name in ["BANKNIFTY", "SENSEX"] {
+        let refused = Err(UsageError::NotMeasured(name.to_string()));
+        assert_eq!(bend(&format!("--underlying {name}")), refused);
+    }
+    let flag = |name: &str| Err(UsageError::UnknownFlag(name.to_string()));
+    assert_eq!(bend("--underlying NIFTY --choose"), flag("--choose"));
+}
+
+#[test]
 fn past_names_its_folders_and_nothing_else() {
     let past = |more: &str| {
         whatif(&format!(
