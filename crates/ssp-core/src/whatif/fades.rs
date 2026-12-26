@@ -213,4 +213,4 @@ impl Fades {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/fades.rs"]
-mod tests;
+pub(crate) mod tests;

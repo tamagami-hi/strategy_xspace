@@ -1,0 +1,173 @@
+use super::tests::{both, summed};
+use super::*;
+use crate::whatif::added::{Adds, Wanted};
+use crate::whatif::along::tests::OneRule;
+use crate::whatif::behind::tests::RULE;
+use crate::whatif::errors::Dialled;
+use crate::whatif::fades::tests::wandering_behind;
+use crate::whatif::fades::{BEND, GAP, SMALL, TILT};
+use crate::whatif::follow::Follows;
+use crate::whatif::form::Shape;
+use crate::whatif::moves;
+use crate::whatif::paths::{Dice, Paths, paths};
+use crate::whatif::price::tests::{Play, play};
+use crate::whatif::rules::Ahead;
+
+const DICE: Dice = Dice {
+    seed: 8,
+    paths: 41,
+    least_past_days: 1,
+};
+const A_PAISA: f64 = 0.01;
+
+struct Held<'a> {
+    known: &'a Known,
+    behind: &'a Behind,
+    paths: &'a Paths,
+    pricer: &'a Pricer<'a>,
+}
+
+fn on(days_left: usize, from: usize, dialled: &dyn Dialled, test: impl Fn(&Held<'_>, &Play)) {
+    let play = play(days_left);
+    let known = play.world.known(&play.today, from);
+    let behind = wandering_behind(&play.world, &play.today);
+    let paths = paths(&known, &behind, dialled, DICE).unwrap();
+    let pricer = Pricer::new(&known, &behind, &paths, dialled).unwrap();
+    let held = Held {
+        known: &known,
+        behind: &behind,
+        paths: &paths,
+        pricer: &pricer,
+    };
+    test(&held, &play);
+}
+
+fn near(found: f64, expected: f64, within: f64, said: &str) {
+    let off = (found - expected).abs();
+    assert!(off <= within, "{said}: {found} for {expected}");
+}
+
+impl Held<'_> {
+    fn followed(&self, line: &Paths) -> Paths {
+        let start = self.known.moment().index;
+        let levels = line.spots().path(0).into_iter();
+        let moved = levels.map(|level| (f64::from(level) / start).ln());
+        let follows = Follows {
+            known: self.known,
+            behind: self.behind,
+            dialled: &RULE,
+        };
+        follows
+            .along(&moved.collect::<Vec<f64>>(), Some(line))
+            .unwrap()
+    }
+
+    fn on_a_line_of_its_own(&self, line: &Paths, of: Contract, minute: usize) -> f64 {
+        let pricer = Pricer::new(self.known, self.behind, line, &RULE).unwrap();
+        pricer.each(of, minute, &[pricer.path_at(0, minute)])[0]
+    }
+
+    fn agrees(&self, of: Contract, (path, minute): (usize, usize), own: f64) {
+        let (pricer, at) = (self.pricer, (path, minute));
+        let stands = [pricer.path_at(path, minute)];
+        near(
+            pricer.each(of, minute, &stands)[0],
+            own,
+            A_PAISA,
+            "its stand",
+        );
+        let table = moves::on_a_line(pricer, of, at).unwrap();
+        near(table[1][5].price.unwrap(), own, A_PAISA, "the table");
+        let now = pricer.moment(path, minute).unwrap();
+        if now.tau > 0.0 {
+            let forward = now.index * pricer.carried(path, minute);
+            let ahead = Ahead::at_forward(self.known.cut(), now, forward);
+            let sigma = pricer.sigma(of.strike, path, minute).unwrap();
+            let price = ahead.price(of.side, of.strike, sigma).unwrap();
+            near(price, own, A_PAISA, "its own volatility and forward");
+        }
+        let line = self.paths.only(&[path]);
+        let alone = self.on_a_line_of_its_own(&line, of, minute);
+        near(alone, own, A_PAISA, "the path alone");
+        let followed = self.followed(&line);
+        let alone = self.on_a_line_of_its_own(&followed, of, minute);
+        near(alone, own, 2.0 * A_PAISA, "the path followed");
+    }
+}
+
+#[test]
+fn a_contract_at_a_path_s_stand_costs_what_the_paths_say_and_its_forces_add_up_to_it() {
+    let worlds = [(1, 60, [30, 100, 250, 315]), (0, 230, [5, 60, 110, 140])];
+    for (days_left, from, minutes) in worlds {
+        on(days_left, from, &RULE, |held, _| {
+            let last = held.paths.minutes() - 1;
+            let runs = held.paths.runs.iter().map(|drawn| drawn.run.from - from);
+            assert!(runs.filter(|began| *began < last).count() >= 3);
+            for contract in both(25_050.0) {
+                let priced = held.pricer.contract(contract);
+                for path in [2, 19, 40] {
+                    for minute in minutes {
+                        let own = f64::from(priced.columns().at(minute)[path]);
+                        held.agrees(contract, (path, minute), own);
+                    }
+                    let told = along(held.pricer, &[contract], (path, last));
+                    let start = told[0].unwrap().1;
+                    for (minute, told) in told.iter().enumerate() {
+                        let own = f64::from(priced.columns().at(minute)[path]);
+                        let (told, price) = told.unwrap();
+                        near(price, own, A_PAISA, "along the line");
+                        near(summed(&told), own - start, A_PAISA, "the forces");
+                    }
+                    let gap = told[250.min(last)].unwrap().0.futures_gap;
+                    assert!(gap.abs() > 0.1, "the futures gap stood still: {gap}");
+                }
+            }
+            for of in [GAP, TILT, BEND] {
+                let small = held.paths.small(19, 100)[of];
+                assert!(small.abs() > 1e-5, "{of}: {small}");
+            }
+        });
+    }
+}
+
+#[test]
+fn time_takes_on_a_line_from_the_tilt_and_the_bend_that_the_line_holds_there() {
+    let unbent = OneRule {
+        shape: Shape::Slope,
+        bent: false,
+    };
+    on(1, 60, &unbent, |held, _| {
+        for (path, minute) in [(2, 100), (19, 200), (40, 255)] {
+            for contract in both(25_150.0) {
+                let second = held.known.second() + (minute as u64 + 60) * MINUTE;
+                let at = (path, minute);
+                let found = held.pricer.takes(held.behind, (contract, second), at);
+                let stands = [held.pricer.path_at(path, minute)];
+                let [now, then] = [minute, minute + 60]
+                    .map(|minute| held.pricer.each(contract, minute, &stands)[0]);
+                near(found.unwrap(), now - then, 0.02, "an hour");
+            }
+        }
+    });
+}
+
+#[test]
+fn a_bent_line_keeps_its_path_s_small_moves_and_a_named_day_stands_as_at_the_start() {
+    on(1, 60, &RULE, |held, play| {
+        let adds = Adds {
+            known: held.known,
+            behind: held.behind,
+            dialled: &RULE,
+            paths: held.paths,
+        };
+        let level = f64::from(held.paths.spot(200)[19]);
+        let second = held.known.second() + 200 * MINUTE;
+        let bent = adds.line(Wanted::Target { level, second }).unwrap().line;
+        assert_eq!(bent.small(0, 200), held.paths.small(19, 200));
+        assert_ne!(bent.small(0, 200), [0.0; SMALL]);
+        let date = play.world.days[21].day.date;
+        let (sized, gap) = (true, false);
+        let named = adds.line(Wanted::Day { date, sized, gap }).unwrap().line;
+        assert!((0..=315).all(|minute| named.small(0, minute) == [0.0; SMALL]));
+    });
+}

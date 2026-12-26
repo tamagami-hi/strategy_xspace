@@ -17,7 +17,7 @@ fn of(side: Side, strike: f64) -> Contract {
     Contract { side, strike }
 }
 
-fn both(strike: f64) -> [Contract; 2] {
+pub(super) fn both(strike: f64) -> [Contract; 2] {
     [of(Side::Call, strike), of(Side::Put, strike)]
 }
 
@@ -34,7 +34,7 @@ fn on_paths(days_left: usize, from: usize, test: impl Fn(&Pricer<'_>, &Paths)) {
     );
 }
 
-fn summed(told: &Shares) -> f64 {
+pub(super) fn summed(told: &Shares) -> f64 {
     told.index + told.time + told.volatility + told.smile + told.futures_gap
 }
 

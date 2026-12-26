@@ -2,7 +2,7 @@ use super::*;
 use crate::archive::chain::columns::Side;
 use crate::greeks::black76;
 use crate::whatif::behind::Behind;
-use crate::whatif::behind::tests::{REMEMBERS, RULE, VIX, World};
+use crate::whatif::behind::tests::{MadeDay, REMEMBERS, RULE, VIX, World};
 use crate::whatif::between::rule_after;
 use crate::whatif::form::{Group, Way};
 use crate::whatif::growth::gone;
@@ -156,6 +156,11 @@ fn nothing_jumps_where_two_runs_meet_and_a_path_is_known_by_its_day() {
     let one = fades.only(&[1]);
     assert_eq!(one.at(0, 12), fades.at(1, 12));
     assert_ne!(one.at(0, 12), fades.at(0, 12));
+    let turned = fades.only(&[1, 0]);
+    assert_eq!(
+        [0, 1].map(|path| turned.at(path, 12)),
+        [1, 0].map(|path| fades.at(path, 12))
+    );
 }
 
 const DICE: Dice = Dice {
@@ -164,7 +169,11 @@ const DICE: Dice = Dice {
     least_past_days: 1,
 };
 
-fn behind(world: &World, today: &crate::whatif::behind::tests::MadeDay, small: bool) -> Behind {
+pub(crate) fn wandering_behind(world: &World, today: &MadeDay) -> Behind {
+    behind(world, today, true)
+}
+
+fn behind(world: &World, today: &MadeDay, small: bool) -> Behind {
     let mut bell = Bell::new(4);
     let mut rows = Vec::new();
     for day in &world.days {

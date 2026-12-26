@@ -199,3 +199,7 @@ pub fn on_the_day(
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/why.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/why_wandering.rs"]
+mod wandering_tests;
