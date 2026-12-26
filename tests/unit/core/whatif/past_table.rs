@@ -108,3 +108,17 @@ fn eight_years_of_days_take_less_memory_than_the_budget_of_a_table() {
     let a_day = PastTable::of(&rows).bytes() / 3;
     assert!(a_day * 2_000 < 15_000_000, "{a_day}");
 }
+
+#[test]
+fn a_day_names_the_one_before_it_and_its_own_last_india_vix() {
+    let mut rows = rows();
+    let last = rows.len() - 1;
+    let known = rows[last - 1].vix_x100.unwrap();
+    rows[last].vix_x100 = None;
+    let table = PastTable::of(&rows);
+    let days: Vec<DayThen<'_>> = table.days_before(date!(2023 - 03 - 09)).collect();
+    assert!(days[0].day_before().is_none());
+    let before = days[2].day_before().map(|day| day.date());
+    assert_eq!(before, Some(days[1].date()));
+    assert_eq!(days[2].last_vix_x100(), Some(known as f64));
+}

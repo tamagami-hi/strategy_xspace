@@ -67,7 +67,7 @@ impl Rows {
         }
     }
 
-    pub(super) fn held(&self, root: &Path, index: Index) -> Held<'_> {
+    pub(crate) fn held(&self, root: &Path, index: Index) -> Held<'_> {
         self.read(root, index, LEAST).unwrap()
     }
 

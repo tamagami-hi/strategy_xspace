@@ -117,15 +117,19 @@ impl DayHeld<'_> {
     fn gap(&self, second: u64) -> Result<f64, String> {
         let named = |reason: &str| format!("gap_{reason}");
         let (prices, moment) = self.read(second).map_err(named)?;
-        let implied = implied_forward(prices, moment).ok_or_else(|| named("no_forward"))?;
-        if implied.strikes < LEAST_STRIKES {
-            return Err(named("few_strikes"));
-        }
-        let gap = (implied.forward / moment.index).ln();
-        match gap.abs() <= FURTHEST_FORWARD {
-            true => Ok(gap),
-            false => Err(named("forward_far_from_the_index")),
-        }
+        forward_gap(prices, moment).map_err(named)
+    }
+}
+
+pub fn forward_gap(prices: &Prices, moment: Moment) -> Result<f64, &'static str> {
+    let implied = implied_forward(prices, moment).ok_or("no_forward")?;
+    if implied.strikes < LEAST_STRIKES {
+        return Err("few_strikes");
+    }
+    let gap = (implied.forward / moment.index).ln();
+    match gap.abs() <= FURTHEST_FORWARD {
+        true => Ok(gap),
+        false => Err("forward_far_from_the_index"),
     }
 }
 

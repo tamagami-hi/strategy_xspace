@@ -81,6 +81,20 @@ impl DayThen<'_> {
         self.held.date
     }
 
+    pub fn day_before(&self) -> Option<Self> {
+        let at = self
+            .table
+            .days
+            .partition_point(|held| held.date < self.held.date);
+        let held = self.table.days[..at].last()?;
+        Some(Self { held, ..*self })
+    }
+
+    pub fn last_vix_x100(&self) -> Option<f64> {
+        let minutes = self.table.vix.get(self.held.minutes.clone())?;
+        minutes.iter().rev().find_map(read)
+    }
+
     pub fn expiry(&self) -> Date {
         self.held.expiry
     }
