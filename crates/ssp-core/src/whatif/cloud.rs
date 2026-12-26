@@ -1,0 +1,116 @@
+const ONE_IN: usize = 100;
+pub const STEPS: usize = 160;
+const A_LITTLE: f32 = 0.02;
+
+#[derive(Debug, Clone, Copy)]
+pub struct Columns<'a> {
+    count: usize,
+    values: &'a [f32],
+}
+
+impl<'a> Columns<'a> {
+    pub fn of(count: usize, values: &'a [f32]) -> Self {
+        Self { count, values }
+    }
+
+    pub fn paths(&self) -> usize {
+        self.count
+    }
+
+    pub fn minutes(&self) -> usize {
+        self.values.len() / self.count
+    }
+
+    pub fn at(&self, minute: usize) -> &'a [f32] {
+        &self.values[minute * self.count..(minute + 1) * self.count]
+    }
+
+    pub fn path(&self, path: usize) -> Vec<f32> {
+        let along = self.values.iter().skip(path).step_by(self.count);
+        along.copied().collect()
+    }
+
+    fn known(&self, minute: usize) -> Vec<f32> {
+        let values = self.at(minute).iter().copied();
+        values.filter(|value| !value.is_nan()).collect()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Edges {
+    pub lower: Vec<f32>,
+    pub middle: Vec<f32>,
+    pub upper: Vec<f32>,
+}
+
+pub fn placed(values: &mut [f32], place: usize) -> f32 {
+    match values.get(place) {
+        None => f32::NAN,
+        Some(_) => *values.select_nth_unstable_by(place, f32::total_cmp).1,
+    }
+}
+
+pub fn edges(columns: &Columns<'_>) -> Edges {
+    let mut edges = Edges {
+        lower: Vec::new(),
+        middle: Vec::new(),
+        upper: Vec::new(),
+    };
+    for minute in 0..columns.minutes() {
+        let mut values = columns.known(minute);
+        let known = values.len();
+        let outside = (known / ONE_IN).max(1);
+        edges.lower.push(placed(&mut values, outside - 1));
+        edges
+            .upper
+            .push(placed(&mut values, known.wrapping_sub(outside)));
+        let two = [known.wrapping_sub(1) / 2, known / 2];
+        let [below, above] = two.map(|place| placed(&mut values, place));
+        edges.middle.push(below + (above - below) / 2.0);
+    }
+    edges
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Grid {
+    pub from: f32,
+    pub step: f32,
+    pub counts: Vec<[u16; STEPS]>,
+    pub beyond: Vec<[u16; 2]>,
+}
+
+pub fn grid(columns: &Columns<'_>, edges: &Edges) -> Grid {
+    let least = edges.lower.iter().copied().fold(f32::INFINITY, f32::min);
+    let most = edges
+        .upper
+        .iter()
+        .copied()
+        .fold(f32::NEG_INFINITY, f32::max);
+    let outside = A_LITTLE * (most - least);
+    let from = least - outside;
+    let step = (most + outside - from) / STEPS as f32;
+    let (mut counts, mut beyond) = (Vec::new(), Vec::new());
+    for minute in 0..columns.minutes() {
+        let (mut inside, mut out) = ([0; STEPS], [0; 2]);
+        for value in columns.known(minute) {
+            let place = ((value - from) / step).floor();
+            match place {
+                place if place < 0.0 => out[0] += 1,
+                place if place >= STEPS as f32 => out[1] += 1,
+                place => inside[(place as usize).min(STEPS - 1)] += 1,
+            }
+        }
+        counts.push(inside);
+        beyond.push(out);
+    }
+    Grid {
+        from,
+        step,
+        counts,
+        beyond,
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/cloud.rs"]
+mod tests;
