@@ -1,52 +1,11 @@
 import type { Explained } from './whatifEvents'
+import type { DayRefusedReason, Missing, WhatIfReason, WhatIfRefusedReason } from './whatifReasons'
+
+export type * from './whatifReasons'
 
 export type WhatIfPaise = number | null
 export type PathLineName = 'lower' | 'normal' | 'upper' | 'added'
 export type WhatIfLineName = PathLineName | 'real'
-export type DayRefusedReason = 'before_the_rule' | 'locked' | 'other_expiry' | 'unread'
-export type WhatIfRefusedReason =
-  | DayRefusedReason
-  | 'no_rule'
-  | 'no_smile'
-  | 'no_index'
-  | 'too_late'
-  | 'line_out_of_reach'
-  | 'day_after_the_start'
-  | 'few_past_days'
-  | 'no_past_run'
-  | 'no_vix'
-  | 'no_chain'
-  | 'no_minute'
-  | 'another_day'
-  | 'not_drawn'
-export type WhatIfReason =
-  | WhatIfRefusedReason
-  | 'day_before_not_held'
-  | 'not_built_yet'
-  | 'not_judged_yet'
-  | 'too_early'
-  | 'no_path_is_near'
-  | 'not_opened_yet'
-  | 'paths_not_judged_yet'
-  | 'prices_not_passed'
-  | 'after_a_turn_not_passed'
-  | 'fewer_than_100_paths'
-  | 'no_such_move'
-  | 'no_fast_move'
-  | 'peak_not_judged_yet'
-  | 'peak_failed'
-  | 'not_traded_since_the_move_began'
-  | 'no_price'
-  | 'no_day_measured'
-  | 'no_volatility'
-  | 'halted'
-  | 'a_path_without_a_price'
-  | 'not_measured_so_far_ahead'
-  | 'one_with_time'
-  | 'not_reached_yet'
-  | 'no_added_line'
-  | 'out_of_reach'
-  | 'part_of_the_settlement_is_known'
 export type WhatIfWarning =
   | 'not_judged_yet'
   | 'group_not_trusted'
@@ -61,7 +20,6 @@ export type WhatIfWarning =
   | 'monthly_expiry'
   | 'line_is_pushed'
   | 'named_day'
-export type Missing = Readonly<Partial<Record<string, WhatIfReason>>>
 export type Trusted = boolean | null
 export type VixGroupName = 'calm' | 'middle' | 'nervous'
 
