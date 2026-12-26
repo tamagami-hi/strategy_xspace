@@ -61,6 +61,31 @@ pub struct Known<'a> {
     pub evenings: &'a BTreeMap<time::Date, f64>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Life {
+    pub hours: Hours,
+    pub rate: f64,
+    pub expires: u64,
+}
+
+impl Life {
+    pub fn of(
+        day: Day,
+        index: Index,
+        sessions: &[SessionRow],
+        rates: &[RiskFreeRateRow],
+    ) -> Result<Self, NoDay> {
+        let rate = rate_in_force(rates, day.date).ok_or(NoDay::NoRate)?;
+        let hours = Hours::of(sessions, index, day.date).ok_or(NoDay::NoSession)?;
+        let expires = expiry_instant_ms(day.expiry, index.exchange(), sessions);
+        Ok(Self {
+            hours,
+            rate: rate.rate_ppb as f64 / PPB,
+            expires: expires.ok_or(NoDay::NoSession)? / MILLIS,
+        })
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Timed {
     pub hours: Hours,
@@ -71,20 +96,16 @@ pub struct Timed {
 
 impl Timed {
     pub fn of(day: Day, known: &Known<'_>) -> Result<Self, NoDay> {
-        let rate = rate_in_force(known.rates, day.date).ok_or(NoDay::NoRate)?;
-        let hours = Hours::of(known.sessions, known.index, day.date).ok_or(NoDay::NoSession)?;
-        let expires = expiry_instant_ms(day.expiry, known.index.exchange(), known.sessions)
-            .ok_or(NoDay::NoSession)?
-            / MILLIS;
+        let life = Life::of(day, known.index, known.sessions, known.rates)?;
         let days = known
             .trading
             .through(day.date, day.expiry)
             .ok_or(NoDay::NoTradingDays)?;
         Ok(Self {
-            hours,
+            hours: life.hours,
             clock: Clock::for_day(known.past, days, known.index, known.sessions)?,
-            rate: rate.rate_ppb as f64 / PPB,
-            expires,
+            rate: life.rate,
+            expires: life.expires,
         })
     }
 

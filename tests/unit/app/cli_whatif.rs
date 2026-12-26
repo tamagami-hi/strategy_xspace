@@ -232,6 +232,18 @@ fn peak_names_its_folders_and_a_rule_and_nothing_else() {
 }
 
 #[test]
+fn past_names_its_folders_and_nothing_else() {
+    let past = |more: &str| {
+        whatif(&format!(
+            "check whatif past --candles /c --admin /a.json --out /o --commit {COMMIT} {more}"
+        ))
+    };
+    assert_eq!(past("--threads 2"), Ok(WhatIfArgs::Past(folders(2))));
+    let refused = Err(UsageError::UnknownFlag("--underlying".to_string()));
+    assert_eq!(past("--underlying NIFTY"), refused);
+}
+
+#[test]
 fn time_names_its_folders_and_nifty_and_takes_no_switch_of_another_task() {
     let time = |more: &str| {
         whatif(&format!(

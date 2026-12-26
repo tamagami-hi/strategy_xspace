@@ -45,6 +45,8 @@ pub const USAGE: &str = "usage: ssp-app [check decode --archive <dir> [--underly
                          --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif peak --rule <file> --candles <dir> --admin <file> \
                          --out <dir> --commit <hash> [--threads <n>] \
+                         | check whatif past --candles <dir> --admin <file> \
+                         --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif spreads --archive <dir> --candles <dir> --admin <file> \
                          --underlying NIFTY --out <dir> --commit <hash> [--threads <n>] \
                          | check whatif exam --question <rule_2024|rule_sensex|rule_quotes> \
@@ -123,9 +125,9 @@ pub enum UsageError {
     MissingSpan,
     #[error("check rates needs {0}")]
     MissingRatesFlag(&'static str),
-    #[error("check whatif needs what to do: measure, time, peak, spreads or exam")]
+    #[error("check whatif needs what to do: measure, time, peak, past, spreads or exam")]
     MissingWhatIf,
-    #[error("check whatif does not know {0}: measure, time, peak, spreads or exam")]
+    #[error("check whatif does not know {0}: measure, time, peak, past, spreads or exam")]
     UnknownWhatIf(String),
     #[error("check whatif needs {0}")]
     MissingWhatIfFlag(&'static str),

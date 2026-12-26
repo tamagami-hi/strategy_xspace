@@ -21,6 +21,7 @@ pub mod market;
 pub mod market_read;
 pub mod market_scan;
 pub mod nse_freeze;
+pub mod past_minutes;
 pub mod queue;
 pub mod rate_import;
 pub mod room;

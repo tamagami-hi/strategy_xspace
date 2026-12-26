@@ -29,11 +29,11 @@ pub(super) const LEAST: LeastDays = LeastDays {
     nights: 1,
 };
 
-pub(super) fn what_if() -> PathBuf {
+pub(crate) fn what_if() -> PathBuf {
     candle_fixtures().join("WHATIF")
 }
 
-pub(super) struct Rows {
+pub(crate) struct Rows {
     sessions: Vec<SessionRow>,
     rates: Vec<RiskFreeRateRow>,
     holidays: Vec<HolidayRow>,
@@ -45,7 +45,7 @@ fn shut() -> Vec<HolidayRow> {
     closed(&held)
 }
 
-pub(super) fn rows() -> Rows {
+pub(crate) fn rows() -> Rows {
     Rows {
         sessions: sessions(),
         rates: vec![RiskFreeRateRow {
@@ -58,7 +58,7 @@ pub(super) fn rows() -> Rows {
 }
 
 impl Rows {
-    fn tables(&self) -> Tables<'_> {
+    pub(crate) fn tables(&self) -> Tables<'_> {
         Tables {
             sessions: &self.sessions,
             rates: &self.rates,

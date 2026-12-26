@@ -12,7 +12,11 @@ pub enum Settling {
 
 impl Settling {
     pub fn at(clock: &Clock, minutes: &Minutes, second: u64) -> Option<Self> {
-        let Some((from, to)) = clock.window().filter(|(from, _)| second > *from) else {
+        Self::within(clock.window(), minutes, second)
+    }
+
+    fn within(window: Option<(u64, u64)>, minutes: &Minutes, second: u64) -> Option<Self> {
+        let Some((from, to)) = window.filter(|(from, _)| second > *from) else {
             return Some(Self::Whole);
         };
         let passed = second.min(to);
@@ -83,6 +87,22 @@ impl Moment {
             rate,
             index: minutes.at(second)?,
             settling: Settling::at(clock, minutes, second)?,
+        })
+    }
+
+    pub fn without_a_clock(
+        window: Option<(u64, u64)>,
+        minutes: &Minutes,
+        (rate, expires): (f64, u64),
+        second: u64,
+    ) -> Option<Self> {
+        let years = years(second, expires);
+        Some(Self {
+            tau: years,
+            years,
+            rate,
+            index: minutes.at(second)?,
+            settling: Settling::within(window, minutes, second)?,
         })
     }
 

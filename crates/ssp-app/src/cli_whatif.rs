@@ -10,6 +10,7 @@ pub enum WhatIfArgs {
     Spreads(SpreadsArgs),
     Exam(ExamArgs),
     Peak(PeakArgs),
+    Past(Folders),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -202,6 +203,7 @@ pub(crate) fn parse_whatif(
                 rule: PathBuf::from(given.needed("--rule")?),
             }))
         }
+        Some("past") => Ok(WhatIfArgs::Past(Given::read(args, &[])?.folders()?)),
         Some("spreads") => {
             let mut given = Given::read(args, &SPREADS)?;
             Ok(WhatIfArgs::Spreads(SpreadsArgs {

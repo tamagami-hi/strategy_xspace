@@ -20,7 +20,7 @@ use crate::whatif::spots::{Evening, learned};
 use crate::whatif::spreads::{SpreadsOfDay, spreads_of};
 use crate::whatif::threads::spread;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use time::Date;
 
 #[derive(Debug, Clone, Copy)]
@@ -58,6 +58,23 @@ pub struct Held<'a> {
     pub files_skipped: BTreeMap<&'static str, u64>,
 }
 
+pub(super) fn days_of(
+    root: &Path,
+    index: Index,
+    holidays: &[HolidayRow],
+) -> Result<(Calendar, TradingDays), NotRead> {
+    if !root.is_dir() {
+        return Err(NotRead::NoFolder(root.display().to_string()));
+    }
+    let calendar = index_days(root, index.name())?;
+    if let Some(folder) = calendar.unreadable.first() {
+        let folder = root.join(folder).display().to_string();
+        return Err(NotRead::Unlisted(folder));
+    }
+    let trading = TradingDays::held(&calendar, index.exchange(), holidays);
+    Ok((calendar, trading))
+}
+
 impl<'a> Held<'a> {
     pub fn read(
         root: PathBuf,
@@ -66,21 +83,13 @@ impl<'a> Held<'a> {
         least_days: LeastDays,
         threads: usize,
     ) -> Result<Self, NotRead> {
-        if !root.is_dir() {
-            return Err(NotRead::NoFolder(root.display().to_string()));
-        }
         let mut files_skipped = BTreeMap::new();
         let mut listed = |index: Index| {
-            let calendar = index_days(&root, index.name())?;
-            if let Some(folder) = calendar.unreadable.first() {
-                let folder = root.join(folder).display().to_string();
-                return Err(NotRead::Unlisted(folder));
-            }
+            let (calendar, trading) = days_of(&root, index, tables.holidays)?;
             for (skip, count) in &calendar.skipped {
                 *files_skipped.entry(skip.name()).or_default() += count;
             }
-            let trading = TradingDays::held(&calendar, index.exchange(), tables.holidays);
-            Ok((calendar, trading))
+            Ok::<_, NotRead>((calendar, trading))
         };
         let (calendar, trading) = listed(index)?;
         let clock_index = index.clock_index();
@@ -324,7 +333,7 @@ pub struct Ready {
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/held.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/held_files.rs"]

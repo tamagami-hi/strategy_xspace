@@ -28,7 +28,7 @@ pub struct Span {
 }
 
 impl Span {
-    fn holds(&self, date: Date) -> bool {
+    pub(crate) fn holds(&self, date: Date) -> bool {
         date >= self.from && self.to.is_none_or(|to| date <= to)
     }
 }

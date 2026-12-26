@@ -98,8 +98,8 @@ pub fn cut(prices: &Prices, moment: Moment) -> Result<Cut, NoCut> {
     }
     let (forward, forward_gap) = match moment.settling {
         Settling::Whole => {
-            let (forward, gap) = forward(prices, moment)?;
-            (forward, Some(gap))
+            let implied = implied_forward(prices, moment).ok_or(NoCut::NoForward)?;
+            (implied.forward, Some(implied.gap))
         }
         Settling::Part { .. } => (moment.index, None),
     };
@@ -148,7 +148,14 @@ fn tilt(points: &[Point], height: f64) -> f64 {
     slope_beside_a_bend(&nearest, height)
 }
 
-fn forward(prices: &Prices, moment: Moment) -> Result<(f64, f64), NoCut> {
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Implied {
+    pub(super) forward: f64,
+    pub(super) gap: f64,
+    pub(super) strikes: usize,
+}
+
+pub(super) fn implied_forward(prices: &Prices, moment: Moment) -> Option<Implied> {
     let growth = (moment.rate * moment.years).exp();
     let mut traded: Vec<(f64, f64)> = prices
         .strikes
@@ -158,12 +165,16 @@ fn forward(prices: &Prices, moment: Moment) -> Result<(f64, f64), NoCut> {
         .collect();
     traded.sort_by(|a, b| a.1.abs().total_cmp(&b.1.abs()));
     let implied = |(strike, difference): &(f64, f64)| strike + growth * difference;
-    let closest = traded.first().map(implied).ok_or(NoCut::NoForward)?;
+    let closest = traded.first().map(implied)?;
     let mut nearest: Vec<f64> = traded.iter().take(NEAREST).map(implied).collect();
     nearest.sort_by(f64::total_cmp);
     let (low, high) = (nearest[(nearest.len() - 1) / 2], nearest[nearest.len() / 2]);
     let forward = (low + high) / 2.0;
-    Ok((forward, closest - forward))
+    Some(Implied {
+        forward,
+        gap: closest - forward,
+        strikes: nearest.len(),
+    })
 }
 
 fn point(side: Side, forward: f64, strike: f64, moment: Moment, price: f64) -> Option<Point> {

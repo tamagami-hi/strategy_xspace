@@ -12,7 +12,7 @@ Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `
 
 | File | Holds |
 | --- | --- |
-| `whatif/past.rs` | the table of past minutes, its reading and writing |
+| `whatif/past.rs`, `past_table.rs`, `past_file.rs`, `past_days.rs` | the table of past minutes: a day's rows, the table in memory, its file, the reading of the days it lacks |
 | `whatif/known.rs` | what is known at a minute, and nothing else |
 | `whatif/dice.rs` | which past day each path takes each run from |
 | `whatif/paths.rs` | the 2,000 paths |
@@ -22,7 +22,7 @@ Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `
 
 ## The method
 
-**1. The past.** For every past minute of the underlying: the index's close, India VIX, and at each 5-minute mark volatility's own part (the ratio of heights and the differences of tilt and bend the rule left over, [T10](measure.md#the-definitions)) and the forward's gap to the index. A path on day D may use only days **before D**. While gate B is open the free days alone serve; afterwards every held day before D.
+**1. The past.** For every past minute of the underlying: the index's close, India VIX, and at each 5-minute mark the smile as it stood (its height, tilt and bend) and the forward's gap to the index. A path on day D may use only days **before D**. While gate B is open the free days alone serve; afterwards every held day before D.
 
 **2. Runs.** The day is cut at fixed clock times into runs of 60, 90 or 120 minutes, counted from 09:15, so the cuts do not depend on where the play began. All three lengths cut at 15:15 and none between 15:00 and 15:15, and that stays so: on days that settle by a mean, what follows the minute 15:00 belongs to it, and only a run copied whole keeps the two together. In each run a path follows one past day, minute by minute, at the same clock times.
 
@@ -30,7 +30,7 @@ Pure code in `crates/ssp-core/src/whatif/`, beside stage 1's; the live part in `
 
 **4. Scaled, jumps too, by the size the rest of the day is expected to have.** Each past one-minute move is multiplied by the size expected now ÷ the size expected at that past minute. The size expected is a formula on what is known at the minute, made each year from the days before: India VIX, how far the index has moved today so far, yesterday, and the week. In a first look over 1,401 free days India VIX alone explained 59 of 100 parts of how the rest of the day differs in size, with the day so far and the last days 66; after a lively first half hour the rest of the day is about 12% larger than India VIX says, after a quiet one 10% smaller. When India VIX is twice as high, ordinary 5-minute moves are about twice as large and the rarest about three times, so jumps are scaled as well.
 
-**5. Volatility.** At a run's start the path has a smile. Inside the run the measured rule moves it by the index's move and the minutes since the run began (between the measured times the drift and both dials, the one for time and the one of the answer, are a straight line), and volatility's own part **of the same past minutes** is put on top: the height by a ratio, the tilt by a difference. The run's end is the next run's start.
+**5. Volatility.** At a run's start the path has a smile. Inside the run the measured rule moves it by the index's move and the minutes since the run began (between the measured times the drift and both dials, the one for time and the one of the answer, are a straight line), and volatility's own part **of the same past minutes** is put on top: the height by a ratio, the tilt by a difference. The own part is worked out here, from the run's start, or the play's inside a run: what the past day's smile did, less what the rule says for that day's own move and minutes ([T10](measure.md#the-definitions)). So one past day alone gives that day back. The run's end is the next run's start; the rule is therefore never asked for more than 120 minutes. **A mark that is missing stays missing:** a run that would cross it is not drawn from that day; it is counted, never bridged.
 
 **6. The same dice.** Path *i* in run *k* has its own stream of numbers, from the seed, *i* and *k* alone. It tries past days in that stream's order and takes the first whose weight beats the number beside it. At the next minute the stream is the same and the weights hardly moved, so nearly every path keeps its past day: the cloud moves because the market moved.
 
@@ -192,9 +192,12 @@ The speeds are [the reports'](../../../../engine/reports/2026-12-25/what-if-in-p
 
 ### T14: the table of past minutes
 
-`past.rs`; `/app/data/whatif/minutes/<UNDERLYING>.parquet`, `ssp_schema` 1, one row a trading day and minute: `date`, `minute`, `expiry`, `days_left`, `spot_paise`, `vix_x100`, `own_height`, `own_tilt`, `own_bend`, `gap` (null where unknown; the last four at each 5-minute mark only, the gap as the median of its five minutes), and the rule's version in the file's metadata. Written by the `market_scan` job after its candle listing: the days it lacks, or all of them when the rule's version changed, to a `.partial` file and renamed. An earlier release ignores the folder; the file can always be made again. In memory it is held once for all sessions as columns of `f32`.
+`past.rs`, `past_table.rs`, `past_file.rs`, `past_days.rs`; `/app/data/whatif/minutes/<UNDERLYING>.parquet`, `ssp_schema` 1, one row a trading day and minute, the first at the open with the day's first price: `date`, `minute` (of the day, when the value stands), `expiry`, `days_left`, `spot_paise`, `vix_x100`, and at each 5-minute mark `height_left`, `tilt`, `bend`, `gap` (null where unknown). Written by the `market_scan` job after its candle listing: the days it lacks, a span the scan was asked to read again, or all of them when the table's own version changed, to a `.partial` file and renamed. A failure here harms no other part of the scan and is told in its summary. It reads the server's own admin rows, so a day before the first `cm` session row is absent and named `no_session`. An earlier release ignores the folder; the file can always be made again. In memory it is held once for all sessions as columns of `f32`. NIFTY alone, and its free days alone, until 2024 has been opened for the paths. `check whatif past --candles <dir> --admin <file> --out <dir>` makes the same file elsewhere, with its counts in `past.json`; T21 needs it.
 
-Tests: a day added leaves the others' bytes; a changed rule rewrites; a day whose chain is refused is absent and named; `days_before(D)` never yields D. Control: yield D.
+- **The smile as it stood, not what the rule left over.** The dials after 60 minutes are not those after 5 taken twelve times, so own parts of 5 minutes do not add up to a run, and a play may begin inside one. `height_left` is the height times the root of the time left, the usual move of all that is left; tilt and bend are counted in that move. So no number of the table hangs on the rule or on the clock, and neither ever rewrites it.
+- **The gap** is the logarithm of the forward over the index, the middle one of the mark's five minutes. A minute counts if at least 3 strikes have call and put and its forward lies within 3% of the index; a mark needs 3 of its 5. While a settlement is averaged there is none.
+
+Tests: a day added leaves the others' rows; another version rewrites; a day whose chain is refused is absent and named; each number is the measuring's own reading; no locked file is opened; `days_before(D)` never yields D. Control: yield D.
 
 ### T15: what is known at a minute
 

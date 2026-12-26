@@ -1,11 +1,13 @@
+use crate::archive::copy_tree;
 use crate::db::TestDatabase;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use ssp_app::catalogue::{Catalogues, Sources};
-use ssp_app::jobs::{market as job_market, market_scan};
+use ssp_app::jobs::{market as job_market, market_scan, past_minutes};
 use ssp_core::catalogue::build::Query;
 use ssp_core::market_table::rows::MarketRow;
 use ssp_core::results::table::read_table;
+use ssp_core::tables::RiskFreeRateRow;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -242,6 +244,42 @@ async fn after_a_scan_the_catalogue_lists_every_stock() {
             "RELIANCE",
             "ZYDUSLIFE"
         ]
+    );
+    database.drop(Some(pool)).await;
+}
+
+#[tokio::test]
+async fn the_scan_s_job_adds_the_past_s_minutes_from_the_candle_root_and_the_admin_rows() {
+    let (database, pool) = TestDatabase::migrated().await;
+    let (data, candles) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let root = candles.path().to_path_buf();
+    for folder in ["CHAIN/NSE/NIFTY", "INDEX/NSE/NIFTY", "INDEX/NSE/INDIAVIX"] {
+        let year = format!("1MIN/{folder}/2025");
+        copy_tree(
+            &fixtures().join("candles/WHATIF").join(&year),
+            &root.join(&year),
+        );
+    }
+    let mut inputs = job_market::inputs(&pool, data.path(), &json!({}))
+        .await
+        .unwrap();
+    inputs.rates.push(RiskFreeRateRow {
+        id: 1,
+        effective_from: date!(2010 - 01 - 01),
+        rate_ppb: 60_000_000,
+    });
+    let stop = Arc::new(AtomicBool::new(false));
+    let first = past_minutes::add(&pool, &root, &inputs, &stop).await;
+    assert_eq!(
+        (&first["days"], &first["added"]),
+        (&json!(1), &json!(1)),
+        "{first}"
+    );
+    assert!(data.path().join("whatif/minutes/NIFTY.parquet").exists());
+    let second = past_minutes::add(&pool, &root, &inputs, &stop).await;
+    assert_eq!(
+        (&second["days"], &second["added"]),
+        (&first["days"], &json!(0))
     );
     database.drop(Some(pool)).await;
 }

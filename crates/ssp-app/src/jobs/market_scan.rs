@@ -3,6 +3,7 @@ use crate::clock::Clock;
 use crate::db::source_days;
 use crate::http::chain_expiries::ChainExpiries;
 use crate::jobs::market::{self, MarketInputs};
+use crate::jobs::past_minutes;
 use crate::jobs::runner::{Handler, Outcome, StopOnDrop};
 use crate::jobs::transcode;
 use crate::scan_summary::{ArchiveTally, candle_summary, refused_candle};
@@ -60,7 +61,7 @@ impl MarketScan {
         if let Err(error) = catalogues.rebuild(pool, &self.sources, now).await {
             tracing::warn!("market_scan: the catalogue was not rebuilt: {error}");
         }
-        let summary = summary?;
+        let mut summary = summary?;
         if let Some(cache) = &self.cache {
             let archive = &self.sources.archive;
             let queued = transcode::queue_days(pool, cache, archive, catalogues, &summary, now);
@@ -70,6 +71,7 @@ impl MarketScan {
         }
         if let Some(root) = self.sources.candles.clone() {
             let expiries = self.chain_expiries.clone();
+            summary["past_minutes"] = past_minutes::add(pool, &root, &inputs, &stop).await;
             let stopped = move || stop.load(Ordering::Relaxed);
             blocking(move || expiries.read_indices(&root, stopped)).await?;
         }

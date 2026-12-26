@@ -410,6 +410,7 @@ Numbered SQL files in `migrations/`: `0001_init.sql` (the first tables), `0002_s
                                               withdrawn list, kept on disk until the local session removes it
   market/daily/<UNDERLYING>.parquet           the per-day market table, written by market_scan (below)
   market/minutes/<UNDERLYING>.parquet         the per-minute market table, written beside it (below)
+  whatif/minutes/<UNDERLYING>.parquet         the what-if's past minutes, written by market_scan (E34, market.md T14)
   lots/dhan/<date>.csv.zst                    Dhan's master as downloaded that day, whole, zstd level 9 (SIM-8, D59); written as
                                               <date>.csv.zst.partial in the same folder and renamed; a second download that day replaces it
   candle-expiries/1MIN/<EXCHANGE>/<NAME>.json   the expiry each candle chain file's header holds, by date, with the size and time
