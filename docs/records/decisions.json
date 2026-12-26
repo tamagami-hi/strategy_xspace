@@ -6099,28 +6099,26 @@
       "id": "REL-6",
       "group": "plans",
       "section": "Releases",
-      "text": "Release numbers follow SemVer from 1.0.0. v0.2.0 stays as tagged and deployed: it is the first stable release and is not retagged. The next release, with E16, E17 and E18, is 1.0.0. After that:\n- major (2.0.0) for a breaking change: a stored format the previous release cannot read (rule 9), a fresh start like REL-5, or a migration with no rollback;\n- minor (1.1.0) for new features;\n- patch (1.0.1) for fixes.",
-      "since": "2026-12-17",
-      "status": "decided, not built",
-      "state": "decided, not built",
+      "text": "Release numbers follow SemVer from 1.0.0. v0.2.0 stays as tagged and deployed: it is the first stable release and is not retagged.\n- major (2.0.0) for a new chapter of the app, on the operator's word, as What if is; and for a breaking change: a stored format the previous release cannot read (rule 9), a fresh start like REL-5, or a migration with no rollback;\n- minor (1.1.0) for new features;\n- patch (1.0.1) for fixes.\nSince a major number no longer says by itself that live cannot go back, **the first line of every release's notes says whether it can go back to the release before it** (2026-12-26).",
+      "since": "2026-12-26",
+      "status": "in force, changed 2026-12-26",
+      "state": "in force",
       "by": "operator",
-      "on": "2026-12-17T17:32:58.022Z",
-      "said": "\"technically for the versions this should have been 1.0.0 (the one with the release on live now, because it was major breaking change) and following with the new additional feature this should have gone to 1.x.y where x is as per the features added, and y are patches.\" Then: \"ok go with your proposed versionings.\"",
+      "on": "2026-12-26T08:25:46.055Z",
+      "said": "\"yes i would like to do this for tthe whatif engine cause if brings a lot to the table.\", to: \"If you choose 2.0.0, I'd change the rule in two places: 1. The first number also changes for a new chapter of the app, so MCX trading becomes 3.0. 2. The first line of every release note says whether you can go back safely\". The rule itself, 2026-12-17: \"ok go with your proposed versionings.\"",
       "via": {
-        "session": "279d5a2d-1bb4-4026-be58-22e21c1d39ac",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude-opus main session"
+        "agent": "claude-opus-5-6"
       },
       "confirmed": {
-        "at": "2026-12-18T01:58:01.689Z"
+        "at": "2026-12-26T08:26:15.710Z"
       },
       "accept": [
-        "The next release is tagged v1.0.0 and its images are named 1.0.0",
-        "release_manager's docs say how major, minor and patch are chosen"
+        "the first line of each release's notes from 2026-12-26 on says whether live can go back"
       ],
       "paths": [
-        "release_manager/**",
-        "Cargo.toml"
+        "release_manager/**"
       ]
     },
     {
@@ -7239,20 +7237,20 @@
     {
       "id": "PRJ-28",
       "group": "plans",
-      "text": "**Trading MCX is StrategySpace's next major version, 2.x.y, and is not started now** (2026-12-25). It waits until the current list is shorter, and then begins with a plan, since the engine is frozen. Until then MCX is only collected: FYERS' history as day files (SRC-27), and Dhan's live contracts by its nightly job.",
-      "since": "2026-12-24",
+      "text": "**Trading MCX is StrategySpace's major version after What if, 3.x.y, and is not started now** (2026-12-25; the number 2026-12-26, when What if took 2.0.0). It waits until the current list is shorter, and then begins with a plan, since the engine is frozen. Until then MCX is only collected: FYERS' history as day files (SRC-27), and Dhan's live contracts by its nightly job.",
+      "since": "2026-12-26",
       "status": "decided, not started; waits for the operator's word",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-24T19:41:44.124Z",
-      "said": "\"yes mcx trading, i mean this was the next major update for strategyspace i was thinking of making it in version 2.x.y for strategy space but not now, after the current list thins a little bit. but dhan should download mcx data if available.\"",
+      "on": "2026-12-26T08:25:59.778Z",
+      "said": "\"yes mcx trading, i mean this was the next major update for strategyspace i was thinking of making it in version 2.x.y for strategy space but not now, after the current list thins a little bit. but dhan should download mcx data if available.\" Then, 2026-12-26, for 2.0.0 as What if's number, after being told that MCX trading becomes 3.0: \"yes i would like to do this for tthe whatif engine cause if brings a lot to the table.\"",
       "via": {
-        "session": "c75c17c8-fc15-4ef3-838c-7625eb1546c0",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
         "agent": "claude-opus-5-6"
       },
       "confirmed": {
-        "at": "2026-12-25T04:53:32.011Z"
+        "at": "2026-12-26T08:26:16.682Z"
       }
     },
     {
@@ -8125,6 +8123,9 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-26T07:45:48.129Z"
+      },
       "accept": [
         "after a fast move the page names the peak, its minute and the index level it takes now to reach it again, counting what the move itself does to volatility",
         "the loss since the peak is split into index, time and volatility, and the three add up",
@@ -8151,6 +8152,9 @@
         "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
         "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T07:45:49.400Z"
       },
       "accept": [
         "the marks are worked out by code and proven on made-up markets before the rule is tried on a real option price",
@@ -8179,10 +8183,105 @@
         "track": "main",
         "agent": "claude-opus-5-6"
       },
+      "confirmed": {
+        "at": "2026-12-26T07:45:50.634Z"
+      },
       "accept": [
         "a window of equal minutes still counts a third of its clock",
         "ahead of the window and inside it the two forms meet at 15:00",
         "the plan says how the fault was found"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
+    },
+    {
+      "id": "REL-8",
+      "group": "platform",
+      "section": "Releases",
+      "text": "**What if goes to live whole, as one release, and that release is 2.0.0** (2026-12-26): the simulator, its page, the Greeks at work, the peak of a fast move and the nights to the expiry (E34, all tasks before T35) ship together, and no part of the page reaches live before. It is a new chapter of the app: until now it tested strategies on the past, and What if shows what could have happened instead. Until then it is tried on the test stack. A fix that live needs in between goes out as a patch, which may carry the measuring command, since that is on main and no page shows it.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T08:25:45.679Z",
+      "said": "\"i am thinking of making the what if engine ship with versioned 2.0.0 what are your thoughts on this one\", then, after the reasons for 1.13.0 and for 2.0.0: \"yes i would like to do this for tthe whatif engine cause if brings a lot to the table.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T08:25:50.018Z"
+      },
+      "accept": [
+        "T34 is finished before T35",
+        "one release holds every page and route of What if",
+        "the test stack has shown the whole of it to the operator first",
+        "the release is tagged v2.0.0 and its notes say in the first line whether live can go back to the release before it"
+      ],
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
+        "release_manager/**"
+      ]
+    },
+    {
+      "id": "ENG-36",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The engine of What if gets six additions from the research, in this order, each kept only if it passes a test written down before it is built** (2026-12-26). (1) The Greeks at work, in rupees: what the index, time, volatility with the smile and the futures gap have added to a premium or taken from it so far, summed minute by minute, so that the parts are the price to the paisa. (2) A clock that learns: at the start of each year it takes, of all days alike or a day's weight halving every 1,000, 500, 250, 125 or 60 trading days, the one that would have fitted best on the free days before that year, from the index alone. (3) Volatility that cools after a fast move, built only if the check on the free days (T44) asks for it. (4) Paths that remember their last hour, in two forms beside the eight of the plan; T21 chooses. (5) The futures gap, the smile's tilt and its bend carried along a path and fading, where only the height of volatility is added run by run. (6) The last half hour of a monthly expiry day by its own size. A new force stays only if it lowers the average miss by at least 1% in 90 of 100 redraws, or makes the paths pass a judging table they failed without it and makes the average miss no worse (at most 0.5% at the upper end of its 90% range), with both edges held, each by itself; (5) has a pass of its own, the spread of each over the day. Two tables judge the paths: the hour after a fall and after a rise, three figures within 7.5% and within 10% where two runs meet, and the four counts of the way back (T45). **2024 stays shut until (2) and (3) are settled,** later than the plan. **One order is loosened:** the check after a fast move, the table of past minutes (T14) and the guard against looking ahead (T15) are built once the free days pass, before 2024 is opened; whatever draws a path or shows a price still waits for it. The three marks of ENG-34 stay. The proof of time and the measuring run again with the new clock. Left out: hedging that pushes the index.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T08:07:29.370Z",
+      "said": "\"Yes, build it\", asked as: \"May we build the engine as this page says?\" after the one page with the six additions, 2024 staying shut longer, some code built before 2024 is opened, and the tables that judge the paths",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T08:25:51.827Z"
+      },
+      "accept": [
+        "the clock's memory is chosen by the rule, from the index alone, and no later day changes an earlier year's choice",
+        "the parts of a premium add up to its price to the paisa at every minute",
+        "paths that forget fail the first table and whole past days in one piece pass it",
+        "2024 is opened only after the clock and the cooling are settled",
+        "each addition that fails its test is left out and the record says so"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "crates/ssp-app/src/check_whatif*.rs",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
+    },
+    {
+      "id": "ENG-37",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The volatility rule of What if may give old years less weight, chosen the same way as the clock** (2026-12-26): at the start of each year its dials take, of all days alike or a day's weight halving every 1,000, 500, 250, 125 or 60 trading days, the memory that would have done best on the free days before that year, and nothing of that year or later. The score it is chosen by stands in the plan before the run. All days alike stay while fewer than 250 free days are scored. The three marks of ENG-34 do not change. **It was allowed after the first run on the free days and before the second:** the first run passed every mark, and a look at its years apart showed that the rule had grown weaker after rises lately. So the free days can no longer prove this choice; the locked days do. Nothing else is tried on the free days after it.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T08:30:54.582Z",
+      "said": "\"Yes, allow it\", asked as: \"May the volatility rule give old years less weight, chosen the same way as the clock?\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T08:58:28.784Z"
+      },
+      "accept": [
+        "the choice of a year reads no day of that year or later, and a test proves it by changing them",
+        "the score is written in the plan before the run",
+        "the report names the memory each year's dials took",
+        "with all days alike chosen every number is the one before to the byte"
       ],
       "paths": [
         "crates/ssp-core/src/whatif/**",
@@ -8568,6 +8667,27 @@
       "was": "**What if shows how much of a premium time alone will take until the expiry, and the option's Greeks** (2026-12-26), as part of its engine. How it is worked out and shown is settled between the two sessions, from published work and from our own data, and written into the plan of E34 before it is built.",
       "replaced": "2026-12-25, by ENG-32",
       "why": "the same decision, its quote without a session's name"
+    },
+    {
+      "id": "REL-8",
+      "group": "platform",
+      "was": "**What if goes to live whole, as one release** (2026-12-26): the simulator, its page, the Greeks at work, the peak of a fast move and the nights to the expiry (E34, all tasks before T35) ship together, and no part of the page reaches live before. Its number is the next minor one at that time by REL-6: 1.13.0, unless another feature release goes out first. Until then it is tried on the test stack. A fix that live needs in between goes out as a patch, which may carry the measuring command, since that is on main and no page shows it.",
+      "replaced": "2026-12-26, by REL-8",
+      "why": "the operator chose 2.0.0 in place of 1.13.0 for What if"
+    },
+    {
+      "id": "REL-6",
+      "group": "plans",
+      "was": "Release numbers follow SemVer from 1.0.0. v0.2.0 stays as tagged and deployed: it is the first stable release and is not retagged. The next release, with E16, E17 and E18, is 1.0.0. After that:\n- major (2.0.0) for a breaking change: a stored format the previous release cannot read (rule 9), a fresh start like REL-5, or a migration with no rollback;\n- minor (1.1.0) for new features;\n- patch (1.0.1) for fixes.",
+      "replaced": "2026-12-26, by REL-6",
+      "why": "What if ships as 2.0.0 (REL-8): a major number now also names a new chapter of the app"
+    },
+    {
+      "id": "PRJ-28",
+      "group": "plans",
+      "was": "**Trading MCX is StrategySpace's next major version, 2.x.y, and is not started now** (2026-12-25). It waits until the current list is shorter, and then begins with a plan, since the engine is frozen. Until then MCX is only collected: FYERS' history as day files (SRC-27), and Dhan's live contracts by its nightly job.",
+      "replaced": "2026-12-26, by PRJ-28",
+      "why": "2.0.0 is What if's release (REL-8), so trading MCX becomes 3.x.y"
     }
   ]
 }

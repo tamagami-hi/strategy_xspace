@@ -15254,8 +15254,12 @@
           "id": "3 The days, their locks, and the record of an opening",
           "track": "whatif",
           "status": "landed",
-          "commit": "81abc11",
-          "also": [],
+          "commit": "005b004",
+          "also": [
+            "2a28c57",
+            "7e1a3ee",
+            "81abc11"
+          ],
           "brief": "docs/plans/next/board/e34-what-if/measure.md; T3 to T11 by the cloud agent on made-up days",
           "cites": [
             "ENG-30"
@@ -15267,12 +15271,13 @@
           "id": "4 The clock that counts how much the market moves",
           "track": "whatif",
           "status": "landed",
-          "commit": "c31e2b6",
+          "commit": "66fb570",
           "also": [
             "24077d5",
             "3b36a68",
             "4ce9521",
-            "571b2c2"
+            "571b2c2",
+            "c31e2b6"
           ],
           "checked": "tip",
           "landedAt": "2026-12-26T07:01:20.729Z"
@@ -15533,7 +15538,7 @@
           "id": "37 stage 1 checked before it is run: every check, the mathematics reviewed on its own, the faults fixed",
           "track": "whatif",
           "status": "landed",
-          "commit": "dc38556",
+          "commit": "db3bbca",
           "also": [
             "0792eb7",
             "096f03d",
@@ -15557,6 +15562,7 @@
             "af12a1b",
             "cef02fb",
             "cf926d5",
+            "dc38556",
             "edcfc9a"
           ],
           "brief": "local, when T3 to T11 are pushed and before T12. All checks on the branch's tip; the mathematics and the ideas read from the plan and the code by a reviewer who has not seen the builder's reasoning, worked examples done again by hand or by a second small program; faults fixed in commits on top; landed; a report on GitHub with passed or failed only, the numbers kept off it.",
@@ -15690,6 +15696,116 @@
           "cites": [
             "ENG-33"
           ]
+        },
+        {
+          "id": "47 The clock that learns",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "d984362",
+          "also": [],
+          "brief": "At the start of each year the clock takes, of all days alike or a day's weight halving every 1,000, 500, 250, 125 or 60 trading days, the one that would have fitted best on the free days before that year, from the index alone; under 250 scored days all alike. The plan's documents are made to say ENG-36.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "crates/ssp-app/src/check_whatif*.rs",
+            "docs/plans/next/board/e34-what-if/**",
+            "tests/**"
+          ],
+          "cites": [
+            "ENG-36",
+            "ENG-35"
+          ],
+          "checked": "tip",
+          "accept": [
+            "the choice of a year reads no day of that year or later, and a test proves it by changing them",
+            "the report names the memory each year took",
+            "with all days alike chosen every number is the one before to the byte"
+          ],
+          "landedAt": "2026-12-26T09:50:07.200Z"
+        },
+        {
+          "id": "48 What time alone takes, proven on BANKNIFTY",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "check whatif time on BANKNIFTY's expiry days with BANKNIFTY's own clock, on the free days; the run is local.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "crates/ssp-app/src/check_whatif*.rs"
+          ],
+          "cites": [
+            "ENG-36"
+          ],
+          "accept": [
+            "BANKNIFTY's own expiry days, monthly and weekly, are read from its chain",
+            "nothing of 2024 is read"
+          ]
+        },
+        {
+          "id": "49 The last half hour of a monthly expiry day by its own size",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "Drawn from every past day's last half hour, sized for the kind of day: monthly and weekly expiry days each by their own number, pulled toward every day's by how few they are, the ratio to the power n / (n + 30). Built last of the six. Weekly days were added on 2026-12-26, before any path was built.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "docs/plans/next/board/e34-what-if/**"
+          ],
+          "cites": [
+            "ENG-36"
+          ],
+          "accept": [
+            "the real size against the drawn one: its 90% range holds 1, for monthly and for weekly expiry days each",
+            "the spread of the settlement mean against the real one is in the pass",
+            "days that are no expiry day are unchanged to the byte"
+          ]
+        },
+        {
+          "id": "50 The rule's dials choose their memory",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "9ffaa66",
+          "also": [],
+          "brief": "At the start of each year the dials take, of all days alike or a day's weight halving every 1,000, 500, 250, 125 or 60 trading days, the memory that would have done best on the free days before that year. The score stands in measure.md before the run.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "crates/ssp-app/src/check_whatif*.rs",
+            "docs/plans/next/board/e34-what-if/**",
+            "tests/**"
+          ],
+          "cites": [
+            "ENG-37",
+            "ENG-36"
+          ],
+          "checked": "tip",
+          "accept": [
+            "the choice of a year reads no day of that year or later, and a test proves it by changing them",
+            "the report names the memory each year's dials took",
+            "with all days alike chosen every number is the one before to the byte"
+          ],
+          "landedAt": "2026-12-26T09:50:07.200Z"
+        },
+        {
+          "id": "51 The minute 15:00 inside its five minutes",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "66fb570",
+          "also": [],
+          "brief": "The clock learns the shares of the five minutes inside the slot of 15:00 from the same days and with the same weights as the rest; every other slot stays even. It also raises the weight of the settlement window as seen from before 15:00. Arithmetic of the settlement from the index alone, before the second run.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "docs/plans/next/board/e34-what-if/**",
+            "tests/**"
+          ],
+          "cites": [
+            "ENG-35",
+            "ENG-36"
+          ],
+          "accept": [
+            "the shares are learnt from earlier days alone",
+            "with even shares every number is the one before to the byte",
+            "the plan says that starts on five-minute steps before 15:00 move too"
+          ],
+          "landedAt": "2026-12-26T09:50:22.947Z"
         },
         {
           "id": "36 The close",
