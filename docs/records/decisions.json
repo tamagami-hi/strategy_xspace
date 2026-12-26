@@ -8451,13 +8451,13 @@
       "id": "ENG-43",
       "group": "engine",
       "section": "Decided",
-      "text": "**The average decides whether the new form of What if's price rule (ENG-38) may enter by day** (2026-12-26). It changes the mark ENG-42 took over from ENG-38, before the run on real prices and after the number itself had been looked at. The form corrects what the rule gets wrong on the average, and that is what the 2,000 paths are built on; a mark that counts single moments mostly counts the noise of prices. By day it may enter if all of this holds, old rule and new on the very same options: (1) in the test of what time alone takes, both parts of the further-out options that failed become trusted, and no trusted part is lost; (2) in each of those two parts, and in all further-out parts by day together, the new rule lies nearer in at least 95 of 100 redraws of whole days; (3) single predictions do not get worse, neither near nor further out: the upper end of what they are missed by more is at most 0.5%, whole weeks drawn again. **That options 1 to 3% away are missed by at least 10% less is no longer asked by day; it is still worked out and printed.** The three marks of ENG-34 stay. Days that made nothing still have to confirm the form before 2.0.0. The night is settled by itself, with the nights.",
+      "text": "**The average decides whether the new form of What if's price rule (ENG-38) may enter by day** (2026-12-26). It changes the mark ENG-42 took over from ENG-38, before the run on real prices and after the number itself had been looked at. The form corrects what the rule gets wrong on the average, and that is what the 2,000 paths are built on; a mark that counts single moments mostly counts the noise of prices. By day it may enter if all of this holds, old rule and new on the very same options: (1) in the test of what time alone takes, both parts of the further-out options that failed become trusted, and no trusted part is lost; (2) in each of those two parts, and in all further-out parts by day together, the new rule lies nearer in at least 95 of 100 redraws of whole days; (3) single predictions do not get worse by more than a little: the upper end of what they are missed by more is **at most 0.5% near the money and at most 2% further out**, whole weeks drawn again. **That options 1 to 3% away are missed by at least 10% less is no longer asked by day; it is still worked out and printed.** The three marks of ENG-34 stay. Days that made nothing still have to confirm the form before 2.0.0. The night is settled by itself, with the nights. **The growth is laid on the usual smile of the days before, not on the one just read,** so that the noise of a single moment is not made larger and today's rule stays as it is underneath.",
       "since": "2026-12-26",
       "status": "decided 2026-12-26, not built",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-26T12:29:42.623Z",
-      "said": "\"ok then average decides it then.\", asked as: \"Shall the average decide, with my added condition that single predictions may not get worse?\"",
+      "on": "2026-12-26T12:39:46.759Z",
+      "said": "\"Yes, 2%\", asked as: \"May further-out single predictions get worse by up to 2% instead of 0.5%?\"; before it, at 17:59: \"ok then average decides it then.\", asked as: \"Shall the average decide, with my added condition that single predictions may not get worse?\"",
       "via": {
         "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
@@ -8466,7 +8466,8 @@
       "accept": [
         "the report says passed or failed by the three conditions and names each of them",
         "the old mark of 10% is printed beside it and judges nothing by day",
-        "the three conditions stand in the plan before the run on real days"
+        "the three conditions stand in the plan before the run on real days",
+        "with no growth the new rule is today's rule to the byte, and the usual smile of a year comes from the days before it"
       ],
       "paths": [
         "crates/ssp-core/src/whatif/**"
@@ -8893,6 +8894,13 @@
       "was": "**What if's price rule is searched in finer steps, and gradients may do the searching** (2026-12-26). (1) The drift is searched in steps of 0.01 around its best, in today's rule and in the new form of ENG-38 alike, on the same open days of NIFTY and in the same run, so that the comparison stays fair; the number of ENG-38 and the one with the noise of single strikes allowed for are searched in steps of 0.01 too. No number is added by it. (2) New numbers that could make the engine better are looked for actively, and back propagation may be used to find their values, on NIFTY's open days. That is research: how many were tried is always said, and a number found this way enters the engine only after days it was not found on have judged it, by the marks and locks that stand. The numbers a release ships are still made by the engine's own code, the same to the byte on every run.",
       "replaced": "2026-12-26, by ENG-41",
       "why": "the quote named a person outside the project's records; the decision is the same"
+    },
+    {
+      "id": "ENG-43",
+      "group": "engine",
+      "was": "**The average decides whether the new form of What if's price rule (ENG-38) may enter by day** (2026-12-26). It changes the mark ENG-42 took over from ENG-38, before the run on real prices and after the number itself had been looked at. The form corrects what the rule gets wrong on the average, and that is what the 2,000 paths are built on; a mark that counts single moments mostly counts the noise of prices. By day it may enter if all of this holds, old rule and new on the very same options: (1) in the test of what time alone takes, both parts of the further-out options that failed become trusted, and no trusted part is lost; (2) in each of those two parts, and in all further-out parts by day together, the new rule lies nearer in at least 95 of 100 redraws of whole days; (3) single predictions do not get worse, neither near nor further out: the upper end of what they are missed by more is at most 0.5%, whole weeks drawn again. **That options 1 to 3% away are missed by at least 10% less is no longer asked by day; it is still worked out and printed.** The three marks of ENG-34 stay. Days that made nothing still have to confirm the form before 2.0.0. The night is settled by itself, with the nights.",
+      "replaced": "2026-12-26, by ENG-43",
+      "why": "The third condition allowed 0.5% further out as well. On made-up markets with prices as noisy as the real ones it refused a right form about every second time, since a rule that is right on the average does not also hit the middle of what can happen. Found and changed before any run on real prices."
     }
   ]
 }
