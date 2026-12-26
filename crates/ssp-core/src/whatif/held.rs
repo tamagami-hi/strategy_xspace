@@ -169,6 +169,7 @@ impl<'a> Held<'a> {
 
     pub fn ready(&self, question: Question, rule: &ChosenRule) -> Ready {
         let files = self.asked();
+        let read_for_study = question.studied(&files);
         let mut missing = self.trading.missing(&files);
         missing.retain(|date| question.judges(*date));
         let mut asked = files;
@@ -185,6 +186,7 @@ impl<'a> Held<'a> {
             days,
             ready: days - not_ready.len(),
             not_ready,
+            read_for_study,
         }
     }
 
@@ -307,6 +309,7 @@ pub struct Ready {
     pub days: usize,
     pub ready: usize,
     pub not_ready: LeftOut,
+    pub read_for_study: Vec<Date>,
 }
 
 #[cfg(test)]

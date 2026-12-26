@@ -44,7 +44,7 @@ fn an_exam_says_what_it_would_judge_and_opens_nothing_until_told() {
         ..dry(asks())
     };
     let expected = json!({"question": "rule_2024", "opened": false, "refused": null,
-        "days": 3, "ready": 1, "admin_rows_are_the_rule_s": true,
+        "days": 3, "ready": 1, "read_for_study": [], "admin_rows_are_the_rule_s": true,
         "not_ready": [{"reason": "day_not_held", "days": 1, "dates": ["2024-01-02"],
                        "first": "2024-01-02", "last": "2024-01-02"},
                       {"reason": "no_vix", "days": 1, "dates": ["2024-01-03"],
@@ -290,6 +290,7 @@ fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
                 "first": "2026-10-19", "last": "2026-10-28"}]),
         "27 October was read for study and is not asked for"
     );
+    assert_eq!(said["read_for_study"], json!(["2026-10-27"]));
     let quotes: PathBuf = place.path("quotes");
     whatif_archive::a_whole_monday(&quotes);
     let (code, said) = exam(ExamArgs {

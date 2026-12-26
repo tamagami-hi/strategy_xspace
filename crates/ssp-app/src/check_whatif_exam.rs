@@ -18,7 +18,7 @@ use ssp_core::whatif::report::{days_csv, examined_json, gaps_csv, reasons};
 use ssp_core::whatif::rule::ChosenRule;
 use ssp_core::whatif::versions::DialsOf;
 use std::path::Path;
-use time::OffsetDateTime;
+use time::{Date, OffsetDateTime};
 
 const ABOUT_THE_CLOSE: &str = "in the months of the closing auction, 2026-08-03 to 2026-12-06, \
     the close is 15:15. The options already look to the auction then, and their forward can stand \
@@ -49,6 +49,8 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
     let refused = refusal(&ready);
     let question = args.question.name();
     let same_admin_rows = rows.sha256 == chosen.rule.inputs.admin_sha256;
+    let studied = ready.read_for_study.iter().map(Date::to_string);
+    let studied: Vec<String> = studied.collect();
     let said = |opened: bool| {
         json!({
             "question": question,
@@ -58,6 +60,7 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
             "days": ready.days,
             "ready": ready.ready,
             "not_ready": reasons(&ready.not_ready),
+            "read_for_study": studied,
         })
     };
     if refused.is_some() {

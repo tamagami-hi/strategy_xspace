@@ -100,6 +100,8 @@ fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() 
         let judged = held.map(|date| question.judges(date));
         assert_eq!(judged, [false, true, false, true], "{question:?}");
         assert!(held.iter().all(|date| question.covers(*date)));
+        assert_eq!(question.studied(&held), [october, studied]);
+        assert_eq!(question.studied(&held[1..]), [studied], "from its files on");
     }
     assert_eq!(LeftOut::ReadForStudy.name(), "read_for_study");
 }

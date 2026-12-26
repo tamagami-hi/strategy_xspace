@@ -75,6 +75,13 @@ impl Question {
     pub fn judges(self, date: Date) -> bool {
         self.covers(date) && !READ_FOR_STUDY.contains(&date)
     }
+
+    pub(super) fn studied(self, files: &[Date]) -> Vec<Date> {
+        let span = files.first().zip(files.last());
+        let within = |date: &Date| span.is_some_and(|(first, last)| (first..=last).contains(&date));
+        let read = READ_FOR_STUDY.into_iter().filter(within);
+        read.filter(|date| self.covers(*date)).collect()
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -161,13 +168,7 @@ impl Opened {
         let question = self.question();
         let judged = |date| question.judges(date);
         let mut listed = listed(calendar, trading, judged, expiries);
-        let held = chain_dates(&calendar.days);
-        let span = held.first().zip(held.last());
-        let read = |date: &Date| {
-            let within = span.is_some_and(|(first, last)| (first..=last).contains(&date));
-            within && question.covers(*date)
-        };
-        let studied = READ_FOR_STUDY.into_iter().filter(read);
+        let studied = question.studied(&chain_dates(&calendar.days)).into_iter();
         let studied = studied.map(|date| (date, LeftOut::ReadForStudy));
         listed.left_out.extend(studied);
         listed.left_out.sort();
