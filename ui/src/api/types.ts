@@ -20,6 +20,7 @@ export interface Problem {
   problem?: string
   code?: string
   message?: string
+  words?: string
   kind?: string
   id?: string
   name?: string
