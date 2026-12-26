@@ -100,6 +100,11 @@ impl<D: PlayedDay> Told<'_, D> {
                 ));
             }
         }
+        if let Some(turned) = self.turned() {
+            told.push('\n');
+            told.push_str(&turned);
+            told.push('\n');
+        }
         told
     }
 }

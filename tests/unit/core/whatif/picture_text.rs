@@ -32,4 +32,10 @@ fn the_page_of_text_names_the_day_the_marks_and_every_option() {
     }
     assert!(text.contains("normal, straddle"));
     assert!(!text.contains("NaN"));
+    let turned = text.lines().last().unwrap();
+    assert!(
+        turned.starts_with("By 15:15 a fall of 0.66% or more"),
+        "{turned}"
+    );
+    assert!(turned.contains("of 53 paths"), "{turned}");
 }

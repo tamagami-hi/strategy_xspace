@@ -184,6 +184,7 @@ impl<D: PlayedDay> Told<'_, D> {
             "index_among_the_paths": within(&picture.edges),
             "lines": lines.collect::<Vec<Value>>(),
             "options": picture.options.iter().map(|drawn| self.option(drawn)).collect::<Vec<_>>(),
+            "days_that_turn": picture.turns.as_ref().map(|turns| self.turns(turns)),
             "paths_ten_percent_from_the_evening": picture.halted,
             "what_came": came.map(|closes| closes.index).collect::<Vec<Option<f64>>>(),
         })

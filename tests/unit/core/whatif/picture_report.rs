@@ -42,6 +42,11 @@ fn the_report_says_that_it_is_not_tested_and_holds_every_minute_and_what_came() 
         assert_eq!(line["table"]["close"], levels[315]);
         assert_eq!(line["straddle"]["start"], lines[0]["straddle"]["start"]);
     }
+    let turns = &report["days_that_turn"];
+    assert_eq!(turns["until"], json!("15:15"));
+    let down = &turns["on_the_paths"]["down_and_up"];
+    assert_eq!(down["of"], json!(DICE.paths));
+    assert_eq!(down["turned"], down["by_leg_and_way_back"]["0.75"]["0.75"]);
     let came = report["what_came"].as_array().unwrap();
     let close = play.today.logs[375].exp();
     assert!((came[315].as_f64().unwrap() - close).abs() < 0.01);
