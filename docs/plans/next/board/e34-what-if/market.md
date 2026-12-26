@@ -255,8 +255,9 @@ For each contract with a peak, the share of the 2,000 paths on which the price a
 
 - **Start:** on every free day with 0 or 1 day left, the first minute at which a fast move has given back a third of itself. That is known at that minute.
 - **One question a day** for a near and for a far option (0.5% and 2% from the index at the peak, proposed): was its peak reached again by the close? Judged are puts after falls and calls after rises; the other two are shown.
-- The days are put in three equal groups by the share the paths gave. In each the real number must lie within what whole days drawn again allow. **The limits are not fixed yet:** they are tried on made-up paths first and brought to the operator with what a right tool and a wrong one do under them, before any real day is asked.
-- What it can tell: a tool that says 20% where it is 35%. It does not notice 20% for 25%.
+- **Four counts judge:** puts after falls and calls after rises, near and far. The number of days on which the peak came back must lie within what a tool whose shares are right would meet in **98 of 100** tries, worked out from the shares themselves. *Proposed; the operator decides it before any real day is asked.*
+- **What that tells,** tried on 3,000 made-up fast days, 93 falls and 106 rises a history, as many as give back a third in time: a right tool passes all four in 95 of 100. One whose days are really 35% wilder than its paths passes in 2, really 20% calmer in 21, 20% wilder in 33, and one that lets the shock fade although it stays in 42. So it catches a tool that is clearly wrong and not one that is a little off. Limits tight enough to catch more would fail a right tool too often.
+- **Shown beside it:** the days in three equal groups by the share the paths gave, each with its count. As judges they catch less at the same price for a right tool.
 
 Until it has passed, the page shows no such percentage (line 13 of [the plan](README.md#what-is-decided)).
 
