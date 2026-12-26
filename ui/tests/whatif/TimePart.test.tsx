@@ -162,7 +162,7 @@ describe('the tab Time', () => {
       open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE, { peak: PEAK, missing: {} }) })
       const greeks = await screen.findByRole('region', { name: 'The Greeks' })
       expect(greeks.nextElementSibling).toBe(screen.getByRole('region', { name: 'The peak' }))
-      expect(lines()).toEqual(['If nothing moves at 6460 on, Peak 14:36 at 9320', 'Peak again at 1989465'])
+      expect(lines()).toEqual(['If nothing moves at 6460 on, Peak 14:36 at 9320', `Peak again at ${PEAK.level_to_see_it_again_paise}`])
     })
 
     it('draws the peak where it was and moves the level with the minute', async () => {

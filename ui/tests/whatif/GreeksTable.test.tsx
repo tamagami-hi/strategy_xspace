@@ -41,7 +41,10 @@ describe('the Greeks', () => {
   })
 
   it('has no column for a line that is not there, and says why one is not shown', () => {
-    const region = shown({ ...TRUSTED })
+    const { greeks } = TRUSTED
+    const lines = greeks && { ...greeks.lines, lower: null, upper: null, added: null }
+    const missing = { 'lines.lower': 'prices_not_passed', 'lines.upper': 'prices_not_passed', 'lines.added': 'no_added_line', 'lines.real': 'not_reached_yet' } as const
+    const region = shown({ ...TRUSTED, greeks: greeks && lines && { ...greeks, lines, missing } })
     expect(heads()).toEqual(['Now', 'Normal'])
     expect(region).toHaveTextContent("Lower and upper are not shown: the rule's prices have not passed their test.")
     expect(region).not.toHaveTextContent('Added')

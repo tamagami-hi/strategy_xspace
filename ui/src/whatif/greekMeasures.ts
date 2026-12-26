@@ -65,7 +65,8 @@ function named(lines: readonly WhatIfLineName[]) {
 }
 
 export function linesNotShown(lines: Readonly<Record<WhatIfLineName, GreeksAt | null>>, missing: Missing): string[] {
-  const absent = LINES.filter((line) => lines[line] === null && !SIMPLY_ABSENT.includes(missing[line]))
-  const reasons = [...new Set(absent.map((line) => missing[line]))]
-  return reasons.map((reason) => `${named(absent.filter((line) => missing[line] === reason))} not shown: ${reasonWords(reason)}.`)
+  const reasonOf = (line: WhatIfLineName) => missing[`lines.${line}`]
+  const absent = LINES.filter((line) => lines[line] === null && !SIMPLY_ABSENT.includes(reasonOf(line)))
+  const reasons = [...new Set(absent.map(reasonOf))]
+  return reasons.map((reason) => `${named(absent.filter((line) => reasonOf(line) === reason))} not shown: ${reasonWords(reason)}.`)
 }

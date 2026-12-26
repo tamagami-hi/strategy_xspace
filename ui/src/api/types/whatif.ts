@@ -12,6 +12,8 @@ export type WhatIfRefusedReason =
   | 'day_after_the_start'
 export type WhatIfReason =
   | WhatIfRefusedReason
+  | 'day_before_not_held'
+  | 'not_built_yet'
   | 'not_judged_yet'
   | 'too_early'
   | 'no_path_is_near'
@@ -24,6 +26,8 @@ export type WhatIfReason =
   | 'no_fast_move'
   | 'peak_not_judged_yet'
   | 'peak_failed'
+  | 'not_traded_since_the_move_began'
+  | 'no_price'
   | 'not_reached_yet'
   | 'no_added_line'
   | 'out_of_reach'
@@ -66,6 +70,7 @@ export interface WhatIfOffer {
   rule: WhatIfRule | null
   first_day: string | null
   days: { minutes: readonly string[]; seconds: readonly string[] }
+  expiry_days: readonly string[]
   refused: readonly { day: string; reason: DayRefusedReason }[]
   starts: { first: string; every_minutes: number; last: string }
   vix_groups: readonly (VixGroup & { below_x100: number | null })[]
@@ -79,7 +84,7 @@ export interface WhatIfOffer {
   named_days: readonly { day: string; words: string; reason?: DayRefusedReason }[]
   events_entered: Readonly<Record<string, boolean>>
   watch: { since: string; days: number; closed_outside: number; reason?: WhatIfReason }
-  spreads: { days: { fast_fall: number; fast_rise: number } }
+  spreads: { days: { fast_fall: number; fast_rise: number } } | null
   lot_sizes: readonly { from: string; units: number }[]
 }
 
@@ -130,7 +135,7 @@ export interface WhatIfNear {
 
 export interface WhatIfState {
   version: number
-  minute_ts: number
+  minute_ts: number | null
   left_out: number
   waiting: boolean
   refused: { reason: WhatIfRefusedReason; ts: number } | null
