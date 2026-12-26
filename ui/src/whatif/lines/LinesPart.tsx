@@ -39,7 +39,7 @@ function Figures({ session, setting, picture, position, switches }: WhatIfPartPr
     return <p className={styles.note}>The figures of the lines come with the picture.</p>
   }
   const isRealShown = span !== null && !failedFirst(spot)
-  const real = isRealShown ? [{ key: 'real', name: 'Real', figures, until: span.isWhole ? null : span.to }] : []
+  const real = isRealShown ? [{ key: 'real' as const, name: 'Real', figures, until: span.isWhole ? null : span.to }] : []
   return (
     <LineTable columns={[...lineColumns(tables), ...real]} strike={strike}>
       <div className={styles.note}>

@@ -1,18 +1,12 @@
 import { useMemo } from 'react'
 import type { PictureAnswer, PivotLevels, PivotName } from '../api/types/whatif'
 import { countText } from '../format/counts'
+import type { NamedLevel } from './charts/levels'
 import { dayText } from './lines/words'
-
-export interface PivotLine {
-  id: string
-  words: string
-  look: 'pivot'
-  paise: number
-}
 
 type Level = PivotLevels['levels'][number]
 
-const NONE: readonly PivotLine[] = []
+const NONE: readonly NamedLevel[] = []
 const NAMES: Partial<Record<PivotName, string>> = {
   low: 'Low of the day before',
   close: 'Close of the day before',
@@ -39,7 +33,7 @@ function wordsOf({ name, passed, reached_by: reached }: Level, paths: number, is
   return isJudged && passed === false && reached !== null ? `${known}: ${countText(reached)} of ${countText(paths)} paths reach it` : known
 }
 
-function pivotLines(picture: PictureAnswer | null, isJudged: boolean): readonly PivotLine[] {
+function pivotLines(picture: PictureAnswer | null, isJudged: boolean): readonly NamedLevel[] {
   const levels = spotOf(picture)?.pivots?.levels
   if (picture === null || levels === undefined) {
     return NONE

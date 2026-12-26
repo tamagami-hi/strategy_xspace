@@ -1,5 +1,6 @@
 import type { LineTable, PaiseAt } from '../../api/types/whatif'
-import { type DaySeries, reachedBy } from '../../replay/charts/daySeries'
+import type { DaySeries } from '../../replay/charts/daySeries'
+import { realDay } from '../charts/levels'
 
 export type LineFigures = Omit<LineTable, 'line'>
 export type Read = Pick<DaySeries, 'ts' | 'value'>
@@ -9,27 +10,21 @@ interface Point {
   paise: number
 }
 
-const MINUTE_MS = 60_000
 const HOUR_MS = 3_600_000
 const PAISE_PER_RUPEE = 100
 const PERCENT = 100
 const NOWHERE: PaiseAt = { paise: null, ts: null }
 
-function closeAt({ ts, value }: Read, minute: number) {
-  const at = reachedBy(ts, minute) - 1
-  const rupees = at >= 0 && ts[at] > minute - MINUTE_MS ? value[at] : null
-  return rupees === null ? null : Math.round(rupees * PAISE_PER_RUPEE)
+function closesOf(series: Read, from: number, to: number) {
+  const { minutes, levels } = realDay(series, from, { closes: to })
+  const closes = levels.map((level) => (level === null ? null : Math.round(level * PAISE_PER_RUPEE)))
+  const points = closes.flatMap((paise, at): Point[] => (paise === null ? [] : [{ ts: minutes[at], paise }]))
+  return { start: closes.at(0) ?? null, close: closes.at(-1) ?? null, points }
 }
 
-function minutesBetween(from: number, to: number) {
-  return Array.from({ length: Math.floor((to - from) / MINUTE_MS) + 1 }, (_, at) => from + at * MINUTE_MS)
-}
-
-function closesOf(series: Read, from: number, to: number): Point[] {
-  return minutesBetween(from, to).flatMap((ts) => {
-    const paise = closeAt(series, ts)
-    return paise === null ? [] : [{ ts, paise }]
-  })
+function straddleFigures(series: Read, from: number, to: number): LineFigures['straddle'] {
+  const { start, close, points } = closesOf(series, from, to)
+  return { start_paise: start, close_paise: close, ...endsOf(points) }
 }
 
 function furthest(points: readonly Point[], isFurther: (one: number, other: number) => boolean): PaiseAt {
@@ -58,18 +53,13 @@ function changeOf(start: number | null, close: number | null) {
 }
 
 export function lineFigures(spot: Read, straddle: Read | null, from: number, to: number): LineFigures {
-  const points = closesOf(spot, from, to)
-  const [start, close] = [closeAt(spot, from), closeAt(spot, to)]
+  const { start, close, points } = closesOf(spot, from, to)
   return {
     start_paise: start,
     close_paise: close,
     change_percent: changeOf(start, close),
     ...endsOf(points),
     largest_within_an_hour_paise: largestWithinAnHour(points),
-    straddle: straddle && {
-      start_paise: closeAt(straddle, from),
-      close_paise: closeAt(straddle, to),
-      ...endsOf(closesOf(straddle, from, to)),
-    },
+    straddle: straddle && straddleFigures(straddle, from, to),
   }
 }

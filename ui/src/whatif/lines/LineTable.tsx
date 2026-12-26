@@ -3,11 +3,13 @@ import type { LineTable as Drawn, PaiseAt, PathLineName } from '../../api/types/
 import { strikeText } from '../../format/strike'
 import { istTime } from '../../format/time'
 import styles from '../../styles/whatIfLines.module.css'
+import type { LineName } from '../charts/paint'
+import { LineSample } from './LineSample'
 import type { LineFigures } from './figures'
 import { levelText, percentText, pointsText, premiumText } from './figureText'
 
 export interface LineColumn {
-  key: string
+  key: LineName
   name: string
   figures: LineFigures | null
   until: number | null
@@ -77,6 +79,7 @@ export function LineTable({ columns, strike, children }: { columns: readonly Lin
             <td />
             {columns.map(({ key, name }) => (
               <th key={key} scope="col">
+                <LineSample name={key} />
                 {name}
               </th>
             ))}

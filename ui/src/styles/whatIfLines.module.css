@@ -105,6 +105,12 @@
   padding-top: var(--space-2);
   color: var(--color-text-2);
 }
+.sample {
+  display: block;
+  width: 1.75rem;
+  height: 0.25rem;
+  margin: 0 0 var(--space-1) auto;
+}
 .table small {
   display: block;
   color: var(--color-muted);

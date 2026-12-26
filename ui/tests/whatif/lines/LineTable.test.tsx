@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { PictureAnswer } from '../../../src/api/types/whatif'
+import { readChartTheme } from '../../../src/charts/chartTheme'
+import { lineLook } from '../../../src/whatif/charts/paint'
 import { FIRST_SWITCHES } from '../../../src/whatif/switches'
 import { PICTURE } from '../answers'
 import { json } from '../../pages/admin/serve'
@@ -32,6 +34,16 @@ describe('the table of the lines, on its side', () => {
     expect(row('Highest', 1)).toEqual(['146.0015:30', '133.7515:00', '150.6015:30', '136.6015:20'])
     expect(row('Lowest', 1)).toEqual(['133.7515:00', '129.1015:30', '133.7515:00', '131.2015:30'])
     expect(row('Close', 1)).toEqual(['146.00', '129.10', '150.60', '131.20'])
+  })
+
+  it('shows over each column the line as the charts draw it', async () => {
+    linesTab({ position: TWENTY_PAST })
+    await waitFor(() => expect(columns()).toContain('Real'))
+    const theme = readChartTheme()
+    const dashes = screen.getAllByRole('columnheader').slice(0, 5).map((each) => each.querySelector('line')?.getAttribute('stroke-dasharray'))
+    const looks = (['lower', 'normal', 'upper', 'added', 'real'] as const).map((name) => lineLook(name, theme))
+    expect(dashes).toEqual(looks.map(({ dash }) => dash.join(' ')))
+    expect(new Set(dashes).size).toBeGreaterThan(3)
   })
 
   it('has no column for an added line that is not there', () => {
