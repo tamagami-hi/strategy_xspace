@@ -10,7 +10,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
 - `version` counts the pictures of a session. Two answers with different versions never go together. `409 what_if_moved` answers a `chain` or a `reading` asked with `&version=` of a picture that is gone.
 - `trusted` is `true`, `false` or `null`. `null` comes with `not_judged_yet`: the page then says that it is not tested yet.
 - Lines are named `lower`, `normal`, `upper` and `added`; `real` is the day itself up to the replay's second, for `chain` and `reading`.
-- `of` and `contract` are written `spot`, `atm_straddle`, `atm_iv`, `futures_gap` (the options' forward less the index, in paise), `ce:2000000`, `pe:2000000`, the strike in paise. In a chart of `atm_iv` the values are millionths of the yearly figure, 128000 for 12.8%, so that they are whole numbers as well.
+- `of` and `contract` are written `spot`, `atm_straddle`, `atm_iv`, `futures_gap` (the options' forward less the index, in paise), `ce:2000000`, `pe:2000000`, and for a strike or a contract of one's own `straddle:2000000` and `iv:pe:2000000`, the strike in paise. In a chart of `atm_iv` or of one contract's `iv` the values are millionths of the yearly figure, 128000 for 12.8%, so that they are whole numbers as well.
 
 ## The offer
 
@@ -27,6 +27,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
     "years": [2020, 2021, 2022, 2023, 2025, 2026],
     "bends": true
   },
+  "expiry_days": ["2023-03-16"],
   "first_day": "2020-01-02",
   "days": {"minutes": ["2023-03-15", "2023-03-16"], "seconds": ["2026-08-31"]},
   "refused": [{"day": "2024-06-04", "reason": "locked"}, {"day": "2019-05-23", "reason": "before_the_rule"}],
@@ -54,6 +55,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
 }
 ```
 
+- `expiry_days` are the held days that are an expiry.
 - A day in neither list of `days` is not held; one in `refused` is held and cannot be started, with the reason: `before_the_rule`, `locked`, `other_expiry`, `unread`.
 - `rule` is `null` when none is installed; the page then offers no start.
 - `marks` are the tests that stand in the plan: `null` while a test has not been judged.
@@ -66,7 +68,7 @@ The routes of [T24](market.md#t24-the-routes), each with one answer, so that the
 {"seed": 417, "line": {"kind": "target", "level_paise": 2005000, "at_ts": 1678873800000}}
 ```
 
-The four kinds of a line are `{"kind":"ordinary","which":7}`, `{"kind":"target","level_paise":2005000,"at_ts":…}`, `{"kind":"move","percent":1.5}` and `{"kind":"day","date":"2020-03-23","sized":true,"gap":false}`. `200`:
+The four kinds of a line are `{"kind":"ordinary","which":7}` (1, 3, 5, 7 or 9: the tenths, for the path that closes 200th, 600th, 1,000th, 1,400th or 1,800th of 2,000), `{"kind":"target","level_paise":2005000,"at_ts":…}`, `{"kind":"move","percent":1.5}` and `{"kind":"day","date":"2020-03-23","sized":true,"gap":false}`. `200`:
 
 ```json
 {
@@ -150,7 +152,7 @@ On a day by the second, where the real price stands among the paths at this seco
 
 ## The picture
 
-`GET /api/v1/replays/{id}/what-if/picture?of=spot,atm_straddle`, at most 8 at once:
+`GET /api/v1/replays/{id}/what-if/picture?of=spot,atm_straddle`, at most 8 at once; a view with more asks twice, and never shows two versions beside each other:
 
 ```json
 {
@@ -261,6 +263,8 @@ On a day by the second, where the real price stands among the paths at this seco
       "pivots": {
         "session": "2023-03-14",
         "levels": [
+          {"name": "central_lower", "paise": 1998200, "passed": false, "reached_by": null},
+          {"name": "central_upper", "paise": 1998560, "passed": false, "reached_by": null},
           {"name": "S3", "paise": 1974810, "passed": false, "reached_by": null},
           {"name": "S2", "paise": 1982545, "passed": false, "reached_by": null},
           {"name": "S1", "paise": 1990645, "passed": false, "reached_by": null},
@@ -537,12 +541,17 @@ On a day by the second, where the real price stands among the paths at this seco
     "price_paise": 6460,
     "worth_now_paise": 0,
     "time_value_paise": 6460,
-    "takes": [{"by_ts": 1678873500000, "paise": 125}, {"by_ts": 1678874400000, "paise": 250}, {"by_ts": 1678938600000, "paise": 2390}],
-    "makes_good": [{"by_ts": 1678873500000, "up_paise": null, "down_paise": -255}],
+    "takes": [
+      {"by": "minutes", "by_ts": 1678873500000, "paise": 125},
+      {"by": "close", "by_ts": 1678874400000, "paise": 250},
+      {"by": "next_morning", "by_ts": 1678938600000, "paise": 2390},
+      {"by": "expiry", "by_ts": 1678960800000, "paise": 6460}
+    ],
+    "makes_good": [{"by": "minutes", "by_ts": 1678873500000, "up_paise": null, "down_paise": -255}],
     "if_nothing_moves": [6460, 6455, 6445, 6435, 6430, 6420, 6410, 6405, 6395, 6385, 6380, 6370, 6360, 6355, 6345, 6335, 6330, 6320, 6310, 6305, 6295, 6285, 6280, 6270, 6260, 6250, 6245, 6235, 6225, 6220, 6210],
-    "part_so_far_paise": 165,
+    "part_so_far": {"lower": 165, "normal": 165, "upper": 165, "added": 165, "real": null},
     "trusted": null,
-    "missing": {"trusted": "not_judged_yet", "makes_good.up": "no_such_move"}
+    "missing": {"trusted": "not_judged_yet", "makes_good.up": "no_such_move", "part_so_far.real": "not_reached_yet"}
   },
   "greeks": {
     "picture": {
@@ -559,20 +568,66 @@ On a day by the second, where the real price stands among the paths at this seco
       "one_strike_down_with_the_smile_paise": null,
       "missing": {"with_the_smile": "prices_not_passed"}
     },
-    "line": {
-      "spot_paise": 2001125,
-      "price_paise": 5975,
-      "iv": 0.128,
-      "delta": -0.4709,
-      "gamma": 0.002434,
-      "theta_next_hour_paise": -85,
-      "vega_a_point_paise": 510,
-      "one_strike_up_paise": -2055,
-      "one_strike_down_paise": 2660,
-      "one_strike_up_with_the_smile_paise": null,
-      "one_strike_down_with_the_smile_paise": null,
-      "missing": {"with_the_smile": "prices_not_passed"}
-    }
+    "lines": {
+      "lower": {
+        "spot_paise": 1993175,
+        "price_paise": 10480,
+        "iv": 0.128,
+        "delta": -0.6607,
+        "gamma": 0.002248,
+        "theta_next_hour_paise": -80,
+        "vega_a_point_paise": 465,
+        "one_strike_up_paise": -3015,
+        "one_strike_down_paise": 3570,
+        "one_strike_up_with_the_smile_paise": null,
+        "one_strike_down_with_the_smile_paise": null,
+        "missing": {"with_the_smile": "prices_not_passed"}
+      },
+      "normal": {
+        "spot_paise": 2001125,
+        "price_paise": 5975,
+        "iv": 0.128,
+        "delta": -0.4709,
+        "gamma": 0.002434,
+        "theta_next_hour_paise": -85,
+        "vega_a_point_paise": 510,
+        "one_strike_up_paise": -2055,
+        "one_strike_down_paise": 2660,
+        "one_strike_up_with_the_smile_paise": null,
+        "one_strike_down_with_the_smile_paise": null,
+        "missing": {"with_the_smile": "prices_not_passed"}
+      },
+      "upper": {
+        "spot_paise": 2007760,
+        "price_paise": 3370,
+        "iv": 0.128,
+        "delta": -0.3163,
+        "gamma": 0.002169,
+        "theta_next_hour_paise": -75,
+        "vega_a_point_paise": 455,
+        "one_strike_up_paise": -1325,
+        "one_strike_down_paise": 1865,
+        "one_strike_up_with_the_smile_paise": null,
+        "one_strike_down_with_the_smile_paise": null,
+        "missing": {"with_the_smile": "prices_not_passed"}
+      },
+      "added": {
+        "spot_paise": 2005000,
+        "price_paise": 4330,
+        "iv": 0.128,
+        "delta": -0.3784,
+        "gamma": 0.002321,
+        "theta_next_hour_paise": -80,
+        "vega_a_point_paise": 485,
+        "one_strike_up_paise": -1615,
+        "one_strike_down_paise": 2190,
+        "one_strike_up_with_the_smile_paise": null,
+        "one_strike_down_with_the_smile_paise": null,
+        "missing": {"with_the_smile": "prices_not_passed"}
+      },
+      "real": null
+    },
+    "missing": {"lines.real": "not_reached_yet"}
   },
   "peak": null,
   "smile": {
@@ -609,8 +664,8 @@ On a day by the second, where the real price stands among the paths at this seco
 ```
 
 - `why`: the parts add up to `to_paise − from_paise`, and `by_the_minute` holds the same five from the picture's minute to `ts`, so they add up at every minute. On a line `left_over_paise` is 0, on `line=real` it is what the rule does not explain.
-- `time.takes` holds the horizons the day has: the next 15 and 60 minutes, 15:00, the close, and with a day left tomorrow's 09:20; one past the expiry is left out. `makes_good` has the same horizons, up and down, `null` with `no_such_move` where no move of the index can do it. `if_nothing_moves` is the dashed line of the contract's chart, `part_so_far_paise` what time has taken on this line up to `ts`.
-- `greeks.picture` stands at the picture's minute, `greeks.line` at `ts`. `theta_next_hour_paise` is over the next 60 minutes of trading.
+- `time.takes` holds the horizons the day has, each with its `by`: `minutes` (the next 15 and 60), `three` (15:00), `close`, `next_morning` (09:20, with a day left) and `expiry`; on an expiry day the close is the `expiry` and stands once. One past the expiry is left out. `makes_good` has the same horizons, up and down, `null` with `no_such_move` where no move of the index can do it. `if_nothing_moves` is the dashed line of the contract's chart, `part_so_far` what time has taken up to `ts`, for every line.
+- `greeks.picture` stands at the picture's minute, `greeks.lines` on every line at `ts`, so one request serves a minute of the pointer. A line that isn't there is `null` with `no_added_line`, the real day after the replay's second with `not_reached_yet`. `theta_next_hour_paise` is over the next 60 minutes of trading.
 - `range.by_the_rule_s_range_paise` is the price at both ends of the range of the rule's numbers.
 - `contract=atm_straddle` answers the same fields for the two together, without `smile`.
 - In the last half hour of an expiry day `smile` is `null`, with `part_of_the_settlement_is_known`.
@@ -631,4 +686,4 @@ After a fast move `peak` is not `null`:
 }
 ```
 
-Until its test has passed for this side, `level_to_see_it_again_paise`, `moves_still_paise` and `went` are `null`, with `peak_not_judged_yet`; a level further away than the rule was measured has `out_of_reach`.
+Until its test has passed for this side, `level_to_see_it_again_paise`, `moves_still_paise` and `went` are `null`, with `peak_not_judged_yet`, or `peak_failed` once it has been judged and failed; a level further away than the rule was measured has `out_of_reach`.

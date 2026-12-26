@@ -1,4 +1,4 @@
-use crate::whatif::alike::weight;
+use crate::whatif::alike::{COUNTS_FROM, weight};
 use crate::whatif::along::Told;
 use crate::whatif::behind::{Behind, Lent, Run, runs};
 use crate::whatif::cloud::Columns;
@@ -90,6 +90,7 @@ pub fn today(known: &Known) -> Walk {
 struct Ready {
     run: Run,
     told: Vec<[Told; Way::ALL.len()]>,
+    days: usize,
     weights: Weights,
     lent: Vec<Option<Lent>>,
 }
@@ -115,8 +116,10 @@ fn ready(
         then.map_or(0.0, |then| weight(vix, then))
     });
     let weights: Vec<f64> = weights.collect();
+    let count = |weight: &&f64| **weight >= COUNTS_FROM;
     Ok(Ready {
         run,
+        days: weights.iter().filter(count).count(),
         told: behind.told(run, dialled, evening).ok_or(NotKnown::NoRule)?,
         weights: Weights::of(&weights).ok_or(NotKnown::NoPastRun(run.from))?,
         lent,
@@ -129,6 +132,9 @@ pub fn paths(
     dialled: &dyn Dialled,
     dice: Dice,
 ) -> Result<Paths, NotKnown> {
+    if known.day() != behind.day() {
+        return Err(NotKnown::AnotherDay);
+    }
     let so_far = today(known);
     let from = so_far.last();
     let vix = known.india_vix().ok_or(NotKnown::NoVix)? / PERCENT;
@@ -143,7 +149,7 @@ pub fn paths(
     let mut drawn = Paths::of(from, count, columns);
     let taken = |ready: &Ready| RunDrawn {
         run: ready.run,
-        days: ready.lent.iter().flatten().count(),
+        days: ready.days,
         taken: vec![0; count],
     };
     drawn.runs = ready.iter().map(taken).collect();
@@ -181,9 +187,7 @@ pub fn paths(
                 let level = start * (logs[minute] - logs[from]).exp();
                 drawn.put((path, minute - from), (level, height, grown));
             }
-            if let Some((then, now)) = then.vix(run.from).zip(then.vix(run.to)) {
-                vix *= now / then;
-            }
+            vix *= lent.vix;
         }
     }
     Ok(drawn)

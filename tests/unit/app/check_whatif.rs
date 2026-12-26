@@ -34,6 +34,7 @@ pub(crate) fn remembers_every_day_alike(report: &Value) {
 
 pub(crate) fn small() -> Least {
     Least {
+        past_days: 10,
         clock_days: LeastDays {
             usual: 3,
             scored: 250,

@@ -1,4 +1,5 @@
 use super::*;
+use crate::tables::SessionRow;
 use crate::whatif::behind::Form;
 use crate::whatif::behind::tests::{
     MadeDay, REMEMBERS, RULE, VIX, World, height_at, left, made_day, others,
@@ -6,7 +7,7 @@ use crate::whatif::behind::tests::{
 use crate::whatif::made::weekdays;
 use crate::whatif::walk::tests::Bell;
 use time::Date;
-use time::macros::date;
+use time::macros::{date, time};
 
 const DICE: Dice = Dice {
     seed: 34,
@@ -73,6 +74,45 @@ fn a_day_on_which_trading_stood_still_lends_nothing_and_is_named() {
     let behind = drawn.world.behind(drawn.today.day, REMEMBERS);
     assert_eq!(behind.left_out, [(dates()[41], "index_stood_still")]);
     assert_eq!(behind.alike().len() + 1, whole.alike().len());
+}
+
+#[test]
+fn a_past_day_lends_only_up_to_the_last_minute_its_own_index_traded() {
+    let mut drawn = drawn(|at, bell| {
+        let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
+        (at % 4 == 1).then(|| made_day(day, bell, (1.0, 0.0, 0.1)))
+    });
+    let whole = drawn.paths(300, REMEMBERS);
+    let day = &mut drawn.world.days[41];
+    let level = day.logs[360];
+    day.logs[360..375].fill(level);
+    day.logs[375] = level + 0.01;
+    let of_that_day = drawn
+        .world
+        .sessions
+        .clone()
+        .into_iter()
+        .map(|row| SessionRow {
+            close: time!(15:15),
+            on_date: Some(dates()[41]),
+            ..row
+        });
+    drawn.world.sessions.extend(of_that_day);
+    let behind = drawn.world.behind(drawn.today.day, REMEMBERS);
+    assert_eq!(behind.left_out, []);
+    let days = |paths: &Paths| [0, 1].map(|run| paths.runs[run].days);
+    let [until, after] = days(&whole);
+    assert_eq!(days(&drawn.paths(300, REMEMBERS)), [until, after - 1]);
+}
+
+#[test]
+fn what_stands_behind_another_day_draws_nothing() {
+    let drawn = drawn(|_, _| None);
+    let known = drawn.world.known(&drawn.today, 60);
+    let other = left(dates()[139], dates()[140], 1);
+    let behind = drawn.world.behind(other, REMEMBERS);
+    let found = paths(&known, &behind, &RULE, DICE);
+    assert_eq!(found.unwrap_err(), NotKnown::AnotherDay);
 }
 
 #[test]

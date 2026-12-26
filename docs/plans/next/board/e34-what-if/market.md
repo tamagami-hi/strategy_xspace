@@ -331,7 +331,7 @@ Tests (`tests/integration/app/`): playing at 60 times, the pictures' minutes onl
 | `GET /api/v1/replays/{id}/what-if/chain` | `?line=normal&ts&spread=1` | the chain on a line at a minute, each price with its price at the start, IV in the app's yearly figure, `beyond` |
 | `GET /api/v1/replays/{id}/what-if/reading` | `?line=normal&ts&contract=pe:2500000` | the smile at the start and there, why the price moved, priced in against what came, the table |
 
-`line=real` answers `chain` and `reading` for the real day up to the replay's second. The page fetches `picture` when `state` brings a new `version`, one request for all charts in view, as the chain panel follows `chain_version`. Answers are compressed. An unknown value is `null` with its reason. **A link holds the seed and the rule's version;** opened under another version it says so and draws anew.
+`line=real` answers `chain` and `reading` for the real day up to the replay's second. The page fetches `picture` when `state` brings a new `version`, one request for the charts in view, or two where more than 8 are, never two versions beside each other, as the chain panel follows `chain_version`. Answers are compressed. An unknown value is `null` with its reason. **A link holds the seed and the rule's version;** opened under another version it says so and draws anew.
 
 Documents: [http-api](../../http-api.md) §7, [data-model](../../data-model.md) §3, [architecture](../../architecture.md) §2.
 

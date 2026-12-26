@@ -96,7 +96,9 @@ fn walks_are_the_table_s_days_before_and_a_week_is_five_trading_days_in_a_row() 
     let held = dates.iter().filter(|date| **date != missing);
     let table: Vec<PastMinute> = held.flat_map(|date| rows(*date, &spot, 1_450)).collect();
     let table = PastTable::of(&table);
-    let walks = Walks::of(&table, dates[13], &trading(&dates));
+    let last = |date: Date| Some(if date == dates[3] { 2 } else { 3 });
+    let walks = Walks::of(&table, dates[13], &trading(&dates), last);
+    assert_eq!((walks.days()[2].last(), walks.days()[3].last()), (3, 2));
     let found: Vec<Date> = walks.days().iter().map(|walk| walk.date).collect();
     let before: Vec<Date> = dates[..13]
         .iter()
