@@ -205,6 +205,7 @@ impl<D: PlayedDay> Told<'_, D> {
             "form": {
                 "run_minutes": self.behind.form.run,
                 "remembers": self.behind.form.remembers,
+                "one_size": self.behind.form.one_size,
                 "chosen": false,
             },
             "not_in_it": NOT_IN_IT,

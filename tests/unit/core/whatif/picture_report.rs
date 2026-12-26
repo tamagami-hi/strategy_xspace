@@ -21,7 +21,7 @@ fn the_report_says_that_it_is_not_tested_and_holds_every_minute_and_what_came() 
     assert_eq!(report["status"], json!("not tested yet"));
     let named = [&report["minute"], &report["days_left"], &report["paths"]];
     assert_eq!(named, [&json!("10:15"), &json!(1), &json!(DICE.paths)]);
-    let form = json!({"run_minutes": 120, "remembers": true, "chosen": false});
+    let form = json!({"run_minutes": 120, "remembers": true, "one_size": false, "chosen": false});
     assert_eq!(
         (&report["form"], &report["past_days_left_out"]),
         (&form, &json!({}))

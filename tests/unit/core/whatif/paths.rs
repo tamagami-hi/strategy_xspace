@@ -17,16 +17,16 @@ const DICE: Dice = Dice {
     least_past_days: 1,
 };
 
-struct Drawn {
-    world: World,
-    today: MadeDay,
+pub(super) struct Drawn {
+    pub world: World,
+    pub today: MadeDay,
 }
 
 fn dates() -> Vec<Date> {
     weekdays(date!(2022 - 01 - 03), 150)
 }
 
-fn drawn(lent: impl Fn(usize, &mut Bell) -> Option<MadeDay>) -> Drawn {
+pub(super) fn drawn(lent: impl Fn(usize, &mut Bell) -> Option<MadeDay>) -> Drawn {
     let (dates, mut bell) = (dates(), Bell::new(12));
     let mut days = others(&dates[..130], &mut bell);
     for at in 0..days.len() {
@@ -46,13 +46,13 @@ fn drawn(lent: impl Fn(usize, &mut Bell) -> Option<MadeDay>) -> Drawn {
 }
 
 impl Drawn {
-    fn paths(&self, at: usize, form: Form) -> Paths {
+    pub(super) fn paths(&self, at: usize, form: Form) -> Paths {
         let behind = self.world.behind(self.today.day, form);
         paths(&self.world.known(&self.today, at), &behind, &RULE, DICE).unwrap()
     }
 }
 
-fn one_day_lent(swing: f64) -> Drawn {
+pub(super) fn one_day_lent(swing: f64) -> Drawn {
     let the_day = |at: usize, bell: &mut Bell| {
         let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
         (at == 60).then(|| made_day(day, bell, (1.3, 0.1, swing)))
@@ -149,6 +149,7 @@ fn with_one_past_day_every_path_is_that_day_scaled() {
         Form {
             run: 60,
             remembers: false,
+            one_size: false,
         },
     ] {
         let paths = drawn.paths(45, form);
@@ -262,6 +263,7 @@ fn where_two_runs_meet_nothing_jumps() {
         Form {
             run: 60,
             remembers: true,
+            one_size: false,
         },
     );
     let ends: Vec<usize> = paths.runs.iter().map(|held| held.run.to - 30).collect();
@@ -363,18 +365,4 @@ fn days_that_come_after_change_no_path() {
     assert_eq!(drawn.paths(100, REMEMBERS), before);
     drawn.world.days[8] = made_day(drawn.world.days[8].day, &mut bell, (4.0, 1.0, 0.5));
     assert_ne!(drawn.paths(100, REMEMBERS), before);
-}
-
-#[test]
-fn a_form_that_asks_the_size_once_asks_it_for_the_rest_of_the_day() {
-    let drawn = one_day_lent(0.0);
-    let logs = &drawn.today.logs[..=60];
-    let size = |run: usize, remembers: bool| {
-        let behind = drawn.world.behind(drawn.today.day, Form { run, remembers });
-        behind.size(logs, 60, 0.14)
-    };
-    let whole = size(375, true);
-    assert_eq!([size(60, false), size(120, false)], [whole; 2]);
-    let [short, long] = [60, 120].map(|run| size(run, true));
-    assert!(short != whole && long != whole && short != long);
 }

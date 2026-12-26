@@ -26,6 +26,7 @@ use time::Time;
 const FORM: Form = Form {
     run: 120,
     remembers: true,
+    one_size: false,
 };
 
 struct Around<'a> {

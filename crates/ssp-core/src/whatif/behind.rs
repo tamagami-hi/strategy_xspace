@@ -158,6 +158,7 @@ impl Then {
 pub struct Form {
     pub run: usize,
     pub remembers: bool,
+    pub one_size: bool,
 }
 
 #[derive(Debug)]
@@ -177,6 +178,7 @@ pub struct Behind {
 pub struct Lent {
     pub walk: usize,
     pub size: f64,
+    pub moved: f64,
     pub vix: f64,
     pub own: Vec<f32>,
 }
@@ -297,6 +299,20 @@ impl Behind {
         })
     }
 
+    fn moved(&self, walk: &Walk, (from, to): (usize, usize)) -> f64 {
+        walk.squares(from, to).sqrt() / self.usual(1.0, (from, to))
+    }
+
+    pub fn of_the_rest(&self, then: &Then, from: usize) -> Option<f64> {
+        let (walk, to) = (self.walk(then), self.close());
+        let whole = walk.holds(from, to);
+        whole.then(|| self.moved(walk, (from, to)))
+    }
+
+    pub fn usual(&self, vix: f64, (from, to): (usize, usize)) -> f64 {
+        vix * self.formula.usual().between(from, to).sqrt()
+    }
+
     pub fn lent(
         &self,
         then: &Then,
@@ -328,6 +344,7 @@ impl Behind {
         Some(Lent {
             walk: then.walk,
             size,
+            moved: self.moved(walk, (run.from, run.to)),
             vix: ended / began,
             own: then.own(walk.logs(), run, told)?,
         })

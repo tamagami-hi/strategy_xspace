@@ -61,7 +61,7 @@ impl Usual {
         Self(means.collect())
     }
 
-    fn between(&self, from: usize, to: usize) -> f64 {
+    pub fn between(&self, from: usize, to: usize) -> f64 {
         let last = self.0.len() - 1;
         self.0[to.min(last)] - self.0[from.min(last)]
     }

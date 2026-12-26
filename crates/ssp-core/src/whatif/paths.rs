@@ -138,8 +138,13 @@ fn ready(
         from
     };
     let alike = behind.alike().iter();
+    let lends_its_size = behind.form.one_size && run.from == from;
     let lent: Vec<Option<Lent>> = alike
-        .map(|then| behind.lent(then, run, sized_at, dialled))
+        .map(|then| {
+            let lent = behind.lent(then, run, sized_at, dialled)?;
+            let rest = lends_its_size.then(|| behind.of_the_rest(then, from));
+            rest.is_none_or(|rest| rest.is_some()).then_some(lent)
+        })
         .collect();
     let then = behind.alike().iter().zip(&lent);
     let weights = then.map(|(then, lent)| {
@@ -222,6 +227,7 @@ pub fn paths(
         let (mut vix, mut height, mut grown) = (vix, cut.height, 1.0);
         drawn.put((path, 0), (start, height, grown));
         let sized = behind.size(&logs[..=from], from, vix);
+        let mut kept = None;
         for (at, ready) in ready.iter().enumerate() {
             let run = ready.run;
             let by_the_clock = run.from / behind.form.run;
@@ -235,7 +241,11 @@ pub fn paths(
                 true => behind.size(&logs[..=run.from], run.from, vix),
                 false => sized,
             };
-            let times = size / lent.size;
+            if behind.form.one_size && run.from == from {
+                let rest = behind.of_the_rest(&behind.alike()[day], from);
+                kept = rest.map(|rest| sized * rest / lent.size);
+            }
+            let times = kept.map_or(size / lent.size, |kept| kept / lent.moved);
             let (stood, began, by) = (logs[run.from], height, grown);
             let tilt = cut.tilt + drawn.fades.begin((at, path), day)[TILT];
             for minute in run.from + 1..=run.to {
@@ -272,3 +282,7 @@ impl Paths {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/paths.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/paths_size.rs"]
+mod size_tests;

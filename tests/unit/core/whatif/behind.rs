@@ -11,8 +11,7 @@ use crate::whatif::made::{Market, Truth, weekdays};
 use crate::whatif::past::{PastMinute, Smile};
 use crate::whatif::past_day::{NightKind, PastDay};
 use crate::whatif::played::{Closes, PlayedDay};
-use crate::whatif::spot::Minutes;
-use crate::whatif::spot::tests::sessions;
+use crate::whatif::spot::{Minutes, tests::sessions};
 use crate::whatif::walk::tests::{A_MINUTE, Bell, OPENS, trading};
 use std::collections::BTreeMap;
 use time::macros::date;
@@ -26,6 +25,7 @@ pub(crate) const RULE: OneRule = OneRule {
 pub(crate) const REMEMBERS: Form = Form {
     run: 120,
     remembers: true,
+    one_size: false,
 };
 
 #[derive(Debug, Clone)]
