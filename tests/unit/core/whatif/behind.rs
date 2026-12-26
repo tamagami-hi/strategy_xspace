@@ -198,9 +198,10 @@ impl PlayedDay for Played<'_> {
     }
 
     fn closes(&self, ends: u64) -> Closes {
+        let at = self.at(ends);
         Closes {
-            index: Some(self.index(self.at(ends))),
-            vix: Some(self.made.vix_at(self.at(ends))),
+            index: (!self.made.untold.contains(&at)).then(|| self.index(at)),
+            vix: Some(self.made.vix_at(at)),
         }
     }
 

@@ -14,9 +14,18 @@ const DICE: Dice = Dice {
 };
 
 pub(crate) fn asked<R>(
-    (play, today): (&Play, &MadeDay),
+    of: (&Play, &MadeDay),
     form: Form,
     starts: &[usize],
+    ask: impl FnMut(&Start<'_, Played<'_>>) -> R,
+) -> Vec<Answered<R>> {
+    asked_by(Asks::ToJudge, of, (form, starts), ask)
+}
+
+fn asked_by<R>(
+    asks: Asks,
+    (play, today): (&Play, &MadeDay),
+    (form, starts): (Form, &[usize]),
     ask: impl FnMut(&Start<'_, Played<'_>>) -> R,
 ) -> Vec<Answered<R>> {
     let (world, table) = (&play.world, play.world.table());
@@ -29,7 +38,7 @@ pub(crate) fn asked<R>(
         known: world.around(),
         table: &table,
         recent: Path::new(""),
-        asks: Asks::ToJudge,
+        asks,
     };
     let read = OneDay::with(&played, around, |_| {
         let yesterday = world.days.last().unwrap();
@@ -108,4 +117,29 @@ fn two_days_do_not_draw_by_the_same_dice() {
 
 fn date(day: u8) -> Date {
     Date::from_calendar_date(2022, time::Month::January, day).unwrap()
+}
+
+#[test]
+fn a_day_with_holes_is_judged_as_it_is_and_looked_at_only_while_a_tenth_is_missing() {
+    let play = play(1);
+    let found = |asks: Asks, untold: Vec<usize>, starts: &[usize]| {
+        let today = MadeDay {
+            untold,
+            ..play.today.clone()
+        };
+        let found = asked_by(asks, (&play, &today), (REMEMBERS, starts), |start| {
+            start.known.minutes_missing()
+        });
+        let found = found.into_iter().map(|answered| answered.found);
+        found.collect::<Vec<Result<usize, String>>>()
+    };
+    let refused = || Err("minutes_missing".to_string());
+    let look = |untold: Vec<usize>, starts: &[usize]| found(Asks::ToLook, untold, starts);
+    assert_eq!(look(vec![], &[60]), [Ok(0)]);
+    assert_eq!(look((10..16).collect(), &[60, 75]), [Ok(6), Ok(6)]);
+    assert_eq!(look((10..17).collect(), &[60, 90]), [refused(), Ok(7)]);
+    assert_eq!(look((40..47).collect(), &[90, 120]), [refused(), Ok(7)]);
+    assert_eq!(look((10..13).collect(), &[30, 29]), [Ok(3), refused()]);
+    let judged = found(Asks::ToJudge, (10..40).collect(), &[60]);
+    assert_eq!(judged, [Ok(30)]);
 }

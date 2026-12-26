@@ -86,7 +86,11 @@ impl<'a, D: PlayedDay> OneDay<'a, D> {
             timed: &self.timed,
             evening: self.before.evening,
         };
-        Known::at(self.day, second, stands)
+        let known = Known::at(self.day, second, stands)?;
+        match self.around.asks {
+            Asks::ToLook => known.held_well_enough(),
+            Asks::ToJudge => Ok(known),
+        }
     }
 
     pub fn day(&self) -> &'a D {

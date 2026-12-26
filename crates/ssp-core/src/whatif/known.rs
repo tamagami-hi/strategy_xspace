@@ -10,6 +10,8 @@ use time::Date;
 
 const A_MARK: u64 = MARK_EVERY as u64 * MINUTE;
 const VIX_IS_STEADY_AFTER: u64 = 15 * MINUTE;
+const HOUR: usize = 60;
+const HELD_OF_TEN: usize = 9;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum NotKnown {
@@ -33,6 +35,10 @@ pub enum NotKnown {
         "no past day like it holds every mark of the run that begins {0} minutes after the open"
     )]
     NoPastRun(usize),
+    #[error(
+        "{0} minutes of the index are missing, more than a tenth of the day or of its last hour"
+    )]
+    MinutesMissing(usize),
 }
 
 impl NotKnown {
@@ -47,6 +53,7 @@ impl NotKnown {
             Self::NoRule => "no_rule",
             Self::FewPastDays(_) => "few_past_days",
             Self::NoPastRun(_) => "no_past_run",
+            Self::MinutesMissing(_) => "minutes_missing",
         }
     }
 }
@@ -191,6 +198,27 @@ impl Known {
 
     pub fn vix_is_steady(&self) -> bool {
         self.second >= self.hours.open + VIX_IS_STEADY_AFTER
+    }
+
+    pub fn minutes_missing(&self) -> usize {
+        self.missing_since(self.hours.open)
+    }
+
+    fn missing_since(&self, from: u64) -> usize {
+        let ends = (from + MINUTE..=self.second).step_by(MINUTE as usize);
+        ends.filter(|ends| self.index.at(*ends).is_none()).count()
+    }
+
+    pub fn held_well_enough(self) -> Result<Self, NotKnown> {
+        let so_far = ((self.second - self.hours.open) / MINUTE) as usize;
+        let hour = so_far.min(HOUR);
+        let lately = self.missing_since(self.second - hour as u64 * MINUTE);
+        let missing = self.minutes_missing();
+        let is_held = |missing: usize, of: usize| 10 * (of - missing) >= HELD_OF_TEN * of;
+        match is_held(missing, so_far) && is_held(lately, hour) {
+            true => Ok(self),
+            false => Err(NotKnown::MinutesMissing(missing)),
+        }
     }
 
     pub fn india_vix(&self) -> Option<f64> {

@@ -131,3 +131,26 @@ fn walks_are_the_table_s_days_before_and_a_week_is_five_trading_days_in_a_row() 
     );
     assert_eq!(walks.last_week().map(|week| week[0].date), Some(dates[8]));
 }
+
+#[test]
+fn a_hole_counts_on_average_as_the_minutes_it_stands_for() {
+    let (mut whole, mut holed) = (0.0, 0.0);
+    let mut bell = Bell::new(9);
+    for _ in 0..4_000 {
+        let mut log = 0.0_f64;
+        let spot: Vec<Option<f64>> = (0..=60)
+            .map(|_| {
+                log += 0.0004 * bell.drawn();
+                Some(25_000.0 * log.exp())
+            })
+            .collect();
+        let mut missing = spot.clone();
+        missing[20..30].fill(None);
+        let day = date!(2026 - 12 - 28);
+        let [all, some] = [spot, missing].map(|spot| Walk::of(day, &spot, &[], None));
+        assert_eq!(some.squares(0, 29), all.squares(0, 19));
+        whole += all.squares(19, 30);
+        holed += some.squares(19, 30);
+    }
+    assert!((holed / whole - 1.0).abs() < 0.06, "{}", holed / whole);
+}
