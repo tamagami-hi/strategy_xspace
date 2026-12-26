@@ -15267,8 +15267,9 @@
           "id": "4 The clock that counts how much the market moves",
           "track": "whatif",
           "status": "landed",
-          "commit": "24077d5",
+          "commit": "c31e2b6",
           "also": [
+            "24077d5",
             "3b36a68",
             "4ce9521",
             "571b2c2"

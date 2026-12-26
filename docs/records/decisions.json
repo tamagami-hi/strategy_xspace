@@ -8162,6 +8162,32 @@
         "crates/ssp-core/src/whatif/**",
         "docs/plans/next/board/e34-what-if/**"
       ]
+    },
+    {
+      "id": "ENG-35",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**In the clock of What if the last half hour of an expiry day counts by how much of each move reaches the settlement's average** (2026-12-26), in place of a flat third: a step at a moment of the window counts with the square of the share of the window still to come. The third holds only if all minutes weigh alike, and the minute at 15:00 weighs far more than the others. The correction is arithmetic from the settlement rule and the index's own minutes and fits nothing. It was noticed because of a study of real option prices on expiry days, made before the first test of the measuring code; this stands in the plan. The first run of the test was stopped before it had a result, and nothing of it was read. The marks and limits stay as they are.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T07:18:11.243Z",
+      "said": "\"Yes, correct it\", asked as: \"May we correct the expiry clock before the first real test?\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "a window of equal minutes still counts a third of its clock",
+        "ahead of the window and inside it the two forms meet at 15:00",
+        "the plan says how the fault was found"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
     }
   ],
   "replaced": [
