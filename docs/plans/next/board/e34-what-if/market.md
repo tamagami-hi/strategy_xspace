@@ -398,6 +398,33 @@ Tests: on paths made by hand the share and the minute are right; a path that tou
 
 Tests: a day drawn by hand has its leg, its way back and its minutes; a rise is the mirror of a fall; a fall that is taken back before a larger one that is not is no turn; what lies before the start changes nothing; the same day counts the same read as a path; a market drawn from the tool's own paths passes both marks; paths that turn half as often as the days fail B10; paths whose volatility strays half as far after a low fail B11 and close the premiums alone, not the gate; a day cooler after falls and warmer after rises is not evened out; the low of an expiry day at 14:00 is not asked; fewer than 100 such paths are counted and not judged; the rank with 100 paths by hand. Controls: judge falls and rises together; take the plain quantile; let the leg begin at the open.
 
+### T64: the paths ranked by how close the market runs to them
+
+The operator, 27 December 2026: "the likeliness of the path the market is taking. Rank them with colors and scores with 1-100"; and of the test, "the final test for this will be with the locked days and we will check what those likeliness could mean" (UI-35). The page's half is E34:65.
+
+**One picture is kept,** the one of the minute the reader chose, and held against every minute since; the cloud goes on being drawn anew beside it. A new choice of the minute keeps a new picture.
+
+- **The distance** of a path at a minute is its level less the real index's, over half the width between the kept picture's edges at that minute; before the fifth minute the fifth one's width stands. The path's distance so far is the root of the mean of their squares, a minute weighing half of one 30 minutes later **[p]**. A minute without the index is passed over. A halted path has none and stands last.
+- **The score** is 100 · exp(−2 · distance), rounded, at least 1 **[p]**: 82 at a tenth of the half width, 55 at three tenths, 14 at the edge. It says how well the path has fitted so far. It is no place among the others, no per cent and no chance.
+- **The ten closest,** in the order of their distances. Before 15 minutes have passed there are none, `too_early`. Where the closest scores 55 or less the answer says `no_path_is_near`: the market runs like none of them.
+- How it moved and what its volatility did do not count. One definition; no second one is tried on the same days if it fails.
+
+**What it may claim.** The ten closest stand where the market stands now, and ten drawn by chance from the kept picture do not, so on any market, even one without memory, the ten miss less for their place alone. Two rivals are fair:
+
+- (a) the ten of the kept picture that merely stand nearest at this minute, whatever they did before;
+- (b) ten drawn by chance from the picture drawn anew at this minute.
+
+**The test, its marks fixed before a real day is read:**
+
+- The free days of the paths' marks. The picture of 09:45 is kept and read once a day, at 11:45.
+- A set of ten is scored as a set, at every 15 minutes from there to the close: the mean of how far each stands from the index, less half of the mean of how far they stand from each other (the fair CRPS), in the usual move from 11:45 to that minute; then the mean over the minutes. The plain miss would only prefer calm paths.
+- For (b) the mean over many draws of ten stands, so no luck of one draw decides.
+- **The word "likely" may stand only if** the ten miss at least 2 in 100 less than (a) and at least 2 in 100 less than (b) **[p]**, each in 95 of 100 redraws of whole days. Until then, and if it fails, the page says "closest so far".
+- Then once on the locked days, in the paths' own openings, by the same marks.
+- **Shown beside, judging nothing:** the same at 10:45, 12:45 and 13:45; by India VIX and by days left; the ten moved to the present price; and what a score was worth: by its height, how far the path stood from the index 15 and 60 minutes later and at the close.
+
+`ranked.rs`; the count in the command of T20, from the same pictures. Tests: a path the market takes is first with 100; the distance by hand, with its weights and the first five minutes; the score by hand; a missing minute, the first quarter of an hour, a halted path; on made-up days without memory neither rival is beaten, and on made-up days whose paths keep a drift of their own both are. Control: rank by the minute after the reading.
+
 ### T53: what if one share, or the banks, move
 
 The operator, 26 December 2026 (ENG-39): "all of what-if goes in as 2.0.0". The question asked is "what if this share, or the banks, move by x% in the next hour?", from the chosen minute. **It foretells nothing: it answers an if.** Nothing of the shares enters the paths otherwise.
