@@ -41,6 +41,7 @@ pub mod config;
 pub mod db;
 pub mod http;
 pub mod jobs;
+pub mod live;
 pub mod mcp;
 pub mod memory;
 pub mod peak;

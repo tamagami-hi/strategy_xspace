@@ -1,6 +1,7 @@
 pub mod resources;
 
 use crate::db::feed_role::{FeedLogin, FeedUrlError, parse_login};
+use crate::live::settings::LiveSetup;
 use std::fmt;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -79,6 +80,7 @@ pub struct AppConfig {
     pub limits: Limits,
     pub replays_per_user: i64,
     pub trials_per_sweep: i64,
+    pub live: LiveSetup,
     pub missing: Vec<&'static str>,
 }
 
@@ -273,6 +275,7 @@ impl AppConfig {
             limits,
             replays_per_user,
             trials_per_sweep,
+            live: LiveSetup::from_lookup(get),
             missing,
         })
     }

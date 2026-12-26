@@ -1,0 +1,184 @@
+use crate::config::Secret;
+use crate::live::code::next_step;
+use crate::live::settings::LiveSettings;
+use reqwest::header::{ACCEPT, ACCEPT_ENCODING, CONTENT_TYPE, HeaderValue};
+use reqwest::redirect::Policy;
+use reqwest::{Client, Response, StatusCode};
+use serde::Deserialize;
+use serde_json::json;
+use std::time::Duration as Wait;
+use time::{Duration, OffsetDateTime};
+
+const CONNECT_WITHIN: Wait = Wait::from_secs(3);
+const ANSWER_WITHIN: Wait = Wait::from_secs(10);
+const MOST_ANSWER_BYTES: usize = 8 * 1024;
+const MOST_TOKEN_BYTES: usize = 2048;
+const BROKER: &str = "kite";
+const AGENT: &str = concat!("ssp-app/", env!("CARGO_PKG_VERSION"));
+const NO_TOKEN_YET: &str = "no_token_yet";
+const CODE_USED: &str = "code_already_used";
+const KNOWN_ERRORS: [&str; 7] = [
+    "bad_request",
+    "unauthorized",
+    CODE_USED,
+    "locked",
+    "rate_limited",
+    NO_TOKEN_YET,
+    "not_configured",
+];
+const ASKED_AGAIN_AFTER: Duration = Duration::minutes(1);
+const MOST_SPENT_CODES: u8 = 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum Refusal {
+    #[error("the token service has no token yet")]
+    NotYet,
+    #[error("the code had been used already")]
+    CodeSpent,
+    #[error("the token service refused: {error} (HTTP {status})")]
+    Refused { status: u16, error: &'static str },
+    #[error("the token service's answer cannot be read")]
+    Unreadable,
+    #[error("the token service answered for another account")]
+    AnotherAccount,
+    #[error("the token service was not reached")]
+    Unreached,
+}
+
+impl Refusal {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::NotYet => NO_TOKEN_YET,
+            Self::CodeSpent => CODE_USED,
+            Self::Refused { error, .. } => error,
+            Self::Unreadable => "unreadable_answer",
+            Self::AnotherAccount => "another_account",
+            Self::Unreached => "unreached",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Next {
+    At(OffsetDateTime),
+    Never,
+}
+
+#[derive(Debug, Default)]
+pub struct Asking {
+    spent: u8,
+}
+
+impl Asking {
+    pub fn after(&mut self, refusal: Refusal, now: OffsetDateTime, until: OffsetDateTime) -> Next {
+        match refusal {
+            Refusal::NotYet if now + ASKED_AGAIN_AFTER <= until => {
+                Next::At(now + ASKED_AGAIN_AFTER)
+            }
+            Refusal::CodeSpent => {
+                self.spent += 1;
+                match self.spent < MOST_SPENT_CODES {
+                    true => Next::At(next_step(now)),
+                    false => Next::Never,
+                }
+            }
+            _ => Next::Never,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Granted {
+    broker: String,
+    client_id: String,
+    access_token: String,
+}
+
+#[derive(Deserialize)]
+struct Told {
+    error: String,
+}
+
+fn known(name: &str) -> &'static str {
+    let held = KNOWN_ERRORS.into_iter().find(|known| *known == name);
+    held.unwrap_or("unknown")
+}
+
+fn hidden(secret: &Secret) -> Result<HeaderValue, Refusal> {
+    let mut value = HeaderValue::from_str(&secret.0).map_err(|_| Refusal::Unreached)?;
+    value.set_sensitive(true);
+    Ok(value)
+}
+
+async fn bounded(mut response: Response) -> Result<Vec<u8>, Refusal> {
+    let mut held = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| Refusal::Unreadable)? {
+        held.extend_from_slice(&chunk);
+        if held.len() > MOST_ANSWER_BYTES {
+            return Err(Refusal::Unreadable);
+        }
+    }
+    Ok(held)
+}
+
+fn refused(status: StatusCode, body: &[u8]) -> Refusal {
+    let told = serde_json::from_slice::<Told>(body);
+    let error = told.map_or("unknown", |told| known(&told.error));
+    match (status, error) {
+        (StatusCode::SERVICE_UNAVAILABLE, NO_TOKEN_YET) => Refusal::NotYet,
+        (StatusCode::CONFLICT, CODE_USED) => Refusal::CodeSpent,
+        _ => Refusal::Refused {
+            status: status.as_u16(),
+            error,
+        },
+    }
+}
+
+fn granted(settings: &LiveSettings, body: &[u8]) -> Result<Secret, Refusal> {
+    let granted: Granted = serde_json::from_slice(body).map_err(|_| Refusal::Unreadable)?;
+    if granted.broker != BROKER || granted.client_id.to_uppercase() != settings.user_id.0 {
+        return Err(Refusal::AnotherAccount);
+    }
+    let token = granted.access_token.trim();
+    match (1..=MOST_TOKEN_BYTES).contains(&token.len()) {
+        true => Ok(Secret(token.to_string())),
+        false => Err(Refusal::Unreadable),
+    }
+}
+
+pub fn client() -> reqwest::Result<Client> {
+    Client::builder()
+        .redirect(Policy::none())
+        .no_proxy()
+        .user_agent(AGENT)
+        .connect_timeout(CONNECT_WITHIN)
+        .timeout(ANSWER_WITHIN)
+        .build()
+}
+
+pub async fn ask(
+    client: &Client,
+    settings: &LiveSettings,
+    now: OffsetDateTime,
+) -> Result<Secret, Refusal> {
+    let asked = json!({"client_id": settings.user_id.0, "totp": settings.seed.code_at(now)});
+    let request = client
+        .post(&settings.token_url.0)
+        .header("CF-Access-Client-Id", hidden(&settings.access_id)?)
+        .header("CF-Access-Client-Secret", hidden(&settings.access_secret)?)
+        .header(CONTENT_TYPE, "application/json")
+        .header(ACCEPT, "application/json")
+        .header(ACCEPT_ENCODING, "identity")
+        .body(asked.to_string());
+    let response = request.send().await.map_err(|_| Refusal::Unreached)?;
+    let status = response.status();
+    let body = bounded(response).await?;
+    match status {
+        StatusCode::OK => granted(settings, &body),
+        _ => Err(refused(status, &body)),
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/live/token.rs"]
+mod tests;
