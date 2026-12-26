@@ -304,6 +304,8 @@ fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
     assert_eq!(report["widest_spread"], 0.10);
     let close = report["about_the_close"].as_str().unwrap();
     assert!(close.contains("same for every rule"), "{close}");
+    let auction = report["about_the_auction"].as_str().unwrap();
+    assert!(auction.contains("August 2026 alone"), "{auction}");
     assert!(report["missed"]["quote_wide"].as_u64() > Some(0));
     assert_eq!(openings_of(&place)[0]["question"], "rule_quotes");
 }

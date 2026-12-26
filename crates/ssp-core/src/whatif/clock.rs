@@ -14,12 +14,14 @@ const AVERAGED_SHARE: f64 = 1.0 / 3.0;
 pub struct LeastDays {
     pub usual: usize,
     pub auctions: usize,
+    pub nights: usize,
 }
 
 impl LeastDays {
     pub const PLAN: Self = Self {
         usual: 200,
         auctions: 10,
+        nights: 10,
     };
 }
 
@@ -151,8 +153,10 @@ impl Sums {
         sum.mean().ok_or(NoClock::NoSlot)
     }
 
-    fn night(&self, kind: NightKind) -> Result<f64, NoClock> {
-        self.nights[kind as usize].mean().ok_or(NoClock::NoNight)
+    fn night(&self, kind: NightKind, least: LeastDays) -> Result<f64, NoClock> {
+        let known = self.nights[kind as usize];
+        let enough = known.days as usize >= least.nights;
+        known.mean().filter(|_| enough).ok_or(NoClock::FewNights)
     }
 
     fn auction(&self, least: LeastDays) -> Result<f64, NoClock> {
@@ -162,9 +166,9 @@ impl Sums {
             .ok_or(NoClock::FewAuctions)
     }
 
-    fn day(&self, stretches: &[Stretch]) -> Result<f64, NoClock> {
+    fn day(&self, stretches: &[Stretch], least: LeastDays) -> Result<f64, NoClock> {
         let within: f64 = stretches.iter().map(|stretch| stretch.weight).sum();
-        Ok(within + self.night(NightKind::Ordinary)?)
+        Ok(within + self.night(NightKind::Ordinary, least)?)
     }
 }
 
@@ -220,8 +224,8 @@ pub enum NoClock {
     FewAuctions,
     #[error("no index session is in force on one of its days")]
     NoHours,
-    #[error("a night of its kind stands on no earlier day")]
-    NoNight,
+    #[error("too few nights of a kind on its way stand before it")]
+    FewNights,
     #[error("a five-minute slot of its day traded on no earlier day")]
     NoSlot,
 }
@@ -232,7 +236,7 @@ impl NoClock {
             Self::FewDays => "few_past_days",
             Self::FewAuctions => "no_auction_weight",
             Self::NoHours => "no_index_hours",
-            Self::NoNight => "no_past_night",
+            Self::FewNights => "no_night_weight",
             Self::NoSlot => "no_past_slot",
         }
     }
@@ -274,7 +278,7 @@ impl Clock {
                 stretches.push(Stretch {
                     from: evening.to,
                     to: held.open,
-                    weight: sums.night(NightKind::between(days[at - 1], days[at]))?,
+                    weight: sums.night(NightKind::between(days[at - 1], days[at]), past.least)?,
                 });
             }
             for (slot, from) in (held.open..held.close).step_by(SLOT as usize).enumerate() {
@@ -292,7 +296,7 @@ impl Clock {
                 });
             }
             if at == 0 {
-                usual = sums.day(&stretches)?;
+                usual = sums.day(&stretches, past.least)?;
             }
         }
         for stretch in &mut stretches {

@@ -24,6 +24,10 @@ const ABOUT_THE_CLOSE: &str = "in the months of the closing auction, 2026-08-03 
     well away from the index. Part of the error at the close is that gap (gaps.csv), and it is \
     the same for every rule";
 
+const ABOUT_THE_AUCTION: &str = "the closing auction's weight in the clock rests on the auction \
+    days of August 2026 alone, because locked days never teach the clock. From so few days it is \
+    rough and can lie far from the true one. It is the same for every rule, and their order did \
+    not change with it";
 const MENDED_BY_A_ROW: [NoDay; 2] = [NoDay::NoSession, NoDay::NoRate];
 
 struct Chosen {
@@ -122,6 +126,7 @@ pub(crate) fn examined(args: &ExamArgs, least: &Least) -> Result<(u8, Value), St
     if quoted {
         report.insert("widest_spread".to_string(), json!(JUDGED_SPREAD));
         report.insert("about_the_close".to_string(), json!(ABOUT_THE_CLOSE));
+        report.insert("about_the_auction".to_string(), json!(ABOUT_THE_AUCTION));
     }
     add(&mut report, examined_json(&found, &events));
     write_json(&folder.path().join("exam.json"), &report).map_err(unwritten)?;

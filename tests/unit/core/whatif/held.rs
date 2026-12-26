@@ -27,6 +27,7 @@ const ADMIN: &str = "ad";
 const LEAST: LeastDays = LeastDays {
     usual: 3,
     auctions: 3,
+    nights: 1,
 };
 
 fn what_if() -> PathBuf {

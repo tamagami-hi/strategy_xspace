@@ -137,6 +137,7 @@ impl Market {
         let least = LeastDays {
             usual: 5,
             auctions: 5,
+            nights: 3,
         };
         Past::new(rows.collect(), least)
     }

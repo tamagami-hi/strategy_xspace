@@ -7,6 +7,7 @@ const SLOTS: usize = 75;
 const LEAST: LeastDays = LeastDays {
     usual: 3,
     auctions: 2,
+    nights: 1,
 };
 const NEAR: f64 = 1e-12;
 
@@ -196,7 +197,7 @@ fn too_few_days_an_unseen_night_and_a_date_without_hours_are_no_clock() {
         Err(NoClock::FewDays)
     );
     let over_a_holiday = [start, date!(2023 - 03 - 08)];
-    assert_eq!(clock(three(), &over_a_holiday), Err(NoClock::NoNight));
+    assert_eq!(clock(three(), &over_a_holiday), Err(NoClock::FewNights));
     let past = Past::new(three(), LEAST);
     assert_eq!(
         Clock::for_day(&past, &[start], Index::Nifty, &[]),
@@ -207,6 +208,22 @@ fn too_few_days_an_unseen_night_and_a_date_without_hours_are_no_clock() {
         row.slots[40] = None;
     }
     assert_eq!(clock(unknown, &[start]), Err(NoClock::NoSlot));
+}
+
+#[test]
+fn a_night_on_the_way_needs_enough_nights_of_its_kind_before_it() {
+    let least = LeastDays { nights: 2, ..LEAST };
+    let past = Past::new(three(), least);
+    let clock = |days: &[Date]| Clock::for_day(&past, days, Index::Nifty, &sessions());
+    let [thursday, friday] = [date!(2023 - 03 - 02), date!(2023 - 03 - 03)];
+    assert!(clock(&[thursday, friday]).is_ok(), "two ordinary nights");
+    let monday = date!(2023 - 03 - 06);
+    let one_weekend = clock(&[thursday, friday, monday]).unwrap_err();
+    assert_eq!(one_weekend, NoClock::FewNights);
+    assert_eq!(one_weekend.name(), "no_night_weight");
+    let every = Past::new(three(), LeastDays { nights: 3, ..LEAST });
+    let alone = Clock::for_day(&every, &[thursday], Index::Nifty, &sessions());
+    assert_eq!(alone, Err(NoClock::FewNights), "a usual day holds a night");
 }
 
 #[test]

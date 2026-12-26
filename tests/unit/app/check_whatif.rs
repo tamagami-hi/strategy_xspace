@@ -23,6 +23,7 @@ pub(crate) fn small() -> Least {
         clock_days: LeastDays {
             usual: 3,
             auctions: 3,
+            nights: 1,
         },
         numbers: Numbers {
             start_every: 3_720,
