@@ -187,13 +187,18 @@ pub fn made(days: &[BendsOfDay], trading: &[Date], numbers: &Numbers) -> Vec<Yea
 }
 
 pub fn answer(years: &[YearsBend]) -> Answer {
-    let number = |year: i32| years.iter().find(|held| held.year == year)?.number();
-    let known = ASKED_FOR.map(number);
-    let reaches = |number: &Option<f64>| number.is_some_and(|number| number >= AT_LEAST - 1e-9);
-    match (known.iter().any(reaches), known.contains(&None)) {
-        (true, _) => Answer::Judged,
-        (false, true) => Answer::NotKnown,
-        (false, false) => Answer::Dropped,
+    let reaches = |slice: Slice| {
+        let of = |year: i32| {
+            let held = years.iter().find(|held| held.year == year)?;
+            Some(held.of(slice)?.number >= AT_LEAST - 1e-9)
+        };
+        ASKED_FOR.map(of)
+    };
+    let none = [Some(false); ASKED_FOR.len()];
+    match (reaches(Slice::Every), reaches(Slice::NoiseAllowed)) {
+        (plain, _) if plain.contains(&Some(true)) => Answer::Judged,
+        (plain, allowed) if plain == none && allowed == none => Answer::Dropped,
+        _ => Answer::NotKnown,
     }
 }
 

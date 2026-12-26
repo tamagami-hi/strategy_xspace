@@ -1,15 +1,23 @@
 use crate::whatif::bends::{BendsOfDay, Slice, tried};
 use crate::whatif::bends_made::{ASKED_FOR, AT_LEAST, MadeBend, YearsBend, answer};
 use crate::whatif::judge::{Missed, add_missed};
+use crate::whatif::make::median;
 use crate::whatif::memory::Memory;
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 const ABOUT: &str = "the number says how fast the bend of the smile grows as the time left runs out: \
     time left now over time left later, to the power of the number; 0 is the rule as it is. It is \
     made from the shapes of two smiles of one day, each in its own height, so neither the drift \
-    nor the answer to a move enters. The row every_pair is the number; the others are shown apart \
-    and judge nothing, and over_the_night is in no other row";
+    nor the answer to a move enters. The row every_pair is the number; the others are shown apart, \
+    and over_the_night is in no other row. Prices of single strikes are noisy, and that noise pulls \
+    every_pair down; with_the_noise_of_both_smiles_allowed_for does not follow it and comes out a \
+    little high where the bend itself wanders, so the truth lies between the two. Dropped is said \
+    only where both lie below the limit in all three years";
+const ABOUT_THE_SCATTER: &str = "how far one strike's volatility lies off the smooth line through \
+    its neighbours, as a part of the height: each day's median over four strikes beside each other \
+    on one side of the forward, then the median of the days";
 
 pub fn bend_json(days: &[BendsOfDay], years: &[YearsBend]) -> Value {
     let mut missed = Missed::new();
@@ -24,8 +32,29 @@ pub fn bend_json(days: &[BendsOfDay], years: &[YearsBend]) -> Value {
             "answer": answer(years).name(),
         },
         "years": years.iter().map(year).collect::<Vec<Value>>(),
+        "about_scatter_of_a_strike": ABOUT_THE_SCATTER,
+        "scatter_of_a_strike": scatters(days),
         "missed": missed,
     })
+}
+
+fn scatters(days: &[BendsOfDay]) -> Vec<Value> {
+    let mut held: BTreeMap<(usize, Option<i32>), Vec<f64>> = BTreeMap::new();
+    for day in days {
+        for year in [None, Some(day.date.year())] {
+            let of = held.entry((day.days_left, year)).or_default();
+            of.extend(day.scatter);
+        }
+    }
+    let rows = held.into_iter().map(|((days_left, year), scatters)| {
+        json!({
+            "days_left": days_left,
+            "year": year,
+            "days": scatters.len(),
+            "median": median(scatters),
+        })
+    });
+    rows.collect()
 }
 
 fn year(held: &YearsBend) -> Value {
@@ -58,11 +87,14 @@ fn row((slice, made): &(Slice, MadeBend)) -> Value {
 }
 
 pub fn bend_csv(days: &[BendsOfDay]) -> String {
-    let mut text =
-        String::from("date,days_left,of,best_number,missed_with_0,missed_with_the_best\n");
+    let mut text = String::from(
+        "date,days_left,scatter_of_a_strike,of,best_number,missed_with_0,missed_with_the_best\n",
+    );
     let tried = tried();
     let nothing = tried.partition_point(|number| *number < -1e-9);
     for day in days {
+        let scatter = day.scatter.map(|scatter| format!("{scatter:.6}"));
+        let scatter = scatter.unwrap_or_default();
         for slice in Slice::ALL {
             let Some(errors) = day.errors(slice) else {
                 continue;
@@ -73,9 +105,10 @@ pub fn bend_csv(days: &[BendsOfDay]) -> String {
             };
             let written = writeln!(
                 text,
-                "{},{},{},{:.2},{:.6},{:.6}",
+                "{},{},{},{},{:.2},{:.6},{:.6}",
                 day.date,
                 day.days_left,
+                scatter,
                 slice.name(),
                 tried[best],
                 errors[nothing],

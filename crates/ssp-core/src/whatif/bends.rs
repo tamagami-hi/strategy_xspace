@@ -2,6 +2,7 @@ use crate::whatif::bent::Bent;
 use crate::whatif::cut::{Cut, Point, cut};
 use crate::whatif::form::After;
 use crate::whatif::judge::{Judged, Missed};
+use crate::whatif::make::median;
 use crate::whatif::nights::{Evening, Morning};
 use time::macros::time;
 use time::{Date, Time};
@@ -9,6 +10,9 @@ use time::{Date, Time};
 const FIRST: i32 = -20;
 const LAST: i32 = 40;
 const STEP: f64 = 0.05;
+const FOUR: usize = 4;
+const EVEN_WITHIN: f64 = 0.05;
+const OF_FOUR: f64 = 0.674_489_75 * 4.472_135_955;
 const BESIDE_THE_MONEY: f64 = 0.2;
 const HEIGHTS: f64 = 2.0;
 const NO_BEND: &str = "no_smile_one_usual_move_to_both_sides";
@@ -24,6 +28,7 @@ pub fn tried() -> Vec<f64> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Slice {
     Every,
+    NoiseAllowed,
     StrikesAlike,
     HeightTakenOff,
     DaysLeft(usize),
@@ -35,8 +40,9 @@ pub enum Slice {
 }
 
 impl Slice {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Every,
+        Self::NoiseAllowed,
         Self::StrikesAlike,
         Self::HeightTakenOff,
         Self::DaysLeft(0),
@@ -54,6 +60,7 @@ impl Slice {
     pub fn name(self) -> &'static str {
         match self {
             Self::Every => "every_pair",
+            Self::NoiseAllowed => "with_the_noise_of_both_smiles_allowed_for",
             Self::StrikesAlike => "strikes_all_alike",
             Self::HeightTakenOff => "height_taken_off_and_not_divided_out",
             Self::DaysLeft(0) => "0_days_left",
@@ -75,6 +82,7 @@ pub struct BendsOfDay {
     pub date: Date,
     pub days_left: usize,
     pub missed: Missed,
+    pub scatter: Option<f64>,
     sums: Vec<Sum>,
 }
 
@@ -100,6 +108,7 @@ impl BendsOfDay {
             date,
             days_left,
             missed: Missed::new(),
+            scatter: None,
             sums: vec![Sum::default(); Slice::ALL.len()],
         }
     }
@@ -132,7 +141,10 @@ struct Strike {
     taken_off: Vec<f64>,
 }
 
-struct Off(Vec<Strike>);
+struct Off {
+    strikes: Vec<Strike>,
+    noise: Vec<f64>,
+}
 
 impl Off {
     fn between(then: &Cut, now: &Cut, tried: &[f64]) -> Result<Self, &'static str> {
@@ -169,12 +181,15 @@ impl Off {
         let held: Vec<Strike> = now.points.iter().filter(asked).filter_map(of).collect();
         match held.is_empty() {
             true => Err(NO_POINT),
-            false => Ok(Self(held)),
+            false => Ok(Self {
+                strikes: held,
+                noise: bent.iter().map(Bent::noise).collect(),
+            }),
         }
     }
 
     fn of(&self, slice: Slice) -> Option<Vec<f64>> {
-        let asked = self.0.iter().filter(|strike| match slice {
+        let asked = self.strikes.iter().filter(|strike| match slice {
             Slice::Puts => strike.heights < 0.0,
             Slice::Calls => strike.heights > 0.0,
             _ => true,
@@ -193,14 +208,36 @@ impl Off {
             weights += weight;
         }
         errors.iter_mut().for_each(|sum| *sum /= weights);
+        if slice == Slice::NoiseAllowed {
+            for (sum, noise) in errors.iter_mut().zip(&self.noise) {
+                *sum /= noise;
+            }
+        }
         (weights > 0.0).then_some(errors)
     }
+}
+
+fn scatter(cut: &Cut) -> impl Iterator<Item = f64> + '_ {
+    let within = |point: &&Point| (point.x / cut.height).abs() <= HEIGHTS;
+    let points: Vec<Point> = cut.points.iter().filter(within).copied().collect();
+    let found = points.windows(FOUR).filter_map(|four| {
+        let gaps = [1, 2, 3].map(|at| four[at].x - four[at - 1].x);
+        let beside = gaps
+            .iter()
+            .all(|gap| (gap / gaps[0] - 1.0).abs() < EVEN_WITHIN);
+        let one_side = four[0].x >= 0.0 || four[FOUR - 1].x < 0.0;
+        let [a, b, c, d] = [0, 1, 2, 3].map(|at| four[at].sigma);
+        let off = (a - 3.0 * b + 3.0 * c - d).abs() / cut.height;
+        (beside && one_side).then_some(off / OF_FOUR)
+    });
+    found.collect::<Vec<f64>>().into_iter()
 }
 
 pub fn bends_of(day: &Judged, start_every: u64) -> BendsOfDay {
     let tried = tried();
     let mut found = BendsOfDay::new(day.day.date, day.day.days_left);
     found.missed.clone_from(&day.unread);
+    let mut scattered = Vec::new();
     let parts = PARTS.map(|part| crate::clock::unix_second(day.day.date, part));
     for start in day.starts(start_every) {
         let ends = LENGTHS.map(|after| (after, after.end(start, day.hours.close)));
@@ -220,11 +257,13 @@ pub fn bends_of(day: &Judged, start_every: u64) -> BendsOfDay {
                 continue;
             }
         };
+        scattered.extend(scatter(&then));
         for (after, end) in ends {
             let now = day.cut(end).map_err(|reason| format!("end_{reason}"));
             let off = now.and_then(|now| Off::between(&then, &now, &tried).map_err(str::to_string));
             let wanted = |slice| match slice {
-                Slice::Every | Slice::StrikesAlike | Slice::HeightTakenOff => true,
+                Slice::Every | Slice::NoiseAllowed => true,
+                Slice::StrikesAlike | Slice::HeightTakenOff => true,
                 Slice::Puts | Slice::Calls => true,
                 Slice::DaysLeft(days) => days == day.day.days_left,
                 Slice::Length(asked) => asked == after,
@@ -237,6 +276,7 @@ pub fn bends_of(day: &Judged, start_every: u64) -> BendsOfDay {
             }
         }
     }
+    found.scatter = median(scattered);
     found
 }
 

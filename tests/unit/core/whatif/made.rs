@@ -26,6 +26,7 @@ const TILT: f64 = -0.06;
 const BEND: f64 = 1.5;
 const PAISE: f64 = 100.0;
 const TURNS: u64 = 200;
+const WIDE: f64 = 1.732_050_808;
 const STRIKES_MOVED: [i32; 4] = [0, 1, -1, 2];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -57,6 +58,7 @@ pub(crate) struct Market {
     pub cools: f64,
     pub bend: f64,
     pub bends: f64,
+    pub strike_noise: f64,
 }
 
 pub(crate) fn weekdays(from: Date, count: usize) -> Vec<Date> {
@@ -92,6 +94,7 @@ impl Market {
             cools: 0.0,
             bend: BEND,
             bends: 0.0,
+            strike_noise: 0.0,
         }
     }
 
@@ -280,7 +283,15 @@ impl Market {
                     .iter()
                     .map(|strike| {
                         let traded = dice.below(self.untraded_in.max(1)) > 0;
-                        cell(worth(side, *strike, moment, smile), traded)
+                        let own = match self.strike_noise > 0.0 {
+                            true => {
+                                1.0 + self.strike_noise
+                                    * WIDE
+                                    * (dice.below(2_001) as f64 / 1_000.0 - 1.0)
+                            }
+                            false => 1.0,
+                        };
+                        cell(worth(side, *strike, moment, |x| own * smile(x)), traded)
                     })
                     .collect()
             };
