@@ -475,7 +475,7 @@ On a day by the second, where the real price stands among the paths at this seco
 - `edges.lower` and `edges.upper` are the 20th path from below and from above **at that minute**, `middle` the middle one. They are no path.
 - `tables` and `pivots` stand with `spot` alone. `passed` says that the index has already gone through a level today; `reached_by` counts paths, once the paths have passed their test.
 - `first` is the first picture of the session, `ago` the edges of each past minute as drawn 60 minutes before it, empty in the first hour.
-- `expected` is what the options price to the close beside what half of the paths keep within.
+- `expected` is what the options price to the close beside what half of the paths keep within. `further_apart_than_95_of_100_days` holds the options' move against the one the size formula expects of the rest of the day, and that ratio against the same one on the past days with the same time left.
 - **A path on which trading halted** counts from there on beyond all others on its side. An edge that would fall on one is `null` and the chart's `missing` says `halted`. `halted.from_ts` is the first halt of all.
 - `turns` is `null` with a reason: `too_late` from 15:15 on, `no_volatility` without India VIX.
 - `turns.moves_beside_a_usual_day` says how far the paths and the past days move until then, both beside a usual day by their own India VIX: where the paths are drawn livelier they turn more often, and that is no contradiction.
@@ -735,6 +735,13 @@ Until somebody asks, the session's first picture is the kept one. A new choice s
       [158965, 98930, 58920, 39110, 20820, 7600, 1615, 180, 10, 0, 0],
       [158965, 98930, 58965, 39460, 21955, 9230, 2670, 495, 55, 0, 0],
       [158965, 98940, 59335, 40705, 24545, 12485, 5160, 1685, 425, 10, 0]
+    ],
+    "beyond_traded_strikes": [
+      [true, true, true, false, false, false, false, false, false, true, true],
+      [true, true, true, false, false, false, false, false, false, true, true],
+      [true, true, true, false, false, false, false, false, false, true, true],
+      [true, true, true, false, false, false, false, false, false, true, true],
+      [true, true, true, false, false, false, false, false, false, true, true]
     ]
   },
   "range": {"by_the_rule_s_range_paise": [5795, 6155]},
@@ -745,6 +752,8 @@ Until somebody asks, the session's first picture is the kept one. A new choice s
 - `why`: the parts add up to `to_paise − from_paise`, and `by_the_minute` holds the same five from the picture's minute to `ts`, so they add up at every minute. On a line `left_over_paise` is 0, on `line=real` it is what the rule does not explain.
 - `time.takes` holds the horizons the day has, each with its `by`: `minutes` (the next 15 and 60), `three` (15:00), `close`, `next_morning` (09:20, with a day left) and `expiry`; on an expiry day the close is the `expiry` and stands once. One past the expiry is left out. `makes_good` has the same horizons, up and down, `null` with `no_such_move` where no move of the index can do it. `if_nothing_moves` is the dashed line of the contract's chart, `part_so_far` what time has taken up to `ts`, for every line.
 - `greeks.picture` stands at the picture's minute, `greeks.lines` on every line at `ts`, so one request serves a minute of the pointer. A line that isn't there is `null` with `no_added_line`, the real day after the replay's second with `not_reached_yet`. `theta_next_hour_paise` is over the next 60 minutes of trading.
+- `table` moves the index and the volatility each by itself, from what the line holds at `ts`: the rule's own answer to the move is not added, the row says what volatility is. `beyond_traded_strikes`, in the shape of `paise`, marks a cell as a chain's price is marked, where the move has taken the strike beyond the last one that traded at the start.
+- `priced_in` stands for the whole line, from the picture's minute to its end, and on `line=real` for the minutes gone by: what was priced for them beside what moved in them. It hangs neither on the contract nor, on a drawn line, on `ts`.
 - `range.by_the_rule_s_range_paise` is the price at both ends of the range of the rule's numbers.
 - `contract=atm_straddle` answers the same fields for the two together, without `smile`.
 - In the last half hour of an expiry day `smile` is `null`, with `part_of_the_settlement_is_known`.

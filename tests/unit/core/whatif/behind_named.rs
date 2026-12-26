@@ -1,7 +1,7 @@
-use super::tests::{REMEMBERS, VIX, height_at, made_day, with_one};
+use super::tests::{MadeDay, REMEMBERS, VIX, World, height_at, left, made_day, with_one};
 use super::*;
 use crate::whatif::made::weekdays;
-use crate::whatif::walk::tests::{A_MINUTE, Bell};
+use crate::whatif::walk::tests::Bell;
 use time::macros::date;
 
 pub(crate) fn moves_of(slots: f64) -> f64 {
@@ -21,7 +21,8 @@ fn a_past_day_s_options_priced_what_was_left_of_that_day_and_not_of_their_life()
         let [then] = behind.alike() else {
             panic!("one day is alike");
         };
-        behind.priced_and_expected(then, at)
+        let rest = behind.rest_of_the_day(at.min(374)).unwrap();
+        behind.priced_and_expected(&rest, then, at)
     };
     for days_left in [0, 1] {
         let (mut world, behind) = with_one(days_left, |_| {});
@@ -44,16 +45,45 @@ fn a_past_day_s_options_priced_what_was_left_of_that_day_and_not_of_their_life()
     }
 }
 
+fn fading(day: Day, bell: &mut Bell, lively: f64) -> MadeDay {
+    let mut made = made_day(day, bell, (1.0, 0.0, 0.1));
+    let steps: Vec<f64> = made.logs.windows(2).map(|two| two[1] - two[0]).collect();
+    for (at, step) in steps.iter().enumerate() {
+        let still = 0.5_f64.powf(at as f64 / 60.0);
+        made.logs[at + 1] = made.logs[at] + (lively * still).exp() * step;
+    }
+    made
+}
+
 #[test]
-fn the_size_formula_expects_of_the_rest_of_a_day_what_such_days_moved() {
-    let (world, behind) = with_one(1, |_| {});
-    let mut bell = Bell::new(6);
-    let today = made_day(behind.day(), &mut bell, (1.0, 0.0, 0.0));
-    for at in [60, 200, 330] {
-        let walk = crate::whatif::paths::today(&world.known(&today, at));
-        let expected = behind.expected(&walk, VIX / 100.0);
-        let usual = VIX / 100.0 * A_MINUTE * ((375 - at) as f64).sqrt();
-        assert!((0.8..1.2).contains(&(expected / usual)), "{at}: {expected}");
+fn where_liveliness_fades_the_rest_of_a_day_is_expected_alike_after_calm_and_lively_mornings() {
+    let dates = weekdays(date!(2022 - 01 - 03), 150);
+    let mut bell = Bell::new(17);
+    let days = dates[..130].windows(4).map(|four| {
+        let lively = 0.6 * bell.drawn();
+        fading(left(four[0], four[3], 3), &mut bell, lively)
+    });
+    let days = days.collect();
+    let world = World::of(&dates, days);
+    let today = left(dates[140], dates[141], 1);
+    let behind = world.behind(today, REMEMBERS);
+    for from in [60, 150] {
+        let rest = behind.rest_of_the_day(from).unwrap();
+        let mut of = |lively: f64| {
+            let apart = (0..200).map(|_| {
+                let made = fading(today, &mut bell, lively);
+                let spot: Vec<Option<f64>> = made.logs.iter().map(|log| Some(log.exp())).collect();
+                let vix = vec![Some(VIX); spot.len()];
+                let whole = Walk::of(today.date, &spot, &vix, Some(VIX));
+                let so_far = Walk::of(today.date, &spot[..=from], &vix, Some(VIX));
+                let came = whole.squares(from, 375).sqrt();
+                (came / behind.expected(&rest, &so_far, VIX / 100.0)).ln()
+            });
+            apart.sum::<f64>() / 200.0
+        };
+        let (calm, lively) = (of(-0.8), of(0.8));
+        assert!((calm - lively).abs() < 0.07, "{from}: {calm} {lively}");
+        assert!((calm + lively).abs() < 0.1, "{from}: {calm} {lively}");
     }
 }
 

@@ -54,7 +54,7 @@ pub struct Edges {
     pub upper: Vec<f32>,
 }
 
-fn placed(values: &mut [f32], place: usize) -> f32 {
+pub fn placed(values: &mut [f32], place: usize) -> f32 {
     if place >= values.len() {
         return f32::NAN;
     }

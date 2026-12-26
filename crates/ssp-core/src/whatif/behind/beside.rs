@@ -1,5 +1,5 @@
 use super::{Behind, Then};
-use crate::whatif::size::Stand;
+use crate::whatif::size::{SHORTEST_LEFT, SizeFormula, Stand};
 use crate::whatif::spot::MINUTE;
 use crate::whatif::walk::Walk;
 use time::Date;
@@ -30,18 +30,25 @@ impl Behind {
         })
     }
 
-    pub fn expected(&self, walk: &Walk, vix: f64) -> f64 {
-        let stand = self.stands(walk.logs(), walk.last(), vix);
-        self.formula.movement(&stand, self.close())
+    pub fn rest_of_the_day(&self, from: usize) -> Option<SizeFormula> {
+        let left = (self.close() - from).max(SHORTEST_LEFT);
+        SizeFormula::made(&self.walks, left, self.knows_lately())
     }
 
-    pub fn priced_and_expected(&self, then: &Then, at: usize) -> Option<(f64, f64)> {
+    pub fn expected(&self, rest: &SizeFormula, walk: &Walk, vix: f64) -> f64 {
+        let stand = self.stands(walk.logs(), walk.last(), vix);
+        rest.movement(&stand, self.close())
+    }
+
+    pub fn priced_and_expected(
+        &self,
+        rest: &SizeFormula,
+        then: &Then,
+        at: usize,
+    ) -> Option<(f64, f64)> {
         let last = self.walk(then).last();
         let priced = then.priced(at).filter(|_| at < last)?;
-        Some((
-            priced,
-            self.formula.movement(&self.stand_of(then.walk, at)?, last),
-        ))
+        Some((priced, rest.movement(&self.stand_of(then.walk, at)?, last)))
     }
 
     pub fn named(&self, date: Date) -> Option<(&Walk, Option<&Walk>)> {
