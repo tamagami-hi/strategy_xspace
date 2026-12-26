@@ -140,6 +140,7 @@ impl Around<'_> {
             let told = Told {
                 known: &known,
                 behind: &behind,
+                dialled: &self.rule,
                 picture: &picture,
                 day,
             };

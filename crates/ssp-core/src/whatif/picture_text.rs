@@ -78,6 +78,8 @@ impl<D: PlayedDay> Told<'_, D> {
             }
         }
         say(String::new());
+        self.steps_text().into_iter().for_each(&mut say);
+        say(String::new());
         let heads = ["close", "lowest", "at", "highest", "at", "in an hour"];
         let heads: String = heads.iter().map(|head| format!("{head:>12}")).collect();
         say(format!("{:<24}{heads}", "the lines"));

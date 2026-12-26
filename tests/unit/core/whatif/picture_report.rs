@@ -1,5 +1,5 @@
 use super::*;
-use crate::whatif::behind::tests::Played;
+use crate::whatif::behind::tests::{Played, RULE};
 use crate::whatif::picture::tests::{DICE, drawn};
 
 #[test]
@@ -13,6 +13,7 @@ fn the_report_says_that_it_is_not_tested_and_holds_every_minute_and_what_came() 
     let told = Told {
         known: &known,
         behind: &behind,
+        dialled: &RULE,
         picture: &picture,
         day: &day,
     };

@@ -1,0 +1,123 @@
+use super::*;
+use crate::archive::chain::columns::Side;
+use crate::whatif::average::Settling;
+use crate::whatif::behind::tests::{MadeDay, REMEMBERS, RULE, World};
+use crate::whatif::picture::at_the_money;
+use crate::whatif::price::tests::{Play, play};
+
+const SIDES: [Side; 2] = [Side::Call, Side::Put];
+
+fn at(minute: usize, days_left: usize, test: impl Fn(&Steps<'_>, f64)) {
+    let Play { world, today } = play(days_left);
+    on(&world, &today, minute, test);
+}
+
+fn on(world: &World, today: &MadeDay, minute: usize, test: impl Fn(&Steps<'_>, f64)) {
+    let known = world.known(today, minute);
+    let behind = world.behind(today.day, REMEMBERS);
+    let steps = Steps {
+        known: &known,
+        behind: &behind,
+        dialled: &RULE,
+    };
+    test(&steps, at_the_money(&known).unwrap());
+}
+
+fn price(steps: &Steps<'_>, of: Contract) -> f64 {
+    steps.known.prices().price(of.side, of.strike).unwrap()
+}
+
+#[test]
+fn worth_now_and_time_value_are_the_price_and_time_takes_all_of_it_by_the_settlement() {
+    at(200, 0, |steps, strike| {
+        for side in SIDES {
+            let of = Contract { side, strike };
+            let premium = steps.premium(of).unwrap();
+            let whole = premium.worth + premium.time;
+            assert!((whole - price(steps, of)).abs() < 0.011, "{premium:?}");
+            let (second, ends) = (steps.known.second(), steps.behind.settles());
+            let by = |minutes: u64| steps.takes(of, second + minutes * MINUTE).unwrap();
+            assert!(0.0 < by(15) && by(15) < by(60) && by(60) < by(120));
+            let all = steps.takes(of, ends).unwrap();
+            assert!((all - premium.time).abs() < 0.05, "{all} {premium:?}");
+            assert_eq!(steps.takes(of, ends + MINUTE), None);
+            assert_eq!(steps.takes(of, second), None);
+        }
+    });
+}
+
+#[test]
+fn a_step_up_and_a_step_down_differ_as_gamma_says() {
+    at(60, 1, |steps, strike| {
+        let [call, put] = SIDES.map(|side| Contract { side, strike });
+        let moved = |of, by| steps.moved(of, by).held.unwrap();
+        let (up, down) = (moved(call, 50.0), moved(call, -50.0));
+        assert!(up > 0.0 && down < 0.0 && up + down > 0.0);
+        let (_, by_hand) = steps.by_the_formula(call).unwrap();
+        let carried = steps.known.cut().forward / steps.known.cut().moment.index;
+        let slope = (up - down) / 100.0;
+        assert!((slope - by_hand.delta * carried).abs() < 0.03, "{slope}");
+        assert!((moved(put, 50.0) - (up - 50.0 * carried)).abs() < 0.05);
+        let smile = |by| steps.moved(call, by).with_the_smile.unwrap() - moved(call, by);
+        assert!(smile(-50.0) > 0.0 && smile(50.0) > 0.0);
+        let point = steps.by_a_point(call).unwrap();
+        assert!(
+            (point - by_hand.vega).abs() < 0.02 * by_hand.vega,
+            "{point}"
+        );
+    });
+}
+
+#[test]
+fn half_an_average_known_leaves_half_of_every_greek() {
+    at(360, 0, |steps, strike| {
+        let now = steps.known.cut().moment;
+        let Settling::Part { left, mean } = now.settling else {
+            panic!("no average has begun");
+        };
+        assert!((left - 0.5).abs() < 1e-12);
+        let of = Contract {
+            side: Side::Call,
+            strike,
+        };
+        let (volatility, found) = steps.by_the_formula(of).unwrap();
+        let rest = (strike - 0.5 * mean) / 0.5;
+        let forward = steps.known.cut().forward;
+        let whole = black76(Side::Call, forward, rest, now.years, now.rate, volatility).unwrap();
+        for (found, whole) in [
+            (found.price, whole.price),
+            (found.delta, whole.delta),
+            (found.gamma, whole.gamma),
+        ] {
+            assert!((found - whole / 2.0).abs() < 1e-12);
+        }
+        assert!((found.price - price(steps, of)).abs() < 0.011);
+    });
+}
+
+#[test]
+fn the_move_that_makes_good_what_time_takes_gives_the_price_back() {
+    at(60, 1, |steps, strike| {
+        for side in SIDES {
+            let of = Contract { side, strike };
+            for minutes in [15, 60] {
+                let makes = steps.makes_good(of, minutes);
+                let (way, by, other) = match side {
+                    Side::Call => (Way::Rise, makes.up.unwrap(), makes.down),
+                    Side::Put => (Way::Fall, makes.down.unwrap(), makes.up),
+                };
+                assert_eq!(other, None);
+                assert!(by.abs() > 0.5 && by.abs() < 200.0, "{by}");
+                let second = steps.known.second() + minutes * MINUTE;
+                let standing = steps.behind.standing(steps.known.cut(), second);
+                let to = Moment {
+                    index: standing.index + by,
+                    ..standing
+                };
+                let rule = steps.rule(minutes as f64, way).unwrap();
+                let then = predict(steps.known.cut(), rule, to, side, strike).unwrap();
+                assert!((then - price(steps, of)).abs() < 0.011, "{then}");
+            }
+        }
+    });
+}
