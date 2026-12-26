@@ -104,11 +104,12 @@ fn too_few_days_make_no_number() {
     assert_eq!(made(days, &trading(days), &numbers()), []);
 }
 
-fn asked(numbers: [Option<f64>; 3]) -> Answer {
+fn asked(numbers: [Option<(f64, f64)>; 3]) -> Answer {
     let years = ASKED_FOR.into_iter().zip(numbers);
-    let held = years.filter_map(|(year, number)| {
-        let made = MadeBend {
-            number: number?,
+    let held = years.filter_map(|(year, numbers)| {
+        let (every, allowed) = numbers?;
+        let made = |number| MadeBend {
+            number,
             range: None,
             days: 40,
             inside: true,
@@ -120,7 +121,10 @@ fn asked(numbers: [Option<f64>; 3]) -> Answer {
             days_scored: 0,
             sums: Vec::new(),
             with_each: Vec::new(),
-            slices: vec![(Slice::Every, made)],
+            slices: vec![
+                (Slice::Every, made(every)),
+                (Slice::NoiseAllowed, made(allowed)),
+            ],
         })
     });
     answer(&held.collect::<Vec<YearsBend>>())
@@ -128,18 +132,22 @@ fn asked(numbers: [Option<f64>; 3]) -> Answer {
 
 #[test]
 fn one_of_the_three_years_at_a_quarter_lets_it_be_judged_and_none_drops_it() {
-    let quarter = tried()[25];
-    let below = tried()[24];
-    assert_eq!(
-        asked([Some(below), Some(quarter), Some(0.0)]),
-        Answer::Judged
-    );
-    assert_eq!(
-        asked([Some(below), Some(below), Some(-0.3)]),
-        Answer::Dropped
-    );
-    assert_eq!(asked([Some(below), None, Some(below)]), Answer::NotKnown);
-    assert_eq!(asked([Some(0.5), None, None]), Answer::Judged);
+    let (quarter, below) = (tried()[25], tried()[24]);
+    let low = Some((below, below));
+    let judged = [low, Some((quarter, quarter)), Some((0.0, 0.1))];
+    assert_eq!(asked(judged), Answer::Judged);
+    assert_eq!(asked([Some((0.5, 0.5)), None, None]), Answer::Judged);
+    assert_eq!(asked([low, low, Some((-0.3, 0.0))]), Answer::Dropped);
+    assert_eq!(asked([low, None, low]), Answer::NotKnown);
     let names = [Answer::Judged, Answer::Dropped, Answer::NotKnown].map(Answer::name);
     assert_eq!(names, ["judged", "dropped", "not_known"]);
+}
+
+#[test]
+fn a_number_that_only_noise_may_have_pulled_under_the_limit_is_not_known_and_not_dropped() {
+    let (quarter, below) = (tried()[25], tried()[24]);
+    let pulled = Some((below, quarter));
+    let low = Some((0.0, 0.1));
+    assert_eq!(asked([low, pulled, low]), Answer::NotKnown);
+    assert_eq!(asked([pulled; 3]), Answer::NotKnown);
 }

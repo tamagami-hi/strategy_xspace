@@ -28,6 +28,10 @@ impl<'a> Bent<'a> {
         self.height
     }
 
+    pub fn noise(&self) -> f64 {
+        ((1.0 + self.grown.powi(2)) / 2.0).sqrt()
+    }
+
     pub fn at(&self, x: f64) -> Option<f64> {
         let lean = self.cut.tilt * x;
         let rest = self.cut.at(x)? - self.cut.height - lean;

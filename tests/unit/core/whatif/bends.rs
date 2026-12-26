@@ -130,3 +130,33 @@ fn without_a_bend_at_the_start_a_pair_is_counted_and_not_read() {
     assert_eq!(found.errors(Slice::Every), None);
     assert!(found.missed[NO_BEND] > 0, "{:?}", found.missed);
 }
+
+#[test]
+fn the_noise_of_single_strikes_is_read_and_moves_only_the_number_that_does_not_allow_for_it() {
+    let found = |strike_noise: f64| {
+        let market = Market {
+            strike_noise,
+            ..market(0.5, 0.0)
+        };
+        let days: Vec<BendsOfDay> = judged(market)
+            .iter()
+            .map(|day| bends_of(day, 900))
+            .collect();
+        let mut scatters: Vec<f64> = days.iter().filter_map(|day| day.scatter).collect();
+        scatters.sort_by(f64::total_cmp);
+        let of = |slice| best(&days, slice);
+        (
+            scatters[scatters.len() / 2],
+            of(Slice::Every),
+            of(Slice::NoiseAllowed),
+        )
+    };
+    let (smooth, every, allowed) = found(0.0);
+    assert!(smooth < 0.004, "ticks alone: {smooth}");
+    assert!((every - 0.5).abs() < 0.11 && (allowed - 0.5).abs() < 0.16);
+    let (noisy, _, _) = found(0.03);
+    assert!((noisy - 0.033).abs() < 0.006, "{noisy}");
+    let (_, pulled, allowed) = found(0.08);
+    assert!(pulled < 0.31, "{pulled} {allowed}");
+    assert!((allowed - 0.5).abs() < 0.16, "{allowed}");
+}
