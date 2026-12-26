@@ -12,8 +12,8 @@ export interface Measure {
 
 const DELTA_PLACES = 2
 const GAMMA_PLACES = 4
-const LINES: readonly WhatIfLineName[] = ['lower', 'normal', 'upper', 'added', 'real']
-const LINE_NAMES: Record<WhatIfLineName, string> = { lower: 'Lower', normal: 'Normal', upper: 'Upper', added: 'Added', real: 'Real' }
+export const LINES: readonly WhatIfLineName[] = ['lower', 'normal', 'upper', 'added', 'real']
+export const LINE_NAMES: Record<WhatIfLineName, string> = { lower: 'Lower', normal: 'Normal', upper: 'Upper', added: 'Added', real: 'Real' }
 const SIMPLY_ABSENT: readonly (string | undefined)[] = ['no_added_line', 'not_reached_yet']
 
 const THETA: Measure = {

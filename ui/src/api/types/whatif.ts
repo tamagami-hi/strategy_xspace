@@ -285,6 +285,7 @@ export interface WhyMoved {
   from_paise: WhatIfPaise
   to_paise: WhatIfPaise
   index_paise: WhatIfPaise
+  index_beyond_delta_paise?: WhatIfPaise
   time_paise: WhatIfPaise
   volatility_paise: WhatIfPaise
   smile_paise: WhatIfPaise
@@ -357,7 +358,12 @@ export interface ReadingAnswer {
   peak: PeakSince | null
   smile?: { start: readonly SmilePoint[] | null; there: readonly SmilePoint[] | null } | null
   priced_in: { priced_percent: number | null; moved_percent: number | null; times: number | null } | null
-  table: { index_percent: readonly number[]; volatility_times: readonly number[]; paise: readonly (readonly WhatIfPaise[])[] } | null
+  table: {
+    index_percent: readonly number[]
+    volatility_times: readonly number[]
+    paise: readonly (readonly WhatIfPaise[])[]
+    beyond_traded_strikes?: readonly (readonly boolean[])[]
+  } | null
   range: { by_the_rule_s_range_paise: readonly [WhatIfPaise, WhatIfPaise] | null } | null
   missing: Missing
 }
