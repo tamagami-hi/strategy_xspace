@@ -5,8 +5,8 @@
 | File | Holds |
 | --- | --- |
 | [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before; T40, what time alone takes from a premium, and T48, the same on BANKNIFTY; T44, the premium after a fast move; T47, the clock that learns |
-| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step; T43 and T45, the peak of a fast move; [what the research adds](market.md#what-the-research-adds) to the paths, with its own tests; T49, the last half hour of a monthly expiry day |
-| [page.md](page.md) | stage 3, T26 to T32, T42 and T46: the What if page |
+| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step; T43 and T45, the peak of a fast move; T57, days that turn; [what the research adds](market.md#what-the-research-adds) to the paths, with its own tests; T49, the last half hour of a monthly expiry day |
+| [page.md](page.md) | stage 3, T26 to T32, T42, T46 and T58: the What if page |
 
 T1 (the research) is done; T2 is this plan. Paths without a crate are under `crates/ssp-core/src/`; `ssp-app/src/` is under `crates/`; test paths start at `tests/`.
 
@@ -51,6 +51,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
     **2024 stays shut longer than planned:** the clock, the memory of the dials (T50) and the cooling belong to the rule, and 2024 can judge the rule only once, so it is opened when all three are settled. **One order is loosened:** T44's program, T14 and T15 hang on no number of the rule and are built once the free days have passed (T12), before 2024 is opened. Everything that draws a path or shows a price still waits for gate A. If 2024 fails, that code lies unused and nobody has seen a path. No mark that stands is loosened. All of What if goes to live as one release.
 20. **The rule's dials may give old years less weight** (ENG-37, the operator, 2026-12-26, "Yes, allow it"), chosen as the clock's memory is, and measured beside the dials that count every day alike; which of the two stands is decided by a rule written down before the run ([measure.md](measure.md#the-definitions), T50).
 21. **Volatility weighs more the further out an option lies** (ENG-38, the operator, 2026-12-26): "You should include volatility as well in mix where going to further options the weight of volatility increases and near option works with the clock and as well as a less weighted volatility." One number says how fast the smile bends as the time left runs out. The form is written down before a price is read for it, tried on made-up markets first, and dropped by a rule that is fixed beforehand ([measure.md](measure.md#the-bend-grows-as-the-time-left-runs-out), T52). It belongs to the rule, so it is settled before 2024 is opened. Whether the premiums agree, NIFTY's own say (ENG-42, the operator, 2026-12-26: "Yes, let prices decide."): how the usual smile grows is made from the smiles' shapes alone, and the real premiums judge it by a rule fixed beforehand. By day the average decides, and single predictions may not get worse (ENG-43, the operator, 2026-12-26: "ok then average decides it then.") ([measure.md](measure.md#real-premiums-decide), T56).
+22. **Days that turn** (ENG-44, the operator, 2026-12-26): "Prepare What if for two-phase days like 22 December: a hard fall (or rise) and a full turn back, with volatility cooling faster than the rule." Two marks more for the paths, fixed before any day was counted ("Yes, use them."): turns come as often as on real days, and volatility cools after them as widely; the page shows how many paths turn and what a put and a call are worth on them. Which path comes, nobody can say ([market.md](market.md#days-that-turn), T57, T58).
 
 ## The order of work, and its gates
 
@@ -101,6 +102,8 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T52 | Volatility weighs more the further out an option lies | [measure](measure.md#the-bend-grows-as-the-time-left-runs-out) | cloud; the runs are **local** | T47, T50 |
 | T54 | The drift and the bend's number in steps of 0.01 | [measure](measure.md#t54-the-drift-and-the-bends-number-in-steps-of-001) | cloud; the runs are **local** | T52 |
 | T56 | The bent rule judged by real prices, the night by a number of its own | [measure](measure.md#real-premiums-decide) | cloud; the runs are **local** | T52 |
+| T57 | Days that turn: a test of the paths | [market](market.md#days-that-turn) | cloud; the run is **local**, with T21 | T20 |
+| T58 | Days that turn, on the page | [page](page.md) | cloud | T30, T57 |
 
 **The three gates:**
 
