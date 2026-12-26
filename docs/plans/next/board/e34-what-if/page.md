@@ -1,6 +1,6 @@
 # E34, stage 3: the What if page
 
-T26 to T32, T42, T46, T55 and T58 of [the plan](README.md). **[p]** marks a number the plan proposed and the operator approved with it.
+T26 to T32, T42, T46, T55, T58 and T65 of [the plan](README.md). **[p]** marks a number the plan proposed and the operator approved with it.
 
 **The operator, 26 December 2026:** charts first, the spot on top; below it as many as wanted, on one long page that scrolls; on each the premium of a call or put, the at-the-money straddle or an IV, as chosen; the option chain too; the cloud, both extremes and the normal line set apart, and the real day beside them.
 
@@ -45,9 +45,21 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 It opens with two charts, **the spot above and the at-the-money straddle below;** the at-the-money IV follows as the first small one. Where the layout has more places than the list has charts, the empty place offers "Add a chart".
 
-**The spot.** The real price as candles up to the picture's minute. From there the cloud, darker where more paths run; the two edges and the middle; the three lines and the added one, each named at its right end; the first cloud of the day as a thin outline; the edges as drawn 60 minutes ago as a trace over the minutes that came since. At its foot stands its one line of [Words](#words). It is moved like any other chart and cannot be removed, nor turned into another, so it is always on the page, once.
+**The spot.** The market as candles up to the picture's minute, with a line through the close of every minute (UI-35). From there the cloud, pale, darker where more paths run; the two edges and the middle; the three lines and the added one, each named at its right end; [the ten closest paths](#t65-the-ten-closest-paths-on-the-page-the-market-as-candles) of a picture that was kept, from its minute to the close, each with its rank at its right end; the first cloud of the day as a thin outline; the edges as drawn 60 minutes ago as a trace over the minutes that came since. At its foot stands its one line of [Words](#words). It is moved like any other chart and cannot be removed, nor turned into another, so it is always on the page, once.
 
-**Every other chart,** big or small, has the same parts as the spot, for its contract. What it shows is chosen in the chart itself.
+**Every other chart,** big or small, has the same parts as the spot, for its contract: the same paths, in the same colours. What it shows is chosen in the chart itself.
+
+**What has which look,** in every chart (UI-35), told apart by more than colour:
+
+| What | Colour | Drawn |
+| --- | --- | --- |
+| the market, up to now and, when switched on, for the whole real day | neutral | candles, hollow when the price rose and filled when it fell, never green or red; through the closes a solid line, the widest of all |
+| Upper extreme | green, the palette's gain | dashed |
+| Lower extreme | red, the palette's loss | dashed in another way |
+| Normal | white, on the light theme the darkest neutral | dashed in a third way |
+| the added line | a colour of the palette | dashed in a fourth way |
+| the ten closest | ten colours of their own, none near the green, the red or the market's neutral | thin and solid, the rank at the right end |
+| all other paths | the pale cloud | never as single lines |
 
 ### The right column
 
@@ -55,7 +67,7 @@ It opens with two charts, **the spot above and the at-the-money straddle below;*
 
 India VIX may be added like any other: the real one only. No line is drawn for a path, and the chart says why: it is a 30-day number made from expiries the tool does not price. The at-the-money IV of the nearest expiry is there instead.
 
-**Lines.** What each line is, in words: "Lower extreme: the path nearest the lower edge". A choice to add **one** more line: an ordinary day, a target ("reaches 25,127 by 12:00"), a move by the close, or a named extreme day. **Draw again** takes a new seed. Then the table of the lines, on its side so that it fits the column: a column for each line and for the real day, a row for each figure: close, change, lowest, highest, largest hour, and the start's at-the-money straddle at its highest, its lowest and at the close. Then the switches, which hold for all charts, big and small: cloud, outline, trace, [the pivot levels](#t55-the-pivot-levels-as-marks), and **the whole real day,** off at first. This last one reaches the drawing only: the page reads the real day from the replay's `series`, never through the what-if.
+**Lines.** What each line is, in words: "Lower extreme: the path nearest the lower edge". A choice to add **one** more line: an ordinary day, a target ("reaches 25,127 by 12:00"), a move by the close, or a named extreme day. **Draw again** takes a new seed. Then the table of the lines, on its side so that it fits the column: a column for each line and for the real day, a row for each figure: close, change, lowest, highest, largest hour, and the start's at-the-money straddle at its highest, its lowest and at the close. Below it **"Closest so far"**, the table of the ten closest paths: rank, colour, score, how far the path stands from the market now, and where it closes. Then the switches, which hold for all charts, big and small: cloud, outline, trace, the ten closest, [the pivot levels](#t55-the-pivot-levels-as-marks), and **the whole real day,** off at first. This last one reaches the drawing only: the page reads the real day from the replay's `series`, never through the what-if.
 
 **Chain.** The option chain at the pointer's minute, on the line chosen (lower, normal, upper, added, or the real day up to now): each price with its price at the start. A press on a price adds its chart to the end of the list. **While the column is narrow the chain shows fewer columns:** the call's price, the strike and the put's price, each price with its price at the start in small type below it. With more room the prices at the start and the IVs get columns of their own. The column's own width decides, not the window's.
 
@@ -97,6 +109,10 @@ The page's sentences, so that they are the same everywhere:
 | an RBI or election day | "The RBI decides today: history understates such days." |
 | a monthly expiry day, until T49 has passed | "Monthly expiry: its last half hour moves further than a weekly one's, and these paths do not know that yet." |
 | a large opening gap | "Large gap this morning: N such days in the history." (N counted when the answer is made, large as in T21's table; nothing more is said) |
+| the ten closest, over their table and beside their switch | "Closest so far, since 09:46" (the minute of the kept picture) |
+| under it, always | "How well a path has fitted until now, from 1 to 100. It is no percentage, and a path that has fitted so far need not fit for the rest of the day." |
+| fewer than 15 minutes since the kept picture | "Too early to say. The first scores come at 10:01." |
+| the answer says that no path is near | "Today runs like none of the drawn paths." |
 | events not entered | "Nobody has entered the events of 2021, so this day may be one." |
 | a bent line | "Hardly any drawn path gets there. This one is pushed." |
 | a price beyond the traded strikes | "Beyond the last strike that traded at the start." |
@@ -128,7 +144,8 @@ Read for this plan, under `ui/src/`:
 
 | File | Used how |
 | --- | --- |
-| `replay/charts/paneChart.ts` (`createPaneChart`) | as it is for the real price; gains two methods: attach a drawing, and put the pointer at a minute (`setCrosshairPosition`). It has 349 lines, so nothing else goes in |
+| `replay/charts/paneChart.ts` (`createPaneChart`) | for the market's price; the look of its candles is handed in, neutral here, while the replay's keep the gain and loss colours; gains two methods: attach a drawing, and put the pointer at a minute (`setCrosshairPosition`). It has 349 lines, so nothing else goes in |
+| `charts/palette.css`, `charts/chartTheme.ts` | the palette; it gains ten colours for the ten closest, in both themes |
 | `replay/charts/pnlArea.ts` | the pattern for the cloud: a series primitive on the canvas with theme and scale |
 | `replay/charts/SourcePicker.tsx`, `source.ts` | the choice of a chart's content; the strategy's groups, futures and other securities are not offered here |
 | `replay/charts/daySeries.ts`, `useDaySeries.ts` | the real line of a chart |
@@ -163,7 +180,7 @@ Read for this plan, under `ui/src/`:
 
 ### T26: a chart with a cloud
 
-`ui/src/whatif/charts/cloud.ts` (the primitive: cloud, edges, middle, lines, outline, trace, names at the right end), `WhatIfChart.tsx`, the two methods of `paneChart.ts`. Colours from the checked palette in both themes; the lines differ by dash as well as by colour, and carry their names. Tests: what is drawn for a given picture, against a recorded list of canvas calls; a picture of another version never mixes with the one shown; nothing is drawn left of the picture's minute but outline and trace. Control: draw the grid upside down.
+`ui/src/whatif/charts/cloud.ts` (the primitive: cloud, edges, middle, lines, outline, trace, names at the right end), `WhatIfChart.tsx`, the two methods of `paneChart.ts`. Colours from the checked palette in both themes, each line with [its own look](#the-left-side); the lines differ by dash as well as by colour, and carry their names. The market's neutral candles and the ten closest come with T65. Tests: what is drawn for a given picture, against a recorded list of canvas calls; a picture of another version never mixes with the one shown; nothing is drawn left of the picture's minute but the market, outline and trace, and with T65 the ten closest. Control: draw the grid upside down.
 
 ### T27: the page, its question and its clock
 
@@ -175,7 +192,7 @@ Read for this plan, under `ui/src/`:
 
 ### T29: the added line, the table of the lines and the switches
 
-The tab Lines: the four kinds of an added line, their words, the bend and the warning; the table on its side; the switches for all charts: the cloud, the outline, the trace, the pivot levels and the whole real day. Tests: the table is whole at the column's 20 rem; a switch reaches big and small charts alike; one added line at most; a named day after the start is not offered; the real-day switch sends no request to the what-if.
+The tab Lines: the four kinds of an added line, their words, the bend and the warning; the table on its side; the switches for all charts: the cloud, the outline, the trace, the pivot levels and the whole real day (the ten closest, their table and their switch come with T65). Tests: the table is whole at the column's 20 rem; a switch reaches big and small charts alike; one added line at most; a named day after the start is not offered; the real-day switch sends no request to the what-if.
 
 ### T30: the chain, and why a price moved
 
@@ -205,10 +222,25 @@ Tests: the lines and both ends of the central range by hand from one session, a 
 
 `TurnsPart.tsx`, the tab Days that turn, from the answers of T24, asked by the same definition from the start the user has chosen. The contracts with a chart are priced on every path already, the two at the money are added. Tests: the counts are the answer's; the two at-the-money contracts stand there with no chart open; the three moments and the minute of the turn stand together; fewer than 100 paths show the count alone; before B11 has passed no premium is found in the block, and its reason stands there; the sentence that nothing is foretold is always there; the figures of past days are the answer's, counted anew, never written into the page.
 
+### T65: the ten closest paths on the page, the market as candles
+
+(UI-35, the operator, 27 December 2026: "Rank them with colors and scores with 1-100", the market "as candles with a line on it connecting the closing of every minute".) The score, the order and their test are the engine's, T64 in [market.md](market.md); the page takes all three from the answer and works out none of them.
+
+- **A picture that is kept.** The cloud is drawn anew at every minute, and on a new picture no path has yet been tried against the market. So one picture is kept and held against every minute since. At first it is the picture of the start; **"Keep this picture"** takes the present one in its place, and the count begins anew. The page always says since when. The cloud, the edges and the three lines go on being those of the newest picture.
+- **The ten closest** are drawn on every chart from the kept minute to the close, so that one sees how they ran with the market until now. Each carries its rank at its right end. **A path keeps its colour as long as it is among the ten,** whatever its rank; one that comes in takes the colour of the one that left. So no line changes its colour from one minute to the next.
+- **The score** stands as "87", never "87%". It says how well a path has fitted so far and not how it ranks, so on a day that runs like none of the paths all ten are low, and the page says so. Before 15 minutes have passed there is no rank, no colour and no score, only [the words](#words) for it.
+- **Never "likely".** The words are "closest so far" until the test of T64 has passed. Whether it has comes with the answer, and without that word from the answer the page has no other sentence.
+- **The market** has the look that stands in the table of [the left side](#the-left-side), on every chart: neutral candles, and the line through the close of every minute whatever the width of the candles.
+- **The table** "Closest so far" and the switch stand in the tab Lines; the switch is on at first. A row that is pointed at lifts its path on every chart.
+
+Files: `ui/src/whatif/charts/closest.ts` (the ten lines and their ranks), `whatif/ClosestTable.tsx`, the look handed to `paneChart.ts`, the ten colours in `charts/palette.css`.
+
+Tests: ranks, scores and order are the answer's, unchanged; before 15 minutes no line, no colour and no number, and the words with the minute at which the first come; the sentence for a day that runs like none of the paths, only when the answer says so; no "%" and none of the words likely, likelihood, chance or probability in anything of this part, with the answer's test not judged and with it failed; a path that stays among the ten keeps its colour while its rank moves, and a newcomer takes the free one; a kept picture changed clears all ten until its own 15 minutes have passed; the whole real day switched on or off changes no rank and no score, and asks nothing; the ten and the newest picture are never mixed up, each with its own version; every chart draws the same ten; the ten colours pass the palette's test for contrast and for colour-vision deficiency in both themes, against each other and against the green, the red and the market's neutral, and every line is told apart without its colour; a rising and a falling candle differ by their body and by no colour, and the replay page's candles stay as they are. Controls: give the colour by the rank; draw the candles in green and red; show the score of the first minute.
+
 ### T32: the manual, the documents, the journeys
 
 `docs/manual/what-if.md`, and its entry in the Docs page: what the cloud is, what the lines are, how to judge it, what it cannot say, in plain words. [dashboard](../../dashboard.md) §3 (the menu; who sees what: every user, their own) and a section for the page; the documents of T24 if anything moved.
 
-Journeys (`ui/tests/e2e/whatIf.spec.ts`, `whatIfCharts.spec.ts`), on a made-up day and a made-up table of 300 past days that a committed test helper writes: open, read the three lines, play ten minutes and see the picture's minute follow; at 1280 by 720 the page has nothing to scroll and the column has, and the big charts keep their size while it does; take the layout of four, add charts to the column, drag the line between the two sides, reload and find all of it; swap a small chart with a big one; put the pointer on one and read the same minute on all; open every tab; add a target; press a price in the chain and find its chart in the column; at 375 wide the two sides one below the other; a day before 2020 refused; Replay opened in another tab closes this one with its words. The crawl, the menu's and the documents' journeys know the page.
+Journeys (`ui/tests/e2e/whatIf.spec.ts`, `whatIfCharts.spec.ts`), on a made-up day and a made-up table of 300 past days that a committed test helper writes: open, read the three lines, play ten minutes and see the picture's minute follow; at 1280 by 720 the page has nothing to scroll and the column has, and the big charts keep their size while it does; take the layout of four, add charts to the column, drag the line between the two sides, reload and find all of it; swap a small chart with a big one; put the pointer on one and read the same minute on all; open every tab; add a target; play past the fifteenth minute and find the ten closest on the chart and in the table, keep the present picture and read "Too early to say"; press a price in the chain and find its chart in the column; at 375 wide the two sides one below the other; a day before 2020 refused; Replay opened in another tab closes this one with its words. The crawl, the menu's and the documents' journeys know the page.
 
 Acceptance: the whole suite green; at 60 times speed with four big charts the page stays at or above 30 frames a second on the development laptop **[p]**, measured as `replayStill.spec.ts` measures stillness.

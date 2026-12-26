@@ -5,8 +5,8 @@
 | File | Holds |
 | --- | --- |
 | [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before; T40, what time alone takes from a premium, and T48, the same on BANKNIFTY; T44, the premium after a fast move; T47, the clock that learns |
-| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step; T43 and T45, the peak of a fast move; T57, days that turn; [what the research adds](market.md#what-the-research-adds) to the paths, with its own tests; T49, the last half hour of a monthly expiry day |
-| [page.md](page.md) | stage 3, T26 to T32, T42, T46, T55 and T58: the What if page |
+| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step; T43 and T45, the peak of a fast move; T57, days that turn; T64, the paths ranked by how close the market runs to them; [what the research adds](market.md#what-the-research-adds) to the paths, with its own tests; T49, the last half hour of a monthly expiry day |
+| [page.md](page.md) | stage 3, T26 to T32, T42, T46, T55, T58 and T65: the What if page |
 | [answers.md](answers.md) | what the engine answers to the page, one invented answer for each route of T24 |
 
 T1 (the research) is done; T2 is this plan. Paths without a crate are under `crates/ssp-core/src/`; `ssp-app/src/` is under `crates/`; test paths start at `tests/`.
@@ -57,6 +57,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29, the page's frame UI-3
 24. **What may be built before the gates** (ENG-46, the operator, 2026-12-26). The code of the paths, their prices and the drawing of one day (T16 to T20) before gate A. The page and its routes (T23, T24, T26 to T31 and what belongs to them) before gates B and C, **on a branch and on the test stack only,** to be looked at: every picture says that the paths are not tested yet, and nothing of it is released before both gates are passed. No gate and no test falls away. **A trial on a running day,** Monday 28 December 2026, belongs to it: a command away from live, for looking alone, which says the same ([measure.md](measure.md#the-days-and-their-locks) names what it may read).
 25. **What if one share, or the banks, move** by so much in the next hour (ENG-39, the operator, 2026-12-26): asked for the five heaviest shares and for the banks as one. It answers an if and foretells nothing, the 2,000 paths stay made from the index alone, and it opens nothing of 2024 ([market.md](market.md#t53-what-if-one-share-or-the-banks-move), T53).
 26. **The day's pivot levels as marks and no force** (UI-33, the operator, 2026-12-26), each with how many of the 2,000 paths reach it ([page.md](page.md#t55-the-pivot-levels-as-marks), T55).
+27. **The drawn paths ranked by how close the market runs to them** (UI-35, the operator, 2026-12-27, "Yes, like this"): one picture is kept, and at every minute since then its 2,000 paths are held against what the index did. The ten closest are shown with a score from 1 to 100 and a colour of their own; the upper extreme is green, the lower one red, the normal line white (dark on the light theme), and the market stands in neutral candles. The score is a fit so far and no percentage, and there is none in the first 15 minutes. **The page says "closest so far", and never likely before a test on past days has passed,** whose marks are fixed before a real day is read. Built before 2024 is opened (the engine and the test T64, [market.md](market.md); [the page](page.md#t65-the-ten-closest-paths-on-the-page-the-market-as-candles) T65).
 
 ## The order of work, and its gates
 
@@ -74,7 +75,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29, the page's frame UI-3
 | T10 | Volatility's own part, and the nights | [measure](measure.md) | cloud | T7 |
 | T11 | Spreads, and the exam against bid and ask | [measure](measure.md) | cloud | T7 |
 | T12 | Run on the free days, choose the rule, the report | [measure](measure.md) | **local** | T9 to T11 |
-| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, T52, T54, T56, T59, T61, and T44 read on the free days |
+| T13 | The locked days opened: **gate A** | [measure](measure.md) | **local** | T12, T47, T50, T52, T54, T56, T59, T61, T64, T65, and T44 read on the free days |
 | T14 | The table of past minutes, kept up to date | [market](market.md) | cloud | T12 passed |
 | T15 | What is known at a minute: the guard | [market](market.md) | cloud | T12 passed |
 | T16 | The draws: the same dice from one minute to the next | [market](market.md) | cloud | T14, T15 (before gate A: ENG-46) |
@@ -113,6 +114,8 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29, the page's frame UI-3
 | T58 | Days that turn, on the page | [page](page.md) | cloud | T30, T57 |
 | T59 | The rule's own numbers follow the days | [measure](measure.md#the-numbers-that-follow-the-days) | cloud; the run is **local** | T56 answered |
 | T60 | Prices eight at a time in the measuring | [measure](measure.md#prices-eight-at-a-time) | cloud; the proof is **local** | T56 built |
+| T64 | The paths ranked by how close the market runs to them, and the test of the ten closest | [market](market.md), [measure](measure.md) | cloud; the run is **local**, before gate A | T18 |
+| T65 | The ten closest paths on the page, the market as candles | [page](page.md#t65-the-ten-closest-paths-on-the-page-the-market-as-candles) | **local**, before gate A | T26, T29; its numbers from T64 |
 
 **The three gates:**
 
