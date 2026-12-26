@@ -35,7 +35,7 @@ const EVERYTHING: ToDo[] = [
   { kind: 'charges_to_check', from: '2027-04-01', to: '2027-05-16', exchanges: ['NSE', 'BSE'] },
 ]
 const REMINDERS: Reminder[] = [
-  { kind: 'risk_free_rate_stale', last_entered_ts: NOW - 9 * DAY_MS, last_fetched_ts: null },
+  { kind: 'risk_free_rate_stale', last_entered_ts: NOW - 9 * DAY_MS, last_fetched_ts: null, in_force: { id: 7, effective_from: '2026-12-04', rate_ppb: 60_000_000 } },
   { kind: 'lot_refresh_failed', failed_ts: FAILED_TS, error: 'the broker answered 503' },
   { kind: 'rate_import_failed', failed_ts: FAILED_TS, error: null },
 ]
@@ -63,7 +63,7 @@ const TOLD = [
     '/admin/costs/charges',
     '',
   ],
-  ['Update the repo rate: last entered 9 days ago', 'Opens Repo rate', '/admin/rates', ''],
+  ["Check RBI's repo rate and enter it again, changed or not: 6.00% is in force since 2026-12-04, last entered 9 days ago", 'Opens Repo rate', '/admin/rates', ''],
   ['The lot refresh failed at 2026-10-31 18:00: the broker answered 503. No lot size changed.', 'Opens Lots by day', '/admin/lot-days', ''],
   ['The rate import failed at 2026-10-31 18:00. No rate was entered.', 'Opens Repo rate', '/admin/rates', ''],
 ] as const

@@ -54,5 +54,5 @@ test("an import's disagreement is entered from its line and clears", async ({ pa
   await expect(disagreements.getByRole('listitem')).toHaveText([BEFORE])
   const entered = page.getByRole('table', { name: 'The RBI repo rate' }).getByRole('row').filter({ hasText: '2025-06-06' })
   await expect(entered).toContainText('Admin: e2e-admin')
-  await expect(entered).not.toContainText('Unverified')
+  await expect(entered).toContainText("Agrees with RBI's figures")
 })

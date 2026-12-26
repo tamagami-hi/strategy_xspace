@@ -7,6 +7,8 @@ import { changes, json, me } from '../admin/serve'
 import { FakeEventSource } from '../../support/fakeEventSource'
 import { CLOSED, renderAt, signedIn, signedOut } from '../../support/routed'
 
+const IN_FORCE = { id: 7, effective_from: '2026-12-04', rate_ppb: 60_000_000 }
+const STALE_TOLD = "Check RBI's repo rate and enter it again, changed or not: 6.00% is in force since 2026-12-04, last entered 9 days ago"
 const CLOSE_1540 = Date.UTC(2026, 9, 30, 10, 10)
 const HELD = { ...CLOSED, trading_day: true, session_open: true, hold_on: true, work_held: true }
 const UNHELD = { ...CLOSED, trading_day: true, session_open: true, hold_on: false, work_held: false }
@@ -222,19 +224,19 @@ describe('the shell around every page', () => {
   })
 
   it('reminds the admin of a stale repo rate on every page', async () => {
-    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * 86_400_000, last_fetched_ts: null }])
+    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * 86_400_000, last_fetched_ts: null, in_force: IN_FORCE }])
     renderAt('/strategies', { 'GET /api/v1/auth/me': stale, 'GET /api/v1/strategies?limit=500': json(page([])) })
-    expect(await screen.findByText('Update the repo rate: last entered 9 days ago')).toBeInTheDocument()
+    expect(await screen.findByText(STALE_TOLD)).toBeInTheDocument()
   })
 
   it('on a narrow screen puts the page title inside the page, below the reminders, so nothing above the page moves', async () => {
     screenWide(false)
-    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * 86_400_000, last_fetched_ts: null }])
+    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * 86_400_000, last_fetched_ts: null, in_force: IN_FORCE }])
     renderAt('/strategies', { 'GET /api/v1/auth/me': stale, 'GET /api/v1/strategies?limit=500': json(page([])) })
     const title = await screen.findByRole('heading', { level: 1, name: 'Strategies' })
     expect(screen.getByRole('main')).toContainElement(title)
     expect(within(screen.getByRole('banner')).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
-    const reminder = screen.getByText('Update the repo rate: last entered 9 days ago')
+    const reminder = screen.getByText(STALE_TOLD)
     expect(reminder.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 

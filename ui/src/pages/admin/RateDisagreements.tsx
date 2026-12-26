@@ -1,4 +1,4 @@
-import type { RateDisagreement, RateUndated } from '../../api/types/admin'
+import type { RateDisagreement, RateImportState, RateUndated } from '../../api/types/admin'
 import { percentOfPpb } from '../../format/numbers'
 import styles from '../../styles/admin.module.css'
 
@@ -67,22 +67,17 @@ function lineKey(found: RateDisagreement) {
   return found.kind === 'observed' ? `${found.kind}:${found.week_ended}` : `${found.kind}:${found.effective_from}`
 }
 
-export function RateDisagreements({
-  disagreements,
-  undated,
-  fixes,
-}: {
-  disagreements: RateDisagreement[]
-  undated: RateUndated[]
-  fixes: Fixes
-}) {
+export function RateDisagreements({ state, fixes }: { state: RateImportState; fixes: Fixes }) {
+  const { check, disagreements, undated } = state
   const open = undated.filter((each) => each.resolved_by === null)
   return (
     <>
       <section className={styles.panel} aria-label="Disagreements with RBI">
         <h2>Disagreements with RBI</h2>
         {disagreements.length === 0 ? (
-          <p className={styles.note}>RBI&apos;s figures and the table agree</p>
+          <p className={styles.note}>
+            {check.week === null ? "Nothing to compare yet: no week of RBI's figures has been read" : "RBI's figures and the table agree"}
+          </p>
         ) : (
           <ul className={styles.lines}>
             {disagreements.map((found) => (

@@ -6,6 +6,7 @@ import { useConfirm } from './Confirm'
 import { Fields, Submit } from './Panel'
 import { Problems, field, optional } from './Problems'
 import { type CorrectionDraft, type EntryDraft, RateDisagreements } from './RateDisagreements'
+import { RateAnswer } from './RateAnswer'
 import { RateImport } from './RateImport'
 import { RateRows } from './RateRows'
 import { ReadFailure } from '../../components/ReadFailure'
@@ -79,11 +80,10 @@ export function AdminRatesPage() {
       <ReadFailure what="The rate import" query={imported} />
       {settled && (
         <>
+          {imported.data && <RateAnswer check={imported.data.check} />}
           <div className={styles.sections}>
             <RateImport state={imported.data} />
-            {imported.data && (
-              <RateDisagreements disagreements={imported.data.disagreements} undated={imported.data.undated} fixes={fixes} />
-            )}
+            {imported.data && <RateDisagreements state={imported.data} fixes={fixes} />}
           </div>
           <form key={`entry-${entry.times}`} ref={entryForm} className={styles.form} onSubmit={submitEntry} aria-label="Enter a rate">
             <h2>Enter a rate</h2>
@@ -145,7 +145,7 @@ export function AdminRatesPage() {
             </form>
           )}
           <Problems error={correct.error} />
-          <RateRows rows={rows} read={rates.data !== undefined} />
+          <RateRows rows={rows} read={rates.data !== undefined} state={imported.data} />
         </>
       )}
       {question}

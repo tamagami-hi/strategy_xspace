@@ -139,10 +139,7 @@ async fn an_imported_row_is_nobodys_and_an_admins_row_is_someones() {
     let by = admin(&pool).await;
     let id = imported(&pool, date!(2026 - 10 - 07)).await;
     let row = rate_rows::rate(&pool, id).await.unwrap().unwrap();
-    assert_eq!(
-        (row.source.as_str(), row.entered_by),
-        (rate_rows::RBI_IMPORT, None)
-    );
+    assert_eq!((row.source.as_str(), row.entered_by), ("rbi_import", None));
     assert_eq!(row.evidence.unwrap().0["previous_pct"], 5.25);
     let with_a_user = sqlx::query(
         "insert into risk_free_rates (effective_from, rate_ppb, source, entered_by, entered_at) \
@@ -173,14 +170,14 @@ async fn an_imported_row_is_nobodys_and_an_admins_row_is_someones() {
 }
 
 #[tokio::test]
-async fn an_imported_row_is_verified_and_a_correction_makes_it_the_admins() {
+async fn a_correction_clears_a_verification_and_the_admins_own_row_takes_one() {
     let (database, pool) = TestDatabase::migrated().await;
     let by = admin(&pool).await;
     let id = imported(&pool, date!(2026 - 10 - 07)).await;
     let mut connection = pool.acquire().await.unwrap();
     let at = datetime!(2026-12-08 12:00 UTC);
     assert!(
-        rate_rows::verify_imported(&mut connection, id, by, at)
+        rate_rows::verify_rate(&mut connection, id, by, at)
             .await
             .unwrap()
     );
@@ -200,11 +197,16 @@ async fn an_imported_row_is_verified_and_a_correction_makes_it_the_admins() {
         (rate_rows::ADMIN, Some(by), 52_500_000)
     );
     assert_eq!(row.verified_at, None);
+    let again = datetime!(2026-12-09 12:00 UTC);
     assert!(
-        !rate_rows::verify_imported(&mut connection, id, by, at)
+        rate_rows::verify_rate(&mut connection, id, by, again)
             .await
-            .unwrap(),
-        "an admin's row is not verified"
+            .unwrap()
+    );
+    let row = rate_rows::rate(&pool, id).await.unwrap().unwrap();
+    assert_eq!(
+        (row.source.as_str(), row.verified_at),
+        (rate_rows::ADMIN, Some(again))
     );
     drop(connection);
     database.drop(Some(pool)).await;

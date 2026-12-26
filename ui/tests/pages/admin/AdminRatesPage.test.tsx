@@ -1,21 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { RateStale } from '../../../src/api/types'
 import { AdminRatesPage } from '../../../src/pages/admin/AdminRatesPage'
 import { RateReminder, reminderText } from '../../../src/pages/admin/RateReminder'
 import { renderAt } from '../../support/routed'
+import { check, importState } from './rateFixture'
 import { changes, confirmChange, held, json, me, renderWithClient, serve } from './serve'
 const RATES = '/api/v1/admin/risk-free-rates'
 const IMPORT = '/api/v1/admin/rates/import'
-const IMPORT_STATE = {
-  configured: false,
-  last: null,
-  folder_changed: false,
-  open: 0,
-  waiting: false,
-  disagreements: [],
-  undated: [],
-}
+const IMPORT_STATE = importState({ configured: false, last: null, check: check({ answer: 'not_checked', week: null }) })
 const row = (id: number, from: string, pct: string, note: string | null) => ({
   id,
   effective_from: from,
@@ -71,6 +65,7 @@ describe('AdminRatesPage', () => {
     expect(screen.queryByRole('form', { name: 'Enter a rate' })).not.toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'Correct a rate' })).not.toBeInTheDocument()
     expect(screen.queryByText('5.25%')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'The rate in force' })).not.toBeInTheDocument()
     imported.answer(IMPORT_STATE)
     expect(await screen.findByRole('region', { name: "RBI's figures" })).toBeInTheDocument()
     expect(screen.getByRole('form', { name: 'Enter a rate' })).toBeInTheDocument()
@@ -98,20 +93,35 @@ describe('AdminRatesPage', () => {
   })
 })
 describe('RateReminder', () => {
-  it("says when RBI's figures were last fetched beside the last entry", () => {
-    expect(reminderText(0, 2 * DAY, 10 * DAY)).toBe("Update the repo rate: last entered 10 days ago; RBI's figures last fetched 8 days ago")
-    expect(reminderText(null, 0, 9 * DAY)).toBe("Enter the repo rate: none is entered yet; RBI's figures last fetched 9 days ago")
+  const stale = (overrides: Partial<RateStale> = {}): RateStale => ({
+    kind: 'risk_free_rate_stale',
+    last_entered_ts: 0,
+    last_fetched_ts: null,
+    in_force: { id: 7, effective_from: '2026-12-04', rate_ppb: 60_000_000 },
+    ...overrides,
   })
-  it('reminds the admin how many days ago the rate was entered', async () => {
-    const stale = me([{ kind: 'risk_free_rate_stale', last_entered_ts: Date.now() - 9 * DAY - 5, last_fetched_ts: null }])
-    renderAt('/', { 'GET /api/v1/auth/me': stale })
+  it('says what to do and names the rate in force, never that one is missing', () => {
+    expect(reminderText(stale({ last_fetched_ts: 2 * DAY }), 11 * DAY)).toBe(
+      "Fetch RBI's figures again to check the repo rate: 6.00% is in force since 2026-12-04, and RBI's figures were last fetched 9 days ago",
+    )
+    expect(reminderText(stale(), 9 * DAY)).toBe(
+      "Check RBI's repo rate and enter it again, changed or not: 6.00% is in force since 2026-12-04, last entered 9 days ago",
+    )
+  })
+  it("says the same of a rate only the import entered", () => {
+    expect(reminderText(stale({ last_entered_ts: null, last_fetched_ts: 0 }), 9 * DAY)).toMatch(/^Fetch RBI's figures again .*6\.00% is in force/)
+  })
+  it('reminds the admin on the page, with the way to the repo rate', async () => {
+    renderAt('/', { 'GET /api/v1/auth/me': me([stale({ last_entered_ts: Date.now() - 9 * DAY - 5 })]) })
     const told = await screen.findByRole('status')
-    expect(told).toHaveTextContent('Update the repo rate: last entered 9 days ago')
+    expect(told).toHaveTextContent("Check RBI's repo rate and enter it again, changed or not: 6.00% is in force since 2026-12-04, last entered 9 days ago")
     expect(within(told).getByRole('link', { name: 'Open the repo rate' })).toHaveAttribute('href', '/admin/rates')
   })
-  it('asks for a first rate when none is entered and says nothing when none is due', () => {
-    expect(reminderText(null, null, 0)).toBe('Enter the repo rate: none is entered yet')
-    expect(reminderText(0, null, DAY)).toBe('Update the repo rate: last entered 1 day ago')
+  it('asks for a rate when none is in force and says nothing when none is due', () => {
+    expect(reminderText(stale({ last_entered_ts: null, in_force: null }), 0)).toBe('Enter the repo rate: none is in force yet')
+    expect(reminderText(stale({ last_entered_ts: null, in_force: null, last_fetched_ts: 0 }), 9 * DAY)).toBe(
+      "Enter the repo rate: none is in force yet; RBI's figures were last fetched 9 days ago",
+    )
     serve({ 'GET /api/v1/auth/me': me() })
     renderWithClient(<RateReminder />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()

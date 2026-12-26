@@ -1,5 +1,6 @@
 import type { SplitRatio } from '../format/splits'
 import type { SpecialSessions } from './types/adjustments'
+import type { RateRowInForce } from './types/admin'
 import type { DteBasis } from './types/days'
 import type { Counted, TradeUnit } from './types/positions'
 import type { ToDo } from './types/toDo'
@@ -35,6 +36,7 @@ export interface RateStale {
   kind: 'risk_free_rate_stale'
   last_entered_ts: number | null
   last_fetched_ts: number | null
+  in_force: RateRowInForce | null
 }
 export interface LotRefreshFailed {
   kind: 'lot_refresh_failed'

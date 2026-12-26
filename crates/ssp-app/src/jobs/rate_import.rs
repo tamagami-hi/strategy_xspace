@@ -8,7 +8,7 @@ use crate::jobs::runner::{Handler, Outcome};
 use crate::jobs::watch::Watch;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
-use ssp_core::rates::files::{Digests, Folder, digests, read};
+use ssp_core::rates::files::{Digests, Folder, Observation, RateFiles, digests, read};
 use ssp_core::rates::plan::plan;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -19,6 +19,11 @@ use uuid::Uuid;
 pub const NOTE: &str = "imported from RBI's weekly statistics (tools/repo-rate, ENG-8)";
 pub const IMPORTED: &str = "risk_free_rate_imported";
 pub const FAILED: &str = "rate_import_failed";
+
+pub fn newest_observation(files: &RateFiles) -> Option<&Observation> {
+    let seen = files.observations.iter();
+    seen.max_by_key(|seen| (seen.week_ended, seen.fetched_at))
+}
 
 pub struct RateImport {
     pub pool: PgPool,
@@ -117,11 +122,6 @@ impl RateImport {
             .await
             .map_err(text)?;
         transaction.commit().await.map_err(text)?;
-        let newest = folder
-            .files
-            .observations
-            .iter()
-            .max_by_key(|seen| (seen.week_ended, seen.fetched_at));
         let entered: Vec<Value> = planned
             .enter
             .iter()
@@ -134,7 +134,7 @@ impl RateImport {
             .collect();
         Ok(json!({
             "sha256": folder.digests,
-            "newest_observation": newest,
+            "newest_observation": newest_observation(&folder.files),
             "entered": entered,
             "rewrite": rewrite,
             "plan": planned,
@@ -173,51 +173,36 @@ pub async fn last_digests(pool: &PgPool) -> sqlx::Result<Option<Digests>> {
     Ok(last.and_then(|value| serde_json::from_value(value).ok()))
 }
 
-pub async fn queue_after_close(
-    pool: &PgPool,
-    dir: &Path,
-    date: Date,
-    now: OffsetDateTime,
-) -> sqlx::Result<bool> {
-    let asked = json!({ "after_close": date.to_string() });
-    let queued_today: bool = sqlx::query_scalar(
-        "select exists (select 1 from jobs where kind = $1 and target->>'after_close' = $2)",
-    )
-    .bind(Kind::RateImport.name())
-    .bind(date.to_string())
-    .fetch_one(pool)
-    .await?;
-    if queued_today || queue::has_pending(pool, Kind::RateImport).await? {
-        return Ok(false);
+async fn queue_unread(pool: &PgPool, dir: &Path, now: OffsetDateTime) -> sqlx::Result<()> {
+    if queue::has_pending(pool, Kind::RateImport).await? {
+        return Ok(());
     }
     let on_disk = digests(dir);
     if last_digests(pool).await?.as_ref() == Some(&on_disk) {
-        return Ok(false);
+        return Ok(());
     }
-    let target = target(asked, &on_disk);
+    let target = target(json!({}), &on_disk);
     let mut connection = pool.acquire().await?;
     queue::enqueue(&mut connection, None, Kind::RateImport, &target, now).await?;
-    tracing::info!("jobs: rate_import queued after the close of {date}");
-    Ok(true)
+    tracing::info!("jobs: rate_import queued, since the rates folder holds files not read yet");
+    Ok(())
 }
 
 pub fn claimable(kind: Kind, hold: &Hold) -> bool {
     kind != Kind::RateImport || !hold.session_open()
 }
 
-pub async fn after_close(
+pub async fn after_change(
     pool: &PgPool,
     dir: &Path,
     hold: &Hold,
     watch: &mut Watch,
     now: OffsetDateTime,
 ) -> sqlx::Result<()> {
-    if let Some(date) = hold.closed_after_session(now)
-        && watch.rates_due(date)
-    {
-        queue_after_close(pool, dir, date, now).await?;
+    if hold.session_open() || !watch.rates_due(now) {
+        return Ok(());
     }
-    Ok(())
+    queue_unread(pool, dir, now).await
 }
 
 pub async fn newest_fetch_read(pool: &PgPool) -> sqlx::Result<Option<OffsetDateTime>> {

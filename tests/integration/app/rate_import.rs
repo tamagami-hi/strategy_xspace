@@ -12,6 +12,8 @@ use time::{Date, Duration, OffsetDateTime};
 
 pub const FRIDAY_MORNING: OffsetDateTime = datetime!(2026-10-30 11:00:00 +05:30);
 pub const FRIDAY_EVENING: OffsetDateTime = datetime!(2026-10-30 18:00:00 +05:30);
+const FRIDAY_BEFORE_THE_OPEN: OffsetDateTime = datetime!(2026-10-30 08:00:00 +05:30);
+const SATURDAY_MORNING: OffsetDateTime = datetime!(2026-10-31 10:01:00 +05:30);
 
 pub fn rates_case(case: &str) -> TempDir {
     let from = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -117,7 +119,7 @@ async fn after_the_close_a_forward_change_is_entered_audited_and_rewritten() {
     app.clock.advance(Duration::hours(7));
     let (target, status, error, summary) = once_ended(&app, 1).await;
     assert_eq!((status.as_str(), error), ("done", None));
-    assert_eq!(target["after_close"], "2026-10-30");
+    assert_eq!(target.get("asked_by"), None);
     assert_eq!(target["sha256"]["changes"].as_str().map(str::len), Some(64));
     let wanted: Vec<Rate> = vec![
         (date!(2025 - 12 - 05), R525, "admin".to_string(), true),
@@ -175,30 +177,66 @@ async fn a_refused_folder_enters_nothing_and_says_so() {
     app.stop().await;
 }
 
+fn mended(folder: &Path) {
+    let observations = folder.join("observations.jsonl");
+    let text = std::fs::read_to_string(&observations).unwrap();
+    std::fs::write(&observations, format!("{}\n", text.lines().next().unwrap())).unwrap();
+}
+
+async fn minutes_pass(app: &TestApp, minutes: usize) {
+    for _ in 0..minutes {
+        app.clock.advance(Duration::minutes(1));
+        tokio::time::sleep(Wait::from_millis(500)).await;
+    }
+}
+
 #[tokio::test]
-async fn the_same_files_are_read_once_and_changed_files_after_the_next_close() {
+async fn the_same_files_are_read_once_and_changed_ones_within_a_minute() {
     let folder = rates_case("torn");
     let app = rates_app(FRIDAY_EVENING, folder.path()).await;
     once_ended(&app, 1).await;
+    minutes_pass(&app, 3).await;
+    assert_eq!(imports(&app).await.len(), 1, "a refused folder, unchanged");
+    mended(folder.path());
+    minutes_pass(&app, 1).await;
+    let (_, status, _, _) = once_ended(&app, 2).await;
+    assert_eq!(status, "done", "the same evening");
     app.clock.advance(Duration::days(3));
-    tokio::time::sleep(Wait::from_millis(600)).await;
+    minutes_pass(&app, 2).await;
+    assert_eq!(
+        imports(&app).await.len(),
+        2,
+        "unchanged after Monday's close"
+    );
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn files_fetched_on_a_saturday_are_read_that_morning() {
+    let folder = rates_case("forward");
+    let app = rates_app(SATURDAY_MORNING, folder.path()).await;
+    let (_, status, error, _) = once_ended(&app, 1).await;
+    assert_eq!((status.as_str(), error), ("done", None));
+    assert_eq!(rates(&app).await.len(), 1);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn files_changed_before_the_open_are_read_and_those_of_the_session_after_the_close() {
+    let folder = rates_case("torn");
+    let app = rates_app(FRIDAY_BEFORE_THE_OPEN, folder.path()).await;
+    once_ended(&app, 1).await;
+    app.clock.advance(Duration::hours(3));
+    mended(folder.path());
+    minutes_pass(&app, 2).await;
     assert_eq!(
         imports(&app).await.len(),
         1,
-        "the same files after Monday's close"
+        "none while the session is open"
     );
-    let observations = folder.path().join("observations.jsonl");
-    let text = std::fs::read_to_string(&observations).unwrap();
-    let whole = format!("{}\n", text.lines().next().unwrap());
-    std::fs::write(&observations, whole).unwrap();
-    app.clock.advance(Duration::days(1));
-    let (target, status, _, _) = once_ended(&app, 2).await;
-    assert_eq!(
-        (target["after_close"].as_str(), status.as_str()),
-        (Some("2026-11-03"), "done")
-    );
-    tokio::time::sleep(Wait::from_millis(400)).await;
-    assert_eq!(imports(&app).await.len(), 2);
+    app.clock.advance(Duration::hours(7));
+    let (_, status, _, _) = once_ended(&app, 2).await;
+    assert_eq!(status, "done");
     app.stop().await;
 }
 

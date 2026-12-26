@@ -7,7 +7,6 @@ use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 pub const ADMIN: &str = "admin";
-pub const RBI_IMPORT: &str = "rbi_import";
 
 #[derive(Debug, Clone, PartialEq, FromRow)]
 pub struct RateRow {
@@ -135,21 +134,19 @@ pub async fn correct_rate(
     Ok(corrected.rows_affected() == 1)
 }
 
-pub async fn verify_imported(
+pub async fn verify_rate(
     connection: &mut PgConnection,
     id: i64,
     by: Uuid,
     now: OffsetDateTime,
 ) -> sqlx::Result<bool> {
-    let verified = sqlx::query(
-        "update risk_free_rates set verified_by = $2, verified_at = $3 \
-         where id = $1 and source = 'rbi_import'",
-    )
-    .bind(id)
-    .bind(by)
-    .bind(now)
-    .execute(connection)
-    .await?;
+    let verified =
+        sqlx::query("update risk_free_rates set verified_by = $2, verified_at = $3 where id = $1")
+            .bind(id)
+            .bind(by)
+            .bind(now)
+            .execute(connection)
+            .await?;
     Ok(verified.rows_affected() == 1)
 }
 

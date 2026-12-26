@@ -78,7 +78,7 @@ function reminderTask(reminder: Reminder, now: number): Task | null {
   const key = reminder.kind
   switch (reminder.kind) {
     case 'risk_free_rate_stale':
-      return { key, text: reminderText(reminder.last_entered_ts, reminder.last_fetched_ts, now), to: '/admin/rates' }
+      return { key, text: reminderText(reminder, now), to: '/admin/rates' }
     case 'lot_refresh_failed':
       return { key, text: `The lot refresh ${failedText(reminder.failed_ts, reminder.error)}`, to: '/admin/lot-days' }
     case 'rate_import_failed':

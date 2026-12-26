@@ -27,7 +27,7 @@ Built from these parts, each in a fixed order, each tagged with its name and a l
 | `engine` | the code fingerprint of the binary (section 2.3) | any engine change, however small, must miss |
 | `document` | the resolved strategy document: the trial's parameter values applied (`trials::trial_document`), serialised canonically (section 2.4) | two trials with the same values are the same trial; a parameter renamed but equal is not, which is safe |
 | `run_fields` | every field the run takes beside the document: date from and to, data mode, bar timeframe, fill model, fill delay seconds, capital, benchmark Sharpe, include untrusted days, special sessions, and for a sweep trial the embargo and entries end | everything `RunRecord` records as an input (`backtest/run.rs:270-300`) |
-| `admin` | a hash of each admin row set the run is given, as `RunInput` holds it: risk-free rates, sessions, holidays, lot sizes, charges, brokerage plan, tick sizes, freeze quantities | an edited or newly imported rate changes the key (rates arrive after each close, D76) |
+| `admin` | a hash of each admin row set the run is given, as `RunInput` holds it: risk-free rates, sessions, holidays, lot sizes, charges, brokerage plan, tick sizes, freeze quantities | an edited or newly imported rate changes the key (rates arrive whenever no session is open, D76) |
 | `market` | a hash of the market rows and minute rows the run is given (`builder_tables.rs:103-133`) | these come from the scan; a rescan that changes them changes the key |
 | `owner` | the owner's id, unless the operator decides on sharing across users (section 8) | keeps one user's results out of another's runs by default |
 

@@ -27,6 +27,10 @@ async fn reminders(app: &TestApp) -> Value {
     call(app, Method::GET, "/api/v1/auth/me", None).await.body["reminders"].clone()
 }
 
+async fn agreeing(app: &TestApp) -> Value {
+    call(app, Method::GET, STATUS, None).await.body["agree"].clone()
+}
+
 #[tokio::test]
 async fn without_the_folder_the_import_is_unconfigured() {
     let app = TestApp::start().await;
@@ -37,6 +41,7 @@ async fn without_the_folder_the_import_is_unconfigured() {
     assert_eq!(status.body["configured"], false);
     assert_eq!(status.body["last"], Value::Null);
     assert_eq!(status.body["disagreements"], json!([]));
+    assert_eq!(status.body["agree"], json!([]));
     app.stop().await;
 }
 
@@ -115,7 +120,7 @@ async fn a_correction_clears_its_disagreement_at_once() {
 }
 
 #[tokio::test]
-async fn an_imported_row_is_verified_and_an_admins_is_not() {
+async fn an_imported_row_that_agrees_with_rbi_is_still_verified_by_hand() {
     let folder = rates_case("forward");
     let app = rates_app(THURSDAY_EVENING, folder.path()).await;
     once_ended(&app, 1).await;
@@ -128,6 +133,7 @@ async fn an_imported_row_is_verified_and_an_admins_is_not() {
     assert_eq!(row["verified"], Value::Null);
     assert_eq!(row["evidence"]["previous_pct"], 5.25);
     let id = row["id"].as_i64().unwrap();
+    assert_eq!(agreeing(&app).await, json!([id]));
     let verified = call(&app, Method::POST, &format!("{RATES}/{id}/verify"), None).await;
     assert_eq!(verified.status, 200, "{}", verified.text);
     assert_eq!(verified.body["verified"]["by"]["username"], "admin");
@@ -135,20 +141,39 @@ async fn an_imported_row_is_verified_and_an_admins_is_not() {
         audited(&app, "risk_free_rate_verified").await[0].0,
         Some(id.to_string())
     );
-    let own = enter(&app, "2026-12-04", "6.00").await;
-    let refused = call(&app, Method::POST, &format!("{RATES}/{own}/verify"), None).await;
-    assert_eq!(refused.status, 409);
+    let listed = call(&app, Method::GET, RATES, None).await.body;
     assert_eq!(
-        call(&app, Method::POST, &format!("{RATES}/99999/verify"), None)
-            .await
-            .status,
-        404
+        listed["items"][0]["verified"]["by"]["username"], "admin",
+        "the list says so too"
     );
-    let fix = json!({ "rate_pct": "5.50", "note": "checked against RBI's release" });
+    assert_eq!(agreeing(&app).await, json!([id]));
+    let fix = json!({ "rate_pct": "5.75", "note": "a test of the correction" });
     let fixed = call(&app, Method::PATCH, &format!("{RATES}/{id}"), Some(fix)).await;
     assert_eq!(fixed.body["source"], "admin");
     assert_eq!(fixed.body["entered_by"]["username"], "admin");
     assert_eq!(fixed.body["verified"], Value::Null);
+    assert_eq!(agreeing(&app).await, json!([]), "the corrected row differs");
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn an_admins_own_row_is_verified_by_hand_and_audited() {
+    let app = TestApp::start().await;
+    let own = enter(&app, "2026-10-30", "6.00").await;
+    let path = format!("{RATES}/{own}/verify");
+    let verified = call(&app, Method::POST, &path, None).await;
+    assert_eq!(verified.status, 200, "{}", verified.text);
+    assert_eq!(verified.body["source"], "admin");
+    assert_eq!(verified.body["entered_by"]["username"], "admin");
+    assert_eq!(verified.body["verified"]["by"]["username"], "admin");
+    let detail = json!({ "effective_from": "2026-10-30", "rate_ppb": 60_000_000 });
+    assert_eq!(
+        audited(&app, "risk_free_rate_verified").await,
+        [(Some(own.to_string()), detail)]
+    );
+    let missing = format!("{RATES}/99999/verify");
+    let refused = call(&app, Method::POST, &missing, None).await;
+    assert_eq!(refused.status, 404);
     app.stop().await;
 }
 
@@ -173,15 +198,27 @@ async fn a_failed_import_and_a_stale_rate_are_the_admins_reminders() {
 }
 
 #[tokio::test]
-async fn an_import_that_read_a_recent_fetch_keeps_the_rate_fresh_for_7_days() {
+async fn an_import_that_read_a_recent_fetch_keeps_the_rate_fresh_for_8_days() {
     let folder = rates_case("forward");
     let app = rates_app(THURSDAY_EVENING, folder.path()).await;
     once_ended(&app, 1).await;
     assert_eq!(reminders(&app).await, json!([]));
-    app.clock.advance(Duration::days(8));
+    app.clock.advance(Duration::days(5));
+    assert_eq!(
+        reminders(&app).await,
+        json!([]),
+        "7 days and 9 hours after the fetch"
+    );
+    app.clock.advance(Duration::days(1));
     let stale = reminders(&app).await;
     assert_eq!(stale[0]["kind"], "risk_free_rate_stale", "{stale}");
     assert_eq!(stale[0]["last_entered_ts"], Value::Null);
     assert!(stale[0]["last_fetched_ts"].is_i64(), "{stale}");
+    let held = &stale[0]["in_force"];
+    assert_eq!(
+        (&held["effective_from"], &held["rate_ppb"]),
+        (&json!("2026-10-07"), &json!(55_000_000)),
+        "the imported rate is in force though no admin entered one: {stale}"
+    );
     app.stop().await;
 }

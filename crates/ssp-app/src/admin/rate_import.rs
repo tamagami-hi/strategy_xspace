@@ -1,3 +1,4 @@
+use crate::admin::rate_check::{RateCheck, rate_check};
 use crate::auth::login::{actor_event, unix_ms};
 use crate::auth::session::Admin;
 use crate::db::{audit, rate_rows};
@@ -15,6 +16,7 @@ use ssp_core::rates::files::{Change, RateFiles, digests, parse};
 use ssp_core::rates::plan::{Plan, plan};
 use ssp_core::rates::refusal::Refusal;
 use std::path::Path;
+use time::OffsetDateTime;
 
 const JOB_COLUMNS: &str =
     "id, kind, target, status, last_reason, progress, error, created_at, started_at, finished_at";
@@ -59,9 +61,11 @@ fn run_view(job: &JobRow) -> Value {
 }
 
 pub struct Findings {
+    pub agree: Vec<i64>,
     pub disagreements: Value,
     pub undated: Value,
     pub open: usize,
+    pub check: RateCheck,
 }
 
 pub fn stored_files(progress: &Value) -> Result<Option<RateFiles>, Refusal> {
@@ -79,25 +83,25 @@ pub fn open_changes(planned: &Plan) -> impl Iterator<Item = &Change> {
         .map(|undated| &undated.change)
 }
 
-pub async fn findings(pool: &PgPool) -> Result<Findings, ApiError> {
-    let none = Findings {
-        disagreements: json!([]),
-        undated: json!([]),
-        open: 0,
-    };
-    let Some(progress) = last_import(pool, true).await?.and_then(|job| job.progress) else {
-        return Ok(none);
-    };
-    let Some(read) = stored_files(&progress.0).map_err(ApiError::internal)? else {
-        return Ok(none);
-    };
+pub async fn findings(pool: &PgPool, now: OffsetDateTime) -> Result<Findings, ApiError> {
+    let last = last_import(pool, true).await?;
+    let progress = last.as_ref().and_then(|job| job.progress.as_ref());
+    let read = progress
+        .map(|progress| stored_files(&progress.0))
+        .transpose()
+        .map_err(ApiError::internal)?
+        .flatten();
     let mut connection = pool.acquire().await?;
     let rows = rate_rows::table(&mut connection).await?;
-    let planned = plan(&rows, &read);
+    let read_at = last.map(|job| job.finished_at.unwrap_or(job.created_at));
+    let check = rate_check(&rows, read.as_ref().zip(read_at), now);
+    let planned = plan(&rows, &read.unwrap_or_default());
     Ok(Findings {
+        agree: planned.agree.iter().map(|agreed| agreed.row_id).collect(),
         open: planned.disagreements.len() + open_changes(&planned).count(),
         disagreements: json!(planned.disagreements),
         undated: json!(planned.undated),
+        check,
     })
 }
 
@@ -114,16 +118,18 @@ async fn folder_changed(pool: &PgPool, dir: Option<&Path>) -> Result<Value, ApiE
 
 pub async fn state_view(state: &AppState) -> Result<Value, ApiError> {
     let pool = state.pool()?;
-    let found = findings(pool).await?;
+    let found = findings(pool, state.clock.now()).await?;
     let last = last_import(pool, false).await?;
     Ok(json!({
         "configured": state.rates_dir.is_some(),
         "last": last.as_ref().map(run_view),
         "waiting": queue::has_pending(pool, Kind::RateImport).await?,
         "folder_changed": folder_changed(pool, state.rates_dir.as_deref()).await?,
+        "agree": found.agree,
         "disagreements": found.disagreements,
         "undated": found.undated,
         "open": found.open,
+        "check": found.check,
     }))
 }
 
@@ -174,12 +180,9 @@ pub async fn verify(
     let row = rate_rows::rate(pool, id)
         .await?
         .ok_or_else(ApiError::not_found)?;
-    if row.source != rate_rows::RBI_IMPORT {
-        return Err(ApiError::conflict("only an imported rate is verified"));
-    }
     let now = state.clock.now();
     let mut transaction = pool.begin().await?;
-    rate_rows::verify_imported(&mut transaction, id, admin.user.id, now).await?;
+    rate_rows::verify_rate(&mut transaction, id, admin.user.id, now).await?;
     let mut event = actor_event(
         &admin.user,
         "risk_free_rate_verified",

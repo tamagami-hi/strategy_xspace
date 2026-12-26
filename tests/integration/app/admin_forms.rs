@@ -126,7 +126,7 @@ async fn a_correction_needs_a_note_and_is_audited_with_both_values() {
 }
 
 #[tokio::test]
-async fn the_admins_reminder_is_due_with_no_rate_and_seven_days_after_the_last_entry() {
+async fn the_admins_reminder_is_due_with_no_rate_and_eight_days_after_the_last_entry() {
     let app = TestApp::start().await;
     let admin = app.admin().await;
     app.user(&admin, "teammate").await;
@@ -146,18 +146,20 @@ async fn the_admins_reminder_is_due_with_no_rate_and_seven_days_after_the_last_e
             me.body["reminders"].clone()
         }
     };
-    let none_yet =
-        json!([{"kind": "risk_free_rate_stale", "last_entered_ts": null, "last_fetched_ts": null}]);
+    let none_yet = json!([{"kind": "risk_free_rate_stale", "last_entered_ts": null,
+        "last_fetched_ts": null, "in_force": null}]);
     assert_eq!(reminders("admin").await, none_yet);
     assert_eq!(reminders("user").await, json!([]));
     let entered_ts = app.clock.now().unix_timestamp() * 1000;
     let rate = json!({"effective_from": "2026-10-30", "rate_pct": "5.50"});
-    post(&app, &admin, RATES, rate).await;
+    let id = post(&app, &admin, RATES, rate).await.body["id"].clone();
     assert_eq!(reminders("admin").await, json!([]));
-    app.clock.advance(Duration::days(7));
+    app.clock.advance(Duration::days(8));
     assert_eq!(reminders("admin").await, json!([]));
     app.clock.advance(Duration::seconds(1));
-    let due = json!([{"kind": "risk_free_rate_stale", "last_entered_ts": entered_ts, "last_fetched_ts": null}]);
+    let held = json!({"id": id, "effective_from": "2026-10-30", "rate_ppb": 55_000_000});
+    let due = json!([{"kind": "risk_free_rate_stale", "last_entered_ts": entered_ts,
+        "last_fetched_ts": null, "in_force": held}]);
     assert_eq!(reminders("admin").await, due);
     assert_eq!(reminders("user").await, json!([]));
     let again = app.admin().await;

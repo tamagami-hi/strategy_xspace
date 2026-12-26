@@ -160,7 +160,7 @@ impl Runner {
             lot_refresh::queue_for_day(&self.pool, date, now).await?;
         }
         if let Some(rates) = &self.rates {
-            rate_import::after_close(&self.pool, rates, &hold, watch, now).await?;
+            rate_import::after_change(&self.pool, rates, &hold, watch, now).await?;
         }
         if let Some(root) = &self.candles {
             candle_watch::after_change(&self.pool, root, &hold, &mut watch.candles, now).await?;

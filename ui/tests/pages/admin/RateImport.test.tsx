@@ -1,15 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { RateImportState, RateUndated } from '../../../src/api/types/admin'
+import type { RateImportRun, RateImportState, RateUndated } from '../../../src/api/types/admin'
 import { AdminRatesPage } from '../../../src/pages/admin/AdminRatesPage'
 import { renderAt } from '../../support/routed'
+import { PPB, check, importState } from './rateFixture'
 import { changes, confirmChange, json, me, renderWithClient, serve } from './serve'
 const RATES = '/api/v1/admin/risk-free-rates'
 const IMPORT = '/api/v1/admin/rates/import'
-const PPB = 10_000_000
 const ADMIN = { id: 'u1', username: 'admin' }
-const row = (id: number, from: string, pct: string, imported: boolean, verified = false) => ({
+const row = (id: number, from: string, pct: string, imported: boolean) => ({
   id,
   effective_from: from,
   rate_pct: pct,
@@ -17,7 +17,7 @@ const row = (id: number, from: string, pct: string, imported: boolean, verified 
   source: imported ? 'rbi_import' : 'admin',
   entered_by: imported ? null : ADMIN,
   entered_ts: 0,
-  verified: verified ? { by: ADMIN, ts: 0 } : null,
+  verified: null,
   evidence: imported ? { previous_pct: '5.50' } : null,
   note: null,
 })
@@ -34,67 +34,52 @@ const undated = (resolvedBy: number | null): RateUndated => ({
   resolved_by: resolvedBy,
 })
 const FINISHED_TS = Date.UTC(2026, 11, 7, 12, 0)
-const state = (overrides: Partial<RateImportState> = {}): RateImportState => ({
-  configured: true,
-  last: {
-    job_id: 'j1',
-    status: 'done',
-    finished_ts: FINISHED_TS,
-    error: null,
-    summary: {
-      sha256: { changes: 'a'.repeat(64), observations: 'b'.repeat(64) },
-      newest_week: { week_ended: '2026-12-04', rate_ppb: 5.25 * PPB },
-      entered: [],
-    },
-  },
-  folder_changed: false,
-  open: 0,
-  waiting: false,
-  disagreements: [],
-  undated: [],
-  ...overrides,
-})
+const SUMMARY = {
+  sha256: { changes: 'a'.repeat(64), observations: 'b'.repeat(64) },
+  newest_week: { week_ended: '2026-12-04', rate_ppb: 5.25 * PPB },
+  entered: [],
+}
+const state = (overrides: Partial<RateImportState> = {}): RateImportState =>
+  importState({
+    last: { job_id: 'j1', status: 'done', finished_ts: FINISHED_TS, error: null, summary: SUMMARY },
+    ...overrides,
+  })
 function page(imported: RateImportState, rows = [row(7, '2025-12-05', '5.25', true), row(3, '2025-06-06', '5.50', false)]) {
   const sent = serve({
     'GET /api/v1/auth/me': me(),
     [`GET ${RATES}`]: json({ items: rows }),
     [`GET ${IMPORT}`]: json(imported),
     [`POST ${IMPORT}`]: json({ job_id: 'j2' }, 202),
-    [`POST ${RATES}/7/verify`]: json(row(7, '2025-12-05', '5.25', true, true)),
     [`POST ${RATES}`]: json(row(9, '2026-12-05', '5.00', false), 201),
   })
   renderWithClient(<AdminRatesPage />)
   return sent
 }
 describe('Admin -> Rates, the import', () => {
-  it('names each row by its source and marks an imported row unverified with a Verify button', async () => {
-    const sent = page(state())
+  it('names each row by its source', async () => {
+    page(state())
     const table = await screen.findByRole('table', { name: 'The RBI repo rate' })
     await within(table).findByText('2025-06-06')
-    const imported = within(table).getByText('2025-12-05').closest('tr') as HTMLElement
-    const entered = within(table).getByText('2025-06-06').closest('tr') as HTMLElement
-    expect(imported).toHaveTextContent('RBI import')
-    expect(within(imported).getByText('Unverified')).toBeInTheDocument()
-    expect(entered).toHaveTextContent('Admin: admin')
-    expect(within(entered).queryByText('Unverified')).not.toBeInTheDocument()
-    expect(within(entered).queryByRole('button', { name: /Verify/ })).not.toBeInTheDocument()
-    await userEvent.click(within(imported).getByRole('button', { name: 'Verify the rate from 2025-12-05' }))
-    await confirmChange('Verify the imported repo rate 5.25% from 2025-12-05')
-    await waitFor(() => expect(changes(sent)).toHaveLength(1))
-    expect(changes(sent)[0]).toEqual({ method: 'POST', path: `${RATES}/7/verify`, csrf: 'the-csrf', body: {} })
+    expect(within(table).getByText('2025-12-05').closest('tr')).toHaveTextContent('RBI import')
+    expect(within(table).getByText('2025-06-06').closest('tr')).toHaveTextContent('Admin: admin')
   })
-  it('says who verified an imported row once it is', async () => {
-    page(state(), [row(7, '2025-12-05', '5.25', true, true)])
-    const table = await screen.findByRole('table', { name: 'The RBI repo rate' })
-    const imported = (await within(table).findByText('2025-12-05')).closest('tr') as HTMLElement
-    expect(imported).toHaveTextContent('Verified by admin')
-    expect(within(imported).queryByText('Unverified')).not.toBeInTheDocument()
+  it.each([
+    ['a difference waits to be looked at', { open: 1 }],
+    ['no week has been read', { last: { ...(state().last as RateImportRun), summary: { ...SUMMARY, newest_week: null } } }],
+  ])('says no row was entered, not that nothing is to add, when %s', async (_, overrides) => {
+    page(state(overrides))
+    const line = await screen.findByRole('region', { name: "RBI's figures" })
+    await within(line).findByText(/Last read/)
+    expect(line).toHaveTextContent('no row entered')
+    expect(line).not.toHaveTextContent('nothing to add')
   })
   it('says when the folder was last read, its newest week and the files read, and imports on asking', async () => {
     const sent = page(state({ folder_changed: true }))
     const line = await screen.findByRole('region', { name: "RBI's figures" })
     await within(line).findByText(/Last read/)
-    expect(line).toHaveTextContent('Last read 2026-12-07 17:30: the newest week ended 2026-12-04 at 5.25%, no row entered')
+    expect(line).toHaveTextContent(
+      "Last read 2026-12-07 17:30: the newest week ended 2026-12-04 at 5.25%, nothing to add: the table already holds RBI's rates",
+    )
     expect(line).toHaveTextContent(`changes.json ${'a'.repeat(12)}`)
     expect(line).toHaveTextContent(`observations.jsonl ${'b'.repeat(12)}`)
     expect(line).toHaveTextContent('The files on disk have changed since')
@@ -111,12 +96,14 @@ describe('Admin -> Rates, the import', () => {
     expect(within(line).getByRole('button', { name: 'Import now' })).toBeDisabled()
   })
   it('says a failed import entered nothing, with its reason', async () => {
-    page(state({ last: { job_id: 'j1', status: 'failed', finished_ts: FINISHED_TS, error: 'changes.json line 3: bad JSON', summary: null } }))
+    page(
+      state({ last: { job_id: 'j1', status: 'failed', finished_ts: FINISHED_TS, error: 'changes.json line 3: bad JSON', summary: null } }),
+    )
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The last import failed at 2026-12-07 17:30: changes.json line 3: bad JSON. No rate was entered.',
     )
   })
-  it("words each disagreement with what differs and since when", async () => {
+  it('words each disagreement with what differs and since when', async () => {
     page(
       state({
         disagreements: [
@@ -134,7 +121,9 @@ describe('Admin -> Rates, the import', () => {
       }),
     )
     const panel = await screen.findByRole('region', { name: 'Disagreements with RBI' })
-    const lines = within(panel).getAllByRole('listitem').map((each) => each.textContent)
+    const lines = within(panel)
+      .getAllByRole('listitem')
+      .map((each) => each.textContent)
     expect(lines[0]).toContain("RBI's rate from 2025-12-05 is 5.25%, and the row from that date says 5.5%.")
     expect(lines[1]).toContain('RBI moved the rate to 5.5% from 2025-10-01, and the table has no row from that date.')
     expect(lines[2]).toContain("In the week ended 2026-11-27 RBI's rate was 5.25%, and the table's was 5.5%, from the row of 2025-06-06.")
@@ -160,7 +149,9 @@ describe('Admin -> Rates, the import', () => {
     })
   })
   it('prefills the correction form for a row RBI disagrees with on its own date', async () => {
-    page(state({ disagreements: [{ kind: 'same_date', effective_from: '2025-12-05', row_id: 7, row_ppb: 5.5 * PPB, rbi_ppb: 5.25 * PPB }] }))
+    page(
+      state({ disagreements: [{ kind: 'same_date', effective_from: '2025-12-05', row_id: 7, row_ppb: 5.5 * PPB, rbi_ppb: 5.25 * PPB }] }),
+    )
     const panel = await screen.findByRole('region', { name: 'Disagreements with RBI' })
     await userEvent.click(within(panel).getByRole('button', { name: 'Correct this row' }))
     const form = screen.getByRole('form', { name: 'Correct a rate' })
@@ -189,6 +180,12 @@ describe('Admin -> Rates, the import', () => {
     const panel = await screen.findByRole('region', { name: 'Disagreements with RBI' })
     expect(panel).toHaveTextContent("RBI's figures and the table agree")
     expect(screen.queryByRole('region', { name: 'Undated changes' })).not.toBeInTheDocument()
+  })
+  it('says nothing agrees or differs before a week has been read', async () => {
+    page(state({ last: null, check: check({ answer: 'not_checked', week: null }) }))
+    const panel = await screen.findByRole('region', { name: 'Disagreements with RBI' })
+    expect(panel).toHaveTextContent("Nothing to compare yet: no week of RBI's figures has been read")
+    expect(panel).not.toHaveTextContent('the table agree')
   })
 })
 describe('the rate import reminder', () => {

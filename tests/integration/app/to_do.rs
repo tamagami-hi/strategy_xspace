@@ -385,8 +385,8 @@ async fn what_is_to_do_stands_beside_the_reminders_and_changes_none() {
     let app = TestApp::start_at(START, &[]).await;
     let admin = app.admin().await;
     let me = app.call(Method::GET, "/api/v1/auth/me", &admin, None).await;
-    let stale =
-        json!([{"kind": "risk_free_rate_stale", "last_entered_ts": null, "last_fetched_ts": null}]);
+    let stale = json!([{"kind": "risk_free_rate_stale", "last_entered_ts": null,
+        "last_fetched_ts": null, "in_force": null}]);
     assert_eq!(me.body["reminders"], stale);
     let to_do = [
         missing(2026, &[("NSE", 0, 0), ("BSE", 0, 0)]),

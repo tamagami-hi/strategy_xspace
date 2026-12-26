@@ -79,6 +79,47 @@
   border-radius: 0 0 var(--radius-panel) var(--radius-panel);
 }
 
+.answer {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) 1.125rem;
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+.answer p {
+  margin: 0;
+}
+.answer > p:first-child {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.answerSame {
+  border-color: var(--color-gain);
+  background: var(--color-gain-tint);
+}
+.answerDifferent {
+  border-color: var(--color-problem);
+}
+.answerDifferent > [role='alert'] {
+  color: var(--color-problem);
+  font-weight: 600;
+}
+.answerUnchecked {
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+}
+.answerMissing {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-tint);
+}
+.answerMissing > [role='alert'] {
+  color: var(--color-warning);
+}
+
 .box {
   display: grid;
   gap: var(--space-snug);
@@ -141,8 +182,14 @@
   font-family: var(--font-mono);
   vertical-align: middle;
 }
-.table td:has(> button) {
+.table td:has(> button),
+.table td:has(> .standing > button) {
   padding-block: 0.375rem;
+}
+.standing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .table tbody tr:last-child td {
   border-bottom: 0;

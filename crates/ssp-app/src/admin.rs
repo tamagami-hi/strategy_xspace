@@ -20,6 +20,7 @@ pub mod mcp_clients;
 pub mod mktlots;
 pub mod percent;
 pub mod plans;
+pub mod rate_check;
 pub mod rate_import;
 pub mod rates;
 pub mod sessions;

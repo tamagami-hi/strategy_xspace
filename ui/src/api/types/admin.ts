@@ -348,10 +348,23 @@ export interface RateImportBrief {
   folder_changed: boolean | null
   open: number
 }
+export interface RateWeekRead {
+  week_ended: string
+  rbi_ppb: number
+  row: RateRowInForce | null
+  read_ts: number
+}
+export interface RateCheck {
+  answer: 'same' | 'different' | 'not_checked' | 'no_rate'
+  in_force: RateRowInForce | null
+  week: RateWeekRead | null
+}
 export interface RateImportState extends RateImportBrief {
   waiting: boolean
+  agree: number[]
   disagreements: RateDisagreement[]
   undated: RateUndated[]
+  check: RateCheck
 }
 export interface McpClientRow {
   id: string

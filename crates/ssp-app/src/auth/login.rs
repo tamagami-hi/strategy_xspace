@@ -1,3 +1,4 @@
+use crate::admin::rate_check::in_force_at;
 use crate::admin::to_do;
 use crate::auth::cookie;
 use crate::auth::gate::AccessEmail;
@@ -27,7 +28,7 @@ use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
-pub const RATE_STALE_AFTER: Duration = Duration::days(7);
+pub const RATE_STALE_AFTER: Duration = Duration::days(8);
 
 #[derive(Debug, Deserialize)]
 pub struct Credentials {
@@ -204,10 +205,13 @@ async fn rate_reminder(pool: &PgPool, now: OffsetDateTime) -> sqlx::Result<Vec<V
     if recent(entered) || recent(fetched) {
         return Ok(Vec::new());
     }
+    let mut connection = pool.acquire().await?;
+    let rows = rate_rows::table(&mut connection).await?;
     Ok(vec![json!({
         "kind": "risk_free_rate_stale",
         "last_entered_ts": entered.map(unix_ms),
         "last_fetched_ts": fetched.map(unix_ms),
+        "in_force": in_force_at(&rows, now),
     })])
 }
 

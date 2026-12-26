@@ -30,7 +30,7 @@ test('an admin creates a user, who must change the password at first sign-in', a
 
 test('the admin enters a risk-free rate and the reminder goes', async ({ page }) => {
   await signedInAsAdmin(page)
-  await expect(page.getByText(/^(Enter|Update) the repo rate/)).toBeVisible()
+  await expect(page.getByText(/^Enter the repo rate/)).toBeVisible()
   await page.getByRole('link', { name: 'Open the repo rate' }).click()
   await expect(menu(page).getByRole('link', { name: 'Repo rate' })).toHaveAttribute('aria-current', 'page')
   const form = page.getByRole('form', { name: 'Enter a rate' })
@@ -42,7 +42,7 @@ test('the admin enters a risk-free rate and the reminder goes', async ({ page })
   await expect(page.getByRole('cell', { name: '5.50' }).first()).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'The RBI repo rate' })).toBeVisible()
-  await expect(page.getByText('Update the repo rate')).toHaveCount(0)
+  await expect(page.getByText("Check RBI's repo rate")).toHaveCount(0)
   await expect(page.getByText('Enter the repo rate')).toHaveCount(0)
 })
 

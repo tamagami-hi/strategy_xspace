@@ -37,6 +37,7 @@ export const storageKey = ['admin', 'storage']
 export const mcpClientsKey = ['admin', 'mcp-clients']
 const SIGN_INS_SHOWN = 20
 const SIGNED_OUT = 401
+const RATE_IMPORT_POLL_MS = 5_000
 export type Pages<Row> = InfiniteData<Page<Row>, string | null>
 async function readMe() {
   try {
@@ -64,7 +65,20 @@ export function useRates() {
   return useQuery({ queryKey: ratesKey, queryFn: () => getJson<Items<RateRow>>('/api/v1/admin/risk-free-rates') })
 }
 export function useRateImport() {
-  return useQuery({ queryKey: rateImportKey, queryFn: () => getJson<RateImportState>('/api/v1/admin/rates/import') })
+  const client = useQueryClient()
+  return useQuery({
+    queryKey: rateImportKey,
+    queryFn: async () => {
+      const before = client.getQueryData<RateImportState>(rateImportKey)
+      const state = await getJson<RateImportState>('/api/v1/admin/rates/import')
+      if (before?.waiting && !state.waiting) {
+        void client.invalidateQueries({ queryKey: ratesKey, exact: true })
+        void client.invalidateQueries({ queryKey: meKey })
+      }
+      return state
+    },
+    refetchInterval: (query) => (query.state.data?.waiting ? RATE_IMPORT_POLL_MS : false),
+  })
 }
 export function useHolidays() {
   return useQuery({ queryKey: holidaysKey, queryFn: () => getJson<Items<HolidayRow>>('/api/v1/admin/holidays') })

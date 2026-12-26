@@ -43,6 +43,7 @@ mod admin_freezes;
 mod admin_import;
 mod admin_jobs;
 mod admin_market;
+mod admin_rate_check;
 mod admin_rates_import;
 mod admin_settings;
 mod admin_storage;
