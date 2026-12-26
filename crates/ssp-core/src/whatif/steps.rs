@@ -140,10 +140,10 @@ impl Steps<'_> {
         }
         let (mut short, mut enough) = (0.0, FIRST_TRY);
         while price(enough)? < wanted {
-            (short, enough) = (enough, 2.0 * enough);
-            if enough > FURTHEST {
+            if enough >= FURTHEST {
                 return None;
             }
+            (short, enough) = (enough, (2.0 * enough).min(FURTHEST));
         }
         for _ in 0..HALVINGS {
             let half = (short + enough) / 2.0;
