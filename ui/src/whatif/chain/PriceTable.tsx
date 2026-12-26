@@ -3,18 +3,13 @@ import { formatRupees } from '../../format/rupees'
 import { strikeText } from '../../format/strike'
 import { known } from '../../format/unknown'
 import styles from '../../styles/whatIfWhy.module.css'
+import { ivText } from '../ivText'
 import { premiumText } from '../lines/figureText'
 import { BEYOND_MARK, type Side, type Strike, chainName, optionName } from './chainWords'
 
 interface Pressing {
   shown: readonly string[]
   onChart: (contract: string) => void
-}
-
-const PERCENT = 100
-
-function ivText(iv: number) {
-  return `${(iv * PERCENT).toFixed(1)}%`
 }
 
 function PriceButton({ strike, side, paise, shown, onChart }: { strike: number; side: Side; paise: number } & Pressing) {

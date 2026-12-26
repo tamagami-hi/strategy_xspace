@@ -3,6 +3,7 @@ import type { PictureAnswer, ReadingAnswer } from '../api/types/whatif'
 import { ReadFailure } from '../components/ReadFailure'
 import { istTime } from '../format/time'
 import styles from '../styles/whatIfTime.module.css'
+import { ContractChoice } from './ContractChoice'
 import { GreeksTable } from './GreeksTable'
 import { PeakPart } from './PeakPart'
 import { TimeTakes } from './TimeTakes'
@@ -11,7 +12,7 @@ import { type LevelsByChart, chartLevels } from './levels'
 import type { WhatIfPartProps } from './part'
 import { whyWithheld } from './peakWords'
 import { whyMissing } from './reasonWords'
-import { contractName, useContract } from './useContract'
+import { useContract } from './useContract'
 import { usePointed } from './usePointed'
 import { useReading } from './useReading'
 
@@ -62,16 +63,7 @@ export function TimePart({ session, offer, setting, picture, shown }: WhatIfPart
   useLevels(reading, picture)
   return (
     <div className={styles.part}>
-      <label className={styles.choice}>
-        <span>For</span>
-        <select value={contract} onChange={(event) => choose(event.target.value)}>
-          {offered.map((each) => (
-            <option key={each} value={each}>
-              {contractName(each, session.underlying)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <ContractChoice contract={contract} offered={offered} underlying={session.underlying} onContract={choose} />
       {picture === null && <p className={styles.held}>What time takes is read with the first picture.</p>}
       <ReadFailure what="What time takes" query={query} />
       {reading && (

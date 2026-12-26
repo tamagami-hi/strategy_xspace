@@ -142,7 +142,7 @@ export function whyNotDrawn(answer: PictureAnswer | null, source: ChartSource): 
   return reason === undefined ? null : (REASONS[reason] ?? `No paths are drawn here: ${reason.replaceAll('_', ' ')}.`)
 }
 
-function trustNote(trusted: Trusted | undefined) {
+export function trustNote(trusted: Trusted | undefined) {
   return trusted === true ? [] : [trusted === false ? NOT_PASSED : NOT_TESTED]
 }
 

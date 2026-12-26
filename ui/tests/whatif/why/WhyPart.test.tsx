@@ -1,0 +1,82 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { PARTS } from '../../../src/pages/whatif/parts'
+import { pointer } from '../../../src/whatif/pointer'
+import { PICTURE } from '../answers'
+import { MINUTE, PROVEN, THREE } from '../timeAnswers'
+import { PUT, openWhy } from './whyPage'
+
+const STRADDLE = 'atm_straddle'
+const NOT_TESTED = 'Not tested yet: these paths have not been held against past days.'
+const lines = (asked: readonly { line: string }[]) => asked.map(({ line }) => line).toSorted()
+
+describe('the tab Why', () => {
+  it('stands after Chain and before Time', () => {
+    expect(PARTS.slice(1, 4).map(({ title }) => title)).toEqual(['Chain', 'Why', 'Time'])
+  })
+
+  it('shows its four parts one below the other, read for the straddle on the normal line', async () => {
+    openWhy()
+    await screen.findByRole('region', { name: 'Why the price moved' })
+    expect(screen.getAllByRole('region').map((each) => each.getAttribute('aria-label'))).toEqual([
+      'Why the price moved',
+      'Priced in against what came',
+      'The smile',
+      'If the index and volatility move',
+    ])
+    expect(screen.getByRole('combobox', { name: 'For' })).toHaveValue(STRADDLE)
+    expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked()
+  })
+
+  it('asks what came once a line, and once more for a minute pointed at', async () => {
+    const { asked } = openWhy()
+    await waitFor(() => expect(lines(asked)).toEqual(['added', 'lower', 'normal', 'real', 'upper']))
+    act(() => pointer.put(THREE + 5 * MINUTE))
+    await waitFor(() => expect(asked).toHaveLength(6))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    expect(asked).toHaveLength(6)
+    expect(asked.at(-1)).toEqual({ line: 'normal', ts: THREE + 5 * MINUTE, contract: STRADDLE, version: PICTURE.version })
+  })
+
+  it('asks for nothing before there is a picture', async () => {
+    const { asked, show } = openWhy({}, { picture: null })
+    expect(screen.getByText('Why a price moved is read with the first picture.')).toBeVisible()
+    expect(asked).toEqual([])
+    show({})
+    await waitFor(() => expect(asked).toHaveLength(5))
+  })
+
+  it("asks for nothing out of the column's view", async () => {
+    const { asked, seen } = openWhy({}, {}, () => false)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(asked).toEqual([])
+    seen.show(() => true)
+    await waitFor(() => expect(asked).toHaveLength(5))
+  })
+
+  it('says "Not tested yet" until the paths and the prices have passed, on the real day as well, since the rule reads it', async () => {
+    const { show } = openWhy()
+    await screen.findByRole('region', { name: 'The smile' })
+    expect(screen.getByText(NOT_TESTED)).toBeVisible()
+    await userEvent.click(screen.getByRole('radio', { name: 'Real' }))
+    expect(screen.getByText(NOT_TESTED)).toBeVisible()
+    expect(await screen.findByText('Not tested yet')).toBeVisible()
+    show({ offer: PROVEN })
+    expect(screen.queryByText(/Not tested yet/)).not.toBeInTheDocument()
+  })
+
+  it('says why a part is not there', async () => {
+    openWhy({ normal: { why: null, table: null, smile: null, missing: { why: 'no_smile', table: 'halted', smile: 'not_built_yet' } } })
+    expect(await screen.findByText('Why the price moved is not known: no option around the index traded at this minute.')).toBeVisible()
+    expect(screen.getByText('These prices are not known: trading is halted there.')).toBeVisible()
+    expect(screen.getByText('The smile is not known: not built yet.')).toBeVisible()
+  })
+
+  it('foretells nothing, on any part', async () => {
+    openWhy({}, { offer: PROVEN })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
+    await within(await screen.findByRole('region', { name: 'Why the price moved' })).findAllByRole('listitem')
+    expect(document.body.textContent).not.toMatch(/likel|chance|probab|will /i)
+  })
+})
