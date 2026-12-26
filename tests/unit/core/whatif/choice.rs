@@ -54,4 +54,20 @@ fn the_forms_are_held_against_each_other_on_the_same_days_alone() {
     let choice = choose(vec![(VARIANTS[0], all), (VARIANTS[1], fewer)]);
     assert_eq!(choice.days, 54);
     assert_eq!(choice.tried[0].misses, choice.tried[1].misses);
+    let of = |year: i32, by_days_left: [usize; 3]| YearOf { year, by_days_left };
+    let none = [of(2021, [0; 3]), of(2022, [0; 3])];
+    assert_eq!(choice.rests_on[0], of(2020, [10, 11, 33]));
+    assert_eq!(choice.rests_on[1..], none);
+    assert_eq!(
+        choice.says_what_it_rests_on(),
+        "The form was chosen on 54 days: 54 in 2020 (10 expiry days, 11 with 1 day left, 33 with \
+         more), 0 in 2021 (0 expiry days, 0 with 1 day left, 0 with more), 0 in 2022 (0 expiry \
+         days, 0 with 1 day left, 0 with more)."
+    );
+    let said = &choice.json()["rests_on"][0];
+    let left = json!({"expiry_day": 10, "1_day_left": 11, "2_or_more_left": 33});
+    assert_eq!(
+        *said,
+        json!({"year": 2020, "days": 54, "by_days_left": left})
+    );
 }

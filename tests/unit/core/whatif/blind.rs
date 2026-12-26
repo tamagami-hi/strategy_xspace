@@ -40,7 +40,7 @@ fn days_like_their_paths_are_found_by_luck_alone_and_other_days_far_more_often()
 #[test]
 fn a_pack_shows_neither_date_nor_level_and_its_key_stands_apart() {
     let held = days(0.0);
-    let [shown, key] = packs(&held);
+    let [shown, key] = packs(&held).map(|mut held| held["packs"].take());
     let (shown, key) = (shown.as_array().unwrap(), key.as_array().unwrap());
     assert_eq!((shown.len(), key.len()), (PACKS, PACKS));
     assert_eq!(shown[0]["percent"][2], json!([0.0, 2.02]));

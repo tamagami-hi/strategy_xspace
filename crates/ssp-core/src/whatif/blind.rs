@@ -163,7 +163,8 @@ pub fn packs(seen: &[BlindSeen]) -> [Value; 2] {
     let key = key.map(|(at, (_, day))| {
         json!({"pack": at + 1, "real": day.real_at + 1, "date": day.date.to_string()})
     });
-    [shown.collect(), key.collect()]
+    let [shown, key]: [Vec<Value>; 2] = [shown.collect(), key.collect()];
+    [json!({"packs": shown}), json!({"packs": key})]
 }
 
 #[cfg(test)]

@@ -207,7 +207,10 @@ pub(crate) fn judged_paths(args: &PathsArgs, least: &Least) -> Result<(u8, Value
         add(&mut report, found.json.clone());
     }
     write_json(&folder.path().join("paths.json"), &report).map_err(unwritten)?;
-    write(&folder, "paths.txt", &format!("{first}\n"))?;
+    let rests_on = choice.as_ref().map(Choice::says_what_it_rests_on);
+    let said = [Some(first.clone()), rests_on].into_iter().flatten();
+    let said: String = said.map(|line| format!("{line}\n")).collect();
+    write(&folder, "paths.txt", &said)?;
     let blind = found.as_ref().and_then(|found| found.blind.as_ref());
     for (name, held) in BLIND.into_iter().zip(blind.into_iter().flatten()) {
         write_json(&folder.path().join(name), held).map_err(unwritten)?;

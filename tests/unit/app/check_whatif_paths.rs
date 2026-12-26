@@ -44,10 +44,10 @@ fn a_try_on_named_days_says_so_on_its_first_line_and_writes_no_answer() {
     let lines = &report["lines_reached"]["lines"]["each"];
     assert_eq!(lines["pivot"]["days"], json!(2));
     assert_eq!(report["told_apart"]["days"], json!(2));
-    assert_eq!(
-        ready.place.json("one/blind.json").as_array().unwrap().len(),
-        2
-    );
+    for name in ["one/blind.json", "one/blind_key.json"] {
+        let packs = &ready.place.json(name)["packs"];
+        assert_eq!(packs.as_array().unwrap().len(), 2, "{name}");
+    }
     assert_eq!(report["variant"], json!("remembers_120"));
     assert_eq!(report["is_a_try"], json!(true));
     let missing = said["missing"].as_array().unwrap();
@@ -88,6 +88,12 @@ fn a_run_on_all_free_days_chooses_first_and_judges_only_what_was_chosen() {
     assert_eq!(late, &json!(["2020-12-29", "2020-12-30", "2020-12-31"]));
     let first = report["first_line"].as_str().unwrap();
     assert!(first.contains("the paths' marks: DOES NOT HOLD"), "{first}");
+    let text = fs::read_to_string(ready.place.path("all").join("paths.txt")).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!((lines.len(), lines[0]), (2, first));
+    let rests_on = "The form was chosen on 3 days: 0 in 2020 (";
+    assert!(lines[1].starts_with(rests_on), "{text}");
+    assert!(lines[1].contains(", 3 in 2021 (1 expiry days, 1 with 1 day left"));
     let answered = ready.place.json("all/answered.json");
     assert_eq!(answered["passed"], json!(false));
     assert_eq!(answered["variant"], report["variant"]);

@@ -1,10 +1,10 @@
 use crate::whatif::behind::Form;
 use crate::whatif::judging::form_name;
 use crate::whatif::mark::Mark;
-use crate::whatif::ranges::{ALL_DAYS, marks};
+use crate::whatif::ranges::{ALL_DAYS, LEFT, marks};
 use crate::whatif::seen::{ENDS, Seen};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
 use time::Date;
 
@@ -20,8 +20,15 @@ pub struct Tried {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct YearOf {
+    pub year: i32,
+    pub by_days_left: [usize; LEFT.len()],
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Choice {
     pub days: usize,
+    pub rests_on: Vec<YearOf>,
     pub tried: Vec<Tried>,
     pub chosen: Option<Form>,
 }
@@ -37,6 +44,17 @@ fn is_an_edge(mark: &Mark) -> bool {
     mark.mark == "B3" && mark.group == ALL_DAYS && judged
 }
 
+fn rests_on(seen: &[Seen]) -> Vec<YearOf> {
+    let year = |year: i32| {
+        let mut by_days_left = [0; LEFT.len()];
+        for day in seen.iter().filter(|day| day.date.year() == year) {
+            by_days_left[day.days_left.min(LEFT.len() - 1)] += 1;
+        }
+        YearOf { year, by_days_left }
+    };
+    CHOSEN_ON.map(year).collect()
+}
+
 pub fn choose(tried: Vec<(Form, Vec<Seen>)>) -> Choice {
     let dates = |seen: &[Seen]| -> BTreeSet<Date> {
         let whole = seen.iter().filter(|seen| whole(seen));
@@ -46,8 +64,10 @@ pub fn choose(tried: Vec<(Form, Vec<Seen>)>) -> Choice {
     let shared = shared
         .reduce(|both, more| &both & &more)
         .unwrap_or_default();
+    let mut on = Vec::new();
     let tried = tried.into_iter().map(|(form, mut seen)| {
         seen.retain(|day| shared.contains(&day.date));
+        on = rests_on(&seen);
         let misses = JUDGING_ENDS.map(|end| {
             let each = seen.iter().filter_map(|day| Some(day.ends[end]?.miss));
             each.sum::<f64>() / seen.len() as f64
@@ -70,13 +90,36 @@ pub fn choose(tried: Vec<(Form, Vec<Seen>)>) -> Choice {
     let chosen = held.min_by(|a, b| added(a).total_cmp(&added(b)));
     Choice {
         days: shared.len(),
+        rests_on: on,
         chosen: chosen.map(|tried| tried.form),
         tried,
     }
 }
 
 impl Choice {
+    pub fn says_what_it_rests_on(&self) -> String {
+        let years = self.rests_on.iter().map(|held| {
+            let [expiry, one, more] = held.by_days_left;
+            format!(
+                "{} in {} ({expiry} expiry days, {one} with 1 day left, {more} with more)",
+                expiry + one + more,
+                held.year,
+            )
+        });
+        let years: Vec<String> = years.collect();
+        format!(
+            "The form was chosen on {} days: {}.",
+            self.days,
+            years.join(", ")
+        )
+    }
+
     pub fn json(&self) -> Value {
+        let rests_on = self.rests_on.iter().map(|held| {
+            let left = LEFT.iter().zip(held.by_days_left);
+            let left: BTreeMap<&str, usize> = left.map(|(name, days)| (*name, days)).collect();
+            json!({"year": held.year, "days": held.by_days_left.iter().sum::<usize>(), "by_days_left": left})
+        });
         let tried = self.tried.iter().map(|tried| {
             let ends = JUDGING_ENDS.map(|end| ENDS[end].0);
             json!({
@@ -93,6 +136,7 @@ impl Choice {
         json!({
             "years": [CHOSEN_ON.start(), CHOSEN_ON.end()],
             "days": self.days,
+            "rests_on": rests_on.collect::<Vec<Value>>(),
             "chosen": self.chosen.map(form_name),
             "variants": tried.collect::<Vec<Value>>(),
         })
