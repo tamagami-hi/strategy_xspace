@@ -20,6 +20,7 @@ import type { ReplaySession } from './useReplaySession'
 import { replayStore, useKeptReplay } from './replayStore'
 import { useReplayStream } from './useReplayStream'
 import { useWorkTop } from './useWorkTop'
+import { WhatIfLink } from '../whatif/WhatIfLink'
 import { LOST_GRACE_MS, type ReplayView, reached } from './stream'
 
 const NO_ROWS: never[] = []
@@ -110,6 +111,7 @@ export function ReplayViewer({ session, choosing, form, onChoosing }: ViewerProp
           <Either on={choosing} yes="Keep this day" no="Change the day" />
         </button>
         <div className={styles.tools}>
+          <WhatIfLink session={session} position={position} />
           <LayoutPicker layout={kept.layout} onLayout={kept.onLayout} />
           {(session.chain || session.noChain) && (
             <ChainPanel replay={id} version={state?.chain_version ?? null} ts={position} noChain={session.noChain ?? null} />

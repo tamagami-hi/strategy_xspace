@@ -1,0 +1,74 @@
+import type { WhatIfNear, WhatIfRefusedReason } from '../api/types/whatif'
+import { ApiError } from '../api/client'
+import { counted } from '../format/counts'
+import { istTime } from '../format/time'
+
+export const NO_RULE = 'No rule is installed, so nothing can be drawn.'
+export const WAITING = 'Another picture is being drawn first. Yours comes next.'
+export const NOT_TESTED = 'Not tested yet: only to be looked at, on the test stack.'
+export const WHAT_IT_DOES =
+  'From any minute of a past day, What if draws 2,000 ways the rest of the day could have gone, made of real past days, and prices the options on each of them. It does not say which of them comes.'
+
+type SaidByTheLines = 'line_out_of_reach' | 'day_after_the_start'
+
+const REFUSED: Record<Exclude<WhatIfRefusedReason, SaidByTheLines>, string> = {
+  before_the_rule: 'no rule made only from earlier days exists',
+  locked: 'kept unseen until the tool has been tested on it',
+  other_expiry: 'its options expire in a way the tool does not price',
+  unread: 'its files could not be read',
+  no_rule: 'no rule is installed, so nothing can be drawn',
+  no_smile: 'no option around the index traded at that minute',
+  no_index: 'the index is unknown at that minute',
+  too_late: 'too little of the day is left',
+}
+const NOT_OFFERED = 'What if does not offer it'
+const WHAT_IF_REFUSED = 'what_if_refused'
+
+const LINE_CODES: readonly SaidByTheLines[] = ['line_out_of_reach', 'day_after_the_start']
+
+function isRefused(code: string): code is keyof typeof REFUSED {
+  return code in REFUSED
+}
+
+export function isSaidByTheLines(code: string): code is SaidByTheLines {
+  return LINE_CODES.some((each) => each === code)
+}
+
+export function refusedWords(reason: string) {
+  return isRefused(reason) ? REFUSED[reason] : NOT_OFFERED
+}
+
+export function refusalOf(error: unknown): WhatIfRefusedReason | null {
+  const code = error instanceof ApiError && error.code === WHAT_IF_REFUSED ? error.details.at(0)?.code : undefined
+  return code !== undefined && (isRefused(code) || isSaidByTheLines(code)) ? code : null
+}
+
+export function notDrawnWords({ reason, ts }: { reason: WhatIfRefusedReason; ts: number }) {
+  const at = istTime(ts)
+  if (reason === 'no_smile') {
+    return `No option around the index traded at ${at}, so nothing is drawn.`
+  }
+  return reason === 'no_index' ? `The index is unknown at ${at}, so nothing is drawn.` : `Nothing is drawn at ${at}: ${refusedWords(reason)}.`
+}
+
+export function olderRuleWords(made: number, drawn: number) {
+  return `This link was made with rule ${made}. Rule ${drawn} is installed now, so the paths are other ones.`
+}
+
+export function leftOutWords(minutes: number) {
+  return `${counted(minutes, 'minutes')} left out at this speed`
+}
+
+function ordinal(place: number) {
+  const tens = place % 100
+  const ending = tens > 10 && tens < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][place % 10] ?? 'th')
+  return `${place.toLocaleString('en-IN')}${ending}`
+}
+
+export function nearWords({ below }: WhatIfNear, paths: number) {
+  const all = paths.toLocaleString('en-IN')
+  if (below === 0) {
+    return `below all ${all} paths`
+  }
+  return below >= paths ? `above all ${all} paths` : `near the ${ordinal(below)} path of ${all}`
+}

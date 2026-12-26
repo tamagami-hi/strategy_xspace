@@ -25,7 +25,7 @@ describe("a chart's part of a picture", () => {
       { kind: 'candle_future', expiry: '2026-08-25' },
       { kind: 'strategy_mtm' },
     ] satisfies ChartSource[]).map(pictureKey)
-    expect(words).toEqual(['spot', 'atm_straddle', 'atm_iv', 'pe:2500000', 'ce:2505000', null, null, null, null, null, null])
+    expect(words).toEqual(['spot', 'atm_straddle', 'atm_iv', 'pe:2500000', 'ce:2505000', 'straddle:2500000', 'iv:ce:2500000', 'iv:pe:2500000', null, null, null])
   })
 
   it('is in rupees, a level for each minute from its own on, with the names of its lines from the lowest up', () => {
@@ -104,8 +104,9 @@ describe('why a chart has no paths', () => {
   })
 
   it('is said of a content the paths price in no picture', () => {
-    const words = 'No path is drawn here: the paths price a call, a put and the at-the-money straddle and IV, not yet a straddle or an IV at a chosen strike.'
-    expect(([{ kind: 'straddle', strike: 1 }, { kind: 'ce_iv', strike: 1 }, { kind: 'pe_iv', strike: 1 }] satisfies ChartSource[]).map((source) => whyNotDrawn(answer(), source))).toEqual([words, words, words])
+    const words = 'No path is drawn here: the paths price the index, its options and their IV, and nothing else.'
+    const others: ChartSource[] = [{ kind: 'strategy_mtm' }, { kind: 'candle_future', expiry: '2021-02-25' }]
+    expect(others.map((source) => whyNotDrawn(answer(), source))).toEqual([words, words])
   })
 
   it('is nothing for a chart that is drawn or was not asked for yet', () => {

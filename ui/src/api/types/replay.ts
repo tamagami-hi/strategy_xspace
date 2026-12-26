@@ -3,6 +3,7 @@ import type { ErrorEnvelope, Metric, MetricKey, RunDetail } from '../types'
 import type { BookAlert, ManualBook } from './book'
 import type { Unknowns } from './unknowns'
 import type { DataMode, RunCandles, RunFillModel } from './runs'
+import type { WhatIfState } from './whatif'
 
 export type Gap = [number, number]
 export type ReplaySpeed = 1 | 2 | 5 | 10 | 30 | 60
@@ -104,6 +105,7 @@ export interface ReplayState {
   book?: ManualBook | null
   alerts?: BookAlert[] | null
   chain_version: number
+  what_if?: WhatIfState | null
 }
 export interface MarginCause {
   code: string

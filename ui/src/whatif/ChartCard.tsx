@@ -1,47 +1,60 @@
 import type { ReactNode } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from '../components/icons'
-import { StyleButtons, Timeframe } from '../replay/charts/PaneTools'
-import { SourcePicker } from '../replay/charts/SourcePicker'
-import { paneWidth } from '../replay/charts/candleDay'
-import type { Width } from '../replay/charts/layouts'
+import { ArrowDownIcon, ArrowUpIcon, CloseIcon, SwapIcon } from '../components/icons'
+import { PaneGuard } from '../replay/charts/PaneGuard'
 import type { ChartSource } from '../replay/charts/source'
+import paneStyles from '../styles/replayCharts.module.css'
 import styles from '../styles/whatIfCharts.module.css'
-import { ChartPlace } from './ChartPlace'
-import { type Content, type Ladder, contentName, contentOf, distanceWords, sourceOf, whyNoSource } from './contents'
-import type { ChartLook, ListedChart } from './remembered'
+import { ChartChoices, type ChartDay } from './ChartChoices'
+import { type Content, contentName, sourceOf, whyNoSource } from './contents'
+import { type ChartLook, type ListedChart, isSpot } from './remembered'
+import type { Does } from './useGoal'
 import type { Nearby } from './useNearby'
 
 export interface ShownChart {
+  id: string
   source: ChartSource
   name: string
   look: ChartLook
 }
 
-export interface ChartDay {
-  underlying: string
-  date: string
-  step: number
-  noChain: string | null
-  ladder: Ladder
+export interface CardActions {
+  onContent: (content: Content) => void
+  onLook: (look: ChartLook) => void
+  onRemove: () => void
+  onUp?: () => void
+  onDown?: () => void
+  onSwap?: () => void
 }
 
-export type Way = 'up' | 'down'
+interface CardProps extends CardActions {
+  chart: ListedChart
+  at: number
+  of: number
+  big: boolean
+  day: ChartDay
+  near: boolean
+  watch?: Nearby['watch']
+  swapsWith?: string
+  onPointed?: () => void
+  draw: (shown: ShownChart) => ReactNode
+}
 
-const NO_PATH_START = 'the index is unknown at the start'
-const AT_AN_END: Record<Way, string> = { up: 'It is the first chart already', down: 'It is the last chart already' }
+const FIRST_ALREADY = 'It is the first small chart already'
+const LAST_ALREADY = 'It is the last chart already'
+const SPOT_STAYS = 'The spot is always on the page'
 
-function MoveButton({ way, name, isLast, onMove }: { way: Way; name: string; isLast: boolean; onMove: () => void }) {
+function Action({ does, name, title, stuck, onPress, children }: { does: Does; name: string; title: string; stuck?: string; onPress?: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       data-variant="ghost"
-      data-does={way}
-      aria-label={`Move ${name} ${way}`}
-      aria-disabled={isLast}
-      title={isLast ? AT_AN_END[way] : `Move ${way}`}
-      onClick={isLast ? undefined : onMove}
+      data-does={does}
+      aria-label={name}
+      aria-disabled={onPress === undefined}
+      title={onPress === undefined ? stuck : title}
+      onClick={onPress}
     >
-      {way === 'up' ? <ArrowUpIcon /> : <ArrowDownIcon />}
+      {children}
     </button>
   )
 }
@@ -59,99 +72,58 @@ function Missing({ why, onAtTheMoney }: { why: string; onAtTheMoney: (() => void
   )
 }
 
-function Choices({
-  source,
-  look,
-  day,
-  onContent,
-  onLook,
-}: {
-  source: ChartSource
-  look: ChartLook
-  day: ChartDay
-  onContent: (content: Content) => void
-  onLook: (look: ChartLook) => void
-}) {
-  const { underlying, date, step, noChain, ladder } = day
-  const choose = (next: ChartSource) => {
-    const content = contentOf(next, ladder)
-    if (content !== null) {
-      onContent(content)
-    }
-  }
-  return (
-    <>
-      <SourcePicker
-        pricedOnly
-        source={source}
-        underlying={underlying}
-        date={date}
-        strikes={ladder.strikes}
-        spot={ladder.atm}
-        legs={[]}
-        chained={noChain === null && ladder.atm !== null}
-        candles={step > 1}
-        noChain={noChain ?? NO_PATH_START}
-        futures={[]}
-        onSource={choose}
-      />
-      <Timeframe compact width={paneWidth(look.width, step) as Width} off={false} step={step} onWidth={(width) => onLook({ ...look, width })} />
-      <StyleButtons style={look.style} width={paneWidth(look.width, step)} onStyle={(style) => onLook({ ...look, style })} />
-    </>
-  )
-}
-
-export function ChartCard({
-  chart,
-  at,
-  of,
-  day,
-  near,
-  watch,
-  onContent,
-  onLook,
-  onMove,
-  onRemove,
-  draw,
-}: {
-  chart: ListedChart
-  at: number
-  of: number
-  day: ChartDay
-  near: boolean
-  watch: Nearby['watch']
-  onContent: (content: Content) => void
-  onLook: (look: ChartLook) => void
-  onMove: (way: Way) => void
-  onRemove: () => void
-  draw: (shown: ShownChart) => ReactNode
-}) {
-  const { content, look } = chart
+export function ChartCard({ chart, at, of, big, day, near, watch, swapsWith, onPointed, draw, ...on }: CardProps) {
+  const { content, look, id } = chart
   const { ladder } = day
   const source = sourceOf(content, ladder)
-  const why = whyNoSource(content, ladder)
   const name = contentName(content, day.underlying, ladder)
-  const toTheMoney = 'steps' in content && ladder.atm !== null ? () => onContent({ ...content, steps: 0 }) : null
+  const toTheMoney = 'steps' in content && ladder.atm !== null ? () => on.onContent({ ...content, steps: 0 }) : null
   return (
-    <ChartPlace
-      place={chart.id}
-      label={`Chart ${at + 1} of ${of}: ${name}`}
-      name={name}
-      distance={'steps' in content && source !== null ? distanceWords(content.steps) : undefined}
-      near={near}
-      watch={watch}
-      choices={source && <Choices source={source} look={look} day={day} onContent={onContent} onLook={onLook} />}
-      actions={
-        <>
-          <MoveButton way="up" name={name} isLast={at === 0} onMove={() => onMove('up')} />
-          <MoveButton way="down" name={name} isLast={at === of - 1} onMove={() => onMove('down')} />
-          <button type="button" data-variant="ghost" data-does="remove" aria-label={`Remove ${name}`} title="Remove" onClick={onRemove}>
-            <CloseIcon />
-          </button>
-        </>
-      }
+    <section
+      ref={watch}
+      tabIndex={-1}
+      data-place={id}
+      data-near={near}
+      data-big={big}
+      aria-label={`Chart ${at + 1} of ${of}: ${name}`}
+      className={`${paneStyles.pane} ${styles.card}`}
+      onPointerEnter={onPointed}
+      onFocus={onPointed}
     >
-      {source === null ? <Missing why={why ?? ''} onAtTheMoney={toTheMoney} /> : draw({ source, name, look })}
-    </ChartPlace>
+      <div className={`${paneStyles.bar} ${styles.bar}`}>
+        <h3 className={styles.name} title={name}>
+          {name}
+        </h3>
+        {swapsWith !== undefined && (
+          <Action does="swap" name={`Swap ${name} with ${swapsWith}`} title={`Swap with ${swapsWith}`} onPress={on.onSwap}>
+            <SwapIcon />
+          </Action>
+        )}
+        <ChartChoices chart={chart} source={source} name={name} day={day} onContent={on.onContent} onLook={on.onLook}>
+          <div className={styles.actions}>
+            {!big && (
+              <>
+                <Action does="up" name={`Move ${name} up`} title="Move up" stuck={FIRST_ALREADY} onPress={on.onUp}>
+                  <ArrowUpIcon />
+                </Action>
+                <Action does="down" name={`Move ${name} down`} title="Move down" stuck={LAST_ALREADY} onPress={on.onDown}>
+                  <ArrowDownIcon />
+                </Action>
+              </>
+            )}
+            <Action does="remove" name={`Remove ${name}`} title="Remove" stuck={SPOT_STAYS} onPress={isSpot(chart) ? undefined : on.onRemove}>
+              <CloseIcon />
+            </Action>
+          </div>
+        </ChartChoices>
+      </div>
+      <div className={paneStyles.frame}>
+        {near && (
+          <PaneGuard name={name} reset={JSON.stringify([source, look])}>
+            {source === null ? <Missing why={whyNoSource(content, ladder) ?? ''} onAtTheMoney={toTheMoney} /> : draw({ id, source, name, look })}
+          </PaneGuard>
+        )}
+      </div>
+    </section>
   )
 }

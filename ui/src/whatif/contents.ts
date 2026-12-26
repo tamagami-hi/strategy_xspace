@@ -1,8 +1,9 @@
 import { counted } from '../format/counts'
 import { type ChartSource, STRIKE_WORDS, type StrikeKind, isStrikeKind, sourceName } from '../replay/charts/source'
+import { pictureKey } from './charts/picture'
 import type { ListedChart } from './remembered'
 
-const PLAIN_KINDS = ['vix', 'atm_straddle', 'atm_iv'] as const
+const PLAIN_KINDS = ['spot', 'vix', 'atm_straddle', 'atm_iv'] as const
 
 export type PlainKind = (typeof PLAIN_KINDS)[number]
 export type Content = { kind: PlainKind } | { kind: StrikeKind; steps: number }
@@ -13,7 +14,7 @@ export interface Ladder {
 }
 
 const NO_START = 'The index is unknown at the start, so no strike can be counted from it.'
-export const FIRST_CONTENTS: readonly Content[] = [{ kind: 'atm_straddle' }, { kind: 'atm_iv' }]
+export const FIRST_CONTENTS: readonly Content[] = [{ kind: 'spot' }, { kind: 'atm_straddle' }, { kind: 'atm_iv' }]
 
 export function isPlainKind(kind: string): kind is PlainKind {
   return PLAIN_KINDS.some((each) => each === kind)
@@ -63,18 +64,11 @@ export function whyNoSource(content: Content, ladder: Ladder): string | null {
 }
 
 export function contentName(content: Content, underlying: string, ladder: Ladder) {
+  if (!('steps' in content)) {
+    return sourceName(content, underlying)
+  }
   const source = sourceOf(content, ladder)
-  if (source !== null || !('steps' in content)) {
-    return sourceName(source ?? { kind: 'spot' }, underlying)
-  }
-  return `${underlying} ${STRIKE_WORDS[content.kind]}, ${distanceWords(content.steps)}`
-}
-
-export function pictureKey(source: ChartSource): string | null {
-  if (source.kind === 'vix') {
-    return null
-  }
-  return 'strike' in source ? `${source.kind}:${source.strike}` : source.kind
+  return source !== null ? sourceName(source, underlying) : `${underlying} ${STRIKE_WORDS[content.kind]}, ${distanceWords(content.steps)}`
 }
 
 export function askedCharts(charts: readonly ListedChart[], near: ReadonlySet<string>, ladder: Ladder): string[] {
@@ -99,7 +93,7 @@ function outwards(away: number): Content[] {
 export function nextContent(charts: readonly Pick<ListedChart, 'content'>[]): Content {
   const isShown = (offered: Content) => charts.some(({ content }) => sameContent(content, offered))
   const offered = [...FIRST_CONTENTS, ...charts.flatMap((_, away) => outwards(away))]
-  return offered.find((each) => !isShown(each)) ?? { kind: 'atm_straddle' }
+  return offered.find((each) => !isShown(each)) ?? { kind: 'vix' }
 }
 
 export function readContent(value: unknown): Content | null {
@@ -111,4 +105,15 @@ export function readContent(value: unknown): Content | null {
     return { kind }
   }
   return isStrikeKind(kind) && Number.isInteger(steps) ? { kind, steps: Number(steps) } : null
+}
+
+const CONTRACT = /^(?:(ce|pe|straddle)|iv:(ce|pe)):(\d+)$/
+
+export function contentOfKey(key: string, ladder: Ladder): Content | null {
+  if (isPlainKind(key)) {
+    return { kind: key }
+  }
+  const [, price, iv, strike] = CONTRACT.exec(key) ?? []
+  const kind = iv === undefined ? price : `${iv}_iv`
+  return kind !== undefined && isStrikeKind(kind) ? contentOf({ kind, strike: Number(strike) }, ladder) : null
 }

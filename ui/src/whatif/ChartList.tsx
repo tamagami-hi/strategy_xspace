@@ -1,23 +1,65 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import { PlusIcon } from '../components/icons'
 import styles from '../styles/whatIfCharts.module.css'
-import { ChartCard, type ChartDay, type ShownChart, type Way } from './ChartCard'
-import type { ChartListState } from './useChartList'
+import { ChartCard, type ShownChart } from './ChartCard'
+import type { ChartDay } from './ChartChoices'
+import { contentName } from './contents'
+import { isSpot } from './remembered'
+import type { ChartsState } from './useCharts'
+import type { Goal } from './useGoal'
 import type { Nearby } from './useNearby'
 
-const BY: Record<Way, number> = { up: -1, down: 1 }
-
-interface Goal {
-  place: string | null
-  does?: Way | 'remove'
+export interface ChartsProps {
+  list: ChartsState
+  day: ChartDay
+  onGoal: (goal: Goal) => void
+  draw: (shown: ShownChart) => ReactNode
 }
 
-function find(root: HTMLElement | null, { place, does }: Goal) {
-  if (place === null) {
-    return root?.querySelector<HTMLElement>('[data-does="add"]')
+function AddChart({ list, onGoal, className }: Pick<ChartsProps, 'list' | 'onGoal'> & { className: string }) {
+  return (
+    <button type="button" data-does="add" className={className} onClick={() => onGoal({ place: list.add() })}>
+      <PlusIcon />
+      Add a chart
+    </button>
+  )
+}
+
+function removal({ list, onGoal }: Pick<ChartsProps, 'list' | 'onGoal'>, id: string) {
+  const { charts } = list
+  const at = charts.findIndex((each) => each.id === id)
+  const next = charts[at + 1] ?? charts[at - 1]
+  return () => {
+    onGoal(next === undefined || isSpot(next) ? { place: null } : { place: next.id, does: 'remove' })
+    list.remove(id)
   }
-  const card = root?.querySelector<HTMLElement>(`[data-place="${place}"]`)
-  return does === undefined ? card : card?.querySelector<HTMLElement>(`[data-does="${does}"]`)
+}
+
+export function BigCharts({ list, day, onGoal, onPointed, draw }: ChartsProps & { onPointed: (id: string) => void }) {
+  const { charts, big, layout } = list
+  const shown = charts.slice(0, big)
+  return (
+    <div className={styles.big} data-layout={layout}>
+      {shown.map((chart, at) => (
+        <ChartCard
+          key={chart.id}
+          big
+          near
+          {...{ chart, at, day, draw }}
+          of={charts.length}
+          onPointed={() => onPointed(chart.id)}
+          onContent={(content) => list.show(chart.id, content)}
+          onLook={(look) => list.look(chart.id, look)}
+          onRemove={removal({ list, onGoal }, chart.id)}
+        />
+      ))}
+      {Array.from({ length: big - shown.length }, (_, at) => (
+        <div key={at} className={styles.empty}>
+          <AddChart list={list} onGoal={onGoal} className={styles.add} />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export function ChartList({
@@ -25,57 +67,40 @@ export function ChartList({
   day,
   near,
   watch,
+  target,
+  onGoal,
   draw,
-}: {
-  list: ChartListState
-  day: ChartDay
-  near: Nearby['near']
-  watch: Nearby['watch']
-  draw: (shown: ShownChart) => ReactNode
-}) {
-  const root = useRef<HTMLDivElement>(null)
-  const goal = useRef<Goal | null>(null)
-  const { charts } = list
-  useEffect(() => {
-    if (goal.current !== null) {
-      find(root.current, goal.current)?.focus()
-      goal.current = null
-    }
-  }, [charts])
-  const remove = (id: string, at: number) => {
-    const next = charts[at + 1] ?? charts[at - 1]
-    goal.current = next === undefined ? { place: null } : { place: next.id, does: 'remove' }
-    list.remove(id)
+}: ChartsProps & { near: Nearby['near']; watch: Nearby['watch']; target: string | null }) {
+  const { charts, big } = list
+  const large = charts.slice(0, big)
+  const other = large.find((each) => each.id === target) ?? large[large.length - 1]
+  const swapsWith = contentName(other.content, day.underlying, day.ladder)
+  const move = (id: string, by: -1 | 1) => () => {
+    onGoal({ place: id, does: by < 0 ? 'up' : 'down' })
+    list.move(id, by)
   }
   return (
-    <div ref={root} className={styles.list}>
-      {charts.map((chart, at) => (
+    <div className={styles.list}>
+      {charts.slice(big).map((chart, index) => (
         <ChartCard
           key={chart.id}
-          {...{ chart, at, day, watch, draw }}
+          big={false}
+          {...{ chart, day, watch, draw, swapsWith }}
+          at={big + index}
           of={charts.length}
           near={near.has(chart.id)}
           onContent={(content) => list.show(chart.id, content)}
           onLook={(look) => list.look(chart.id, look)}
-          onMove={(way) => {
-            goal.current = { place: chart.id, does: way }
-            list.move(chart.id, BY[way])
+          onUp={index === 0 ? undefined : move(chart.id, -1)}
+          onDown={big + index === charts.length - 1 ? undefined : move(chart.id, 1)}
+          onSwap={() => {
+            onGoal({ place: other.id, does: 'swap' })
+            list.swap(chart.id, other.id)
           }}
-          onRemove={() => remove(chart.id, at)}
+          onRemove={removal({ list, onGoal }, chart.id)}
         />
       ))}
-      {charts.length === 0 && <p className={styles.none}>No chart is on the page. Add one to see a premium or a volatility along the paths.</p>}
-      <button
-        type="button"
-        data-does="add"
-        className={styles.add}
-        onClick={() => {
-          goal.current = { place: list.add() }
-        }}
-      >
-        <PlusIcon />
-        Add a chart
-      </button>
+      <AddChart list={list} onGoal={onGoal} className={styles.add} />
     </div>
   )
 }

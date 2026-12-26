@@ -1,15 +1,12 @@
 import { useEffect, useRef } from 'react'
-import type { PointerListener } from '../../src/whatif/pointer'
+import type { WhatIfChartProps } from '../../src/whatif/WhatIfChart'
 
-export interface StandInProps {
-  name: string
-  points: number
-  onPointer: (minute: number | null) => void
-  watchPointer: (listener: PointerListener) => () => void
-}
+export const POINTED = Date.UTC(2021, 1, 1, 4, 30)
+export const drawn = { times: 0 }
 
-export function StandInChart({ name, points, onPointer, watchPointer }: StandInProps) {
+export function WhatIfChart({ chart: { name, position }, picture, onPointer, watchPointer }: WhatIfChartProps) {
   const read = useRef<HTMLSpanElement>(null)
+  drawn.times += 1
   useEffect(
     () =>
       watchPointer((minute) => {
@@ -20,8 +17,8 @@ export function StandInChart({ name, points, onPointer, watchPointer }: StandInP
     [watchPointer],
   )
   return (
-    <div role="img" aria-label={`Drawn: ${name}`}>
-      <button type="button" onClick={() => onPointer(points)}>
+    <div role="img" aria-label={`Drawn: ${name}`} data-picture={picture?.version ?? 'none'} data-position={position}>
+      <button type="button" onClick={() => onPointer(POINTED)}>
         Point on {name}
       </button>
       <button type="button" onClick={() => onPointer(null)}>

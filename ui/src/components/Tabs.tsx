@@ -10,7 +10,7 @@ export function Tabs<T extends string>({
   children,
 }: {
   label: string
-  tabs: readonly (readonly [T, string])[]
+  tabs: readonly (readonly [T, string, string?])[]
   chosen: T
   onChoose: (tab: T) => void
   className?: string
@@ -18,7 +18,7 @@ export function Tabs<T extends string>({
 }) {
   const id = useId()
   const list = useRef<HTMLDivElement>(null)
-  const title = tabs.find(([tab]) => tab === chosen)?.[1]
+  const open = tabs.find(([tab]) => tab === chosen)
   function go(index: number) {
     const [tab] = tabs[(index + tabs.length) % tabs.length]
     onChoose(tab)
@@ -35,13 +35,14 @@ export function Tabs<T extends string>({
   return (
     <div className={className ? `${styles.tabs} ${className}` : styles.tabs}>
       <div ref={list} role="tablist" aria-label={label} className={styles.tabList} onKeyDown={onKey}>
-        {tabs.map(([tab, name]) => (
+        {tabs.map(([tab, name, words]) => (
           <button
             key={tab}
             id={`${id}-${tab}`}
             type="button"
             role="tab"
             data-tab={tab}
+            title={words}
             aria-selected={tab === chosen}
             aria-controls={`${id}-panel`}
             tabIndex={tab === chosen ? 0 : -1}
@@ -51,7 +52,7 @@ export function Tabs<T extends string>({
           </button>
         ))}
       </div>
-      <div key={chosen} id={`${id}-panel`} role="tabpanel" aria-label={title} tabIndex={0} className={styles.tabPanel}>
+      <div key={chosen} id={`${id}-panel`} role="tabpanel" aria-label={open?.[2] ?? open?.[1]} tabIndex={0} className={styles.tabPanel}>
         {children}
       </div>
     </div>

@@ -6,7 +6,7 @@ import { renderAt, signedIn } from '../../support/routed'
 const PLAIN = {
   Dashboard: ['Home'],
   Build: ['Strategies', 'New strategy'],
-  Explore: ['Replay', 'Simulator'],
+  Explore: ['Replay', 'Simulator', 'What if'],
   Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare'],
   Activity: ['Jobs', 'Shared with me', 'Share'],
 }
@@ -118,6 +118,7 @@ describe('the side menu holds every page (navigation-overhaul.md §2.1)', () => 
     ['/docs', 'Docs'],
     ['/replay', 'Replay'],
     ['/simulator', 'Simulator'],
+    ['/what-if', 'What if'],
   ])('marks at %s the one entry %s', async (path, name) => {
     renderAt(path, { 'GET /api/v1/auth/me': signedIn('admin') })
     const nav = await menu()

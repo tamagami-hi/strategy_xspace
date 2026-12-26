@@ -31,6 +31,7 @@ import {
   SweepsIcon,
   SystemIcon,
   UsageIcon,
+  WhatIfIcon,
 } from '../../components/icons'
 import { ADMIN_GROUPS, type AdminPath } from '../admin/adminPages'
 
@@ -46,6 +47,7 @@ export type MenuPath =
   | '/compare'
   | '/replay'
   | '/simulator'
+  | '/what-if'
   | '/jobs'
   | '/shared'
   | '/share'
@@ -108,6 +110,7 @@ export const MENU: readonly MenuGroup[] = [
     items: [
       { to: '/replay', name: 'Replay', icon: <ReplayIcon /> },
       { to: '/simulator', name: 'Simulator', icon: <SimulatorIcon /> },
+      { to: '/what-if', name: 'What if', icon: <WhatIfIcon /> },
     ],
   },
   {

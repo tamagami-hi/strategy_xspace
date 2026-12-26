@@ -81,8 +81,8 @@ export function dayText(day: PickerDay, labelled: boolean, stock: boolean) {
   return `${day.date} (${parts.join(plain ? ' and ' : '; ')})`
 }
 
-export function byYear(days: readonly PickerDay[]): [string, PickerDay[]][] {
-  const years = new Map<string, PickerDay[]>()
+export function byYear<Day extends { date: string }>(days: readonly Day[]): [string, Day[]][] {
+  const years = new Map<string, Day[]>()
   for (const day of days) {
     const year = day.date.slice(0, YEAR_LENGTH)
     years.set(year, [...(years.get(year) ?? []), day])

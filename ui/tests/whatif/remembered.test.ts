@@ -1,69 +1,104 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { rememberCharts, rememberedCharts } from '../../src/whatif/remembered'
+import { rememberStart, rememberSwitches, rememberView, rememberedStart, rememberedSwitches, rememberedView } from '../../src/whatif/remembered'
+import { FIRST_SWITCHES } from '../../src/whatif/switches'
 
 const KEY = 'strategyspace.whatif'
-const CANDLES = { width: 60, style: 'candles' }
-const FIVES = { width: 300, style: 'line' }
+const CANDLES = { width: 60, style: 'candles' } as const
+const FIVES = { width: 300, style: 'line' } as const
+const SPOT = { kind: 'spot', look: CANDLES }
 
 function kept(value: unknown) {
   localStorage.setItem(KEY, JSON.stringify(value))
 }
 
-function read() {
-  return rememberedCharts().map(({ content, look }) => ({ ...content, look }))
+function charts() {
+  return rememberedView().charts.map(({ content, look }) => ({ ...content, look }))
 }
 
 beforeEach(() => localStorage.clear())
 
-describe('the charts remembered in the browser', () => {
-  it('opens with the at-the-money straddle and the at-the-money IV', () => {
-    expect(read()).toEqual([
-      { kind: 'atm_straddle', look: CANDLES },
-      { kind: 'atm_iv', look: CANDLES },
-    ])
+describe('the view remembered in the browser', () => {
+  it('opens with the spot above the at-the-money straddle, and its IV as the first small chart', () => {
+    expect(rememberedView()).toMatchObject({ layout: 'rows', share: 70 })
+    expect(charts().map((each) => each.kind)).toEqual(['spot', 'atm_straddle', 'atm_iv'])
   })
 
-  it('writes the list and reads it back, each chart with its look and its distance', () => {
-    rememberCharts([
-      { id: 'a', content: { kind: 'pe', steps: -4 }, look: { width: 300, style: 'line' } },
-      { id: 'b', content: { kind: 'vix' }, look: { width: 60, style: 'candles' } },
-    ])
-    expect(read()).toEqual([
-      { kind: 'pe', steps: -4, look: FIVES },
-      { kind: 'vix', look: CANDLES },
-    ])
+  it('reads back the layout, the place of the divider and the list, with looks and distances and no strike', () => {
+    rememberView({
+      layout: 'four',
+      share: 64.5,
+      charts: [
+        { id: 'a', content: { kind: 'pe', steps: -4 }, look: FIVES },
+        { id: 'b', content: { kind: 'spot' }, look: CANDLES },
+      ],
+    })
+    expect(rememberedView()).toMatchObject({ layout: 'four', share: 64.5 })
+    expect(charts()).toEqual([{ kind: 'pe', steps: -4, look: FIVES }, SPOT])
     expect(localStorage.getItem(KEY)).not.toMatch(/strike|paise|"id"/)
   })
 
   it('leaves out an entry it does not know and keeps the rest', () => {
     kept({
+      layout: 'nine',
+      share: 'wide',
       charts: [
         { kind: 'atm_iv', look: FIVES },
         { kind: 'smile_of_tomorrow', look: CANDLES },
         { kind: 'pe', look: CANDLES },
         { kind: 'pe', steps: 1.5, look: CANDLES },
         null,
+        { kind: 'spot', look: FIVES },
         { kind: 'ce', steps: 2, look: { width: 7, style: 'smoke' } },
       ],
     })
-    expect(read()).toEqual([
+    expect(rememberedView()).toMatchObject({ layout: 'rows', share: 70 })
+    expect(charts()).toEqual([
       { kind: 'atm_iv', look: FIVES },
+      { kind: 'spot', look: FIVES },
       { kind: 'ce', steps: 2, look: CANDLES },
     ])
   })
 
-  it('keeps a list that was emptied empty, and starts afresh from one it cannot read', () => {
-    rememberCharts([])
-    expect(read()).toEqual([])
+  it('has the spot exactly once, whatever was kept', () => {
+    kept({ charts: [] })
+    expect(charts()).toEqual([SPOT])
+    kept({ charts: [{ kind: 'vix', look: CANDLES }] })
+    expect(charts().map((each) => each.kind)).toEqual(['spot', 'vix'])
+    kept({ charts: [{ kind: 'vix', look: CANDLES }, { kind: 'spot', look: FIVES }, { kind: 'spot', look: CANDLES }] })
+    expect(charts()).toEqual([{ kind: 'vix', look: CANDLES }, { kind: 'spot', look: FIVES }])
+  })
+
+  it('does not take the layout of one large and two small, which this page has not', () => {
+    kept({ layout: 'three' })
+    expect(rememberedView().layout).toBe('rows')
+  })
+
+  it('starts afresh from what it cannot read', () => {
     localStorage.setItem(KEY, '{')
-    expect(read()).toHaveLength(2)
+    expect(charts()).toHaveLength(3)
     kept({ charts: 'none' })
-    expect(read()).toHaveLength(2)
+    expect(charts()).toHaveLength(3)
   })
 
   it('names every chart apart, also two of the same contract', () => {
     kept({ charts: [{ kind: 'vix', look: CANDLES }, { kind: 'vix', look: CANDLES }] })
-    const ids = rememberedCharts().map((each) => each.id)
-    expect(new Set(ids).size).toBe(2)
+    expect(new Set(rememberedView().charts.map((each) => each.id)).size).toBe(3)
+  })
+})
+
+describe('the switches and the last start', () => {
+  it('are kept beside the view, and the whole real day is off at every visit', () => {
+    rememberView({ layout: 'one', share: 70, charts: [] })
+    rememberSwitches({ cloud: false, outline: true, trace: false, closest: false, pivots: true, realDay: true })
+    rememberStart({ underlying: 'NIFTY', date: '2021-02-01', minute: '09:45', seed: 4, rule: 1 })
+    expect(rememberedSwitches()).toEqual({ cloud: false, outline: true, trace: false, closest: false, pivots: true, realDay: false })
+    expect(rememberedStart()).toEqual({ underlying: 'NIFTY', date: '2021-02-01', minute: '09:45', seed: 4, rule: 1 })
+    expect(rememberedView().layout).toBe('one')
+  })
+
+  it('take the first setting for a switch they cannot read, and no start for none', () => {
+    kept({ switches: { cloud: 'yes', trace: false, realDay: true }, last: 7 })
+    expect(rememberedSwitches()).toEqual({ ...FIRST_SWITCHES, trace: false })
+    expect(rememberedStart()).toBeNull()
   })
 })

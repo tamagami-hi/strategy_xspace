@@ -164,6 +164,24 @@ export const CloseIcon = () => (
   </Icon>
 )
 
+export const WhatIfIcon = () => (
+  <Icon>
+    <path d="M3 12h6" />
+    <path d="M9 12c4 0 5-6 12-6" />
+    <path d="M9 12h12" />
+    <path d="M9 12c4 0 5 6 12 6" />
+  </Icon>
+)
+
+export const SwapIcon = () => (
+  <Icon>
+    <path d="M7 4 3 8l4 4" />
+    <path d="M3 8h13" />
+    <path d="m17 12 4 4-4 4" />
+    <path d="M21 16H8" />
+  </Icon>
+)
+
 export const ArrowUpIcon = () => (
   <Icon>
     <path d="M12 19V5" />

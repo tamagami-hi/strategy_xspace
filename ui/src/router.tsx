@@ -25,6 +25,8 @@ import { StrategyPage } from './pages/strategies/StrategyPage'
 import { SweepResultPage } from './pages/sweeps/SweepResultPage'
 import { SweepListPage } from './pages/sweeps/SweepListPage'
 import { SweepSetupPage } from './pages/sweeps/SweepSetupPage'
+import { WhatIfPage } from './pages/whatif/WhatIfPage'
+import { readAddress } from './whatif/address'
 const rootRoute = createRootRoute({ component: AppShell })
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage })
 const changePasswordRoute = createRoute({
@@ -90,6 +92,12 @@ const simulatorRoute = createRoute({
     underlying: textOf(search.underlying),
   }),
 })
+const whatIfRoute = createRoute({
+  getParentRoute: () => signedRoute,
+  path: '/what-if',
+  component: WhatIfPage,
+  validateSearch: readAddress,
+})
 const runResultRoute = createRoute({ getParentRoute: () => signedRoute, path: '/runs/$id', component: RunResultPage })
 const strategyRoute = createRoute({ getParentRoute: () => signedRoute, path: '/strategies/$id', component: StrategyPage })
 const strategyVersionRoute = createRoute({
@@ -130,6 +138,7 @@ const routeTree = rootRoute.addChildren([
     compareRoute,
     replayRoute,
     simulatorRoute,
+    whatIfRoute,
     runResultRoute,
     strategyRoute,
     strategyVersionRoute,

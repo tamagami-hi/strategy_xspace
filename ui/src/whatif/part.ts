@@ -22,5 +22,6 @@ export interface WhatIfPartProps {
 export interface WhatIfPart {
   id: string
   title: string
+  words?: string
   Body: ComponentType<WhatIfPartProps>
 }

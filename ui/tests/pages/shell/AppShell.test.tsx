@@ -47,7 +47,7 @@ describe('the market-hours banner', () => {
 const GROUPS = {
   Dashboard: ['Home'],
   Build: ['Strategies', 'New strategy'],
-  Explore: ['Replay', 'Simulator'],
+  Explore: ['Replay', 'Simulator', 'What if'],
   Test: ['New run', 'Runs', 'New sweep', 'Sweeps', 'Analyses', 'Compare'],
   Activity: ['Jobs', 'Shared with me', 'Share'],
 }

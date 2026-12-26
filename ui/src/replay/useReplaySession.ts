@@ -4,6 +4,7 @@ import { ApiError } from '../api/client'
 import { useCloseReplay, useOpenReplay } from '../api/queries/replay'
 import { marketStatusKey } from '../api/queries/session'
 import type { CandleFiles, CandleFuture, DaySource, NewReplay, ReplayChain, ReplayGrid, RunDay } from '../api/types/replay'
+import type { BegunWhatIf } from '../whatif/begun'
 import { replayStore, useKeptReplay } from './replayStore'
 
 export interface OpenAsked {
@@ -27,6 +28,7 @@ export interface ReplaySession {
   candleFutures?: readonly CandleFuture[]
   noFutures?: string | null
   sharePrices?: string | null
+  whatIf?: BegunWhatIf
 }
 
 const NOT_FOUND = 404

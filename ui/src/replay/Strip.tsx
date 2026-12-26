@@ -45,10 +45,12 @@ const CELLS: Record<LayoutName, readonly string[]> = {
   four: ['M3 4h8v7H3z', 'M13 4h8v7h-8z', 'M3 13h8v7H3z', 'M13 13h8v7h-8z'],
 }
 
-export function LayoutPicker({ layout, onLayout }: { layout: LayoutName; onLayout: (layout: LayoutName) => void }) {
+type Offered = readonly (typeof LAYOUTS)[number][]
+
+export function LayoutPicker({ layout, offered = LAYOUTS, onLayout }: { layout: LayoutName; offered?: Offered; onLayout: (layout: LayoutName) => void }) {
   return (
     <div role="group" aria-label="Charts shown" className={styles.layouts}>
-      {LAYOUTS.map(([name, label]) => (
+      {offered.map(([name, label]) => (
         <button key={name} type="button" aria-label={label} title={label} aria-pressed={name === layout} onClick={() => onLayout(name)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true" focusable="false">
             {CELLS[name].map((path) => (

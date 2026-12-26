@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type Content, askedCharts, contentOf, distanceWords, nextContent, sourceOf, whyNoSource } from '../../src/whatif/contents'
+import { pictureKey } from '../../src/whatif/charts/picture'
+import { type Content, askedCharts, contentOf, contentOfKey, distanceWords, nextContent, sourceOf, whyNoSource } from '../../src/whatif/contents'
 
 const FEBRUARY = { strikes: [1_410_000, 1_415_000, 1_420_000, 1_425_000, 1_430_000], atm: 1_420_000 }
 const DECEMBER = { strikes: [2_590_000, 2_595_000, 2_600_000, 2_605_000, 2_610_000], atm: 2_605_000 }
@@ -55,10 +56,29 @@ describe('what a chart of the page shows', () => {
     expect(askedCharts(charts, new Set(), FEBRUARY)).toEqual([])
   })
 
+  it.each([
+    [{ kind: 'spot' }, 'spot'],
+    [{ kind: 'atm_iv' }, 'atm_iv'],
+    [{ kind: 'pe', steps: -2 }, 'pe:1410000'],
+    [{ kind: 'straddle', steps: 1 }, 'straddle:1425000'],
+    [{ kind: 'pe_iv', steps: 0 }, 'iv:pe:1420000'],
+    [{ kind: 'ce_iv', steps: 2 }, 'iv:ce:1430000'],
+  ] as [Content, string][])('spells %j as the server does, %s, and reads it back', (content, key) => {
+    const source = sourceOf(content, FEBRUARY)
+    expect(source && pictureKey(source)).toBe(key)
+    expect(contentOfKey(key, FEBRUARY)).toEqual(content)
+  })
+
+  it('makes no chart of a key it does not know or a strike the day does not list', () => {
+    for (const key of ['futures_gap', 'straddle', 'iv:straddle:1420000', 'pe:1412500', 'pe:']) {
+      expect(contentOfKey(key, FEBRUARY)).toBeNull()
+    }
+  })
+
   it('offers next what is not on the page yet, working outwards from the money', () => {
-    expect(nextContent([])).toEqual({ kind: 'atm_straddle' })
-    expect(nextContent(listed({ kind: 'atm_straddle' }, { kind: 'atm_iv' }))).toEqual({ kind: 'ce', steps: 0 })
-    const round = listed({ kind: 'atm_straddle' }, { kind: 'atm_iv' }, { kind: 'ce', steps: 0 }, { kind: 'pe', steps: 0 })
+    expect(nextContent(listed({ kind: 'spot' }))).toEqual({ kind: 'atm_straddle' })
+    expect(nextContent(listed({ kind: 'spot' }, { kind: 'atm_straddle' }, { kind: 'atm_iv' }))).toEqual({ kind: 'ce', steps: 0 })
+    const round = listed({ kind: 'spot' }, { kind: 'atm_straddle' }, { kind: 'atm_iv' }, { kind: 'ce', steps: 0 }, { kind: 'pe', steps: 0 })
     expect(nextContent(round)).toEqual({ kind: 'ce', steps: 1 })
     expect(nextContent([...round, ...listed({ kind: 'ce', steps: 1 })])).toEqual({ kind: 'pe', steps: -1 })
   })

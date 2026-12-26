@@ -1,5 +1,8 @@
-import { type Style, WIDTHS, type Width } from '../replay/charts/layouts'
+import { LAYOUTS, type LayoutName, type Style, WIDTHS, type Width, panesOf } from '../replay/charts/layouts'
+import { type WhatIfAddress, readAddress } from './address'
 import { type Content, FIRST_CONTENTS, readContent } from './contents'
+import { FIRST_SHARE, readShare } from './share'
+import { FIRST_SWITCHES, type Switches } from './switches'
 
 export interface ChartLook {
   width: Width
@@ -12,14 +15,48 @@ export interface ListedChart {
   look: ChartLook
 }
 
+export interface RememberedView {
+  layout: LayoutName
+  share: number
+  charts: readonly ListedChart[]
+}
+
 const KEY = 'strategyspace.whatif'
 const FIRST_LOOK: ChartLook = { width: 60, style: 'candles' }
+const FIRST_LAYOUT: LayoutName = 'rows'
+const ONE_LARGE_TWO_SMALL = 3
+const ONLY_THIS_VISIT: keyof Switches = 'realDay'
+
+export const BIG_LAYOUTS = LAYOUTS.filter(([name]) => panesOf(name) !== ONE_LARGE_TWO_SMALL)
+
+type Stored = Partial<Record<'layout' | 'share' | 'charts' | 'switches' | 'last', unknown>>
 
 let made = 0
 
 export function listed(content: Content, look: ChartLook = FIRST_LOOK): ListedChart {
   made += 1
   return { id: `chart ${made}`, content, look }
+}
+
+export function isSpot({ content }: Pick<ListedChart, 'content'>) {
+  return content.kind === 'spot'
+}
+
+function stored(): Stored {
+  try {
+    const found: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    return typeof found === 'object' && found !== null ? found : {}
+  } catch {
+    return {}
+  }
+}
+
+function store(change: Stored) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change }))
+  } catch {
+    return
+  }
 }
 
 function readLook(value: unknown): ChartLook {
@@ -33,23 +70,43 @@ function readChart(value: unknown): ListedChart[] {
   return content === null ? [] : [listed(content, readLook((value as { look?: unknown }).look))]
 }
 
-function readCharts(): unknown {
-  try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as { charts?: unknown } | null)?.charts
-  } catch {
-    return undefined
+function withOneSpot(charts: readonly ListedChart[]) {
+  const first = charts.findIndex(isSpot)
+  return first < 0 ? [listed({ kind: 'spot' }), ...charts] : charts.filter((chart, at) => at === first || !isSpot(chart))
+}
+
+function readCharts(value: unknown) {
+  return Array.isArray(value) ? withOneSpot(value.flatMap(readChart)) : FIRST_CONTENTS.map((content) => listed(content))
+}
+
+export function rememberedView(): RememberedView {
+  const { layout, share, charts } = stored()
+  return {
+    layout: BIG_LAYOUTS.find(([name]) => name === layout)?.[0] ?? FIRST_LAYOUT,
+    share: readShare(share) ?? FIRST_SHARE,
+    charts: readCharts(charts),
   }
 }
 
-export function rememberedCharts(): ListedChart[] {
-  const charts = readCharts()
-  return Array.isArray(charts) ? charts.flatMap(readChart) : FIRST_CONTENTS.map((content) => listed(content))
+export function rememberView({ layout, share, charts }: RememberedView) {
+  store({ layout, share, charts: charts.map(({ content, look }) => ({ ...content, look })) })
 }
 
-export function rememberCharts(charts: readonly ListedChart[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ charts: charts.map(({ content, look }) => ({ ...content, look })) }))
-  } catch {
-    return
-  }
+export function rememberedSwitches(): Switches {
+  const held = (stored().switches ?? {}) as Partial<Record<string, unknown>>
+  const isKept = (name: string) => name !== ONLY_THIS_VISIT && typeof held[name] === 'boolean'
+  return Object.fromEntries(Object.entries(FIRST_SWITCHES).map(([name, first]) => [name, isKept(name) ? held[name] : first])) as unknown as Switches
+}
+
+export function rememberSwitches(switches: Switches) {
+  store({ switches })
+}
+
+export function rememberedStart(): WhatIfAddress | null {
+  const { last } = stored()
+  return typeof last === 'object' && last !== null ? readAddress(last as Record<string, unknown>) : null
+}
+
+export function rememberStart(last: WhatIfAddress) {
+  store({ last })
 }

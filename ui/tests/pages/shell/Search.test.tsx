@@ -128,7 +128,7 @@ describe('search (navigation-overhaul.md §2.2)', () => {
     renderAt('/', { 'GET /api/v1/auth/me': signedIn('user') })
     await opened()
     await userEvent.keyboard('explore')
-    expect(options()).toEqual(['ReplayExplore', 'SimulatorExplore'])
+    expect(options()).toEqual(['ReplayExplore', 'SimulatorExplore', 'What ifExplore'])
   })
 
   it('says what it could not read, and still finds the pages', async () => {

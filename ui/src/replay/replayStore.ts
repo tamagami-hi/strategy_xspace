@@ -4,6 +4,7 @@ import type { ManualBook } from '../api/types/book'
 import { readReplay, replayStreamPath } from '../api/queries/replay'
 import { type StreamHandlers, openStream } from '../api/sse'
 import { whenForgotten, whenSigningOut } from '../pages/shell/kept'
+import type { BegunWhatIf } from '../whatif/begun'
 import type { ChartSource } from './charts/source'
 import { createCoalescer } from './coalescer'
 import { type ReplayView, type StreamEvent, applyEvents, initialView, rewound } from './stream'
@@ -102,6 +103,9 @@ export const replayStore = {
   },
   takeFirst(id: string, first: readonly ChartSource[]) {
     changed(id, (replay) => ({ ...replay, first }))
+  },
+  begin(id: string, whatIf: BegunWhatIf) {
+    changed(id, (replay) => ({ ...replay, session: { ...replay.session, whatIf } }))
   },
   showPanel(id: string, panel: boolean) {
     changed(id, (replay) => ({ ...replay, panel }))

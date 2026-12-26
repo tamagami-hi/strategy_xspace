@@ -36,7 +36,8 @@ export interface Drawing {
 const PAISE_PER_RUPEE = 100
 const MILLIONTHS_PER_POINT = 10_000
 const COUNT = new Intl.NumberFormat('en-IN')
-const PRICED: readonly ChartSource['kind'][] = ['spot', 'atm_straddle', 'atm_iv', 'ce', 'pe']
+const PRICED: readonly ChartSource['kind'][] = ['spot', 'atm_straddle', 'atm_iv', 'straddle', 'ce', 'pe', 'ce_iv', 'pe_iv']
+const SPELLED: Partial<Record<ChartSource['kind'], string>> = { ce_iv: 'iv:ce', pe_iv: 'iv:pe' }
 const NEEDED = ['edges', 'middle', 'lines', 'grid'] as const
 const LINE_WORDS: Record<PathLineName, readonly [string, string]> = {
   lower: ['Lower extreme', 'Lower'],
@@ -51,7 +52,7 @@ const BEYOND_STRIKES = 'Beyond the last strike that traded at the start.'
 const NO_PATHS_OF_VIX =
   'No path is drawn here: India VIX is a 30-day number made from expiries this page does not price. The at-the-money IV of the nearest expiry is there instead.'
 const NOT_PRICED =
-  'No path is drawn here: the paths price a call, a put and the at-the-money straddle and IV, not yet a straddle or an IV at a chosen strike.'
+  'No path is drawn here: the paths price the index, its options and their IV, and nothing else.'
 const REASONS: Readonly<Record<string, string>> = {
   part_of_the_settlement_is_known:
     'Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high.',
@@ -71,7 +72,7 @@ export function pictureKey(source: ChartSource): string | null {
   if (!PRICED.includes(source.kind)) {
     return null
   }
-  return 'strike' in source ? `${source.kind}:${source.strike}` : source.kind
+  return 'strike' in source ? `${SPELLED[source.kind] ?? source.kind}:${source.strike}` : source.kind
 }
 
 function partOf({ charts }: PictureAnswer, source: ChartSource) {
