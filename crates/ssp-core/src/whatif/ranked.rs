@@ -6,7 +6,7 @@ pub const SCORED_FROM: usize = 15;
 pub const SIZED_FROM: usize = 30;
 const WIDE_FROM: usize = 5;
 const HALF_AFTER: f64 = 30.0;
-const FALLS_BY: f64 = 10.0;
+pub const FALLS_BY: f64 = 10.0;
 const NEAR: u8 = 55;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

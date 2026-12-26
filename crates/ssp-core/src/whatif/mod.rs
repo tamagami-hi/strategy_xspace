@@ -92,6 +92,8 @@ mod spots;
 pub mod spreads;
 pub mod steps;
 pub mod still;
+pub mod ten;
+pub mod ten_marks;
 pub mod threads;
 pub mod times;
 pub mod told;
@@ -101,6 +103,7 @@ pub mod unread;
 pub mod usual;
 pub mod verdicts;
 pub mod versions;
+pub mod vix_along;
 pub mod walk;
 pub mod ways;
 
