@@ -1,4 +1,5 @@
 use super::whatif_files::{write_chain, write_index, write_seconds};
+use serde_json::{Value, json};
 use ssp_core::clock::unix_second;
 use ssp_core::exchange::Exchange;
 use ssp_core::sweep::seeded::SplitMix64;
@@ -9,6 +10,7 @@ use ssp_core::whatif::limits::Limits;
 use ssp_core::whatif::past::{PastMinute, Smile};
 use ssp_core::whatif::past_file::add_days;
 use ssp_core::whatif::rule::{ChosenRule, FIRST_VERSION, KeyDial, YearDials};
+use ssp_core::whatif::spreads::{Reach, Speed};
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 use time::macros::{date, time};
@@ -162,6 +164,31 @@ pub fn rule(years: &[i32]) -> ChosenRule {
     }
 }
 
+pub const SPREAD_SHARE: f64 = 0.02;
+
+fn spreads() -> Value {
+    let mut cells = Vec::new();
+    for group in Group::ALL {
+        for (days, speed) in (3..).zip(Speed::ALL) {
+            for reach in Reach::ALL {
+                for in_the_money in [false, true] {
+                    if in_the_money && reach == Reach::Beyond {
+                        continue;
+                    }
+                    cells.push(json!({
+                        "part": "made", "option": "both", "minute": "any",
+                        "in_the_money": in_the_money, "group": group.name(),
+                        "speed": speed.name(), "reach": reach.name(),
+                        "days": days, "share_middle": SPREAD_SHARE,
+                    }));
+                }
+            }
+        }
+    }
+    let days = json!({"made": {"fast_falls": 2, "fast_rises": 3}});
+    json!({"underlying": "NIFTY", "days": days, "cells": cells})
+}
+
 pub struct World {
     root: TempDir,
 }
@@ -189,6 +216,7 @@ impl World {
         let read = |date: &Date| Ok((past_rows(*date), Default::default()));
         add_days(&world.table(), &days[..days.len() - 1], |_| false, 1, read).unwrap();
         rule(&[2025, 2026]).write(&world.rule()).unwrap();
+        std::fs::write(world.spreads(), spreads().to_string()).unwrap();
         world
     }
 
@@ -210,6 +238,10 @@ impl World {
 
     pub fn table(&self) -> PathBuf {
         self.folder().join("minutes/NIFTY.parquet")
+    }
+
+    pub fn spreads(&self) -> PathBuf {
+        self.folder().join("spreads.json")
     }
 
     pub fn rule(&self) -> PathBuf {

@@ -1,4 +1,4 @@
-use super::NOT_BUILT_YET;
+use super::NO_DAY_MEASURED;
 use crate::auth::session::SignedIn;
 use crate::db::market_events::{self, NamedDay};
 use crate::db::tables;
@@ -57,6 +57,11 @@ fn rule_view(installed: &Installed) -> Value {
         "years": rule.years.iter().map(|held| held.year).collect::<Vec<i32>>(),
         "bends": rule.bends_sha256.is_some(),
     })
+}
+
+fn spreads_view(installed: &Installed) -> Option<Value> {
+    let [falls, rises] = installed.spreads.as_ref()?.fast_days;
+    Some(json!({"days": {"fast_fall": falls, "fast_rise": rises}}))
 }
 
 fn listed(days: impl IntoIterator<Item = Date>) -> Vec<String> {
@@ -173,6 +178,11 @@ pub async fn offer(
     let entered = entered.map(|year| (year.to_string(), json!(with_events.contains(&year))));
     let refused = days.refused.iter();
     let refused = refused.map(|(day, reason)| json!({"day": day.to_string(), "reason": reason}));
+    let spreads = desk.as_ref().and_then(|desk| spreads_view(&desk.installed));
+    let mut missing = json!({"vix_groups": NOT_JUDGED});
+    if spreads.is_none() {
+        missing["spreads"] = json!(NO_DAY_MEASURED);
+    }
     Ok(Json(json!({
         "underlying": underlying,
         "rule": desk.as_ref().map(|desk| rule_view(&desk.installed)),
@@ -191,8 +201,8 @@ pub async fn offer(
             "closed_outside": 0,
             "reason": "not_opened_yet",
         },
-        "spreads": null,
+        "spreads": spreads,
         "lot_sizes": lot_view(&lots, &underlying),
-        "missing": {"spreads": NOT_BUILT_YET, "vix_groups": NOT_JUDGED},
+        "missing": missing,
     })))
 }

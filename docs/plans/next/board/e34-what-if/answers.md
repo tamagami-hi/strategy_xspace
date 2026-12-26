@@ -574,28 +574,31 @@ Until somebody asks, the first picture since the start is the kept one, and a ne
   "ts": 1678873800000,
   "spot_paise": 2001125,
   "at_the_money_paise": 2000000,
-  "spread_added": true,
   "strikes": [
     {
       "strike_paise": 1995000,
-      "ce": {"price_paise": 10030, "at_the_start_paise": 9755, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
-      "pe": {"price_paise": 3905, "at_the_start_paise": 4300, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
+      "ce": {"price_paise": 10030, "spread_paise": 15, "spread_days": 12, "at_the_start_paise": 9755, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
+      "pe": {"price_paise": 3905, "spread_paise": 10, "spread_days": 9, "at_the_start_paise": 4300, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
     },
     {
       "strike_paise": 2000000,
-      "ce": {"price_paise": 7100, "at_the_start_paise": 6915, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
-      "pe": {"price_paise": 5975, "at_the_start_paise": 6460, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
+      "ce": {"price_paise": 7100, "spread_paise": 10, "spread_days": 14, "at_the_start_paise": 6915, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
+      "pe": {"price_paise": 5975, "spread_paise": 10, "spread_days": 14, "at_the_start_paise": 6460, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
     },
     {
       "strike_paise": 2005000,
-      "ce": {"price_paise": 4775, "at_the_start_paise": 4665, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
-      "pe": {"price_paise": 8650, "at_the_start_paise": 9210, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
+      "ce": {"price_paise": 4775, "spread_paise": 10, "spread_days": 9, "at_the_start_paise": 4665, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}},
+      "pe": {"price_paise": 8650, "spread_paise": 15, "spread_days": 12, "at_the_start_paise": 9210, "iv": 0.128, "beyond_traded_strikes": false, "missing": {}}
     }
   ]
 }
 ```
 
-`spread=0` gives the prices without the spread. A strike that never traded before the start is not in the list.
+- `price_paise` is the middle of what a buyer pays and a seller gets, whatever `spread` says. `spread` is `0`, `1`, `3` or `10`, anything else is `400`; left out it is `0`.
+- `spread_paise` is **the whole spread,** so a buyer pays half of it more and a seller gets half of it less: the one measured on past days for an option at that distance, on that side of the money, with that time left and at that speed of the index, times `spread`, in steps of 5 paise and never below them. `spread_days` is on how many past days that figure rests.
+- With `spread=0` both are `null` and nothing is missing. Otherwise a `null` has its reason under `missing.spread_paise`: `no_day_measured` where no past day had a quote for such an option, or no table is installed; `no_price` where the option has none; `a_traded_price` on the real day, whose prices are trades and no middles.
+- The offer's `spreads.days` are read from the same table; without one `spreads` is `null` with `no_day_measured`.
+- A strike that never traded before the start is not in the list.
 
 ## Why a price moved, what time takes, the Greeks, the peak
 

@@ -5,6 +5,7 @@ use crate::db::tables::{self, TablesError};
 use crate::replay::whatif::drawer::Drawer;
 use sqlx::PgPool;
 use ssp_core::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
+use ssp_core::whatif::along_spreads::SpreadTable;
 use ssp_core::whatif::answered::{Answered, Method};
 use ssp_core::whatif::clock::LeastDays;
 use ssp_core::whatif::days::Index;
@@ -16,12 +17,14 @@ use ssp_core::whatif::past_file::read_past;
 use ssp_core::whatif::past_table::PastTable;
 use ssp_core::whatif::rule::ChosenRule;
 use ssp_core::whatif::start::{NoStart, Start};
-use std::path::PathBuf;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use time::Date;
 use tokio::sync::watch;
 
 const MINUTES: &str = "minutes";
+const SPREADS_FILE: &str = "spreads.json";
 const UNREAD: &str = "unread";
 const READING_THREADS: usize = 2;
 
@@ -62,6 +65,17 @@ pub struct Installed {
     pub table: PastTable,
     pub ground: Ground,
     pub candles: PathBuf,
+    pub spreads: Option<SpreadTable>,
+}
+
+fn spreads(folder: &Path, index: Index) -> Result<Option<SpreadTable>, String> {
+    let path = folder.join(SPREADS_FILE);
+    let named = |error: String| format!("{}: {error}", path.display());
+    match std::fs::read(&path) {
+        Ok(bytes) => SpreadTable::read(&bytes, index).map(Some).map_err(named),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(named(error.to_string())),
+    }
 }
 
 impl Installed {
@@ -84,6 +98,7 @@ impl Installed {
             rule: chosen.rule,
             answered,
             candles: folders.candles.clone(),
+            spreads: spreads(&folders.whatif, index)?,
         })
     }
 

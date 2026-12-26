@@ -117,7 +117,7 @@ pub enum NoSpread {
 impl NoSpread {
     pub fn name(self) -> &'static str {
         match self {
-            Self::NotMeasured => "spread_not_measured",
+            Self::NotMeasured => "no_day_measured",
             Self::NoIndex => "no_index",
             Self::NoPrice => "no_price",
         }

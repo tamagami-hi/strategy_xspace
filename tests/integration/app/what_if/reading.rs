@@ -3,13 +3,13 @@ use super::*;
 const LATER: usize = 10;
 
 impl Held {
-    async fn read(&self, id: &str, of: &str) -> Reply {
+    pub(super) async fn read(&self, id: &str, of: &str) -> Reply {
         let path = format!("{REPLAYS}/{id}/what-if/{of}");
         self.app.call(Method::GET, &path, &self.ann, None).await
     }
 }
 
-fn at_the(minute: usize) -> u64 {
+pub(super) fn at_the(minute: usize) -> u64 {
     ends(LATE + minute as u64) * 1_000
 }
 
@@ -18,7 +18,7 @@ fn whole(values: &Value) -> Vec<i64> {
     values.map(|value| value.as_i64().unwrap()).collect()
 }
 
-async fn started(world: &World) -> (Held, String) {
+pub(super) async fn started(world: &World) -> (Held, String) {
     let held = Held::of(world).await;
     let id = held.opened(Some("candles"), LATE).await;
     let set = held.put(&id, json!({"seed": 417})).await;
@@ -42,7 +42,6 @@ async fn a_price_of_the_chain_is_the_line_of_the_chart_that_a_press_on_it_adds()
         let body = &chain.body;
         assert_eq!((&body["line"], &body["ts"]), (&json!(name), &json!(ts)));
         assert_eq!(body["spot_paise"], spot[line]["values"][LATER]);
-        assert_eq!(body["spread_added"], false);
         let strikes = body["strikes"].as_array().unwrap();
         let paise = |row: &Value| row["strike_paise"].as_i64().unwrap();
         assert!(
@@ -260,13 +259,9 @@ async fn a_reading_names_what_is_not_built_yet_and_refuses_what_is_not_of_the_pi
     let read = held
         .read(&id, &format!("reading?line=normal&ts={ts}&{of}"))
         .await;
-    let chain = held
-        .read(&id, &format!("chain?line=normal&ts={ts}&spread=1"))
-        .await;
     let mut found = Vec::new();
     unbuilt(&read.body, "reading", &mut found);
-    unbuilt(&chain.body, "chain", &mut found);
-    assert_eq!(found, ["chain/missing/spread"]);
+    assert_eq!(found, Vec::<String>::new());
     let straddle = format!("reading?line=normal&ts={ts}&contract=atm_straddle");
     let straddle = held.read(&id, &straddle).await;
     let good = &straddle.body["time"]["missing"]["makes_good"];

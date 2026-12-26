@@ -103,6 +103,32 @@ fn a_part_that_is_not_there_is_named_and_nothing_is_installed() {
     assert!(why.contains("NIFTY.parquet"), "{why}");
 }
 
+#[test]
+fn a_table_of_spreads_may_be_missing_and_one_that_cannot_be_read_is_said() {
+    let ready = Ready::shared();
+    let held = ready.installed.spreads.as_ref().unwrap();
+    assert_eq!(held.fast_days, [2, 3]);
+    let folder = tempfile::tempdir().unwrap();
+    let copied = |name: &str| {
+        let to = folder.path().join(name);
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::copy(ready.world.folder().join(name), to).unwrap();
+    };
+    copied("rule.json");
+    copied("minutes/NIFTY.parquet");
+    let read = || {
+        let folders = Folders {
+            whatif: folder.path().to_path_buf(),
+            candles: ready.world.candles(),
+        };
+        Installed::read(&folders, &rows())
+    };
+    assert_eq!(read().unwrap().spreads, None);
+    std::fs::write(folder.path().join("spreads.json"), "{}").unwrap();
+    let why = read().unwrap_err();
+    assert!(why.contains("spreads.json"), "{why}");
+}
+
 #[tokio::test]
 async fn a_caller_waits_for_the_reading_and_learns_when_there_is_no_rule() {
     assert!(WhatIf::absent().desk().await.is_none());

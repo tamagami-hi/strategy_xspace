@@ -31,7 +31,7 @@ async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
             json!([{"day": day, "words": "a made-up budget"}]),
         ),
         ("events_entered", json!({"2026": true})),
-        ("spreads", Value::Null),
+        ("spreads", json!({"days": {"fast_fall": 2, "fast_rise": 3}})),
     ];
     for (name, wanted) in told {
         assert_eq!(offer[name], wanted, "{name}");
@@ -53,7 +53,8 @@ async fn the_offer_names_the_rule_the_days_and_what_is_not_judged_yet() {
     assert_eq!(offer["missing"]["vix_groups"], "not_judged_yet");
     let mut found = Vec::new();
     unbuilt(&offer, "offer", &mut found);
-    assert_eq!(found, ["offer/missing/spreads"]);
+    assert_eq!(found, Vec::<String>::new());
+    assert_eq!(offer["missing"]["spreads"], Value::Null);
 }
 
 #[tokio::test]
