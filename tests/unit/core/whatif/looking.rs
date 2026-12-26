@@ -36,6 +36,14 @@ fn of_the_week_before_the_index_and_india_vix_alone_are_lent() {
 }
 
 #[test]
+fn a_reader_that_judges_is_lent_no_shut_day_whatever_was_opened_to_look_at() {
+    let first = date!(2026 - 09 - 01);
+    let days = std::iter::successors(Some(first), |date| date.next_day()).take(122);
+    let lent = days.filter(|date| IndexLent::of(Index::Nifty, *date, Asks::ToJudge).is_some());
+    assert_eq!(lent.count(), 0);
+}
+
+#[test]
 fn a_day_to_look_at_is_read_by_the_minute_or_by_the_second_and_says_the_same() {
     let day = ToLookAt::day(Index::Nifty, WEDNESDAY).unwrap();
     assert_eq!(day.date(), WEDNESDAY);
