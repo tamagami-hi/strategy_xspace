@@ -1,0 +1,304 @@
+use crate::whatif::alike::SEVERAL_LEFT;
+use crate::whatif::along::Told;
+use crate::whatif::clock::{Clock, averaged_window};
+use crate::whatif::days::Day;
+use crate::whatif::errors::Dialled;
+use crate::whatif::form::{Group, Way};
+use crate::whatif::judge;
+use crate::whatif::judge::Timed;
+use crate::whatif::known::NotKnown;
+use crate::whatif::past::MARK_EVERY;
+use crate::whatif::past_table::{DayThen, PastTable};
+use crate::whatif::size::{Lately, SizeFormula, Stand};
+use crate::whatif::spot::{Hours, MINUTE};
+use crate::whatif::walk::{Walk, Walks};
+use time::Date;
+
+const EVERY: usize = MARK_EVERY as usize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Run {
+    pub from: usize,
+    pub to: usize,
+}
+
+pub fn runs(from: usize, close: usize, length: usize) -> Vec<Run> {
+    let cuts = (length..close).step_by(length).filter(|cut| *cut > from);
+    let ends = cuts.chain([close]);
+    let mut from = from;
+    ends.map(|to| Run {
+        from: std::mem::replace(&mut from, to),
+        to,
+    })
+    .collect()
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Then {
+    walk: usize,
+    left: Vec<f64>,
+    heights: Vec<f64>,
+    tilts: Vec<f64>,
+    unread_from: usize,
+}
+
+fn minutes_left(clock: &Clock, open: u64, last: usize) -> Vec<f64> {
+    let second = |at: usize| open + at as u64 * MINUTE;
+    (0..=last).map(|at| clock.left(second(at))).collect()
+}
+
+fn unread_from(expiry: Date, days_left: usize, open: u64) -> usize {
+    let window = averaged_window(expiry).filter(|_| days_left == 0);
+    window.map_or(usize::MAX, |(opens, _)| ((opens - open) / MINUTE) as usize)
+}
+
+impl Then {
+    fn of(day: &DayThen<'_>, walk: usize, (clock, open): (&Clock, u64)) -> Self {
+        let minutes = day.minutes();
+        let left = minutes_left(clock, open, minutes.len() - 1);
+        let marks = minutes
+            .clone()
+            .step_by(EVERY)
+            .zip(left.iter().step_by(EVERY));
+        let marks = marks.map(|(minute, left)| match day.smile(minute) {
+            Some(smile) if *left > 0.0 && smile.height_left > 0.0 => {
+                ((smile.height_left / left.sqrt()).ln(), smile.tilt)
+            }
+            _ => (f64::NAN, f64::NAN),
+        });
+        let (heights, tilts) = marks.unzip();
+        Self {
+            walk,
+            left,
+            heights,
+            tilts,
+            unread_from: unread_from(day.expiry(), usize::from(day.days_left()), open),
+        }
+    }
+
+    fn read(&self, at: usize) -> Option<(f64, f64)> {
+        let (below, beyond) = (at / EVERY, at % EVERY);
+        let share = beyond as f64 / EVERY as f64;
+        let line = |marks: &[f64]| {
+            let low = *marks.get(below)?;
+            match beyond {
+                0 => Some(low),
+                _ => Some(low + share * (marks.get(below + 1)? - low)),
+            }
+        };
+        let (height, tilt) = (line(&self.heights)?, line(&self.tilts)?);
+        (height.is_finite() && tilt.is_finite()).then_some((height, tilt))
+    }
+
+    fn own(
+        &self,
+        logs: &[f64],
+        run: Run,
+        told: impl Fn(usize, Way, (f64, f64)) -> Option<Told>,
+    ) -> Option<Vec<f32>> {
+        let mut own = Vec::with_capacity(run.to - run.from);
+        let (mut since, mut last) = (run.from, 0.0);
+        let read_to = run.to.min(self.unread_from).max(run.from);
+        if read_to > run.from {
+            let (then, tilt) = self.read(run.from)?;
+            let next = (run.from / EVERY + 1) * EVERY;
+            for mark in (next..read_to).step_by(EVERY).chain([read_to]) {
+                let (now, _) = self.read(mark)?;
+                let movement = logs[mark] - logs[run.from];
+                let times = (self.left[run.from], self.left[mark]);
+                let told = told(mark, Way::of(0.0, movement), times)?;
+                let part = now - told.height(then.exp(), tilt, movement).ln();
+                let steps = (mark - since) as f64;
+                own.extend((1..=mark - since).map(|step| {
+                    let share = step as f64 / steps;
+                    (last + share * (part - last)).exp() as f32
+                }));
+                (since, last) = (mark, part);
+            }
+        }
+        own.resize(run.to - run.from, last.exp() as f32);
+        own.iter().all(|own| own.is_finite()).then_some(own)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Form {
+    pub run: usize,
+    pub remembers: bool,
+}
+
+#[derive(Debug)]
+pub struct Behind {
+    pub form: Form,
+    pub left_out: usize,
+    day: Day,
+    hours: Hours,
+    settles: u64,
+    walks: Walks,
+    alike: Vec<Then>,
+    formula: SizeFormula,
+    lately: Option<Lately>,
+    left: Vec<f64>,
+    unread_from: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lent {
+    pub walk: usize,
+    pub size: f64,
+    pub own: Vec<f32>,
+}
+
+impl Behind {
+    pub fn of(
+        (day, timed): (Day, &Timed),
+        table: &PastTable,
+        around: &judge::Known<'_>,
+        recent: &[Walk],
+        form: Form,
+    ) -> Result<Self, NotKnown> {
+        let walks = Walks::of(table, day.date, around.trading);
+        let left_of = |days_left: usize| days_left.min(SEVERAL_LEFT);
+        let (mut alike, mut left_out) = (Vec::new(), 0);
+        for (place, then) in table.days_before(day.date).enumerate() {
+            if left_of(usize::from(then.days_left())) != left_of(day.days_left) {
+                continue;
+            }
+            let days = around.trading.through(then.date(), then.expiry());
+            let hours = Hours::of(around.sessions, around.index, then.date());
+            let known = (around.index, around.sessions);
+            let clock =
+                |days: &[Date]| Clock::with_numbers_of(day.date, around.past, days, known).ok();
+            match days.and_then(clock).zip(hours) {
+                Some((clock, hours)) => alike.push(Then::of(&then, place, (&clock, hours.open))),
+                None => left_out += 1,
+            }
+        }
+        let evening = around.trading.before(day.date);
+        let mut lately = Walks::default();
+        recent
+            .iter()
+            .for_each(|walk| lately.add(walk.clone(), around.trading));
+        let week = [&lately, &walks].into_iter().find_map(|walks| {
+            let week = walks.last_week()?;
+            (week.last().map(|walk| walk.date) == evening).then_some(week)
+        });
+        let formula = SizeFormula::made(&walks, form.run, week.is_some());
+        let formula = formula.ok_or(NotKnown::FewPastDays(walks.days().len()))?;
+        let lately = week.and_then(|week| formula.usual().lately(week));
+        let last = ((timed.hours.close - timed.hours.open) / MINUTE) as usize;
+        Ok(Self {
+            form,
+            left_out,
+            day,
+            hours: timed.hours,
+            settles: timed.clock.settles(),
+            alike,
+            formula,
+            lately,
+            left: minutes_left(&timed.clock, timed.hours.open, last),
+            unread_from: unread_from(day.expiry, day.days_left, timed.hours.open),
+            walks,
+        })
+    }
+
+    pub fn day(&self) -> Day {
+        self.day
+    }
+
+    pub fn close(&self) -> usize {
+        self.left.len() - 1
+    }
+
+    pub fn left(&self, at: usize) -> f64 {
+        self.left[at]
+    }
+
+    pub fn alike(&self) -> &[Then] {
+        &self.alike
+    }
+
+    pub fn walk(&self, then: &Then) -> &Walk {
+        &self.walks.days()[then.walk]
+    }
+
+    pub fn knows_lately(&self) -> bool {
+        self.lately.is_some()
+    }
+
+    fn group(&self, at: usize) -> Group {
+        Group::of(
+            &self.day,
+            self.settles,
+            self.hours.open + at as u64 * MINUTE,
+        )
+    }
+
+    pub fn told(
+        &self,
+        run: Run,
+        dialled: &dyn Dialled,
+        vix: f64,
+    ) -> Option<Vec<[Told; Way::ALL.len()]>> {
+        let group = self.group(run.from);
+        let of = |at: usize| {
+            let minutes = (at - run.from) as f64;
+            let times = (self.left[run.from], self.left[at]);
+            let [fall, rise] =
+                Way::ALL.map(|way| Told::after(minutes, dialled, (group, way), vix, times));
+            Some([fall?, rise?])
+        };
+        (run.from + 1..=run.to).map(of).collect()
+    }
+
+    pub fn size(&self, logs: &[f64], at: usize, vix: f64) -> f64 {
+        self.formula.size(&Stand {
+            logs,
+            at,
+            vix,
+            lately: self.lately,
+        })
+    }
+
+    pub fn lent(
+        &self,
+        then: &Then,
+        run: Run,
+        sized_at: usize,
+        dialled: &dyn Dialled,
+    ) -> Option<Lent> {
+        let walk = self.walk(then);
+        if !walk.holds(run.from, run.to) {
+            return None;
+        }
+        let week = self.walks.week_before(then.walk);
+        let lately = week.and_then(|week| self.formula.usual().lately(week));
+        if self.knows_lately() && lately.is_none() {
+            return None;
+        }
+        let size = self.formula.size(&Stand {
+            logs: walk.logs(),
+            at: sized_at,
+            vix: walk.vix(sized_at)?,
+            lately,
+        });
+        let group = self.group(run.from);
+        let vix = walk.vix(0).or(walk.vix(sized_at))?;
+        let told = |at: usize, way: Way, times: (f64, f64)| {
+            Told::after((at - run.from) as f64, dialled, (group, way), vix, times)
+        };
+        Some(Lent {
+            walk: then.walk,
+            size,
+            own: then.own(walk.logs(), run, told)?,
+        })
+    }
+
+    pub fn is_read_to(&self) -> usize {
+        self.unread_from
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/behind.rs"]
+pub(crate) mod tests;

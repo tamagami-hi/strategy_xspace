@@ -211,13 +211,21 @@ impl Clock {
         index: Index,
         sessions: &[SessionRow],
     ) -> Result<Self, NoClock> {
-        let (Some(first), Some(expiry)) = (days.first(), days.last()) else {
-            return Err(NoClock::NoHours);
-        };
-        let sums = past.before(*first)?;
-        let before = past.days_before(*first);
-        let slots = past.memories.reshaped(before, first.year(), sums.slots());
-        let opening = past.memories.averaging_opens(before, first.year());
+        let first = days.first().ok_or(NoClock::NoHours)?;
+        Self::with_numbers_of(*first, past, days, (index, sessions))
+    }
+
+    pub fn with_numbers_of(
+        date: Date,
+        past: &Past,
+        days: &[Date],
+        (index, sessions): (Index, &[SessionRow]),
+    ) -> Result<Self, NoClock> {
+        let expiry = days.last().ok_or(NoClock::NoHours)?;
+        let sums = past.before(date)?;
+        let before = past.days_before(date);
+        let slots = past.memories.reshaped(before, date.year(), sums.slots());
+        let opening = past.memories.averaging_opens(before, date.year());
         let hours = days
             .iter()
             .map(|date| Hours::of(sessions, index, *date).ok_or(NoClock::NoHours))

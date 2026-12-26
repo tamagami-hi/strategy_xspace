@@ -1,0 +1,256 @@
+use super::*;
+use crate::whatif::behind::Form;
+use crate::whatif::behind::tests::{
+    MadeDay, REMEMBERS, RULE, VIX, World, height_at, left, made_day, others,
+};
+use crate::whatif::made::weekdays;
+use crate::whatif::walk::tests::Bell;
+use time::Date;
+use time::macros::date;
+
+const DICE: Dice = Dice {
+    seed: 34,
+    paths: 200,
+};
+
+struct Drawn {
+    world: World,
+    today: MadeDay,
+}
+
+fn dates() -> Vec<Date> {
+    weekdays(date!(2022 - 01 - 03), 150)
+}
+
+fn drawn(lent: impl Fn(usize, &mut Bell) -> Option<MadeDay>) -> Drawn {
+    let (dates, mut bell) = (dates(), Bell::new(12));
+    let mut days = others(&dates[..130], &mut bell);
+    for at in 0..days.len() {
+        if let Some(day) = lent(at, &mut bell) {
+            let expiry = dates[at + 1];
+            days[at] = MadeDay {
+                day: left(dates[at], expiry, 1),
+                ..day
+            };
+        }
+    }
+    let today = left(dates[140], dates[141], 1);
+    Drawn {
+        world: World::of(&dates, days),
+        today: made_day(today, &mut bell, (1.0, 0.0, 0.0)),
+    }
+}
+
+impl Drawn {
+    fn paths(&self, at: usize, form: Form) -> Paths {
+        let behind = self.world.behind(self.today.day, form);
+        paths(&self.world.known(&self.today, at), &behind, &RULE, DICE).unwrap()
+    }
+}
+
+fn one_day_lent(swing: f64) -> Drawn {
+    let the_day = |at: usize, bell: &mut Bell| {
+        let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
+        (at == 60).then(|| made_day(day, bell, (1.3, 0.1, swing)))
+    };
+    drawn(the_day)
+}
+
+fn steps(logs: &[f64]) -> Vec<f64> {
+    logs.windows(2).map(|two| two[1] - two[0]).collect()
+}
+
+#[test]
+fn with_one_past_day_every_path_is_that_day_scaled() {
+    let drawn = one_day_lent(0.1);
+    let then = steps(&drawn.world.days[60].logs);
+    for form in [
+        REMEMBERS,
+        Form {
+            run: 60,
+            remembers: false,
+        },
+    ] {
+        let paths = drawn.paths(45, form);
+        assert_eq!((paths.from, paths.minutes()), (45, 331));
+        let start = drawn.today.logs[45].exp();
+        for minute in 0..paths.minutes() {
+            let spot = paths.spot(minute);
+            assert!(
+                spot.iter()
+                    .all(|spot| *spot == spot_of(spot, paths.spot(minute)))
+            );
+        }
+        assert!((f64::from(paths.spot(0)[7]) - start).abs() < 0.01);
+        let logs: Vec<f64> = (0..331)
+            .map(|at| f64::from(paths.spot(at)[0]).ln())
+            .collect();
+        let mut sizes = Vec::new();
+        for run in paths.runs.iter().map(|held| held.run) {
+            let square = |steps: &[f64]| steps.iter().map(|step| step * step).sum::<f64>();
+            let ours = steps(&logs[run.from - 45..=run.to - 45]);
+            let theirs = &then[run.from..run.to];
+            let size = (square(&ours) / square(theirs)).sqrt();
+            let alike = ours.iter().zip(theirs);
+            assert!(
+                alike
+                    .clone()
+                    .all(|(ours, theirs)| (ours - size * theirs).abs() < 1e-6)
+            );
+            sizes.push(size);
+        }
+        let apart = sizes.iter().any(|size| (size - sizes[0]).abs() > 1e-3);
+        assert_eq!(apart, form.remembers, "{sizes:?}");
+        assert!(
+            sizes.iter().all(|size| (0.3..1.2).contains(size)),
+            "{sizes:?}"
+        );
+    }
+}
+
+fn spot_of(_: &f32, spot: &[f32]) -> f32 {
+    spot[0]
+}
+
+#[test]
+fn a_past_day_read_with_the_day_s_own_numbers_gives_itself_back_index_and_volatility() {
+    let mut drawn = one_day_lent(0.25);
+    let lent = drawn.world.days[60].clone();
+    drawn.today = MadeDay {
+        day: drawn.today.day,
+        ..lent.clone()
+    };
+    for at in [16, 45, 47, 200, 361] {
+        let paths = drawn.paths(at, REMEMBERS);
+        for minute in 0..paths.minutes() {
+            let (spot, height) = (paths.spot(minute)[3], paths.height(minute)[3]);
+            let real = lent.logs[at + minute].exp();
+            assert!(
+                (f64::from(spot) - real).abs() < 0.2,
+                "{at} {minute}: {spot} {real}"
+            );
+            if (at + minute).is_multiple_of(5) {
+                let share = f64::from(height) / lent.heights[at + minute];
+                assert!((share - 1.0).abs() < 0.004, "{at} {minute}: {share}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_fall_brings_its_own_rise_of_volatility_and_not_another_day_s() {
+    let two = |at: usize, bell: &mut Bell| {
+        let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
+        let (drift, swing) = match at % 40 {
+            10 => (-0.4, 0.3),
+            30 => (0.4, -0.3),
+            _ => return None,
+        };
+        Some(made_day(day, bell, (0.8, drift, swing)))
+    };
+    let drawn = drawn(two);
+    let paths = drawn.paths(121, REMEMBERS);
+    let first = &paths.runs[0];
+    assert_eq!((first.run.from, first.run.to, first.days), (121, 240, 6));
+    let end = 240 - 121;
+    let (mut fell, mut rose) = (0, 0);
+    for path in 0..DICE.paths {
+        let falls = first.taken[path] % 2 == 0;
+        let went = paths.spot(end)[path] / paths.spot(0)[path];
+        assert_eq!(went < 1.0, falls, "{path}");
+        let own = |swing: f64| height_at(240, swing) / height_at(121, swing);
+        let ruled = paths.height(end)[path] / paths.height(0)[path];
+        let share = f64::from(ruled) / own(if falls { 0.3 } else { -0.3 });
+        assert!((0.8..1.25).contains(&share), "{path} {falls}: {share}");
+        fell += usize::from(falls);
+        rose += usize::from(!falls);
+    }
+    assert!(fell > 60 && rose > 60, "{fell} {rose}");
+}
+
+#[test]
+fn where_two_runs_meet_nothing_jumps() {
+    let many = |at: usize, bell: &mut Bell| {
+        let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
+        let swing = 0.3 * bell.drawn();
+        at.is_multiple_of(3)
+            .then(|| made_day(day, bell, (1.0, 0.0, swing)))
+    };
+    let paths = drawn(many).paths(
+        30,
+        Form {
+            run: 60,
+            remembers: true,
+        },
+    );
+    let ends: Vec<usize> = paths.runs.iter().map(|held| held.run.to - 30).collect();
+    assert_eq!(ends, [30, 90, 150, 210, 270, 330, 345]);
+    let largest = |of: &dyn Fn(usize) -> f64, at: &dyn Fn(usize) -> bool| {
+        (1..300)
+            .filter(|minute| at(*minute))
+            .map(of)
+            .fold(0.0, f64::max)
+    };
+    let step = |of: fn(&Paths, usize) -> &[f32]| {
+        let paths = &paths;
+        move |minute: usize| {
+            let two = of(paths, minute).iter().zip(of(paths, minute - 1));
+            two.map(|(now, then)| f64::from((now / then).ln().abs()))
+                .fold(0.0, f64::max)
+        }
+    };
+    for of in [
+        Paths::spot as fn(&Paths, usize) -> &[f32],
+        Paths::height,
+        Paths::grown,
+    ] {
+        let step = step(of);
+        let meets = largest(&step, &|minute| ends.contains(&(minute - 1)));
+        let inside = largest(&step, &|minute| !ends.contains(&(minute - 1)));
+        assert!(meets <= inside, "{meets} {inside}");
+    }
+}
+
+#[test]
+fn a_minute_later_nearly_every_path_follows_the_same_days() {
+    let many = |at: usize, bell: &mut Bell| {
+        let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
+        at.is_multiple_of(2).then(|| MadeDay {
+            vix: VIX * (0.3 * bell.drawn()).exp(),
+            ..made_day(day, bell, (1.0, 0.0, 0.1))
+        })
+    };
+    let drawn = drawn(many);
+    let (now, later) = (drawn.paths(60, REMEMBERS), drawn.paths(61, REMEMBERS));
+    for (now, later) in now.runs.iter().zip(&later.runs) {
+        let same = now.taken.iter().zip(&later.taken).filter(|(a, b)| a == b);
+        assert!(same.count() >= 190, "{:?}", now.run);
+        let days: std::collections::BTreeSet<&u32> = now.taken.iter().collect();
+        assert!(days.len() > 10, "{}", days.len());
+    }
+}
+
+#[test]
+fn days_that_come_after_change_no_path() {
+    let some = |at: usize, bell: &mut Bell| {
+        let day = left(date!(2022 - 01 - 03), date!(2022 - 01 - 04), 1);
+        at.is_multiple_of(4)
+            .then(|| made_day(day, bell, (1.0, 0.0, 0.1)))
+    };
+    let mut drawn = drawn(some);
+    let before = drawn.paths(100, REMEMBERS);
+    let dates = dates();
+    let mut bell = Bell::new(99);
+    drawn.world.days.push(MadeDay {
+        day: drawn.today.day,
+        ..made_day(drawn.today.day, &mut bell, (4.0, 1.0, 0.5))
+    });
+    let next = left(dates[141], dates[142], 1);
+    drawn
+        .world
+        .days
+        .push(made_day(next, &mut bell, (4.0, 1.0, 0.5)));
+    assert_eq!(drawn.paths(100, REMEMBERS), before);
+    drawn.world.days[8] = made_day(drawn.world.days[8].day, &mut bell, (4.0, 1.0, 0.5));
+    assert_ne!(drawn.paths(100, REMEMBERS), before);
+}

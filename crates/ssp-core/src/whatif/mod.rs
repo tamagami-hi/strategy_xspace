@@ -2,8 +2,10 @@ pub mod after;
 pub mod after_report;
 pub mod alike;
 pub mod alone;
+pub mod along;
 pub mod average;
 pub mod back;
+pub mod behind;
 pub mod bend_report;
 pub mod bends;
 pub mod bends_beside;
@@ -50,6 +52,7 @@ pub mod past_day;
 pub mod past_days;
 pub mod past_file;
 pub mod past_table;
+pub mod paths;
 pub mod played;
 pub mod quotes;
 pub mod redraw;
@@ -57,6 +60,7 @@ pub mod report;
 pub mod rule;
 pub mod rules;
 pub mod search;
+pub mod size;
 pub mod span;
 pub mod spot;
 mod spots;
@@ -69,6 +73,7 @@ pub mod two_clocks;
 pub mod usual;
 pub mod verdicts;
 pub mod versions;
+pub mod walk;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/made.rs"]
