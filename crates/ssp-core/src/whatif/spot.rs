@@ -109,6 +109,11 @@ impl Minutes {
         }
     }
 
+    pub fn opening(mut self, opened: Option<(u64, f64)>) -> Self {
+        self.opens.extend(opened);
+        self
+    }
+
     #[cfg(test)]
     pub(crate) fn made(
         opens: impl IntoIterator<Item = (u64, f64)>,

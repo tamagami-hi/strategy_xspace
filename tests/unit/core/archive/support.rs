@@ -87,20 +87,31 @@ pub fn ltp_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, i64, i64)]) -> Vec<
     cell_frame(timestamp_ms, spot, &cells)
 }
 
+const VIX: i64 = 1_234;
+
 pub fn cell_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, Cell, Cell)]) -> Vec<u8> {
-    frame_of(timestamp_ms, spot, rows, true)
+    frame_of(timestamp_ms, (spot, VIX), rows, true)
+}
+
+pub fn vix_frame(timestamp_ms: u64, prices: (i64, i64), rows: &[(i64, Cell, Cell)]) -> Vec<u8> {
+    frame_of(timestamp_ms, prices, rows, true)
 }
 
 pub fn header_axis_frame(timestamp_ms: u64, spot: i64, rows: &[(i64, Cell, Cell)]) -> Vec<u8> {
-    frame_of(timestamp_ms, spot, rows, false)
+    frame_of(timestamp_ms, (spot, VIX), rows, false)
 }
 
-fn frame_of(timestamp_ms: u64, spot: i64, rows: &[(i64, Cell, Cell)], axis: bool) -> Vec<u8> {
+fn frame_of(
+    timestamp_ms: u64,
+    (spot, vix): (i64, i64),
+    rows: &[(i64, Cell, Cell)],
+    axis: bool,
+) -> Vec<u8> {
     let mut frame = 1u32.to_le_bytes().to_vec();
     frame.extend(timestamp_ms.to_le_bytes());
     frame.extend(0u64.to_le_bytes());
     frame.extend(spot.to_le_bytes());
-    frame.extend(1_234i64.to_le_bytes());
+    frame.extend(vix.to_le_bytes());
     for side in 0..2 {
         for vector in 0..15 {
             frame.extend((rows.len() as u64).to_le_bytes());

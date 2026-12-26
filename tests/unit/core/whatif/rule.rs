@@ -133,3 +133,19 @@ fn a_rule_without_a_bend_is_written_as_before_and_one_with_it_reads_back() {
     let in_year = back.for_year(rule.years[0].year).unwrap();
     assert_eq!(in_year.alone(key).unwrap().bend, Some(growth(0.35)));
 }
+
+#[test]
+fn a_day_takes_the_rule_of_its_year_and_a_later_year_changes_nothing() {
+    let mut rule = chosen();
+    let year = rule.years[0].year;
+    let day = Date::from_ordinal_date(year, 200).unwrap();
+    let told = |rule: &ChosenRule| rule.for_day(day).map(|held| held.dials.to_vec());
+    let held = told(&rule).unwrap();
+    assert_eq!(held, rule.years[0].dials);
+    let mut later = rule.years[0].clone();
+    later.year = 2099;
+    rule.years.push(later);
+    assert_eq!(told(&rule), Some(held));
+    let before = Date::from_ordinal_date(1999, 1).unwrap();
+    assert!(rule.for_day(before).is_none());
+}

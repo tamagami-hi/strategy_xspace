@@ -8,6 +8,7 @@ use crate::whatif::make::YearRule;
 use crate::whatif::rules::Alone;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use time::Date;
 
 pub const FIRST_VERSION: u32 = 1;
 
@@ -98,6 +99,10 @@ impl ChosenRule {
         };
         let held = rules.iter().filter(|rule| !rule.is_empty());
         held.map(of_year).collect()
+    }
+
+    pub fn for_day(&self, date: Date) -> Option<InYear<'_>> {
+        self.for_year(date.year())
     }
 
     pub fn for_year(&self, year: i32) -> Option<InYear<'_>> {
