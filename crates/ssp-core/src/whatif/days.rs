@@ -8,6 +8,7 @@ use time::macros::date;
 
 const LOCKED_YEAR: i32 = 2024;
 const LOCKED_FROM: Date = date!(2026 - 09 - 01);
+pub(super) const READ_FOR_STUDY: [Date; 2] = [date!(2026 - 10 - 27), date!(2026 - 12 - 22)];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Index {
@@ -147,6 +148,7 @@ pub enum LeftOut {
     NoExpiry,
     ExpiryNotHeld,
     PathNotHeld,
+    ReadForStudy,
 }
 
 impl LeftOut {
@@ -157,6 +159,7 @@ impl LeftOut {
             Self::NoExpiry => "no_expiry",
             Self::ExpiryNotHeld => "expiry_not_held",
             Self::PathNotHeld => "path_not_held",
+            Self::ReadForStudy => "read_for_study",
         }
     }
 }

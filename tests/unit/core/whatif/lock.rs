@@ -2,6 +2,8 @@ use super::*;
 use crate::archive::source::opens;
 use crate::candles::support::{copied, ohlc};
 use crate::exchange::Exchange;
+use crate::whatif::days::LeftOut;
+use crate::whatif::days::tests::{calendar, closed};
 use crate::whatif::openings::tests::{asked, record};
 use crate::whatif::openings::{open, openings};
 use std::path::PathBuf;
@@ -64,4 +66,35 @@ fn a_question_covers_its_own_locked_days_alone() {
     for question in Question::ALL {
         assert_eq!(Question::from_name(question.name()), Some(question));
     }
+}
+
+#[test]
+fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() {
+    let (before, studied, after) = (
+        date!(2026 - 12 - 21),
+        date!(2026 - 12 - 22),
+        date!(2026 - 12 - 23),
+    );
+    let october = date!(2026 - 10 - 27);
+    let held = [october, before, studied, after];
+    let calendar = calendar(&held);
+    let trading = TradingDays::held(&calendar, Exchange::Nse, &closed(&held));
+    let listed = |question: Question| {
+        let (_folder, record) = record();
+        let opened = open(question, asked(), &record).unwrap();
+        let mut sought = Vec::new();
+        let listing = opened.days(&calendar, &trading, |dates| {
+            sought = dates.to_vec();
+            same_day(dates)
+        });
+        let dates: Vec<Date> = listing.days.iter().map(Permit::date).collect();
+        assert_eq!(sought, dates);
+        (dates, listing.left_out)
+    };
+    let named = [october, studied].map(|date| (date, LeftOut::ReadForStudy));
+    for question in [Question::RuleQuotes, Question::RuleSensex] {
+        assert_eq!(listed(question), (vec![before, after], named.to_vec()));
+    }
+    assert_eq!(listed(Question::Rule2024), (vec![], vec![]));
+    assert_eq!(LeftOut::ReadForStudy.name(), "read_for_study");
 }

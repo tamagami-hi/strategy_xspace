@@ -1,9 +1,11 @@
-use crate::candles::calendar::Calendar;
+use crate::candles::calendar::{Calendar, chain_dates};
 use crate::candles::error::CandleFileError;
 use crate::candles::names::{Place, Segment, Timeframe};
 use crate::candles::read::{CandleDay, ChainDay, Rows, read_candles, read_chain};
 use crate::exchange::INDIA_VIX;
-use crate::whatif::days::{Day, FreeDay, FreeSpot, Index, Listing, Lock, TradingDays, listed};
+use crate::whatif::days::{
+    Day, FreeDay, FreeSpot, Index, LeftOut, Listing, Lock, READ_FOR_STUDY, TradingDays, listed,
+};
 use crate::whatif::openings::Opened;
 use aws_lc_rs::digest::{SHA256, digest};
 use serde::{Deserialize, Serialize};
@@ -152,12 +154,14 @@ impl Opened {
         trading: &TradingDays,
         expiries: impl FnOnce(&[Date]) -> BTreeMap<Date, Date>,
     ) -> Listing<OpenedDay<'_>> {
-        let listed = listed(
-            calendar,
-            trading,
-            |date| self.question().covers(date),
-            expiries,
-        );
+        let covered = |date: &Date| self.question().covers(*date);
+        let read = |date: &Date| covered(date) && READ_FOR_STUDY.contains(date);
+        let judged = |date| covered(&date) && !read(&date);
+        let mut listed = listed(calendar, trading, judged, expiries);
+        let studied = chain_dates(&calendar.days).into_iter().filter(read);
+        let studied = studied.map(|date| (date, LeftOut::ReadForStudy));
+        listed.left_out.extend(studied);
+        listed.left_out.sort();
         let opened = |day| OpenedDay { day, opened: self };
         Listing {
             days: listed.days.into_iter().map(opened).collect(),
