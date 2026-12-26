@@ -33,6 +33,7 @@ NIFTY's minute chains from 2018-10-10, SENSEX's from 2023-08-07, India VIX and t
 | Every new day from now on | Unseen by nature; checked by itself (T25) |
 | **SENSEX, whole: locked** | An exam of whether NIFTY's rule carries over. Never used to make it |
 | **27 October and 22 December 2026: read** | Opened by hand for study, the second one by the operator. Nothing is tuned on them, and no question judges them: a later opening names them `read_for_study` and leaves them out. The spreads count them like every day |
+| **28 December 2026: for looking alone** (ENG-46) | The trial on a running day. No test reads it and nothing is judged or tuned on it, as with the two above. **Of 18 to 24 December 2026** the trial may read the index's minutes and India VIX alone, for the size it expects of the day: no option price of them, and no test reads them |
 
 **What is held of a day.** A trading day is a weekday the holiday table does not list, or a weekend day its full sessions do.
 
@@ -129,7 +130,7 @@ d has no limits: the search widens until its best value lies inside. "12% everyw
 
 - **What is chosen by:** the daily errors that choose the form. Each tested year is priced by the rules that each memory makes from the days before that year. A year then takes, for each form by itself, the memory with the least sum over the tested days before 1 January; of equals the longer one. With fewer than 250 such days **[p]** it takes all days alike.
 - **What the memory changes** is the weight of a day in the sum that a dial is searched by, and nothing else. How many days a dial needs is counted without it, the split at the median India VIX stays, and so do the time dial and the drift. They search on the grid on which all days alike settled, its gaps between −8 and 10 filled to steps of 0.25 **[p]**, so what all days alike give is the same with or without this.
-- **Both versions are measured in one run and shown side by side,** each with its form, its three marks and its errors; the marks are the same. **All days alike is the rule that stands.** The dials that remember take its place only if they pass every mark and their gain over all tested days stays above zero in 95 of 100 redraws, as for a second dial.
+- **Both versions are measured in one run and shown side by side,** each with its form, its three marks and its errors; the marks are the same. **All days alike is the rule that stands.** The dials that remember take its place only if they pass every mark and their gain over all tested days stays above zero in 95 of 100 redraws, as for a second dial. **Run on the free days on 26 December 2026: failed,** so all days alike stays.
 - **What this can no longer prove:** the free days had been read before this was planned, so they cannot prove it by themselves; the locked days do, once. Nothing else about the rule's memory is tried on the free days after it.
 - **Shown beside it, judging nothing:** one dial (`c_one`) made with each of the six memories, once anew at the start of each year and once at the start of each month, its errors by year, side, time and group.
 
@@ -163,7 +164,7 @@ Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes a
 
 - **2024,** with 37 fast days, too few to split. **A1:** falls and rises judge together and each is shown, over all days and on fast days; its groups are shown with their counts and judge nothing (ENG-34: "only show them"), since in one year even a right rule fails one of so many in up to 17 of 100; a group far beyond the limit is named in the report all the same. **A2 and A3** keep falls and rises apart, since a miss on one could hide in the other, and fail only if **the whole range** of the sum, from 2,000 redraws of whole days, lies beyond the limit (ENG-34: "allow for luck"); they ask nothing without a year or without days. One year can support a result, not prove one alone.
 - **SENSEX:** the same as 2024. Passed: SENSEX joins the tool. Failed: it does not, and NIFTY goes on.
-- **From 1 September 2026,** against the mid where the spread is at most 10% of it **[p]**: shown with its counts, no mark, since 33 days with 0 or 1 left prove little. Worse than a simple rule there: a question to the operator before stage 2.
+- **From 1 September 2026,** against the mid where the spread is at most 10% of it **[p]**: shown with its counts, no mark, since 33 days with 0 or 1 left prove little. Worse than a simple rule there: a question to the operator before gate B is asked.
 
 **D. The rule for failing:** the locked days are opened once for each question. What they say stands and is written down, pass or fail. A changed design needs new days.
 
@@ -219,7 +220,7 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 - **Shown, judging nothing:** two hours later (even a right rule passes that in 45 of 100 only), puts after rises and calls after falls, each sum's range from 2,000 redraws of whole days, and what is left over by the minutes since the peak.
 - **What could be known at the time, side by side:** everything is read once more from the first minute at which the move was fast. The report puts the two next to each other and names them `known_only_afterwards` and `known_at_the_time`. Shown, judging nothing.
 
-It reads the free days alone and opens nothing. **If it fails,** the lines of the peak are not shown for that side, and it comes back as a question. The mend belongs to the rule, so it is settled before 2024 is opened (ENG-36). **Two forms stand ready, one number each,** made from the years before like every other:
+It reads the free days alone and opens nothing. **Run on 26 December 2026: passed on both sides,** and passed again with the usual smile in the rule. So neither form below is built. **If it ever fails** with a rule made later, the lines of the peak are not shown for that side, and it comes back as a question. The mend belongs to the rule, so it is settled before 2024 is opened (ENG-36). **Two forms stand ready, one number each,** made from the years before like every other:
 
 - **a share of what volatility gained:** after a fall, the part of the last hour's gain that is lost again within a given time; nothing after a rise;
 - **a passing part tied to the size of the move,** on both sides: each move adds to it, and it fades by half in a given time.
@@ -298,11 +299,13 @@ Why the average leads: the rule is made right on the mean, while rupees missed a
 
 **The third** is read from `measure … --bends`, `beside_the_rule_named` in `measure.json`: the rule with the usual smile and the rule named, nothing that is settled, on the days with 0 and 1 day left of the years that have a usual smile, the same starts and the same options, with a count of those only one of the two could price. `passed`, `failed` or `not_read`. `a_tenth_less` says beside it whether ENG-38's mark is met, 1 to 3% away at least 10% less in 90 of 100 redraws; by day it judges nothing. Puts and calls, 0 and 1 day left, and each length are shown apart. The three pass marks of the price rule itself stand as they are and are read as always.
 
-Each of the two reports holds one half and names the other. What a pass is worth: these are the days on which the form was thought of. It says that the table, made from shapes, also fits the premiums; the days that made nothing say the rest, 2024 last.
+**Run on NIFTY's free days on 26 December 2026: all three passed,** and the three marks of the price rule with them.
+
+Each of the two reports holds one half and names the other. What a pass is worth: these are the days on which the form was thought of. It says that the table, made from shapes, also fits the premiums; the days that made nothing say the rest: BANKNIFTY's and FINNIFTY's first (ENG-47, T61), 2024 last.
 
 ## The numbers that follow the days
 
-The operator, 26 December 2026: "actively look for number that can be helpful and then optimize". Three of the rule's own numbers are made once a year: the drift g, and the dial d of the answer to a fall and to a rise. What has changed since, the rule learns in January. T59 lets them follow the days, and shows beside the rule whether that helps. Everything below was fixed before it was run on a price.
+The operator, 26 December 2026: "actively look for number that can be helpful and then optimize". Three of the rule's own numbers are made once a year: the drift g, and the dial d of the answer to a fall and to a rise. What has changed since, the rule learns in January. T59 lets them follow the days, and shows beside the rule whether that helps. Everything below was fixed before it was run on a price. **Run on the free days on 26 December 2026: failed.** The numbers made once a year stay, and what follows is kept as the record of what was tried.
 
 **Answered on 26 December 2026: failed.** It does not take the rule's place and one of its marks fails, so by the words below it is left out: the rule keeps its numbers of the year, 2024 is walked without it, and nothing of it is tried again on these days.
 
@@ -318,13 +321,12 @@ both read through the later smile's own strikes. Against it stand three columns:
 
 **h and p** are chosen for each year from the years before it, by the misses in height: h of 3, 5, 10, 20, 40 and 80, p of 0.3, 1, 3 and 10. If none of the 24 pairs misses less than the rule as it is, no step is taken that year. If h is 3 in every year, the end of what was tried, the report shows it and it is followed no further.
 
-**The judge:** the same days, the same options, the same three marks as the rule that stands, with which it is held in rupees over the same redraws as the version that remembers. **It may take the rule's place only if every mark passes and it misses at least 1 in 100 less in 95 of 100 redraws.** On made-up days whose numbers stand still it did so in 0 of 100 histories, on days whose numbers wander in 100 of 100. What it cannot tell apart is a number that really moves from a fault elsewhere at the money that changes over the years.
+**The judge:** the same days, the same options, the same three marks as the rule that stands, with which it is held in rupees over the same redraws as the version that remembers. **It could take the rule's place only if every mark passed and it missed at least 1 in 100 less in 95 of 100 redraws.** On made-up days whose numbers stand still it did so in 0 of 100 histories, on days whose numbers wander in 100 of 100. What it cannot tell apart is a number that really moves from a fault elsewhere at the money that changes over the years.
 
-- **It stands on the rule that stands once T56 is answered,** bent or not, and is never judged together with the bend.
-- **If it fails** it is left out, as the memory of the dials was, and nothing of it is tried again on these days.
-- **2024** walks once from day to day, each day told by the days before it. If it takes the rule's place, `rule.json` will hold h, p and the two sums as they stood on the last free day before.
+- **It was laid on the rule that stood once T56 was answered,** and was never judged together with the bend.
+- **It failed, so it is left out,** as the memory of the dials was, and nothing of it is tried again on these days. 2024 is not asked about it, and `rule.json` holds nothing of it.
 
-NIFTY's open days can stop it and cannot prove it, since the question was asked with them in view; 2024's one walk can.
+NIFTY's open days could stop it and could not have proved it, since the question was asked with them in view.
 
 ## The outputs
 
@@ -355,6 +357,7 @@ NIFTY's open days can stop it and cannot prove it, since the question was asked 
 - **Everything that can refuse comes first:** the rule, the readiness of the days, every file it would read (opened, not read), the folder to write. It is also refused while a day is not ready for want of one admin row (`no_session`, `no_rate`), since the question would be spent without that day.
 - **Two at once:** `.openings.json.partial` is made before the record is read, and only one can make it.
 - **No day judged** is a failure: exit 1, no marks, no folder.
+- **Before `rule_sensex` and `rule_quotes` are opened** two things are added, since the files of both still grow. The question and its record name the last day asked about; without it an exam that was cut off would be shut for good by the next day's file. And an opening is refused while a day it asks about is `day_not_held`, since the question would be spent without that day.
 
 Tests: a locked day is absent from the list; reading one without `Opened` does not compile into any call (the reader takes `FreeDay` or `Opened`); a second opening with anything changed is refused, by name; two at once lose no record; a record is on disk before the first locked byte is read. Control: list 2024-06-04.
 
@@ -406,17 +409,23 @@ Acceptance: byte-identical output on 1 and 3 threads; `exam` refused without the
 
 ### T12 (local): the free days
 
-Run T9 to T11 on the server's candles under a memory cap, choose the form, write the report with every mark, keep `rule.json` for the openings. **If a mark of A fails here, the locks stay shut** and the report goes to the operator.
+**Run on 26 December 2026: all three marks passed.** Run T9 to T11 on the server's candles under a memory cap, choose the form, write the report with every mark, keep `rule.json` for the openings. **If a mark of A fails here, the locks stay shut** and the report goes to the operator.
 
 ### T13 (local): gate A
 
-Open 2024, SENSEX and the days from September 2026, each once; the openings' record goes into the report. Pass: `rule.json` is installed as version 1 and stage 2 begins. Fail: decision D.
+**It waits for T61:** a rule that another index can still stop must not spend the one opening of 2024 (ENG-47).
+
+**Before each opening** the places where the rule is expected to be weakest are written down outside the repository and told to the operator, with every figure of the locked days that was seen before from published papers or press. The report holds the answer against them.
+
+Open 2024, SENSEX and the days from September 2026, each once; the openings' record goes into the report. Pass: `rule.json` is installed as version 1, and marks B and C are asked with it. Fail: decision D, and what stage 2 has built by then (ENG-46) lies unused.
+
+**Shown with 2024, judging nothing,** and fixed here before it is opened: the further-out options of an expiry day by three parts of the day, their average and single prices, with and without the usual smile; and the same once more by how far the index had moved since the start.
 
 ### T40: what time alone takes
 
 `still.rs` (the price if nothing moves, worth now and time value, from a `Cut` and the clock), `span.rs` (one stretch of time, by day or over a night: what the options show at its end against what was predicted), `decay.rs` (one day's parts), `verdicts.rs` (the parts over all days), `back.rs` (what is left when the index ends where it began), the command `ssp-app check whatif time`. Tests: by hand at the money and further out; in the settlement half hour the mean still to come stands at the forward; until the expiry time takes the whole time value; on a made-up market whose smile stands still every part is trusted, and one whose clock is a fifth too fast in the morning fails there and nowhere else; the expiry day's last part ends at 15:15; two sums by hand, their ratio and the three outcomes; what a fall, a rise and a large move add is taken out each by itself; a market that answers falls more than rises leaves a right clock untrusted over many days alone; a still hour is shown and judges nothing; the lean of a smooth smile by hand; the same bytes on 1 and 3 threads. Control: the same contract at both minutes as the judge; the settlement as the last minute; the index's own ratio in place of the real forward.
 
-**The run (local):** beside T12 or after it, on the free days. The report says trusted, failed or not known for each part.
+**The run (local):** beside T12 or after it, on the free days. The report says trusted, failed or not known for each part. **Once more with the rule that stands after gate A,** before [the page](page.md#t42-what-time-takes-and-the-greeks) shows any part: what it shows is what that last run trusts.
 
 ### T47: the clock that learns
 
@@ -475,7 +484,7 @@ Tests: on a made-up market a rule with three wrong numbers is told what each of 
 <a id="prices-eight-at-a-time"></a>The measuring asks for each option's price at hundreds of dials. Two steps, a commit each:
 
 1. **What hangs on the option alone is worked out once an option,** not once a dial: `told.rs`. Every shape of the rule is a straight line in its answer, times what volatility grew by itself. The stretch of a place over the time gone is worked out once a pair, and where a dial lies between two nodes once for the three shapes. Nothing changes, not one bit of a report.
-2. **Prices eight at a time** (ENG-45, the operator, 2026-12-26: "yes, add the eight at a time pricing now."), `greeks/lanes.rs`: the one formula written a second time, in safe Rust and plus, minus, times, divided by alone, with an exponential of its own; where an option lies is handed in, so it needs no logarithm. So it gives the same bytes on every processor and at every width. A stored number may change in its last digits, this once and before a rule is chosen. **It stands if every choice stays the same** (form, dials, drift, memory, marks) **and no figure moves by more than a millionth of itself.** `greeks::black76` and every other caller stay as they are.
+2. **Prices eight at a time** (ENG-45, the operator, 2026-12-26: "yes, add the eight at a time pricing now."), `greeks/lanes.rs`: the one formula written a second time, in safe Rust and plus, minus, times, divided by alone, with an exponential of its own; where an option lies is handed in, so it needs no logarithm. So it gives the same bytes on every processor and at every width. A stored number may change in its last digits, this once and before a rule is chosen. **It stands if every choice stays the same** (form, dials, drift, memory, marks) **and no figure moves by more than a millionth of itself.** `greeks::black76` and every other caller stay as they are. **Both steps passed** on the free days.
 
 Every price hangs on its own option and volatility alone: the same bits beside others and by itself.
 

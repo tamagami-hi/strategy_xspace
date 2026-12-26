@@ -1,8 +1,17 @@
 # E34, stage 3: the What if page
 
-T26 to T32, T42 and T46 of [the plan](README.md), after gates B and C. **[p]** marks a number the plan proposed and the operator approved with it.
+T26 to T32, T42, T46, T55 and T58 of [the plan](README.md). **[p]** marks a number the plan proposed and the operator approved with it.
 
 **The operator, 26 December 2026:** charts first, the spot on top; below it as many as wanted, on one long page that scrolls; on each the premium of a call or put, the at-the-money straddle or an IV, as chosen; the option chain too; the cloud, both extremes and the normal line set apart, and the real day beside them.
+
+## Written before the gates, released after them
+
+(ENG-46, the operator, 26 December 2026.) The page and its routes may be written before gates B and C, to be looked at. Until both are passed:
+
+- they live **on a branch and on the test stack only;** nothing of them is on `main` or in a release;
+- **every picture says "Not tested yet",** the spot's and each chart's, in the picture itself and not only in a line above the page. The words come with the answer of the server and go only when the installed rule says that the paths have passed;
+- no percentage, no count at a level and no premium after a turn is shown, as below;
+- no gate, no mark and no test falls away. If a gate fails, the page waits or changes with what comes back.
 
 ## Where it stands
 
@@ -16,16 +25,18 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 4. **The charts below,** opening with the at-the-money straddle and the at-the-money IV. Each has the same parts as the spot, for its contract. **Add a chart** stands at the end; a chart can be moved up or down and removed. There is no limit. **One pointer** runs through every chart at the same minute.
 5. **India VIX beside the spot,** as a chart that may be added like any other: the real one only. No line is drawn for a path, and the chart says why: it is a 30-day number made from expiries the tool does not price. The at-the-money IV of the nearest expiry is there instead.
 6. **The option chain at the pointer's minute,** on the line chosen (lower, normal, upper, added, or the real day up to now): each price with its price at the start. A press on a price adds its chart.
-7. **Why the price moved,** for the contract chosen: the index, the time, the volatility's height, the smile's tilt, what is left over, in rupees and as bars that add up.
+7. **Why the price moved,** for the contract chosen, in rupees and as bars, by [the forces](market.md#the-forces-in-rupees): the index, with gamma named inside it; the time; volatility; the smile; the futures gap. On a line they add up to the price to the paisa and nothing is left over. On the real day one bar more stands beside them, **"not explained"**: the real price less the rule's. After 15:00 of an expiry day the real day's time and volatility are one bar.
    Beside the contract stands **what time alone takes** ([measure.md](measure.md#what-time-alone-takes)): its price split into worth now and time value; what goes in the next 15 and 60 minutes, by 15:00 and by the expiry, and with 1 day left by today's close and by tomorrow's 09:20; in rupees, for a lot and as a share of the time value. Always beside it the other side: the move, up and down, that makes it good. In the contract's chart a thin dashed line, "if nothing moves"; along each line of the picture, time's part so far. And a small table of the Greeks (T41), for the picture's minute and for each line at the pointer's minute. All of it for one contract or the at-the-money straddle, never for a whole strategy: that is the second stage.
    After a fast move **the peak** stands there too ([market.md](market.md#t43-the-peak-and-what-it-takes-now)): the contract's highest price since the move began, with its minute and the index then; the index level it takes to see that price again, new at every minute; and where the premium went since, in three parts that add up. For the buyer and for the seller, the bad case as plainly as the good one. In the contract's chart a thin line at the peak, in the spot's a thin line for the level it takes, which moves away as time passes. The day's highest price stands beside it in small type.
 8. **Priced in against what came,** for each line and the real day: "this path moved 1.4 times what the options priced". No average over the paths is offered anywhere. At the start it also says what the options expect beside what the cloud holds: "The options price ±0.8% to the close, half of the paths stay within ±0.5%", with a warning when the two lie further apart than on 95 of 100 past days: then the options know of something history does not.
 9. **Days that turn** ([market.md](market.md#days-that-turn)): how many of the 2,000 paths fall hard and come back, and how many rise hard and fall back; beside each, how many past days did the same from this hour. For the at-the-money put and call of the start and for each contract with a chart, on those paths alone: the price now, at the path's own low or high, and at 15:15 or the settlement, the middle one and where 90 of 100 lie. The low comes at another minute on each path, so the block says when, the middle and 90 of 100. Fewer than 100 such paths: the count alone. No premium after a turn stands there until B11 has passed.
 10. **The smile** at the start and at the pointer's minute, one over the other. Inside the last half hour of an expiry day neither it nor the at-the-money IV is shown, in any chart ([measure.md](measure.md#the-pass-marks)).
 11. **The table** of index moves against volatility moves, every cell priced.
-12. **What this rests on:** the drift and both dials for this start with their ranges and days, and for each price on a line what it would be at both ends of that range; how many past days the cloud draws from; the tool's own record ("Since 1 September 2026: 80 days, the real price closed outside the edges on 1"); what the tool cannot show.
+12. **What this rests on:** the drift and both dials for this start with their ranges and days, and for each price on a line what it would be at both ends of that range; the usual smile's gains for this year, with their ranges and days; **to which side the rule's prices leaned on past days,** by days left and after falls and rises, read from the report installed with the rule and never written into the page; how many past days the cloud draws from; the tool's own record ("Since 1 September 2026: 80 days, the real price closed outside the edges on 1"); what the tool cannot show.
 
 **No percentages** stand on the cloud, the edges or a line until marks B and C have passed; afterwards what may be shown comes back to the operator as a question.
+
+**Two questions go to the operator with the page's design:** which percentages, if any, may be shown once B and C have passed; and whether the Greeks' step in volatility (T41, T42) is one point of the yearly figure or a usual change until the chosen minute, beside a usual move of the index in the same time.
 
 ## Words
 
@@ -33,12 +44,15 @@ The page's sentences, so that they are the same everywhere:
 
 | When | The page says |
 | --- | --- |
+| gates B and C are not passed, on every picture | "Not tested yet: these paths have not been held against past days." |
 | always, under the spot | "Even a perfect tool's edges are crossed at some moment on about 1 day in 7. One crossing is not a fault." |
 | the group of India VIX has not passed | "Not to be trusted yet: on past days that began this calm, the real price left these edges more often than it should." (or "this nervous") |
 | the group has few days | "Few days: this rests on 93 past days." |
 | spreads | "Fast-market spreads rest on 1 fast fall and 4 fast rises." (the cell's own count) |
-| a Budget day | "Budget day: these paths are too calm. Look at the earlier Budget days." |
+| a Budget day | "Budget day: these paths are too calm. On N earlier Budget days the index moved x times as far as drawn. Look at them." (N and x counted when the answer is made) |
 | an RBI or election day | "The RBI decides today: history understates such days." |
+| a monthly expiry day, until T49 has passed | "Monthly expiry: its last half hour moves further than a weekly one's, and these paths do not know that yet." |
+| a large opening gap | "Large gap this morning: N such days in the history." (N counted when the answer is made, large as in T21's table; nothing more is said) |
 | events not entered | "Nobody has entered the events of 2021, so this day may be one." |
 | a bent line | "Hardly any drawn path gets there. This one is pushed." |
 | a price beyond the traded strikes | "Beyond the last strike that traded at the start." |
@@ -49,6 +63,7 @@ The page's sentences, so that they are the same everywhere:
 | the last half hour of an expiry day, where the at-the-money IV and the smile stood | "Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high." |
 | what time takes | "₹31 goes by 14:00 if the index is then where it is now, after its usual ups and downs; 62 points either way make it good. Whoever sold it keeps it only then." |
 | after a fast move, for a contract | "Its highest price since the fall began: ₹93 at 10:30, with the index at 24,700. To be worth that again now, the index must be at 24,654." |
+| the same, for a contract that was at the money at its peak | "This comes back only if the index does." |
 | to a buyer | "For ₹93 the index must fall another 196 points from here." |
 | to a seller | "₹78 has gone since the peak. It is undone if the index falls 196 points again, and after a fast move that can happen within minutes." |
 | under both | "Before the spread: a buyer gets the bid, a seller pays the ask, and after a shock they stand further apart." |
@@ -118,25 +133,27 @@ The four kinds, their words, the bend and the warning; the outline and the trace
 
 ### T30: the chain, and why a price moved
 
-`ChainPart.tsx`, `WhyMoved.tsx`, `PricedIn.tsx`, `SmileChart.tsx`, `MoveTable.tsx`. They follow the pointer, asked for at most once every 334 ms and only while in view. Tests: the five parts add up as shown; a press on a price adds its chart once; an unknown price shows its reason, not 0.
+`ChainPart.tsx`, `WhyMoved.tsx`, `PricedIn.tsx`, `SmileChart.tsx`, `MoveTable.tsx`. They follow the pointer, asked for at most once every 334 ms and only while in view. Tests: the forces of a line add up to its price as shown, with gamma inside the index's part and never beside it; the real day's add up with "not explained", which no line carries; a press on a price adds its chart once; an unknown price shows its reason, not 0.
 
 ### T31: trust, warnings and states
 
-Every sentence of [Words](#words) from the answers' fields, none made up by the page; every state above. Both themes at 1280 wide; at 375 wide the charts one below the other, the question folded. Tests: each warning appears with its count and goes with its reason; a group that has not passed marks the cloud itself, not only the text; no percentage is found on the page.
+Every sentence of [Words](#words) from the answers' fields, none made up by the page; every state above. Both themes at 1280 wide; at 375 wide the charts one below the other, the question folded. Tests: each warning appears with its count and goes with its reason; a group that has not passed marks the cloud itself, not only the text; before gates B and C have passed every picture, the spot's and each chart's, carries "Not tested yet"; the side to which the rule leaned is the installed report's, and without one the page says that none is there; no percentage is found on the page. Control: take "Not tested yet" from the page's own address in place of the answer.
 
 ### T42: what time takes, and the Greeks
+
+Before a part of time is shown, its proof is run once more with the rule that stands after gate A ([measure.md](measure.md#t40-what-time-alone-takes)).
 
 `TimeTakes.tsx`, `GreeksTable.tsx`, the dashed line in the contract's chart. Tests: worth now and time value add up to the price; the horizons of a day with 1 day left hold today's close and tomorrow's 09:20, those of an expiry day do not; a horizon past the expiry is not offered; a part that is not trusted says so and shows no number; the move that makes good stands beside every figure of time, and its absence has a reason; the word "income" is on no page.
 
 ### T46: the peak
 
-`PeakPart.tsx`, the two thin lines in `WhatIfChart.tsx`. Tests: no fast move, no part and no line; the three parts add up as shown; the level moves with the minute and the peak does not; the buyer's and the seller's sentence stand together, and "before the spread" under them; a side whose check has not passed shows its reason and no number; no percentage of T45 before its check has passed.
+`PeakPart.tsx`, the two thin lines in `WhatIfChart.tsx`. Tests: no fast move, no part and no line; the three parts add up as shown; the level moves with the minute and the peak does not; the buyer's and the seller's sentence stand together, and "before the spread" under them; a contract that was at the money at its peak carries its one line more, another one does not; a side whose check has not passed shows its reason and no number; no percentage of T45 before its check has passed.
 
 ### T55: the pivot levels as marks
 
-(UI-33, the operator, 26 December 2026.) On the spot's chart, as thin named lines that can be switched off: yesterday's high, low and close, the pivot P = (high + low + close) ÷ 3, and on either side three lines made from it: R1 = 2P − low, S1 = 2P − high, R2 and S2 = P ± (high − low), R3 = high + 2(P − low), S3 = low − 2(high − P). At each, once the paths have passed gate B, how many of the 2,000 reach it by the close: "R1: 764 of 2,000 paths reach it." **They are marks and no force:** no path knows a level, and the page says so once. The session before is the last one held, whatever lies between.
+(UI-33, the operator, 26 December 2026.) On the spot's chart, as thin named lines that can be switched off, all from the session before alone: its high, low and close; the pivot P = (high + low + close) ÷ 3; **the central range,** from (high + low) ÷ 2 to 2P less that, a narrow band around P whose two ends count as levels; and on either side three lines made from P: R1 = 2P − low, S1 = 2P − high, R2 and S2 = P ± (high − low), R3 = high + 2(P − low), S3 = low − 2(high − P). At each, once the paths have passed gate B, how many of the 2,000 reach it by the close: "R1: 764 of 2,000 paths reach it." **They are marks and no force:** no path knows a level, and the page says so once, and that the count is by the minutes' closes. **The session before is the trading day before this one.** Where it is not held no level is shown, and the page says why: "No levels: the day before this one is not held."
 
-Tests: the lines by hand from one session; the count is the answer's, by every minute as it is drawn and not by the close alone; a level that the index has passed already says so and carries no count; the switch asks nothing of the server; before gate B no count is found. Control: make the lines from today's own prices.
+Tests: the lines and both ends of the central range by hand from one session, a close above the middle of the day and one below it; a day whose session before is not held shows none and says why, and no older session stands in for it; every path is the same to the byte with the levels shown or hidden; the count is the answer's, by every minute as it is drawn and not by the close alone; a level that the index has passed already says so and carries no count; the switch asks nothing of the server; before gate B no count is found. Control: make the lines from today's own prices.
 
 ### T58: days that turn, on the page
 
