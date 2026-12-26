@@ -99,3 +99,28 @@ fn days_with_two_or_more_left_settled_options_and_those_beyond_3_percent_carry_n
     }
     assert_eq!(held(&days, Scope::FreeDays), clean);
 }
+
+#[test]
+fn the_close_of_an_expiry_day_carries_no_mark_though_its_options_have_not_settled() {
+    let clean = held(&set(), Scope::FreeDays);
+    let of = |days_left: usize| {
+        let mut days = set();
+        for day in days.iter_mut().filter(|day| day.days_left == days_left) {
+            let at_the_close = |row: &&mut Row| row.key.after == After::Close;
+            for row in day.rows.iter_mut().filter(at_the_close) {
+                row.errors[RULE] = 500.0;
+            }
+            for fast in day
+                .fast
+                .iter_mut()
+                .filter(|fast| fast.after == After::Close)
+            {
+                fast.errors[RULE] = 500.0;
+                fast.near.predicted[RULE] = 500.0;
+            }
+        }
+        held(&days, Scope::FreeDays)
+    };
+    assert_eq!(of(0), clean);
+    assert_ne!(of(1), clean);
+}

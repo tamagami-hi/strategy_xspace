@@ -98,6 +98,11 @@ impl Judge<'_> {
         }
     }
 
+    fn days_at(&self, after: After) -> impl Iterator<Item = &DayErrors> {
+        let days = self.days.iter();
+        days.filter(move |day| after != After::Close || day.days_left > 0)
+    }
+
     fn means(&self, after: After, side: Side, wanted: impl Fn(&Row) -> bool) -> Vec<Point> {
         let counted = |row: &Row| {
             let marked = row.key.group.is_marked() && row.is_judged() && !row.settled;
@@ -105,11 +110,11 @@ impl Judge<'_> {
             row.key.after == after && marked && sided && wanted(row)
         };
         let of = |day| Some(self.point(day, &DayErrors::means(day, counted)?, 1.0));
-        self.days.iter().filter_map(of).collect()
+        self.days_at(after).filter_map(of).collect()
     }
 
     fn fast(&self, after: After, side: Side) -> impl Iterator<Item = (&DayErrors, &Fast)> {
-        let marked = self.days.iter().filter(|day| day.days_left <= 1);
+        let marked = self.days_at(after).filter(|day| day.days_left <= 1);
         marked.flat_map(move |day| {
             let asked = move |fast: &&Fast| {
                 let judged = fast.options > 0 && !fast.settled;

@@ -123,7 +123,8 @@ fn a_rule_a_third_better_everywhere_passes_the_three_marks_with_their_counts() {
     near(first[0].found, 0.7 / M - 1.0);
     assert_eq!((first[0].needed, first[0].days), (0.05, 60));
     let judging = |checks: &[Check]| checks.iter().filter(|check| check.judges).count();
-    assert_eq!(judging(first), 2 * 2 * (2 + 3 + 3 + 3));
+    let (hour, close) = (2 + 3 + 3 + 3, 2 + 1 + 3 + 3);
+    assert_eq!(judging(first), 2 * (hour + close));
     assert_eq!((held[1].checks.len(), judging(&held[1].checks)), (4, 4));
     assert_eq!((held[2].checks.len(), judging(&held[2].checks)), (24, 12));
     let days: Vec<usize> = held[2].checks[..3].iter().map(|check| check.days).collect();
@@ -292,8 +293,10 @@ fn a_mark_without_a_day_is_not_passed() {
 fn a_mark_in_which_nothing_judges_is_not_passed() {
     let checks = held(&set(), Scope::FreeDays).swap_remove(0).checks;
     assert!(all_that_judge(&checks));
-    let shown = checks.iter().filter(|check| !check.judges).cloned();
-    let shown: Vec<Check> = shown.collect();
+    let shown = checks
+        .iter()
+        .filter(|check| !check.judges && check.days > 0);
+    let shown: Vec<Check> = shown.cloned().collect();
     assert!(!shown.is_empty() && shown.iter().all(|check| check.passed));
     assert!(!all_that_judge(&shown));
     let mut one = shown.clone();
