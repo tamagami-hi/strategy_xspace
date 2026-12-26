@@ -55,6 +55,8 @@ pub(crate) struct Market {
     pub tilt_swing: f64,
     pub back: f64,
     pub cools: f64,
+    pub bend: f64,
+    pub bends: f64,
 }
 
 pub(crate) fn weekdays(from: Date, count: usize) -> Vec<Date> {
@@ -88,6 +90,8 @@ impl Market {
             tilt_swing: 0.0,
             back: 0.0,
             cools: 0.0,
+            bend: BEND,
+            bends: 0.0,
         }
     }
 
@@ -214,6 +218,8 @@ impl Market {
         let tilt = self.tilt * swing;
         let strikes = self.strikes(day.date);
         let (mut height, mut stood) = (self.height, 0.0);
+        let mut steeper: f64 = 1.0;
+        let mut left_before = None;
         let mut opened = None;
         let mut lifts: Vec<f64> = Vec::new();
         let mut before: Option<ChainFrame> = None;
@@ -253,13 +259,21 @@ impl Market {
             if let Some(lift) = lifts.len().checked_sub(1 + self.delay as usize) {
                 height += lifts[lift];
             }
+            if moment.tau > 0.0 {
+                let left_then = left_before.replace(moment.tau).unwrap_or(moment.tau);
+                let grown = (left_then / moment.tau).powf(self.bends);
+                height -= (grown - 1.0) * self.bend * steeper * height * height;
+                steeper *= grown;
+            }
             let passed = *opened.get_or_insert(moment.tau) - moment.tau;
             let cooled = self.cools * minute.saturating_sub(TURNS) as f64 / 60.0;
             let grown = (self.drift * passed - cooled).exp();
             let own = 1.0 + self.noise * (dice.below(2_001) as f64 / 1_000.0 - 1.0);
             let smile = |x: f64| {
                 let place = (x + stood / root) * root.powf(self.kept);
-                (grown * (height * own + tilt * place + BEND * place * place)).max(0.002)
+                let leans = tilt * steeper.sqrt() * place;
+                let bends = self.bend * steeper * place * place;
+                (grown * (height * own + leans + bends)).max(0.002)
             };
             let mut side = |side: Side| -> Vec<Cell> {
                 strikes

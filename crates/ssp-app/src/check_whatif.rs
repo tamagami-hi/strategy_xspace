@@ -1,5 +1,6 @@
 use crate::admin_rows::{AdminRows, read_admin_rows};
 use crate::check::{COMPLETE, REFUSED};
+use crate::check_whatif_bend::bent;
 use crate::check_whatif_exam::examined;
 use crate::check_whatif_past::past;
 use crate::check_whatif_peak::peaked;
@@ -55,6 +56,7 @@ pub(crate) fn run_with(args: &WhatIfArgs, least: &Least, out: &mut impl Write) -
     let done = match args {
         WhatIfArgs::Measure(args) => measured(args, least),
         WhatIfArgs::Time(args) => timed(args, least),
+        WhatIfArgs::Bend(args) => bent(args, least),
         WhatIfArgs::Exam(args) => examined(args, least),
         WhatIfArgs::Peak(args) => peaked(args, least),
         WhatIfArgs::Past(folders) => past(folders),

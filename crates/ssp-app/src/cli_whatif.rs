@@ -7,6 +7,7 @@ use std::path::PathBuf;
 pub enum WhatIfArgs {
     Measure(MeasureArgs),
     Time(TimeArgs),
+    Bend(BendArgs),
     Spreads(SpreadsArgs),
     Exam(ExamArgs),
     Peak(PeakArgs),
@@ -33,6 +34,12 @@ pub struct MeasureArgs {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimeArgs {
+    pub folders: Folders,
+    pub underlying: Index,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BendArgs {
     pub folders: Folders,
     pub underlying: Index,
 }
@@ -83,6 +90,7 @@ const SWITCHES: [&str; 4] = ["--choose", "--open", CLOCK_ALL_ALIKE, DIALS_REMEMB
 const EVERY: [&str; 5] = ["--candles", "--admin", "--out", "--commit", "--threads"];
 const MEASURE: [&str; 4] = ["--underlying", "--choose", CLOCK_ALL_ALIKE, DIALS_REMEMBER];
 const TIME: [&str; 1] = ["--underlying"];
+const BEND: [&str; 1] = ["--underlying"];
 const PEAK: [&str; 1] = ["--rule"];
 const EXAM: [&str; 5] = ["--question", "--rule", "--archive", "--openings", "--open"];
 const SPREADS: [&str; 2] = ["--underlying", "--archive"];
@@ -194,6 +202,13 @@ pub(crate) fn parse_whatif(
             Ok(WhatIfArgs::Time(TimeArgs {
                 folders: given.folders()?,
                 underlying: given.index(&TIMED)?,
+            }))
+        }
+        Some("bend") => {
+            let mut given = Given::read(args, &BEND)?;
+            Ok(WhatIfArgs::Bend(BendArgs {
+                folders: given.folders()?,
+                underlying: given.index(&[Index::Nifty])?,
             }))
         }
         Some("peak") => {

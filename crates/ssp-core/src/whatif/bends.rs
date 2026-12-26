@@ -1,0 +1,261 @@
+use crate::whatif::bent::Bent;
+use crate::whatif::cut::{Cut, Point, cut};
+use crate::whatif::form::After;
+use crate::whatif::judge::{Judged, Missed};
+use crate::whatif::nights::{Evening, Morning};
+use time::macros::time;
+use time::{Date, Time};
+
+const FIRST: i32 = -20;
+const LAST: i32 = 40;
+const STEP: f64 = 0.05;
+const BESIDE_THE_MONEY: f64 = 0.2;
+const HEIGHTS: f64 = 2.0;
+const NO_BEND: &str = "no_smile_one_usual_move_to_both_sides";
+const NO_POINT: &str = "no_strike_read_by_both_smiles";
+const PARTS: [Time; 2] = [time!(11:20), time!(13:25)];
+
+pub const LENGTHS: [After; 2] = [After::Sixty, After::Long];
+
+pub fn tried() -> Vec<f64> {
+    (FIRST..=LAST).map(|step| f64::from(step) * STEP).collect()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Slice {
+    Every,
+    StrikesAlike,
+    HeightTakenOff,
+    DaysLeft(usize),
+    Puts,
+    Calls,
+    Length(After),
+    From(usize),
+    Night,
+}
+
+impl Slice {
+    pub const ALL: [Self; 13] = [
+        Self::Every,
+        Self::StrikesAlike,
+        Self::HeightTakenOff,
+        Self::DaysLeft(0),
+        Self::DaysLeft(1),
+        Self::Puts,
+        Self::Calls,
+        Self::Length(LENGTHS[0]),
+        Self::Length(LENGTHS[1]),
+        Self::From(0),
+        Self::From(1),
+        Self::From(2),
+        Self::Night,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Every => "every_pair",
+            Self::StrikesAlike => "strikes_all_alike",
+            Self::HeightTakenOff => "height_taken_off_and_not_divided_out",
+            Self::DaysLeft(0) => "0_days_left",
+            Self::DaysLeft(_) => "1_day_left",
+            Self::Puts => "puts",
+            Self::Calls => "calls",
+            Self::Length(After::Sixty) => "after_60_minutes",
+            Self::Length(_) => "after_135_minutes",
+            Self::From(0) => "from_before_11:20",
+            Self::From(1) => "from_11:20_to_13:25",
+            Self::From(_) => "from_13:25_on",
+            Self::Night => "over_the_night",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BendsOfDay {
+    pub date: Date,
+    pub days_left: usize,
+    pub missed: Missed,
+    sums: Vec<Sum>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+struct Sum {
+    pairs: u32,
+    errors: Vec<f64>,
+}
+
+impl Sum {
+    fn add(&mut self, errors: &[f64]) {
+        self.pairs += 1;
+        self.errors.resize(errors.len(), 0.0);
+        for (sum, error) in self.errors.iter_mut().zip(errors) {
+            *sum += error;
+        }
+    }
+}
+
+impl BendsOfDay {
+    fn new(date: Date, days_left: usize) -> Self {
+        Self {
+            date,
+            days_left,
+            missed: Missed::new(),
+            sums: vec![Sum::default(); Slice::ALL.len()],
+        }
+    }
+
+    pub fn errors(&self, slice: Slice) -> Option<Vec<f32>> {
+        let at = Slice::ALL.iter().position(|held| *held == slice)?;
+        let sum = &self.sums[at];
+        let mean = |error: &f64| (error / f64::from(sum.pairs)) as f32;
+        (sum.pairs > 0).then(|| sum.errors.iter().map(mean).collect())
+    }
+
+    fn add(&mut self, wanted: impl Fn(Slice) -> bool, off: &Off) {
+        for (slice, sum) in Slice::ALL.into_iter().zip(&mut self.sums) {
+            if wanted(slice) {
+                if let Some(errors) = off.of(slice) {
+                    sum.add(&errors);
+                }
+            }
+        }
+    }
+
+    fn miss(&mut self, reason: String) {
+        *self.missed.entry(reason).or_default() += 1;
+    }
+}
+
+struct Strike {
+    heights: f64,
+    weight: f64,
+    divided: Vec<f64>,
+    taken_off: Vec<f64>,
+}
+
+struct Off(Vec<Strike>);
+
+impl Off {
+    fn between(then: &Cut, now: &Cut, tried: &[f64]) -> Result<Self, &'static str> {
+        let left = now.moment.tau;
+        let bent = tried
+            .iter()
+            .map(|number| Bent::new(then, left, *number))
+            .collect::<Option<Vec<Bent<'_>>>>()
+            .ok_or(NO_BEND)?;
+        let of = |point: &Point| {
+            let (heights, real) = (point.x / now.height, point.sigma / now.height);
+            let divided = bent.iter().map(|bent| {
+                let shape = match bent.height() > 0.0 {
+                    true => bent.at(heights * bent.height())? / bent.height(),
+                    false => 0.0,
+                };
+                Some((shape - real).abs())
+            });
+            let taken_off = bent.iter().map(|bent| {
+                let above = bent.at(point.x)? - bent.height();
+                Some((above - (point.sigma - now.height)).abs() / then.height)
+            });
+            Some(Strike {
+                heights,
+                weight: (-0.5 * (heights / real).powi(2)).exp(),
+                divided: divided.collect::<Option<_>>()?,
+                taken_off: taken_off.collect::<Option<_>>()?,
+            })
+        };
+        let asked = |point: &&Point| {
+            let heights = (point.x / now.height).abs();
+            (BESIDE_THE_MONEY..=HEIGHTS).contains(&heights)
+        };
+        let held: Vec<Strike> = now.points.iter().filter(asked).filter_map(of).collect();
+        match held.is_empty() {
+            true => Err(NO_POINT),
+            false => Ok(Self(held)),
+        }
+    }
+
+    fn of(&self, slice: Slice) -> Option<Vec<f64>> {
+        let asked = self.0.iter().filter(|strike| match slice {
+            Slice::Puts => strike.heights < 0.0,
+            Slice::Calls => strike.heights > 0.0,
+            _ => true,
+        });
+        let (mut errors, mut weights) = (Vec::new(), 0.0);
+        for strike in asked {
+            let (weight, off) = match slice {
+                Slice::StrikesAlike => (1.0, &strike.divided),
+                Slice::HeightTakenOff => (strike.weight, &strike.taken_off),
+                _ => (strike.weight, &strike.divided),
+            };
+            errors.resize(off.len(), 0.0);
+            for (sum, off) in errors.iter_mut().zip(off) {
+                *sum += weight * off;
+            }
+            weights += weight;
+        }
+        errors.iter_mut().for_each(|sum| *sum /= weights);
+        (weights > 0.0).then_some(errors)
+    }
+}
+
+pub fn bends_of(day: &Judged, start_every: u64) -> BendsOfDay {
+    let tried = tried();
+    let mut found = BendsOfDay::new(day.day.date, day.day.days_left);
+    found.missed.clone_from(&day.unread);
+    let parts = PARTS.map(|part| crate::clock::unix_second(day.day.date, part));
+    for start in day.starts(start_every) {
+        let ends = LENGTHS.map(|after| (after, after.end(start, day.hours.close)));
+        let ends = ends
+            .into_iter()
+            .filter_map(|(after, end)| Some((after, end?)));
+        let ends: Vec<_> = ends
+            .filter(|(_, end)| day.is_before_the_average(*end))
+            .collect();
+        if ends.is_empty() {
+            continue;
+        }
+        let then = match day.cut(start) {
+            Ok(then) => then,
+            Err(reason) => {
+                found.miss(format!("start_{reason}"));
+                continue;
+            }
+        };
+        for (after, end) in ends {
+            let now = day.cut(end).map_err(|reason| format!("end_{reason}"));
+            let off = now.and_then(|now| Off::between(&then, &now, &tried).map_err(str::to_string));
+            let wanted = |slice| match slice {
+                Slice::Every | Slice::StrikesAlike | Slice::HeightTakenOff => true,
+                Slice::Puts | Slice::Calls => true,
+                Slice::DaysLeft(days) => days == day.day.days_left,
+                Slice::Length(asked) => asked == after,
+                Slice::From(part) => part == parts.partition_point(|from| *from <= start),
+                Slice::Night => false,
+            };
+            match off {
+                Ok(off) => found.add(wanted, &off),
+                Err(reason) => found.miss(reason),
+            }
+        }
+    }
+    found
+}
+
+pub fn over_the_night(evening: &Evening, morning: &Morning) -> BendsOfDay {
+    let mut found = BendsOfDay::new(evening.day.date, evening.day.days_left);
+    let now = || {
+        let to = evening.timed.moment(&morning.minutes, morning.second);
+        let now = cut(&morning.prices, to.ok_or("no_index")?);
+        now.map_err(|reason| reason.name())
+    };
+    let off = now().and_then(|now| Off::between(&evening.cut, &now, &tried()));
+    match off {
+        Ok(off) => found.add(|slice| slice == Slice::Night, &off),
+        Err(reason) => found.miss(format!("night_{reason}")),
+    }
+    found
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/bends.rs"]
+pub(crate) mod tests;

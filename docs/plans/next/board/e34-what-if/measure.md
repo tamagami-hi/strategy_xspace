@@ -225,6 +225,28 @@ It reads the free days alone and opens nothing. **If it fails,** the lines of th
 
 T44 names, for every fast day, the side, the size of the move in usual days, what volatility had gained (its height at the furthest point over that where the move began), and what is left over after 30, 60 and 120 minutes (the logarithm of the real height over the rule's). The program fits neither form: if the check fails, two people fit them from `peak.csv`, each with code of their own. **The form that fits this better by more than 4** (twice the log-likelihood) is built; closer than that, neither is, and that side's lines of the peak stay hidden. The reading is run on a made-up market without any cooling first, since it leans down by itself. If a form is built, marks A are read once more on the free days, and only then is 2024 opened.
 
+## The bend grows as the time left runs out
+
+Added by the operator on 26 December 2026 (ENG-38, T52): "going to further options the weight of volatility increases and near option works with the clock and as well as a less weighted volatility." The rule so far lets the smile keep its shape, or its place at each strike, as time runs (the time dial c). It cannot say that the smile itself bends more. This form can. It was written down before any price was read for it.
+
+**The form.** From the smile at the start, with nothing but the time that has passed:
+
+- **G = (time left now ÷ time left later)^q**, by the clock, the nights still to come counted in "left".
+- **b**, the bend: the mean of the smile one usual move to each side of the forward, less the height. The cut reads it already; where the smile does not reach that far on both sides there is no b, the option is not judged and is counted.
+- **volatility at x, later = height − (G − 1)·b + tilt·x·√G + (volatility at x, now − height − tilt·x)·G.**
+
+So the bend grows by G and the tilt by its root, as they do where a market fears jumps of a fixed size; the money gives way by what the bend gains, so that one usual move away the two sides keep their mean. At the money the clock does nearly everything; the further out, the more volatility weighs, puts and calls each by the tilt. **One number, q, for 0 and 1 day left together,** from −1 to 2 in steps of 0.05. q = 0 is the rule as it is. For those days q takes the place of c; from 2 days left on, c stays.
+
+**Only within a day.** Over a night the growth of the day before is dropped and G counts from the new day's own open, where it is 1. The bend then steps down at once from one evening to the next morning; how much it does so belongs to the nights (T34).
+
+**Making q** from the shapes of two smiles of one day, never from rupees: a start every 15 minutes, 60 and 135 minutes later, no end in the settlement's last half hour. Each smile is read in its own height and divided by it, so neither the drift of volatility nor its answer to a move enters. The miss is the difference of the two shapes at every strike that traded, 0.2 to 2 heights from the forward, each weighed by its vega. A day's miss is the mean over its pairs; q for a year is the value with the least sum over the days before it, each day by the memory that would have missed least in the years before (`every_day_alike` until 250 days are scored), its range from 2,000 redraws of whole days. Shown apart, judging nothing: 0 and 1 day left, puts and calls, each length, three parts of the day, all strikes alike, the height taken off in place of divided out, each memory, the night by itself.
+
+**What drops it, fixed before the run:** q for 2023, for 2025 and for 2026, each from the years before. If all three lie below 0.25, the form is dropped and the rule stays as it is: on made-up markets with real scatter so small a number never met the mark below. If one reaches 0.25, the form is judged. NIFTY's free days make the number; they can stop the form and never let it in.
+
+**What lets it in:** options 1 to 3% away are missed by at least 10% less in 90 of 100 redraws, near ones no worse (the upper end at most +0.5%), puts and calls named apart, old rule and new on the very same options, with a count of those that only one of the two could price. On which days of which indices, and how they are counted together, is settled with the operator before any of them is opened.
+
+On made-up markets with the scatter volatility has from one hour to the next, a market that keeps its shape gives q = 0 back and never met the mark; q itself was found to within 0.05.
+
 ## The outputs
 
 `--out <dir>` receives, written as a `.partial` folder and renamed when complete:
@@ -342,6 +364,12 @@ The proof of T40, unchanged, on BANKNIFTY's own expiry days with **BANKNIFTY's o
 BANKNIFTY's weekly expiries ended in 2024, so few of its days lie in the years in which the days have changed; `days_apart` says how many, and nothing about today's market is concluded from them. In the one opening of SENSEX the plan has anyway, the same is read with both clocks side by side, shown and not judging.
 
 Tests: by hand on three days, one of them alike on both; a clock that is right against one that is wrong, the two turned round, two that are nearly the same, one against itself; on one made-up market a clock that ticks as it does against one too quick in the morning; BANKNIFTY opens its own files and India VIX, none of NIFTY's and none of a locked day; its clock has its own quick hour; every day alike is to the byte the clock that never tried a memory. Controls: NIFTY's clock for BANKNIFTY; count the days on which the clocks agree.
+
+### T52: volatility weighs more the further out an option lies
+
+`bent.rs` (the form), `bends.rs` (one day's pairs, and a night), `bends_made.rs` (each year's number, its memory, the answer), `bend_report.rs`, the command `ssp-app check whatif bend --underlying NIFTY --candles <dir> --admin <file> --out <dir>`, writing `bend.json` and `bend.csv`. It reads the free days with 0 and 1 day left, opens nothing and changes no rule. The rule made with the number, and the judging, follow only if the answer is `judged`.
+
+Tests: q = 0 is the smile as it is read today, at every place; the bend grows by G, the tilt by its root, and the mean of the two sides one usual move away stays; nothing is said beyond the smile or without a bend; a made-up market whose smile bends by a number gives that number back in every slice; volatility that jumps about as a whole does not move it; no pair ends in the last half hour before the settlement or on another day; the night stands in no other slice; a year's own days never enter its number; the memory is chosen from the years before; a memory's days are trading days; the three years' answer at 0.25, below it, and with a year missing; the same bytes on 1 and 3 threads. Controls: read the later smile in the earlier height; count the year itself.
 
 ### T44: after a fast move, the premium against the rule
 
