@@ -297,8 +297,8 @@ fn a_quoted_day_of_a_few_minutes_is_no_day_to_judge() {
     let opened = opened(Question::RuleQuotes);
     let listing = held.opened_days(&opened);
     assert_eq!(listing.days.len(), 7);
-    let named = [(date!(2026 - 10 - 27), NotListed::DayNotHeld)];
-    assert_eq!(listing.left_out, named, "a trading day with no quotes");
+    let named = [(date!(2026 - 10 - 27), NotListed::ReadForStudy)];
+    assert_eq!(listing.left_out, named, "with or without quotes of it");
     held.read_evenings(&listing.days, 2);
     let monday = listing.days.iter().find(|day| Permit::date(*day) == MONDAY);
     assert_eq!(held.quoted(monday.unwrap()).unwrap_err(), "short_session");
@@ -314,13 +314,9 @@ fn a_day_is_not_ready_when_too_few_days_or_auctions_stand_before_it() {
         rule.years.iter_mut().for_each(|dials| dials.year += 4);
         let found = held.ready(Question::RuleQuotes, &rule);
         assert_eq!(found.days, found.ready + found.not_ready.len());
-        let reasons = found.not_ready.into_iter();
-        let (gone, others): (LeftOut, LeftOut) =
-            reasons.partition(|(_, reason)| reason == "day_not_held");
-        assert_eq!(gone.len(), 1);
-        assert_eq!(gone[0].0, date!(2026 - 10 - 27));
-        let others = others.into_iter().map(|(_, reason)| reason);
-        (found.ready, others.collect::<BTreeSet<String>>())
+        assert_eq!(found.days, 7, "27 October is not asked for");
+        let reasons = found.not_ready.into_iter().map(|(_, reason)| reason);
+        (found.ready, reasons.collect::<BTreeSet<String>>())
     };
     let only = |reason: &str| BTreeSet::from([reason.to_string()]);
     assert_eq!(ready(LEAST), (5, only("no_vix")));

@@ -283,13 +283,12 @@ fn the_exam_against_bid_and_ask_reads_the_archive_s_days_and_gives_no_mark() {
     passing(&place);
     let (code, said) = exam(dry(place.asks(Question::RuleQuotes)));
     assert_eq!(code, 0, "{said}");
-    assert_eq!((&said["days"], &said["ready"]), (&json!(8), &json!(5)));
+    assert_eq!((&said["days"], &said["ready"]), (&json!(7), &json!(5)));
     assert_eq!(
         said["not_ready"],
-        json!([{"reason": "day_not_held", "days": 1, "dates": ["2026-10-27"],
-                "first": "2026-10-27", "last": "2026-10-27"},
-               {"reason": "no_vix", "days": 2, "dates": ["2026-10-19", "2026-10-28"],
-                "first": "2026-10-19", "last": "2026-10-28"}])
+        json!([{"reason": "no_vix", "days": 2, "dates": ["2026-10-19", "2026-10-28"],
+                "first": "2026-10-19", "last": "2026-10-28"}]),
+        "27 October was read for study and is not asked for"
     );
     let quotes: PathBuf = place.path("quotes");
     whatif_archive::a_whole_monday(&quotes);

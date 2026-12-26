@@ -96,5 +96,10 @@ fn a_day_read_for_study_is_named_and_left_out_of_every_opening_that_covers_it() 
         assert_eq!(listed(question), (vec![before, after], named.to_vec()));
     }
     assert_eq!(listed(Question::Rule2024), (vec![], vec![]));
+    for question in [Question::RuleQuotes, Question::RuleSensex] {
+        let judged = held.map(|date| question.judges(date));
+        assert_eq!(judged, [false, true, false, true], "{question:?}");
+        assert!(held.iter().all(|date| question.covers(*date)));
+    }
     assert_eq!(LeftOut::ReadForStudy.name(), "read_for_study");
 }

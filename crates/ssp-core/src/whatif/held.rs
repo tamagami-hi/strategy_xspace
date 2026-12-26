@@ -170,9 +170,9 @@ impl<'a> Held<'a> {
     pub fn ready(&self, question: Question, rule: &ChosenRule) -> Ready {
         let files = self.asked();
         let mut missing = self.trading.missing(&files);
-        missing.retain(|date| question.covers(*date));
+        missing.retain(|date| question.judges(*date));
         let mut asked = files;
-        asked.retain(|date| question.covers(*date));
+        asked.retain(|date| question.judges(*date));
         let named = |date: &Date| (*date, NotListed::DayNotHeld.name().to_string());
         let mut not_ready: LeftOut = missing.iter().map(named).collect();
         for date in &asked {
@@ -280,7 +280,7 @@ impl<'a> Held<'a> {
 
     pub fn asked_inputs(&self, question: Question) -> Result<Inputs, String> {
         let mut asked = self.asked();
-        asked.retain(|date| question.covers(*date));
+        asked.retain(|date| question.judges(*date));
         let vix = self.calendar.days.iter().filter(|day| day.vix);
         let vix = vix.filter(|day| asked.contains(&day.date));
         let vix = vix.map(|day| vix_place_on(day.date));

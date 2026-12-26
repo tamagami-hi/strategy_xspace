@@ -71,6 +71,10 @@ impl Question {
     pub fn covers(self, date: Date) -> bool {
         Lock::on(self.index(), date) == Some(self.lock())
     }
+
+    pub fn judges(self, date: Date) -> bool {
+        self.covers(date) && !READ_FOR_STUDY.contains(&date)
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -154,11 +158,16 @@ impl Opened {
         trading: &TradingDays,
         expiries: impl FnOnce(&[Date]) -> BTreeMap<Date, Date>,
     ) -> Listing<OpenedDay<'_>> {
-        let covered = |date: &Date| self.question().covers(*date);
-        let read = |date: &Date| covered(date) && READ_FOR_STUDY.contains(date);
-        let judged = |date| covered(&date) && !read(&date);
+        let question = self.question();
+        let judged = |date| question.judges(date);
         let mut listed = listed(calendar, trading, judged, expiries);
-        let studied = chain_dates(&calendar.days).into_iter().filter(read);
+        let held = chain_dates(&calendar.days);
+        let span = held.first().zip(held.last());
+        let read = |date: &Date| {
+            let within = span.is_some_and(|(first, last)| (first..=last).contains(&date));
+            within && question.covers(*date)
+        };
+        let studied = READ_FOR_STUDY.into_iter().filter(read);
         let studied = studied.map(|date| (date, LeftOut::ReadForStudy));
         listed.left_out.extend(studied);
         listed.left_out.sort();
