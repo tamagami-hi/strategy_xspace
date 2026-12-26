@@ -32,6 +32,10 @@ impl<D: PlayedDay> Told<'_, D> {
             "a_usual_day_s_move": turns.usual,
             "on_the_paths": ways(&turns.paths),
             "on_past_days": ways(&turns.past_days),
+            "moves_beside_a_usual_day": {
+                "on_the_paths": rounded(turns.sizes[0]),
+                "on_past_days": rounded(turns.sizes[1]),
+            },
         })
     }
 
@@ -50,9 +54,12 @@ impl<D: PlayedDay> Told<'_, D> {
         };
         Some(format!(
             "By {until} a fall of {least}% or more is taken back for three quarters or more on \
-             {}; a rise on {}.",
+             {}; a rise on {}. The paths move {} of a usual day by India VIX until then, the \
+             past days moved {} of theirs.",
             of(0),
             of(1),
+            shown(rounded(turns.sizes[0])),
+            shown(rounded(turns.sizes[1])),
         ))
     }
 }
