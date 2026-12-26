@@ -89,7 +89,7 @@ pub struct Turns {
 }
 
 impl Turns {
-    fn add(&mut self, logs: &[f64], usual: f64) {
+    pub fn add(&mut self, logs: &[f64], usual: f64) {
         let mut turned = false;
         for (counted, way) in self.ways.iter_mut().zip(Way::ALL) {
             turned |= counted.add(largest_leg(logs, way), usual);
@@ -115,9 +115,7 @@ struct Size {
 
 impl Size {
     fn add(&mut self, size: f64) {
-        if size.is_finite() {
-            (self.sum, self.count) = (self.sum + size, self.count + 1.0);
-        }
+        (self.sum, self.count) = (self.sum + size, self.count + 1.0);
     }
 }
 
@@ -140,12 +138,12 @@ impl NotCounted {
     }
 }
 
-pub fn days_that_turn(
+pub fn turns_until(
     known: &Known,
     behind: &Behind,
-    paths: &Paths,
-) -> Result<DaysThatTurn, NotCounted> {
-    let (from, until) = (paths.from, UNTIL.min(behind.close()));
+    from: usize,
+) -> Result<(usize, f64), NotCounted> {
+    let until = UNTIL.min(behind.close());
     if from >= until {
         return Err(NotCounted::TooLate);
     }
@@ -154,9 +152,20 @@ pub fn days_that_turn(
         true => known.india_vix(),
         false => known.vix().at(decided),
     };
-    let usual = usual_move(vix.ok_or(NotCounted::NoVolatility)? / PERCENT);
+    let vix = vix.ok_or(NotCounted::NoVolatility)?;
+    Ok((until, usual_move(vix / PERCENT)))
+}
+
+pub fn days_that_turn(
+    known: &Known,
+    behind: &Behind,
+    paths: &Paths,
+) -> Result<DaysThatTurn, NotCounted> {
+    let from = paths.from;
+    let (until, usual) = turns_until(known, behind, from)?;
     let size = |logs: &[f64]| {
-        let moves = logs.windows(2).map(|two| (two[1] - two[0]).powi(2));
+        let known = logs.windows(2).take_while(|two| !two[1].is_nan());
+        let moves = known.map(|two| (two[1] - two[0]).powi(2));
         moves.sum::<f64>().sqrt()
     };
     let mut sizes = [Size::default(); 2];

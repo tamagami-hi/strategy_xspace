@@ -109,6 +109,32 @@ fn paths_and_past_days_are_counted_from_the_start_to_a_quarter_past_three() {
 }
 
 #[test]
+fn a_path_that_halted_counts_with_its_size_up_to_the_halt() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let levels = |at: usize| {
+        let ended = if at <= 100 {
+            20_000.0 + 50.0 * (at % 2) as f32
+        } else {
+            f32::NAN
+        };
+        [25_000.0 + (at % 2) as f32, ended]
+    };
+    let spots: Vec<f32> = (0..316).flat_map(levels).collect();
+    let blank = vec![1.0; spots.len()];
+    let paths = Paths::of(60, 2, [spots, blank.clone(), blank]);
+    let found = days_that_turn(&known, &behind, &paths).unwrap();
+    let step = (20_050.0_f64 / 20_000.0).ln();
+    let small = (25_001.0_f64 / 25_000.0).ln() * 300.0_f64.sqrt();
+    let by_hand = (10.0 * step + small) / 2.0 / found.usual;
+    assert!(
+        (found.sizes[0] / by_hand - 1.0).abs() < 1e-3,
+        "{:?}",
+        found.sizes
+    );
+}
+
+#[test]
 fn a_past_day_with_a_missing_minute_is_not_counted() {
     let Play { mut world, today } = play(1);
     world.days[8].untold = vec![200];
