@@ -37,6 +37,23 @@ fn the_session_served_longest_ago_goes_first_with_its_newest_minute() {
     assert!(drawer.lock().next().is_none());
 }
 
+#[test]
+fn a_session_that_has_new_work_at_once_waits_until_the_others_have_had_their_turn() {
+    let (held, drawer) = (Minutes::new(), Drawer::default());
+    let ids = [Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7()];
+    let shelves = ids.map(|id| {
+        let shelf = Arc::new(Shelf::default());
+        held.set(&shelf, 300);
+        drawer.add(id, &shelf);
+        shelf
+    });
+    assert_eq!(next_of(&drawer).0, ids[0]);
+    shelves[0].reach(shelf_minute(0));
+    shelves[0].hand(held.known(302));
+    let turns = [(); 3].map(|()| next_of(&drawer).0);
+    assert_eq!(turns, [ids[1], ids[2], ids[0]]);
+}
+
 fn shelf_minute(at: usize) -> u64 {
     crate::replay::whatif::whatif_world::ends(302 + at as u64)
 }
