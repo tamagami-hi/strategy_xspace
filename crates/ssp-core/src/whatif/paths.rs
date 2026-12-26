@@ -1,0 +1,190 @@
+use crate::whatif::alike::weight;
+use crate::whatif::along::Told;
+use crate::whatif::behind::{Behind, Lent, Run, runs};
+use crate::whatif::dice::{Weights, day_of};
+use crate::whatif::errors::Dialled;
+use crate::whatif::form::Way;
+use crate::whatif::known::{Known, NotKnown};
+use crate::whatif::spot::{MINUTE, Minutes};
+use crate::whatif::walk::Walk;
+
+const PERCENT: f64 = 100.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dice {
+    pub seed: u64,
+    pub paths: usize,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RunDrawn {
+    pub run: Run,
+    pub days: usize,
+    pub taken: Vec<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Paths {
+    pub from: usize,
+    pub count: usize,
+    pub runs: Vec<RunDrawn>,
+    spot: Vec<f32>,
+    height: Vec<f32>,
+    grown: Vec<f32>,
+}
+
+impl Paths {
+    pub fn minutes(&self) -> usize {
+        self.spot.len() / self.count
+    }
+
+    fn column<'a>(&self, of: &'a [f32], minute: usize) -> &'a [f32] {
+        &of[minute * self.count..(minute + 1) * self.count]
+    }
+
+    pub fn spot(&self, minute: usize) -> &[f32] {
+        self.column(&self.spot, minute)
+    }
+
+    pub fn height(&self, minute: usize) -> &[f32] {
+        self.column(&self.height, minute)
+    }
+
+    pub fn grown(&self, minute: usize) -> &[f32] {
+        self.column(&self.grown, minute)
+    }
+}
+
+pub fn today(known: &Known) -> Walk {
+    let (hours, second) = (known.hours(), known.second());
+    let ends = (hours.open + MINUTE..=second).step_by(MINUTE as usize);
+    let of = |minutes: &Minutes| -> Vec<Option<f64>> {
+        let closes = ends.clone().map(|ends| minutes.at(ends));
+        std::iter::once(minutes.opened(hours.open))
+            .chain(closes)
+            .collect()
+    };
+    let (spot, vix) = (of(known.index()), of(known.vix()));
+    Walk::of(known.date(), &spot, &vix, Some(known.evening().vix))
+}
+
+struct Ready {
+    run: Run,
+    told: Vec<[Told; Way::ALL.len()]>,
+    weights: Weights,
+    lent: Vec<Option<Lent>>,
+}
+
+fn ready(
+    behind: &Behind,
+    dialled: &dyn Dialled,
+    (from, vix, evening): (usize, f64, f64),
+    run: Run,
+) -> Result<Ready, NotKnown> {
+    let sized_at = if behind.form.remembers {
+        run.from
+    } else {
+        from
+    };
+    let alike = behind.alike().iter();
+    let lent: Vec<Option<Lent>> = alike
+        .map(|then| behind.lent(then, run, sized_at, dialled))
+        .collect();
+    let then = behind.alike().iter().zip(&lent);
+    let weights = then.map(|(then, lent)| {
+        let then = behind.walk(then).vix(from).filter(|_| lent.is_some());
+        then.map_or(0.0, |then| weight(vix, then))
+    });
+    let weights: Vec<f64> = weights.collect();
+    Ok(Ready {
+        run,
+        told: behind.told(run, dialled, evening).ok_or(NotKnown::NoRule)?,
+        weights: Weights::of(&weights).ok_or(NotKnown::NoPastRun(run.from))?,
+        lent,
+    })
+}
+
+pub fn paths(
+    known: &Known,
+    behind: &Behind,
+    dialled: &dyn Dialled,
+    dice: Dice,
+) -> Result<Paths, NotKnown> {
+    let so_far = today(known);
+    let from = so_far.last();
+    let vix = known.india_vix().ok_or(NotKnown::NoVix)? / PERCENT;
+    let (cut, close) = (known.cut(), behind.close());
+    let stands = (from, vix, known.evening().vix);
+    let ready = runs(from, close, behind.form.run)
+        .into_iter()
+        .map(|run| ready(behind, dialled, stands, run))
+        .collect::<Result<Vec<Ready>, NotKnown>>()?;
+    let (count, minutes) = (dice.paths, close - from + 1);
+    let column = || vec![0.0_f32; count * minutes];
+    let mut drawn = Paths {
+        from,
+        count,
+        runs: Vec::new(),
+        spot: column(),
+        height: column(),
+        grown: column(),
+    };
+    let taken = |ready: &Ready| RunDrawn {
+        run: ready.run,
+        days: ready.lent.iter().flatten().count(),
+        taken: vec![0; count],
+    };
+    drawn.runs = ready.iter().map(taken).collect();
+    let mut logs = so_far.logs().to_vec();
+    logs.resize(close + 1, 0.0);
+    let start = known.cut().moment.index;
+    for path in 0..count {
+        let (mut vix, mut height, mut grown) = (vix, cut.height, 1.0);
+        drawn.put((path, 0), (start, height, grown));
+        let sized = behind.size(&logs[..=from], from, vix);
+        for (at, ready) in ready.iter().enumerate() {
+            let run = ready.run;
+            let day = day_of(dice.seed, path as u32, at, &ready.weights);
+            let Some(lent) = &ready.lent[day] else {
+                continue;
+            };
+            drawn.runs[at].taken[path] = day as u32;
+            let then = behind.walk(&behind.alike()[day]);
+            let size = match behind.form.remembers {
+                true => behind.size(&logs[..=run.from], run.from, vix),
+                false => sized,
+            };
+            let times = size / lent.size;
+            let (stood, began, by) = (logs[run.from], height, grown);
+            for minute in run.from + 1..=run.to {
+                let step = then.logs()[minute] - then.logs()[minute - 1];
+                logs[minute] = logs[minute - 1] + times * step;
+                let place = minute - run.from - 1;
+                let movement = logs[minute] - stood;
+                let told = &ready.told[place][Way::of(0.0, movement) as usize];
+                let own = f64::from(lent.own[place]);
+                height = told.height(began, cut.tilt, movement) * own;
+                grown = by * told.grown() * own;
+                let level = start * (logs[minute] - logs[from]).exp();
+                drawn.put((path, minute - from), (level, height, grown));
+            }
+            if let Some((then, now)) = then.vix(run.from).zip(then.vix(run.to)) {
+                vix *= now / then;
+            }
+        }
+    }
+    Ok(drawn)
+}
+
+impl Paths {
+    fn put(&mut self, (path, minute): (usize, usize), (spot, height, grown): (f64, f64, f64)) {
+        let at = minute * self.count + path;
+        self.spot[at] = spot as f32;
+        self.height[at] = height as f32;
+        self.grown[at] = grown as f32;
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/paths.rs"]
+pub(crate) mod tests;

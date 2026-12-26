@@ -27,6 +27,10 @@ pub enum NotKnown {
     NoRule,
     #[error("only {0} past days are like it")]
     FewPastDays(usize),
+    #[error(
+        "no past day like it holds every mark of the run that begins {0} minutes after the open"
+    )]
+    NoPastRun(usize),
 }
 
 impl NotKnown {
@@ -40,6 +44,7 @@ impl NotKnown {
             Self::NoSmile(_) => "no_smile",
             Self::NoRule => "no_rule",
             Self::FewPastDays(_) => "few_past_days",
+            Self::NoPastRun(_) => "no_past_run",
         }
     }
 }

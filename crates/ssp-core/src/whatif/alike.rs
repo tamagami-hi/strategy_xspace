@@ -5,7 +5,7 @@ use crate::whatif::past_table::{DayThen, PastTable};
 pub const LEAST_PAST_DAYS: usize = 100;
 const WIDTH: f64 = 0.2;
 const COUNTS_FROM: f64 = 0.01;
-const SEVERAL_LEFT: usize = 2;
+pub(super) const SEVERAL_LEFT: usize = 2;
 const PERCENT: f64 = 100.0;
 
 pub fn weight(now: f64, then: f64) -> f64 {
