@@ -213,7 +213,9 @@ fn too_few_days_make_no_formula_and_days_without_a_week_before_them_do_not_count
 #[test]
 fn newer_days_weigh_more_and_half_after_125_days() {
     let walks = walks_of(126, 8, |_, _, _| 1.0);
-    let weights: Vec<f64> = remembered(walks.days()).map(|(weight, _)| weight).collect();
+    let weights: Vec<f64> = remembered(walks.days())
+        .map(|(_, weight, _)| weight)
+        .collect();
     assert_eq!(weights[125], 1.0);
     assert!((weights[0] - 0.5).abs() < 1e-12);
     let grew = |day: usize| if day < 200 { 0.5 } else { 2.0 };
@@ -226,4 +228,28 @@ fn newer_days_weigh_more_and_half_after_125_days() {
     let usual = Usual::of(walks.days()).between(0, 375) / (374.0 * A_MINUTE * A_MINUTE);
     let plain = (0.25 + 4.0) / 2.0;
     assert!(usual > 1.3 * plain && usual < 4.0, "{usual}");
+}
+
+#[test]
+fn nothing_is_learnt_from_a_day_on_which_trading_stood_still() {
+    let (learnt, trading) = (walks_of(130, 5, |day, _, _| day), trading(&dates(130)));
+    let made = |wild: f64, still: bool| {
+        let mut walks = Walks::default();
+        for (place, walk) in learnt.days().iter().enumerate() {
+            let mut logs = walk.logs().to_vec();
+            if place == 60 {
+                let start = logs[0];
+                let scaled = |log: &mut f64| *log = start + wild * (*log - start);
+                logs.iter_mut().for_each(scaled);
+                let level = logs[100];
+                logs[100..if still { 130 } else { 100 }].fill(level);
+            }
+            let spot: Vec<Option<f64>> = logs.iter().map(|log| Some(log.exp())).collect();
+            let vix = vec![walk.vix(200).map(|vix| 100.0 * vix); spot.len()];
+            walks.add(Walk::of(walk.date, &spot, &vix, vix[0]), &trading);
+        }
+        SizeFormula::made(&walks, 120, false).unwrap()
+    };
+    assert_eq!(made(1.0, true), made(3.0, true));
+    assert_ne!(made(1.0, false), made(3.0, false));
 }
