@@ -1,5 +1,5 @@
 use super::*;
-use crate::whatif::behind::tests::Played;
+use crate::whatif::behind::tests::{Played, RULE};
 use crate::whatif::picture::tests::drawn;
 
 #[test]
@@ -13,6 +13,7 @@ fn the_page_of_text_names_the_day_the_marks_and_every_option() {
     let told = Told {
         known: &known,
         behind: &behind,
+        dialled: &RULE,
         picture: &picture,
         day: &day,
     };

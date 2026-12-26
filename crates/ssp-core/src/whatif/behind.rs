@@ -1,6 +1,8 @@
 use crate::whatif::alike::SEVERAL_LEFT;
 use crate::whatif::along::Told;
+use crate::whatif::average::Moment;
 use crate::whatif::clock::{Clock, averaged_window};
+use crate::whatif::cut::Cut;
 use crate::whatif::days::Day;
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::{Group, Way};
@@ -299,6 +301,14 @@ impl Behind {
 
     pub fn averaged(&self) -> Option<(u64, u64)> {
         averaged_window(self.day.expiry).filter(|_| self.day.days_left == 0)
+    }
+
+    pub fn standing(&self, cut: &Cut, second: u64) -> Moment {
+        self.timed.standing(cut, second)
+    }
+
+    pub fn settles(&self) -> u64 {
+        self.timed.clock.settles()
     }
 
     pub fn years(&self, second: u64) -> f64 {

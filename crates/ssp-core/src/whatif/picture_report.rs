@@ -1,6 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::whatif::behind::Behind;
 use crate::whatif::cloud::Edges;
+use crate::whatif::errors::Dialled;
 use crate::whatif::known::Known;
 use crate::whatif::lines::{Reached, Row};
 use crate::whatif::past::minute_of;
@@ -16,12 +17,13 @@ pub(super) const NOT_IN_IT: [&str; 4] = [
     "prices are middles, without a spread",
     "no line is added to the three",
 ];
-const HOUR: usize = 60;
-const SOON: usize = 15;
+pub(super) const HOUR: usize = 60;
+pub(super) const SOON: usize = 15;
 
 pub struct Told<'a, D> {
     pub known: &'a Known,
     pub behind: &'a Behind,
+    pub dialled: &'a dyn Dialled,
     pub picture: &'a Picture,
     pub day: &'a D,
 }
@@ -101,6 +103,7 @@ impl<D: PlayedDay> Told<'_, D> {
         told.insert("side".to_string(), json!(side_name(contract.side)));
         told.insert("strike".to_string(), json!(contract.strike));
         told.insert("last_traded".to_string(), json!(drawn.last));
+        told.insert("now".to_string(), self.now(drawn));
         told.extend(within(&drawn.edges));
         told.insert("mean".to_string(), json!(every(&drawn.means)));
         let lines = LINES.iter().zip(&self.picture.lines);

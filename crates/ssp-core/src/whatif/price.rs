@@ -52,7 +52,7 @@ pub struct Pricer<'a> {
     means: Vec<f32>,
 }
 
-fn alone(rule: Option<Rule>) -> Option<Alone> {
+pub(super) fn alone(rule: Option<Rule>) -> Option<Alone> {
     match rule? {
         Rule::Moves | Rule::Keeps => None,
         Rule::Blend(dials) | Rule::Height(dials) | Rule::Slope(dials) => {
