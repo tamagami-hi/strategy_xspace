@@ -126,3 +126,42 @@ fn the_furthest_point_leaves_half_an_hour_and_none_is_taken_before_the_rule_begi
     };
     assert_eq!(moved(early, Way::Fall), Some([1, 2, 5]));
 }
+
+fn last(price: impl Fn(u64) -> f64, until: u64, way: Way) -> Option<u64> {
+    let known = minutes(price);
+    let known = Minutes::made([], known.within(OPEN, OPEN + until * 60));
+    last_fast_move(&known, HOURS, way).map(|second| (second - OPEN) / 60)
+}
+
+#[test]
+fn the_last_fast_move_begins_after_the_furthest_point_of_the_one_before() {
+    let falls = |minute: u64| match minute {
+        ..=60 => 25_000.0,
+        61..=90 => 25_000.0 - 10.0 * (minute - 60) as f64,
+        91..=120 => 24_700.0 + 5.0 * (minute - 90) as f64,
+        121..=200 => 24_850.0,
+        201..=230 => 24_850.0 - 10.0 * (minute - 200) as f64,
+        _ => 24_550.0,
+    };
+    let of = |until| last(falls, until, Way::Fall);
+    assert_eq!(
+        [of(78), of(79), of(200), of(218)],
+        [None, Some(60), Some(60), Some(60)]
+    );
+    assert_eq!([of(219), of(375)], [Some(200), Some(200)]);
+    assert_eq!(last(falls, 375, Way::Rise), None);
+    let rises = |minute: u64| 50_000.0 - falls(minute);
+    assert_eq!(last(rises, 375, Way::Rise), Some(200));
+}
+
+#[test]
+fn a_long_fall_that_goes_on_stays_one_move_and_its_beginning_does_not_slide() {
+    let on_and_on = |minute: u64| {
+        let steps = 25_000.0 - 4.0 * minute as f64;
+        steps + if minute.is_multiple_of(10) { 9.0 } else { 0.0 }
+    };
+    let began = last(on_and_on, 60, Way::Fall).unwrap();
+    for until in [90, 150, 240, 375] {
+        assert_eq!(last(on_and_on, until, Way::Fall), Some(began), "{until}");
+    }
+}

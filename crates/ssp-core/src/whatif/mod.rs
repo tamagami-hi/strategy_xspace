@@ -75,8 +75,11 @@ pub mod past_file;
 pub mod past_table;
 pub mod paths;
 pub mod paths_report;
+pub mod peak;
+pub mod peak_answer;
 pub mod peaks;
 pub mod picture;
+mod picture_peak;
 pub mod picture_report;
 mod picture_steps;
 pub mod picture_text;
@@ -123,6 +126,10 @@ pub mod versions;
 pub mod vix_along;
 pub mod walk;
 pub mod ways;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/handed.rs"]
+pub(crate) mod handed;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/made.rs"]

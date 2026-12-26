@@ -386,6 +386,8 @@ Tests: in the settlement half hour, with half of the window gone, delta and gamm
 
 It needs no path and no chance. The answers of T24 carry it for each contract asked for.
 
+**Settled while building it:** a second fast move has begun when the close it is counted from lies after the furthest point of the one before and a third of that one had been given back by then (the third by which [T45](#t45-how-often-the-peak-comes-back) knows a way back). So a second fall that goes deeper than the first counts, and a long fall that goes on stays one move. For the straddle the later of the two ways counts, and the level is looked for on that side. The one step of the forces, five parts in one order and in the reverse one, is `forces.rs`; whatever tells a force in rupees sums it.
+
 Tests: an example by hand, 25,000 to 24,700, with its three parts; the level found, priced again, gives back the peak; with volatility held a put after a fall needs more and a call after a rise less; prices and index after the minute replaced by nonsense change nothing; a day without a fast move has no peak; a second fast move starts a new one; a price inside a minute above the peak changes nothing. Control: the peak since the open.
 
 ### T45: how often the peak comes back

@@ -8,6 +8,7 @@ const PAISE: f64 = 100.0;
 const LEAST_A_SIDE: usize = 2;
 const NEAREST: usize = 5;
 const TILT_WITHIN_HEIGHTS: f64 = 2.0;
+const FAR_OUT: f64 = 1e6;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Prices {
@@ -238,6 +239,17 @@ fn slope_beside_a_bend(points: &[Point], height: f64) -> f64 {
 impl Cut {
     pub fn at(&self, x: f64) -> Option<f64> {
         line(&self.points, x)
+    }
+
+    pub fn level_beyond(&self) -> Self {
+        let at = |x: f64| move |point: &Point| Point { x, ..*point };
+        let below = self.points.first().map(at(-FAR_OUT));
+        let above = self.points.last().map(at(FAR_OUT));
+        let held = below.into_iter().chain(self.points.iter().copied());
+        Self {
+            points: held.chain(above).collect(),
+            ..self.clone()
+        }
     }
 
     pub fn drawn_at(&self, x: f64, read: impl Fn(f64) -> Option<f64>) -> Option<f64> {

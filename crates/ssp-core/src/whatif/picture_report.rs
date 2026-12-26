@@ -6,7 +6,9 @@ use crate::whatif::fades::{BEND, GAP, TILT};
 use crate::whatif::known::Known;
 use crate::whatif::lines::{Reached, Row};
 use crate::whatif::past::minute_of;
+use crate::whatif::peak::Peaks;
 use crate::whatif::picture::{Drawn, LINES, Picture};
+use crate::whatif::picture_peak::told_peak;
 use crate::whatif::played::PlayedDay;
 use crate::whatif::spot::MINUTE;
 use serde_json::{Map, Value, json};
@@ -68,7 +70,11 @@ impl<D: PlayedDay> Told<'_, D> {
     }
 
     pub(super) fn clock(&self, minute: usize) -> String {
-        let minute = minute_of(self.known.date(), self.ends(minute));
+        self.clock_at(self.ends(minute))
+    }
+
+    pub(super) fn clock_at(&self, second: u64) -> String {
+        let minute = minute_of(self.known.date(), second);
         format!("{:02}:{:02}", minute / 60, minute % 60)
     }
 
@@ -97,7 +103,7 @@ impl<D: PlayedDay> Told<'_, D> {
         })
     }
 
-    fn option(&self, drawn: &Drawn) -> Value {
+    fn option(&self, drawn: &Drawn, peaks: &Peaks<'_>) -> Value {
         let Drawn { contract, .. } = drawn;
         let columns = drawn.priced.columns();
         let mut told = Map::new();
@@ -105,6 +111,7 @@ impl<D: PlayedDay> Told<'_, D> {
         told.insert("strike".to_string(), json!(contract.strike));
         told.insert("last_traded".to_string(), json!(drawn.last));
         told.insert("now".to_string(), self.now(drawn));
+        told.insert("peak".to_string(), told_peak(peaks.of(&[*contract])));
         told.extend(within(&drawn.edges));
         told.insert("mean".to_string(), json!(every(&drawn.means)));
         let lines = LINES.iter().zip(&self.picture.lines);
@@ -180,6 +187,10 @@ impl<D: PlayedDay> Told<'_, D> {
         let left_out = self.behind.left_out.iter();
         let left_out = left_out.map(|(date, reason)| (date.to_string(), json!(reason)));
         let halve = picture.paths.halve_after();
+        let peaks = self.peaks();
+        let options = picture.options.iter();
+        let options = options.map(|drawn| self.option(drawn, &peaks));
+        let straddle = self.straddle().map(|legs| told_peak(peaks.of(&legs)));
         let came = minutes.clone().map(|at| self.day.closes(self.ends(at)));
         json!({
             "status": NOT_TESTED,
@@ -217,7 +228,8 @@ impl<D: PlayedDay> Told<'_, D> {
             "minutes": minutes.map(|at| self.clock(at)).collect::<Vec<String>>(),
             "index_among_the_paths": within(&picture.edges),
             "lines": lines.collect::<Vec<Value>>(),
-            "options": picture.options.iter().map(|drawn| self.option(drawn)).collect::<Vec<_>>(),
+            "options": options.collect::<Vec<Value>>(),
+            "peak_of_the_straddle": straddle,
             "days_that_turn": picture.turns.as_ref().ok().map(|turns| self.turns(turns)),
             "halted": {
                 "paths": picture.paths.halted,

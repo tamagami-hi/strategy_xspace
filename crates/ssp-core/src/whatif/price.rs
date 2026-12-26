@@ -16,11 +16,18 @@ use crate::whatif::spot::MINUTE;
 
 pub const LONGEST: f64 = 120.0;
 const TILT_REACHES: f64 = 2.0;
+const TICKS_A_RUPEE: f64 = 20.0;
+const TICK_PAISE: i64 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Contract {
     pub side: Side,
     pub strike: f64,
+}
+
+pub fn shown_paise(price: f64) -> i64 {
+    let ticks = (price * TICKS_A_RUPEE).round() as i64;
+    ticks.max(1) * TICK_PAISE
 }
 
 #[derive(Debug, Clone, PartialEq)]

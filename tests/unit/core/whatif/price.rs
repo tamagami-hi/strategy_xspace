@@ -363,3 +363,9 @@ fn a_small_tilt_grows_no_more_beyond_two_moves_and_a_small_bend_beyond_one() {
         assert!((of(place, bend) - bent).abs() < 1e-12);
     }
 }
+
+#[test]
+fn a_price_is_shown_to_five_paise_and_never_below_them() {
+    let shown = [64.62, 64.63, 0.05, 0.01, 0.0].map(shown_paise);
+    assert_eq!(shown, [6_460, 6_465, 5, 5, 5]);
+}

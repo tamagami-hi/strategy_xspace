@@ -1,6 +1,7 @@
 use super::{Behind, Then};
+use crate::whatif::average::Moment;
 use crate::whatif::size::{SHORTEST_LEFT, SizeFormula, Stand};
-use crate::whatif::spot::MINUTE;
+use crate::whatif::spot::{MINUTE, Minutes};
 use crate::whatif::walk::Walk;
 use time::Date;
 
@@ -60,5 +61,9 @@ impl Behind {
     pub fn between(&self, from: usize, to: usize) -> f64 {
         let second = |at: usize| self.timed.hours.open + at as u64 * MINUTE;
         self.timed.clock.between(second(from), second(to))
+    }
+
+    pub fn moment(&self, minutes: &Minutes, second: u64) -> Option<Moment> {
+        self.timed.moment(minutes, second)
     }
 }

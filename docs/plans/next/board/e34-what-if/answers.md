@@ -758,20 +758,23 @@ Until somebody asks, the session's first picture is the kept one. A new choice s
 - `contract=atm_straddle` answers the same fields for the two together, without `smile`.
 - In the last half hour of an expiry day `smile` is `null`, with `part_of_the_settlement_is_known`.
 
-After a fast move `peak` is not `null`:
+After a fast move `peak` is not `null`. It stands at the picture's minute, whatever `ts` a reading asks for; here the premium went from ₹93.20 to the ₹64.60 of `greeks.picture`:
 
 ```json
 {
   "since_ts": 1678868940000,
   "way": "fall",
-  "highest": {"paise": 9320, "ts": 1678871160000, "spot_paise": 1991040},
+  "highest": {"paise": 9320, "ts": 1678871160000, "spot_paise": 1995830},
   "days_highest": {"paise": 9320, "ts": 1678871160000},
-  "level_to_see_it_again_paise": 1989465,
-  "moves_still_paise": -13590,
+  "level_to_see_it_again_paise": 1995340,
+  "moves_still_paise": -5115,
   "measured_as_far_percent": 3.0,
-  "went": {"index_paise": -2640, "time_paise": -610, "cooled_paise": -420},
+  "went": {"index_paise": -2505, "time_paise": -200, "cooled_paise": -155},
   "missing": {}
 }
 ```
 
-Until its test has passed for this side, `level_to_see_it_again_paise`, `moves_still_paise` and `went` are `null`, with `peak_not_judged_yet`, or `peak_failed` once it has been judged and failed; a level further away than the rule was measured has `out_of_reach`.
+- Until its test has passed for this side, `level_to_see_it_again_paise`, `moves_still_paise` and `went` are `null`, with `peak_not_judged_yet`, or `peak_failed` once it has been judged and failed; a level further away than the rule was measured has `out_of_reach`. The reasons stand in `missing` under `level_to_see_it_again`, `moves_still` and `went`.
+- `went` leads from the peak to the price now, shown to 5 paise: its three parts add up to that, to the paisa. Past 15:00 of an expiry day it is `null` with `part_of_the_settlement_is_known`.
+- For `atm_straddle`, `way` is that of the last fast move, and the level is looked for on that side alone; a move to the other side could bring the straddle back as well. No test has judged a straddle, so its three fields stay `null` with `peak_not_judged_yet`.
+- A contract without a trade since the move began has no `peak`: `not_traded_since_the_move_began`.

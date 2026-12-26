@@ -335,3 +335,17 @@ fn with_four_strikes_the_tilt_is_read_from_those_four() {
     assert_eq!(cut.points.len(), 4);
     assert!((cut.tilt - -0.09).abs() < 1e-6, "{}", cut.tilt);
 }
+
+#[test]
+fn beyond_the_last_traded_strike_the_smile_is_held_level() {
+    let moment = moment();
+    let read = cut(&exact(FORWARD, moment, smile), moment).unwrap();
+    let held = read.level_beyond();
+    let (first, last) = (read.points[0], read.points[read.points.len() - 1]);
+    for (x, sigma) in [(first.x - 0.2, first.sigma), (last.x + 0.2, last.sigma)] {
+        assert_eq!(read.at(x), None);
+        assert!((held.at(x).unwrap() - sigma).abs() < 1e-12);
+    }
+    assert_eq!(held.at(0.001), read.at(0.001));
+    assert_eq!((held.height, held.tilt), (read.height, read.tilt));
+}
