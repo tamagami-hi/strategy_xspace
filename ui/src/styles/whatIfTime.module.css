@@ -132,27 +132,27 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
-.greeks {
+.figures {
   width: 100%;
   font-size: var(--text-xs);
 }
-.greeks thead th {
+.figures thead th {
   padding: 0 var(--space-1) var(--space-1) 0;
   border-bottom: var(--hairline) solid var(--color-border-strong);
   text-align: left;
 }
-.greeks tbody th {
+.figures tbody th {
   padding: var(--space-2) 0 0;
   color: var(--color-text);
   font-weight: 600;
   text-align: left;
 }
-.greeks small {
+.figures small {
   color: var(--color-muted);
   font-size: var(--text-xs);
   font-weight: 400;
 }
-.greeks td {
+.figures td {
   padding: 0.125rem var(--space-1) var(--space-1) 0;
   border-bottom: var(--hairline) solid var(--color-rule);
   color: var(--color-text-2);
@@ -189,4 +189,18 @@
 }
 .went strong {
   font-weight: 600;
+}
+
+.count strong {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+.figures td > strong {
+  display: block;
+  color: var(--color-text);
+  font-weight: 600;
+}
+.figures td > small {
+  display: block;
+  white-space: normal;
 }

@@ -61,7 +61,7 @@ function Table({ greeks, reading, isPointed, setting, units }: { greeks: Greeks;
   return (
     <>
       <div className={styles.scroll}>
-        <table className={styles.greeks}>
+        <table className={styles.figures}>
           <thead>
             <tr>
               {columns.map(({ key, name }) => (
