@@ -178,7 +178,7 @@ async fn each_step_of_a_candle_day_draws_its_minute_and_going_back_draws_the_sam
     );
     let mut drawn = vec![opened.picture()];
     for minute in LATE + 1..LATE + 4 {
-        opened.control(Control::Step(1)).await;
+        opened.control(Control::Step(60)).await;
         opened.drawn_at(minute).await;
         drawn.push(opened.picture());
     }
@@ -209,7 +209,7 @@ async fn nothing_of_the_day_after_the_minute_changes_its_picture() {
         opened.asked(417).await.unwrap();
         opened.drawn_at(LATE).await;
         let first = opened.picture();
-        opened.control(Control::Step(1)).await;
+        opened.control(Control::Step(60)).await;
         opened.drawn_at(LATE + 1).await;
         drawn.push([first, opened.picture()]);
     }
@@ -338,7 +338,7 @@ async fn the_real_day_is_read_up_to_the_replay_s_second_and_never_from_the_minut
         opened.asked(417).await.unwrap();
         opened.drawn_at(LATE).await;
         let shown = opened.handle.shelf().shown().unwrap();
-        opened.control(Control::Step(2)).await;
+        opened.control(Control::Step(120)).await;
         let read = async |minute: u64| {
             let asked = RealAsked {
                 desk: Arc::new(Desk::sharing(Arc::clone(&ready.installed))),
