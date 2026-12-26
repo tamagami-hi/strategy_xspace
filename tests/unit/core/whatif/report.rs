@@ -78,7 +78,7 @@ fn the_report_holds_every_dial_every_error_and_every_mark() {
     let marks = report["marks"]["each"].as_array().unwrap();
     assert_eq!(
         (marks.len(), &report["marks"]["all_passed"]),
-        (8, &json!(true))
+        (3, &json!(true))
     );
     assert!(marks.iter().all(|mark| mark["passed"] == true));
     let errors = report["errors"].as_array().unwrap();

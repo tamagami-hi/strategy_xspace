@@ -92,9 +92,10 @@ impl Row {
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct Far {
+pub struct Priced {
     pub options: u32,
     pub real: f64,
+    pub time_value: f64,
     pub predicted: Vec<f64>,
 }
 
@@ -106,14 +107,22 @@ pub struct Fast {
     pub settled: bool,
     pub options: u32,
     pub errors: Vec<f64>,
-    pub puts: Far,
-    pub calls: Far,
+    pub settles_at: f64,
+    pub near: Priced,
+    pub far_puts: Priced,
+    pub far_calls: Priced,
 }
 
-impl Far {
-    fn add(&mut self, real: f64, prices: &[f64]) {
+impl Priced {
+    fn add(&mut self, contract: &Contract, settles_at: f64, prices: &[f64]) {
+        let above = settles_at - contract.strike;
+        let worth = match contract.side {
+            Side::Call => above.max(0.0),
+            Side::Put => (-above).max(0.0),
+        };
         self.options += 1;
-        self.real += real;
+        self.real += contract.real;
+        self.time_value += contract.real - worth;
         self.predicted.resize(prices.len(), 0.0);
         for (sum, price) in self.predicted.iter_mut().zip(prices) {
             *sum += price;
@@ -130,8 +139,10 @@ impl Fast {
             settled: pair.ahead.is_settled(),
             options: 0,
             errors: vec![0.0; rules],
-            puts: Far::default(),
-            calls: Far::default(),
+            settles_at: pair.ahead.strike_at(0.0),
+            near: Priced::default(),
+            far_puts: Priced::default(),
+            far_calls: Priced::default(),
         }
     }
 
@@ -140,12 +151,13 @@ impl Fast {
         for (sum, price) in self.errors.iter_mut().zip(prices) {
             *sum += (price - contract.real).abs();
         }
-        if distance == Distance::Far {
-            match contract.side {
-                Side::Put => self.puts.add(contract.real, prices),
-                Side::Call => self.calls.add(contract.real, prices),
-            }
-        }
+        let sums = match (distance, contract.side) {
+            (Distance::Near | Distance::Middle, _) => &mut self.near,
+            (Distance::Far, Side::Put) => &mut self.far_puts,
+            (Distance::Far, Side::Call) => &mut self.far_calls,
+            (Distance::Beyond, _) => return,
+        };
+        sums.add(contract, self.settles_at, prices);
     }
 }
 

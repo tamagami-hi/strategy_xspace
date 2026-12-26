@@ -39,7 +39,7 @@ fn a_test_year_of_the_plan_without_a_rule_has_no_marks_and_is_named() {
     lacking.tested_from = 2021;
     let measured = whole.measured(&lacking);
     assert_eq!(measured.untested_years, Vec::<i32>::new());
-    assert_eq!(measured.marks.len(), 8);
+    assert_eq!(measured.marks.len(), 3);
 }
 
 #[test]

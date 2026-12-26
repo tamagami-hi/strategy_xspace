@@ -59,7 +59,7 @@ fn an_exam_says_what_it_would_judge_and_opens_nothing_until_told() {
     let report = place.json("exam/exam.json");
     assert_eq!(report["question"], "rule_2024");
     assert_eq!(report["days"]["judged"], 1);
-    assert_eq!(report["marks"]["each"].as_array().unwrap().len(), 7);
+    assert_eq!(report["marks"]["each"].as_array().unwrap().len(), 3);
     let opening = &openings_of(&place)[0];
     assert_eq!(opening["question"], "rule_2024");
     assert_eq!(opening["commit"], COMMIT);

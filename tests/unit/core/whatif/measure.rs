@@ -1,5 +1,6 @@
 use super::*;
 use crate::whatif::days::{FreeDay, Index, free_days};
+use crate::whatif::errors::KEEPS;
 use crate::whatif::form::{After, Dial, Form, Group, Key, Kind, Shape};
 use crate::whatif::made::{Held, Market, Truth};
 use crate::whatif::make::tests::{small, years};
@@ -245,12 +246,12 @@ fn a_market_whose_volatility_drifts_is_held_with_its_drift_and_missed_without() 
 }
 
 #[test]
-fn a_market_whose_truth_is_m_fails_the_marks() {
+fn where_the_truth_is_m_the_made_rule_passes_and_k_fails_every_mark() {
     let measured = whole(Truth::Moves).measured(&setting(4));
-    let failed = failed(&measured.marks);
-    for name in ["A1", "A2", "A4"] {
-        assert!(failed.contains(&name), "{name} of {failed:?}");
-    }
+    assert_eq!(failed(&measured.marks), [""; 0]);
+    let by_k = (Scope::FreeDays, &Limits::PLAN);
+    let by_k = marks(&measured.errors, KEEPS, by_k, 200);
+    assert_eq!(failed(&by_k), ["A1", "A2", "A3"]);
 }
 
 #[test]

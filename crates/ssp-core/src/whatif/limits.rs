@@ -3,28 +3,24 @@ use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Limits {
-    pub gain_on_all_days: f64,
-    pub gain_on_fast_days: f64,
-    pub redraws_above_zero: f64,
-    pub fast_days_won: f64,
+    pub worse_by: f64,
+    pub least_days: usize,
+    pub near_options: f64,
+    pub far_options: f64,
+    pub far_options_without: f64,
     pub best_days_left_out: usize,
     pub year_left_out: i32,
-    pub worst_group: f64,
-    pub far_options: f64,
-    pub wins_by_luck: f64,
 }
 
 impl Limits {
     pub const PLAN: Self = Self {
-        gain_on_all_days: 0.05,
-        gain_on_fast_days: 0.15,
-        redraws_above_zero: 0.95,
-        fast_days_won: 0.60,
+        worse_by: 0.05,
+        least_days: 20,
+        near_options: 0.075,
+        far_options: 0.10,
+        far_options_without: 0.15,
         best_days_left_out: 2,
         year_left_out: 2020,
-        worst_group: 0.05,
-        far_options: 0.10,
-        wins_by_luck: 0.025,
     };
 
     pub fn sha256(&self) -> String {

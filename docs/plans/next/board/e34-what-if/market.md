@@ -181,7 +181,7 @@ Tests: a day added leaves the others' bytes; a changed rule rewrites; a day whos
 
 ### T20: marks B and C, and the timing
 
-`ranges.rs`, and `ssp-app check whatif paths --candles <dir> --admin <file> --past <file> --out <dir> [--variant …]`, writing `paths.json` with every mark, its count and its band; `check whatif time --day D --minute 09:45 --charts 4 --threads 2` prints the redraw's times and memory. Tests: on a made-up market drawn from the tool's own method the marks pass; with its moves made 1.3 times larger B1 and B3 fail, below and above; with only its falls larger the lower edge alone fails; days mixed at random fail B6; a cloud that is too wide fails B5; misses put in a row fail B7; a group is never made from the outcome; a day judged once a mark and a start; the starts are the twelve half hours, eleven on a day that stops at 15:15, and none asks about a time after the close; the later starts change nothing in what decides. Control: judge the edges both sides together.
+`ranges.rs`, and `ssp-app check whatif paths --candles <dir> --admin <file> --past <file> --out <dir> [--variant …]`, writing `paths.json` with every mark, its count and its band; `check whatif redraw --day D --minute 09:45 --charts 4 --threads 2` prints the redraw's times and memory. Tests: on a made-up market drawn from the tool's own method the marks pass; with its moves made 1.3 times larger B1 and B3 fail, below and above; with only its falls larger the lower edge alone fails; days mixed at random fail B6; a cloud that is too wide fails B5; misses put in a row fail B7; a group is never made from the outcome; a day judged once a mark and a start; the starts are the twelve half hours, eleven on a day that stops at 15:15, and none asks about a time after the close; the later starts change nothing in what decides. Control: judge the edges both sides together.
 
 ### T21 (local): gate B
 
@@ -189,7 +189,7 @@ The eight variants on the free days; the chosen one with every mark; the calm gr
 
 ### T22 (local): gate C
 
-`check whatif time` on the server for three days (0, 1 and 2 days left), at 09:45 and 14:00, with 1, 4 and 8 charts, alone and beside a running backtest. The report gives the slowest of 200 redraws and the 95th of 100.
+`check whatif redraw` on the server for three days (0, 1 and 2 days left), at 09:45 and 14:00, with 1, 4 and 8 charts, alone and beside a running backtest. The report gives the slowest of 200 redraws and the 95th of 100.
 
 ### T23: the what-if inside the replay session
 

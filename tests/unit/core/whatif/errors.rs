@@ -103,10 +103,12 @@ fn a_fast_day_has_one_judged_start_the_one_before_its_largest_hour() {
     let afters: Vec<After> = errors.fast.iter().map(|fast| fast.after).collect();
     assert_eq!(afters, After::ALL);
     let hour = &errors.fast[After::Sixty as usize];
-    assert!(hour.options > 5 && hour.puts.options > 0 && hour.calls.options > 0);
+    assert!(hour.options > 5 && hour.far_puts.options > 0 && hour.far_calls.options > 0);
     assert!(hour.errors[2] < 0.5 * hour.errors[MOVES]);
-    assert!((hour.puts.predicted[2] / hour.puts.real - 1.0).abs() < 0.05);
+    let puts = &hour.far_puts;
+    assert!((puts.predicted[2] / puts.real - 1.0).abs() < 0.05);
     let (mut real, mut options) = (0.0, 0);
+    let mut near = (0.0, 0.0, 0);
     day.each_pair(300, &mut Missed::new(), |pair| {
         if pair.start == starts[0] && pair.key.after == After::Sixty {
             for contract in &pair.contracts {
@@ -115,10 +117,23 @@ fn a_fast_day_has_one_judged_start_the_one_before_its_largest_hour() {
                     real += contract.real;
                     options += 1;
                 }
+                if contract.distance <= 0.01 {
+                    let forward = pair.ahead.strike_at(0.0);
+                    let worth = match contract.side {
+                        Side::Put => (contract.strike - forward).max(0.0),
+                        Side::Call => (forward - contract.strike).max(0.0),
+                    };
+                    near.0 += contract.real;
+                    near.1 += contract.real - worth;
+                    near.2 += 1;
+                }
             }
         }
     });
-    assert_eq!((hour.puts.real, hour.puts.options), (real, options));
+    assert_eq!((puts.real, puts.options), (real, options));
+    let held = &hour.near;
+    assert_eq!((held.real, held.time_value, held.options), near);
+    assert!(0.0 < near.1 && near.1 < near.0, "{near:?}");
 }
 
 #[test]

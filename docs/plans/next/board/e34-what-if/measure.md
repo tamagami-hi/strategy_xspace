@@ -118,31 +118,28 @@ d has no limits: the search widens until its best value lies inside. "12% everyw
 
 ## The pass marks
 
-Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes and at the day's close; each holds at both. The other times are shown.
+Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes and at the day's close; each holds at both. The other times are shown. The operator settled them on 2026-12-26, before any option price of the free days was read, in place of eight older ones: "those 3 are fine", and "the market is asymmetric". So **falls and rises are judged apart, and neither pays for the other.**
 
 **A. The volatility rule alone** (the index's real move is fed in):
 
 | # | Mark | In numbers |
 | --- | --- | --- |
-| A1 | It beats both simple rules over all days | the sum of daily errors at least **5%** below each rule's |
-| A2 | It beats both on fast days, falls and rises each | at least **15%** below each rule's |
-| A3 | The gain is not luck | whole days drawn again 2,000 times: the gains of A1 and A2 stay above zero in at least **95 of 100** |
-| A4 | It wins on most fast days, not only on average | a smaller error than M on at least **60 of 100** fast days, and than K on at least 60 of 100, falls and rises each. Over 108 or 123 days luck alone does that in about 2 of 100 tries; at the close about half the days are left (below), so it also asks for a count that luck alone reaches in at most **2.5 of 100** tries |
-| A5 | Two days do not carry it | A2 and A4 again without the two days of the largest gain |
-| A6 | One year does not carry it | A2 and A4 again without 2020 |
-| A7 | No group pays for the others | no group of time left, time of day (start before 11:00, to 13:30, after **[p]**) or strike distance (below 0.5%, to 1%, to 3% **[p]**) is more than **5%** worse than the better simple rule |
-| A8 | Far options are priced fairly on fast days | puts 1% to 3% below and calls 1% to 3% above the index, each on fast falls and on fast rises: the sum of predicted prices within **10%** of the sum of real ones |
+| A1 | **Never clearly worse** than the better of the two simple rules | the sum of daily errors at most **5%** above the smaller of M's and K's: over all days, on fast days, and in every group of time left, time of day (start before 11:00, to 13:30, after **[p]**) and strike distance (below 0.5%, to 1%, to 3% **[p]**); each on falls and on rises by itself. A group judges with **20 different days** or more, else it is shown with its count |
+| A2 | **Near options are priced fairly on fast days** | puts and calls up to 1% from the index, added together: predicted less real within **7.5%** of their real time value, fast falls and fast rises each |
+| A3 | **Far options are priced fairly on fast days** | the options that pay for the move, 1% to 3% away: **puts on fast falls and calls on fast rises,** predicted within **10%** of the real sum; within **15%** without 2020, and within 15% without the two days that help it most. Calls on falls and puts on rises are shown with their ranges |
 
-**An option that has settled carries no mark.** At the close of an expiry day the averaged index has settled it, every rule gives the same price, and the day could only be a tie. So the marks at the close stand on the days with one day left; what is left out is chosen by contract and time, never by result, and the report shows the settled ones apart (`option`). There is one set of marks, and its checksum stands in every report and in the rule.
+**An option that has settled carries no mark.** At the close of an expiry day the averaged index has settled it, every rule gives the same price, and the day says nothing about any of them. So the marks at the close stand on the days with one day left; what is left out is chosen by contract and time, never by result, and the report shows the settled ones apart (`option`). There is one set of marks, and its checksum stands in every report and in the rule.
 
 **The last hour of an expiry day is judged by no mark.** At the close it has settled, and at 60 minutes its one start, 14:30, ends settled too. Its errors after 1, 5 and 15 minutes are in the report, and the page says that nothing vouches for the rule there. **Inside the last half hour the height itself cannot be read:** part of the settlement is known by then, and the volatility taken from what is left of a price of a few rupees comes out far too high, and higher by the minute. It decides nothing here, and no page shows it.
 
-The 5% and 15% come from the one study of NIFTY there is, on daily closes at 30 days: 7% better on all days, 20% on days that moved over 1%.
+**Why these.** The older marks asked for wins over both simple rules, and where one of them is nearly right no rule can have those. A rule that is as good as the better one has not failed. A sum of prices on fast days is what a wrong answer cannot hide in. On 24 made-up histories in each of six markets the right rule passes all three in 92 to 100 of 100, and a wrong one in 4 at most; with twice the ordinary noise in the prices, 50 and 8. Judging every group on each side by itself costs a right rule 4 of 100 at most.
+
+**What is not judged apart, on purpose:** the time dial c and the drift g are one for falls and rises, since they are what volatility does while nothing moves.
 
 **The exams, after the rule is chosen:**
 
-- **2024:** A1, A7 and A8 as they stand; A2 to A5 with its 37 fast days judged together, so A4 needs 23 wins. 37 days can support a result, not prove one alone: a fair coin wins 23 of 37 in 9 of 100 tries, and 11 of the 18 or so days left at the close in 24 of 100. That chance is printed beside each count (`by_luck`) and is no limit. In the redraws of A3 a day is drawn whole: one that is both a fast fall and a fast rise is one day, not two.
-- **SENSEX:** A1, and A2 on its fast days together. Passed: SENSEX joins the tool. Failed: it does not, and NIFTY goes on.
+- **2024:** its 37 fast days are too few for the two sides, so **both together judge** and each side is shown. A1 judges over all days and on fast days; its groups are shown with their counts and judge nothing (the operator: "only show them"), since in one year even a right rule fails one of so many in up to 17 of 100; a group far beyond the limit is named in the report all the same. A2 and A3 fail only if **the whole range** of the sum, from 2,000 redraws of whole days, lies beyond the limit; they ask nothing without a year or without days. One year can support a result, not prove one alone.
+- **SENSEX:** the same as 2024. Passed: SENSEX joins the tool. Failed: it does not, and NIFTY goes on.
 - **From 1 September 2026,** against the mid where the spread is at most 10% of it **[p]**: shown with its counts, no mark, since 33 days with 0 or 1 left prove little. Worse than a simple rule there: a question to the operator before stage 2.
 
 **D. The rule for failing:** the locked days are opened once for each question. What they say stands and is written down, pass or fail. A changed design needs new days.
@@ -242,15 +239,15 @@ Tests: on made-up years with a true dial of 1.4 for falls and 0.8 for rises the 
 
 ### T8: marks A
 
-`marks.rs`: A1 to A8 from the kept errors, each with its number, its count and `passed`; redraws by `sweep::seeded::SplitMix64` with a fixed seed.
+`marks.rs`: the three marks from the kept errors (`errors.rs`), each with its checks: the set, the side, the number, its range, its days, whether it judges and whether it passed (`check.rs`); the limits in one place (`limits.rs`); redraws by `sweep::seeded::SplitMix64` with a fixed seed.
 
-Tests: a made-up set for each mark that fails that mark alone; ties are not wins; the two best days left out are the two of the largest gain; the counts beside each mark. Control for each: the comparison turned round.
+Tests: a made-up set for each mark that fails that mark alone; a loss on rises that falls would pay for; a group of 19 days and one of 20; each limit met and passed by a hair; far puts on falls and far calls on rises judge, the other two do not; 2020, and the two days that help most, on either side of the sum; an exam that judges both sides together and a price by its whole range; settled options, days with 2 or more left and strikes beyond 3% in no mark. Control for each: the comparison turned round.
 
 ### T9: the command, proven on a made-up market
 
 `ssp-app/src/cli_whatif.rs`, `check_whatif.rs`: `check whatif measure --candles <dir> --admin <file> --underlying NIFTY --out <dir> [--choose]`, and `check whatif exam --question <name> --rule <file> [--openings <file> [--open]] …`. Rayon over days, at most `--threads`; one decoded day a thread in memory.
 
-`tests/unit/core/whatif/made.rs` makes chain days in memory from a known market: an index path, a smile with a true dial, a delay, noise, minutes without trades. The whole measuring runs on 60 such days and gives the truth back. A second made-up market whose truth is rule M must **fail** the marks. For the command itself, a small set of chain files: commit the day spec beside `tests/fixtures/candles/generate.py`; if its writer cannot run in the cloud, the local session writes the files.
+`tests/unit/core/whatif/made.rs` makes chain days in memory from a known market: an index path, a smile with a true dial, a delay, noise, minutes without trades. The whole measuring runs on 60 such days and gives the truth back. In a second made-up market, whose truth is rule M, the made rule passes and rule K must **fail** all three marks. For the command itself, a small set of chain files: commit the day spec beside `tests/fixtures/candles/generate.py`; if its writer cannot run in the cloud, the local session writes the files.
 
 Acceptance: byte-identical output on 1 and 3 threads; `exam` refused without the rule file; the exit code is 0 for a finished measuring whatever the marks say, and the JSON says which failed.
 
