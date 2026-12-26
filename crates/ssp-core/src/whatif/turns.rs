@@ -104,6 +104,21 @@ pub struct DaysThatTurn {
     pub usual: f64,
     pub paths: Turns,
     pub past_days: Turns,
+    pub sizes: [f64; 2],
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct Size {
+    sum: f64,
+    count: f64,
+}
+
+impl Size {
+    fn add(&mut self, size: f64) {
+        if size.is_finite() {
+            (self.sum, self.count) = (self.sum + size, self.count + 1.0);
+        }
+    }
 }
 
 fn usual_move(vix: f64) -> f64 {
@@ -140,10 +155,16 @@ pub fn days_that_turn(
         false => known.vix().at(decided),
     };
     let usual = usual_move(vix.ok_or(NotCounted::NoVolatility)? / PERCENT);
+    let size = |logs: &[f64]| {
+        let moves = logs.windows(2).map(|two| (two[1] - two[0]).powi(2));
+        moves.sum::<f64>().sqrt()
+    };
+    let mut sizes = [Size::default(); 2];
     let mut drawn = Turns::default();
     for path in 0..paths.count {
         let level = |at: usize| f64::from(paths.spot(at)[path]).ln();
         let logs: Vec<f64> = (0..=until - from).map(level).collect();
+        sizes[0].add(size(&logs) / usual);
         drawn.add(&logs, usual);
     }
     let mut then = Turns::default();
@@ -151,7 +172,9 @@ pub fn days_that_turn(
         let walk = behind.walk(day);
         let vix = walk.vix(from.min(DECIDED_AT));
         if let Some(vix) = vix.filter(|_| walk.holds(from, until)) {
-            then.add(&walk.logs()[from..=until], usual_move(vix));
+            let (logs, usual) = (&walk.logs()[from..=until], usual_move(vix));
+            sizes[1].add(size(logs) / usual);
+            then.add(logs, usual);
         }
     }
     Ok(DaysThatTurn {
@@ -159,6 +182,7 @@ pub fn days_that_turn(
         usual,
         paths: drawn,
         past_days: then,
+        sizes: sizes.map(|size| size.sum / size.count),
     })
 }
 

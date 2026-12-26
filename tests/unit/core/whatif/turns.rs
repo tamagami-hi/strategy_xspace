@@ -86,6 +86,24 @@ fn paths_and_past_days_are_counted_from_the_start_to_a_quarter_past_three() {
         then.add(&behind.walk(day).logs()[60..=360], found.usual);
     }
     assert_eq!(*past, then);
+    let size = |logs: Vec<f64>| {
+        let moves = logs.windows(2).map(|two| (two[1] - two[0]).powi(2));
+        moves.sum::<f64>().sqrt() / found.usual
+    };
+    let mean = |sizes: Vec<f64>| sizes.iter().sum::<f64>() / sizes.len() as f64;
+    let alike = behind.alike().iter();
+    let past_days = alike.map(|day| size(behind.walk(day).logs()[60..=360].to_vec()));
+    near(found.sizes[1], mean(past_days.collect()));
+    let drawn = (0..53).map(|path| {
+        let levels = paths.spots().path(path);
+        size(
+            levels[..=300]
+                .iter()
+                .map(|level| f64::from(*level).ln())
+                .collect(),
+        )
+    });
+    near(found.sizes[0], mean(drawn.collect()));
     assert!(then.either > 0 && by_hand.either > 0);
     assert_eq!(of(360).0, Err(NotCounted::TooLate));
 }
