@@ -338,4 +338,7 @@ fn the_days_go_on_to_a_named_one_by_the_calendar_of_holidays() {
         Some(date!(2026 - 09 - 01))
     );
     assert_eq!(held.going_on(date!(2026 - 08 - 31)), held);
+    let into_a_year_without_a_list = held.going_on(date!(2027 - 01 - 05));
+    let last = into_a_year_without_a_list.dates().last();
+    assert_eq!(last, Some(&date!(2026 - 12 - 31)));
 }

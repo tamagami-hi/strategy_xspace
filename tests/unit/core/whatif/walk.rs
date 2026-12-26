@@ -64,6 +64,16 @@ fn a_walk_counts_its_moves_from_the_second_minute_and_bridges_a_missing_one() {
 }
 
 #[test]
+fn a_walk_along_begins_at_the_day_s_first_price() {
+    let closes = (1..=3).map(|at| (at * MINUTE, 100.0 + at as f64));
+    let spot = Minutes::of_closes(closes).opening(Some((0, 99.0)));
+    let walk = Walk::along((date!(2022 - 01 - 03), 0, 3 * MINUTE), [&spot, &spot], None);
+    let logs: Vec<f64> = walk.logs().iter().map(|log| log.exp()).collect();
+    assert_eq!(logs.len(), 4);
+    assert!((logs[0] - 99.0).abs() < 1e-9 && (logs[3] - 103.0).abs() < 1e-9);
+}
+
+#[test]
 fn a_day_without_a_new_level_for_a_quarter_of_an_hour_stood_still() {
     let day = |from: usize, to: usize| {
         let still = from..to;
