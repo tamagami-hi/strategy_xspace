@@ -1,0 +1,157 @@
+import { act, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import type { ReadingAnswer } from '../../src/api/types/whatif'
+import { TimePart } from '../../src/whatif/TimePart'
+import { useChartLevels } from '../../src/whatif/levels'
+import type { WhatIfPartProps } from '../../src/whatif/part'
+import { pointer } from '../../src/whatif/pointer'
+import { type Later, type Route, json, serve } from '../pages/admin/serve'
+import { PICTURE } from './answers'
+import { CLOSE, MINUTE, THREE, TIME, TRUSTED, partProps, readingPath } from './timeAnswers'
+
+const PUT = 'pe:2000000'
+const STRADDLE = 'atm_straddle'
+const LATER = THREE + MINUTE
+
+function answer(contract: string, changed: Partial<ReadingAnswer> = {}): Route {
+  return json({ ...TRUSTED, contract, ts: THREE, ...changed })
+}
+
+function Chart({ of }: { of: string }) {
+  return <output aria-label={`Lines of ${of}`}>{useChartLevels(of).map(({ words }) => words).join(', ')}</output>
+}
+
+function open(routes: Record<string, Route | Later>, first: Partial<WhatIfPartProps> = {}) {
+  const sent = serve(routes)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const page = (props: Partial<WhatIfPartProps> | null) => (
+    <QueryClientProvider client={client}>
+      {props && <TimePart {...partProps(props)} />}
+      <Chart of={PUT} />
+      <Chart of={STRADDLE} />
+    </QueryClientProvider>
+  )
+  const view = render(page(first))
+  return { sent, show: (props: Partial<WhatIfPartProps> | null) => view.rerender(page(props)) }
+}
+
+function paths(sent: readonly { path: string }[]) {
+  return sent.map(({ path }) => path)
+}
+
+describe('the tab Time', () => {
+  it("asks once for the at-the-money straddle at the picture's minute", async () => {
+    const { sent } = open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE) })
+    expect(await screen.findByRole('region', { name: 'What time alone takes' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'The Greeks' })).toBeVisible()
+    expect(paths(sent)).toEqual([readingPath(STRADDLE, THREE)])
+  })
+
+  it('offers the straddle, the two at the money and each option with a chart, and nothing else', async () => {
+    open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE) }, { shown: ['spot', 'vix', 'atm_iv', PUT, 'pe:1990000', 'straddle:2000000', 'iv:pe:2000000', 'futures_gap'] })
+    const choice = screen.getByRole('combobox', { name: 'For' })
+    expect([...choice.querySelectorAll('option')].map((each) => each.textContent)).toEqual([
+      'NIFTY ATM straddle',
+      'NIFTY 20,000 CE',
+      'NIFTY 20,000 PE',
+      'NIFTY 19,900 PE',
+    ])
+  })
+
+  it('reads the contract chosen, and one request for a minute pointed at', async () => {
+    const { sent } = open({
+      [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE),
+      [`GET ${readingPath(PUT, THREE)}`]: answer(PUT),
+      [`GET ${readingPath(PUT, THREE + 5 * MINUTE)}`]: answer(PUT, { ts: THREE + 5 * MINUTE }),
+    })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
+    await screen.findByText(/Point at a minute/)
+    act(() => {
+      for (let at = 1; at <= 5; at += 1) {
+        pointer.put(THREE + at * MINUTE)
+      }
+      pointer.put(null)
+    })
+    expect(await screen.findByText(/The lines are read at 15:05/)).toBeVisible()
+    expect(paths(sent)).toEqual([readingPath(STRADDLE, THREE), readingPath(PUT, THREE), readingPath(PUT, THREE + 5 * MINUTE)])
+  })
+
+  it.each([
+    ['before the picture', THREE - MINUTE],
+    ['after the close', CLOSE + MINUTE],
+  ])('asks for no minute %s', async (_, minute) => {
+    const { sent } = open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE) })
+    await screen.findByText(/Point at a minute/)
+    act(() => pointer.put(minute))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    expect(paths(sent)).toHaveLength(1)
+    expect(screen.getByText(/Point at a minute/)).toBeVisible()
+  })
+
+  it('asks nothing before there is a picture', () => {
+    const { sent } = open({}, { picture: null })
+    expect(screen.getByText('What time takes is read with the first picture.')).toBeVisible()
+    expect(sent).toEqual([])
+  })
+
+  it('draws "if nothing moves" into the chart of the contract, while the tab is open', async () => {
+    const { show } = open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE) })
+    await waitFor(() => expect(screen.getByLabelText('Lines of atm_straddle')).toHaveTextContent('If nothing moves'))
+    expect(screen.getByLabelText(`Lines of ${PUT}`)).toBeEmptyDOMElement()
+    show(null)
+    expect(screen.getByLabelText('Lines of atm_straddle')).toBeEmptyDOMElement()
+  })
+
+  it('draws no line whose part of the day is not trusted', async () => {
+    open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE, { time: { ...TIME, trusted: null } }) })
+    await screen.findByText(/is not shown yet/)
+    expect(screen.getByLabelText('Lines of atm_straddle')).toBeEmptyDOMElement()
+  })
+
+  it('keeps the reading of the last picture until the new one is read, and lends it no line', async () => {
+    const second = { ...PICTURE, version: 2, minute_ts: LATER }
+    let let_go: (response: Response) => void = () => undefined
+    const { show } = open({
+      [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE),
+      [`GET ${readingPath(STRADDLE, LATER, 2)}`]: () => new Promise<Response>((resolve) => (let_go = resolve)),
+    })
+    await screen.findByText(/^₹64\.60 is/)
+    show({ picture: second })
+    expect(screen.getByText(/^₹64\.60 is/)).toBeVisible()
+    expect(screen.getByLabelText('Lines of atm_straddle')).toBeEmptyDOMElement()
+    const next = { ...TRUSTED, version: 2, contract: STRADDLE, ts: LATER, time: { ...TIME, ts: LATER, price_paise: 6455, time_value_paise: 5255 } }
+    await act(async () => let_go(Response.json(next)))
+    expect(await screen.findByText(/^₹64\.55 is/)).toBeVisible()
+    expect(screen.getByLabelText('Lines of atm_straddle')).toHaveTextContent('If nothing moves')
+  })
+
+  it('takes a picture that has moved on for no failure', async () => {
+    const moved = json({ error: { code: 'what_if_moved', message: 'the picture has moved on', details: [] } }, 409)
+    const { sent, show } = open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE), [`GET ${readingPath(STRADDLE, LATER, 2)}`]: moved })
+    await screen.findByText(/^₹64\.60 is/)
+    show({ picture: { ...PICTURE, version: 2, minute_ts: LATER } })
+    await waitFor(() => expect(sent).toHaveLength(2))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(screen.getByText(/^₹64\.60 is/)).toBeVisible()
+    expect(screen.queryByText(/could not be read/)).not.toBeInTheDocument()
+  })
+
+  it('says what could not be read, and shows no other contract in its place', async () => {
+    const failed = json({ error: { code: 'internal', message: 'the server stumbled', details: [] } }, 500)
+    open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE), [`GET ${readingPath(PUT, THREE)}`]: failed })
+    await screen.findByText(/^₹64\.60 is/)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
+    expect(await screen.findByRole('alert')).toHaveTextContent('What time takes could not be read: the server stumbled')
+    expect(screen.queryByText(/^₹64\.60 is/)).not.toBeInTheDocument()
+  })
+
+  it('says why there is no reading of time or of the Greeks', async () => {
+    const without = { time: null, greeks: null, missing: { time: 'no_smile', greeks: 'no_smile', peak: 'no_fast_move' } } as const
+    open({ [`GET ${readingPath(STRADDLE, THREE)}`]: answer(STRADDLE, without) })
+    expect(await screen.findByText('What time takes is not known: no option around the index traded at this minute.')).toBeVisible()
+    expect(screen.getByText('The Greeks are not known: no option around the index traded at this minute.')).toBeVisible()
+  })
+})
