@@ -1,6 +1,6 @@
 # E34, stage 3: the What if page
 
-T26 to T32 and T42 of [the plan](README.md), after gates B and C. **[p]** marks a number the plan proposed and the operator approved with it.
+T26 to T32, T42 and T46 of [the plan](README.md), after gates B and C. **[p]** marks a number the plan proposed and the operator approved with it.
 
 **The operator, 26 December 2026:** charts first, the spot on top; below it as many as wanted, on one long page that scrolls; on each the premium of a call or put, the at-the-money straddle or an IV, as chosen; the option chain too; the cloud, both extremes and the normal line set apart, and the real day beside them.
 
@@ -18,6 +18,7 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 6. **The option chain at the pointer's minute,** on the line chosen (lower, normal, upper, added, or the real day up to now): each price with its price at the start. A press on a price adds its chart.
 7. **Why the price moved,** for the contract chosen: the index, the time, the volatility's height, the smile's tilt, what is left over, in rupees and as bars that add up.
    Beside the contract stands **what time alone takes** ([measure.md](measure.md#what-time-alone-takes)): its price split into worth now and time value; what goes in the next 15 and 60 minutes, by 15:00 and by the expiry, and with 1 day left by today's close and by tomorrow's 09:20; in rupees, for a lot and as a share of the time value. Always beside it the other side: the move, up and down, that makes it good. In the contract's chart a thin dashed line, "if nothing moves"; along each line of the picture, time's part so far. And a small table of the Greeks (T41), for the picture's minute and for each line at the pointer's minute. All of it for one contract or the at-the-money straddle, never for a whole strategy: that is the second stage.
+   After a fast move **the peak** stands there too ([market.md](market.md#t43-the-peak-and-what-it-takes-now)): the contract's highest price since the move began, with its minute and the index then; the index level it takes to see that price again, new at every minute; and where the premium went since, in three parts that add up. For the buyer and for the seller, the bad case as plainly as the good one. In the contract's chart a thin line at the peak, in the spot's a thin line for the level it takes, which moves away as time passes. The day's highest price stands beside it in small type.
 8. **Priced in against what came,** for each line and the real day: "this path moved 1.4 times what the options priced". No average over the paths is offered anywhere. At the start it also says what the options expect beside what the cloud holds: "The options price ±0.8% to the close, half of the paths stay within ±0.5%", with a warning when the two lie further apart than on 95 of 100 past days: then the options know of something history does not.
 9. **The smile** at the start and at the pointer's minute, one over the other. Inside the last half hour of an expiry day neither it nor the at-the-money IV is shown, in any chart ([measure.md](measure.md#the-pass-marks)).
 10. **The table** of index moves against volatility moves, every cell priced.
@@ -46,6 +47,13 @@ The page's sentences, so that they are the same everywhere:
 | an expiry day from 14:30 | "The last hour of an expiry day was judged by no mark: nothing vouches for these prices." |
 | the last half hour of an expiry day, where the at-the-money IV and the smile stood | "Not shown: in the last half hour part of the settlement is known, and a volatility read from what is left is far too high." |
 | what time takes | "₹31 goes by 14:00 if the index is then where it is now, after its usual ups and downs; 62 points either way make it good. Whoever sold it keeps it only then." |
+| after a fast move, for a contract | "Its highest price since the fall began: ₹93 at 10:30, with the index at 24,700. To be worth that again now, the index must be at 24,654." |
+| to a buyer | "For ₹93 the index must fall another 196 points from here." |
+| to a seller | "₹78 has gone since the peak. It is undone if the index falls 196 points again, and after a fast move that can happen within minutes." |
+| under both | "Before the spread: a buyer gets the bid, a seller pays the ask, and after a shock they stand further apart." |
+| where the premium went | "₹53 because the index came back, ₹17 because time passed, ₹8 because volatility cooled." |
+| the peak is out of reach of the rule | "More than 3% away, further than the rule was measured." |
+| the check after fast moves has not passed | "What it takes to see the peak again is not shown: after fast falls the real premiums did not follow the rule." |
 | a part of the day whose proof is not trusted | "What time takes in the afternoon is not shown: on past days it did not fit the real premiums." |
 | theta beside the replay's | "For the next hour, counted by how much the market usually moves in it. The replay counts by the wall clock." |
 
@@ -115,6 +123,10 @@ Every sentence of [Words](#words) from the answers' fields, none made up by the 
 ### T42: what time takes, and the Greeks
 
 `TimeTakes.tsx`, `GreeksTable.tsx`, the dashed line in the contract's chart. Tests: worth now and time value add up to the price; the horizons of a day with 1 day left hold today's close and tomorrow's 09:20, those of an expiry day do not; a horizon past the expiry is not offered; a part that is not trusted says so and shows no number; the move that makes good stands beside every figure of time, and its absence has a reason; the word "income" is on no page.
+
+### T46: the peak
+
+`PeakPart.tsx`, the two thin lines in `WhatIfChart.tsx`. Tests: no fast move, no part and no line; the three parts add up as shown; the level moves with the minute and the peak does not; the buyer's and the seller's sentence stand together, and "before the spread" under them; a side whose check has not passed shows its reason and no number; no percentage of T45 before its check has passed.
 
 ### T32: the manual, the documents, the journeys
 

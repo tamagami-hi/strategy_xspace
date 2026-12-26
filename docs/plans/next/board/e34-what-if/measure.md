@@ -138,7 +138,7 @@ Fixed before anything is measured, with 0 or 1 trading day left, at 60 minutes a
 
 **The exams, after the rule is chosen:**
 
-- **2024:** its 37 fast days are too few for the two sides, so **both together judge** and each side is shown. A1 judges over all days and on fast days; its groups are shown with their counts and judge nothing (the operator: "only show them"), since in one year even a right rule fails one of so many in up to 17 of 100; a group far beyond the limit is named in the report all the same. A2 and A3 fail only if **the whole range** of the sum, from 2,000 redraws of whole days, lies beyond the limit; they ask nothing without a year or without days. One year can support a result, not prove one alone.
+- **2024,** with 37 fast days, too few to split. **A1:** falls and rises judge together and each is shown, over all days and on fast days; its groups are shown with their counts and judge nothing (the operator: "only show them"), since in one year even a right rule fails one of so many in up to 17 of 100; a group far beyond the limit is named in the report all the same. **A2 and A3** keep falls and rises apart, since a miss on one could hide in the other, and fail only if **the whole range** of the sum, from 2,000 redraws of whole days, lies beyond the limit; they ask nothing without a year or without days. One year can support a result, not prove one alone.
 - **SENSEX:** the same as 2024. Passed: SENSEX joins the tool. Failed: it does not, and NIFTY goes on.
 - **From 1 September 2026,** against the mid where the spread is at most 10% of it **[p]**: shown with its counts, no mark, since 33 days with 0 or 1 left prove little. Worse than a simple rule there: a question to the operator before stage 2.
 
@@ -180,6 +180,22 @@ Marks B and C, for the paths, are in [market.md](market.md#the-marks-for-paths-a
 **Shown beside each part, judging nothing:** the same contract at both minutes, the real forward fed in, over the options that traded at both, with their count and divided by what the clock takes from them; how far the forward moved on the mean, and the first figure apart for the days it fell and the days it rose; and by rule M **the lean of the reading**: what the two lines still add to a bent smile once they run through the same strikes. It is worked out for each day from a smooth smile with the height, the tilt and the bend of its first minute, read at the strikes that traded. It is printed, not taken off.
 
 **Not chosen: hours in which the index hardly moved.** They are picked by their outcome. In such hours volatility tends to fall as well, so premiums lose more than time took, and the check would call a right clock wrong. They are counted and shown beside the proof (an hour whose every index minute is held, that ends within 0.05% of its start and never leaves it by more than 0.15%; the first one in each of morning, midday and afternoon), and judge nothing.
+
+## After a fast move
+
+**The question** (the operator, 2026-12-26): "during that extreme move's peak point, can those prices be reached again even after when the market cools down? Because theta decay will be in place for the premiums." What the page answers is in [market.md](market.md#t43-the-peak-and-what-it-takes-now). It rests on the price rule, and a fast move is where that rule can be wrong in its own way: in it volatility gives back on the way up what it took on the way down, while in a real market fear can stay for a while and then fade by itself. So the rule is asked once more, from the peak on.
+
+**The check (T44), fixed before anything of it is measured:**
+
+- **Days:** every free day with 0 or 1 day left that has a fast fall or a fast rise (as [counted above](#the-days-and-their-locks)); falls and rises each by itself.
+- **Start:** the furthest point of the index since the move began, among the minutes that leave 30 minutes of the day. The move begins at the close it is counted from, the highest of the 60 minutes before a fall, the lowest before a rise. This minute is known only afterwards. That is allowed for judging a price, never for judging a chance.
+- **30 and 60 minutes later,** the index's real way fed in: the real price of every option that traded at both minutes against the rule's, with the dials of the years before. **Puts after falls, calls after rises.**
+- **Passed: near options (up to 1% from the index at the start) within 7.5% of their real time value, far ones (1% to 3%) within 10% of the real sum,** at both times and on both sides. The limits are those of A2 and A3, and the operator set them here again.
+- **Why every fast day, and not those on which the index comes back to its furthest point:** on made-up days that happens on about one fast day in seven, some 15 a side, too few to judge. They are shown as examples, by the minutes since the peak.
+- **What a right rule does here,** on made-up days (108 fast falls and 123 fast rises, 40 histories): it passes everything in 95 of 100 with ordinary noise in volatility, and in 30 with twice the noise, so a fail is a question and not a verdict. A rule that misses a cooling of 5% an hour is caught every time.
+- **Shown, judging nothing:** two hours later (even a right rule passes that in 45 of 100 only), puts after rises and calls after falls, each sum's range from 2,000 redraws of whole days, and what is left over by the minutes since the peak.
+
+It reads the free days alone and opens nothing. **If it fails,** the lines of the peak are not shown for that side, and it comes back as a question. The mend that is foreseen is one more number, how fast volatility comes down after a fast move, made from the years before like every other; it would change the rule, so the operator decides it.
 
 ## The outputs
 
@@ -272,3 +288,11 @@ Open 2024, SENSEX and the days from September 2026, each once; the openings' rec
 `still.rs` (the price if nothing moves, worth now and time value, from a `Cut` and the clock), `span.rs` (one stretch of time, by day or over a night: what the options show at its end against what was predicted), `decay.rs` (one day's parts), `verdicts.rs` (the parts over all days), `back.rs` (what is left when the index ends where it began), the command `ssp-app check whatif time`. Tests: by hand at the money and further out; in the settlement half hour the mean still to come stands at the forward; until the expiry time takes the whole time value; on a made-up market whose smile stands still every part is trusted, and one whose clock is a fifth too fast in the morning fails there and nowhere else; the expiry day's last part ends at 15:15; two sums by hand, their ratio and the three outcomes; what a fall, a rise and a large move add is taken out each by itself; a market that answers falls more than rises leaves a right clock untrusted over many days alone; a still hour is shown and judges nothing; the lean of a smooth smile by hand; the same bytes on 1 and 3 threads. Control: the same contract at both minutes as the judge; the settlement as the last minute; the index's own ratio in place of the real forward.
 
 **The run (local):** beside T12 or after it, on the free days. The report says trusted, failed or not known for each part.
+
+### T44: after a fast move, the premium against the rule
+
+`after.rs` (the move, its beginning and its furthest point; the errors 30, 60 and 120 minutes later), `after_report.rs`, the command `ssp-app check whatif peak --candles <dir> --admin <file> --rule <file> --out <dir>`, writing `peak.json` and `peak.csv`.
+
+Tests: on made-up days a move of 0.75% within 60 minutes is one and a slower one is not, and the night's gap is not counted; the furthest point is the first of two equal ones and leaves 30 minutes; on a market whose truth is the rule every sum passes; one whose volatility cools by 10% an hour after the peak fails on both sides; an option that did not trade at the end is counted and not judged; a day that comes back to its furthest point is listed with its minutes; a year's own days never enter its dials; the same bytes on 1 and 3 threads. Control: start at the day's furthest point before the move began.
+
+**The run (local):** after gate A, on the free days, before the page shows a peak.

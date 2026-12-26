@@ -4,9 +4,9 @@
 
 | File | Holds |
 | --- | --- |
-| [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before; T40, what time alone takes from a premium |
-| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step |
-| [page.md](page.md) | stage 3, T26 to T32 and T42: the What if page |
+| [measure.md](measure.md) | stage 1, T3 to T13: how option volatility answers the index, measured on our own days, with the pass marks fixed before; T40, what time alone takes from a premium; T44, the premium after a fast move |
+| [market.md](market.md) | stage 2, T14 to T25: the 2,000 paths, the option prices along them, the redrawing at every minute, the routes; T34, the nights; T41, the Greeks by a real step; T43 and T45, the peak of a fast move |
+| [page.md](page.md) | stage 3, T26 to T32, T42 and T46: the What if page |
 
 T1 (the research) is done; T2 is this plan. Paths without a crate are under `crates/ssp-core/src/`; `ssp-app/src/` is under `crates/`; test paths start at `tests/`.
 
@@ -39,6 +39,7 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 15. **A page of its own, named "What if"** (UI-32), in the menu group with Replay and Simulator (UI-29), at `/what-if`.
 16. **Both kinds of our data** (the operator, 2026-12-26, on a call): a what-if plays on a day of FYERS' one-minute candles and on a day of our own per-second data, held since 1 September 2026, some 80 days. In both cases the 2,000 paths are drawn from the years of minute data and tested on the per-second days: 79 days are held, 35 of them with 0 or 1 day left, and one dial alone rests on 140. They are drawn again once a minute; on a per-second day the seconds in between follow the price among the paths. How: [market.md](market.md#the-two-kinds-of-data).
 17. **How much of a premium time alone will take until the expiry, and the option's Greeks** (ENG-32, the operator, 2026-12-26): "i would also like to add a feature to the engine what if engine that is to add the premium value that theta decay will eat until the time of expiry". What it is and how it is proven: [measure.md](measure.md#what-time-alone-takes). It rests on the clock, not on the volatility rule, so its proof waits for no gate and opens no locked day.
+18. **Whether the premium at the peak of a fast move can be reached again** (the operator, 2026-12-26): "during that extreme move's peak point, can those prices be reached again even after when the market cools down? Because theta decay will be in place for the premiums. ... for the buy side it's, I think, actually hard". Added with four choices, before any real price was looked at for it: the peak is the highest price since the fast move began; reached again is the price at the end of a minute at or above it; the prices after a fast move are tested 30 and 60 minutes after the furthest point, within 7.5% for near options and 10% for far ones, falls and rises each by itself; how often the peak comes back is shown only after a test of its own. [The check](measure.md#after-a-fast-move), [the engine](market.md#t43-the-peak-and-what-it-takes-now), [the page](page.md#from-top-to-bottom).
 
 ## The order of work, and its gates
 
@@ -78,6 +79,10 @@ Lines 1 to 13 are ENG-30, lines 14 and 15 UI-30 and UI-29; that the measured num
 | T40 | What time alone takes, and its proof | [measure](measure.md) | cloud; the run is **local** | T7 |
 | T41 | The Greeks by a real step, and the move that makes good what time takes | [market](market.md) | cloud | T19 |
 | T42 | Both beside the contract, on the page | [page](page.md) | cloud | T28, T30, T41 |
+| T43 | The peak of a fast move, and what it takes now | [market](market.md) | cloud | T19, T41 |
+| T44 | After a fast move, the premium against the rule | [measure](measure.md) | cloud; the run is **local** | gate A |
+| T45 | How often the peak comes back, and its check | [market](market.md) | cloud; the run is **local** | gate B, T43 |
+| T46 | The peak beside the contract, on the page | [page](page.md) | cloud | T42, T43, T44 passed |
 
 **The three gates:**
 

@@ -1,6 +1,6 @@
 # E34, stage 2: the market itself, 2,000 paths made again at every minute
 
-T14 to T25 and T34 of [the plan](README.md). It starts only when [the volatility rule](measure.md#the-pass-marks) has passed gate A. **[p]** marks a number the plan proposed and the operator approved with it.
+T14 to T25, T34, T41, T43 and T45 of [the plan](README.md). It starts only when [the volatility rule](measure.md#the-pass-marks) has passed gate A. **[p]** marks a number the plan proposed and the operator approved with it.
 
 **What it does.** Given what is known at one minute of a past day, it makes 2,000 ways the rest of the day could go, the index minute by minute and the volatility with it; finds the edges and the three lines; and prices any contract along all of them, and the whole chain along the lines. At the next minute it does it all again, with the same dice.
 
@@ -233,3 +233,31 @@ Near the expiry a Greek taken as a slope misleads: delta changes within a few po
 - **The move that makes good what time takes** by a minute u: how far the index must go, up and down, for the contract to be worth at u what it is worth now. It uses the rule with both its dials, since the index moves in it.
 
 Tests: in the settlement half hour, with half of the window gone, delta and gamma are what a hand calculation gives; the step up and the step down differ as gamma says; a call has no move down that makes it good; the move found, priced again, gives back the price. Control: one dial for both sides.
+
+### T43: the peak, and what it takes now
+
+`peak.rs`, for a contract and a minute, from what is known at that minute:
+
+- **The peak:** the highest price at the end of a minute **since the last fast move began,** its minute and the index then. A fast move is [measure.md](measure.md#after-a-fast-move)'s: 0.75% within 60 minutes, falls for a put, rises for a call, either for the at-the-money straddle. Without one there is no peak: the day's highest price of an option near the money is often its first minutes, when time value is largest, and says nothing about a move.
+- **What it takes now:** the index level at which the contract would be worth its peak again at this minute, by the rule with its dials for falls and rises. A fall lifts volatility, so the put needs a little less than time alone would ask; a rise lowers it, so the call needs a little more. Beyond 3% from the index, where the rule was never measured, there is no level but the words "further than 3%".
+- **Where the premium went:** the loss since the peak in rupees, in three parts that add up exactly: the index, the time, the contract's own volatility. Which part is worked out first would change the split, so each is the mean over the six orders.
+- **Reached again** means that the price at the end of a minute is at or above the peak. A tick inside a minute does not count, since nobody can count on filling there.
+
+It needs no path and no chance. The answers of T24 carry it for each contract asked for.
+
+Tests: an example by hand, 25,000 to 24,700, with its three parts; the level found, priced again, gives back the peak; with volatility held a put after a fall needs more and a call after a rise less; prices and index after the minute replaced by nonsense change nothing; a day without a fast move has no peak; a second fast move starts a new one; a price inside a minute above the peak changes nothing. Control: the peak since the open.
+
+### T45: how often the peak comes back
+
+For each contract with a peak, the share of the 2,000 paths on which the price at the end of a minute reaches it again before the close, and the minute by which half of those have. Every path carries its prices already (T19), so it is one comparison more.
+
+**Its own check, before any percentage is shown:** `check whatif paths --peaks`.
+
+- **Start:** on every free day with 0 or 1 day left, the first minute at which a fast move has given back a third of itself. That is known at that minute.
+- **One question a day** for a near and for a far option (0.5% and 2% from the index at the peak, proposed): was its peak reached again by the close? Judged are puts after falls and calls after rises; the other two are shown.
+- The days are put in three equal groups by the share the paths gave. In each the real number must lie within what whole days drawn again allow. **The limits are not fixed yet:** they are tried on made-up paths first and brought to the operator with what a right tool and a wrong one do under them, before any real day is asked.
+- What it can tell: a tool that says 20% where it is 35%. It does not notice 20% for 25%.
+
+Until it has passed, the page shows no such percentage (line 13 of [the plan](README.md#what-is-decided)).
+
+Tests: on paths made by hand the share and the minute are right; a path that touches the peak inside a minute only does not count; the start of the check does not move when the rest of the day is replaced; a market drawn from the tool's own paths passes and one whose paths come back twice as often fails. Control: start at the furthest point.
