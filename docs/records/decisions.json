@@ -763,26 +763,30 @@
       "id": "ENG-8",
       "group": "engine",
       "section": "1. The engine",
-      "text": "**The risk-free rate is the RBI policy repo rate, taken from RBI's own figures.** `tools/repo-rate` reads DBIE's Weekly Statistical Supplement Table 5 each week and dates each change by its MPC decision. The app reads that tool's folder after each close, and when an admin presses Import now on Admin → Rates. It enters each dated change as an unverified row marked as imported, and rewrites the market table from its date, as an admin's entry does. The import never changes a row an admin entered. A disagreement between RBI's figures and the table, and a change the tool could not date, show on Admin → Rates for the admin to act on; only a past change is entered by hand there (\"Enter this row\"). The admin is reminded when no import has read an observation fetched in the last 7 days and no admin row was entered in that time, or when the last import failed. IV and Greeks on a day use the rate in force that day; with none in force they are unknown (rule 7). Results carry no label for an unverified imported rate. tickvault's header `risk_free_rate` is decoded and kept for comparison, never used (was row 25).",
-      "since": "2026-12-08",
-      "status": "built 2026-12-08: the fetch tool 71a260c (tools/repo-rate); the app's import D76, 675ef42 to c10eb89; the live-folder check waits for the tool's install on beonedge",
+      "text": "**The risk-free rate is the RBI policy repo rate, taken from RBI's own figures.** `tools/repo-rate` reads DBIE's Weekly Statistical Supplement Table 5 each week and dates each change by its MPC decision. The app looks at that tool's folder once a minute while no session is open, weekends included, and reads each new content once, so Saturday's fetch is read on Saturday; an admin can also press Import now on Admin → Rates. It enters each dated change as an unverified row marked as imported, and rewrites the market table from its date, as an admin's entry does. The import never changes a row an admin entered. Admin → Rates opens with the rate in force and whether RBI's newest week says the same; each row says whether it agrees with RBI's figures, differs, was verified and by whom, or is not checked, and an admin can verify any row by hand. A disagreement between RBI's figures and the table, and a change the tool could not date, show there for the admin to act on; only a past change is entered by hand (\"Enter this row\"). The admin is reminded when no import has read an observation fetched in the last 8 days and no admin row was entered in that time, one weekly fetch and a day of grace, or when the last import failed. IV and Greeks on a day use the rate in force that day; with none in force they are unknown (rule 7). Results carry no label for an unverified imported rate. tickvault's header `risk_free_rate` is decoded and kept for comparison, never used (was row 25).",
+      "since": "2026-12-26",
+      "status": "built 2026-12-26: the import D76, the page's answer and the reading at once cee2755b; live with 2.0.0 (REL-8)",
       "state": "built",
       "by": "operator",
-      "on": "2026-12-08T06:18:27.980Z",
-      "said": "\"you can design and then save the script in the tools folder where the span files are and then we can get repo rates consistently\" (2026-12-08); \"Yes, plan it\"; on the plan with the main session's answers to its Q1-Q7, including ENG-8 replaced as written: \"Yes for d76\"",
+      "on": "2026-12-26T16:15:16.854Z",
+      "said": "\"yes, change the wording, and where do i verify it, give the exact link to that verify page\"; \"if such verification page not exists with a verification message, you can build it.\"; then, asked \"Shall I change the recorded decision to these two points and put the page on main? It goes live only when you say so.\" (the file read within a minute of the Saturday fetch and not only after Monday's close; the reminder after 8 days and not 7): \"also the repo rate page goes in with the what if build with version 2.0.0\"",
       "via": {
-        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude-opus-5-5"
+        "agent": "claude-opus-5-6"
       },
-      "confirmed": {
-        "at": "2026-12-08T04:01:58.411Z"
-      },
+      "paths": [
+        "crates/ssp-app/src/admin/rate_*.rs",
+        "crates/ssp-app/src/jobs/rate_import.rs",
+        "ui/src/pages/admin/Rate*.tsx",
+        "ui/src/pages/admin/AdminRatesPage.tsx",
+        "tools/repo-rate/**"
+      ],
       "statusVia": {
-        "session": "c66bcc58-2fb1-4b16-87cd-7b64e27e5f9b",
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
-        "agent": "claude-opus-5-5",
-        "at": "2026-12-08T06:18:27.980Z"
+        "agent": "claude-opus-5-6",
+        "at": "2026-12-26T16:15:16.854Z"
       }
     },
     {
@@ -8200,24 +8204,21 @@
       "id": "REL-8",
       "group": "platform",
       "section": "Releases",
-      "text": "**What if goes to live whole, as one release, and that release is 2.0.0** (2026-12-26): the simulator, its page, the Greeks at work, the peak of a fast move and the nights to the expiry (E34, all tasks before T35) ship together, and no part of the page reaches live before. It is a new chapter of the app: until now it tested strategies on the past, and What if shows what could have happened instead. Until then it is tried on the test stack. A fix that live needs in between goes out as a patch, which may carry the measuring command, since that is on main and no page shows it.",
+      "text": "**What if goes to live whole, as one release, and that release is 2.0.0** (2026-12-26): the simulator, its page, the Greeks at work, the peak of a fast move and the nights to the expiry (E34, all tasks before T35) ship together, and no part of the page reaches live before. It is a new chapter of the app: until now it tested strategies on the past, and What if shows what could have happened instead. **The repo rate page that says whether the rate is right (ENG-8) goes live with the same release** (2026-12-26). Until then both are tried on the test stack. A fix that live needs in between goes out as a patch, which may carry the measuring command, since that is on main and no page shows it, and leaves the repo rate page out.",
       "since": "2026-12-26",
       "status": "decided 2026-12-26, not built",
       "state": "decided, not built",
       "by": "operator",
-      "on": "2026-12-26T08:25:45.679Z",
-      "said": "\"i am thinking of making the what if engine ship with versioned 2.0.0 what are your thoughts on this one\", then, after the reasons for 1.13.0 and for 2.0.0: \"yes i would like to do this for tthe whatif engine cause if brings a lot to the table.\"",
+      "on": "2026-12-26T15:55:07.417Z",
+      "said": "\"i am thinking of making the what if engine ship with versioned 2.0.0 what are your thoughts on this one\", then, after the reasons for 1.13.0 and for 2.0.0: \"yes i would like to do this for tthe whatif engine cause if brings a lot to the table.\"; later the same day: \"also the repo rate page goes in with the what if build with version 2.0.0\"",
       "via": {
         "session": "203654be-e3b5-4446-91be-66c0faa33244",
         "track": "main",
         "agent": "claude-opus-5-6"
       },
-      "confirmed": {
-        "at": "2026-12-26T08:25:50.018Z"
-      },
       "accept": [
         "T34 is finished before T35",
-        "one release holds every page and route of What if",
+        "one release holds every page and route of What if, and the repo rate page",
         "the test stack has shown the whole of it to the operator first",
         "the release is tagged v2.0.0 and its notes say in the first line whether live can go back to the release before it"
       ],
@@ -8491,6 +8492,89 @@
         "with no growth the new rule is today's rule to the byte, and the usual smile of a year comes from the days before it"
       ],
       "paths": [
+        "crates/ssp-core/src/whatif/**"
+      ]
+    },
+    {
+      "id": "ENG-44",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if is prepared for days that turn** (2026-12-26): a hard fall, or a hard rise, and a full turn back within the day, with volatility cooling faster after the turn than the price rule says. It enters the plan as a test of the 2,000 paths. **What a turn is and both marks were fixed before any day was counted,** on made-up numbers alone.\n\n**A turn:** from 09:45 to 15:15 the index falls, or rises, by at least three quarters of a usual day's move, the India VIX of the start saying what is usual, and then takes back at least three quarters of that. Real days and paths are measured in the same way.\n\n**(1) Turns come as often:** the number of real days with a turn lies within what luck allows 98 times in 100 around what the paths expect. It catches paths that turn about a fifth too often or too rarely, not a tenth. It is a mark of gate B: if it fails the paths are wrong and the page waits.\n\n**(2) Volatility cools as widely:** for the hour after the low, or the high, of every such hard move, turned back or not, how much faster or slower than the rule volatility cools; each real day is placed among its own paths. Not too many real days at either edge and enough in the middle half, falls and rises each by itself, by bands a right tool meets 99 times in 100 each. On an expiry day the low must come before 14:00, since volatility cannot be read after 15:00. If it fails, only the premiums after the turn are hidden on the page, with the reason.\n\n**(3) The page** shows how many of the 2,000 paths fall and come back, and rise and fall back; what the at-the-money put and call and the contracts in view are worth on them now, at the turn and at the end; when the turn comes; and that which path will come is not foretold.\n\nNothing is tuned on 22 December 2026: that day was opened by hand for study and no test reads it. 3 February 2026 is an open day and counts as one of them, no more; what follows a shock at the open like that day's is shown apart and judges nothing. 2024 is judged once, by the same marks.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T14:37:58.988Z",
+      "said": "\"Yes, use them\", asked as: \"Do you accept these marks for days that turn?\", with the definition, both marks, what each catches and what happens if it fails; before it, at 19:58: \"Prepare What if for two-phase days like 22 December: a hard fall (or rise) and a full turn back, with volatility cooling faster than the rule. [...] add it to the plan as a test of the paths: (1) such turns appear as often as on real open days, (2) volatility's cooling after the low varies as widely as on real days, (3) the page shows how many of the 2,000 paths turn back and what a put and a call are worth on them. Fix the definition and marks before counting. Tune nothing on 22 December itself. also i think the same can be seen for 2026-02-03.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "confirmed": {
+        "at": "2026-12-26T15:08:48.994Z"
+      },
+      "accept": [
+        "the definition of a turn and both marks stand in market.md in a commit before the first day is counted",
+        "a made-up market whose paths turn too rarely, or whose volatility cools too evenly, fails the mark meant for it and no other",
+        "22 December 2026 is read by no test",
+        "the page says how many paths turn and that which of them comes is not foretold"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**",
+        "ui/**"
+      ]
+    },
+    {
+      "id": "ENG-45",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The measuring of What if prices eight options at a time** (2026-12-26), before the price rule is chosen, so that every run on real days still to come is shorter. It is the one formula written a second time, in plain safe Rust with its own exponential and logarithm, held to `greeks::black76` by a test over strikes, times, volatilities, calls and puts, the settlement's last half hour among them. Stored numbers of the measuring may change once in the last digit; results counted before stay as they were counted. `greeks::black76`, the backtest and the sweeps are untouched. No build setting that needs a newer processor, and no graphics unit: in the 64 bit this needs it is slower than the processor.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T16:36:20.887Z",
+      "said": "\"yes, add the eight at a time pricing now. also can we use our graphics card with openvino for the tests and calculations.\" (22:03), after: \"pricing eight options at a time cuts them to roughly 40%, on any machine\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "a test holds the new form to the one formula, calls and puts, inside the settlement half hour too",
+        "the report is the same to the byte on one thread and on four",
+        "a run on real days is measured before and after, and both reports differ in nothing but last digits"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "crates/ssp-core/src/greeks/**"
+      ]
+    },
+    {
+      "id": "ENG-46",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**A trial of What if on a running trading day, Monday 28 December 2026** (2026-12-26). (1) The code of the 2,000 paths, their prices and the drawing of one day (T16 to T20) may be built before 2024 is opened (gate A), as T14, T15 and T44 were; no gate and no test falls away, and no page is built before gates B and C. (2) 28 December 2026 is opened for looking alone: no test reads it and nothing is judged or tuned on it, as with 22 December 2026. **Of the days 18 to 24 December 2026 the trial may read the index's minutes and India VIX alone,** for yesterday's and last week's movement in the forecast of the day's size: no option price of them, and no test reads them. (3) The trial runs as a command away from live, on the day as far as it has gone, and says that the paths have not passed their tests yet. If it cannot be ready in an honest way by Sunday evening, it is left out.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T16:47:09.934Z",
+      "said": "\"i would prefer this to be ready by sunday such that if possible we can test the whatif engine with live data on monday trading session.\" (22:07); asked \"Go for the Monday trial?\": \"ok monday for the trial, but try to fit every work before it if possible i mean atleast for the trial version.\" (22:11); asked \"May Monday's trial read the index and India VIX of 18 to 24 December?\", with what is read and that no option price and no test uses them: \"Yes, index and VIX\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "no report of a test names 2026-12-28 or a day from 18 to 24 December 2026",
+        "the trial's output says that the paths are not tested yet",
+        "nothing runs on live or on the test stack during the session for it"
+      ],
+      "paths": [
+        "docs/plans/next/board/e34-what-if/**",
         "crates/ssp-core/src/whatif/**"
       ]
     }
@@ -8922,6 +9006,34 @@
       "was": "**The average decides whether the new form of What if's price rule (ENG-38) may enter by day** (2026-12-26). It changes the mark ENG-42 took over from ENG-38, before the run on real prices and after the number itself had been looked at. The form corrects what the rule gets wrong on the average, and that is what the 2,000 paths are built on; a mark that counts single moments mostly counts the noise of prices. By day it may enter if all of this holds, old rule and new on the very same options: (1) in the test of what time alone takes, both parts of the further-out options that failed become trusted, and no trusted part is lost; (2) in each of those two parts, and in all further-out parts by day together, the new rule lies nearer in at least 95 of 100 redraws of whole days; (3) single predictions do not get worse, neither near nor further out: the upper end of what they are missed by more is at most 0.5%, whole weeks drawn again. **That options 1 to 3% away are missed by at least 10% less is no longer asked by day; it is still worked out and printed.** The three marks of ENG-34 stay. Days that made nothing still have to confirm the form before 2.0.0. The night is settled by itself, with the nights.",
       "replaced": "2026-12-26, by ENG-43",
       "why": "The third condition allowed 0.5% further out as well. On made-up markets with prices as noisy as the real ones it refused a right form about every second time, since a rule that is right on the average does not also hit the middle of what can happen. Found and changed before any run on real prices."
+    },
+    {
+      "id": "ENG-44",
+      "group": "engine",
+      "was": "**What if is prepared for days that turn** (2026-12-26): a hard fall, or a hard rise, and a full turn back within the day, with volatility cooling faster after the turn than the price rule says. It enters the plan as a test of the 2,000 paths, in three parts: (1) such turns come about as often in the paths as on the real open days; (2) after the low, or the high, volatility cools as widely in the paths as on the real days; (3) the page shows how many of the 2,000 paths turn back, and what a put and a call are worth on them. **What a turn is, and the marks, are fixed before any day is counted,** and the marks are the operator's. Nothing is tuned on 22 December 2026: that day was opened by hand for study and no test judges it. 3 February 2026 is an open day and counts as one of them, no more.",
+      "replaced": "2026-12-26, by ENG-44",
+      "why": "the operator said yes to the definition of a turn and to both marks, before any day was counted"
+    },
+    {
+      "id": "ENG-8",
+      "group": "engine",
+      "was": "**The risk-free rate is the RBI policy repo rate, taken from RBI's own figures.** `tools/repo-rate` reads DBIE's Weekly Statistical Supplement Table 5 each week and dates each change by its MPC decision. The app reads that tool's folder after each close, and when an admin presses Import now on Admin → Rates. It enters each dated change as an unverified row marked as imported, and rewrites the market table from its date, as an admin's entry does. The import never changes a row an admin entered. A disagreement between RBI's figures and the table, and a change the tool could not date, show on Admin → Rates for the admin to act on; only a past change is entered by hand there (\"Enter this row\"). The admin is reminded when no import has read an observation fetched in the last 7 days and no admin row was entered in that time, or when the last import failed. IV and Greeks on a day use the rate in force that day; with none in force they are unknown (rule 7). Results carry no label for an unverified imported rate. tickvault's header `risk_free_rate` is decoded and kept for comparison, never used (was row 25).",
+      "replaced": "2026-12-26, by ENG-8",
+      "why": "The page never said whether the rate in force is RBI's, and a file fetched on Saturday waited for Monday's close while the reminder already asked for it after 7 days (2026-12-26)."
+    },
+    {
+      "id": "REL-8",
+      "group": "platform",
+      "was": "**What if goes to live whole, as one release, and that release is 2.0.0** (2026-12-26): the simulator, its page, the Greeks at work, the peak of a fast move and the nights to the expiry (E34, all tasks before T35) ship together, and no part of the page reaches live before. It is a new chapter of the app: until now it tested strategies on the past, and What if shows what could have happened instead. Until then it is tried on the test stack. A fix that live needs in between goes out as a patch, which may carry the measuring command, since that is on main and no page shows it.",
+      "replaced": "2026-12-26, by REL-8",
+      "why": "The operator put the repo rate page into the same release (2026-12-26)."
+    },
+    {
+      "id": "ENG-46",
+      "group": "engine",
+      "was": "**A trial of What if on a running trading day, Monday 28 December 2026** (2026-12-26). (1) The code of the 2,000 paths, their prices and the drawing of one day (T16 to T20) may be built before 2024 is opened (gate A), as T14, T15 and T44 were; no gate and no test falls away, and no page is built before gates B and C. (2) 28 December 2026 is opened for looking alone: no test reads it and nothing is judged or tuned on it, as with 22 December 2026. (3) The trial runs as a command away from live, on the day as far as it has gone, and says that the paths have not passed their tests yet. If it cannot be ready in an honest way by Sunday evening, it is left out.",
+      "replaced": "2026-12-26, by ENG-46",
+      "why": "The operator opened the index's minutes and India VIX of 18 to 24 December 2026 for the trial (2026-12-26)."
     }
   ]
 }

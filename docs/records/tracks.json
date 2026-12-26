@@ -4571,6 +4571,44 @@
         "agent": "claude-opus-5-6"
       },
       "openedAt": "2026-12-25T23:31:19.812Z"
+    },
+    {
+      "name": "ratecheck",
+      "branch": "track/ratecheck",
+      "worktree": ".temp/worktrees/ratecheck",
+      "purpose": "Admin, Repo rate says plainly whether each rate is right, and a new RBI file is read as soon as it lies there",
+      "paths": [
+        "crates/ssp-app",
+        "ui",
+        "tests",
+        "docs",
+        "tools/repo-rate"
+      ],
+      "openedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "openedAt": "2026-12-26T15:22:20.194Z",
+      "closedAt": "2026-12-26T16:15:04.710Z",
+      "closedBy": {
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "keptFolders": [
+        ".temp/closed/ratecheck"
+      ],
+      "widened": [
+        {
+          "paths": [
+            "tools/repo-rate"
+          ],
+          "by": {
+            "track": "main",
+            "agent": "claude-opus-5-6"
+          },
+          "at": "2026-12-26T15:56:47.274Z"
+        }
+      ]
     }
   ]
 }
