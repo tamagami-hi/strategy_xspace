@@ -3,6 +3,7 @@ use crate::whatif::cooling::{CooledSeen, cooling_marks};
 use crate::whatif::judging::{Answered, DECIDES, every_start};
 use crate::whatif::mark::Mark;
 use crate::whatif::parts::{Part, Parts};
+use crate::whatif::peaks::{PeaksSeen, peaks_json};
 use crate::whatif::pin::{PinSeen, pin_mark};
 use crate::whatif::priced_seen::{PricedSeen, holds, priced_marks};
 use crate::whatif::ranges::{Gate, THIRDS, gate, groups_without_a_day, marks};
@@ -186,6 +187,10 @@ pub fn judged(found: &[Answered<Parts>], asked: &[Part]) -> Judged {
     if asked.contains(&Part::Reached) {
         let reached: Vec<ReachedSeen> = all.every(|parts| parts.reached.as_ref());
         json.insert("lines_reached".to_string(), reached_json(&reached));
+    }
+    if asked.contains(&Part::Peaks) {
+        let peaks: Vec<PeaksSeen> = all.every(|parts| parts.peaks.as_ref());
+        json.insert("peaks_that_came_back".to_string(), peaks_json(&peaks));
     }
     let mut blind = None;
     if asked.contains(&Part::Blind) {

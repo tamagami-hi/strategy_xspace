@@ -390,10 +390,10 @@ Tests: an example by hand, 25,000 to 24,700, with its three parts; the level fou
 
 For each contract with a peak, the share of the 2,000 paths on which the price at the end of a minute reaches it again before the close, and the minute by which half of those have. Every path carries its prices already (T19), so it is one comparison more.
 
-**Its own check, before any percentage is shown:** `check whatif paths --peaks`.
+**Its own check, before any percentage is shown:** the part `peaks` of `check whatif paths`.
 
 - **Start:** on every free day with 0 or 1 day left, the first minute at which a fast move has given back a third of itself. That is known at that minute.
-- **One question a day** for a near and for a far option (0.5% and 2% from the index at the peak, proposed): was its peak reached again by the close? Judged are puts after falls and calls after rises; the other two are shown.
+- **One question a day,** of the first fast move, down or up, that has given back a third, from 09:45 on; on an expiry day before 15:00, and never in the last quarter of an hour. For a near and for a far option (0.5% and 2% from the index at the move's furthest point, proposed): was its peak reached again by the close? Judged are puts after falls and calls after rises; the other two are shown.
 - **Four counts judge:** puts after falls and calls after rises, near and far. The number of days on which the peak came back must lie within what a tool whose shares are right would meet in **98 of 100** tries, worked out from the shares themselves. Decided by the operator on 26 December 2026, before any real day was asked (ENG-36).
 - **What that tells,** tried on 3,000 made-up fast days, 93 falls and 106 rises a history, as many as give back a third in time: a right tool passes all four in 95 of 100. One whose days are really 35% wilder than its paths passes in 2, really 20% calmer in 21, 20% wilder in 33, and one that lets the shock fade although it stays in 42. So it catches a tool that is clearly wrong and not one that is a little off. Limits tight enough to catch more would fail a right tool too often.
 - **Shown beside it:** the days in three equal groups by the share the paths gave, each with its count. As judges they catch less at the same price for a right tool.

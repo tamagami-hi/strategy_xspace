@@ -68,6 +68,7 @@ pub mod past_file;
 pub mod past_table;
 pub mod paths;
 pub mod paths_report;
+pub mod peaks;
 pub mod picture;
 pub mod picture_report;
 mod picture_steps;

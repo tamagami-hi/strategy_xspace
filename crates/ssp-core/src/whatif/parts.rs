@@ -3,13 +3,15 @@ use crate::whatif::behind::Form;
 use crate::whatif::blind::{BlindSeen, blind_seen};
 use crate::whatif::cooling::{CooledSeen, cooled_seen};
 use crate::whatif::judging::{Answered, DECIDES, Judging, Start, every_start};
+use crate::whatif::peaks::{GivenBack, PeaksSeen, closes_of, given_back, peaks_seen};
 use crate::whatif::pin::{PIN_START, PinSeen, most_open_interest, pin_seen};
 use crate::whatif::played::PlayedDay;
-use crate::whatif::priced_seen::{PricedSeen, priced_seen};
+use crate::whatif::priced_seen::{MOST_DAYS_LEFT, PricedSeen, priced_seen};
 use crate::whatif::reached::{ReachedSeen, reached_seen};
 use crate::whatif::seen::{Seen, day_seen};
 use crate::whatif::small_seen::{SmallSeen, small_seen};
 use crate::whatif::smiles::Smiles;
+use crate::whatif::spot::Hours;
 use crate::whatif::ten::{KeptPicture, TenSeen, ten_seen};
 
 pub const READINGS: [usize; 4] = [90, 150, 210, 270];
@@ -24,10 +26,11 @@ pub enum Part {
     Pin,
     Reached,
     Blind,
+    Peaks,
 }
 
 impl Part {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Marks,
         Self::Prices,
         Self::Ten,
@@ -36,6 +39,7 @@ impl Part {
         Self::Pin,
         Self::Reached,
         Self::Blind,
+        Self::Peaks,
     ];
 
     pub fn name(self) -> &'static str {
@@ -48,6 +52,7 @@ impl Part {
             Self::Pin => "pin",
             Self::Reached => "reached",
             Self::Blind => "blind",
+            Self::Peaks => "peaks",
         }
     }
 
@@ -60,7 +65,7 @@ impl Part {
             Self::Marks | Self::Prices | Self::Cooling => every_start(),
             Self::Ten => std::iter::once(DECIDES).chain(READINGS).collect(),
             Self::Small | Self::Reached | Self::Blind => vec![DECIDES],
-            Self::Pin => vec![],
+            Self::Pin | Self::Peaks => vec![],
         }
     }
 }
@@ -75,6 +80,7 @@ pub struct Parts {
     pub pin: Option<PinSeen>,
     pub reached: Option<ReachedSeen>,
     pub blind: Option<BlindSeen>,
+    pub peaks: Option<PeaksSeen>,
 }
 
 #[derive(Default)]
@@ -140,5 +146,23 @@ pub fn parts_of(
             }
         }));
     }
+    if asked.contains(&Part::Peaks) {
+        let again = peak_start(judging, day);
+        found.extend(again.into_iter().flat_map(|again| {
+            judging.on(day, (&[form], &[again.start]), |start| Parts {
+                peaks: peaks_seen(start, again).ok(),
+                ..Parts::default()
+            })
+        }));
+    }
     found
+}
+
+fn peak_start(judging: &Judging<'_>, day: &CandleReplayDay) -> Option<GivenBack> {
+    let (known, date) = (judging.around.known, PlayedDay::date(day));
+    let expiry = day.expiry()?;
+    let days = known.trading.going_on(expiry).through(date, expiry)?.len() - 1;
+    let hours = Hours::of(known.sessions, known.index, date)?;
+    let near = days <= MOST_DAYS_LEFT;
+    near.then(|| given_back(&closes_of(day, hours), days))?
 }
