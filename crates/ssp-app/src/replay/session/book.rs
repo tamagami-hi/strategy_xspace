@@ -29,6 +29,10 @@ impl<D: StepDay> Session<'_, D> {
             }
             other => other,
         };
+        let orders = matches!(asked, BookAsked::Place(_) | BookAsked::Import(_));
+        if orders && self.drawing.is_some() {
+            return Err(Refusal::WhatIfAttached);
+        }
         let second = self.replay.second();
         self.quotes_at(second);
         let manual = self.manual.as_mut().ok_or(Refusal::StrategyAttached)?;

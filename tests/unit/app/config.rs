@@ -220,6 +220,15 @@ fn the_candle_folder_is_read_and_unset_leaves_the_rest_complete() {
 }
 
 #[test]
+fn the_folder_of_the_what_if_is_read_and_unset_leaves_the_rest_complete() {
+    let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
+    assert_eq!((&config.whatif_dir, config.is_complete()), (&None, true));
+    let set = with(&[("SSP_WHATIF_DIR", "/app/data/whatif")]);
+    let config = AppConfig::from_lookup(lookup(&set)).unwrap();
+    assert_eq!(config.whatif_dir, Some(PathBuf::from("/app/data/whatif")));
+}
+
+#[test]
 fn replay_and_trial_limits_use_only_the_planned_operational_defaults() {
     let config = AppConfig::from_lookup(lookup(&REQUIRED_SET)).unwrap();
     assert_eq!(

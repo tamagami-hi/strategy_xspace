@@ -10,6 +10,7 @@ use time::{Date, OffsetDateTime};
 const PAISE: i64 = 100;
 const ATTACHED: &str =
     "a manual book is kept only on a replay with no strategy, and this replay follows one";
+const WHAT_IF: &str = "no order is placed on a replay with a what-if: take the what-if off first";
 const NO_CHAIN: &str = "the day has no option chain: a stock's day holds its last price, and a candle day with no chain file its spot";
 const NO_FUTURE: &str = "the replay's day holds no future";
 const OFF_AXIS: &str = "its strike is not on that second's frame";
@@ -28,6 +29,7 @@ pub enum NoPrice {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
     StrategyAttached,
+    WhatIfAttached,
     NoChain,
     NoFuture {
         why: NoFutures,
@@ -198,6 +200,7 @@ impl Refusal {
     pub fn code(&self) -> &'static str {
         match self {
             Self::StrategyAttached => "strategy_attached",
+            Self::WhatIfAttached => "what_if_attached",
             Self::NoChain => "no_chain",
             Self::NoFuture { .. } => "no_future",
             Self::OtherExpiry { .. } | Self::OtherFutures { .. } | Self::NotInDay { .. } => {
@@ -229,6 +232,7 @@ impl Refusal {
     pub fn words(&self) -> String {
         match self {
             Self::StrategyAttached => ATTACHED.to_string(),
+            Self::WhatIfAttached => WHAT_IF.to_string(),
             Self::NoChain => NO_CHAIN.to_string(),
             Self::NoFuture { why } => no_future(why),
             Self::OtherExpiry { asked, held } => {

@@ -1,0 +1,155 @@
+use crate::check_whatif_exam::chosen;
+use crate::check_whatif_redraw::FORM;
+use crate::config::AppConfig;
+use crate::db::tables::{self, TablesError};
+use crate::replay::whatif::drawer::Drawer;
+use sqlx::PgPool;
+use ssp_core::tables::{HolidayRow, RiskFreeRateRow, SessionRow};
+use ssp_core::whatif::answered::{Answered, Method};
+use ssp_core::whatif::clock::LeastDays;
+use ssp_core::whatif::days::Index;
+use ssp_core::whatif::ground::Ground;
+use ssp_core::whatif::held::Tables;
+use ssp_core::whatif::known::NotKnown;
+use ssp_core::whatif::lock::RULE_FILE;
+use ssp_core::whatif::past_file::read_past;
+use ssp_core::whatif::past_table::PastTable;
+use ssp_core::whatif::rule::ChosenRule;
+use ssp_core::whatif::start::{NoStart, Start};
+use std::path::PathBuf;
+use std::sync::Arc;
+use time::Date;
+use tokio::sync::watch;
+
+const MINUTES: &str = "minutes";
+const READING_THREADS: usize = 2;
+
+pub struct Folders {
+    pub whatif: PathBuf,
+    pub candles: PathBuf,
+}
+
+pub struct Rows {
+    pub sessions: Vec<SessionRow>,
+    pub rates: Vec<RiskFreeRateRow>,
+    pub holidays: Vec<HolidayRow>,
+}
+
+#[derive(Debug)]
+pub struct Installed {
+    pub rule: ChosenRule,
+    pub answered: Answered,
+    pub table: PastTable,
+    pub ground: Ground,
+    pub candles: PathBuf,
+}
+
+impl Installed {
+    pub fn read(folders: &Folders, rows: &Rows) -> Result<Self, String> {
+        let chosen = chosen(&folders.whatif.join(RULE_FILE))?;
+        let made_on = &chosen.rule.made_on;
+        let index = Index::from_name(made_on);
+        let index = index.ok_or_else(|| format!("the rule was made on {made_on}"))?;
+        let method = Method::of(chosen.rule.form, chosen.rule.version, FORM);
+        let answered = Answered::read(&folders.whatif, method, &chosen.sha256)?;
+        let table = folders.whatif.join(MINUTES);
+        let table = table.join(format!("{}.parquet", index.name()));
+        let past = read_past(&table).map_err(|error| format!("{}: {error}", table.display()))?;
+        let tables = Tables {
+            sessions: &rows.sessions,
+            rates: &rows.rates,
+            holidays: &rows.holidays,
+            admin_sha256: &chosen.rule.inputs.admin_sha256,
+        };
+        let least = LeastDays::PLAN;
+        let ground = Ground::read(&folders.candles, index, tables, least, READING_THREADS);
+        Ok(Self {
+            table: PastTable::of(&past),
+            ground: ground.map_err(|error| error.to_string())?,
+            rule: chosen.rule,
+            answered,
+            candles: folders.candles.clone(),
+        })
+    }
+
+    pub fn start(&self, date: Date, expiry: Date) -> Result<Start, NoStart> {
+        let open = self.answered.may_start(self.ground.index(), date);
+        if open && self.rule.for_day(date).is_none() {
+            let begins = self.rule.years.iter().map(|held| held.year).min();
+            return Err(match begins.is_some_and(|first| date.year() < first) {
+                true => NoStart::BeforeTheRule(date),
+                false => NotKnown::NoRule.into(),
+            });
+        }
+        let held = (&self.ground, &self.table, &self.answered);
+        Start::of(held, &self.candles, (date, expiry), FORM)
+    }
+}
+
+pub struct Desk {
+    pub installed: Arc<Installed>,
+    pub drawer: Arc<Drawer>,
+}
+
+impl Desk {
+    pub fn sharing(installed: Arc<Installed>) -> Self {
+        let drawer = Arc::new(Drawer::default());
+        let (held, working) = (Arc::clone(&installed), Arc::clone(&drawer));
+        std::thread::spawn(move || working.work(&held));
+        Self { installed, drawer }
+    }
+}
+
+impl Drop for Desk {
+    fn drop(&mut self) {
+        self.drawer.close();
+    }
+}
+
+#[derive(Clone)]
+pub struct WhatIf(watch::Receiver<Option<Arc<Desk>>>);
+
+impl WhatIf {
+    pub async fn start(config: &AppConfig, pool: Option<&PgPool>) -> Result<Self, TablesError> {
+        let folders = config.whatif_dir.clone().zip(config.candles_dir.clone());
+        let Some(((whatif, candles), pool)) = folders.zip(pool) else {
+            tracing::info!(
+                "what if: SSP_WHATIF_DIR or SSP_CANDLES_DIR is unset, so no rule is offered"
+            );
+            return Ok(Self::absent());
+        };
+        let rows = Rows {
+            sessions: tables::sessions(pool).await?,
+            rates: tables::risk_free_rates(pool).await?,
+            holidays: tables::holidays(pool).await?,
+        };
+        Ok(Self::reading(Folders { whatif, candles }, rows))
+    }
+
+    pub fn absent() -> Self {
+        Self(watch::channel(None).1)
+    }
+
+    pub fn reading(folders: Folders, rows: Rows) -> Self {
+        let (told, held) = watch::channel(None);
+        tokio::task::spawn_blocking(move || match Installed::read(&folders, &rows) {
+            Ok(installed) => {
+                let days = installed.ground.trading().dates().len();
+                tracing::info!("what if: the rule is installed, {days} trading days are held");
+                told.send_replace(Some(Arc::new(Desk::sharing(Arc::new(installed)))));
+            }
+            Err(why) => tracing::warn!("what if: no rule is offered: {why}"),
+        });
+        Self(held)
+    }
+
+    pub async fn desk(&self) -> Option<Arc<Desk>> {
+        let mut held = self.0.clone();
+        let found = held.wait_for(Option::is_some).await;
+        found.ok().and_then(|found| found.clone())
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/app/replay/whatif/installed.rs"]
+pub(crate) mod tests;

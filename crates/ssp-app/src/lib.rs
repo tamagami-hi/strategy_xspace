@@ -69,6 +69,7 @@ use jobs::room::Machine;
 use jobs::runner::Runner;
 use jobs::sweep::{self, Sweeper};
 use jobs::transcode::{self, Transcoder};
+use replay::whatif::installed::WhatIf;
 use serde_json::json;
 use sqlx::{Connection, PgPool};
 use std::collections::HashMap;
@@ -205,6 +206,7 @@ pub async fn run_with(
     if matches!(config.access, AccessMode::Required(_)) && config.mcp_access.is_none() {
         tracing::info!("MCP: SSP_MCP_ACCESS_AUD is unset, so /api/mcp refuses everyone");
     }
+    let what_if = WhatIf::start(&config, pool.as_ref()).await?;
     let state = AppState {
         configured: config.is_complete(),
         db: pool,
@@ -229,6 +231,7 @@ pub async fn run_with(
         chain_expiries,
         lot_rises,
         undated_rates: Arc::default(),
+        what_if,
     };
     state.stock_lists.fill(state.db.clone());
     let app = http::router(state, &config.ui_dir);

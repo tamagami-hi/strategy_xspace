@@ -1,0 +1,112 @@
+use super::*;
+use crate::replay::whatif::whatif_world::{DAY, EXPIRY, World, holidays};
+use ssp_core::exchange::Exchange;
+use ssp_core::tables::Segment;
+use std::sync::{Mutex, PoisonError, Weak};
+use time::macros::{date, time};
+
+pub(crate) struct Ready {
+    pub(crate) world: World,
+    pub(crate) installed: Arc<Installed>,
+}
+
+pub(crate) fn rows() -> Rows {
+    let row = |segment, close, effective_from| SessionRow {
+        id: 1,
+        exchange: Exchange::Nse,
+        segment,
+        open: time!(9:15),
+        close,
+        expiring_index_close: None,
+        effective_from,
+        verified: true,
+        on_date: None,
+    };
+    let (first, auctions) = (date!(2020 - 01 - 01), date!(2026 - 08 - 03));
+    Rows {
+        sessions: vec![
+            row(Segment::Fo, time!(15:30), first),
+            row(Segment::Cm, time!(15:30), first),
+            row(Segment::Fo, time!(15:40), auctions),
+            row(Segment::Cm, time!(15:15), auctions),
+        ],
+        rates: vec![RiskFreeRateRow {
+            id: 1,
+            effective_from: first,
+            rate_ppb: 60_000_000,
+        }],
+        holidays: holidays(),
+    }
+}
+
+pub(crate) fn folders(world: &World) -> Folders {
+    Folders {
+        whatif: world.folder(),
+        candles: world.candles(),
+    }
+}
+
+impl Ready {
+    pub(crate) fn new(world: World) -> Self {
+        let installed = Installed::read(&folders(&world), &rows()).unwrap();
+        Self {
+            world,
+            installed: Arc::new(installed),
+        }
+    }
+
+    pub(crate) fn shared() -> Arc<Self> {
+        static HELD: Mutex<Weak<Ready>> = Mutex::new(Weak::new());
+        let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(ready) = held.upgrade() {
+            return ready;
+        }
+        let ready = Arc::new(Self::new(World::new()));
+        *held = Arc::downgrade(&ready);
+        ready
+    }
+
+    pub(crate) fn start(&self) -> Arc<Start> {
+        Arc::new(self.installed.start(DAY, EXPIRY).unwrap())
+    }
+}
+
+#[test]
+fn what_is_installed_starts_a_free_day_and_names_why_another_does_not() {
+    let ready = Ready::shared();
+    let start = ready.start();
+    assert_eq!((start.day.date, start.day.days_left), (DAY, 2));
+    let refused = |date| ready.installed.start(date, date).unwrap_err().name();
+    assert_eq!(refused(date!(2024 - 06 - 04)), "locked");
+    assert_eq!(refused(date!(2026 - 12 - 22)), "locked");
+    assert_eq!(refused(date!(2023 - 03 - 16)), "before_the_rule");
+    assert_eq!(refused(date!(2025 - 03 - 13)), "unread");
+}
+
+#[test]
+fn a_part_that_is_not_there_is_named_and_nothing_is_installed() {
+    let ready = Ready::shared();
+    let empty = tempfile::tempdir().unwrap();
+    let at = |whatif: PathBuf| {
+        let candles = ready.world.candles();
+        Installed::read(&Folders { whatif, candles }, &rows()).unwrap_err()
+    };
+    assert!(at(empty.path().to_path_buf()).contains("rule.json"));
+    std::fs::copy(ready.world.rule(), empty.path().join("rule.json")).unwrap();
+    let why = at(empty.path().to_path_buf());
+    assert!(why.contains("NIFTY.parquet"), "{why}");
+}
+
+#[tokio::test]
+async fn a_caller_waits_for_the_reading_and_learns_when_there_is_no_rule() {
+    assert!(WhatIf::absent().desk().await.is_none());
+    let ready = Ready::shared();
+    let reading = WhatIf::reading(folders(&ready.world), rows());
+    let desk = reading.desk().await.unwrap();
+    assert_eq!(desk.installed.rule.made_on, "NIFTY");
+    let nowhere = Folders {
+        whatif: ready.world.path().join("nowhere"),
+        candles: ready.world.candles(),
+    };
+    assert!(WhatIf::reading(nowhere, rows()).desk().await.is_none());
+}

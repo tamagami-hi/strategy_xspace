@@ -1,0 +1,87 @@
+pub mod drawer;
+pub mod engine;
+pub mod installed;
+pub mod shelf;
+
+use crate::replay::whatif::drawer::Drawer;
+use crate::replay::whatif::shelf::Shelf;
+use crate::replay::{Command, ControlError, Handle};
+use ssp_core::whatif::known::NotKnown;
+use ssp_core::whatif::start::Start;
+use std::sync::Arc;
+use tokio::sync::oneshot;
+
+const FOLLOWS: &str =
+    "a what-if is kept only on a replay with no strategy, and this replay follows one";
+const HAS_ORDERS: &str = "a what-if is kept only on a replay with no orders";
+const NO_MINUTE_YET: &str = "no minute of the day has ended yet";
+const NONE_LEFT: &str = "no minute of the day is left to draw";
+
+pub enum WhatIfAsked {
+    Set {
+        start: Arc<Start>,
+        seed: u64,
+        drawer: Arc<Drawer>,
+    },
+    Drop,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotSet {
+    FollowsAStrategy,
+    HasOrders,
+    NoMinuteYet,
+    TooLate,
+    NotKnown(NotKnown),
+}
+
+impl Handle {
+    pub fn shelf(&self) -> &Arc<Shelf> {
+        &self.what_if
+    }
+
+    pub async fn what_if(&self, asked: WhatIfAsked) -> Result<Result<u64, NotSet>, ControlError> {
+        let (reply, answer) = oneshot::channel();
+        let sent = self.commands.send(Command::WhatIf(asked, reply));
+        sent.map_err(|_| ControlError::Closed)?;
+        answer.await.map_err(|_| ControlError::Closed)
+    }
+}
+
+impl NotSet {
+    pub fn is_a_conflict(self) -> bool {
+        matches!(self, Self::FollowsAStrategy | Self::HasOrders)
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::FollowsAStrategy => "strategy_attached",
+            Self::HasOrders => "has_orders",
+            Self::NoMinuteYet => NotKnown::NoMinute.name(),
+            Self::TooLate => "too_late",
+            Self::NotKnown(why) => why.name(),
+        }
+    }
+
+    pub fn words(self) -> String {
+        match self {
+            Self::FollowsAStrategy => FOLLOWS.to_string(),
+            Self::HasOrders => HAS_ORDERS.to_string(),
+            Self::NoMinuteYet => NO_MINUTE_YET.to_string(),
+            Self::TooLate => NONE_LEFT.to_string(),
+            Self::NotKnown(why) => why.to_string(),
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/support/whatif_files.rs"]
+mod whatif_files;
+
+#[cfg(test)]
+#[path = "../../../../tests/support/whatif_world.rs"]
+mod whatif_world;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/whatif/session.rs"]
+mod session;

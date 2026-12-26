@@ -47,6 +47,7 @@ fn state_with(configured: bool, gate: AccessGate) -> AppState {
         chain_expiries: Arc::default(),
         lot_rises: Arc::default(),
         undated_rates: Arc::default(),
+        what_if: crate::replay::whatif::installed::WhatIf::absent(),
     }
 }
 

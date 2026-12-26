@@ -28,7 +28,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use ssp_core::archive::chain::columns::{Column, PriceField};
+use ssp_core::archive::chain::columns::{Column, PriceField, QuantityField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::archive::layout::{INDICES, MatrixKind, Underlying, matrix_day_files};
 use ssp_core::exchange::{UnderlyingKind, exchange_of};
@@ -47,6 +47,11 @@ pub struct NewReplay {
     pub run_id: Option<Uuid>,
 }
 
+const PRICE_AND_VOLUME: [Column; 2] = [
+    Column::Price(PriceField::Ltp),
+    Column::Quantity(QuantityField::Volume),
+];
+
 type DayOpened = (Option<DayColumns>, Option<Attached>);
 
 fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpened, ApiError> {
@@ -54,7 +59,7 @@ fn day_with(opening: &Opening<'_>, attached: Option<Attached>) -> Result<DayOpen
         trusted(opening)?;
     }
     let columns = attached.as_ref().map_or_else(
-        || vec![Column::Price(PriceField::Ltp)],
+        || PRICE_AND_VOLUME.to_vec(),
         |attached| columns_of(&attached.document),
     );
     let (sources, cache) = (opening.sources, opening.cache.clone());

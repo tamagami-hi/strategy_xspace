@@ -3,6 +3,7 @@ pub mod after_report;
 pub mod alike;
 pub mod alone;
 pub mod along;
+pub mod answered;
 pub mod average;
 pub mod back;
 pub mod behind;
@@ -36,6 +37,7 @@ pub mod fast;
 pub mod followed;
 pub mod following;
 pub mod form;
+pub mod ground;
 pub mod grown;
 pub mod growth;
 pub mod halt;
@@ -99,6 +101,7 @@ pub mod span;
 pub mod spot;
 mod spots;
 pub mod spreads;
+pub mod start;
 pub mod steps;
 pub mod still;
 pub mod ten;
@@ -124,3 +127,11 @@ pub(crate) mod made;
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/quoted.rs"]
 pub(crate) mod quoted;
+
+#[cfg(test)]
+#[path = "../../../../tests/support/whatif_files.rs"]
+mod whatif_files;
+
+#[cfg(test)]
+#[path = "../../../../tests/support/whatif_world.rs"]
+pub(crate) mod whatif_world;

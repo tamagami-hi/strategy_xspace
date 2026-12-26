@@ -32,3 +32,6 @@ pub mod tables;
 pub mod validation;
 pub mod view;
 pub mod whatif;
+
+#[cfg(test)]
+extern crate self as ssp_core;

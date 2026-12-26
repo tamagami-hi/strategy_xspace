@@ -1,0 +1,132 @@
+use super::*;
+use crate::archive::chain::columns::{Column, PriceField};
+use crate::archive::chain::day::DayColumns;
+use crate::archive::layout::Underlying;
+use crate::candles::replay_day::CandleReplayDay;
+use crate::whatif::answered::{Answer, Method};
+use crate::whatif::clock::LeastDays;
+use crate::whatif::days::Index;
+use crate::whatif::held::Tables;
+use crate::whatif::lock::Question;
+use crate::whatif::looking::IndexLent;
+use crate::whatif::past_file::read_past;
+use crate::whatif::spot::tests::sessions;
+use crate::whatif::whatif_world::{DAY, EXPIRY, World, ends, holidays, levels, rule};
+use time::macros::date;
+
+const FORM: Form = Form {
+    run: 120,
+    remembers: true,
+    one_size: false,
+};
+const LTP: Column = Column::Price(PriceField::Ltp);
+
+struct Held {
+    world: World,
+    ground: Ground,
+    table: PastTable,
+}
+
+impl Held {
+    fn new() -> Self {
+        let world = World::new();
+        let (sessions, holidays) = (sessions(), holidays());
+        let rates = [crate::tables::RiskFreeRateRow {
+            id: 1,
+            effective_from: date!(2020 - 01 - 01),
+            rate_ppb: 60_000_000,
+        }];
+        let tables = Tables {
+            sessions: &sessions,
+            rates: &rates,
+            holidays: &holidays,
+            admin_sha256: "ad",
+        };
+        let least = LeastDays::PLAN;
+        let ground = Ground::read(&world.candles(), Index::Nifty, tables, least, 2).unwrap();
+        let table = PastTable::of(&read_past(&world.table()).unwrap());
+        Self {
+            world,
+            ground,
+            table,
+        }
+    }
+
+    fn start(&self, date: Date, expiry: Date) -> Result<Start, NoStart> {
+        let answered = Answered::default();
+        let held = (&self.ground, &self.table, &answered);
+        Start::of(held, &self.world.candles(), (date, expiry), FORM)
+    }
+}
+
+fn nifty() -> Underlying {
+    Underlying::from_name("NIFTY").unwrap()
+}
+
+#[test]
+fn a_day_starts_from_its_evening_its_week_and_the_days_before_it() {
+    let held = Held::new();
+    let start = held.start(DAY, EXPIRY).unwrap();
+    assert_eq!((start.day.date, start.day.days_left), (DAY, 2));
+    assert_eq!(start.hours().close, ends(360), "the index stops at 15:15");
+    assert!(start.behind.knows_lately());
+    assert!(start.behind.alike().len() > 100);
+    let columns = [
+        LTP,
+        Column::Quantity(crate::archive::chain::columns::QuantityField::Volume),
+    ];
+    let minutes = CandleReplayDay::open_index(&held.world.candles(), nifty(), DAY, &[LTP]).unwrap();
+    let seconds = DayColumns::open(&held.world.archive(), nifty(), DAY, &columns).unwrap();
+    let known = start.known(&minutes, ends(31)).unwrap();
+    assert_eq!(start.known(&seconds, ends(31)).unwrap(), known);
+    let evening = levels(date!(2026 - 08 - 27))[375] as f64 / 100.0;
+    assert_eq!(
+        (known.evening().index, known.evening().vix),
+        (evening, 14.0)
+    );
+    assert_eq!(
+        start.known(&minutes, ends(360)).unwrap_err(),
+        NotKnown::NoMinute
+    );
+}
+
+#[test]
+fn a_locked_day_or_one_whose_evening_is_locked_never_starts() {
+    let held = Held::new();
+    let locked = |date, expiry| held.start(date, expiry).unwrap_err();
+    let september = date!(2026 - 09 - 01);
+    assert_eq!(locked(september, september), NoStart::Locked(september));
+    let refused = locked(date!(2026 - 12 - 28), date!(2026 - 12 - 29));
+    assert_eq!(refused, NoStart::Locked(date!(2026 - 12 - 28)));
+    assert_eq!(refused.name(), "locked");
+}
+
+#[test]
+fn a_day_whose_evening_cannot_be_read_is_unread_and_says_which() {
+    let held = Held::new();
+    let evening = "1MIN/INDEX/NSE/INDIAVIX/2026/2026-08-27.bin.zst";
+    std::fs::remove_file(held.world.candles().join(evening)).unwrap();
+    let refused = held.start(DAY, EXPIRY).unwrap_err();
+    assert_eq!(refused.name(), "unread");
+    assert!(refused.to_string().contains("2026-08-27"), "{refused}");
+    let refused = held.start(DAY, date!(2027 - 01 - 05)).unwrap_err();
+    assert_eq!(refused.name(), "unread", "{refused}");
+}
+
+#[test]
+fn the_week_of_a_day_whose_question_passed_is_lent_to_its_start() {
+    let dates = [date!(2026 - 12 - 24), date!(2026 - 12 - 29)];
+    let method = Method::of(rule(&[2026]).form, 1, FORM);
+    let answer = Answer {
+        question: Question::PathsSinceSep2026,
+        method,
+        rule_sha256: "a1".to_string(),
+        passed: true,
+    };
+    let passed = Answered::of(&[answer], method);
+    let lent = |answered: &Answered| {
+        dates.map(|date| IndexLent::of(Index::Nifty, date, Asks::ToStart(answered)).is_some())
+    };
+    assert_eq!(lent(&passed), [true; 2]);
+    assert_eq!(lent(&Answered::default()), [false; 2]);
+}

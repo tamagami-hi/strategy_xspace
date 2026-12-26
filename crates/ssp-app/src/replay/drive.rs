@@ -4,8 +4,9 @@ use crate::jobs::hold::hold_at;
 use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
 use crate::replay::manual::Manual;
-use crate::replay::session::{Held, Outlets, PUBLISH_EVERY, Session, Thread};
+use crate::replay::session::{Held, Outlets, PUBLISH_EVERY, Played, Session, Thread, WhatIfSide};
 use crate::replay::step_day::StepDay;
+use crate::replay::whatif::shelf::Shelf;
 use crate::replay::{Command, Replays};
 use serde_json::json;
 use ssp_core::clock::replay::Replay;
@@ -30,11 +31,13 @@ fn wall_time(elapsed: Duration) -> Wait {
 
 struct Forget {
     id: Uuid,
+    what_if: Arc<Shelf>,
     replays: Weak<Replays>,
 }
 
 impl Drop for Forget {
     fn drop(&mut self) {
+        self.what_if.clear();
         if let Some(replays) = self.replays.upgrade() {
             replays.forget(self.id);
         }
@@ -63,11 +66,16 @@ pub fn run(thread: Thread) {
         events,
         levels,
         history,
+        what_if,
         replays,
     } = thread;
     let switch = replays.clone();
     let switched_on = || switch.upgrade().is_some_and(|replays| replays.hold_on());
-    let _forget = Forget { id, replays };
+    let _forget = Forget {
+        id,
+        what_if: Arc::clone(&what_if),
+        replays,
+    };
     let outlets = Outlets {
         step: day.step_seconds(),
         seconds,
@@ -75,6 +83,11 @@ pub fn run(thread: Thread) {
         events,
         levels,
         history,
+        what_if: WhatIfSide {
+            id,
+            played: Played::of(&day),
+            shelf: what_if,
+        },
     };
     let now = clock.now();
     let manual = manual.map(Manual::new);
@@ -177,6 +190,16 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
                     tracing::debug!("replay {id}: the alerts' caller left");
                 }
             }
+            Ok(Command::WhatIf(asked, reply)) => {
+                used = clock.now();
+                let answer = session.what_if_asked(asked);
+                if answer.is_ok() {
+                    session.publish(used);
+                }
+                if reply.send(answer).is_err() {
+                    tracing::debug!("replay {id}: the what-if's caller left");
+                }
+            }
             Ok(Command::Payoff(second, reply)) => {
                 if reply.send(session.payoff_book(second)).is_err() {
                     tracing::debug!("replay {id}: the payoff's caller left");
@@ -211,7 +234,7 @@ fn drive<D: StepDay>(mut session: Session<'_, D>, driver: Driver<'_>) {
         }
         last = now;
         let playing = session.replay.is_playing();
-        let unsent = session.charted < session.replay.second();
+        let unsent = session.charted < session.replay.second() || session.has_what_if_news();
         if (playing && now - session.sent_at >= PUBLISH_EVERY) || (!playing && unsent) {
             session.publish(now);
         }

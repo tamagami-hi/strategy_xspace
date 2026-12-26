@@ -1,7 +1,8 @@
 const APP_MEMORY_MIB: i64 = 3072;
 const PROCESS_MEMORY_MIB: i64 = 96;
 const SYSTEM_MEMORY_MIB: i64 = 96;
-const POOL_MEMORY_MIB: i64 = 384;
+const POOL_MEMORY_MIB: i64 = 336;
+const WHAT_IF_MEMORY_MIB: i64 = 48;
 const REPLAY_USERS: i64 = 3;
 const REPLAY_MEMORY_MIB: i64 = 160;
 const BUILDER_MEMORY_MIB: i64 = 384;
@@ -18,6 +19,7 @@ pub fn maximum(key: &str) -> Option<i64> {
                 - PROCESS_MEMORY_MIB
                 - SYSTEM_MEMORY_MIB
                 - POOL_MEMORY_MIB
+                - WHAT_IF_MEMORY_MIB
                 - REPLAY_USERS * REPLAYS_PER_USER * REPLAY_MEMORY_MIB)
                 / BUILDER_MEMORY_MIB,
         ),

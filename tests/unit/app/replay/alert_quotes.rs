@@ -1,5 +1,8 @@
 use super::*;
+use ssp_core::archive::chain::columns::Column;
 use ssp_core::archive::chain::columns::PriceField;
+use ssp_core::archive::chain::day::DayColumns;
+use ssp_core::archive::layout::Underlying;
 use std::path::Path;
 use time::macros::date;
 
@@ -33,6 +36,7 @@ fn answering(kept: bool, answer: Result<Value, Refusal>) -> Handle {
         levels: SharedLevels::default(),
         history: SharedHistory::default(),
         quotes_kept: AtomicBool::new(false),
+        what_if: Arc::default(),
     }
 }
 

@@ -24,7 +24,7 @@ use ssp_core::whatif::rule::InYear;
 use std::time::Instant;
 use time::Time;
 
-const FORM: Form = Form {
+pub(crate) const FORM: Form = Form {
     run: 120,
     remembers: true,
     one_size: false,

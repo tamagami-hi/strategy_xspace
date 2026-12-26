@@ -55,8 +55,11 @@ fn whatever_may_be_looked_at_is_read_by_no_test() {
     };
     let seen: Vec<Date> = shut.iter().copied().filter(seen).collect();
     assert_eq!(seen, READ_FOR_STUDY);
-    let judged = |date: &&Date| IndexLent::of(Index::Nifty, **date, Asks::ToJudge).is_some();
-    assert_eq!(shut.iter().filter(judged).count(), 0);
+    let nothing_passed = Answered::default();
+    for asks in [Asks::ToJudge, Asks::ToStart(&nothing_passed)] {
+        let lent = |date: &&Date| IndexLent::of(Index::Nifty, **date, asks).is_some();
+        assert_eq!(shut.iter().filter(lent).count(), 0, "{asks:?}");
+    }
 }
 
 #[test]

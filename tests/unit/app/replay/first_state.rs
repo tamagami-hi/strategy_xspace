@@ -1,6 +1,7 @@
 use super::*;
 use crate::replay::history::SharedHistory;
 use serde_json::json;
+use ssp_core::archive::layout::Underlying;
 use std::time::Duration;
 
 const SOON: Duration = Duration::from_millis(50);
@@ -21,6 +22,7 @@ fn handle_with(state: watch::Receiver<Value>) -> Handle {
         levels: SharedLevels::default(),
         history: SharedHistory::default(),
         quotes_kept: AtomicBool::new(false),
+        what_if: Arc::default(),
     }
 }
 

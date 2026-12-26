@@ -1,0 +1,104 @@
+use crate::whatif::answered::Answered;
+use crate::whatif::behind::{Behind, Form};
+use crate::whatif::days::{Day, TradingDays};
+use crate::whatif::ground::Ground;
+use crate::whatif::judge::Timed;
+use crate::whatif::known::{Before, Evening, Known, NotKnown};
+use crate::whatif::looking::{Asks, days_before};
+use crate::whatif::past_table::PastTable;
+use crate::whatif::played::PlayedDay;
+use crate::whatif::spot::Hours;
+use std::path::Path;
+use time::Date;
+
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+pub enum NoStart {
+    #[error("{0} is kept unseen until the tool has been tested on it")]
+    Locked(Date),
+    #[error("the rule begins later than {0}")]
+    BeforeTheRule(Date),
+    #[error("the day cannot be read whole: {0}")]
+    Unread(String),
+    #[error(transparent)]
+    NotKnown(#[from] NotKnown),
+}
+
+impl NoStart {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Locked(_) => "locked",
+            Self::BeforeTheRule(_) => "before_the_rule",
+            Self::Unread(_) => "unread",
+            Self::NotKnown(why) => why.name(),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct Start {
+    pub day: Day,
+    pub behind: Behind,
+    pub trading: TradingDays,
+    evening: Evening,
+    timed: Timed,
+}
+
+impl Start {
+    pub fn of(
+        (ground, table, answered): (&Ground, &PastTable, &Answered),
+        candles: &Path,
+        (date, expiry): (Date, Date),
+        form: Form,
+    ) -> Result<Self, NoStart> {
+        let index = ground.index();
+        let trading = ground.trading().going_on(expiry);
+        let evening = trading.before(date);
+        for read in [Some(date), evening].into_iter().flatten() {
+            if !answered.may_start(index, read) {
+                return Err(NoStart::Locked(read));
+            }
+        }
+        let unread = |why: &str| NoStart::Unread(why.to_string());
+        let days = trading.through(date, expiry);
+        let days = days.ok_or_else(|| unread("the trading days to its expiry are not known"))?;
+        let day = Day {
+            date,
+            expiry,
+            days_left: days.len() - 1,
+        };
+        let known = ground.known(&trading);
+        let timed = Timed::of(day, &known).map_err(|why| unread(why.name()))?;
+        let before = days_before(
+            (candles, Asks::ToStart(answered)),
+            (index, date),
+            &trading,
+            ground.sessions(),
+        );
+        let before = before.map_err(NoStart::Unread)?;
+        let behind = Behind::of((day, &timed), table, &known, &before.week, form)?;
+        Ok(Self {
+            day,
+            behind,
+            evening: before.evening,
+            timed,
+            trading,
+        })
+    }
+
+    pub fn known(&self, day: &impl PlayedDay, second: u64) -> Result<Known, NotKnown> {
+        let before = Before {
+            day: self.day,
+            timed: &self.timed,
+            evening: self.evening,
+        };
+        Known::at(day, second, before)
+    }
+
+    pub fn hours(&self) -> Hours {
+        self.timed.hours
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/start.rs"]
+mod tests;

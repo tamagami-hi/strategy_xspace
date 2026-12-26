@@ -91,6 +91,7 @@ services:
       SSP_SPAN_DIR: /data/span
       SSP_RATES_DIR: /data/rates
       SSP_CANDLES_DIR: /data/candles
+      SSP_WHATIF_DIR: /app/data/whatif
       SSP_CACHE_DIR: /data/store
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "true"

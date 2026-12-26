@@ -61,6 +61,7 @@ pub fn state_of(app: &TestApp, gate: McpGate) -> AppState {
         chain_expiries: Arc::default(),
         lot_rises: Arc::default(),
         undated_rates: Arc::default(),
+        what_if: ssp_app::replay::whatif::installed::WhatIf::absent(),
     }
 }
 

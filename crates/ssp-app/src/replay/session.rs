@@ -8,6 +8,7 @@ use crate::replay::levels::{SharedLevels, kept};
 use crate::replay::manual::{Manual, ManualRows};
 use crate::replay::margin::{Booked, manual_book};
 use crate::replay::step_day::StepDay;
+use crate::replay::whatif::shelf::Shelf;
 use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::day::DayColumns;
@@ -21,6 +22,10 @@ use uuid::Uuid;
 
 mod alerts;
 mod book;
+mod whatif;
+
+use whatif::Drawing;
+pub(super) use whatif::{Played, WhatIfSide};
 
 pub(super) const PUBLISH_EVERY: Duration = Duration::milliseconds(334);
 
@@ -69,6 +74,7 @@ pub struct Thread {
     pub events: broadcast::Sender<Published>,
     pub levels: SharedLevels,
     pub history: SharedHistory,
+    pub what_if: Arc<Shelf>,
     pub replays: Weak<Replays>,
 }
 
@@ -86,6 +92,8 @@ pub(super) struct Session<'r, D: StepDay> {
     events: broadcast::Sender<Published>,
     levels: SharedLevels,
     history: SharedHistory,
+    what_if: WhatIfSide,
+    drawing: Option<Drawing>,
     rewound: Option<u64>,
     pub(super) charted: u64,
     chain_version: u64,
@@ -120,6 +128,7 @@ impl<D: StepDay> Session<'_, D> {
         self.charted = self.replay.second().max(self.charted);
         let (spot, vix) = self.priced.spot_and_vix(self.replay.view());
         let held = self.figures();
+        let what_if = self.what_if_view(spot);
         json!({
             "ts": self.replay.second() * MILLIS,
             "speed": self.replay.speed().multiplier(),
@@ -132,6 +141,7 @@ impl<D: StepDay> Session<'_, D> {
             "book": held.book,
             "alerts": self.alerts_held(),
             "chain_version": self.chain_version,
+            "what_if": what_if,
         })
     }
 
@@ -214,6 +224,7 @@ impl<D: StepDay> Session<'_, D> {
         self.stepped(Some(moved));
         self.advance_book();
         self.alerts_moved(moved);
+        self.draw_on(moved.backwards());
         if moved.backwards() {
             rewound(&self.history, moved.to());
             self.rewound = Some(moved.to());
@@ -296,6 +307,7 @@ pub(super) struct Outlets {
     pub(super) events: broadcast::Sender<Published>,
     pub(super) levels: SharedLevels,
     pub(super) history: SharedHistory,
+    pub(super) what_if: WhatIfSide,
 }
 
 pub(super) type Stepped<'r, D> = Result<Option<Stepper<'r, D>>, String>;
@@ -322,6 +334,7 @@ impl<'r, D: StepDay> Session<'r, D> {
             events,
             levels,
             history,
+            what_if,
         } = outlets;
         let (manual, mut watch) = hand.unzip();
         if let Some(watch) = watch.as_mut() {
@@ -342,6 +355,8 @@ impl<'r, D: StepDay> Session<'r, D> {
             events,
             levels,
             history,
+            what_if,
+            drawing: None,
             rewound: None,
             chain_version: 0,
             ended: false,

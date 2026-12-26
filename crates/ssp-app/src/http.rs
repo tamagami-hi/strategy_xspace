@@ -69,6 +69,7 @@ use crate::http::error::ApiError;
 use crate::jobs::lot_rises::LotRises;
 use crate::mcp;
 use crate::replay::Replays;
+use crate::replay::whatif::installed::WhatIf;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{any, get};
 use axum::{Router, middleware};
@@ -102,6 +103,7 @@ pub struct AppState {
     pub chain_expiries: Arc<chain_expiries::ChainExpiries>,
     pub lot_rises: Arc<LotRises>,
     pub undated_rates: Arc<UndatedRates>,
+    pub what_if: WhatIf,
 }
 
 impl AppState {

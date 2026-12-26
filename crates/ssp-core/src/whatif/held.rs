@@ -5,6 +5,7 @@ use crate::greeks::expiry_instant_ms;
 use crate::tables::{HolidayRow, RiskFreeRateRow, SessionRow, rate_in_force};
 use crate::whatif::clock::{LeastDays, NoClock, Past};
 use crate::whatif::days::{FreeDay, Index, LeftOut as NotListed, Listing, TradingDays, free_days};
+use crate::whatif::ground::Ground;
 use crate::whatif::inputs::{Files, Inputs, opens, sized};
 use crate::whatif::judge::{Judged, Known, Missed, NoDay, Timed, add_missed, refused};
 use crate::whatif::lock::{
@@ -143,6 +144,17 @@ impl<'a> Held<'a> {
             rates: self.tables.rates,
             past: &self.past,
             evenings: &self.evenings,
+        }
+    }
+
+    pub(super) fn into_ground(self) -> Ground {
+        Ground {
+            index: self.index,
+            trading: self.trading,
+            sessions: self.tables.sessions.to_vec(),
+            rates: self.tables.rates.to_vec(),
+            past: self.past,
+            evenings: self.evenings,
         }
     }
 

@@ -23,6 +23,7 @@ pub mod keyed;
 pub mod levels;
 pub mod manual;
 pub mod margin;
+mod opening;
 pub mod payoff;
 pub mod payoff_market;
 pub mod payoff_view;
@@ -36,8 +37,8 @@ pub mod step_day;
 pub mod stock;
 pub(crate) mod stood_in;
 pub mod vwap;
+pub mod whatif;
 
-use crate::catalogue::Sources;
 use crate::clock::Clock;
 use crate::config::resources::MOST_REPLAYS;
 use crate::replay::alerts::{AlertAsked, Quotes};
@@ -48,27 +49,22 @@ use crate::replay::history::{Kept, SharedHistory, kept_of};
 use crate::replay::levels::{Copied, SharedLevels, listened};
 use crate::replay::manual::{BookAsked, ManualRows};
 use crate::replay::margin::Booked;
+pub use crate::replay::opening::open_day;
 use crate::replay::payoff::PayoffBook;
 use crate::replay::refusal::Refusal;
 use crate::replay::session::{Published, Thread};
+use crate::replay::whatif::shelf::Shelf;
+use crate::replay::whatif::{NotSet, WhatIfAsked};
 use serde_json::Value;
-use ssp_core::archive::chain::columns::Column;
-use ssp_core::archive::chain::day::DayColumns;
-use ssp_core::archive::layout::{Underlying, chain_day_files};
-use ssp_core::backtest::input::DAY_BUDGET_BYTES;
-use ssp_core::clock::{ClockError, DaySource, Opens};
-use ssp_core::store::day_source::{StoreAccess, StoredDaySource};
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
-use time::{Date, OffsetDateTime};
+use time::OffsetDateTime;
 use tokio::sync::{broadcast, oneshot, watch};
 use uuid::Uuid;
 
 const EVENTS_HELD: usize = 256;
-const LIMIT_BYTES: usize = crate::jobs::transcode::LIMIT_BYTES;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Control {
@@ -98,6 +94,7 @@ pub enum Command {
         Quotes,
         oneshot::Sender<(Result<Value, Refusal>, bool)>,
     ),
+    WhatIf(WhatIfAsked, oneshot::Sender<Result<u64, NotSet>>),
     Close,
 }
 
@@ -113,6 +110,7 @@ pub struct Handle {
     levels: SharedLevels,
     history: SharedHistory,
     quotes_kept: AtomicBool,
+    what_if: Arc<Shelf>,
 }
 
 impl Handle {
@@ -234,37 +232,6 @@ pub struct Replays {
     hold_on: AtomicBool,
 }
 
-pub fn open_day(
-    sources: &Sources,
-    cache: Option<PathBuf>,
-    underlying: Underlying,
-    date: Date,
-    columns: Vec<Column>,
-) -> Result<Option<DayColumns>, ClockError> {
-    let listed = chain_day_files(&sources.archive, underlying, date);
-    if !matches!(listed, Ok(Some(_))) {
-        return Ok(None);
-    }
-    let source = DaySource {
-        archive: sources.archive.clone(),
-        underlying,
-        columns,
-        day_budget_bytes: DAY_BUDGET_BYTES,
-    };
-    let day = match cache {
-        Some(cache) => {
-            let store = StoreAccess {
-                cache,
-                limit: LIMIT_BYTES,
-                allow_untrusted: false,
-            };
-            StoredDaySource { source, store }.open(date)?
-        }
-        None => source.open(date)?,
-    };
-    Ok(Some(day))
-}
-
 impl Replays {
     fn held(&self) -> std::sync::MutexGuard<'_, HashMap<Uuid, Arc<Handle>>> {
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner)
@@ -326,6 +293,7 @@ impl Replays {
         let (events, _) = broadcast::channel(EVENTS_HELD);
         let levels = SharedLevels::default();
         let history = SharedHistory::default();
+        let what_if = Arc::<Shelf>::default();
         let handle = Arc::new(Handle {
             id,
             owner,
@@ -338,6 +306,7 @@ impl Replays {
             levels: Arc::clone(&levels),
             history: Arc::clone(&history),
             quotes_kept: AtomicBool::new(false),
+            what_if: Arc::clone(&what_if),
         });
         let thread = Thread {
             id,
@@ -351,6 +320,7 @@ impl Replays {
             events,
             levels,
             history,
+            what_if,
             replays: Arc::downgrade(self) as Weak<Replays>,
         };
         let closing = self.admitted(&handle, most)?;

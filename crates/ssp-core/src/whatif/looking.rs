@@ -4,6 +4,7 @@ use crate::archive::layout::Underlying;
 use crate::candles::error::CandleFileError;
 use crate::candles::replay_day::CandleReplayDay;
 use crate::tables::SessionRow;
+use crate::whatif::answered::Answered;
 use crate::whatif::days::{Index, Lock, TradingDays};
 use crate::whatif::judge::NoDay;
 use crate::whatif::known::Evening;
@@ -34,9 +35,10 @@ pub struct ToLookAt {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Asks {
+pub enum Asks<'a> {
     ToLook,
     ToJudge,
+    ToStart(&'a Answered),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,10 +74,14 @@ impl ToLookAt {
 }
 
 impl IndexLent {
-    pub fn of(index: Index, date: Date, asks: Asks) -> Option<Self> {
+    pub fn of(index: Index, date: Date, asks: Asks<'_>) -> Option<Self> {
         let days = INDEX_AND_VIX_FROM..=INDEX_AND_VIX_TO;
-        let named = asks == Asks::ToLook && index == Index::Nifty && days.contains(&date);
-        let may = named || Lock::on(index, date).is_none();
+        let lent = match asks {
+            Asks::ToLook => index == Index::Nifty && days.contains(&date),
+            Asks::ToJudge => false,
+            Asks::ToStart(answered) => answered.may_start(index, date),
+        };
+        let may = lent || Lock::on(index, date).is_none();
         may.then_some(Self { index, date })
     }
 
@@ -104,7 +110,7 @@ pub struct DaysBefore {
 }
 
 pub fn days_before(
-    (root, asks): (&Path, Asks),
+    (root, asks): (&Path, Asks<'_>),
     (index, date): (Index, Date),
     trading: &TradingDays,
     sessions: &[SessionRow],
