@@ -8,7 +8,6 @@ use time::{Date, Weekday};
 
 pub const SLOT: u64 = 300;
 const PERCENT: f64 = 100.0;
-const AVERAGED_SHARE: f64 = 1.0 / 3.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LeastDays {
@@ -320,28 +319,34 @@ impl Clock {
     }
 
     pub fn left(&self, second: u64) -> f64 {
-        let averaged = |stretch: &Stretch| {
-            self.window
-                .is_some_and(|(from, to)| stretch.from >= from && stretch.to <= to)
-        };
-        self.weighed(second, self.settles, |stretch| match averaged(stretch) {
-            true => AVERAGED_SHARE,
-            false => 1.0,
+        self.weighed(second, self.settles, |from, to| {
+            self.averaged(second, from, to)
         })
     }
 
     pub fn between(&self, from: u64, to: u64) -> f64 {
-        self.weighed(from, to, |_| 1.0)
+        self.weighed(from, to, |_, _| 1.0)
     }
 
-    fn weighed(&self, from: u64, to: u64, share: impl Fn(&Stretch) -> f64) -> f64 {
+    fn averaged(&self, second: u64, from: u64, to: u64) -> f64 {
+        let within = |window: &(u64, u64)| from >= window.0 && to <= window.1;
+        let Some((opens, ends)) = self.window.filter(within) else {
+            return 1.0;
+        };
+        let to_come = |at: u64| (ends - at) as f64;
+        let whole = to_come(second.max(opens));
+        let still = to_come(from).powi(3) - to_come(to).powi(3);
+        still / (3.0 * whole.powi(2) * (to - from) as f64)
+    }
+
+    fn weighed(&self, from: u64, to: u64, share: impl Fn(u64, u64) -> f64) -> f64 {
         self.stretches
             .iter()
             .filter(|stretch| stretch.from < to && stretch.to > from)
             .map(|stretch| {
-                let seconds = stretch.to.min(to) - stretch.from.max(from);
-                let held = seconds as f64 / (stretch.to - stretch.from) as f64;
-                stretch.weight * held * share(stretch)
+                let (begins, ends) = (stretch.from.max(from), stretch.to.min(to));
+                let held = (ends - begins) as f64 / (stretch.to - stretch.from) as f64;
+                stretch.weight * held * share(begins, ends)
             })
             .sum()
     }

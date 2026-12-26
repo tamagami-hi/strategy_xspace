@@ -88,7 +88,7 @@ fn a_slot_weighs_its_mean_squared_move_over_vix_and_a_usual_day_is_worth_one() {
 }
 
 #[test]
-fn the_averaging_window_counts_a_third_of_its_clock() {
+fn an_averaging_window_whose_minutes_weigh_the_same_counts_a_third_of_its_clock() {
     let expiry = date!(2023 - 03 - 02);
     let clock = clock(three(), &[expiry]).unwrap();
     let at = |time| clock.left(unix_second(expiry, time));
@@ -103,6 +103,57 @@ fn the_averaging_window_counts_a_third_of_its_clock() {
         ),
         6.0 / USUAL,
     );
+}
+
+fn first_of_the_window(times: f64) -> Vec<PastDay> {
+    let heavy = three().into_iter().map(|mut day| {
+        day.slots[SLOTS - 6] = day.slots[SLOTS - 6].map(|slot| times.sqrt() * slot);
+        day
+    });
+    heavy.collect()
+}
+
+#[test]
+fn a_move_in_the_averaging_window_counts_for_what_is_still_to_be_averaged() {
+    let expiry = date!(2023 - 03 - 02);
+    let clock = clock(first_of_the_window(4.0), &[expiry]).unwrap();
+    let usual = USUAL + 3.0;
+    let at = |time| clock.left(unix_second(expiry, time)) * usual;
+    let ahead = (4.0 * 91.0 + 61.0 + 37.0 + 19.0 + 7.0 + 1.0) / 108.0;
+    near(at(time!(15:00)), ahead);
+    near(at(time!(14:59:59)), 1.0 / 300.0 + ahead);
+    near(at(time!(14:30)), 6.0 + ahead);
+    near(
+        at(time!(15:02:30)),
+        (4.0 * (166.375 - 125.0) + 125.0) / 90.75,
+    );
+    near(at(time!(15:05)), 5.0 / 3.0);
+    near(at(time!(15:15)), 1.0);
+    let window = [time!(15:00), time!(15:30)].map(|time| unix_second(expiry, time));
+    near(clock.between(window[0], window[1]) * usual, 9.0);
+}
+
+#[test]
+fn the_window_s_clock_is_the_spread_of_the_mean_that_is_still_to_come_second_by_second() {
+    let expiry = date!(2023 - 03 - 02);
+    let ends = unix_second(expiry, time!(15:30));
+    for (times, share) in [(1.0, 1.0 / 3.0), (7.0, 0.588), (1e6, 0.843)] {
+        let clock = clock(first_of_the_window(times), &[expiry]).unwrap();
+        let counted = |now: u64| {
+            let steps = (now..ends).map(|second| {
+                let still = (ends - second) as f64 - 0.5;
+                clock.between(second, second + 1) * (still / (ends - now) as f64).powi(2)
+            });
+            steps.sum::<f64>()
+        };
+        let opens = unix_second(expiry, time!(15:00));
+        for now in [opens, opens + 90, opens + 300, opens + 1_500] {
+            let (left, by_seconds) = (clock.left(now), counted(now));
+            assert!((left / by_seconds - 1.0).abs() < 1e-5, "{times} {now}");
+        }
+        let counts = clock.left(opens) / clock.between(opens, ends);
+        assert!((counts - share).abs() < 1e-3, "{counts} for {share}");
+    }
 }
 
 pub(crate) fn auctioned(moves: [Option<f64>; 3]) -> Vec<PastDay> {

@@ -22,10 +22,10 @@ const ABOUT_TWO_TRIES: &str = "two tries on the same days, named before either: 
     where it was, and is not shown where neither is, though it be trusted over many days";
 const ABOUT_TRUSTED: &str = "trusted: the rupees that time takes are right within the limit; it \
     does not say that the clock is right, since one that is 10% off is not noticed; the last part \
-    of an expiry day proves the averaging of the settlement and nothing about the clock; failed: \
-    beyond the limit, and the range does not hold nothing; not_known: everything else, also a \
-    part within the limit whose range reaches past the limit on both sides, or past \
-    range_at_most on either";
+    of an expiry day proves the averaging of the settlement and how the clock runs inside its half \
+    hour, and nothing about the rest of the clock; failed: beyond the limit, and the range does \
+    not hold nothing; not_known: everything else, also a part within the limit whose range reaches \
+    past the limit on both sides, or past range_at_most on either";
 
 pub fn decay_json(days: &[DecayOfDay], alone: &[Times], redraws: usize) -> Value {
     let found = verdicts(days, |day| &day.parts, redraws);
