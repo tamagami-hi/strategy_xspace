@@ -307,3 +307,7 @@ pub struct Ready {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/held.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/held_files.rs"]
+mod file_tests;

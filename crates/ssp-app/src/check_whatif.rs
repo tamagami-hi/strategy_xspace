@@ -311,3 +311,7 @@ pub(crate) fn unwritten(error: impl std::fmt::Display) -> String {
 #[cfg(test)]
 #[path = "../../../tests/unit/app/check_whatif.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/app/check_whatif_reports.rs"]
+mod report_tests;
