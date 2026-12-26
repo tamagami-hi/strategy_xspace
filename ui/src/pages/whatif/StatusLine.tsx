@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ReplayState } from '../../api/types/replay'
 import type { PictureAnswer, WhatIfState } from '../../api/types/whatif'
 import { istTime } from '../../format/time'
@@ -23,18 +24,21 @@ export function StatusLine({
   noSpot,
   live,
   picture,
+  children,
 }: {
   ts: number
   state: ReplayState | null
   noSpot: string | null
   live: WhatIfState | null
   picture: PictureAnswer | null
+  children: ReactNode
 }) {
   const near = live?.near && picture ? `The real price is ${nearWords(live.near, picture.paths)}` : null
   return (
     <div className={styles.status} role="group" aria-label="Where it stands">
       <Clock ts={ts} state={state} noSpot={noSpot} />
       <p className={styles.fact}>{pictureWords(picture, live)}</p>
+      {children}
       {near !== null && <p className={styles.fact}>{near}</p>}
     </div>
   )

@@ -9,7 +9,7 @@ export interface Asked {
 
 const MOVED = 'what_if_moved'
 
-function hasMovedOn(error: Error | null) {
+export function hasMovedOn(error: Error | null) {
   return error instanceof ApiError && error.code === MOVED
 }
 

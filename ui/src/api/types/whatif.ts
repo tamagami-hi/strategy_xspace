@@ -260,6 +260,11 @@ export interface RankedPaths {
   closest: readonly RankedPath[]
 }
 
+export interface KeptPicture {
+  version: number
+  since_ts: number
+}
+
 export interface PictureAnswer {
   version: number
   minute_ts: number

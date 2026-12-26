@@ -1,7 +1,7 @@
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { getJson } from '../client'
-import type { PictureAnswer, WhatIfAsked, WhatIfOffer, WhatIfSetting } from '../types/whatif'
+import type { KeptPicture, PictureAnswer, WhatIfAsked, WhatIfOffer, WhatIfSetting } from '../types/whatif'
 import { useSend } from './admin'
 
 const REPLAYS = '/api/v1/replays'
@@ -22,6 +22,15 @@ export function usePutWhatIf() {
     'PUT',
     ({ id }) => `${REPLAYS}/${id}/what-if`,
     ({ asked }) => asked,
+    [],
+  )
+}
+
+export function useKeepPicture() {
+  return useSend<{ id: string } & Pick<PictureAnswer, 'version' | 'minute_ts'>, KeptPicture>(
+    'PUT',
+    ({ id }) => `${REPLAYS}/${id}/what-if/kept`,
+    ({ version }) => ({ version }),
     [],
   )
 }

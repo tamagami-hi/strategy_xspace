@@ -38,8 +38,10 @@ import { olderRuleWords } from '../../whatif/words'
 import { Problems } from '../admin/Problems'
 import { useKept } from '../shell/kept'
 import { ClockRow } from './ClockRow'
+import { KeepPicture } from './KeepPicture'
 import { StatusLine } from './StatusLine'
 import { PARTS } from './parts'
+import { useKeeping } from './useKeeping'
 import type { WhatIf } from './useWhatIf'
 
 const MINUTE = 60
@@ -126,6 +128,7 @@ export function WhatIfDesk({
   const asked = askedCharts(list.charts, new Set([...big, ...near]), ladder)
   const { picture: newest, query, retry } = useWhatIfPicture(id, versionToAsk(live), asked)
   const picture = standingPicture(newest, live)
+  const { refused: notKept, forget, ...keeping } = useKeeping(id, retry)
   const everyKey = askedCharts(list.charts, new Set(list.charts.map((each) => each.id)), ladder)
   const shown = useMemo(() => everyKey, [everyKey.join(',')])
   const pivots = usePivotLines(picture, { isShown: switches.pivots, isJudged: offer.marks.paths === true })
@@ -154,7 +157,9 @@ export function WhatIfDesk({
         <ClockRow grid={grid} state={state} moves={moves} playRef={play} />
         <LayoutPicker layout={list.layout} offered={BIG_LAYOUTS} onLayout={list.lay} />
       </div>
-      <StatusLine ts={position} state={state} noSpot={noSpot} live={live} picture={picture} />
+      <StatusLine ts={position} state={state} noSpot={noSpot} live={live} picture={picture}>
+        <KeepPicture picture={picture} {...keeping} />
+      </StatusLine>
       <div ref={split} className={chartStyles.split} data-stacked={stacked} style={{ [SHARE_VARIABLE]: `${list.share}%` } as CSSProperties}>
         <BigCharts list={list} day={day} onGoal={goal} onPointed={setPointed} draw={draw} />
         {!stacked && <Divider share={list.share} box={split} onShare={list.divide} />}
@@ -181,6 +186,7 @@ export function WhatIfDesk({
             <Notice name="the note on the rule" text={olderRuleWords(begun.olderRule, setting.rule_version)} after={play} onDismiss={older.dismiss} />
           )}
           {whatIf.note !== null && <Notice text={whatIf.note} name="the note" after={play} onDismiss={hideNote} />}
+          {notKept !== null && <Notice text={notKept} name="why it was not kept" after={play} onDismiss={forget} />}
           {query.isError && (
             <div className={styles.failed}>
               <FailedRead what="The picture" error={query.error} />
