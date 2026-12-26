@@ -8318,6 +8318,60 @@
         "crates/ssp-core/src/whatif/**",
         "docs/plans/next/board/e34-what-if/**"
       ]
+    },
+    {
+      "id": "ENG-39",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**What if also answers \"what if this share, or the banks, move by x% in the next hour\", and it ships with the rest in 2.0.0** (2026-12-26, REL-8). The answer is the 2,000 index paths moved to where they would stand if that move came, with its range; it foretells nothing. It is asked for the five heaviest shares and for the banks as one, from share prices by the minute, never from the shares' option chains. The 2,000 paths themselves stay made from the index alone: the shares do not enter them. How an answer beyond the tested size of a move is treated is settled in the plan before it is built, and it is judged on the locked days in the same openings as the paths.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T10:41:47.554Z",
+      "said": "\"for you question, all of what-if goes in as 2.0.0\", at 16:10, asked as: \"Plan 'what if a share moves x%?' as a feature after 2.0.0?\" after the answer on the 50 shares; and at 15:33: \"also don't include their option chain data for the simulating what-ifs\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "the unchanged paths are the same to the byte with and without this question",
+        "a share's move of nothing gives the range of the hours in which it did not move, not the unchanged paths by accident",
+        "no option file of a share is opened",
+        "an answer beyond the tested size is refused or named, as the plan says"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
+    },
+    {
+      "id": "ENG-40",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**The new form of What if's price rule (ENG-38) enters its test with all its numbers made for it** (2026-12-26): its drift and its answers to a move are worked out again together with its new number, from the same open days of NIFTY and in the same way as today's rule, each year from the years before it. Otherwise the fall near the money would be counted twice, once in the old numbers and once in the new one. The shape of the answer is not chosen again: it stays the one today's rule has. NIFTY's days make numbers and judge nothing. **The other indices come after NIFTY and after a look at what they are made of:** first their shares and weights by year, how much of them NIFTY and each other hold as well, and whether they are fit to judge; then NIFTY, until the form is clear there; then the tests on them.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T11:13:30.350Z",
+      "said": "\"Yes, all numbers\", at 16:41, asked as: \"Work out the rule's other numbers again too, from the same NIFTY days?\"; at 16:34: \"but for using other indexes you need to find out their top list of shares that made up those indices, so look into closly before jumping to results.\"; and at 16:43: \"for those other indices check the web what make them up and then start tests on them after you guys are clear on nifty.\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "the shape of the answer is the one today's rule has, and the report says so",
+        "a year's numbers read no day of that year or later",
+        "without the new form not one number of today's rule changes",
+        "no option file of BANKNIFTY or FINNIFTY is opened before their make-up is known and the form is clear on NIFTY"
+      ],
+      "paths": [
+        "crates/ssp-core/src/whatif/**",
+        "docs/plans/next/board/e34-what-if/**"
+      ]
     }
   ],
   "replaced": [
@@ -8719,6 +8773,13 @@
       "was": "**Trading MCX is StrategySpace's next major version, 2.x.y, and is not started now** (2026-12-25). It waits until the current list is shorter, and then begins with a plan, since the engine is frozen. Until then MCX is only collected: FYERS' history as day files (SRC-27), and Dhan's live contracts by its nightly job.",
       "replaced": "2026-12-26, by PRJ-28",
       "why": "2.0.0 is What if's release (REL-8), so trading MCX becomes 3.x.y"
+    },
+    {
+      "id": "ENG-40",
+      "group": "engine",
+      "was": "**The new form of What if's price rule (ENG-38) enters its test with all its numbers made for it** (2026-12-26): its drift and its answers to a move are worked out again together with its new number, from the same open days of NIFTY and in the same way as today's rule, each year from the years before it. Otherwise the fall near the money would be counted twice, once in the old numbers and once in the new one. The shape of the answer is not chosen again: it stays the one today's rule has. NIFTY's days make numbers and judge nothing. **No other index is opened to judge the form before the operator has seen what that index is made of:** its largest shares and their weights by year, how much of it NIFTY and the other index hold as well, and whether it is fit to judge.",
+      "replaced": "2026-12-26, by ENG-40",
+      "why": "the operator, 16:43, said when the other indices are tested: after their make-up is known and NIFTY is clear, without a further question"
     }
   ]
 }

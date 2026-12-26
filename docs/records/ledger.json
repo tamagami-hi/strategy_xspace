@@ -15385,17 +15385,20 @@
         },
         {
           "id": "14 The table of past minutes, kept up to date",
-          "track": "main",
-          "status": "planned",
+          "track": "whatif",
+          "status": "landed",
+          "commit": "a80de8f",
           "also": [],
           "brief": "docs/plans/next/board/e34-what-if/market.md; T14 to T20 after gate A",
           "cites": [
             "ENG-30"
-          ]
+          ],
+          "checked": "tip",
+          "landedAt": "2026-12-26T11:19:56.351Z"
         },
         {
           "id": "15 What is known at a minute: the guard",
-          "track": "main",
+          "track": "whatif",
           "status": "planned",
           "also": []
         },
@@ -15813,6 +15816,33 @@
             "the plan says that starts on five-minute steps before 15:00 move too"
           ],
           "landedAt": "2026-12-26T09:50:22.947Z"
+        },
+        {
+          "id": "52 Volatility weighs more the further out an option lies",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-38: the smile's tilt and bend grow as expiry comes closer, by one number made each year from the years before; made-up markets first, NIFTY's open days make the number, BANKNIFTY and FINNIFTY judge it. Before 2024 is opened.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**"
+          ],
+          "cites": [
+            "ENG-38"
+          ]
+        },
+        {
+          "id": "53 What if a share or the banks move",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-39: the 2,000 paths moved to where they would stand if one of the five heaviest shares, or the banks as one, moved by x% in the next hour. After the paths (T17 to T21), before the page is closed.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**"
+          ],
+          "cites": [
+            "ENG-39",
+            "REL-8"
+          ]
         },
         {
           "id": "36 The close",
