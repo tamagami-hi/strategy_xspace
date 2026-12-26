@@ -126,6 +126,15 @@ describe('the switches of all charts', () => {
     expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual([SPOT, STRADDLE])
   })
 
+  it('says at the switch of the levels what they are, and why there are none', () => {
+    const { put } = linesTab()
+    expect(screen.getByText(/^Marks from 14 March 2023 alone, and no force: no path knows a level\./)).toBeInTheDocument()
+    const charts = PICTURE.charts.map((chart) => (chart.pivots ? { ...chart, pivots: null, missing: { pivots: 'day_before_not_held' } } : chart))
+    act(() => put({ picture: { ...PICTURE, charts } as PictureAnswer }))
+    expect(screen.getByText('No levels: the day before this one is not held.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Marks from/)).toBeNull()
+  })
+
   it('says why no trace is drawn in the first hour', () => {
     const { put } = linesTab()
     expect(screen.getByText('None yet: it begins 60 minutes after the start.')).toBeInTheDocument()

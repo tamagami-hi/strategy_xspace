@@ -1,8 +1,9 @@
-import type { AddedLine, PictureAnswer } from '../../api/types/whatif'
+import type { AddedLine, PictureAnswer, WhatIfOffer } from '../../api/types/whatif'
 import { ReadFailure, failedFirst } from '../../components/ReadFailure'
 import { istTime } from '../../format/time'
 import styles from '../../styles/whatIfLines.module.css'
 import type { WhatIfPartProps } from '../part'
+import { pivotNote } from '../pivots'
 import { AddLine } from './AddLine'
 import { ChartSwitches, type SwitchNotes } from './ChartSwitches'
 import { LineTable, lineColumns } from './LineTable'
@@ -20,8 +21,11 @@ function minuteOf({ live, picture, setting }: WhatIfPartProps) {
   return live?.minute_ts ?? picture?.minute_ts ?? setting.minute_ts
 }
 
-function notesFor(picture: PictureAnswer | null): SwitchNotes {
-  return picture !== null && picture.ago.from_ts === null ? { trace: NO_TRACE_YET } : {}
+function notesFor(picture: PictureAnswer | null, { marks }: WhatIfOffer): SwitchNotes {
+  return {
+    trace: picture !== null && picture.ago.from_ts === null ? NO_TRACE_YET : null,
+    pivots: pivotNote(picture, marks.paths === true),
+  }
 }
 
 function Figures({ session, setting, picture, position, switches }: WhatIfPartProps) {
@@ -76,7 +80,7 @@ export function LinesPart(props: WhatIfPartProps) {
         </button>
       </div>
       <Figures {...props} />
-      <ChartSwitches switches={switches} notes={notesFor(picture)} onSwitches={onSwitches} />
+      <ChartSwitches switches={switches} notes={notesFor(picture, offer)} onSwitches={onSwitches} />
     </div>
   )
 }
