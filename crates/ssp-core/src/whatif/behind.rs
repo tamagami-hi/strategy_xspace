@@ -132,14 +132,12 @@ pub struct Behind {
     pub form: Form,
     pub left_out: usize,
     day: Day,
-    hours: Hours,
-    settles: u64,
+    timed: Timed,
     walks: Walks,
     alike: Vec<Then>,
     formula: SizeFormula,
     lately: Option<Lately>,
     left: Vec<f64>,
-    unread_from: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -191,13 +189,11 @@ impl Behind {
             form,
             left_out,
             day,
-            hours: timed.hours,
-            settles: timed.clock.settles(),
+            timed: timed.clone(),
             alike,
             formula,
             lately,
             left: minutes_left(&timed.clock, timed.hours.open, last),
-            unread_from: unread_from(day.expiry, day.days_left, timed.hours.open),
             walks,
         })
     }
@@ -226,11 +222,11 @@ impl Behind {
         self.lately.is_some()
     }
 
-    fn group(&self, at: usize) -> Group {
+    pub fn group(&self, at: usize) -> Group {
         Group::of(
             &self.day,
-            self.settles,
-            self.hours.open + at as u64 * MINUTE,
+            self.timed.clock.settles(),
+            self.timed.hours.open + at as u64 * MINUTE,
         )
     }
 
@@ -294,8 +290,12 @@ impl Behind {
         })
     }
 
-    pub fn is_read_to(&self) -> usize {
-        self.unread_from
+    pub fn averaged(&self) -> Option<(u64, u64)> {
+        averaged_window(self.day.expiry).filter(|_| self.day.days_left == 0)
+    }
+
+    pub fn years(&self, second: u64) -> f64 {
+        self.timed.years(second)
     }
 }
 

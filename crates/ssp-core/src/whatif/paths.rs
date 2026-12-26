@@ -1,6 +1,7 @@
 use crate::whatif::alike::weight;
 use crate::whatif::along::Told;
 use crate::whatif::behind::{Behind, Lent, Run, runs};
+use crate::whatif::cloud::Columns;
 use crate::whatif::dice::{Weights, day_of};
 use crate::whatif::errors::Dialled;
 use crate::whatif::form::Way;
@@ -34,6 +35,32 @@ pub struct Paths {
 }
 
 impl Paths {
+    pub fn of(from: usize, count: usize, [spot, height, grown]: [Vec<f32>; 3]) -> Self {
+        Self {
+            from,
+            count,
+            runs: Vec::new(),
+            spot,
+            height,
+            grown,
+        }
+    }
+
+    pub fn only(&self, wanted: &[usize]) -> Self {
+        let of = |values: &Vec<f32>| {
+            let columns = values.chunks(self.count);
+            columns
+                .flat_map(|column| wanted.iter().map(|path| column[*path]))
+                .collect()
+        };
+        let columns = [&self.spot, &self.height, &self.grown].map(of);
+        Self::of(self.from, wanted.len(), columns)
+    }
+
+    pub fn spots(&self) -> Columns<'_> {
+        Columns::of(self.count, &self.spot)
+    }
+
     pub fn minutes(&self) -> usize {
         self.spot.len() / self.count
     }
@@ -120,15 +147,8 @@ pub fn paths(
         .map(|run| ready(behind, dialled, stands, run))
         .collect::<Result<Vec<Ready>, NotKnown>>()?;
     let (count, minutes) = (dice.paths, close - from + 1);
-    let column = || vec![0.0_f32; count * minutes];
-    let mut drawn = Paths {
-        from,
-        count,
-        runs: Vec::new(),
-        spot: column(),
-        height: column(),
-        grown: column(),
-    };
+    let columns = [(); 3].map(|()| vec![0.0_f32; count * minutes]);
+    let mut drawn = Paths::of(from, count, columns);
     let taken = |ready: &Ready| RunDrawn {
         run: ready.run,
         days: ready.lent.iter().flatten().count(),
