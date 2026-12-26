@@ -1,0 +1,70 @@
+use super::*;
+
+fn forty() -> Vec<f32> {
+    let level = |minute: usize, path: usize| ((path * 7 % 40) as f32) * (minute as f32) + 100.0;
+    let minutes = (0..3).flat_map(|minute| (0..40).map(move |path| level(minute, path)));
+    minutes.collect()
+}
+
+#[test]
+fn the_edges_and_the_middle_of_forty_paths_are_those_counted_by_hand() {
+    let values = forty();
+    let columns = Columns::of(40, &values);
+    assert_eq!((columns.minutes(), columns.paths()), (3, 40));
+    let edges = edges(&columns);
+    assert_eq!(edges.lower, [100.0, 100.0, 100.0]);
+    assert_eq!(edges.middle, [100.0, 119.5, 139.0]);
+    assert_eq!(edges.upper, [100.0, 139.0, 178.0]);
+    assert_eq!(columns.path(3), [100.0, 121.0, 142.0]);
+}
+
+#[test]
+fn of_two_thousand_the_twentieth_a_side_is_the_edge_and_those_without_a_value_do_not_count() {
+    let mut values: Vec<f32> = (0..2_000).map(|path| (path * 7 % 2_000) as f32).collect();
+    let of = |values: &[f32]| {
+        let edges = edges(&Columns::of(2_000, values));
+        [edges.lower[0], edges.middle[0], edges.upper[0]]
+    };
+    assert_eq!(of(&values), [19.0, 999.5, 1_980.0]);
+    for value in values.iter_mut().filter(|value| **value < 1_000.0) {
+        *value = f32::NAN;
+    }
+    assert_eq!(of(&values), [1_009.0, 1_499.5, 1_990.0]);
+    values.fill(f32::NAN);
+    assert!(of(&values).iter().all(|edge| edge.is_nan()));
+}
+
+#[test]
+fn every_path_stands_in_one_step_or_beyond() {
+    let mut dice = crate::sweep::seeded::SplitMix64::new(5);
+    let mut wide = || (dice.below(20_001) as f32 / 10_000.0 - 1.0).powi(5);
+    let minutes = 1..=30;
+    let values: Vec<f32> = minutes
+        .flat_map(|minute| {
+            (0..2_000)
+                .map(|_| 25_000.0 + 10.0 * minute as f32 * wide())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let columns = Columns::of(2_000, &values);
+    let edges = edges(&columns);
+    let grid = grid(&columns, &edges);
+    let reaches = grid.from + grid.step * STEPS as f32;
+    assert!(grid.from < edges.lower[29] && reaches > edges.upper[29]);
+    let mut outside = 0;
+    for (minute, (counts, beyond)) in grid.counts.iter().zip(&grid.beyond).enumerate() {
+        let inside: u32 = counts.iter().map(|count| u32::from(*count)).sum();
+        let [below, above] = beyond.map(u32::from);
+        assert_eq!(inside + below + above, 2_000);
+        let under = values[minute * 2_000..][..2_000]
+            .iter()
+            .filter(|value| **value < grid.from);
+        assert_eq!(under.count(), below as usize);
+        outside += below + above;
+    }
+    assert!(outside > 0);
+    let last = &grid.counts[29];
+    let middle = ((25_000.0 - grid.from) / grid.step) as usize;
+    let fullest = (0..STEPS).max_by_key(|step| last[*step]).unwrap();
+    assert!(fullest.abs_diff(middle) <= 1, "{fullest} {middle}");
+}
