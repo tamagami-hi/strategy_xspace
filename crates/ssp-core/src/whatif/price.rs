@@ -13,7 +13,7 @@ use crate::whatif::paths::Paths;
 use crate::whatif::rules::{Alone, Dials, Rule};
 use crate::whatif::spot::MINUTE;
 
-const LONGEST: f64 = 120.0;
+pub const LONGEST: f64 = 120.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Contract {
