@@ -8423,6 +8423,29 @@
         "docs/plans/next/board/e34-what-if/**",
         "ui/**"
       ]
+    },
+    {
+      "id": "ENG-42",
+      "group": "engine",
+      "section": "Decided",
+      "text": "**Real option prices decide the new form of What if's price rule (ENG-38), and the night gets a number of its own** (2026-12-26). The first look at the form's number, from the shapes of the smiles on NIFTY's open days, ended neither judged nor dropped, which the rule fixed before it leaves to the operator. The form is therefore tried on the premiums themselves, on the same open days. The day and the night are judged apart, each by the mark that stands in ENG-38: options 1 to 3% away missed by at least 10% less in 90 of 100 redraws, near ones no worse; the three marks of ENG-34 stay as well. A part that does not pass is dropped and today's rule stays for it. How each number is made is written into the plan before the run. **The night's number was suggested by these same days, so they can stop it and not prove it:** days that did not suggest it have to judge it before it ships. No lock is opened by this.",
+      "since": "2026-12-26",
+      "status": "decided 2026-12-26, not built",
+      "state": "decided, not built",
+      "by": "operator",
+      "on": "2026-12-26T11:59:31.630Z",
+      "said": "\"Yes, let prices decide\", asked as: \"Shall we test your formula on real NIFTY prices with its own number for the night, or drop it?\"",
+      "via": {
+        "session": "203654be-e3b5-4446-91be-66c0faa33244",
+        "track": "main",
+        "agent": "claude-opus-5-6"
+      },
+      "accept": [
+        "each year's numbers for the day and for the night come from the years before it, and a test proves it by changing the year itself",
+        "the way each number is made and the marks stand in the plan before the run on real days",
+        "the day and the night are reported apart, and a part that does not pass leaves today's rule as it is",
+        "without the new switches every number of today's rule stays the same to the byte"
+      ]
     }
   ],
   "replaced": [

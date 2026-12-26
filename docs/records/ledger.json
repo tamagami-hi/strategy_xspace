@@ -15821,8 +15821,9 @@
           "id": "52 Volatility weighs more the further out an option lies",
           "track": "whatif",
           "status": "landed",
-          "commit": "2181bf8",
+          "commit": "8a4b42b",
           "also": [
+            "2181bf8",
             "42c4530",
             "bf57d63",
             "e097005"
@@ -15877,6 +15878,28 @@
           ],
           "cites": [
             "UI-33"
+          ]
+        },
+        {
+          "id": "56 The bent rule judged by real prices, the night by a number of its own",
+          "track": "whatif",
+          "status": "planned",
+          "also": [],
+          "brief": "ENG-42: the day's number made from premiums of the years before, beside the drift and the answers; the night's number from the last smile of the evening to 09:20; each against today's rule on the same options, by ENG-38's mark, reported apart. How each is made stands in measure.md before the run. NIFTY's open days alone; they can stop, not prove.",
+          "paths": [
+            "crates/ssp-core/src/whatif/**",
+            "crates/ssp-app/src/**"
+          ],
+          "cites": [
+            "ENG-42",
+            "ENG-38",
+            "ENG-40",
+            "ENG-41"
+          ],
+          "accept": [
+            "each year's numbers come from the years before it, proven by changing the year itself",
+            "the day and the night are reported apart, old rule and new on the very same options",
+            "without the new switches every file is the same to the byte"
           ]
         },
         {
