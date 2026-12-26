@@ -15887,8 +15887,10 @@
           "id": "56 The bent rule judged by real prices, the night by a number of its own",
           "track": "whatif",
           "status": "landed",
-          "commit": "d7f5f77",
-          "also": [],
+          "commit": "c609a68",
+          "also": [
+            "d7f5f77"
+          ],
           "brief": "ENG-42: the day's number made from premiums of the years before, beside the drift and the answers; the night's number from the last smile of the evening to 09:20; each against today's rule on the same options, by ENG-38's mark, reported apart. How each is made stands in measure.md before the run. NIFTY's open days alone; they can stop, not prove.",
           "paths": [
             "crates/ssp-core/src/whatif/**",
