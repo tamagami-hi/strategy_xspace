@@ -25,6 +25,10 @@ pub(crate) fn judged(held: &Held, at: usize) -> Judged {
     Judged::read(day, &held.market.frames(&day), &held.known()).unwrap()
 }
 
+fn is_of_a_part(missed: &str) -> bool {
+    missed != "nothing_further_out" && !missed.starts_with("contract_")
+}
+
 fn by_the_clock(day: &Judged) -> DecayOfDay {
     decay_of(day, |_, _| None)
 }
@@ -234,8 +238,7 @@ fn a_pair_at_the_money_that_did_not_trade_leaves_the_part_out_by_name() {
             **part != Part::Night && !day.parts.contains_key(&(**part, Strikes::AtTheMoney))
         });
         let named = day.missed.iter();
-        let named = named
-            .filter(|(why, _)| *why != "nothing_further_out" && !why.starts_with("still_hour_"));
+        let named = named.filter(|(why, _)| is_of_a_part(why) && !why.starts_with("still_hour_"));
         assert_eq!(
             named.map(|(_, count)| count).sum::<u64>(),
             missed.count() as u64
@@ -257,7 +260,7 @@ fn what_the_second_try_and_the_still_hours_miss_is_counted_under_their_own_names
     let counted = |day: &DecayOfDay, kind: &str| {
         let of_kind = day.missed.iter().filter_map(|(name, count)| {
             let reason = name.strip_prefix(kind)?;
-            (reason != "nothing_further_out").then_some(*count)
+            is_of_a_part(reason).then_some(*count)
         });
         of_kind.sum::<u64>()
     };
@@ -336,10 +339,10 @@ fn the_second_try_takes_what_time_does_in_the_rule_and_changes_nothing_in_the_fi
                 drift: 0.4,
             })
         });
-        assert_eq!(
-            (&rising.parts, &rising.missed),
-            (&without.parts, &without.missed)
-        );
+        assert_eq!(rising.parts, without.parts);
+        let first = rising.missed.iter();
+        let first = first.filter(|(name, _)| !name.starts_with("with_drift_"));
+        assert!(first.eq(without.missed.iter()));
         let (with, by_clock) = (rising.with_drift[&place], rising.parts[&place]);
         assert!(with.time[0] < 0.9 * by_clock.time[0]);
         near(with.lean, by_clock.lean);

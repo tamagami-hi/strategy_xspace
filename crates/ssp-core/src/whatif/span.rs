@@ -1,7 +1,7 @@
 use crate::archive::chain::columns::Side;
 use crate::whatif::average::Moment;
 use crate::whatif::cut::{Cut, Point, Prices, cut};
-use crate::whatif::judge::{Judged, Missed};
+use crate::whatif::judge::{Judged, Missed, OUTSIDE};
 use crate::whatif::nights::{Evening, Morning};
 use crate::whatif::rules::{Ahead, Rule};
 use crate::whatif::still::Still;
@@ -12,6 +12,8 @@ pub const RULES: [&str; 2] = ["m", "k"];
 pub type Pair<T> = [T; RULES.len()];
 pub const SIMPLE: Pair<Rule> = [Rule::Moves, Rule::Keeps];
 const HEIGHTS_OUT: RangeInclusive<f64> = 1.0..=2.0;
+const MOVED_OUTSIDE: &str = "contract_moved_outside_the_smile";
+const NO_LEAN: &str = "contract_without_a_lean";
 const SIDES: [Side; 2] = [Side::Call, Side::Put];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -111,23 +113,19 @@ impl<'a> Span<'a> {
     }
 
     pub fn passed(&self, rules: Pair<Rule>, missed: &mut Missed) -> BTreeMap<Strikes, Sums> {
-        let mut miss = |reason: &str| *missed.entry(reason.to_string()).or_default() += 1;
         let mut found = BTreeMap::new();
         let smooth = [&self.start, &self.end].map(|read| smoothed(read, &self.start));
-        let option = |side, strike| self.option(rules, &smooth, side, strike);
+        let mut option = |option| self.option((rules, &smooth), option, missed);
         let settles_at = self.start.settles_at();
         let strikes = self.then.strikes.iter().copied();
         let nearest = strikes.clone().min_by(|a, b| {
             let away = |strike: &f64| (strike - settles_at).abs();
             away(a).total_cmp(&away(b))
         });
-        let pair = nearest.map(|strike| SIDES.map(|side| option(side, strike)));
-        match pair {
-            Some([Some(mut call), Some(put)]) => {
-                call.add(put);
-                found.insert(Strikes::AtTheMoney, call);
-            }
-            _ => miss("no_pair_at_the_money"),
+        let pair = nearest.map(|strike| SIDES.map(|side| option((side, strike))));
+        if let Some([Some(mut call), Some(put)]) = pair {
+            call.add(put);
+            found.insert(Strikes::AtTheMoney, call);
         }
         let mut out = Sums {
             movement: self.moved().movement(),
@@ -139,15 +137,20 @@ impl<'a> Span<'a> {
             let heights = place.map(|x| x.abs() / self.start.height);
             if heights.is_some_and(|heights| HEIGHTS_OUT.contains(&heights)) {
                 let side = SIDES[usize::from(strike < settles_at)];
-                if let Some(sums) = option(side, strike) {
+                if let Some(sums) = option((side, strike)) {
                     out.add(sums);
                 }
             }
         }
-        match out.options {
-            0 => miss("nothing_further_out"),
-            _ => {
-                found.insert(Strikes::FurtherOut, out);
+        if out.options > 0 {
+            found.insert(Strikes::FurtherOut, out);
+        }
+        for (strikes, reason) in [
+            (Strikes::AtTheMoney, "no_pair_at_the_money"),
+            (Strikes::FurtherOut, "nothing_further_out"),
+        ] {
+            if !found.contains_key(&strikes) {
+                miss(missed, reason);
             }
         }
         found
@@ -163,50 +166,75 @@ impl<'a> Span<'a> {
 
     fn option(
         &self,
-        rules: Pair<Rule>,
-        [from, to]: &[Cut; 2],
-        side: Side,
-        strike: f64,
+        (rules, smooth): (Pair<Rule>, &[Cut; 2]),
+        option: (Side, f64),
+        missed: &mut Missed,
     ) -> Option<Sums> {
+        let (side, strike) = option;
         let before = self.then.price(side, strike)?;
+        let Some(read) = self.read(rules, option) else {
+            miss(missed, OUTSIDE);
+            return None;
+        };
+        let smooth = (&smooth[0], &smooth[1]);
+        let lean = put_back(smooth, SIMPLE, self.standing, option).map(|[lean, _]| lean);
+        if lean.is_none() {
+            miss(missed, NO_LEAN);
+        }
+        let after = self.now.price(side, strike);
+        let traded = after.map(|after| self.as_traded(rules, option, (before, after), read.clock));
+        if traded == Some(None) {
+            miss(missed, MOVED_OUTSIDE);
+        }
+        Some(Sums {
+            lean: lean.unwrap_or_default(),
+            traded: traded.flatten().unwrap_or_default(),
+            ..read
+        })
+    }
+
+    fn read(&self, rules: Pair<Rule>, (side, strike): (Side, f64)) -> Option<Sums> {
         let takes = |[m, k]: Pair<Rule>| {
             let of = |rule| Still::new(&self.start, rule).takes(self.standing, side, strike);
             Some([of(m)?, of(k)?])
         };
         let real = (&self.start, &self.end);
-        let [lean, _] = put_back((from, to), SIMPLE, self.standing, (side, strike))?;
-        let clock = takes(SIMPLE)?;
-        let as_traded = |after: f64| {
-            let moved = self.moved();
-            let off = |rule| {
-                let sigma = moved.sigma(strike, rule)?;
-                Some(after - moved.price(side, strike, sigma)?)
-            };
-            Some(Traded {
-                options: 1,
-                lost: before - after,
-                errors: [off(rules[0])?, off(rules[1])?],
-                clock,
-            })
-        };
+        let now = Still::new(&self.start, Rule::Moves).premium(side, strike)?;
         Some(Sums {
             options: 1,
-            time_value: Still::new(&self.start, Rule::Moves)
-                .premium(side, strike)?
-                .time,
+            time_value: now.time,
             movement: self.moved().movement(),
             heights: self.heights(),
-            lean,
             errors: put_back(real, rules, self.standing, (side, strike))?,
             time: takes(rules)?,
-            clock,
-            traded: self
-                .now
-                .price(side, strike)
-                .and_then(as_traded)
-                .unwrap_or_default(),
+            clock: takes(SIMPLE)?,
+            ..Sums::default()
         })
     }
+
+    fn as_traded(
+        &self,
+        rules: Pair<Rule>,
+        (side, strike): (Side, f64),
+        (before, after): (f64, f64),
+        clock: Pair<f64>,
+    ) -> Option<Traded> {
+        let moved = self.moved();
+        let off = |rule| {
+            let sigma = moved.sigma(strike, rule)?;
+            Some(after - moved.price(side, strike, sigma)?)
+        };
+        Some(Traded {
+            options: 1,
+            lost: before - after,
+            errors: [off(rules[0])?, off(rules[1])?],
+            clock,
+        })
+    }
+}
+
+fn miss(missed: &mut Missed, reason: &str) {
+    *missed.entry(reason.to_string()).or_default() += 1;
 }
 
 fn put_back(

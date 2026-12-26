@@ -127,7 +127,73 @@ fn which_options_are_judged_does_not_hang_on_what_traded_at_the_end() {
     assert_eq!((sums.time, sums.clock), (whole.time, whole.clock));
     assert_eq!((whole.traded.options, sums.traded.options), (2, 1));
     assert!(sums.traded.clock[0] < whole.traded.clock[0]);
-    assert!(missed.is_empty());
+    let names: Vec<&str> = missed.keys().map(String::as_str).collect();
+    assert_eq!(names, ["contract_moved_outside_the_smile"]);
+}
+
+#[test]
+fn an_option_that_traded_and_lies_outside_the_first_smile_is_counted_by_name() {
+    let held = market(1.0);
+    let day = judged(&held, 1);
+    let span = Span::of(&day, seconds(&day, (time!(9:30), time!(11:20)))).unwrap();
+    let height = span.start.height;
+    let cut_to = |kept: &dyn Fn(f64) -> bool| {
+        let points = span.start.points.iter().copied();
+        Cut {
+            points: points.filter(|point| kept(point.x / height)).collect(),
+            ..span.start.clone()
+        }
+    };
+    let of = |start: Cut, end: Cut| {
+        let (then, now) = (span.then, span.then);
+        let standing = span.standing;
+        let mut missed = Missed::new();
+        let found = Span {
+            start,
+            end,
+            standing,
+            then,
+            now,
+        }
+        .passed(SIMPLE, &mut missed);
+        (found, missed)
+    };
+    let (whole, none) = of(span.start.clone(), span.end.clone());
+    assert!(none.is_empty(), "{none:?}");
+    let every = whole[&Strikes::FurtherOut].options;
+    let narrow = || cut_to(&|heights| heights.abs() <= 1.5);
+    let (found, missed) = of(narrow(), span.end.clone());
+    let read = found[&Strikes::FurtherOut].options;
+    assert!(0 < read && read < every, "{read} of {every}");
+    let outside = missed["contract_outside_the_smile"];
+    assert_eq!(outside, u64::from(every - read));
+
+    let (found, missed) = of(cut_to(&|heights| heights > 0.5), span.end.clone());
+    assert!(!found.contains_key(&Strikes::AtTheMoney));
+    assert_eq!(missed["no_pair_at_the_money"], 1);
+    assert!(missed["contract_outside_the_smile"] > 2);
+
+    let moved = Cut {
+        forward: span.end.forward * (0.4 * height * span.start.moment.tau.sqrt()).exp(),
+        ..span.end.clone()
+    };
+    let (found, missed) = of(narrow(), moved);
+    let out = found[&Strikes::FurtherOut];
+    assert!(out.traded.options < out.options, "{out:?}");
+    let moved = missed["contract_moved_outside_the_smile"];
+    assert_eq!(moved, u64::from(out.options - out.traded.options));
+
+    let bent = Cut {
+        curve: Some(-0.4 * height),
+        ..span.start.clone()
+    };
+    let (found, missed) = of(bent, span.end.clone());
+    let (found, whole) = (found[&Strikes::FurtherOut], whole[&Strikes::FurtherOut]);
+    assert_eq!((found.options, found.errors), (every, whole.errors));
+    assert_eq!((found.time, found.traded), (whole.time, whole.traded));
+    let without = missed["contract_without_a_lean"];
+    assert!(0 < without && without < u64::from(every), "{missed:?}");
+    assert_ne!(found.lean, whole.lean);
 }
 
 #[test]
