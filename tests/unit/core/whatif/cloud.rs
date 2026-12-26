@@ -60,6 +60,23 @@ fn an_ended_path_counts_beyond_all_others_on_the_side_on_which_it_ended() {
 }
 
 #[test]
+fn a_path_that_trades_without_a_price_is_unknown_and_not_beyond() {
+    let start = vec![1_000.0; 2_000];
+    let spread: Vec<f32> = (0..2_000).map(|path| path as f32).collect();
+    let mut prices = spread.clone();
+    prices[..100].fill(f32::NAN);
+    let mut index = spread.clone();
+    index[..5].fill(f32::NAN);
+    let [prices, index] = [prices, index].map(|then| [start.clone(), then].concat());
+    let of = |values: &Vec<f32>| {
+        let columns = Columns::of(2_000, values);
+        edges_beside(&columns, &Columns::of(2_000, &index)).lower[1]
+    };
+    assert_eq!(of(&prices), 118.0);
+    assert_eq!(of(&index), 24.0);
+}
+
+#[test]
 fn every_path_stands_in_one_step_or_beyond() {
     let mut dice = crate::sweep::seeded::SplitMix64::new(5);
     let mut wide = || (dice.below(20_001) as f32 / 10_000.0 - 1.0).powi(5);

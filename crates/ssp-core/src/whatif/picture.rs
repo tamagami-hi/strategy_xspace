@@ -1,6 +1,6 @@
 use crate::archive::chain::columns::Side;
 use crate::whatif::behind::Behind;
-use crate::whatif::cloud::{Columns, Edges, edges};
+use crate::whatif::cloud::{Columns, Edges, edges, edges_beside};
 use crate::whatif::errors::Dialled;
 use crate::whatif::known::{Known, NotKnown};
 use crate::whatif::lines::{Row, nearest, row};
@@ -100,7 +100,7 @@ pub fn picture(
         Drawn {
             contract: *contract,
             last: known.prices().price(contract.side, contract.strike),
-            edges: edges(&priced.columns()),
+            edges: edges_beside(&priced.columns(), &spots),
             means: means(&priced.columns()),
             priced,
         }

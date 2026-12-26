@@ -57,16 +57,18 @@ struct Ended {
 }
 
 impl Ended {
-    fn beyond(&mut self, values: &[f32]) -> Vec<f32> {
+    fn beyond(&mut self, values: &[f32], trades: impl Fn(usize) -> bool) -> Vec<f32> {
         let mut counted = Vec::with_capacity(values.len());
         let stood = self.first.iter_mut().zip(&mut self.last);
-        for (value, (first, last)) in values.iter().zip(stood) {
+        for (path, (value, (first, last))) in values.iter().zip(stood).enumerate() {
             if !value.is_nan() {
                 if first.is_nan() {
                     *first = *value;
                 }
                 *last = *value;
                 counted.push(*value);
+            } else if trades(path) {
+                continue;
             } else if *last < *first {
                 counted.push(f32::NEG_INFINITY);
             } else if !last.is_nan() {
@@ -78,6 +80,10 @@ impl Ended {
 }
 
 pub fn edges(columns: &Columns<'_>) -> Edges {
+    edges_beside(columns, columns)
+}
+
+pub fn edges_beside(columns: &Columns<'_>, index: &Columns<'_>) -> Edges {
     let mut edges = Edges {
         lower: Vec::new(),
         middle: Vec::new(),
@@ -88,7 +94,7 @@ pub fn edges(columns: &Columns<'_>) -> Edges {
         last: vec![f32::NAN; columns.paths()],
     };
     for minute in 0..columns.minutes() {
-        let mut values = ended.beyond(columns.at(minute));
+        let mut values = ended.beyond(columns.at(minute), |path| !index.at(minute)[path].is_nan());
         let known = values.len();
         let outside = (known / ONE_IN).max(1);
         edges.lower.push(placed(&mut values, outside - 1));

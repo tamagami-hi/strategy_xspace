@@ -92,6 +92,24 @@ fn a_path_that_ended_stands_where_it_stopped_and_can_be_a_line() {
 }
 
 #[test]
+fn an_ended_path_is_held_against_the_edge_where_it_stopped_and_an_unknown_width_stays_the_last() {
+    let gone = f32::NAN;
+    let around = Edges {
+        lower: vec![0.0, -10.0, -10.0, -10.0],
+        middle: vec![0.0, 0.0, 0.0, 0.0],
+        upper: vec![0.0, 10.0, 10.0, 10.0],
+    };
+    let values = [0.0, 0.0, -10.0, -7.0, gone, -9.0, gone, -9.0];
+    assert_eq!(nearest(&Columns::of(2, &values), &around)[0], 0);
+    let half_known = Edges {
+        lower: vec![0.0, -10.0, gone, gone],
+        ..around
+    };
+    let values = [0.0, 0.0, 0.1, 1.0, 9.0, 1.0, 9.0, 1.0];
+    assert_eq!(nearest(&Columns::of(2, &values), &half_known)[1], 1);
+}
+
+#[test]
 fn the_row_of_a_line_is_the_one_read_by_hand() {
     let mut levels = vec![100.0; 200];
     (levels[10], levels[40], levels[90], levels[199]) = (97.0, 104.0, 95.5, 101.0);
