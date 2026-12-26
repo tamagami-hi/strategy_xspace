@@ -2,7 +2,10 @@ use super::*;
 use crate::archive::chain::columns::{Column, PriceField};
 use crate::archive::chain::day::DayColumns;
 use crate::archive::layout::Underlying;
+use crate::candles::calendar::{Calendar, CandleDate};
 use crate::candles::replay_day::CandleReplayDay;
+use crate::exchange::Exchange;
+use crate::tables::HolidayRow;
 use crate::whatif::answered::{Answer, Method};
 use crate::whatif::clock::LeastDays;
 use crate::whatif::days::Index;
@@ -101,6 +104,34 @@ fn a_locked_day_or_one_whose_evening_is_locked_never_starts() {
     let refused = locked(date!(2026 - 12 - 28), date!(2026 - 12 - 29));
     assert_eq!(refused, NoStart::Locked(date!(2026 - 12 - 28)));
     assert_eq!(refused.name(), "locked");
+}
+
+#[test]
+fn a_free_day_whose_evening_is_kept_unseen_never_starts_and_names_the_evening() {
+    let mut held = Held::new();
+    let day = |date: Date| CandleDate {
+        date,
+        spot: true,
+        chain: true,
+        vix: true,
+        futures: false,
+    };
+    let (shut, free) = (date!(2024 - 12 - 31), date!(2025 - 01 - 01));
+    let next = date!(2025 - 01 - 02);
+    let calendar = Calendar {
+        days: [date!(2024 - 12 - 30), shut, free, next].map(day).to_vec(),
+        ..Calendar::default()
+    };
+    let christmas = [date!(2024 - 12 - 25), date!(2025 - 12 - 25)];
+    let listed = christmas.map(|date| HolidayRow {
+        date,
+        ..holidays()[0].clone()
+    });
+    held.ground.trading = TradingDays::held(&calendar, Exchange::Nse, &listed);
+    assert_eq!(held.ground.trading.before(free), Some(shut));
+    assert_eq!(held.start(free, next).unwrap_err(), NoStart::Locked(shut));
+    let after = held.start(next, next).unwrap_err();
+    assert_ne!(after.name(), "locked", "{after}");
 }
 
 #[test]
