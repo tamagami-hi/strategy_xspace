@@ -54,6 +54,25 @@ fn an_evening_session_of_an_hour_teaches_the_clock_nothing() {
 }
 
 #[test]
+fn a_day_on_which_the_index_was_halted_teaches_the_clock_nothing() {
+    let (before, day) = (date!(2020 - 03 - 12), date!(2020 - 03 - 13));
+    let evening = spot(before, 375);
+    let moving = spot(day, 375);
+    let closes = moving.minutes.as_ref().unwrap().within(0, u64::MAX);
+    let halted = closes.enumerate().map(|(at, (second, price))| {
+        let stands = (5..50).contains(&at);
+        (second, if stands { 13_000.0 } else { price })
+    });
+    let halted = Spot {
+        minutes: Ok(Minutes::of_closes(halted)),
+        ..spot(day, 0)
+    };
+    let past = |spot: &Spot| past(day, spot, Some((before, Some(&evening))));
+    assert!(past(&moving).is_ok());
+    assert_eq!(past(&halted).unwrap_err(), "index_stood_still");
+}
+
+#[test]
 fn a_day_whose_evening_is_not_held_or_not_read_teaches_the_clock_nothing_and_says_which() {
     let day = spot(TUESDAY, 375);
     let gone = past(TUESDAY, &day, None);

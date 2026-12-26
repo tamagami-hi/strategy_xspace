@@ -130,3 +130,37 @@ fn an_auction_ends_after_the_index_s_last_minute_or_there_is_none() {
     };
     assert_eq!(to_the_end.auction_ends(first), None);
 }
+
+#[test]
+fn a_quarter_of_an_hour_without_a_new_level_is_a_standstill_flat_or_missing() {
+    let hours = Hours::of(&sessions(), Index::Nifty, DAY).unwrap();
+    let day = |held: &dyn Fn(u64) -> Option<f64>| {
+        let closes = (1..=375).filter_map(|at| Some((hours.open + at * MINUTE, held(at)?)));
+        hours.hold_a_standstill(&Minutes::of_closes(closes))
+    };
+    let level = |at: u64| 14_000.0 + at as f64;
+    assert!(!day(&|at| Some(level(at))));
+    let flat = |from: u64, to: u64| {
+        move |at: u64| Some(level(if (from..to).contains(&at) { from } else { at }))
+    };
+    assert!(!day(&flat(100, 114)));
+    assert!(day(&flat(100, 115)));
+    assert!(day(&flat(360, 376)));
+    let hole = |from: u64, to: u64| move |at: u64| (!(from..to).contains(&at)).then(|| level(at));
+    assert!(!day(&hole(100, 113)));
+    assert!(day(&hole(100, 114)));
+    let twice = |at: u64| Some(level(if at == 130 { 100 } else { at }));
+    assert!(!day(&twice), "a level met again is no standstill");
+    assert!(!day(&hole(1, 14)));
+    assert!(day(&hole(1, 15)));
+    assert!(!day(&hole(362, 376)));
+    assert!(day(&hole(361, 376)));
+}
+
+#[test]
+fn what_lies_after_the_index_s_last_minute_is_no_standstill() {
+    let first = date!(2026 - 08 - 03);
+    let hours = Hours::of(&sessions(), Index::Nifty, first).unwrap();
+    let closes = (1..=375).map(|at: u64| (hours.open + at * MINUTE, 24_000.0 + at.min(360) as f64));
+    assert!(!hours.hold_a_standstill(&Minutes::of_closes(closes)));
+}

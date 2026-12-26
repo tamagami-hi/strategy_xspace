@@ -12,6 +12,7 @@ use time::{Date, Time};
 
 pub const MINUTE: u64 = 60;
 const AUCTION_ENDS: Time = time!(15:30);
+const SHORTEST_HALT: u64 = 15 * MINUTE;
 const MILLIS: u64 = 1000;
 const PAISE: f64 = 100.0;
 
@@ -50,6 +51,20 @@ impl Hours {
         let (second, index) = self.last_word(minutes)?;
         let auction = self.auction_ends(date);
         auction.is_none_or(|ends| second >= ends).then_some(index)
+    }
+
+    pub fn hold_a_standstill(self, minutes: &Minutes) -> bool {
+        let (mut since, mut level) = (self.open, f64::NAN);
+        let closes = minutes.within(self.open, self.close);
+        closes
+            .chain([(self.close, f64::NAN)])
+            .any(|(second, price)| {
+                let stood = second - since;
+                if price != level {
+                    (since, level) = (second, price);
+                }
+                stood >= SHORTEST_HALT
+            })
     }
 }
 

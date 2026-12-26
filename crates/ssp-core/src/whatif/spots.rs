@@ -15,6 +15,7 @@ use time::Date;
 
 pub(super) const CLOCK_OF: Index = Index::Nifty;
 const NIGHT_NOT_HELD: &str = "night_not_held";
+const STOOD_STILL: &str = "index_stood_still";
 
 pub(super) struct Learned {
     pub(super) past: Past,
@@ -109,6 +110,9 @@ impl Spot {
         let hours = hours_of(date).ok_or(NoDay::NoSession.name())?;
         if !hours.are_mostly_held(minutes) {
             return Err(NoDay::ShortSession.name().to_string());
+        }
+        if hours.hold_a_standstill(minutes) {
+            return Err(STOOD_STILL.to_string());
         }
         let (before, evening) = evening.ok_or(NoDay::EveningNotHeld.name())?;
         let evening = evening.ok_or(NoDay::NoVix.name())?;
