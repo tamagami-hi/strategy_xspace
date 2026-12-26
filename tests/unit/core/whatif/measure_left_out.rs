@@ -1,6 +1,7 @@
 use super::tests::{TRUE, chosen_from, setting, true_market, whole};
 use super::*;
 use crate::whatif::days::FreeDay;
+use crate::whatif::form::{After, Group, Shape};
 use std::collections::BTreeMap;
 
 #[test]
@@ -40,6 +41,33 @@ fn a_test_year_of_the_plan_without_a_rule_has_no_marks_and_is_named() {
     let measured = whole.measured(&lacking);
     assert_eq!(measured.untested_years, Vec::<i32>::new());
     assert_eq!(measured.marks.len(), 3);
+}
+
+#[test]
+fn a_year_before_the_first_test_year_teaches_and_is_judged_by_no_rule() {
+    let mut later = setting(4);
+    later.tested_from = 2021;
+    let measured = whole(TRUE).measured(&later);
+    let tested = measured.errors.iter().map(|day| day.date.year());
+    assert_eq!(tested.collect::<BTreeSet<i32>>(), BTreeSet::from([2021]));
+    assert_eq!(measured.choice.as_ref().unwrap().days, 24);
+    let untested = measured.left_out.iter();
+    let untested = untested.filter(|(_, reason)| reason == NO_RULE);
+    assert_eq!(untested.count(), 48, "2019 and 2020");
+    let learnt_from = |measured: &Measured| {
+        let key = Key {
+            after: After::Sixty,
+            group: Group::OneLeft,
+            way: Way::Fall,
+        };
+        let form = Form {
+            shape: Shape::Height,
+            kind: Kind::One,
+        };
+        let rule = measured.years.iter().find(|rule| rule.year == 2021);
+        rule.unwrap().at(form, key).unwrap().days
+    };
+    assert_eq!(learnt_from(&measured), learnt_from(true_market()));
 }
 
 #[test]

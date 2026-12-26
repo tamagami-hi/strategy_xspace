@@ -78,7 +78,8 @@ pub fn measure<P: ChainPermit>(
     let run = Run { threads, read };
     let every: Vec<&P> = days.iter().collect();
     let mut numbers = setting.numbers.clone();
-    let times = run.times(&every, &numbers);
+    let mut times = run.times(&every, &numbers);
+    times.retain(|times| times.year >= setting.tested_from);
     let needed = Needed::by(&times);
     let (mut widened, mut refined) = (0, 0);
     let (first, mut left_out) = loop {
