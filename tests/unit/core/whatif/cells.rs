@@ -24,6 +24,10 @@ fn numbers() -> Numbers {
     }
 }
 
+pub(crate) fn cells_alone(day: &Judged, numbers: &Numbers, needed: &Needed) -> DayCells {
+    day_cells(day, (numbers, needed), &mut Missed::new(), |_| {})
+}
+
 pub(crate) fn market() -> Held {
     let truth = Truth::Height {
         fall: 1.4,
@@ -53,7 +57,7 @@ fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
     let held = market();
     let (numbers, needed) = (numbers(), Needed::by(&[Times::alike(2024, (0, 0))]));
     for (at, way, truth) in [(0, Way::Fall, 1.4), (2, Way::Rise, 0.8)] {
-        let cells = day_cells(&judged(&held, at), &numbers, &needed);
+        let cells = cells_alone(&judged(&held, at), &numbers, &needed);
         assert!(cells.cells.iter().all(|cell| cell.key.way == way));
         let cell = cells
             .at(
@@ -88,7 +92,7 @@ fn nothing_priced_in_the_last_thirty_minutes_of_an_expiry_day_makes_a_dial() {
     let needed = Needed::by(&[Times::alike(2024, (0, 0))]);
     let cells = |frames: &[crate::candles::chain::ChainFrame]| {
         let judged = Judged::read(day, frames, &held.known()).unwrap();
-        day_cells(&judged, &numbers(), &needed).cells
+        cells_alone(&judged, &numbers(), &needed).cells
     };
     let whole = held.market.frames(&day);
     let mut late = whole.clone();
@@ -132,14 +136,14 @@ fn a_day_has_a_cell_for_every_time_dial_and_drift_that_some_year_needs_and_reads
     let steps = [step(0, 0), step(7, -20), step(7, 0)];
     let every: Vec<Step> = needed.from(2023, HOUR_AHEAD).collect();
     assert_eq!(every, steps);
-    let cells = day_cells(&day, &numbers(), &needed);
+    let cells = cells_alone(&day, &numbers(), &needed);
     let of = |step| cells.at(HOUR_AHEAD, step);
     let [keeps_shape, falling, between] = steps.map(|step| of(step).unwrap());
     assert_eq!([keeps_shape, falling, between].map(|cell| cell.step), steps);
     assert_ne!(keeps_shape.curves, between.curves);
     assert_ne!(falling.curves, between.curves);
     assert_eq!((of(step(3, 0)), of(step(0, -20))), (None, None));
-    let alone = day_cells(&day, &numbers(), &Needed::by(&years[1..2]));
+    let alone = cells_alone(&day, &numbers(), &Needed::by(&years[1..2]));
     assert_eq!(alone.at(HOUR_AHEAD, steps[2]), Some(between));
     assert_eq!(alone.at(HOUR_AHEAD, steps[0]), None);
 }
@@ -149,7 +153,7 @@ fn a_day_keeps_cells_for_the_pairs_of_its_own_year_and_of_the_years_after_it_alo
     let held = market();
     let day = judged(&held, 0);
     let steps = |years: &[Times]| {
-        let cells = day_cells(&day, &numbers(), &Needed::by(years)).cells;
+        let cells = cells_alone(&day, &numbers(), &Needed::by(years)).cells;
         let steps = cells.iter().map(|cell| (cell.step.time, cell.step.drift));
         steps.collect::<BTreeSet<(usize, i32)>>()
     };
@@ -190,7 +194,11 @@ fn what_is_missed_at_every_dial_in_one_go_is_what_each_dial_s_own_rule_misses() 
                     0.25 + (priced(contract, rule) - contract.real).abs()
                 };
                 let each = answers.map(one);
-                assert_eq!(sums.map(f64::to_bits), each.map(f64::to_bits));
+                let off = sums
+                    .iter()
+                    .zip(&each)
+                    .map(|(one, other)| (one - other).abs());
+                assert!(off.fold(0.0, f64::max) < 1e-10, "{sums:?} {each:?}");
                 seen += usize::from(each[0] != each[4]);
             }
         }

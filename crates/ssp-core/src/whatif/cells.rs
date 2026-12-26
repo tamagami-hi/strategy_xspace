@@ -111,10 +111,7 @@ pub(super) fn makes_a_dial(contract: &Contract) -> bool {
 }
 
 pub(super) fn priced(contract: &Contract, rule: Rule) -> f64 {
-    priced_at(contract, contract.reads.sigma(rule))
-}
-
-fn priced_at(contract: &Contract, sigma: Option<f64>) -> f64 {
+    let sigma = contract.reads.sigma(rule);
     let price = sigma.and_then(|sigma| contract.premiums.at(sigma));
     price.unwrap_or(f64::NAN)
 }
@@ -126,16 +123,23 @@ pub(super) fn add_missed(
     answers: &[f64],
 ) {
     let told = contract.reads.told(shape, alone);
-    for (sum, answer) in sums.iter_mut().zip(answers) {
-        let sigma = told.map(|told| told.at(*answer));
-        *sum += (priced_at(contract, sigma) - contract.real).abs();
+    let sigma = |answer: &f64| told.map_or(f64::NAN, |told| told.at(*answer));
+    let sigmas: Vec<f64> = answers.iter().map(sigma).collect();
+    for (sum, price) in sums.iter_mut().zip(contract.premiums.at_each(&sigmas)) {
+        *sum += (price - contract.real).abs();
     }
 }
 
-pub fn day_cells(day: &Judged, numbers: &Numbers, needed: &Needed) -> DayCells {
+pub fn day_cells(
+    day: &Judged,
+    (numbers, needed): (&Numbers, &Needed),
+    missed: &mut Missed,
+    mut seen: impl FnMut(&Pair<'_>),
+) -> DayCells {
     let year = day.day.date.year();
     let mut gathered: BTreeMap<(Key, Step), Gathered> = BTreeMap::new();
-    day.each_pair(numbers.start_every, &mut Missed::new(), |pair| {
+    day.each_pair(numbers.start_every, missed, |pair| {
+        seen(pair);
         if pair.makes {
             for step in needed.from(year, pair.key) {
                 gathered

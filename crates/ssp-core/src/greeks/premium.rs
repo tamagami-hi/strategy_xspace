@@ -1,3 +1,4 @@
+use super::lanes::{Asked, Lanes, WIDE, each, prices};
 use super::{normal, theta_of};
 use crate::archive::chain::columns::Side;
 
@@ -34,6 +35,17 @@ impl Premium {
         let worth = self.forward * near - self.strike * far;
         let price = (self.sign * self.discount * worth).max(0.0);
         price.is_finite().then_some(price)
+    }
+
+    pub fn at_each(&self, sigmas: &Lanes) -> Lanes {
+        prices(&Asked {
+            sign: self.sign,
+            discount: self.discount,
+            forward: &[self.forward; WIDE],
+            strike: &[self.strike; WIDE],
+            away: &[self.away; WIDE],
+            spread: &each(|lane| sigmas[lane] * self.root),
+        })
     }
 }
 
