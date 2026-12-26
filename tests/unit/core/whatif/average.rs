@@ -80,16 +80,31 @@ fn before_the_window_and_on_a_date_without_one_nothing_is_averaged() {
 }
 
 #[test]
-fn a_window_none_of_whose_minutes_is_held_is_unknown() {
+fn a_window_with_a_minute_missing_is_unknown_and_one_whose_index_stands_still_is_not() {
     let clock = clock(three(), &[EXPIRY]).unwrap();
-    let second = at(time!(15:10));
-    assert_eq!(Settling::at(&clock, &Minutes::default(), second), None);
-    let late = Minutes::made([], [(at(time!(15:10)), 25_040.0)]);
-    let Some(Settling::Part { left, mean }) = Settling::at(&clock, &late, second) else {
-        panic!("a minute of the window is held");
+    let whole: Vec<(u64, f64)> = minutes(|_| INDEX).within(0, u64::MAX).collect();
+    let gone = at(time!(15:05));
+    let settling = |held: &[(u64, f64)], second| {
+        let held = Minutes::made([], held.iter().copied());
+        Settling::at(&clock, &held, second)
     };
-    assert!((left - 2.0 / 3.0).abs() < 1e-12);
-    assert_eq!(mean, 25_040.0);
+    let still = Settling::Part {
+        left: 2.0 / 3.0,
+        mean: INDEX,
+    };
+    let second = at(time!(15:10));
+    assert_eq!(settling(&whole, second), Some(still));
+    let mut without = whole.clone();
+    without.retain(|(second, _)| *second != gone);
+    assert_eq!(without.len() + 1, whole.len());
+    for missed in [second, at(time!(15:30))] {
+        assert_eq!(settling(&without, missed), None, "{missed}");
+    }
+    assert!(
+        settling(&without, gone - 60).is_some(),
+        "it is not missed yet"
+    );
+    assert_eq!(settling(&[], second), None);
 }
 
 #[test]

@@ -61,6 +61,27 @@ fn a_day_s_cell_is_least_where_the_market_s_own_dial_lies() {
 }
 
 #[test]
+fn nothing_priced_in_the_last_thirty_minutes_of_an_expiry_day_makes_a_dial() {
+    let held = market();
+    let day = held.market.days()[1];
+    let cells = |frames: &[crate::candles::chain::ChainFrame]| {
+        let judged = Judged::read(day, frames, &held.known()).unwrap();
+        day_cells(&judged, &numbers()).cells
+    };
+    let whole = held.market.frames(&day);
+    let mut late = whole.clone();
+    for frame in late.iter_mut().skip(344) {
+        for cell in frame.calls.iter_mut().chain(&mut frame.puts) {
+            cell.close *= 3;
+        }
+    }
+    assert!(cells(&whole) == cells(&late));
+    let mut before = whole.clone();
+    before[274].puts.iter_mut().for_each(|put| put.close *= 3);
+    assert!(cells(&whole) != cells(&before), "14:50's prices do");
+}
+
+#[test]
 fn a_dial_that_grows_is_read_from_the_same_curve_at_the_move_s_own_dial() {
     let nodes = [0.0, 1.0, 3.0];
     let curve = [4.0, 2.0, 6.0];

@@ -138,6 +138,54 @@ fn a_contract_is_judged_only_if_it_traded_at_both_ends_and_lies_out_of_the_money
 }
 
 #[test]
+fn an_option_that_did_not_trade_at_the_start_is_not_judged_though_it_trades_later() {
+    let held = two_days();
+    let day = held.market.days()[0];
+    let mut frames = held.market.frames(&day);
+    let judged = |frames: &[ChainFrame]| {
+        let judged = Judged::read(day, frames, &held.known()).unwrap();
+        let mut found = 0;
+        judged.each_pair(ONE_START, &mut Missed::new(), |pair| {
+            let there = |contract: &&Contract| contract.strike == 24_900.0;
+            found += pair.contracts.iter().filter(there).count();
+        });
+        found
+    };
+    for frame in &mut frames {
+        frame.puts[14].volume = 10;
+    }
+    assert_eq!(judged(&frames), After::ALL.len());
+    frames[4].puts[14].volume = 0;
+    assert_eq!(judged(&frames), 0);
+}
+
+#[test]
+fn an_index_minute_missing_from_the_last_half_hour_leaves_what_follows_it_out_by_name() {
+    let held = two_days();
+    let day = held.market.days()[1];
+    let missed = |gone: Option<u64>| {
+        let mut frames = held.market.frames(&day);
+        let open = frames[0].timestamp_ms;
+        let index = |frame: &mut ChainFrame| frame.spot.flags = 0;
+        let gone = gone.map(|minute| open + (minute - 1) * 60_000);
+        let hit = frames.iter_mut().filter(|f| Some(f.timestamp_ms) == gone);
+        hit.for_each(index);
+        let judged = Judged::read(day, &frames, &held.known()).unwrap();
+        let (pairs, missed) = seen(&judged, 300);
+        let count = |reason: &str| missed.get(reason).copied().unwrap_or(0);
+        (pairs, count("start_no_index"), count("end_no_index"))
+    };
+    let (whole, starts, ends) = missed(None);
+    assert_eq!((starts, ends), (0, 0));
+    let (held, starts, ends) = missed(Some(353));
+    assert_eq!(starts, 4, "15:10, 15:15, 15:20 and 15:25");
+    assert!(ends as usize > whole.len() / 6 - 10, "{ends}");
+    let after = |pair: &&Seen| pair.key.after == After::Close;
+    assert!(whole.iter().any(|pair| after(&pair)));
+    assert!(!held.iter().any(|pair| after(&pair)), "none settles");
+}
+
+#[test]
 fn an_option_is_found_by_its_strike_when_the_list_changes_within_a_quoted_day() {
     let held = two_days();
     let day = held.market.days()[0];

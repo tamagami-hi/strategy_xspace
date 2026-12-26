@@ -1,6 +1,6 @@
 use crate::greeks::years_between;
 use crate::whatif::clock::Clock;
-use crate::whatif::spot::Minutes;
+use crate::whatif::spot::{MINUTE, Minutes};
 
 const MILLIS: u64 = 1000;
 
@@ -15,12 +15,14 @@ impl Settling {
         let Some((from, to)) = clock.window().filter(|(from, _)| second > *from) else {
             return Some(Self::Whole);
         };
+        let passed = second.min(to);
         let (count, sum) = minutes
-            .within(from, second.min(to))
+            .within(from, passed)
             .fold((0_u32, 0.0), |(count, sum), (_, price)| {
                 (count + 1, sum + price)
             });
-        (count > 0).then(|| Self::Part {
+        let every_minute = (passed - from).div_ceil(MINUTE);
+        (u64::from(count) == every_minute).then(|| Self::Part {
             left: to.saturating_sub(second) as f64 / (to - from) as f64,
             mean: sum / f64::from(count),
         })
