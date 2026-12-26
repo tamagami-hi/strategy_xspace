@@ -26,7 +26,7 @@ fn the_report_says_that_it_is_not_tested_and_holds_every_minute_and_what_came() 
         (&report["form"], &report["past_days_left_out"]),
         (&form, &json!({}))
     );
-    assert_eq!(report["not_in_it"].as_array().unwrap().len(), 4);
+    assert_eq!(report["not_in_it"].as_array().unwrap().len(), 3);
     let minutes = report["minutes"].as_array().unwrap();
     assert_eq!((&minutes[0], minutes.len()), (&json!("10:15"), 316));
     assert_eq!(minutes.last().unwrap(), &json!("15:30"));

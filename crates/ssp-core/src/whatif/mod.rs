@@ -34,6 +34,7 @@ pub mod following;
 pub mod form;
 pub mod grown;
 pub mod growth;
+pub mod halt;
 pub mod held;
 pub mod inputs;
 pub mod judge;

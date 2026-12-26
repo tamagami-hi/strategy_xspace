@@ -1,10 +1,12 @@
 use super::*;
+use crate::archive::chain::columns::Side;
 use crate::tables::SessionRow;
 use crate::whatif::behind::Form;
 use crate::whatif::behind::tests::{
     MadeDay, REMEMBERS, RULE, VIX, World, height_at, left, made_day, others,
 };
 use crate::whatif::made::weekdays;
+use crate::whatif::price::{Contract, Pricer};
 use crate::whatif::walk::tests::Bell;
 use time::Date;
 use time::macros::{date, time};
@@ -265,6 +267,31 @@ fn where_two_runs_meet_nothing_jumps() {
         let inside = largest(&step, &|minute| !ends.contains(&(minute - 1)));
         assert!(meets <= inside, "{meets} {inside}");
     }
+}
+
+#[test]
+fn a_path_ends_where_trading_halts_and_has_no_price_after_it() {
+    let mut drawn = one_day_lent(0.0);
+    let lent = &mut drawn.world.days[60].logs;
+    for at in 100..376 {
+        lent[at] = lent[99] - 0.004 * (at - 99) as f64;
+    }
+    let behind = drawn.world.behind(drawn.today.day, REMEMBERS);
+    let known = drawn.world.known(&drawn.today, 60);
+    let paths = paths(&known, &behind, &RULE, DICE).unwrap();
+    assert_eq!(paths.halted, DICE.paths);
+    let levels = paths.spots().path(7);
+    let ends = levels.iter().position(|level| level.is_nan()).unwrap();
+    assert!(levels[ends..].iter().all(|level| level.is_nan()));
+    assert!(levels[ends - 1] <= 22_500.0 && levels[ends - 2] > 22_500.0);
+    let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+    let put = pricer.contract(Contract {
+        side: Side::Put,
+        strike: 24_000.0,
+    });
+    let prices = put.columns().path(7);
+    assert!(prices[ends - 1] > 1_400.0 && prices[ends..].iter().all(|price| price.is_nan()));
+    assert_eq!(put.unpriced, 0);
 }
 
 #[test]

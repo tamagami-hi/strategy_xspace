@@ -85,16 +85,3 @@ fn three_threads_draw_the_picture_of_one() {
     assert_eq!((one.paths, one.lines), (three.paths, three.lines));
     assert_eq!(one.options, three.options);
 }
-
-#[test]
-fn a_path_that_was_ten_percent_away_at_any_minute_is_counted_once() {
-    let spot = [
-        [100.0, 100.0, 100.0],
-        [109.0, 111.0, 95.0],
-        [109.9, 100.0, 89.0],
-    ];
-    let flat = vec![0.0; 9];
-    let paths = Paths::of(300, 3, [spot.concat(), flat.clone(), flat]);
-    assert_eq!(halted(&paths, 100.0), 2);
-    assert_eq!(halted(&paths, 101.0), 1);
-}

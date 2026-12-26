@@ -3,10 +3,10 @@ use crate::whatif::along::Told;
 use crate::whatif::along::tests::OneRule;
 use crate::whatif::average::Moment;
 use crate::whatif::behind::tests::{MadeDay, REMEMBERS, RULE, World, left, made_day, others};
-use crate::whatif::form::Shape;
+use crate::whatif::form::{Dial, Key, Shape};
 use crate::whatif::made::weekdays;
 use crate::whatif::paths::{Dice, paths};
-use crate::whatif::rules::Ahead;
+use crate::whatif::rules::{Ahead, Alone};
 use crate::whatif::walk::tests::Bell;
 use time::macros::date;
 
@@ -62,17 +62,55 @@ fn at_the_start_every_contract_costs_what_the_chain_says() {
     assert!(seen > 20, "{seen}");
 }
 
+struct Timely(OneRule, f64);
+
+impl Dialled for Timely {
+    fn shape(&self) -> Shape {
+        self.0.shape()
+    }
+
+    fn alone(&self, key: Key) -> Option<Alone> {
+        let time = self.1;
+        Some(Alone {
+            time,
+            ..self.0.alone(key)?
+        })
+    }
+
+    fn dial(&self, key: Key) -> Option<Dial> {
+        self.0.dial(key)
+    }
+}
+
+#[test]
+fn in_the_settlement_half_hour_the_smile_is_read_by_the_share_still_open() {
+    let Play { world, today } = play(0);
+    let (known, behind) = (world.known(&today, 355), world.behind(today.day, REMEMBERS));
+    let paths = paths(&known, &behind, &RULE, DICE).unwrap();
+    let shape = Shape::Slope;
+    let rule = Timely(OneRule { shape, bent: false }, 0.5);
+    let pricer = Pricer::new(&known, &behind, &paths, &rule).unwrap();
+    let share = known.moment().settling.share();
+    for (at, open) in [(0, 20.0), (5, 15.0), (15, 5.0)] {
+        let shares = open / 30.0 / share;
+        let times = (behind.left(355 + at) / behind.left(355)).sqrt();
+        let found = pricer.minutes[at].stretch;
+        assert!(
+            (found - (shares * times).sqrt()).abs() < 1e-9,
+            "{at}: {found}"
+        );
+    }
+}
+
 #[test]
 fn within_the_first_run_a_price_is_the_measured_rule_s_near_and_far_out() {
     let Play { world, today } = play(1);
     let (known, behind) = (world.known(&today, 130), world.behind(today.day, REMEMBERS));
     let (cut, timed) = (known.cut(), world.timed(today.day));
     let rate = cut.moment.rate;
-    for bent in [false, true] {
-        let rule = OneRule {
-            shape: Shape::Slope,
-            bent,
-        };
+    for (bent, time) in [(false, 0.0), (true, 0.0), (false, 1.0)] {
+        let shape = Shape::Slope;
+        let rule = Timely(OneRule { shape, bent }, time);
         let moves = [-0.011, -0.004, 0.0, 0.003, 0.012];
         let told = |minutes: usize, movement: f64| {
             let place = (behind.group(130), Way::of(0.0, movement));
@@ -104,6 +142,7 @@ fn within_the_first_run_a_price_is_the_measured_rule_s_near_and_far_out() {
             (PUT, 24_950.0),
             (CALL, 25_000.0),
             (CALL, 25_350.0),
+            (PUT, 24_402.0),
         ] {
             let priced = pricer.contract(Contract { side, strike });
             for minutes in [1, 45, 105] {

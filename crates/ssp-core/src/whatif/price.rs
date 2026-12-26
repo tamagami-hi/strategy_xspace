@@ -79,7 +79,8 @@ impl<'a> Pricer<'a> {
             Some((fall?, rise?))
         };
         let (fall, _) = told(LONGEST).ok_or(NotKnown::NoRule)?;
-        let then = behind.left(from);
+        let reach = |share: f64, left: f64| share * left.sqrt();
+        let then = reach(cut.moment.settling.share(), behind.left(from));
         let window = behind.averaged();
         let mut minutes = Vec::with_capacity(paths.minutes());
         for at in 0..paths.minutes() {
@@ -97,7 +98,7 @@ impl<'a> Pricer<'a> {
                 left,
                 years: behind.years(ends),
                 settling,
-                stretch: (left / then).sqrt().powf(time),
+                stretch: (reach(settling.map_or(1.0, |(share, _)| share), left) / then).powf(time),
             });
         }
         let means = means(known, paths, &minutes)?;
@@ -114,15 +115,15 @@ impl<'a> Pricer<'a> {
         let Some((first, last)) = self.cut.points.first().zip(self.cut.points.last()) else {
             return f64::NAN;
         };
-        let x = x.clamp(first.x, last.x);
+        let held = |x: f64| x.clamp(first.x, last.x);
         let height = self.cut.height;
-        let read = |x: f64| self.cut.at(x.clamp(first.x, last.x)).unwrap_or(f64::NAN);
+        let read = |x: f64| self.cut.at(held(x)).unwrap_or(f64::NAN);
         match &self.bend {
             None => read(x * minute.stretch) - height,
             Some(bend) => {
                 let by = (gone(self.cut.moment.tau), gone(minute.left));
                 let gained = |x: f64| bend.gained(height, by, x);
-                read(x) - height + gained(x) - gained(0.0)
+                read(x) - height + gained(held(x)) - gained(0.0)
             }
         }
     }
@@ -141,14 +142,19 @@ impl<'a> Pricer<'a> {
         for (at, column) in values.chunks_mut(count).enumerate() {
             for (part, some) in column.chunks_mut(WIDE).enumerate() {
                 let found = self.eight(contract, at, part * WIDE, some.len());
-                for (value, found) in some.iter_mut().zip(found) {
-                    *value = found as f32;
+                let spots = &self.paths.spot(at)[part * WIDE..];
+                for ((value, found), spot) in some.iter_mut().zip(found).zip(spots) {
+                    *value = if spot.is_nan() {
+                        f32::NAN
+                    } else {
+                        found as f32
+                    };
                 }
             }
         }
         Priced {
             count,
-            unpriced: values.iter().filter(|value| value.is_nan()).count(),
+            unpriced: self.paths.without(&values),
             values,
             beyond: self.is_beyond(contract.strike),
         }

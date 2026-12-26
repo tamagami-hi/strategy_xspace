@@ -11,9 +11,8 @@ use crate::whatif::spot::MINUTE;
 use serde_json::{Map, Value, json};
 
 pub const NOT_TESTED: &str = "not tested yet";
-pub(super) const NOT_IN_IT: [&str; 4] = [
+pub(super) const NOT_IN_IT: [&str; 3] = [
     "the gap to the future, the tilt and the bend of the smile stand as they are at the start",
-    "a path goes on where the exchange would halt trading",
     "prices are middles, without a spread",
     "no line is added to the three",
 ];
@@ -185,7 +184,7 @@ impl<D: PlayedDay> Told<'_, D> {
             "lines": lines.collect::<Vec<Value>>(),
             "options": picture.options.iter().map(|drawn| self.option(drawn)).collect::<Vec<_>>(),
             "days_that_turn": picture.turns.as_ref().map(|turns| self.turns(turns)),
-            "paths_ten_percent_from_the_evening": picture.halted,
+            "paths_halted": picture.paths.halted,
             "what_came": came.map(|closes| closes.index).collect::<Vec<Option<f64>>>(),
         })
     }

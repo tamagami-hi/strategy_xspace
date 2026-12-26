@@ -28,6 +28,12 @@ impl<D: PlayedDay> Told<'_, D> {
             self.behind.alike().len(),
         ));
         say(format!("Not in it yet: {}.", NOT_IN_IT.join("; ")));
+        if picture.paths.halted > 0 {
+            let halted = picture.paths.halted;
+            say(format!(
+                "Trading halts on {halted} of the paths; they end there."
+            ));
+        }
         let columns = |of: &dyn Fn(usize) -> Option<f64>| {
             marks.iter().fold(String::new(), |mut row, at| {
                 let _ = write!(row, "{:>12}", shown(of(*at)));
