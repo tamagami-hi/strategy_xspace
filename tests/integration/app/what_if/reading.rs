@@ -243,10 +243,10 @@ async fn after_a_fast_fall_the_put_s_peak_is_told_and_what_no_test_has_judged_is
     let highest = peak["highest"]["ts"].as_u64().unwrap();
     assert!((ends(320) * 1_000..=ends(LATE) * 1_000).contains(&highest));
     assert_eq!(peak["level_to_see_it_again_paise"], Value::Null);
-    assert_eq!(
-        peak["missing"]["level_to_see_it_again"],
-        "peak_not_judged_yet"
-    );
+    assert_eq!(peak["worth_at_the_peak_s_level"], Value::Null);
+    for name in ["level_to_see_it_again", "worth_at_the_peak_s_level"] {
+        assert_eq!(peak["missing"][name], "peak_not_judged_yet");
+    }
     let call = held.read(&id, &of(&format!("ce:{OPENS_AT}"))).await;
     assert_eq!(call.body["peak"], Value::Null);
     assert_eq!(call.body["missing"]["peak"], "no_fast_move");

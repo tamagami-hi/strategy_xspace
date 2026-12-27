@@ -13,7 +13,9 @@ fn index_of(peaks: &Peaks<'_>) -> f64 {
     peaks.known.moment().index
 }
 
-fn by_the_rule(peaks: &Peaks<'_>, of: Contract, way: Way, index: f64) -> f64 {
+fn by_the_rule(peaks: &Peaks<'_>, of: Contract, (way, highest): (Way, Reached), index: f64) -> f64 {
+    let since = (peaks.known.second() - highest.second) / MINUTE;
+    let since = (since as f64).clamp(1.0, 120.0);
     let to = Moment {
         index,
         ..peaks.known.moment()
@@ -21,7 +23,7 @@ fn by_the_rule(peaks: &Peaks<'_>, of: Contract, way: Way, index: f64) -> f64 {
     let cut = peaks.known.cut().level_beyond();
     let usual_days = (index / index_of(peaks)).ln().abs() / cut.height;
     let group = peaks.behind.group(usize::from(peaks.known.minute()) - 555);
-    let rule = rule_after(1.0, &RULE, (group, way), (VIX, usual_days)).unwrap();
+    let rule = rule_after(since, &RULE, (group, way), (VIX, usual_days)).unwrap();
     predict(&cut, rule, to, of.side, of.strike).unwrap()
 }
 
@@ -98,7 +100,7 @@ fn the_level_found_priced_again_gives_back_the_peak() {
             let found = peaks.of(&[of]).unwrap();
             let again = found.again.unwrap();
             let level = again.level_paise as f64 / 100.0;
-            let price = by_the_rule(peaks, of, way, level);
+            let price = by_the_rule(peaks, of, (way, found.highest), level);
             let off = price - found.highest.paise as f64 / 100.0;
             assert!(off.abs() < 0.02, "{off} at {level}");
             assert_eq!(
@@ -138,7 +140,12 @@ fn the_whole_three_percent_is_searched_and_nothing_beyond_them() {
     let day = Handed::fell(1);
     let worth = |share: f64| {
         day.at(LATER, |peaks| {
-            by_the_rule(peaks, PUT, Way::Fall, index_of(peaks) * (1.0 - share))
+            let index = index_of(peaks) * (1.0 - share);
+            let since = Reached {
+                paise: 0,
+                second: day.second(BOTTOM),
+            };
+            by_the_rule(peaks, PUT, (Way::Fall, since), index)
         })
     };
     let peaked = |price: f64| {

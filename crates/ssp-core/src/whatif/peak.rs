@@ -10,14 +10,17 @@ use crate::whatif::form::Way;
 use crate::whatif::judge::JUDGED_WITHIN;
 use crate::whatif::known::Known;
 use crate::whatif::played::PlayedDay;
-use crate::whatif::price::{Contract, shown_paise};
+use crate::whatif::price::{Contract, LONGEST, shown_paise};
 use crate::whatif::rules::{Ahead, Rule, predict};
 use crate::whatif::spot::MINUTE;
+use crate::whatif::steps::{MEASURED_AHEAD, Steps};
+use crate::whatif::still::Still;
 
 const AT_ONCE: f64 = 1.0;
 const TRIES: u32 = 60;
 const HALVINGS: usize = 50;
 const PAISE: f64 = 100.0;
+const BACK_IN: [u64; 2] = [60, 120];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum NoPeak {
@@ -43,6 +46,9 @@ pub enum Untold {
     NoPrice,
     NoSmile,
     PartOfTheSettlementIsKnown,
+    NoIndex,
+    TooLate,
+    NotMeasuredSoFar,
 }
 
 impl Untold {
@@ -53,6 +59,9 @@ impl Untold {
             Self::NoPrice => "no_price",
             Self::NoSmile => "no_smile",
             Self::PartOfTheSettlementIsKnown => "part_of_the_settlement_is_known",
+            Self::NoIndex => "no_index",
+            Self::TooLate => "too_late",
+            Self::NotMeasuredSoFar => "not_measured_so_far_ahead",
         }
     }
 }
@@ -77,6 +86,20 @@ pub struct Went {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Worth {
+    pub paise: i64,
+    pub by_time_paise: Result<i64, Untold>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BackAt {
+    pub second: u64,
+    pub worth: Result<Worth, Untold>,
+}
+
+pub type Backs = [Option<BackAt>; BACK_IN.len() + 1];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Peak {
     pub way: Way,
     pub both_sides: bool,
@@ -86,6 +109,7 @@ pub struct Peak {
     pub days_highest: Reached,
     pub again: Result<Again, Untold>,
     pub went: Result<Went, Untold>,
+    pub back: Result<Backs, Untold>,
 }
 
 pub struct Peaks<'a> {
@@ -153,7 +177,7 @@ impl<'a> Peaks<'a> {
             true => (Ok(self.level(0.0)), Ok(Went::default())),
             false => (
                 self.again(legs, (way, highest), |usual_days| {
-                    self.rule(way, usual_days)
+                    self.rule((way, highest.second), usual_days)
                 }),
                 self.went(legs, highest),
             ),
@@ -167,6 +191,7 @@ impl<'a> Peaks<'a> {
             days_highest: self.highest(legs, 0).unwrap_or(highest),
             again,
             went,
+            back: self.back(legs, (highest, index_then)),
         })
     }
 
@@ -189,11 +214,14 @@ impl<'a> Peaks<'a> {
         })
     }
 
-    fn rule(&self, way: Way, usual_days: f64) -> Option<Rule> {
-        let minute = (self.known.second() - self.known.hours().open) / MINUTE;
+    fn rule(&self, (way, since): (Way, u64), usual_days: f64) -> Option<Rule> {
+        let now = self.known.second();
+        let minute = (now - self.known.hours().open) / MINUTE;
+        let minutes = ((now - since) / MINUTE) as f64;
         let place = (self.behind.group(minute as usize), way);
         let vix = self.known.evening().vix;
-        rule_after(AT_ONCE, self.dialled, place, (vix, usual_days))
+        let minutes = minutes.clamp(AT_ONCE, LONGEST);
+        rule_after(minutes, self.dialled, place, (vix, usual_days))
     }
 
     fn price(&self, legs: &[Contract], rule: Rule, to: Moment) -> Result<f64, Untold> {
@@ -247,6 +275,68 @@ impl<'a> Peaks<'a> {
         Err(Untold::OutOfReach)
     }
 
+    fn cut_then(&self, second: u64) -> Option<Cut> {
+        let (ends, prices) = self.since(second).first()?;
+        let moment = self.behind.moment(self.known.index(), *ends)?;
+        (*ends == second).then(|| cut(prices, moment).ok())?
+    }
+
+    fn by_time(&self, legs: &[Contract], highest: Reached, second: u64) -> Result<i64, Untold> {
+        let then = self.cut_then(highest.second).ok_or(Untold::NoSmile)?;
+        let then = then.level_beyond();
+        let rule = self.steps().time_alone().ok_or(Untold::NoRule)?;
+        let (still, to) = (Still::new(&then, rule), self.behind.standing(&then, second));
+        let taken = legs.iter().map(|leg| still.takes(to, leg.side, leg.strike));
+        let taken = taken.sum::<Option<f64>>().ok_or(Untold::NoPrice)?;
+        Ok(paise(taken))
+    }
+
+    fn steps(&self) -> Steps<'_> {
+        Steps {
+            known: self.known,
+            behind: self.behind,
+            dialled: self.dialled,
+        }
+    }
+
+    fn back(
+        &self,
+        legs: &[Contract],
+        (highest, index_then): (Reached, Option<f64>),
+    ) -> Result<Backs, Untold> {
+        let (now, here) = (self.known.second(), self.cut.moment.index);
+        let index = index_then.ok_or(Untold::NoIndex)?;
+        if (index / here - 1.0).abs() > JUDGED_WITHIN {
+            return Err(Untold::OutOfReach);
+        }
+        let ends = match self.known.day().days_left {
+            0 => self.behind.settles(),
+            _ => self.known.hours().close,
+        };
+        if ends <= now {
+            return Err(Untold::TooLate);
+        }
+        let steps = self.steps();
+        let worth = |second: u64| {
+            if second - now > MEASURED_AHEAD * MINUTE {
+                return Err(Untold::NotMeasuredSoFar);
+            }
+            let each = legs.iter().map(|leg| steps.worth_at(*leg, index, second));
+            let price = each.sum::<Option<f64>>().ok_or(Untold::NoPrice)?;
+            Ok(Worth {
+                paise: shown_paise(price),
+                by_time_paise: self.by_time(legs, highest, second),
+            })
+        };
+        let at = |second: u64| BackAt {
+            second,
+            worth: worth(second),
+        };
+        let [first, second] = BACK_IN.map(|minutes| now + minutes * MINUTE);
+        let before = |second: u64| (second < ends).then(|| at(second));
+        Ok([before(first), before(second), Some(at(ends))])
+    }
+
     fn went(&self, legs: &[Contract], highest: Reached) -> Result<Went, Untold> {
         let now = self.cut.moment;
         if matches!(now.settling, Settling::Part { .. }) {
@@ -285,3 +375,7 @@ impl<'a> Peaks<'a> {
 #[cfg(test)]
 #[path = "../../../../tests/unit/core/whatif/peak.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/whatif/peak_back.rs"]
+mod back_tests;
