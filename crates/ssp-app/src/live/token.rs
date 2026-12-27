@@ -28,6 +28,7 @@ const KNOWN_ERRORS: [&str; 7] = [
 ];
 const ASKED_AGAIN_AFTER: Duration = Duration::minutes(1);
 const MOST_SPENT_CODES: u8 = 3;
+const MOST_UNANSWERED: u8 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
@@ -43,6 +44,8 @@ pub enum Refusal {
     AnotherAccount,
     #[error("the token service was not reached")]
     Unreached,
+    #[error("the token service was asked and did not answer in time")]
+    Unanswered,
 }
 
 impl Refusal {
@@ -53,7 +56,7 @@ impl Refusal {
             Self::Refused { error, .. } => error,
             Self::Unreadable => "unreadable_answer",
             Self::AnotherAccount => "another_account",
-            Self::Unreached => "unreached",
+            Self::Unreached | Self::Unanswered => "unreached",
         }
     }
 }
@@ -67,20 +70,29 @@ pub enum Next {
 #[derive(Debug, Default)]
 pub struct Asking {
     spent: u8,
+    unanswered: u8,
+}
+
+fn with_the_next_code(is_allowed: bool, now: OffsetDateTime) -> Next {
+    match is_allowed {
+        true => Next::At(next_step(now)),
+        false => Next::Never,
+    }
 }
 
 impl Asking {
     pub fn after(&mut self, refusal: Refusal, now: OffsetDateTime, until: OffsetDateTime) -> Next {
         match refusal {
-            Refusal::NotYet if now + ASKED_AGAIN_AFTER <= until => {
+            Refusal::NotYet | Refusal::Unreached if now + ASKED_AGAIN_AFTER <= until => {
                 Next::At(now + ASKED_AGAIN_AFTER)
             }
             Refusal::CodeSpent => {
                 self.spent += 1;
-                match self.spent < MOST_SPENT_CODES {
-                    true => Next::At(next_step(now)),
-                    false => Next::Never,
-                }
+                with_the_next_code(self.spent < MOST_SPENT_CODES, now)
+            }
+            Refusal::Unanswered => {
+                self.unanswered += 1;
+                with_the_next_code(self.unanswered < MOST_UNANSWERED, now)
             }
             _ => Next::Never,
         }
@@ -110,9 +122,16 @@ fn hidden(secret: &Secret) -> Result<HeaderValue, Refusal> {
     Ok(value)
 }
 
+fn never_made_or_unanswered(error: reqwest::Error) -> Refusal {
+    match error.is_connect() {
+        true => Refusal::Unreached,
+        false => Refusal::Unanswered,
+    }
+}
+
 async fn bounded(mut response: Response) -> Result<Vec<u8>, Refusal> {
     let mut held = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| Refusal::Unreadable)? {
+    while let Some(chunk) = response.chunk().await.map_err(|_| Refusal::Unanswered)? {
         held.extend_from_slice(&chunk);
         if held.len() > MOST_ANSWER_BYTES {
             return Err(Refusal::Unreadable);
@@ -170,7 +189,7 @@ pub async fn ask(
         .header(ACCEPT, "application/json")
         .header(ACCEPT_ENCODING, "identity")
         .body(asked.to_string());
-    let response = request.send().await.map_err(|_| Refusal::Unreached)?;
+    let response = request.send().await.map_err(never_made_or_unanswered)?;
     let status = response.status();
     let body = bounded(response).await?;
     match status {

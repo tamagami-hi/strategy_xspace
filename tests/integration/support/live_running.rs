@@ -39,10 +39,11 @@ fn frame(second: u64, open: u64) -> Vec<u8> {
     record
 }
 
-pub fn raw(names: (&str, &str, &str), open: u64, seconds: u64) -> Vec<u8> {
+pub fn raw(names: (&str, &str, &str), open: u64, seconds: std::ops::Range<u64>) -> Vec<u8> {
     let (date, underlying, expiry) = names;
-    let frames = (open..open + seconds).map(|second| frame(second, open));
-    let records = std::iter::once(header(date, underlying, expiry)).chain(frames);
+    let head = (seconds.start == 0).then(|| header(date, underlying, expiry));
+    let frames = seconds.map(|second| frame(open + second, open));
+    let records = head.into_iter().chain(frames);
     let mut raw = Vec::new();
     for record in records {
         raw.extend((record.len() as u32).to_le_bytes());
@@ -51,12 +52,22 @@ pub fn raw(names: (&str, &str, &str), open: u64, seconds: u64) -> Vec<u8> {
     raw
 }
 
-pub fn write(root: &Path, names: (&str, &str, &str), (open, seconds): (u64, u64), written_at: u64) {
+pub fn write(root: &Path, names: (&str, &str, &str), (open, seconds): (u64, u64), at: u64) {
+    grow(root, names, (open, 0..seconds), at);
+}
+
+pub fn grow(
+    root: &Path,
+    names: (&str, &str, &str),
+    (open, seconds): (u64, std::ops::Range<u64>),
+    written_at: u64,
+) {
     let folder = root.join("INDICES").join(names.1);
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join(format!("{}.bin", names.0));
     let mut options = std::fs::OpenOptions::new();
-    let options = options.write(true).create(true).truncate(false);
+    let is_new = seconds.start == 0;
+    let options = options.create(true).write(true).append(!is_new);
     let mut file = options.open(path).unwrap();
     std::io::Write::write_all(&mut file, &raw(names, open, seconds)).unwrap();
     let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(written_at);

@@ -6,6 +6,7 @@ use crate::live::day::RunningDay;
 use crate::live::rows::KEPT;
 use crate::live::support::*;
 use crate::whatif::played::PlayedDay;
+use crate::whatif::spot::MINUTE;
 use serde_json::Value;
 
 const LATER: u64 = 100;

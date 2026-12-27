@@ -25,10 +25,9 @@ pub fn asked() -> Asked {
     }
 }
 
-pub fn frame_at(millis: u64, moved: i64) -> Vec<u8> {
-    let second = (millis / 1_000) as i64 - open() as i64;
+pub fn legs_at(second: i64, moved: i64) -> Vec<(i64, Cell, Cell)> {
     let slides = i64::from(second >= 150);
-    let rows: Vec<(i64, Cell, Cell)> = (0..5)
+    (0..5)
         .map(|at| {
             let cell = |side: i64| {
                 let trades_until = 40 * (at + side + 1);
@@ -43,12 +42,16 @@ pub fn frame_at(millis: u64, moved: i64) -> Vec<u8> {
             };
             (LOWEST + STEP * (at + slides), cell(0), cell(1))
         })
-        .collect();
-    vix_frame(
-        millis,
-        (2_455_000 + 3 * second + moved, 1_200 + second),
-        &rows,
-    )
+        .collect()
+}
+
+pub fn indices_at(second: i64, moved: i64) -> (i64, i64) {
+    (2_455_000 + 3 * second + moved, 1_200 + second)
+}
+
+pub fn frame_at(millis: u64, moved: i64) -> Vec<u8> {
+    let second = (millis / 1_000) as i64 - open() as i64;
+    vix_frame(millis, indices_at(second, moved), &legs_at(second, moved))
 }
 
 pub fn every_second(from: u64, until: u64) -> Vec<Vec<u8>> {

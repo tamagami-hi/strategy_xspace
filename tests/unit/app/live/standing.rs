@@ -132,3 +132,22 @@ fn at_the_close_it_is_closed_and_keeps_the_last_price() {
     assert_eq!(said(after), ("closed", None, None));
     assert_eq!(after.last_price, before.last_price);
 }
+
+#[test]
+fn a_line_whose_last_price_is_old_gives_way_to_the_file_and_is_called_lost() {
+    let old = Line::Delivers {
+        last: NOON - Duration::seconds(31),
+    };
+    let from_the_file = facts(NOON, old, Some(NOON)).standing();
+    assert_eq!(said(from_the_file), ("live", None, Some("line_lost")));
+    assert_eq!(from_the_file.last_price.unwrap().from, From::File);
+    let neither = facts(NOON, old, None).standing();
+    assert_eq!(said(neither), ("stopped", None, Some("line_lost")));
+    let fresh = Line::Delivers {
+        last: NOON - Duration::seconds(30),
+    };
+    assert_eq!(
+        said(facts(NOON, fresh, None).standing()),
+        ("live", None, None)
+    );
+}

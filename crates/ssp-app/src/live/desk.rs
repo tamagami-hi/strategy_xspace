@@ -1,12 +1,13 @@
 use crate::live::hours::{Hours, Today};
-use crate::live::settings::{LiveSetup, Unusable};
-use crate::live::standing::{From, Standing, State};
+use crate::live::settings::{LiveSettings, LiveSetup, Unusable};
+use crate::live::standing::{For, From, Line, Standing, State};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::header::IST;
 use ssp_core::archive::layout::Underlying;
 use ssp_core::exchange::{Exchange, INDIA_VIX, UnderlyingKind, exchange_of};
-use ssp_core::live::day::RunningDay;
-use std::collections::BTreeMap;
+use ssp_core::live::day::{DayOf, RunningDay};
+use ssp_core::live::minute::Minute;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use time::OffsetDateTime;
@@ -22,17 +23,40 @@ pub enum NotTurnedOn {
     NotAnIndex,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Warning {
+    pub name: &'static str,
+    pub of: String,
+}
+
+pub(super) type Handed = (DayOf, Vec<Minute>);
+
 struct Held {
     today: Option<Today>,
     standing: Standing,
+    line: Line,
     days: BTreeMap<Underlying, Option<Arc<RunningDay>>>,
+    handed: BTreeMap<Underlying, Handed>,
+    warnings: BTreeSet<Warning>,
 }
 
 pub struct Live {
     running: Option<PathBuf>,
     missing: Vec<&'static str>,
     unusable: Vec<Unusable>,
+    settings: Option<Box<LiveSettings>>,
     held: Mutex<Held>,
+}
+
+fn before_the_line(is_set_up: bool) -> Line {
+    match is_set_up {
+        true => Line::Waiting {
+            what: For::Token,
+            expected: None,
+            reason: None,
+        },
+        false => Line::NotSetUp,
+    }
 }
 
 fn millis(at: OffsetDateTime) -> i64 {
@@ -50,9 +74,9 @@ pub fn index_exchange(underlying: Underlying) -> Option<Exchange> {
 
 impl Live {
     pub fn of(setup: &LiveSetup, running: Option<PathBuf>) -> Self {
-        let (missing, unusable) = match setup {
-            LiveSetup::Off { missing, unusable } => (missing.clone(), unusable.clone()),
-            LiveSetup::On(_) => (Vec::new(), Vec::new()),
+        let (missing, unusable, settings) = match setup {
+            LiveSetup::Off { missing, unusable } => (missing.clone(), unusable.clone(), None),
+            LiveSetup::On(settings) => (Vec::new(), Vec::new(), Some(settings.clone())),
         };
         Self {
             running,
@@ -61,8 +85,12 @@ impl Live {
             held: Mutex::new(Held {
                 today: None,
                 standing: Standing::UNKNOWN,
+                line: before_the_line(settings.is_some()),
                 days: BTreeMap::new(),
+                handed: BTreeMap::new(),
+                warnings: BTreeSet::new(),
             }),
+            settings,
         }
     }
 
@@ -74,8 +102,34 @@ impl Live {
         self.running.as_ref()
     }
 
-    pub fn is_set_up(&self) -> bool {
-        self.missing.is_empty() && self.unusable.is_empty()
+    pub fn settings(&self) -> Option<&LiveSettings> {
+        self.settings.as_deref()
+    }
+
+    pub fn line(&self) -> Line {
+        self.held().line
+    }
+
+    pub(super) fn say(&self, line: Line) {
+        self.held().line = line;
+    }
+
+    pub(super) fn warn(&self, name: &'static str, of: impl Into<String>) -> bool {
+        let of = of.into();
+        self.held().warnings.insert(Warning { name, of })
+    }
+
+    pub(super) fn hand(&self, of: DayOf, minutes: Vec<Minute>) {
+        let mut held = self.held();
+        let (_, waiting) = held
+            .handed
+            .entry(of.underlying)
+            .or_insert_with(|| (of, Vec::new()));
+        waiting.extend(minutes);
+    }
+
+    pub(super) fn handed(&self, underlying: Underlying) -> Option<Handed> {
+        self.held().handed.remove(&underlying)
     }
 
     pub fn standing(&self) -> Standing {
@@ -110,6 +164,9 @@ impl Live {
             .is_some_and(|held| held.date() != today.date())
         {
             held.days.clear();
+            held.handed.clear();
+            held.warnings.clear();
+            held.line = before_the_line(self.settings.is_some());
             held.standing = Standing::UNKNOWN;
         }
         held.today = Some(today);
@@ -157,6 +214,9 @@ impl Live {
                 .map(|(underlying, day)| day_view(*underlying, day.as_deref(), unix(now)))
                 .collect::<Vec<_>>(),
             "snapshots": [],
+            "warnings": held.warnings.iter()
+                .map(|warning| json!({"name": warning.name, "of": warning.of}))
+                .collect::<Vec<_>>(),
         })
     }
 }

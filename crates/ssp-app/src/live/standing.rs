@@ -1,10 +1,11 @@
 use crate::live::hours::{Hours, Today};
 use time::{Duration, OffsetDateTime};
 
-const FILE_STANDS_STILL_AFTER: Duration = Duration::seconds(30);
+const STANDS_STILL_AFTER: Duration = Duration::seconds(30);
 const FIRST_PRICE_WITHIN: Duration = Duration::minutes(1);
 pub const NOT_SET_UP: &str = "not_set_up";
 const NO_FILE: &str = "no_file";
+pub const LINE_LOST: &str = "line_lost";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -64,17 +65,6 @@ pub enum Line {
     },
 }
 
-impl Line {
-    fn why(&self) -> Option<&'static str> {
-        match self {
-            Self::NotSetUp => Some(NOT_SET_UP),
-            Self::Waiting { reason, .. } => *reason,
-            Self::Delivers { .. } => None,
-            Self::Stopped { reason } => Some(reason),
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum From {
     Line,
@@ -126,11 +116,20 @@ impl Standing {
 }
 
 impl Facts {
+    fn why_not_the_line(&self) -> Option<&'static str> {
+        match self.line {
+            Line::NotSetUp => Some(NOT_SET_UP),
+            Line::Waiting { reason, .. } => reason,
+            Line::Stopped { reason } => Some(reason),
+            Line::Delivers { last } => (self.now - last > STANDS_STILL_AFTER).then_some(LINE_LOST),
+        }
+    }
+
     fn newest(&self, hours: &Hours) -> Option<LastPrice> {
-        let fresh = |at: &OffsetDateTime| self.now - *at <= FILE_STANDS_STILL_AFTER;
+        let fresh = |at: &OffsetDateTime| self.now - *at <= STANDS_STILL_AFTER;
         let line = match self.line {
-            Line::Delivers { last } => Some(LastPrice {
-                at: last,
+            Line::Delivers { last } => Some(last).filter(fresh).map(|at| LastPrice {
+                at,
                 from: From::Line,
             }),
             _ => None,
@@ -158,11 +157,11 @@ impl Facts {
                 expected,
                 reason,
             } => waits(what, expected, reason),
-            _ if is_early => waits(For::Open, Some(hours.open), self.line.why()),
+            _ if is_early => waits(For::Open, Some(hours.open), self.why_not_the_line()),
             line => Standing {
                 reason: match line {
-                    Line::Stopped { reason } => Some(reason),
-                    _ => Some(NO_FILE),
+                    Line::NotSetUp => Some(NO_FILE),
+                    _ => self.why_not_the_line().or(Some(NO_FILE)),
                 },
                 last_price,
                 ..Standing::of(State::Stopped)
@@ -198,7 +197,7 @@ impl Facts {
         Standing {
             reason: match price.from {
                 From::Line => None,
-                From::File => self.line.why(),
+                From::File => self.why_not_the_line(),
             },
             since: self.before.since.or(Some(self.now)),
             last_price: Some(price),

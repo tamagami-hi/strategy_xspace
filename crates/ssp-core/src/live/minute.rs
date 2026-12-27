@@ -27,7 +27,12 @@ pub struct Minute {
 }
 
 impl Minute {
-    pub fn recorded(of: &DayOf, ends: u64, rows: &[Row], before: Option<&Row>) -> Option<Self> {
+    pub fn of_rows(
+        of: &DayOf,
+        (ends, source): (u64, Source),
+        rows: &[Row],
+        before: Option<&Row>,
+    ) -> Option<Self> {
         let last = rows.last()?;
         let is_first = ends == of.open + MINUTE;
         let before = before.filter(|row| row.second() + 2 * MINUTE >= ends);
@@ -45,7 +50,7 @@ impl Minute {
         };
         Some(Self {
             ends,
-            source: Source::Recorder,
+            source,
             opened: rows.first().and_then(|row| row.spot).filter(|_| is_first),
             index: last.spot,
             vix: last.vix,

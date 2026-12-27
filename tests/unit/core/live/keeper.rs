@@ -1,0 +1,167 @@
+use super::*;
+use crate::live::support::*;
+use crate::whatif::spot::MINUTE;
+use time::macros::date;
+
+const STEP_UP: i64 = 5_000;
+
+pub(crate) fn of_the_day() -> DayOf {
+    let asked = asked();
+    DayOf {
+        underlying: asked.underlying,
+        date: asked.date,
+        expiry: date!(2026 - 11 - 03),
+        open: asked.open,
+        close: asked.close,
+    }
+}
+
+pub(crate) fn hear(keeper: &mut Keeper, before: u64) {
+    let second = before as i64 - open() as i64;
+    let (heard_in, legs) = (before - 1, legs_at(second, 0));
+    let held: Vec<i64> = keeper.pairs.keys().copied().collect();
+    for strike in held {
+        if !legs.iter().any(|(listed, ..)| *listed == strike) {
+            keeper.leave(strike, heard_in);
+        }
+    }
+    let (spot, vix) = indices_at(second, 0);
+    keeper.hear_vix(vix, heard_in);
+    keeper.hear_index(spot, heard_in);
+    for (strike, call, put) in legs {
+        keeper.join(strike, [true, true], heard_in);
+        for (side, cell) in [(Side::Call, call), (Side::Put, put)] {
+            keeper.hear_leg((strike, side), (cell.ltp, cell.volume as u64), heard_in);
+        }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) struct Told {
+    ends: u64,
+    indices: [Option<i64>; 3],
+    strikes: Vec<i64>,
+    sides: [Vec<Option<i64>>; 2],
+}
+
+pub(crate) fn told(minute: &Minute) -> Told {
+    Told {
+        ends: minute.ends,
+        indices: [minute.opened, minute.index, minute.vix],
+        strikes: minute.strikes.to_vec(),
+        sides: [minute.calls.clone(), minute.puts.clone()],
+    }
+}
+
+fn from_ticks(from: u64, until: u64) -> Vec<Minute> {
+    let mut keeper = Keeper::of(of_the_day());
+    for before in open() + from..open() + until {
+        hear(&mut keeper, before);
+    }
+    keeper.turn(open() + until);
+    keeper.made()
+}
+
+fn ends(minutes: &[Minute]) -> Vec<u64> {
+    let ends = minutes.iter().map(|minute| minute.ends - open());
+    ends.map(|ends| ends / MINUTE).collect()
+}
+
+#[test]
+fn a_minute_of_ticks_is_the_minute_of_the_recorder_stamped_alike() {
+    let running = Running::empty();
+    running.write(1, &raw_of(&every_second(0, 301), EXPIRY));
+    let mut recorder = crate::live::recorder::Recorder::of(running.path().into(), asked());
+    let recorded = recorder.read_on(after(5) + 1).unwrap();
+    let ticks = from_ticks(0, 300);
+    assert_eq!(ends(&ticks), [1, 2, 3, 4, 5]);
+    let all = |minutes: &[Minute]| minutes.iter().map(told).collect::<Vec<_>>();
+    assert_eq!(all(&ticks), all(&recorded));
+    assert!(ticks.iter().all(|minute| minute.source == Source::Line));
+    for (ticks, recorded) in ticks.iter().zip(&recorded) {
+        assert_eq!(ticks.rows, recorded.rows);
+    }
+}
+
+#[test]
+fn a_minute_is_handed_over_the_second_it_is_over_and_not_before() {
+    let mut keeper = Keeper::of(of_the_day());
+    for before in open()..after(1) {
+        hear(&mut keeper, before);
+    }
+    assert!(keeper.made().is_empty());
+    keeper.turn(after(1) - 1);
+    assert!(keeper.made().is_empty());
+    keeper.turn(after(1));
+    assert_eq!(ends(&keeper.made()), [1]);
+}
+
+#[test]
+fn the_first_whole_minute_after_a_start_in_between_is_the_next_one() {
+    assert_eq!(ends(&from_ticks(80, 300)), [3, 4, 5]);
+    assert_eq!(ends(&from_ticks(0, 120)), [1, 2]);
+    assert_eq!(ends(&from_ticks(1, 120)), [2]);
+    assert_eq!(ends(&from_ticks(59, 180)), [2, 3]);
+    assert_eq!(ends(&from_ticks(60, 180)), [3]);
+}
+
+#[test]
+fn a_silence_of_more_than_five_seconds_leaves_its_minutes_to_the_recorder() {
+    let with_a_gap = |from: u64, until: u64| {
+        let mut keeper = Keeper::of(of_the_day());
+        for before in (0..from).chain(until..300) {
+            hear(&mut keeper, open() + before);
+        }
+        keeper.turn(after(5));
+        ends(&keeper.made())
+    };
+    assert_eq!(with_a_gap(81, 85), [1, 2, 3, 4, 5]);
+    assert_eq!(with_a_gap(81, 86), [1, 3, 4, 5]);
+    assert_eq!(with_a_gap(115, 124), [1, 4, 5]);
+    assert_eq!(with_a_gap(100, 130), [1, 4, 5]);
+}
+
+#[test]
+fn before_the_open_nothing_is_kept_but_what_stands_at_the_open() {
+    let mut keeper = Keeper::of(of_the_day());
+    keeper.hear_index(2_400_000, open() - 200);
+    keeper.turn(open() - 100);
+    keeper.hear_index(2_455_555, open() + 2);
+    for second in 3..60 {
+        keeper.hear_index(2_455_555 + second, open() + second as u64);
+    }
+    keeper.turn(after(1));
+    let made = keeper.made();
+    assert_eq!(ends(&made), [1]);
+    assert_eq!(made[0].opened, Some(2_400_000));
+    assert_eq!(made[0].index, Some(2_455_555 + 58));
+}
+
+#[test]
+fn a_strike_joins_with_both_its_sides_and_without_a_price_in_its_first_minute() {
+    let new = 2_500_000;
+    let mut keeper = Keeper::of(of_the_day());
+    keeper.hear_index(2_455_000, open() - 1);
+    keeper.join(new, [true, true], open() - 1);
+    keeper.join(new + STEP_UP, [true, false], open() - 1);
+    for second in 0..240 {
+        let heard_in = open() + second;
+        keeper.hear_index(2_455_000, heard_in);
+        if second >= 70 {
+            keeper.hear_leg((new, Side::Call), (500, second), heard_in);
+            keeper.hear_leg((new + STEP_UP, Side::Call), (300, second), heard_in);
+        }
+        if second >= 130 {
+            keeper.hear_leg((new, Side::Put), (700, second), heard_in);
+        }
+    }
+    keeper.turn(after(4));
+    let made = keeper.made();
+    let strikes = |at: usize| made[at].strikes.to_vec();
+    assert_eq!(strikes(1), [new + STEP_UP]);
+    assert_eq!(made[1].calls, [None]);
+    assert_eq!(strikes(2), [new, new + STEP_UP]);
+    assert_eq!(made[2].calls, [None, Some(300)]);
+    assert_eq!(made[3].calls, [Some(500), Some(300)]);
+    assert_eq!(made[3].puts, [Some(700), None]);
+}

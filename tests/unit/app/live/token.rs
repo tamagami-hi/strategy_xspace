@@ -1,10 +1,7 @@
 use super::*;
+use crate::live::morning::tests::served::{TokenService, grant, refusal};
 use crate::live::settings::tests::made_up;
-use served::{TokenService, grant, refusal};
 use time::macros::datetime;
-
-#[path = "../../../integration/support/live_token.rs"]
-mod served;
 
 const NOW: OffsetDateTime = datetime!(2026-12-28 08:32:07 +05:30);
 const OPEN: OffsetDateTime = datetime!(2026-12-28 09:15 +05:30);
@@ -140,7 +137,6 @@ fn every_other_refusal_is_final() {
         named("unknown"),
         Refusal::Unreadable,
         Refusal::AnotherAccount,
-        Refusal::Unreached,
     ];
     for refusal in others {
         assert_eq!(
@@ -149,4 +145,41 @@ fn every_other_refusal_is_final() {
             "{refusal}"
         );
     }
+}
+
+#[test]
+fn a_connection_that_was_never_made_is_tried_again_each_minute_until_the_open() {
+    let mut asking = Asking::default();
+    for minutes in 0..42 {
+        let now = NOW + Duration::minutes(minutes);
+        let next = asking.after(Refusal::Unreached, now, OPEN);
+        assert_eq!(next, Next::At(now + Duration::minutes(1)), "{minutes}");
+    }
+    let last = NOW + Duration::minutes(42);
+    assert_eq!(asking.after(Refusal::Unreached, last, OPEN), Next::Never);
+}
+
+#[test]
+fn a_code_that_was_sent_and_not_answered_has_one_more_try_with_the_next_one() {
+    let mut asking = Asking::default();
+    let next = asking.after(Refusal::Unanswered, NOW, OPEN);
+    assert_eq!(next, Next::At(next_step(NOW)));
+    assert_eq!(asking.after(Refusal::Unanswered, NOW, OPEN), Next::Never);
+}
+
+#[tokio::test]
+async fn a_service_that_takes_the_code_and_says_nothing_is_told_from_one_never_reached() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/api/v1/token", listener.local_addr().unwrap());
+    let takes = tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut taken = [0; 64];
+        tokio::io::AsyncReadExt::read_exact(&mut stream, &mut taken)
+            .await
+            .unwrap();
+    });
+    let token = ask(&client().unwrap(), &made_up(&url), NOW).await;
+    assert_eq!(token, Err(Refusal::Unanswered));
+    assert_eq!(Refusal::Unanswered.name(), "unreached");
+    takes.await.unwrap();
 }

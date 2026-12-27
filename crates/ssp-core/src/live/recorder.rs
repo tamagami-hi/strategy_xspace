@@ -2,17 +2,15 @@ use crate::archive::chain::frame::ChainFrame;
 use crate::archive::chain::scan::ChainFormat;
 use crate::archive::layout::{Underlying, running_files};
 use crate::archive::tail::{Tail, TailError};
+use crate::live::cutting::Cutting;
 use crate::live::day::DayOf;
-use crate::live::minute::Minute;
+use crate::live::minute::{Minute, Source};
 use crate::live::rows::Row;
-use crate::whatif::spot::MINUTE;
-use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::sync::Arc;
 use time::Date;
 
-const OUT_OF_ORDER: u64 = MINUTE;
 const STOPPED_AFTER: u64 = 30;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -40,59 +38,6 @@ impl RecorderError {
     }
 }
 
-type Order = (u64, u32, u64);
-
-#[derive(Default)]
-struct Cutting {
-    rows: BTreeMap<u64, (Order, Row)>,
-    before: Option<Row>,
-    axis: Option<Arc<[i64]>>,
-    cut_until: u64,
-    late_rows: u64,
-    made: Vec<Minute>,
-}
-
-impl Cutting {
-    fn take(&mut self, of: &DayOf, order: Order, frame: &ChainFrame<'_>) {
-        let second = frame.second();
-        if second < of.open || second > of.close {
-            return;
-        }
-        if second < self.cut_until {
-            self.late_rows += 1;
-            return;
-        }
-        let row = Row::of_frame(frame, self.axis.as_ref());
-        self.axis = Some(Arc::clone(&row.strikes));
-        let is_older = |held: &(Order, Row)| held.0 > order;
-        if !self.rows.get(&second).is_some_and(is_older) {
-            self.rows.insert(second, (order, row));
-        }
-        self.cut(of, second.saturating_sub(OUT_OF_ORDER));
-    }
-
-    fn cut(&mut self, of: &DayOf, until: u64) {
-        while let Some((first, _)) = self.rows.first_key_value() {
-            let ends = first - (first - of.open) % MINUTE + MINUTE;
-            if ends > until {
-                return;
-            }
-            let later = self.rows.split_off(&ends);
-            let held = std::mem::replace(&mut self.rows, later);
-            let rows: Vec<Row> = held.into_values().map(|(_, row)| row).collect();
-            self.made
-                .extend(Minute::recorded(of, ends, &rows, self.before.as_ref()));
-            self.before = rows.into_iter().next_back();
-            self.cut_until = ends;
-        }
-    }
-
-    fn cut_what_is_over(&mut self, of: &DayOf, now: u64) {
-        let newest = self.rows.last_key_value().map_or(0, |(second, _)| *second);
-        self.cut(of, newest.max(now.saturating_sub(STOPPED_AFTER)));
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Asked {
     pub underlying: Underlying,
@@ -107,6 +52,7 @@ pub struct Recorder {
     tails: Vec<Tail<ChainFormat>>,
     of: Option<DayOf>,
     cutting: Cutting,
+    axis: Option<Arc<[i64]>>,
 }
 
 impl Recorder {
@@ -116,7 +62,8 @@ impl Recorder {
             asked,
             tails: Vec::new(),
             of: None,
-            cutting: Cutting::default(),
+            cutting: Cutting::of(Source::Recorder),
+            axis: None,
         }
     }
 
@@ -129,7 +76,7 @@ impl Recorder {
     }
 
     pub fn late_rows(&self) -> u64 {
-        self.cutting.late_rows
+        self.cutting.late_rows()
     }
 
     fn found(&mut self) -> Result<(), RecorderError> {
@@ -163,7 +110,7 @@ impl Recorder {
         } = self.asked;
         for tail in &mut self.tails {
             let segment = tail.file().segment;
-            let (of, cutting) = (&mut self.of, &mut self.cutting);
+            let (of, cutting, axis) = (&mut self.of, &mut self.cutting, &mut self.axis);
             let mut other = None;
             tail.read_on(&mut |entry, payload, header| {
                 let day = of.get_or_insert(DayOf {
@@ -177,9 +124,14 @@ impl Recorder {
                     other = Some(RecorderError::TwoExpiries(day.expiry, header.expiry_date));
                     return;
                 }
-                let order = (entry.timestamp_ms, segment, entry.offset);
                 let frame = ChainFrame::validated(payload, header, entry.width);
-                cutting.take(day, order, &frame);
+                if !cutting.wants(day, frame.second()) {
+                    return;
+                }
+                let row = Row::of_frame(&frame, axis.as_ref());
+                *axis = Some(Arc::clone(&row.strikes));
+                let order = (entry.timestamp_ms, segment, entry.offset);
+                cutting.take(day, order, row);
             })?;
             other.map_or(Ok(()), Err)?;
         }
@@ -195,9 +147,10 @@ impl Recorder {
             self.read_what_is_new()?;
         }
         if let Some(of) = &self.of {
-            self.cutting.cut_what_is_over(of, now);
+            self.cutting
+                .cut_what_is_over(of, now.saturating_sub(STOPPED_AFTER));
         }
-        Ok(std::mem::take(&mut self.cutting.made))
+        Ok(self.cutting.made())
     }
 }
 

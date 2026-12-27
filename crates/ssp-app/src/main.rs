@@ -13,7 +13,6 @@ use ssp_app::config::AppConfig;
 use std::process::ExitCode;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
-use tracing_subscriber::EnvFilter;
 
 #[cfg(all(feature = "jemalloc", feature = "mimalloc"))]
 compile_error!("build ssp-app with one allocator feature: jemalloc or mimalloc");
@@ -27,12 +26,9 @@ static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 fn main() -> ExitCode {
-    let filter = std::env::var("SSP_LOG")
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| "info".to_string());
+    let asked = std::env::var("SSP_LOG").ok();
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::new(filter))
+        .with_env_filter(ssp_app::logs::filter(asked.as_deref()))
         .with_ansi(false)
         .with_writer(std::io::stderr)
         .init();

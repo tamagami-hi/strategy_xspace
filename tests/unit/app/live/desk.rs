@@ -50,6 +50,7 @@ fn every_field_of_the_contract_is_there_before_anything_is_known() {
         "last_price": null,
         "underlyings": [],
         "snapshots": [],
+        "warnings": [],
     });
     assert_eq!(view, expected);
 }

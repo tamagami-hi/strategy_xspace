@@ -1,0 +1,138 @@
+use crate::archive::chain::columns::Side;
+use crate::live::cutting::Cutting;
+use crate::live::day::DayOf;
+use crate::live::minute::{Minute, Source};
+use crate::live::rows::{Cell, Row};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+const MILLIS: u64 = 1_000;
+
+#[derive(Debug, Clone, Copy, Default)]
+struct Pair {
+    listed: [bool; 2],
+    heard: [Option<Cell>; 2],
+}
+
+impl Pair {
+    fn is_heard(&self) -> bool {
+        let mut sides = self.listed.iter().zip(&self.heard);
+        self.listed.contains(&true) && sides.all(|(listed, heard)| !listed || heard.is_some())
+    }
+}
+
+pub struct Keeper {
+    of: DayOf,
+    spot: Option<i64>,
+    vix: Option<i64>,
+    pairs: BTreeMap<i64, Pair>,
+    axis: Arc<[i64]>,
+    heard_in: Option<u64>,
+    turned: Option<u64>,
+    cutting: Cutting,
+}
+
+fn known(paise: i64) -> Option<i64> {
+    (paise > 0).then_some(paise)
+}
+
+impl Keeper {
+    pub fn of(of: DayOf) -> Self {
+        Self {
+            of,
+            spot: None,
+            vix: None,
+            pairs: BTreeMap::new(),
+            axis: Arc::new([]),
+            heard_in: None,
+            turned: None,
+            cutting: Cutting::of(Source::Line),
+        }
+    }
+
+    pub fn day(&self) -> &DayOf {
+        &self.of
+    }
+
+    pub fn join(&mut self, strike: i64, listed: [bool; 2], second: u64) {
+        self.turn(second);
+        self.pairs.entry(strike).or_default().listed = listed;
+    }
+
+    pub fn leave(&mut self, strike: i64, second: u64) {
+        self.turn(second);
+        self.pairs.remove(&strike);
+    }
+
+    pub fn hear_index(&mut self, last: i64, second: u64) {
+        self.turn(second);
+        self.spot = known(last);
+        self.heard_in = Some(second);
+    }
+
+    pub fn hear_vix(&mut self, last: i64, second: u64) {
+        self.turn(second);
+        self.vix = known(last);
+    }
+
+    pub fn hear_leg(&mut self, (strike, side): (i64, Side), cell: (i64, u64), second: u64) {
+        self.turn(second);
+        if let Some(pair) = self.pairs.get_mut(&strike) {
+            let (last, volume) = (known(cell.0), cell.1);
+            pair.heard[side as usize] = Some(Cell { last, volume });
+            self.heard_in = Some(second);
+        }
+    }
+
+    fn row(&mut self, second: u64) -> Row {
+        let heard = self.pairs.iter().filter(|(_, pair)| pair.is_heard());
+        let side = |side: Side| {
+            let cells = heard.clone();
+            cells
+                .map(|(_, pair)| pair.heard[side as usize].unwrap_or_default())
+                .collect()
+        };
+        let (calls, puts) = (side(Side::Call), side(Side::Put));
+        let strikes = heard.map(|(strike, _)| *strike);
+        if !strikes.clone().eq(self.axis.iter().copied()) {
+            self.axis = strikes.collect();
+        }
+        Row {
+            timestamp_ms: second * MILLIS,
+            spot: self.spot,
+            vix: self.vix,
+            strikes: Arc::clone(&self.axis),
+            calls,
+            puts,
+        }
+    }
+
+    fn reached_the_open(&self, now: u64) -> bool {
+        let before = self.turned.filter(|turned| *turned < self.of.open);
+        self.spot.is_some() && before.is_some() && now >= self.of.open
+    }
+
+    pub fn turn(&mut self, now: u64) {
+        if self.reached_the_open(now) {
+            self.heard_in = Some(self.of.open - 1);
+        }
+        self.turned = Some(now);
+        if let Some(heard) = self.heard_in.filter(|heard| *heard < now) {
+            self.heard_in = None;
+            let second = heard + 1;
+            if self.cutting.wants(&self.of, second) {
+                let row = self.row(second);
+                self.cutting.take(&self.of, (row.timestamp_ms, 0, 0), row);
+            }
+        }
+        self.cutting.cut_what_is_over(&self.of, now);
+    }
+
+    pub fn made(&mut self) -> Vec<Minute> {
+        self.cutting.made()
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/core/live/keeper.rs"]
+pub(crate) mod tests;

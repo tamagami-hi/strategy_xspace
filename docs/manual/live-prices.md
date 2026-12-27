@@ -4,14 +4,28 @@ For the operator. What if can run on the market of the running day (PRJ-29 to PR
 
 ## Where the prices come from
 
-| Source | What it needs | Stands |
-| --- | --- | --- |
-| tickvault's unfinished file of the day, `MARKET_DATA/INDICES/<index>/<date>.bin` | nothing: compose mounts the folder read-only | built |
-| the app's own line to Zerodha | the six values below | not built yet: with all six set, the day still comes from the file |
+| Source | What it needs |
+| --- | --- |
+| the app's own line to Zerodha | the six values below |
+| tickvault's unfinished file of the day, `MARKET_DATA/INDICES/<index>/<date>.bin` | nothing: compose mounts the folder read-only |
 
-A minute appears 1 to 2 seconds after its end. If tickvault stops, its last minute appears 30 seconds after its end. A minute that nobody recorded stays missing and is named. It is never filled with the price before it.
+The two are joined at whole minutes. The line gives a minute when it was heard all through it, with no silence longer than 5 seconds. The file gives every other one: the morning before live was turned on, and each hole of the line. Without the six values the file gives the whole day.
+
+A minute appears 1 to 2 seconds after its end; one that the file fills into a hole of the line, 5 seconds after it. If tickvault stops, its last minute appears 30 seconds after its end. A minute that neither has stays missing and is named. It is never filled with the price before it.
 
 The day of an index is held in memory from the moment live is turned on for it, 09:15 included, because the morning is read from the file. After the close the day stays until the date changes. A restart of the app empties the memory; the file gives the day back.
+
+## What the app does by itself on a session day
+
+| Time | What |
+| --- | --- |
+| 08:32:07 | asks the token service for the day's access token. `no_token_yet`, or a service that cannot be reached, is asked again each minute until 09:15; a code that was used already waits for the next one; every other refusal is final for the day, because wrong codes lock the account |
+| 09:10 to 09:14 | waits for the day's instrument lists in tickvault's folder. A list that is not there at 09:14 is downloaded from Zerodha's public address, into memory only |
+| from 09:10 | opens one line for the whole app and asks for the indices and India VIX. The options of an index, 50 strikes on each side of the money, are asked for when live is turned on for it |
+| in the session | opens a line that is silent for 5 seconds again, after 1, 2, 4 seconds and so on up to a minute, at most 10 times an hour. A refused token is not tried again |
+| 15:45 | closes the line and forgets the token |
+
+An app that starts later in the day does the same at its start, so each restart asks for the token once more.
 
 ## The six values
 
@@ -19,6 +33,8 @@ They go into the stack's own `.env`, by hand. No script reads, copies or prints 
 
 - Live: `/srv/dev_stack/STRATEGY_SPACE/strategy_space/.env`
 - Test stack: `/srv/backup/STRATEGY_SPACE/test/env/ssp_test.env`
+
+Set them on one stack at a time. Two stacks ask at the same second, and one of them then finds its code used.
 
 | Name | What it is |
 | --- | --- |
@@ -47,5 +63,17 @@ Compose mounts two folders of `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` (`rec
 | `live` | prices come; `last_price.from` says from the `line` or the `file` | with `file`, `reason` says why not the line: `not_set_up` when a value is missing |
 | `stopped` | no price has come for 30 seconds; `no_file` when tickvault's file is not there or stands still | look at tickvault |
 | `closed` | the session has ended; live is not turned on again that day | nothing |
+
+While `last_price.from` is `file`, `reason` says what keeps the line away: a refusal of the token service by its name, `no_list`, `line_refused` (Zerodha did not take the token) or `line_lost` (it is being opened again).
+
+`warnings` names what is worth knowing and stops nothing:
+
+| `name` | `of` | Meaning |
+| --- | --- | --- |
+| `list_downloaded` | `NFO`, `NSE` or `BFO` | tickvault's list was not there at 09:14, so Zerodha's own is used |
+| `list_missing` | the same | neither was to be had: the indices of that exchange have no line |
+| `not_listed` | an index | the day's lists do not name it or its options |
+| `too_many_instruments` | an index | its strikes would pass the 2,900 instruments the app asks for at most |
+| `no_holidays` | a year | an expiry lies in a year of which Admin → Holidays has no row, so the days to it are not sure |
 
 `underlyings` lists the indices that live is on for, with the whole minutes held and the missing ones.
