@@ -41,6 +41,8 @@ for exchange in NSE BSE; do
   psql "$SSP_DATABASE_URL" -qc "insert into exchange_holidays (date, exchange, description, source, entered_by, entered_at)
     select '$today', '$exchange', 'the end-to-end run', 'e2e', id, now() from users where username = '$SSP_ADMIN_USERNAME'"
 done
+psql "$SSP_DATABASE_URL" -v ON_ERROR_STOP=1 -qc "insert into risk_free_rates (effective_from, rate_ppb, entered_by, entered_at, note)
+  select '$today', 55000000, id, now(), 'a test value of the end-to-end run, not an RBI repo rate' from users where username = '$SSP_ADMIN_USERNAME'" || exit 1
 scanned="select count(*) from jobs where kind = 'market_scan' and status = 'done'"
 until [ "$(psql "$SSP_DATABASE_URL" -Atc "$scanned")" != "0" ]; do
   kill -0 "$first" 2>/dev/null || exit 1

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { noRateIsEntered } from './serverDatabase'
 import { ADMIN, buildAndRun, closeTheSessionToday, csrfOf, fromTheMenu, menu, secondPage, signIn, signOut, signedInAsAdmin, rowOfStarted, startedJob, roomForJobs, RUN_JOBS, patiently, openPart } from './support'
 
 test.describe.configure({ mode: 'serial' })
@@ -29,6 +30,7 @@ test('an admin creates a user, who must change the password at first sign-in', a
 })
 
 test('the admin enters a risk-free rate and the reminder goes', async ({ page }) => {
+  noRateIsEntered()
   await signedInAsAdmin(page)
   await expect(page.getByText(/^Enter the repo rate/)).toBeVisible()
   await page.getByRole('link', { name: 'Open the repo rate' }).click()

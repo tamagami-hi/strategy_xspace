@@ -1,10 +1,12 @@
-import { type Page, expect, test } from '@playwright/test'
+import { type APIResponse, type Page, expect, test } from '@playwright/test'
 import type { Catalogue, UnderlyingEntry } from '../../src/api/types'
 import { fromTheMenu, signedInAsAdmin, patiently } from './support'
 
 const BEONEDGE_UNDERLYINGS = 230
 const STEP_OF_VIEW = 0.4
 const STEADY_WITHIN = 1.5
+const FILLED_WITHIN_MS = 30_000
+const SCROLLED_WITHIN_MS = 120_000
 
 interface Shown {
   scrollTop: number
@@ -107,13 +109,22 @@ async function scrollThrough(page: Page, names: string[], direction: 1 | -1) {
   expect(visited).toEqual(order)
 }
 
+async function filledCatalogue(ask: () => Promise<APIResponse>) {
+  let held: Catalogue | null = null
+  await expect(async () => {
+    const served = (await (await patiently(ask)).json()) as Catalogue & { equity_days_unread?: number }
+    expect(served.equity_days_unread ?? 0, 'days of stocks the server has not read yet').toBe(0)
+    held = served
+  }).toPass({ timeout: FILLED_WITHIN_MS })
+  return held as unknown as Catalogue
+}
+
 async function openThePicker(page: Page) {
   await page.route('**/api/v1/market/underlyings*', async (route) => {
-    const served = (await (await route.fetch()).json()) as Catalogue
-    await route.fulfill({ json: widened(served) })
+    await route.fulfill({ json: widened(await filledCatalogue(() => route.fetch())) })
   })
   await signedInAsAdmin(page)
-  const real = (await (await patiently(() => page.request.get('/api/v1/market/underlyings'))).json()) as Catalogue
+  const real = await filledCatalogue(() => page.request.get('/api/v1/market/underlyings'))
   expect(real.underlyings.length).toBeGreaterThan(0)
   const catalogue = widened(real)
   await fromTheMenu(page, 'New strategy')
@@ -128,6 +139,7 @@ for (const viewport of [
   test(`the instrument list scrolls through a catalogue of beonedge's size steadily, every row once and in order, at ${viewport.width} wide`, async ({
     page,
   }) => {
+    test.setTimeout(SCROLLED_WITHIN_MS)
     await page.setViewportSize(viewport)
     const names = await openThePicker(page)
     await scrollThrough(page, names, 1)
