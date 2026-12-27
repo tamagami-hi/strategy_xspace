@@ -62,6 +62,10 @@ pub fn state_of(app: &TestApp, gate: McpGate) -> AppState {
         lot_rises: Arc::default(),
         undated_rates: Arc::default(),
         what_if: ssp_app::replay::whatif::installed::WhatIf::absent(),
+        live: Arc::new(ssp_app::live::desk::Live::of(
+            &ssp_app::live::settings::LiveSetup::from_lookup(|_| None),
+            None,
+        )),
     }
 }
 

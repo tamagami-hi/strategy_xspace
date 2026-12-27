@@ -92,6 +92,8 @@ services:
       SSP_RATES_DIR: /data/rates
       SSP_CANDLES_DIR: /data/candles
       SSP_WHATIF_DIR: /app/data/whatif
+      SSP_INSTRUMENTS_DIR: /data/instruments
+      SSP_RUNNING_DIR: /data/running
       SSP_CACHE_DIR: /data/store
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "true"
@@ -107,6 +109,12 @@ services:
       SSP_SESSION_DAYS:
       SSP_AUDIT_DAYS:
       SSP_LOT_MASTER_URL:
+      SSP_LIVE_TOKEN_URL:
+      SSP_LIVE_TOKEN_CF_CLIENT_ID:
+      SSP_LIVE_TOKEN_CF_CLIENT_SECRET:
+      SSP_LIVE_TOKEN_TOTP_SEED:
+      SSP_LIVE_KITE_API_KEY:
+      SSP_LIVE_KITE_USER_ID:
       SSP_ACCESS_TEAM_DOMAIN:
       SSP_ACCESS_AUD:
       SSP_MCP_ACCESS_AUD:
@@ -136,6 +144,27 @@ services:
       - type: bind
         source: ${SSP_CANDLES_ROOT:?SSP_CANDLES_ROOT must be set by the deploy script}
         target: /data/candles
+        read_only: true
+        bind:
+          create_host_path: false
+      # tickvault's running day (PRJ-31): its unfinished index files and its
+      # instrument lists, three folders by name and never their parent, which
+      # holds its state. Read-only, never made by docker.
+      - type: bind
+        source: ${SSP_RECORDER_ROOT:?SSP_RECORDER_ROOT must be set by the deploy script}/INDICES
+        target: /data/running/INDICES
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSP_RECORDER_ROOT}/INDICES_FnO
+        target: /data/running/INDICES_FnO
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSP_RECORDER_ROOT}/_instruments
+        target: /data/instruments
         read_only: true
         bind:
           create_host_path: false

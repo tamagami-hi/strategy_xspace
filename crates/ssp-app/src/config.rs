@@ -1,4 +1,5 @@
 pub mod resources;
+pub(crate) mod told;
 
 use crate::db::feed_role::{FeedLogin, FeedUrlError, parse_login};
 use crate::live::settings::LiveSetup;
@@ -81,6 +82,7 @@ pub struct AppConfig {
     pub replays_per_user: i64,
     pub trials_per_sweep: i64,
     pub live: LiveSetup,
+    pub running_dir: Option<PathBuf>,
     pub missing: Vec<&'static str>,
 }
 
@@ -276,6 +278,7 @@ impl AppConfig {
             replays_per_user,
             trials_per_sweep,
             live: LiveSetup::from_lookup(get),
+            running_dir: get("SSP_RUNNING_DIR").map(PathBuf::from),
             missing,
         })
     }

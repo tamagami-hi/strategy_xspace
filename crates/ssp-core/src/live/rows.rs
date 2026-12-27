@@ -4,22 +4,16 @@ use crate::archive::chain::day::DayColumns;
 use crate::archive::chain::frame::ChainFrame;
 use std::sync::Arc;
 
-pub const KEPT: [Column; 5] = [
+pub const KEPT: [Column; 2] = [
     Column::Price(PriceField::Ltp),
-    Column::Price(PriceField::Bid),
-    Column::Price(PriceField::Ask),
     Column::Quantity(QuantityField::Volume),
-    Column::Quantity(QuantityField::Oi),
 ];
 const MILLIS: u64 = 1_000;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Cell {
     pub last: Option<i64>,
-    pub bid: Option<i64>,
-    pub ask: Option<i64>,
     pub volume: u64,
-    pub oi: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,10 +34,7 @@ impl Row {
             places
                 .map(|at| Cell {
                     last: frame.price(side, PriceField::Ltp, at),
-                    bid: frame.price(side, PriceField::Bid, at),
-                    ask: frame.price(side, PriceField::Ask, at),
                     volume: frame.quantity(side, QuantityField::Volume, at),
-                    oi: frame.quantity(side, QuantityField::Oi, at),
                 })
                 .collect()
         };
@@ -96,10 +87,7 @@ pub fn columns_of(identity: ChainIdentity, rows: &[Row]) -> DayColumns {
         for side in [Side::Call, Side::Put] {
             for (at, cell) in row.side(side).iter().enumerate() {
                 day.set_price(frame, side, PriceField::Ltp, at, cell.last);
-                day.set_price(frame, side, PriceField::Bid, at, cell.bid);
-                day.set_price(frame, side, PriceField::Ask, at, cell.ask);
                 day.set_quantity(frame, side, QuantityField::Volume, at, cell.volume);
-                day.set_quantity(frame, side, QuantityField::Oi, at, cell.oi);
             }
         }
     }

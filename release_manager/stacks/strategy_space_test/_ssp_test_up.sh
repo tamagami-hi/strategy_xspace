@@ -13,6 +13,7 @@ live_paths() {
     SSP_SPAN_ROOT="$(jq -er .data.span_root "$contract")"
     SSP_RATES_ROOT="$(jq -er .data.rates_root "$contract")"
     SSP_CANDLES_ROOT="$CANDLES_ROOT"
+    SSP_RECORDER_ROOT="$(jq -er .data.recorder_root "$contract")"
     SSP_UID="$(jq -er .data.uid "$contract")"
     DUMP_DIR="$(jq -er .database.dump_dir "$contract")"
     SSP_VERSION="$(cat "$ROOT/version" 2>/dev/null || printf 'none')"
@@ -20,7 +21,7 @@ live_paths() {
     SSP_REGISTRY_ROOT="$DATA_HOME/registry"
     SSP_LOTS_ROOT="$DATA_HOME/lots"
     export SSP_ARCHIVE_ROOT SSP_SPAN_ROOT SSP_CANDLES_ROOT SSP_UID SSP_VERSION \
-        SSP_MARKET_ROOT SSP_REGISTRY_ROOT SSP_LOTS_ROOT SSP_RATES_ROOT
+        SSP_MARKET_ROOT SSP_REGISTRY_ROOT SSP_LOTS_ROOT SSP_RATES_ROOT SSP_RECORDER_ROOT
     # P is the associative array server_main declares, read by _ssp_data_home.sh.
     # shellcheck disable=SC2034,SC2154
     P=([data_app]="$MOVE_FROM" [data_uid]="$SSP_UID" [data_market]="$SSP_MARKET_ROOT"
@@ -92,7 +93,7 @@ gate() {
     problems="$(compose config --format json | jq -r --arg archive "$SSP_ARCHIVE_ROOT" \
         --arg span "$SSP_SPAN_ROOT" --arg rates "$SSP_RATES_ROOT" --arg candles "$SSP_CANDLES_ROOT" --arg hba "$ROOT/pg_hba.conf" \
         --arg market "$SSP_MARKET_ROOT" --arg registry "$SSP_REGISTRY_ROOT" --arg lots "$SSP_LOTS_ROOT" \
-        --arg profile "$ROOT/profile" --argjson nproc "${SSP_GATE_NPROC:-$(nproc)}" \
+        --arg recorder "$SSP_RECORDER_ROOT" --arg profile "$ROOT/profile" --argjson nproc "${SSP_GATE_NPROC:-$(nproc)}" \
         --argjson memtotal "${SSP_GATE_MEM_BYTES:-$(awk '/^MemTotal:/ { print $2 * 1024 }' /proc/meminfo)}" \
         -f "$ROOT/gate.jq" 2>/dev/null)" \
         || die "the gate could not read $COMPOSE_NAME"
@@ -107,6 +108,15 @@ gate() {
 check_rates_folder() {
     [[ -d "$1" ]] || die "no rates folder $1: as the user that runs tools/repo-rate, run mkdir -p $1"
     say "rates folder present"
+}
+
+# tickvault's running day (PRJ-31): three of its folders, never made here.
+check_recorder_folders() {
+    local folder
+    for folder in INDICES INDICES_FnO _instruments; do
+        [[ -d "$1/$folder" ]] || die "no recorder folder $1/$folder: tickvault makes it, nothing here does"
+    done
+    say "recorder folders present"
 }
 
 # The candle files are beonedge's, written under its umask 0002 (folders 775,
@@ -225,6 +235,7 @@ server_up() {
     gate
     check_candle_modes "$SSP_CANDLES_ROOT"
     check_rates_folder "$SSP_RATES_ROOT"
+    check_recorder_folders "$SSP_RECORDER_ROOT"
     docker rm -f "$INIT_CONTAINER" >/dev/null 2>&1 || true
     check_ports
     printf '%s\n' "$version" > "$ROOT/version"

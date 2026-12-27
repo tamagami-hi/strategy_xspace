@@ -196,7 +196,7 @@ paths_validate() {
 # the market-data drive (DEP-12), mounted inside /app/data; the deploy makes them,
 # or moves them there from app_data once.
 paths_validate_data() {
-    local file="$1" archive span rates cache app_data candles uid
+    local file="$1" archive span rates cache app_data candles recorder uid key
     archive="$(paths_get "$file" .data.archive_root)" || return 1
     span="$(paths_get "$file" .data.span_root)" || return 1
     rates="$(paths_get "$file" .data.rates_root)" || return 1
@@ -237,6 +237,14 @@ paths_validate_data() {
 
     paths_validate_data_home "$file" "$stack_dir" "$app_data" "$archive" "$span" "$cache" || return 1
     paths_validate_rates "$file" "$rates" "$stack_dir" "$app_data" "$archive" "$span" "$cache" || return 1
+
+    # tickvault's running folder (PRJ-31): three folders inside it are mounted
+    # read-only, so nothing the app writes may share a tree with it.
+    recorder="$(paths_get "$file" .data.recorder_root)" || return 1
+    _paths_absolute_under .data.recorder_root "$recorder" || return 1
+    for key in .vps.stack_dir .data.app_data .data.cache_root .data.market_root .data.registry_root .data.lots_root; do
+        _paths_apart .data.recorder_root "$recorder" "$key" "$(paths_get "$file" "$key")" || return 1
+    done
 
     # tickvault writes its archive as uid 10001 mode 0600, so only that uid can
     # read it. The app container runs as the same uid; a mismatch would deploy

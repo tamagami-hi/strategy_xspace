@@ -13,6 +13,7 @@ pub(crate) fn routes() -> Router<AppState> {
         .route("/api/v1/auth/login", post(login::login))
         .route("/api/v1/auth/logout", post(login::logout))
         .route("/api/v1/auth/me", get(login::me))
+        .route("/api/v1/live/status", get(live::status))
         .route("/api/v1/auth/change-password", post(login::change_password))
         .route(
             "/api/v1/admin/users",

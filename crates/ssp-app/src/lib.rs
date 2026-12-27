@@ -120,9 +120,9 @@ pub async fn run_with(
             "configuration incomplete"
         );
     }
-    log_access(&config);
+    config::told::access(&config);
     let clock = runtime.clock.clone();
-    let mut audit_tasks = JoinSet::new();
+    let mut tasks = JoinSet::new();
     let (pool, serving) = match &config.database_url {
         Some(url) => {
             let pool = db::connect_and_migrate(url).await?;
@@ -157,7 +157,7 @@ pub async fn run_with(
             }
             let now = clock.now();
             audit_retention::prune(&pool, config.audit_days, now).await?;
-            audit_tasks.spawn(audit_retention::run(
+            tasks.spawn(audit_retention::run(
                 pool.clone(),
                 clock.clone(),
                 config.audit_days,
@@ -198,6 +198,7 @@ pub async fn run_with(
         }
         (None, _, _) => None,
     };
+    let live = live::run::begin(&config, pool.as_ref(), &runtime, &mut tasks);
     if !config.ui_dir.join("index.html").is_file() {
         tracing::warn!(
             ui_dir = %config.ui_dir.display(),
@@ -234,6 +235,7 @@ pub async fn run_with(
         lot_rises,
         undated_rates: Arc::default(),
         what_if,
+        live,
     };
     state.stock_lists.fill(state.db.clone());
     let app = http::router(state, &config.ui_dir);
@@ -246,7 +248,7 @@ pub async fn run_with(
     if let Some(jobs) = jobs {
         jobs.abort();
     }
-    audit_tasks.shutdown().await;
+    tasks.shutdown().await;
     if let Some(serving) = serving {
         serving.close().await?;
     }
@@ -393,21 +395,4 @@ async fn start_jobs(
     Ok(tokio::spawn(async move {
         tokio::join!(runner.run(), reader.watch(tick));
     }))
-}
-
-fn log_access(config: &AppConfig) {
-    if config.dev_access_email_ignored {
-        tracing::warn!("SSP_DEV_ACCESS_EMAIL is ignored: Cloudflare Access is required");
-    }
-    match &config.access {
-        AccessMode::Development(Some(email)) => {
-            tracing::info!("development sign-in as {email}");
-        }
-        AccessMode::Development(None) => {
-            tracing::warn!(
-                "Access is off and SSP_DEV_ACCESS_EMAIL is unset: every request is refused"
-            );
-        }
-        AccessMode::Required(_) => {}
-    }
 }

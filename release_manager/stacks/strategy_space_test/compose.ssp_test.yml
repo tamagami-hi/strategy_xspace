@@ -113,6 +113,8 @@ services:
       SSP_RATES_DIR: /data/rates
       SSP_CANDLES_DIR: /data/candles
       SSP_WHATIF_DIR: /app/data/whatif
+      SSP_INSTRUMENTS_DIR: /data/instruments
+      SSP_RUNNING_DIR: /data/running
       SSP_APP_DATA_DIR: /app/data
       SSP_REQUIRE_ACCESS: "false"
       TZ: Asia/Kolkata
@@ -131,6 +133,14 @@ services:
       # credential): the app downloads it each market day from 09:00 IST and
       # its lots stand there (SIM-8, D64), so the test reads lots as live does.
       SSP_LOT_MASTER_URL: https://images.dhan.co/api-data/api-scrip-master-detailed.csv
+      # The live prices' six, from the test's own env file: the operator writes
+      # them there by hand, and no script reads or copies them.
+      SSP_LIVE_TOKEN_URL:
+      SSP_LIVE_TOKEN_CF_CLIENT_ID:
+      SSP_LIVE_TOKEN_CF_CLIENT_SECRET:
+      SSP_LIVE_TOKEN_TOTP_SEED:
+      SSP_LIVE_KITE_API_KEY:
+      SSP_LIVE_KITE_USER_ID:
       SSP_DATABASE_URL:
       SSP_ADMIN_USERNAME:
       SSP_ADMIN_PASSWORD:
@@ -164,6 +174,27 @@ services:
       - type: bind
         source: ${SSP_CANDLES_ROOT:?SSP_CANDLES_ROOT must be set by ssp_test.sh}
         target: /data/candles
+        read_only: true
+        bind:
+          create_host_path: false
+      # tickvault's running day (PRJ-31): its unfinished index files and its
+      # instrument lists, three folders by name and never their parent, which
+      # holds its state. Read-only, never made by docker.
+      - type: bind
+        source: ${SSP_RECORDER_ROOT:?SSP_RECORDER_ROOT must be set by ssp_test.sh}/INDICES
+        target: /data/running/INDICES
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSP_RECORDER_ROOT}/INDICES_FnO
+        target: /data/running/INDICES_FnO
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SSP_RECORDER_ROOT}/_instruments
+        target: /data/instruments
         read_only: true
         bind:
           create_host_path: false

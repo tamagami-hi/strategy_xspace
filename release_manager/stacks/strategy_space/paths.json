@@ -45,6 +45,7 @@
     "registry_root": "/srv/data/STRATEGY_SPACE/registry",
     "lots_root": "/srv/data/STRATEGY_SPACE/lots",
     "candles_root": "/srv/data/DATA_DOWNLOADER/OHLC",
+    "recorder_root": "/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA",
     "uid": 10001
   },
   "database": {

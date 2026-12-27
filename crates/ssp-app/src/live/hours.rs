@@ -24,6 +24,22 @@ pub enum Today {
     Session(Hours),
 }
 
+impl Today {
+    pub fn date(&self) -> Date {
+        match self {
+            Self::NoSession(date) | Self::HoursUnknown(date) => *date,
+            Self::Session(hours) => hours.date,
+        }
+    }
+
+    pub fn hours(&self) -> Option<&Hours> {
+        match self {
+            Self::Session(hours) => Some(hours),
+            Self::NoSession(_) | Self::HoursUnknown(_) => None,
+        }
+    }
+}
+
 impl Hours {
     pub fn token_from(&self) -> OffsetDateTime {
         at_ist(self.date, TOKEN_AT)

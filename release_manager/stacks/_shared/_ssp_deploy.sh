@@ -85,6 +85,7 @@ ssp_deploy_main() {
     ssp_assert_span_folder
     ssp_assert_rates_folder
     ssp_assert_candles
+    ssp_assert_recorder_folders
     ssp_assert_data_home_parents
     ssp_validate_compose
 
@@ -188,6 +189,7 @@ ssp_reload_main() {
     ssp_assert_span_folder
     ssp_assert_rates_folder
     ssp_assert_candles
+    ssp_assert_recorder_folders
     ssp_assert_data_home_for "${P[compose_file]}"
     ssp_validate_compose
     if [[ "$assume_yes" != true ]]; then

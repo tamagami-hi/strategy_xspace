@@ -11,6 +11,8 @@ mod db;
 mod http;
 #[path = "../support/keys.rs"]
 mod keys;
+#[path = "../support/live_running.rs"]
+mod live_running;
 #[path = "../support/mcp.rs"]
 mod mcp;
 #[path = "../support/process.rs"]
@@ -108,6 +110,7 @@ mod lapsed;
 mod later_kind;
 mod limits;
 mod list_orders;
+mod live_status;
 mod lock_order;
 mod login;
 mod lot_days;

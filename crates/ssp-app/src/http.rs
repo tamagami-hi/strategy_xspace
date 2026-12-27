@@ -26,6 +26,7 @@ pub mod jobs;
 mod kept_expiries;
 mod left_out;
 pub mod limits;
+mod live;
 pub mod market;
 pub mod market_data;
 pub mod market_series;
@@ -68,6 +69,7 @@ use crate::catalogue::{Catalogues, Sources};
 use crate::clock::Clock;
 use crate::http::error::ApiError;
 use crate::jobs::lot_rises::LotRises;
+use crate::live::desk::Live;
 use crate::mcp;
 use crate::replay::Replays;
 use crate::replay::whatif::installed::WhatIf;
@@ -105,6 +107,7 @@ pub struct AppState {
     pub lot_rises: Arc<LotRises>,
     pub undated_rates: Arc<UndatedRates>,
     pub what_if: WhatIf,
+    pub live: Arc<Live>,
 }
 
 impl AppState {

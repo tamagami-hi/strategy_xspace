@@ -147,7 +147,7 @@ check "live: no other service mounts or names it" \
 mkdir -p "$WORK/archive" "$WORK/span" "$WORK/rates" "$WORK/ohlc" \
     "$WORK/home/market" "$WORK/home/registry" "$WORK/home/lots"
 SSP_VERSION=1.2.3 SSP_UID=10001 SSP_ARCHIVE_ROOT="$WORK/archive" SSP_SPAN_ROOT="$WORK/span" \
-    SSP_RATES_ROOT="$WORK/rates" SSP_MARKET_ROOT="$WORK/home/market" \
+    SSP_RECORDER_ROOT="$WORK/recorder" SSP_RATES_ROOT="$WORK/rates" SSP_MARKET_ROOT="$WORK/home/market" \
     SSP_REGISTRY_ROOT="$WORK/home/registry" SSP_LOTS_ROOT="$WORK/home/lots" SSP_CANDLES_ROOT="$WORK/ohlc" \
     docker compose -p ssp_test -f "$TEST_STACK/compose.ssp_test.yml" config --format json \
     > "$WORK/config.json" 2> "$WORK/config.err"
@@ -177,7 +177,7 @@ gated() {
         source "$1/_ssp_test_up.sh"
         ROOT="$1" COMPOSE_NAME=compose.ssp_test.yml
         SSP_ARCHIVE_ROOT="$3/archive" SSP_SPAN_ROOT="$3/span" SSP_CANDLES_ROOT="$3/ohlc"
-        SSP_RATES_ROOT="$3/rates"
+        SSP_RECORDER_ROOT="$3/recorder" SSP_RATES_ROOT="$3/rates"
         SSP_MARKET_ROOT="$3/home/market" SSP_REGISTRY_ROOT="$3/home/registry" SSP_LOTS_ROOT="$3/home/lots"
         SSP_GATE_NPROC="$4" SSP_GATE_MEM_BYTES="$5" CONFIG="$2"
         compose() { cat "$CONFIG"; }

@@ -8,12 +8,16 @@
 # pg_hba.conf; and $market, $registry and $lots the test's own market data
 # folders (DEP-11): the app mounts them where the live app mounts its own, and
 # the worker reads the market folder. $profile is the test's own profile
-# folder, read-only in ssp-test-profile alone (DEP-17); $nproc and $memtotal (bytes)
+# folder, read-only in ssp-test-profile alone (DEP-17); $recorder is tickvault's
+# running folder, of which the app mounts three folders by name, never the
+# folder itself (PRJ-31); $nproc and $memtotal (bytes)
 # are the box's, and the caps keep within 80% of them (DEP-16).
 def bytes: if type == "number" then . else (tonumber? // 0) end;
 def postgres_image: "postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b";
 def hba_target: "/etc/ssp-test/pg_hba.conf";
 def candles_target: "/data/candles";
+def recorder_mounts: [["INDICES", "/data/running/INDICES"], ["INDICES_FnO", "/data/running/INDICES_FnO"],
+                      ["_instruments", "/data/instruments"]];
 def profile_target: "/etc/ssp-test/profile";
 def given(key): (.[key] // null) != null;
 
@@ -58,6 +62,8 @@ def given(key): (.[key] // null) != null;
              or (.source == $span and .target == "/data/span")
              or ($name == "app" and .source == $candles and .target == candles_target)
              or ($name == "app" and .source == $rates and .target == "/data/rates")
+             or ($name == "app" and ([.source, .target] as $mount
+                 | recorder_mounts | any([$recorder + "/" + .[0], .[1]] == $mount)))
              or ($name == "postgres" and .source == $hba and .target == hba_target)
              or ($name == "profile" and .source == $profile and .target == profile_target)) then empty
       elif .type == "bind" and (.bind.create_host_path // false) == false
@@ -66,7 +72,7 @@ def given(key): (.[key] // null) != null;
                                  or (.source == $lots and .target == "/app/data/lots")))
              or ($name == "worker" and .read_only == true
                  and .source == $market and .target == "/app/data/market")) then empty
-      else "\($name): \(.source) is mounted at \(.target), and only the archive, the SPAN folder, the candle files and the rates folder (the app's), the test's pg_hba.conf and its profile folder may be, each read-only at its own place and never made, and the test's market data folders where the app reads them" end)),
+      else "\($name): \(.source) is mounted at \(.target), and only the archive, the SPAN folder, the candle files, the rates folder and the recorder's three folders (the app's), the test's pg_hba.conf and its profile folder may be, each read-only at its own place and never made, and the test's market data folders where the app reads them" end)),
   (.volumes // {} | to_entries[] |
     if (.value.name // "" | startswith("ssp_test_")) and (.value.external // false) == false
       and (.value.driver // "local") == "local" and ((.value.driver_opts // {}) | length) == 0 then empty

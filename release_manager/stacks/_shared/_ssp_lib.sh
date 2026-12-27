@@ -103,6 +103,7 @@ ssp_load_paths() {
           data_span: .data.span_root,
           data_rates: .data.rates_root,
           data_candles: .data.candles_root,
+          data_recorder: .data.recorder_root,
           data_cache: .data.cache_root,
           data_app: .data.app_data,
           data_market: .data.market_root,
@@ -162,6 +163,7 @@ compose() {
       SSP_SPAN_ROOT="${P[data_span]}" \
       SSP_RATES_ROOT="${P[data_rates]}" \
       SSP_CANDLES_ROOT="${P[data_candles]:-}" \
+      SSP_RECORDER_ROOT="${P[data_recorder]:-}" \
       SSP_CACHE_ROOT="${P[data_cache]}" \
       SSP_APP_DATA_ROOT="${P[data_app]}" \
       SSP_MARKET_ROOT="${P[data_market]}" \
@@ -323,6 +325,20 @@ ssp_warn_rates_folder() {
     ssp_mounts_rates "$1" || return 0
     [[ -d "${P[data_rates]}" ]] && return 0
     warn "rates folder missing: ${P[data_rates]} — docker will make it as root, and the user that runs tools/repo-rate must own it again"
+}
+
+# ssp_assert_recorder_folders — before a deploy or a reload of a release that
+# mounts tickvault's running day (PRJ-31). The three folders are tickvault's own,
+# so none is ever made here. A rollback asks for none: compose refuses a missing
+# folder by itself, and makes none.
+ssp_assert_recorder_folders() {
+    grep -qs 'SSP_RECORDER_ROOT' "${P[compose_file]}" || return 0
+    local folder
+    for folder in INDICES INDICES_FnO _instruments; do
+        [[ -d "${P[data_recorder]}/$folder" ]] \
+            || die "recorder folder missing: ${P[data_recorder]}/$folder — tickvault makes it; nothing here does"
+    done
+    ok "recorder folders present"
 }
 
 # SSP_SPAN_READ — the newest day is listed and its first file read: 3, no file yet;
