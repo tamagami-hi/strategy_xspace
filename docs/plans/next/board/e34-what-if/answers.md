@@ -160,6 +160,88 @@ On a day by the second, where the real price stands among the paths at this seco
 }
 ```
 
+## The running day
+
+(PRJ-29 to PRJ-31, T71 to T74.) Written by the page's builder before the server part stood, for its builder to follow; the numbers are invented like all others here. **No route here opens or closes the line to the exchange,** and none of them can send an order.
+
+### Where the live data stands
+
+`GET /api/v1/live/status`, for every signed-in user. The page asks every 5 seconds while it shows live data, every 30 seconds otherwise:
+
+```json
+{
+  "now_ts": 1798432030000,
+  "date": "2026-12-28",
+  "state": "live",
+  "opens_ts": 1798429500000,
+  "closes_ts": 1798452000000,
+  "missing_settings": [],
+  "unusable_settings": [],
+  "waiting_for": null,
+  "expected_ts": null,
+  "reason": null,
+  "since_ts": 1798429202000,
+  "last_price": {"ts": 1798432028000, "from": "line"},
+  "underlyings": [
+    {"underlying": "NIFTY", "expiry": "2026-12-29", "minutes": 42, "missing_minutes": [], "refused": null},
+    {"underlying": "SENSEX", "expiry": "2026-12-31", "minutes": 40, "missing_minutes": [1798430460000, 1798430520000], "refused": null},
+    {"underlying": "BANKNIFTY", "expiry": "2026-12-29", "minutes": 42, "missing_minutes": [], "refused": "other_expiry"}
+  ],
+  "snapshots": []
+}
+```
+
+Every field is always there. `date` is today in India, `opens_ts` and `closes_ts` are `null` on a day without a session. `state` is one of six:
+
+| `state` | When | What else is said |
+| --- | --- | --- |
+| `off` | a setting is missing or cannot be used | `missing_settings`, the names alone, `["SSP_LIVE_TOKEN_URL"]`; `unusable_settings`, `[{"name": "SSP_LIVE_TOKEN_TOTP_SEED", "why": "it is not base32"}]`; never a value |
+| `no_session` | no exchange holds a session today, or its hours are not known | `reason`: `no_session` or `hours_unknown` |
+| `waiting` | before the first price of the day | `waiting_for`: `token`, `list`, `line` or `open`; `expected_ts`, when it is due, or `null`; `reason`, why the last try failed, or `null` |
+| `live` | prices come, from the line or from the recorder's file | `since_ts`, `last_price` with `from`: `line` or `file`; `reason`, why the line does not deliver, while they come from the file |
+| `stopped` | neither delivers any more today | `reason`; `last_price`, the last one there was |
+| `closed` | the session has ended | `closes_ts`; not live again before the next session's day |
+
+- `reason` is a name: those of the token's service as the server has them (`no_token_yet`, `code_already_used`, `unauthorized`, `locked`, `rate_limited`, `not_configured`, `bad_request`, `unreadable_answer`, `another_account`, `unreached`, `unknown`), `no_list`, `line_refused`, `line_lost`, `no_file`. The page has words for each and writes one it does not know as it comes.
+- `underlyings` are the indices that live data is kept for, empty before the lists are read. `minutes` counts the whole minutes held, `missing_minutes` names those that ended without a price from either source. `refused` is a reason of [the offer](#the-offer) when no picture can be drawn for it.
+- `snapshots` holds the last picture of the last live day for each underlying that had one, whatever the state, also after a restart of the app, until a newer live day has a picture of its own:
+
+```json
+{
+  "snapshots": [
+    {"underlying": "NIFTY", "date": "2026-12-28", "minute_ts": 1798451940000, "archive": null},
+    {"underlying": "SENSEX", "date": "2026-12-28", "minute_ts": 1798451940000, "archive": {"minutes_compared": 375, "minutes_differ": 2}}
+  ]
+}
+```
+
+`archive` is `null` until the archive holds the day's compressed file. Then it says how many of the minutes that live used differ from the archived ones.
+
+### A what-if on the running day
+
+It is a replay like any other, so that every route above answers for it under its id. `POST /api/v1/replays`:
+
+```json
+{"date": "2026-12-28", "underlying": "NIFTY", "source": "live"}
+```
+
+```json
+{
+  "replay_id": "4b0a3c52-6a51-4a0e-9a0c-0c1d7f3a2b10",
+  "grid": {"first_ts": 1798429500000, "last_ts": 1798452000000, "seconds": 22500, "gaps": [], "step_seconds": 60},
+  "chain": {"expiry": "2026-12-29", "strikes": [2595000, 2600000, 2605000]},
+  "source": "live",
+  "live": {"snapshot": false, "what_if": null}
+}
+```
+
+- `date` is today, or the day of a snapshot. `live.what_if` is the answer of [a start](#a-start-and-changing-it) when there is one already: for a snapshot always, and for today when the caller's own live what-if still runs. **That one is answered again under its own id,** so a page that is loaded anew keeps the picture that its paths are ranked from. Where it is `null` the page sends `PUT …/what-if` with `{}`, and the first picture is that of the newest whole minute.
+- It cannot be opened: `409 live_not_open`, with the state as the code of `details`. No whole minute yet: `422 what_if_refused` with `no_minute` on the `PUT`, as ever.
+- **It follows the market by itself.** `control` answers `409 live_has_no_clock`; an order, a strategy or an alert is refused as on every replay with a what-if.
+- Its stream's `state` has the newest second as `ts`, `playing` `true`, `speed` 1. A new `what_if.version` comes once a minute, 2 seconds or so after the minute has ended, and never more often, but for an added line, which is worked out from the paths that stand. A new seed is `409 live_has_no_clock` too: the next minute draws anew in any case.
+- `series` answers the day as far as it has gone. A minute without a price is left out of it. The page asks again when a minute has ended.
+- **At the close** the last picture stands, `playing` turns `false`, and nothing is drawn after it. The session is then the snapshot: `picture`, `chain` and `reading` go on answering, `PUT …/what-if` and `PUT …/what-if/kept` answer `409 live_not_open`.
+
 ## The picture
 
 `GET /api/v1/replays/{id}/what-if/picture?of=spot,atm_straddle`, at most 8 at once; a view with more asks twice, and never shows two versions beside each other:
