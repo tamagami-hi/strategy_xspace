@@ -36,6 +36,7 @@ pub struct Priced {
     pub count: usize,
     pub values: Vec<f32>,
     pub beyond: bool,
+    pub beyond_from: Option<usize>,
     pub unpriced: usize,
 }
 
@@ -184,6 +185,33 @@ impl<'a> Pricer<'a> {
             .is_none_or(|(place, (first, last))| place < first.x || place > last.x)
     }
 
+    pub fn beyond_from(&self, strike: f64) -> Option<usize> {
+        let (first, last) = self.cut.points.first().zip(self.cut.points.last())?;
+        let carried = self.cut.forward / self.cut.moment.index;
+        (0..self.minutes.len()).find(|at| {
+            let minute = &self.minutes[*at];
+            let stretch = self.bend.map_or(minute.stretch, |_| 1.0);
+            let spots = self
+                .paths
+                .spot(*at)
+                .iter()
+                .zip(&self.means[at * self.paths.count..]);
+            let is_beyond = |(spot, mean): &(&f32, &f32)| {
+                let rest = match minute.settling {
+                    None => strike,
+                    Some((left, _)) => {
+                        let mean = f64::from(**mean);
+                        Settling::Part { left, mean }.strike(strike)
+                    }
+                };
+                let away = (rest / (f64::from(**spot) * carried)).ln();
+                let place = stretch * away / minute.left.sqrt();
+                place < first.x || place > last.x
+            };
+            2 * spots.filter(is_beyond).count() >= self.paths.count
+        })
+    }
+
     pub fn contract(&self, contract: Contract) -> Priced {
         let count = self.paths.count;
         let mut values = vec![f32::NAN; count * self.minutes.len()];
@@ -202,6 +230,7 @@ impl<'a> Pricer<'a> {
             unpriced: self.paths.without(&values),
             values,
             beyond: self.is_beyond(contract.strike),
+            beyond_from: self.beyond_from(contract.strike),
         }
     }
 

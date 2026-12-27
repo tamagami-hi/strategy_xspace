@@ -92,3 +92,33 @@ fn time_takes_nothing_backwards_nor_past_the_settlement_nor_after_a_halt() {
     };
     assert_eq!([39, 40].map(is_some), [true, false]);
 }
+
+#[test]
+fn a_strike_leaves_the_smile_as_the_time_runs_out_and_the_nearer_one_later() {
+    let Play { world, today } = play(0);
+    let (known, behind) = (world.known(&today, 60), world.behind(today.day, REMEMBERS));
+    let spot = known.moment().index as f32;
+    let blank = vec![1.0; 316 * 2];
+    let paths = Paths::of(60, 2, [vec![spot; 316 * 2], blank.clone(), blank]);
+    let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+    let points = &known.cut().points;
+    let (first, last) = (points[0].x, points[points.len() - 1].x);
+    let forward = known.cut().forward;
+    let left = |minute: usize| behind.left(60 + minute).sqrt();
+    let strike = |x: f64, minute: usize| forward * (x * left(minute)).exp();
+    for (strike, minute) in [(strike(first, 100), 100), (strike(last, 200), 200)] {
+        let out = strike * (strike / forward).powf(1e-6);
+        assert_eq!(pricer.beyond_from(out), Some(minute));
+    }
+    assert_eq!(pricer.beyond_from(strike(1.5 * first, 0)), Some(0));
+    assert_eq!(pricer.beyond_from(f64::from(spot)), None);
+    for (levels, found) in [
+        (vec![spot, 1.3 * spot], Some(0)),
+        (vec![spot, spot, 1.3 * spot], None),
+    ] {
+        let (count, blank) = (levels.len(), vec![1.0; 316 * levels.len()]);
+        let paths = Paths::of(60, count, [levels.repeat(316), blank.clone(), blank]);
+        let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+        assert_eq!(pricer.beyond_from(f64::from(spot)), found);
+    }
+}
