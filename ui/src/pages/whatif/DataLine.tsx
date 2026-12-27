@@ -4,7 +4,7 @@ import type { DaySource } from '../../api/types/replay'
 import styles from '../../styles/whatIfData.module.css'
 import { isRunning } from '../../whatif/live/liveDay'
 import { UNREAD, standWords } from '../../whatif/live/liveWords'
-import { LiveSettings } from './LiveLine'
+import { LiveNotes } from './LiveLine'
 
 const BY: readonly (readonly [DaySource, string, string])[] = [
   ['seconds', 'By the second', 'The archive: every second of the days it holds'],
@@ -63,7 +63,7 @@ export function DataLine({ status, isUnread, isLive, source, onHistory, onLive, 
       {!isLive && why !== null && (
         <div className={styles.facts}>
           <p role="status">{why}</p>
-          {status?.state === 'off' && <LiveSettings status={status} />}
+          {status !== undefined && <LiveNotes status={status} />}
         </div>
       )}
       {!isLive && children}

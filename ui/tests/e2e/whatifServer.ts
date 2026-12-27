@@ -8,6 +8,7 @@ const REPLAY = '/api/v1/replays/made'
 const LIVE_MINUTE = 42
 
 export const LIVE_OFF: LiveStatus = {
+  warnings: [],
   now_ts: 0,
   date: PAST_DAY,
   state: 'off',

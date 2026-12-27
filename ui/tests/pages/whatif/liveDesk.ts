@@ -9,12 +9,12 @@ const STATUS = 'GET /api/v1/live/status'
 const OPENS = 'POST /api/v1/replays'
 export const LIVE_LINK = '/what-if?data=live&underlying=NIFTY'
 
-export function liveOpened(whatIf: WhatIfSetting | null = null, isSnapshot = false): Route {
+export function liveOpened(whatIf: WhatIfSetting | null = null, isSnapshot = false, id = 'r1'): Route {
   return (body) => {
     const { source, date } = body as NewReplay
     const first_ts = Date.parse(`${date}T09:15:00+05:30`)
     return Response.json({
-      replay_id: 'r1',
+      replay_id: id,
       grid: { first_ts, last_ts: first_ts + 375 * 60_000, seconds: 22_500, gaps: [], step_seconds: 60 },
       chain: { expiry: '2021-02-04', strikes: [1_415_000, 1_420_000, 1_425_000] },
       ...(source === 'live' ? { source, live: { snapshot: isSnapshot, what_if: whatIf } } : {}),

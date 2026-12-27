@@ -31,6 +31,7 @@ export const LIVE: LiveStatus = {
   last_price: { ts: at('09:45:08'), from: 'line' },
   underlyings: [underlying('NIFTY')],
   snapshots: [],
+  warnings: [],
 }
 
 const BEFORE = { since_ts: null, last_price: null, underlyings: [] }

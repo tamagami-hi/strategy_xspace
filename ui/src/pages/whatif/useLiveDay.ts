@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useLiveStatus } from '../../api/queries/live'
 import { useWhatIfOffer } from '../../api/queries/whatif'
 import { replayStore, useKeptReplay } from '../../replay/replayStore'
+import { LOST_GRACE_MS } from '../../replay/stream'
+import { useLasting } from '../../replay/useLasting'
 import type { WhatIfAddress } from '../../whatif/address'
 import { chosenIndex, dayToOpen, isRunning, rowOf, snapshotOf } from '../../whatif/live/liveDay'
 import { type WhatIf, wouldClose } from './useWhatIf'
@@ -20,7 +22,9 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
   const hasRule = (offered.data?.rule ?? null) !== null
   const closes = wouldClose(kept, null)
   const isOver = live !== null && status !== undefined && live.live?.snapshot === false && (status.date !== live.date || status.state === 'closed')
+  const isLost = useLasting(live?.live?.snapshot === false && kept?.view.lost === true, LOST_GRACE_MS)
   const tried = useRef<string | null>(null)
+  const readBefore = useRef<number | null>(null)
   const open = () => (date === null ? undefined : void follow({ underlying, date }))
 
   useEffect(() => {
@@ -31,6 +35,17 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
     const wanted = `${date} ${underlying}`
     if (date !== null && hasRule && closes === null && !busy && tried.current !== wanted) {
       tried.current = wanted
+      open()
+    }
+  })
+  useEffect(() => {
+    if (!isLost) {
+      readBefore.current = null
+      return
+    }
+    readBefore.current ??= read.dataUpdatedAt
+    if (!isOver && !busy && !read.isError && date === live?.date && read.dataUpdatedAt !== readBefore.current) {
+      readBefore.current = read.dataUpdatedAt
       open()
     }
   })

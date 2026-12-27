@@ -55,6 +55,11 @@ function goneAlready(error: unknown) {
   }
 }
 
+function goesOn({ date, underlying, source }: NewReplay) {
+  const older = replayStore.kept()?.session
+  return source === 'live' && older?.live?.snapshot === false && older.date === date && older.underlying === underlying
+}
+
 export function isMarketOpen(error: Error | null) {
   return error instanceof ApiError && error.code === 'market_open'
 }
@@ -85,7 +90,7 @@ export function useReplaySession() {
     setProblem(null)
     replayStore.open(true)
     try {
-      const said = await closeOlder()
+      const said = goesOn(asked) ? null : await closeOlder()
       const opened = await opening.mutateAsync(asked)
       const { date, underlying } = asked
       const kept = { id: opened.replay_id, grid: opened.grid, chain: opened.chain, date, underlying, attached, plan }

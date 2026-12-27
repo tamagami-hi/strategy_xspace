@@ -1,4 +1,4 @@
-import type { DayRefusedReason } from './whatifReasons'
+import type { WhatIfRefusedReason } from './whatifReasons'
 
 export type LiveStateName = 'off' | 'no_session' | 'waiting' | 'live' | 'stopped' | 'closed'
 export type LiveWait = 'token' | 'list' | 'line' | 'open'
@@ -8,7 +8,12 @@ export interface LiveUnderlying {
   expiry: string | null
   minutes: number
   missing_minutes: readonly number[]
-  refused: DayRefusedReason | null
+  refused: WhatIfRefusedReason | null
+}
+
+export interface LiveWarning {
+  name: string
+  of: string
 }
 
 export interface LiveSnapshot {
@@ -33,4 +38,5 @@ export interface LiveStatus {
   last_price: { ts: number; from: 'line' | 'file' } | null
   underlyings: readonly LiveUnderlying[]
   snapshots: readonly LiveSnapshot[]
+  warnings: readonly LiveWarning[]
 }

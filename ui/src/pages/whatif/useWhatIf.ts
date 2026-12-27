@@ -4,8 +4,9 @@ import { usePutWhatIf } from '../../api/queries/whatif'
 import type { WhatIfAsked, WhatIfRefusedReason } from '../../api/types/whatif'
 import { istTime } from '../../format/time'
 import { type KeptReplay, replayStore } from '../../replay/replayStore'
-import { useReplaySession } from '../../replay/useReplaySession'
+import { type ReplaySession, useReplaySession } from '../../replay/useReplaySession'
 import { type Question, startOf } from '../../whatif/address'
+import { BEGAN_ANEW } from '../../whatif/live/liveWords'
 import { isSaidByTheLines, refusalOf, refusedWords } from '../../whatif/words'
 
 function isOf(kept: KeptReplay | null, { date, underlying }: Question): kept is KeptReplay {
@@ -24,6 +25,10 @@ export function wouldClose(kept: KeptReplay | null, question: Question | null): 
   }
   const held = attached !== null ? ` with ${attached}` : legs > 0 ? ' with the trades you placed by hand' : ''
   return `Your replay of ${date}, ${underlying},${held} is open. Starting here closes it.`
+}
+
+function isOfTheDay(one: ReplaySession, other: ReplaySession) {
+  return one.date === other.date && one.underlying === other.underlying
 }
 
 export function useWhatIf() {
@@ -80,6 +85,7 @@ export function useWhatIf() {
   const follow = ({ underlying, date }: Pick<Question, 'underlying' | 'date'>) =>
     run(
       async () => {
+        const before = replayStore.kept()?.session
         await replay.open({ replay: { date, underlying, source: 'live' }, attached: null, plan: null })
         const opened = replayStore.kept()?.session
         if (opened?.live === undefined || opened.underlying !== underlying || opened.date !== date) {
@@ -88,6 +94,9 @@ export function useWhatIf() {
         const setting = opened.live.what_if ?? (await put.mutateAsync({ id: opened.id, asked: {} }))
         const question: Question = { underlying, date, minute: istTime(setting.start_ts), source: 'seconds' }
         replayStore.begin(opened.id, { question, setting, olderRule: null })
+        if (before?.live?.snapshot === false && before.id !== opened.id && isOfTheDay(before, opened)) {
+          replayStore.say(BEGAN_ANEW)
+        }
       },
       (error) => {
         const reason = refusalOf(error)

@@ -5,7 +5,7 @@ import { istTime } from '../../format/time'
 import data from '../../styles/whatIfData.module.css'
 import styles from '../../styles/whatIf.module.css'
 import { rowOf } from '../../whatif/live/liveDay'
-import { READING, missingWords, priceWords, settingsWaitedFor, settingsWords, snapshotWords, standWords } from '../../whatif/live/liveWords'
+import { READING, missingWords, notesCount, priceWords, settingsWaitedFor, settingsWords, snapshotWords, standWords, warningWords } from '../../whatif/live/liveWords'
 import { refusedWords } from '../../whatif/words'
 import type { LiveDay } from './useLiveDay'
 
@@ -45,34 +45,38 @@ export function LiveLine({ day, onUnderlying }: { day: LiveDay; onUnderlying: (n
             {missing}
           </p>
         )}
-        {status !== undefined && <LiveSettings status={status} />}
+        {status !== undefined && <LiveNotes status={status} />}
       </div>
     </>
   )
 }
 
-export function LiveSettings({ status }: { status: LiveStatus }) {
+export function LiveNotes({ status }: { status: LiveStatus }) {
   const isAdmin = useMe().data?.user.role === 'admin'
   const [isOpen, setOpen] = useState(false)
-  const words = settingsWords(status)
-  if (!isAdmin || words === null) {
+  const words = [isAdmin ? settingsWords(status) : null, notesCount(status)].filter((each) => each !== null)
+  if (words.length === 0) {
     return null
   }
   return (
     <>
       <p>
-        {words}{' '}
+        {words.join(' ')}{' '}
         <button type="button" className={data.which} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
           Which?
         </button>
       </p>
       {isOpen && (
-        <ul aria-label="Settings that live data waits for" className={data.settings}>
-          {settingsWaitedFor(status).map(({ name, wrong }) => (
-            <li key={name}>
-              <code>{name}</code> {wrong}
-            </li>
+        <ul aria-label="What is to be known of the live data" className={data.settings}>
+          {status.warnings.map((each) => (
+            <li key={`${each.name} ${each.of}`}>{warningWords(each)}</li>
           ))}
+          {isAdmin &&
+            settingsWaitedFor(status).map(({ name, wrong }) => (
+              <li key={name}>
+                <code>{name}</code> {wrong}
+              </li>
+            ))}
         </ul>
       )}
     </>

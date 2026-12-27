@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LiveStatus } from '../../../src/api/types/live'
-import { missingWords, priceWords, settingsWords, snapshotWords, standWords } from '../../../src/whatif/live/liveWords'
+import { missingWords, notesCount, priceWords, settingsWords, snapshotWords, standWords, warningWords } from '../../../src/whatif/live/liveWords'
 import { CLOSED, FROM_THE_FILE, LIVE, NO_SESSION, OFF, STOPPED, WAITING, at, snapshot, underlying } from './statuses'
 
 describe('where the live data stands, in words', () => {
@@ -42,6 +42,25 @@ describe('where the live data stands, in words', () => {
     expect(settingsWords({ ...OFF, missing_settings: [], unusable_settings: unusable })).toBe('1 setting cannot be used.')
     expect(settingsWords({ ...OFF, unusable_settings: unusable })).toBe('2 settings are missing, 1 cannot be used.')
     expect(settingsWords(LIVE)).toBeNull()
+  })
+
+  it.each([
+    ['list_downloaded', 'NFO', "The recorder's list of NSE's options was not there in the morning, so Zerodha's own is used."],
+    ['list_missing', 'BFO', "No list of BSE's options was to be had, so the app's own line brings no prices for them."],
+    ['list_missing', 'NSE', "No list of NSE's indices was to be had, so the app's own line brings no prices for them."],
+    ['not_listed', 'SENSEX', "The day's lists do not name SENSEX or its options."],
+    ['too_many_instruments', 'BANKNIFTY', "BANKNIFTY is left out of the app's own line: with it there would be more contracts than may be asked for."],
+    ['no_holidays', '2027', 'No holidays of 2027 are entered, so the days left to an expiry in that year are not sure.'],
+    ['a_new_one', 'NIFTY', 'A new one: NIFTY.'],
+  ])('says what is worth knowing and stops nothing: %s of %s', (name, of, words) => {
+    expect(warningWords({ name, of })).toBe(words)
+  })
+
+  it('counts them beside the settings', () => {
+    const warnings = [{ name: 'no_holidays', of: '2027' }]
+    expect(notesCount(LIVE)).toBeNull()
+    expect(notesCount({ ...LIVE, warnings })).toBe('1 note.')
+    expect(notesCount({ ...LIVE, warnings: [...warnings, { name: 'not_listed', of: 'SENSEX' }] })).toBe('2 notes.')
   })
 
   it('counts the missing minutes and names up to three of them', () => {

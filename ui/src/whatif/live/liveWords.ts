@@ -1,9 +1,11 @@
-import type { LiveSnapshot, LiveStatus, LiveUnderlying, LiveWait } from '../../api/types/live'
+import type { LiveSnapshot, LiveStatus, LiveUnderlying, LiveWait, LiveWarning } from '../../api/types/live'
 import { countText, counted } from '../../format/counts'
 import { istSeconds, istTime } from '../../format/time'
 
 export const FIRST_MINUTE_WAITS = 'The first picture comes when the first whole minute has ended.'
 export const NOT_KEPT = 'No live data is kept for an index yet.'
+export const BEGAN_ANEW =
+  'The live what-if began anew, as after a restart of the app. Added lines and kept pictures of before are gone, and the paths are ranked from its first picture on.'
 export const UNREAD = 'Where the live data stands could not be read.'
 export const READING = 'Reading where the live data stands…'
 export const WHAT_LIVE_DOES =
@@ -38,6 +40,14 @@ const REASONS: Readonly<Record<string, string>> = {
   no_file: "the recorder's file is not there",
 }
 const NOT_SET_UP = 'not_set_up'
+const LISTS: Readonly<Record<string, string>> = { NFO: "NSE's options", NSE: "NSE's indices", BFO: "BSE's options" }
+const WARNINGS: Readonly<Record<string, (of: string) => string>> = {
+  list_downloaded: (of) => `The recorder's list of ${LISTS[of] ?? of} was not there in the morning, so Zerodha's own is used.`,
+  list_missing: (of) => `No list of ${LISTS[of] ?? of} was to be had, so the app's own line brings no prices for them.`,
+  not_listed: (of) => `The day's lists do not name ${of} or its options.`,
+  too_many_instruments: (of) => `${of} is left out of the app's own line: with it there would be more contracts than may be asked for.`,
+  no_holidays: (of) => `No holidays of ${of} are entered, so the days left to an expiry in that year are not sure.`,
+}
 
 function reasonText(reason: string) {
   return REASONS[reason] ?? reason.replaceAll('_', ' ')
@@ -102,6 +112,15 @@ export function settingsWords({ missing_settings: missing, unusable_settings: un
     return wrong === 0 ? null : `${counted(wrong, 'settings')} cannot be used.`
   }
   return `${counted(lacking, 'settings')} ${lacking === 1 ? 'is' : 'are'} missing${wrong === 0 ? '' : `, ${countText(wrong)} cannot be used`}.`
+}
+
+export function warningWords({ name, of }: LiveWarning): string {
+  const words = name.replaceAll('_', ' ')
+  return WARNINGS[name]?.(of) ?? `${words.charAt(0).toUpperCase()}${words.slice(1)}: ${of}.`
+}
+
+export function notesCount({ warnings }: LiveStatus): string | null {
+  return warnings.length === 0 ? null : `${counted(warnings.length, 'notes')}.`
 }
 
 export function missingWords({ missing_minutes: missing }: LiveUnderlying): string | null {

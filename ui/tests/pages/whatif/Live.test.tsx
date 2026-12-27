@@ -1,16 +1,18 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { replayStore } from '../../../src/replay/replayStore'
+import { LOST_GRACE_MS } from '../../../src/replay/stream'
 import { CLOSED, FROM_THE_FILE, LIVE, NO_SESSION, OFF, STOPPED, TODAY, WAITING, at, underlying } from '../../whatif/live/statuses'
 import { signedIn } from '../../support/routed'
-import { changes } from '../admin/serve'
+import { type Route, changes } from '../admin/serve'
 import { THE_OFFER, THE_SETTING, begun, names, pictureOf, settle, stateAt, visit } from './desk'
 import { LIVE_LINK, dataLine, liveOpened, startLive, visitLive } from './liveDesk'
 
 vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInChart'))
 vi.mock('../../../src/pages/whatif/parts', () => ({ PARTS: [] }))
 
+const AGAIN = 'The live what-if began anew, as after a restart of the app. Added lines and kept pictures of before are gone, and the paths are ranked from its first picture on.'
 const OPEN_LIVE = { date: TODAY, underlying: 'NIFTY', source: 'live' }
 
 beforeEach(() => {
@@ -24,6 +26,14 @@ function choice(name: string) {
 
 function isChosen(name: string) {
   return choice(name).getAttribute('aria-pressed') === 'true'
+}
+
+async function lostForGood({ stream, frames }: Awaited<ReturnType<typeof startLive>>) {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  act(() => stream.fail())
+  act(() => frames.run())
+  await act(() => vi.advanceTimersByTimeAsync(LOST_GRACE_MS + 1_000))
+  vi.useRealTimers()
 }
 
 function calls(sent: { method: string; path: string; body: unknown }[]) {
@@ -69,7 +79,7 @@ describe('the switch', () => {
     const which = line.getByRole('button', { name: 'Which?' })
     expect(which).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(which)
-    const listed = line.getByRole('list', { name: 'Settings that live data waits for' })
+    const listed = line.getByRole('list', { name: 'What is to be known of the live data' })
     expect(within(listed).getAllByRole('listitem').map((each) => each.textContent)).toEqual([
       'SSP_LIVE_TOKEN_URL is missing',
       'SSP_LIVE_KITE_API_KEY is missing',
@@ -133,6 +143,46 @@ describe('the running day', () => {
     await tell(LIVE)
     expect(line.queryByText(/setting|recorder/)).not.toBeInTheDocument()
     expect(line.queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('shows everybody what is worth knowing, behind a press, and an admin the settings below it', async () => {
+    const warnings = [{ name: 'no_holidays', of: '2021' }]
+    const { tell } = await startLive({ ...FROM_THE_FILE, warnings }, { 'GET /api/v1/auth/me': signedIn('user') })
+    const line = within(dataLine())
+    expect(line.getByText('1 note.')).toBeInTheDocument()
+    expect(line.queryByText(/setting/)).not.toBeInTheDocument()
+    await userEvent.click(line.getByRole('button', { name: 'Which?' }))
+    expect(line.getAllByRole('listitem').map((each) => each.textContent)).toEqual(['No holidays of 2021 are entered, so the days left to an expiry in that year are not sure.'])
+    await tell(LIVE)
+    expect(line.queryByRole('button', { name: 'Which?' })).not.toBeInTheDocument()
+  })
+
+  it('that the server has lost begins again by itself, keeps the picture until then, and says what is gone', async () => {
+    let id = 'r1'
+    const opens: Route = (body) => liveOpened({ ...THE_SETTING, seed: 88 }, false, id)(body)
+    const visited = await startLive(LIVE, { opens, 'GET /api/v1/replays/r2': () => Response.json(stateAt(0)) })
+    await lostForGood(visited)
+    const { sent, tell } = visited
+    id = 'r2'
+    await tell({ ...LIVE, now_ts: at('09:46') })
+    await waitFor(() => expect(calls(sent)).toHaveLength(2))
+    expect(calls(sent)).toEqual([
+      ['POST', '/api/v1/replays', OPEN_LIVE],
+      ['POST', '/api/v1/replays', OPEN_LIVE],
+    ])
+    expect(await screen.findByText(AGAIN)).toBeInTheDocument()
+    expect(screen.getAllByRole('region', { name: /^Chart 1 of/ })).toHaveLength(1)
+  })
+
+  it('says nothing of a new start when only the connection broke', async () => {
+    const visited = await startLive(LIVE, { opens: liveOpened({ ...THE_SETTING, seed: 88 }) })
+    await lostForGood(visited)
+    const { sent, tell } = visited
+    await tell({ ...LIVE, now_ts: at('09:46') })
+    await waitFor(() => expect(calls(sent)).toHaveLength(2))
+    await settle()
+    expect(calls(sent).every(([method]) => method === 'POST')).toBe(true)
+    expect(screen.queryByText(AGAIN)).not.toBeInTheDocument()
   })
 
   it('has no clock to move and no order to place', async () => {
