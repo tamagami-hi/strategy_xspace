@@ -30,6 +30,7 @@ const SETTLING: &str = "part_of_the_settlement_is_known";
 const PAST_THE_EXPIRY: &str = "past_the_expiry";
 const IT_TRADED: &str = "it_traded";
 const NOT_TRADED: &str = "not_traded";
+const ONE_WITH_TIME: &str = "one_with_time";
 const NO_SIDE_JUDGED: Sides = [None, None];
 const NOT_PASSED: &str = "prices_not_passed";
 
@@ -47,7 +48,20 @@ struct Named {
     lots: Vec<LotSizeRow>,
 }
 
-fn why(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
+type Lacks = Vec<(&'static str, &'static str)>;
+
+fn lacks(parts: &Parts) -> Lacks {
+    let of = [
+        ("why.volatility", parts.volatility, ONE_WITH_TIME),
+        ("why.smile", parts.smile, ONE_WITH_TIME),
+        ("why.to", parts.changed, NOT_TRADED),
+        ("why.left_over", parts.left_over, NOT_TRADED),
+    ];
+    let lacking = of.into_iter().filter(|(_, part, _)| part.is_none());
+    lacking.map(|(name, _, reason)| (name, reason)).collect()
+}
+
+fn why(read: &Read<'_>, legs: &[Contract]) -> Result<(Value, Lacks), &'static str> {
     let drawn;
     let (parts, from, no_reading) = match read.on()? {
         On::Line(line) => {
@@ -65,7 +79,7 @@ fn why(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
         let told = parts.iter().map(|parts| parts.as_ref().and_then(of));
         told.collect::<Vec<Option<i64>>>()
     };
-    Ok(json!({
+    let told = json!({
         "from_paise": from,
         "by_the_minute": {
             "index_paise": each(|parts| Some(parts.index)),
@@ -82,7 +96,8 @@ fn why(read: &Read<'_>, legs: &[Contract]) -> Result<Value, &'static str> {
         "smile_paise": last.smile,
         "futures_gap_paise": last.futures_gap,
         "left_over_paise": last.left_over,
-    }))
+    });
+    Ok((told, lacks(&last)))
 }
 
 struct Greeks {
@@ -318,14 +333,18 @@ fn answer(read: &Read<'_>, named: &Named) -> Value {
     let day = read.known.day();
     let index = read.installed.ground.index().name();
     let lot = lot_size_in_force(&named.lots, index, InstrumentKind::IndexOption, day.expiry);
-    let mut missing = Map::new();
+    let why = why(read, legs);
+    let lacking = why.iter().flat_map(|(_, lacking)| lacking);
+    let lacking = lacking.map(|(name, reason)| (name.to_string(), json!(reason)));
+    let mut missing: Map<String, Value> = lacking.collect();
     let mut told = |name: &str, found: Result<Value, &'static str>| {
         found.unwrap_or_else(|reason| {
             missing.insert(name.to_string(), json!(reason));
             Value::Null
         })
     };
-    let (why, smile) = (told("why", why(read, legs)), told("smile", smile(read)));
+    let why = told("why", why.map(|(told, _)| told));
+    let smile = told("smile", smile(read));
     let peak = read.real.peak.map(|peak| peak.answer(NO_SIDE_JUDGED));
     let peak = told("peak", peak);
     let priced = told("priced_in", moved_against_priced(read));
@@ -373,3 +392,7 @@ pub async fn reading(
     let answered = drawn.read(legs, move |read| Ok(answer(read, &named)));
     answered.await.map(Json)
 }
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/app/http/what_if_reading.rs"]
+mod tests;
