@@ -65,6 +65,28 @@ impl Row {
         }
     }
 
+    pub fn of_columns(day: &DayColumns, frame: usize, axis: Option<&Arc<[i64]>>) -> Self {
+        let strikes = day.strikes(frame);
+        let same = axis.filter(|axis| axis.as_ref() == strikes);
+        let side = |side| {
+            let places = 0..strikes.len();
+            places
+                .map(|at| Cell {
+                    last: day.price(frame, side, PriceField::Ltp, at),
+                    volume: day.quantity(frame, side, QuantityField::Volume, at),
+                })
+                .collect()
+        };
+        Self {
+            timestamp_ms: day.timestamp_ms(frame),
+            spot: day.spot(frame),
+            vix: day.vix(frame),
+            strikes: same.map_or_else(|| strikes.into(), Arc::clone),
+            calls: side(Side::Call),
+            puts: side(Side::Put),
+        }
+    }
+
     pub fn second(&self) -> u64 {
         self.timestamp_ms / MILLIS
     }

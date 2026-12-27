@@ -61,6 +61,16 @@ impl Minute {
         })
     }
 
+    pub fn checksum(&self) -> u32 {
+        let known = [self.opened, self.index, self.vix].into_iter();
+        let listed = self.strikes.iter().copied().map(Some);
+        let traded = self.calls.iter().chain(&self.puts).copied();
+        known.chain(listed).chain(traded).fold(0, |sum, price| {
+            let sum = crc32c::crc32c_append(sum, &[u8::from(price.is_some())]);
+            crc32c::crc32c_append(sum, &price.unwrap_or_default().to_le_bytes())
+        })
+    }
+
     pub fn prices(&self) -> Prices {
         let side = |prices: &[Option<i64>]| prices.iter().copied().map(rupees).collect();
         Prices {
