@@ -185,7 +185,7 @@ impl Live {
         self.held().newest.get(&underlying).copied()
     }
 
-    pub(super) fn reach(&self, underlying: Underlying, newest: Option<Newest>) {
+    pub(crate) fn reach(&self, underlying: Underlying, newest: Option<Newest>) {
         let mut held = self.held();
         let had = held.newest.get(&underlying).map(|newest| newest.second);
         let is_known = |newest: &Newest| newest.closes.index.is_some();

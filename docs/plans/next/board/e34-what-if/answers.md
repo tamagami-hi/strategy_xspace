@@ -263,7 +263,8 @@ As the server has it (T72), beyond what stands above:
 - An added line, or taking it off, keeps `start_ts` and the kept picture. The same line sent again draws nothing and answers the version that stands.
 - "The close" is that of the cash session, the grid's `last_ts`. From then on `playing` is `false`, and a new start, a kept picture and another `POST` than for one's own session answer `409 live_not_open` with `closed` in `details`, while the status can still say `live` until the options close.
 - The last minute drawn ends two minutes before that close: with a close at 15:30, the one of 15:28. A first `PUT` after it answers `422 what_if_refused` with `too_late`.
-- `ts` is the end of the newest whole minute, and `near` stays `null`.
+- `ts` is the newest second that either source has given, with its index and India VIX, and `near` says where that second stands among the paths, as on a day by the second. It moves about once a second; the picture stands until the next whole minute.
+- While the status waits for the line to be opened again, a day that is held is opened like a live one.
 - A session that nobody has asked or listened to for 30 minutes ends, and its id is `404`.
 - **A restart of the app** ends every session. The last picture is drawn again from the prices on disk with the same seed; added lines and the pictures that people kept are lost, and the paths are then ranked from that last picture.
 - **A snapshot** is there from the first picture of a day on, for each index that somebody looked at, and the newest picture takes the place of the one before. It is opened when its day cannot be followed: after the cash close, on a later day, or after a restart. The answer comes when the picture has been drawn again, with `snapshot` `true`, `start_ts` and `minute_ts` both its minute, and the day's prices to its close behind it.

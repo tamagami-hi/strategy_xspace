@@ -216,7 +216,7 @@ impl WhatIfSide {
             return Value::Null;
         };
         drawing.told = self.shelf.told();
-        let by_the_second = matches!(self.played, Some(Played::Seconds(_)));
+        let by_the_second = !matches!(self.played, Some(Played::Minutes(_)));
         let real = spot_paise.filter(|_| by_the_second);
         let shown = self.shelf.shown();
         let stands = real.zip(shown).and_then(|(spot, shown)| {

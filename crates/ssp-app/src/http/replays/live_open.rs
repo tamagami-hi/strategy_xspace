@@ -57,7 +57,7 @@ fn turned_on(state: &AppState, underlying: Underlying) -> Result<(), ApiError> {
             NotTurnedOn::NotOpen(state) => ApiError::live_not_open(state.name()),
             NotTurnedOn::NotAnIndex => refused("underlying", AN_INDEX),
         }),
-        Standing::Stopped if is_held() => Ok(()),
+        Standing::Stopped | Standing::Waiting if is_held() => Ok(()),
         other => Err(ApiError::live_not_open(other.name())),
     }
 }

@@ -22,6 +22,8 @@ use ssp_core::archive::chain::columns::{Column, PriceField, QuantityField};
 use ssp_core::archive::chain::day::DayColumns;
 use ssp_core::live::day::RunningDay;
 use ssp_core::live::minute::Minute;
+use ssp_core::live::rows::Newest;
+use ssp_core::whatif::played::Closes;
 use ssp_core::whatif::spot::Hours;
 use ssp_core::whatif::start::Start;
 use std::sync::{Mutex, OnceLock};
@@ -382,4 +384,39 @@ fn the_seed_is_of_the_index_and_the_day() {
     assert!(seeds[0] != seeds[1] && seeds[0] != seeds[2] && seeds[1] != seeds[2]);
     assert!(seeds.iter().all(|seed| *seed <= u64::from(u32::MAX)));
     assert!(Boards::default().of(nifty()).is_none());
+}
+
+#[tokio::test]
+async fn between_two_minutes_the_newest_second_moves_and_the_picture_stands() {
+    let fed = Fed::until(LATE);
+    let handle = fed.open();
+    fed.put(&handle, None).await.unwrap();
+    drawn_at(&handle, LATE).await;
+    let at = |second: u64, index: f64| Newest {
+        second: ends(LATE) + second,
+        closes: Closes {
+            index: Some(index),
+            vix: Some(14.25),
+        },
+    };
+    let mut below = Vec::new();
+    for (second, index) in [(20, 24_000.0), (40, 26_000.0)] {
+        fed.live.reach(nifty(), Some(at(second, index)));
+        let ts = json!((ends(LATE) + second) * 1_000);
+        let state = once(&handle, |state| state["ts"] == ts).await;
+        assert_eq!(state["spot_paise"], json!((index * 100.0) as i64));
+        assert_eq!(state["vix_x100"], json!(1_425));
+        assert_eq!(state["what_if"]["version"], 1);
+        assert_eq!(state["what_if"]["near"]["ts"], ts);
+        below.push(state["what_if"]["near"]["below"].as_u64().unwrap());
+    }
+    assert_eq!(below, [0, 2_000]);
+    let of_another_day = Newest {
+        second: ends(0) + 86_400,
+        ..at(0, 1.0)
+    };
+    fed.live.reach(nifty(), Some(of_another_day));
+    tokio::time::sleep(A_WHILE).await;
+    let state = handle.state().await.unwrap();
+    assert_eq!(state["ts"], json!((ends(LATE) + 40) * 1_000));
 }

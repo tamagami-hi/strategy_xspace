@@ -19,6 +19,7 @@ use tokio::sync::{broadcast, watch};
 
 const POLL: Duration = Duration::from_millis(100);
 const SPEED: u8 = 1;
+const PAISE: f64 = 100.0;
 
 pub struct Thread {
     pub board: Arc<Board>,
@@ -41,6 +42,7 @@ struct Session {
     what_if: WhatIfSide,
     running: Option<Arc<RunningDay>>,
     second: u64,
+    ts: u64,
     spot: Option<i64>,
     vix: Option<i64>,
     is_open: bool,
@@ -57,8 +59,28 @@ fn answered<T>(reply: tokio::sync::oneshot::Sender<T>, answer: T) {
     }
 }
 
+fn paise(rupees: Option<f64>) -> Option<i64> {
+    rupees.map(|rupees| (rupees * PAISE).round() as i64)
+}
+
 impl Session {
     fn follow(&mut self, now: OffsetDateTime) -> bool {
+        let has_a_minute = self.follow_the_minutes(now);
+        self.follow_the_seconds() || has_a_minute
+    }
+
+    fn follow_the_seconds(&mut self) -> bool {
+        let newest = self.board.newest().filter(|newest| newest.second > self.ts);
+        let Some(newest) = newest else {
+            return false;
+        };
+        self.ts = newest.second;
+        self.spot = paise(newest.closes.index);
+        self.vix = paise(newest.closes.vix);
+        true
+    }
+
+    fn follow_the_minutes(&mut self, now: OffsetDateTime) -> bool {
         let is_open = unix(now) < self.board.hours.close;
         let has_closed = std::mem::replace(&mut self.is_open, is_open) != is_open;
         let newer = self.board.follow().filter(|followed| {
@@ -77,8 +99,11 @@ impl Session {
         let second = candles.second(last);
         let is_later = second > self.second;
         self.second = second;
-        self.spot = candles.spot(last).close();
-        self.vix = candles.vix(last).close();
+        if second >= self.ts {
+            self.ts = second;
+            self.spot = candles.spot(last).close();
+            self.vix = candles.vix(last).close();
+        }
         self.chain_version += 1;
         if is_later {
             self.what_if.go_on(second, false);
@@ -88,7 +113,7 @@ impl Session {
 
     fn view(&mut self) -> Value {
         json!({
-            "ts": self.second * MILLIS,
+            "ts": self.ts * MILLIS,
             "speed": SPEED,
             "playing": self.is_open,
             "spot_paise": self.spot,
@@ -99,7 +124,7 @@ impl Session {
             "book": null,
             "alerts": null,
             "chain_version": self.chain_version,
-            "what_if": self.what_if.view(self.second, self.spot),
+            "what_if": self.what_if.view(self.ts, self.spot),
         })
     }
 
@@ -171,6 +196,7 @@ pub fn run(thread: Thread) {
     let mut used = clock.now();
     let mut session = Session {
         second: board.hours.open,
+        ts: board.hours.open,
         board,
         boards,
         stands_at,

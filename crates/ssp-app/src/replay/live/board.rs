@@ -7,6 +7,7 @@ use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::clock::unix_second;
 use ssp_core::live::candles::RunningCandles;
 use ssp_core::live::day::RunningDay;
+use ssp_core::live::rows::Newest;
 use ssp_core::tables::{Segment, SessionRow, session_in_force};
 use ssp_core::whatif::days::Index;
 use ssp_core::whatif::spot::Hours;
@@ -103,6 +104,12 @@ impl Board {
             });
         }
         held.followed.clone()
+    }
+
+    pub fn newest(&self) -> Option<Newest> {
+        let newest = self.live.newest(self.underlying)?;
+        let is_its = (self.hours.open..=self.hours.close).contains(&newest.second);
+        is_its.then_some(newest)
     }
 
     pub fn candles(&self) -> Option<Arc<CandleReplayDay>> {
