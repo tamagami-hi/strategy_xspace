@@ -1,4 +1,5 @@
 use super::*;
+use crate::replay::whatif::engine::Base;
 use crate::replay::whatif::installed::tests::Ready;
 use crate::replay::whatif::whatif_world::ends;
 use ssp_core::archive::chain::columns::{Column, PriceField};
@@ -7,6 +8,7 @@ use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::whatif::cloud::edges;
 use ssp_core::whatif::paths::Paths;
 use ssp_core::whatif::priced::NotPriced;
+use ssp_core::whatif::start::Start;
 use ssp_core::whatif::turns::NotCounted;
 
 pub(crate) struct Minutes {
@@ -34,33 +36,41 @@ impl Minutes {
         self.start.known(&self.day, ends(minute)).unwrap()
     }
 
-    fn asked(&self) -> Asked {
+    fn asked(&self, seed: u64) -> Asked {
         Asked {
             start: Arc::clone(&self.start),
-            seed: 417,
+            seed,
             line: None,
         }
     }
 
     pub(crate) fn set(&self, shelf: &Shelf, minute: u64) -> u64 {
+        self.set_with(shelf, minute, 417)
+    }
+
+    pub(crate) fn set_with(&self, shelf: &Shelf, minute: u64, seed: u64) -> u64 {
         assert!(self.ready.world.rule().is_file());
-        shelf.set(self.asked(), self.known(minute), ends(minute))
+        shelf.set(self.asked(seed), self.known(minute), ends(minute))
     }
 }
 
 fn picture(known: Arc<Known>, level: f32) -> Picture {
     let spot: Vec<f32> = (0..2 * 62).map(|at| level + at as f32).collect();
     let paths = Paths::of(1, 2, [spot.clone(), spot.clone(), spot]);
-    Picture {
+    let base = Base {
         edges: edges(&paths.spots()),
         lines: [0, 1, 1],
         alike: None,
         turns: Err(NotCounted::TooLate),
         explained: Vec::new(),
-        added: None,
         expected: Err(NotPriced::NotReachedYet),
+        charts: Mutex::default(),
         known,
         paths,
+    };
+    Picture {
+        base: Arc::new(base),
+        added: None,
     }
 }
 
@@ -244,4 +254,46 @@ fn a_minute_that_cannot_be_drawn_is_named_and_the_picture_before_it_stands() {
     shelf.hand(held.known(102));
     serve(&shelf);
     assert_eq!(state(&shelf)["refused"], Value::Null);
+}
+
+#[test]
+fn a_line_alone_is_a_new_setting_over_the_paths_that_stand_and_the_ranked_picture_goes_on() {
+    let (held, shelf) = (Minutes::new(), Shelf::default());
+    assert_eq!(shelf.with_line(None), None);
+    held.set(&shelf, 100);
+    assert_eq!(shelf.with_line(None), None);
+    serve(&shelf);
+    let first = shelf.shown().unwrap();
+    let line = Some(AddedLine::Move { percent: 1.0 });
+    let number = shelf.with_line(line.clone()).unwrap();
+    assert_eq!(number, first.setting.number + 1);
+    assert_eq!(state(&shelf)["minute_ts"], json!(ends(100) * 1_000));
+    assert!(matches!(shelf.first_of(number), Answer::NotYet));
+    assert_eq!(serve(&shelf), ends(100));
+    let Answer::Ready(Ok(shown)) = shelf.first_of(number) else {
+        panic!("the picture with the line was due");
+    };
+    assert_eq!((shown.version, &shown.setting.line), (2, &line));
+    assert_eq!(shelf.with_line(line), Some(number));
+    assert!(shelf.work(false).is_none());
+    let Answer::Ready(view) = shelf.view(&[Of::Spot]) else {
+        panic!("the charts in view were drawn with it");
+    };
+    assert_eq!(view.kept.unwrap().version, 1);
+}
+
+#[test]
+fn a_line_added_while_a_newer_minute_is_drawn_does_not_lose_that_minute() {
+    let (held, shelf) = (Minutes::new(), Shelf::default());
+    held.set(&shelf, 100);
+    serve(&shelf);
+    shelf.reach(ends(101));
+    shelf.hand(held.known(101));
+    let Job { setting, work } = shelf.work(false).unwrap();
+    let Work::Draw(known, _) = work else { panic!() };
+    shelf.with_line(Some(AddedLine::Move { percent: 1.0 }));
+    let late = picture(known, 1.0);
+    shelf.drawn((&setting, ends(101)), Ok((late, Vec::new())));
+    assert_eq!(state(&shelf)["minute_ts"], json!(ends(100) * 1_000));
+    assert_eq!(serve(&shelf), ends(101));
 }

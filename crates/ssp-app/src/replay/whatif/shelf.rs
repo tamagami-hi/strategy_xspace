@@ -1,9 +1,11 @@
 use crate::replay::grid::MILLIS;
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Charted, Of, Picture, an_hour_on};
+pub use crate::replay::whatif::setting::{
+    Answer, Asked, Drawn, First, Job, Refused, Setting, Shown, View, Work,
+};
 use serde_json::{Value, json};
 use ssp_core::whatif::known::Known;
-use ssp_core::whatif::start::Start;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio::sync::watch;
@@ -12,82 +14,6 @@ pub const MOST_CHARTS: usize = 8;
 const CHARTS_KEPT: usize = 3 * MOST_CHARTS;
 const IN_VIEW_AT_FIRST: [Of; 2] = [Of::Spot, Of::AtmStraddle];
 
-#[derive(Debug)]
-pub struct Setting {
-    pub number: u64,
-    pub seed: u64,
-    pub line: Option<AddedLine>,
-    pub start: Arc<Start>,
-}
-
-impl Setting {
-    pub fn asked(&self) -> Asked {
-        Asked {
-            start: Arc::clone(&self.start),
-            seed: self.seed,
-            line: self.line.clone(),
-        }
-    }
-}
-
-pub struct Asked {
-    pub start: Arc<Start>,
-    pub seed: u64,
-    pub line: Option<AddedLine>,
-}
-
-#[derive(Debug, Clone)]
-pub struct Shown {
-    pub version: u64,
-    pub setting: Arc<Setting>,
-    pub picture: Arc<Picture>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Refused {
-    pub reason: &'static str,
-    pub words: String,
-    pub second: u64,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct First {
-    pub second: u64,
-    pub lower: Vec<f32>,
-    pub upper: Vec<f32>,
-}
-
-#[derive(Debug)]
-pub enum Work {
-    Draw(Arc<Known>, Vec<Of>),
-    Chart(Shown, Vec<Of>),
-    Trace(Arc<Known>),
-}
-
-#[derive(Debug)]
-pub struct Job {
-    pub setting: Arc<Setting>,
-    pub work: Work,
-}
-
-#[derive(Debug, Clone)]
-pub struct View {
-    pub shown: Shown,
-    pub charts: Vec<(Of, Charted)>,
-    pub first: Option<Arc<First>>,
-    pub ago: BTreeMap<u64, [f32; 2]>,
-    pub kept: Option<Shown>,
-}
-
-#[derive(Debug, Clone)]
-pub enum Answer<T> {
-    Ready(T),
-    NotYet,
-    Gone,
-}
-
-pub type Drawn = Result<(Picture, Vec<(Of, Charted)>), (&'static str, String)>;
-
 #[derive(Default)]
 struct Kept {
     setting: Option<Arc<Setting>>,
@@ -95,6 +21,7 @@ struct Kept {
     version: u64,
     reached: u64,
     newest: Option<Arc<Known>>,
+    at_work: Option<Arc<Known>>,
     left_out: BTreeMap<u64, Option<Arc<Known>>>,
     in_view: Vec<Of>,
     asked: BTreeSet<Of>,
@@ -194,6 +121,29 @@ impl Shelf {
         number
     }
 
+    pub fn with_line(&self, line: Option<AddedLine>) -> Option<u64> {
+        let mut kept = self.lock();
+        let before = kept.setting.clone()?;
+        let stands = kept.shown.as_ref()?.picture.known.clone();
+        if before.line == line {
+            return Some(before.number);
+        }
+        kept.settings += 1;
+        let number = kept.settings;
+        kept.setting = Some(Arc::new(Setting {
+            number,
+            seed: before.seed,
+            line,
+            start: Arc::clone(&before.start),
+        }));
+        let newest = kept.newest.take().or_else(|| kept.at_work.clone());
+        kept.newest = newest.or(Some(stands));
+        kept.refused = None;
+        drop(kept);
+        self.tell();
+        Some(number)
+    }
+
     pub fn clear(&self) {
         let mut kept = self.lock();
         *kept = Kept {
@@ -249,6 +199,7 @@ impl Shelf {
         let work = if is_idle {
             Work::Trace(kept.to_trace().cloned()?)
         } else if let Some(known) = kept.newest.take() {
+            kept.at_work = Some(Arc::clone(&known));
             Work::Draw(known, kept.in_view.clone())
         } else {
             let shown = kept.shown.clone().filter(|_| !kept.asked.is_empty())?;
@@ -262,6 +213,7 @@ impl Shelf {
         if !kept.is_of(setting, second) {
             return;
         }
+        kept.at_work = None;
         kept.left_out.remove(&second);
         match drawn {
             Ok((picture, charts)) => {
@@ -327,7 +279,9 @@ impl Shelf {
             return Answer::Gone;
         }
         let refused = kept.refused.clone().map(Err);
-        let found = kept.shown.clone().map(Ok).or(refused);
+        let shown = kept.shown.clone();
+        let shown = shown.filter(|shown| shown.setting.number == number);
+        let found = shown.map(Ok).or(refused);
         found.map_or(Answer::NotYet, Answer::Ready)
     }
 

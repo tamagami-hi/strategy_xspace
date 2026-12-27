@@ -27,6 +27,11 @@ pub(crate) fn setting(ready: &Ready, number: u64) -> Arc<Setting> {
     })
 }
 
+fn draw(installed: &Installed, setting: &Setting, known: Arc<Known>) -> Result<Picture, NotKnown> {
+    let base = base(installed, (&setting.start, setting.seed), known)?;
+    Ok(with_its_line(installed, setting, Arc::new(base)))
+}
+
 fn drawn(ready: &Ready) -> (Arc<Setting>, Picture) {
     let setting = setting(ready, 1);
     let known = Arc::new(known_at(ready, LATE));
@@ -141,7 +146,7 @@ fn a_path_that_trades_without_a_price_ends_no_edge_of_an_option() {
         heights[at * paths.count..][..100].fill(f32::NAN);
     }
     let columns = [whole(Paths::spot), heights, whole(Paths::grown)];
-    picture.paths = Paths::of(paths.from, paths.count, columns);
+    Arc::get_mut(&mut picture.base).unwrap().paths = Paths::of(paths.from, paths.count, columns);
     let found = charts(
         &ready.installed,
         &setting,
@@ -163,7 +168,8 @@ fn a_real_price_stands_among_the_paths_on_the_straight_line_between_two_minutes(
     let spot = vec![
         100.0, 100.0, 100.0, 100.0, 90.0, 104.0, 110.0, nan, 80.0, 108.0, nan, nan,
     ];
-    picture.paths = Paths::of(LATE as usize, 4, [spot.clone(), spot.clone(), spot]);
+    Arc::get_mut(&mut picture.base).unwrap().paths =
+        Paths::of(LATE as usize, 4, [spot.clone(), spot.clone(), spot]);
     let at = |seconds, spot| near(&picture, ends(LATE) + seconds, spot);
     assert_eq!(at(0, 100.0), Some((0, 0)));
     assert_eq!(at(60, 103.0), Some((1, 1)));

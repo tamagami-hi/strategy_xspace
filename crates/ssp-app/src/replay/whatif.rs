@@ -2,6 +2,7 @@ pub mod added;
 pub mod drawer;
 pub mod engine;
 pub mod installed;
+pub mod setting;
 pub mod shelf;
 
 use crate::replay::whatif::drawer::Drawer;

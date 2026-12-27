@@ -13,13 +13,17 @@ use ssp_core::whatif::price::{Contract, Pricer};
 use ssp_core::whatif::priced::{Expected, NotPriced, expected};
 use ssp_core::whatif::rule::InYear;
 use ssp_core::whatif::spot::MINUTE;
+use ssp_core::whatif::start::Start;
 use ssp_core::whatif::threads::spread;
 use ssp_core::whatif::turns::{DaysThatTurn, NotCounted, days_that_turn};
-use std::sync::Arc;
+use std::collections::BTreeMap;
+use std::ops::Deref;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub const PATHS: usize = 2_000;
 pub const LINES: usize = 3;
 const THREADS: usize = 2;
+const MOST_CHARTS_HELD: usize = 48;
 const AN_HOUR: usize = 60;
 pub const AN_HOUR_SECONDS: u64 = AN_HOUR as u64 * MINUTE;
 const PAISE: f64 = 100.0;
@@ -47,7 +51,7 @@ pub fn contract_of(side: Side, strike_paise: i64) -> Contract {
 }
 
 #[derive(Debug)]
-pub struct Picture {
+pub struct Base {
     pub known: Arc<Known>,
     pub paths: Paths,
     pub edges: Edges,
@@ -55,8 +59,22 @@ pub struct Picture {
     pub alike: Option<usize>,
     pub turns: Result<DaysThatTurn, NotCounted>,
     pub explained: Vec<Explained>,
-    pub added: Option<Result<Added, &'static str>>,
     pub expected: Result<Expected, NotPriced>,
+    pub(super) charts: Mutex<BTreeMap<Of, Charted>>,
+}
+
+#[derive(Debug)]
+pub struct Picture {
+    pub base: Arc<Base>,
+    pub added: Option<Result<Added, &'static str>>,
+}
+
+impl Deref for Picture {
+    type Target = Base;
+
+    fn deref(&self) -> &Base {
+        &self.base
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -76,14 +94,18 @@ pub fn rule_of<'a>(installed: &'a Installed, known: &Known) -> Result<InYear<'a>
     rule.ok_or(NotKnown::NoRule)
 }
 
-fn drawn_paths(installed: &Installed, setting: &Setting, known: &Known) -> Result<Paths, NotKnown> {
+fn drawn_paths(
+    installed: &Installed,
+    (start, seed): (&Start, u64),
+    known: &Known,
+) -> Result<Paths, NotKnown> {
     let dice = Dice {
-        seed: setting.seed,
+        seed,
         paths: PATHS,
         least_past_days: LEAST_PAST_DAYS,
     };
     let rule = rule_of(installed, known)?;
-    paths(known, &setting.start.behind, &rule, dice)
+    paths(known, &start.behind, &rule, dice)
 }
 
 fn added(
@@ -110,36 +132,43 @@ fn added(
     Some(found())
 }
 
-pub fn draw(
+pub fn base(
     installed: &Installed,
-    setting: &Setting,
+    (start, seed): (&Start, u64),
     known: Arc<Known>,
-) -> Result<Picture, NotKnown> {
-    let paths = drawn_paths(installed, setting, &known)?;
+) -> Result<Base, NotKnown> {
+    let paths = drawn_paths(installed, (start, seed), &known)?;
     let around = edges(&paths.spots());
-    let alike = match enough_past(&known, &installed.table, &setting.start.trading) {
+    let alike = match enough_past(&known, &installed.table, &start.trading) {
         Ok(count) | Err(NotKnown::FewPastDays(count)) => Some(count),
         Err(_) => None,
     };
-    Ok(Picture {
+    Ok(Base {
         lines: nearest(&paths.spots(), &around),
         edges: around,
-        expected: expected(&known, &setting.start.behind, &paths, LEAST_PAST_DAYS),
-        added: added(installed, setting, (&known, &paths)),
-        turns: days_that_turn(&known, &setting.start.behind, &paths),
+        expected: expected(&known, &start.behind, &paths, LEAST_PAST_DAYS),
+        turns: days_that_turn(&known, &start.behind, &paths),
         explained: explained(
             &known,
-            setting.start.earlier(&installed.table),
-            (&paths, &setting.start.behind),
+            start.earlier(&installed.table),
+            (&paths, &start.behind),
         ),
+        charts: Mutex::default(),
         known,
         paths,
         alike,
     })
 }
 
+pub fn with_its_line(installed: &Installed, setting: &Setting, base: Arc<Base>) -> Picture {
+    Picture {
+        added: added(installed, setting, (&base.known, &base.paths)),
+        base,
+    }
+}
+
 pub fn trace(installed: &Installed, setting: &Setting, known: &Known) -> Option<[f32; 2]> {
-    let paths = drawn_paths(installed, setting, known).ok()?;
+    let paths = drawn_paths(installed, (&setting.start, setting.seed), known).ok()?;
     an_hour_on(&edges(&paths.spots()))
 }
 
@@ -159,7 +188,7 @@ struct Values {
     beyond: bool,
 }
 
-fn chart(columns: &Columns<'_>, picture: &Picture, beyond: bool) -> Chart {
+fn chart(columns: &Columns<'_>, picture: &Base, beyond: bool) -> Chart {
     let edges = edges_beside(columns, &picture.paths.spots());
     Chart {
         grid: grid(columns, &edges),
@@ -276,6 +305,31 @@ pub fn each_of(
     Ok((0..paths.count).map(|path| columns.path(path)).collect())
 }
 
+impl Base {
+    fn held(&self) -> MutexGuard<'_, BTreeMap<Of, Charted>> {
+        self.charts.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn charted(&self, of: Of, paths: &On<'_>) -> Charted {
+        if let Some(held) = self.held().get(&of) {
+            return held.clone();
+        }
+        let made = paths.values(of).map(|found| {
+            let columns = Columns::of(self.paths.count, &found.each);
+            Arc::new(Chart {
+                without: self.paths.without(&found.each),
+                ..chart(&columns, self, found.beyond)
+            })
+        });
+        let mut held = self.held();
+        if held.len() >= MOST_CHARTS_HELD {
+            held.clear();
+        }
+        held.insert(of, made.clone());
+        made
+    }
+}
+
 pub fn charts(
     installed: &Installed,
     setting: &Setting,
@@ -287,16 +341,16 @@ pub fn charts(
     let added = picture.added.as_ref().and_then(|added| added.as_ref().ok());
     let added = added.map(|added| On::new(installed, setting, (known, &added.line)));
     let of = |of: Of| {
-        let found = paths.values(of)?;
-        let columns = Columns::of(picture.paths.count, &found.each);
-        let added = added.as_ref().map(|added| added.values(of)).transpose()?;
-        Ok(Chart {
-            added: added.map(|added| added.each),
-            without: picture.paths.without(&found.each),
-            ..chart(&columns, picture, found.beyond)
-        })
+        let chart = picture.base.charted(of, &paths)?;
+        let Some(added) = &added else {
+            return Ok(chart);
+        };
+        Ok(Arc::new(Chart {
+            added: Some(added.values(of)?.each),
+            ..chart.as_ref().clone()
+        }))
     };
-    spread(THREADS, asked, |asked| (*asked, of(*asked).map(Arc::new)))
+    spread(THREADS, asked, |asked| (*asked, of(*asked)))
 }
 
 pub fn near(picture: &Picture, second: u64, spot: f64) -> Option<(usize, usize)> {
