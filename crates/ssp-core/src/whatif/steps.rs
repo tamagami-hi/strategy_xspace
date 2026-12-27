@@ -17,6 +17,7 @@ const FIRST_TRY: f64 = 0.0005;
 const FURTHEST: f64 = 0.05;
 const FAR: f64 = 1e9;
 const HALVINGS: usize = 50;
+pub const MEASURED_AHEAD: u64 = 135;
 
 pub struct Steps<'a> {
     pub known: &'a Known,
@@ -62,16 +63,19 @@ impl Steps<'_> {
         ((self.known.second() - self.known.hours().open) / MINUTE) as usize
     }
 
-    fn still(&self) -> Option<Still<'_>> {
+    pub(super) fn time_alone(&self) -> Option<Rule> {
         let bend = alone(self.rule(AT_ONCE, Way::Fall, self.cut().moment))?.bend;
-        let rule = Rule::Blend(Dials {
+        Some(Rule::Blend(Dials {
             alone: Alone {
                 bend,
                 ..Alone::NOTHING
             },
             answer: 0.0,
-        });
-        Some(Still::new(self.cut(), rule))
+        }))
+    }
+
+    fn still(&self) -> Option<Still<'_>> {
+        Some(Still::new(self.cut(), self.time_alone()?))
     }
 
     pub fn premium(&self, of: Contract) -> Option<Premium> {
@@ -136,19 +140,24 @@ impl Steps<'_> {
         predict(&self.smile(), rule, to, of.side, of.strike)
     }
 
-    pub fn makes_good(&self, of: Contract, minutes: u64) -> Makes {
+    pub fn makes_good(&self, legs: &[Contract], minutes: u64) -> Makes {
         let second = self.known.second() + minutes * MINUTE;
-        let to = |way: Way| self.makes((of, way), (minutes, second));
+        let to = |way: Way| self.makes((legs, way), (minutes, second));
         Makes {
             up: to(Way::Rise),
             down: to(Way::Fall),
         }
     }
 
-    fn makes(&self, (of, way): (Contract, Way), (minutes, second): (u64, u64)) -> Option<f64> {
+    fn makes(&self, (legs, way): (&[Contract], Way), (minutes, second): (u64, u64)) -> Option<f64> {
         let now = self.cut().moment;
         let smile = self.smile();
-        let wanted = predict(&smile, Rule::Keeps, now, of.side, of.strike)?;
+        let worth = |rule: Rule, to: Moment| {
+            let each = legs.iter();
+            each.map(|leg| predict(&smile, rule, to, leg.side, leg.strike))
+                .sum::<Option<f64>>()
+        };
+        let wanted = worth(Rule::Keeps, now)?;
         let standing = self.behind.standing(self.cut(), second);
         let sign = if way == Way::Fall { -1.0 } else { 1.0 };
         let price = |share: f64| {
@@ -156,8 +165,7 @@ impl Steps<'_> {
                 index: now.index * (1.0 + sign * share),
                 ..standing
             };
-            let rule = self.rule(minutes as f64, way, to)?;
-            predict(&smile, rule, to, of.side, of.strike)
+            worth(self.rule(minutes as f64, way, to)?, to)
         };
         if price(0.0)? >= wanted {
             return Some(0.0);

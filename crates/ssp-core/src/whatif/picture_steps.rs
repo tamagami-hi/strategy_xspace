@@ -60,7 +60,7 @@ impl<D: PlayedDay> Told<'_, D> {
         };
         let good = |minutes: usize| {
             let held = minutes < self.picture.paths.minutes();
-            let makes = held.then(|| steps.makes_good(of, minutes as u64))?;
+            let makes = held.then(|| steps.makes_good(&[of], minutes as u64))?;
             Some(json!({
                 "up": makes.up.and_then(rounded),
                 "down": makes.down.and_then(rounded),

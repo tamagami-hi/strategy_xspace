@@ -102,7 +102,7 @@ fn the_move_that_makes_good_what_time_takes_gives_the_price_back() {
         for side in SIDES {
             let of = Contract { side, strike };
             for minutes in [15, 60] {
-                let makes = steps.makes_good(of, minutes);
+                let makes = steps.makes_good(&[of], minutes);
                 let (way, by, other) = match side {
                     Side::Call => (Way::Rise, makes.up.unwrap(), makes.down),
                     Side::Put => (Way::Fall, makes.down.unwrap(), makes.up),
@@ -118,6 +118,30 @@ fn the_move_that_makes_good_what_time_takes_gives_the_price_back() {
                 let rule = steps.rule(minutes as f64, way, to).unwrap();
                 let then = predict(steps.known.cut(), rule, to, side, strike).unwrap();
                 assert!((then - price(steps, of)).abs() < 0.011, "{then}");
+            }
+        }
+    });
+}
+
+#[test]
+fn both_of_a_straddle_are_made_good_together_by_a_move_either_way() {
+    at(60, 1, |steps, strike| {
+        let both = SIDES.map(|side| Contract { side, strike });
+        let now: f64 = both.iter().map(|of| price(steps, *of)).sum();
+        for minutes in [15, 60] {
+            let makes = steps.makes_good(&both, minutes);
+            let (up, down) = (makes.up.unwrap(), makes.down.unwrap());
+            assert!(up > 0.5 && down < -0.5, "{up} {down}");
+            let one = steps.makes_good(&both[..1], minutes).up.unwrap();
+            assert!(up > one, "the put loses what the call gains: {up} {one}");
+            let index = steps.known.cut().moment.index;
+            let second = steps.known.second() + minutes * MINUTE;
+            for by in [up, down] {
+                let then = both
+                    .iter()
+                    .map(|of| steps.worth_at(*of, index + by, second));
+                let then: f64 = then.map(Option::unwrap).sum();
+                assert!((then - now).abs() < 0.011, "{then} {now}");
             }
         }
     });
@@ -185,7 +209,7 @@ fn a_strike_that_leaves_the_smile_goes_on_at_the_level_of_its_end() {
         };
         let up = steps.moved(put, 600.0).held.unwrap();
         assert!(up < 0.0 && up > -price(steps, put) - 0.011, "{up}");
-        let makes = steps.makes_good(of, 60);
+        let makes = steps.makes_good(&[of], 60);
         assert!(makes.up.is_some() && makes.down.is_none());
     });
 }
@@ -205,7 +229,7 @@ fn a_level_reached_later_is_worth_less_and_the_move_that_makes_good_is_worth_tod
         assert!((by(index, 0) - price(steps, of)).abs() < 0.011);
         let peak = index + 120.0;
         assert!(by(peak, 0) > by(peak, 60) && by(peak, 60) > by(peak, 180));
-        let makes = steps.makes_good(of, 60).up.unwrap();
+        let makes = steps.makes_good(&[of], 60).up.unwrap();
         assert!((by(index + makes, 60) - price(steps, of)).abs() < 0.011);
         let after = steps.behind.settles() + MINUTE;
         assert_eq!(steps.worth_at(of, index, after), None);

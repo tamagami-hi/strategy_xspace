@@ -225,8 +225,9 @@ async fn the_real_line_is_what_traded_up_to_the_replay_s_second_and_no_further()
 async fn after_a_fast_fall_the_put_s_peak_is_told_and_what_no_test_has_judged_is_held_back() {
     let world = World::new();
     let mut fallen = levels(DAY);
-    for (minute, level) in fallen.iter_mut().enumerate().skip(320) {
-        *level -= 6_000 * (minute as i64 - 319).min(8);
+    for (minute, level) in fallen.iter_mut().enumerate() {
+        let fell = 6_000 * (minute as i64 - 319).clamp(0, 8);
+        *level = OPENS_AT + (*level - OPENS_AT) / 4 - fell;
     }
     write_chain(&world.candles(), &fallen);
     let nifty = ("NIFTY", "NSE:NIFTY50-INDEX");
@@ -264,8 +265,10 @@ async fn a_reading_names_what_is_not_built_yet_and_refuses_what_is_not_of_the_pi
     assert_eq!(found, Vec::<String>::new());
     let straddle = format!("reading?line=normal&ts={ts}&contract=atm_straddle");
     let straddle = held.read(&id, &straddle).await;
-    let good = &straddle.body["time"]["missing"]["makes_good"];
-    assert_eq!(good, "not_built_yet");
+    assert_eq!(straddle.body["smile"], read.body["smile"]);
+    let good = &straddle.body["time"]["makes_good"][0];
+    let moves = [&good["up_paise"], &good["down_paise"]].map(|paise| paise.as_i64().unwrap());
+    assert!(moves[0] > 0 && moves[1] < 0, "{good}");
     let (half, after) = (ts + 30_000, at_the(LEFT));
     for asked in [
         format!("chain?line=middle&ts={ts}"),

@@ -1,18 +1,17 @@
+use super::added_line;
 use super::line::{REAL, Read};
 use super::picture::{ADDED, in_steps};
-use super::{NOT_BUILT_YET, added_line};
 use crate::replay::grid::MILLIS;
 use serde_json::{Map, Value, json};
 use ssp_core::whatif::price::Contract;
 use ssp_core::whatif::spot::MINUTE;
-use ssp_core::whatif::steps::Steps;
+use ssp_core::whatif::steps::{MEASURED_AHEAD, Steps};
 use ssp_core::whatif::why::Parts;
 
 const SOON: [u64; 2] = [15, 60];
 const AN_HOUR: u64 = 60 * MINUTE;
 const THREE_O_CLOCK: u64 = 345 * MINUTE;
 const AFTER_THE_OPENING: u64 = 5 * MINUTE;
-const LONGEST_MEASURED: u64 = 135;
 const LEAST_PREMIUM: i64 = 5;
 
 struct Horizon {
@@ -58,14 +57,10 @@ fn makes_good(
     horizons: &[Horizon],
     missing: &mut Map<String, Value>,
 ) -> Vec<Value> {
-    let [contract] = legs else {
-        missing.insert("makes_good".to_string(), json!(NOT_BUILT_YET));
-        return Vec::new();
-    };
     let now = steps.known.second();
     let each = horizons.iter().map(|to| {
         let minutes = (to.second - now) / MINUTE;
-        let found = (minutes <= LONGEST_MEASURED).then(|| steps.makes_good(*contract, minutes));
+        let found = (minutes <= MEASURED_AHEAD).then(|| steps.makes_good(legs, minutes));
         let [up, down] = match &found {
             None => {
                 let name = format!("makes_good.{}", to.by);

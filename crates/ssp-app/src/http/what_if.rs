@@ -47,7 +47,6 @@ const NOT_DRAWN: &str = "not_drawn";
 const LONGEST_WAIT: Duration = Duration::from_secs(60);
 const ONE_OF: &str = "spot, atm_straddle, atm_iv, futures_gap, or ce:, pe: or straddle: with a strike in paise, at most 8 of them";
 const NO_ADDED_LINE: &str = "no_added_line";
-pub(crate) const NOT_BUILT_YET: &str = "not_built_yet";
 const NO_DAY_MEASURED: &str = "no_day_measured";
 
 #[derive(Debug, Deserialize)]
