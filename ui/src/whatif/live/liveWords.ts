@@ -3,6 +3,7 @@ import { countText, counted } from '../../format/counts'
 import { istSeconds, istTime } from '../../format/time'
 
 export const FIRST_MINUTE_WAITS = 'The first picture comes when the first whole minute has ended.'
+export const TRIED_AGAIN = 'It is tried again with every whole minute.'
 export const NOT_KEPT = 'No live data is kept for an index yet.'
 export const BEGAN_ANEW =
   'The live what-if began anew, as after a restart of the app. Added lines and kept pictures of before are gone, and the paths are ranked from its first picture on.'
@@ -57,8 +58,11 @@ function reasonText(reason: string) {
 }
 
 function waitWords({ waiting_for: awaited, expected_ts: due, reason }: LiveStatus) {
-  const waits = awaited === null ? 'Waiting for live data' : WAITS[awaited]
   const by = due === null ? '' : `, due at ${istTime(due)}`
+  if (reason === NOT_SET_UP) {
+    return `Waiting for the first price in the recorder's file${by}.`
+  }
+  const waits = awaited === null ? 'Waiting for live data' : WAITS[awaited]
   return `${waits}${by}.${reason === null ? '' : ` The last try failed: ${reasonText(reason)}.`}`
 }
 
@@ -90,7 +94,7 @@ function ageText(ms: number) {
   return seconds < 2 * MINUTE_S ? counted(seconds, 'seconds') : counted(Math.floor(seconds / MINUTE_S), 'minutes')
 }
 
-export function priceWords({ now_ts: now, last_price: last, reason }: LiveStatus): string | null {
+export function priceWords({ state, now_ts: now, last_price: last, reason }: LiveStatus): string | null {
   if (last === null) {
     return null
   }
@@ -98,7 +102,7 @@ export function priceWords({ now_ts: now, last_price: last, reason }: LiveStatus
   if (reason === NOT_SET_UP) {
     return `${price}.`
   }
-  const why = last.from === 'file' && reason !== null ? `: ${reasonText(reason)}` : ''
+  const why = last.from === 'file' && reason !== null && state !== 'stopped' ? `: ${reasonText(reason)}` : ''
   return `${price}, ${last.from === 'line' ? 'from the line' : `from the recorder's file${why}`}.`
 }
 

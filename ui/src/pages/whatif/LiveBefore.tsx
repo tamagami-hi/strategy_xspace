@@ -1,6 +1,6 @@
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/whatIf.module.css'
-import { FIRST_MINUTE_WAITS, NOT_KEPT, WHAT_LIVE_DOES } from '../../whatif/live/liveWords'
+import { FIRST_MINUTE_WAITS, NOT_KEPT, TRIED_AGAIN, WHAT_LIVE_DOES } from '../../whatif/live/liveWords'
 import { NOT_TESTED, NO_RULE } from '../../whatif/words'
 import { Problems } from '../admin/Problems'
 import type { LiveDay } from './useLiveDay'
@@ -23,6 +23,7 @@ export function LiveBefore({ day, problem }: { day: LiveDay; problem: Error | nu
           Try again
         </button>
       )}
+      {problem !== null && canOpen && day.isRunning && <p>{TRIED_AGAIN}</p>}
       <ReadFailure what="What can be started" query={offered} />
       {offered.data?.rule === null && <p role="status">{NO_RULE}</p>}
       {waits !== null && <p>{waits}</p>}

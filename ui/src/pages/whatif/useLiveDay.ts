@@ -22,6 +22,7 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
   const { refetch: readOffer } = offered
   const snapshot = snapshotOf(status, underlying)
   const isArchived = snapshot !== null && snapshot.archive !== null
+  const minutes = rowOf(status, underlying)?.minutes ?? 0
   const hasRule = (offered.data?.rule ?? null) !== null
   const closes = wouldClose(kept, null)
   const isOver = live !== null && status !== undefined && live.live?.snapshot === false && (status.date !== live.date || status.state === 'closed')
@@ -35,7 +36,7 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
       tried.current = null
       return
     }
-    const wanted = `${date} ${underlying}`
+    const wanted = `${date} ${underlying} ${minutes}`
     if (date !== null && hasRule && closes === null && !busy && tried.current !== wanted) {
       tried.current = wanted
       open()

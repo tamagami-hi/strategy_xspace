@@ -6,6 +6,7 @@ import { CLOSED, FROM_THE_FILE, LIVE, NO_SESSION, OFF, STOPPED, WAITING, at, sna
 describe('where the live data stands, in words', () => {
   it.each<[LiveStatus, string]>([
     [OFF, 'Live data is off.'],
+    [{ ...WAITING, waiting_for: 'open', expected_ts: at('09:15'), reason: 'not_set_up' }, "Waiting for the first price in the recorder's file, due at 09:15."],
     [FROM_THE_FILE, "Prices come from the recorder's file."],
     [NO_SESSION, 'The exchange is shut today, so there is no live data.'],
     [{ ...NO_SESSION, reason: 'hours_unknown' }, "Today's trading hours are not known, so there is no live data."],
@@ -35,6 +36,7 @@ describe('where the live data stands, in words', () => {
     expect(priceWords({ ...LIVE, last_price: { ts: at('09:45:08'), from: 'file' } })).toBe("Last price at 09:45:08, 2 seconds old, from the recorder's file.")
     expect(priceWords({ ...LIVE, now_ts: at('09:48:20') })).toBe('Last price at 09:45:08, 3 minutes old, from the line.')
     expect(priceWords({ ...LIVE, now_ts: at('09:45:07') })).toBe('Last price at 09:45:08, 0 seconds old, from the line.')
+    expect(priceWords({ ...STOPPED, last_price: { ts: at('09:45:08'), from: 'file' }, reason: 'no_file' })).toBe("Last price at 09:45:08, 2 seconds old, from the recorder's file.")
     expect(priceWords(WAITING)).toBeNull()
   })
 

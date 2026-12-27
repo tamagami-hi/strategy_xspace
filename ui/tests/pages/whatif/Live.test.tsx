@@ -266,7 +266,7 @@ describe('the running day', () => {
     expect(calls(sent)).toHaveLength(2)
   })
 
-  it('that cannot be opened says why and tries again on a press, not by itself', async () => {
+  it('that cannot be opened says why and tries again on a press, not at every look', async () => {
     let isOpen = false
     const refuses = () => Response.json({ error: { code: 'live_not_open', message: 'live data waits for the line', details: [] } }, { status: 409 })
     const { sent, tell } = visitLive(LIVE, { opens: (body) => (isOpen ? liveOpened()(body) : refuses()) })
@@ -276,6 +276,22 @@ describe('the running day', () => {
     isOpen = true
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findAllByRole('region', { name: /^Chart 1 of/ })
+  })
+
+  it('that no picture can be drawn for yet is tried again with every whole minute, without a press', async () => {
+    let isRefused = true
+    const refuses = () => Response.json({ error: { code: 'what_if_refused', message: 'only 52', details: [{ code: 'few_past_days', words: 'only 52' }] } }, { status: 422 })
+    const { sent, tell } = visitLive(LIVE, { 'PUT /api/v1/replays/r1/what-if': () => (isRefused ? refuses() : Response.json(THE_SETTING)) })
+    expect(await screen.findByText('Nothing is drawn for NIFTY yet: too few past days are like it to draw from.')).toBeInTheDocument()
+    expect(screen.getByText('It is tried again with every whole minute.')).toBeInTheDocument()
+    const puts = () => calls(sent).filter((each) => /PUT/.test(JSON.stringify(each))).length
+    expect(puts()).toBe(1)
+    await tell({ ...LIVE, now_ts: at('09:46') })
+    expect(puts()).toBe(1)
+    isRefused = false
+    await tell({ ...LIVE, underlyings: LIVE.underlyings.map((each) => ({ ...each, minutes: each.minutes + 1 })) })
+    await screen.findAllByRole('region', { name: /^Chart 1 of/ })
+    expect(puts()).toBe(2)
   })
 
   it('is no replay of the replay page', async () => {
