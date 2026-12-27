@@ -3,7 +3,7 @@ use super::*;
 fn stands(days: usize, share: impl Fn(usize) -> f64) -> Vec<Stands> {
     let of = 2_000;
     let each = (0..days).map(|day| Stands {
-        under: (share(day) * of as f64) as usize,
+        under: (share(day) * (of + 1) as f64) as usize,
         alike: 0,
         of,
     });
@@ -27,7 +27,7 @@ fn days_spread_evenly_hold_both_ranges_and_both_edges() {
     let days = even(1_400);
     let ranges = ranges(["B1", "B2"], named(true), &days);
     let found: Vec<_> = ranges.iter().map(|mark| (mark.mark, mark.found)).collect();
-    assert_eq!(found, [("B1", 1_261.0), ("B2", 701.0)]);
+    assert_eq!(found, [("B1", 1_260.0), ("B2", 700.0)]);
     assert_eq!(ranges[0].band, [1_190.0, 1_330.0]);
     assert!(ranges.iter().all(|mark| mark.passes && mark.word.is_none()));
     let edges = edges("B3", named(true), &days);
