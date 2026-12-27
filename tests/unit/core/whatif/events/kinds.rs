@@ -93,6 +93,8 @@ fn what_nobody_had_planned_is_told_from_its_own_minute_on() {
     let unplanned = "RBI policy decision (outside the schedule), 14:00";
     assert!(!is_told_by(839, unplanned) && is_told_by(840, unplanned));
     assert!(!is_told_by(930, "a decision outside the schedule"));
+    let by_hand = "Announced on the Day, 10:00";
+    assert!(!is_told_by(599, by_hand) && is_told_by(600, by_hand));
     for words in [
         "a decision, 14:00",
         "a decision (brought forward), 10:00",

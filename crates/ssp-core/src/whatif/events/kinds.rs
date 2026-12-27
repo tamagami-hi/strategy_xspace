@@ -110,7 +110,8 @@ pub(super) fn on_an_expiry((index, date): (Index, Date), now: u16) -> Vec<(Kind,
 }
 
 pub fn is_told_by(now: u16, words: &str) -> bool {
-    let is_unplanned = UNPLANNED.iter().any(|mark| words.contains(mark));
+    let said = words.to_lowercase();
+    let is_unplanned = UNPLANNED.iter().any(|mark| said.contains(mark));
     !is_unplanned || clock_time_in(words).is_some_and(|minute| minute <= now)
 }
 
