@@ -46,7 +46,7 @@ type DrawnProps = WhatIfChartProps & { seen: SeenHolder; style: Style }
 
 const NO_LEVELS: readonly NamedLevel[] = []
 
-function usePaths({ chart, picture, switches, levels = NO_LEVELS }: DrawnProps, series: ReturnType<typeof useDaySeries>['data']) {
+function usePaths({ chart, picture, switches, levels = NO_LEVELS, said = null }: DrawnProps, series: ReturnType<typeof useDaySeries>['data']) {
   const { session, source, look, position } = chart
   const { first_ts, last_ts, step_seconds: step = 1 } = session.grid
   const { cloud, outline, trace, closest: hasClosest, realDay: isRealShown } = switches
@@ -61,7 +61,8 @@ function usePaths({ chart, picture, switches, levels = NO_LEVELS }: DrawnProps, 
   const real = useMemo(() => (series === undefined || from === null ? null : realDay(series, from, clock)), [series, from, clock])
   const named = useMemo(() => drawnLevels(levels, source, picture?.minute_ts ?? null, clock), [levels, key, picture, clock])
   const closest = useMemo(() => (picture === null || !hasClosest ? [] : closestLines(picture, source)), [picture, key, hasClosest])
-  const shown = useMemo(() => ({ drawing, real, levels: named, closest }), [drawing, real, named, closest])
+  const hasLongNote = said !== null
+  const shown = useMemo(() => ({ drawing, real, levels: named, closest, hasLongNote }), [drawing, real, named, closest, hasLongNote])
   return { key, step, clock, shown }
 }
 

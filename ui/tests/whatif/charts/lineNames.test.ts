@@ -31,6 +31,20 @@ describe("the names at the lines' right ends", () => {
     expect(placed(130)).toEqual([[3, 4, 97], [0, 64, 100], [2, 4, 140]])
   })
 
+  it.each([
+    [false, ['R1', 'S3']],
+    [true, ['R1']],
+  ])('leave out a low level where a long note stands at the foot: %s', (hasLongNote, words) => {
+    const { target, painted } = recorder(() => undefined)
+    const level = (name: string, at: number) => ({ words: name, minutes: [closeOf(1)], levels: [at], look: 'pivot' as const, across: true })
+    const low = target.useMediaCoordinateSpace.bind(target)
+    low((scope) => {
+      const { height } = (scope as Scope).mediaSize
+      paintNames(scope as Scope, { drawing: null, real: null, levels: [level('R1', height / 2), level('S3', height - 4)], closest: [], hasLongNote }, { x: () => 20, y: (at) => at }, THEME)
+    })
+    expect(painted.filter(({ kind }) => kind === 'text').map((each) => (each as { words: string }).words)).toEqual(words)
+  })
+
   it('stand on a rim of the ground they are written on, so they are read over the cloud too', () => {
     const { target, haloed, painted } = recorder(() => undefined)
     const real = { minutes: [closeOf(1)], levels: [100] }

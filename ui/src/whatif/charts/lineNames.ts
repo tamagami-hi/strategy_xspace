@@ -163,18 +163,18 @@ function paintEnds(scope: Scope, shown: Shown, place: Place, theme: ChartTheme) 
   })
 }
 
-function paintLevelWords(scope: Scope, { levels }: Shown, { x, y }: Place, theme: ChartTheme) {
+function paintLevelWords(scope: Scope, { levels, hasLongNote = false }: Shown, { x, y }: Place, theme: ChartTheme) {
   const { context, mediaSize } = scope
   const root = rootFontPixels()
   if (mediaSize.width < LEAST_WIDTH_REM * root) {
     return
   }
-  const isBesideWords = (top: number) => top < READING_REM * root || top > mediaSize.height - NOTES_REM * root
-  const left = (top: number) => (isBesideWords(top) ? BESIDE_READING * mediaSize.width : SMALL_GAP_REM * root)
+  const isByTheNotes = (top: number) => top > mediaSize.height - NOTES_REM * root
+  const left = (top: number) => (top < READING_REM * root || isByTheNotes(top) ? BESIDE_READING * mediaSize.width : SMALL_GAP_REM * root)
   context.font = `${LEVEL_REM}rem ${theme.body}`
   const across = levels.filter((level) => level.across).flatMap(({ words, minutes, levels: [level] }) => {
     const top = level === null ? null : y(level)
-    return top === null || top < 0 || top > mediaSize.height ? [] : [{ words, x: Math.max(left(top), x(minutes[0]) + SMALL_GAP_REM * root), y: top, wide: context.measureText(words).width + GAP_REM * 2 * root }]
+    return top === null || top < 0 || top > mediaSize.height || (hasLongNote && isByTheNotes(top)) ? [] : [{ words, x: Math.max(left(top), x(minutes[0]) + SMALL_GAP_REM * root), y: top, wide: context.measureText(words).width + GAP_REM * 2 * root }]
   })
   context.textBaseline = 'bottom'
   sideBySide(across, LEVEL_REM * root, LEVELS_END * mediaSize.width).forEach((name) => write(scope, name.words, name.x, name.y, theme))

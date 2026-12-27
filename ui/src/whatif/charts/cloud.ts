@@ -32,6 +32,7 @@ export interface Shown {
   real: TimedLevels | null
   levels: readonly DrawnLevel[]
   closest: readonly ClosestLine[]
+  hasLongNote?: boolean
 }
 
 export interface Cloud {
