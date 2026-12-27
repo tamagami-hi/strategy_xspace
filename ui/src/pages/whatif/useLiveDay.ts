@@ -5,7 +5,7 @@ import { replayStore, useKeptReplay } from '../../replay/replayStore'
 import { LOST_GRACE_MS } from '../../replay/stream'
 import { useLasting } from '../../replay/useLasting'
 import type { WhatIfAddress } from '../../whatif/address'
-import { chosenIndex, dayToOpen, isRunning, rowOf, snapshotOf } from '../../whatif/live/liveDay'
+import { chosenIndex, dayToOpen, isRunning, rowOf, snapshotOf, waitsUntil } from '../../whatif/live/liveDay'
 import { type WhatIf, wouldClose } from './useWhatIf'
 
 export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<WhatIf, 'live' | 'busy' | 'follow'>) {
@@ -23,6 +23,8 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
   const snapshot = snapshotOf(status, underlying)
   const isArchived = snapshot !== null && snapshot.archive !== null
   const minutes = rowOf(status, underlying)?.minutes ?? 0
+  const until = waitsUntil(status, offered.data?.starts.first)
+  const mayOpen = date !== null && (until === null || date !== status?.date)
   const hasRule = (offered.data?.rule ?? null) !== null
   const closes = wouldClose(kept, null)
   const isOver = live !== null && status !== undefined && live.live?.snapshot === false && (status.date !== live.date || status.state === 'closed')
@@ -37,7 +39,7 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
       return
     }
     const wanted = `${date} ${underlying} ${minutes}`
-    if (date !== null && hasRule && closes === null && !busy && tried.current !== wanted) {
+    if (mayOpen && hasRule && closes === null && !busy && tried.current !== wanted) {
       tried.current = wanted
       open()
     }
@@ -75,7 +77,8 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
     held: isHeld ? live : null,
     offered,
     closes: date === null ? null : closes,
-    canOpen: date !== null,
+    canOpen: mayOpen,
+    waits: mayOpen ? null : until,
     open,
   }
 }

@@ -60,7 +60,7 @@ export function useWhatIf() {
   const said = (reason: WhatIfRefusedReason, question: Question, wish: string) =>
     new Error(`${wish} ${question.date} at ${question.minute}: ${refusedWords(reason)}.`)
 
-  const run = async (work: () => Promise<void>, toProblem: (error: unknown) => Error) => {
+  const run = async (work: () => Promise<void>, toProblem: (error: unknown) => Error | null) => {
     setProblem(null)
     setRefused(null)
     setStarting(true)
@@ -100,6 +100,9 @@ export function useWhatIf() {
       },
       (error) => {
         const reason = refusalOf(error)
+        if (reason === 'too_early') {
+          return null
+        }
         return reason === null ? (error as Error) : new Error(`Nothing is drawn for ${underlying} yet: ${refusedWords(reason)}.`)
       },
     )

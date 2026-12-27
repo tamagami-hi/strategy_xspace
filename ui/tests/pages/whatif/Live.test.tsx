@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LiveStatus } from '../../../src/api/types/live'
 import { replayStore } from '../../../src/replay/replayStore'
 import { LOST_GRACE_MS } from '../../../src/replay/stream'
 import { CLOSED, FROM_THE_FILE, LIVE, NO_SESSION, OFF, STOPPED, TODAY, WAITING, at, underlying } from '../../whatif/live/statuses'
@@ -263,6 +264,20 @@ describe('the running day', () => {
     expect(within(dataLine()).getByText('Last price at 09:45:08, 2 seconds old, from the line.')).toBeInTheDocument()
     await tell({ ...LIVE, now_ts: at('09:46') })
     expect(names()).toHaveLength(3)
+    expect(calls(sent)).toHaveLength(2)
+  })
+
+  it('waits without a warning until the first minute that the server can draw, and then opens by itself', async () => {
+    const early = (clock: string, minutes: number): LiveStatus => ({ ...LIVE, now_ts: at(clock), underlyings: LIVE.underlyings.map((each) => ({ ...each, minutes })) })
+    const { sent, tell } = visitLive({ ...WAITING, now_ts: at('09:14') }, { 'GET /api/v1/what-if/offer?underlying=NIFTY': () => Response.json({ ...THE_OFFER, starts: { ...THE_OFFER.starts, first: '09:20' } }) })
+    expect(await screen.findByText('The first picture comes at 09:20.')).toBeInTheDocument()
+    await tell(early('09:17:05', 2))
+    expect(screen.getByText('The first picture comes at 09:20.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(calls(sent)).toHaveLength(0)
+    await tell(early('09:20:05', 5))
+    await screen.findAllByRole('region', { name: /^Chart 1 of/ })
     expect(calls(sent)).toHaveLength(2)
   })
 

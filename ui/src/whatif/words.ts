@@ -21,6 +21,7 @@ const REFUSED: Record<Exclude<WhatIfRefusedReason, SaidByTheLines>, string> = {
   no_rule: 'no rule is installed, so nothing can be drawn',
   no_smile: 'no option around the index traded at that minute',
   no_index: 'the index is unknown at that minute',
+  too_early: 'it is too early in the day',
   too_late: 'too little of the day is left',
 }
 const NOT_OFFERED = 'What if does not offer it'

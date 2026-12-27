@@ -84,6 +84,11 @@ describe('the end of a running day', () => {
     expect(opens(sent)[1]).toEqual({ date: '2021-02-08', underlying: 'NIFTY', source: 'live' })
   })
 
+  it('is opened on the next morning too, before that day has a picture of its own', async () => {
+    const { sent } = await startLive({ ...WAITING, date: '2021-02-08', now_ts: at('09:01'), snapshots: [snapshot()] }, { opens: liveOpened(THE_SETTING, true) })
+    expect(opens(sent)).toEqual([{ date: TODAY, underlying: 'NIFTY', source: 'live' }])
+  })
+
   it('offers the replay once the archive holds the day, not before, and leads to it by the second', async () => {
     const { sent, tell, router } = await startLive(LIVE, {
       opens: (body) => liveOpened({ ...THE_SETTING, start_ts: at('09:47') })(body),

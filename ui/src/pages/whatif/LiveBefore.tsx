@@ -1,11 +1,14 @@
 import { ReadFailure } from '../../components/ReadFailure'
 import styles from '../../styles/whatIf.module.css'
-import { FIRST_MINUTE_WAITS, NOT_KEPT, TRIED_AGAIN, WHAT_LIVE_DOES } from '../../whatif/live/liveWords'
+import { FIRST_MINUTE_WAITS, NOT_KEPT, TRIED_AGAIN, WHAT_LIVE_DOES, firstPictureWords } from '../../whatif/live/liveWords'
 import { NOT_TESTED, NO_RULE } from '../../whatif/words'
 import { Problems } from '../admin/Problems'
 import type { LiveDay } from './useLiveDay'
 
-function waitsFor({ status, row, canOpen }: LiveDay) {
+function waitsFor({ status, row, canOpen, waits }: LiveDay) {
+  if (waits !== null) {
+    return firstPictureWords(waits)
+  }
   if (canOpen || status?.state !== 'live') {
     return null
   }

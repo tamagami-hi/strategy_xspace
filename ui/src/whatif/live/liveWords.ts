@@ -3,6 +3,7 @@ import { countText, counted } from '../../format/counts'
 import { istSeconds, istTime } from '../../format/time'
 
 export const FIRST_MINUTE_WAITS = 'The first picture comes when the first whole minute has ended.'
+export const firstPictureWords = (first: string) => `The first picture comes at ${first}.`
 export const TRIED_AGAIN = 'It is tried again with every whole minute.'
 export const NOT_KEPT = 'No live data is kept for an index yet.'
 export const BEGAN_ANEW =

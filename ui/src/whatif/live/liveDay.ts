@@ -1,3 +1,4 @@
+import { istTime } from '../../format/time'
 import type { ReplaySession } from '../../replay/useReplaySession'
 import type { LiveSnapshot, LiveStateName, LiveStatus, LiveUnderlying } from '../../api/types/live'
 
@@ -32,6 +33,11 @@ export function dayToOpen(status: LiveStatus | undefined, underlying: string): s
   }
   const row = rowOf(status, underlying)
   return row !== null && row.refused === null && row.minutes > 0 ? status.date : null
+}
+
+export function waitsUntil(status: LiveStatus | undefined, first: string | undefined): string | null {
+  const isToday = status !== undefined && isRunning(status)
+  return isToday && first !== undefined && istTime(status.now_ts) < first ? first : null
 }
 
 export function liveNote({ live, date }: Pick<ReplaySession, 'live' | 'date'>): string | null {
