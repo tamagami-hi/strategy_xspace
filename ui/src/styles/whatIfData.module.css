@@ -37,11 +37,6 @@
 .choice button[aria-disabled='true'] {
   color: var(--color-muted);
 }
-.fact {
-  min-width: 0;
-  color: var(--color-text-2);
-  font-size: 0.8125rem;
-}
 .facts {
   display: flex;
   flex: 1 1 0;
@@ -70,8 +65,19 @@
 .missing {
   color: var(--color-warning);
 }
+.line .facts .which {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-text);
+  line-height: inherit;
+  text-decoration: underline;
+}
 .settings {
   display: grid;
+  flex: 1 0 100%;
   gap: 0.25rem;
   margin: 0;
   padding: 0;

@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { LiveStatus } from '../../../src/api/types/live'
-import { missingWords, notSetUpWords, priceWords, snapshotWords, standWords } from '../../../src/whatif/live/liveWords'
+import { missingWords, priceWords, settingsWords, snapshotWords, standWords } from '../../../src/whatif/live/liveWords'
 import { CLOSED, FROM_THE_FILE, LIVE, NO_SESSION, OFF, STOPPED, WAITING, at, snapshot, underlying } from './statuses'
 
 describe('where the live data stands, in words', () => {
   it.each<[LiveStatus, string]>([
-    [OFF, 'Live data is off: 2 settings are missing.'],
-    [{ ...OFF, missing_settings: ['SSP_LIVE_TOKEN_URL'] }, 'Live data is off: 1 setting is missing.'],
-    [{ ...OFF, missing_settings: [], unusable_settings: [{ name: 'SSP_LIVE_TOKEN_TOTP_SEED', why: 'it is not base32' }] }, 'Live data is off: 1 setting cannot be used.'],
+    [OFF, 'Live data is off.'],
+    [FROM_THE_FILE, "Prices come from the recorder's file."],
     [NO_SESSION, 'The exchange is shut today, so there is no live data.'],
     [{ ...NO_SESSION, reason: 'hours_unknown' }, "Today's trading hours are not known, so there is no live data."],
     [WAITING, "Waiting for the day's access token, due at 08:32."],
@@ -35,13 +34,14 @@ describe('where the live data stands, in words', () => {
     expect(priceWords(WAITING)).toBeNull()
   })
 
-  it('says of prices from the file that its own line is not set up, and names the settings to an admin alone', () => {
-    expect(priceWords(FROM_THE_FILE)).toBe("Last price at 09:45:08, 2 seconds old, from the recorder's file.")
-    expect(notSetUpWords(FROM_THE_FILE, true)).toBe(
-      "The app's own line to Zerodha is not set up yet: SSP_LIVE_TOKEN_URL, SSP_LIVE_KITE_API_KEY.",
-    )
-    expect(notSetUpWords(FROM_THE_FILE, false)).toBeNull()
-    expect(notSetUpWords(LIVE, true)).toBeNull()
+  it('says once that prices come from the file where the own line is not set up, and counts the settings', () => {
+    expect(priceWords(FROM_THE_FILE)).toBe('Last price at 09:45:08, 2 seconds old.')
+    expect(settingsWords(FROM_THE_FILE)).toBe('2 settings are missing.')
+    expect(settingsWords({ ...OFF, missing_settings: ['SSP_LIVE_TOKEN_URL'] })).toBe('1 setting is missing.')
+    const unusable = [{ name: 'SSP_LIVE_TOKEN_TOTP_SEED', why: 'it is not base32' }]
+    expect(settingsWords({ ...OFF, missing_settings: [], unusable_settings: unusable })).toBe('1 setting cannot be used.')
+    expect(settingsWords({ ...OFF, unusable_settings: unusable })).toBe('2 settings are missing, 1 cannot be used.')
+    expect(settingsWords(LIVE)).toBeNull()
   })
 
   it('counts the missing minutes and names up to three of them', () => {

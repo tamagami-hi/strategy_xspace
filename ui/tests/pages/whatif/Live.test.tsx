@@ -48,7 +48,7 @@ describe('the switch', () => {
   })
 
   it.each([
-    ['off', OFF, 'Live data is off: 2 settings are missing.'],
+    ['off', OFF, 'Live data is off.'],
     ['no session today', NO_SESSION, 'The exchange is shut today, so there is no live data.'],
     ['closed for today', { ...CLOSED, snapshots: [] }, 'The market closed at 15:30. Live data is shut for today.'],
   ])('is shut when live data is %s, and says why beside it', async (_, status, why) => {
@@ -61,20 +61,30 @@ describe('the switch', () => {
     expect(router.state.location.search).toEqual({})
   })
 
-  it('names the settings that are missing or cannot be used, never a value', async () => {
+  it('names the settings to an admin behind a press, below the line, and never a value', async () => {
     visitLive({ ...OFF, unusable_settings: [{ name: 'SSP_LIVE_TOKEN_TOTP_SEED', why: 'it is not base32' }] }, { path: '/what-if' })
-    const listed = await screen.findByRole('list', { name: 'Settings that live data waits for' })
+    const line = within(await screen.findByRole('group', { name: 'The data' }))
+    expect(await line.findByText('2 settings are missing, 1 cannot be used.')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('SSP_LIVE')
+    const which = line.getByRole('button', { name: 'Which?' })
+    expect(which).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(which)
+    const listed = line.getByRole('list', { name: 'Settings that live data waits for' })
     expect(within(listed).getAllByRole('listitem').map((each) => each.textContent)).toEqual([
       'SSP_LIVE_TOKEN_URL is missing',
       'SSP_LIVE_KITE_API_KEY is missing',
       'SSP_LIVE_TOKEN_TOTP_SEED cannot be used: it is not base32',
     ])
+    await userEvent.click(which)
+    expect(line.queryByRole('list')).not.toBeInTheDocument()
   })
 
-  it('names no setting to a plain user', async () => {
+  it('tells a plain user that it is off, and nothing of settings', async () => {
     visitLive(OFF, { path: '/what-if', 'GET /api/v1/auth/me': signedIn('user') })
-    expect(await screen.findByText('Live data is off: 2 settings are missing.')).toBeInTheDocument()
-    expect(document.body).not.toHaveTextContent('SSP_LIVE')
+    expect(await screen.findByText('Live data is off.')).toBeInTheDocument()
+    await settle()
+    expect(screen.queryByText(/setting/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Which?' })).not.toBeInTheDocument()
   })
 
   it('says so when the server cannot tell where live data stands, and history goes on', async () => {
@@ -112,13 +122,17 @@ describe('the running day', () => {
     expect(names()).toHaveLength(3)
   })
 
-  it('says that its own line is not set up when prices come from the file, with the names for an admin alone', async () => {
+  it('says that prices come from the file while the own line is not set up, and to an admin which settings that waits for', async () => {
     const { tell } = await startLive(FROM_THE_FILE)
     const line = within(dataLine())
-    expect(line.getByText("Last price at 09:45:08, 2 seconds old, from the recorder's file.")).toBeInTheDocument()
-    expect(line.getByText(/^The app's own line to Zerodha is not set up yet: SSP_LIVE_TOKEN_URL, SSP_LIVE_KITE_API_KEY\.$/)).toBeInTheDocument()
+    expect(line.getByText("Prices come from the recorder's file.")).toBeInTheDocument()
+    expect(line.getByText('Last price at 09:45:08, 2 seconds old.')).toBeInTheDocument()
+    expect(line.getByText('2 settings are missing.')).toBeInTheDocument()
+    await userEvent.click(line.getByRole('button', { name: 'Which?' }))
+    expect(line.getAllByRole('listitem')).toHaveLength(2)
     await tell(LIVE)
-    expect(line.queryByText(/not set up/)).not.toBeInTheDocument()
+    expect(line.queryByText(/setting|recorder/)).not.toBeInTheDocument()
+    expect(line.queryByRole('list')).not.toBeInTheDocument()
   })
 
   it('has no clock to move and no order to place', async () => {

@@ -20,7 +20,7 @@ import { PageHeader } from '../shell/PageHeader'
 import { BeforeStart, questionWords } from './BeforeStart'
 import { DataLine } from './DataLine'
 import { LiveBefore } from './LiveBefore'
-import { LiveLine, LiveSettings, SnapshotLine } from './LiveLine'
+import { LiveLine, SnapshotLine } from './LiveLine'
 import { QuestionForm } from './QuestionForm'
 import { WhatIfDesk } from './WhatIfDesk'
 import { useAddress } from './useAddress'
@@ -123,7 +123,6 @@ export function WhatIfPage() {
               <ReadFailure what="The underlyings" query={catalogue} />
               <ReadFailure what="What can be started" query={offered} />
               {isReading && <p role="status">Reading what can be started…</p>}
-              <LiveSettings status={day.status} />
               <BeforeStart {...{ offer, question, start }} closes={wouldClose(kept, question)} snapshots={day.status?.snapshots ?? NO_SNAPSHOTS} onSnapshot={toLive} />
             </>
           )}

@@ -43,12 +43,6 @@ function reasonText(reason: string) {
   return REASONS[reason] ?? reason.replaceAll('_', ' ')
 }
 
-function offWords({ missing_settings: missing, unusable_settings: unusable }: LiveStatus) {
-  const count = missing.length > 0 ? missing.length : unusable.length
-  const wrong = missing.length > 0 ? (count === 1 ? 'is missing' : 'are missing') : 'cannot be used'
-  return `Live data is off: ${counted(count, 'settings')} ${wrong}.`
-}
-
 function waitWords({ waiting_for: awaited, expected_ts: due, reason }: LiveStatus) {
   const waits = awaited === null ? 'Waiting for live data' : WAITS[awaited]
   const by = due === null ? '' : `, due at ${istTime(due)}`
@@ -59,7 +53,7 @@ export function standWords(status: LiveStatus): string {
   const { state, reason, since_ts: since, closes_ts: closes } = status
   switch (state) {
     case 'off':
-      return offWords(status)
+      return 'Live data is off.'
     case 'no_session':
       return reason === 'hours_unknown'
         ? "Today's trading hours are not known, so there is no live data."
@@ -67,6 +61,9 @@ export function standWords(status: LiveStatus): string {
     case 'waiting':
       return waitWords(status)
     case 'live':
+      if (reason === NOT_SET_UP) {
+        return "Prices come from the recorder's file."
+      }
       return since === null ? 'Live.' : `Live since ${istTime(since)}.`
     case 'stopped':
       return reason === null ? 'Live data has stopped, and the server gives no reason.' : `Live data has stopped: ${reasonText(reason)}.`
@@ -84,9 +81,12 @@ export function priceWords({ now_ts: now, last_price: last, reason }: LiveStatus
   if (last === null) {
     return null
   }
-  const why = last.from === 'file' && reason !== null && reason !== NOT_SET_UP ? `: ${reasonText(reason)}` : ''
-  const from = last.from === 'line' ? 'from the line' : `from the recorder's file${why}`
-  return `Last price at ${istSeconds(last.ts)}, ${ageText(now - last.ts)} old, ${from}.`
+  const price = `Last price at ${istSeconds(last.ts)}, ${ageText(now - last.ts)} old`
+  if (reason === NOT_SET_UP) {
+    return `${price}.`
+  }
+  const why = last.from === 'file' && reason !== null ? `: ${reasonText(reason)}` : ''
+  return `${price}, ${last.from === 'line' ? 'from the line' : `from the recorder's file${why}`}.`
 }
 
 export function settingsWaitedFor({ missing_settings: missing, unusable_settings: unusable }: LiveStatus) {
@@ -96,11 +96,12 @@ export function settingsWaitedFor({ missing_settings: missing, unusable_settings
   ]
 }
 
-export function notSetUpWords(status: LiveStatus, isAdmin: boolean): string | null {
-  const names = settingsWaitedFor(status).map((each) => each.name)
-  return isAdmin && status.state === 'live' && status.reason === NOT_SET_UP
-    ? `The app's own line to Zerodha is not set up yet: ${names.join(', ')}.`
-    : null
+export function settingsWords({ missing_settings: missing, unusable_settings: unusable }: LiveStatus): string | null {
+  const [lacking, wrong] = [missing.length, unusable.length]
+  if (lacking === 0) {
+    return wrong === 0 ? null : `${counted(wrong, 'settings')} cannot be used.`
+  }
+  return `${counted(lacking, 'settings')} ${lacking === 1 ? 'is' : 'are'} missing${wrong === 0 ? '' : `, ${countText(wrong)} cannot be used`}.`
 }
 
 export function missingWords({ missing_minutes: missing }: LiveUnderlying): string | null {

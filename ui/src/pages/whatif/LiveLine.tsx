@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import { useMe } from '../../api/queries/admin'
 import type { LiveStatus } from '../../api/types/live'
 import { istTime } from '../../format/time'
 import data from '../../styles/whatIfData.module.css'
 import styles from '../../styles/whatIf.module.css'
 import { rowOf } from '../../whatif/live/liveDay'
-import { READING, missingWords, notSetUpWords, priceWords, settingsWaitedFor, snapshotWords, standWords } from '../../whatif/live/liveWords'
+import { READING, missingWords, priceWords, settingsWaitedFor, settingsWords, snapshotWords, standWords } from '../../whatif/live/liveWords'
 import { refusedWords } from '../../whatif/words'
 import type { LiveDay } from './useLiveDay'
 
@@ -35,7 +36,7 @@ export function LiveLine({ day, onUnderlying }: { day: LiveDay; onUnderlying: (n
     <>
       <IndexField status={status} underlying={underlying} onUnderlying={onUnderlying} />
       <div className={data.facts}>
-        <p role="status" className={data.stand} data-state={status?.state}>
+        <p role="status" className={data.stand} data-state={status?.state} title={status?.since_ts ? `Live since ${istTime(status.since_ts)}` : undefined}>
           {status === undefined ? READING : standWords(status)}
         </p>
         {price !== null && <p>{price}</p>}
@@ -44,34 +45,37 @@ export function LiveLine({ day, onUnderlying }: { day: LiveDay; onUnderlying: (n
             {missing}
           </p>
         )}
-        {status !== undefined && <NotSetUp status={status} />}
+        {status !== undefined && <LiveSettings status={status} />}
       </div>
     </>
   )
 }
 
-function useIsAdmin() {
-  return useMe().data?.user.role === 'admin'
-}
-
-function NotSetUp({ status }: { status: LiveStatus }) {
-  const words = notSetUpWords(status, useIsAdmin())
-  return words === null ? null : <p title={words}>{words}</p>
-}
-
-export function LiveSettings({ status }: { status: LiveStatus | undefined }) {
-  const isAdmin = useIsAdmin()
-  if (!isAdmin || status?.state !== 'off') {
+export function LiveSettings({ status }: { status: LiveStatus }) {
+  const isAdmin = useMe().data?.user.role === 'admin'
+  const [isOpen, setOpen] = useState(false)
+  const words = settingsWords(status)
+  if (!isAdmin || words === null) {
     return null
   }
   return (
-    <ul aria-label="Settings that live data waits for" className={data.settings}>
-      {settingsWaitedFor(status).map(({ name, wrong }) => (
-        <li key={name}>
-          <code>{name}</code> {wrong}
-        </li>
-      ))}
-    </ul>
+    <>
+      <p>
+        {words}{' '}
+        <button type="button" className={data.which} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
+          Which?
+        </button>
+      </p>
+      {isOpen && (
+        <ul aria-label="Settings that live data waits for" className={data.settings}>
+          {settingsWaitedFor(status).map(({ name, wrong }) => (
+            <li key={name}>
+              <code>{name}</code> {wrong}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
 

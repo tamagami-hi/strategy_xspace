@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { type Page, expect, test } from '@playwright/test'
+import { type Locator, type Page, expect, test } from '@playwright/test'
 import type { LiveStatus } from '../../src/api/types/live'
 import { fromTheMenu, signedInAsAdmin } from './support'
 import { PAST_DAY, SECONDS_DAY, THE_OFFER } from './whatifDay'
@@ -35,6 +35,13 @@ const LIVE: LiveStatus = {
     { underlying: 'SENSEX', expiry: '2026-12-31', minutes: 42, missing_minutes: [], refused: null },
   ],
 }
+const FROM_THE_FILE: LiveStatus = {
+  ...LIVE,
+  reason: 'not_set_up',
+  last_price: { ts: at('09:57:08'), from: 'file' },
+  missing_settings: ['TOKEN_URL', 'TOKEN_CF_CLIENT_ID', 'TOKEN_CF_CLIENT_SECRET', 'TOKEN_TOTP_SEED', 'KITE_API_KEY', 'KITE_USER_ID'].map((name) => `SSP_LIVE_${name}`),
+}
+const TWO_LINES_REM = 2.75
 const CLOSED: LiveStatus = {
   ...LIVE,
   now_ts: at('15:31:00'),
@@ -48,6 +55,10 @@ function chart(page: Page, name: string) {
 
 function data(page: Page) {
   return page.getByRole('group', { name: 'The data' })
+}
+
+async function remsHigh(line: Locator) {
+  return line.evaluate((held) => held.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(document.documentElement).fontSize))
 }
 
 function standing(page: Page) {
@@ -86,7 +97,7 @@ test('a question is set from the menu, and a day is played on two charts', async
   const server = await signedInWith(page)
   await fromTheMenu(page, 'What if')
   await expect(page.getByRole('heading', { level: 1, name: 'What if' })).toBeVisible()
-  await expect(data(page).getByText('Live data is off: 2 settings are missing.')).toBeVisible()
+  await expect(data(page).getByText('Live data is off.')).toBeVisible()
   await data(page).getByRole('button', { name: 'By the second' }).click()
   await expect(page.getByRole('option', { name: `${PAST_DAY}: held by the minute alone` })).toBeDisabled()
   await expect(page.getByRole('option', { name: SECONDS_DAY, exact: true })).toBeEnabled()
@@ -204,6 +215,13 @@ for (const theme of THEMES) {
       await expect(chart(page, 'NIFTY spot')).toBeVisible()
       await playedTo(page, server, 16, '10:13')
       await looksRight(page, `live-${place}`)
+      server.live = FROM_THE_FILE
+      await expect(data(page).getByText('6 settings are missing.')).toBeVisible({ timeout: 15_000 })
+      expect(await remsHigh(data(page)), 'the live line stays two lines high').toBeLessThanOrEqual(TWO_LINES_REM)
+      await looksRight(page, `file-${place}`)
+      await data(page).getByRole('button', { name: 'Which?' }).click()
+      await expect(data(page).getByText('SSP_LIVE_TOKEN_URL is missing')).toBeVisible()
+      await looksRight(page, `file-which-${place}`)
       server.live = CLOSED
       await expect(data(page).getByRole('button', { name: 'Open the replay' })).toBeVisible({ timeout: 15_000 })
       await looksRight(page, `closed-${place}`)
