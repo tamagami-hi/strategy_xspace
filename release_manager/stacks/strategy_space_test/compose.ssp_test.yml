@@ -218,6 +218,9 @@ services:
     cpu_shares: 256
     oom_score_adj: 800
     mem_limit: 6g
+    # No core file: the app's memory holds the day's access token (PRJ-30).
+    ulimits:
+      core: 0
     memswap_limit: 6g
     pids_limit: 512
 

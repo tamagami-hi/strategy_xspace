@@ -66,6 +66,8 @@ for stack in live test; do
     config="$WORK/$stack.json"
     check "$stack: the app mounts the two folders, read-only and never made" \
         "$(jq -c --arg r "$WORK/recorder" "$mounted" "$config")" "$expected"
+    check "$stack: the app alone, which holds the token, has a limit on core files" \
+        "$(jq -c '[.services | to_entries[] | select(.value.ulimits | has("core")) | .key]' "$config" 2>/dev/null)" '["app"]'
     check "$stack: no other service mounts any of them" "$(jq --arg r "$WORK/recorder" "$others" "$config")" 0
     check "$stack: the app reads the running files there" \
         "$(jq -r '.services.app.environment.SSP_RUNNING_DIR' "$config")" /data/running
@@ -74,6 +76,11 @@ for stack in live test; do
     names="$(jq -r '[.services[] | .environment // {} | keys[] | select(startswith("SSP_LIVE_"))] | sort | join(" ")' "$config")"
     check "$stack: the six names go to one service" "$names" \
         "SSP_LIVE_KITE_API_KEY SSP_LIVE_KITE_USER_ID SSP_LIVE_TOKEN_CF_CLIENT_ID SSP_LIVE_TOKEN_CF_CLIENT_SECRET SSP_LIVE_TOKEN_TOTP_SEED SSP_LIVE_TOKEN_URL"
+done
+
+# compose prints a limit of 0 as {}, so the 0 is read in the files themselves.
+for file in "$STACK/compose.strategy_space.yml" "$TEST_STACK/compose.ssp_test.yml"; do
+    check "$(basename "$file"): the limit is 0" "$(grep -A1 '^    ulimits:$' "$file" | tail -1)" "      core: 0"
 done
 
 gated() {
