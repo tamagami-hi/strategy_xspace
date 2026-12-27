@@ -110,7 +110,7 @@ A refusal is `422`:
 {"error": {"code": "what_if_refused", "message": "2024-06-04 is kept unseen until the tool has been tested on it", "details": [{"code": "locked", "words": "2024-06-04 is kept unseen until the tool has been tested on it"}]}}
 ```
 
-Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `minutes_missing` (more than a tenth of the day's minutes so far, or of its last hour's), `line_out_of_reach`, `day_after_the_start`. `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`. A refused seed or line leaves the what-if before it as it was, drawn anew at the present minute. The others, one line each:
+Its reasons: `locked`, `before_the_rule`, `other_expiry`, `no_rule`, `unread`, `no_smile`, `no_index`, `too_late`, `minutes_missing` (more than a tenth of the day's minutes so far, or of its last hour's), `line_out_of_reach`, `day_after_the_start`. `409 conflict` answers a replay with a strategy or orders. `DELETE` on the same address answers `204`. A refused seed or line leaves the what-if before it as it was, with its kept picture, its first outline and the trace of an hour ago, under a new version and drawn anew only when the minute has gone on. The others, one line each:
 
 - `few_past_days`: fewer than 100 past days alike to draw a run from, so there is no picture.
 - `no_past_run`: no past day holds the minutes that are to be drawn.

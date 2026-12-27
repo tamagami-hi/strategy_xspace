@@ -45,8 +45,6 @@ const NO_RULE: &str = "no measured rule is installed for this underlying";
 const NO_EXPIRY: &str = "the day has no option chain whose expiry is known";
 const TAKEN: &str = "another what-if took this one's place";
 const STILL_DRAWN: &str = "the picture is still being drawn: ask again";
-const NO_SUCH_LINE: &str = "the added line cannot be drawn from this minute";
-const NOT_DRAWN: &str = "not_drawn";
 const LONGEST_WAIT: Duration = Duration::from_secs(60);
 const ONE_OF: &str = "spot, atm_straddle, atm_iv, futures_gap, or ce:, pe: or straddle: with a strike in paise, at most 8 of them";
 const NO_ADDED_LINE: &str = "no_added_line";
@@ -213,7 +211,6 @@ pub async fn set(
     handle.touch(state.clock.now());
     let seed = seed_of(&state, &handle, body.seed)?;
     let desk = desk_of(&state, &handle.watched).await?;
-    let before = handle.shelf().setting();
     let asked = Asked {
         start: start_of(&state, &handle, &desk).await?,
         seed,
@@ -223,24 +220,14 @@ pub async fn set(
     let shelf = handle.shelf();
     let first = once(shelf, || shelf.first_of(number)).await?;
     let first = first.ok_or_else(|| ApiError::conflict(TAKEN))?;
-    let refused = match &first {
-        Err(why) => Some((why.reason, why.words.clone())),
-        Ok(shown) => match &shown.picture.added {
-            Some(Err(reason)) => Some((*reason, NO_SUCH_LINE.to_string())),
-            _ => None,
-        },
-    };
-    match (first, refused) {
-        (Ok(shown), None) => Ok(Json(setting::answer(&state, &desk, shelf, &shown).await?)),
-        (_, refused) => {
-            match before {
-                Some(before) => {
-                    ask(&handle, &desk, before.asked()).await?;
-                }
-                None => put_down(&handle).await?,
+    match first {
+        Ok(shown) => Ok(Json(setting::answer(&state, &desk, shelf, &shown).await?)),
+        Err(why) => {
+            let stands = shelf.setting();
+            if stands.is_some_and(|setting| setting.number == number) {
+                put_down(&handle).await?;
             }
-            let (reason, words) = refused.unwrap_or((NOT_DRAWN, STILL_DRAWN.to_string()));
-            Err(not_started(reason, words))
+            Err(not_started(why.reason, why.words))
         }
     }
 }

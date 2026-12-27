@@ -29,9 +29,8 @@ pub enum Played {
 
 struct Drawing {
     start: Arc<Start>,
-    seed: u64,
     drawer: Arc<Drawer>,
-    made: u64,
+    made: Option<u64>,
     told: u64,
 }
 
@@ -141,7 +140,8 @@ impl WhatIfSide {
 
     pub fn with_line(&self, asked: &Asked) -> Option<u64> {
         let drawing = self.drawing.as_ref()?;
-        let is_its = Arc::ptr_eq(&drawing.start, &asked.start) && drawing.seed == asked.seed;
+        let seed = self.shelf.setting()?.seed;
+        let is_its = Arc::ptr_eq(&drawing.start, &asked.start) && seed == asked.seed;
         let number = is_its.then(|| self.shelf.with_line(asked.line.clone()))?;
         drawing.drawer.wake();
         number
@@ -152,7 +152,7 @@ impl WhatIfSide {
         (asked, drawer): (Asked, Arc<Drawer>),
         second: u64,
     ) -> Result<u64, NotSet> {
-        let (start, seed) = (Arc::clone(&asked.start), asked.seed);
+        let start = Arc::clone(&asked.start);
         let stops_before = self
             .played
             .as_ref()
@@ -165,9 +165,8 @@ impl WhatIfSide {
         drawer.add(self.id, &self.shelf);
         self.drawing = Some(Drawing {
             start,
-            seed,
             drawer,
-            made,
+            made: Some(made),
             told: 0,
         });
         Ok(number)
@@ -183,10 +182,13 @@ impl WhatIfSide {
         }
         let stops_before = played.stops_before_the_close();
         let made = ended(drawing.start.hours(), second, stops_before);
-        let Some(made) = made.ok().filter(|made| *made != drawing.made) else {
+        if matches!(made, Err(NotSet::NoMinuteYet)) {
+            drawing.made = None;
+        }
+        let Some(made) = made.ok().filter(|made| Some(*made) != drawing.made) else {
             return;
         };
-        drawing.made = made;
+        drawing.made = Some(made);
         match played.known(&drawing.start, made) {
             Ok(known) => {
                 self.shelf.hand(known);

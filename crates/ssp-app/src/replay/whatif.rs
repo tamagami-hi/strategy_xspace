@@ -2,6 +2,7 @@ pub mod added;
 pub mod drawer;
 pub mod engine;
 pub mod installed;
+mod kept;
 pub mod setting;
 pub mod shelf;
 pub mod side;

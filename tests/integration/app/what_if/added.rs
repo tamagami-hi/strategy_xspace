@@ -71,7 +71,14 @@ async fn a_line_that_cannot_be_drawn_is_refused_and_the_what_if_before_goes_on()
     );
     assert_eq!(held.picture(&id, "spot").await.status, 404);
     assert_eq!(held.put(&id, json!({"seed": 417})).await.status, 200);
-    let before = held.picture(&id, "spot").await.body["charts"].clone();
+    held.go_to(&id, ends(LATE + 1)).await;
+    held.drawn_at(&id, LATE + 1).await;
+    let picture = || async {
+        let mut read = held.picture(&id, "spot").await.body;
+        read.as_object_mut().unwrap().remove("version");
+        read
+    };
+    let before = picture().await;
     let day = |date: &str| json!({"kind": "day", "date": date, "sized": true, "gap": false});
     for (line, reason) in [
         (day("2024-06-04"), "locked"),
@@ -84,11 +91,7 @@ async fn a_line_that_cannot_be_drawn_is_refused_and_the_what_if_before_goes_on()
             (refused.status, refused_for(&refused).2.as_str()),
             (422, reason)
         );
-        assert_eq!(
-            held.picture(&id, "spot").await.body["charts"],
-            before,
-            "{reason}"
-        );
+        assert_eq!(picture().await, before, "{reason}");
     }
 }
 

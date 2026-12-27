@@ -1,6 +1,8 @@
 use super::*;
-use crate::replay::whatif::engine::Base;
+use crate::replay::whatif::engine::{Base, Picture};
 use crate::replay::whatif::installed::tests::Ready;
+use crate::replay::whatif::kept::CHARTS_KEPT;
+use crate::replay::whatif::side::Played;
 use crate::replay::whatif::whatif_world::ends;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
@@ -14,7 +16,7 @@ use ssp_core::whatif::turns::NotCounted;
 pub(crate) struct Minutes {
     ready: Arc<Ready>,
     start: Arc<Start>,
-    day: CandleReplayDay,
+    day: Arc<CandleReplayDay>,
 }
 
 impl Minutes {
@@ -26,17 +28,21 @@ impl Minutes {
         let candles = ready.world.candles();
         let day = CandleReplayDay::open_index(&candles, nifty, start.day.date, &ltp);
         Self {
-            day: day.unwrap(),
+            day: Arc::new(day.unwrap()),
             ready,
             start,
         }
     }
 
     pub(crate) fn known(&self, minute: u64) -> Known {
-        self.start.known(&self.day, ends(minute)).unwrap()
+        self.start.known(self.day.as_ref(), ends(minute)).unwrap()
     }
 
-    fn asked(&self, seed: u64) -> Asked {
+    pub(crate) fn played(&self) -> Played {
+        Played::Minutes(Arc::clone(&self.day))
+    }
+
+    pub(crate) fn asked(&self, seed: u64) -> Asked {
         Asked {
             start: Arc::clone(&self.start),
             seed,
@@ -78,7 +84,20 @@ fn no_chart(asked: &[Of]) -> Vec<(Of, Charted)> {
     asked.iter().map(|of| (*of, Err("no_smile"))).collect()
 }
 
-fn serve(shelf: &Shelf) -> u64 {
+pub(super) fn made(known: Arc<Known>) -> Drawn {
+    let level = known.second() as f32;
+    Ok((picture(known, level), no_chart(&IN_VIEW_AT_FIRST)))
+}
+
+pub(super) fn line_refused(known: Arc<Known>) -> Drawn {
+    let drawn = Picture {
+        added: Some(Err("line_out_of_reach")),
+        ..picture(known, 1.0)
+    };
+    Ok((drawn, Vec::new()))
+}
+
+pub(super) fn serve(shelf: &Shelf) -> u64 {
     let Job { setting, work } = shelf.work(false).unwrap();
     let Work::Draw(known, in_view) = work else {
         panic!("a picture was due");
@@ -90,7 +109,7 @@ fn serve(shelf: &Shelf) -> u64 {
     second
 }
 
-fn state(shelf: &Shelf) -> Value {
+pub(super) fn state(shelf: &Shelf) -> Value {
     shelf.state(false, Value::Null)
 }
 

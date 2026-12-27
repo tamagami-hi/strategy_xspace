@@ -1,37 +1,17 @@
 use crate::replay::grid::MILLIS;
 use crate::replay::whatif::added::AddedLine;
-use crate::replay::whatif::engine::{AN_HOUR_SECONDS, Charted, Of, Picture, an_hour_on};
+use crate::replay::whatif::engine::{Charted, Of, an_hour_on};
+pub use crate::replay::whatif::kept::MOST_CHARTS;
+use crate::replay::whatif::kept::{Kept, refusal};
 pub use crate::replay::whatif::setting::{
     Answer, Asked, Drawn, First, Job, Refused, Setting, Shown, View, Work,
 };
 use serde_json::{Value, json};
 use ssp_core::whatif::known::Known;
-use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio::sync::watch;
 
-pub const MOST_CHARTS: usize = 8;
-const CHARTS_KEPT: usize = 3 * MOST_CHARTS;
 const IN_VIEW_AT_FIRST: [Of; 2] = [Of::Spot, Of::AtmStraddle];
-
-#[derive(Default)]
-struct Kept {
-    setting: Option<Arc<Setting>>,
-    settings: u64,
-    version: u64,
-    reached: u64,
-    newest: Option<Arc<Known>>,
-    at_work: Option<Arc<Known>>,
-    left_out: BTreeMap<u64, Option<Arc<Known>>>,
-    in_view: Vec<Of>,
-    asked: BTreeSet<Of>,
-    shown: Option<Shown>,
-    ranked: Option<Shown>,
-    charts: BTreeMap<Of, Charted>,
-    first: Option<Arc<First>>,
-    ago: BTreeMap<u64, [f32; 2]>,
-    refused: Option<Refused>,
-}
 
 pub struct Shelf {
     kept: Mutex<Kept>,
@@ -43,40 +23,6 @@ impl Default for Shelf {
         Self {
             kept: Mutex::default(),
             told: watch::channel(0).0,
-        }
-    }
-}
-
-fn until<T>(held: &mut BTreeMap<u64, T>, second: u64) {
-    held.retain(|at, _| *at <= second);
-}
-
-impl Kept {
-    fn is_of(&self, setting: &Setting, second: u64) -> bool {
-        self.settings == setting.number && second <= self.reached
-    }
-
-    fn to_trace(&self) -> Option<&Arc<Known>> {
-        self.left_out.values().flatten().next()
-    }
-
-    fn show(&mut self, setting: Arc<Setting>, picture: Arc<Picture>) {
-        self.version += 1;
-        self.shown = Some(Shown {
-            version: self.version,
-            setting,
-            picture,
-        });
-    }
-
-    fn keep(&mut self, charts: Vec<(Of, Charted)>) {
-        let made: BTreeSet<Of> = charts.iter().map(|(of, _)| *of).collect();
-        self.asked.retain(|of| !made.contains(of));
-        self.charts.extend(charts);
-        if self.charts.len() > CHARTS_KEPT {
-            let in_view = &self.in_view;
-            self.charts
-                .retain(|of, _| made.contains(of) || in_view.contains(of));
         }
     }
 }
@@ -101,8 +47,16 @@ impl Shelf {
     pub fn set(&self, asked: Asked, known: Known, reached: u64) -> u64 {
         let Asked { start, seed, line } = asked;
         let mut kept = self.lock();
-        let (number, version) = (kept.settings + 1, kept.version);
+        let (number, version) = (kept.given + 1, kept.version);
+        let is_its = |before: &Kept| {
+            let setting = before.setting.as_ref();
+            setting.is_some_and(|setting| Arc::ptr_eq(&setting.start, &start))
+        };
+        let aside = kept.put_aside().filter(|before| is_its(before));
         *kept = Kept {
+            aside,
+            is_new: true,
+            given: number,
             setting: Some(Arc::new(Setting {
                 number,
                 seed,
@@ -128,8 +82,11 @@ impl Shelf {
         if before.line == line {
             return Some(before.number);
         }
-        kept.settings += 1;
-        let number = kept.settings;
+        kept.aside = kept.put_aside();
+        kept.is_new = true;
+        kept.given += 1;
+        kept.settings = kept.given;
+        let number = kept.given;
         kept.setting = Some(Arc::new(Setting {
             number,
             seed: before.seed,
@@ -138,7 +95,6 @@ impl Shelf {
         }));
         let newest = kept.newest.take().or_else(|| kept.at_work.clone());
         kept.newest = newest.or(Some(stands));
-        kept.refused = None;
         drop(kept);
         self.tell();
         Some(number)
@@ -147,7 +103,8 @@ impl Shelf {
     pub fn clear(&self) {
         let mut kept = self.lock();
         *kept = Kept {
-            settings: kept.settings + 1,
+            settings: kept.given + 1,
+            given: kept.given + 1,
             version: kept.version,
             ..Kept::default()
         };
@@ -164,32 +121,15 @@ impl Shelf {
     }
 
     pub fn rewind(&self, second: u64) {
-        let mut kept = self.lock();
-        kept.reached = second;
-        kept.newest.take_if(|known| known.second() > second);
-        until(&mut kept.left_out, second);
-        until(&mut kept.ago, second);
-        kept.first.take_if(|first| first.second > second);
-        kept.refused.take_if(|refused| refused.second > second);
-        let later = |shown: &mut Shown| shown.picture.known.second() > second;
-        kept.ranked.take_if(later);
-        if kept.shown.take_if(later).is_some() {
-            kept.charts.clear();
-        }
+        self.lock().back_to(second);
     }
 
     pub fn hand(&self, known: Known) {
-        let mut kept = self.lock();
-        if let Some(older) = kept.newest.replace(Arc::new(known)) {
-            let an_hour_on = older.second() + AN_HOUR_SECONDS;
-            let is_traced = an_hour_on <= older.hours().close;
-            kept.left_out
-                .insert(older.second(), is_traced.then_some(older));
-        }
+        self.lock().hand(Arc::new(known));
     }
 
     pub fn refuse(&self, refused: Refused) {
-        self.lock().refused = Some(refused);
+        self.lock().refuse(refused);
         self.tell();
     }
 
@@ -210,13 +150,22 @@ impl Shelf {
 
     pub fn drawn(&self, (setting, second): (&Arc<Setting>, u64), drawn: Drawn) {
         let mut kept = self.lock();
+        let is_in_force = kept.settings == setting.number;
+        let known = kept.at_work.take_if(|_| is_in_force);
         if !kept.is_of(setting, second) {
             return;
         }
-        kept.at_work = None;
         kept.left_out.remove(&second);
-        match drawn {
-            Ok((picture, charts)) => {
+        match (refusal(&drawn, second).filter(|_| kept.is_new), drawn) {
+            (Some(refused), _) => {
+                if !kept.is_due() {
+                    kept.failed = Some((setting.number, refused.clone()));
+                    if !kept.give_back(known) {
+                        kept.refuse(refused);
+                    }
+                }
+            }
+            (None, Ok((picture, charts))) => {
                 let edges = &picture.edges;
                 let first = || First {
                     second,
@@ -227,20 +176,19 @@ impl Shelf {
                 let hour = an_hour_on(edges);
                 kept.ago.extend(hour.map(|edges| (second, edges)));
                 kept.show(Arc::clone(setting), Arc::new(picture));
-                kept.refused = None;
+                kept.refused.take_if(|refused| refused.second <= second);
+                (kept.is_new, kept.aside) = (false, None);
                 if kept.ranked.is_none() {
                     kept.ranked = kept.shown.clone();
                 }
                 kept.charts.clear();
                 kept.keep(charts);
             }
-            Err((reason, words)) => {
-                kept.refused = Some(Refused {
-                    reason,
-                    words,
-                    second,
-                });
-            }
+            (None, Err((reason, words))) => kept.refuse(Refused {
+                reason,
+                words,
+                second,
+            }),
         }
         drop(kept);
         self.tell();
@@ -275,14 +223,19 @@ impl Shelf {
 
     pub fn first_of(&self, number: u64) -> Answer<Result<Shown, Refused>> {
         let kept = self.lock();
-        if kept.settings != number {
-            return Answer::Gone;
+        let is_in_force = kept.settings == number;
+        let failed = kept.failed.as_ref().filter(|(of, _)| *of == number);
+        let shown = kept.shown.as_ref();
+        if let Some(shown) = shown.filter(|shown| shown.setting.number == number) {
+            return Answer::Ready(Ok(shown.clone()));
         }
-        let refused = kept.refused.clone().map(Err);
-        let shown = kept.shown.clone();
-        let shown = shown.filter(|shown| shown.setting.number == number);
-        let found = shown.map(Ok).or(refused);
-        found.map_or(Answer::NotYet, Answer::Ready)
+        match failed {
+            Some((_, refused)) if !(is_in_force && kept.is_due()) => {
+                Answer::Ready(Err(refused.clone()))
+            }
+            _ if is_in_force => Answer::NotYet,
+            _ => Answer::Gone,
+        }
     }
 
     pub fn view(&self, asked: &[Of]) -> Answer<View> {
@@ -351,3 +304,7 @@ impl Shelf {
 #[cfg(test)]
 #[path = "../../../../../tests/unit/app/replay/whatif/shelf.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "../../../../../tests/unit/app/replay/whatif/shelf_refused.rs"]
+mod refused_tests;
