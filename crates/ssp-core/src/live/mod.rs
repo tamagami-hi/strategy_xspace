@@ -1,5 +1,6 @@
 pub mod around;
 mod cutting;
+pub mod candles;
 pub mod day;
 pub mod followed;
 pub mod keeper;
