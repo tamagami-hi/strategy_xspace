@@ -145,7 +145,7 @@ export function unknowingText(each: Explained) {
     case 'large_gap':
       return `The paths begin after the gap and do not know of it${each.at_ts === null ? '' : `: a day's movement is counted from ${istTime(each.at_ts + MINUTE_MS)}`}.`
     case 'monthly_expiry':
-      return 'The paths make no difference between a monthly and a weekly expiry.'
+      return 'Up to 15:00 the paths make no difference between a monthly and a weekly expiry. The last half hour they draw by how far it went on earlier monthly expiry days.'
     case 'few_days':
       return 'The paths are drawn from these days, so each of them weighs much, and how far they went says nothing more.'
     case 'halt':

@@ -10,7 +10,7 @@ describe('the invented answers agree with each other', () => {
     const minutes = (PICTURE.closes_ts - PICTURE.minute_ts) / PICTURE.step_ms + 1
     expect(PICTURE.minutes).toBe(minutes)
     for (const { of, edges, middle, lines, grid } of PICTURE.charts) {
-      const lists = [edges.lower, edges.upper, middle, grid.counts, grid.beyond, ...lines.flatMap((line) => line?.values ? [line.values] : [])]
+      const lists = [edges.lower, edges.upper, middle, grid?.counts ?? [], grid?.beyond ?? [], ...lines.flatMap((line) => line?.values ? [line.values] : [])]
       expect([of, ...new Set(lists.map((each) => each.length))]).toEqual([of, minutes])
     }
     expect(READING.time?.if_nothing_moves).toHaveLength(minutes)
@@ -18,7 +18,7 @@ describe('the invented answers agree with each other', () => {
 
   it('counts every path at every minute once', () => {
     for (const { grid, without_a_price: unpriced } of PICTURE.charts) {
-      const counted = grid.counts.map((row, at) => sum(row) + sum(grid.beyond[at]))
+      const counted = grid?.counts.map((row, at) => sum(row) + sum(grid.beyond[at]))
       expect(new Set(counted)).toEqual(new Set([PICTURE.paths - unpriced]))
     }
   })

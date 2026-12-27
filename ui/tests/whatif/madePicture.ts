@@ -1,4 +1,4 @@
-import type { PathLineName, PictureAnswer, PictureChart, RankedPaths, WhatIfPaise } from '../../src/api/types/whatif'
+import type { CountGrid, PathLineName, PictureAnswer, PictureChart, RankedPaths, WhatIfPaise } from '../../src/api/types/whatif'
 
 export const MINUTE = 60_000
 export const OPEN = Date.UTC(2026, 7, 12, 3, 45)
@@ -13,7 +13,7 @@ export function lineOf(line: PathLineName, ...values: WhatIfPaise[]) {
   return { line, values }
 }
 
-export const SPOT_ANSWER: PictureChart = {
+export const SPOT_ANSWER: PictureChart & { grid: CountGrid } = {
   of: 'spot',
   edges: { lower: [10_000, 9_800, 9_700], upper: [10_000, 10_200, 10_300] },
   middle: [10_000, 10_010, 10_020],

@@ -162,7 +162,7 @@ export interface PictureChart {
   edges: PathEdges
   middle: readonly WhatIfPaise[]
   lines: readonly (PathLine | null)[]
-  grid: CountGrid
+  grid: CountGrid | null
   beyond_traded_strikes: boolean
   without_a_price: number
   pivots: PivotLevels | null
@@ -234,7 +234,7 @@ export interface PictureAnswer {
   charts: readonly PictureChart[]
   first: ({ minute_ts: number } & PathEdges) | null
   ago: { after_ms: number; from_ts: number | null } & PathEdges
-  expected: { options_percent: number | null; half_of_the_paths_percent: number | null; further_apart_than_95_of_100_days: boolean | null }
+  expected: { options_percent: number | null; half_of_the_paths_percent: number | null; further_apart_than_95_of_100_days: boolean | null; missing?: Missing }
   halted: { paths: number; from_ts: number | null }
   turns: WhatIfTurns | null
   explained?: readonly Explained[] | null

@@ -8,6 +8,7 @@ export const NO_PICTURE_WORDS = {
   no_minute: 'no minute of the day has ended there, or none is left after it',
   another_day: 'its prices are those of another day',
   not_drawn: 'drawing it failed',
+  minutes_missing: 'too many of the minutes before it are missing',
 } as const
 
 const WORDS: Partial<Record<WhatIfReason, string>> = {
@@ -28,6 +29,12 @@ const WORDS: Partial<Record<WhatIfReason, string>> = {
   prices_not_passed: "the rule's prices have not passed their test",
   not_judged_yet: 'it has not been held against past days yet',
   paths_not_judged_yet: 'the paths have not been held against past days yet',
+  past_the_expiry: 'the next hour of trading goes beyond the expiry',
+  under_30_minutes_left: 'under 30 minutes are left, and nothing was measured for so short a time',
+  a_traded_price: 'real prices are trades, so no spread stands beside them',
+  no_range: 'a number of the rule has no range',
+  not_traded: 'it did not trade in that minute',
+  one_with_time: 'after 15:00 of an expiry day it stands in one with time',
   part_of_the_settlement_is_known: 'in the last half hour part of the settlement is known',
 }
 

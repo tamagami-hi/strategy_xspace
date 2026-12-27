@@ -91,7 +91,7 @@ describe('what stands behind a warning', () => {
   it.each([
     [ELECTION, 'Election day', 'The votes of a general election are counted today, from 08:00, before the market opens.', 'The paths do not know that votes are counted. Of the 640 past days they are drawn from 1 was an election day.'],
     [GAP, 'Large gap', 'NIFTY opened 1.3% below the evening before, 1.9 times a usual night.', "The paths begin after the gap and do not know of it: a day's movement is counted from 09:16."],
-    [MONTHLY, 'Monthly expiry', 'Monthly expiry: the settlement is made in the last half hour, from 15:00.', 'The paths make no difference between a monthly and a weekly expiry.'],
+    [MONTHLY, 'Monthly expiry', 'Monthly expiry: the settlement is made in the last half hour, from 15:00.', 'Up to 15:00 the paths make no difference between a monthly and a weekly expiry. The last half hour they draw by how far it went on earlier monthly expiry days.'],
     [LAST_HOUR, 'The last hour of an expiry day', 'The last hour of a weekly expiry day.', "The prices of this hour were judged by no mark. The figures here are the index's alone."],
     [LAST_HALF_HOUR, 'The last half hour of an expiry day', 'The last half hour of a monthly expiry day.', "The prices of this hour were judged by no mark. The figures here are the index's alone."],
     [FEW, 'Few days', 'India VIX stands at 28.40. Only 93 past days with as much time left had one near it.', 'The paths are drawn from these days, so each of them weighs much, and how far they went says nothing more.'],

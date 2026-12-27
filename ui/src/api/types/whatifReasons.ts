@@ -14,6 +14,7 @@ export type WhatIfRefusedReason =
   | 'no_minute'
   | 'another_day'
   | 'not_drawn'
+  | 'minutes_missing'
 export type WhatIfReason =
   | WhatIfRefusedReason
   | 'day_before_not_held'
@@ -42,4 +43,9 @@ export type WhatIfReason =
   | 'no_added_line'
   | 'out_of_reach'
   | 'part_of_the_settlement_is_known'
+  | 'past_the_expiry'
+  | 'under_30_minutes_left'
+  | 'a_traded_price'
+  | 'no_range'
+  | 'not_traded'
 export type Missing = Readonly<Partial<Record<string, WhatIfReason>>>

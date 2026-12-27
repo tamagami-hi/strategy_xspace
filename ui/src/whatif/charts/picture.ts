@@ -117,11 +117,11 @@ function timedEdges(edges: PathEdges, first: number | null, step: number): Timed
 
 export function drawingOf(answer: PictureAnswer, source: ChartSource): Drawing | null {
   const part = partOf(answer, source)
-  if (part === undefined || reasonOf(part.missing) !== undefined) {
+  const grid = part?.grid ?? null
+  if (part === undefined || grid === null || reasonOf(part.missing) !== undefined) {
     return null
   }
   const { minute_ts: minute, step_ms: step, first, ago } = answer
-  const { grid } = part
   const unit = unitOf(source)
   const isSpot = source.kind === 'spot'
   return {

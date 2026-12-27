@@ -17,7 +17,7 @@ type Counted = EventStretch & { middle_times: number }
 
 const OF_THE_PRICES: readonly EventKind[] = ['last_hour_of_expiry', 'last_half_hour_of_expiry']
 const LAST_HOUR: Said = ['The last hour of an expiry day', ' was judged by no mark: nothing vouches for these prices.']
-const MONTHLY: Said = ['Monthly expiry', ": its last half hour moves further than a weekly one's, and these paths do not know that yet."]
+const MONTHLY: Said = ['Monthly expiry', ": its last half hour moves further than a weekly one's. The paths draw it so, and that has not passed its test yet."]
 
 function countedIn({ stretches }: Explained, by: EventStretch['by']) {
   return stretches.find((each): each is Counted => each.by === by && each.middle_times !== null)

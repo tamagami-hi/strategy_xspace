@@ -47,10 +47,18 @@ describe('priced in against what came', () => {
     expect(await screen.findByText(FAR)).toBeVisible()
   })
 
-  it.each([
+  it.each<[Partial<typeof PICTURE.expected>, string]>([
     [{ options_percent: null }, 'What the options price from 15:00 to the close is unknown. Half of the paths stay within ±0.27%.'],
     [{ half_of_the_paths_percent: null }, 'From 15:00 the options price ±0.52% to the close. How far half of the paths stay is unknown.'],
     [{ further_apart_than_95_of_100_days: null }, 'Whether the two lie far apart for a past day is unknown.'],
+    [
+      { further_apart_than_95_of_100_days: null, missing: { further_apart_than_95_of_100_days: 'under_30_minutes_left' } },
+      'Whether the two lie far apart for a past day is unknown: under 30 minutes are left, and nothing was measured for so short a time.',
+    ],
+    [
+      { options_percent: null, half_of_the_paths_percent: null, missing: { options_percent: 'no_smile', half_of_the_paths_percent: 'no_smile' } },
+      'What the options price from 15:00 to the close and how far half of the paths stay is unknown: no option around the index traded at this minute.',
+    ],
   ])('says what is unknown: %o', async (changed, said) => {
     openWhy({}, expected(changed))
     expect(await screen.findByText(said)).toBeVisible()

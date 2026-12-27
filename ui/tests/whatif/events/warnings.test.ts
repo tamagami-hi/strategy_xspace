@@ -20,7 +20,7 @@ describe('the short warnings in the frame of a chart', () => {
     ['an RBI day without its minute', RBI_WITHOUT_A_MINUTE, 'The RBI decides today: these paths do not know it. Look at the earlier ones.'],
     ['an election day', ELECTION, 'The votes are counted today: these paths do not know it. Look at the earlier ones.'],
     ['a large gap', GAP, 'Large gap this morning: 41 such days in the history.'],
-    ['a monthly expiry', MONTHLY, "Monthly expiry: its last half hour moves further than a weekly one's, and these paths do not know that yet."],
+    ['a monthly expiry', MONTHLY, "Monthly expiry: its last half hour moves further than a weekly one's. The paths draw it so, and that has not passed its test yet."],
     ['few days', FEW, 'Few days: this rests on 93 past days.'],
     ['halts', HALT, '3 of 2,000 paths reach a trading halt.'],
   ])("say the plan's sentence for %s, with the answer's count", (_, explained, words) => {

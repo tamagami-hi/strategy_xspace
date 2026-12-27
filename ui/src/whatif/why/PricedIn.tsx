@@ -11,18 +11,28 @@ import { useReading } from '../useReading'
 
 const HOW_FAR = 'How many times what the options priced each line moved:'
 const FAR = 'The two lie further apart than on 95 of 100 past days: then the options know of something history does not.'
-const FAR_UNKNOWN = `Whether the two lie far apart for a past day is ${UNKNOWN}.`
+const FAR_UNKNOWN = `Whether the two lie far apart for a past day is ${UNKNOWN}`
+const IS_FAR = 'further_apart_than_95_of_100_days'
+
+type Expected = PictureAnswer['expected']
 
 function percent(value: number) {
   return `${value.toFixed(2)}%`
 }
 
+function because({ missing = {} }: Expected, field: string) {
+  return missing[field] === undefined ? '.' : `: ${whyMissing(missing, field)}.`
+}
+
 function expectedText({ minute_ts: minute, expected }: PictureAnswer) {
   const { options_percent: options, half_of_the_paths_percent: half } = expected
   const from = istTime(minute)
+  if (options === null && half === null) {
+    return `What the options price from ${from} to the close and how far half of the paths stay is ${UNKNOWN}${because(expected, 'options_percent')}`
+  }
   return [
-    options === null ? `What the options price from ${from} to the close is ${UNKNOWN}.` : `From ${from} the options price ±${percent(options)} to the close.`,
-    half === null ? `How far half of the paths stay is ${UNKNOWN}.` : `Half of the paths stay within ±${percent(half)}.`,
+    options === null ? `What the options price from ${from} to the close is ${UNKNOWN}${because(expected, 'options_percent')}` : `From ${from} the options price ±${percent(options)} to the close.`,
+    half === null ? `How far half of the paths stay is ${UNKNOWN}${because(expected, 'half_of_the_paths_percent')}` : `Half of the paths stay within ±${percent(half)}.`,
   ].join(' ')
 }
 
@@ -59,7 +69,7 @@ export function PricedIn({ replay, picture, offered, isInView }: { replay: strin
     <>
       <p>{expectedText(picture)}</p>
       {isFar === true && <p className={styles.held}>{FAR}</p>}
-      {isFar === null && <p className={styles.small}>{FAR_UNKNOWN}</p>}
+      {isFar === null && <p className={styles.small}>{`${FAR_UNKNOWN}${because(picture.expected, IS_FAR)}`}</p>}
       <p>{HOW_FAR}</p>
       <ul className={styles.came}>
         {offered.map((line) => (
