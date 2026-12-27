@@ -1,5 +1,7 @@
 use super::*;
 
+const NEXT_MORNING: usize = 22 * 60 + 45;
+
 #[tokio::test(flavor = "multi_thread")]
 async fn after_a_restart_the_last_picture_is_drawn_again_and_the_archive_s_day_is_compared() {
     let morning = Morning::at(LATE).await;
@@ -46,5 +48,12 @@ async fn after_a_restart_the_last_picture_is_drawn_again_and_the_archive_s_day_i
         assert!(began.elapsed() < LONG, "{}", morning.status().await);
         tokio::time::sleep(BETWEEN_LOOKS).await;
     }
-    morning.app.stop().await;
+    let next_day = morning.restarted(NEXT_MORNING).await;
+    let opened = next_day.open(&next_day.ann).await;
+    assert_eq!(opened["live"]["snapshot"], true);
+    let id = opened["replay_id"].as_str().unwrap().to_string();
+    let on = (&next_day.ann, id.as_str());
+    let kept = next_day.on(Method::GET, on, of, Value::Null).await.body;
+    assert_eq!(kept["charts"], before["charts"]);
+    next_day.app.stop().await;
 }

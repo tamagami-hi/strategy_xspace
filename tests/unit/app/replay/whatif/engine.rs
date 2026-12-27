@@ -1,7 +1,8 @@
 use super::*;
 use crate::replay::whatif::installed::tests::Ready;
+use crate::replay::whatif::whatif_days::ends;
 use crate::replay::whatif::whatif_files::strikes;
-use crate::replay::whatif::whatif_world::{OPENS_AT, ends};
+use crate::replay::whatif::whatif_world::OPENS_AT;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
 use ssp_core::candles::replay_day::CandleReplayDay;

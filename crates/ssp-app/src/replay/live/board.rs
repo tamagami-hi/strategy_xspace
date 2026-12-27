@@ -134,17 +134,15 @@ impl Board {
         &self,
         pool: &PgPool,
         installed: &Arc<Installed>,
-        (today, expiry): (Date, Date),
+        expiry: Date,
     ) -> Result<Arc<Start>, StartError> {
         let mut held = self.start.lock().await;
-        let may_start = installed.may_start(self.date, Some(today));
-        if let Some(start) = held.as_ref().filter(|_| may_start) {
+        if let Some(start) = held.as_ref() {
             return Ok(Arc::clone(start));
         }
         let rows = Rows::read(pool).await?;
-        let (installed, dates) = (Arc::clone(installed), (self.date, today));
-        let made = move || installed.start_live(&rows, dates, expiry);
-        let made = tokio::task::spawn_blocking(made);
+        let (installed, date) = (Arc::clone(installed), self.date);
+        let made = tokio::task::spawn_blocking(move || installed.start(&rows, date, expiry));
         let made = made.await?;
         self.held().refused = made.as_ref().err().map(NoStart::name);
         let start = Arc::new(made?);

@@ -3,7 +3,7 @@ use crate::replay::whatif::engine::{Base, Picture};
 use crate::replay::whatif::installed::tests::Ready;
 use crate::replay::whatif::kept::CHARTS_KEPT;
 use crate::replay::whatif::side::Played;
-use crate::replay::whatif::whatif_world::ends;
+use crate::replay::whatif::whatif_days::ends;
 use ssp_core::archive::chain::columns::{Column, PriceField};
 use ssp_core::archive::layout::Underlying;
 use ssp_core::candles::replay_day::CandleReplayDay;

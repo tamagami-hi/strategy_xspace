@@ -13,13 +13,12 @@ use crate::whatif::days::Index;
 use crate::whatif::held::Tables;
 use crate::whatif::lock::Question;
 use crate::whatif::looking::IndexLent;
-use crate::whatif::looking::LiveDate;
+use crate::whatif::looking::LaterDay;
 use crate::whatif::past_file::read_past;
 use crate::whatif::played::Closes;
 use crate::whatif::spot::tests::sessions;
-use crate::whatif::whatif_world::{
-    DAY, EXPIRY, RUNNING, RUNNING_EXPIRY, World, dates_to, ends, ends_on, holidays, levels, rule,
-};
+use crate::whatif::whatif_days::{LATER, RUNNING, RUNNING_EXPIRY, ends};
+use crate::whatif::whatif_world::{DAY, EXPIRY, World, dates_to, ends_on, holidays, levels, rule};
 use time::macros::date;
 
 const FORM: Form = Form {
@@ -207,8 +206,8 @@ fn a_running_day_starts_from_the_index_and_india_vix_of_the_locked_days_before_i
         let held = Held::of(World::running(date, RUNNING_EXPIRY));
         assert!(!held.world.candles().join("1MIN/CHAIN").exists());
         let day = (date, RUNNING_EXPIRY);
-        let running = LiveDate::of(Index::Nifty, date, Some(date)).unwrap();
-        let start = held.asked(Asks::ToFollow(running), day).unwrap();
+        let running = LaterDay::of(Index::Nifty, date).unwrap();
+        let start = held.asked(Asks::ToStartLater(running), day).unwrap();
         assert_eq!((start.day.date, start.day.days_left), (date, days_left));
         assert!(start.behind.knows_lately() && start.behind.alike().len() > 100);
         let volume = Column::Quantity(crate::archive::chain::columns::QuantityField::Volume);
@@ -220,8 +219,8 @@ fn a_running_day_starts_from_the_index_and_india_vix_of_the_locked_days_before_i
         assert_eq!(known.evening().index, evening);
         assert_eq!(start.pivots.as_ref().unwrap().session, before);
         let another = date.next_day().unwrap();
-        let another = LiveDate::of(Index::Nifty, another, Some(another)).unwrap();
-        let another = held.asked(Asks::ToFollow(another), day);
+        let another = LaterDay::of(Index::Nifty, another).unwrap();
+        let another = held.asked(Asks::ToStartLater(another), day);
         assert_eq!(another.unwrap_err(), NoStart::Locked(date));
         let plain = held.asked(Asks::ToStart(&Answered::default()), day);
         let its_evening = plain.map(|start| start.pivots.unwrap().session);
@@ -230,6 +229,27 @@ fn a_running_day_starts_from_the_index_and_india_vix_of_the_locked_days_before_i
             true => assert_eq!(its_evening.unwrap_err(), NoStart::Locked(shut)),
             false => assert_eq!(its_evening.unwrap(), before),
         }
+    }
+}
+
+#[test]
+fn every_day_after_the_lock_starts_after_its_close_by_the_minute_and_by_the_second() {
+    let held = Held::of(World::after_the_lock());
+    let volume = Column::Quantity(crate::archive::chain::columns::QuantityField::Volume);
+    let (candles, archive) = (held.world.candles(), held.world.archive());
+    for (date, expiry) in LATER {
+        let later = LaterDay::of(Index::Nifty, date).unwrap();
+        let start = held.asked(Asks::ToStartLater(later), (date, expiry));
+        let start = start.unwrap();
+        let days_alike = start.behind.alike().len();
+        assert!(start.behind.knows_lately() && days_alike > 100, "{date}");
+        let before = *dates_to(date.previous_day().unwrap()).last().unwrap();
+        assert_eq!(start.pivots.as_ref().unwrap().session, before);
+        let minutes = CandleReplayDay::open_index(&candles, nifty(), date, &[LTP]).unwrap();
+        let seconds = DayColumns::open(&archive, nifty(), date, &[LTP, volume]).unwrap();
+        let known = start.known(&minutes, ends_on(date, 31)).unwrap();
+        assert_eq!(start.known(&seconds, ends_on(date, 31)).unwrap(), known);
+        assert_eq!(known.evening().index, levels(before)[375] as f64 / 100.0);
     }
 }
 

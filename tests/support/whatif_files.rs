@@ -1,4 +1,4 @@
-use super::whatif_world::{DAY, EXPIRY, MINUTE, OPENS_AT, VIX, ends, ends_on, open_of};
+use super::whatif_world::{DAY, EXPIRY, MINUTE, OPENS_AT, VIX, ends_on, open_of};
 use ssp_core::archive::chain::columns::Side;
 use ssp_core::clock::unix_second;
 use ssp_core::greeks::black76;
@@ -152,26 +152,30 @@ impl<'a> Made<'a> {
     }
 
     pub fn write_chain(&self, candles: &Path) {
-        let header = started("candle-chain", 1, DAY)
+        self.write_chain_of((DAY, EXPIRY), candles);
+    }
+
+    pub fn write_chain_of(&self, (date, expiry): (Date, Date), candles: &Path) {
+        let header = started("candle-chain", 1, date)
             .text("NSE")
             .text("NIFTY")
-            .text(&EXPIRY.to_string())
+            .text(&expiry.to_string())
             .text("fyers")
             .text("NSE:NIFTY50-INDEX")
             .text("NSE:INDIAVIX-INDEX")
             .number(OPENS_AT);
         let frames = self.levels.windows(2).enumerate().map(|(minute, two)| {
-            let of = |side| premiums(EXPIRY, side, two[1], ends(minute as u64 + 1));
+            let of = |side| premiums(expiry, side, two[1], ends_on(date, minute as u64 + 1));
             let (calls, puts) = (of(Side::Call), of(Side::Put));
-            frame_of(DAY, minute)
+            frame_of(date, minute)
                 .candle(two[0], two[1])
                 .candle((self.vix)(minute), (self.vix)(minute + 1))
                 .cells(&calls, &calls)
                 .numbers(&strikes())
                 .cells(&puts, &puts)
         });
-        let folder = format!("1MIN/CHAIN/NSE/NIFTY/{}", DAY.year());
-        write(&candles.join(folder), DAY, header, frames);
+        let folder = format!("1MIN/CHAIN/NSE/NIFTY/{}", date.year());
+        write(&candles.join(folder), date, header, frames);
     }
 
     pub fn write_seconds(&self, archive: &Path) {

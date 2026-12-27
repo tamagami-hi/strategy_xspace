@@ -151,6 +151,10 @@ pub(crate) mod made;
 pub(crate) mod quoted;
 
 #[cfg(test)]
+#[path = "../../../../tests/support/whatif_days.rs"]
+pub(crate) mod whatif_days;
+
+#[cfg(test)]
 #[path = "../../../../tests/support/whatif_files.rs"]
 mod whatif_files;
 

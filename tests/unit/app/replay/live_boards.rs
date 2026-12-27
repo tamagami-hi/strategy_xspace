@@ -2,7 +2,7 @@ use super::*;
 use crate::live::settings::LiveSetup;
 use crate::replay::whatif::installed::tests::Ready;
 use crate::replay::whatif::live_world::{ends, nifty, recorded};
-use crate::replay::whatif::whatif_world::RUNNING as DAY;
+use crate::replay::whatif::whatif_days::RUNNING as DAY;
 use serde_json::json;
 
 fn board(date: Date) -> Arc<Board> {

@@ -5,7 +5,7 @@ use crate::candles::error::CandleFileError;
 use crate::candles::replay_day::CandleReplayDay;
 use crate::tables::SessionRow;
 use crate::whatif::answered::Answered;
-use crate::whatif::days::{FOLLOWED_FROM, Index, Lock, TradingDays};
+use crate::whatif::days::{Index, LOCKED_TO, Lock, TradingDays};
 use crate::whatif::judge::NoDay;
 use crate::whatif::known::Evening;
 use crate::whatif::lock::{OpenedDay, Permit, spot_of, vix_of};
@@ -36,12 +36,12 @@ pub enum Asks<'a> {
     ToLook,
     ToJudge,
     ToStart(&'a Answered),
-    ToFollow(LiveDate),
+    ToStartLater(LaterDay),
     Opened(&'a Opened),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LiveDate {
+pub struct LaterDay {
     index: Index,
     date: Date,
 }
@@ -85,20 +85,10 @@ impl ToLookAt {
     }
 }
 
-impl LiveDate {
-    pub fn of(index: Index, date: Date, today: Option<Date>) -> Option<Self> {
-        let is_followed = index == Index::Nifty && date >= FOLLOWED_FROM;
-        let may = Some(date) == today || Lock::on(index, date).is_none();
-        (is_followed && may).then_some(Self { index, date })
-    }
-
-    pub fn date(self) -> Date {
-        self.date
-    }
-
-    fn lends(self, index: Index, date: Date) -> bool {
-        let days = INDEX_AND_VIX_FROM..self.date;
-        index == self.index && index == Index::Nifty && days.contains(&date)
+impl LaterDay {
+    pub fn of(index: Index, date: Date) -> Option<Self> {
+        let is_later = index == Index::Nifty && date > LOCKED_TO;
+        is_later.then_some(Self { index, date })
     }
 }
 
@@ -113,7 +103,7 @@ impl Asks<'_> {
             Self::ToLook => ToLookAt::day(index, date).is_some(),
             Self::ToJudge => Lock::on(index, date).is_none(),
             Self::ToStart(answered) => answered.may_start(index, date),
-            Self::ToFollow(running) => (running.index, running.date) == (index, date),
+            Self::ToStartLater(day) => (day.index, day.date) == (index, date),
             Self::Opened(opened) => opens(opened, index, date),
         }
     }
@@ -123,10 +113,9 @@ impl IndexLent {
     pub fn of(index: Index, date: Date, asks: Asks<'_>) -> Option<Self> {
         let days = INDEX_AND_VIX_FROM..=INDEX_AND_VIX_TO;
         let lent = match asks {
-            Asks::ToLook => index == Index::Nifty && days.contains(&date),
+            Asks::ToLook | Asks::ToStartLater(_) => index == Index::Nifty && days.contains(&date),
             Asks::ToJudge => false,
             Asks::ToStart(answered) => answered.may_start(index, date),
-            Asks::ToFollow(running) => running.lends(index, date),
             Asks::Opened(opened) => opens(opened, index, date),
         };
         let may = lent || Lock::on(index, date).is_none();

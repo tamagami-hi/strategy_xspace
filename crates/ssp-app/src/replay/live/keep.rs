@@ -5,7 +5,6 @@ use crate::replay::live::boards::Boards;
 use crate::replay::live::record::Record;
 use crate::replay::whatif::installed::{Installed, WhatIf};
 use sqlx::PgPool;
-use ssp_core::archive::chain::header::IST;
 use ssp_core::archive::layout::{Underlying, chain_day_files};
 use ssp_core::live::archived::archived_day;
 use std::path::{Path, PathBuf};
@@ -80,8 +79,7 @@ impl Keeper {
         let Some(board) = on.await? else {
             return Ok(());
         };
-        let today = self.clock.now().to_offset(IST).date();
-        board.start(&self.pool, installed, (today, expiry)).await?;
+        board.start(&self.pool, installed, expiry).await?;
         Ok(())
     }
 }

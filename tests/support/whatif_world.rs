@@ -18,18 +18,14 @@ use time::{Date, Weekday};
 
 pub const DAY: Date = date!(2026 - 08 - 28);
 pub const EXPIRY: Date = date!(2026 - 09 - 01);
-pub const RUNNING: Date = date!(2026 - 12 - 28);
-pub const RUNNING_EXPIRY: Date = date!(2026 - 12 - 29);
 pub const MINUTE: u64 = 60;
 pub const INDEX_MINUTES: usize = 360;
 pub const OPENS_AT: i64 = 2_500_000;
 pub const VIX: i64 = 1_400;
 pub const WHOLE: usize = 375;
 const OPTION_MINUTES: usize = 385;
-const SHUT_FROM: Date = date!(2026 - 09 - 01);
 const HOLIDAY: Date = date!(2026 - 12 - 25);
-const FIRST: Date = date!(2025 - 09 - 01);
-const EARLIEST: Date = date!(2022 - 10 - 03);
+pub const FIRST: Date = date!(2025 - 09 - 01);
 const AUCTIONS_FROM: Date = date!(2026 - 08 - 03);
 const A_MINUTE: f64 = 0.0032;
 const TILT: f64 = -0.07;
@@ -37,10 +33,6 @@ const HEIGHT: f64 = 0.0085;
 
 pub fn open_of(date: Date) -> u64 {
     unix_second(date, time!(9:15))
-}
-
-pub fn ends(minute: u64) -> u64 {
-    ends_on(DAY, minute)
 }
 
 pub fn ends_on(date: Date, minute: u64) -> u64 {
@@ -55,7 +47,7 @@ pub fn dates_to(last: Date) -> Vec<Date> {
     dates_between(FIRST, last)
 }
 
-fn dates_between(first: Date, last: Date) -> Vec<Date> {
+pub fn dates_between(first: Date, last: Date) -> Vec<Date> {
     let every = std::iter::successors(Some(first), |date| date.next_day());
     every
         .take_while(|date| *date <= last)
@@ -64,11 +56,12 @@ fn dates_between(first: Date, last: Date) -> Vec<Date> {
 }
 
 pub fn holidays() -> Vec<HolidayRow> {
-    vec![HolidayRow {
-        date: HOLIDAY,
+    let holiday = |date| HolidayRow {
+        date,
         exchange: Exchange::Nse,
         kind: DayKind::Holiday,
-    }]
+    };
+    [HOLIDAY, date!(2027 - 01 - 26)].map(holiday).to_vec()
 }
 
 pub fn levels(date: Date) -> Vec<i64> {
@@ -216,19 +209,7 @@ impl World {
         world
     }
 
-    pub fn running(date: Date, expiry: Date) -> Self {
-        let before = dates_between(EARLIEST, date.previous_day().unwrap());
-        let is_past = |date: &&Date| match date.year() {
-            2022 | 2023 => true,
-            _ => (FIRST..SHUT_FROM).contains(*date),
-        };
-        let past: Vec<Date> = before.iter().filter(is_past).copied().collect();
-        let world = Self::held(&before, &past);
-        Made::of(&levels(date)).write_seconds_of((date, expiry), &world.archive());
-        world
-    }
-
-    fn held(dates: &[Date], past: &[Date]) -> Self {
+    pub fn held(dates: &[Date], past: &[Date]) -> Self {
         let world = Self {
             root: tempfile::tempdir().unwrap(),
         };

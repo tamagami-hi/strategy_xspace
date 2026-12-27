@@ -57,9 +57,11 @@ impl Ground {
     pub fn reads(&self, date: Date) -> bool {
         let hours = Hours::of(&self.sessions, self.index, date);
         let rate = rate_in_force(&self.rates, date);
-        let evening = self.trading.before(date);
+        let trading = self.trading.going_on(date);
+        let evening = trading.before(date);
+        let evening = evening.filter(|evening| self.trading.holds(*evening));
         let around = hours.is_some() && rate.is_some() && evening.is_some();
-        around && self.trading.holds(date) && self.past.knows(date).is_ok()
+        around && trading.holds(date) && self.past.knows(date).is_ok()
     }
 
     pub fn trading(&self) -> &TradingDays {

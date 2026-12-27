@@ -8,6 +8,7 @@ use crate::whatif::made::weekdays;
 use crate::whatif::openings::open;
 use crate::whatif::openings::tests::asked;
 use crate::whatif::played::tests::{by_the_second, open_of, seconds_day};
+use time::Month;
 
 const WEDNESDAY: Date = date!(2021 - 01 - 06);
 const TUESDAY: Date = date!(2021 - 01 - 05);
@@ -40,35 +41,33 @@ fn of_the_week_before_the_index_and_india_vix_alone_are_lent() {
 }
 
 #[test]
-fn a_live_day_is_open_while_it_is_today_and_lends_the_index_of_the_days_before_it() {
-    let (monday, tuesday) = (date!(2026 - 12 - 28), date!(2026 - 12 - 29));
-    let on = |index, date| LiveDate::of(index, date, Some(date));
-    for later in [Some(tuesday), None] {
-        let is_free = Lock::on(Index::Nifty, monday).is_none();
-        assert_eq!(LiveDate::of(Index::Nifty, monday, later).is_some(), is_free);
-    }
+fn a_day_after_the_lock_is_lent_the_index_of_its_last_week_and_nothing_else() {
+    let of = |index, date| LaterDay::of(index, date);
     for shut in [
         date!(2026 - 12 - 24),
         date!(2026 - 09 - 01),
+        date!(2026 - 08 - 28),
         date!(2024 - 06 - 04),
     ] {
-        assert_eq!(on(Index::Nifty, shut), None, "{shut}");
+        assert_eq!(of(Index::Nifty, shut), None, "{shut}");
     }
+    let monday = date!(2026 - 12 - 28);
     for index in [Index::Sensex, Index::Banknifty, Index::Finnifty] {
-        assert_eq!(on(index, monday), None, "{index:?}");
+        assert_eq!(of(index, monday), None, "{index:?}");
     }
-    assert_eq!(on(Index::Nifty, date!(2026 - 08 - 28)), None);
-    for running in [monday, tuesday, date!(2027 - 01 - 04)] {
-        let asks = Asks::ToFollow(on(Index::Nifty, running).unwrap());
-        assert!(asks.may_start(Index::Nifty, running));
-        assert!(!asks.may_start(Index::Nifty, running.previous_day().unwrap()));
-        assert!(!asks.may_start(Index::Sensex, running));
-        let lent = |date: Date| IndexLent::of(Index::Nifty, date, asks).is_some();
-        assert!(lent(date!(2026 - 12 - 18)) && lent(running.previous_day().unwrap()));
-        assert!(lent(date!(2026 - 08 - 31)) && !lent(date!(2026 - 12 - 17)));
-        assert!(!lent(date!(2024 - 06 - 04)));
-        assert!(IndexLent::of(Index::Sensex, date!(2026 - 12 - 24), asks).is_none());
-        assert!(IndexLent::of(Index::Banknifty, date!(2026 - 12 - 24), asks).is_none());
+    for later in [monday, date!(2026 - 12 - 31), date!(2027 - 01 - 04)] {
+        let asks = Asks::ToStartLater(of(Index::Nifty, later).unwrap());
+        assert!(asks.may_start(Index::Nifty, later));
+        assert!(!asks.may_start(Index::Nifty, later.next_day().unwrap()));
+        assert!(!asks.may_start(Index::Sensex, later));
+        let lent = |index, date: Date| IndexLent::of(index, date, asks).is_some();
+        let week =
+            [18, 21, 22, 23, 24].map(|day| Date::from_calendar_date(2026, Month::December, day));
+        assert!(week.iter().all(|date| lent(Index::Nifty, date.unwrap())));
+        assert!(!lent(Index::Nifty, date!(2026 - 12 - 17)));
+        assert!(!lent(Index::Nifty, date!(2024 - 06 - 04)));
+        assert!(!lent(Index::Sensex, date!(2026 - 12 - 24)));
+        assert!(!lent(Index::Banknifty, date!(2026 - 12 - 24)));
     }
 }
 

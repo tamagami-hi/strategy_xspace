@@ -8,8 +8,7 @@ use time::macros::date;
 
 const LOCKED_YEAR: i32 = 2024;
 const LOCKED_FROM: Date = date!(2026 - 09 - 01);
-pub(super) const FOLLOWED_FROM: Date = date!(2026 - 12 - 28);
-const LOCKED_TO: Date = date!(2026 - 12 - 24);
+pub(super) const LOCKED_TO: Date = date!(2026 - 12 - 24);
 pub(super) const READ_FOR_STUDY: [Date; 6] = [
     date!(2026 - 10 - 27),
     date!(2026 - 12 - 18),

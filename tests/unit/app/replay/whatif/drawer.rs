@@ -56,7 +56,7 @@ fn a_session_that_has_new_work_at_once_waits_until_the_others_have_had_their_tur
 }
 
 fn shelf_minute(at: usize) -> u64 {
-    crate::replay::whatif::whatif_world::ends(302 + at as u64)
+    crate::replay::whatif::whatif_days::ends(302 + at as u64)
 }
 
 #[test]

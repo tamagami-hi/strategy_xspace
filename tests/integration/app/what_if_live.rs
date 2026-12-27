@@ -1,15 +1,16 @@
 use crate::app::{Auth, Reply, TestApp};
-use crate::live_file::record_until;
 use crate::replays::REPLAYS;
-use crate::whatif_world::{RUNNING as DAY, RUNNING_EXPIRY as EXPIRY, World, ends_on};
+use crate::whatif_days::{RUNNING as DAY, RUNNING_EXPIRY as EXPIRY};
+use crate::whatif_world::{World, ends_on};
 use reqwest::Method;
 use serde_json::{Value, json};
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tempfile::TempDir;
 use time::{Date, OffsetDateTime};
 
+use disk::Disk;
+
+mod disk;
 mod no_weighting;
 mod restart;
 mod running_day;
@@ -38,55 +39,6 @@ fn ends(minute: u64) -> u64 {
 fn on(day: Date, minute: usize) -> OffsetDateTime {
     let second = ends_on(day, minute as u64) + 2;
     OffsetDateTime::from_unix_timestamp(second as i64).unwrap()
-}
-
-struct Disk {
-    day: Date,
-    world: Arc<World>,
-    folders: TempDir,
-}
-
-impl Disk {
-    fn new() -> Self {
-        static HELD: Mutex<Weak<World>> = Mutex::new(Weak::new());
-        let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
-        let world = held.upgrade();
-        let world = world.unwrap_or_else(|| Arc::new(World::running(DAY, EXPIRY)));
-        *held = Arc::downgrade(&world);
-        Self::of(DAY, world)
-    }
-
-    fn running(day: Date, expiry: Date) -> Self {
-        Self::of(day, Arc::new(World::running(day, expiry)))
-    }
-
-    fn of(day: Date, world: Arc<World>) -> Self {
-        let folders = tempfile::tempdir().unwrap();
-        for name in ["running", "archive/INDICES/NIFTY", "data"] {
-            std::fs::create_dir_all(folders.path().join(name)).unwrap();
-        }
-        Self {
-            day,
-            world,
-            folders,
-        }
-    }
-
-    fn at(&self, name: &str) -> PathBuf {
-        self.folders.path().join(name)
-    }
-
-    fn record_until(&self, minute: usize) {
-        let from = (self.world.archive(), self.day);
-        record_until((&from.0, from.1), &self.at("running"), minute);
-    }
-
-    fn archive_the_day(&self) {
-        let file = format!("INDICES/NIFTY/{}.bin.zst", self.day);
-        let whole = self.world.archive().join(&file);
-        std::fs::copy(whole, self.at("archive").join(file)).unwrap();
-        std::fs::remove_dir_all(self.at("running/INDICES")).unwrap();
-    }
 }
 
 struct Morning {
@@ -361,7 +313,10 @@ async fn what_cannot_be_opened_says_its_state_and_after_the_close_the_last_pictu
         .await
         .body;
     let last = ((close - ends(0)) / 60) as usize;
-    morning.go_on(LATE, last).await;
+    let between = LATE + 20;
+    morning.go_on(LATE, between).await;
+    morning.on(Method::GET, on, "", Value::Null).await;
+    morning.go_on(between, last).await;
     let began = Instant::now();
     while morning.on(Method::GET, on, "", Value::Null).await.body["playing"] == json!(true) {
         assert!(began.elapsed() < LONG);

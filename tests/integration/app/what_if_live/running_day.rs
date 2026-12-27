@@ -1,5 +1,6 @@
 use super::*;
 use crate::replays::scans_seen;
+use crate::whatif_days::LATER;
 
 const OFFER: &str = "/api/v1/what-if/offer?underlying=NIFTY";
 
@@ -50,5 +51,48 @@ async fn once_it_is_archived_the_day_that_ran_live_is_started_like_any_past_one(
         (&offer["refused"], &offer["days"]["seconds"]),
         (&json!([]), &open)
     );
+    morning.app.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn after_their_close_the_days_that_ran_live_are_offered_and_drawn_both_ways() {
+    let disk = Disk::of(LATER[4].0, Arc::new(World::after_the_lock()));
+    let archived = disk.world.archive().join("INDICES/NIFTY");
+    for file in std::fs::read_dir(archived).unwrap() {
+        let path = file.unwrap().path();
+        let to = disk.at("archive/INDICES/NIFTY");
+        std::fs::copy(&path, to.join(path.file_name().unwrap())).unwrap();
+    }
+    let holidays = format!(
+        "{ENTERED}{HOLIDAY}{}",
+        HOLIDAY.replace("2026-12-25", "2027-01-26")
+    );
+    let morning = Morning::on_disk(disk, 9 * 60, &holidays).await;
+    scans_seen(&morning.app).await;
+    let ann = &morning.ann;
+    let offer = morning.app.call(Method::GET, OFFER, ann, None).await.body;
+    let listed = json!(LATER.map(|(date, _)| date.to_string()));
+    for source in ["minutes", "seconds"] {
+        let open = offer["days"][source].as_array().unwrap();
+        let open = open.iter().filter(|day| day.as_str() > Some("2026-12-24"));
+        assert_eq!(json!(open.collect::<Vec<&Value>>()), listed, "{source}");
+    }
+    let locked = offer["refused"].as_array().unwrap().iter();
+    let locked = locked.filter(|day| day["reason"] == "locked");
+    assert_eq!(locked.count(), 5);
+    for (date, _) in LATER {
+        for source in ["candles", "archive"] {
+            let past = json!({"date": date.to_string(), "underlying": "NIFTY", "source": source});
+            let opened = morning.post(ann, past).await;
+            assert_eq!(opened.status, 201, "{date} {source}: {}", opened.text);
+            let on = (ann, opened.body["replay_id"].as_str().unwrap());
+            let ts = json!(ends_on(date, LATE as u64) * 1_000);
+            let seek = json!({"action": "seek", "ts": ts});
+            morning.on(Method::POST, on, "/control", seek).await;
+            let set = morning.on(Method::PUT, on, "/what-if", json!({})).await;
+            assert_eq!(set.status, 200, "{date} {source}: {}", set.text);
+            assert_eq!(set.body["minute_ts"], ts);
+        }
+    }
     morning.app.stop().await;
 }

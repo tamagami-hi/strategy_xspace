@@ -1,7 +1,8 @@
 use crate::app::{Auth, Reply, TestApp};
 use crate::replays::{REPLAYS, control, scans_seen};
+use crate::whatif_days::ends;
 use crate::whatif_files::{write_chain, write_index};
-use crate::whatif_world::{DAY, EXPIRY, OPENS_AT, WHOLE, World, ends, holidays, levels};
+use crate::whatif_world::{DAY, EXPIRY, OPENS_AT, WHOLE, World, holidays, levels};
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::path::Path;

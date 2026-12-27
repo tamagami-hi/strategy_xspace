@@ -1,7 +1,7 @@
 use super::*;
 use crate::replay::whatif::installed::tests::Ready;
 use crate::replay::whatif::live_world::{ends, nifty, recorded};
-use crate::replay::whatif::whatif_world::{RUNNING as DAY, RUNNING_EXPIRY as EXPIRY};
+use crate::replay::whatif::whatif_days::{RUNNING as DAY, RUNNING_EXPIRY as EXPIRY};
 use std::sync::Arc;
 
 const HOURS: fn() -> Hours = || Hours {

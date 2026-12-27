@@ -14,9 +14,8 @@ use crate::replay::whatif::installed::Desk;
 use crate::replay::whatif::installed::tests::Ready;
 use crate::replay::whatif::live_world::{ends, nifty, recorded};
 use crate::replay::whatif::shelf::{Answer, Asked, Shown};
-use crate::replay::whatif::whatif_world::{
-    INDEX_MINUTES, RUNNING as DAY, RUNNING_EXPIRY as EXPIRY,
-};
+use crate::replay::whatif::whatif_days::{RUNNING as DAY, RUNNING_EXPIRY as EXPIRY};
+use crate::replay::whatif::whatif_world::INDEX_MINUTES;
 use crate::replay::whatif::{NotSet, RealAsked, WhatIfAsked};
 use crate::replay::{Control, ControlError};
 use serde_json::{Value, json};

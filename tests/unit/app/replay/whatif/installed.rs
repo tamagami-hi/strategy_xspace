@@ -1,8 +1,8 @@
 use super::*;
-use crate::replay::whatif::whatif_world::{DAY, EXPIRY, RUNNING, RUNNING_EXPIRY, World, holidays};
+use crate::replay::whatif::whatif_days::{LATER, RUNNING, RUNNING_EXPIRY};
+use crate::replay::whatif::whatif_world::{DAY, EXPIRY, World, holidays};
 use ssp_core::exchange::Exchange;
 use ssp_core::tables::Segment;
-use ssp_core::whatif::days::Lock;
 use std::sync::{Mutex, PoisonError, Weak};
 use time::macros::{date, time};
 
@@ -108,8 +108,7 @@ impl Ready {
     }
 
     pub(crate) fn start_running(&self) -> Arc<Start> {
-        let (installed, today) = (&self.installed, (RUNNING, RUNNING));
-        let start = installed.start_live(&rows(), today, RUNNING_EXPIRY);
+        let start = self.installed.start(&rows(), RUNNING, RUNNING_EXPIRY);
         Arc::new(start.unwrap())
     }
 }
@@ -133,32 +132,33 @@ fn what_is_installed_starts_a_free_day_and_names_why_another_does_not() {
 }
 
 #[test]
-fn the_running_day_starts_while_it_is_today_and_after_that_the_lock_is_asked() {
+fn a_day_that_runs_or_ran_live_starts_without_any_option_of_the_days_before_it() {
     let ready = Ready::following();
     let start = ready.start_running();
     assert_eq!((start.day.date, start.day.days_left), (RUNNING, 1));
-    assert_eq!(
-        start.pivots.as_ref().unwrap().session,
-        date!(2026 - 12 - 24)
-    );
+    let evening = date!(2026 - 12 - 24);
+    assert_eq!(start.pivots.as_ref().unwrap().session, evening);
     assert!(!ready.world.candles().join("1MIN/CHAIN").exists());
     let (installed, rows) = (&ready.installed, rows());
-    let named = |start: Result<Start, NoStart>| start.unwrap_err().name();
-    let shut = date!(2026 - 12 - 24);
-    assert_eq!(
-        named(installed.start(&rows, shut, RUNNING_EXPIRY)),
-        "locked"
-    );
-    let archived = installed.start(&rows, RUNNING, RUNNING_EXPIRY).unwrap();
-    assert_eq!(archived.day.date, RUNNING);
-    let running = |date, today| named(installed.start_live(&rows, (date, today), RUNNING_EXPIRY));
-    for today in [RUNNING, RUNNING_EXPIRY] {
-        let is_free = Lock::on(Index::Nifty, RUNNING).is_none();
-        let may_start = installed.may_start(RUNNING, Some(today));
-        assert_eq!(may_start, today == RUNNING || is_free);
+    for locked in [evening, date!(2026 - 09 - 01), date!(2024 - 06 - 04)] {
+        let refused = installed.start(&rows, locked, RUNNING_EXPIRY);
+        assert_eq!(refused.unwrap_err(), NoStart::Locked(locked));
     }
-    for locked in [date!(2026 - 12 - 24), date!(2024 - 06 - 04)] {
-        assert_eq!(running(locked, locked), "locked");
+    let ground = installed.as_it_stands(&rows).unwrap();
+    let refuses = |date| installed.refuses(&ground, date);
+    assert_eq!(refuses(RUNNING), None, "its own candles come later");
+    assert_eq!(
+        refuses(RUNNING_EXPIRY),
+        Some("unread"),
+        "its evening is not held"
+    );
+    assert_eq!(refuses(evening), Some("locked"));
+    let ready = Ready::new(World::after_the_lock());
+    let ground = ready.installed.as_it_stands(&rows).unwrap();
+    for (date, expiry) in LATER {
+        assert_eq!(ready.installed.refuses(&ground, date), None);
+        let start = ready.installed.start(&rows, date, expiry).unwrap();
+        assert!(start.behind.knows_lately(), "{date}");
     }
 }
 

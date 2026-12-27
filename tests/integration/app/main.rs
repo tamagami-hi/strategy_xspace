@@ -27,6 +27,8 @@ mod scaled_days;
 mod span_days;
 #[path = "../support/strategy.rs"]
 mod strategy;
+#[path = "../../support/whatif_days.rs"]
+mod whatif_days;
 #[path = "../../support/whatif_files.rs"]
 mod whatif_files;
 #[path = "../../support/whatif_world.rs"]

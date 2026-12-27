@@ -2,7 +2,7 @@ use super::tests::{Minutes, line_refused, serve, state};
 use super::*;
 use crate::replay::whatif::drawer::Drawer;
 use crate::replay::whatif::side::WhatIfSide;
-use crate::replay::whatif::whatif_world::ends;
+use crate::replay::whatif::whatif_days::ends;
 use uuid::Uuid;
 
 const FAR: AddedLine = AddedLine::Move { percent: 60.0 };
