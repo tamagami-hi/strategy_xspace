@@ -138,30 +138,74 @@ fn premiums(expiry: Date, side: Side, level: i64, second: u64) -> Vec<i64> {
         .collect()
 }
 
-pub fn write_chain(candles: &Path, levels: &[i64]) {
-    let header = started("candle-chain", 1, DAY)
-        .text("NSE")
-        .text("NIFTY")
-        .text(&EXPIRY.to_string())
-        .text("fyers")
-        .text("NSE:NIFTY50-INDEX")
-        .text("NSE:INDIAVIX-INDEX")
-        .number(OPENS_AT);
-    let frames = levels.windows(2).enumerate().map(|(minute, two)| {
-        let of = |side| premiums(EXPIRY, side, two[1], ends(minute as u64 + 1));
-        let (calls, puts) = (of(Side::Call), of(Side::Put));
-        frame_of(DAY, minute)
-            .candle(two[0], two[1])
-            .candle(VIX, VIX)
-            .cells(&calls, &calls)
-            .numbers(&strikes())
-            .cells(&puts, &puts)
-    });
-    let folder = format!("1MIN/CHAIN/NSE/NIFTY/{}", DAY.year());
-    write(&candles.join(folder), DAY, header, frames);
+pub struct Made<'a> {
+    pub levels: &'a [i64],
+    pub vix: fn(usize) -> i64,
 }
 
-fn wire(expiry: Date, (second, level): (u64, i64), closes: u64, volume: i64) -> Bytes {
+impl<'a> Made<'a> {
+    pub fn of(levels: &'a [i64]) -> Self {
+        Self {
+            levels,
+            vix: |_| VIX,
+        }
+    }
+
+    pub fn write_chain(&self, candles: &Path) {
+        let header = started("candle-chain", 1, DAY)
+            .text("NSE")
+            .text("NIFTY")
+            .text(&EXPIRY.to_string())
+            .text("fyers")
+            .text("NSE:NIFTY50-INDEX")
+            .text("NSE:INDIAVIX-INDEX")
+            .number(OPENS_AT);
+        let frames = self.levels.windows(2).enumerate().map(|(minute, two)| {
+            let of = |side| premiums(EXPIRY, side, two[1], ends(minute as u64 + 1));
+            let (calls, puts) = (of(Side::Call), of(Side::Put));
+            frame_of(DAY, minute)
+                .candle(two[0], two[1])
+                .candle((self.vix)(minute), (self.vix)(minute + 1))
+                .cells(&calls, &calls)
+                .numbers(&strikes())
+                .cells(&puts, &puts)
+        });
+        let folder = format!("1MIN/CHAIN/NSE/NIFTY/{}", DAY.year());
+        write(&candles.join(folder), DAY, header, frames);
+    }
+
+    pub fn write_seconds(&self, archive: &Path) {
+        self.write_seconds_of((DAY, EXPIRY), archive);
+    }
+
+    pub fn write_seconds_of(&self, (date, expiry): (Date, Date), archive: &Path) {
+        let header = Bytes::tagged(0)
+            .put(&2_u32.to_le_bytes())
+            .text(&date.to_string())
+            .text("NIFTY")
+            .text(&expiry.to_string())
+            .put(&RATE.to_le_bytes());
+        let frames = self.levels.windows(2).enumerate();
+        let frames = frames.flat_map(|(minute, two)| {
+            let closes = ends_on(date, minute as u64 + 1);
+            let volume = 10 * (minute as i64 + 1);
+            let (began, ended) = ((self.vix)(minute), (self.vix)(minute + 1));
+            let within = [
+                (closes - 60, two[0], began),
+                (closes - 30, two[0] + 700, began),
+                (closes - 1, two[1], ended),
+            ];
+            within.map(|at| wire(expiry, at, closes, volume))
+        });
+        write(&archive.join("INDICES/NIFTY"), date, header, frames);
+    }
+}
+
+pub fn write_chain(candles: &Path, levels: &[i64]) {
+    Made::of(levels).write_chain(candles);
+}
+
+fn wire(expiry: Date, (second, level, vix): (u64, i64, i64), closes: u64, volume: i64) -> Bytes {
     let wide = strikes().len();
     let side = |bytes: Bytes, side: Side| {
         let premiums = premiums(expiry, side, level, closes);
@@ -175,26 +219,6 @@ fn wire(expiry: Date, (second, level): (u64, i64), closes: u64, volume: i64) -> 
         .number(second as i64 * 1_000)
         .number(0)
         .number(level)
-        .number(VIX);
+        .number(vix);
     side(side(started, Side::Call).numbers(&strikes()), Side::Put)
-}
-
-pub fn write_seconds(archive: &Path, (date, expiry): (Date, Date), levels: &[i64]) {
-    let header = Bytes::tagged(0)
-        .put(&2_u32.to_le_bytes())
-        .text(&date.to_string())
-        .text("NIFTY")
-        .text(&expiry.to_string())
-        .put(&RATE.to_le_bytes());
-    let frames = levels.windows(2).enumerate().flat_map(|(minute, two)| {
-        let closes = ends_on(date, minute as u64 + 1);
-        let volume = 10 * (minute as i64 + 1);
-        let within = [
-            (closes - 60, two[0]),
-            (closes - 30, two[0] + 700),
-            (closes - 1, two[1]),
-        ];
-        within.map(|at| wire(expiry, at, closes, volume))
-    });
-    write(&archive.join("INDICES/NIFTY"), date, header, frames);
 }

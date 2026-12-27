@@ -1,7 +1,13 @@
 use super::reading::at_the;
 use super::*;
+use crate::whatif_files::Made;
+use crate::whatif_world::VIX;
 
 const LATER: usize = 10;
+const KEPT: u64 = 270;
+const FELL: usize = 305;
+const NOW: u64 = 330;
+const SOURCES: [Option<&str>; 2] = [Some("candles"), None];
 
 async fn answers(world: &World) -> (Held, String, Vec<(String, Reply)>) {
     let held = Held::of(world).await;
@@ -52,4 +58,81 @@ async fn the_whole_day_after_the_minute_altered_changes_no_answer() {
     let lowest = later.body["charts"][0]["edges"]["lower"][0].as_i64();
     assert!(lowest.unwrap() > 0);
     assert!(later.body["charts"][0] != picture.body["charts"][0]);
+}
+
+fn day_of(world: &World, after: i64) {
+    let mut day = levels(DAY);
+    for (minute, level) in day.iter_mut().enumerate() {
+        let fell = 6_000 * (minute as i64 - FELL as i64).clamp(0, 8);
+        let unseen = if minute as u64 > NOW { after } else { 0 };
+        *level = OPENS_AT + (*level - OPENS_AT) / 4 - fell + unseen;
+    }
+    let wild = |minute: usize| VIX + if minute as u64 > NOW { 900 } else { 0 };
+    let made = Made {
+        levels: &day,
+        vix: if after == 0 { |_| VIX } else { wild },
+    };
+    let candles = world.candles();
+    made.write_chain(&candles);
+    made.write_seconds(&world.archive());
+    let whole: Vec<i64> = (0..=WHOLE).map(made.vix).collect();
+    write_index(
+        &candles,
+        ("NIFTY", "NSE:NIFTY50-INDEX"),
+        DAY,
+        &day[..=WHOLE],
+    );
+    write_index(&candles, ("INDIAVIX", "NSE:INDIAVIX-INDEX"), DAY, &whole);
+}
+
+fn within(source: Option<&str>) -> u64 {
+    if source.is_none() { 30 } else { 0 }
+}
+
+async fn an_hour_on(world: &World, source: Option<&str>) -> Vec<(String, Value)> {
+    let held = Held::of(world).await;
+    let id = held.opened(source, KEPT).await;
+    let line = json!({"kind": "move", "percent": 0.5});
+    let set = held.put(&id, json!({"seed": 417, "line": line})).await;
+    assert_eq!(set.status, 200, "{}", set.text);
+    held.go_to(&id, ends(NOW)).await;
+    held.drawn_at(&id, NOW).await;
+    let state = held.go_to(&id, ends(NOW) + within(source)).await;
+    let mut answers = vec![("state".to_string(), state)];
+    let of = format!("spot,atm_straddle,atm_iv,futures_gap,pe:{OPENS_AT}");
+    answers.push((of.clone(), held.picture(&id, &of).await.body));
+    let (now, later) = (ends(NOW) * 1_000, ends(NOW + 12) * 1_000);
+    let put = format!("contract=pe:{}", OPENS_AT - 40_000);
+    for asked in [
+        format!("chain?line=added&ts={later}&spread=3"),
+        format!("chain?line=real&ts={now}&spread=1"),
+        format!("reading?line=added&ts={later}&{put}"),
+        format!("reading?line=normal&ts={later}&contract=atm_straddle"),
+        format!("reading?line=real&ts={now}&{put}"),
+    ] {
+        let read = held.read(&id, &asked).await;
+        assert_eq!(read.status, 200, "{asked}: {}", read.text);
+        answers.push((asked, read.body));
+    }
+    answers
+}
+
+#[tokio::test]
+async fn an_hour_after_a_start_nothing_later_changes_an_answer_by_the_minute_or_by_the_second() {
+    for source in SOURCES {
+        let world = World::new();
+        day_of(&world, 0);
+        let before = an_hour_on(&world, source).await;
+        let (state, picture) = (&before[0].1, &before[1].1);
+        assert_eq!(state["near"].is_object(), source.is_none(), "{state}");
+        assert_eq!(picture["ranked"]["closest"].as_array().unwrap().len(), 10);
+        assert_eq!(picture["ago"]["from_ts"], json!(ends(NOW) * 1_000));
+        assert_eq!(picture["charts"][0]["lines"][3]["line"], "added");
+        assert_eq!(before[4].1["peak"]["way"], "fall", "{}", before[4].1);
+        day_of(&world, 40_000);
+        let after = an_hour_on(&world, source).await;
+        for ((asked, one), (_, two)) in before.iter().zip(&after) {
+            assert!(one == two, "{source:?}: {asked} changed");
+        }
+    }
 }

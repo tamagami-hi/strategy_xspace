@@ -1,4 +1,4 @@
-use super::whatif_files::{write_chain, write_index, write_seconds};
+use super::whatif_files::{Made, write_chain, write_index};
 use serde_json::{Value, json};
 use ssp_core::clock::unix_second;
 use ssp_core::exchange::Exchange;
@@ -210,8 +210,9 @@ impl World {
     pub fn new() -> Self {
         let dates = dates_to(DAY);
         let world = Self::held(&dates, &dates[..dates.len() - 1]);
-        write_chain(&world.candles(), &levels(DAY));
-        write_seconds(&world.archive(), (DAY, EXPIRY), &levels(DAY));
+        let day = levels(DAY);
+        write_chain(&world.candles(), &day);
+        Made::of(&day).write_seconds(&world.archive());
         world
     }
 
@@ -223,7 +224,7 @@ impl World {
         };
         let past: Vec<Date> = before.iter().filter(is_past).copied().collect();
         let world = Self::held(&before, &past);
-        write_seconds(&world.archive(), (date, expiry), &levels(date));
+        Made::of(&levels(date)).write_seconds_of((date, expiry), &world.archive());
         world
     }
 
