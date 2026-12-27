@@ -13,7 +13,7 @@ use ssp_core::whatif::picture::LINES;
 use ssp_core::whatif::pivots::{Pivots, to_the_step};
 use ssp_core::whatif::price::shown_paise;
 use ssp_core::whatif::spot::MINUTE;
-use ssp_core::whatif::turns::{Counted, DaysThatTurn, HARD, LEGS};
+use ssp_core::whatif::turns::{Counted, DaysThatTurn, HARD_LEG};
 
 pub(super) const ADDED: &str = "added";
 const HALTED: &str = "halted";
@@ -248,7 +248,7 @@ fn turns(picture: &Picture, found: &DaysThatTurn) -> Value {
     }
     json!({
         "until_ts": at(known.hours().open, found.until),
-        "least_leg_percent": to_thousandths(LEGS[HARD] * found.usual * PERCENT),
+        "least_leg_percent": to_thousandths(HARD_LEG * found.usual * PERCENT),
         "on_the_paths": {
             "down_and_up": turned(known.second(), down),
             "up_and_down": turned(known.second(), up),

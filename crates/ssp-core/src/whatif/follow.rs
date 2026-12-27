@@ -1,5 +1,5 @@
 use crate::whatif::along::Told;
-use crate::whatif::behind::{Behind, Run, runs};
+use crate::whatif::behind::{Behind, Run};
 use crate::whatif::errors::Dialled;
 use crate::whatif::fades::{SMALL, TILT};
 use crate::whatif::known::{Known, NotKnown};
@@ -17,7 +17,7 @@ impl Follows<'_> {
         let (from, start) = (today(self.known).last(), cut.moment.index);
         let mut columns = [start, cut.height, 1.0].map(|value| vec![value as f32]);
         let (mut height, mut grown, mut last) = (cut.height, 1.0, 0.0);
-        let runs = runs(from, self.behind.close(), self.behind.form.run);
+        let runs = self.behind.runs(from);
         for (at, run) in runs.into_iter().enumerate() {
             let told = self.behind.told(run, self.dialled, vix);
             let told = told.ok_or(NotKnown::NoRule)?;
@@ -48,7 +48,7 @@ impl Follows<'_> {
     }
 
     fn own_part(&self, drawn: &RunDrawn, run: Run) -> Option<Vec<f32>> {
-        let then = &self.behind.alike()[drawn.taken[0] as usize];
+        let then = &self.behind.lenders(drawn.run)[drawn.taken[0] as usize];
         Some(self.behind.lent(then, run, run.from, self.dialled)?.own)
     }
 }

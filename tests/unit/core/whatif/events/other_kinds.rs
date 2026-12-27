@@ -1,5 +1,7 @@
 use super::tests::{Scene, as_made, near, scene};
 use super::*;
+use crate::whatif::behind::tests::REMEMBERS;
+use crate::whatif::last_half::tests::month;
 use serde_json::json;
 use time::macros::date;
 
@@ -178,4 +180,24 @@ fn the_answer_has_the_names_the_page_reads() {
         "missing": {"middle_times": "fewer_than_three_days"}
     });
     assert_eq!(serde_json::to_value(explained).unwrap(), expected);
+}
+
+#[test]
+fn a_monthly_expiry_s_last_half_hour_names_the_days_that_lend_to_it() {
+    let month = month(2.0).into_play();
+    let scene = Scene {
+        table: month.world.table(),
+        behind: month.world.behind(month.today.day, REMEMBERS),
+        dates: Vec::new(),
+        world: month.world,
+        today: month.today,
+    };
+    let alike = scene.behind.alike().len();
+    let before = scene.one(320, &[], Kind::LastHourOfExpiry);
+    assert_eq!(before.drawn_from.unwrap().days, alike);
+    let monthly = scene.one(320, &[], Kind::MonthlyExpiry).drawn_from.unwrap();
+    assert_eq!(monthly.such, 6);
+    assert!(monthly.days > 2 * alike, "{monthly:?} {alike}");
+    let after = scene.one(350, &[], Kind::LastHalfHourOfExpiry);
+    assert_eq!(after.drawn_from.unwrap().days, monthly.days);
 }

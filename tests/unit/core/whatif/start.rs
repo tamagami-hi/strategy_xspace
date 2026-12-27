@@ -8,11 +8,13 @@ use crate::exchange::Exchange;
 use crate::tables::HolidayRow;
 use crate::whatif::answered::{Answer, Method};
 use crate::whatif::clock::LeastDays;
+use crate::whatif::cut::Prices;
 use crate::whatif::days::Index;
 use crate::whatif::held::Tables;
 use crate::whatif::lock::Question;
 use crate::whatif::looking::IndexLent;
 use crate::whatif::past_file::read_past;
+use crate::whatif::played::Closes;
 use crate::whatif::spot::tests::sessions;
 use crate::whatif::whatif_world::{DAY, EXPIRY, World, ends, holidays, levels, rule};
 use time::macros::date;
@@ -62,6 +64,35 @@ impl Held {
     }
 }
 
+struct WithHoles<'a> {
+    whole: &'a CandleReplayDay,
+    missing: std::ops::Range<u64>,
+}
+
+impl PlayedDay for WithHoles<'_> {
+    fn date(&self) -> Date {
+        self.whole.date()
+    }
+
+    fn expiry(&self) -> Option<Date> {
+        PlayedDay::expiry(self.whole)
+    }
+
+    fn opened(&self, open: u64) -> Option<f64> {
+        self.whole.opened(open)
+    }
+
+    fn closes(&self, ends: u64) -> Closes {
+        let closes = self.whole.closes(ends);
+        let index = closes.index.filter(|_| !self.missing.contains(&ends));
+        Closes { index, ..closes }
+    }
+
+    fn traded(&self, open: u64, ends: u64) -> Option<Prices> {
+        self.whole.traded(open, ends)
+    }
+}
+
 fn nifty() -> Underlying {
     Underlying::from_name("NIFTY").unwrap()
 }
@@ -93,6 +124,14 @@ fn a_day_starts_from_its_evening_its_week_and_the_days_before_it() {
         start.known(&minutes, ends(360)).unwrap_err(),
         NotKnown::NoMinute
     );
+    let without = |count: u64| WithHoles {
+        whole: &minutes,
+        missing: ends(20 - count)..ends(20),
+    };
+    assert!(start.known(&without(3), ends(31)).is_ok());
+    let refused = start.known(&without(4), ends(31)).unwrap_err();
+    assert_eq!(refused, NotKnown::MinutesMissing(4));
+    assert_eq!(refused.name(), "minutes_missing");
 }
 
 #[test]

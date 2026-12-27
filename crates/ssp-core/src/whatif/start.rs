@@ -116,7 +116,7 @@ impl Start {
             timed: &self.timed,
             evening: self.evening,
         };
-        Known::at(day, second, before)
+        Known::at(day, second, before)?.held_well_enough()
     }
 
     pub fn earlier<'a>(&'a self, table: &'a PastTable) -> Earlier<'a> {

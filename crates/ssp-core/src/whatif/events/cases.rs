@@ -117,10 +117,14 @@ impl<'a> Around<'a> {
             return None;
         }
         let such: BTreeSet<Date> = case.days.iter().map(|such| such.day.then.date()).collect();
-        let alike = self.behind.alike().iter();
-        let dates = alike.map(|then| self.behind.walk(then).date);
+        let begins = case.at.unwrap_or(self.now).max(self.now);
+        let place = self.paths.from + usize::from(begins - self.now);
+        let mut runs = self.paths.runs.iter();
+        let run = runs.rfind(|drawn| drawn.run.from <= place)?;
+        let lenders = self.behind.lenders(run.run);
+        let dates = lenders.iter().map(|then| self.behind.walk(then).date);
         Some(DrawnFrom {
-            days: self.behind.alike().len(),
+            days: lenders.len(),
             such: dates.filter(|date| such.contains(date)).count(),
         })
     }

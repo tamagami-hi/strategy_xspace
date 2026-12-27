@@ -8,6 +8,7 @@ use crate::whatif::fades::tests::wandering_behind;
 use crate::whatif::fades::{BEND, GAP, SMALL, TILT};
 use crate::whatif::follow::Follows;
 use crate::whatif::form::Shape;
+use crate::whatif::last_half::tests::month;
 use crate::whatif::moves;
 use crate::whatif::paths::{Dice, Paths, paths};
 use crate::whatif::price::tests::{Play, play};
@@ -25,10 +26,14 @@ struct Held<'a> {
     behind: &'a Behind,
     paths: &'a Paths,
     pricer: &'a Pricer<'a>,
+    dialled: &'a dyn Dialled,
 }
 
 fn on(days_left: usize, from: usize, dialled: &dyn Dialled, test: impl Fn(&Held<'_>, &Play)) {
-    let play = play(days_left);
+    on_a(&play(days_left), from, dialled, test);
+}
+
+fn on_a(play: &Play, from: usize, dialled: &dyn Dialled, test: impl Fn(&Held<'_>, &Play)) {
     let known = play.world.known(&play.today, from);
     let behind = wandering_behind(&play.world, &play.today);
     let paths = paths(&known, &behind, dialled, DICE).unwrap();
@@ -38,8 +43,9 @@ fn on(days_left: usize, from: usize, dialled: &dyn Dialled, test: impl Fn(&Held<
         behind: &behind,
         paths: &paths,
         pricer: &pricer,
+        dialled,
     };
-    test(&held, &play);
+    test(&held, play);
 }
 
 fn near(found: f64, expected: f64, within: f64, said: &str) {
@@ -55,7 +61,7 @@ impl Held<'_> {
         let follows = Follows {
             known: self.known,
             behind: self.behind,
-            dialled: &RULE,
+            dialled: self.dialled,
         };
         follows
             .along(&moved.collect::<Vec<f64>>(), Some(line))
@@ -63,7 +69,7 @@ impl Held<'_> {
     }
 
     fn on_a_line_of_its_own(&self, line: &Paths, of: Contract, minute: usize) -> f64 {
-        let pricer = Pricer::new(self.known, self.behind, line, &RULE).unwrap();
+        let pricer = Pricer::new(self.known, self.behind, line, self.dialled).unwrap();
         pricer.each(of, minute, &[pricer.path_at(0, minute)])[0]
     }
 
@@ -128,6 +134,37 @@ fn a_contract_at_a_path_s_stand_costs_what_the_paths_say_and_its_forces_add_up_t
             }
         });
     }
+}
+
+#[test]
+fn in_the_last_half_hour_of_a_monthly_expiry_a_path_is_followed_with_its_own_lender() {
+    let leans = OneRule {
+        shape: Shape::Height,
+        bent: true,
+    };
+    on_a(&month(2.0).into_play(), 300, &leans, |held, _| {
+        let from: Vec<usize> = held.paths.runs.iter().map(|run| run.run.from).collect();
+        assert_eq!(from, [300, 345]);
+        let lender = held.paths.runs[1].taken[0] as usize;
+        assert!(lender > held.behind.alike().len());
+        for path in [0, 19, 40] {
+            let line = held.paths.only(&[path]);
+            let followed = held.followed(&line);
+            for minute in 0..line.minutes() - 1 {
+                let [own, height] = [&line, &followed].map(|line| line.height(minute)[0]);
+                near(f64::from(height / own), 1.0, 1e-4, "its height");
+            }
+        }
+        for contract in both(25_050.0) {
+            let priced = held.pricer.contract(contract);
+            for path in [0, 19, 40] {
+                for minute in [20, 45, 60, 74] {
+                    let own = f64::from(priced.columns().at(minute)[path]);
+                    held.agrees(contract, (path, minute), own);
+                }
+            }
+        }
+    });
 }
 
 #[test]
