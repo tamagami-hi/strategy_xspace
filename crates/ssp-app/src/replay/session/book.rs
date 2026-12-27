@@ -30,7 +30,7 @@ impl<D: StepDay> Session<'_, D> {
             other => other,
         };
         let orders = matches!(asked, BookAsked::Place(_) | BookAsked::Import(_));
-        if orders && self.drawing.is_some() {
+        if orders && self.what_if.is_drawing() {
             return Err(Refusal::WhatIfAttached);
         }
         let second = self.replay.second();

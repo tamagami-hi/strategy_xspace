@@ -40,6 +40,7 @@ mod candle_lines;
 mod candle_open;
 mod iv;
 mod leg_rules;
+mod live_open;
 mod margin;
 mod open;
 mod payoff;
@@ -117,6 +118,7 @@ pub(crate) fn answered(error: ControlError) -> ApiError {
         ControlError::Refused(problem) => refused("action", &problem),
         ControlError::Conflict(problem) => ApiError::conflict(problem),
         ControlError::MarketOpen(closes) => ApiError::market_open(closes),
+        ControlError::LiveHasNoClock => ApiError::live_has_no_clock(),
         ControlError::Closed => ApiError::not_found(),
     }
 }

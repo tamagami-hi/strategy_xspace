@@ -199,7 +199,7 @@ impl Live {
         self.held().days.keys().copied().collect()
     }
 
-    pub(super) fn begin(&self, today: Today) {
+    pub(crate) fn begin(&self, today: Today) {
         let mut held = self.held();
         if held
             .today
@@ -217,11 +217,11 @@ impl Live {
         held.today = Some(today);
     }
 
-    pub(super) fn stand(&self, standing: Standing) {
+    pub(crate) fn stand(&self, standing: Standing) {
         self.held().standing = standing;
     }
 
-    pub(super) fn show(&self, underlying: Underlying, day: RunningDay) {
+    pub(crate) fn show(&self, underlying: Underlying, day: RunningDay) {
         if let Some(held) = self.held().days.get_mut(&underlying) {
             *held = Some(Arc::new(day));
         }

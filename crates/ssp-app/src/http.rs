@@ -72,6 +72,7 @@ use crate::jobs::lot_rises::LotRises;
 use crate::live::desk::Live;
 use crate::mcp;
 use crate::replay::Replays;
+use crate::replay::live::board::Boards;
 use crate::replay::whatif::installed::WhatIf;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{any, get};
@@ -108,6 +109,7 @@ pub struct AppState {
     pub undated_rates: Arc<UndatedRates>,
     pub what_if: WhatIf,
     pub live: Arc<Live>,
+    pub boards: Arc<Boards>,
 }
 
 impl AppState {

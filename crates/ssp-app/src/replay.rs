@@ -21,6 +21,7 @@ pub mod history;
 pub mod iv;
 pub mod keyed;
 pub mod levels;
+pub mod live;
 pub mod manual;
 pub mod margin;
 mod opening;
@@ -58,7 +59,7 @@ use crate::replay::whatif::{NotSet, Real, RealAsked, WhatIfAsked};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use time::OffsetDateTime;
 use tokio::sync::{broadcast, oneshot, watch};
@@ -80,6 +81,7 @@ pub enum ControlError {
     Refused(String),
     Conflict(String),
     MarketOpen(Option<i64>),
+    LiveHasNoClock,
     Closed,
 }
 
@@ -114,7 +116,45 @@ pub struct Handle {
     what_if: Arc<Shelf>,
 }
 
+struct Wires {
+    commands: Receiver<Command>,
+    state: watch::Sender<Value>,
+    events: broadcast::Sender<Published>,
+    levels: SharedLevels,
+    history: SharedHistory,
+    what_if: Arc<Shelf>,
+}
+
 impl Handle {
+    fn wired(owner: Uuid, watched: Watched, first_second: u64, day: HeldDay) -> (Arc<Self>, Wires) {
+        let (commands, receiver) = mpsc::channel();
+        let (state, watching) = watch::channel(Value::Null);
+        let (events, _) = broadcast::channel(EVENTS_HELD);
+        let wires = Wires {
+            commands: receiver,
+            state,
+            events: events.clone(),
+            levels: SharedLevels::default(),
+            history: SharedHistory::default(),
+            what_if: Arc::default(),
+        };
+        let handle = Self {
+            id: Uuid::now_v7(),
+            owner,
+            watched,
+            first_second,
+            day,
+            commands,
+            state: watching,
+            events,
+            levels: Arc::clone(&wires.levels),
+            history: Arc::clone(&wires.history),
+            quotes_kept: AtomicBool::new(false),
+            what_if: Arc::clone(&wires.what_if),
+        };
+        (Arc::new(handle), wires)
+    }
+
     pub fn quotes_kept(&self) -> bool {
         self.quotes_kept.load(Ordering::Acquire)
     }
@@ -276,6 +316,12 @@ impl Replays {
         Ok(closing)
     }
 
+    fn begun(&self, handle: &Arc<Handle>, most: usize) -> Result<Vec<Uuid>, Full> {
+        let closing = self.admitted(handle, most)?;
+        closing.iter().for_each(|older| older.close());
+        Ok(closing.iter().map(|older| older.id).collect())
+    }
+
     pub fn open(self: &Arc<Self>, asked: NewSession) -> Result<Opened, Full> {
         let NewSession {
             owner,
@@ -286,37 +332,26 @@ impl Replays {
             attached,
             manual,
         } = asked;
-        let id = Uuid::now_v7();
         let seconds = day.seconds();
         let (grid, chain) = (day.grid_view(&seconds), day.chain_view());
-        let (commands, receiver) = mpsc::channel();
-        let (state, watching) = watch::channel(Value::Null);
-        let (events, _) = broadcast::channel(EVENTS_HELD);
-        let levels = SharedLevels::default();
-        let history = SharedHistory::default();
-        let what_if = Arc::<Shelf>::default();
-        let handle = Arc::new(Handle {
-            id,
-            owner,
-            watched,
-            first_second: seconds.first().copied().unwrap_or_default(),
-            day: day.held(),
+        let first = seconds.first().copied().unwrap_or_default();
+        let (handle, wires) = Handle::wired(owner, watched, first, day.held());
+        let Wires {
             commands,
-            state: watching,
-            events: events.clone(),
-            levels: Arc::clone(&levels),
-            history: Arc::clone(&history),
-            quotes_kept: AtomicBool::new(false),
-            what_if: Arc::clone(&what_if),
-        });
+            state,
+            events,
+            levels,
+            history,
+            what_if,
+        } = wires;
         let thread = Thread {
-            id,
+            id: handle.id,
             day,
             seconds,
             clock,
             attached,
             manual,
-            commands: receiver,
+            commands,
             state,
             events,
             levels,
@@ -324,10 +359,8 @@ impl Replays {
             what_if,
             replays: Arc::downgrade(self) as Weak<Replays>,
         };
-        let closing = self.admitted(&handle, most)?;
-        closing.iter().for_each(|older| older.close());
+        let closed = self.begun(&handle, most)?;
         std::thread::spawn(move || run(thread));
-        let closed = closing.iter().map(|older| older.id).collect();
         Ok(Opened {
             handle,
             grid,

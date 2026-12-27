@@ -12,14 +12,16 @@ use crate::http::AppState;
 use crate::http::error::ApiError;
 use crate::http::extract::{Body, Ids, Params};
 use crate::http::replays::{answered, refused, session_of};
+use crate::live::standing::State::Closed;
 use crate::replay::Handle;
 use crate::replay::day::{ReplayDay, Watched};
 use crate::replay::grid::MILLIS;
-use crate::replay::whatif::WhatIfAsked;
+use crate::replay::live::board::{Board, StartError};
 use crate::replay::whatif::added::AddedLine;
 use crate::replay::whatif::engine::{Of, Picture};
 use crate::replay::whatif::installed::{Desk, Rows};
 use crate::replay::whatif::shelf::{Answer, Asked, MOST_CHARTS, Shelf};
+use crate::replay::whatif::{NotSet, WhatIfAsked};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -105,9 +107,20 @@ async fn start_of(state: &AppState, handle: &Handle, desk: &Desk) -> Result<Arc<
     if let Some(setting) = handle.shelf().setting() {
         return Ok(Arc::clone(&setting.start));
     }
-    let day = handle.day.upgrade().ok_or_else(ApiError::not_found)?;
+    let day = handle.day.upgrade();
+    let day = day.ok_or_else(|| match handle.board() {
+        Some(_) => not_started(NotSet::NoMinuteYet.name(), NotSet::NoMinuteYet.words()),
+        None => ApiError::not_found(),
+    })?;
     let (date, expiry) = chain_of(&day).ok_or_else(|| not_started("unread", NO_EXPIRY))?;
     drop(day);
+    if let Some(board) = handle.board() {
+        let start = board.start(state.pool()?, &desk.installed, expiry).await;
+        return start.map_err(|why| match why {
+            StartError::Refused(why) => not_started(why.name(), why.to_string()),
+            why => ApiError::internal(why),
+        });
+    }
     let rows = Rows::read(state.pool()?).await;
     let rows = rows.map_err(ApiError::internal)?;
     let installed = Arc::clone(&desk.installed);
@@ -115,6 +128,38 @@ async fn start_of(state: &AppState, handle: &Handle, desk: &Desk) -> Result<Arc<
     let start = start.await.map_err(ApiError::internal)?;
     let start = start.map_err(|why| not_started(why.name(), why.to_string()))?;
     Ok(Arc::new(start))
+}
+
+fn still_open(state: &AppState, board: &Board) -> Result<(), ApiError> {
+    let now = state.clock.now().unix_timestamp();
+    let is_open = u64::try_from(now).is_ok_and(|now| now < board.hours.close);
+    is_open
+        .then_some(())
+        .ok_or_else(|| ApiError::live_not_open(Closed.name()))
+}
+
+fn seed_of(state: &AppState, handle: &Handle, asked: Option<u32>) -> Result<u64, ApiError> {
+    let asked = asked.map(u64::from);
+    let Some(board) = handle.board() else {
+        return Ok(asked.unwrap_or_else(|| u64::from(Uuid::now_v7().as_u128() as u32)));
+    };
+    still_open(state, board)?;
+    match asked.is_none_or(|asked| asked == board.seed()) {
+        true => Ok(board.seed()),
+        false => Err(ApiError::live_has_no_clock()),
+    }
+}
+
+pub(in crate::http) async fn standing(
+    state: &AppState,
+    handle: &Handle,
+) -> Result<Option<Value>, ApiError> {
+    let shelf = handle.shelf();
+    let Some(shown) = shelf.shown() else {
+        return Ok(None);
+    };
+    let desk = desk_of(state, &handle.watched).await?;
+    setting::answer(state, &desk, shelf, &shown).await.map(Some)
 }
 
 async fn once<T>(shelf: &Shelf, found: impl Fn() -> Answer<T>) -> Result<Option<T>, ApiError> {
@@ -144,11 +189,12 @@ pub async fn set(
         return Err(refused(path, problem));
     }
     handle.touch(state.clock.now());
+    let seed = seed_of(&state, &handle, body.seed)?;
     let desk = desk_of(&state, &handle.watched).await?;
     let before = handle.shelf().setting();
     let asked = Asked {
         start: start_of(&state, &handle, &desk).await?,
-        seed: u64::from(body.seed.unwrap_or_else(|| Uuid::now_v7().as_u128() as u32)),
+        seed,
         line: body.line,
     };
     let number = ask(&handle, &desk, asked).await?;
@@ -270,6 +316,9 @@ pub async fn keep(
 ) -> Result<Json<Value>, ApiError> {
     let handle = session_of(&state, &signed, id)?;
     handle.touch(state.clock.now());
+    if let Some(board) = handle.board() {
+        still_open(&state, board)?;
+    }
     match handle.shelf().keep(asked.version) {
         Answer::Ready(shown) => Ok(Json(json!({
             "version": shown.version,

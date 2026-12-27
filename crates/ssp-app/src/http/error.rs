@@ -121,6 +121,18 @@ impl ApiError {
         Self::new(StatusCode::CONFLICT, "what_if_moved", message)
     }
 
+    pub fn live_has_no_clock() -> Self {
+        let message = "the running day follows the market: it has no clock to set and no seed";
+        Self::new(StatusCode::CONFLICT, "live_has_no_clock", message)
+    }
+
+    pub fn live_not_open(state: &'static str) -> Self {
+        let words = format!("the running day is not open: {state}");
+        let mut error = Self::new(StatusCode::CONFLICT, "live_not_open", words.clone());
+        error.details = vec![json!({ "code": state, "words": words })];
+        error
+    }
+
     pub fn limit_reached(message: impl Into<String>) -> Self {
         Self::new(StatusCode::CONFLICT, "limit_reached", message)
     }

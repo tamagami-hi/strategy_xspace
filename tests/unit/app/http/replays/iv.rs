@@ -62,6 +62,7 @@ fn unread_state() -> AppState {
         lot_rises: Arc::default(),
         undated_rates: Arc::default(),
         what_if: crate::replay::whatif::installed::WhatIf::absent(),
+        boards: Arc::default(),
         live: Arc::new(crate::live::desk::Live::of(
             &crate::live::settings::LiveSetup::from_lookup(|_| None),
             None,

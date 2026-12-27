@@ -73,6 +73,8 @@ use jobs::room::Machine;
 use jobs::runner::Runner;
 use jobs::sweep::{self, Sweeper};
 use jobs::transcode::{self, Transcoder};
+use replay::live::board::Boards;
+use replay::live::keep::Keeper;
 use replay::whatif::installed::WhatIf;
 use serde_json::json;
 use sqlx::{Connection, PgPool};
@@ -212,6 +214,18 @@ pub async fn run_with(
         tracing::info!("MCP: SSP_MCP_ACCESS_AUD is unset, so /api/mcp refuses everyone");
     }
     let what_if = WhatIf::start(&config, pool.as_ref()).await?;
+    let boards = Arc::<Boards>::default();
+    if let Some(pool) = &pool {
+        let keeper = Keeper {
+            what_if: what_if.clone(),
+            live: live.clone(),
+            boards: boards.clone(),
+            pool: pool.clone(),
+            clock: runtime.clock.clone(),
+            tick: runtime.job_tick,
+        };
+        tasks.spawn(keeper.run());
+    }
     let state = AppState {
         configured: config.is_complete(),
         db: pool,
@@ -238,6 +252,7 @@ pub async fn run_with(
         undated_rates: Arc::default(),
         what_if,
         live,
+        boards,
     };
     state.stock_lists.fill(state.db.clone());
     let app = http::router(state, &config.ui_dir);

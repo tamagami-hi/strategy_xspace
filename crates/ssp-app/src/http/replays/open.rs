@@ -1,4 +1,5 @@
 use super::candle_open::{candles_asked, open_candles};
+use super::live_open::{is_live, open_live};
 use super::run_day::as_the_run_s_day;
 use super::{day_refused, refused};
 use crate::auth::session::SignedIn;
@@ -176,6 +177,9 @@ pub async fn open(
     Body(body): Body<NewReplay>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let date = parse_date(&body.date).ok_or_else(|| refused("date", "not a date"))?;
+    if is_live(&body) {
+        return open_live(&state, &signed, &body, date).await;
+    }
     let (body, run_day) = as_the_run_s_day(&state, &signed, body, date).await?;
     let (status, Json(mut answer)) = opened_day(&state, &signed, &body, date).await?;
     if let Some(run_day) = run_day {

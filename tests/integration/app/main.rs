@@ -11,6 +11,8 @@ mod db;
 mod http;
 #[path = "../support/keys.rs"]
 mod keys;
+#[path = "../../support/live_file.rs"]
+mod live_file;
 #[path = "../support/live_running.rs"]
 mod live_running;
 #[path = "../support/mcp.rs"]
@@ -222,5 +224,6 @@ mod walk_forward;
 mod walk_forward_held;
 mod weekend_sessions;
 mod what_if;
+mod what_if_live;
 mod whole_trades;
 mod worker_files;

@@ -4,6 +4,7 @@ pub mod engine;
 pub mod installed;
 pub mod setting;
 pub mod shelf;
+pub mod side;
 
 use crate::replay::whatif::drawer::Drawer;
 use crate::replay::whatif::installed::Desk;
@@ -107,7 +108,11 @@ mod whatif_files;
 
 #[cfg(test)]
 #[path = "../../../../tests/support/whatif_world.rs"]
-mod whatif_world;
+pub(crate) mod whatif_world;
+
+#[cfg(test)]
+#[path = "../../../../tests/support/live_world.rs"]
+pub(crate) mod live_world;
 
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/replay/whatif/session.rs"]

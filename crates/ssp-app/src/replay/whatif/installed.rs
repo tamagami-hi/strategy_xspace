@@ -172,6 +172,12 @@ impl Drop for Desk {
     }
 }
 
+pub enum Standing {
+    Absent,
+    BeingRead,
+    Installed(Arc<Desk>),
+}
+
 #[derive(Clone)]
 pub struct WhatIf(watch::Receiver<Option<Arc<Desk>>>);
 
@@ -203,6 +209,14 @@ impl WhatIf {
             Err(why) => tracing::warn!("what if: no rule is offered: {why}"),
         });
         Self(held)
+    }
+
+    pub fn standing(&self) -> Standing {
+        match self.0.borrow().clone() {
+            Some(desk) => Standing::Installed(desk),
+            None if self.0.has_changed().is_err() => Standing::Absent,
+            None => Standing::BeingRead,
+        }
     }
 
     pub async fn desk(&self) -> Option<Arc<Desk>> {

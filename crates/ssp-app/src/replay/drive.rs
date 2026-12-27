@@ -4,9 +4,10 @@ use crate::jobs::hold::hold_at;
 use crate::replay::attached::{Attached, Stepper};
 use crate::replay::day::{Priced, ReplayDay};
 use crate::replay::manual::Manual;
-use crate::replay::session::{Held, Outlets, PUBLISH_EVERY, Played, Session, Thread, WhatIfSide};
+use crate::replay::session::{Held, Outlets, PUBLISH_EVERY, Session, Thread};
 use crate::replay::step_day::StepDay;
 use crate::replay::whatif::shelf::Shelf;
+use crate::replay::whatif::side::{Played, WhatIfSide};
 use crate::replay::{Command, Replays};
 use serde_json::json;
 use ssp_core::clock::replay::Replay;
@@ -19,7 +20,7 @@ use uuid::Uuid;
 
 const NO_MINUTES: &str = "a candle day's strategy needs its minutes run's day (SIM-28)";
 const POLL: Wait = Wait::from_millis(10);
-const IDLE_AFTER: Duration = Duration::minutes(30);
+pub(super) const IDLE_AFTER: Duration = Duration::minutes(30);
 fn held_at(attached: &Attached, switched_on: bool, now: OffsetDateTime) -> Held {
     let hold = hold_at(now, switched_on, &attached.sessions, &attached.holidays);
     hold.holds_work().then(|| hold.held_until.map(unix_ms))
@@ -29,10 +30,20 @@ fn wall_time(elapsed: Duration) -> Wait {
     Wait::try_from(elapsed).unwrap_or_default()
 }
 
-struct Forget {
+pub(super) struct Forget {
     id: Uuid,
     what_if: Arc<Shelf>,
     replays: Weak<Replays>,
+}
+
+impl Forget {
+    pub(super) fn new(id: Uuid, what_if: &Arc<Shelf>, replays: &Arc<Replays>) -> Self {
+        Self {
+            id,
+            what_if: Arc::clone(what_if),
+            replays: Arc::downgrade(replays),
+        }
+    }
 }
 
 impl Drop for Forget {
@@ -83,11 +94,7 @@ pub fn run(thread: Thread) {
         events,
         levels,
         history,
-        what_if: WhatIfSide {
-            id,
-            played: Played::of(&day),
-            shelf: what_if,
-        },
+        what_if: WhatIfSide::new(id, Played::of(&day), what_if),
     };
     let now = clock.now();
     let manual = manual.map(Manual::new);

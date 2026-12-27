@@ -1,4 +1,5 @@
 use crate::replay::grid::{candle_grid, grid_view};
+use crate::replay::live::board::Board;
 use crate::replay::series::chain_view;
 use crate::replay::stock::{STOCKS, StockDay};
 use serde_json::{Value, json};
@@ -10,6 +11,7 @@ use ssp_core::candles::replay_day::CandleReplayDay;
 use ssp_core::exchange::INDIA_VIX;
 use ssp_core::view::matrix::MatrixSnapshot;
 use ssp_core::view::{Holds, View};
+use ssp_core::whatif::spot::MINUTE;
 use std::sync::{Arc, Weak};
 use time::Date;
 
@@ -26,11 +28,12 @@ pub enum ReplayDay {
     Candles(Arc<CandleReplayDay>),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub enum HeldDay {
     Chain(Weak<DayColumns>),
     Stock(Weak<StockDay>),
     Candles(Weak<CandleReplayDay>),
+    Live(Arc<Board>),
 }
 
 const ONE_SECOND: u64 = 1;
@@ -91,7 +94,10 @@ impl ReplayDay {
 
 impl HeldDay {
     pub fn step_seconds(&self) -> u64 {
-        self.upgrade().map_or(ONE_SECOND, |day| day.step_seconds())
+        match self {
+            Self::Live(_) => MINUTE,
+            held => held.upgrade().map_or(ONE_SECOND, |day| day.step_seconds()),
+        }
     }
 
     pub fn upgrade(&self) -> Option<ReplayDay> {
@@ -99,6 +105,7 @@ impl HeldDay {
             Self::Chain(day) => day.upgrade().map(ReplayDay::Chain),
             Self::Stock(day) => day.upgrade().map(ReplayDay::Stock),
             Self::Candles(day) => day.upgrade().map(ReplayDay::Candles),
+            Self::Live(board) => board.candles().map(ReplayDay::Candles),
         }
     }
 }

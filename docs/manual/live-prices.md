@@ -77,4 +77,4 @@ While `last_price.from` is `file`, `reason` says what keeps the line away: a ref
 | `line_error` | Zerodha's own words | an error it sent over the line, for example a subscription it refused; for the admin alone |
 | `no_holidays` | a year | an expiry lies in a year of which Admin → Holidays has no row, so the days to it are not sure |
 
-`underlyings` lists the indices that live is on for, with the whole minutes held and the missing ones.
+`underlyings` lists the indices that live is on for, with the whole minutes held and the missing ones. The app turns live on by itself, every trading day, for the index that What if has a measured rule for, and makes its start ready as soon as the first minute is held. `refused` says why no picture can be drawn: `no_rule` for an index without a rule, `unread` when the evening before or the week before is not in the candle folder, `locked` for a day that is kept unseen. The app tries again every five minutes, and at once when somebody starts one.

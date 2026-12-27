@@ -133,6 +133,14 @@ impl TestApp {
         Self::launch(START, changes, None, Some(sql)).await
     }
 
+    pub async fn start_after_at(
+        at: OffsetDateTime,
+        sql: &str,
+        changes: &[(&'static str, Option<&str>)],
+    ) -> Self {
+        Self::launch(at, changes, None, Some(sql)).await
+    }
+
     pub async fn start_with_feed(role: &str, password: &str) -> Self {
         Self::launch(START, &[], Some((role, password)), None).await
     }

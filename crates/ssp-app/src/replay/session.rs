@@ -9,6 +9,7 @@ use crate::replay::manual::{Manual, ManualRows};
 use crate::replay::margin::{Booked, manual_book};
 use crate::replay::step_day::StepDay;
 use crate::replay::whatif::shelf::Shelf;
+use crate::replay::whatif::side::WhatIfSide;
 use crate::replay::{Command, Control, ControlError, Replays};
 use serde_json::{Value, json};
 use ssp_core::archive::chain::day::DayColumns;
@@ -23,9 +24,6 @@ use uuid::Uuid;
 mod alerts;
 mod book;
 mod whatif;
-
-use whatif::Drawing;
-pub(super) use whatif::{Played, WhatIfSide};
 
 pub(super) const PUBLISH_EVERY: Duration = Duration::milliseconds(334);
 
@@ -93,7 +91,6 @@ pub(super) struct Session<'r, D: StepDay> {
     levels: SharedLevels,
     history: SharedHistory,
     what_if: WhatIfSide,
-    drawing: Option<Drawing>,
     rewound: Option<u64>,
     pub(super) charted: u64,
     chain_version: u64,
@@ -128,7 +125,7 @@ impl<D: StepDay> Session<'_, D> {
         self.charted = self.replay.second().max(self.charted);
         let (spot, vix) = self.priced.spot_and_vix(self.replay.view());
         let held = self.figures();
-        let what_if = self.what_if_view(spot);
+        let what_if = self.what_if.view(self.replay.second(), spot);
         json!({
             "ts": self.replay.second() * MILLIS,
             "speed": self.replay.speed().multiplier(),
@@ -224,7 +221,7 @@ impl<D: StepDay> Session<'_, D> {
         self.stepped(Some(moved));
         self.advance_book();
         self.alerts_moved(moved);
-        self.draw_on(moved.backwards());
+        self.what_if.go_on(self.replay.second(), moved.backwards());
         if moved.backwards() {
             rewound(&self.history, moved.to());
             self.rewound = Some(moved.to());
@@ -288,7 +285,7 @@ impl<D: StepDay> Session<'_, D> {
     }
 }
 
-fn no_pnl() -> Value {
+pub(super) fn no_pnl() -> Value {
     json!({
         "realised_paise": null,
         "unrealised_paise": null,
@@ -356,7 +353,6 @@ impl<'r, D: StepDay> Session<'r, D> {
             levels,
             history,
             what_if,
-            drawing: None,
             rewound: None,
             chain_version: 0,
             ended: false,
