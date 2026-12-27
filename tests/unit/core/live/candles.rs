@@ -66,6 +66,27 @@ fn an_option_s_candle_holds_what_traded_in_the_minute_and_nothing_where_nothing_
 }
 
 #[test]
+fn a_price_that_stands_from_the_minute_before_is_no_trade_of_this_one() {
+    let traded_again = |second: i64| {
+        let mut legs = legs_at(second, 0);
+        if second >= 90 {
+            legs[0].1.ltp = 10_500 + second;
+            legs[0].1.volume = 75 * (40 + second - 89);
+        }
+        let millis = (open() + second as u64) * 1_000;
+        crate::archive::support::vix_frame(millis, indices_at(second, 0), &legs)
+    };
+    let running = Running::empty();
+    let frames: Vec<Vec<u8>> = (0..125).map(traded_again).collect();
+    running.write(1, &raw_of(&frames, EXPIRY));
+    let day = read(&running, after(2) + 5);
+    let candles = RunningCandles::default().day(&day, u64::MAX);
+    let cell = candles.leg(1, Side::Call, 0).unwrap();
+    assert_eq!(prices(cell), [10_590, 10_619, 10_590, 10_619].map(Some));
+    assert_eq!(cell.volume(), Some(75 * 30));
+}
+
+#[test]
 fn a_missing_minute_is_left_out_and_the_day_is_cut_where_it_is_asked_to_end() {
     let running = Running::empty();
     running.write(1, &raw_of(&a_morning(), EXPIRY));
