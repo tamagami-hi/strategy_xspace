@@ -4,7 +4,7 @@ import { istTime } from '../../format/time'
 import data from '../../styles/whatIfData.module.css'
 import styles from '../../styles/whatIf.module.css'
 import { rowOf } from '../../whatif/live/liveDay'
-import { READING, missingWords, notSetUpWords, priceWords, settingsWaitedFor, standWords } from '../../whatif/live/liveWords'
+import { READING, missingWords, notSetUpWords, priceWords, settingsWaitedFor, snapshotWords, standWords } from '../../whatif/live/liveWords'
 import { refusedWords } from '../../whatif/words'
 import type { LiveDay } from './useLiveDay'
 
@@ -72,5 +72,25 @@ export function LiveSettings({ status }: { status: LiveStatus | undefined }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+export function SnapshotLine({ day: { held, snapshot }, onReplay }: { day: LiveDay; onReplay: () => void }) {
+  const date = held?.date ?? snapshot?.date
+  if (date === undefined) {
+    return null
+  }
+  const archive = snapshot?.date === date ? snapshot.archive : null
+  return (
+    <div className={`${data.facts} ${data.snapshot}`}>
+      {snapshotWords({ date, archive }).map((words) => (
+        <p key={words}>{words}</p>
+      ))}
+      {archive !== null && (
+        <button type="button" onClick={onReplay}>
+          Open the replay
+        </button>
+      )}
+    </div>
   )
 }

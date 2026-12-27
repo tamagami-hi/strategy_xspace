@@ -1,0 +1,126 @@
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LiveStatus } from '../../../src/api/types/live'
+import { replayStore } from '../../../src/replay/replayStore'
+import { CLOSED, LIVE, NO_SESSION, TODAY, WAITING, at, snapshot } from '../../whatif/live/statuses'
+import { RANKED } from '../../whatif/madePicture'
+import { changes, json } from '../admin/serve'
+import { THE_OFFER, THE_SETTING, names, pictureOf, startAndDraw, stateAt, versionsShown } from './desk'
+import { dataLine, liveOpened, startLive, visitLive } from './liveDesk'
+
+vi.mock('../../../src/whatif/WhatIfChart', () => import('../../whatif/StandInChart'))
+vi.mock('../../../src/pages/whatif/parts', () => ({ PARTS: [] }))
+
+const SHUT = 'The market closed at 15:30. Live data is shut for today.'
+const ARCHIVED: LiveStatus = { ...CLOSED, snapshots: [snapshot({ archive: { minutes_compared: 375, minutes_differ: 2 } })] }
+const HELD_TODAY = { ...THE_OFFER, days: { minutes: ['2021-01-29'], seconds: ['2021-01-29', TODAY] } }
+
+beforeEach(() => {
+  localStorage.clear()
+  replayStore.drop()
+})
+
+function line() {
+  return within(dataLine())
+}
+
+function pressed() {
+  return line()
+    .getAllByRole('button')
+    .filter((each) => each.getAttribute('aria-pressed') === 'true')
+    .map((each) => each.textContent)
+}
+
+function opens(sent: Parameters<typeof changes>[0]) {
+  return changes(sent)
+    .filter(({ method, path }) => method === 'POST' && path === '/api/v1/replays')
+    .map(({ body }) => body)
+}
+
+describe('the end of a running day', () => {
+  it('takes the switch back by itself, shuts it with its reason, and leaves the last picture', async () => {
+    const { sent, say, tell, pictures } = await startLive(LIVE)
+    pictures.reply = (keys) => Response.json({ ...pictureOf(keys), ranked: RANKED })
+    await say(stateAt(0))
+    expect(pressed()).toEqual(['Live data'])
+    expect(screen.getByRole('button', { name: 'Keep this picture' })).toBeInTheDocument()
+    await tell(CLOSED)
+    expect(pressed()).toEqual(['Historical data', 'By the minute'])
+    expect(line().getByText(SHUT)).toBeInTheDocument()
+    expect(line().getByRole('button', { name: 'Live data' })).toHaveAttribute('aria-disabled', 'true')
+    expect(line().getByText(`This is a snapshot of ${TODAY}.`)).toBeInTheDocument()
+    expect(names()).toHaveLength(3)
+    expect(versionsShown()).toEqual(['1'])
+    expect(opens(sent)).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Keep this picture' })).not.toBeInTheDocument()
+  })
+
+  it('stands as a snapshot even before the server lists it', async () => {
+    const { tell } = await startLive(LIVE)
+    await tell({ ...CLOSED, snapshots: [] })
+    expect(line().getByText(`This is a snapshot of ${TODAY}.`)).toBeInTheDocument()
+    expect(names()).toHaveLength(3)
+  })
+
+  it('has the last picture again after a reload, without a new start', async () => {
+    const { sent } = await startLive(CLOSED, { opens: liveOpened(THE_SETTING, true) })
+    expect(names()).toHaveLength(3)
+    expect(line().getByText(`This is a snapshot of ${TODAY}.`)).toBeInTheDocument()
+    expect(changes(sent).map(({ method, path, body }) => [method, path, body])).toEqual([
+      ['POST', '/api/v1/replays', { date: TODAY, underlying: 'NIFTY', source: 'live' }],
+    ])
+  })
+
+  it('is shown over a weekend too, and until the next live day has a picture', async () => {
+    const { sent, tell } = await startLive({ ...NO_SESSION, date: '2021-02-06', snapshots: [snapshot()] }, { opens: liveOpened(THE_SETTING, true) })
+    expect(line().getByText('The exchange is shut today, so there is no live data.')).toBeInTheDocument()
+    await tell({ ...WAITING, date: '2021-02-08', snapshots: [snapshot()] })
+    expect(names()).toHaveLength(3)
+    await tell({ ...LIVE, date: '2021-02-08' })
+    await waitFor(() => expect(opens(sent)).toHaveLength(2))
+    expect(opens(sent)[1]).toEqual({ date: '2021-02-08', underlying: 'NIFTY', source: 'live' })
+  })
+
+  it('offers the replay once the archive holds the day, not before, and leads to it by the second', async () => {
+    const { sent, tell, router } = await startLive(LIVE, {
+      opens: (body) => liveOpened({ ...THE_SETTING, start_ts: at('09:47') })(body),
+      'GET /api/v1/what-if/offer?underlying=NIFTY': json(HELD_TODAY),
+      'DELETE /api/v1/replays/r1': () => new Response(null, { status: 204 }),
+    })
+    await tell(CLOSED)
+    expect(line().queryByRole('button', { name: 'Open the replay' })).not.toBeInTheDocument()
+    expect(line().queryByText(/ready/)).not.toBeInTheDocument()
+    await tell(ARCHIVED)
+    expect(line().getByText(`This is a snapshot of ${TODAY}. The replay of this day is ready.`)).toBeInTheDocument()
+    expect(line().getByText('2 of its 375 minutes differ from the archive.')).toBeInTheDocument()
+    await userEvent.click(line().getByRole('button', { name: 'Open the replay' }))
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ date: TODAY, minute: '09:47', source: 'seconds', seed: 417 }))
+    expect(opens(sent)).toEqual([
+      { date: TODAY, underlying: 'NIFTY', source: 'live' },
+      { date: TODAY, underlying: 'NIFTY' },
+    ])
+    expect(screen.queryByText(/This is a snapshot/)).not.toBeInTheDocument()
+  })
+
+  it('gives way to another day that is started from beside it, and is offered again without one', async () => {
+    const { sent, router } = await startLive(CLOSED, { opens: (body) => liveOpened(THE_SETTING, true)(body) })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Day' }), '2021-01-29')
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ date: '2021-01-29', seed: 417 }))
+    expect(opens(sent)).toHaveLength(2)
+    expect(screen.queryByText(/This is a snapshot/)).not.toBeInTheDocument()
+    cleanup()
+    replayStore.drop()
+    visitLive(CLOSED, { path: '/what-if' })
+    expect(await screen.findByRole('button', { name: `The last live picture: NIFTY, ${TODAY}` })).toBeInTheDocument()
+  })
+})
+
+describe('a past day', () => {
+  it('carries nothing of a live one', async () => {
+    await startAndDraw()
+    expect(line().queryByText(/snapshot/)).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'The clock' })).toBeInTheDocument()
+  })
+})

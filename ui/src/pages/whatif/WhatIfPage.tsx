@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 import { hasOptionChain, minutesOnly } from '../../api/catalogue'
@@ -5,6 +6,7 @@ import { isFirstRead } from '../../api/queries/firstRead'
 import { useUnderlyings } from '../../api/queries/strategies'
 import { useWhatIfOffer } from '../../api/queries/whatif'
 import type { UnderlyingEntry } from '../../api/types'
+import type { LiveSnapshot } from '../../api/types/live'
 import { ReadFailure } from '../../components/ReadFailure'
 import { useKeptReplay } from '../../replay/replayStore'
 import components from '../../styles/components.module.css'
@@ -18,7 +20,7 @@ import { PageHeader } from '../shell/PageHeader'
 import { BeforeStart, questionWords } from './BeforeStart'
 import { DataLine } from './DataLine'
 import { LiveBefore } from './LiveBefore'
-import { LiveLine, LiveSettings } from './LiveLine'
+import { LiveLine, LiveSettings, SnapshotLine } from './LiveLine'
 import { QuestionForm } from './QuestionForm'
 import { WhatIfDesk } from './WhatIfDesk'
 import { useAddress } from './useAddress'
@@ -27,6 +29,7 @@ import { useQuestion } from './useQuestion'
 import { useWhatIf, wouldClose } from './useWhatIf'
 
 const NO_ENTRIES: readonly UnderlyingEntry[] = []
+const NO_SNAPSHOTS: readonly LiveSnapshot[] = []
 
 function canAsk(entry: UnderlyingEntry) {
   return hasOptionChain(entry) || (entry.kind === 'index' && minutesOnly(entry))
@@ -49,6 +52,7 @@ const TODAY = 'How the rest of today could go'
 export function WhatIfPage() {
   const address = useSearch({ from: '/signed/what-if' })
   const navigate = useNavigate()
+  const client = useQueryClient()
   const whatIf = useWhatIf()
   const { replay: kept } = useKeptReplay()
   const { session, begun, busy, start } = whatIf
@@ -62,6 +66,13 @@ export function WhatIfPage() {
   const go = (search: WhatIfAddress) => void navigate({ to: '/what-if', search })
   const toHistory = () => go(begun === null ? { underlying: question.underlying || undefined } : addressOf(begun.question, begun.setting.seed, begun.setting.rule_version))
   const toLive = (underlying: string) => go({ data: 'live', underlying: underlying || undefined })
+  const toReplay = async () => {
+    const live = day.held?.whatIf
+    if (live !== undefined) {
+      await client.invalidateQueries({ queryKey: ['what-if', 'offer', day.underlying] })
+      go(addressOf(live.question))
+    }
+  }
   const isReading = isFirstRead(catalogue) || (question.underlying !== '' && isFirstRead(offered))
   const { session: open, begun: drawn, offer: from } = day.isShown ? { session: day.held, begun: day.held?.whatIf ?? null, offer: day.offered.data } : { session, begun, offer }
   const isOnDesk = open !== null && drawn !== null && from !== undefined
@@ -96,7 +107,7 @@ export function WhatIfPage() {
       ) : (
         <PageHeader title="What if" meta={<span>{day.isRunning ? TODAY : PAST}</span>} />
       )}
-      {!day.isRunning && line()}
+      {!day.isRunning && line(day.isShown && <SnapshotLine day={day} onReplay={() => void toReplay()} />)}
       {isOnDesk ? (
         <WhatIfDesk key={open.id} session={open} begun={drawn} offer={from} whatIf={whatIf} question={form} />
       ) : (
@@ -113,7 +124,7 @@ export function WhatIfPage() {
               <ReadFailure what="What can be started" query={offered} />
               {isReading && <p role="status">Reading what can be started…</p>}
               <LiveSettings status={day.status} />
-              <BeforeStart {...{ offer, question, start }} closes={wouldClose(kept, question)} />
+              <BeforeStart {...{ offer, question, start }} closes={wouldClose(kept, question)} snapshots={day.status?.snapshots ?? NO_SNAPSHOTS} onSnapshot={toLive} />
             </>
           )}
         </div>

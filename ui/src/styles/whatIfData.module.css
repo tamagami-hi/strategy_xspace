@@ -53,6 +53,10 @@
   font-size: 0.8125rem;
   line-height: 1.25rem;
 }
+.snapshot {
+  flex: 1 0 100%;
+  color: var(--color-text);
+}
 .facts button {
   min-height: 1.75rem;
   padding: 0 var(--space-2);

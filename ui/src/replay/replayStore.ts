@@ -107,6 +107,9 @@ export const replayStore = {
   begin(id: string, whatIf: BegunWhatIf) {
     changed(id, (replay) => ({ ...replay, session: { ...replay.session, whatIf } }))
   },
+  end(id: string) {
+    changed(id, (replay) => ({ ...replay, session: { ...replay.session, live: { what_if: null, ...replay.session.live, snapshot: true } } }))
+  },
   showPanel(id: string, panel: boolean) {
     changed(id, (replay) => ({ ...replay, panel }))
   },

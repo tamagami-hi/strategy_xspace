@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useLiveStatus } from '../../api/queries/live'
 import { useWhatIfOffer } from '../../api/queries/whatif'
-import { useKeptReplay } from '../../replay/replayStore'
+import { replayStore, useKeptReplay } from '../../replay/replayStore'
 import type { WhatIfAddress } from '../../whatif/address'
 import { chosenIndex, dayToOpen, isRunning, rowOf, snapshotOf } from '../../whatif/live/liveDay'
 import { type WhatIf, wouldClose } from './useWhatIf'
@@ -19,6 +19,7 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
   const offered = useWhatIfOffer(isShown && underlying !== '' ? underlying : null)
   const hasRule = (offered.data?.rule ?? null) !== null
   const closes = wouldClose(kept, null)
+  const isOver = live !== null && status !== undefined && live.live?.snapshot === false && (status.date !== live.date || status.state === 'closed')
   const tried = useRef<string | null>(null)
   const open = () => (date === null ? undefined : void follow({ underlying, date }))
 
@@ -33,6 +34,11 @@ export function useLiveDay(address: WhatIfAddress, { live, busy, follow }: Pick<
       open()
     }
   })
+  useEffect(() => {
+    if (isOver) {
+      replayStore.end(live.id)
+    }
+  }, [isOver, live?.id])
 
   return {
     status,

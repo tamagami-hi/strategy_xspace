@@ -44,6 +44,8 @@ A page of its own, **What if** (UI-32: two words, no hyphen, wherever the app sh
 
 **The switch neither opens nor closes the line to the exchange.** It is shut while live data is off, on a day without a session, and after the close, and the reason stands beside it. The names of settings that are missing are shown to an admin alone.
 
+**The end of the day** (PRJ-31). When the session has ended the switch goes back to historical data by itself and is shut for today. The last picture stays, also after a reload and until a newer live day has one, with "Snapshot of 2026-12-28" on it; nothing new can be drawn or kept on it. The line says "This is a snapshot of 2026-12-28.", and once the archive holds the day "The replay of this day is ready.", how many of its minutes differ from the archive, and a button that opens it by the second at the minute the live picture began. A start of another day takes its place; it is then offered again below the question.
+
 ### The row on top
 
 **The question.** Underlying, day (only days `offer` allows; an expiry day marked as everywhere, [dashboard](../../dashboard.md) §2, rule 13), minute, **Start**. Then the replay's clock: play, pause, step a minute, speed, and the day's bar.

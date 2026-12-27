@@ -1,3 +1,4 @@
+import type { LiveSnapshot } from '../../api/types/live'
 import type { WhatIfOffer } from '../../api/types/whatif'
 import styles from '../../styles/whatIf.module.css'
 import type { Question } from '../../whatif/address'
@@ -16,13 +17,15 @@ interface BeforeStartProps {
   question: Question
   closes: string | null
   start: WhatIf['start']
+  snapshots: readonly LiveSnapshot[]
+  onSnapshot: (underlying: string) => void
 }
 
 function whyNot(offer: WhatIfOffer | undefined, question: Question) {
   return offer === undefined || offer.rule === null || question.date === '' ? null : whyNoStart(offer, question)
 }
 
-export function BeforeStart({ offer, question, closes, start }: BeforeStartProps) {
+export function BeforeStart({ offer, question, closes, start, snapshots, onSnapshot }: BeforeStartProps) {
   const last = rememberedStart()
   const again = last && wholeQuestion(last)
   const why = whyNot(offer, question)
@@ -38,6 +41,11 @@ export function BeforeStart({ offer, question, closes, start }: BeforeStartProps
           The last start again: {questionWords(again)}
         </button>
       )}
+      {snapshots.map(({ underlying, date }) => (
+        <button key={underlying} type="button" onClick={() => onSnapshot(underlying)}>
+          The last live picture: {underlying}, {date}
+        </button>
+      ))}
     </div>
   )
 }
