@@ -92,6 +92,15 @@ describe('what time alone takes', () => {
     expect(region).not.toHaveTextContent('No move up')
   })
 
+  it('says why no move is worked out for a time too far ahead, and calls only the others impossible', () => {
+    const [quarter, , ...others] = TIME.makes_good
+    const missing = { ...TIME.missing, 'makes_good.close': 'not_measured_so_far_ahead' } as const
+    const region = shown({ ...TIME, makes_good: [quarter, { by: 'close', by_ts: CLOSE, up_paise: null, down_paise: null }, ...others], missing })
+    expect(rows()[0]).toHaveTextContent('2.55 points down make it good, no move up does')
+    expect(rows()[1]).toHaveTextContent('The move that makes it good is unknown: the rule was not measured so far ahead')
+    expect(region).not.toHaveTextContent('No move up makes it good.')
+  })
+
   it('calls a move unknown that is missing without a reason, and never impossible', () => {
     const region = shown({ ...TIME, missing: {} })
     expect(rows()[0]).toHaveTextContent('2.55 points down make it good, the move up is unknown')

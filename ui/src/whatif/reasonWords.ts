@@ -32,6 +32,7 @@ const WORDS: Partial<Record<WhatIfReason, string>> = {
   past_the_expiry: 'the next hour of trading goes beyond the expiry',
   under_30_minutes_left: 'under 30 minutes are left, and nothing was measured for so short a time',
   a_traded_price: 'real prices are trades, so no spread stands beside them',
+  it_traded: 'it is a price that traded',
   no_range: 'a number of the rule has no range',
   not_traded: 'it did not trade in that minute',
   one_with_time: 'after 15:00 of an expiry day it stands in one with time',

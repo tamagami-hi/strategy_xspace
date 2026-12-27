@@ -8,6 +8,7 @@ import { ReadAt } from '../ReadAt'
 import { trustNote } from '../charts/picture'
 import type { WhatIfPartProps } from '../part'
 import { pricesTrustText } from '../pricesTrust'
+import { formatRupees } from '../../format/rupees'
 import { whyMissing } from '../reasonWords'
 import { trustOf } from '../trust'
 import { useContract } from '../useContract'
@@ -38,6 +39,16 @@ function Moved({ reading }: { reading: ReadingAnswer }) {
   )
 }
 
+function AtBothEnds({ reading: { range, missing } }: { reading: ReadingAnswer }) {
+  const [one, other] = range?.by_the_rule_s_range_paise ?? [null, null]
+  if (one !== null && other !== null) {
+    return <p className={styles.small}>{`With the rule's numbers at either end of their range this price would be ${formatRupees(one)} or ${formatRupees(other)}.`}</p>
+  }
+  return missing.range === 'it_traded' ? null : (
+    <p className={styles.small}>{`What this price would be at either end of the rule's range is not known: ${whyMissing(missing, 'range')}.`}</p>
+  )
+}
+
 function Moves({ reading: { table, ts, missing } }: { reading: ReadingAnswer }) {
   return table === null ? (
     <p className={styles.held}>These prices are not known: {whyMissing(missing, 'table')}.</p>
@@ -65,6 +76,7 @@ export function WhyPart({ session, offer, setting, picture, shown }: WhatIfPartP
       {reading && (
         <Block title="Why the price moved">
           <Moved reading={reading} />
+          <AtBothEnds reading={reading} />
         </Block>
       )}
       {picture && (

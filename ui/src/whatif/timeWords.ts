@@ -3,6 +3,7 @@ import { formatRupees } from '../format/rupees'
 import { strikeText } from '../format/strike'
 import { istDate, istTime } from '../format/time'
 import { UNKNOWN } from '../format/unknown'
+import { whyMissing } from './reasonWords'
 
 const dayOfMonth = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long' })
 const PERCENT = 100
@@ -70,7 +71,10 @@ function movedTo(way: Way, found: Mending | undefined) {
 }
 
 function waysNeverGood(found: readonly (Mending | undefined)[], missing: Missing) {
-  return WAYS.filter((way) => missing[`makes_good.${way}`] === 'no_such_move' && found.every((each) => each !== undefined && movedTo(way, each) === null))
+  const isUnmeasured = found.some((each) => each !== undefined && missing[`makes_good.${each.by}`] !== undefined)
+  return isUnmeasured
+    ? []
+    : WAYS.filter((way) => missing[`makes_good.${way}`] === 'no_such_move' && found.every((each) => each !== undefined && movedTo(way, each) === null))
 }
 
 function absentText(way: Way, missing: Missing) {
@@ -79,6 +83,9 @@ function absentText(way: Way, missing: Missing) {
 
 function goodText(found: Mending | undefined, never: readonly Way[], missing: Missing) {
   const mends = moves(movedTo('up', found), movedTo('down', found))
+  if (found !== undefined && mends === null && missing[`makes_good.${found.by}`] !== undefined) {
+    return `The move that makes it good is unknown: ${whyMissing(missing, `makes_good.${found.by}`)}`
+  }
   if (found === undefined || (mends === null && never.length === 0)) {
     return 'The move that makes it good is unknown'
   }

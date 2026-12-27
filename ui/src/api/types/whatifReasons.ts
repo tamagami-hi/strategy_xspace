@@ -47,5 +47,6 @@ export type WhatIfReason =
   | 'under_30_minutes_left'
   | 'a_traded_price'
   | 'no_range'
+  | 'it_traded'
   | 'not_traded'
 export type Missing = Readonly<Partial<Record<string, WhatIfReason>>>

@@ -73,6 +73,20 @@ describe('the tab Why', () => {
     expect(screen.getByText('The smile is not known: not built yet.')).toBeVisible()
   })
 
+  it.each([
+    ['the price at both ends', { range: { by_the_rule_s_range_paise: [6210, 6725] as const } }, "With the rule's numbers at either end of their range this price would be ₹62.10 or ₹67.25."],
+    ['why there is none', { range: null, missing: { range: 'no_range' as const } }, "What this price would be at either end of the rule's range is not known: a number of the rule has no range."],
+  ])('says how far the rule itself is sure: %s', async (_, normal, words) => {
+    openWhy({ normal })
+    expect(await screen.findByText(words)).toBeVisible()
+  })
+
+  it('names no range for a price that traded', async () => {
+    openWhy({ normal: { range: null, missing: { range: 'it_traded' } } })
+    await screen.findByRole('region', { name: 'Why the price moved' })
+    expect(document.body.textContent).not.toMatch(/range/)
+  })
+
   it('foretells nothing, on any part', async () => {
     openWhy({}, { offer: PROVEN })
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'For' }), PUT)
