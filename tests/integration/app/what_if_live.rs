@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use tempfile::TempDir;
 use time::OffsetDateTime;
 
+mod no_weighting;
 mod restart;
 
 const LATE: usize = 340;
@@ -76,7 +77,10 @@ impl Morning {
     }
 
     async fn with(minute: usize, sql: &str) -> Self {
-        let disk = Disk::new();
+        Self::over(Disk::new(), minute, sql).await
+    }
+
+    async fn over(disk: Disk, minute: usize, sql: &str) -> Self {
         disk.record_until(minute);
         Self::on_disk(disk, minute, sql).await
     }
