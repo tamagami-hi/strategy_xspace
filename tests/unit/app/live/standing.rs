@@ -159,6 +159,7 @@ fn everybody_reads_where_the_prices_come_from_and_not_what_the_token_service_sai
         "no_file",
         "line_lost",
         "line_refused",
+        "line_late",
         "no_list",
     ];
     for reason in shown.into_iter().chain(["no_session", "hours_unknown"]) {

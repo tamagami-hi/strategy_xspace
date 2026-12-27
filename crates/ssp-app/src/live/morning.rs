@@ -6,7 +6,7 @@ use crate::live::line::{Book, Told};
 use crate::live::lists::Read;
 use crate::live::reopening::Reopening;
 use crate::live::settings::LiveSettings;
-use crate::live::standing::{For, LINE_LOST, LINE_REFUSED, Line, NO_LIST};
+use crate::live::standing::{For, LINE_LATE, LINE_LOST, LINE_REFUSED, Line, NO_LIST};
 use crate::live::token::{self, Asking, Next, SLOWLY};
 use crate::live::wire::{Lost, Said, Wire};
 use reqwest::Client;
@@ -21,6 +21,7 @@ use tokio::time::{sleep, timeout};
 
 const SILENT_AFTER: Duration = Duration::seconds(5);
 const NO_PRICE_AFTER: Duration = Duration::seconds(30);
+const LATE_AFTER: Duration = Duration::seconds(10);
 const LIST_DOWNLOADED: &str = "list_downloaded";
 const LIST_MISSING: &str = "list_missing";
 
@@ -37,6 +38,7 @@ struct Heard {
     opened: OffsetDateTime,
     spoke: OffsetDateTime,
     price: Option<OffsetDateTime>,
+    given: OffsetDateTime,
     cut_short: u64,
     faults: u64,
     old: u64,
@@ -49,6 +51,7 @@ impl Heard {
             opened: now,
             spoke: now,
             price: None,
+            given: now,
             cut_short: 0,
             faults: 0,
             old: 0,
@@ -160,6 +163,13 @@ impl Morning {
                 self.take(said?, book, heard, now);
             }
             self.is_heard(heard, book.has_legs(), now)?;
+            if self.hours.hold(now) && now - heard.given.max(self.hours.open) > LATE_AFTER {
+                self.live.say(Line::Waiting {
+                    what: For::Line,
+                    expected: None,
+                    reason: Some(LINE_LATE),
+                });
+            }
             book.keep_what_is_turned_on(unix(now));
             book.turn(unix(now));
             let asks = book.asks();
@@ -195,6 +205,9 @@ impl Morning {
         }
         if is_a_price {
             heard.price = Some(now);
+        }
+        if is_a_price && book.gives(unix(now)) {
+            heard.given = now;
             self.live.say(Line::Delivers { last: now });
         }
     }

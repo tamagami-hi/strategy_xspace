@@ -136,12 +136,15 @@ fn the_newest_second_is_the_one_farther_on_whoever_told_it() {
         };
         Some(Newest { second, closes })
     };
+    let closes = Closes::default();
+    let unknown = Some(Newest { second: 99, closes });
     assert_eq!(live.newest(nifty), None);
     for (told, expected) in [
         (at(10, 1.0), at(10, 1.0)),
         (at(9, 2.0), at(10, 1.0)),
         (at(10, 3.0), at(10, 1.0)),
         (None, at(10, 1.0)),
+        (unknown, at(10, 1.0)),
         (at(11, 4.0), at(11, 4.0)),
     ] {
         live.reach(nifty, told);
@@ -179,4 +182,16 @@ fn the_names_and_the_token_services_words_are_for_the_admin_alone() {
         others.as_object().unwrap().len(),
         admins.as_object().unwrap().len()
     );
+}
+
+#[test]
+fn a_warning_is_told_once_and_ten_of_a_name_at_most() {
+    let live = open_desk();
+    assert!(live.warn(LINE_ERROR, "0"));
+    assert!(!live.warn(LINE_ERROR, "0"));
+    let told = (1..50).filter(|text| live.warn(LINE_ERROR, text.to_string()));
+    assert_eq!(told.count(), 9);
+    assert!(live.warn("list_missing", "BFO"));
+    let view = live.view(Reader::Admin, monday().open);
+    assert_eq!(view["warnings"].as_array().unwrap().len(), 11);
 }

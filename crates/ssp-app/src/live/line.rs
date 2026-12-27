@@ -239,10 +239,16 @@ impl Book {
         }
     }
 
+    pub fn gives(&self, second: u64) -> bool {
+        let mut kept = self.kept.values();
+        !self.has_legs() || kept.any(|kept| kept.keeper.gives(second))
+    }
+
     pub fn turn(&mut self, second: u64) {
         for (underlying, kept) in &mut self.kept {
             kept.keeper.turn(second);
             self.live.reach(*underlying, kept.keeper.newest());
+            self.live.give(*underlying, kept.keeper.gives(second));
             let made = kept.keeper.made();
             if !made.is_empty() {
                 self.live.hand(*kept.keeper.day(), made);

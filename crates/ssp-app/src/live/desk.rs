@@ -15,6 +15,7 @@ use time::OffsetDateTime;
 
 const MILLIS: i64 = 1_000;
 const COMES_WITHIN: u64 = 40;
+const MOST_OF_A_NAME: usize = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum NotTurnedOn {
@@ -46,6 +47,7 @@ struct Held {
     line: Line,
     days: BTreeMap<Underlying, Option<Arc<RunningDay>>>,
     handed: BTreeMap<Underlying, Handed>,
+    gives: BTreeSet<Underlying>,
     newest: BTreeMap<Underlying, Newest>,
     warnings: BTreeSet<Warning>,
 }
@@ -98,6 +100,7 @@ impl Live {
                 line: before_the_line(settings.is_some()),
                 days: BTreeMap::new(),
                 handed: BTreeMap::new(),
+                gives: BTreeSet::new(),
                 newest: BTreeMap::new(),
                 warnings: BTreeSet::new(),
             }),
@@ -127,7 +130,22 @@ impl Live {
 
     pub(super) fn warn(&self, name: &'static str, of: impl Into<String>) -> bool {
         let of = of.into();
-        self.held().warnings.insert(Warning { name, of })
+        let mut held = self.held();
+        let alike = held.warnings.iter().filter(|held| held.name == name);
+        alike.count() < MOST_OF_A_NAME && held.warnings.insert(Warning { name, of })
+    }
+
+    pub(super) fn line_gives(&self, underlying: Underlying) -> bool {
+        let held = self.held();
+        matches!(held.line, Line::Delivers { .. }) && held.gives.contains(&underlying)
+    }
+
+    pub(super) fn give(&self, underlying: Underlying, gives: bool) {
+        let mut held = self.held();
+        match gives {
+            true => held.gives.insert(underlying),
+            false => held.gives.remove(&underlying),
+        };
     }
 
     pub(super) fn hand(&self, of: DayOf, minutes: Vec<Minute>) {
@@ -170,7 +188,9 @@ impl Live {
     pub(super) fn reach(&self, underlying: Underlying, newest: Option<Newest>) {
         let mut held = self.held();
         let had = held.newest.get(&underlying).map(|newest| newest.second);
-        if let Some(newest) = newest.filter(|newest| had.is_none_or(|had| newest.second > had)) {
+        let is_known = |newest: &Newest| newest.closes.index.is_some();
+        let is_farther = |newest: &Newest| had.is_none_or(|had| newest.second > had);
+        if let Some(newest) = newest.filter(is_known).filter(is_farther) {
             held.newest.insert(underlying, newest);
         }
     }
@@ -188,6 +208,7 @@ impl Live {
         {
             held.days.clear();
             held.handed.clear();
+            held.gives.clear();
             held.newest.clear();
             held.warnings.clear();
             held.line = before_the_line(self.settings.is_some());

@@ -34,6 +34,7 @@ pub struct Keeper {
     pairs: BTreeMap<i64, Pair>,
     axis: Arc<[i64]>,
     index_heard_in: Option<u64>,
+    legs_heard_in: Option<u64>,
     heard_in: Option<u64>,
     turned: Option<u64>,
     cutting: Cutting,
@@ -52,6 +53,7 @@ impl Keeper {
             pairs: BTreeMap::new(),
             axis: Arc::new([]),
             index_heard_in: None,
+            legs_heard_in: None,
             heard_in: None,
             turned: None,
             cutting: Cutting::of(Source::Line),
@@ -92,6 +94,7 @@ impl Keeper {
             pair.heard[side as usize] = Some(Cell { last, volume });
             if when.is_fresh {
                 self.heard_in = Some(when.second);
+                self.legs_heard_in = Some(when.second);
             }
         }
     }
@@ -146,6 +149,15 @@ impl Keeper {
 
     pub fn newest(&self) -> Option<Newest> {
         self.cutting.newest()
+    }
+
+    pub fn gives(&self, now: u64) -> bool {
+        let is_of_now = |heard: u64| now.saturating_sub(heard) <= HEARD_WITHIN;
+        let heard = [self.index_heard_in, self.legs_heard_in];
+        let mut pairs = self.pairs.values();
+        self.spot.is_some()
+            && heard.iter().all(|heard| heard.is_some_and(is_of_now))
+            && pairs.any(Pair::is_heard)
     }
 
     pub fn made(&mut self) -> Vec<Minute> {

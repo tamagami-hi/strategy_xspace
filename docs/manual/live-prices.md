@@ -64,7 +64,7 @@ Compose mounts two folders of `/srv/dev_stack/DATA_DOWNLOADER/MARKET_DATA` (`rec
 | `stopped` | no price has come for 30 seconds; `no_file` when tickvault's file is not there or stands still | look at tickvault |
 | `closed` | the session has ended; live is not turned on again that day | nothing |
 
-While `last_price.from` is `file`, `reason` says what keeps the line away: a refusal of the token service by its name, `no_list`, `line_refused` (Zerodha did not take the token) or `line_lost` (it is being opened again).
+While `last_price.from` is `file`, `reason` says what keeps the line away: a refusal of the token service by its name, `no_list`, `line_refused` (Zerodha did not take the token) `line_lost` (it is being opened again) or `line_late` (it stands, but for 10 seconds its index or its options have not been of now, so nothing is taken from it; after 15:15, when the index stands still, this is as it should be).
 
 `warnings` names what is worth knowing and stops nothing:
 

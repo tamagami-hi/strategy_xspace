@@ -231,3 +231,31 @@ fn a_strike_joins_with_both_its_sides_and_without_a_price_in_its_first_minute() 
     assert_eq!(made[3].calls, [None, Some(500), Some(300)]);
     assert_eq!(made[3].puts, [None, Some(700), None]);
 }
+
+#[test]
+fn a_line_gives_its_minutes_while_index_and_options_are_of_now() {
+    let mut keeper = Keeper::of(of_the_day());
+    assert!(!keeper.gives(open()));
+    let old = |second| When {
+        second,
+        is_fresh: false,
+    };
+    keeper.join(2_450_000, [true, false], open());
+    for second in open()..open() + 20 {
+        keeper.hear_index(2_455_555, old(second));
+        keeper.hear_leg((2_450_000, Side::Call), (500, 75), fresh(second));
+        keeper.turn(second);
+        assert!(!keeper.gives(second));
+    }
+    for second in open() + 20..open() + 30 {
+        keeper.hear_index(2_455_555, fresh(second));
+        keeper.hear_leg((2_450_000, Side::Call), (500, 75), fresh(second));
+        keeper.turn(second);
+    }
+    assert!(keeper.gives(open() + 34));
+    assert!(!keeper.gives(open() + 35));
+    keeper.hear_index(2_455_555, fresh(open() + 35));
+    assert!(!keeper.gives(open() + 35));
+    keeper.hear_leg((2_450_000, Side::Call), (500, 75), fresh(open() + 35));
+    assert!(keeper.gives(open() + 35));
+}

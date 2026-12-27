@@ -113,7 +113,7 @@ impl Following {
         for (underlying, (mut followed, told)) in std::mem::take(&mut self.days) {
             let had = held(&followed);
             let handed = live.handed(underlying);
-            let line_stands = matches!(live.line(), Line::Delivers { .. });
+            let line_stands = live.line_gives(underlying);
             let read = tokio::task::spawn_blocking(move || {
                 let ours = handed.map(|(of, minutes)| followed.take_line(&of, minutes));
                 let theirs = followed.take_in(unix(now), line_stands);

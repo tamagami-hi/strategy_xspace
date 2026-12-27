@@ -7,10 +7,12 @@ pub const NOT_SET_UP: &str = "not_set_up";
 const NO_FILE: &str = "no_file";
 pub const LINE_LOST: &str = "line_lost";
 pub const LINE_REFUSED: &str = "line_refused";
+pub const LINE_LATE: &str = "line_late";
 pub const NO_LIST: &str = "no_list";
 const NO_SESSION: &str = "no_session";
 const HOURS_UNKNOWN: &str = "hours_unknown";
-const FOR_EVERYBODY: [&str; 7] = [
+const FOR_EVERYBODY: [&str; 8] = [
+    LINE_LATE,
     NOT_SET_UP,
     NO_FILE,
     LINE_LOST,
