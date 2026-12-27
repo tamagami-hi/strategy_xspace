@@ -264,7 +264,7 @@ fn what_was_not_measured_has_no_spread_and_says_why() {
             minutes.map(|minute| found[minute].err().map(NoSpread::name))
         })
     };
-    let unmeasured = Some("spread_not_measured");
+    let unmeasured = Some("no_day_measured");
     assert_eq!(
         names(&Line::still(1, 3), [0, 1, 2]),
         [unmeasured, unmeasured, None]
