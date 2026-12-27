@@ -2,6 +2,8 @@ use super::*;
 use crate::archive::chain::columns::Side;
 use crate::greeks::black76;
 use crate::whatif::behind::tests::{REMEMBERS, RULE};
+use crate::whatif::fades::TILT;
+use crate::whatif::fades::tests::wandering_behind;
 use crate::whatif::paths::{Dice, paths};
 use crate::whatif::price::tests::{Play, play};
 use crate::whatif::spot::MINUTE;
@@ -72,6 +74,33 @@ fn on_a_line_the_table_stands_at_that_line_s_minute() {
         for (calm, wild) in table.iter().zip(&table[1..]) {
             let mut two = calm.iter().zip(wild);
             assert!(two.all(|(calm, wild)| no_more(calm, wild)));
+        }
+    }
+}
+
+#[test]
+fn a_smile_whose_tilt_and_bend_have_wandered_is_multiplied_whole() {
+    let Play { world, today } = play(1);
+    let (known, behind) = (world.known(&today, 60), wandering_behind(&world, &today));
+    let paths = paths(&known, &behind, &RULE, DICE).unwrap();
+    let pricer = Pricer::new(&known, &behind, &paths, &RULE).unwrap();
+    let minute = 200;
+    let leans = |path: &usize| paths.small(*path, minute)[TILT].abs();
+    let most = (0..DICE.paths).max_by(|a, b| leans(a).total_cmp(&leans(b)));
+    let path = most.unwrap();
+    assert!(leans(&path) > 0.01, "{}", leans(&path));
+    let now = pricer.moment(path, minute).unwrap();
+    for strike in [24_700.0, 25_250.0] {
+        let table = on_a_line(&pricer, put(strike), (path, minute)).unwrap();
+        for (row, times) in table.iter().zip(VOLATILITY_TIMES) {
+            for (cell, percent) in row.iter().zip(INDEX_PERCENT) {
+                let goes = 1.0 + percent / PERCENT;
+                let forward = now.index * goes * pricer.carried(path, minute);
+                let sigma = times * pricer.sigma(strike / goes, path, minute).unwrap();
+                let yearly = sigma * (now.tau / now.years).sqrt();
+                let price = black76(Side::Put, forward, strike, now.years, now.rate, yearly);
+                near(cell.price, price.unwrap().price);
+            }
         }
     }
 }

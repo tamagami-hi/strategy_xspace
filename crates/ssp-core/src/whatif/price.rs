@@ -51,6 +51,7 @@ pub struct PathAt {
     pub spot: f64,
     pub height: f64,
     pub grown: f64,
+    pub times: f64,
     pub mean: f64,
     pub small: Small,
 }
@@ -240,6 +241,7 @@ impl<'a> Pricer<'a> {
             spot: read(self.paths.spot(minute)),
             height: read(self.paths.height(minute)),
             grown: read(self.paths.grown(minute)),
+            times: 1.0,
             mean: read(&self.means[minute * self.paths.count..]),
             small: self.paths.small(path, minute),
         }
@@ -255,8 +257,7 @@ impl<'a> Pricer<'a> {
     }
 
     pub fn moment(&self, path: usize, minute: usize) -> Option<Moment> {
-        let stand = self.path_at(path, minute);
-        let at = &self.minutes[minute];
+        let (stand, at) = (self.path_at(path, minute), &self.minutes[minute]);
         (!stand.spot.is_nan()).then(|| Moment {
             tau: at.left,
             years: at.years,
@@ -280,7 +281,7 @@ impl<'a> Pricer<'a> {
 
     fn volatility(&self, minute: &Minute, x: f64, stand: &PathAt) -> f64 {
         let wings = self.wings(minute, x) * stand.grown;
-        stand.height + wings + self.slight(x, stand.height, stand.small)
+        stand.times * (stand.height + wings + self.slight(x, stand.height, stand.small))
     }
 
     pub fn sigma(&self, strike: f64, path: usize, minute: usize) -> Option<f64> {
@@ -327,9 +328,8 @@ impl<'a> Pricer<'a> {
     }
 
     fn eight(&self, contract: Contract, at: usize, stands: &[PathAt; WIDE]) -> Lanes {
-        let Contract { side, strike } = contract;
-        let minute = &self.minutes[at];
-        let sign = match side {
+        let (minute, strike) = (&self.minutes[at], contract.strike);
+        let sign = match contract.side {
             Side::Call => 1.0,
             Side::Put => -1.0,
         };

@@ -31,8 +31,7 @@ pub fn on_a_line(
     Ok(VOLATILITY_TIMES.map(|times| {
         let moved = goes.map(|goes| PathAt {
             spot: now.spot * goes,
-            height: now.height * times,
-            grown: now.grown * times,
+            times,
             ..now
         });
         let prices = pricer.each(of, minute, &moved);
