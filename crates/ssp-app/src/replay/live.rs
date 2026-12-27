@@ -72,3 +72,7 @@ impl Replays {
 #[cfg(test)]
 #[path = "../../../../tests/unit/app/replay/live.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/app/replay/live_timing.rs"]
+mod timing;
